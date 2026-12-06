@@ -9093,17 +9093,6 @@ name = "xrf-error"
 version = "0.1.0"
 dependencies = [
  "thiserror 2.0.21",
- "xrf-error-derive",
-]
-
-[[package]]
-name = "xrf-error-derive"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
- "trybuild",
 ]
 
 [[package]]

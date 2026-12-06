@@ -2,33 +2,27 @@ use std::error::Error;
 use std::io::{Error as IoError, ErrorKind};
 
 use thiserror::Error as ThisError;
-use xrf_error_derive::ErrorConstructors;
 
 /// Error produced by XRF tools and libraries.
 ///
 /// Internal to Rust: a boundary carries one as its message. What a surface reports about the data it judged is a
 /// finding of that domain's own type, never one of these.
-#[derive(ThisError, Clone, Debug, ErrorConstructors)]
+#[derive(ThisError, Clone, Debug)]
 pub enum XrfError {
   /// A request this code does not handle: an operation, format version or variant it was not built for.
-  #[constructor]
   #[error("Unsupported error: {message}")]
   Unsupported { message: String },
   /// A state the code should never reach, or a failure from a dependency that says nothing about the input.
-  #[constructor]
   #[error("Internal error: {message}")]
   Internal { message: String },
   /// What was asked for is not there: a file, an entry, a section or a name.
-  #[constructor]
   #[error("Not found error: {message}")]
   NotFound { message: String },
   /// Data or a request that cannot be read or used as given: a malformed file, a value out of its range, an argument
   /// that names nothing usable.
-  #[constructor]
   #[error("Invalid error: {message}")]
   Invalid { message: String },
   /// A value that cannot be written to, or read from, its serialized form: a binary format, JSON or another text form.
-  #[constructor]
   #[error("Serialization error: {message}")]
   Serialization { message: String },
   /// Text that does not parse, placed at the 1-based `line` and character `col` where its parser stopped, so a report
@@ -36,7 +30,6 @@ pub enum XrfError {
   #[error("Syntax error: {line}:{col} {message}")]
   Syntax { line: usize, col: usize, message: String },
   /// An operation stopped at a safe boundary because it was asked to.
-  #[constructor]
   #[error("Cancelled: {message}")]
   Cancelled { message: String },
   #[error("IO error: {message}")]
@@ -44,6 +37,51 @@ pub enum XrfError {
 }
 
 impl XrfError {
+  pub fn new_unsupported_error<T>(message: T) -> Self
+  where
+    T: Into<String>,
+  {
+    Self::Unsupported {
+      message: message.into(),
+    }
+  }
+
+  pub fn new_internal_error<T>(message: T) -> Self
+  where
+    T: Into<String>,
+  {
+    Self::Internal {
+      message: message.into(),
+    }
+  }
+
+  pub fn new_not_found_error<T>(message: T) -> Self
+  where
+    T: Into<String>,
+  {
+    Self::NotFound {
+      message: message.into(),
+    }
+  }
+
+  pub fn new_invalid_error<T>(message: T) -> Self
+  where
+    T: Into<String>,
+  {
+    Self::Invalid {
+      message: message.into(),
+    }
+  }
+
+  pub fn new_serialization_error<T>(message: T) -> Self
+  where
+    T: Into<String>,
+  {
+    Self::Serialization {
+      message: message.into(),
+    }
+  }
+
   pub fn new_syntax_error<T>(line: usize, col: usize, message: T) -> Self
   where
     T: Into<String>,
@@ -51,6 +89,15 @@ impl XrfError {
     Self::Syntax {
       line,
       col,
+      message: message.into(),
+    }
+  }
+
+  pub fn new_cancelled_error<T>(message: T) -> Self
+  where
+    T: Into<String>,
+  {
+    Self::Cancelled {
       message: message.into(),
     }
   }

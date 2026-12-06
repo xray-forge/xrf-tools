@@ -1,5 +1,0 @@
-error: expected #[constructor] or #[constructor("name")]
- --> tests/ui/fail/invalid_attribute.rs:5:3
-  |
-5 |   #[constructor = "custom_error"]
-  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

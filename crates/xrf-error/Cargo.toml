@@ -7,7 +7,6 @@ rust-version.workspace = true
 
 [dependencies]
 thiserror = "2.0.20"
-xrf-error-derive = { workspace = true }
 
 [lints]
 workspace = true

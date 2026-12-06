@@ -101,25 +101,24 @@ README is also its crate's rustdoc page.
 
 ### Shared infrastructure
 
-| Crate                                          | Purpose                                                           |
-| ---------------------------------------------- | ----------------------------------------------------------------- |
-| [xrf-build-info](xrf-build-info/README.md)     | Record and expose binary build provenance                         |
-| [xrf-cache](xrf-cache/README.md)               | Keep application caches on disk, pruned by age and size           |
-| [xrf-directories](xrf-directories/README.md)   | Resolve an application's data and log directories                 |
-| [xrf-enum-derive](xrf-enum-derive/README.md)   | Derive text and the variant list for fieldless enums              |
-| [xrf-env-flags](xrf-env-flags/README.md)       | Declare and read every environment variable the workspace honours |
-| [xrf-error](xrf-error/README.md)               | Share typed errors and results                                    |
-| [xrf-error-derive](xrf-error-derive/README.md) | Generate message-based error constructors                         |
-| [xrf-game-wire](xrf-game-wire/README.md)       | Share the native game's control protocol with its MCP bridge      |
-| [xrf-geometry](xrf-geometry/README.md)         | Trace rays and boxes against triangles as the engine's CDB does   |
-| [xrf-job](xrf-job/README.md)                   | Report progress, request cancellation, and plan worker limits     |
-| [xrf-logging](xrf-logging/README.md)           | Log to the console and per-run log files                          |
-| [xrf-math](xrf-math/README.md)                 | Vectors, matrices and shapes in the engine's layout               |
-| [xrf-output](xrf-output/README.md)             | Route live messages and ordered worker output                     |
-| [xrf-profiler](xrf-profiler/README.md)         | Start the Tracy client a profiling build streams its zones to     |
-| [xrf-report](xrf-report/README.md)             | Finalize checks and findings into deterministic reports           |
-| [xrf-test-utils](xrf-test-utils/README.md)     | Share test resources and assertions                               |
-| [xrf-utils](xrf-utils/README.md)               | Share encoding, file publication, and formatting helpers          |
+| Crate                                        | Purpose                                                           |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| [xrf-build-info](xrf-build-info/README.md)   | Record and expose binary build provenance                         |
+| [xrf-cache](xrf-cache/README.md)             | Keep application caches on disk, pruned by age and size           |
+| [xrf-directories](xrf-directories/README.md) | Resolve an application's data and log directories                 |
+| [xrf-enum-derive](xrf-enum-derive/README.md) | Derive text and the variant list for fieldless enums              |
+| [xrf-env-flags](xrf-env-flags/README.md)     | Declare and read every environment variable the workspace honours |
+| [xrf-error](xrf-error/README.md)             | Share typed errors and results                                    |
+| [xrf-game-wire](xrf-game-wire/README.md)     | Share the native game's control protocol with its MCP bridge      |
+| [xrf-geometry](xrf-geometry/README.md)       | Trace rays and boxes against triangles as the engine's CDB does   |
+| [xrf-job](xrf-job/README.md)                 | Report progress, request cancellation, and plan worker limits     |
+| [xrf-logging](xrf-logging/README.md)         | Log to the console and per-run log files                          |
+| [xrf-math](xrf-math/README.md)               | Vectors, matrices and shapes in the engine's layout               |
+| [xrf-output](xrf-output/README.md)           | Route live messages and ordered worker output                     |
+| [xrf-profiler](xrf-profiler/README.md)       | Start the Tracy client a profiling build streams its zones to     |
+| [xrf-report](xrf-report/README.md)           | Finalize checks and findings into deterministic reports           |
+| [xrf-test-utils](xrf-test-utils/README.md)   | Share test resources and assertions                               |
+| [xrf-utils](xrf-utils/README.md)             | Share encoding, file publication, and formatting helpers          |
 
 ## Develop
 

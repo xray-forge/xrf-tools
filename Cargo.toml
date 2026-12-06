@@ -104,7 +104,6 @@ xrf-editable-level = { path = "crates/xrf-editable-level" }
 xrf-editable-object = { path = "crates/xrf-editable-object" }
 xrf-efd = { path = "crates/xrf-efd" }
 xrf-error = { path = "crates/xrf-error" }
-xrf-error-derive = { path = "crates/xrf-error-derive" }
 xrf-export = { path = "crates/xrf-export" }
 xrf-engine-target = { path = "crates/xrf-engine-target" }
 xrf-enum-derive = { path = "crates/xrf-enum-derive" }

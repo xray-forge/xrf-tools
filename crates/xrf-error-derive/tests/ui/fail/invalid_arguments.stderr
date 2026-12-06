@@ -1,5 +1,0 @@
-error: expected string literal
- --> tests/ui/fail/invalid_arguments.rs:5:17
-  |
-5 |   #[constructor(not_a_string)]
-  |                 ^^^^^^^^^^^^

@@ -29,8 +29,8 @@ fn main() -> XrfResult {
 }
 ```
 
-Message-only variants get a `new_<variant>_error(impl Into<String>)` constructor from
-[xrf-error-derive](../xrf-error-derive/README.md). Variants with structured context have handwritten constructors:
+Each variant has a `new_<variant>_error` constructor: message-only variants take `impl Into<String>`, and the two
+with structured context take that context beside the message:
 
 - `new_io_error(message, kind)`;
 - `new_syntax_error(line, col, message)`.
