@@ -5,8 +5,8 @@
 //! texture path.
 //!
 //! Naming further roots is what makes an overlay measurable. A mod tree ships the meshes that changed and none of the
-//! textures they still share with the base game: swept alone, `gamedata-openxray-gunslinger` reports 1,076 of 1,229
-//! references missing, and every one of them sits in the base tree it is meant to be layered over.
+//! textures they still share with the base game: swept alone, such a tree reports most of its references missing,
+//! though every one of them sits in the base tree it is meant to be layered over.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

@@ -152,8 +152,8 @@ impl DdsFile {
   ///
   /// Two decoders, in order: `image_dds` for every block-compressed layout and the packings it names, then
   /// `decode_uncompressed`, which expands a packing from its header's channel masks.
-  /// Between them they cover every layout in the reference trees - 28,606 files across `gamedata`, `gamedata-anomaly`,
-  /// `gamedata-coc`, `gamedata-cop-ee`, `gamedata-cs` and `gamedata-openxray-gunslinger`:
+  /// Between them they cover every layout in the reference trees - 28,606 files across vanilla Call of Pripyat,
+  /// Anomaly, Call of Chernobyl, Call of Pripyat Enhanced Edition, Clear Sky and Gunslinger for OpenXRay:
   ///
   /// | Layout | Files | Decoded by |
   /// | --- | --- | --- |
