@@ -40,7 +40,7 @@ impl ThmThumbnailChunk {
     let expected: usize = Self::SIZE as usize * Self::SIZE as usize * 4;
 
     if bytes.len() != expected {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Thumbnail preview holds {} bytes, not the {expected} of a {}x{} picture",
         bytes.len(),
         Self::SIZE,

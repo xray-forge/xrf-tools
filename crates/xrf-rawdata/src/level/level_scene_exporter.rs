@@ -152,10 +152,10 @@ impl LevelSceneExporter {
         Ok(_) => LevelExportedPrevious::Changed,
         Err(error) if error.kind() == ErrorKind::NotFound => LevelExportedPrevious::New,
         Err(error) => {
-          return Err(XrfError::new_read_error(format!(
-            "{} was not read: {error}",
-            format_path(&path)
-          )));
+          return Err(XrfError::new_io_error(
+            format!("{} was not read: {error}", format_path(&path)),
+            error.kind(),
+          ));
         }
       };
 

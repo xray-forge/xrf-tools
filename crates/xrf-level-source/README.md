@@ -40,8 +40,8 @@ changes.
 
 ## Errors
 
-Readers return `XrfResult`, whose kind says what failed: a read (`Read`), a missing file or name (`NotFound`), or a
-refused input (`Invalid`). Hosts convert errors to text at their boundary, as the editor's levels plugin does into
+Readers return `XrfResult`, whose kind says what failed: host I/O (`Io`), a missing file or name (`NotFound`), or data
+or input that cannot be used (`Invalid`). Hosts convert errors to text at their boundary, as the editor's levels plugin does into
 `TauriResult`; the renderer and world traits take them as they are.
 
 ## Features

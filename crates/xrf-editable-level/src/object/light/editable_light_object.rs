@@ -109,7 +109,7 @@ impl EditableLightObject {
       .flat_map(IniSection::fields)
       .map(|field| {
         let index: u32 = field.value.trim().parse::<u32>().map_err(|error| {
-          XrfError::new_parsing_error(format!(
+          XrfError::new_invalid_error(format!(
             "Light control '{}' has index '{}': {error}",
             field.key, field.value
           ))
@@ -162,14 +162,14 @@ impl EditableLightObject {
       .map(|channel| channel.trim().parse::<f32>())
       .collect::<Result<Vec<f32>, _>>()
       .map_err(|error| {
-        XrfError::new_parsing_error(format!(
+        XrfError::new_invalid_error(format!(
           "[{}] color '{value}' is not four floats: {error}",
           section.name
         ))
       })?;
 
     channels.try_into().map_err(|channels: Vec<f32>| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "[{}] color '{value}' holds {} floats, not four",
         section.name,
         channels.len()
@@ -190,7 +190,7 @@ impl EditableToolObject for EditableLightObject {
     let version: u32 = section.get_parsed::<u32>("version")?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Light [{}] is of version {version}, not {}",
         section.name,
         Self::VERSION

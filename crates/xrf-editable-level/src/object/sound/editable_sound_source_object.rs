@@ -63,7 +63,7 @@ impl EditableToolObject for EditableSoundSourceObject {
     let kind: u32 = EditableLevelValue::read_u32(section, "snd_type")?;
 
     if version != Self::VERSION || kind != Self::STATIC_TYPE {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Sound source [{}] is of version {version} and type {kind}, not {} and {}",
         section.name,
         Self::VERSION,

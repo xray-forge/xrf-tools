@@ -32,7 +32,7 @@ impl SoundDecoder {
     let source: SoundSource = SoundSource::open(bytes)?;
     let channels_count: usize = usize::from(source.get_channels());
     let channels: SoundChannels = SoundChannels::from_count(channels_count)
-      .ok_or_else(|| XrfError::new_read_error(format!("Sound has {channels_count} channels, not one or two")))?;
+      .ok_or_else(|| XrfError::new_invalid_error(format!("Sound has {channels_count} channels, not one or two")))?;
 
     Ok(Self {
       sample_rate: source.get_sample_rate(),

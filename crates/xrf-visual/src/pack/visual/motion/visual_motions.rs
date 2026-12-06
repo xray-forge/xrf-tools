@@ -204,11 +204,11 @@ impl VisualMotions {
 
   /// One animation file a dependency located, read and parsed.
   fn read_omf(search: &XraySearch, asset: &XrayAsset) -> XrfResult<OmfFile> {
-    let bytes: Vec<u8> = search
-      .read_asset(asset)
-      .map_err(|error| XrfError::new_read_error(format!("Failed to read '{}': {error}", asset.get_logical_path())))?;
+    let bytes: Vec<u8> = search.read_asset(asset).map_err(|error| {
+      XrfError::new_invalid_error(format!("Failed to read '{}': {error}", asset.get_logical_path()))
+    })?;
 
     OmfFile::read_from_bytes(bytes)
-      .map_err(|error| XrfError::new_parsing_error(format!("Failed to parse '{}': {error}", asset.get_logical_path())))
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse '{}': {error}", asset.get_logical_path())))
   }
 }

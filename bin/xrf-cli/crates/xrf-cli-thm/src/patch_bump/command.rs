@@ -68,7 +68,7 @@ impl GenericCommand for PatchBumpCommand {
     })?;
     let previous: ThmBumpChunk = Self::read_bump(path, &original)?;
     let patched: Vec<u8> = Self::edit_of(to).rewrite(&original)?.ok_or_else(|| {
-      XrfError::new_verify_error(format!(
+      XrfError::new_invalid_error(format!(
         "Refused to patch {}, which would not be written back byte for byte, so its other chunks could not be kept",
         format_path(path)
       ))

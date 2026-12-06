@@ -54,7 +54,7 @@ impl GenericCommand for InspectCommand {
     let Some(dialog) = project.describe_dialog(file.get_logical_path(), id, DialogProjectOpening::language_of(matches))
     else {
       return Err(
-        XrfError::new_read_error(format!(
+        XrfError::new_invalid_error(format!(
           "Dialog '{id}' is declared in '{}' but could not be read back",
           file.get_logical_path()
         ))

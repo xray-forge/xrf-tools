@@ -103,7 +103,7 @@ impl LevelSource {
     found
       .map(|asset| search.read_asset(&asset))
       .transpose()
-      .map_err(|error| XrfError::new_read_error(format!("Failed to read level file '{logical_path}': {error}")))
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read level file '{logical_path}': {error}")))
   }
 
   /// Returns a level file's engine identity. A directory level uses its implied root's logical path, so its reads are
@@ -139,7 +139,7 @@ impl LevelSource {
 
   /// Creates the error for a level file that was read but could not be parsed.
   pub fn create_read_error(&self, file: &str, error: &impl Display) -> XrfError {
-    XrfError::new_read_error(format!(
+    XrfError::new_invalid_error(format!(
       "Failed to read '{file}' of level '{}': {error}",
       self.get_label()
     ))

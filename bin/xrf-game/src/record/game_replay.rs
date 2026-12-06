@@ -136,11 +136,12 @@ impl GameReplay {
         .enumerate()
         .filter(|(_, line)| line.as_ref().map_or(true, |line| !line.trim().is_empty()))
         .map(move |(index, line)| {
-          let line: String =
-            line.map_err(|error| XrfError::new_read_error(format!("the recording '{name}' does not read: {error}")))?;
+          let line: String = line.map_err(|error| {
+            XrfError::new_io_error(format!("the recording '{name}' does not read: {error}"), error.kind())
+          })?;
 
           serde_json::from_str::<GameRecordingLine>(&line).map_err(|error| {
-            XrfError::new_parsing_error(format!(
+            XrfError::new_invalid_error(format!(
               "line {} of the recording '{name}' is not a recording's: {error}",
               index + 1
             ))

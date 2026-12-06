@@ -73,13 +73,13 @@ impl ThmChunks {
     expected_type: u32,
   ) -> XrfResult {
     if version != Some(expected_version) {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Thumbnail version {version:?} is not {expected_version:#06x}, the only one the SDK reads for {subject}"
       )));
     }
 
     if thumbnail_type != Some(expected_type) {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Thumbnail of type {thumbnail_type:?} is not {subject}'s, which is {expected_type}"
       )));
     }

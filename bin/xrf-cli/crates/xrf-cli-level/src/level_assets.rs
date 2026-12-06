@@ -65,10 +65,10 @@ impl LevelAssets {
         }
 
         Ok(Some(fs::read(&path).map_err(|error| {
-          XrfError::new_read_error(format!(
-            "Level file was not read: {}, error: {error}",
-            format_path(&path)
-          ))
+          XrfError::new_io_error(
+            format!("Level file was not read: {}, error: {error}", format_path(&path)),
+            error.kind(),
+          )
         })?))
       }
       Self::Asset { search, .. } => match search.find(&self.describe_file(file))? {

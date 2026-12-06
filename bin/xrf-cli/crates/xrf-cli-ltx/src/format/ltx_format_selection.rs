@@ -88,7 +88,7 @@ impl LtxFormatSelection {
 
           match error.into_io_error() {
             Some(io_error) => XrfError::from(io_error),
-            None => XrfError::new_read_error(message),
+            None => XrfError::new_invalid_error(message),
           }
         })?;
         let entry_path: &Path = entry.path();

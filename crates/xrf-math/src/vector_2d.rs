@@ -68,12 +68,12 @@ impl FromStr for Vector2d {
       part
         .trim()
         .parse::<f32>()
-        .map_err(|_| XrfError::new_parsing_error(format!("Failed to parse vector {axis} value '{}'", part.trim())))
+        .map_err(|_| XrfError::new_invalid_error(format!("Failed to parse vector {axis} value '{}'", part.trim())))
     };
 
     match string.split(',').collect::<Vec<&str>>().as_slice() {
       [x, y] => Ok(Self::new(parse(x, "X")?, parse(y, "Y")?)),
-      _ => Err(XrfError::new_parsing_error(
+      _ => Err(XrfError::new_invalid_error(
         "Failed to parse 2d vector from string, expected 2 numbers",
       )),
     }

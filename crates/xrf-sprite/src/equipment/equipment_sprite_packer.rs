@@ -77,7 +77,7 @@ impl EquipmentSpritePacker {
         &sprite,
       );
 
-      image.copy_from(&sprite, x, y).map_texture_processing_err()?;
+      image.copy_from(&sprite, x, y).map_invalid_err()?;
       count += 1;
     }
 
@@ -166,7 +166,7 @@ impl EquipmentSpritePacker {
       return Ok(());
     }
 
-    Err(XrfError::new_texture_processing_error(format!(
+    Err(XrfError::new_invalid_error(format!(
       "Expected an icon to exist for each of the {} sections declaring inv_grid_* fields, found none for: {}",
       skipped_sections.len(),
       skipped_sections.join(", ")
@@ -199,7 +199,7 @@ impl EquipmentSpritePacker {
   /// Read rescaled png or dds icon to inject into one large equipment file.
   pub fn read_sprite_from_path(path: &Path, width: u32, height: u32) -> XrfResult<DynamicImage> {
     let image: DynamicImage = if XrayExtension::Png.matches_path(path) {
-      ImageFileReader::decode(path).map_texture_processing_err()?
+      ImageFileReader::decode(path).map_invalid_err()?
     } else {
       DdsFile::read_from_path(path)?.decode_rgba(0)?.into()
     };

@@ -62,7 +62,7 @@ impl ChunkReadWrite for ParticleGroup {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error naming the chunk when a required one is missing or any is malformed, and when the version
+  /// Returns an invalid error naming the chunk when a required one is missing or any is malformed, and when the version
   /// is not [`Self::VERSION`].
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
@@ -71,7 +71,7 @@ impl ChunkReadWrite for ParticleGroup {
       ParticleRecordChunks::read_required(&chunks, Self::VERSION_CHUNK_ID, "version", |it| it.read_u16_payload())?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Failed to read particle group of version {version}, only version {} is read by the engine",
         Self::VERSION
       )));
@@ -147,7 +147,7 @@ impl LtxImportExport for ParticleGroup {
   /// Import particles group data from provided path.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Particle group section '{}' should be defined in ltx file ({})",
         section_name,
         file!()

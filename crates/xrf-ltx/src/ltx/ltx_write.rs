@@ -317,7 +317,7 @@ a3 = n3
 
     assert_eq!(
       ltx.write_to_bytes().expect_err("an open quote").to_string(),
-      "Convert error: Value of 'x' in section 'box' leaves a quote open, which no reader takes back"
+      "Invalid error: Value of 'x' in section 'box' leaves a quote open, which no reader takes back"
     );
 
     ltx.with_section("box").set("x", "\"a\"");

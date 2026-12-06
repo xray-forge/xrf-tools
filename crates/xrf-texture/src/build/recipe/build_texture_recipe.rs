@@ -52,14 +52,15 @@ impl BuildTextureRecipe {
         });
       }
       ThmTextureType::Unknown(raw) => {
-        return Err(XrfError::new_texture_processing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Cannot build a texture of type {raw}, which the SDK has no name for and refuses"
         )));
       }
     };
-    let param: &ThmTextureParamChunk = file.texture_param.as_ref().ok_or_else(|| {
-      XrfError::new_texture_processing_error("Cannot build from a descriptor carrying no texture parameters")
-    })?;
+    let param: &ThmTextureParamChunk = file
+      .texture_param
+      .as_ref()
+      .ok_or_else(|| XrfError::new_invalid_error("Cannot build from a descriptor carrying no texture parameters"))?;
 
     Ok(Self {
       layout,
@@ -90,7 +91,7 @@ impl BuildTextureRecipe {
       ThmFormat::Dxt3 => Ok(ImageFormat::BC2RgbaUnorm),
       ThmFormat::Dxt5 => Ok(ImageFormat::BC3RgbaUnorm),
       ThmFormat::Rgba => Ok(ImageFormat::Rgba8Unorm),
-      other => Err(XrfError::new_texture_processing_error(format!(
+      other => Err(XrfError::new_invalid_error(format!(
         "Cannot build a texture in format '{}', which this build has no encoder for",
         other.label()
       ))),

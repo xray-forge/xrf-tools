@@ -78,7 +78,7 @@ fn judges_malformed_typescript_and_keeps_the_position_it_reported() -> XrfResult
   let error: String = finding(verdict, result);
 
   assert!(
-    error.starts_with("Parsing error: Failed to parse TypeScript "),
+    error.starts_with("Invalid error: Failed to parse TypeScript "),
     "{error}"
   );
   assert!(error.contains("externs.ts:1:"), "{error}");

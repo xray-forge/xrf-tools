@@ -280,7 +280,7 @@ impl LtxProject {
 
     // Prepare big message with list of files referenced in case-insensitive check.
     if !ltx_file_entries_failures.is_empty() {
-      return Err(XrfError::new_convert_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Cannot read LTX project safely, detected case-insensitive #include statements:\n{}",
         ltx_file_entries_failures
           .iter()

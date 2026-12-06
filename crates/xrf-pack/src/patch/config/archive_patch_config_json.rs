@@ -121,7 +121,7 @@ impl ArchivePatchConfig {
       ArchiveConfigFormat::Ltx => Ok(self.with_ltx(&Ltx::read_from_file_standard(path)?)),
       ArchiveConfigFormat::Json => {
         let json: ArchivePatchConfigJson = ArchivePatchConfigJson::parse(&fs::read(path)?).map_err(|error| {
-          XrfError::new_parsing_error(format!(
+          XrfError::new_invalid_error(format!(
             "Failed to parse patching configuration '{}': {error}",
             format_path(path)
           ))

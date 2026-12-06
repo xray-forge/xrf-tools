@@ -45,7 +45,7 @@ impl FsgameFile {
   pub fn read(root: impl AsRef<Path>) -> XrfResult<Self> {
     let root: &Path = root.as_ref();
     let path: PathBuf = Self::find(root).ok_or_else(|| {
-      XrfError::new_read_error(format!(
+      XrfError::new_invalid_error(format!(
         "{} holds none of {}",
         format_path(root),
         Self::FILE_NAMES.join(", ")
@@ -66,9 +66,10 @@ impl FsgameFile {
     let path: &Path = path.as_ref();
     let root: &Path = path
       .parent()
-      .ok_or_else(|| XrfError::new_read_error(format!("{} has no parent directory", format_path(path))))?;
-    let bytes: Vec<u8> = fs::read(path)
-      .map_err(|error| XrfError::new_read_error(format!("failed to read {}: {error}", format_path(path))))?;
+      .ok_or_else(|| XrfError::new_invalid_error(format!("{} has no parent directory", format_path(path))))?;
+    let bytes: Vec<u8> = fs::read(path).map_err(|error| {
+      XrfError::new_io_error(format!("failed to read {}: {error}", format_path(path)), error.kind())
+    })?;
 
     Self::parse(root, &XrayEncoding::WINDOWS_1251.decode(&bytes)?)
   }

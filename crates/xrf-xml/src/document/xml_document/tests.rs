@@ -34,7 +34,7 @@ fn parses_declared_windows_1251_encoding() {
 fn reports_undecodable_bytes_as_an_encoding_error() {
   let error = XmlDocument::parse_bytes(b"<root>\xff\xfe</root>", XmlParseOptions::default()).unwrap_err();
 
-  assert!(matches!(error, xrf_error::XrfError::Encoding { .. }), "{error:?}");
+  assert!(matches!(error, xrf_error::XrfError::Invalid { .. }), "{error:?}");
 }
 
 #[test]

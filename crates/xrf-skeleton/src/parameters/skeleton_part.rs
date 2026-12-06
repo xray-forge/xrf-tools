@@ -35,7 +35,7 @@ impl ChunkReadWriteList for SkeletonPart {
     for _ in 0..count {
       parts.push(
         Self::read(reader)
-          .map_err(|error| XrfError::new_read_error(format!("Failed to read skeleton part: {error}")))?,
+          .map_err(|error| XrfError::new_invalid_error(format!("Failed to read skeleton part: {error}")))?,
       );
     }
 

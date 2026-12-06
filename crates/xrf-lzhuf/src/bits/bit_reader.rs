@@ -31,7 +31,7 @@ impl<'a> BitReader<'a> {
 
   /// Read the next `count` bits, most significant first.
   ///
-  /// Returns a parsing error once the stream runs out by more than [`PHANTOM_BIT_BUDGET`].
+  /// Returns an invalid error once the stream runs out by more than [`PHANTOM_BIT_BUDGET`].
   pub(crate) fn read_bits(&mut self, count: u32) -> XrfResult<u16> {
     debug_assert!(
       count <= READ_BITS_MAX,
@@ -43,7 +43,7 @@ impl<'a> BitReader<'a> {
     }
 
     if count > READ_BITS_MAX {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "LZHUF stream read of {count} bits exceeds the {READ_BITS_MAX} bit maximum"
       )));
     }
@@ -73,7 +73,7 @@ impl<'a> BitReader<'a> {
         self.phantom_bits += 8;
 
         if self.phantom_bits > PHANTOM_BIT_BUDGET {
-          return Err(XrfError::new_parsing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "LZHUF stream of {} byte(s) ended while more data was still expected",
             self.source.len()
           )));

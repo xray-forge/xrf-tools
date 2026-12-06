@@ -27,7 +27,7 @@ impl<'s, S: ChunkFieldSource + ?Sized> ChunkFieldReplay<'s, S> {
     self.position += field.measure_bytes()?;
 
     take(field)
-      .ok_or_else(|| XrfError::new_parsing_error(format!("A {answered:?} field stands where a {kind:?} is read")))
+      .ok_or_else(|| XrfError::new_invalid_error(format!("A {answered:?} field stands where a {kind:?} is read")))
   }
 }
 
@@ -90,7 +90,7 @@ impl<S: ChunkFieldSource + ?Sized> ChunkFieldReader for ChunkFieldReplay<'_, S> 
       return Ok(Vec::new());
     }
 
-    Err(XrfError::new_parsing_error(format!(
+    Err(XrfError::new_invalid_error(format!(
       "Cannot read {count} raw bytes from fields, which hold none"
     )))
   }

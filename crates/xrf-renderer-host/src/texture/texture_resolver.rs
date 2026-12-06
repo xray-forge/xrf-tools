@@ -143,7 +143,7 @@ impl TextureResolver {
   fn search(&self, host: &XrayVfsHost) -> XrfResult<XraySearch> {
     host
       .search(&self.roots)
-      .map_err(|error| XrfError::new_asset_error(error.to_string()))
+      .map_err(|error| XrfError::new_invalid_error(error.to_string()))
   }
 
   /// Formats roots and scope as one key: subject asset, each root's path and mount mode in order, then the level

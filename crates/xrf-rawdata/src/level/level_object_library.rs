@@ -124,7 +124,7 @@ impl LevelObjectLibrary {
               continue;
             }
             _ => {
-              return Err(XrfError::new_read_error(format!(
+              return Err(XrfError::new_invalid_error(format!(
                 "Object library {} was not listed: {error}",
                 format_path(root)
               )));

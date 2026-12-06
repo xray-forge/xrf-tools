@@ -168,7 +168,7 @@ impl Patrol {
     patrol_links_ltx: &Ltx,
   ) -> XrfResult<Self> {
     let section: &Section = patrols_ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Patrol section '{}' should be defined in ltx file ({})",
         section_name,
         file!()

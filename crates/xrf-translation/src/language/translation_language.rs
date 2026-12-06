@@ -108,10 +108,10 @@ impl TranslationLanguage {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error for a code that names no language, and an unknown-language error for `all`.
+  /// Returns an invalid error for a code that names no language, and for `all`.
   pub fn from_str_single(language: &str) -> XrfResult<Self> {
     Self::from_str(language)
-      .map_err(XrfError::new_parsing_error)?
+      .map_err(XrfError::new_invalid_error)?
       .into_single()
   }
 
@@ -119,10 +119,10 @@ impl TranslationLanguage {
   ///
   /// # Errors
   ///
-  /// Returns an unknown-language error for [`Self::All`].
+  /// Returns an invalid error for [`Self::All`].
   pub fn into_single(self) -> XrfResult<Self> {
     match self {
-      Self::All => Err(XrfError::new_unknown_language_error(String::from(
+      Self::All => Err(XrfError::new_invalid_error(String::from(
         "Unexpected language 'all' provided",
       ))),
       language => Ok(language),

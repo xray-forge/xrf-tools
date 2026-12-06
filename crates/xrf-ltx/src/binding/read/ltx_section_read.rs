@@ -20,14 +20,14 @@ pub trait LtxSectionRead {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when the section lacks the field, or its value is not a valid `T`.
+  /// Returns an invalid error when the section lacks the field, or its value is not a valid `T`.
   fn read_field<T: FromStr>(&self, key: &str) -> XrfResult<T> {
     let value: &str = self
       .get(key)
-      .ok_or_else(|| XrfError::new_parsing_error(format!("Field '{key}' was not found in ltx file")))?;
+      .ok_or_else(|| XrfError::new_invalid_error(format!("Field '{key}' was not found in ltx file")))?;
 
     value.parse::<T>().map_err(|_| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Failed to parse ltx field '{key}' value '{value}', valid {} is expected",
         type_name::<T>(),
       ))
@@ -38,13 +38,13 @@ pub trait LtxSectionRead {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when the value is not a valid `T`.
+  /// Returns an invalid error when the value is not a valid `T`.
   fn read_optional_field<T: FromStr>(&self, key: &str) -> XrfResult<Option<T>> {
     self
       .get(key)
       .map(|value| {
         value.parse::<T>().map_err(|_| {
-          XrfError::new_parsing_error(format!(
+          XrfError::new_invalid_error(format!(
             "Failed to parse optional ltx field '{key}' value '{value}', valid {} is expected",
             type_name::<T>()
           ))

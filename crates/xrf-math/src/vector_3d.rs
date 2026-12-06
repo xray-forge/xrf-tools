@@ -302,7 +302,7 @@ impl FromStr for Vector3d<f32> {
     let parts: Vec<&str> = string.split(',').collect();
 
     if parts.len() != 3 {
-      return Err(XrfError::new_parsing_error(
+      return Err(XrfError::new_invalid_error(
         "Failed to parse 3d vector from string, expected 3 numbers",
       ));
     }
@@ -311,7 +311,7 @@ impl FromStr for Vector3d<f32> {
       part
         .trim()
         .parse::<f32>()
-        .map_err(|_| XrfError::new_parsing_error(format!("Failed to parse vector {axis} value '{}'", part.trim())))
+        .map_err(|_| XrfError::new_invalid_error(format!("Failed to parse vector {axis} value '{}'", part.trim())))
     };
 
     Ok(Self {

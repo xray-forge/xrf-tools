@@ -32,33 +32,24 @@ fn main() -> XrfResult {
 Message-only variants get a `new_<variant>_error(impl Into<String>)` constructor from
 [xrf-error-derive](../xrf-error-derive/README.md). Variants with structured context have handwritten constructors:
 
-- `new_io_error(message, kind)` and `new_chunk_not_ended_error(message, remaining)`;
+- `new_io_error(message, kind)`;
 - `new_ltx_parse_error(line, col, message)` and `new_ltx_scheme_error(section, field, message)`.
 
 Keep that context rather than formatting it into a message.
 
 ## Choose a variant
 
-Match on the variant when behavior depends on the cause; the `Display` text is for people.
+Match on the variant when behavior depends on the cause; the `Display` text is for people. The variants are few on
+purpose: a caller that must tell more causes apart gets a domain error type, as `xrf_shaders::XrayShaderLoadError`
+separates a missing include from a cycle.
 
 | Variant                 | Meaning                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------- |
-| `Invalid`               | Input or arguments violate an operation's requirements                          |
-| `Parsing`               | Input cannot be parsed                                                          |
+| `Invalid`               | Malformed, undecodable or out-of-range data, or an unusable request             |
 | `NotFound`              | A requested file, asset, section or value is absent                             |
 | `Io`                    | Host I/O failed; `kind` keeps the `std::io::ErrorKind`                          |
-| `Read`                  | A file, archive or entry cannot be read: refused, out of bounds, or undecodable |
-| `Assertion`             | A binary-format check failed, from `xrf_utils`' `assert*` helpers               |
-| `ChunkNotEnded`         | A chunk reader stopped with `remaining` bytes unread                            |
-| `NoTerminator`          | A fixed or null-terminated string has no terminator                             |
-| `Encoding`              | Text cannot be written in the required encoding, or a stream cannot be coded    |
 | `Serialization`         | A value cannot be written to its binary format                                  |
 | `LtxParse`, `LtxScheme` | LTX text fails to parse at `line:col`, or a scheme declaration is malformed     |
-| `Convert`               | An LTX value or structure cannot be converted to what the reader expects        |
-| `Verify`                | A verification run found problems                                               |
-| `Asset`                 | An asset resolves to nothing or cannot be used                                  |
-| `TextureProcessing`     | Image decoding or encoding failed                                               |
-| `UnknownLanguage`       | A translation language name is not one XRF knows                                |
 | `NotImplemented`        | The requested operation or format variant is not supported                      |
 | `Cancelled`             | The operation stopped at a safe boundary because cancellation was requested     |
 | `Unexpected`            | An internal state that should not occur                                         |
@@ -79,7 +70,7 @@ catch. See [xrf-job](../xrf-job/README.md) for cancellation.
 | `Box<dyn Error + Send + Sync>` | `Generic`           |
 
 Map a `serde_json` or `image` error at the call with [`MapXrfErr`](src/map_xrf_err.rs): `map_serde_err()` gives
-`Serde` and `map_texture_processing_err()` gives `TextureProcessing`. They have no `From` impl because xrf-error does
+`Serde` and `map_invalid_err()` gives `Invalid`. They have no `From` impl because xrf-error does
 not depend on those libraries, and Rust's orphan rule keeps a dependent crate from adding one. Call the trait only on
 another library's error: on an `XrfResult` it compiles and replaces the variant.
 

@@ -86,7 +86,7 @@ impl GenericCommand for InspectCommand {
 
     let Some(resolved) = reader.read_sections(&[section.as_str()])?.pop() else {
       return Err(
-        XrfError::new_read_error(format!(
+        XrfError::new_invalid_error(format!(
           "Section '[{section}]' resolved from '{}' but could not be read back",
           entry.as_str()
         ))
@@ -130,7 +130,7 @@ impl InspectCommand {
       let requested: XrayLogicalPath = XrayLogicalPath::new(requested)?;
 
       if !project.ltx_file_entries.contains(&requested) {
-        return Err(XrfError::new_read_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Cannot inspect '{}', it is not an entry point of this project",
           requested.as_str()
         )));
@@ -169,7 +169,7 @@ impl InspectCommand {
     }
 
     let Some(first) = declaring.first() else {
-      return Err(XrfError::new_read_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "No entry point of this project declares section '[{section}]', resolved {searched} that could"
       )));
     };

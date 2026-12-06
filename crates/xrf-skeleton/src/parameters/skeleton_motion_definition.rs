@@ -104,7 +104,7 @@ impl SkeletonMotionDefinition {
     for _ in 0..count {
       definitions.push(
         Self::read(reader, version)
-          .map_err(|error| XrfError::new_read_error(format!("Failed to read skeleton motion: {error}")))?,
+          .map_err(|error| XrfError::new_invalid_error(format!("Failed to read skeleton motion: {error}")))?,
       );
     }
 
@@ -138,7 +138,7 @@ impl SkeletonMotionDefinition {
       for _ in 0..count {
         marks.push(
           SkeletonMotionMark::read(reader)
-            .map_err(|error| XrfError::new_read_error(format!("Failed to read skeleton motion mark: {error}")))?,
+            .map_err(|error| XrfError::new_invalid_error(format!("Failed to read skeleton motion mark: {error}")))?,
         );
       }
 

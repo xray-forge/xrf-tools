@@ -41,7 +41,7 @@ impl XraySdkInstallation {
   pub fn read(directory: impl AsRef<Path>) -> XrfResult<Self> {
     let directory: &Path = directory.as_ref();
     let path: PathBuf = Self::find(directory).ok_or_else(|| {
-      XrfError::new_read_error(format!(
+      XrfError::new_invalid_error(format!(
         "{} holds no {}, the layout the SDK's editors read",
         format_path(directory),
         Self::FILE_NAME

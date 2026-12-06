@@ -24,7 +24,7 @@ impl LevelGameSpawn {
   /// level.
   pub(crate) fn read(path: &Path, directory: &Path) -> XrfResult<Self> {
     let bytes: Vec<u8> = std::fs::read(path)
-      .map_err(|error| XrfError::new_read_error(format!("{} was not read: {error}", format_path(path))))?;
+      .map_err(|error| XrfError::new_io_error(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
     let sha256: String = Sidecar::get_sha256_hex(&bytes);
     let level: &str = directory
       .file_name()

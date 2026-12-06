@@ -35,7 +35,7 @@ pub(crate) fn resolve_archive_name(source: &Path, path: &Path) -> XrfResult<Stri
 
   match relative.to_str() {
     Some(name) => Ok(normalize_archive_name(name)),
-    None => Err(XrfError::new_encoding_error(format!(
+    None => Err(XrfError::new_invalid_error(format!(
       "Packing source '{}' cannot be named in an archive: its host path is not valid Unicode",
       format_path(path)
     ))),

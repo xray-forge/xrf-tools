@@ -20,7 +20,7 @@ impl ArchiveReadResult {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when the bytes are not decodable Windows-1251.
+  /// Returns an invalid error when the bytes are not decodable Windows-1251.
   pub fn decode(name: &str, bytes: &[u8], size: u32) -> XrfResult<Self> {
     Ok(Self {
       name: name.into(),

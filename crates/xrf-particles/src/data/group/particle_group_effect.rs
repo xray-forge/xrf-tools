@@ -166,7 +166,7 @@ impl ParticleGroupEffect {
       }
 
       if effect_index >= Self::EFFECT_ACTIONS_LIMIT {
-        return Err(XrfError::new_parsing_error(
+        return Err(XrfError::new_invalid_error(
           "Failed to parse particle effects - reached maximum nested actions limit",
         ));
       }
@@ -178,7 +178,7 @@ impl ParticleGroupEffect {
   /// Import particles group effect data from provided path.
   pub fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Particle group effect section '{}' should be defined in ltx file ({})",
         section_name,
         file!()

@@ -108,7 +108,7 @@ fn main() -> xrf_error::XrfResult {
 
 ## Errors
 
-Syntax failures return `XrfError::Verify`, naming the path and listing the parser's diagnostics. Reading and decoding
+Syntax failures return `XrfError::Invalid`, naming the path and listing the parser's diagnostics. Reading and decoding
 the source is the caller's job.
 
 ## Checks

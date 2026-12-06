@@ -134,7 +134,7 @@ impl Enumerations {
           _ => None,
         })
         .ok_or_else(|| {
-          XrfError::new_parsing_error(format!(
+          XrfError::new_invalid_error(format!(
             "`{INVOKE}` at byte {call} opens a type argument that is never closed"
           ))
         })?;

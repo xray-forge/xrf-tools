@@ -81,7 +81,7 @@ impl SceneRenderSource {
     self
       .assets
       .search(&self.scene.objects_roots)
-      .map_err(XrfError::new_asset_error)
+      .map_err(XrfError::new_invalid_error)
   }
 
   /// A search over the scene's game data, which its textures, shaders and spawn points' visuals are read through.
@@ -89,7 +89,7 @@ impl SceneRenderSource {
     self
       .assets
       .search(&self.scene.game.roots)
-      .map_err(XrfError::new_asset_error)
+      .map_err(XrfError::new_invalid_error)
   }
 
   /// The spawn points drawn as models, looked for on first use.

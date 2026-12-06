@@ -20,7 +20,7 @@ impl ArchivePackPayloads<'_> {
   ///
   /// # Errors
   ///
-  /// Returns the read error of the host file or the mounted entry, and an unexpected error where an entry's origin
+  /// Returns the invalid error of the host file or the mounted entry, and an unexpected error where an entry's origin
   /// does not match the run's source — which registration makes unreachable and is reported rather than ignored.
   pub(crate) fn read(&self, entry: &ArchivePackEntry) -> XrfResult<Vec<u8>> {
     match (self, &entry.origin) {

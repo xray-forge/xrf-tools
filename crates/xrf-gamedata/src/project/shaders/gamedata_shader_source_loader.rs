@@ -30,7 +30,7 @@ impl XrayShaderSourceLoader for GamedataShaderSourceLoader<'_> {
   fn load_source(&self, path: &Path) -> XrfResult<Option<Vec<u8>>> {
     self.job.check_cancelled()?;
     let logical_path: &str = path.to_str().ok_or_else(|| {
-      XrfError::new_read_error(format!(
+      XrfError::new_invalid_error(format!(
         "Shader source path is not valid unicode: {}",
         format_path(path)
       ))

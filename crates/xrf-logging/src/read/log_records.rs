@@ -46,7 +46,7 @@ impl<R: BufRead> LogRecords<R> {
   ///
   /// # Errors
   ///
-  /// Returns the read error.
+  /// Returns the invalid error.
   fn read_line(&mut self) -> io::Result<Option<LogLineRead>> {
     let start: u64 = self.offset;
     let mut length: usize = 0;

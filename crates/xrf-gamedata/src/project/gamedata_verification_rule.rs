@@ -241,8 +241,6 @@ pub enum GamedataVerificationRule {
   ShadersLuaSyntax,
   #[display("shaders.renderer-root")]
   ShadersRendererRoot,
-  #[display("shaders.source-invalid")]
-  ShadersSourceInvalid,
   #[display("shaders.source-read")]
   ShadersSourceRead,
   #[display("sounds.files")]

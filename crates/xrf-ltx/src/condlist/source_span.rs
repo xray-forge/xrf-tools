@@ -13,7 +13,7 @@ impl SourceSpan {
   }
 
   pub(crate) fn parsing_error(start: usize, message: &str) -> XrfError {
-    XrfError::new_parsing_error(format!(
+    XrfError::new_invalid_error(format!(
       "Invalid condlist syntax at byte {}: {}",
       start + 1,
       String::from(message)

@@ -60,13 +60,13 @@ impl OgfNormalization {
   ///
   /// # Errors
   ///
-  /// Returns a verify error when the normalized bytes do not parse, still carry residue, or yield other motion refs.
+  /// Returns an invalid error when the normalized bytes do not parse, still carry residue, or yield other motion refs.
   pub fn assert_engine_reads_the_same(&self, original: &[u8]) -> XrfResult {
     let before: OgfFile = OgfFile::read_from_bytes(original.to_vec())?;
     let after: OgfFile = OgfFile::read_from_bytes(self.bytes.clone())?;
 
     if after.residue.is_some() {
-      return Err(XrfError::new_verify_error(
+      return Err(XrfError::new_invalid_error(
         "Normalized ogf bytes still carry residue the engine never reads",
       ));
     }
@@ -75,7 +75,7 @@ impl OgfNormalization {
     let after_refs: Option<&Vec<String>> = after.kinematics.as_ref().map(|it| &it.motion_refs);
 
     if before_refs != after_refs {
-      return Err(XrfError::new_verify_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Normalized ogf bytes read back motion refs {after_refs:?} instead of {before_refs:?}"
       )));
     }

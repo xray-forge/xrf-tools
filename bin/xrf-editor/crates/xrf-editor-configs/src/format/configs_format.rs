@@ -34,7 +34,10 @@ impl ConfigsFormat {
             transaction.with_file_write(file, bytes)
           });
 
-        assets.commit(&transaction).map(drop).map_err(XrfError::new_asset_error)
+        assets
+          .commit(&transaction)
+          .map(drop)
+          .map_err(XrfError::new_invalid_error)
       })
       .map_err(String::from)
   }

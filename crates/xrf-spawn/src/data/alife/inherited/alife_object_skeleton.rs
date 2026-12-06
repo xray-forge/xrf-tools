@@ -24,7 +24,7 @@ impl AlifeObjectSkeleton {
       return Ok(());
     }
 
-    Err(XrfError::new_parsing_error(format!(
+    Err(XrfError::new_invalid_error(format!(
       "Skeleton '{}' declares saved bone data (flags {}), saved skeleton bones are not implemented",
       self.name, self.flags
     )))
@@ -61,7 +61,7 @@ impl LtxImportExport for AlifeObjectSkeleton {
   /// Import skeleton data from ltx config section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "ALife object '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -181,7 +181,7 @@ mod tests {
 
     assert!(matches!(
       AlifeObjectSkeleton::read(&mut reader),
-      Err(XrfError::Parsing { message }) if message.contains("saved skeleton bones are not implemented")
+      Err(XrfError::Invalid { message }) if message.contains("saved skeleton bones are not implemented")
     ));
 
     Ok(())
@@ -199,7 +199,7 @@ mod tests {
 
     assert!(matches!(
       original.write(&mut writer),
-      Err(XrfError::Parsing { message }) if message.contains("saved skeleton bones are not implemented")
+      Err(XrfError::Invalid { message }) if message.contains("saved skeleton bones are not implemented")
     ));
     assert_eq!(writer.bytes_written(), 0);
 
@@ -223,7 +223,7 @@ mod tests {
 
     assert!(matches!(
       AlifeObjectSkeleton::import("object", &ltx),
-      Err(XrfError::Parsing { message }) if message.contains("saved skeleton bones are not implemented")
+      Err(XrfError::Invalid { message }) if message.contains("saved skeleton bones are not implemented")
     ));
 
     Ok(())

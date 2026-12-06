@@ -156,7 +156,7 @@ impl RenameMotionsCommand {
     })?;
 
     serde_json::from_str(&content).map_err(|error| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Motions rename map is not a valid JSON object of string to string: {}, error: {error}",
         format_path(map_path)
       ))

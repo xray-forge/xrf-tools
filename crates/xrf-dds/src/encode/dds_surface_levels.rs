@@ -30,7 +30,7 @@ impl<'a> DdsSurfaceLevels<'a> {
     let (width, height): (u32, u32) = surface.base().dimensions();
 
     if surface.layers != 6 || width != height {
-      return Err(XrfError::new_texture_processing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "A cube is six square faces, not {} of {width} by {height}",
         surface.layers
       )));
@@ -46,13 +46,11 @@ impl<'a> DdsSurfaceLevels<'a> {
   /// Returns an error when there is no layer or level, or the layers differ in level sizes.
   fn of_layers(layers: &'a [DdsMipChain]) -> XrfResult<Self> {
     let [first, ..] = layers else {
-      return Err(XrfError::new_texture_processing_error(
-        "Cannot encode a surface holding no layers",
-      ));
+      return Err(XrfError::new_invalid_error("Cannot encode a surface holding no layers"));
     };
 
     if first.levels().is_empty() {
-      return Err(XrfError::new_texture_processing_error(
+      return Err(XrfError::new_invalid_error(
         "Cannot encode a mip chain holding no levels",
       ));
     }
@@ -66,7 +64,7 @@ impl<'a> DdsSurfaceLevels<'a> {
     };
 
     if !layers.iter().all(is_alike) {
-      return Err(XrfError::new_texture_processing_error(
+      return Err(XrfError::new_invalid_error(
         "Layers of one surface must share the size of every level",
       ));
     }

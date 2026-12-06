@@ -106,7 +106,7 @@ impl ChunkReadWrite for GraphCrossTable {
     let remaining: u64 = reader.read_bytes_remain();
 
     if remaining != u64::from(nodes_count) * GraphCrossTableCell::SIZE as u64 {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Cross table of level {level_guid} declares {nodes_count} nodes but holds {remaining} bytes of cells"
       )));
     }

@@ -50,14 +50,14 @@ impl OmfFile {
     let parameters: SkeletonMotionParametersChunk =
       ChunkReader::find_required_by_id(chunks, SkeletonMotionParametersChunk::CHUNK_ID)?
         .read_xr()
-        .map_err(|error| XrfError::new_read_error(format!("Failed to read OMF parameters: {error}")))?;
+        .map_err(|error| XrfError::new_invalid_error(format!("Failed to read OMF parameters: {error}")))?;
 
     let motions: SkeletonMotionsChunk = ChunkReader::find_required_by_id(chunks, SkeletonMotionsChunk::CHUNK_ID)?
       .read_xr()
-      .map_err(|error| XrfError::new_read_error(format!("Failed to read OMF motions: {error}")))?;
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read OMF motions: {error}")))?;
 
     if parameters.motions.len() != motions.motions.len() {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Unexpected data stored in OMF file, count of motions and motions definitions mismatch: {} got, {} expected",
         parameters.motions.len(),
         motions.motions.len()

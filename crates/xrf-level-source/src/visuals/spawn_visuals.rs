@@ -27,7 +27,7 @@ impl SpawnVisuals {
   ///
   /// # Errors
   ///
-  /// Returns the read error, repeated on later requests.
+  /// Returns the invalid error, repeated on later requests.
   pub(crate) fn get_or_read(
     &self,
     key: SpawnVisualKey,

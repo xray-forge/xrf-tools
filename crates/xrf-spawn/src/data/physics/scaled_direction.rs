@@ -50,7 +50,7 @@ impl FromStr for ScaledDirection {
 
   fn from_str(string: &str) -> Result<Self, Self::Err> {
     let (direction, magnitude) = string.split_once(',').ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Failed to parse scaled direction '{string}', expected a packed direction and a magnitude"
       ))
     })?;
@@ -59,11 +59,11 @@ impl FromStr for ScaledDirection {
       direction: direction
         .trim()
         .parse()
-        .map_err(|error| XrfError::new_parsing_error(format!("Failed to parse packed direction: {error}")))?,
+        .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse packed direction: {error}")))?,
       magnitude: magnitude
         .trim()
         .parse()
-        .map_err(|error| XrfError::new_parsing_error(format!("Failed to parse direction magnitude: {error}")))?,
+        .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse direction magnitude: {error}")))?,
     })
   }
 }

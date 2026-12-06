@@ -20,13 +20,13 @@ impl TextureEncodedDescriptor {
   /// `ETFormat` has no member for, which a descriptor could only misname.
   pub fn of(metadata: &DdsMetadata, format: Option<ThmFormat>) -> XrfResult<ThmFile> {
     if metadata.is_volume {
-      return Err(XrfError::new_texture_processing_error(
+      return Err(XrfError::new_invalid_error(
         "Cannot describe a volume texture, which no texture descriptor type names",
       ));
     }
 
     let format: ThmFormat = format.or_else(|| Self::format_of(metadata.format)).ok_or_else(|| {
-      XrfError::new_texture_processing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Cannot describe a texture in {} without being told its format, which no descriptor format names",
         metadata.get_format_label()
       ))

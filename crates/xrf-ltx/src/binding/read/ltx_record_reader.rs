@@ -59,7 +59,7 @@ impl LtxRecordReader {
       )
     };
 
-    read().map_err(|error| XrfError::new_read_error(format!("{} was not read: {error}", format_path(path))))
+    read().map_err(|error| XrfError::new_invalid_error(format!("{} was not read: {error}", format_path(path))))
   }
 
   /// Reads `text`, handing each section to `visit` until it returns an error.
@@ -376,7 +376,7 @@ mod test {
   #[test]
   fn a_refusal_below_a_failed_visit_is_the_one_reported() {
     let refused = |text: &str| -> String {
-      LtxRecordReader::read_str(text, |_| Err(XrfError::new_parsing_error("visit refused")))
+      LtxRecordReader::read_str(text, |_| Err(XrfError::new_invalid_error("visit refused")))
         .expect_err("the text to be refused")
         .to_string()
     };
@@ -394,7 +394,7 @@ mod test {
       visited.push(String::from(record.name()));
 
       if record.name() == "b" {
-        Err(XrfError::new_parsing_error("b refused"))
+        Err(XrfError::new_invalid_error("b refused"))
       } else {
         Ok(())
       }
@@ -413,7 +413,7 @@ mod test {
     fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
       let section: &L::Section = ltx
         .section(section_name)
-        .ok_or_else(|| XrfError::new_parsing_error(format!("Point section '{section_name}' should be defined")))?;
+        .ok_or_else(|| XrfError::new_invalid_error(format!("Point section '{section_name}' should be defined")))?;
 
       Ok(Self {
         value: section.read_field("value")?,

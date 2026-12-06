@@ -70,14 +70,14 @@ impl LevelSpawnObject {
   /// fields do not read.
   pub(crate) fn import_record<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Level spawn record '{section_name}' should be defined in ltx file"
       ))
     })?;
     let id: u32 = match section.read_optional_field(Self::CHUNK_ID)? {
       Some(id) => id,
       None => section_name.parse().map_err(|_| {
-        XrfError::new_parsing_error(format!(
+        XrfError::new_invalid_error(format!(
           "Level spawn record '{section_name}' is not named by its place in the list, and holds no {}",
           Self::CHUNK_ID
         ))
@@ -97,7 +97,7 @@ impl LevelSpawnObject {
         direction: section.read_field("direction")?,
         payload: UrlBase64::decode(&section.read_field::<String>(Self::PAYLOAD)?)?,
       }),
-      Some(form) => Err(XrfError::new_parsing_error(format!(
+      Some(form) => Err(XrfError::new_invalid_error(format!(
         "Level spawn record '{section_name}' is of form '{form}', expected none for a typed object or '{}'",
         Self::VERBATIM_FORM
       ))),

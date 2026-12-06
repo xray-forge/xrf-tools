@@ -188,7 +188,7 @@ impl EditableMesh {
     if let Some(stored) = points.point_faces
       && stored != mesh.get_point_faces()?
     {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Mesh '{}' stores point face lists its faces do not give, which writing them back could not reproduce",
         mesh.name
       )));
@@ -353,7 +353,7 @@ impl EditableMesh {
     let size: u64 = chunk.read_bytes_remain();
 
     if !size.is_multiple_of(TRIPLE_SIZE) {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Unexpected corner normals chunk of {size} bytes, which does not divide into {TRIPLE_SIZE} byte triples"
       )));
     }
@@ -373,7 +373,7 @@ impl EditableMesh {
     let size: u64 = chunk.read_bytes_remain();
 
     if !size.is_multiple_of(4) {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Unexpected smoothing group chunk of {size} bytes, which does not divide into 4 byte masks"
       )));
     }

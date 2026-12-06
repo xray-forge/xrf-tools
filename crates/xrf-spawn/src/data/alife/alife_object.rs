@@ -366,7 +366,7 @@ mod tests {
 
     assert_eq!(
       error.to_string(),
-      "Parsing error: Unknown ALife object section 'unknown_section', no CLSID mapping exists"
+      "Invalid error: Unknown ALife object section 'unknown_section', no CLSID mapping exists"
     );
 
     Ok(())
@@ -382,7 +382,7 @@ mod tests {
 
     assert_eq!(
       error.to_string(),
-      "Parsing error: Unknown ALife object section 'unknown_section', no CLSID mapping exists"
+      "Invalid error: Unknown ALife object section 'unknown_section', no CLSID mapping exists"
     );
 
     Ok(())

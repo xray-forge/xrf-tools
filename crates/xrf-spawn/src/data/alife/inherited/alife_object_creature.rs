@@ -135,7 +135,7 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
   /// Import ALife creature object from ltx config section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, _: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "ALife object '{}' should be defined in ltx file ({})",
         section_name,
         file!()

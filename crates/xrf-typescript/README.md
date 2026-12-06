@@ -39,7 +39,7 @@ fn main() -> xrf_error::XrfResult {
 
 - The parser uses SWC's TypeScript syntax with default options, so JSX (`.tsx`) is not accepted.
 - A file that cannot be read is `XrfError::Io`.
-- Any syntax diagnostic, even one the parser recovered from, is `XrfError::Parsing`, listing each as
+- Any syntax diagnostic, even one the parser recovered from, is `XrfError::Invalid`, listing each as
   `path:line:column: message`. A program with syntax errors is never returned as clean.
 
 ## Render types

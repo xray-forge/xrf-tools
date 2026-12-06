@@ -185,7 +185,7 @@ fn formatting_refuses_a_value_leaving_a_quote_open_naming_its_section_and_key() 
 
   assert_eq!(
     document.to_formatted().expect_err("an open quote").to_string(),
-    "Convert error: Value of 'x' in section 's' leaves a quote open, which no reader takes back"
+    "Invalid error: Value of 'x' in section 's' leaves a quote open, which no reader takes back"
   );
 
   Ok(())

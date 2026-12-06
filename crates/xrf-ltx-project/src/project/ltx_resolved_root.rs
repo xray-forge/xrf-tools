@@ -108,7 +108,7 @@ mod test {
 
     assert!(
       root
-        .get_or_try_init(|| Err(XrfError::new_convert_error("the source was unreachable")))
+        .get_or_try_init(|| Err(XrfError::new_invalid_error("the source was unreachable")))
         .is_err()
     );
 

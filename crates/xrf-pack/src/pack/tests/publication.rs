@@ -160,7 +160,7 @@ fn a_name_it_cannot_encode_leaves_the_destination_as_it_found_it() {
   ))
   .expect_err("a name the engine cannot read is refused");
 
-  assert!(matches!(error, XrfError::Encoding { .. }));
+  assert!(matches!(error, XrfError::Invalid { .. }));
   assert_eq!(list_files(&destination), Vec::<String>::new());
 }
 

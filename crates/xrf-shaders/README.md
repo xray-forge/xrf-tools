@@ -100,7 +100,7 @@ between the vertex and pixel programs.
 
 - Computed names are not evaluated.
 - Calls in comments, including a commented-out `--[[ ]]` draft, produce no pass.
-- A Lua syntax error is `XrfError::Verify`.
+- A Lua syntax error is `XrfError::Invalid`.
 
 The function a pass is declared in decides when the engine compiles it:
 
@@ -179,12 +179,13 @@ fn main() -> XrfResult {
 }
 ```
 
-Errors:
+`XrayShader::load` returns an `XrayShaderLoadError`, whose kind a verifier reports as its own finding. Each kind carries
+the `XrfError` it converts back into with `?`:
 
-- A missing source, or an include no candidate holds, is `XrfError::NotFound`, naming the including file and line.
-- A malformed include (no quote or bracket, no closing delimiter, an empty path) is `XrfError::Invalid`.
-- An include cycle is `XrfError::Verify`.
-- A loader's own error passes through unchanged.
+- `Missing`: a missing source, or an include no candidate holds, naming the including file and line (`NotFound`).
+- `Syntax`: a malformed include (no quote or bracket, no closing delimiter, an empty path) (`Invalid`).
+- `Cycle`: an include that reaches a file already being resolved (`Invalid`).
+- `Read`: the loader's own error, unchanged.
 
 `XrayShader::is_source_path` recognizes a compiled source in a VFS listing by its extension, ignoring ASCII case, from
 `XrayShader::SOURCE_FILE_EXTENSIONS` (`h`, `vs`, `ps`, `cs`, `hs`, `ds`, `gs`). `.s` scripts are not sources.

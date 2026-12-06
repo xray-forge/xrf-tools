@@ -47,7 +47,7 @@ fn read_group(chunks: &[Vec<u8>]) -> XrfResult<ParticleGroup> {
 
 fn assert_parsing_error_naming<R: std::fmt::Debug>(result: XrfResult<R>, name: &str) {
   match result {
-    Err(XrfError::Parsing { message }) => assert!(message.contains(name), "'{message}' should name {name}"),
+    Err(XrfError::Invalid { message }) => assert!(message.contains(name), "'{message}' should name {name}"),
     other => panic!("expected a parsing error naming {name}, got {other:?}"),
   }
 }
@@ -246,6 +246,6 @@ fn refuses_a_library_header_with_bytes_left_over() {
 
   assert!(matches!(
     ParticlesFile::read_from_bytes(library),
-    Err(XrfError::ChunkNotEnded { .. })
+    Err(XrfError::Invalid { message }) if message.starts_with("Chunk is not ended")
   ));
 }

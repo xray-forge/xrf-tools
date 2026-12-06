@@ -148,7 +148,7 @@ impl Section {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when the section lacks the field, or its value is not a valid `T`.
+  /// Returns an invalid error when the section lacks the field, or its value is not a valid `T`.
   pub fn read_field<T: FromStr>(&self, key: &str) -> XrfResult<T> {
     LtxSectionRead::read_field(self, key)
   }
@@ -157,7 +157,7 @@ impl Section {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when the value is not a valid `T`.
+  /// Returns an invalid error when the value is not a valid `T`.
   pub fn read_optional_field<T: FromStr>(&self, key: &str) -> XrfResult<Option<T>> {
     LtxSectionRead::read_optional_field(self, key)
   }

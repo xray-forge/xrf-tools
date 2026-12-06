@@ -26,7 +26,7 @@ impl BuildTextureAdvancedChain {
     let (width, height): (u32, u32) = base.dimensions();
 
     if width == 0 || height == 0 {
-      return Err(XrfError::new_texture_processing_error(
+      return Err(XrfError::new_invalid_error(
         "Cannot build a mip chain from an image with no pixels",
       ));
     }
@@ -40,7 +40,7 @@ impl BuildTextureAdvancedChain {
       let above: &RgbaImage = levels.last().expect("the chain starts at its base");
 
       if !above.width().is_multiple_of(2) || !above.height().is_multiple_of(2) {
-        return Err(XrfError::new_texture_processing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "The 'Advanced' mip filter halves each level by 2x2 averages, and level {} of a {width}x{height} texture is \
            {}x{}, which has no pair for its last texel",
           level - 1,

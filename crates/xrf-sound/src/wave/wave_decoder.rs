@@ -42,24 +42,24 @@ impl WaveDecoder {
       .map_err(|error| Self::new_error("Could not open sound", &error))?;
     let track = reader
       .default_track(TrackType::Audio)
-      .ok_or_else(|| XrfError::new_read_error("Sound has no audio track"))?;
+      .ok_or_else(|| XrfError::new_invalid_error("Sound has no audio track"))?;
     let Some(CodecParameters::Audio(parameters)) = track.codec_params.as_ref() else {
-      return Err(XrfError::new_read_error(
+      return Err(XrfError::new_invalid_error(
         "Sound's track carries no audio codec parameters",
       ));
     };
     let sample_rate: u32 = parameters
       .sample_rate
       .filter(|rate| *rate > 0)
-      .ok_or_else(|| XrfError::new_read_error("Sound has no sample rate"))?;
+      .ok_or_else(|| XrfError::new_invalid_error("Sound has no sample rate"))?;
     let channels: u16 = parameters
       .channels
       .as_ref()
       .map_or(Ok(0), |channels| u16::try_from(channels.count()))
-      .map_err(|_| XrfError::new_read_error("Sound has more channels than a sound can"))?;
+      .map_err(|_| XrfError::new_invalid_error("Sound has more channels than a sound can"))?;
     let samples_count: u64 = track
       .num_frames
-      .ok_or_else(|| XrfError::new_read_error("Sound does not state its length"))?;
+      .ok_or_else(|| XrfError::new_invalid_error("Sound does not state its length"))?;
     let track_id: u32 = track.id;
     let decoder: Box<dyn AudioDecoder> = symphonia::default::get_codecs()
       .make_audio_decoder(parameters, &AudioDecoderOptions::default())
@@ -136,7 +136,7 @@ impl WaveDecoder {
       };
 
       if buffer.num_planes() != usize::from(self.channels) {
-        return Err(XrfError::new_read_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Sound packet decoded {} channels, not the track's {}",
           buffer.num_planes(),
           self.channels
@@ -150,6 +150,6 @@ impl WaveDecoder {
   }
 
   fn new_error(context: &str, error: &SymphoniaError) -> XrfError {
-    XrfError::new_read_error(format!("{context}: {error}"))
+    XrfError::new_invalid_error(format!("{context}: {error}"))
   }
 }

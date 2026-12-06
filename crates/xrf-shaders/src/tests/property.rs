@@ -117,7 +117,7 @@ fn refuses_a_fixed_field_that_does_not_terminate() -> XrfResult {
 
   assert_eq!(
     read(&bytes).unwrap_err().to_string(),
-    "Missing terminator error: Shader blender property value is not null terminated"
+    "Invalid error: Shader blender property value is not null terminated"
   );
 
   Ok(())

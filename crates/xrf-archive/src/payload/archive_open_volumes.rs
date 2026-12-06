@@ -35,7 +35,7 @@ impl<'a> ArchiveOpenVolumes<'a> {
   ///
   /// # Errors
   ///
-  /// Returns a read error when the entry names a volume outside this project.
+  /// Returns an invalid error when the entry names a volume outside this project.
   pub fn get_unpack_root_of(&self, descriptor: &ArchiveFileDescriptor) -> XrfResult<&Path> {
     Ok(&self.project.get_volume_of(descriptor)?.output_root_path)
   }
@@ -44,7 +44,7 @@ impl<'a> ArchiveOpenVolumes<'a> {
   ///
   /// # Errors
   ///
-  /// Returns a read error when the entry declares bytes past its volume's end, its payload cannot be decompressed, or
+  /// Returns an invalid error when the entry declares bytes past its volume's end, its payload cannot be decompressed, or
   /// it fails the checksum its volume recorded.
   pub fn read_bytes(&self, descriptor: &ArchiveFileDescriptor) -> XrfResult<Vec<u8>> {
     self.locate(descriptor)?.read_bytes()
@@ -54,7 +54,7 @@ impl<'a> ArchiveOpenVolumes<'a> {
   ///
   /// # Errors
   ///
-  /// Returns a read error when the entry declares bytes past its volume's end, and an IO error when the copy fails.
+  /// Returns an invalid error when the entry declares bytes past its volume's end, and an IO error when the copy fails.
   pub fn write_contents(&self, target: &mut File, descriptor: &ArchiveFileDescriptor) -> XrfResult {
     self.locate(descriptor)?.write_contents(target)
   }

@@ -238,7 +238,7 @@ mod tests {
       ],
     };
     let reason: &str =
-      "Assertion error: Spawn packet is of spawn version 118, Shadow of Chernobyl's, whose layout is not supported";
+      "Invalid error: Spawn packet is of spawn version 118, Shadow of Chernobyl's, whose layout is not supported";
     let (imported, export, text) = unpack_and_import(&list, "level_spawn_file/verbatim")?;
 
     assert_eq!(

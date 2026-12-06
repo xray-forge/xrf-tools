@@ -41,7 +41,7 @@ impl DdsFile {
     let mut file: File = File::open(path.as_ref())?;
     let file_size: u64 = file.metadata()?.len();
     let dds: Dds = Dds::read(&mut file).map_err(|error| {
-      XrfError::new_texture_processing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Failed to read texture by path {}, error: {}",
         format_path(path.as_ref()),
         error,
@@ -63,7 +63,7 @@ impl DdsFile {
     let file: File = File::open(path.as_ref())?;
     let file_size: u64 = file.metadata()?.len();
     let dds: Dds = Dds::read(&mut file.take(DX10_HEADER_SIZE)).map_err(|error| {
-      XrfError::new_texture_processing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Failed to read texture header by path {}, error: {}",
         format_path(path.as_ref()),
         error,
@@ -80,10 +80,9 @@ impl DdsFile {
   /// Returns an error when the bytes do not begin with a readable DDS header.
   pub fn read_metadata_from_bytes(bytes: &[u8]) -> XrfResult<DdsMetadata> {
     let file_size: u64 = u64::try_from(bytes.len())
-      .map_err(|_| XrfError::new_texture_processing_error("DDS input exceeds the supported size range"))?;
-    let dds: Dds = Self::read_header(bytes).map_err(|error| {
-      XrfError::new_texture_processing_error(format!("Failed to read DDS header from memory: {error}."))
-    })?;
+      .map_err(|_| XrfError::new_invalid_error("DDS input exceeds the supported size range"))?;
+    let dds: Dds = Self::read_header(bytes)
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read DDS header from memory: {error}.")))?;
 
     Self::header_metadata(&dds, file_size)
   }
@@ -95,9 +94,9 @@ impl DdsFile {
   /// Returns an error when the bytes do not hold a readable DDS.
   pub fn read_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
     let file_size: u64 = u64::try_from(bytes.len())
-      .map_err(|_| XrfError::new_texture_processing_error("DDS input exceeds the supported size range"))?;
+      .map_err(|_| XrfError::new_invalid_error("DDS input exceeds the supported size range"))?;
     let dds: Dds = Dds::read(&mut Cursor::new(bytes))
-      .map_err(|error| XrfError::new_texture_processing_error(format!("Failed to read DDS from memory: {error}.")))?;
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read DDS from memory: {error}.")))?;
 
     Self::from_parsed(dds, file_size)
   }
@@ -109,11 +108,11 @@ impl DdsFile {
   /// Returns an error when the bytes do not hold a readable DDS.
   pub fn read_from_vec(mut bytes: Vec<u8>) -> XrfResult<Self> {
     let file_size: u64 = u64::try_from(bytes.len())
-      .map_err(|_| XrfError::new_texture_processing_error("DDS input exceeds the supported size range"))?;
+      .map_err(|_| XrfError::new_invalid_error("DDS input exceeds the supported size range"))?;
     let mut dds: Dds = Self::read_header(&bytes)
-      .map_err(|error| XrfError::new_texture_processing_error(format!("Failed to read DDS from memory: {error}.")))?;
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read DDS from memory: {error}.")))?;
     let header_size: usize = usize::try_from(Self::header_size(&dds))
-      .map_err(|_| XrfError::new_texture_processing_error("DDS header exceeds the supported size range"))?;
+      .map_err(|_| XrfError::new_invalid_error("DDS header exceeds the supported size range"))?;
 
     // The header read whole, so the payload is everything after it, as a read of the whole file answers it.
     bytes.drain(..header_size);
@@ -125,11 +124,11 @@ impl DdsFile {
   /// Wraps a freshly encoded texture, deriving the sizes its header and payload occupy.
   pub(crate) fn from_encoded(dds: Dds) -> XrfResult<Self> {
     let data_size: u64 = u64::try_from(dds.data.len())
-      .map_err(|_| XrfError::new_texture_processing_error("Encoded DDS exceeds the supported size range"))?;
+      .map_err(|_| XrfError::new_invalid_error("Encoded DDS exceeds the supported size range"))?;
     let metadata_size: u64 = Self::header_size(&dds);
     let file_size: u64 = metadata_size
       .checked_add(data_size)
-      .ok_or_else(|| XrfError::new_texture_processing_error("Encoded DDS size overflowed"))?;
+      .ok_or_else(|| XrfError::new_invalid_error("Encoded DDS size overflowed"))?;
 
     Ok(Self {
       dds,
@@ -182,7 +181,7 @@ impl DdsFile {
     match image_dds::image_from_dds(&self.dds, mipmap_level) {
       Ok(image) => Ok(image),
       Err(error) => DdsUncompressedDecoder::decode(&self.dds, mipmap_level).map_err(|fallback| {
-        XrfError::new_texture_processing_error(format!(
+        XrfError::new_invalid_error(format!(
           "Failed to convert DDS to RGBA image: {error}, and it is no expandable packing either: {fallback}"
         ))
       }),
@@ -227,7 +226,7 @@ impl DdsFile {
 
     PngEncoder::new(bytes.by_ref())
       .write_image(image.as_raw(), image.width(), image.height(), ExtendedColorType::Rgba8)
-      .map_err(|error| XrfError::new_texture_processing_error(format!("Failed to encode DDS as PNG: {error}.")))?;
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to encode DDS as PNG: {error}.")))?;
 
     Ok(DdsPng {
       width: image.width(),
@@ -256,7 +255,7 @@ impl DdsFile {
   ///
   /// Returns an error when `out` refuses a write.
   pub fn write_to(&self, out: &mut impl Write) -> XrfResult {
-    self.dds.write(out).map_texture_processing_err()
+    self.dds.write(out).map_invalid_err()
   }
 
   /// Whether the renderer the engine ships with will load this texture.
@@ -279,7 +278,7 @@ impl DdsFile {
   /// Returns an error when the bytes do not begin with a readable DDS header.
   pub fn read_xray_compatibility_from_bytes(bytes: &[u8]) -> XrfResult<bool> {
     let dds: Dds = Self::read_header(bytes)
-      .map_err(|error| XrfError::new_texture_processing_error(format!("Failed to read DDS from memory: {error}.")))?;
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read DDS from memory: {error}.")))?;
 
     Ok(Self::is_xray_compatible_header(&dds))
   }
@@ -321,10 +320,10 @@ impl DdsFile {
 
   fn from_parsed(dds: Dds, file_size: u64) -> XrfResult<Self> {
     let data_size: u64 = u64::try_from(dds.data.len())
-      .map_err(|_| XrfError::new_texture_processing_error("DDS payload exceeds the supported size range"))?;
+      .map_err(|_| XrfError::new_invalid_error("DDS payload exceeds the supported size range"))?;
     let metadata_size: u64 = file_size
       .checked_sub(data_size)
-      .ok_or_else(|| XrfError::new_texture_processing_error("DDS payload is larger than its source"))?;
+      .ok_or_else(|| XrfError::new_invalid_error("DDS payload is larger than its source"))?;
 
     Ok(Self {
       dds,
@@ -339,7 +338,7 @@ impl DdsFile {
 
     Ok(DdsMetadata {
       data_size: usize::try_from(file_size.saturating_sub(metadata_size))
-        .map_err(|_| XrfError::new_texture_processing_error("DDS payload exceeds the supported size range"))?,
+        .map_err(|_| XrfError::new_invalid_error("DDS payload exceeds the supported size range"))?,
       ..DdsMetadata::from_dds(dds, file_size, metadata_size)
     })
   }

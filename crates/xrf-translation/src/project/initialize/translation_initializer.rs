@@ -39,8 +39,8 @@ impl TranslationInitializer {
   ///
   /// # Errors
   ///
-  /// Returns a read error when a directory cannot be walked, a parsing error for a source that cannot be read, and an
-  /// IO error when one cannot be replaced.
+  /// Returns an IO error when a directory cannot be walked or a source cannot be replaced, and an invalid error for a
+  /// source that cannot be read.
   pub fn initialize_opt(path: &Path, options: TranslationInitializeOptions) -> XrfResult<TranslationInitializeResult> {
     let started_at: Instant = Instant::now();
 
@@ -71,11 +71,14 @@ impl TranslationInitializer {
     let mut result: TranslationInitializeResult = TranslationInitializeResult::new();
 
     for entry in WalkDir::new(dir).sort_by_file_name() {
+      // A walk error without an io source — a filesystem loop — keeps no io kind to report.
       let entry: DirEntry = entry.map_err(|error| {
-        XrfError::new_read_error(format!(
-          "Failed to walk translation directory '{}': {error}",
-          format_path(dir)
-        ))
+        let message: String = format!("Failed to walk translation directory '{}': {error}", format_path(dir));
+
+        match error.io_error() {
+          Some(cause) => XrfError::new_io_error(message, cause.kind()),
+          None => XrfError::new_invalid_error(message),
+        }
       })?;
 
       if entry.path().is_file() {

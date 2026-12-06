@@ -51,7 +51,7 @@ impl BuildPrjName {
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, size: usize) -> XrfResult<Self> {
     let bytes: Vec<u8> = reader.read_bytes(size)?;
     let Some(end) = bytes.iter().position(|byte| *byte == 0) else {
-      return Err(XrfError::new_no_terminator_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "A {size}-byte build project name is not null terminated"
       )));
     };

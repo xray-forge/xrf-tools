@@ -65,7 +65,7 @@ impl ReportVerdict {
       }
       Status::Failed => Err(CommandError::new_check_failed(report.count_findings().max(1))),
       status @ (Status::Error | Status::Incomplete | Status::Skipped) => {
-        Err(XrfError::new_verify_error(format!("{subject} did not complete, status: {status}")).into())
+        Err(XrfError::new_invalid_error(format!("{subject} did not complete, status: {status}")).into())
       }
     }
   }

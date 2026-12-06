@@ -35,10 +35,10 @@ impl GeneratedShaderFile {
       Ok(_) => {}
       Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
       Err(error) => {
-        return Err(XrfError::new_read_error(format!(
-          "Cannot read generated shader '{}': {error}",
-          self.path.display()
-        )));
+        return Err(XrfError::new_io_error(
+          format!("Cannot read generated shader '{}': {error}", self.path.display()),
+          error.kind(),
+        ));
       }
     }
 

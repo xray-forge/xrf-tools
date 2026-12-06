@@ -70,7 +70,7 @@ impl AlifeStateReadWrite for AlifeObjectClimable {
 
   fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "ALife object '{}' should be defined in ltx file ({})",
         section_name,
         file!()

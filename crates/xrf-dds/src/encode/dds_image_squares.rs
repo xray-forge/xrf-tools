@@ -54,9 +54,7 @@ impl DdsImageSquares {
   /// Returns an error when no pixel was compared.
   pub(crate) fn finish(self) -> XrfResult<DdsImageDifference> {
     if self.pixels == 0 {
-      return Err(XrfError::new_texture_processing_error(
-        "Cannot compare images with no pixels",
-      ));
+      return Err(XrfError::new_invalid_error("Cannot compare images with no pixels"));
     }
 
     // Exact in `f64`: a 4096² picture's total stays far below 2^53.

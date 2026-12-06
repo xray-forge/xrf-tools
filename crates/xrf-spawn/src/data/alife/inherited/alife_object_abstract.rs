@@ -60,7 +60,7 @@ impl LtxImportExport for AlifeObjectAbstract {
   /// Import generic ALife object base data from ltx config section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "ALife object '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -223,7 +223,7 @@ mod tests {
 
     assert!(matches!(
       AlifeObjectAbstract::import("object", &ltx),
-      Err(XrfError::Parsing { message }) if message.contains("not valid UTF-8")
+      Err(XrfError::Invalid { message }) if message.contains("not valid UTF-8")
     ));
 
     Ok(())

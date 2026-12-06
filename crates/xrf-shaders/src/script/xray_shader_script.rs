@@ -116,7 +116,7 @@ end
   fn reports_luajit_syntax_errors() {
     let result = XrayShaderScript::parse(Path::new("invalid.s"), "function normal(");
 
-    assert!(matches!(result, Err(XrfError::Verify { .. })));
+    assert!(matches!(result, Err(XrfError::Invalid { .. })));
   }
   // `shaders/r2/effects_lightplanes.s`, whose commented-out first draft is the trap: read it and the pass reads as
   // `zero, one`, which draws nothing at all.

@@ -34,7 +34,7 @@ impl XrayDiskSwap {
 
         Some(
           StagedFile::stage(&target, &StagedFile::name_sibling(&target, "staged")?, bytes).map_err(|error| {
-            XrfError::new_asset_error(format!("failed to stage '{}': {error}", format_path(&target)))
+            XrfError::new_invalid_error(format!("failed to stage '{}': {error}", format_path(&target)))
           })?,
         )
       }
@@ -97,14 +97,14 @@ impl XrayDiskSwap {
       .unwrap_or_else(PoisonError::into_inner)
       .take()
       .ok_or_else(|| {
-        XrfError::new_asset_error(format!(
+        XrfError::new_invalid_error(format!(
           "cannot write '{}': its staged write was spent by an earlier commit",
           format_path(target)
         ))
       })?;
 
     if staged.get_target() != target {
-      return Err(XrfError::new_asset_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "cannot write '{}': its staged write stands beside '{}'",
         format_path(target),
         format_path(staged.get_target())
@@ -117,7 +117,7 @@ impl XrayDiskSwap {
       && staged.get_staged_path().file_name().is_some_and(StagedFile::is_sibling);
 
     if !is_sibling {
-      return Err(XrfError::new_asset_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "cannot write '{}': its staged write '{}' is not a sibling named by StagedFile::name_sibling",
         format_path(target),
         format_path(staged.get_staged_path())
@@ -137,7 +137,7 @@ impl XrayDiskSwap {
 
     for directory in missing.into_iter().rev() {
       fs::create_dir(directory).map_err(|error| {
-        XrfError::new_asset_error(format!("failed to create '{}': {error}", format_path(directory)))
+        XrfError::new_invalid_error(format!("failed to create '{}': {error}", format_path(directory)))
       })?;
 
       self.directories.push(directory.to_path_buf());

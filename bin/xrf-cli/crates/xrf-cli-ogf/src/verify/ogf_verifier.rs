@@ -66,7 +66,7 @@ impl<'a> OgfVerifier<'a> {
 
       stats.files += 1;
 
-      // A read error is a value here, but a panic inside the reader is not: the release profile aborts,
+      // An invalid error is a value here, but a panic inside the reader is not: the release profile aborts,
       // which is the right outcome because a panic is a defect rather than a property of the file.
       let file: OgfFile = match OgfFile::read_from_path(&path) {
         Ok(file) => file,

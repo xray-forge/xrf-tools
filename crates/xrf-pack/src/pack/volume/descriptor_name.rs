@@ -13,7 +13,7 @@ impl DescriptorName {
   /// Encode a name as the windows-1251 the engine reads, refusing one no descriptor row can declare.
   pub(crate) fn encode(name: &str) -> XrfResult<Self> {
     let encoded: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(name).map_err(|error| {
-      XrfError::new_encoding_error(format!(
+      XrfError::new_invalid_error(format!(
         "File name '{name}' cannot be written as windows-1251, which the engine requires: {error}"
       ))
     })?;

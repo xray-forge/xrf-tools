@@ -34,8 +34,8 @@ impl XmlEngineSource {
   ///
   /// # Errors
   ///
-  /// Returns what [`XmlIncludes::expand`] and `read` return for an include, an encoding error as
-  /// [`Self::find_encoding`] and [`Self::decode`] give one, and a parsing error when neither the document nor its
+  /// Returns what [`XmlIncludes::expand`] and `read` return for an include, an invalid error as
+  /// [`Self::find_encoding`] and [`Self::decode`] give one, and an invalid error when neither the document nor its
   /// repaired copy is well-formed or it declares a DTD ([`XmlSourceDocument::parse`]).
   pub fn parse(source: &[u8], read: &mut dyn FnMut(&str) -> XrfResult<Vec<u8>>) -> XrfResult<XmlSourceDocument> {
     let expanded: Vec<u8> = XmlIncludes::expand(source, &mut |name| read(&Self::resolve_include(name)))?;
@@ -51,11 +51,11 @@ impl XmlEngineSource {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error for UTF-16, which no gameplay config encoder holds and which decoding as a code page
+  /// Returns an invalid error for UTF-16, which no gameplay config encoder holds and which decoding as a code page
   /// would silently mangle, and for a declaration naming a code page there is no encoder for.
   pub fn find_encoding(data: &[u8]) -> XrfResult<XrayEncoding> {
     if Self::UTF16_BYTE_ORDER_MARKS.iter().any(|mark| data.starts_with(mark)) {
-      return Err(XrfError::new_encoding_error(
+      return Err(XrfError::new_invalid_error(
         "XML is UTF-16, which gameplay configs cannot be written as",
       ));
     }
@@ -79,7 +79,7 @@ impl XmlEngineSource {
   ///
   /// # Errors
   ///
-  /// As [`Self::find_encoding`], and an encoding error for bytes that do not decode as it.
+  /// As [`Self::find_encoding`], and an invalid error for bytes that do not decode as it.
   pub fn decode(data: &[u8]) -> XrfResult<String> {
     let encoding: XrayEncoding = Self::find_encoding(data)?;
     let (_, body) = Self::split_byte_order_mark(data);
@@ -88,7 +88,7 @@ impl XmlEngineSource {
     // report them as an IO failure, which a caller reads as the file never having been read.
     encoding
       .decode_field(body)
-      .map_err(|error| XrfError::new_encoding_error(error.to_string()))
+      .map_err(|error| XrfError::new_invalid_error(error.to_string()))
   }
 }
 

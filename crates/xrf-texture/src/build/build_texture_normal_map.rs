@@ -18,19 +18,19 @@ impl BuildTextureNormalMap {
   /// its size is not the source's.
   pub fn accept(&self, name: &str, size: (u32, u32)) -> XrfResult<&RgbaImage> {
     if self.descriptor.texture_type.unwrap_or_default() != ThmTextureType::NormalMap {
-      return Err(XrfError::new_texture_processing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "External normal map '{name}' is not described as a normal map, the only type the SDK takes for one"
       )));
     }
 
     if self.descriptor.texture_param.as_ref().map(|param| param.format) != Some(ThmFormat::Rgba) {
-      return Err(XrfError::new_texture_processing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "External normal map '{name}' is not described as 32-bit RGBA, the only format the SDK takes for one"
       )));
     }
 
     if self.image.dimensions() != size {
-      return Err(XrfError::new_texture_processing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "External normal map '{name}' is {}x{} and the bump source {}x{}, which the SDK refuses",
         self.image.width(),
         self.image.height(),

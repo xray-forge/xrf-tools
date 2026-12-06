@@ -24,7 +24,7 @@ parse.
 - `new_declared_vec` is for a length nothing bounds, such as a decompressed size.
 - `narrow_format_size::<u8 | u16 | u32>(value, what)` narrows a length into its format field on write, where a bare `as`
   would silently truncate.
-- `assert`, `assert_equal`, `assert_not_equal` and `assert_length` return `XrfError::Assertion` for format checks.
+- `assert`, `assert_equal`, `assert_not_equal` and `assert_length` return `XrfError::Invalid` for format checks.
 - `read_exact_at` reads at an offset without moving the file's cursor, so one handle can serve several threads.
 
 ```rust

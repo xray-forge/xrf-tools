@@ -32,9 +32,7 @@ impl ImageFileWriter {
   }
 
   pub fn write_png(path: &Path, image: &RgbaImage) -> XrfResult {
-    image
-      .save_with_format(path, ImageFormat::Png)
-      .map_texture_processing_err()
+    image.save_with_format(path, ImageFormat::Png).map_invalid_err()
   }
 
   /// How the sheet about to be written at `path` differs from the one it replaces, if it does.

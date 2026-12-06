@@ -270,13 +270,16 @@ impl<T: ChunkDataSource> ChunkReader<T> {
   ///
   /// # Errors
   ///
-  /// Returns a chunk-not-ended error containing the number of unread bytes.
+  /// Returns an invalid error naming the number of unread bytes.
   #[inline]
   pub fn assert_read(&self, message: &str) -> XrfResult {
     if self.is_ended() {
       Ok(())
     } else {
-      Err(XrfError::new_chunk_not_ended_error(message, self.read_bytes_remain()))
+      Err(XrfError::new_invalid_error(format!(
+        "Chunk is not ended, {} bytes remain: {message}",
+        self.read_bytes_remain()
+      )))
     }
   }
 

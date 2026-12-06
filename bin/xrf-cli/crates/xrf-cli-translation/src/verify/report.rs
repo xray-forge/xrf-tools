@@ -128,7 +128,7 @@ mod tests {
   #[test]
   fn reports_a_malformed_source_as_one_finding() {
     let json: serde_json::Value = serde_json::to_value(TranslationVerifyReport::malformed(
-      &XrfError::new_parsing_error("Expected a JSON object"),
+      &XrfError::new_invalid_error("Expected a JSON object"),
     ))
     .unwrap();
 

@@ -72,7 +72,7 @@ impl ChunkReadWrite for EditableVMap {
       0 => false,
       1 => true,
       other => {
-        return Err(XrfError::new_parsing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Unexpected polygon map mark {other} on vertex map '{name}', the editor stores 0 or 1"
         )));
       }

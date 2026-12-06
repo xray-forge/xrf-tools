@@ -15,7 +15,7 @@ impl XmlDocument {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when the input is not a well-formed XML document, or nests elements deeper than
+  /// Returns an invalid error when the input is not a well-formed XML document, or nests elements deeper than
   /// [`XmlParseOptions::MAX_DEPTH`].
   pub fn parse(input: &str, options: XmlParseOptions) -> XrfResult<Self> {
     Ok(Self {
@@ -27,8 +27,7 @@ impl XmlDocument {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error for unsupported or invalid input encodings, or a parsing error for
-  /// malformed XML.
+  /// Returns an invalid error for unsupported or invalid input encodings and for malformed XML.
   pub fn parse_bytes(input: &[u8], options: XmlParseOptions) -> XrfResult<Self> {
     Self::parse(&XmlEncoding::decode(input)?, options)
   }

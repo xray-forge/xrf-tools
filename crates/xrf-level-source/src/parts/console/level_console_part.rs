@@ -30,12 +30,12 @@ impl LevelConsolePart {
   ///
   /// # Errors
   ///
-  /// Returns the read error of the shipped defaults, repeated on later requests.
+  /// Returns the invalid error of the shipped defaults, repeated on later requests.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<LevelConsoleDefaults>> {
     current.parts.get_or_record::<Self>(search, |search| {
       LevelConsoleDefaults::read(search, &current.roots)
         .map(Arc::new)
-        .map_err(|error| XrfError::new_read_error(format!("Failed to read the game's console defaults: {error}")))
+        .map_err(|error| XrfError::new_invalid_error(format!("Failed to read the game's console defaults: {error}")))
     })
   }
 }

@@ -50,7 +50,7 @@ impl AnimatedSkeleton {
   /// Returns an error when the bind records do not pair with the bones.
   pub fn new(bones: &[OgfBone], binds: &[OgfBoneIkData], libraries: Vec<Arc<AnimationLibrary>>) -> XrfResult<Self> {
     if binds.len() != bones.len() {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "A skeleton of {} bones carries {} bind records",
         bones.len(),
         binds.len()

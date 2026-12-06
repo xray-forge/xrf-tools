@@ -26,7 +26,7 @@ impl XmlSourceDocument {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when neither the input nor its repaired copy is well-formed, or when elements nest deeper
+  /// Returns an invalid error when neither the input nor its repaired copy is well-formed, or when elements nest deeper
   /// than [`XmlParseOptions::MAX_DEPTH`](crate::XmlParseOptions::MAX_DEPTH).
   pub fn parse(source: String) -> XrfResult<Self> {
     let root: XmlElementSpan = match XmlElementSpan::parse(&source, &source) {

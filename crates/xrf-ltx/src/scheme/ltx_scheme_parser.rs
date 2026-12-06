@@ -51,7 +51,7 @@ impl LtxSchemeParser {
   fn absorb(schemes: &mut LtxSectionSchemes, ltx: &Ltx) -> XrfResult {
     for (name, section) in ltx {
       if !name.starts_with(LTX_SYMBOL_SCHEME) {
-        return Err(XrfError::new_convert_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Failed to parse ltx schemes - scheme section declaration should be prefixed with $, \
            got [{name}]"
         )));
@@ -59,7 +59,7 @@ impl LtxSchemeParser {
 
       match schemes.entry(name.into()) {
         Entry::Occupied(_) => {
-          return Err(XrfError::new_convert_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "Failed to parse ltx schemes - duplicate declaration of [{name}] section when reading '{}'",
             format_path_or(ltx.path.as_deref(), VIRTUAL_LTX_PATH)
           )));
@@ -112,7 +112,7 @@ impl LtxSchemeParser {
 
     // Do not allow unknown typing.
     if data_type == LtxFieldDataType::TypeUnknown {
-      return Err(XrfError::new_read_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Invalid ltx [{section_name}] {field_name} configuration, unknown type '{field_data}' supplied",
       )));
     }
@@ -129,7 +129,7 @@ impl LtxSchemeParser {
   /// Parse whether strict mode is activated for ltx scheme.
   fn parse_strict_mode(field_name: &str, section_name: &str, field_data: &str) -> XrfResult<bool> {
     field_data.parse::<bool>().map_err(|error| {
-      XrfError::new_read_error(format!(
+      XrfError::new_invalid_error(format!(
         "Invalid scheme declaration, unexpected value for [{section_name}] {field_name} - '{field_data}', boolean expected ({error})"
       ))
     })

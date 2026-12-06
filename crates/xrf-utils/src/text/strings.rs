@@ -35,7 +35,7 @@ fn vector_from_string_sep<T: FromStr>(string: &str, sep: &str) -> XrfResult<Vec<
     vector.push(match T::from_str(it.trim()) {
       Ok(value) => value,
       _ => {
-        return Err(XrfError::new_parsing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Failed to parse vector from string value \"{it}\""
         )));
       }
@@ -59,7 +59,7 @@ fn vector_from_string_sep_sized<T: FromStr>(string: &str, sep: &str, size: usize
   if vector.len() == size {
     Ok(vector)
   } else {
-    Err(XrfError::new_parsing_error(format!(
+    Err(XrfError::new_invalid_error(format!(
       "Failed to parse sized vector from string, not matching size ({} instead of {})",
       vector.len(),
       size
@@ -187,11 +187,11 @@ mod tests {
 
     assert_eq!(
       vector_from_string_sized::<String>("", 3).unwrap_err().to_string(),
-      "Parsing error: Failed to parse sized vector from string, not matching size (0 instead of 3)"
+      "Invalid error: Failed to parse sized vector from string, not matching size (0 instead of 3)"
     );
     assert_eq!(
       vector_from_string_sized::<String>("a,b", 3).unwrap_err().to_string(),
-      "Parsing error: Failed to parse sized vector from string, not matching size (2 instead of 3)"
+      "Invalid error: Failed to parse sized vector from string, not matching size (2 instead of 3)"
     );
 
     Ok(())
@@ -217,13 +217,13 @@ mod tests {
       vector_from_string_sep_sized::<String>("", "#", 3)
         .unwrap_err()
         .to_string(),
-      "Parsing error: Failed to parse sized vector from string, not matching size (0 instead of 3)"
+      "Invalid error: Failed to parse sized vector from string, not matching size (0 instead of 3)"
     );
     assert_eq!(
       vector_from_string_sep_sized::<String>("a#$b", "#$", 3)
         .unwrap_err()
         .to_string(),
-      "Parsing error: Failed to parse sized vector from string, not matching size (2 instead of 3)"
+      "Invalid error: Failed to parse sized vector from string, not matching size (2 instead of 3)"
     );
 
     Ok(())

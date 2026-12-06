@@ -38,14 +38,14 @@ impl EditableSectorObject {
       .map(|channel| channel.trim().parse::<u8>())
       .collect::<Result<Vec<u8>, _>>()
       .map_err(|error| {
-        XrfError::new_parsing_error(format!(
+        XrfError::new_invalid_error(format!(
           "[{}] sector_color '{value}' is not four bytes: {error}",
           section.name
         ))
       })?;
 
     channels.try_into().map_err(|channels: Vec<u8>| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "[{}] sector_color '{value}' holds {} channels, not four",
         section.name,
         channels.len()
@@ -68,7 +68,7 @@ impl EditableToolObject for EditableSectorObject {
     let count: u32 = EditableLevelValue::read_u32(section, "items_count")?;
 
     if version < Self::MIN_VERSION || count == 0 {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Sector [{}] is of version {version} with {count} items, where the editor loads version {} or later with \
          one or more",
         section.name,

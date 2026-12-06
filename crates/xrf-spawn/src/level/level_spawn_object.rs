@@ -108,7 +108,7 @@ impl LevelSpawnObject {
     let object: AlifeObject = AlifeObject::read_spawn_packet_by(&mut reader, classes)?;
 
     if !reader.is_ended() {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Level spawn object '{}' holds {} bytes past what its class reads",
         self.name,
         reader.read_bytes_remain()

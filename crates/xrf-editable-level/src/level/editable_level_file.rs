@@ -79,7 +79,7 @@ impl EditableLevelFile {
     let version: u32 = file.get_version()?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Level scene version {version} is not {}, the only one the Level Editor opens",
         Self::VERSION
       )));

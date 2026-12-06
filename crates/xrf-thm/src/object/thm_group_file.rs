@@ -111,8 +111,8 @@ impl ThmGroupFile {
     ThmChunks::require_kind("a group", version, Self::VERSION, thumbnail_type, Self::THUMBNAIL_TYPE)?;
 
     Ok(Self {
-      thumbnail: thumbnail.ok_or_else(|| XrfError::new_parsing_error("Group thumbnail carries no preview"))?,
-      objects: objects.ok_or_else(|| XrfError::new_parsing_error("Group thumbnail carries no objects"))?,
+      thumbnail: thumbnail.ok_or_else(|| XrfError::new_invalid_error("Group thumbnail carries no preview"))?,
+      objects: objects.ok_or_else(|| XrfError::new_invalid_error("Group thumbnail carries no objects"))?,
       extra,
       trailing,
     })

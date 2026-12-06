@@ -17,7 +17,7 @@ impl DialogSource {
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the file cannot be read, and an encoding error when the bytes are UTF-16
+  /// Returns an IO error when the file cannot be read, and an invalid error when the bytes are UTF-16
   /// or do not decode as the encoding they claim.
   pub(crate) fn read(path: &Path) -> XrfResult<Self> {
     Self::decode(&fs::read(path)?)
@@ -32,7 +32,7 @@ impl DialogSource {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when the bytes are UTF-16 or do not decode as the encoding they claim.
+  /// Returns an invalid error when the bytes are UTF-16 or do not decode as the encoding they claim.
   pub(crate) fn decode(data: &[u8]) -> XrfResult<Self> {
     let encoding: XrayEncoding = XmlEngineSource::find_encoding(data)?;
     let (mark, body) = XmlEngineSource::split_byte_order_mark(data);
@@ -42,7 +42,7 @@ impl DialogSource {
       encoding,
       text: encoding
         .decode_field(body)
-        .map_err(|error| XrfError::new_encoding_error(error.to_string()))?,
+        .map_err(|error| XrfError::new_invalid_error(error.to_string()))?,
     })
   }
 }

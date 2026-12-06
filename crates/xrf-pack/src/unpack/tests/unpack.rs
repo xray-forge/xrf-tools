@@ -140,5 +140,5 @@ fn an_entry_naming_a_volume_outside_its_project_is_refused() {
     .get_volume_of(&stray)
     .expect_err("a position past the set has no volume");
 
-  assert!(matches!(error, XrfError::Read { .. }), "{error}");
+  assert!(matches!(error, XrfError::Invalid { .. }), "{error}");
 }

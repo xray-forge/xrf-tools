@@ -195,7 +195,7 @@ impl ActorPhysicsState {
         bones: UrlBase64::decode(&section.read_field::<String>(&key("bones"))?)?,
       },
       kind => {
-        return Err(XrfError::new_parsing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Unknown actor body '{kind}' in '{prefix}', expected {}, {} or {}",
           Self::ABSENT,
           Self::ALIVE,

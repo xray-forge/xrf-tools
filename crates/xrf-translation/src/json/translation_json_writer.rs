@@ -16,7 +16,7 @@ impl TranslationJsonWriter {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when the file cannot be read or re-serialized, and an IO error when it cannot be replaced.
+  /// Returns an invalid error when the file cannot be read or re-serialized, and an IO error when it cannot be replaced.
   pub(crate) fn apply_edits(path: &Path, language: &str, edits: &[TranslationEdit]) -> XrfResult {
     let mut parsed: TranslationJson = TranslationJsonReader::read(path)?;
 
@@ -35,7 +35,7 @@ impl TranslationJsonWriter {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when `existing` is not a translation source, and a serialization error when the edited
+  /// Returns an invalid error when `existing` is not a translation source, and a serialization error when the edited
   /// document cannot be rendered.
   pub(crate) fn render_edits(
     subject: &str,

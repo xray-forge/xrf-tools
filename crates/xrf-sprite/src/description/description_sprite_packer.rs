@@ -89,15 +89,13 @@ impl DescriptionSpritePacker {
             "XML file texture height and actual DDS size should match",
           )?;
 
-          result
-            .copy_from(&texture_dds, texture.x, texture.y)
-            .map_texture_processing_err()?;
+          result.copy_from(&texture_dds, texture.x, texture.y).map_invalid_err()?;
 
           placed += 1;
         }
         Err(error) => {
           if options.is_strict {
-            return Err(XrfError::new_texture_processing_error(format!(
+            return Err(XrfError::new_invalid_error(format!(
               "Failed to read texture dds {} for {} ({}): {}",
               texture.id,
               file.name,

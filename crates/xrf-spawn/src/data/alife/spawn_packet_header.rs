@@ -59,7 +59,7 @@ impl SpawnPacketHeader {
       return Ok(());
     }
 
-    Err(XrfError::new_assertion_error(
+    Err(XrfError::new_invalid_error(
       if version == SpawnLayout::SHADOW_OF_CHERNOBYL_VERSION {
         format!(
           "Spawn packet '{name}' is of spawn version {version}, Shadow of Chernobyl's, whose layout is not supported"
@@ -134,7 +134,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
     let net_action: u16 = reader.read_u16()?;
 
     if net_action != NET_ACTION_SPAWN {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Unexpected net action {net_action} in a spawn packet, expected {NET_ACTION_SPAWN}"
       )));
     }
@@ -213,7 +213,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
 impl LtxImportExport for SpawnPacketHeader {
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Spawn packet '{section_name}' should be defined in ltx file ({})",
         file!()
       ))
@@ -330,7 +330,7 @@ mod tests {
 
   #[test]
   fn refuses_shadow_of_chernobyl_naming_it() {
-    let expected: &str = "Assertion error: Spawn packet 'test-graph-point' is of spawn version 118, Shadow of \
+    let expected: &str = "Invalid error: Spawn packet 'test-graph-point' is of spawn version 118, Shadow of \
                           Chernobyl's, whose layout is not supported";
 
     assert_eq!(read_back(118).expect_err("version 118").to_string(), expected);
@@ -341,7 +341,7 @@ mod tests {
   fn refuses_a_version_no_game_shipped() {
     for version in [0, 120, 121, 125, 127, 129] {
       let expected: String =
-        format!("Assertion error: Unexpected version {version} of spawn packet 'test-graph-point', script flags 33");
+        format!("Invalid error: Unexpected version {version} of spawn packet 'test-graph-point', script flags 33");
 
       assert_eq!(
         read_back(version).expect_err("an unlisted version").to_string(),

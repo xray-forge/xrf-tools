@@ -229,7 +229,7 @@ impl AlifeObjectInherited {
 
   /// The error for a class no spawn can hold, which has no payload to read or import.
   fn new_unknown_class_error() -> XrfError {
-    XrfError::new_parsing_error("ALife object of a class no spawn can hold")
+    XrfError::new_invalid_error("ALife object of a class no spawn can hold")
   }
 
   /// The server class whose `STATE_Read` this payload is shaped for.

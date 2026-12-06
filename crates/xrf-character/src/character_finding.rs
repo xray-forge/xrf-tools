@@ -7,6 +7,6 @@ pub struct CharacterFinding {
   pub kind: CharacterFindingKind,
   /// Logical path of the affected file.
   pub logical_path: String,
-  /// Message naming the id or carrying the read error.
+  /// Message naming the id or carrying the invalid error.
   pub message: String,
 }

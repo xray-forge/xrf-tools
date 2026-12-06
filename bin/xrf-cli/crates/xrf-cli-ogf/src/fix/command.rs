@@ -59,7 +59,7 @@ impl GenericCommand for FixCommand {
 
     if !report.findings.is_empty() {
       return Err(
-        XrfError::new_verify_error(format!(
+        XrfError::new_invalid_error(format!(
           "Failed to fix {} of {} ogf visual(s)",
           report.findings.len(),
           report.checked

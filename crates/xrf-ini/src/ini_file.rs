@@ -43,7 +43,7 @@ impl IniFile {
   pub fn section_required(&self, name: &str) -> XrfResult<&IniSection> {
     self
       .section(name)
-      .ok_or_else(|| XrfError::new_parsing_error(format!("File has no section [{name}]")))
+      .ok_or_else(|| XrfError::new_invalid_error(format!("File has no section [{name}]")))
   }
 
   /// The section of that name, added after the others when the file has none.
@@ -377,6 +377,6 @@ impl IniFile {
   }
 
   fn line_error(number: usize, message: &str) -> XrfError {
-    XrfError::new_parsing_error(format!("Line {number}: {message}"))
+    XrfError::new_invalid_error(format!("Line {number}: {message}"))
   }
 }

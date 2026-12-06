@@ -202,7 +202,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     visit: impl FnOnce(&[u8]) -> R,
   ) -> XrfResult<R> {
     reader.data.read_at_with(offset, size, visit).map_err(|error| {
-      XrfError::new_read_error(format!(
+      XrfError::new_invalid_error(format!(
         "Level render geometry {what} were not read at offset {offset}: {error}"
       ))
     })

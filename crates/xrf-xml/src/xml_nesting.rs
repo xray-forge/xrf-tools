@@ -25,7 +25,7 @@ impl XmlNesting {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error naming the line where nesting first passes `limit`.
+  /// Returns an invalid error naming the line where nesting first passes `limit`.
   pub(crate) fn assert_within(input: &str, limit: usize) -> XrfResult {
     let bytes: &[u8] = input.as_bytes();
     let mut depth: usize = 0;
@@ -54,7 +54,7 @@ impl XmlNesting {
           depth += 1;
 
           if depth > limit {
-            return Err(XrfError::new_parsing_error(format!(
+            return Err(XrfError::new_invalid_error(format!(
               "Failed to parse XML: elements nest deeper than {limit} levels at line {}",
               bytes[..start].iter().filter(|byte| **byte == b'\n').count() + 1
             )));

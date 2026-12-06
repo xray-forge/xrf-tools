@@ -21,7 +21,7 @@ impl XmlEncoding {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when the declaration names a code page there is no encoder for.
+  /// Returns an invalid error when the declaration names a code page there is no encoder for.
   pub fn find_declared(input: &[u8]) -> XrfResult<Option<XrayEncoding>> {
     let Some(label) = Self::find_declaration(input).and_then(Self::find_label) else {
       return Ok(None);
@@ -34,7 +34,7 @@ impl XmlEncoding {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error for a name none of the X-Ray encoders cover.
+  /// Returns an invalid error for a name none of the X-Ray encoders cover.
   pub fn from_label(label: &str) -> XrfResult<XrayEncoding> {
     let normalized: String = label
       .chars()
@@ -47,7 +47,7 @@ impl XmlEncoding {
       "cp1250" | "windows1250" => Ok(XrayEncoding::WINDOWS_1250),
       "cp1251" | "windows1251" => Ok(XrayEncoding::WINDOWS_1251),
       "cp1252" | "windows1252" => Ok(XrayEncoding::WINDOWS_1252),
-      _ => Err(XrfError::new_encoding_error(format!(
+      _ => Err(XrfError::new_invalid_error(format!(
         "Unsupported XML encoding '{label}'"
       ))),
     }
@@ -57,13 +57,13 @@ impl XmlEncoding {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when the declaration is unsupported or the bytes do not decode.
+  /// Returns an invalid error when the declaration is unsupported or the bytes do not decode.
   pub(crate) fn decode(input: &[u8]) -> XrfResult<String> {
     // Mapped rather than converted: bytes that do not decode are the document's own defect, and `From<io::Error>` would
     // report them as an IO failure, which a caller reads as the file never having been read.
     (Self::find_declared(input)?.unwrap_or(XrayEncoding::UTF_8))
       .decode(input)
-      .map_err(|error| XrfError::new_encoding_error(error.to_string()))
+      .map_err(|error| XrfError::new_invalid_error(error.to_string()))
   }
 
   /// The body of the declaration that opens the document, between `<?xml` and `?>`.

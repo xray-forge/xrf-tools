@@ -36,7 +36,7 @@ impl LevelSceneSources {
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let read = |path: &Path| -> XrfResult<Vec<u8>> {
       std::fs::read(path)
-        .map_err(|error| XrfError::new_read_error(format!("{} was not read: {error}", format_path(path))))
+        .map_err(|error| XrfError::new_io_error(format!("{} was not read: {error}", format_path(path)), error.kind()))
     };
 
     for name in names {
@@ -85,8 +85,12 @@ impl LevelSceneSources {
     }
 
     let mut names: Vec<String> = Vec::new();
-    let unlisted =
-      |error: std::io::Error| XrfError::new_read_error(format!("{} was not listed: {error}", format_path(directory)));
+    let unlisted = |error: std::io::Error| {
+      XrfError::new_io_error(
+        format!("{} was not listed: {error}", format_path(directory)),
+        error.kind(),
+      )
+    };
 
     for entry in std::fs::read_dir(directory).map_err(unlisted)? {
       let entry: std::fs::DirEntry = entry.map_err(unlisted)?;

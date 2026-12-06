@@ -167,10 +167,8 @@ A crate writing XML builds the text itself and escapes each value it splices in:
 
 ## Errors
 
-| Error                | Cause                                                      |
-| -------------------- | ---------------------------------------------------------- |
-| `XrfError::Parsing`  | Malformed XML, nesting past the limit, a refused DTD       |
-| `XrfError::Encoding` | An unsupported encoding label, or bytes that do not decode |
+Every failure is `XrfError::Invalid`: malformed XML, nesting past the limit, a refused DTD, an unsupported encoding
+label, or bytes that do not decode.
 
 ## Checks
 

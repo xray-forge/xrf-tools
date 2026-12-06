@@ -20,7 +20,7 @@ fn main() {
   assert_eq!(Language::from_str("unknown").ok(), Some(Language::Unknown));
   assert_eq!(
     Language::from_str("Ukrainian").map_err(|error| error.to_string()),
-    Err(String::from("Parsing error: Invalid `Language` string representation: 'Ukrainian'"))
+    Err(String::from("Invalid error: Invalid `Language` string representation: 'Ukrainian'"))
   );
 
   assert_eq!(

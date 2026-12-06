@@ -219,7 +219,7 @@ fn reports_malformed_typescript_instead_of_panicking() {
     .to_string();
 
   assert!(
-    error.starts_with("Parsing error: Failed to parse TypeScript "),
+    error.starts_with("Invalid error: Failed to parse TypeScript "),
     "{error}"
   );
   assert!(error.contains("broken.ts:1:42"), "{error}");

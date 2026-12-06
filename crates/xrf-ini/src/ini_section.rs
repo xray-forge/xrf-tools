@@ -40,7 +40,7 @@ impl IniSection {
   pub fn get_required(&self, key: &str) -> XrfResult<&str> {
     self
       .get(key)
-      .ok_or_else(|| XrfError::new_parsing_error(format!("Section [{}] has no field '{key}'", self.name)))
+      .ok_or_else(|| XrfError::new_invalid_error(format!("Section [{}] has no field '{key}'", self.name)))
   }
 
   /// A field the section must hold, parsed whole as `T`.
@@ -52,7 +52,7 @@ impl IniSection {
     let value: &str = self.get_required(key)?;
 
     value.parse::<T>().map_err(|_| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Field [{}] {key} = '{value}' is not a {}",
         self.name,
         std::any::type_name::<T>()

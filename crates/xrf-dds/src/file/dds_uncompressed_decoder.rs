@@ -25,17 +25,16 @@ impl DdsUncompressedDecoder {
     // A cubemap or volume stores faces or slices one after another, and expanding the first as if it were the whole
     // image would show one face stretched over the surface rather than reporting that this is not a flat texture.
     if dds.header.caps2.intersects(Caps2::CUBEMAP | Caps2::VOLUME) {
-      return Err(XrfError::new_texture_processing_error(
+      return Err(XrfError::new_invalid_error(
         "Cannot expand a cubemap or volume texture as a flat image",
       ));
     }
 
-    let layout: Layout = Layout::from_dds(dds).ok_or_else(|| {
-      XrfError::new_texture_processing_error("DDS header declares no uncompressed layout that can be expanded")
-    })?;
+    let layout: Layout = Layout::from_dds(dds)
+      .ok_or_else(|| XrfError::new_invalid_error("DDS header declares no uncompressed layout that can be expanded"))?;
 
     if mipmap_level >= dds.get_num_mipmap_levels() {
-      return Err(XrfError::new_texture_processing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "DDS carries {} mipmap levels, so level {mipmap_level} cannot be read",
         dds.get_num_mipmap_levels()
       )));
@@ -50,7 +49,7 @@ impl DdsUncompressedDecoder {
     let length: usize = level_bytes(mipmap_level);
 
     if dds.data.len() < offset + length {
-      return Err(XrfError::new_texture_processing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "DDS payload holds {} bytes, and mipmap level {mipmap_level} needs {}",
         dds.data.len(),
         offset + length

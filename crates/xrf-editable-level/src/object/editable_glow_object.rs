@@ -42,7 +42,7 @@ impl EditableToolObject for EditableGlowObject {
     let version: u32 = section.get_parsed::<u32>("version")?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Glow [{}] is of version {version}, not {}",
         section.name,
         Self::VERSION

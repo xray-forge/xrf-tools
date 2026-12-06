@@ -76,7 +76,7 @@ impl XrayAsset {
   ///
   /// # Errors
   ///
-  /// Returns an asset error when this asset is served out of an archive.
+  /// Returns an invalid error when this asset is served out of an archive.
   pub fn to_writable_path(&self) -> XrfResult<PathBuf> {
     require_writable_path(self.logical_path.as_str(), self.to_physical_path())
   }
@@ -91,10 +91,10 @@ impl XrayAsset {
 ///
 /// # Errors
 ///
-/// Returns an asset error naming the file when `physical_path` is absent.
+/// Returns an invalid error naming the file when `physical_path` is absent.
 pub fn require_writable_path(logical_path: &str, physical_path: Option<PathBuf>) -> XrfResult<PathBuf> {
   physical_path.ok_or_else(|| {
-    XrfError::new_asset_error(format!(
+    XrfError::new_invalid_error(format!(
       "Cannot write '{logical_path}': it has no file on disk, being read out of an archive"
     ))
   })

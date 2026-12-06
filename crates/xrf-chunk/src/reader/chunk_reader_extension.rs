@@ -215,7 +215,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
 
     for (index, mut child) in children.into_iter().enumerate() {
       if u64::from(child.id) != index as u64 {
-        return Err(XrfError::new_parsing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Unexpected {what} chunk {} at position {index}, the editor numbers them from 0 without gaps",
           child.id
         )));
@@ -349,7 +349,7 @@ mod tests {
 
     assert_eq!(
       error,
-      "Chunk is not ended, 1 bytes remain: All data should be read in u32 chunk"
+      "Invalid error: Chunk is not ended, 1 bytes remain: All data should be read in u32 chunk"
     );
 
     Ok(())

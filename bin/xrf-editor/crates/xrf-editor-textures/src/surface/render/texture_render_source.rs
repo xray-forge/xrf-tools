@@ -181,7 +181,7 @@ impl TextureRenderSource {
       None => self
         .assets
         .search(&self.roots)
-        .map_err(XrfError::new_asset_error)?
+        .map_err(XrfError::new_invalid_error)?
         .read_asset(asset),
     }
   }

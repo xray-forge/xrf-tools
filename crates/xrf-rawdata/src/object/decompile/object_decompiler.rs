@@ -65,8 +65,12 @@ impl ObjectDecompiler {
   ) -> XrfResult<ObjectDecompileReport> {
     request.get_outputs().assert_free(request.is_forced)?;
 
-    let bytes: Vec<u8> = std::fs::read(&request.source)
-      .map_err(|error| XrfError::new_read_error(format!("{} was not read: {error}", format_path(&request.source))))?;
+    let bytes: Vec<u8> = std::fs::read(&request.source).map_err(|error| {
+      XrfError::new_io_error(
+        format!("{} was not read: {error}", format_path(&request.source)),
+        error.kind(),
+      )
+    })?;
     // Hashed before the reader takes the bytes, so the source is held once.
     let source_sha256: String = Sidecar::get_sha256_hex(&bytes);
     let decompile: ObjectDecompile = if XrayExtension::Dm.matches_path(&request.source) {

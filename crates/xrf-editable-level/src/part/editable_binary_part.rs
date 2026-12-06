@@ -66,7 +66,7 @@ impl EditableBinaryPart {
       match chunk.id {
         Self::GUID_CHUNK_ID if guid.is_none() => {
           if chunk.read_bytes_remain() != Self::GUID_SIZE {
-            return Err(XrfError::new_parsing_error(format!(
+            return Err(XrfError::new_invalid_error(format!(
               "Level part GUID chunk holds {} bytes, expected {}",
               chunk.read_bytes_remain(),
               Self::GUID_SIZE
@@ -84,9 +84,9 @@ impl EditableBinaryPart {
 
       Ok(true)
     })?;
-    let guid: EditableLevelGuid = guid.ok_or_else(|| XrfError::new_parsing_error("Level part has no GUID chunk"))?;
+    let guid: EditableLevelGuid = guid.ok_or_else(|| XrfError::new_invalid_error("Level part has no GUID chunk"))?;
     let (Some(class_id), Some(data)) = (found_class, data) else {
-      return Err(XrfError::new_parsing_error("Level part has no tool data chunk"));
+      return Err(XrfError::new_invalid_error("Level part has no tool data chunk"));
     };
 
     Ok(Self {

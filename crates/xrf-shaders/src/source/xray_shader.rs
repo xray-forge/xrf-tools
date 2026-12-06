@@ -5,7 +5,8 @@ use xrf_extension::{XrayExtension, XrayExtensionOf};
 use xrf_utils::format_path;
 
 use crate::source::{
-  ShaderRenderer, XrayShaderCompiler, XrayShaderImport, XrayShaderImportReference, XrayShaderSourceLoader,
+  ShaderRenderer, XrayShaderCompiler, XrayShaderImport, XrayShaderImportReference, XrayShaderLoadError,
+  XrayShaderSourceLoader,
 };
 
 /// A fully resolved X-Ray shader source file and its nested imports.
@@ -40,7 +41,12 @@ impl XrayShader {
 
   /// Load a shader and recursively resolve all of its renderer-specific
   /// imports through the provided source loader.
-  pub fn load<P, L>(path: P, renderer: ShaderRenderer, shaders_root: &Path, loader: &L) -> XrfResult<Self>
+  pub fn load<P, L>(
+    path: P,
+    renderer: ShaderRenderer,
+    shaders_root: &Path,
+    loader: &L,
+  ) -> Result<Self, XrayShaderLoadError>
   where
     P: AsRef<Path>,
     L: XrayShaderSourceLoader,
@@ -76,15 +82,15 @@ impl XrayShader {
     shaders_root: &Path,
     loader: &L,
     active_paths: &mut Vec<PathBuf>,
-  ) -> XrfResult<Self>
+  ) -> Result<Self, XrayShaderLoadError>
   where
     L: XrayShaderSourceLoader,
   {
-    let Some(source) = loader.load_source(path)? else {
-      return Err(XrfError::new_not_found_error(format!(
+    let Some(source) = loader.load_source(path).map_err(XrayShaderLoadError::Read)? else {
+      return Err(XrayShaderLoadError::Missing(XrfError::new_not_found_error(format!(
         "Shader source was not found: {}",
         format_path(path)
-      )));
+      ))));
     };
 
     Self::load_from_source(path, source, renderer, shaders_root, loader, active_paths)
@@ -97,20 +103,21 @@ impl XrayShader {
     shaders_root: &Path,
     loader: &L,
     active_paths: &mut Vec<PathBuf>,
-  ) -> XrfResult<Self>
+  ) -> Result<Self, XrayShaderLoadError>
   where
     L: XrayShaderSourceLoader,
   {
     if active_paths.iter().any(|active_path| active_path == path) {
-      return Err(XrfError::new_verify_error(format!(
+      return Err(XrayShaderLoadError::Cycle(XrfError::new_invalid_error(format!(
         "Shader include cycle reaches {}",
         format_path(path)
-      )));
+      ))));
     }
 
     active_paths.push(path.to_path_buf());
 
-    let imports: Vec<XrayShaderImportReference> = XrayShaderImportReference::parse_all(path, renderer, &source)?;
+    let imports: Vec<XrayShaderImportReference> =
+      XrayShaderImportReference::parse_all(path, renderer, &source).map_err(XrayShaderLoadError::Syntax)?;
     let mut resolved_imports: Vec<XrayShaderImport> = Vec::with_capacity(imports.len());
 
     for import in imports {
@@ -135,22 +142,22 @@ impl XrayShader {
     shaders_root: &Path,
     loader: &L,
     active_paths: &mut Vec<PathBuf>,
-  ) -> XrfResult<Self>
+  ) -> Result<Self, XrayShaderLoadError>
   where
     L: XrayShaderSourceLoader,
   {
     for candidate in renderer.include_candidate_paths(shaders_root, import.path()) {
-      if let Some(source) = loader.load_source(&candidate)? {
+      if let Some(source) = loader.load_source(&candidate).map_err(XrayShaderLoadError::Read)? {
         return Self::load_from_source(&candidate, source, renderer, shaders_root, loader, active_paths);
       }
     }
 
-    Err(XrfError::new_not_found_error(format!(
+    Err(XrayShaderLoadError::Missing(XrfError::new_not_found_error(format!(
       "Shader {} includes missing file '{}' on line {}",
       format_path(source_path),
       import.path(),
       import.line_number()
-    )))
+    ))))
   }
 }
 
@@ -162,7 +169,9 @@ mod tests {
   use xrf_error::{XrfError, XrfResult};
   use xrf_extension::XrayExtension;
 
-  use crate::source::{ShaderRenderer, XrayShader, XrayShaderPlaceholderCompiler, XrayShaderSourceLoader};
+  use crate::source::{
+    ShaderRenderer, XrayShader, XrayShaderLoadError, XrayShaderPlaceholderCompiler, XrayShaderSourceLoader,
+  };
 
   struct TestSourceLoader {
     sources: HashMap<PathBuf, Vec<u8>>,
@@ -239,7 +248,7 @@ mod tests {
 
     assert_eq!(directx_shader.imports().len(), 1);
     assert_eq!(directx_shader.imports()[0].shader().path(), directx_common_path);
-    assert!(matches!(opengl_result, Err(XrfError::NotFound { .. })));
+    assert!(matches!(opengl_result, Err(XrayShaderLoadError::Missing(_))));
 
     Ok(())
   }
@@ -259,8 +268,8 @@ mod tests {
     let invalid_result = XrayShader::load(&invalid_path, ShaderRenderer::OpenGl, root, &loader);
     let cycle_result = XrayShader::load(&first_path, ShaderRenderer::OpenGl, root, &loader);
 
-    assert!(matches!(invalid_result, Err(XrfError::Invalid { .. })));
-    assert!(matches!(cycle_result, Err(XrfError::Verify { .. })));
+    assert!(matches!(invalid_result, Err(XrayShaderLoadError::Syntax(_))));
+    assert!(matches!(cycle_result, Err(XrayShaderLoadError::Cycle(_))));
   }
 
   #[test]

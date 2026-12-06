@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_shaders::{ShaderRenderer, XrayShader, XrayShaderScript};
+use xrf_shaders::{ShaderRenderer, XrayShader, XrayShaderLoadError, XrayShaderScript};
 use xrf_vfs::XraySearch;
 
 use crate::project::gamedata_check::GamedataCheck;
@@ -211,7 +211,7 @@ impl<'a> ShadersVerifier<'a> {
 
     let bytes: Vec<u8> = self.search.read(logical_path)?;
 
-    String::from_utf8(bytes).map_err(|error| XrfError::new_read_error(format!("not valid utf-8: {error}")))
+    String::from_utf8(bytes).map_err(|error| XrfError::new_invalid_error(format!("not valid utf-8: {error}")))
   }
 
   fn verify_shader_source(
@@ -240,13 +240,12 @@ impl<'a> ShadersVerifier<'a> {
     }
   }
 
-  fn shader_error_rule_id(error: &XrfError) -> GamedataVerificationRule {
+  fn shader_error_rule_id(error: &XrayShaderLoadError) -> GamedataVerificationRule {
     match error {
-      XrfError::Invalid { .. } => GamedataVerificationRule::ShadersIncludeSyntax,
-      XrfError::NotFound { .. } => GamedataVerificationRule::ShadersIncludeMissing,
-      XrfError::Read { .. } | XrfError::Io { .. } => GamedataVerificationRule::ShadersSourceRead,
-      XrfError::Verify { .. } => GamedataVerificationRule::ShadersIncludeCycle,
-      _ => GamedataVerificationRule::ShadersSourceInvalid,
+      XrayShaderLoadError::Syntax(_) => GamedataVerificationRule::ShadersIncludeSyntax,
+      XrayShaderLoadError::Missing(_) => GamedataVerificationRule::ShadersIncludeMissing,
+      XrayShaderLoadError::Read(_) => GamedataVerificationRule::ShadersSourceRead,
+      XrayShaderLoadError::Cycle(_) => GamedataVerificationRule::ShadersIncludeCycle,
     }
   }
 

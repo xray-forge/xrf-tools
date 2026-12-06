@@ -112,7 +112,7 @@ impl RepackCommand {
 
     // No file at all is the run failing to find anything to judge, which no check can say.
     if statistics.status() == Status::Skipped {
-      return Err(XrfError::new_verify_error(format!("No omf file found under {}", format_path(path))).into());
+      return Err(XrfError::new_invalid_error(format!("No omf file found under {}", format_path(path))).into());
     }
 
     // A file that could not be read makes the check an error, the run's own failure; a file that would not parse or

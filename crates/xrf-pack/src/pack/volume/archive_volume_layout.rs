@@ -21,7 +21,7 @@ impl ArchiveVolumeLayout {
       .as_ref()
       .map(|header| {
         XrayEncoding::WINDOWS_1251.encode(&header.to_text()).map_err(|error| {
-          XrfError::new_encoding_error(format!("Failed to encode archive header as windows-1251: {error}"))
+          XrfError::new_invalid_error(format!("Failed to encode archive header as windows-1251: {error}"))
         })
       })
       .transpose()?;

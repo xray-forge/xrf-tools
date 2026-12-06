@@ -29,7 +29,7 @@ impl ClearSkyShootingWin {
       Self::FLAG_TEXT => Self::Flag(section.read_field(&key)?),
       Self::COUNT_TEXT => Self::Count(section.read_field(&key)?),
       other => {
-        return Err(XrfError::new_parsing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Shooting win kind '{other}' is neither flag nor count"
         )));
       }

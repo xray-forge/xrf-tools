@@ -42,7 +42,7 @@ impl SpawnGameLevels {
   /// Returns an error when `[levels]` is missing.
   pub(crate) fn from_ltx(ltx: &Ltx) -> XrfResult<Self> {
     let list: &Section = ltx.section(Self::LEVELS_SECTION).ok_or_else(|| {
-      XrfError::new_parsing_error(format!("The level list has no [{}] section", Self::LEVELS_SECTION))
+      XrfError::new_invalid_error(format!("The level list has no [{}] section", Self::LEVELS_SECTION))
     })?;
     let mut levels: Self = Self {
       levels: Vec::new(),

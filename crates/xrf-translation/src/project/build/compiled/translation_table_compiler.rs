@@ -19,8 +19,8 @@ impl TranslationTableCompiler {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error naming the entry when a value cannot be written in the language's code page, and an
-  /// invalid error naming it when its line is longer than the game's XML reader takes.
+  /// Returns an invalid error naming the entry when a value cannot be written in the language's code page, or when its
+  /// line is longer than the game's XML reader takes.
   pub(crate) fn compile(
     subject: &str,
     source: &TranslationJson,
@@ -29,7 +29,7 @@ impl TranslationTableCompiler {
   ) -> XrfResult<Vec<u8>> {
     for (id, text) in Self::entries(source, language) {
       if let Some((field, character)) = Self::find_unencodable(&id, &text, language) {
-        return Err(XrfError::new_encoding_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Translation '{subject}' entry '{id}' {field} cannot be encoded as {}: {}",
           language.get_encoding_label(),
           TranslationCodePage::describe(character),

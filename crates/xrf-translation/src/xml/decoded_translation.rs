@@ -15,7 +15,7 @@ impl DecodedTranslation {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when the bytes are UTF-16 or do not decode as the encoding they resolve to.
+  /// Returns an invalid error when the bytes are UTF-16 or do not decode as the encoding they resolve to.
   pub(crate) fn decode(identity: TranslationIdentity<'_>, data: &[u8]) -> XrfResult<Self> {
     let (mark, body) = Self::split_byte_order_mark(identity.file_name, data)?;
 
@@ -42,7 +42,7 @@ impl DecodedTranslation {
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the file cannot be read, and an encoding error when its bytes do not decode.
+  /// Returns an IO error when the file cannot be read, and an invalid error when its bytes do not decode.
   #[cfg(test)]
   pub(crate) fn read(path: &std::path::Path) -> XrfResult<Self> {
     Self::decode(TranslationIdentity::from_path(path), &std::fs::read(path)?)
@@ -52,7 +52,7 @@ impl DecodedTranslation {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when `text` holds a character the encoding cannot.
+  /// Returns an invalid error when `text` holds a character the encoding cannot.
   pub(crate) fn encode(&self, text: &str) -> XrfResult<Vec<u8>> {
     let mut written: Vec<u8> = self.byte_order_mark.clone();
 
@@ -65,7 +65,7 @@ impl DecodedTranslation {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error for UTF-16 content, which none of the string table encoders can hold and which decoding
+  /// Returns an invalid error for UTF-16 content, which none of the string table encoders can hold and which decoding
   /// as a code page would silently mangle.
   fn split_byte_order_mark<'a>(subject: &str, data: &'a [u8]) -> XrfResult<(&'a [u8], &'a [u8])> {
     if data.starts_with(&[0xEF, 0xBB, 0xBF]) {
@@ -73,7 +73,7 @@ impl DecodedTranslation {
     }
 
     if data.starts_with(&[0xFF, 0xFE]) || data.starts_with(&[0xFE, 0xFF]) {
-      return Err(XrfError::new_encoding_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Translation '{subject}' is UTF-16, which string tables cannot be written as"
       )));
     }

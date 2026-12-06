@@ -171,7 +171,7 @@ impl ChunkFieldSource for QueuedFields {
     self
       .0
       .pop_front()
-      .ok_or_else(|| XrfError::new_parsing_error("No field left"))
+      .ok_or_else(|| XrfError::new_invalid_error("No field left"))
   }
 
   fn is_ended(&self) -> bool {

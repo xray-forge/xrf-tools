@@ -74,7 +74,7 @@ impl EditableToolObject for EditableFogVolumeObject {
         },
         Self::OCCLUSION => EditableFogVolumeKind::Occlusion,
         kind => {
-          return Err(XrfError::new_parsing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "Fog volume [{}] is of type {kind}, neither an emitter nor an occlusion",
             section.name
           )));

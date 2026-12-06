@@ -72,7 +72,7 @@ impl SpawnSectionClasses {
     };
 
     ClsId::from_dialect_section(section, dialect).map_err(|error| match unread {
-      Some(class) => XrfError::new_parsing_error(format!(
+      Some(class) => XrfError::new_invalid_error(format!(
         "ALife object section '{section}' declares class '{class}', which the spawn tools do not read"
       )),
       None => error,

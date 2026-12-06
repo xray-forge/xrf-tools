@@ -83,7 +83,7 @@ impl EditableGroupTool {
       .iter()
       .find(|section| Self::get_member_index(&prefix, &section.name).is_some_and(|index| index >= count))
     {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Group [{}] counts {count} members but holds [{}] past them, which the editor leaves out",
         group.section.name, stale.name
       )));
@@ -91,7 +91,7 @@ impl EditableGroupTool {
 
     // Every counted member needs a section of its own, so a count past them is refused before it sizes anything.
     if count > group.children.len() {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Group [{}] counts {count} members but holds only {} sections after it",
         group.section.name,
         group.children.len()
@@ -107,7 +107,7 @@ impl EditableGroupTool {
           .find(|section| section.name == name)
           .copied()
           .ok_or_else(|| {
-            XrfError::new_parsing_error(format!(
+            XrfError::new_invalid_error(format!(
               "Group [{}] counts {count} members but has no [{name}]",
               group.section.name
             ))
@@ -129,7 +129,7 @@ impl EditableGroupTool {
       .iter()
       .map(|part| match part {
         EditableLevelPart::Text(part) => Ok(part),
-        EditableLevelPart::Binary(_) => Err(XrfError::new_parsing_error(format!(
+        EditableLevelPart::Binary(_) => Err(XrfError::new_invalid_error(format!(
           "Scene tool '{}' holds a binary part, where groups are text",
           tool.name
         ))),

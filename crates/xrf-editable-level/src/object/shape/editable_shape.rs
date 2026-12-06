@@ -84,7 +84,7 @@ impl EditableShape {
             z_axis: EditableLevelValue::read_vector3(section, &format!("shape_matrix_k_{index}"))?,
             translation: EditableLevelValue::read_vector3(section, &format!("shape_matrix_c_{index}"))?,
           })),
-          kind => Err(XrfError::new_parsing_error(format!(
+          kind => Err(XrfError::new_invalid_error(format!(
             "Shape [{}] element {index} is of type {kind}, neither a sphere nor a box",
             section.name
           ))),

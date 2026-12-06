@@ -69,7 +69,7 @@ impl TranslationProjectDescriptor {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when a language declares a code page there is no encoder for.
+  /// Returns an invalid error when a language declares a code page there is no encoder for.
   pub fn find_unwritable(&self, language: &str, text: &str) -> XrfResult<Option<String>> {
     let Some(label) = self.encodings.get(language) else {
       return Ok(None);

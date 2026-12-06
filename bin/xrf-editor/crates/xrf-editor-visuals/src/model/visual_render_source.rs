@@ -165,7 +165,7 @@ impl WorldLevelSource for VisualRenderSource {
     let search = self
       .assets
       .search(&self.visual.description.roots)
-      .map_err(XrfError::new_asset_error)?;
+      .map_err(XrfError::new_invalid_error)?;
 
     Ok(Arc::new(
       motions.read_skeleton(&search, &self.visual.description.dependencies)?,

@@ -210,7 +210,7 @@ impl Ltx {
         }
         Some(existing) if name.is_empty() => existing.merge(section),
         Some(_) => {
-          return Err(XrfError::new_convert_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "Failed to include ltx file '{from}', duplicate section '{name}' found"
           )));
         }

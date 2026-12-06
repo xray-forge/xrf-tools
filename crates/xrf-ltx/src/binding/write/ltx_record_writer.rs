@@ -90,13 +90,13 @@ impl LtxRecordWriter {
     }
 
     if let Some(section) = self.reopened {
-      return Err(XrfError::new_convert_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Section '{section}' is written to again after another section started, which a record file cannot hold"
       )));
     }
 
     if self.is_root_late {
-      return Err(XrfError::new_convert_error(
+      return Err(XrfError::new_invalid_error(
         "The root section is written to after another section started; its fields would read back as that section's",
       ));
     }
@@ -404,7 +404,7 @@ mod test {
         .into_bytes()
         .expect_err("the reopened section to be refused")
         .to_string(),
-      "Convert error: Section 'first' is written to again after another section started, which a record file cannot \
+      "Invalid error: Section 'first' is written to again after another section started, which a record file cannot \
        hold"
     );
   }
@@ -430,7 +430,7 @@ mod test {
 
     assert_eq!(
       writer.into_bytes().expect_err("an open quote").to_string(),
-      "Convert error: Value of 'x' in section 'box' leaves a quote open, which no reader takes back"
+      "Invalid error: Value of 'x' in section 'box' leaves a quote open, which no reader takes back"
     );
 
     let mut replaced: LtxRecordWriter = LtxRecordWriter::new();

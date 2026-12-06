@@ -46,7 +46,7 @@ impl BuildTextureProcessor {
     }
 
     if options.normal_map.is_some() {
-      return Err(XrfError::new_texture_processing_error(
+      return Err(XrfError::new_invalid_error(
         "Only a bump descriptor takes an external normal map, and this build was given one for another",
       ));
     }
@@ -59,7 +59,7 @@ impl BuildTextureProcessor {
       .map(|face| recipe.mipmaps.build(face))
       .collect::<XrfResult<_>>()?;
     let levels: u32 = u32::try_from(faces[0].levels().len())
-      .map_err(|_| XrfError::new_texture_processing_error("Built texture has more levels than the format can carry"))?;
+      .map_err(|_| XrfError::new_invalid_error("Built texture has more levels than the format can carry"))?;
     let encoding: DdsEncoding = recipe.get_encoding(options.quality);
     let encoded: DdsFile = match recipe.layout {
       BuildTextureLayout::CubeStrip => encoding.encode_cube(&faces)?,
@@ -93,12 +93,12 @@ impl BuildTextureProcessor {
     let normal_map: Option<RgbaImage> = match (&pair.normal_map, &options.normal_map) {
       (Some(name), Some(normal_map)) => Some(normal_map.accept(name, source.dimensions())?.clone()),
       (Some(name), None) => {
-        return Err(XrfError::new_texture_processing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "The bump descriptor names the external normal map '{name}', which this build was not given"
         )));
       }
       (None, Some(_)) => {
-        return Err(XrfError::new_texture_processing_error(
+        return Err(XrfError::new_invalid_error(
           "This build was given an external normal map the bump descriptor does not name",
         ));
       }

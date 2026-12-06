@@ -50,7 +50,7 @@ impl ChunkReadWrite for ParticleActionExplosion {
 impl LtxImportExport for ParticleActionExplosion {
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Particle action section '{}' should be defined in ltx file ({})",
         section_name,
         file!()

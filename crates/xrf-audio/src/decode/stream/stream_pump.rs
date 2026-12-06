@@ -115,7 +115,7 @@ impl StreamPump {
     let mut decoder: SoundDecoder = SoundDecoder::open(bytes)?;
 
     if decoder.get_format() != format {
-      return Err(XrfError::new_read_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "The sound is {:?}, not the {format:?} it was started as",
         decoder.get_format()
       )));

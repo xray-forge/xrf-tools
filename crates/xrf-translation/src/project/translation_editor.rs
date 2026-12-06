@@ -22,9 +22,9 @@ impl TranslationEditor {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error for an unreadable file, an encoding error for a value the target cannot represent, an IO
-  /// error when the file cannot be replaced, and an invalid error for a file this does not know how to write or an
-  /// edit that leaves a string table line the game refuses.
+  /// Returns an IO error when the file cannot be replaced, and an invalid error for an unreadable file, a value the
+  /// target cannot represent, a file this does not know how to write, or an edit that leaves a string table line the
+  /// game refuses.
   pub fn apply_edits(path: &Path, language: &str, edits: &[TranslationEdit]) -> XrfResult {
     match XrayExtensionOf::of_path(path).known() {
       Some(XrayExtension::Json) => TranslationJsonWriter::apply_edits(path, language, edits),
@@ -102,8 +102,8 @@ impl TranslationEditor {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error for an unreadable file, an encoding error for a value the file cannot represent, and an
-  /// invalid error for a file this does not know how to write or an edit that leaves a line the game refuses.
+  /// Returns an invalid error for an unreadable file, a value the file cannot represent, a file this does not know how
+  /// to write, or an edit that leaves a line the game refuses.
   pub fn render_edits(
     logical_path: &XrayLogicalPath,
     existing: &[u8],

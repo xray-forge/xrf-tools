@@ -53,7 +53,7 @@ fn reports_unencodable_translation_entries_with_context() {
 
   assert_eq!(
     error.to_string(),
-    "Encoding error: Translation 'translations/example.json' entry 'st_test' text cannot be encoded as windows-1250: 'Й' (U+0419)"
+    "Invalid error: Translation 'translations/example.json' entry 'st_test' text cannot be encoded as windows-1250: 'Й' (U+0419)"
   );
 }
 

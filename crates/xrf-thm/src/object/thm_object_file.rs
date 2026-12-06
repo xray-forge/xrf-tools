@@ -109,10 +109,10 @@ impl ThmObjectFile {
     )?;
 
     let (face_count, vertex_count) =
-      counts.ok_or_else(|| XrfError::new_parsing_error("Object thumbnail carries no face and vertex counts"))?;
+      counts.ok_or_else(|| XrfError::new_invalid_error("Object thumbnail carries no face and vertex counts"))?;
 
     Ok(Self {
-      thumbnail: thumbnail.ok_or_else(|| XrfError::new_parsing_error("Object thumbnail carries no preview"))?,
+      thumbnail: thumbnail.ok_or_else(|| XrfError::new_invalid_error("Object thumbnail carries no preview"))?,
       face_count,
       vertex_count,
       extra,

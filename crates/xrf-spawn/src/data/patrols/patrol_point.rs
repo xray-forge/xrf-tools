@@ -118,7 +118,7 @@ impl PatrolPoint {
   /// The name `name_bytes` spells.
   fn read_name_bytes(section_name: &str, hex: &str) -> XrfResult<String> {
     let invalid = || {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Patrol point '{section_name}' has name bytes '{hex}' no hex spells"
       ))
     };
@@ -140,7 +140,7 @@ impl LtxImportExport for PatrolPoint {
   /// Import patrol point data from ltx config: its name from `name`, or from `name_bytes` where no value could carry it.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Patrol point section '{}' should be defined in ltx file ({})",
         section_name,
         file!()

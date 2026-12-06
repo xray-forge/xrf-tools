@@ -29,7 +29,7 @@ impl ChunkFieldReadWrite for Shape {
     match reader.read_u8()? {
       Self::SPHERE_TYPE => Ok(Self::Sphere(reader.read_xr()?)),
       Self::BOX_TYPE => Ok(Self::Box(reader.read_xr()?)),
-      kind => Err(XrfError::new_parsing_error(format!("Unexpected shape type {kind}"))),
+      kind => Err(XrfError::new_invalid_error(format!("Unexpected shape type {kind}"))),
     }
   }
 
@@ -121,7 +121,7 @@ impl Shape {
           }));
         }
         _ => {
-          return Err(XrfError::new_parsing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "Failed to parsed unknown type of shape - {shape_type} when importing from ltx"
           )));
         }

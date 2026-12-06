@@ -436,7 +436,7 @@ fn gives_a_waiter_its_own_failure_rather_than_a_copy_of_the_owners() {
     loads.fetch_add(1, Ordering::Relaxed);
     thread::sleep(Duration::from_millis(50));
 
-    Err(XrfError::new_read_error("shared.omf is not readable"))
+    Err(XrfError::new_invalid_error("shared.omf is not readable"))
   });
 
   // A failure is not published, so the waiter finds nothing and reads for itself, exactly as the second of two

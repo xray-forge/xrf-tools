@@ -26,13 +26,13 @@ impl DdsSdkAlphaDecoder {
     let (width, height) = (dds.get_width(), dds.get_height());
 
     if dds.header10.is_some() {
-      return Err(XrfError::new_texture_processing_error(
+      return Err(XrfError::new_invalid_error(
         "The SDK's image library reads no DX10 header",
       ));
     }
 
     if width == 0 || height == 0 {
-      return Err(XrfError::new_texture_processing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "A {width} by {height} level holds no texels"
       )));
     }
@@ -41,7 +41,7 @@ impl DdsSdkAlphaDecoder {
       Some(FourCC::DXT1) => Self::decode_blocks(dds, 8, Self::decode_dxt1_block),
       Some(FourCC::DXT3) => Self::decode_blocks(dds, 16, Self::decode_dxt3_block),
       Some(FourCC::DXT5) => Self::decode_blocks(dds, 16, Self::decode_dxt5_block),
-      Some(fourcc) => Err(XrfError::new_texture_processing_error(format!(
+      Some(fourcc) => Err(XrfError::new_invalid_error(format!(
         "The SDK's image library does not load the layout {:?}",
         fourcc.to_le_bytes().map(char::from)
       ))),
@@ -60,11 +60,11 @@ impl DdsSdkAlphaDecoder {
 
           Ok(GrayImage::from_pixel(width, height, image::Luma([u8::MAX])))
         }
-        bits => Err(XrfError::new_texture_processing_error(format!(
+        bits => Err(XrfError::new_invalid_error(format!(
           "The SDK's image library does not load an uncompressed layout of {bits:?} bits"
         ))),
       },
-      None => Err(XrfError::new_texture_processing_error(
+      None => Err(XrfError::new_invalid_error(
         "The SDK's image library loads no alpha-only or luminance layout",
       )),
     }
@@ -75,7 +75,7 @@ impl DdsSdkAlphaDecoder {
     let (width, height) = (dds.get_width(), dds.get_height());
 
     if width % Self::BLOCK_SIDE != 0 || height % Self::BLOCK_SIDE != 0 {
-      return Err(XrfError::new_texture_processing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "A {width} by {height} level is not whole blocks, whose edges FreeImage 3.9 is not known to decode"
       )));
     }
@@ -160,7 +160,7 @@ impl DdsSdkAlphaDecoder {
       .ok()
       .and_then(|length| dds.data.get(..length))
       .ok_or_else(|| {
-        XrfError::new_texture_processing_error(format!(
+        XrfError::new_invalid_error(format!(
           "DDS payload holds {} bytes, and its base level needs {length}",
           dds.data.len()
         ))

@@ -60,7 +60,7 @@ impl ExternManifest {
   /// # Errors
   ///
   /// Returns an IO error when the artifact cannot be read, an invalid error when a JSON one does not read as a
-  /// manifest, and a verify error when it describes another.
+  /// manifest, and an invalid error when it describes another.
   pub fn verify_artifact(&self, path: &Path, format: ExternFormat, line_endings: Option<LineEndings>) -> XrfResult {
     let existing: String = fs::read_to_string(path)?;
     let is_current: bool = match format {
@@ -82,7 +82,7 @@ impl ExternManifest {
     if is_current {
       Ok(())
     } else {
-      Err(XrfError::new_verify_error(format!(
+      Err(XrfError::new_invalid_error(format!(
         "Extern {} artifact '{}' does not match the parsed declarations.",
         format.get_label(),
         format_path(path)

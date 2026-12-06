@@ -52,6 +52,6 @@ impl LevelObjectMotionsPart {
     };
 
     AnmFile::read_from_bytes(bytes)
-      .map_err(|error| XrfError::new_read_error(format!("Object motion '{name}' cannot be read: {error}")))
+      .map_err(|error| XrfError::new_invalid_error(format!("Object motion '{name}' cannot be read: {error}")))
   }
 }

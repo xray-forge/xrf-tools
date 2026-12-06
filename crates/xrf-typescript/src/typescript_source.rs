@@ -23,7 +23,7 @@ impl TypeScriptSource {
   /// Parse a TypeScript source file and collect its comments and source map.
   ///
   /// Caller-supplied input decides both failures, so neither aborts: a source that cannot be read is
-  /// an `XrfError::Io` and any syntax diagnostic an `XrfError::Parsing` naming the position it holds.
+  /// an `XrfError::Io` and any syntax diagnostic an `XrfError::Invalid` naming the position it holds.
   pub fn parse_file(path: &Path) -> XrfResult<Self> {
     let source_map: Lrc<SourceMap> = Default::default();
     let source_file: Rc<SourceFile> = source_map.load_file(path).map_err(|error| {
@@ -76,7 +76,7 @@ impl TypeScriptSource {
       })
       .collect();
 
-    XrfError::new_parsing_error(format!("Failed to parse TypeScript {}.", described.join("; ")))
+    XrfError::new_invalid_error(format!("Failed to parse TypeScript {}.", described.join("; ")))
   }
 }
 
@@ -143,7 +143,7 @@ mod tests {
     let path: PathBuf = write_source("fatal.ts", "export {};\nconst broken: = ;");
 
     match parse_failure(&path) {
-      XrfError::Parsing { message } => assert!(message.contains("fatal.ts:2:15: Unexpected token"), "{message}"),
+      XrfError::Invalid { message } => assert!(message.contains("fatal.ts:2:15: Unexpected token"), "{message}"),
       error => panic!("Expected a parsing error, got: {error}"),
     }
   }
@@ -154,7 +154,7 @@ mod tests {
     let path: PathBuf = write_source("recovered.ts", "export {};\nfunction broken(value?: number = 1) {}");
 
     match parse_failure(&path) {
-      XrfError::Parsing { message } => assert!(
+      XrfError::Invalid { message } => assert!(
         message.contains("recovered.ts:2:17: Parameter cannot have question mark and initializer."),
         "{message}"
       ),
@@ -170,7 +170,7 @@ mod tests {
     );
 
     match parse_failure(&path) {
-      XrfError::Parsing { message } => {
+      XrfError::Invalid { message } => {
         assert_eq!(message.matches("recovered-many.ts:2:").count(), 2, "{message}");
         // A message SWC already terminated is not terminated twice.
         assert!(message.contains("an implementation; "), "{message}");

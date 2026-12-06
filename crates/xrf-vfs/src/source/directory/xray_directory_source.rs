@@ -63,7 +63,10 @@ impl XrayDirectorySource {
   }
 
   fn new_read_error(absolute: &Path, error: &std::io::Error) -> XrfError {
-    XrfError::new_asset_error(format!("failed to read '{}': {error}", format_path(absolute)))
+    XrfError::new_io_error(
+      format!("failed to read '{}': {error}", format_path(absolute)),
+      error.kind(),
+    )
   }
 }
 

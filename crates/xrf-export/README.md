@@ -103,15 +103,12 @@ overrides the format's default.
 
 Errors split by cause, so `externs export --check` can tell a finding from a run that could not complete:
 
-| Variant    | Cause                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------- |
-| `Parsing`  | TypeScript that does not parse                                                              |
-| `Invalid`  | An unreadable contract, a duplicate name, or two calls overwriting each other (naming both) |
-| `Invalid`  | An unsupported extension or format name, or a JSON file that is not a manifest              |
-| `Verify`   | A file describing a different manifest                                                      |
-| `Io`       | A root that is not a directory, an unreadable source or file, a failed write                |
-| `Serde`    | JSON rendering failed                                                                       |
-| `NotFound` | `read_declaration_source` asked for a name the project does not hold                        |
+- `Io`: a root that is not a directory, an unreadable source or file, a failed write.
+- `Invalid`: TypeScript that does not parse, an unreadable contract, a duplicate name, two calls overwriting each other
+  (naming both), an unsupported extension or format name, a JSON file that is not a manifest, or one describing a
+  different manifest.
+- `Serde`: JSON rendering failed.
+- `NotFound`: `read_declaration_source` asked for a name the project does not hold.
 
 ## Checks
 

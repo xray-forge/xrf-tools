@@ -61,7 +61,7 @@ impl LtxStandardDialect {
   /// Reads one config and merges everything it includes, depth first and in read order.
   fn merge(logical_path: &str, source: &dyn LtxDocumentSource, interner: &mut LtxTextInterner) -> XrfResult<Ltx> {
     let Some(document) = source.read_document(logical_path)? else {
-      return Err(XrfError::new_convert_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Failed to read ltx file, '{logical_path}' is not in scope"
       )));
     };
@@ -85,7 +85,7 @@ impl LtxStandardDialect {
 
     for statement in document.list_included() {
       if included.iter().any(|held| held == statement) {
-        return Err(XrfError::new_convert_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Failed to parse include statement in ltx file, including '{statement}' more than once"
         )));
       }

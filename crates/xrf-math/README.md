@@ -65,7 +65,7 @@ fn main() -> xrf_error::XrfResult {
 - Operators on references: `&a + &b`, `&a - &b`, `&a * 2.0`, `&a / 2.0`, `-&a`, `sum += &a`.
 - Converts from `[f32; 3]` and `(f32, f32, f32)`.
 - Displays as `x,y,z` and parses that back with `FromStr` (whitespace around numbers allowed), failing with
-  `XrfError::Parsing`.
+  `XrfError::Invalid`.
 
 `from_compressed_normal` and `to_compressed_normal` are `pvDecompress` and `pvCompress`, the 16-bit normal an AI node
 stores its plane in. They compute as SDK 0.7's xrCore does: the table at x87 extended precision, the rest in single

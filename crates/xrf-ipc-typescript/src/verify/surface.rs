@@ -87,14 +87,14 @@ impl Surface {
   /// Reads one module, canonicalizing each exported declaration.
   fn read_module(&mut self, path: &Path, module: &str) -> XrfResult {
     let source: TypeScriptSource = TypeScriptSource::parse_file(path).map_err(|error| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Failed to parse bindings module {}: {error}",
         format_path(path)
       ))
     })?;
 
     let Program::Module(parsed) = &source.program else {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Bindings module {} did not parse as a module",
         format_path(path)
       )));

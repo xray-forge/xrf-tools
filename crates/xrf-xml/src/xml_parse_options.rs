@@ -23,7 +23,7 @@ impl XmlParseOptions {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error for malformed XML, a DTD these options refuse, or nesting past the bound.
+  /// Returns an invalid error for malformed XML, a DTD these options refuse, or nesting past the bound.
   pub(crate) fn parse(self, input: &str) -> XrfResult<roxmltree::Document<'_>> {
     XmlNesting::assert_within(input, Self::MAX_DEPTH)?;
 
@@ -34,6 +34,6 @@ impl XmlParseOptions {
         ..roxmltree::ParsingOptions::default()
       },
     )
-    .map_err(|error| XrfError::new_parsing_error(format!("Failed to parse XML: {error}")))
+    .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse XML: {error}")))
   }
 }

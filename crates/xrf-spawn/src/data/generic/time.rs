@@ -110,13 +110,13 @@ impl FromStr for Time {
     let parts: Vec<&str> = string.split(',').map(str::trim).collect();
 
     if parts.len() != 7 {
-      return Err(XrfError::new_parsing_error("Failed to parse time object from string"));
+      return Err(XrfError::new_invalid_error("Failed to parse time object from string"));
     }
 
     fn field<T: FromStr>(part: &str, what: &str) -> XrfResult<T> {
       part
         .parse()
-        .map_err(|_| XrfError::new_parsing_error(format!("Failed to parse {what} value '{part}'")))
+        .map_err(|_| XrfError::new_invalid_error(format!("Failed to parse {what} value '{part}'")))
     }
 
     Ok(Self {

@@ -41,7 +41,7 @@ impl EditableLevelScene {
     let read: EditableSceneRead = Self::read_from_source(EditableLevelFile::read_from_path(level_path)?, &directory)?;
 
     if let Some(file) = read.get_findings().next() {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Level part {} does not read: {}",
         format_path(&directory.directory.join(&file.name)),
         file.finding.as_deref().unwrap_or_default()
@@ -110,7 +110,7 @@ impl EditableLevelScene {
         };
 
         if found != guid {
-          return Err(XrfError::new_parsing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "Level part {} carries GUID {}:{}, not its scene's {}:{}",
             file.name, found.g0, found.g1, guid.g0, guid.g1
           )));

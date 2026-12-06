@@ -37,7 +37,7 @@ impl AlifeSmartTerrain {
       (self.staying_objects_count, "staying objects"),
     ] {
       if value != 0 {
-        return Err(XrfError::new_parsing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Smart terrain declares {what} ({value}), a simulation state a compiled spawn does not hold"
         )));
       }
@@ -111,7 +111,7 @@ impl LtxImportExport for AlifeSmartTerrain {
   /// Import ALife smart terrain data from ltx config section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "ALife object '{}' should be defined in ltx file ({})",
         section_name,
         file!()

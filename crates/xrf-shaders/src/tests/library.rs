@@ -190,7 +190,7 @@ fn refuses_a_blender_whose_name_field_does_not_terminate() -> XrfResult {
 
   assert_eq!(
     read(&bytes).unwrap_err().to_string(),
-    "Missing terminator error: Shader blender name is not null terminated"
+    "Invalid error: Shader blender name is not null terminated"
   );
 
   Ok(())

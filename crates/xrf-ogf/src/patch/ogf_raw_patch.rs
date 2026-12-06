@@ -32,7 +32,7 @@ impl OgfRawPatch {
     let expected: Vec<u8> = OgfNormalization::normalize_bytes(original)?;
 
     if reverted != expected {
-      return Err(XrfError::new_verify_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Refused to patch {}, {} did not reproduce the source file, {} bytes original, {} bytes expected and {} bytes rewritten",
         format_path(source),
         identity,

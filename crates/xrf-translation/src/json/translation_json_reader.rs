@@ -23,7 +23,7 @@ impl TranslationJsonReader {
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the file cannot be read, and a parsing error when it is not valid JSON or repeats an id
+  /// Returns an IO error when the file cannot be read, and an invalid error when it is not valid JSON or repeats an id
   /// or a language.
   pub(crate) fn read(path: &Path) -> XrfResult<TranslationJson> {
     Self::parse(&format_path(path).to_string(), &fs::read(path)?)
@@ -35,11 +35,11 @@ impl TranslationJsonReader {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when the bytes are not valid JSON or repeat an id or a language.
+  /// Returns an invalid error when the bytes are not valid JSON or repeat an id or a language.
   pub(crate) fn parse(subject: &str, data: &[u8]) -> XrfResult<TranslationJson> {
     serde_json::from_slice::<UniqueTranslationJson>(data)
       .map(|json| json.0)
-      .map_err(|error| XrfError::new_parsing_error(format!("Failed to parse translation JSON '{subject}': {error}")))
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse translation JSON '{subject}': {error}")))
   }
 }
 

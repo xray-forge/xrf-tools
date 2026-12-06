@@ -43,7 +43,7 @@ impl XmlDescriptionCollection {
         1 => selected.push(matched[0]),
         0 => unknown.push(name),
         _ => {
-          return Err(XrfError::new_texture_processing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "Expected '{}' to name a single described file, it matches {}",
             name,
             matched
@@ -60,7 +60,7 @@ impl XmlDescriptionCollection {
       let mut available: Vec<&str> = self.files.values().map(|it| it.name.as_str()).collect();
       available.sort_unstable();
 
-      return Err(XrfError::new_texture_processing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Expected requested files to be described in {}, not found: {}, available: {}",
         format_path(&options.description),
         unknown.join(", "),
@@ -132,7 +132,7 @@ impl XmlDescriptionCollection {
       Ok(doc) => doc,
       Err(error) => {
         if options.is_strict {
-          return Err(XrfError::new_parsing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "Failed to parse xml: {} - {}",
             format_path(path),
             error

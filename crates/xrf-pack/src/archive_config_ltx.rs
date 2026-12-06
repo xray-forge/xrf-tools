@@ -88,7 +88,7 @@ impl ArchiveConfigLtx {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when a rule cannot be written in the Windows-1251 the reader decodes.
+  /// Returns an invalid error when a rule cannot be written in the Windows-1251 the reader decodes.
   pub(crate) fn render(ltx: &Ltx) -> XrfResult<Vec<u8>> {
     let mut rendered: Vec<u8> = Vec::new();
 

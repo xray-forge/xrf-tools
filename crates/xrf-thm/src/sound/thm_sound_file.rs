@@ -157,7 +157,7 @@ impl ThmSoundFile {
     ThmChunks::require_kind("a sound", version, Self::VERSION, thumbnail_type, Self::THUMBNAIL_TYPE)?;
 
     let (quality, min_distance, max_distance, game_type) =
-      parameters.ok_or_else(|| XrfError::new_parsing_error("Sound thumbnail carries no sound parameters"))?;
+      parameters.ok_or_else(|| XrfError::new_invalid_error("Sound thumbnail carries no sound parameters"))?;
 
     Ok(Self {
       quality,

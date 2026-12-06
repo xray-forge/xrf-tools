@@ -60,7 +60,7 @@ impl ShaderCompilerShader {
   /// Returns an error when the field carries no terminator, or is not a Windows-1251 string.
   pub fn read_name(bytes: &[u8]) -> XrfResult<(String, Vec<u8>)> {
     let Some(end) = bytes.iter().position(|byte| *byte == 0) else {
-      return Err(XrfError::new_no_terminator_error(
+      return Err(XrfError::new_invalid_error(
         "Compiler shader name is not null terminated",
       ));
     };

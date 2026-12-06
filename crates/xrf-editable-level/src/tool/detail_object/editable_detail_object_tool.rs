@@ -70,7 +70,7 @@ impl EditableDetailObjectTool {
   /// Returns an error when the part is another tool's, or its data is not a stream this reads.
   pub fn read_from_part(part: &EditableBinaryPart) -> XrfResult<Self> {
     if part.class_id != Self::CLASS_ID {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Level part of class {} is not the detail object tool's {}",
         part.class_id,
         Self::CLASS_ID
@@ -184,7 +184,7 @@ impl EditableDetailObjectTool {
     let version: u32 = Self::require(version, "version")?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Detail object tool version {version} is not {}",
         Self::VERSION
       )));
@@ -212,7 +212,7 @@ impl EditableDetailObjectTool {
   /// A chunk `LoadStream` asserts on, `what` naming it.
   fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
     value.ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Detail object tool has no {what} chunk, which the editor asserts on"
       ))
     })
@@ -339,7 +339,7 @@ impl EditableDetailObjectTool {
   pub fn read_from_scene_tool(tool: &EditableSceneTool) -> XrfResult<Self> {
     match tool.parts.as_slice() {
       [EditableLevelPart::Binary(part)] if tool.name == Self::TOOL_NAME => Self::read_from_part(part),
-      _ => Err(XrfError::new_parsing_error(format!(
+      _ => Err(XrfError::new_invalid_error(format!(
         "Scene tool '{}' of {} parts is not the one binary part of tool '{}'",
         tool.name,
         tool.parts.len(),
@@ -385,7 +385,7 @@ impl EditableDetailObjectTool {
     if slots as u64 == grid {
       Ok(())
     } else {
-      Err(XrfError::new_parsing_error(format!(
+      Err(XrfError::new_invalid_error(format!(
         "Detail object tool holds {slots} slots for a grid of {} by {}, {grid} slots",
         header.size_x, header.size_z
       )))

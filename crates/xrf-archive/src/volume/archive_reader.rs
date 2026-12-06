@@ -39,10 +39,10 @@ impl ArchiveReader {
         file,
         path: path.into(),
       }),
-      Err(error) => Err(XrfError::new_read_error(format!(
-        "Failed to read archive file {}, {error}",
-        format_path(path)
-      ))),
+      Err(error) => Err(XrfError::new_io_error(
+        format!("Failed to read archive file {}, {error}", format_path(path)),
+        error.kind(),
+      )),
     }
   }
 
@@ -111,7 +111,7 @@ impl ArchiveReader {
       let position: u64 = self.file.stream_position()?;
 
       if u64::from(chunk_size) > volume_size.saturating_sub(position) {
-        return Err(XrfError::new_read_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "archive {} declares a {chunk_size}-byte chunk at {position}, beyond its {volume_size}-byte end",
           format_path(&self.path)
         )));
@@ -127,7 +127,7 @@ impl ArchiveReader {
         let metadata: String = Self::header_encoding().decode_field(&chunk)?;
 
         entry_point = Some(ArchiveMetadata::find_entry_point(&metadata).ok_or_else(|| {
-          XrfError::new_read_error(format!(
+          XrfError::new_invalid_error(format!(
             "archive {} has a metadata chunk without an [header] entry_point",
             format_path(&self.path)
           ))
@@ -139,7 +139,7 @@ impl ArchiveReader {
     }
 
     let (stored, is_compressed): (Vec<u8>, bool) = descriptors.ok_or_else(|| {
-      XrfError::new_read_error(format!(
+      XrfError::new_invalid_error(format!(
         "archive {} holds no file descriptors chunk",
         format_path(&self.path)
       ))
@@ -237,14 +237,14 @@ impl ArchiveReader {
 
       // Checked: a corrupt header smaller than its own fixed prefix must be an error, not an underflow.
       let name_size: u16 = header_size.checked_sub(DESCRIPTOR_ROW_FIELDS_SIZE).ok_or_else(|| {
-        XrfError::new_read_error(format!(
+        XrfError::new_invalid_error(format!(
           "archive entry header declares {header_size} bytes, under its fixed {DESCRIPTOR_ROW_FIELDS_SIZE}-byte prefix"
         ))
       })?;
 
       // Strictly under the buffer: the engine reads a name into it and terminates it, so a full one has no room.
       if usize::from(name_size) >= MAXIMUM_ENTRY_NAME_SIZE {
-        return Err(XrfError::new_read_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "archive entry name declares {name_size} bytes, more than the engine's {MAXIMUM_ENTRY_NAME_SIZE}-byte buffer \
            holds with its terminator"
         )));

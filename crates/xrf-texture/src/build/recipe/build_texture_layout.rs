@@ -46,7 +46,7 @@ impl BuildTextureLayout {
         let (width, height): (u32, u32) = source.dimensions();
 
         if height == 0 || height.checked_mul(Self::CUBE_FACES) != Some(width) {
-          return Err(XrfError::new_texture_processing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "A cube map is built from six square faces side by side, so a {width}x{height} source is not one"
           )));
         }

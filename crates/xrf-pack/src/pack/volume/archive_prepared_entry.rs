@@ -43,7 +43,7 @@ impl ArchivePreparedEntry {
   ///
   /// # Errors
   ///
-  /// Returns the read error of its payload, and an invalid error for a file larger than an entry can describe.
+  /// Returns the error of its payload, and an invalid error for a file larger than an entry can describe.
   pub(crate) fn read(payloads: &ArchivePackPayloads<'_>, entry: &ArchivePackEntry) -> XrfResult<Self> {
     let contents: Vec<u8> = payloads.read(entry)?;
     let size_real: u32 = u32::try_from(contents.len()).map_err(|_| {

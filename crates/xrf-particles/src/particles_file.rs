@@ -73,7 +73,7 @@ impl ParticlesFile {
     )?;
 
     if let Some(unknown) = chunks.iter().find(|it| !Self::ROOT_CHUNK_IDS.contains(&it.id)) {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Unexpected chunk {} in particles file root, only {:?} are read",
         unknown.id,
         Self::ROOT_CHUNK_IDS

@@ -47,7 +47,7 @@ impl ArchiveVolumeDiscovery {
 
     match error.io_error() {
       Some(cause) => XrfError::new_io_error(format!("Unable to walk archive path {at}: {cause}"), cause.kind()),
-      None => XrfError::new_read_error(format!("Unable to walk archive path {at}: {error}")),
+      None => XrfError::new_invalid_error(format!("Unable to walk archive path {at}: {error}")),
     }
   }
 

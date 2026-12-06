@@ -42,7 +42,9 @@ impl<'a> LevelBuildTextures<'a> {
 
       return DdsFile::read_from_bytes(&held.bytes)
         .and_then(|file| file.decode_rgba(0))
-        .map_err(|error| XrfError::new_read_error(format!("{kind} '{name}' held in memory does not read: {error}")));
+        .map_err(|error| {
+          XrfError::new_invalid_error(format!("{kind} '{name}' held in memory does not read: {error}"))
+        });
     }
 
     let root: &Path = self.root.ok_or_else(|| {
@@ -53,7 +55,7 @@ impl<'a> LevelBuildTextures<'a> {
     DdsFile::read_from_path(&path)
       .and_then(|file| file.decode_rgba(0))
       .map_err(|error| {
-        XrfError::new_read_error(format!(
+        XrfError::new_invalid_error(format!(
           "{kind} '{name}' was not read from {}: {error}",
           format_path(&path)
         ))

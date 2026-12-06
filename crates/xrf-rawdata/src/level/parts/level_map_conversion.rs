@@ -88,7 +88,7 @@ impl LevelMapConversion {
         ("sub_level_map", number, Some(map)) => {
           let parsed = number.parse::<u16>().ok().zip(map.parse::<u8>().ok());
           let (number, map) = parsed.ok_or_else(|| {
-            XrfError::new_parsing_error(format!(
+            XrfError::new_invalid_error(format!(
               "[sub_level_map] '{line}' is not a sector's number and its part of the map"
             ))
           })?;
@@ -212,7 +212,7 @@ impl LevelMapConversion {
     }
 
     XrayEncoding::WINDOWS_1251.encode(&text).map_err(|error| {
-      XrfError::new_encoding_error(format!(
+      XrfError::new_invalid_error(format!(
         "{} has text Windows-1251 cannot hold: {error}",
         Self::FILE_NAME
       ))
@@ -229,11 +229,11 @@ impl LevelMapConversion {
       .split(',')
       .map(|float| float.trim().parse::<f32>())
       .collect::<Result<_, _>>()
-      .map_err(|error| XrfError::new_parsing_error(format!("bound_rect '{value}' is not four floats: {error}")))?;
+      .map_err(|error| XrfError::new_invalid_error(format!("bound_rect '{value}' is not four floats: {error}")))?;
 
     floats
       .try_into()
-      .map_err(|_| XrfError::new_parsing_error(format!("bound_rect '{value}' is not four floats")))
+      .map_err(|_| XrfError::new_invalid_error(format!("bound_rect '{value}' is not four floats")))
   }
 
   /// Writes `line` as `IWriter::w_string` does, ended by `\r\n`.

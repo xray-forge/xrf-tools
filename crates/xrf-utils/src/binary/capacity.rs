@@ -26,7 +26,7 @@ pub fn new_bounded_vec<T>(count: u64, budget: u64, min_record_size: u64, what: &
 
   vector
     .try_reserve_exact(capacity)
-    .map_err(|error| XrfError::new_read_error(format!("Cannot reserve {count} entries for {what}: {error}")))?;
+    .map_err(|error| XrfError::new_invalid_error(format!("Cannot reserve {count} entries for {what}: {error}")))?;
 
   Ok(vector)
 }
@@ -37,7 +37,7 @@ pub fn new_declared_vec(size: usize, what: &str) -> XrfResult<Vec<u8>> {
 
   buffer
     .try_reserve_exact(size)
-    .map_err(|error| XrfError::new_read_error(format!("cannot allocate {size} bytes for {what}: {error}")))?;
+    .map_err(|error| XrfError::new_invalid_error(format!("cannot allocate {size} bytes for {what}: {error}")))?;
   buffer.resize(size, 0u8);
 
   Ok(buffer)

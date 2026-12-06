@@ -58,9 +58,9 @@ impl<'a> GamedataCheck<'a> for EnvironmentVerifier<'a> {
 
     let configs: BTreeSet<&str> = catalog.configs.iter().map(String::as_str).collect();
     let checked_configs_count: u32 = u32::try_from(configs.union(&invalid).count())
-      .map_err(|_| XrfError::new_verify_error("Environment config count exceeds the supported result range"))?;
+      .map_err(|_| XrfError::new_invalid_error("Environment config count exceeds the supported result range"))?;
     let invalid_configs_count: u32 = u32::try_from(invalid.len())
-      .map_err(|_| XrfError::new_verify_error("Environment config count exceeds the supported result range"))?;
+      .map_err(|_| XrfError::new_invalid_error("Environment config count exceeds the supported result range"))?;
     let duration = started_at.elapsed();
 
     Ok(GamedataEnvironmentVerificationResult {

@@ -17,7 +17,7 @@ pub(crate) fn read_shader_fixed_string<D: ChunkDataSource>(
 ) -> XrfResult<String> {
   let bytes: Vec<u8> = reader.read_bytes(size)?;
   let Some(end) = bytes.iter().position(|byte| *byte == 0) else {
-    return Err(XrfError::new_no_terminator_error(format!(
+    return Err(XrfError::new_invalid_error(format!(
       "Shader {what} is not null terminated"
     )));
   };

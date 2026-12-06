@@ -38,7 +38,7 @@ impl LtxDocumentSource for LtxFilesystemSource {
       .into_iter()
       .map(|path| {
         path.into_os_string().into_string().map_err(|path| {
-          XrfError::new_convert_error(format!(
+          XrfError::new_invalid_error(format!(
             "Failed to include ltx file '{}', its name is not valid Unicode",
             format_path(Path::new(&path))
           ))
@@ -83,7 +83,7 @@ impl LtxFilesystemSource {
       included_path.parent(),
       included_path.file_name().map(OsStr::as_encoded_bytes),
     ) else {
-      return Err(XrfError::new_convert_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Failed to resolve the directory of wildcard include {statement}"
       )));
     };

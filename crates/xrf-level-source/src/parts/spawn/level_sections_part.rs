@@ -80,7 +80,7 @@ impl LevelSectionsPart {
     configs: &LevelConfigs,
   ) -> XrfResult<Arc<LtxResolution>> {
     configs.open(search)?.system_ltx().map_err(|error| {
-      XrfError::new_read_error(format!(
+      XrfError::new_invalid_error(format!(
         "Failed to read 'system.ltx' for {}: {error}",
         source.get_label()
       ))

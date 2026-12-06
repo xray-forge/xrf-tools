@@ -109,7 +109,7 @@ impl ArchiveDescribeSource<'_> {
     match self {
       Self::Volumes { .. } => Ok(AssetTextureDescriptor::of_bytes(&self.read_bytes(name)?)),
       Self::World { world } => AssetTextureDescriptor::describe(&world.search, &world.find_asset(name)?)
-        .ok_or_else(|| XrfError::new_asset_error(format!("'{name}' could not be read at all"))),
+        .ok_or_else(|| XrfError::new_invalid_error(format!("'{name}' could not be read at all"))),
     }
   }
 }

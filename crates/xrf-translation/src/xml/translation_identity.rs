@@ -52,7 +52,7 @@ impl<'a> TranslationIdentity<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when a file of an unknown language declares a code page there is no encoder for.
+  /// Returns an invalid error when a file of an unknown language declares a code page there is no encoder for.
   pub(crate) fn resolve_encoding(&self, data: &[u8]) -> XrfResult<XrayEncoding> {
     let Some(language) = self.get_language() else {
       return Ok(XmlEncoding::find_declared(data)?.unwrap_or_else(|| TranslationLanguage::All.get_encoding()));

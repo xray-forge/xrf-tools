@@ -152,7 +152,7 @@ impl XrayVfsHost {
     let plan: Arc<XraySearchPlan> = Arc::new(
       roots
         .to_search_plan()
-        .map_err(|error| XrfError::new_asset_error(format!("Failed to plan the asset roots: {error}")))?,
+        .map_err(|error| XrfError::new_invalid_error(format!("Failed to plan the asset roots: {error}")))?,
     );
 
     Ok(Arc::clone(self.plans().entry(roots.clone()).or_insert(plan)))
@@ -189,7 +189,7 @@ impl XrayVfsHost {
 
     let search_paths: Vec<XraySearchPath> = plan
       .mount_into(&mut fork)
-      .map_err(|error| XrfError::new_asset_error(format!("Failed to mount the asset roots: {error}")))?;
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to mount the asset roots: {error}")))?;
     let published: Arc<XrayVfs> = Arc::new(fork);
 
     *self.recover(self.current.write()) = Arc::clone(&published);

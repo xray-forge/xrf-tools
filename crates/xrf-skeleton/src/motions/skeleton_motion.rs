@@ -60,7 +60,7 @@ impl SkeletonMotion {
 
     if !cursor.is_exhausted() {
       // Named by the caller, which holds the definition: the payload label is not the motion's name.
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Motion payload has {} bytes left after {} bones, so the bone count does not match the payload",
         cursor.remaining(),
         bone_count
@@ -146,7 +146,7 @@ impl SkeletonMotion {
   /// Refuses a keyed stream on a motion that declares no frames.
   fn assert_keyed_frames(&self, what: &str) -> XrfResult {
     if self.count == 0 {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Motion declares zero frames but a bone carries {what}, which store one key a frame"
       )));
     }

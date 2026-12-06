@@ -287,7 +287,7 @@ impl ClsId {
   /// The class a section declares in Call of Pripyat's configs, which the games after it keep.
   pub fn from_section(section_name: &str) -> XrfResult<Self> {
     SECTION_TO_CLS_ID.get(section_name).cloned().ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Unknown ALife object section '{section_name}', no CLSID mapping exists"
       ))
     })
@@ -366,7 +366,7 @@ mod tests {
 
     assert_eq!(
       error.to_string(),
-      "Parsing error: Unknown ALife object section 'unknown_section', no CLSID mapping exists"
+      "Invalid error: Unknown ALife object section 'unknown_section', no CLSID mapping exists"
     );
   }
 }

@@ -46,6 +46,6 @@ impl TextureFileWriter for TextureStagedWriter {
     self
       .writes
       .stage_with(path, |out| file.write_to(out).map_err(IoError::other))
-      .map_err(XrfError::new_texture_processing_error)
+      .map_err(XrfError::new_invalid_error)
   }
 }

@@ -25,7 +25,7 @@ impl LevelEntry {
   ///
   /// Returns an error when `levels` cannot be listed.
   pub fn list(search: &XraySearch) -> XrfResult<Vec<Self>> {
-    let failed = |error: XrfError| XrfError::new_read_error(format!("Failed to list levels: {error}"));
+    let failed = |error: XrfError| XrfError::new_invalid_error(format!("Failed to list levels: {error}"));
     let levels: XrayLogicalPath = XrayLogicalPath::new(LevelSource::LEVELS_DIRECTORY).map_err(failed)?;
     let listing: XrayDirectoryListing = search.list_children(levels.as_str()).map_err(failed)?;
 

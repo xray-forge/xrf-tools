@@ -81,10 +81,10 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
   pub fn read_from_text_part(part: &EditableTextPart) -> XrfResult<Self> {
     let header: EditablePartHeader = part
       .get_header(T::TOOL_VERSION_KEY)?
-      .ok_or_else(|| XrfError::new_parsing_error(format!("Part has no section [{}]", EditablePartHeader::SECTION)))?;
+      .ok_or_else(|| XrfError::new_invalid_error(format!("Part has no section [{}]", EditablePartHeader::SECTION)))?;
 
     if header.version != T::TOOL_VERSION || (T::KEEPS_FLAGS && header.flags.is_none()) {
-      return Err(XrfError::new_parsing_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Part of class {} holds tool version {}{}, where the tool reads version {}{}",
         T::CLASS_ID,
         header.version,
@@ -101,7 +101,7 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
         let class_id: i32 = object.get_class_id()?;
 
         if class_id != T::CLASS_ID {
-          return Err(XrfError::new_parsing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "Object [{}] is of class {class_id}, not the tool's {}",
             object.section.name,
             T::CLASS_ID
@@ -174,7 +174,7 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
   pub fn read_from_scene_tool(tool: &EditableSceneTool) -> XrfResult<Self> {
     match tool.parts.as_slice() {
       [EditableLevelPart::Text(part)] if tool.name == T::TOOL_NAME => Self::read_from_text_part(part),
-      _ => Err(XrfError::new_parsing_error(format!(
+      _ => Err(XrfError::new_invalid_error(format!(
         "Scene tool '{}' of {} parts is not the one text part of tool '{}'",
         tool.name,
         tool.parts.len(),

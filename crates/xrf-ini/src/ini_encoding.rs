@@ -16,19 +16,19 @@ impl IniEncoding {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when the bytes are not valid in this encoding.
+  /// Returns an invalid error when the bytes are not valid in this encoding.
   pub fn decode(self, bytes: &[u8]) -> XrfResult<String> {
     match self {
       Self::Utf8 => XrayEncoding::UTF_8
         .decode(bytes)
-        .map_err(|error| XrfError::new_encoding_error(format!("INI text is not UTF-8: {error}"))),
+        .map_err(|error| XrfError::new_invalid_error(format!("INI text is not UTF-8: {error}"))),
       Self::Windows1251 => Ok(XrayEncoding::WINDOWS_1251.decode(bytes)?),
     }
   }
 
   /// # Errors
   ///
-  /// Returns an encoding error for a character this encoding cannot hold.
+  /// Returns an invalid error for a character this encoding cannot hold.
   pub fn encode(self, text: String) -> XrfResult<Vec<u8>> {
     match self {
       Self::Utf8 => Ok(text.into_bytes()),

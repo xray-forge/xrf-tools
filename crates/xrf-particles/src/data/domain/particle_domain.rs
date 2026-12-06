@@ -89,13 +89,13 @@ impl FromStr for ParticleDomain {
     let parts: Vec<&str> = string.split(',').map(str::trim).collect();
 
     if parts.len() != 17 {
-      return Err(XrfError::new_parsing_error(
+      return Err(XrfError::new_invalid_error(
         "Failed to parse particle domain from string, expected 17 numbers",
       ));
     }
 
     let invalid = |index: usize, what: &str| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Failed to parse particle domain {what} value '{}'",
         parts[index]
       ))

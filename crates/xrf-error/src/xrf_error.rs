@@ -11,52 +11,23 @@ use xrf_error_derive::ErrorConstructors;
 #[derive(ThisError, Clone, Debug, ErrorConstructors)]
 pub enum XrfError {
   #[constructor]
-  #[error("Assertion error: {message}")]
-  Assertion { message: String },
-  #[constructor]
-  #[error("Asset error: {message}")]
-  Asset { message: String },
-  #[constructor]
-  #[error("Convert error: {message}")]
-  Convert { message: String },
-  #[constructor]
-  #[error("Verify error: {message}")]
-  Verify { message: String },
-  #[constructor]
   #[error("Not implemented error: {message}")]
   NotImplemented { message: String },
   #[constructor]
-  #[error("Read error: {message}")]
-  Read { message: String },
-  #[constructor]
   #[error("Unexpected error: {message}")]
   Unexpected { message: String },
+  /// What was asked for is not there: a file, an entry, a section or a name.
   #[constructor]
   #[error("Not found error: {message}")]
   NotFound { message: String },
+  /// Data or a request that cannot be read or used as given: a malformed file, a value out of its range, an argument
+  /// that names nothing usable.
   #[constructor]
   #[error("Invalid error: {message}")]
   Invalid { message: String },
   #[constructor]
-  #[error("Parsing error: {message}")]
-  Parsing { message: String },
-  #[constructor]
-  #[error("Encoding error: {message}")]
-  Encoding { message: String },
-  #[constructor]
-  #[error("Missing terminator error: {message}")]
-  NoTerminator { message: String },
-  #[constructor]
-  #[error("Unknown language: {message}")]
-  UnknownLanguage { message: String },
-  #[constructor]
   #[error("Serialization error: {message}")]
   Serialization { message: String },
-  #[constructor]
-  #[error("Texture processing error: {message}")]
-  TextureProcessing { message: String },
-  #[error("Chunk is not ended, {remaining} bytes remain: {message}")]
-  ChunkNotEnded { message: String, remaining: u64 },
   #[error("Ltx parse error: {line}:{col} {message}")]
   LtxParse { line: usize, col: usize, message: String },
   /// A scheme declaration that cannot be read as one: a defect in the scheme files, not in the configs they judge.
@@ -85,16 +56,6 @@ pub enum XrfError {
 }
 
 impl XrfError {
-  pub fn new_chunk_not_ended_error<T>(message: T, remaining: u64) -> Self
-  where
-    T: Into<String>,
-  {
-    Self::ChunkNotEnded {
-      message: message.into(),
-      remaining,
-    }
-  }
-
   pub fn new_ltx_parse_error<T>(line: usize, col: usize, message: T) -> Self
   where
     T: Into<String>,

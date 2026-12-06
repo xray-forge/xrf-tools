@@ -21,10 +21,7 @@ impl ImageFileReader {
     Ok(
       Self::decode(path.as_ref())
         .map_err(|error| {
-          XrfError::new_texture_processing_error(format!(
-            "Failed to read image {}: {error}",
-            format_path(path.as_ref())
-          ))
+          XrfError::new_invalid_error(format!("Failed to read image {}: {error}", format_path(path.as_ref())))
         })?
         .to_rgba8(),
     )

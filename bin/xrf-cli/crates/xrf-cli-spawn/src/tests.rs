@@ -110,7 +110,7 @@ fn unpacks_a_level_spawn_list_and_packs_it_back_byte_for_byte() -> CommandResult
   assert_eq!(report["verbatimObjects"][0]["objects"], 2, "{report}");
   // Both packets are filler refused at the version their bytes spell; names stay out of the reason, so they share one.
   assert_eq!(
-    report["verbatimObjects"][0]["reason"], "Assertion error: Unexpected version 0 of spawn packet, script flags 1799",
+    report["verbatimObjects"][0]["reason"], "Invalid error: Unexpected version 0 of spawn packet, script flags 1799",
     "{report}"
   );
 

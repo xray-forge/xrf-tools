@@ -48,7 +48,7 @@ impl XrayDiskJournal {
       text.as_bytes(),
     )
     .and_then(StagedFile::publish)
-    .map_err(|error| XrfError::new_asset_error(format!("failed to journal a commit: {error}")))
+    .map_err(|error| XrfError::new_invalid_error(format!("failed to journal a commit: {error}")))
   }
 
   /// Removes the journal once what it names is settled.

@@ -69,9 +69,9 @@ impl DdsEncoding {
       height: base.height(),
       depth: 1,
       layers: u32::try_from(levels.layers())
-        .map_err(|_| XrfError::new_texture_processing_error("Surface exceeds the supported layer count"))?,
+        .map_err(|_| XrfError::new_invalid_error("Surface exceeds the supported layer count"))?,
       mipmaps: u32::try_from(levels.mipmaps())
-        .map_err(|_| XrfError::new_texture_processing_error("Mip chain exceeds the supported level count"))?,
+        .map_err(|_| XrfError::new_invalid_error("Mip chain exceeds the supported level count"))?,
       image_format: self.format,
       data: self.encode_levels(levels.levels())?,
     };
@@ -87,12 +87,12 @@ impl DdsEncoding {
           mipmap_levels: (surface.mipmaps > 1).then_some(surface.mipmaps),
           caps2: is_cube.then_some(Caps2::CUBEMAP | Caps2::CUBEMAP_ALLFACES),
         })
-        .map_texture_processing_err()?;
+        .map_invalid_err()?;
 
         dds.data = surface.data;
         dds
       }
-      None => surface.to_dds().map_texture_processing_err()?,
+      None => surface.to_dds().map_invalid_err()?,
     };
 
     // A cube is a complex surface whether or not its faces carry levels, which Direct3D's loaders ask of its header;
@@ -146,7 +146,7 @@ impl DdsEncoding {
         let data: Vec<u8> = self.encode_stripe(stripe)?;
 
         if data.len() != piece.len() {
-          return Err(XrfError::new_texture_processing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "The encoder wrote {} bytes for a {}x{} stripe of {:?}, not {}",
             data.len(),
             stripe.width,
@@ -169,7 +169,7 @@ impl DdsEncoding {
     let mut data: Vec<u8> = stripe
       .encode(self.format, self.quality, Mipmaps::FromSurface)
       .map(|surface| surface.data)
-      .map_texture_processing_err()?;
+      .map_invalid_err()?;
 
     if self.is_cut_out && self.format == ImageFormat::BC1RgbaUnorm {
       DdsBc1CutOut::apply(&mut data, stripe.data, stripe.width, stripe.height);
@@ -329,7 +329,7 @@ mod tests {
         candidate.label()
       );
 
-      let dds: Dds = Dds::read(&mut bytes.as_slice()).map_texture_processing_err()?;
+      let dds: Dds = Dds::read(&mut bytes.as_slice()).map_invalid_err()?;
 
       // A DX10 header counts one cube of six faces; a legacy one has no count.
       assert!(
@@ -339,7 +339,7 @@ mod tests {
       );
 
       let surface: SurfaceRgba8<Vec<u8>> =
-        SurfaceRgba8::decode_layers_mipmaps_dds(&dds, 0..6, 0..1).map_texture_processing_err()?;
+        SurfaceRgba8::decode_layers_mipmaps_dds(&dds, 0..6, 0..1).map_invalid_err()?;
 
       for face in 0..6u8 {
         let red: u8 = surface.data[usize::from(face) * 16 * 16 * 4];

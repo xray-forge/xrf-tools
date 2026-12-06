@@ -35,7 +35,7 @@ impl OgfTextureRefsProcessor {
     let patched: Arc<Vec<u8>> = Arc::new(patched);
 
     if patched_count == 0 {
-      return Err(XrfError::new_verify_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Refused to patch {}, no texture reference matched '{}', found {:?}",
         format_path(source),
         from,
@@ -153,7 +153,7 @@ impl OgfTextureRefsProcessor {
       OgfFile::read_texture_refs_from_chunk(&mut ChunkReader::from_shared(Arc::clone(patched))?)?;
 
     if patched_refs.iter().any(|it| it == from) {
-      return Err(XrfError::new_verify_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Patched {} still names '{}', refs are {:?}",
         format_path(source),
         from,
@@ -162,7 +162,7 @@ impl OgfTextureRefsProcessor {
     }
 
     if !patched_refs.iter().any(|it| it == to) {
-      return Err(XrfError::new_verify_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Patched {} does not name '{}', refs are {:?}",
         format_path(source),
         to,

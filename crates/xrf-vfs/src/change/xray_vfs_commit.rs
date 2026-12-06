@@ -120,7 +120,7 @@ impl XrayVfs {
     }
 
     let source_path: &str = mount.to_source_path(path).ok_or_else(|| {
-      XrfError::new_asset_error(format!(
+      XrfError::new_invalid_error(format!(
         "cannot apply a change to '{path}': it falls outside the base of mount '{}'",
         mount.get_label()
       ))
@@ -141,12 +141,12 @@ impl XrayVfs {
     let mount: &XrayMount = match (winner, is_write) {
       (Some(mount), _) if mount.is_writable() => mount,
       (_, false) => {
-        return Err(XrfError::new_asset_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "cannot delete '{path}': no writable loose mount the search reaches answers for it"
         )));
       }
       (Some(winner), true) if transaction.is_in_place() => {
-        return Err(XrfError::new_asset_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "cannot write '{path}' in place: the copy answering for it is in '{}', which takes no writes",
           winner.get_label()
         )));
@@ -163,7 +163,7 @@ impl XrayVfs {
       .to_source_path(path)
       .expect("a mount answering for a path, or chosen for it, holds it under its base");
     let target: PathBuf = mount.get_source().get_writable_path(source_path).ok_or_else(|| {
-      XrfError::new_asset_error(format!(
+      XrfError::new_invalid_error(format!(
         "cannot write '{path}': mount '{}' keeps no file on disk for it",
         mount.get_label()
       ))
@@ -179,7 +179,7 @@ impl XrayVfs {
     // todo: Swap a created file into place exclusively, linking rather than renaming, so one that appears between this
     // check and the swap is refused too.
     if change.get_kind() == XrayChangeKind::Created && target.exists() {
-      return Err(XrfError::new_asset_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "refusing a stale change: '{}' appeared on disk after this snapshot was taken, and writing '{path}' would \
          replace it unread",
         format_path(&target)
@@ -207,7 +207,7 @@ impl XrayVfs {
       .collect::<XrfResult<Vec<XrayChange>>>()?;
 
     if changes.is_empty() {
-      return Err(XrfError::new_asset_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "cannot write '{}': no writable loose mount the search reaches holds it",
         format_path(file)
       )));
@@ -273,7 +273,7 @@ impl XrayVfs {
 
       return match winner.filter(|_| is_behind) {
         None => Ok(mount),
-        Some(winner) => Err(XrfError::new_asset_error(format!(
+        Some(winner) => Err(XrfError::new_invalid_error(format!(
           "cannot write '{path}': the copy in '{}' answers for it ahead of every writable loose mount the search \
            reaches, so a file created in '{}' would stay unseen",
           winner.get_label(),
@@ -283,11 +283,11 @@ impl XrayVfs {
     }
 
     Err(match excluding {
-      Some((mount, prefix)) => XrfError::new_asset_error(format!(
+      Some((mount, prefix)) => XrfError::new_invalid_error(format!(
         "cannot write '{path}': mount '{}' leaves out '{prefix}', so a file created there would stay unseen",
         mount.get_label()
       )),
-      None => XrfError::new_asset_error(format!(
+      None => XrfError::new_invalid_error(format!(
         "cannot write '{path}': no writable loose mount the search reaches can hold it"
       )),
     })
@@ -297,6 +297,6 @@ impl XrayVfs {
     self
       .get_mounts()
       .get(id.0)
-      .ok_or_else(|| XrfError::new_asset_error(format!("no mount {id:?} in this snapshot")))
+      .ok_or_else(|| XrfError::new_invalid_error(format!("no mount {id:?} in this snapshot")))
   }
 }

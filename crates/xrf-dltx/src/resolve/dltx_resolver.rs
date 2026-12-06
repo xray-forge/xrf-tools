@@ -123,7 +123,7 @@ impl<'a> DltxResolver<'a> {
 
       chain.push(String::from(section));
 
-      return Err(XrfError::new_convert_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Inheritance cycle in patched configs: {}; the engine refuses to start",
         chain.join(" -> ")
       )));

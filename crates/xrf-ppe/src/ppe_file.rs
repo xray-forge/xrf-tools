@@ -121,7 +121,7 @@ impl PpeFile {
       color_map: if version >= Self::COLOR_MAP_VERSION {
         // Anomaly's `fade_in_out.ppe` is one: the engine reads its colour map from whatever memory follows the file.
         if reader.is_ended() {
-          return Err(XrfError::new_parsing_error(format!(
+          return Err(XrfError::new_invalid_error(format!(
             "Post process effect of version {version} ends before its colour map, which the engine then reads past \
              the end of the file"
           )));

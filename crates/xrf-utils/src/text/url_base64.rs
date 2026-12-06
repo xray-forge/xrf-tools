@@ -17,17 +17,17 @@ impl UrlBase64 {
   pub fn decode(string: &str) -> XrfResult<Vec<u8>> {
     Self::ENGINE
       .decode(string)
-      .map_err(|error| XrfError::new_parsing_error(format!("Failed to decode bytes value from base 64: {error}")))
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to decode bytes value from base 64: {error}")))
   }
 
   /// Decodes into text, refusing bytes that are not UTF-8.
   pub fn decode_text(string: &str) -> XrfResult<String> {
     let bytes: Vec<u8> = Self::ENGINE
       .decode(string)
-      .map_err(|error| XrfError::new_parsing_error(format!("Failed to decode string value from base 64: {error}")))?;
+      .map_err(|error| XrfError::new_invalid_error(format!("Failed to decode string value from base 64: {error}")))?;
 
     String::from_utf8(bytes)
-      .map_err(|error| XrfError::new_parsing_error(format!("Decoded base 64 string value is not valid UTF-8: {error}")))
+      .map_err(|error| XrfError::new_invalid_error(format!("Decoded base 64 string value is not valid UTF-8: {error}")))
   }
 }
 
@@ -41,7 +41,7 @@ mod tests {
   fn decoding_text_rejects_invalid_utf8() {
     assert!(matches!(
       UrlBase64::decode_text("_w"),
-      Err(XrfError::Parsing { message }) if message.contains("not valid UTF-8")
+      Err(XrfError::Invalid { message }) if message.contains("not valid UTF-8")
     ));
   }
 

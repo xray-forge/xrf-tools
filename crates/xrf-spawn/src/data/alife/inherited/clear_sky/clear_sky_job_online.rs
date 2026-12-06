@@ -43,7 +43,7 @@ impl ClearSkyJobOnline {
       Self::UNSET_TEXT => Self::Unset,
       Self::CONDLIST_TEXT => Self::Condlist(section.read_field(&format!("{prefix}.job_online_condlist"))?),
       other => {
-        return Err(XrfError::new_parsing_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Job online '{other}' is none of online, offline, nil or condlist"
         )));
       }

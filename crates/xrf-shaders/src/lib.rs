@@ -21,6 +21,6 @@ pub use crate::script::{
   XrayShaderScript,
 };
 pub use crate::source::{
-  ShaderRenderer, XrayShader, XrayShaderCompiler, XrayShaderImport, XrayShaderPlaceholderCompiler,
+  ShaderRenderer, XrayShader, XrayShaderCompiler, XrayShaderImport, XrayShaderLoadError, XrayShaderPlaceholderCompiler,
   XrayShaderSourceLoader,
 };

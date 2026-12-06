@@ -31,8 +31,8 @@ impl DialogFile {
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the file cannot be read, an encoding error when its bytes do not
-  /// decode, and a parsing error when the document is malformed beyond what the engine accepts.
+  /// Returns an IO error when the file cannot be read, an invalid error when its bytes do not
+  /// decode, and an invalid error when the document is malformed beyond what the engine accepts.
   pub fn read_from_path(path: &Path) -> XrfResult<Self> {
     Self::from_source(DialogSource::read(path)?)
   }
@@ -41,8 +41,8 @@ impl DialogFile {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when the bytes do not decode, and a parsing error when the document is
-  /// malformed beyond what the engine accepts.
+  /// Returns an invalid error when the bytes do not decode, and when the document is malformed beyond what the engine
+  /// accepts.
   pub fn read_from_bytes(data: &[u8]) -> XrfResult<Self> {
     Self::from_source(DialogSource::decode(data)?)
   }
@@ -53,7 +53,7 @@ impl DialogFile {
   ///
   /// # Errors
   ///
-  /// Returns a parsing error when the document is malformed beyond what the engine accepts.
+  /// Returns an invalid error when the document is malformed beyond what the engine accepts.
   pub fn parse(source: String, encoding: XrayEncoding) -> XrfResult<Self> {
     Self::from_source(DialogSource {
       byte_order_mark: Vec::new(),

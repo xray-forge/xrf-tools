@@ -189,7 +189,7 @@ Engine operations on a preset:
 
 ## Errors
 
-- Sound reads and parameter writes wrap file, header, metadata and decoding failures in `XrfError::Verify`, with source
+- Sound reads and parameter writes wrap file, header, metadata and decoding failures in `XrfError::Invalid`, with source
   context.
 - A recognized comment that is truncated, holds a non-finite parameter, or has a maximum or maximum AI distance below
   0.1 fails the read.

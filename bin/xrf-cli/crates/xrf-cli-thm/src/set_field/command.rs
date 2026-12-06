@@ -130,7 +130,7 @@ impl SetFieldCommand {
     }
 
     let bytes: Vec<u8> = edit.rewrite(&original)?.ok_or_else(|| {
-      XrfError::new_verify_error(format!(
+      XrfError::new_invalid_error(format!(
         "{} would not be written back byte for byte, so its other fields could not be kept as they are",
         format_path(path)
       ))

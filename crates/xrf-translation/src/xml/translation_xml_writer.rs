@@ -44,9 +44,8 @@ impl TranslationXmlWriter {
   ///
   /// # Errors
   ///
-  /// Returns an encoding error when a value cannot be represented in the file's encoding, a parsing error when
-  /// `existing` is not a well-formed string table, and an invalid error when the edit leaves a line the game's XML
-  /// reader refuses.
+  /// Returns an invalid error when a value cannot be represented in the file's encoding, when `existing` is not a
+  /// well-formed string table, and when the edit leaves a line the game's XML reader refuses.
   pub(crate) fn render_edits(path: &Path, existing: &[u8], edits: &[TranslationEdit]) -> XrfResult<Vec<u8>> {
     let decoded: DecodedTranslation = DecodedTranslation::decode(TranslationIdentity::from_path(path), existing)?;
     let edited: String = Self::splice(path, decoded.text.clone(), edits, decoded.encoding)?;
@@ -170,7 +169,7 @@ impl TranslationXmlWriter {
 
   fn validate_encodable(path: &Path, encoding: XrayEncoding, id: &str, field: &str, value: &str) -> XrfResult {
     if let Some(character) = TranslationCodePage::find_unencodable(value, encoding) {
-      return Err(XrfError::new_encoding_error(format!(
+      return Err(XrfError::new_invalid_error(format!(
         "Translation '{}' entry '{id}' {field} cannot be encoded as {}: {}",
         format_path(path),
         encoding.name(),

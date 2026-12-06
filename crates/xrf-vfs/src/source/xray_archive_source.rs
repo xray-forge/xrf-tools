@@ -331,13 +331,13 @@ impl XrayArchiveSource {
               Some(_) => {
                 return Self::skip(
                   descriptor,
-                  &XrfError::new_asset_error(format!("it registers at the gamedata directory '{registered}' itself")),
+                  &XrfError::new_invalid_error(format!("it registers at the gamedata directory '{registered}' itself")),
                 );
               }
               None if !ArchiveDataRoot::is_spelled(&registered) => {
                 return Self::skip(
                   descriptor,
-                  &XrfError::new_asset_error(format!("it registers at '{registered}', which no lookup spells")),
+                  &XrfError::new_invalid_error(format!("it registers at '{registered}', which no lookup spells")),
                 );
               }
               None => {

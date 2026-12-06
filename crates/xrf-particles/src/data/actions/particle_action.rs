@@ -94,7 +94,7 @@ impl ChunkReadWriteList for ParticleAction {
       actions.push(
         reader
           .read_xr()
-          .map_err(|error| XrfError::new_parsing_error(format!("Failed to read particle effect action: {error}")))?,
+          .map_err(|error| XrfError::new_invalid_error(format!("Failed to read particle effect action: {error}")))?,
       );
     }
 
@@ -214,7 +214,7 @@ impl ChunkReadWrite for ParticleAction {
 impl LtxImportExport for ParticleAction {
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Particle action section '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -231,7 +231,7 @@ impl LtxImportExport for ParticleAction {
 
     let action_type_name: String = section.read_field::<String>("action_type")?;
     let action_type: ParticleActionType = ParticleActionType::from_str(&action_type_name).map_err(|_| {
-      XrfError::new_parsing_error(format!(
+      XrfError::new_invalid_error(format!(
         "Particle action type '{action_type_name}' is not one the engine knows"
       ))
     })?;

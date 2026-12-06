@@ -32,7 +32,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
       let bytes_read: usize = self.read(&mut buffer)?;
 
       if bytes_read == 0 {
-        return Err(XrfError::new_no_terminator_error(
+        return Err(XrfError::new_invalid_error(
           "Null terminator is not found in buffer, no data to be read",
         ));
       }
@@ -92,7 +92,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
       if bytes_read == 0 {
         // The run reaches the end of the data, so no byte is left after it to stop the skip at.
         let Some(start) = terminator_start else {
-          return Err(XrfError::new_no_terminator_error(
+          return Err(XrfError::new_invalid_error(
             "Line terminator is not found in buffer, no data to be read",
           ));
         };
@@ -151,7 +151,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   }
 
   fn string_over_limit_error() -> XrfError {
-    XrfError::new_parsing_error("Cannot parse string, reading data over buffer size limit")
+    XrfError::new_invalid_error("Cannot parse string, reading data over buffer size limit")
   }
 }
 
@@ -181,7 +181,7 @@ mod tests {
 
     assert_eq!(
       chunk.read_w1251_string().unwrap_err().to_string(),
-      "Missing terminator error: Null terminator is not found in buffer, no data to be read",
+      "Invalid error: Null terminator is not found in buffer, no data to be read",
       "Expect error on empty read"
     );
     assert_eq!(chunk.cursor_pos(), 0, "Expect 0 bytes read");
@@ -257,7 +257,7 @@ mod tests {
 
     assert_eq!(
       chunk.read_w1251_string_limited(500).unwrap_err().to_string(),
-      "Parsing error: Cannot parse string, reading data over buffer size limit",
+      "Invalid error: Cannot parse string, reading data over buffer size limit",
       "Expect buffer limit error"
     );
 
@@ -287,7 +287,7 @@ mod tests {
 
     assert_eq!(
       chunk.read_w1251_line().unwrap_err().to_string(),
-      "Missing terminator error: Line terminator is not found in buffer, no data to be read",
+      "Invalid error: Line terminator is not found in buffer, no data to be read",
       "Expect error on empty read"
     );
     assert_eq!(chunk.cursor_pos(), 0, "Expect 0 bytes read");
@@ -302,7 +302,7 @@ mod tests {
 
     assert_eq!(
       chunk.read_w1251_line().unwrap_err().to_string(),
-      "Missing terminator error: Line terminator is not found in buffer, no data to be read"
+      "Invalid error: Line terminator is not found in buffer, no data to be read"
     );
 
     Ok(())
@@ -439,7 +439,7 @@ mod tests {
 
     assert_eq!(
       chunk.read_w1251_line_limited(500).unwrap_err().to_string(),
-      "Parsing error: Cannot parse string, reading data over buffer size limit",
+      "Invalid error: Cannot parse string, reading data over buffer size limit",
       "Expect buffer limit error"
     );
 

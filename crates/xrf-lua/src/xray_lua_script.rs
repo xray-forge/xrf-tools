@@ -29,7 +29,7 @@ impl XrayLuaScript {
   ///
   /// # Errors
   ///
-  /// Returns a verify error naming `path` and listing the parser's diagnostics.
+  /// Returns an invalid error naming `path` and listing the parser's diagnostics.
   pub fn parse<P>(path: P, source: &str) -> XrfResult<Self>
   where
     P: AsRef<Path>,
@@ -87,7 +87,7 @@ impl XrayLuaScript {
   ///
   /// # Errors
   ///
-  /// Returns a verify error naming `path` and listing the parser's diagnostics.
+  /// Returns an invalid error naming `path` and listing the parser's diagnostics.
   pub fn verify<P>(path: P, source: &str) -> XrfResult
   where
     P: AsRef<Path>,
@@ -113,7 +113,7 @@ impl XrayLuaScript {
     parse_fallible(source, LuaVersion::luajit())
       .into_result()
       .map_err(|errors| {
-        XrfError::new_verify_error(format!(
+        XrfError::new_invalid_error(format!(
           "Failed to check LuaJIT script file: {}, errors: {}",
           format_path(path),
           errors.iter().map(|it| it.to_string()).collect::<Vec<_>>().join(", ")

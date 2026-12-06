@@ -60,7 +60,7 @@ impl AssetSource {
       Self::File { path } => Ok(fs::read(path)?),
       Self::Asset { logical_path } => assets
         .search(roots)
-        .map_err(XrfError::new_asset_error)?
+        .map_err(XrfError::new_invalid_error)?
         .read(logical_path),
     }
   }
