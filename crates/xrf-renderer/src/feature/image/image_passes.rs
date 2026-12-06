@@ -41,10 +41,7 @@ impl ImagePasses {
   /// Returns an error when a pass's shaders do not compose or compile.
   pub(crate) fn new(build: PassBuild<'_>) -> XrfResult<Self> {
     let PassBuild {
-      source,
-      queue,
-      view,
-      ..
+      source, queue, view, ..
     } = build;
 
     std::thread::scope(|threads| {

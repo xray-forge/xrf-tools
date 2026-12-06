@@ -24,11 +24,7 @@ pub(crate) struct OverlayPass {
 }
 
 impl OverlayPass {
-  pub(crate) fn new(
-    queue: &wgpu::Queue,
-    source: PipelineSource<'_>,
-    view_layout: &wgpu::BindGroupLayout,
-  ) -> Self {
+  pub(crate) fn new(queue: &wgpu::Queue, source: PipelineSource<'_>, view_layout: &wgpu::BindGroupLayout) -> Self {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = OverlayParameters::create_layout(device);

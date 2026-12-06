@@ -157,7 +157,12 @@ impl ShaderSource for OverriddenSource {
   }
 
   fn list_overrides(&self, module: &str) -> Vec<String> {
-    self.0.keys().filter(|name| **name == module).map(ToString::to_string).collect()
+    self
+      .0
+      .keys()
+      .filter(|name| **name == module)
+      .map(ToString::to_string)
+      .collect()
   }
 
   fn compose_shipped(&self, module: &str) -> XrfResult<String> {

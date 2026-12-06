@@ -1,10 +1,10 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
+use crate::asset::render_assets::RenderAssets;
 use crate::feature::image::antialiasing::smaa_parameters::SmaaParameters;
 use crate::feature::image::antialiasing::smaa_stage::SmaaStage;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::asset::render_assets::RenderAssets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 

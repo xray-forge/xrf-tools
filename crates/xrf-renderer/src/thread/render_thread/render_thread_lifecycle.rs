@@ -192,14 +192,7 @@ impl RenderThread {
         dlss: dlss.as_deref(),
       },
     )
-    .and_then(|context| {
-      StartingGpu::begin(
-        context,
-        &self.shaders,
-        &self.workers,
-        self.store.as_ref(),
-      )
-    });
+    .and_then(|context| StartingGpu::begin(context, &self.shaders, &self.workers, self.store.as_ref()));
 
     match started {
       Ok(starting) => self.starting = Some(starting),

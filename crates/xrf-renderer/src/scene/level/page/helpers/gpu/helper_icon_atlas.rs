@@ -40,7 +40,8 @@ impl HelperIconAtlas {
   ///
   /// Returns an error where it does not decode or is not the size its icons make.
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> XrfResult<Self> {
-    let image: RgbaImage = image::load_from_memory_with_format(RenderAssets::read(Self::PATH)?, image::ImageFormat::Png)
+    let image: RgbaImage =
+      image::load_from_memory_with_format(RenderAssets::read(Self::PATH)?, image::ImageFormat::Png)
         .map_err(|error| XrfError::new_internal_error(format!("The helper icon atlas does not decode: {error}")))?
         .to_rgba8();
     let (width, height) = Self::get_size(RENDER_HELPER_ICONS.len());

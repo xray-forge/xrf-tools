@@ -24,14 +24,8 @@ impl AudioPlugin {
         let store: AudioSettingsStore = AudioSettingsStore::open(application);
         let events: PreviewEvents = PreviewEvents::default();
         // Tauri resolves its resources to the install's root, the executable's folder on Windows.
-        let acoustics: AudioAcoustics = AudioAcoustics::load_installed(
-          application
-            .path()
-            .resource_dir()
-            .ok()
-            .map(InstallLayout::new)
-            .as_ref(),
-        );
+        let acoustics: AudioAcoustics =
+          AudioAcoustics::load_installed(application.path().resource_dir().ok().map(InstallLayout::new).as_ref());
         let server: AudioServer = AudioServer::start(
           AudioEngineSettings::default(),
           store.get().output,

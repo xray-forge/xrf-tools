@@ -125,13 +125,20 @@ fn plays_the_named_root_or_else_the_folder_holding_the_executable() {
 
 #[test]
 fn exports_shaders_to_the_named_folder_or_else_under_the_tree() {
-  assert_eq!(parse(&["xrf-game", "--root", "r"]).read_shader_export().expect("reads"), None);
   assert_eq!(
-    parse(&["xrf-game", "--export-shaders", "out"]).read_shader_export().expect("reads"),
+    parse(&["xrf-game", "--root", "r"]).read_shader_export().expect("reads"),
+    None
+  );
+  assert_eq!(
+    parse(&["xrf-game", "--export-shaders", "out"])
+      .read_shader_export()
+      .expect("reads"),
     Some(PathBuf::from("out"))
   );
   assert_eq!(
-    parse(&["xrf-game", "--root", "r", "--export-shaders"]).read_shader_export().expect("reads"),
+    parse(&["xrf-game", "--root", "r", "--export-shaders"])
+      .read_shader_export()
+      .expect("reads"),
     Some(PathBuf::from("r").join("gamedata").join("shaders").join("xrf"))
   );
 }
