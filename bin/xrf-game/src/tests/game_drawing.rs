@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_game_combat::ViewState;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::ObjectId;
@@ -94,6 +95,7 @@ fn frame() -> LoopFrame<GameFrame> {
     tick: 1,
     state: GameFrame {
       camera: MovementCamera::default(),
+      view: ViewState::default(),
       teleports: 0,
       held: MovementInputState::default(),
       feet: FEET,

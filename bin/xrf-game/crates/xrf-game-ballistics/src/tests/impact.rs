@@ -26,7 +26,7 @@ fn a_bullet_sticks_in_what_it_cannot_pierce() {
   // A hundredth of a second in it kept 99% of its speed, and gave all of it as impulse.
   assert!(hit.power < 0.5 && hit.power > 0.49, "{}", hit.power);
   assert!((hit.impulse - 100.0 * hit.power / 0.5).abs() < 1e-3, "{}", hit.impulse);
-  assert!(scene.ballistics.get_bullets().is_empty());
+  assert!(scene.get_bullets().is_empty());
 }
 
 // A bush passes the round untouched, and the stone behind it stops it.
@@ -83,7 +83,7 @@ fn a_glancing_bullet_ricochets_once() {
     scene.hits[0].point
   );
 
-  let bullet = &scene.ballistics.get_bullets()[0];
+  let bullet = &scene.get_bullets()[0];
 
   assert!(bullet.trajectory.start_velocity.y > 0.0);
   assert!(!bullet.is_ricochet_allowed);

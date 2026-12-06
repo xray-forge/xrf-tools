@@ -44,7 +44,7 @@ fn a_bullet_strikes_a_body_before_the_wall_behind_it() {
 
   assert!(hit.point.abs_diff_eq(Vec3::new(4.7, 1.0, 0.0), 1e-2), "{}", hit.point);
   assert!(hit.normal.abs_diff_eq(Vec3::NEG_X, 1e-3), "{}", hit.normal);
-  assert!(scene.ballistics.get_bullets().is_empty());
+  assert!(scene.get_bullets().is_empty());
 }
 
 // The round's piercing beats the body's planks, so it goes on to the wall.

@@ -5,7 +5,7 @@ use xrf_random::RandomStream;
 
 use crate::system::ballistics::Ballistics;
 
-impl Ballistics {
+impl Ballistics<'_> {
   /// Share of a normal draw's spread the rejection loop of `_nrand` leaves, which it divides out.
   const NORMAL_SPREAD: f32 = 0.7975;
 

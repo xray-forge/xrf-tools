@@ -24,6 +24,24 @@ fn weighs_a_stalker_hit_by_rank_immunity_and_bone() {
 }
 
 #[test]
+fn tells_each_creature_a_tick_takes_from_alive_to_dead_once() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let shooter: ObjectId = scene.add_stalker(50);
+  let mut hit: Hit = bullet(stalker, None, (4.0, 0.5));
+
+  hit.owner = shooter;
+  scene.step(std::slice::from_ref(&hit));
+  scene.step(std::slice::from_ref(&hit));
+
+  assert_eq!(scene.deaths.len(), 1, "a dead creature dies once");
+  assert_eq!(
+    (scene.deaths[0].creature, scene.deaths[0].killer),
+    (stalker, Some(shooter))
+  );
+}
+
+#[test]
 fn weighs_a_novice_more_and_a_head_four_times() {
   let mut scene: Scene = Scene::new();
   let novice: ObjectId = scene.add_stalker(0);
@@ -91,12 +109,12 @@ fn spares_a_creature_its_last_chance() {
 fn digests_a_spared_creature() {
   let mut scene: Scene = Scene::new();
   let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
-  let unspared: u64 = StateHasher::hash_of(&scene.health);
+  let unspared: u64 = StateHasher::hash_of(&scene.stores);
 
   scene.step(&[bullet(boar, None, (100.0, 1.0))]);
 
   assert_ne!(
-    StateHasher::hash_of(&scene.health),
+    StateHasher::hash_of(&scene.stores),
     unspared,
     "the span it is spared moves the digest"
   );

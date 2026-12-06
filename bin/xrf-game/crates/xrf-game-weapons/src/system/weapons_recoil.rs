@@ -4,16 +4,15 @@ use xrf_random::{RandomAddress, RandomStream};
 use crate::config::ammo_config::AmmoConfig;
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_config::WeaponConfig;
-use crate::event::view_kick::ViewKick;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_recoil::WeaponRecoil;
+use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
-use crate::system::weapons_context::WeaponsContext;
 
-impl Weapons {
+impl Weapons<'_> {
   const RECOIL_DOMAIN: u64 = RandomAddress::domain("weapons.recoil");
 
-  /// `on_weapon_shot_start`: a shot of the weapon in `hand` climbs the player's view by its aiming recoil while aimed,
+  /// `on_weapon_shot_start`: a shot of the weapon in `hand` climbs the holder's view by its aiming recoil while aimed,
   /// else its hip one; another weapon's recoil starts over, the same weapon's takes the config. A weapon of no modes
   /// fires single shots, as `GetCurrentFireMode` answers 1. The draws are the weapon's next stream of the tick.
   pub(crate) fn kick(
@@ -41,20 +40,18 @@ impl Weapons {
     recoil.shot((hand.shots, ammo.camera_dispersion_factor, is_single_shot), &mut stream);
   }
 
-  /// `CActor::update_camera`: the recoil updates over `seconds` and turns the player's view by what changed; one no
-  /// longer active goes.
-  pub(crate) fn update_recoil(&mut self, seconds: f32, context: &mut WeaponsContext<'_>) {
+  /// `CActor::update_camera`: the recoil updates over `seconds` and turns the holder's view by what changed, as game
+  /// state the eye faces with no presentation running; one no longer active goes.
+  pub(crate) fn update_recoil(&mut self, seconds: f32, context: &mut HolderContext<'_>) {
     let Some(recoil) = &mut self.recoil else {
       return;
     };
     let (vertical, horizontal): (f32, f32) = recoil.update(seconds);
 
-    if vertical != 0.0 || horizontal != 0.0 {
-      context.kicks.push(ViewKick {
-        owner: context.player,
-        pitch: -vertical,
-        yaw: -horizontal,
-      });
+    if (vertical != 0.0 || horizontal != 0.0)
+      && let Some(view) = &mut context.view
+    {
+      view.kick((-vertical, -horizontal));
     }
 
     if !recoil.is_active {

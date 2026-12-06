@@ -12,7 +12,7 @@ use crate::system::ballistics::Ballistics;
 use crate::system::flight_context::FlightContext;
 use crate::target::body_ray_hit::BodyRayHit;
 
-impl Ballistics {
+impl Ballistics<'_> {
   /// Speed in metres a second under which a bullet falls out of the flight.
   const MIN_SPEED: f32 = 1.0;
 

@@ -13,7 +13,7 @@ use crate::system::ballistics::Ballistics;
 use crate::system::flight_context::FlightContext;
 use crate::target::bullet_target::BulletTarget;
 
-impl Ballistics {
+impl Ballistics<'_> {
   /// Radians a ricochet's reflected way may turn (`ObjectHit`'s ten degrees).
   const RICOCHET_SPREAD: f32 = 10.0 * std::f32::consts::PI / 180.0;
 

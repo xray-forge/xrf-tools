@@ -80,7 +80,7 @@ fn a_single_shot_mode_fires_once_a_pull_and_a_burst_its_count() {
   scene.command(WeaponCommand::FireMode { is_next: true });
   scene.run(0.01);
   assert_eq!(
-    scene.weapons.get_item(rifle).map(|it| it.fire_mode),
+    scene.get_item(rifle).map(|it| it.fire_mode),
     Some(0),
     "from automatic around to single"
   );
@@ -176,7 +176,7 @@ fn a_jammed_weapon_clicks_until_a_reload_clears_it() {
   scene.command(WeaponCommand::Fire { is_down: false });
 
   assert_eq!(scene.get_rounds(rifle).0, 9, "the jamming round is spent");
-  assert_eq!(scene.weapons.get_item(rifle).map(|it| it.is_misfired), Some(true));
+  assert_eq!(scene.get_item(rifle).map(|it| it.is_misfired), Some(true));
   assert_eq!(
     scene.count_events(|kind| matches!(kind, WeaponEventKind::Shot { is_misfired: true, .. })),
     1
@@ -193,7 +193,7 @@ fn a_jammed_weapon_clicks_until_a_reload_clears_it() {
   scene.command(WeaponCommand::Reload);
   scene.run(1.6);
 
-  assert_eq!(scene.weapons.get_item(rifle).map(|it| it.is_misfired), Some(false));
+  assert_eq!(scene.get_item(rifle).map(|it| it.is_misfired), Some(false));
   assert_eq!(scene.get_rounds(rifle).0, 30);
 }
 

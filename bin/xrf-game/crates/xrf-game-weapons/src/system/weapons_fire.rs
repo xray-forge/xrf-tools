@@ -1,5 +1,4 @@
 use std::borrow::Cow;
-use std::sync::Arc;
 
 use xrf_game_combat::Shot;
 use xrf_game_objects::{ObjectItem, ObjectWeapon};
@@ -12,10 +11,10 @@ use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_state::WeaponState;
+use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
-use crate::system::weapons_context::WeaponsContext;
 
-impl Weapons {
+impl Weapons<'_> {
   /// `CWeaponMagazined::state_Fire`: while rounds are left, the timer has run out, the trigger is held or the pull's
   /// first shot is owed, and the queue is not full, fires a round and waits the mode's time; once the timer runs out
   /// with nothing to fire, the pull stops. Each shot's misfire chance is as `misfire` leaves it.
@@ -23,9 +22,9 @@ impl Weapons {
     &mut self,
     hand: &mut WeaponHand,
     (delta, misfire): (f32, &WeaponMisfireModifier),
-    context: &mut WeaponsContext<'_>,
+    context: &mut HolderContext<'_>,
   ) {
-    let configs: Arc<WeaponConfigs> = self.share_configs();
+    let configs: &WeaponConfigs = self.share_configs();
     let Some(config) = configs.get(&hand.section) else {
       return;
     };
@@ -60,7 +59,7 @@ impl Weapons {
 
   /// `StopShooting`: the trigger let go, and the weapon idles at once unless a shot's motion plays out first;
   /// `FireEnd` tells the recoil its pull stopped.
-  fn stop_shooting(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut WeaponsContext<'_>)) {
+  fn stop_shooting(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
     if hand.motion.is_none() || !self.is_full_shot_motion(config) {
       self.switch_state(hand, WeaponState::Idle, context);
     }
@@ -80,7 +79,7 @@ impl Weapons {
     &mut self,
     hand: &mut WeaponHand,
     (config, misfire): (&WeaponConfig, &WeaponMisfireModifier),
-    context: &mut WeaponsContext<'_>,
+    context: &mut HolderContext<'_>,
   ) -> bool {
     let condition: f32 = context
       .objects
@@ -111,14 +110,17 @@ impl Weapons {
     let Some(mut row): Option<ObjectWeapon> = context.objects.get_weapons().get(hand.item).copied() else {
       return is_misfired;
     };
-    let configs: Arc<WeaponConfigs> = self.share_configs();
+    let configs: &WeaponConfigs = self.share_configs();
     let section: &str = config
       .ammo_classes
       .get(usize::from(row.ammo_type))
       .map_or("", String::as_str);
     let ammo: Cow<'_, AmmoConfig> = configs.get_ammo(section);
 
-    self.kick(hand, (config, &ammo), context.random);
+    // Only a holder with a view of its own kicks, as only the actor's camera carries `CWeaponShotEffector`.
+    if context.view.is_some() {
+      self.kick(hand, (config, &ammo), context.random);
+    }
 
     let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.impair).clamp(0.0, 1.0);
 
@@ -141,13 +143,13 @@ impl Weapons {
     &self,
     hand: &WeaponHand,
     (config, (section, ammo)): (&WeaponConfig, (&str, &AmmoConfig)),
-    (condition, context): (f32, &mut WeaponsContext<'_>),
+    (condition, context): (f32, &mut HolderContext<'_>),
   ) {
     let ballistics: &WeaponBallistics = &config.ballistics;
 
     context.shots.push(Shot {
       weapon: hand.item,
-      shooter: context.player,
+      shooter: context.holder,
       ammo: String::from(section),
       aim: context.shooter.aim,
       dispersion: Self::get_weapon_dispersion(ballistics, (ammo, condition)) + self.dispersion.holder,

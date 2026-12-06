@@ -1,16 +1,17 @@
 use xrf_game_objects::ObjectWeapon;
 
 use crate::config::weapon_config::WeaponConfig;
+use crate::config::weapon_configs::WeaponConfigs;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
+use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
-use crate::system::weapons_context::WeaponsContext;
 
-impl Weapons {
+impl Weapons<'_> {
   /// `Reload`: lowered from the sights, then a shell-by-shell shotgun opens if it has room and a cartridge to load, and
   /// anything else reloads if it can (`TryReload`).
-  pub(crate) fn reload(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut WeaponsContext<'_>)) {
+  pub(crate) fn reload(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
     if config.is_tri_state_reload {
       let rounds: u16 = Self::get_rounds(context.objects, hand.item);
 
@@ -34,7 +35,7 @@ impl Weapons {
   pub(crate) fn switch_ammo_type(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) {
     let count: usize = config.ammo_classes.len();
     let loaded: usize = usize::from(Self::get_ammo_type(context.objects, hand.item));
@@ -52,10 +53,10 @@ impl Weapons {
 
   /// `TryReload`: reloads to clear a jam over loaded rounds, or with a box of the type the reload loads, or, on an
   /// empty magazine, with the first type a box is carried of; else the weapon idles.
-  fn try_reload(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut WeaponsContext<'_>)) {
+  fn try_reload(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
     let row: ObjectWeapon = Self::get_row(context, hand.item);
     let ammo_type: u8 = hand.next_ammo_type.unwrap_or(row.ammo_type);
-    let is_misfired: bool = self.items.get(&hand.item).is_some_and(|item| item.is_misfired);
+    let is_misfired: bool = self.is_misfired(hand.item);
     let has_box: bool = Self::find_box(context, (config, ammo_type)).is_some();
 
     if (is_misfired && row.rounds > 0) || has_box {
@@ -85,9 +86,9 @@ impl Weapons {
   }
 
   /// `OnMotionMark` in a reload: clears only the jam where the motion is the jam's, else fills the magazine still owed.
-  pub(crate) fn on_reload_mark(&mut self, hand: &mut WeaponHand, context: &mut WeaponsContext<'_>) {
+  pub(crate) fn on_reload_mark(&mut self, hand: &mut WeaponHand, context: &mut HolderContext<'_>) {
     if hand.is_clearing_jam {
-      if let Some(item) = self.items.get_mut(&hand.item) {
+      if let Some(mut item) = self.items.get_mut(hand.item, self.tick) {
         item.is_misfired = false;
       }
 
@@ -97,7 +98,7 @@ impl Weapons {
       return;
     }
 
-    let configs = self.share_configs();
+    let configs: &WeaponConfigs = self.share_configs();
 
     if hand.needs_reload
       && let Some(config) = configs.get(&hand.section)
@@ -112,11 +113,11 @@ impl Weapons {
   pub(crate) fn reload_magazine(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) {
     hand.needs_reload = false;
 
-    if let Some(item) = self.items.get_mut(&hand.item)
+    if let Some(mut item) = self.items.get_mut(hand.item, self.tick)
       && item.is_misfired
     {
       item.is_misfired = false;
@@ -173,9 +174,9 @@ impl Weapons {
   pub(crate) fn add_cartridge(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) -> bool {
-    if let Some(item) = self.items.get_mut(&hand.item) {
+    if let Some(mut item) = self.items.get_mut(hand.item, self.tick) {
       item.is_misfired = false;
     }
 
@@ -219,7 +220,7 @@ impl Weapons {
   /// magazine here holds one type.
   pub(crate) fn has_cartridges(
     hand: &WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
     count: u32,
   ) -> bool {
     let mut row: ObjectWeapon = Self::get_row(context, hand.item);

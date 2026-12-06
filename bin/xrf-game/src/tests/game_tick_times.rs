@@ -93,6 +93,8 @@ fn names_each_of_the_games_spans_at_its_own_index() {
   assert_eq!(
     names,
     [
+      "intake",
+      "think",
       "movement",
       "weapons",
       "ballistics",
@@ -106,7 +108,8 @@ fn names_each_of_the_games_spans_at_its_own_index() {
       "game time",
       "alife",
       "animation",
-      "body"
+      "body",
+      "publish"
     ]
   );
   assert!(

@@ -40,7 +40,7 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
 - **Recoil** (`WeaponRecoil`) is `CWeaponShotEffector`'s: each shot climbs the view by the weapon's `CameraRecoil`
   (`cam_*`, or `zoom_cam_*` while aimed) times the round's `k_cam_dispersion`, more each shot of a pull, and swings it
   aside; a returning recoil relaxes back, one that never returns (`cam_return = 0`, most of Anomaly's) ends with each
-  shot unless fired single-shot. Each step's turn leaves as a `ViewKick` in the context; draws come from domain
+  shot unless fired single-shot. Each step's turn goes onto the holder's `ViewState` row; draws come from domain
   `weapons.recoil` by shot and tick.
 - **Ammo** is the registry's weapon row (rounds and one ammo type); a reload draws from the player's ammo boxes of that
   type by `ReloadMagazine`'s rules, an emptied box thrown away, and unloads rounds of another type into boxes first.

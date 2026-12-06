@@ -4,25 +4,34 @@ use std::time::Duration;
 use xrf_error::XrfResult;
 use xrf_game_combat::{Hit, HitKind};
 use xrf_game_hooks::HookRegistry;
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader, ObjectVisual,
 };
 use xrf_game_world::RandomStreams;
 use xrf_spawn::ClsId;
 
+use crate::config::creature_visual_configs::CreatureVisualConfigs;
+use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
+use crate::hit::creature_death::CreatureDeath;
 use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
+use crate::state::health_stores::HealthStores;
 use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
 use crate::tests::fixtures::{configs, visual};
 use crate::tests::scene_equipment::SceneEquipment;
+use crate::wound::creature_wounds::CreatureWounds;
 
 /// Online creatures of the fixture's sections at full health, stepped tick by tick, game time standing still unless a
 /// test runs it, so only a test of bleeding bleeds.
 pub(crate) struct Scene {
-  pub(crate) health: Health,
+  configs: HealthConfigs,
+  visuals: CreatureVisualConfigs,
+  pub(crate) stores: HealthStores,
+  /// Every creature a step took from alive to dead, in order.
+  pub(crate) deaths: Vec<CreatureDeath>,
   pub(crate) objects: ObjectRegistry,
   equipment: SceneEquipment,
   hooks: HookRegistry,
@@ -42,7 +51,10 @@ impl Scene {
 
   pub(crate) fn new() -> Self {
     Self {
-      health: Health::new(Arc::new(configs())),
+      configs: configs(),
+      visuals: CreatureVisualConfigs::default(),
+      stores: HealthStores::default(),
+      deaths: Vec::new(),
       objects: ObjectRegistry::default(),
       equipment: SceneEquipment::default(),
       hooks: HealthHooks::of_defaults().expect("registered"),
@@ -95,10 +107,14 @@ impl Scene {
 
   /// Returns what weighs creature `id`'s hits now.
   pub(crate) fn get_damage_model(&self, id: ObjectId) -> CreatureDamageModel<'_> {
-    self
-      .health
+    Health::new(&self.configs, &self.visuals, &self.stores)
       .get_damage_model(id, (&self.objects, &self.equipment))
       .expect("a model")
+  }
+
+  /// Returns creature `id`'s open wounds; `None` for one with none.
+  pub(crate) fn get_wounds(&self, id: ObjectId) -> Option<&CreatureWounds> {
+    Health::new(&self.configs, &self.visuals, &self.stores).get_wounds(id)
   }
 
   /// Creates an object of `section` and `class` with no row but its record.
@@ -144,7 +160,7 @@ impl Scene {
   pub(crate) fn set_visual(&mut self, id: ObjectId, user_data: &str) {
     let name: String = format!("visual_{}", id.get_index());
 
-    self.health.insert_visual(&name, &Arc::new(visual(user_data).0));
+    self.visuals.insert(&name, &Arc::new(visual(user_data).0));
     self.objects.set_visual(id, ObjectVisual { name: Arc::from(name) });
   }
 
@@ -187,14 +203,18 @@ impl Scene {
   pub(crate) fn try_step(&mut self, hits: &[Hit]) -> XrfResult<Vec<CreatureDamage>> {
     let mut damages: Vec<CreatureDamage> = Vec::new();
 
-    self.health.step(
+    Health::step(
       &self.time,
       HealthContext {
+        configs: &self.configs,
+        visuals: &self.visuals,
+        stores: &mut self.stores,
         hits,
         objects: &mut self.objects,
         equipment: &self.equipment,
         hooks: &self.hooks,
         damages: &mut damages,
+        deaths: &mut self.deaths,
         random: &mut self.random,
         game_step: Self::STEP.mul_f32(self.time_factor),
       },

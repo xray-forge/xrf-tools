@@ -1,9 +1,9 @@
+use xrf_game_combat::ViewState;
 use xrf_game_inventory::InventoryConfig;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::config::camera_recoil::CameraRecoil;
-use crate::event::view_kick::ViewKick;
 use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_recoil::WeaponRecoil;
 use crate::tests::fixtures::{PUMP, RIFLE, configs};
@@ -24,7 +24,7 @@ fn drawn_rifle(ammo_type: u8) -> Scene {
 }
 
 /// Holds the trigger of `scene`'s weapon for `seconds` and answers the kicks.
-fn fire(scene: &mut Scene, seconds: f32) -> Vec<ViewKick> {
+fn fire(scene: &mut Scene, seconds: f32) -> Vec<ViewState> {
   scene.command(WeaponCommand::Fire { is_down: true });
   scene.run(seconds);
   scene.command(WeaponCommand::Fire { is_down: false });
@@ -34,7 +34,7 @@ fn fire(scene: &mut Scene, seconds: f32) -> Vec<ViewKick> {
 }
 
 /// The kicks' pitch in degrees, a climb negative.
-fn get_pitches(kicks: &[ViewKick]) -> Vec<f32> {
+fn get_pitches(kicks: &[ViewState]) -> Vec<f32> {
   kicks.iter().map(|kick| kick.pitch.to_degrees()).collect()
 }
 
@@ -47,14 +47,17 @@ fn is_near(a: f32, b: f32) -> bool {
 #[test]
 fn a_single_shot_climbs_the_view_once_and_holds_where_it_climbed() {
   let mut scene: Scene = drawn_rifle(0);
-  let kicks: Vec<ViewKick> = fire(&mut scene, 0.05);
+  let kicks: Vec<ViewState> = fire(&mut scene, 0.05);
 
   assert_eq!(kicks.len(), 1, "one turn for the one shot, none after");
   assert!(is_near(kicks[0].pitch.to_degrees(), -0.5));
   assert!(kicks[0].yaw.to_degrees().abs() <= 0.25);
-  assert_eq!(kicks[0].owner, scene.player);
   assert!(
-    scene.weapons.get_recoil().is_some_and(|recoil| recoil.is_active),
+    is_near(scene.get_view().pitch, kicks[0].pitch),
+    "the player's view holds the climb"
+  );
+  assert!(
+    scene.get_player().recoil.is_some_and(|recoil| recoil.is_active),
     "a single-shot recoil that never returns stays"
   );
 }
@@ -80,7 +83,7 @@ fn an_automatic_pull_climbs_more_each_shot_to_the_cap_and_never_returns() {
   let climbed: f32 = pitches.iter().sum();
 
   assert!((-2.08..=-1.92).contains(&climbed), "climbed {climbed}: {pitches:?}");
-  assert_eq!(scene.weapons.get_recoil(), None, "the recoil ends with the pull");
+  assert_eq!(scene.get_player().recoil, None, "the recoil ends with the pull");
 }
 
 #[test]
@@ -93,7 +96,7 @@ fn an_automatic_recoil_lasts_while_the_trigger_is_held() {
   scene.command(WeaponCommand::Fire { is_down: true });
   scene.run(0.15);
 
-  let recoil: &WeaponRecoil = scene.weapons.get_recoil().expect("a recoil between shots of a burst");
+  let recoil: WeaponRecoil = scene.get_player().recoil.expect("a recoil between shots of a burst");
 
   assert!(is_near(recoil.vertical.to_degrees(), 1.1), "{recoil:?}");
 }
@@ -119,7 +122,7 @@ fn hiding_the_weapon_stops_its_recoil() {
   let mut scene: Scene = drawn_rifle(0);
 
   fire(&mut scene, 0.05);
-  assert!(scene.weapons.get_recoil().is_some());
+  assert!(scene.get_player().recoil.is_some());
 
   scene.give(PUMP);
   scene
@@ -127,7 +130,7 @@ fn hiding_the_weapon_stops_its_recoil() {
     .activate(&scene.objects, scene.player, InventoryConfig::PISTOL_SLOT)
     .expect("activated");
   scene.run(0.01);
-  assert_eq!(scene.weapons.get_recoil(), None);
+  assert_eq!(scene.get_player().recoil, None);
 }
 
 // A returning recoil relaxes at 10 degrees a second from the step it climbs, its swing reaching centre with it, so the

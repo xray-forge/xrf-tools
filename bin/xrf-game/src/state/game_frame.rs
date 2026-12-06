@@ -1,3 +1,4 @@
+use xrf_game_combat::ViewState;
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkPace, WalkStance};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
@@ -13,8 +14,12 @@ use crate::time::game_clock::GameClock;
 /// digested; recording digests read the state itself.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameFrame {
-  /// Player camera after the tick: the walking actor's upright eye, or the flying camera.
+  /// Player camera after the tick: the walking actor's upright eye, or the flying camera, facing the presented heading
+  /// turned by `view`.
   pub camera: MovementCamera,
+  /// The player's look past the presented heading, as recoil kicked it, which presentation turns its control rotation
+  /// by where it draws the eye.
+  pub view: ViewState,
   /// Count of player teleports (a pose, a level entered) since the game began, from the registry. A change between two
   /// frames means the camera was placed, not moved.
   pub teleports: u64,

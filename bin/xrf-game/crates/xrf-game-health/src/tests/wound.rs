@@ -30,7 +30,7 @@ fn wounded() -> (Scene, ObjectId, CreatureDamage) {
 #[test]
 fn opens_a_wound_on_the_struck_bone_by_its_wound_scale_and_a_draw() {
   let (scene, stalker, damage) = wounded();
-  let wounds: &CreatureWounds = scene.health.get_wounds(stalker).expect("a wound");
+  let wounds: &CreatureWounds = scene.get_wounds(stalker).expect("a wound");
   let wound: &CreatureWound = &wounds.get_wounds()[0];
 
   assert_near(damage.lost, 0.3);
@@ -56,7 +56,7 @@ fn widens_the_wound_on_a_bone_struck_again() {
   scene.step(&[bullet(stalker, Some("bip01_spine"), (1.0, 0.0))]);
   scene.step(&[bullet(stalker, Some("bip01_head"), (1.0, 0.0))]);
 
-  let wounds: &CreatureWounds = scene.health.get_wounds(stalker).expect("wounds");
+  let wounds: &CreatureWounds = scene.get_wounds(stalker).expect("wounds");
   let bones: Vec<Option<&str>> = wounds.get_wounds().iter().map(|wound| wound.bone.as_deref()).collect();
 
   assert_eq!(bones, [Some("bip01_spine"), Some("bip01_head")]);
@@ -68,7 +68,7 @@ fn bleeds_by_its_wounds_over_game_time_and_closes_them() {
 
   scene.set_time_factor(10.0);
 
-  let size: f32 = scene.health.get_wounds(stalker).expect("a wound").get_wounds()[0].get_size();
+  let size: f32 = scene.get_wounds(stalker).expect("a wound").get_wounds()[0].get_size();
   let health: f32 = scene.get_health(stalker);
 
   scene.wait(1);
@@ -76,14 +76,14 @@ fn bleeds_by_its_wounds_over_game_time_and_closes_them() {
   // A tenth of a game second: twice its size by 0.1, less 0.001 regained, each a second.
   assert_near(health - scene.get_health(stalker), (size * 2.0 * 0.1 - 0.001) * 0.1);
   assert_near(
-    scene.health.get_wounds(stalker).expect("a wound").get_wounds()[0].get_size(),
+    scene.get_wounds(stalker).expect("a wound").get_wounds()[0].get_size(),
     size - 0.1 * 0.1,
   );
 
   // Closing by 0.01 a tick, it closes whole below 0.05.
   scene.wait(((size - 0.05) / 0.01).ceil() as u64 + 1);
 
-  assert!(scene.health.get_wounds(stalker).is_none(), "every wound closed");
+  assert!(scene.get_wounds(stalker).is_none(), "every wound closed");
 }
 
 #[test]
@@ -103,7 +103,7 @@ fn opens_no_wound_by_a_strike_or_on_the_dead() {
   ]);
 
   assert_eq!((damages[0].wound, damages[1].wound), (0.0, 0.0));
-  assert!(scene.health.get_wounds(stalker).is_none() && scene.health.get_wounds(dead).is_none());
+  assert!(scene.get_wounds(stalker).is_none() && scene.get_wounds(dead).is_none());
 }
 
 #[test]
@@ -153,12 +153,12 @@ fn a_bullet_the_hide_stops_opens_no_wound() {
 
   assert!(stopped.lost > 0.0);
   assert_near(stopped.wound, 0.0);
-  assert!(scene.health.get_wounds(boar).is_none());
+  assert!(scene.get_wounds(boar).is_none());
 
   let pierced: CreatureDamage = scene.step(&[bullet(boar, None, (1.0, 0.6))]).remove(0);
 
   assert!(pierced.wound > 0.0);
-  assert!(scene.health.get_wounds(boar).is_some());
+  assert!(scene.get_wounds(boar).is_some());
 }
 
 #[test]

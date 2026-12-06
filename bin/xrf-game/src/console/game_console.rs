@@ -4,6 +4,7 @@ use xrf_game_console::{ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_logging::LogLevels;
 
 use crate::console::commands::game_alife_commands::GameAlifeCommands;
+use crate::console::commands::game_attack_commands::GameAttackCommands;
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
@@ -53,6 +54,7 @@ impl GameConsole {
     GamePatrolCommands::register(&mut registry);
     GameInventoryCommands::register(&mut registry);
     GameWeaponCommands::register(&mut registry);
+    GameAttackCommands::register(&mut registry);
     GamePaceCommands::register(&mut registry);
     GameLoopCommands::register(&mut registry);
     GameMainCommands::register(&mut registry);

@@ -1,10 +1,9 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectId, ObjectLifecycle, StateDigest, StateHasher};
-use xrf_game_world::RandomStreams;
+use xrf_game_loop::LoopTime;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_world::{RandomStreams, RowMut, Store};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -15,37 +14,39 @@ use crate::hooks::weapon_hooks::{WeaponHooks, WeaponListener, WeaponMisfireModif
 use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
+use crate::state::weapon_holder::WeaponHolder;
 use crate::state::weapon_item::WeaponItem;
 use crate::state::weapon_recoil::WeaponRecoil;
-use crate::system::weapon_shooter::WeaponShooter;
+use crate::state::weapon_stores::WeaponStores;
+use crate::system::holder_context::HolderContext;
 use crate::system::weapons_context::WeaponsContext;
 
-/// The player's firearms as `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` run them: the weapon in hand shows,
-/// idles, fires its queue at its rate, reloads from the boxes it carries, jams as it wears, switches fire modes, aims
-/// and hides, each state timed by the hud motion it plays. Commands wait for the next step, which takes them in order
-/// before it moves the motions and the queue on, as `CWeapon::Action` acts between frames.
+/// Firearms as `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` run them, for every holder: the weapon in a
+/// holder's hand shows, idles, fires its queue at its rate, reloads from the boxes it carries, jams as it wears,
+/// switches fire modes, aims and hides, each state timed by the hud motion it plays. The rules keep no state: a step
+/// lends one holder's row at a time, in id order, to this view of it, and writes it back. Commands wait for the next
+/// step, which takes them in order before it moves the motions and the queue on, as `CWeapon::Action` acts between
+/// frames.
 #[derive(Debug)]
-pub struct Weapons {
-  configs: Arc<WeaponConfigs>,
+pub struct Weapons<'a> {
+  configs: &'a WeaponConfigs,
   /// Microseconds of loop time stepped, the clock motions run on, and the tick being stepped.
   pub(crate) now: u64,
   pub(crate) tick: u64,
   pub(crate) hand: Option<WeaponHand>,
   /// Each online firearm's fire mode and jam, kept once it was drawn.
-  pub(crate) items: BTreeMap<ObjectId, WeaponItem>,
-  /// Commands taken since the last step.
-  requests: Vec<WeaponCommand>,
-  /// The player's dispersion, which the crosshair shows and each shot draws from.
+  pub(crate) items: &'a mut Store<WeaponItem>,
+  /// The holder's dispersion, which the crosshair shows and each shot draws from.
   pub(crate) dispersion: WeaponDispersion,
-  /// The player's eye forward at the last step, from which the view's turning is measured.
+  /// The holder's eye forward at the last step, from which the view's turning is measured.
   pub(crate) view: Vec3,
-  /// Which of a weapon's hit powers the player's shots carry.
+  /// Which of a weapon's hit powers the holder's shots carry.
   pub(crate) difficulty: WeaponDifficulty,
-  /// The player's camera recoil while its shots climb or relax.
+  /// The holder's camera recoil while its shots climb or relax.
   pub(crate) recoil: Option<WeaponRecoil>,
 }
 
-impl Weapons {
+impl<'a> Weapons<'a> {
   /// Kind of the draws picking which variant of a hud motion plays.
   pub(crate) const MOTION_DOMAIN: u64 = RandomAddress::domain("weapons.motion");
 
@@ -55,68 +56,115 @@ impl Weapons {
   /// Kind of the draws deciding whether a shot misfires.
   pub(crate) const MISFIRE_DOMAIN: u64 = RandomAddress::domain("weapons.misfire");
 
-  pub fn new(configs: Arc<WeaponConfigs>) -> Self {
-    Self {
+  /// Moves the clock on, then steps each holder in id order: draws or puts away the weapon its hand asks for, takes
+  /// its commands in order, then moves its motion, queue and recoil on. Each thing done goes to the events, then to
+  /// its sounds and the event hook; a recoil turns the holder's view where it has one.
+  ///
+  /// # Errors
+  ///
+  /// Returns a missing hook point, before anything is written.
+  pub fn step(time: &LoopTime, context: WeaponsContext<'_>) -> XrfResult<()> {
+    let WeaponsContext {
       configs,
-      now: 0,
-      tick: 0,
-      hand: None,
-      items: BTreeMap::new(),
-      requests: Vec::new(),
-      dispersion: WeaponDispersion::default(),
-      view: WeaponShooter::default().aim.direction,
-      difficulty: WeaponDifficulty::default(),
-      recoil: None,
+      stores: WeaponStores { now, holders, items },
+      views,
+      objects,
+      random,
+      inventory,
+      hooks,
+      events,
+      cues,
+      shots,
+    } = context;
+    // Read before anything is written, so a missing hook faults the step whole.
+    let misfire: Arc<WeaponMisfireModifier> = hooks.get(&WeaponHooks::MISFIRE)?;
+    let listener: Arc<WeaponListener> = hooks.get(&WeaponHooks::ON_EVENT)?;
+    let first: usize = events.len();
+    let seconds: f32 = time.step.as_secs_f32();
+
+    *now += u64::try_from(time.step.as_micros()).unwrap_or(u64::MAX);
+
+    for (id, mut row) in holders.iter_mut(time.tick) {
+      let holder: &mut WeaponHolder = &mut row;
+      let mut weapons: Weapons<'_> = Weapons {
+        configs,
+        now: *now,
+        tick: time.tick,
+        hand: holder.hand.take(),
+        items: &mut *items,
+        dispersion: holder.dispersion,
+        view: holder.view,
+        difficulty: holder.difficulty,
+        recoil: holder.recoil.take(),
+      };
+      let mut context: HolderContext<'_> = HolderContext {
+        objects: &mut *objects,
+        random: &mut *random,
+        inventory: &mut *inventory,
+        holder: id,
+        shooter: holder.shooter,
+        view: views.get_mut(id, time.tick),
+        events: &mut *events,
+        shots: &mut *shots,
+      };
+      let requests: Vec<WeaponCommand> = std::mem::take(&mut holder.requests);
+
+      weapons.sync_hand(&mut context);
+
+      for command in requests {
+        weapons.act(command, &mut context);
+      }
+
+      weapons.update_dispersion(&context, seconds);
+      weapons.update((seconds, &*misfire), &mut context);
+      weapons.update_recoil(seconds, &mut context);
+
+      holder.hand = weapons.hand;
+      holder.dispersion = weapons.dispersion;
+      holder.view = weapons.view;
+      holder.recoil = weapons.recoil;
     }
+
+    Self::choose_sounds((configs, &events[first..]), (objects, random, time.tick), cues);
+
+    for event in &events[first..] {
+      listener(objects, event);
+    }
+
+    Ok(())
   }
 
-  /// Returns the system firing the player's shots at `difficulty`'s hit power.
-  #[must_use]
-  pub fn with_difficulty(self, difficulty: WeaponDifficulty) -> Self {
-    Self { difficulty, ..self }
+  /// The configs, lent apart from the view so a step may hold one while it changes the hand.
+  pub(crate) fn share_configs(&self) -> &'a WeaponConfigs {
+    self.configs
   }
 
-  /// The player's dispersion as it eases, in radians.
-  pub fn get_dispersion(&self) -> &WeaponDispersion {
-    &self.dispersion
-  }
-
-  /// The player's camera recoil while its shots climb or relax.
-  pub fn get_recoil(&self) -> Option<&WeaponRecoil> {
-    self.recoil.as_ref()
-  }
-
-  pub fn get_configs(&self) -> &WeaponConfigs {
-    &self.configs
-  }
-
-  /// The firearm the player has drawn; `None` with empty hands, another item in hand, or while one shows after the last
-  /// hid.
-  pub fn get_hand(&self) -> Option<&WeaponHand> {
-    self.hand.as_ref()
-  }
-
-  /// The fire mode and jam of `weapon`, once drawn while online.
-  pub fn get_item(&self, weapon: ObjectId) -> Option<&WeaponItem> {
-    self.items.get(&weapon)
-  }
-
-  /// Microseconds of loop time stepped, the clock motion starts and ends are on.
-  pub fn get_now(&self) -> u64 {
-    self.now
-  }
-
-  /// The configs, shared so a step may hold one while it changes the hand.
-  pub(crate) fn share_configs(&self) -> Arc<WeaponConfigs> {
-    Arc::clone(&self.configs)
+  pub(crate) fn get_configs(&self) -> &WeaponConfigs {
+    self.configs
   }
 
   /// The fire mode and jam of `weapon`, starting at its config's last mode unjammed.
-  pub(crate) fn get_item_or_new(&mut self, (weapon, config): (ObjectId, &WeaponConfig)) -> &mut WeaponItem {
-    self.items.entry(weapon).or_insert_with(|| WeaponItem {
-      fire_mode: config.get_start_fire_mode(),
-      is_misfired: false,
-    })
+  pub(crate) fn get_item_or_new(&mut self, (weapon, config): (ObjectId, &WeaponConfig)) -> RowMut<'_, WeaponItem> {
+    if !self.items.contains(weapon) {
+      self.items.insert(
+        weapon,
+        WeaponItem {
+          fire_mode: config.get_start_fire_mode(),
+          is_misfired: false,
+        },
+        self.tick,
+      );
+    }
+
+    self
+      .items
+      .get_mut(weapon, self.tick)
+      .expect("a firearm's state was just inserted")
+  }
+
+  /// Whether `weapon` is jammed.
+  pub(crate) fn is_misfired(&self, weapon: ObjectId) -> bool {
+    self.items.get(weapon).is_some_and(|item| item.is_misfired)
   }
 
   /// `weapon`'s next stream of `domain` this tick, so one weapon's draws never shift another's.
@@ -128,92 +176,9 @@ impl Weapons {
   pub(crate) fn draw_below(mut stream: RandomStream, bound: usize) -> usize {
     usize::try_from(stream.below(bound as u64)).unwrap_or(0)
   }
-}
 
-impl StateDigest for Weapons {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      // Read from the tree at the game's start; no step writes it.
-      configs: _,
-      now,
-      tick,
-      hand,
-      items,
-      requests,
-      dispersion,
-      view,
-      difficulty,
-      recoil,
-    } = self;
-
-    now.digest(hasher);
-    tick.digest(hasher);
-    hand.digest(hasher);
-    items.digest(hasher);
-    requests.digest(hasher);
-    dispersion.digest(hasher);
-    view.digest(hasher);
-    difficulty.digest(hasher);
-    recoil.digest(hasher);
-  }
-}
-
-impl LoopSystem for Weapons {
-  type Command = WeaponCommand;
-  /// Every command is taken: one the weapon cannot act on is ignored at the step, as X-Ray ignores a key.
-  type Error = std::convert::Infallible;
-  type CommandContext<'a> = ();
-  type Context<'a> = WeaponsContext<'a>;
-  type Deferred = ObjectLifecycle;
-
-  fn apply(&mut self, command: WeaponCommand, (): ()) -> LoopOutcome<std::convert::Infallible> {
-    self.requests.push(command);
-
-    LoopOutcome::Taken
-  }
-
-  /// Moves the clock on, draws or puts away the weapon the player's hand asks for, takes the commands in order, then
-  /// moves the motion, the queue and the recoil on; each thing done goes to the events, its sounds and the event hook,
-  /// and the recoil's turn of the view to the kicks.
-  fn step(&mut self, time: &LoopTime, mut context: WeaponsContext<'_>) -> XrfResult<()> {
-    // Read before anything is written, so a missing hook faults the step whole.
-    let misfire: Arc<WeaponMisfireModifier> = context.hooks.get(&WeaponHooks::MISFIRE)?;
-    let listener: Arc<WeaponListener> = context.hooks.get(&WeaponHooks::ON_EVENT)?;
-    let first: usize = context.events.len();
-    let requests: Vec<WeaponCommand> = std::mem::take(&mut self.requests);
-
-    self.now += u64::try_from(time.step.as_micros()).unwrap_or(u64::MAX);
-    self.tick = time.tick;
-    self.sync_hand(&mut context);
-
-    for command in requests {
-      self.act(command, &mut context);
-    }
-
-    self.update_dispersion(&context, time.step.as_secs_f32());
-    self.update((time.step.as_secs_f32(), &*misfire), &mut context);
-    self.update_recoil(time.step.as_secs_f32(), &mut context);
-    self.choose_sounds(first, &mut context);
-
-    for event in &context.events[first..] {
-      listener(context.objects, event);
-    }
-
-    Ok(())
-  }
-
-  /// Forgets what a firearm released or gone offline kept, and a hand or recoil of it, as its client object goes.
-  fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
-    for gone in lifecycle.get_released().iter().chain(lifecycle.get_offline()) {
-      self.items.remove(gone);
-
-      if self.hand.as_ref().is_some_and(|hand| hand.item == *gone) {
-        self.hand = None;
-      }
-
-      if self.recoil.is_some_and(|recoil| recoil.weapon == *gone) {
-        self.recoil = None;
-      }
-    }
+  /// Where `holder` stands, the place its weapon sounds from.
+  pub(crate) fn get_holder_position(objects: &ObjectRegistry, holder: ObjectId) -> Vec3 {
+    objects.get_place(holder).map_or(Vec3::ZERO, |place| place.position)
   }
 }

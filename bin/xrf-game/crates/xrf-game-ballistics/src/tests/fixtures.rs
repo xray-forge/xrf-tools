@@ -1,9 +1,8 @@
 use std::collections::BTreeMap;
-use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_combat::{Shot, ShotAim};
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::RandomStreams;
 use xrf_gamemtl::GameMtlFile;
@@ -15,6 +14,7 @@ use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use crate::config::ballistics_config::BallisticsConfig;
 use crate::config::bullet_material::BulletMaterial;
 use crate::config::bullet_materials::BulletMaterials;
+use crate::flight::bullet::Bullet;
 use crate::hit::bullet_hit::BulletHit;
 use crate::system::ballistics::Ballistics;
 use crate::system::ballistics_context::BallisticsContext;
@@ -191,7 +191,9 @@ impl BulletTargets for SphereBodies {
 
 /// Ballistics flying through a level and its bodies at 60 steps a second.
 pub(crate) struct Scene {
-  pub(crate) ballistics: Ballistics,
+  config: BallisticsConfig,
+  materials: BulletMaterials,
+  bullets: Vec<Bullet>,
   pub(crate) physics: PhysicsWorld,
   pub(crate) bodies: SphereBodies,
   pub(crate) time: LoopTime,
@@ -203,7 +205,9 @@ pub(crate) struct Scene {
 impl Scene {
   pub(crate) fn new(physics: PhysicsWorld) -> Self {
     Self {
-      ballistics: Ballistics::new(BallisticsConfig::default(), Arc::new(materials())),
+      config: BallisticsConfig::default(),
+      materials: materials(),
+      bullets: Vec::new(),
       physics,
       bodies: SphereBodies::default(),
       time: LoopTime::new(Duration::from_micros(16_667)),
@@ -230,22 +234,28 @@ impl Scene {
     for _ in 0..steps {
       let shots: Vec<Shot> = std::mem::take(&mut self.shots);
 
-      self
-        .ballistics
-        .step(
-          &self.time,
-          BallisticsContext {
-            random: &mut self.random,
-            shots: &shots,
-            physics: &self.physics,
-            targets: &self.bodies,
-            hits: &mut self.hits,
-          },
-        )
-        .expect("a step");
+      Ballistics::step(
+        &self.time,
+        BallisticsContext {
+          config: &self.config,
+          materials: &self.materials,
+          bullets: &mut self.bullets,
+          random: &mut self.random,
+          shots: &shots,
+          physics: &self.physics,
+          targets: &self.bodies,
+          hits: &mut self.hits,
+        },
+      )
+      .expect("a step");
       self.time.tick += 1;
     }
 
     self
+  }
+
+  /// Returns the bullets in flight.
+  pub(crate) fn get_bullets(&self) -> &[Bullet] {
+    &self.bullets
   }
 }

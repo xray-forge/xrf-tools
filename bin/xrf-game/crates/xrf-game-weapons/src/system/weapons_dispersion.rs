@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use xrf_game_objects::ObjectItem;
 use xrf_math::glam::Vec3;
 
@@ -8,19 +6,19 @@ use crate::config::shooter_accuracy::ShooterAccuracy;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_pdm::WeaponPdm;
+use crate::system::holder_context::HolderContext;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
-use crate::system::weapons_context::WeaponsContext;
 
-impl Weapons {
+impl Weapons<'_> {
   /// Speed in metres a second, and turning in radians a second, at which the holder's dispersion grows by its whole
   /// velocity factor (`VEL_MAX`, `VEL_A_MAX`).
   const FULL_SPEED: f32 = 10.0;
 
-  /// Eases the player's dispersion toward what the weapon in hand and the way the player moves give, as
+  /// Eases the holder's dispersion toward what the weapon in hand and the way the holder moves give, as
   /// `CActor::UpdateCL` sets it every frame; with nothing in hand it holds. The view turns by how far the eye's forward
   /// moved since the last step over `delta` seconds, as the eye's update measures it every frame.
-  pub(crate) fn update_dispersion(&mut self, context: &WeaponsContext<'_>, delta: f32) {
+  pub(crate) fn update_dispersion(&mut self, context: &HolderContext<'_>, delta: f32) {
     let view: Vec3 = context.shooter.aim.direction;
     let angular_speed: f32 = if delta > 0.0 {
       (self.view - view).length() / delta
@@ -30,7 +28,7 @@ impl Weapons {
 
     self.view = view;
 
-    let configs: Arc<WeaponConfigs> = self.share_configs();
+    let configs: &WeaponConfigs = self.share_configs();
     let Some(hand) = self.hand.as_ref() else {
       return;
     };

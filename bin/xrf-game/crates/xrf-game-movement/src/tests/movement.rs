@@ -78,6 +78,7 @@ fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, objects: &mut 
         ladders: &[],
         objects,
         player: player_id(),
+        look: MovementHeading::default(),
         stamina: &mut Stamina::default(),
         time_factor: 1.0,
         hooks: &hooks(),
@@ -123,6 +124,41 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
   assert_eq!(objects.get_teleports(player_id()), 0, "flown there, not stood there");
   assert!(player_position(&objects).abs_diff_eq(Vec3::new(0.1, 0.0, 0.0), 1e-5));
   assert_eq!(movement.get_heading(), heading);
+}
+
+#[test]
+fn faces_the_presented_heading_turned_by_the_look_and_keeps_the_heading() {
+  let mut movement: Movement = flying();
+  let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
+  let mut objects: ObjectRegistry = objects();
+  let look: MovementHeading = MovementHeading {
+    yaw: FRAC_PI_2,
+    pitch: 0.0,
+  };
+
+  movement
+    .step(
+      &LoopTime::new(Duration::from_millis(10)),
+      MovementContext {
+        physics: &mut physics,
+        ladders: &[],
+        objects: &mut objects,
+        player: player_id(),
+        look,
+        stamina: &mut Stamina::default(),
+        time_factor: 1.0,
+        hooks: &hooks(),
+        events: &mut Vec::new(),
+      },
+    )
+    .expect("a step");
+
+  assert!(movement.get_camera().get_forward().abs_diff_eq(Vec3::X, 1e-5));
+  assert_eq!(
+    movement.get_heading(),
+    MovementHeading::default(),
+    "presentation's heading stays its own"
+  );
 }
 
 #[test]

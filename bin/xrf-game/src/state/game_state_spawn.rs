@@ -12,24 +12,27 @@ use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// How far ahead of the player's view a spawned monster stands, in metres.
+  /// How far ahead of the player's view a spawned creature stands, in metres.
   const SPAWN_AHEAD: f32 = 4.0;
 
-  /// Creates the monster `command` names online ahead of the player, on the AI map's ground where it reaches, as
-  /// `alife():create` creates one: named and switched as X-Ray names and switches a created object, at full health,
-  /// wearing its section's visual. Its body comes at the next body step.
+  /// Creates the monster or stalker `command` names online ahead of the player, on the AI map's ground where it
+  /// reaches, as `alife():create` creates one: named and switched as X-Ray names and switches a created object, at full
+  /// health, wearing its section's visual. Its body comes at the next body step.
   ///
   /// # Errors
   ///
-  /// Returns why nothing was created: no configs, a section without a known monster class or a visual, no player or
-  /// no free id.
+  /// Returns why nothing was created: no configs, a section without a known monster or stalker class or a visual, no
+  /// player or no free id.
   pub(crate) fn spawn(&mut self, command: &GameSpawnCommand) -> Result<ObjectId, GameSpawnError> {
     let section: &str = &command.section;
     let (class, visual): (ClsId, ObjectVisual) = self.read_spawned(section)?;
     let alife_class: AlifeClass = AlifeClass::from_cls_id(&class);
 
-    if !matches!(alife_class, AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster) {
-      return Err(GameSpawnError::NotMonster {
+    if !matches!(
+      alife_class,
+      AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster | AlifeClass::SeStalker
+    ) {
+      return Err(GameSpawnError::NotCreature {
         section: String::from(section),
       });
     }

@@ -19,7 +19,7 @@ fn a_bullet_flies_its_trajectory_a_step_at_a_time() {
 
   scene.fire(shot(Vec3::X)).run(30);
 
-  let bullets: &[Bullet] = scene.ballistics.get_bullets();
+  let bullets: &[Bullet] = scene.get_bullets();
   let config: BallisticsConfig = BallisticsConfig::default();
 
   assert_eq!(bullets.len(), 1);
@@ -47,10 +47,10 @@ fn a_bullet_falls_out_past_its_range() {
   };
 
   scene.fire(short).run(1);
-  assert_eq!(scene.ballistics.get_bullets().len(), 1, "15 m flown of 20");
+  assert_eq!(scene.get_bullets().len(), 1, "15 m flown of 20");
 
   scene.run(1);
-  assert!(scene.ballistics.get_bullets().is_empty());
+  assert!(scene.get_bullets().is_empty());
   assert!(scene.hits.is_empty());
 }
 
@@ -60,17 +60,13 @@ fn a_bullet_falls_out_of_the_levels_box() {
   let mut scene: Scene = Scene::new(Level::default().with_ground().build());
 
   scene.fire(shot(Vec3::NEG_Z)).run(2);
-  assert_eq!(
-    scene.ballistics.get_bullets().len(),
-    1,
-    "it stood in the box at the step's start"
-  );
+  assert_eq!(scene.get_bullets().len(), 1, "it stood in the box at the step's start");
 
   scene.run(1);
-  assert!(scene.ballistics.get_bullets().is_empty());
+  assert!(scene.get_bullets().is_empty());
 
   scene.fire(shot(Vec3::Y)).run(10);
-  assert_eq!(scene.ballistics.get_bullets().len(), 1, "the box is open above");
+  assert_eq!(scene.get_bullets().len(), 1, "the box is open above");
 }
 
 // Buckshot leaves as its pellets, each dispersed on its own, and the same seed draws them alike.
@@ -85,7 +81,7 @@ fn every_pellet_flies_dispersed_and_alike_on_the_same_seed() {
     let mut scene: Scene = Scene::new(open_air());
 
     scene.fire(buckshot.clone()).run(1);
-    scene.ballistics.get_bullets().to_vec()
+    scene.get_bullets().to_vec()
   };
   let pellets: Vec<Bullet> = fly();
 

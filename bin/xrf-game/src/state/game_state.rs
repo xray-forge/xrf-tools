@@ -1,34 +1,30 @@
 use std::sync::Arc;
 
-use xrf_error::{XrfError, XrfResult};
-use xrf_game_alife::{AlifeContext, AlifeEvent};
-use xrf_game_animation::{CreatureKind, CreatureMotions, CreatureMotionsContext};
-use xrf_game_ballistics::{Ballistics, BallisticsContext, BulletHit, BulletTarget};
-use xrf_game_body::{CreatureBodies, CreatureBodiesContext};
-use xrf_game_combat::{Hit, HitKind, Shot, ShotAim};
+use xrf_error::XrfResult;
+use xrf_game_animation::{CreatureKind, CreatureMotions};
+use xrf_game_ballistics::{BulletHit, BulletTarget};
+use xrf_game_body::CreatureBodies;
+use xrf_game_combat::{Hit, HitKind, ShotAim, ViewState};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
-use xrf_game_health::{CreatureDamage, Health, HealthContext};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
-  Movement, MovementAction, MovementCamera, MovementContext, MovementCrash, MovementEvent, MovementHeading,
+  Movement, MovementAction, MovementCamera, MovementCommand, MovementCrash, MovementEvent, MovementHeading,
   MovementMode, WalkStance, WalkState,
 };
-use xrf_game_navigation::{
-  FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext,
-  PatrolContext, PatrolRoutes,
-};
+use xrf_game_navigation::{FormationSlots, Locomotion, Navigation, PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectWeapon};
-use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds, MaterialSoundsContext, SoundCue};
+use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds};
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{ViewKick, WeaponConfig, WeaponEvent, WeaponHand, WeaponShooter, Weapons, WeaponsContext};
+use xrf_game_weapons::{WeaponConfig, WeaponHand, WeaponHolder, WeaponShooter, Weapons};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
-use crate::hit::game_bullet_targets::GameBulletTargets;
-use crate::hit::game_creature_equipment::GameCreatureEquipment;
-use crate::hit::game_health_visuals::GameHealthVisuals;
+use crate::phase::act_system::ActSystem;
+use crate::phase::game_channels::GameChannels;
+use crate::phase::resolve_system::ResolveSystem;
+use crate::phase::simulate_system::SimulateSystem;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
@@ -39,18 +35,19 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_static_data::GameStaticData;
+use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 
-/// Composition root of the game systems that the loop steps: each command goes to its system, systems step in a fixed
-/// order, and each gets its context from here rather than looking it up. Data lives for the game (`world`, `progress`,
-/// `static_data`, `movement`, the movement layers, `hooks`) or for the played level (`level`, replaced whole on a level
-/// change). A new system adds a field, a command route, its hook points at game start, a `GameSystem` with its step,
-/// its line in `apply_deferred` and its line in `archive`.
+/// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
+/// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,
+/// `progress`, `static_data`, `movement`, the movement layers, `hooks`), for the played level (`level`, replaced whole
+/// on a level change) or for one tick (`channels`). A new system adds its state, a command route, its hook points at
+/// game start, a system of its phase with its step, its line in `apply_deferred` and its line in `archive`.
 #[derive(Debug)]
 pub struct GameState {
-  /// The registry, the player and the random streams, lent to systems by part.
-  pub world: GameWorld,
+  /// The registry, the player, the random streams and the per-object stores, lent to systems by part.
+  pub world: GameWorld<GameStores>,
   pub progress: GameProgress,
   pub static_data: GameStaticData,
   pub level: GameLevelState,
@@ -59,12 +56,8 @@ pub struct GameState {
   pub stamina: Stamina,
   /// Where every owner's held items stand and what each holds in hand.
   pub inventory: Inventory,
-  /// The player's firearm in hand: its state, motion and queue, and each drawn firearm's mode and jam.
-  pub weapons: Weapons,
-  /// Bullets in flight through the played level.
-  pub ballistics: Ballistics,
-  /// Creatures' health as hits take it.
-  pub health: Health,
+  /// What the tick's phases hand later phases.
+  pub channels: GameChannels,
   /// The sounds the player's steps, jumps and landings make on the materials they meet.
   pub material_sounds: MaterialSounds,
   /// Creatures' goal layer: patrol followers writing navigation's move requests.
@@ -83,47 +76,56 @@ pub struct GameState {
 }
 
 impl GameState {
-  /// Player movement span in a step, as loop readouts name it.
-  pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new(0, "movement");
+  /// Channel emptying span in a step, as loop readouts name it.
+  pub(crate) const INTAKE: LoopSpan = LoopSpan::new(0, "intake");
 
-  /// Player firearm span.
-  pub(crate) const WEAPONS: LoopSpan = LoopSpan::new(1, "weapons");
+  /// Creature controllers span.
+  pub(crate) const THINK: LoopSpan = LoopSpan::new(1, "think");
+
+  /// Player movement span.
+  pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new(2, "movement");
+
+  /// Holders' firearms span.
+  pub(crate) const WEAPONS: LoopSpan = LoopSpan::new(3, "weapons");
 
   /// Bullet flight span.
-  pub(crate) const BALLISTICS: LoopSpan = LoopSpan::new(2, "ballistics");
+  pub(crate) const BALLISTICS: LoopSpan = LoopSpan::new(4, "ballistics");
 
   /// Creature health span.
-  pub(crate) const HEALTH: LoopSpan = LoopSpan::new(3, "health");
+  pub(crate) const HEALTH: LoopSpan = LoopSpan::new(5, "health");
 
   /// Material sounds span.
-  pub(crate) const SOUND: LoopSpan = LoopSpan::new(4, "sound");
+  pub(crate) const SOUND: LoopSpan = LoopSpan::new(6, "sound");
 
   /// Patrol route followers span.
-  pub(crate) const PATROL: LoopSpan = LoopSpan::new(5, "patrol");
+  pub(crate) const PATROL: LoopSpan = LoopSpan::new(7, "patrol");
 
   /// Formation slots span.
-  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(6, "formation");
+  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(8, "formation");
 
   /// Navigation span.
-  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(7, "navigation");
+  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(9, "navigation");
 
   /// Locomotion span.
-  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(8, "locomotion");
+  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(10, "locomotion");
 
   /// Level physics step span.
-  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(9, "physics step");
+  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(11, "physics step");
 
   /// Game time advance span.
-  pub(crate) const TIME: LoopSpan = LoopSpan::new(10, "game time");
+  pub(crate) const TIME: LoopSpan = LoopSpan::new(12, "game time");
 
   /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(11, "alife");
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(13, "alife");
 
   /// Creature motions span.
-  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new(12, "animation");
+  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new(14, "animation");
 
   /// Creature bodies span.
-  pub(crate) const BODY: LoopSpan = LoopSpan::new(13, "body");
+  pub(crate) const BODY: LoopSpan = LoopSpan::new(15, "body");
+
+  /// Channel hand-out span.
+  pub(crate) const PUBLISH: LoopSpan = LoopSpan::new(16, "publish");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
@@ -192,7 +194,8 @@ impl GameState {
 
     level.entered = self.level.entered + 1;
     self.level = level;
-    self.ballistics.clear();
+    self.world.stores.bullets.clear();
+    self.reset_view();
     self.movement.enter_level(place.position, MovementHeading::default());
     // A game holding no record of its player faults at its next step, whose write needs it.
     self.world.objects.teleport_to(self.world.player, place);
@@ -200,8 +203,19 @@ impl GameState {
     Ok(())
   }
 
+  /// Turns the player's view back to the presented heading, as a pose or a level entered faces it anew.
+  fn reset_view(&mut self) {
+    let tick: u64 = self.progress.time.get_tick();
+
+    if let Some(mut view) = self.world.stores.views.get_mut(self.world.player, tick)
+      && *view != ViewState::default()
+    {
+      *view = ViewState::default();
+    }
+  }
+
   /// Returns the material contact `player`'s movement `event` makes, where its sound is chosen.
-  fn get_contact(player: ObjectId, event: &MovementEvent) -> MaterialContact {
+  pub(crate) fn get_contact(player: ObjectId, event: &MovementEvent) -> MaterialContact {
     let (kind, feet, material): (MaterialContactKind, Vec3, Option<u16>) = match *event {
       MovementEvent::Step(step) => (
         MaterialContactKind::Step {
@@ -229,7 +243,7 @@ impl GameState {
   /// How the player moves and aims as the weapons read it: walking at its speed along the ground, flying at none,
   /// crouched in either crouch, moving fast unless the slow-walk key is held or it leans, and aiming from the camera's
   /// eye along its view, as `CActor::g_fireParams` aims a first-person shot.
-  fn get_shooter(&self) -> WeaponShooter {
+  pub(crate) fn get_shooter(&self) -> WeaponShooter {
     let walk: &WalkState = self.movement.get_walk();
     let is_walking: bool = self.movement.get_mode() == MovementMode::Walk;
     let camera: &MovementCamera = self.movement.get_camera();
@@ -247,7 +261,7 @@ impl GameState {
 
   /// The hit `hit` strikes the body it met with, a bullet's always a fire wound (`CBulletManager::DynamicObjectHit`),
   /// naming the bone by the creature's skeleton; `None` for a level face.
-  fn get_creature_hit(&self, hit: &BulletHit) -> Option<Hit> {
+  pub(crate) fn get_creature_hit(&self, hit: &BulletHit) -> Option<Hit> {
     let target: BulletTarget = hit.target?;
 
     Some(Hit {
@@ -267,7 +281,7 @@ impl GameState {
 
   /// The hit the player's crash strikes the player with, `CActor::UpdateCL`'s collision `SHit`: on no bone and no
   /// weapon, piercing nothing, a strike or on a burning material radiation.
-  fn get_crash_hit(&self, crash: MovementCrash) -> Hit {
+  pub(crate) fn get_crash_hit(&self, crash: MovementCrash) -> Hit {
     Hit {
       target: self.world.player,
       owner: self.world.player,
@@ -283,19 +297,23 @@ impl GameState {
     }
   }
 
-  /// The drawn firearm as a frame shows it; `None` with no firearm drawn.
+  /// The player's drawn firearm as a frame shows it; `None` with no firearm drawn.
   fn get_weapon_frame(&self) -> Option<GameWeaponFrame> {
     let objects: &ObjectRegistry = &self.world.objects;
-    let hand: &WeaponHand = self.weapons.get_hand()?;
-    let config: Option<&WeaponConfig> = self.weapons.get_configs().get(&hand.section);
+    let holder: &WeaponHolder = self.world.stores.weapons.holders.get(self.world.player)?;
+    let hand: &WeaponHand = holder.hand.as_ref()?;
+    let config: Option<&WeaponConfig> = self.static_data.weapons.get(&hand.section);
     let row: Option<&ObjectWeapon> = objects.get_weapons().get(hand.item);
     let ammo: Option<String> = config
       .zip(row)
       .and_then(|(config, row)| config.ammo_classes.get(usize::from(row.ammo_type)).cloned());
     let fire_mode: Option<i8> = config.filter(|config| !config.fire_modes.is_empty()).map(|config| {
       let mode: u8 = self
+        .world
+        .stores
         .weapons
-        .get_item(hand.item)
+        .items
+        .get(hand.item)
         .map_or_else(|| config.get_start_fire_mode(), |item| item.fire_mode);
 
       config.get_queue_size(mode)
@@ -303,7 +321,7 @@ impl GameState {
 
     Some(GameWeaponFrame {
       hand: hand.clone(),
-      now: self.weapons.get_now(),
+      now: self.world.stores.weapons.now,
       rounds: row.map_or(0, |row| row.rounds),
       magazine_size: config.map_or(0, |config| config.magazine_size),
       carried: ammo.as_deref().map_or(0, |section| {
@@ -311,10 +329,9 @@ impl GameState {
       }),
       ammo,
       fire_mode,
-      dispersion: self.weapons.get_dispersion().current,
-      recoil: self
-        .weapons
-        .get_recoil()
+      dispersion: holder.dispersion.current,
+      recoil: holder
+        .recoil
         .filter(|recoil| recoil.weapon == hand.item)
         .map_or((0.0, 0.0), |recoil| (recoil.vertical, recoil.horizontal)),
     })
@@ -329,31 +346,41 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// Movement in the level physics, the firearm in hand, the bullets it and those before fired, the health their hits
-  /// took, and the sounds of movement, then the creatures' layers from goal to place, physics bodies, game time and
-  /// A-Life, which sees the player and creatures after this tick's moves, then the creatures' motions, by every move
-  /// of the tick and with those A-Life brought online, and last the bodies of creatures come online.
+  /// The channels emptied, then creatures' controllers decide; the player moves in the level physics and every holder's
+  /// firearm acts; the bullets fired and those before fly and the health their hits took is resolved; then the sounds
+  /// of movement, the creatures' layers from goal to place, physics bodies, game time and A-Life, which sees the player
+  /// and creatures after this tick's moves, the creatures' motions, by every move of the tick and with those A-Life
+  /// brought online, and the bodies of creatures come online; last the channels handed out as events.
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
-    (GameSystem::Movement, Self::MOVEMENT),
-    (GameSystem::Weapons, Self::WEAPONS),
-    (GameSystem::Ballistics, Self::BALLISTICS),
-    (GameSystem::Health, Self::HEALTH),
-    (GameSystem::Sound, Self::SOUND),
-    (GameSystem::Patrol, Self::PATROL),
-    (GameSystem::Formation, Self::FORMATION),
-    (GameSystem::Navigation, Self::NAVIGATION),
-    (GameSystem::Locomotion, Self::LOCOMOTION),
-    (GameSystem::Physics, Self::PHYSICS),
-    (GameSystem::Time, Self::TIME),
-    (GameSystem::Alife, Self::ALIFE),
-    (GameSystem::Animation, Self::ANIMATION),
-    (GameSystem::Body, Self::BODY),
+    (GameSystem::Intake, Self::INTAKE),
+    (GameSystem::Think, Self::THINK),
+    (GameSystem::Act(ActSystem::Movement), Self::MOVEMENT),
+    (GameSystem::Act(ActSystem::Weapons), Self::WEAPONS),
+    (GameSystem::Resolve(ResolveSystem::Ballistics), Self::BALLISTICS),
+    (GameSystem::Resolve(ResolveSystem::Health), Self::HEALTH),
+    (GameSystem::Simulate(SimulateSystem::Sound), Self::SOUND),
+    (GameSystem::Simulate(SimulateSystem::Patrol), Self::PATROL),
+    (GameSystem::Simulate(SimulateSystem::Formation), Self::FORMATION),
+    (GameSystem::Simulate(SimulateSystem::Navigation), Self::NAVIGATION),
+    (GameSystem::Simulate(SimulateSystem::Locomotion), Self::LOCOMOTION),
+    (GameSystem::Simulate(SimulateSystem::Physics), Self::PHYSICS),
+    (GameSystem::Simulate(SimulateSystem::Time), Self::TIME),
+    (GameSystem::Simulate(SimulateSystem::Alife), Self::ALIFE),
+    (GameSystem::Simulate(SimulateSystem::Animation), Self::ANIMATION),
+    (GameSystem::Simulate(SimulateSystem::Body), Self::BODY),
+    (GameSystem::Publish, Self::PUBLISH),
   ];
 
   /// Routes `command` to its system.
   fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
     match command {
-      GameCommand::Movement(command) => self.movement.apply(command, ()).map_error(|never| match never {}),
+      GameCommand::Movement(command) => {
+        if matches!(command, MovementCommand::SetCamera(_)) {
+          self.reset_view();
+        }
+
+        self.movement.apply(command, ()).map_error(|never| match never {})
+      }
       GameCommand::Time(command) => self.progress.time.apply(command, ()).map_error(GameError::Time),
       GameCommand::Patrol(command) => self
         .patrol_routes
@@ -371,7 +398,16 @@ impl LoopState for GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
       },
-      GameCommand::Weapon(command) => self.weapons.apply(command, ()).map_error(|never| match never {}),
+      GameCommand::Weapon(command) => {
+        let tick: u64 = self.progress.time.get_tick();
+
+        // A player without a holder row has no hands to command.
+        if let Some(mut holder) = self.world.stores.weapons.holders.get_mut(self.world.player, tick) {
+          holder.requests.push(command);
+        }
+
+        LoopOutcome::Taken
+      }
       GameCommand::ReplaceLevel(entry) => match self.enter_level(*entry) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Level(error)),
@@ -380,256 +416,22 @@ impl LoopState for GameState {
         Ok(_) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Spawn(error)),
       },
+      GameCommand::Attack(command) => match self.attack(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Attack(error)),
+      },
     }
   }
 
-  /// Steps `system` with the context built from its fields. Events go to `events`, A-Life's after its own hooks heard
-  /// them.
+  /// Steps `system` in its phase, whose step builds each system's context from the state's fields.
   fn step_system(&mut self, system: GameSystem, time: &LoopTime, events: &mut Vec<GameEvent>) -> XrfResult<()> {
     match system {
-      GameSystem::Movement => {
-        xrf_profiler::scope!("movement");
-
-        let mut movement_events: Vec<MovementEvent> = Vec::new();
-
-        self.stamina.set_load(self.get_player_load());
-        self.movement.step(
-          time,
-          MovementContext {
-            physics: &mut self.level.physics,
-            ladders: &self.level.ladders,
-            objects: &mut self.world.objects,
-            player: self.world.player,
-            stamina: &mut self.stamina,
-            time_factor: self.progress.time.get_clock().factor,
-            hooks: &self.hooks,
-            events: &mut movement_events,
-          },
-        )?;
-        events.extend(movement_events.into_iter().map(GameEvent::Movement));
-      }
-      GameSystem::Weapons => {
-        xrf_profiler::scope!("weapons");
-
-        let mut weapon_events: Vec<WeaponEvent> = Vec::new();
-        let mut cues: Vec<SoundCue> = Vec::new();
-        let mut shots: Vec<Shot> = Vec::new();
-        let mut kicks: Vec<ViewKick> = Vec::new();
-        let shooter: WeaponShooter = self.get_shooter();
-
-        self.weapons.step(
-          time,
-          WeaponsContext {
-            objects: &mut self.world.objects,
-            random: &mut self.world.random,
-            inventory: &mut self.inventory,
-            player: self.world.player,
-            shooter,
-            hooks: &self.hooks,
-            events: &mut weapon_events,
-            cues: &mut cues,
-            shots: &mut shots,
-            kicks: &mut kicks,
-          },
-        )?;
-        events.extend(weapon_events.into_iter().map(GameEvent::Weapon));
-        events.extend(shots.into_iter().map(GameEvent::Shot));
-        events.extend(kicks.into_iter().map(GameEvent::Kick));
-        events.extend(cues.into_iter().map(GameEvent::Sound));
-      }
-      GameSystem::Ballistics => {
-        xrf_profiler::scope!("ballistics");
-
-        let shots: Vec<Shot> = events
-          .iter()
-          .filter_map(|event| match event {
-            GameEvent::Shot(shot) => Some(shot.clone()),
-            _ => None,
-          })
-          .collect();
-        let mut hits: Vec<BulletHit> = Vec::new();
-
-        self.ballistics.step(
-          time,
-          BallisticsContext {
-            random: &mut self.world.random,
-            shots: &shots,
-            physics: &self.level.physics,
-            targets: &GameBulletTargets {
-              bodies: &self.bodies,
-              hit_boxes: &self.static_data.hit_boxes,
-              motions: &self.creature_motions,
-              objects: &self.world.objects,
-              time: *time,
-            },
-            hits: &mut hits,
-          },
-        )?;
-        events.extend(hits.into_iter().map(GameEvent::Bullet));
-      }
-      GameSystem::Health => {
-        xrf_profiler::scope!("health");
-
-        let hits: Vec<Hit> = events
-          .iter()
-          .filter_map(|event| match event {
-            GameEvent::Bullet(hit) => self.get_creature_hit(hit),
-            GameEvent::Movement(MovementEvent::Landing(landing)) => {
-              landing.crash.map(|crash| self.get_crash_hit(crash))
-            }
-            _ => None,
-          })
-          .collect();
-        let mut damages: Vec<CreatureDamage> = Vec::new();
-
-        self.health.step(
-          time,
-          HealthContext {
-            hits: &hits,
-            objects: &mut self.world.objects,
-            equipment: &GameCreatureEquipment {
-              inventory: &self.inventory,
-            },
-            hooks: &self.hooks,
-            damages: &mut damages,
-            random: &mut self.world.random,
-            game_step: time.step.mul_f32(self.progress.time.get_clock().factor),
-          },
-        )?;
-        events.extend(damages.into_iter().map(GameEvent::Damage));
-      }
-      GameSystem::Sound => {
-        xrf_profiler::scope!("sound");
-
-        let contacts: Vec<MaterialContact> = events
-          .iter()
-          .filter_map(|event| match event {
-            GameEvent::Movement(event) => Some(Self::get_contact(self.world.player, event)),
-            GameEvent::Weapon(_)
-            | GameEvent::Shot(_)
-            | GameEvent::Bullet(_)
-            | GameEvent::Kick(_)
-            | GameEvent::Damage(_)
-            | GameEvent::Alife(_)
-            | GameEvent::Sound(_) => None,
-          })
-          .collect();
-        let mut cues: Vec<SoundCue> = Vec::new();
-
-        self.material_sounds.step(
-          time,
-          MaterialSoundsContext {
-            random: &mut self.world.random,
-            contacts: &contacts,
-            hooks: &self.hooks,
-            cues: &mut cues,
-          },
-        )?;
-        events.extend(cues.into_iter().map(GameEvent::Sound));
-      }
-      GameSystem::Patrol => {
-        xrf_profiler::scope!("patrol");
-
-        self.patrol_routes.step(
-          time,
-          PatrolContext {
-            seed: self.world.random.get_seed(),
-            navigation: &mut self.navigation,
-          },
-        )?;
-      }
-      GameSystem::Formation => {
-        xrf_profiler::scope!("formation");
-
-        self.formation_slots.step(
-          time,
-          FormationContext {
-            objects: &self.world.objects,
-            navigation: &mut self.navigation,
-          },
-        )?;
-      }
-      GameSystem::Navigation => {
-        xrf_profiler::scope!("navigation");
-
-        self.navigation.step(
-          time,
-          NavigationContext {
-            objects: &self.world.objects,
-            locomotion: &mut self.locomotion,
-          },
-        )?;
-      }
-      GameSystem::Locomotion => {
-        xrf_profiler::scope!("locomotion");
-
-        self.locomotion.step(
-          time,
-          LocomotionContext {
-            objects: &mut self.world.objects,
-            navigation_grid: self.level.navigation_grid.as_ref(),
-          },
-        )?;
-      }
-      GameSystem::Physics => {
-        xrf_profiler::scope!("physics step");
-
-        self.level.physics.step(time.step.as_secs_f32())?;
-      }
-      GameSystem::Time => {
-        xrf_profiler::scope!("game time");
-
-        self.progress.time.step(time, ())?;
-      }
-      GameSystem::Alife => {
-        xrf_profiler::scope!("alife");
-
-        let GameWorld { objects, player, .. } = &mut self.world;
-        let actor: Vec3 = objects
-          .get_records()
-          .get(*player)
-          .ok_or_else(|| XrfError::new_internal_error(format!("the game holds no record of its player {player}")))?
-          .position;
-        let mut alife_events: Vec<AlifeEvent> = Vec::new();
-
-        self.progress.alife.step(
-          time,
-          AlifeContext {
-            objects,
-            hooks: &self.hooks,
-            level: self.level.graph_level,
-            actor,
-            events: &mut alife_events,
-          },
-        )?;
-        events.extend(alife_events.into_iter().map(GameEvent::Alife));
-      }
-      GameSystem::Animation => {
-        xrf_profiler::scope!("animation");
-
-        self.creature_motions.step(
-          time,
-          CreatureMotionsContext {
-            objects: &self.world.objects,
-            seed: self.world.random.get_seed(),
-          },
-        )?;
-      }
-      GameSystem::Body => {
-        xrf_profiler::scope!("body");
-
-        self.bodies.step(
-          time,
-          CreatureBodiesContext {
-            objects: &self.world.objects,
-            hit_boxes: &mut self.static_data.hit_boxes,
-          },
-        )?;
-
-        if let Some(configs) = &self.static_data.configs {
-          GameHealthVisuals { configs }.read_new((&self.bodies, time.tick), &mut self.health);
-        }
-      }
+      GameSystem::Intake => self.step_intake(),
+      GameSystem::Think => self.step_think(time),
+      GameSystem::Act(system) => self.step_act(system, time, events)?,
+      GameSystem::Resolve(system) => self.step_resolve(system, time, events)?,
+      GameSystem::Simulate(system) => self.step_simulate(system, time, events)?,
+      GameSystem::Publish => self.step_publish(events),
     }
 
     Ok(())
@@ -653,6 +455,7 @@ impl LoopState for GameState {
           player: _,
           // Draws keyed by objects' ids, which keep no rows.
           random: _,
+          stores,
         },
       progress: GameProgress { time, alife },
       // Read from the tree by visual, keyed by no object.
@@ -671,9 +474,8 @@ impl LoopState for GameState {
       // The player's own numbers, keyed by no object.
       stamina: _,
       inventory,
-      weapons,
-      ballistics,
-      health,
+      // Filled and handed out within a tick: the ids they carry are told as they were when written.
+      channels: _,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -690,9 +492,7 @@ impl LoopState for GameState {
     // children on spawning.
     inventory.forget(&lifecycle);
     inventory.place_online(objects, &lifecycle);
-    weapons.apply_deferred(&lifecycle);
-    ballistics.apply_deferred(&lifecycle);
-    health.apply_deferred(&lifecycle);
+    stores.forget(&lifecycle, time.get_tick());
     material_sounds.apply_deferred(&lifecycle);
     patrol_routes.apply_deferred(&lifecycle);
     formation_slots.apply_deferred(&lifecycle);
@@ -712,6 +512,13 @@ impl LoopState for GameState {
 
     GameFrame {
       camera: *self.movement.get_camera(),
+      view: self
+        .world
+        .stores
+        .views
+        .get(self.world.player)
+        .copied()
+        .unwrap_or_default(),
       teleports: objects.get_teleports(self.world.player),
       held: *self.movement.get_input(),
       feet: self.movement.get_feet(),

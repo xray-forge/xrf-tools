@@ -3,8 +3,8 @@ use std::sync::{Mutex, PoisonError};
 use xrf_game_movement::MovementHeading;
 
 /// Player control rotation owned by presentation. The main thread turns it per mouse event, the render thread reads it
-/// as late as possible, and the simulation receives the whole heading each changed frame, never raw counts. Simulation
-/// view effects (recoil) return as turns presentation applies here, sent back with the next heading.
+/// as late as possible, and the simulation receives the whole heading each changed frame, never raw counts. The view a
+/// recoil kicks is the game's own (`GameFrame::view`), which the drawn eye adds to this heading.
 #[derive(Debug, Default)]
 pub struct GameControlRotation {
   state: Mutex<GameControlRotationState>,
@@ -28,14 +28,6 @@ impl GameControlRotation {
   pub fn turn(&self, dx: f32, dy: f32, sensitivity: f32) {
     self.lock(|state| {
       state.heading = state.heading.turned(dx * sensitivity, dy * sensitivity);
-      state.is_changed = true;
-    });
-  }
-
-  /// Turns by `yaw` and `pitch` radians the simulation asked for, as a recoil's kick.
-  pub fn kick(&self, yaw: f32, pitch: f32) {
-    self.lock(|state| {
-      state.heading = state.heading.turned(yaw, pitch);
       state.is_changed = true;
     });
   }

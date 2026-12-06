@@ -1,49 +1,47 @@
-use std::sync::Arc;
-
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_sound::{SoundCue, SoundCueKind};
+use xrf_game_world::RandomStreams;
 use xrf_math::glam::Vec3;
+use xrf_spawn::ClsId;
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_kind::WeaponKind;
 use crate::config::weapon_sound::WeaponSound;
+use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::system::weapons::Weapons;
-use crate::system::weapons_context::WeaponsContext;
 
-impl Weapons {
+impl Weapons<'_> {
   /// Metres above the holder's feet a weapon sounds at for listeners elsewhere, about where it is held; X-Ray plays it
   /// at the muzzle (`get_LastFP`).
   pub const SOUND_HEIGHT: f32 = 1.5;
 
-  /// Chooses the sounds of the events from `first` on, as `PlaySound` plays a line's layers: each layer one of its
-  /// variants, drawn at its own address. Every holder is the player, so the actor's lines come first.
-  pub(crate) fn choose_sounds(&mut self, first: usize, context: &mut WeaponsContext<'_>) {
-    let configs: Arc<WeaponConfigs> = self.share_configs();
-    let position: Vec3 = context
-      .objects
-      .get_place(context.player)
-      .map_or(Vec3::ZERO, |place| place.position)
-      + Vec3::Y * Self::SOUND_HEIGHT;
-
-    for event in &context.events[first..] {
+  /// Chooses the sounds of `events`, as `PlaySound` plays a line's layers: each layer one of its variants, drawn at its
+  /// own address of the weapon and `tick`, from where its holder stands. The actor's lines come first for the actor's
+  /// weapons, as `CWeapon` loads them when its parent is the actor.
+  pub(crate) fn choose_sounds(
+    (configs, events): (&WeaponConfigs, &[WeaponEvent]),
+    (objects, random, tick): (&ObjectRegistry, &mut RandomStreams, u64),
+    cues: &mut Vec<SoundCue>,
+  ) {
+    for event in events {
       let Some(config) = configs.get(&event.section) else {
         continue;
       };
-      let Some(sound): Option<&WeaponSound> = Self::list_sound_keys(event.kind, config.kind)
+      let is_actor: bool = Self::is_actor(objects, event.owner);
+      let Some(sound): Option<&WeaponSound> = Self::list_sound_keys(event.kind, config.kind, is_actor)
         .into_iter()
         .find_map(|key| config.sounds.get(key))
       else {
         continue;
       };
+      let position: Vec3 = Self::get_holder_position(objects, event.owner) + Vec3::Y * Self::SOUND_HEIGHT;
 
       for layer in &sound.layers {
-        let index: usize = Self::draw_below(
-          self.next_stream(Self::SOUND_DOMAIN, event.weapon, context.random),
-          layer.len(),
-        );
+        let index: usize = Self::draw_below(random.next(Self::SOUND_DOMAIN, event.weapon, tick), layer.len());
 
         if let Some(variant) = layer.get(index) {
-          context.cues.push(SoundCue {
+          cues.push(SoundCue {
             kind: SoundCueKind::Weapon,
             reference: variant.reference.clone(),
             object: event.owner,
@@ -55,10 +53,29 @@ impl Weapons {
     }
   }
 
+  /// Whether `holder` is the actor, whose weapons sound the actor's lines.
+  fn is_actor(objects: &ObjectRegistry, holder: ObjectId) -> bool {
+    objects
+      .get_records()
+      .get(holder)
+      .is_some_and(|record| record.class == ClsId::SActor)
+  }
+
   /// The lines `kind` plays on a weapon of class `weapon`, the first it gives winning, as `PlaySoundShot`,
   /// `PlayReloadSound`, `OnEmptyClick`, `switch2_Showing`, `switch2_Hiding`, `OnNextFireMode` and the shotgun's reload
-  /// stages fall back for an actor's weapon.
-  pub(crate) fn list_sound_keys(kind: WeaponEventKind, weapon: WeaponKind) -> Vec<&'static str> {
+  /// stages fall back; the actor's lines lead only for an actor's weapon (`is_actor`).
+  pub(crate) fn list_sound_keys(kind: WeaponEventKind, weapon: WeaponKind, is_actor: bool) -> Vec<&'static str> {
+    let keys: Vec<&'static str> = Self::list_all_sound_keys(kind, weapon);
+
+    if is_actor {
+      keys
+    } else {
+      keys.into_iter().filter(|key| !key.contains("_actor")).collect()
+    }
+  }
+
+  /// Every line `kind` may play on a weapon of class `weapon`, the actor's included, in the order they fall back.
+  fn list_all_sound_keys(kind: WeaponEventKind, weapon: WeaponKind) -> Vec<&'static str> {
     match kind {
       WeaponEventKind::Show => vec!["snd_draw_actor", "snd_draw"],
       WeaponEventKind::Hide => vec!["snd_holster_actor", "snd_holster"],

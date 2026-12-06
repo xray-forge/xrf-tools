@@ -9,4 +9,6 @@ pub enum TransientKind {
   Physics,
   /// Functions at the hook points, not data.
   Hooks,
+  /// What one tick's phases hand later phases, cleared at each tick's start and empty between ticks.
+  Channels,
 }

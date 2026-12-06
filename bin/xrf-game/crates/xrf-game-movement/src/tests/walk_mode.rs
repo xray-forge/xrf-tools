@@ -138,6 +138,7 @@ fn stepped_in(
           ladders,
           objects: &mut objects,
           player: player_id(),
+          look: MovementHeading::default(),
           stamina: &mut *stamina,
           time_factor: 1.0,
           hooks,

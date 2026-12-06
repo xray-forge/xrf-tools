@@ -1,5 +1,6 @@
 mod config;
 mod fixtures;
+mod holders;
 mod hud;
 mod recoil;
 mod scene;

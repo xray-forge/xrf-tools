@@ -10,6 +10,7 @@ fn world(seed: u64) -> GameWorld {
     objects: ObjectRegistry::default(),
     player: ObjectId::of_index(0),
     random: RandomStreams::new(seed),
+    stores: (),
   }
 }
 

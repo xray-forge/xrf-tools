@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
 use xrf_anm::{AnmChannel, AnmFile};
+use xrf_game_combat::ViewState;
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{
   MovementAction, MovementCamera, MovementHeading, MovementInputKind, MovementInputState, MovementMode, WalkPace,
@@ -166,6 +167,7 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
     tick,
     state: GameFrame {
       camera: upright(),
+      view: ViewState::default(),
       teleports: 0,
       held: input,
       feet: Vec3::ZERO,

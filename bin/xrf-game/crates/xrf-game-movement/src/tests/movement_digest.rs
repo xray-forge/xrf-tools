@@ -66,6 +66,7 @@ fn walk(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) {
           ladders: &[],
           objects: &mut objects,
           player: player_id(),
+          look: MovementHeading::default(),
           stamina: &mut Stamina::default(),
           time_factor: 1.0,
           hooks: &hooks(),

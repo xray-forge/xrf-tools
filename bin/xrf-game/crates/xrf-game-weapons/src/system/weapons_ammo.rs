@@ -2,12 +2,12 @@ use xrf_game_inventory::Inventory;
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectRegistry, ObjectWeapon};
 
 use crate::config::weapon_config::WeaponConfig;
+use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
-use crate::system::weapons_context::WeaponsContext;
 
-impl Weapons {
+impl Weapons<'_> {
   /// `weapon`'s magazine row; an empty one for an object that keeps none.
-  pub(crate) fn get_row(context: &WeaponsContext<'_>, weapon: ObjectId) -> ObjectWeapon {
+  pub(crate) fn get_row(context: &HolderContext<'_>, weapon: ObjectId) -> ObjectWeapon {
     context
       .objects
       .get_weapons()
@@ -20,23 +20,23 @@ impl Weapons {
       })
   }
 
-  /// The first box of ammo type `ammo_type` the player carries with rounds left, in the inventory's order
+  /// The first box of ammo type `ammo_type` the holder carries with rounds left, in the inventory's order
   /// (`CInventory::GetAny`).
-  pub(crate) fn find_box(context: &WeaponsContext<'_>, (config, ammo_type): (&WeaponConfig, u8)) -> Option<ObjectId> {
+  pub(crate) fn find_box(context: &HolderContext<'_>, (config, ammo_type): (&WeaponConfig, u8)) -> Option<ObjectId> {
     let section: &str = config.ammo_classes.get(usize::from(ammo_type))?;
 
-    Self::list_boxes(context.objects, context.inventory, (context.player, section))
+    Self::list_boxes(context.objects, context.inventory, (context.holder, section))
       .into_iter()
       .next()
   }
 
-  /// Rounds of ammo type `ammo_type` the player carries in all its boxes.
-  pub(crate) fn count_rounds(context: &WeaponsContext<'_>, (config, ammo_type): (&WeaponConfig, u8)) -> u32 {
+  /// Rounds of ammo type `ammo_type` the holder carries in all its boxes.
+  pub(crate) fn count_rounds(context: &HolderContext<'_>, (config, ammo_type): (&WeaponConfig, u8)) -> u32 {
     let Some(section) = config.ammo_classes.get(usize::from(ammo_type)) else {
       return 0;
     };
 
-    Self::count_carried(context.objects, context.inventory, (context.player, section))
+    Self::count_carried(context.objects, context.inventory, (context.holder, section))
   }
 
   /// Rounds of ammo `section` that `owner` carries in all its boxes.
@@ -51,7 +51,7 @@ impl Weapons {
   /// Takes up to `wanted` rounds of ammo type `ammo_type` from the first box carried, throwing the box away once empty as
   /// `CWeaponAmmo::Get` and `ReloadMagazine` do. Answers the rounds taken; `None` with no box.
   pub(crate) fn take_rounds(
-    context: &mut WeaponsContext<'_>,
+    context: &mut HolderContext<'_>,
     (config, ammo_type): (&WeaponConfig, u8),
     wanted: u16,
   ) -> Option<u16> {
@@ -69,8 +69,8 @@ impl Weapons {
   }
 
   /// `UnloadMagazine` into the boxes: `rounds` of `section` go to the first box of it with room, then to new boxes made
-  /// in the player's hands as `SpawnAmmo` makes them.
-  pub(crate) fn unload(&self, context: &mut WeaponsContext<'_>, (section, rounds): (&str, u16)) {
+  /// in the holder's hands as `SpawnAmmo` makes them.
+  pub(crate) fn unload(&self, context: &mut HolderContext<'_>, (section, rounds): (&str, u16)) {
     let size: u16 = context
       .inventory
       .get_items()
@@ -84,7 +84,7 @@ impl Weapons {
 
     let mut left: u16 = rounds;
 
-    if let Some((ammo, held)) = Self::list_boxes(context.objects, context.inventory, (context.player, section))
+    if let Some((ammo, held)) = Self::list_boxes(context.objects, context.inventory, (context.holder, section))
       .into_iter()
       .filter_map(|ammo| Some((ammo, context.objects.get_ammo().get(ammo)?.rounds)))
       .find(|(_, held)| *held < size)
@@ -98,7 +98,7 @@ impl Weapons {
     while left > 0 {
       let Ok(ammo) = context
         .inventory
-        .give(context.objects, (context.player, section), self.tick)
+        .give(context.objects, (context.holder, section), self.tick)
       else {
         log::warn!("Weapon unload could not make a box of '{section}'");
 

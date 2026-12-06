@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_game_combat::ViewState;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRead, LoopSession, LoopSnapshots, LoopStepper};
 use xrf_game_movement::{
   MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
@@ -170,6 +171,7 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
     tick,
     state: GameFrame {
       camera: MovementCamera::facing(position, MovementHeading::default()),
+      view: ViewState::default(),
       teleports: 0,
       held: MovementInputState::default(),
       feet: position,

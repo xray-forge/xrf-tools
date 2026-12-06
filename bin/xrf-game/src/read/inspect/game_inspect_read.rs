@@ -42,7 +42,7 @@ impl GameInspectRead {
   /// such object.
   fn copy(
     (objects, inventory): (&ObjectRegistry, &Inventory),
-    (health, motions): (&Health, &CreatureMotions),
+    (health, motions): (&Health<'_>, &CreatureMotions),
     id: ObjectId,
   ) -> Option<GameInspectObject> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
@@ -98,7 +98,14 @@ impl GameRead for GameInspectRead {
       object: id.and_then(|id| {
         Self::copy(
           (objects, &state.inventory),
-          (&state.health, &state.creature_motions),
+          (
+            &Health::new(
+              &state.static_data.health,
+              &state.static_data.health_visuals,
+              &state.world.stores.health,
+            ),
+            &state.creature_motions,
+          ),
           id,
         )
       }),

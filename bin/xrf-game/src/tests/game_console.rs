@@ -563,6 +563,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "al_time_factor",
       "alife_events",
       "alife_status",
+      "attack",
       "bind",
       "bind_sec",
       "debug_view",
@@ -1203,6 +1204,8 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
       "span          last ms  mean ms  worst ms",
       "tick                -        -         -",
       "step                -        -         -",
+      "intake              -        -         -",
+      "think               -        -         -",
       "movement            -        -         -",
       "weapons             -        -         -",
       "ballistics          -        -         -",
@@ -1217,6 +1220,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
       "alife               -        -         -",
       "animation           -        -         -",
       "body                -        -         -",
+      "publish             -        -         -",
       "frame               -        -         -",
       "lateness            -        -         -",
       "No second of ticks has run yet: means, worsts and late ticks come once one has",
@@ -1236,17 +1240,17 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   let answer: ConsoleAnswer = played.run("tick_times");
 
   assert!(!answer.is_failed);
-  assert_eq!(answer.lines.len(), 20, "{:?}", answer.lines);
+  assert_eq!(answer.lines.len(), 23, "{:?}", answer.lines);
   assert!(
-    answer.lines[1..19].iter().all(|line| !line.contains(" -")),
+    answer.lines[1..22].iter().all(|line| !line.contains(" -")),
     "{:?}",
     answer.lines
   );
   assert!(
-    answer.lines[19].starts_with("Over the last 100 ticks, ")
-      && answer.lines[19].ends_with(" began more than a tick (10.0 ms) late"),
+    answer.lines[22].starts_with("Over the last 100 ticks, ")
+      && answer.lines[22].ends_with(" began more than a tick (10.0 ms) late"),
     "{}",
-    answer.lines[19]
+    answer.lines[22]
   );
 }
 

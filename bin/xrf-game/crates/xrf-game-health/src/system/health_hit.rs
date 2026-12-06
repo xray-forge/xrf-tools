@@ -14,7 +14,7 @@ use crate::hit::creature_harm::CreatureHarm;
 use crate::hooks::health_hooks::HealthHitModifier;
 use crate::system::health::Health;
 
-impl Health {
+impl<'a> Health<'a> {
   /// Returns what weighs creature `id`'s hits now: rank and the visual its visual row names weigh stalker classes only,
   /// as only `CAI_Stalker` reads them; the outfit and helmet its `equipment` names weigh any creature wearing one.
   /// `None` for an object with no creature row or no creature section, whose hits are dropped.
@@ -22,17 +22,17 @@ impl Health {
     &self,
     id: ObjectId,
     (objects, equipment): (&ObjectRegistry, &dyn CreatureEquipment),
-  ) -> Option<CreatureDamageModel<'_>> {
+  ) -> Option<CreatureDamageModel<'a>> {
     objects.get_creatures().get(id)?;
 
     let record: &ObjectRecord = objects.get_records().get(id)?;
-    let config: &CreatureHealthConfig = self.get_configs().get(&record.section)?;
+    let config: &'a CreatureHealthConfig = self.get_configs().get(&record.section)?;
     let is_stalker: bool = AlifeClass::from_cls_id(&record.class) == AlifeClass::SeStalker;
-    let visual: Option<&CreatureVisualConfig> = is_stalker
+    let visual: Option<&'a CreatureVisualConfig> = is_stalker
       .then(|| objects.get_visuals().get(id))
       .flatten()
       .and_then(|visual| self.get_visuals().get(&visual.name));
-    let visual_immunities: Option<&HitImmunities> = visual.and_then(|visual| visual.immunities.as_deref());
+    let visual_immunities: Option<&'a HitImmunities> = visual.and_then(|visual| visual.immunities.as_deref());
 
     Some(CreatureDamageModel {
       config,
@@ -123,8 +123,8 @@ impl Health {
 
   /// Returns `item` as worn armour: its section's outfit or helmet config and its condition; `None` for an item whose
   /// section is neither, which protects from nothing.
-  fn find_worn_armor(&self, item: ObjectId, objects: &ObjectRegistry) -> Option<WornArmor<'_>> {
-    let config: &ArmorConfig = self
+  fn find_worn_armor(&self, item: ObjectId, objects: &ObjectRegistry) -> Option<WornArmor<'a>> {
+    let config: &'a ArmorConfig = self
       .get_configs()
       .get_armor(&objects.get_records().get(item)?.section)?;
 

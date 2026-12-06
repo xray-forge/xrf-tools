@@ -24,9 +24,7 @@ impl GameState {
       movement,
       stamina,
       inventory,
-      weapons,
-      ballistics,
-      health,
+      channels: _,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -52,9 +50,7 @@ impl GameState {
     archive.save("movement", movement);
     archive.save("stamina", stamina);
     archive.save("inventory", inventory);
-    archive.save("weapons", weapons);
-    archive.save("ballistics", ballistics);
-    archive.save("health", health);
+    archive.skip("channels", TransientKind::Channels);
     archive.save("material_sounds", material_sounds);
     archive.save("patrol_routes", patrol_routes);
     archive.save("formation_slots", formation_slots);

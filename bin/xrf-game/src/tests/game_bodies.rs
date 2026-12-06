@@ -13,6 +13,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::hit::game_bullet_targets::GameBulletTargets;
+use crate::phase::simulate_system::SimulateSystem;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_system::GameSystem;
@@ -50,7 +51,7 @@ fn step_bodies(state: &mut GameState, tick: u64) {
   state.apply_deferred();
   state
     .step_system(
-      GameSystem::Body,
+      GameSystem::Simulate(SimulateSystem::Body),
       &LoopTime {
         tick,
         step: Duration::from_millis(10),

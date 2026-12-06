@@ -4,6 +4,7 @@
 pub(crate) mod arguments;
 pub(crate) mod console;
 pub(crate) mod control;
+pub(crate) mod creature;
 pub(crate) mod developer;
 pub(crate) mod directories;
 pub(crate) mod draw;
@@ -16,6 +17,7 @@ pub(crate) mod level;
 pub(crate) mod load;
 pub(crate) mod logging;
 pub(crate) mod memory;
+pub(crate) mod phase;
 pub(crate) mod read;
 pub(crate) mod record;
 pub(crate) mod render;

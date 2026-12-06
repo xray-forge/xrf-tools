@@ -2,29 +2,36 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_error::XrfResult;
-use xrf_game_combat::Shot;
+use xrf_game_combat::{Shot, ViewState};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_sound::SoundCue;
-use xrf_game_world::RandomStreams;
+use xrf_game_world::{RandomStreams, Store};
 use xrf_spawn::ClsId;
 
-use crate::event::view_kick::ViewKick;
+use crate::config::weapon_configs::WeaponConfigs;
+use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::{WeaponHooks, WeaponMisfireModifier};
 use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_hand::WeaponHand;
+use crate::state::weapon_holder::WeaponHolder;
+use crate::state::weapon_item::WeaponItem;
+use crate::state::weapon_stores::WeaponStores;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
 use crate::system::weapons_context::WeaponsContext;
 use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, configs};
 
-/// The actor on level 0 with an inventory, stepping the weapons system 10 ms at a time.
+/// The actor on level 0 with an inventory and a view of its own, the one holder, stepping the weapons system 10 ms at
+/// a time.
 pub(crate) struct Scene {
-  pub(crate) weapons: Weapons,
+  configs: WeaponConfigs,
+  pub(crate) stores: WeaponStores,
+  pub(crate) views: Store<ViewState>,
   pub(crate) objects: ObjectRegistry,
   pub(crate) inventory: Inventory,
   random: RandomStreams,
@@ -32,7 +39,8 @@ pub(crate) struct Scene {
   events: Vec<WeaponEvent>,
   cues: Vec<SoundCue>,
   shots: Vec<Shot>,
-  kicks: Vec<ViewKick>,
+  /// How far each step that turned the player's view turned it.
+  kicks: Vec<ViewState>,
   /// How the player moves, as each step reads it.
   pub(crate) shooter: WeaponShooter,
   pub(crate) player: ObjectId,
@@ -44,29 +52,21 @@ impl Scene {
 
   pub(crate) fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
-    let player: ObjectId = objects
-      .create(
-        ObjectRecord {
-          section: String::from("actor"),
-          name: String::from("actor"),
-          class: ClsId::SActor,
-          position: Default::default(),
-          direction: Default::default(),
-          game_vertex: Some(0),
-          level_vertex: Some(0),
-          story_id: None,
-          spawn_id: ObjectRecord::NO_SPAWN_ID,
-          switching: ObjectSwitching::ByDistance,
-        },
-        Some(0),
-      )
-      .expect("created");
+    let player: ObjectId = Self::create(&mut objects, ("actor", ClsId::SActor));
+    let mut stores: WeaponStores = WeaponStores::default();
+    let mut views: Store<ViewState> = Store::default();
 
     // Online as the game's player is, so what it is given takes its place at once.
     objects.bring_online(player, 0);
+    stores
+      .holders
+      .insert(player, WeaponHolder::new(WeaponDifficulty::default()), 0);
+    views.insert(player, ViewState::default(), 0);
 
     Self {
-      weapons: Weapons::new(Arc::new(configs())),
+      configs: configs(),
+      stores,
+      views,
       objects,
       inventory: Inventory::new(InventoryConfig::default(), Self::items()),
       random: RandomStreams::new(7),
@@ -81,11 +81,34 @@ impl Scene {
     }
   }
 
+  /// Adds an online holder of `section` and `class` hitting at `difficulty`'s power, with no view of its own.
+  pub(crate) fn add_holder(&mut self, (section, class): (&str, ClsId), difficulty: WeaponDifficulty) -> ObjectId {
+    let holder: ObjectId = Self::create(&mut self.objects, (section, class));
+
+    self.objects.bring_online(holder, 0);
+    self
+      .stores
+      .holders
+      .insert(holder, WeaponHolder::new(difficulty), self.time.tick);
+
+    holder
+  }
+
+  /// Makes the player hit at `difficulty`'s power.
+  pub(crate) fn set_difficulty(&mut self, difficulty: WeaponDifficulty) {
+    self.update_holder(self.player, |holder| holder.difficulty = difficulty);
+  }
+
   /// Gives the actor a new item of `section`.
   pub(crate) fn give(&mut self, section: &str) -> ObjectId {
+    self.give_to(self.player, section)
+  }
+
+  /// Gives `owner` a new item of `section`.
+  pub(crate) fn give_to(&mut self, owner: ObjectId, section: &str) -> ObjectId {
     self
       .inventory
-      .give(&mut self.objects, (self.player, section), 0)
+      .give(&mut self.objects, (owner, section), 0)
       .expect("given")
   }
 
@@ -117,8 +140,14 @@ impl Scene {
     self.hooks = hooks;
   }
 
+  /// Asks the player's next step for `command`.
   pub(crate) fn command(&mut self, command: WeaponCommand) {
-    let _ = self.weapons.apply(command, ());
+    self.command_holder(self.player, command);
+  }
+
+  /// Asks `holder`'s next step for `command`.
+  pub(crate) fn command_holder(&mut self, holder: ObjectId, command: WeaponCommand) {
+    self.update_holder(holder, |holder| holder.requests.push(command));
   }
 
   /// Steps for `seconds`.
@@ -132,28 +161,62 @@ impl Scene {
 
   /// Steps once, answering the step's error.
   pub(crate) fn try_step(&mut self) -> XrfResult<()> {
-    self.weapons.step(
+    let before: ViewState = self.get_view();
+
+    let shooter: WeaponShooter = self.shooter;
+
+    self.update_holder(self.player, |holder| holder.shooter = shooter);
+    Weapons::step(
       &self.time,
       WeaponsContext {
+        configs: &self.configs,
+        stores: &mut self.stores,
+        views: &mut self.views,
         objects: &mut self.objects,
         random: &mut self.random,
         inventory: &mut self.inventory,
-        player: self.player,
-        shooter: self.shooter,
         hooks: &self.hooks,
         events: &mut self.events,
         cues: &mut self.cues,
         shots: &mut self.shots,
-        kicks: &mut self.kicks,
       },
     )?;
     self.time.tick += 1;
 
+    let after: ViewState = self.get_view();
+
+    if after != before {
+      self.kicks.push(ViewState {
+        pitch: after.pitch - before.pitch,
+        yaw: after.yaw - before.yaw,
+      });
+    }
+
     Ok(())
   }
 
+  /// Returns `holder`'s row.
+  pub(crate) fn get_holder(&self, holder: ObjectId) -> &WeaponHolder {
+    self.stores.holders.get(holder).expect("a holder")
+  }
+
+  /// Returns the player's row.
+  pub(crate) fn get_player(&self) -> &WeaponHolder {
+    self.get_holder(self.player)
+  }
+
+  /// Returns `weapon`'s own state once drawn.
+  pub(crate) fn get_item(&self, weapon: ObjectId) -> Option<&WeaponItem> {
+    self.stores.items.get(weapon)
+  }
+
+  /// Returns the player's view.
+  pub(crate) fn get_view(&self) -> ViewState {
+    self.views.get(self.player).copied().unwrap_or_default()
+  }
+
   pub(crate) fn get_hand(&self) -> &WeaponHand {
-    self.weapons.get_hand().expect("a weapon drawn")
+    self.get_player().hand.as_ref().expect("a weapon drawn")
   }
 
   pub(crate) fn get_rounds(&self, weapon: ObjectId) -> (u16, u8) {
@@ -191,14 +254,40 @@ impl Scene {
     std::mem::take(&mut self.shots)
   }
 
-  /// The view kicks since the last call.
-  pub(crate) fn take_kicks(&mut self) -> Vec<ViewKick> {
+  /// The turns of the player's view since the last call.
+  pub(crate) fn take_kicks(&mut self) -> Vec<ViewState> {
     std::mem::take(&mut self.kicks)
   }
 
   /// The sounds chosen since the last call, by reference.
   pub(crate) fn take_sounds(&mut self) -> Vec<String> {
     self.cues.drain(..).map(|cue| cue.reference).collect()
+  }
+
+  /// Changes `holder`'s row by `change`.
+  fn update_holder(&mut self, holder: ObjectId, change: impl FnOnce(&mut WeaponHolder)) {
+    change(&mut self.stores.holders.get_mut(holder, self.time.tick).expect("a holder"));
+  }
+
+  /// Creates an object of `section` and `class` on level 0 with no row but its record.
+  fn create(objects: &mut ObjectRegistry, (section, class): (&str, ClsId)) -> ObjectId {
+    objects
+      .create(
+        ObjectRecord {
+          section: String::from(section),
+          name: String::from(section),
+          class,
+          position: Default::default(),
+          direction: Default::default(),
+          game_vertex: Some(0),
+          level_vertex: Some(0),
+          story_id: None,
+          spawn_id: ObjectRecord::NO_SPAWN_ID,
+          switching: ObjectSwitching::ByDistance,
+        },
+        Some(0),
+      )
+      .expect("created")
   }
 
   fn items() -> Arc<ItemConfigs> {

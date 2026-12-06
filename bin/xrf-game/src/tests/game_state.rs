@@ -2,6 +2,7 @@ use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_game_combat::ViewState;
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopRead, LoopSession, LoopSnapshots, LoopState, LoopStepper,
 };
@@ -28,6 +29,7 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_level_error::GameLevelError;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
+use crate::state::game_stores::GameStores;
 use crate::state::game_view_provider::GameViewProvider;
 use crate::tests::fixtures::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, navigation_grid, next_level, player_id, state, travel_state,
@@ -45,7 +47,7 @@ fn assert_near(actual: Vec3, expected: Vec3) {
 /// End state of a recorded session replay.
 struct Replay {
   frames: Vec<LoopFrame<GameFrame>>,
-  world: GameWorld,
+  world: GameWorld<GameStores>,
   progress: GameProgress,
   movement: Movement,
 }
@@ -317,6 +319,7 @@ fn draws_the_players_view_between_its_last_two_ticks_by_the_frames_instant() {
 fn runs_the_day_forward_across_midnight_between_frames() {
   let frame = |time_of_day: f32| GameFrame {
     camera: MovementCamera::default(),
+    view: ViewState::default(),
     teleports: 0,
     held: MovementInputState::default(),
     feet: Vec3::ZERO,
@@ -393,7 +396,7 @@ fn switches_objects_online_around_the_player_as_it_flies_and_writes_its_record()
   }
 
   let camera_z: f32 = stepper.get_frame().state.camera.position.z;
-  let world: &GameWorld = &stepper.get_state().world;
+  let world: &GameWorld<GameStores> = &stepper.get_state().world;
   let online: Vec<u32> = world
     .objects
     .get_online()

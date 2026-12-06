@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_animation::CreatureKind;
+use xrf_game_combat::ViewState;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectPlace};
@@ -83,6 +84,7 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
     tick,
     state: GameFrame {
       camera: MovementCamera::default(),
+      view: ViewState::default(),
       teleports: 0,
       held: MovementInputState::default(),
       feet: Vec3::ZERO,

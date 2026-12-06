@@ -11,14 +11,15 @@ use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
 use xrf_game_animation::{CreatureGait, CreatureGaits, CreatureMotions};
-use xrf_game_ballistics::{Ballistics, BallisticsConfig};
+use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_body::{CreatureBodies, HitBoxCache};
+use xrf_game_combat::ViewState;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
 use xrf_game_graph::{GameGraph, GamePatrols};
-use xrf_game_health::{Health, HealthHooks};
+use xrf_game_health::{CreatureVisualConfigs, HealthConfigs, HealthHooks};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, LoopSession, LoopStepper};
@@ -30,7 +31,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, O
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_sound::{MaterialSounds, MaterialSoundsConfig, SoundHooks};
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{WeaponHand, WeaponHooks, Weapons};
+use xrf_game_weapons::{WeaponHand, WeaponHooks};
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
@@ -55,6 +56,7 @@ use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
+use crate::phase::game_channels::GameChannels;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_camera_reading::GameCameraReading;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
@@ -80,6 +82,7 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
+use crate::state::game_stores::GameStores;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
@@ -181,6 +184,7 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
     tick,
     state: GameFrame {
       camera: MovementCamera::default(),
+      view: ViewState::default(),
       teleports: 0,
       held: MovementInputState::default(),
       feet: Vec3::ZERO,
@@ -430,6 +434,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
       objects,
       player: player_id(),
       random: RandomStreams::new(7),
+      stores: GameStores::of_player(player_id()),
     },
     progress: GameProgress {
       time: GameTime::new(GameClock::default()),
@@ -438,6 +443,11 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     static_data: GameStaticData {
       hit_boxes: HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
       configs: None,
+      weapons: Arc::default(),
+      ballistics: BallisticsConfig::default(),
+      bullet_materials: BulletMaterials::default(),
+      health: HealthConfigs::default(),
+      health_visuals: CreatureVisualConfigs::default(),
     },
     level: GameLevelState {
       physics,
@@ -449,9 +459,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     movement,
     stamina: Stamina::default(),
     inventory: Inventory::new(InventoryConfig::default(), Arc::default()),
-    weapons: Weapons::new(Arc::default()),
-    ballistics: Ballistics::new(BallisticsConfig::default(), Arc::default()),
-    health: Health::new(Arc::default()),
+    channels: GameChannels::default(),
     material_sounds: MaterialSounds::new(Arc::default(), MaterialSoundsConfig::default()),
     patrol_routes: PatrolRoutes::default(),
     formation_slots: FormationSlots::default(),

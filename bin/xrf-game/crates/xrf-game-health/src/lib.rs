@@ -4,6 +4,7 @@ pub(crate) mod config;
 pub(crate) mod equipment;
 pub(crate) mod hit;
 pub(crate) mod hooks;
+pub(crate) mod state;
 pub(crate) mod system;
 pub(crate) mod wound;
 
@@ -26,7 +27,9 @@ pub use crate::equipment::creature_equipment::CreatureEquipment;
 pub use crate::equipment::worn_armor::WornArmor;
 pub use crate::hit::creature_damage::CreatureDamage;
 pub use crate::hit::creature_damage_model::CreatureDamageModel;
+pub use crate::hit::creature_death::CreatureDeath;
 pub use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
+pub use crate::state::health_stores::HealthStores;
 pub use crate::system::health::Health;
 pub use crate::system::health_context::HealthContext;
 pub use crate::wound::creature_wound::CreatureWound;

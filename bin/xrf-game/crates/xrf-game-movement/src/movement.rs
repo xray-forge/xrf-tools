@@ -188,7 +188,7 @@ impl LoopSystem for Movement {
     LoopOutcome::Taken
   }
 
-  /// Applies the presented heading and moves. Flying releases any walking actor; walking creates one when missing or
+  /// Applies the presented heading, turned by the context's look, and moves. Flying releases any walking actor; walking creates one when missing or
   /// after a pose, and an actor fallen out of the level is posed standing where it last stood on ground, or held
   /// where it is when it never stood. The player
   /// record then moves to the feet, as a teleport after any pose, else as a move. A jump or a landing is then told to
@@ -201,6 +201,7 @@ impl LoopSystem for Movement {
       ladders,
       objects,
       player,
+      look,
       stamina,
       time_factor,
       hooks,
@@ -208,8 +209,9 @@ impl LoopSystem for Movement {
     }: MovementContext<'_>,
   ) -> XrfResult<()> {
     let mut walk_events: Vec<MovementEvent> = Vec::new();
+    let facing: MovementHeading = self.heading.turned(look.yaw, look.pitch);
 
-    self.camera = MovementCamera::facing(self.camera.position, self.heading);
+    self.camera = MovementCamera::facing(self.camera.position, facing);
 
     match self.mode {
       MovementMode::Fly => {
@@ -237,7 +239,7 @@ impl LoopSystem for Movement {
                 "The actor fell out of the level at {}, standing it back at {ground_feet}",
                 self.get_feet()
               );
-              self.stand(MovementCamera::facing(ground_feet + Vec3::Y * eye, self.heading));
+              self.stand(MovementCamera::facing(ground_feet + Vec3::Y * eye, facing));
             }
             None => {
               self.hold_out_of_level();

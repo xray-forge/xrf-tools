@@ -1,3 +1,4 @@
+pub(crate) mod holder_context;
 pub(crate) mod weapon_shooter;
 pub(crate) mod weapons;
 pub(crate) mod weapons_action;

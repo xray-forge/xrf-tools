@@ -426,11 +426,8 @@ impl GameRunning {
         }
         // Flashed at the muzzle by the weapon's own shot event.
         GameEvent::Shot(_) => {}
-        // A replay's recorded headings already carry the kicks of its ticks, however late they are played.
-        GameEvent::Kick(kick) => {
-          if kick.owner == self.player && !self.game_loop.is_replayed(told.tick) {
-            self.camera_manager.get_control_rotation().kick(kick.yaw, kick.pitch);
-          }
+        GameEvent::Death(death) => {
+          log::info!("Creature {} died at tick {}", death.creature, told.tick);
         }
         GameEvent::Bullet(hit) => {
           let target: String = hit.target.map_or_else(String::new, |target| {

@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use xrf_game_alife::{AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::CreatureMotionsContext;
-use xrf_game_ballistics::BallisticsContext;
+use xrf_game_ballistics::{Ballistics, BallisticsContext};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_combat::{Shot, ShotAim};
 use xrf_game_hooks::HookRegistry;
@@ -23,11 +23,13 @@ use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 use xrf_spawn::ClsId;
 
+use crate::creature::attack_order::AttackOrder;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
+use crate::state::game_stores::GameStores;
 use crate::tests::fixtures::{LEVEL, PATROL, patrol_state, squad_id, squad_state, state, walker_id};
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
@@ -64,7 +66,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "e324a40efc8c55c9";
+const PINNED: &str = "6013b7799e14ca96";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -175,11 +177,20 @@ fn changed(change: fn(&mut GameState)) -> GameStateDigest {
 #[test]
 fn moves_with_each_part_of_the_state() {
   let GameState {
-    world: GameWorld {
-      objects: _,
-      player: _,
-      random: _,
-    },
+    world:
+      GameWorld {
+        objects: _,
+        player: _,
+        random: _,
+        stores:
+          GameStores {
+            weapons: _,
+            bullets: _,
+            health: _,
+            views: _,
+            attacks: _,
+          },
+      },
     progress: GameProgress { time: _, alife: _ },
     static_data: _,
     level:
@@ -193,9 +204,7 @@ fn moves_with_each_part_of_the_state() {
     movement: _,
     stamina: _,
     inventory: _,
-    weapons: _,
-    ballistics: _,
-    health: _,
+    channels: _,
     material_sounds: _,
     patrol_routes: _,
     formation_slots: _,
@@ -274,7 +283,30 @@ fn moves_with_each_part_of_the_state() {
       .expect("the player takes a given item");
   });
   moves("weapons", |game| {
-    game.weapons.apply(WeaponCommand::Reload, ());
+    game.apply(GameCommand::Weapon(WeaponCommand::Reload));
+  });
+  moves("views", |game| {
+    let tick: u64 = game.progress.time.get_tick();
+
+    game
+      .world
+      .stores
+      .views
+      .get_mut(game.world.player, tick)
+      .expect("the player's view")
+      .kick((0.1, 0.0));
+  });
+  moves("attack orders", |game| {
+    let player: ObjectId = game.world.player;
+
+    game.world.stores.attacks.insert(
+      player,
+      AttackOrder {
+        target: player,
+        since: 0,
+      },
+      0,
+    );
   });
   moves("material sounds", |game| {
     let set: MaterialSoundSet = MaterialSoundSet {
@@ -322,24 +354,21 @@ fn moves_with_each_part_of_the_state() {
       is_ricochet_allowed: true,
     };
 
-    game
-      .ballistics
-      .step(
-        &LoopTime::new(Duration::from_millis(10)),
-        BallisticsContext {
-          random: &mut game.world.random,
-          shots: &[shot],
-          physics: &game.level.physics,
-          targets: &(),
-          hits: &mut Vec::new(),
-        },
-      )
-      .expect("a flight");
-    assert_eq!(
-      game.ballistics.get_bullets().len(),
-      1,
-      "the bullet flies up into the open"
-    );
+    Ballistics::step(
+      &LoopTime::new(Duration::from_millis(10)),
+      BallisticsContext {
+        config: &game.static_data.ballistics,
+        materials: &game.static_data.bullet_materials,
+        bullets: &mut game.world.stores.bullets,
+        random: &mut game.world.random,
+        shots: &[shot],
+        physics: &game.level.physics,
+        targets: &(),
+        hits: &mut Vec::new(),
+      },
+    )
+    .expect("a flight");
+    assert_eq!(game.world.stores.bullets.len(), 1, "the bullet flies up into the open");
   });
   moves("patrol routes", |game| {
     let mut followed: GameState = patrol_state();
@@ -511,6 +540,11 @@ fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
       saved("objects"),
       saved("player"),
       saved("random"),
+      saved("stores.weapons"),
+      saved("stores.bullets"),
+      saved("stores.health"),
+      saved("stores.views"),
+      saved("stores.attacks"),
       saved("time"),
       saved("alife"),
       skipped("static_data", TransientKind::StaticData),
@@ -522,9 +556,7 @@ fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
       saved("movement"),
       saved("stamina"),
       saved("inventory"),
-      saved("weapons"),
-      saved("ballistics"),
-      saved("health"),
+      skipped("channels", TransientKind::Channels),
       saved("material_sounds"),
       saved("patrol_routes"),
       saved("formation_slots"),

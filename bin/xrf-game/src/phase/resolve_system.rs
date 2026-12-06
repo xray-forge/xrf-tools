@@ -1,0 +1,8 @@
+/// System of the resolve phase, in step order.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ResolveSystem {
+  /// Bullets in flight through the level, those fired this tick included.
+  Ballistics,
+  /// Creatures' health, taken by the hits of the tick.
+  Health,
+}

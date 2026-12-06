@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use xrf_game_combat::{Shot, ShotAim};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
@@ -7,8 +5,7 @@ use xrf_math::glam::Vec3;
 use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::state::weapon_command::WeaponCommand;
 use crate::system::weapon_shooter::WeaponShooter;
-use crate::system::weapons::Weapons;
-use crate::tests::fixtures::{BUCK, PUMP, RIFLE, configs};
+use crate::tests::fixtures::{BUCK, PUMP, RIFLE};
 use crate::tests::scene::Scene;
 
 /// A scene whose actor holds the rifle drawn with `rounds` of ammo type `ammo_type`.
@@ -78,7 +75,7 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
 fn a_harder_difficulty_fires_its_own_hit_power() {
   let mut scene: Scene = Scene::new();
 
-  scene.weapons = Weapons::new(Arc::new(configs())).with_difficulty(WeaponDifficulty::Master);
+  scene.set_difficulty(WeaponDifficulty::Master);
 
   let rifle: ObjectId = scene.give(RIFLE);
 
@@ -123,7 +120,7 @@ fn dispersion_starts_at_its_target_and_eases_toward_a_new_one() {
   let (mut scene, _) = drawn_rifle((5, 0));
   let still: f32 = 2.0_f32.to_radians();
 
-  assert!((scene.weapons.get_dispersion().current - still).abs() < 1e-6);
+  assert!((scene.get_player().dispersion.current - still).abs() < 1e-6);
 
   scene.shooter = WeaponShooter {
     speed: 10.0,
@@ -132,12 +129,12 @@ fn dispersion_starts_at_its_target_and_eases_toward_a_new_one() {
   scene.run(0.02);
 
   let running: f32 = 3.5_f32.to_radians();
-  let easing: f32 = scene.weapons.get_dispersion().current;
+  let easing: f32 = scene.get_player().dispersion.current;
 
   assert!(easing > still && easing < running, "{easing} eases between");
 
   scene.run(0.1);
-  assert!((scene.weapons.get_dispersion().current - running).abs() < 1e-6);
+  assert!((scene.get_player().dispersion.current - running).abs() < 1e-6);
 }
 
 // The eye turning a quarter around in one 10 ms step turns at about 141 radians a second, which widens the player's
@@ -157,11 +154,11 @@ fn turning_the_view_widens_the_target_for_the_step_it_turns() {
 
   let turning: f32 = 0.5_f32.to_radians() + 1.5_f32.to_radians() * (1.0 + 2.0_f32.sqrt() / 0.01 / 10.0);
 
-  assert!((scene.weapons.get_dispersion().end - turning).abs() < 1e-4);
+  assert!((scene.get_player().dispersion.end - turning).abs() < 1e-4);
 
   scene.run(0.01);
   assert!(
-    (scene.weapons.get_dispersion().end - 2.0_f32.to_radians()).abs() < 1e-6,
+    (scene.get_player().dispersion.end - 2.0_f32.to_radians()).abs() < 1e-6,
     "a still view"
   );
 }
@@ -181,9 +178,9 @@ fn aiming_and_crouching_narrow_the_players_share() {
 
   let crouched: f32 = 1.0_f32.to_radians() * 0.75 * 0.5;
 
-  assert!((scene.weapons.get_dispersion().current - (weapon + crouched)).abs() < 1e-6);
+  assert!((scene.get_player().dispersion.current - (weapon + crouched)).abs() < 1e-6);
 
   scene.command(WeaponCommand::Aim { is_down: true });
   scene.run(1.0);
-  assert!((scene.weapons.get_dispersion().current - (weapon + 0.1_f32.to_radians())).abs() < 1e-6);
+  assert!((scene.get_player().dispersion.current - (weapon + 0.1_f32.to_radians())).abs() < 1e-6);
 }

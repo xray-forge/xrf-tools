@@ -3,6 +3,7 @@ use std::fmt;
 use xrf_game_inventory::InventoryRefusal;
 use xrf_game_navigation::PatrolError;
 
+use crate::state::game_attack_error::GameAttackError;
 use crate::state::game_level_error::GameLevelError;
 use crate::state::game_spawn_error::GameSpawnError;
 use crate::time::game_time_error::GameTimeError;
@@ -15,11 +16,13 @@ pub enum GameError {
   Inventory(InventoryRefusal),
   Level(GameLevelError),
   Spawn(GameSpawnError),
+  Attack(GameAttackError),
 }
 
 impl fmt::Display for GameError {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self {
+      Self::Attack(error) => error.fmt(formatter),
       Self::Time(error) => error.fmt(formatter),
       Self::Patrol(error) => error.fmt(formatter),
       Self::Inventory(refusal) => refusal.fmt(formatter),

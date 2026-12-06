@@ -81,7 +81,11 @@ fn a_pump_sounds_each_stage_of_its_reload() {
 #[test]
 fn the_actors_lines_come_first_and_a_double_barrel_reloads_on_its_own_two() {
   let shot = |is_first: bool, is_misfired: bool| {
-    Weapons::list_sound_keys(WeaponEventKind::Shot { is_first, is_misfired }, WeaponKind::Magazined)
+    Weapons::list_sound_keys(
+      WeaponEventKind::Shot { is_first, is_misfired },
+      WeaponKind::Magazined,
+      true,
+    )
   };
   let reload = |is_empty: bool, is_single: bool, weapon: WeaponKind| {
     Weapons::list_sound_keys(
@@ -91,6 +95,7 @@ fn the_actors_lines_come_first_and_a_double_barrel_reloads_on_its_own_two() {
         is_single,
       },
       weapon,
+      true,
     )
   };
 
@@ -113,6 +118,18 @@ fn the_actors_lines_come_first_and_a_double_barrel_reloads_on_its_own_two() {
       "snd_reload_empty",
       "snd_reload"
     ]
+  );
+  assert_eq!(
+    Weapons::list_sound_keys(
+      WeaponEventKind::Shot {
+        is_first: true,
+        is_misfired: true
+      },
+      WeaponKind::Magazined,
+      false
+    ),
+    ["snd_shot_misfire", "snd_shoot"],
+    "another holder plays none of the actor's own lines"
   );
   assert_eq!(reload(true, false, WeaponKind::DoubleBarrel), ["snd_reload"]);
   assert_eq!(reload(false, true, WeaponKind::DoubleBarrel), ["snd_reload_1"]);

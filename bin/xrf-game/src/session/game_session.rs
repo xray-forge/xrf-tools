@@ -7,10 +7,10 @@ use xrf_character::Characters;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureMotions};
-use xrf_game_ballistics::{Ballistics, BallisticsConfig, BulletMaterials};
+use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::{CreatureBodies, HitBoxCache};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
-use xrf_game_health::{Health, HealthConfigs, HealthHooks};
+use xrf_game_health::{CreatureVisualConfigs, HealthConfigs, HealthHooks};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
 use xrf_game_loop::LoopSession;
@@ -22,7 +22,7 @@ use xrf_game_simulation::{
 };
 use xrf_game_sound::{MaterialSoundTable, MaterialSounds, MaterialSoundsConfig, SoundHooks};
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{WeaponConfigs, WeaponHooks, Weapons};
+use xrf_game_weapons::{WeaponConfigs, WeaponHooks};
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::{LevelEnvironment, LevelRenderSource};
@@ -40,6 +40,7 @@ use crate::input::game_controls::GameControls;
 use crate::level::game_level::GameLevel;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::phase::game_channels::GameChannels;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
@@ -59,6 +60,7 @@ use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
+use crate::state::game_stores::GameStores;
 use crate::time::game_time::GameTime;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::visual::game_object_visuals::GameObjectVisuals;
@@ -205,6 +207,7 @@ impl GameSession {
         objects: start.objects,
         player: start.player,
         random: RandomStreams::new(seed),
+        stores: GameStores::of_player(start.player),
       },
       progress: GameProgress {
         time: GameTime::new(start.clock),
@@ -213,6 +216,11 @@ impl GameSession {
       static_data: GameStaticData {
         hit_boxes,
         configs: Some(Arc::clone(host.get_configs())),
+        weapons: Arc::clone(&weapons),
+        ballistics: start.ballistics,
+        bullet_materials: BulletMaterials::of_materials(materials),
+        health: start.health,
+        health_visuals: CreatureVisualConfigs::default(),
       },
       level: GameLevelState {
         physics,
@@ -233,9 +241,7 @@ impl GameSession {
       .with_materials(Arc::new(CollisionMaterials::of_materials(materials))),
       stamina: Stamina::new(start.player_config.stamina),
       inventory: start.inventory,
-      weapons: Weapons::new(Arc::clone(&weapons)),
-      ballistics: Ballistics::new(start.ballistics, Arc::new(BulletMaterials::of_materials(materials))),
-      health: Health::new(Arc::new(start.health)),
+      channels: GameChannels::default(),
       material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),

@@ -1,8 +1,9 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
+use xrf_game_combat::ViewState;
 use xrf_game_loop::{LoopFrame, LoopRead, LoopSnapshots};
-use xrf_game_movement::{MovementCamera, MovementInputKind};
+use xrf_game_movement::{MovementCamera, MovementHeading, MovementInputKind};
 use xrf_math::glam::Vec3;
 
 use crate::input::game_control_rotation::GameControlRotation;
@@ -85,24 +86,29 @@ impl GameCameraManager {
     snapshots.read(now).map(|read| self.get_actor_camera(snapshots, &read))
   }
 
-  /// Returns the actor eyes from `read` of `snapshots`, facing the current control rotation without delay and leaning
-  /// with the actor (`MovementCamera::leaned`). The position and the lean are interpolated a tick behind between the
-  /// two latest ticks, so motion changes within a tick are drawn as they happened. They hold at the latest tick when
+  /// Returns the actor eyes from `read` of `snapshots`, facing the current control rotation without delay turned by the
+  /// game's view (`GameFrame::view`), and leaning with the actor (`MovementCamera::leaned`). The position, the lean and
+  /// the view are interpolated a tick behind between the two latest ticks, so changes within a tick are drawn as they
+  /// happened. They hold at the latest tick when
   /// the next is late, after a teleport between the two, and while the loop stands still.
   pub fn get_actor_camera(&self, snapshots: &LoopSnapshots<GameFrame>, read: &LoopRead<GameFrame>) -> MovementCamera {
     let previous: &GameFrame = &read.previous.state;
     let latest: &GameFrame = &read.latest.state;
-    let (position, lean): (Vec3, f32) = if snapshots.is_paused() || !latest.is_moved_on_from(previous) {
-      (latest.camera.position, latest.lean)
+    let (position, lean, view): (Vec3, f32, ViewState) = if snapshots.is_paused() || !latest.is_moved_on_from(previous)
+    {
+      (latest.camera.position, latest.lean, latest.view)
     } else {
       (
         previous.camera.position.lerp(latest.camera.position, read.alpha),
         previous.lean + (latest.lean - previous.lean) * read.alpha,
+        previous.view.lerp(latest.view, read.alpha),
       )
     };
     let eye: f32 = latest.camera.position.y - latest.feet.y;
+    // The game's look past the heading, smoothed between ticks: the eye the loop aims from, drawn late.
+    let heading: MovementHeading = self.control_rotation.get().turned(view.yaw, view.pitch);
 
-    MovementCamera::facing(position, self.control_rotation.get()).leaned(lean, eye)
+    MovementCamera::facing(position, heading).leaned(lean, eye)
   }
 
   /// Returns the actor feet at the `latest` tick, where the developer tools mark the model-less actor while the view

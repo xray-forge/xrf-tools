@@ -1,6 +1,7 @@
 //! Game console commands, one registrar per system, registered as the console is created.
 
 pub(crate) mod game_alife_commands;
+pub(crate) mod game_attack_commands;
 pub(crate) mod game_camera_commands;
 pub(crate) mod game_draw_commands;
 pub(crate) mod game_input_commands;

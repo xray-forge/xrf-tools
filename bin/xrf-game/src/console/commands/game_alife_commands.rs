@@ -42,8 +42,8 @@ impl GameAlifeCommands {
     registry.register(ConsoleCommand::new(
       "spawn",
       "<section>",
-      "creates a monster of the section online 4 m ahead of the player, at full health; recorded and replayed, so \
-       refused during a replay",
+      "creates a monster or stalker of the section online 4 m ahead of the player, at full health; recorded and \
+       replayed, so refused during a replay",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::spawn(state, argument.unwrap_or_default()),
     ));
   }

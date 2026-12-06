@@ -5,6 +5,7 @@ use xrf_game_movement::MovementCommand;
 use xrf_game_navigation::PatrolCommand;
 use xrf_game_weapons::WeaponCommand;
 
+use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_spawn_command::GameSpawnCommand;
@@ -28,8 +29,10 @@ pub enum GameRecordedCommand {
   ReplaceLevel {
     level: String,
   },
-  /// Monster created ahead of the player.
+  /// Monster or stalker created ahead of the player.
   Spawn(GameSpawnCommand),
+  /// Attack ordered or ended.
+  Attack(GameAttackCommand),
 }
 
 impl GameRecordedCommand {
@@ -45,6 +48,7 @@ impl GameRecordedCommand {
         level: entry.name.clone(),
       },
       GameCommand::Spawn(command) => Self::Spawn(command.clone()),
+      GameCommand::Attack(command) => Self::Attack(*command),
     }
   }
 
@@ -62,6 +66,7 @@ impl GameRecordedCommand {
       Self::Weapon(command) => GameCommand::Weapon(command),
       Self::ReplaceLevel { level } => GameCommand::ReplaceLevel(Box::new(load(&level)?)),
       Self::Spawn(command) => GameCommand::Spawn(command),
+      Self::Attack(command) => GameCommand::Attack(command),
     })
   }
 }

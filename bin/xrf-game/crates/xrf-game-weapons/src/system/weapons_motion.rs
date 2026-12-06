@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::config::weapon_config::WeaponConfig;
@@ -12,10 +10,10 @@ use crate::hud::weapon_hud_config::WeaponHudConfig;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_motion_play::WeaponMotionPlay;
 use crate::state::weapon_state::WeaponState;
+use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
-use crate::system::weapons_context::WeaponsContext;
 
-impl Weapons {
+impl Weapons<'_> {
   /// The mark a model showing its rounds passes only to show them.
   const BULLETS_MARK: &'static str = "lmg_reload";
 
@@ -26,9 +24,9 @@ impl Weapons {
     &mut self,
     hand: &mut WeaponHand,
     (alias, state): (&str, WeaponState),
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) {
-    let configs: Arc<WeaponConfigs> = self.share_configs();
+    let configs: &WeaponConfigs = self.share_configs();
     let Some(hud) = configs.get_hud(&config.hud) else {
       return;
     };
@@ -87,7 +85,7 @@ impl Weapons {
   pub(crate) fn play_show(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) {
     let alias: String = self.pick_by_rounds(hand, ("anm_show", "anm_show_empty"), (config, context.objects));
 
@@ -98,7 +96,7 @@ impl Weapons {
   pub(crate) fn play_hide(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) {
     let alias: String = self.pick_by_rounds(hand, ("anm_hide", "anm_hide_empty"), (config, context.objects));
 
@@ -110,7 +108,7 @@ impl Weapons {
   pub(crate) fn play_idle(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) {
     if hand.state != WeaponState::Idle {
       return;
@@ -130,7 +128,7 @@ impl Weapons {
   pub(crate) fn play_aim_edge(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) {
     let base: &str = if hand.state == WeaponState::AimStart {
       "anm_idle_aim_start"
@@ -153,7 +151,7 @@ impl Weapons {
   pub(crate) fn play_shot(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
     let alias: &str = match config.kind {
@@ -178,10 +176,10 @@ impl Weapons {
   pub(crate) fn play_reload(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
   ) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
-    let is_misfired: bool = self.items.get(&hand.item).is_some_and(|item| item.is_misfired);
+    let is_misfired: bool = self.is_misfired(hand.item);
     let alias: &str = if config.kind == WeaponKind::DoubleBarrel {
       let ammo_type: u8 = Self::get_ammo_type(context.objects, hand.item);
       let is_same_type: bool = hand.next_ammo_type.is_none_or(|next| next == ammo_type);
@@ -205,11 +203,7 @@ impl Weapons {
   }
 
   /// `OnZoomOut`: lowered from the sights, the idle playing anew while idle.
-  pub(crate) fn zoom_out(
-    &mut self,
-    hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
-  ) {
+  pub(crate) fn zoom_out(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
     if !hand.is_zoomed {
       return;
     }
@@ -219,10 +213,10 @@ impl Weapons {
   }
 
   /// Hands on what the drawn weapon did.
-  pub(crate) fn emit(&self, hand: &WeaponHand, kind: WeaponEventKind, context: &mut WeaponsContext<'_>) {
+  pub(crate) fn emit(&self, hand: &WeaponHand, kind: WeaponEventKind, context: &mut HolderContext<'_>) {
     context.events.push(WeaponEvent {
       weapon: hand.item,
-      owner: context.player,
+      owner: context.holder,
       section: hand.section.clone(),
       kind,
     });

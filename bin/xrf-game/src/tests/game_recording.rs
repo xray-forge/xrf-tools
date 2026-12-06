@@ -24,6 +24,7 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
+use crate::state::game_stores::GameStores;
 use crate::tests::fixtures::{NEXT_LEVEL, give_travel_graph, load_next_level, next_level, player_id, walking_state};
 use crate::time::game_time_command::GameTimeCommand;
 
@@ -79,7 +80,7 @@ fn stepper() -> LoopStepper<GameState> {
 struct Walked {
   digests: Vec<GameStateDigest>,
   strides: usize,
-  world: GameWorld,
+  world: GameWorld<GameStores>,
   progress: GameProgress,
   movement: Movement,
 }
