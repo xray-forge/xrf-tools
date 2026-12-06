@@ -1,3 +1,4 @@
+use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
 
@@ -141,4 +142,33 @@ fn closes_a_wound_kind_by_kind() {
   assert_near(wound.get_size_of(HitKind::FireWound), 0.35);
   assert_near(wound.get_size_of(HitKind::Explosion), 0.0);
   assert!(!wound.is_closed());
+}
+
+// The boar's hide of 0.3 stops a bullet piercing 0.2, which still takes its 0.2 hit fraction but opens no wound; one
+// piercing 0.6 goes through and opens one.
+#[test]
+fn a_bullet_the_hide_stops_opens_no_wound() {
+  let mut scene: Scene = Scene::new();
+  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+  let stopped: CreatureDamage = scene.step(&[bullet(boar, None, (1.0, 0.2))]).remove(0);
+
+  assert!(stopped.lost > 0.0);
+  assert_near(stopped.wound, 0.0);
+  assert!(scene.health.get_wounds(boar).is_none());
+
+  let pierced: CreatureDamage = scene.step(&[bullet(boar, None, (1.0, 0.6))]).remove(0);
+
+  assert!(pierced.wound > 0.0);
+  assert!(scene.health.get_wounds(boar).is_some());
+}
+
+#[test]
+fn a_missing_hit_hook_faults_the_step_before_it_harms() {
+  let mut scene: Scene = Scene::new();
+  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+
+  scene.set_hooks(HookRegistry::default());
+
+  assert!(scene.try_step(&[bullet(boar, None, (1.0, 0.6))]).is_err());
+  assert_near(scene.get_health(boar), 1.0);
 }

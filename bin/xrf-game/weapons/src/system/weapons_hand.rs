@@ -6,6 +6,7 @@ use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_kind::WeaponKind;
 use crate::event::weapon_event_kind::WeaponEventKind;
+use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
@@ -54,8 +55,9 @@ impl Weapons {
   }
 
   /// Moves the drawn weapon's motion and queue on by `delta` seconds, `CHudItem::UpdateCL` then
-  /// `CWeaponMagazined::UpdateCL`; a weapon whose hide ended goes and the next shows.
-  pub(crate) fn update(&mut self, delta: f32, context: &mut WeaponsContext<'_>) {
+  /// `CWeaponMagazined::UpdateCL`, a shot's misfire chance as `misfire` leaves it; a weapon whose hide ended goes and
+  /// the next shows.
+  pub(crate) fn update(&mut self, (delta, misfire): (f32, &WeaponMisfireModifier), context: &mut WeaponsContext<'_>) {
     let Some(mut hand) = self.hand.take() else {
       return;
     };
@@ -67,7 +69,7 @@ impl Weapons {
     }
 
     match hand.state {
-      WeaponState::Fire => self.update_fire(&mut hand, delta, context),
+      WeaponState::Fire => self.update_fire(&mut hand, (delta, misfire), context),
       WeaponState::Showing | WeaponState::Hiding | WeaponState::Reload | WeaponState::Idle => {
         hand.shot_timer = (hand.shot_timer - delta).max(0.0);
       }

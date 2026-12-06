@@ -9,7 +9,7 @@ use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::event::weapon_shot::WeaponShot;
-use crate::hooks::weapon_hooks::WeaponHooks;
+use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_state::WeaponState;
 use crate::system::weapons::Weapons;
@@ -18,8 +18,13 @@ use crate::system::weapons_context::WeaponsContext;
 impl Weapons {
   /// `CWeaponMagazined::state_Fire`: while rounds are left, the timer has run out, the trigger is held or the pull's
   /// first shot is owed, and the queue is not full, fires a round and waits the mode's time; once the timer runs out
-  /// with nothing to fire, the pull stops.
-  pub(crate) fn update_fire(&mut self, hand: &mut WeaponHand, delta: f32, context: &mut WeaponsContext<'_>) {
+  /// with nothing to fire, the pull stops. Each shot's misfire chance is as `misfire` leaves it.
+  pub(crate) fn update_fire(
+    &mut self,
+    hand: &mut WeaponHand,
+    (delta, misfire): (f32, &WeaponMisfireModifier),
+    context: &mut WeaponsContext<'_>,
+  ) {
     let configs: Arc<WeaponConfigs> = self.share_configs();
     let Some(config) = configs.get(&hand.section) else {
       return;
@@ -35,7 +40,7 @@ impl Weapons {
       hand.shot_timer = config.get_shot_time(queue, hand.shots);
       hand.shots += 1;
 
-      if self.fire_round(hand, (config, context)) {
+      if self.fire_round(hand, (config, misfire), context) {
         self.stop_shooting(hand, (config, context));
 
         return;
@@ -53,28 +58,36 @@ impl Weapons {
     }
   }
 
-  /// `StopShooting`: the trigger let go, and the weapon idles at once unless a shot's motion plays out first.
+  /// `StopShooting`: the trigger let go, and the weapon idles at once unless a shot's motion plays out first;
+  /// `FireEnd` tells the recoil its pull stopped.
   fn stop_shooting(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut WeaponsContext<'_>)) {
     if hand.motion.is_none() || !self.is_full_shot_motion(config) {
       self.switch_state(hand, WeaponState::Idle, context);
     }
 
     hand.is_working = false;
+
+    if let Some(recoil) = &mut self.recoil {
+      recoil.stop_shooting();
+    }
   }
 
   /// One shot, `CheckForMisfire`, `OnShot` and `FireTrace`: the misfire drawn against the condition's chance as the
-  /// hook leaves it, the shot's sound, motion and recoil, then the round spent, the weapon worn by the shot's wear times
-  /// the round's `impair`, and the round's bullets handed on unless it jammed. Answers whether the shot jammed the
-  /// weapon.
-  fn fire_round(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut WeaponsContext<'_>)) -> bool {
+  /// `misfire` hook leaves it, the shot's sound, motion and recoil, then the round spent, the weapon worn by the shot's
+  /// wear times the round's `impair`, and the round's bullets handed on, a jammed shot's too. Answers whether the shot
+  /// jammed the weapon.
+  fn fire_round(
+    &mut self,
+    hand: &mut WeaponHand,
+    (config, misfire): (&WeaponConfig, &WeaponMisfireModifier),
+    context: &mut WeaponsContext<'_>,
+  ) -> bool {
     let condition: f32 = context
       .objects
       .get_items()
       .get(hand.item)
       .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
-    let chance: f32 = context.hooks.get(&WeaponHooks::MISFIRE).map_or(0.0, |modify| {
-      modify(context.objects, hand.item, config.misfire.get_probability(condition)).clamp(0.0, 1.0)
-    });
+    let chance: f32 = misfire(context.objects, hand.item, config.misfire.get_probability(condition)).clamp(0.0, 1.0);
     let is_misfired: bool = self.draw_unit() < chance;
 
     if is_misfired {
@@ -110,9 +123,8 @@ impl Weapons {
     context.objects.set_weapon(hand.item, row);
     context.objects.set_item(hand.item, ObjectItem { condition: worn });
 
-    if !is_misfired {
-      self.fire_trace(hand, (config, (section, &ammo)), (worn, context));
-    }
+    // A jammed shot still leaves: `FireTrace` runs before the jam stops the weapon.
+    self.fire_trace(hand, (config, (section, &ammo)), (worn, context));
 
     is_misfired
   }

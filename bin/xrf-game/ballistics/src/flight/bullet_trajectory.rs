@@ -19,6 +19,8 @@ impl BulletTrajectory {
 
   /// `trajectory_velocity`: the velocity `time` seconds in.
   pub fn get_velocity(&self, config: &BallisticsConfig, time: f32) -> Vec3 {
+    // Twice the position's parabolic time, as monolith's `trajectory_velocity` has it against its
+    // `trajectory_position`: kept so bullets fly as there.
     let parabolic_time: f32 = (2.0 / config.air_resistance - Self::FALL_EPSILON).max(0.0);
     let fall_time: f32 = time - parabolic_time;
     let gravity: Vec3 = config.get_gravity();

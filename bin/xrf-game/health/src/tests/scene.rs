@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_error::XrfResult;
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{
@@ -171,28 +172,35 @@ impl Scene {
       .expect("replaced");
   }
 
+  /// Calls `hooks` from the next step on in place of the defaults.
+  pub(crate) fn set_hooks(&mut self, hooks: HookRegistry) {
+    self.hooks = hooks;
+  }
+
   /// Steps a tick taking `hits`, returning what each took.
   pub(crate) fn step(&mut self, hits: &[CreatureHit]) -> Vec<CreatureDamage> {
+    self.try_step(hits).expect("stepped")
+  }
+
+  /// Steps a tick taking `hits`, returning what each took or the step's error.
+  pub(crate) fn try_step(&mut self, hits: &[CreatureHit]) -> XrfResult<Vec<CreatureDamage>> {
     let mut damages: Vec<CreatureDamage> = Vec::new();
 
-    self
-      .health
-      .step(
-        &self.time,
-        HealthContext {
-          hits,
-          objects: &mut self.objects,
-          equipment: &self.equipment,
-          hooks: &self.hooks,
-          damages: &mut damages,
-          seed: Self::SEED,
-          game_step: Self::STEP.mul_f32(self.time_factor),
-        },
-      )
-      .expect("stepped");
+    self.health.step(
+      &self.time,
+      HealthContext {
+        hits,
+        objects: &mut self.objects,
+        equipment: &self.equipment,
+        hooks: &self.hooks,
+        damages: &mut damages,
+        seed: Self::SEED,
+        game_step: Self::STEP.mul_f32(self.time_factor),
+      },
+    )?;
     self.time.tick += 1;
 
-    damages
+    Ok(damages)
   }
 
   /// Steps `count` ticks taking no hits.

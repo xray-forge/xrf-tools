@@ -59,8 +59,9 @@ fn a_single_shot_climbs_the_view_once_and_holds_where_it_climbed() {
   );
 }
 
+// A burst's climb adds up until its 2 degrees cap, where a draw keeps it within 4%, and lasts until the pull stops.
 #[test]
-fn an_automatic_pull_climbs_more_each_shot_and_never_returns() {
+fn an_automatic_pull_climbs_more_each_shot_to_the_cap_and_never_returns() {
   let mut scene: Scene = drawn_rifle(0);
 
   scene.command(WeaponCommand::FireMode { is_next: true });
@@ -71,11 +72,30 @@ fn an_automatic_pull_climbs_more_each_shot_and_never_returns() {
 
   assert_eq!(pitches.len(), 4, "four shots at 600 a minute: {pitches:?}");
 
-  for (pitch, expected) in pitches.iter().zip([-0.5, -0.6, -0.7, -0.8]) {
+  for (pitch, expected) in pitches.iter().zip([-0.5, -0.6, -0.7]) {
     assert!(is_near(*pitch, expected), "{pitches:?}");
   }
 
-  assert_eq!(scene.weapons.get_recoil(), None, "each shot's recoil ends as it climbs");
+  // The fourth shot's 0.8 passes the cap from the 1.8 climbed.
+  let climbed: f32 = pitches.iter().sum();
+
+  assert!((-2.08..=-1.92).contains(&climbed), "climbed {climbed}: {pitches:?}");
+  assert_eq!(scene.weapons.get_recoil(), None, "the recoil ends with the pull");
+}
+
+#[test]
+fn an_automatic_recoil_lasts_while_the_trigger_is_held() {
+  let mut scene: Scene = drawn_rifle(0);
+
+  scene.command(WeaponCommand::FireMode { is_next: true });
+  scene.command(WeaponCommand::FireMode { is_next: true });
+  scene.run(0.6);
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.run(0.15);
+
+  let recoil: &WeaponRecoil = scene.weapons.get_recoil().expect("a recoil between shots of a burst");
+
+  assert!(is_near(recoil.vertical.to_degrees(), 1.1), "{recoil:?}");
 }
 
 // The armour-piercing round climbs twice the rifle's dispersion; aiming climbs by the 0.25 degrees

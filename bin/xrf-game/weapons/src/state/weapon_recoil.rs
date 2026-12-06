@@ -20,6 +20,8 @@ pub struct WeaponRecoil {
   pub is_active: bool,
   /// The last shot fired in a single-shot mode, which keeps a recoil that never returns (`m_single_shot`).
   pub is_single_shot: bool,
+  /// The pull stopped since the last shot (`m_shot_end`), which ends a recoil that never returns.
+  pub is_shot_end: bool,
 }
 
 impl WeaponRecoil {
@@ -34,6 +36,7 @@ impl WeaponRecoil {
       turned_horizontal: 0.0,
       is_active: false,
       is_single_shot: false,
+      is_shot_end: true,
     }
   }
 
@@ -66,17 +69,22 @@ impl WeaponRecoil {
     self.horizontal = (self.horizontal + self.vertical / config.max_vertical * swing * config.step_horizontal)
       .clamp(-config.max_horizontal, config.max_horizontal);
     self.is_active = true;
+    self.is_shot_end = false;
   }
 
-  /// `Update` over `seconds`: a returning recoil relaxes; one that never returns ends at once unless fired single-shot,
-  /// as each shot's `FireEnd` ends its pull for the effector. Answers the radians the view climbed and swung since
-  /// the last update.
+  /// `StopShoting`: the pull stopped, so a recoil that never returns ends at its next update.
+  pub fn stop_shooting(&mut self) {
+    self.is_shot_end = true;
+  }
+
+  /// `Update` over `seconds`: a returning recoil relaxes; one that never returns ends once its pull stopped unless
+  /// fired single-shot. Answers the radians the view climbed and swung since the last update.
   pub fn update(&mut self, seconds: f32) -> (f32, f32) {
     if self.is_active && self.config.is_returning {
       self.relax(seconds);
     }
 
-    if !self.config.is_returning && !self.is_single_shot {
+    if !self.config.is_returning && self.is_shot_end && !self.is_single_shot {
       self.is_active = false;
     }
 
@@ -130,6 +138,7 @@ impl StateDigest for WeaponRecoil {
       turned_horizontal,
       is_active,
       is_single_shot,
+      is_shot_end,
     } = self;
 
     weapon.digest(hasher);
@@ -140,5 +149,6 @@ impl StateDigest for WeaponRecoil {
     turned_horizontal.digest(hasher);
     is_active.digest(hasher);
     is_single_shot.digest(hasher);
+    is_shot_end.digest(hasher);
   }
 }

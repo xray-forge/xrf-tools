@@ -79,7 +79,7 @@ fn a_harder_difficulty_fires_its_own_hit_power() {
 }
 
 #[test]
-fn buckshot_fires_its_pellets_and_a_jam_fires_nothing() {
+fn buckshot_fires_its_pellets_and_a_jam_fires_its_round_then_stops() {
   let mut scene: Scene = Scene::new();
   let pump: ObjectId = scene.give(PUMP);
 
@@ -99,7 +99,8 @@ fn buckshot_fires_its_pellets_and_a_jam_fires_nothing() {
   let (mut jammed, _) = drawn_rifle((5, 0));
 
   jammed.jam_every_shot();
-  assert!(fire_once(&mut jammed).is_empty(), "a misfired round leaves no bullet");
+  assert_eq!(fire_once(&mut jammed).len(), 1, "a misfired round still leaves");
+  assert!(fire_once(&mut jammed).is_empty(), "a jammed weapon fires no more");
 }
 
 // Standing still, the player's 0.5 degrees doubled by the rifle and widened half again for not crouching makes 1.5

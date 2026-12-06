@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_error::XrfResult;
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopSystem, LoopTime};
@@ -59,6 +60,9 @@ impl Scene {
       )
       .expect("created");
 
+    // Online as the game's player is, so what it is given takes its place at once.
+    objects.bring_online(player, 0);
+
     Self {
       weapons: Weapons::new(Arc::new(configs()), 7),
       objects,
@@ -105,6 +109,11 @@ impl Scene {
       .expect("replaced");
   }
 
+  /// Calls `hooks` from the next step on in place of the defaults.
+  pub(crate) fn set_hooks(&mut self, hooks: HookRegistry) {
+    self.hooks = hooks;
+  }
+
   pub(crate) fn command(&mut self, command: WeaponCommand) {
     let _ = self.weapons.apply(command, ());
   }
@@ -114,25 +123,29 @@ impl Scene {
     let steps: u32 = (seconds / Self::STEP.as_secs_f32()).round() as u32;
 
     for _ in 0..steps {
-      self
-        .weapons
-        .step(
-          &self.time,
-          WeaponsContext {
-            objects: &mut self.objects,
-            inventory: &mut self.inventory,
-            player: self.player,
-            shooter: self.shooter,
-            hooks: &self.hooks,
-            events: &mut self.events,
-            cues: &mut self.cues,
-            shots: &mut self.shots,
-            kicks: &mut self.kicks,
-          },
-        )
-        .expect("stepped");
-      self.time.tick += 1;
+      self.try_step().expect("stepped");
     }
+  }
+
+  /// Steps once, answering the step's error.
+  pub(crate) fn try_step(&mut self) -> XrfResult<()> {
+    self.weapons.step(
+      &self.time,
+      WeaponsContext {
+        objects: &mut self.objects,
+        inventory: &mut self.inventory,
+        player: self.player,
+        shooter: self.shooter,
+        hooks: &self.hooks,
+        events: &mut self.events,
+        cues: &mut self.cues,
+        shots: &mut self.shots,
+        kicks: &mut self.kicks,
+      },
+    )?;
+    self.time.tick += 1;
+
+    Ok(())
   }
 
   pub(crate) fn get_hand(&self) -> &WeaponHand {

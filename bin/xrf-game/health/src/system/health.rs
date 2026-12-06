@@ -15,6 +15,7 @@ use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_harm::CreatureHarm;
 use crate::hit::creature_hit::CreatureHit;
+use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::system::health_context::HealthContext;
 use crate::wound::creature_wounds::CreatureWounds;
 
@@ -160,11 +161,13 @@ impl LoopSystem for Health {
       seed,
       game_step,
     } = context;
+    // Read before anything is written, so a missing hook faults the step whole.
+    let modify: Arc<HealthHitModifier> = hooks.get(&HealthHooks::HIT)?;
     let mut harms: Vec<(&CreatureHit, CreatureHarm)> = Vec::with_capacity(hits.len());
     let mut losses: BTreeMap<ObjectId, f32> = BTreeMap::new();
 
     for hit in hits {
-      let Some(harm) = self.take(hit, (objects, hooks, equipment)) else {
+      let Some(harm) = self.take(hit, (objects, &*modify, equipment)) else {
         continue;
       };
 

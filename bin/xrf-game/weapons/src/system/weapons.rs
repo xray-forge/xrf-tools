@@ -10,7 +10,7 @@ use xrf_random::{RandomAddress, RandomStream};
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_difficulty::WeaponDifficulty;
-use crate::hooks::weapon_hooks::WeaponHooks;
+use crate::hooks::weapon_hooks::{WeaponHooks, WeaponListener, WeaponMisfireModifier};
 use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
@@ -195,6 +195,9 @@ impl LoopSystem for Weapons {
   /// moves the motion, the queue and the recoil on; each thing done goes to the events, its sounds and the event hook,
   /// and the recoil's turn of the view to the kicks.
   fn step(&mut self, time: &LoopTime, mut context: WeaponsContext<'_>) -> XrfResult<()> {
+    // Read before anything is written, so a missing hook faults the step whole.
+    let misfire: Arc<WeaponMisfireModifier> = context.hooks.get(&WeaponHooks::MISFIRE)?;
+    let listener: Arc<WeaponListener> = context.hooks.get(&WeaponHooks::ON_EVENT)?;
     let first: usize = context.events.len();
     let requests: Vec<WeaponCommand> = std::mem::take(&mut self.requests);
 
@@ -207,11 +210,9 @@ impl LoopSystem for Weapons {
     }
 
     self.update_dispersion(&context, time.step.as_secs_f32());
-    self.update(time.step.as_secs_f32(), &mut context);
+    self.update((time.step.as_secs_f32(), &*misfire), &mut context);
     self.update_recoil(time.step.as_secs_f32(), &mut context);
     self.choose_sounds(first, &mut context);
-
-    let listener = context.hooks.get(&WeaponHooks::ON_EVENT)?;
 
     for event in &context.events[first..] {
       listener(context.objects, event);

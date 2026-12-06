@@ -1,4 +1,3 @@
-use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_spawn::AlifeClass;
 
@@ -13,7 +12,7 @@ use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_harm::CreatureHarm;
 use crate::hit::creature_hit::CreatureHit;
 use crate::hit::hit_kind::HitKind;
-use crate::hooks::health_hooks::HealthHooks;
+use crate::hooks::health_hooks::HealthHitModifier;
 use crate::system::health::Health;
 
 impl Health {
@@ -55,18 +54,21 @@ impl Health {
   /// Returns what `hit` does to its target, as `CAI_Stalker::Hit`, `CBaseMonster::Hit` and
   /// `CEntityCondition::ConditionHit` weaken it by its damage model: a stalker's rank and its visual's bone armour
   /// against a bullet, a monster's hide against one, the outfit then the helmet worn (`HitOutfitEffect`), the immunity
-  /// in force and the hit hook give its power; the health it takes is that by the condition's share and the struck
-  /// bone's hit scale, the wound it opens that by the bone's wound scale. `None` for a target without a damage model.
+  /// in force and the `modify` hook give its power; the health it takes is that by the condition's share and the
+  /// struck bone's hit scale, the wound it opens that by the bone's wound scale, none when the hide stopped the bullet.
+  /// `None` for a target without a damage model.
   pub(crate) fn take(
     &self,
     hit: &CreatureHit,
-    (objects, hooks, equipment): (&ObjectRegistry, &HookRegistry, &dyn CreatureEquipment),
+    (objects, modify, equipment): (&ObjectRegistry, &HealthHitModifier, &dyn CreatureEquipment),
   ) -> Option<CreatureHarm> {
     let model: CreatureDamageModel<'_> = self.get_damage_model(hit.target, (objects, equipment))?;
     let config: &CreatureHealthConfig = model.config;
     let kind: HitKind = hit.kind.get_taken();
     let mut power: f32 = hit.power;
     let mut wear: Vec<(ObjectId, f32)> = Vec::new();
+    // A bullet the hide stops opens no wound (`add_wound`).
+    let mut is_pierced: bool = true;
 
     if let Some(factor) = model.rank_factor {
       power *= factor;
@@ -78,7 +80,7 @@ impl Health {
       }
 
       if let Some(skin) = config.skin {
-        (power, _) = skin.take((power, hit.armor_piercing));
+        (power, is_pierced) = skin.take((power, hit.armor_piercing));
       }
     }
 
@@ -97,9 +99,7 @@ impl Health {
     }
 
     power *= model.immunities.get(kind);
-    power = hooks
-      .get(&HealthHooks::HIT)
-      .map_or(power, |modify| modify(objects, hit, power));
+    power = modify(objects, hit, power);
 
     let scales: BoneHitScale = config.hit_scales.get(hit.bone.as_deref());
     let scale: f32 = if kind.is_bone_scaled() { scales.hit } else { 1.0 };
@@ -110,7 +110,11 @@ impl Health {
       } else {
         0.0
       },
-      wound: if kind.is_wounding() { power * scales.wound } else { 0.0 },
+      wound: if kind.is_wounding() && is_pierced {
+        power * scales.wound
+      } else {
+        0.0
+      },
       wear,
     })
   }
