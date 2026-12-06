@@ -536,7 +536,7 @@ impl DeveloperLayer {
     // The text sits in the screen's lower part with an image, its middle without.
     let center: egui::Pos2 = match image {
       Some(image) => {
-        let size: egui::Vec2 = image.size_vec2();
+        let size: egui::Vec2 = image.resolution_vec2();
         let room: egui::Vec2 = egui::vec2(screen.width() * 0.8, screen.height() * 0.62);
         let scale: f32 = (room.x / size.x).min(room.y / size.y);
         let shown: egui::Rect = egui::Rect::from_center_size(

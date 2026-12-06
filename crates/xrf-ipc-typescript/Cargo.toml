@@ -8,9 +8,9 @@ rust-version.workspace = true
 [dependencies]
 serde_json = { workspace = true }
 specta = { workspace = true }
-specta-serde = "0.0.13"
+specta-serde = "0.0.15"
 specta-typescript = { workspace = true }
-specta-util = "0.0.13"
+specta-util = "0.0.15"
 tauri = { workspace = true }
 tauri-specta = { workspace = true, features = ["typescript"] }
 xrf-error = { workspace = true }
