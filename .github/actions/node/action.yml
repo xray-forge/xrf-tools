@@ -1,0 +1,12 @@
+name: Node.js
+description: >
+  Install the newest Node.js release of the major every CI job uses, the one the root `package.json` engines floor
+  names, with no package manager cache: the pnpm store has its own action, saved from main only.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 26.x
+        package-manager-cache: false

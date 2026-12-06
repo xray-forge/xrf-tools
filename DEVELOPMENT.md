@@ -4,7 +4,8 @@ Run every task with `cargo make <task>` from the repository root. The root `Make
 task runs once for the whole workspace. List them with `cargo make --list-all-steps`.
 
 CI's Windows jobs run the same tasks, so a passing `cargo make verify` means their checks pass too. The desktop tasks
-use the Tauri CLI version locked in `packages/xrf-editor-ui`, so `cargo-make` is the only tool to install globally.
+use the Tauri CLI version locked in `packages/xrf-editor-ui`, so the only tools to install globally are `cargo-make`
+and, for the `package-*` tasks, `cargo-about`, at the versions `.github/actions/cargo-tools` pins for CI.
 
 [ENVIRONMENT.md](./ENVIRONMENT.md) lists every environment variable the binaries and the build read.
 `crates/xrf-env-flags` generates it. To add a variable, add it to that crate's table instead of reading it with

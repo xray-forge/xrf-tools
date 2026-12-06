@@ -80,7 +80,10 @@ updates:
           - version-update:semver-major
 
   - package-ecosystem: github-actions
-    directory: /
+    # `/` covers only `.github/workflows`; the composite actions pin the versions most jobs use.
+    directories:
+      - /
+      - /.github/actions/*
     target-branch: dev
     schedule:
       interval: weekly

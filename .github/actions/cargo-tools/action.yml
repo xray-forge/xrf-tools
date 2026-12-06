@@ -1,0 +1,12 @@
+name: Cargo tools
+description: >
+  Install the pinned cargo-make that runs every CI task and the cargo-about that packaging generates licence notices
+  with, as prebuilt binaries. The versions live only here: an environment variable would need a `CARGO_`-free name, as
+  the Rust cache and sccache key on every `CARGO_*` variable, and would hold for one workflow only.
+
+runs:
+  using: composite
+  steps:
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-make@0.37.24,cargo-about@0.9.3

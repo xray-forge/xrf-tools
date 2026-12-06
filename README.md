@@ -52,16 +52,18 @@ The repository is a Rust workspace with a Tauri editor and React UI.
 
 ### Install prerequisites
 
-The CLI needs the Rust toolchain `rust-toolchain.toml` pins and [Cargo Make](https://github.com/sagiegurari/cargo-make).
-The editor also needs Node.js 26 or later, pnpm 12.3.4, and the
-[Tauri CLI](https://v2.tauri.app/start/prerequisites/).
+The CLI needs the Rust toolchain `rust-toolchain.toml` pins and [Cargo Make](https://github.com/sagiegurari/cargo-make);
+the `package-*` tasks also need [cargo-about](https://github.com/EmbarkStudios/cargo-about). CI installs the versions
+`.github/actions/cargo-tools` pins. The editor also needs Node.js 26 or later, the pnpm version the root `package.json`
+names, and [Tauri's system prerequisites](https://v2.tauri.app/start/prerequisites/); its Tauri CLI comes locked with
+`packages/xrf-editor-ui`.
 
 After installing Rust, Node.js, and pnpm, install the project tools, then the locked TypeScript workspace at the root:
 
 ```powershell
 rustup toolchain install
 cargo install cargo-make --locked
-cargo install tauri-cli --locked
+cargo install cargo-about --locked
 pnpm install --frozen-lockfile
 ```
 

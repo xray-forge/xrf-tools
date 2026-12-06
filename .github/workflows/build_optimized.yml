@@ -31,11 +31,7 @@ jobs:
           package_json_file: package.json
           run_install: false
 
-      - name: Use Node.js 26.x
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.x
-          package-manager-cache: false
+      - uses: ./.github/actions/node
 
       # Restored, never saved: main's routine build stores it.
       - uses: ./.github/actions/pnpm-store
@@ -51,9 +47,7 @@ jobs:
         shell: bash
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@0.37.24,cargo-about@0.9.3
+      - uses: ./.github/actions/cargo-tools
 
       # No CARGO_PROFILE_RELEASE_* overrides anywhere in this workflow: the committed profile is the
       # maximal build, so producing it means leaving it alone.
@@ -91,19 +85,13 @@ jobs:
 
       - uses: ./.github/actions/lfs-assets
 
-      - name: Use Node.js 26.x
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.x
-          package-manager-cache: false
+      - uses: ./.github/actions/node
 
       - uses: ./.github/actions/pinned-toolchain
 
       - uses: ./.github/actions/native-sdks
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@0.37.24,cargo-about@0.9.3
+      - uses: ./.github/actions/cargo-tools
 
       - name: Build and package the game
         run: cargo make package-game
@@ -130,15 +118,9 @@ jobs:
       - name: Record the build timestamp
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@0.37.24,cargo-about@0.9.3
+      - uses: ./.github/actions/cargo-tools
 
-      - name: Use Node.js 26.x
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.x
-          package-manager-cache: false
+      - uses: ./.github/actions/node
 
       - name: Build and package the CLI
         run: cargo make package-cli

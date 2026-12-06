@@ -49,9 +49,7 @@ jobs:
 
       - uses: ./.github/actions/sccache
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@0.37.24
+      - uses: ./.github/actions/cargo-tools
 
       # `check-and-build-linux` runs the checks that give the same result on every host: formatting, the derive macro
       # diagnostics and the documentation examples of the crates Linux builds. This job runs the remaining examples.
@@ -90,15 +88,9 @@ jobs:
         shell: bash
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@0.37.24,cargo-about@0.9.3
+      - uses: ./.github/actions/cargo-tools
 
-      - name: Use Node.js 26.x
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.x
-          package-manager-cache: false
+      - uses: ./.github/actions/node
 
       - name: Build and package the CLI as a development build
         env:
@@ -137,11 +129,7 @@ jobs:
           package_json_file: package.json
           run_install: false
 
-      - name: Use Node.js 26.x
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.x
-          package-manager-cache: false
+      - uses: ./.github/actions/node
 
       - uses: ./.github/actions/pnpm-store
         id: pnpm-store
@@ -199,11 +187,7 @@ jobs:
           package_json_file: package.json
           run_install: false
 
-      - name: Use Node.js 26.x
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.x
-          package-manager-cache: false
+      - uses: ./.github/actions/node
 
       - uses: ./.github/actions/pnpm-store
         id: pnpm-store
@@ -218,9 +202,7 @@ jobs:
 
       - uses: ./.github/actions/sccache
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@0.37.24,cargo-about@0.9.3
+      - uses: ./.github/actions/cargo-tools
 
       - name: Record the build timestamp
         shell: bash
@@ -266,11 +248,7 @@ jobs:
 
       - uses: ./.github/actions/lfs-assets
 
-      - name: Use Node.js 26.x
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.x
-          package-manager-cache: false
+      - uses: ./.github/actions/node
 
       - uses: ./.github/actions/pinned-toolchain
 
@@ -282,9 +260,7 @@ jobs:
 
       - uses: ./.github/actions/sccache
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@0.37.24,cargo-about@0.9.3
+      - uses: ./.github/actions/cargo-tools
 
       # Packs the game and its MCP bridge with the resources they read beside them, laid out as the application's.
       - name: Build and package the game as a development build
@@ -319,9 +295,7 @@ jobs:
 
       - uses: ./.github/actions/pinned-toolchain
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@0.37.24,cargo-about@0.9.3
+      - uses: ./.github/actions/cargo-tools
 
       - name: Check formatting
         run: cargo make check-format
@@ -353,11 +327,7 @@ jobs:
       - name: Record the build timestamp
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
-      - name: Use Node.js 26.x
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.x
-          package-manager-cache: false
+      - uses: ./.github/actions/node
 
       - name: Build and package the CLI as a development build
         env:
