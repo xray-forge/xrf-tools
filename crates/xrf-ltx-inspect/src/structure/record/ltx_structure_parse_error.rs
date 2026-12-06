@@ -13,7 +13,7 @@ pub struct LtxStructureParseError {
 }
 
 impl LtxStructureParseError {
-  /// The record for where the parser stopped, as `XrfError::LtxParse` reports it.
+  /// The record for where the parser stopped, as `XrfError::Syntax` reports it.
   ///
   /// Positions saturate rather than wrap, so an absurd position never names a wrong line.
   pub(crate) fn new(line: usize, column: usize, message: String) -> Self {

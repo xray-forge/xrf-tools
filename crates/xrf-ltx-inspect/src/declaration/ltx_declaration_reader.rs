@@ -37,7 +37,7 @@ impl<'a> LtxDeclarationReader<'a> {
     for file in &self.inventory.files {
       let document: Arc<LtxDocument> = match self.read_document(file) {
         Ok(document) => document,
-        Err(XrfError::LtxParse { line, col, message }) => {
+        Err(XrfError::Syntax { line, col, message }) => {
           unreadable.push(LtxUnreadableConfig {
             path: file.path.clone(),
             error: LtxStructureParseError::new(line, col, message),
@@ -83,7 +83,7 @@ impl<'a> LtxDeclarationReader<'a> {
     for file in &self.inventory.files {
       let document: Arc<LtxDocument> = match self.read_document(file) {
         Ok(document) => document,
-        Err(XrfError::LtxParse { .. }) => continue,
+        Err(XrfError::Syntax { .. }) => continue,
         Err(error) => return Err(error),
       };
       let is_attachment: bool = matches!(file.role, LtxInventoryRole::Attachment);

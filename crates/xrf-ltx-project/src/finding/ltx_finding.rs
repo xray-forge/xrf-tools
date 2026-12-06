@@ -158,13 +158,13 @@ mod tests {
 
   #[test]
   fn reports_an_unreadable_entry_point_by_the_entry_point() {
-    let finding: LtxFinding = LtxFinding::new_unreadable("configs/system.ltx", "Ltx parse error: 4:1 broken");
+    let finding: LtxFinding = LtxFinding::new_unreadable("configs/system.ltx", "Syntax error: 4:1 broken");
 
     assert_eq!(
       finding.to_string(),
-      "Ltx unreadable entry in 'configs/system.ltx' : Ltx parse error: 4:1 broken"
+      "Ltx unreadable entry in 'configs/system.ltx' : Syntax error: 4:1 broken"
     );
-    assert_eq!(finding.get_located_message(), "Ltx parse error: 4:1 broken");
+    assert_eq!(finding.get_located_message(), "Syntax error: 4:1 broken");
   }
 
   #[test]

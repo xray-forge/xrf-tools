@@ -13,6 +13,11 @@ use crate::syntax::{LTX_SCHEME_FIELD, LTX_SCHEME_STRICT_FIELD, LTX_SYMBOL_SCHEME
 pub struct LtxSchemeParser {}
 
 impl LtxSchemeParser {
+  /// A scheme declaration that cannot be read as one: a defect in the scheme files, not in the configs they judge.
+  pub(crate) fn new_declaration_error(section: &str, field: &str, message: &str) -> XrfError {
+    XrfError::new_invalid_error(format!("Ltx scheme [{section}] {field} : {message}"))
+  }
+
   /// Parses the section schemes `files` declare, each resolved under standard rules through `source`.
   ///
   /// # Errors

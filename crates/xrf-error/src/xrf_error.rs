@@ -31,15 +31,10 @@ pub enum XrfError {
   #[constructor]
   #[error("Serialization error: {message}")]
   Serialization { message: String },
-  #[error("Ltx parse error: {line}:{col} {message}")]
-  LtxParse { line: usize, col: usize, message: String },
-  /// A scheme declaration that cannot be read as one: a defect in the scheme files, not in the configs they judge.
-  #[error("Ltx scheme error [{section}] {field} : {message}")]
-  LtxScheme {
-    section: String,
-    field: String,
-    message: String,
-  },
+  /// Text that does not parse, placed at the 1-based `line` and character `col` where its parser stopped, so a report
+  /// can point at the spot rather than quote a message.
+  #[error("Syntax error: {line}:{col} {message}")]
+  Syntax { line: usize, col: usize, message: String },
   /// An operation stopped at a safe boundary because it was asked to.
   ///
   /// Control flow rather than a failure: it exists so a cancellation check composes with `?` and can break a parallel
@@ -53,26 +48,13 @@ pub enum XrfError {
 }
 
 impl XrfError {
-  pub fn new_ltx_parse_error<T>(line: usize, col: usize, message: T) -> Self
+  pub fn new_syntax_error<T>(line: usize, col: usize, message: T) -> Self
   where
     T: Into<String>,
   {
-    Self::LtxParse {
+    Self::Syntax {
       line,
       col,
-      message: message.into(),
-    }
-  }
-
-  pub fn new_ltx_scheme_error<S, F, M>(section: S, field: F, message: M) -> Self
-  where
-    S: Into<String>,
-    F: Into<String>,
-    M: Into<String>,
-  {
-    Self::LtxScheme {
-      section: section.into(),
-      field: field.into(),
       message: message.into(),
     }
   }
@@ -119,10 +101,10 @@ mod tests {
   use super::XrfError;
 
   #[test]
-  fn formats_ltx_scheme_declaration_errors_by_section_and_field() {
+  fn formats_a_syntax_error_by_its_position() {
     assert_eq!(
-      XrfError::new_ltx_scheme_error("section", "field", "message").to_string(),
-      "Ltx scheme error [section] field : message"
+      XrfError::new_syntax_error(3, 12, "unclosed header").to_string(),
+      "Syntax error: 3:12 unclosed header"
     );
   }
 

@@ -34,7 +34,7 @@ impl LtxStructureReader {
           "Failed to read ltx structure, '{path}' is not in scope"
         )));
       }
-      Err(XrfError::LtxParse { line, col, message }) => {
+      Err(XrfError::Syntax { line, col, message }) => {
         return Ok(LtxFileStructure {
           entry_points: entry_points.to_vec(),
           includes: Vec::new(),
@@ -175,7 +175,7 @@ impl LtxStructureReader {
         Ok(None) => {}
         // The file is there. That it will not parse is a finding about that file, not about this statement, and
         // reporting the include as unresolved would send a reader to the wrong line.
-        Err(XrfError::LtxParse { .. }) => reached.push(candidate),
+        Err(XrfError::Syntax { .. }) => reached.push(candidate),
         Err(error) => return Err(error),
       }
     }

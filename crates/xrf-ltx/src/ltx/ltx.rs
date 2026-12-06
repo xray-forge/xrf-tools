@@ -357,7 +357,7 @@ mod test {
     assert!(ltx.is_err());
 
     match ltx.unwrap_err() {
-      XrfError::LtxParse { line, col, .. } => {
+      XrfError::Syntax { line, col, .. } => {
         assert_eq!(line, 3);
         assert_eq!(col, 12);
       }
@@ -467,7 +467,7 @@ name = hello
     // Points at the repeated statement, for the same reason as the duplicate-section diagnostic.
     assert_eq!(
       ltx.unwrap_err().to_string(),
-      "Ltx parse error: 3:1 Failed to parse include statement in ltx file, including 'file1.ltx' more than once"
+      "Syntax error: 3:1 Failed to parse include statement in ltx file, including 'file1.ltx' more than once"
     );
 
     Ok(())
@@ -487,7 +487,7 @@ name = hello
     assert!(ltx.is_err());
     assert_eq!(
       ltx.unwrap_err().to_string(),
-      "Ltx parse error: 3:1 Expected correct '#include \"config.ltx\"' statement, got '#include'"
+      "Syntax error: 3:1 Expected correct '#include \"config.ltx\"' statement, got '#include'"
     );
 
     Ok(())
@@ -507,7 +507,7 @@ name = hello
     assert!(ltx.is_err());
     assert_eq!(
       ltx.unwrap_err().to_string(),
-      "Ltx parse error: 3:1 Included file should have .ltx extension, got 'file1.ini'"
+      "Syntax error: 3:1 Included file should have .ltx extension, got 'file1.ini'"
     );
 
     Ok(())
@@ -543,7 +543,7 @@ name = hello
 
     assert_eq!(
       Ltx::read_from_str(input).expect_err("not an ltx name").to_string(),
-      "Ltx parse error: 3:1 Included file should have .ltx extension, got 'file1ltx'"
+      "Syntax error: 3:1 Included file should have .ltx extension, got 'file1ltx'"
     );
 
     Ok(())
@@ -563,7 +563,7 @@ name = hello
     assert!(ltx.is_err());
     assert_eq!(
       ltx.unwrap_err().to_string(),
-      "Ltx parse error: 3:1 Expected valid file name in include statement, got empty file name"
+      "Syntax error: 3:1 Expected valid file name in include statement, got empty file name"
     );
 
     Ok(())
@@ -789,7 +789,7 @@ foo = c
     assert!(ltx.is_err());
     assert_eq!(
       ltx.unwrap_err().to_string(),
-      "Ltx parse error: 5:1 Duplicate sections are not allowed, looks like 'peer' is declared twice"
+      "Syntax error: 5:1 Duplicate sections are not allowed, looks like 'peer' is declared twice"
     );
 
     Ok(())

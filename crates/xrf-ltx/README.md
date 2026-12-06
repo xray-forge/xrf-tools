@@ -109,8 +109,9 @@ Every module is private; the supported names are re-exported from the crate root
 
 ## Errors
 
-- Parsing, include resolution and inheritance fail at different stages, all as `XrfError`.
-- A scheme file that cannot be read as a declaration is `LtxScheme`.
+- Parsing, include resolution and inheritance fail at different stages, all as `XrfError`; text that does not parse
+  is `Syntax`, placed at its line and column.
+- A scheme file that cannot be read as a declaration is `Invalid`.
 - A config that breaks a scheme is a finding, not an error.
 - A document that parses need not resolve under the selected dialect.
 

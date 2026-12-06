@@ -3,7 +3,7 @@ use std::fmt::Display;
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::assert_equal;
 
-use crate::scheme::TupleSeparator;
+use crate::scheme::{LtxSchemeParser, TupleSeparator};
 use crate::syntax::{LTX_SYMBOL_ARRAY, LTX_SYMBOL_OPTIONAL};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -106,7 +106,7 @@ impl LtxFieldDataType {
     }
 
     if allowed_values.is_empty() {
-      Err(XrfError::new_ltx_scheme_error(
+      Err(LtxSchemeParser::new_declaration_error(
         section_name,
         field_name,
         "Failed to parse enum type, expected comma separated list of possible values after 'enum:'",
@@ -125,7 +125,7 @@ impl LtxFieldDataType {
         let const_value: &str = const_value.trim();
 
         if const_value.is_empty() {
-          Err(XrfError::new_ltx_scheme_error(
+          Err(LtxSchemeParser::new_declaration_error(
             section_name,
             field_name,
             "Failed to parse const type, expected actual data after 'const:'",
@@ -174,7 +174,7 @@ impl LtxFieldDataType {
     }
 
     if types.is_empty() {
-      Err(XrfError::new_ltx_scheme_error(
+      Err(LtxSchemeParser::new_declaration_error(
         section_name,
         field_name,
         "Failed to parse tuple type, expected comma separated list of possible values after 'tuple:'",
@@ -200,7 +200,7 @@ impl LtxFieldDataType {
         '(' => depth += 1,
         ')' => {
           if depth == 0 {
-            return Err(XrfError::new_ltx_scheme_error(
+            return Err(LtxSchemeParser::new_declaration_error(
               section_name,
               field_name,
               "Failed to parse tuple type, unexpected closing parenthesis",
@@ -218,7 +218,7 @@ impl LtxFieldDataType {
     }
 
     if depth != 0 {
-      return Err(XrfError::new_ltx_scheme_error(
+      return Err(LtxSchemeParser::new_declaration_error(
         section_name,
         field_name,
         "Failed to parse tuple type, expected closing parenthesis",
@@ -240,7 +240,7 @@ impl LtxFieldDataType {
     };
 
     if inner_value.is_empty() {
-      return Err(XrfError::new_ltx_scheme_error(
+      return Err(LtxSchemeParser::new_declaration_error(
         section_name,
         field_name,
         "Failed to parse tuple type, expected a field type entry",
@@ -248,7 +248,7 @@ impl LtxFieldDataType {
     }
 
     if !is_grouped && inner_value.trim_start_matches('?').starts_with("enum") {
-      return Err(XrfError::new_ltx_scheme_error(
+      return Err(LtxSchemeParser::new_declaration_error(
         section_name,
         field_name,
         "Failed to parse tuple type, enum entries must be enclosed in parentheses",

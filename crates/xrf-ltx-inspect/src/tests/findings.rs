@@ -146,7 +146,7 @@ fn a_finding_naming_no_config_is_kept_without_a_line() -> XrfResult {
   let resolution: LtxResolution = source.resolve("system.ltx")?;
 
   let findings: Vec<LtxAnchoredFinding> = LtxRootReader::new("system.ltx", "ltx", &resolution, &source)
-    .read_findings(&[LtxFinding::new_unreadable("other.ltx", "Ltx parse error: 1:1 broken")])?;
+    .read_findings(&[LtxFinding::new_unreadable("other.ltx", "Syntax error: 1:1 broken")])?;
 
   assert_eq!(findings[0].finding.kind, LtxFindingKind::Unreadable);
   assert_eq!(findings[0].line, None);

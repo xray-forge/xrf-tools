@@ -234,7 +234,7 @@ impl<'a> LtxParser<'a> {
     }
 
     let Some(directive) = parts.next() else {
-      return Err(XrfError::new_ltx_parse_error(
+      return Err(XrfError::new_syntax_error(
         line,
         column,
         "Expected an @xrf-ltx directive name",
@@ -242,7 +242,7 @@ impl<'a> LtxParser<'a> {
     };
 
     if parts.next().is_some() {
-      return Err(XrfError::new_ltx_parse_error(
+      return Err(XrfError::new_syntax_error(
         line,
         column,
         "Expected exactly one @xrf-ltx directive",
@@ -250,7 +250,7 @@ impl<'a> LtxParser<'a> {
     }
 
     let Some(check) = LtxCheck::from_skip_directive(directive) else {
-      return Err(XrfError::new_ltx_parse_error(
+      return Err(XrfError::new_syntax_error(
         line,
         column,
         format!("Unknown @xrf-ltx directive '{directive}'"),
@@ -296,7 +296,7 @@ impl<'a> LtxParser<'a> {
 
   /// Create parsing error.
   fn error<U, M: Into<String>>(&self, message: M) -> XrfResult<U> {
-    Err(XrfError::new_ltx_parse_error(self.line + 1, self.column + 1, message))
+    Err(XrfError::new_syntax_error(self.line + 1, self.column + 1, message))
   }
 
   /// Consume all the white space until the end of the line or a tab.
@@ -452,7 +452,7 @@ impl LtxParser<'_> {
 
     // The line is cut already, so its value's quotes are what the engine keeps.
     if self.is_in_section && value.is_some_and(|value| value.bytes().filter(|&byte| byte == b'"').count() % 2 == 1) {
-      return Err(XrfError::new_ltx_parse_error(
+      return Err(XrfError::new_syntax_error(
         span.get_line(),
         span.get_column(),
         format!(
@@ -487,7 +487,7 @@ mod test {
 
     assert_eq!(
       error.to_string(),
-      "Ltx parse error: 1:2 Unknown @xrf-ltx directive 'skip-unknown'"
+      "Syntax error: 1:2 Unknown @xrf-ltx directive 'skip-unknown'"
     );
   }
 
@@ -502,7 +502,7 @@ mod test {
       ("a = 1\r\n\r\n  [не ; ж\rb = 2", 3, 11),
     ] {
       match Ltx::read_from_str(input).expect_err("an unclosed header") {
-        xrf_error::XrfError::LtxParse { line, col, .. } => {
+        xrf_error::XrfError::Syntax { line, col, .. } => {
           assert_eq!((line, col), (expected_line, expected_column), "{input:?}");
         }
         error => panic!("Unexpected error {error}"),
@@ -682,15 +682,15 @@ mod test {
     for (input, expected) in [
       (
         "[box]\nx = \"open\n",
-        "Ltx parse error: 2:1 Value of 'x' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote",
+        "Syntax error: 2:1 Value of 'x' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote",
       ),
       (
         "[box]\n  x = \"a\" \"b\r\n",
-        "Ltx parse error: 2:3 Value of 'x' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote",
+        "Syntax error: 2:3 Value of 'x' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote",
       ),
       (
         "[box]\n>list = \"a\n",
-        "Ltx parse error: 2:1 Value of 'list' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote",
+        "Syntax error: 2:1 Value of 'list' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote",
       ),
     ] {
       assert_eq!(
@@ -756,14 +756,14 @@ mod test {
       Ltx::read_from_str(input)
         .expect_err("custom data across lines")
         .to_string(),
-      "Ltx parse error: 2:1 Value of 'custom_data' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote"
+      "Syntax error: 2:1 Value of 'custom_data' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote"
     );
   }
 
   #[test]
   fn refuses_an_open_quote_through_every_reader() {
     let input: &str = "[box]\nx = \"open\ny = 1\n";
-    let expected: &str = "Ltx parse error: 2:1 Value of 'x' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote";
+    let expected: &str = "Syntax error: 2:1 Value of 'x' leaves a quote open, and the engine reads the following lines into it, or warns and drops the quote";
 
     for error in [
       Ltx::read_from_str(input).map(drop),

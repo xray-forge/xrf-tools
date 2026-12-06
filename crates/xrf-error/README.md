@@ -33,7 +33,7 @@ Message-only variants get a `new_<variant>_error(impl Into<String>)` constructor
 [xrf-error-derive](../xrf-error-derive/README.md). Variants with structured context have handwritten constructors:
 
 - `new_io_error(message, kind)`;
-- `new_ltx_parse_error(line, col, message)` and `new_ltx_scheme_error(section, field, message)`.
+- `new_syntax_error(line, col, message)`.
 
 Keep that context rather than formatting it into a message.
 
@@ -43,16 +43,16 @@ Match on the variant when behavior depends on the cause; the `Display` text is f
 purpose: a caller that must tell more causes apart gets a domain error type, as `xrf_shaders::XrayShaderLoadError`
 separates a missing include from a cycle.
 
-| Variant                 | Meaning                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------- |
-| `Invalid`               | Malformed, undecodable or out-of-range data, or an unusable request             |
-| `NotFound`              | A requested file, asset, section or value is absent                             |
-| `Io`                    | Host I/O failed; `kind` keeps the `std::io::ErrorKind`                          |
-| `Serialization`         | A value cannot be written to or read from its binary format, JSON or other form |
-| `LtxParse`, `LtxScheme` | LTX text fails to parse at `line:col`, or a scheme declaration is malformed     |
-| `Unsupported`           | The requested operation, format version or variant is not one this code handles |
-| `Cancelled`             | The operation stopped at a safe boundary because cancellation was requested     |
-| `Internal`              | A state that should not occur, or a dependency failing on valid input           |
+| Variant         | Meaning                                                                         |
+| --------------- | ------------------------------------------------------------------------------- |
+| `Invalid`       | Malformed, undecodable or out-of-range data, or an unusable request             |
+| `NotFound`      | A requested file, asset, section or value is absent                             |
+| `Io`            | Host I/O failed; `kind` keeps the `std::io::ErrorKind`                          |
+| `Serialization` | A value cannot be written to or read from its binary format, JSON or other form |
+| `Syntax`        | Text fails to parse; `line` and `col` keep where its parser stopped             |
+| `Unsupported`   | The requested operation, format version or variant is not one this code handles |
+| `Cancelled`     | The operation stopped at a safe boundary because cancellation was requested     |
+| `Internal`      | A state that should not occur, or a dependency failing on valid input           |
 
 `Cancelled` is control flow, not a failure. It lets a cancellation check use `?` and stop a parallel iterator. An
 operation catches its own `Cancelled` and reports what it completed, so a `Cancelled` reaching a caller means a missed
@@ -89,7 +89,7 @@ distinctions callers act on, such as a missing file (`Io` with `ErrorKind::NotFo
 - `XrfError` does not serialize. An IPC command or CLI report carries it as its `Display` text.
 - A problem in the data being judged is a finding, not an error: each domain has its own finding type
   (`xrf_ltx_project::LtxFinding`, `xrf_environment::EnvironmentFinding`). A config that breaks its scheme is a finding;
-  `LtxScheme` means the scheme file itself cannot be read.
+  a scheme file that cannot itself be read is `Invalid`.
 - The crate does not log errors, choose exit codes, or decide how a UI shows them.
 
 ## Checks

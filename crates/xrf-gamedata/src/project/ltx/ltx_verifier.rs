@@ -144,7 +144,7 @@ mod tests {
           Some("fog_density"),
           "Expected a number",
         ),
-        LtxFinding::new_unreadable("configs/broken.ltx", "Ltx parse error: 1:1 broken"),
+        LtxFinding::new_unreadable("configs/broken.ltx", "Syntax error: 1:1 broken"),
       ],
       ..Default::default()
     };
@@ -157,7 +157,7 @@ mod tests {
         GamedataFindingFactory::for_asset(
           GamedataVerificationRule::LtxVerification,
           "configs/broken.ltx",
-          "Ltx parse error: 1:1 broken",
+          "Syntax error: 1:1 broken",
         ),
         GamedataFindingFactory::for_asset(
           GamedataVerificationRule::LtxSchema,
