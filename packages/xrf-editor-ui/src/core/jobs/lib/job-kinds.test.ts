@@ -1,5 +1,5 @@
-import { readdirSync } from "fs";
-import { dirname, resolve } from "path";
+import { readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
 import { describe, expect, it, jest } from "@jest/globals";
 import { ARCHIVES_JOB_PACK } from "@xrf/ipc/types/xrf-editor-archives";
