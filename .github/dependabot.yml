@@ -53,13 +53,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 2
-    # `minimumReleaseAge` in `pnpm-workspace.yaml` refuses anything younger than a week, with the
-    # same exemptions; a shorter cooldown proposes versions the lockfile update cannot resolve.
+    # `minimumReleaseAge` in `pnpm-workspace.yaml` refuses anything younger than a week; a shorter
+    # cooldown proposes versions the lockfile update cannot resolve.
     cooldown:
       default-days: 7
-      exclude:
-        - "@tauri-apps/*"
-        - "@wirestate/*"
     groups:
       # Matched first, so every Tauri package moves in one pull request to follow the crates.
       tauri:
