@@ -36,18 +36,15 @@ jobs:
       # Restored, never saved: main's routine build stores it.
       - uses: ./.github/actions/pnpm-store
 
-      - uses: ./.github/actions/pinned-toolchain
-
-      - uses: ./.github/actions/native-sdks
-
       # No Rust cache: the routine jobs build under relaxed profile settings, so theirs would not match, and an entry
       # of its own for a build dispatched once or twice a week would only push theirs out of the 10 GB limit.
+      - uses: ./.github/actions/rust-job
+        with:
+          cache: none
 
       - name: Record the build timestamp
         shell: bash
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
-
-      - uses: ./.github/actions/cargo-tools
 
       # No CARGO_PROFILE_RELEASE_* overrides anywhere in this workflow: the committed profile is the
       # maximal build, so producing it means leaving it alone.
@@ -87,11 +84,9 @@ jobs:
 
       - uses: ./.github/actions/node
 
-      - uses: ./.github/actions/pinned-toolchain
-
-      - uses: ./.github/actions/native-sdks
-
-      - uses: ./.github/actions/cargo-tools
+      - uses: ./.github/actions/rust-job
+        with:
+          cache: none
 
       - name: Build and package the game
         run: cargo make package-game
@@ -113,12 +108,13 @@ jobs:
         with:
           ref: main
 
-      - uses: ./.github/actions/pinned-toolchain
+      - uses: ./.github/actions/rust-job
+        with:
+          native-sdks: false
+          cache: none
 
       - name: Record the build timestamp
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
-
-      - uses: ./.github/actions/cargo-tools
 
       - uses: ./.github/actions/node
 

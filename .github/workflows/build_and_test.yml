@@ -36,20 +36,11 @@ jobs:
 
       - uses: ./.github/actions/lfs-assets
 
-      - uses: ./.github/actions/pinned-toolchain
-
-      - uses: ./.github/actions/native-sdks
-
       # Also caches the workspace crates, which content fingerprints keep fresh. A lockfile or manifest change makes a
       # new key, which restores the newest older entry and saves from `main`.
-      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/rust-job
         with:
-          cache-workspace-crates: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - uses: ./.github/actions/sccache
-
-      - uses: ./.github/actions/cargo-tools
+          workspace-crates: true
 
       # `check-and-build-linux` runs the checks that give the same result on every host: formatting, the derive macro
       # diagnostics and the documentation examples of the crates Linux builds. This job runs the remaining examples.
@@ -76,19 +67,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/pinned-toolchain
-
-      - uses: Swatinem/rust-cache@v2
+      # Restores the release dependencies `build-editor-windows` saves; the CLI's are nearly all among them.
+      - uses: ./.github/actions/rust-job
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - uses: ./.github/actions/sccache
+          native-sdks: false
+          shared-key: release-windows
+          save: false
 
       - name: Record the build timestamp
         shell: bash
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
-
-      - uses: ./.github/actions/cargo-tools
 
       - uses: ./.github/actions/node
 
@@ -192,17 +180,11 @@ jobs:
       - uses: ./.github/actions/pnpm-store
         id: pnpm-store
 
-      - uses: ./.github/actions/pinned-toolchain
-
-      - uses: ./.github/actions/native-sdks
-
-      - uses: Swatinem/rust-cache@v2
+      # Saves the one release cache the Windows build jobs share: the application's dependencies hold nearly all of the
+      # CLI's and most of the game's, so one set of about 1.2 GB stands where three did.
+      - uses: ./.github/actions/rust-job
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - uses: ./.github/actions/sccache
-
-      - uses: ./.github/actions/cargo-tools
+          shared-key: release-windows
 
       - name: Record the build timestamp
         shell: bash
@@ -250,17 +232,11 @@ jobs:
 
       - uses: ./.github/actions/node
 
-      - uses: ./.github/actions/pinned-toolchain
-
-      - uses: ./.github/actions/native-sdks
-
-      - uses: Swatinem/rust-cache@v2
+      # Restores the release dependencies `build-editor-windows` saves; the game's own compile through sccache.
+      - uses: ./.github/actions/rust-job
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - uses: ./.github/actions/sccache
-
-      - uses: ./.github/actions/cargo-tools
+          shared-key: release-windows
+          save: false
 
       # Packs the game and its MCP bridge with the resources they read beside them, laid out as the application's.
       - name: Build and package the game as a development build
@@ -293,23 +269,13 @@ jobs:
 
       - uses: ./.github/actions/lfs-assets
 
-      - uses: ./.github/actions/pinned-toolchain
-
-      - uses: ./.github/actions/cargo-tools
+      - uses: ./.github/actions/rust-job
 
       - name: Check formatting
         run: cargo make check-format
 
       - name: Install the ALSA headers xrf-audio's device layer builds against
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libasound2-dev
-
-      - uses: ./.github/actions/native-sdks
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - uses: ./.github/actions/sccache
 
       # `Makefile.toml` chooses the packages and features these tasks check on Linux.
       - name: Run workspace tests
@@ -346,6 +312,33 @@ jobs:
       - name: Show compiler cache statistics
         if: ${{ !cancelled() }}
         run: sccache --show-stats
+
+  # A cache key ends in hashes of what it holds (a lockfile, the SDK pins, the commit), and a save under a new key never
+  # deletes the old one, so a superseded generation of every cache would wait for eviction beside the new one and push
+  # live entries out. Once every job that saves has finished, keep each cache's newest key and delete the rest.
+  prune-caches:
+    if: ${{ !cancelled() && github.ref_name == 'main' && github.event_name != 'pull_request' }}
+    needs: [ check-rust-windows, build-cli-windows, check-typescript, build-editor-windows, build-game-windows, check-and-build-linux ]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+
+    steps:
+      # A cache is its key without the trailing hashes of 7 or more hex digits, as in
+      # `v0-rust-<job or shared key>-<os>-<arch>-<environment hash>-<lockfile hash>` or `pnpm-store-<os>-<lockfile hash>`.
+      # sccache's entries are named by their content, so none supersedes another.
+      - name: Delete superseded cache keys
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/main --limit 5000 --json id,key,createdAt \
+            | jq -r '[.[] | select(.key | startswith("sccache/") | not)]
+                | group_by(.key | sub("(-[0-9a-f]{7,})+$"; ""))
+                | map(sort_by(.createdAt) | .[:-1][]) | .[] | "\(.id) \(.key)"' \
+            | while read -r id key; do
+                echo "Deleting ${key}"
+                gh cache delete "${id}" --repo "$GITHUB_REPOSITORY"
+              done
 
   publish-nightly:
     if: ${{ github.ref_name == 'main' && github.event_name != 'pull_request' }}

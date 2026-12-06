@@ -1,0 +1,69 @@
+name: Rust job
+description: >
+  Prepare a job that builds Rust, in the one order the caches need: the pinned toolchain, the native SDKs, the Rust
+  cache, then sccache, which must start after the Rust cache restores so that cache's key stays put, then the cargo
+  tools. Caches are written from main only; every other ref restores main's entries.
+
+inputs:
+  native-sdks:
+    description: Whether to restore and fetch the native SDKs, which every check task and the app and game builds need.
+    default: "true"
+  cache:
+    description: >
+      `rust` restores the Rust cache and compiles through sccache; `none` uses neither, for a build dispatched too rarely
+      for its entries to outlive eviction.
+    default: rust
+  shared-key:
+    description: >
+      Name of a Rust cache several jobs restore, in place of one keyed by this job. Jobs sharing it must build the same
+      profile with the same `CARGO_*` variables, or the key differs.
+    default: ""
+  save:
+    description: Whether this job saves the Rust cache from main; one job of those sharing a key saves it.
+    default: "true"
+  workspace-crates:
+    description: Whether the Rust cache also keeps the workspace crates, which only content fingerprints keep fresh.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Check the inputs
+      if: ${{ inputs.cache != 'rust' && inputs.cache != 'none' }}
+      shell: bash
+      run: |
+        echo "::error::Unknown cache '${{ inputs.cache }}': use 'rust' or 'none'"
+        exit 1
+
+    - uses: ./.github/actions/pinned-toolchain
+
+    - if: ${{ inputs.native-sdks == 'true' }}
+      uses: ./.github/actions/native-sdks
+
+    - if: ${{ inputs.cache == 'rust' }}
+      uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: ${{ inputs.shared-key }}
+        cache-workspace-crates: ${{ inputs.workspace-crates }}
+        save-if: ${{ github.ref == 'refs/heads/main' && inputs.save == 'true' }}
+
+    # sccache stores each compiler call's output in the Actions cache by a hash of its inputs, so an unchanged crate is
+    # fetched whatever its file times. Only main writes: no other ref could read entries another ref wrote.
+    - name: Install sccache
+      if: ${{ inputs.cache == 'rust' }}
+      uses: mozilla-actions/sccache-action@v0.0.11
+      with:
+        version: v0.21.0
+
+    - name: Route the compiler through sccache
+      if: ${{ inputs.cache == 'rust' }}
+      shell: bash
+      env:
+        SCCACHE_GHA_RW_MODE: ${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}
+      run: |
+        echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+        echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        echo "SCCACHE_GHA_RW_MODE=$SCCACHE_GHA_RW_MODE" >> "$GITHUB_ENV"
+        echo "Compiler cache: $SCCACHE_GHA_RW_MODE"
+
+    - uses: ./.github/actions/cargo-tools
