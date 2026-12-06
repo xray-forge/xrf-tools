@@ -7,8 +7,8 @@ use xrf_renderer::{
 pub(crate) struct DeveloperPaint;
 
 impl DeveloperPaint {
-  /// Creates the UI overlay from tessellated `primitives` at `pixels_per_point`; paint callbacks are not supported
-  /// (none are created).
+  /// Creates the UI overlay from tessellated `primitives` at `pixels_per_point`; paint callbacks and clears are not
+  /// supported (none are created).
   pub(crate) fn create_ui_overlay(primitives: Vec<egui::ClippedPrimitive>, pixels_per_point: f32) -> RenderUiOverlay {
     RenderUiOverlay {
       meshes: primitives
@@ -28,7 +28,7 @@ impl DeveloperPaint {
               .collect(),
             indices: mesh.indices,
           }),
-          egui::epaint::Primitive::Callback(_) => None,
+          egui::epaint::Primitive::Callback(_) | egui::epaint::Primitive::Clear(_) => None,
         })
         .collect(),
     }
@@ -73,9 +73,9 @@ impl DeveloperPaint {
     RenderUiOverlayTexture {
       id: Self::create_texture_id(id),
       origin: delta.pos.map(|[x, y]| [x as u32, y as u32]),
-      width: image.size[0] as u32,
-      height: image.size[1] as u32,
-      pixels: image.pixels.iter().flat_map(|pixel| pixel.to_array()).collect(),
+      width: image.width() as u32,
+      height: image.height() as u32,
+      pixels: image.pixels().iter().flat_map(|pixel| pixel.to_array()).collect(),
       is_nearest: delta.options.magnification == egui::TextureFilter::Nearest,
     }
   }
