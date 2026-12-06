@@ -262,5 +262,8 @@ fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
 
   assert_eq!(shots.iter().map(|shot| shot.key).collect::<Vec<u64>>(), [7, 9]);
   assert!((shots[0].position - ahead).length() < 1e-5, "{shots:?}");
-  assert!((shots[0].direction - EngineSpace::mirror(direction)).length() < 1e-5, "{shots:?}");
+  assert!(
+    (shots[0].direction - EngineSpace::mirror(direction)).length() < 1e-5,
+    "{shots:?}"
+  );
 }
