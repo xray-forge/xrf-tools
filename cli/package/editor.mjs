@@ -50,7 +50,7 @@ if (pointers.length > 0) {
 
 const isDlss = fs.existsSync(path.join(resources, "renderer", "dlss"));
 // The page's packages, as the release UI build recorded them beside its bundle.
-const npmPackages = path.join(REPOSITORY_ROOT, "bin", "xrf-editor", "ui", "target", "licenses", "npm-packages.json");
+const npmPackages = path.join(REPOSITORY_ROOT, "packages", "xrf-editor-ui", "target", "licenses", "npm-packages.json");
 const graph = { binary: "xrf-editor", features: isDlss ? ["dlss"] : [] };
 
 console.info(`Packing xrf-editor ${isDlss ? "with" : "without"} DLSS`);
