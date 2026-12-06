@@ -45,6 +45,13 @@ allowBuilds:
 # Minutes a version must have been public before it resolves: a week for a compromised release to be caught.
 minimumReleaseAge: 10080
 
+# Security fixes for dev tooling whose parents pin vulnerable majors (jest 30.5 wants glob ^13, babel-plugin-istanbul 8
+# wants test-exclude ^7 with glob ^10); minimatch 9/10 get no backports. Drop each once its parents move past it.
+overrides:
+  "glob@>=9 <14.0.6": ^14.0.6
+  "minimatch@>=7 <11.0.8": ^11.0.8
+  "test-exclude@<8": ^8.0.0
+
 peerDependencyRules:
   allowedVersions:
     # These exact plugin releases use @eslint/compat in xrf-toolchain's lint/eslint.base.mjs.
