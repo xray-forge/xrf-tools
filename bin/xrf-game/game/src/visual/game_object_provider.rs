@@ -8,10 +8,11 @@ use xrf_game_animation::CreatureMotion;
 use xrf_game_loop::{LoopBlend, LoopFrame, LoopRead, LoopSnapshots};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_renderer::EngineSpace;
 use xrf_visual::VisualTransform;
 use xrf_world::{
-  WorldHostCycle, WorldHostEffect, WorldHostLight, WorldHostObject, WorldHostTransform, WorldObjectKey,
-  WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
+  WorldHostCycle, WorldHostEffect, WorldHostGrassBender, WorldHostGrassShot, WorldHostLight, WorldHostObject,
+  WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
 };
 
 use crate::state::game_frame::GameFrame;
@@ -26,8 +27,8 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// world merges only when objects switch, a static one moves, or one is picked up or dropped. Movable objects are drawn
 /// between the two latest ticks, as the actor view is, and a creature that walks plays the cycle the loop chose for it,
 /// held still while the game is paused. Given a player hud, the hands and the firearm drawn stand in
-/// first person over them, the weapon section counted in the revision, with what its shots leave at the muzzle. None
-/// of it reaches game state.
+/// first person over them, the weapon section counted in the revision, with what its shots leave at the muzzle. Living
+/// creatures that walk and the player's shots bend the grass. None of it reaches game state.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
@@ -282,6 +283,35 @@ impl WorldObjectProvider for GameObjectProvider {
   fn read_lights(&self, now: Instant, lights: &mut Vec<WorldHostLight>) {
     if let (Some(hud), Some(latest)) = (&self.player_hud, self.snapshots.get_latest()) {
       hud.append_lights((&latest.state, now), lights);
+    }
+  }
+
+  /// Appends each drawn creature that walks and has not died where the latest frame stands it, as each one moving
+  /// keeps a grass bender; the player bends the grass as the camera.
+  fn read_grass_benders(&self, now: Instant, benders: &mut Vec<WorldHostGrassBender>) {
+    let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
+      return;
+    };
+    let frame: &GameFrame = &read.latest.state;
+
+    benders.extend(
+      frame
+        .poses
+        .iter()
+        .filter(|pose| pose.id != frame.player)
+        .filter(|pose| pose.motion.as_ref().is_some_and(|motion| !motion.cycle.is_death()))
+        .filter(|pose| self.get_drawn_look(pose).is_some_and(|look| look.is_walked))
+        .map(|pose| WorldHostGrassBender {
+          key: pose.id.get_raw(),
+          position: EngineSpace::mirror(pose.position),
+        }),
+    );
+  }
+
+  /// Takes the player's shots fired since the last take, pushing the grass ahead of the latest frame's eye.
+  fn take_grass_shots(&self, shots: &mut Vec<WorldHostGrassShot>) {
+    if let (Some(hud), Some(latest)) = (&self.player_hud, self.snapshots.get_latest()) {
+      hud.take_grass_shots(&latest.state, shots);
     }
   }
 }

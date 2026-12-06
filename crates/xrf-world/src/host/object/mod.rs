@@ -3,6 +3,8 @@
 pub(crate) mod world_host_attachment;
 pub(crate) mod world_host_cycle;
 pub(crate) mod world_host_effect;
+pub(crate) mod world_host_grass_bender;
+pub(crate) mod world_host_grass_shot;
 pub(crate) mod world_host_light;
 pub(crate) mod world_host_object;
 pub(crate) mod world_host_socket;

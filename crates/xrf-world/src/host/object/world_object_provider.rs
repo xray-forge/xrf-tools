@@ -2,6 +2,8 @@ use std::time::Instant;
 
 use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
+use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
@@ -44,5 +46,18 @@ pub trait WorldObjectProvider: Send + Sync + 'static {
   /// object lacks stands nowhere. The default appends nothing.
   fn read_lights(&self, now: Instant, lights: &mut Vec<WorldHostLight>) {
     let _ = (now, lights);
+  }
+
+  /// Appends the creatures bending the grass at `now` to the empty `benders`, once per scene frame after `read_lights`:
+  /// each one every frame it moves through the level, gone the first frame it is not named. The default appends
+  /// nothing.
+  fn read_grass_benders(&self, now: Instant, benders: &mut Vec<WorldHostGrassBender>) {
+    let _ = (now, benders);
+  }
+
+  /// Moves the shots fired since the last take into the empty `shots`, once per scene frame after
+  /// `read_grass_benders`; each pushes the grass once. The default takes nothing.
+  fn take_grass_shots(&self, shots: &mut Vec<WorldHostGrassShot>) {
+    let _ = shots;
   }
 }

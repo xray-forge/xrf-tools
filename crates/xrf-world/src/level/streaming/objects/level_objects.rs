@@ -14,6 +14,8 @@ use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
 
 use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
+use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
@@ -139,6 +141,8 @@ impl LevelObjects {
       cycles: Vec::new(),
       effects: Vec::new(),
       lights: Vec::new(),
+      grass_benders: Vec::new(),
+      grass_shots: Vec::new(),
       estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
     };
   }
@@ -162,6 +166,8 @@ impl LevelObjects {
         cycles,
         effects,
         lights,
+        grass_benders,
+        grass_shots,
         ..
       } => ObjectOrigin::Host {
         provider,
@@ -171,6 +177,8 @@ impl LevelObjects {
         cycles,
         effects,
         lights,
+        grass_benders,
+        grass_shots,
         estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
       },
     };
@@ -326,6 +334,7 @@ impl LevelObjects {
         self.read_transforms(now, &mut updated);
         self.read_cycles(now, animation);
         self.read_sockets(now);
+        self.read_grass(now);
       }
     }
 
@@ -372,6 +381,36 @@ impl LevelObjects {
     provider.take_effects(effects);
     lights.clear();
     provider.read_lights(now, lights);
+  }
+
+  /// Reads the creatures the provider bends the grass by this frame and takes the shots it fired since the last.
+  fn read_grass(&mut self, now: Instant) {
+    let ObjectOrigin::Host {
+      provider,
+      grass_benders,
+      grass_shots,
+      ..
+    } = &mut self.origin
+    else {
+      return;
+    };
+
+    grass_benders.clear();
+    provider.read_grass_benders(now, grass_benders);
+    grass_shots.clear();
+    provider.take_grass_shots(grass_shots);
+  }
+
+  /// The creatures bending the grass this frame and the shots fired; none from the level's spawn.
+  pub(crate) fn list_grass(&self) -> (&[WorldHostGrassBender], &[WorldHostGrassShot]) {
+    match &self.origin {
+      ObjectOrigin::Host {
+        grass_benders,
+        grass_shots,
+        ..
+      } => (grass_benders, grass_shots),
+      ObjectOrigin::Spawn(_) => (&[], &[]),
+    }
   }
 
   /// The effects the provider started this frame and the lights it stands; none from the level's spawn.

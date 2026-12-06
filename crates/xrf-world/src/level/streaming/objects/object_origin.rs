@@ -4,6 +4,8 @@ use xrf_renderer::{LoaderReceiver, RenderLevelSpawn};
 
 use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
+use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
@@ -28,6 +30,9 @@ pub(crate) enum ObjectOrigin {
     /// The effects started and the lights standing this frame, kept between frames like `read`.
     effects: Vec<WorldHostEffect>,
     lights: Vec<WorldHostLight>,
+    /// The creatures bending the grass and the shots fired this frame, kept between frames like `read`.
+    grass_benders: Vec<WorldHostGrassBender>,
+    grass_shots: Vec<WorldHostGrassShot>,
     /// Lighting estimates of its objects, boxed so the host's state does not dwarf the spawn's.
     estimates: Box<ObjectEstimates>,
   },

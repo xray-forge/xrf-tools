@@ -67,7 +67,17 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   glass: { mode: "blended", refraction: 1.0 },
   grading: { contrast: 1.0, saturation: 1.0 },
   grass: {
-    bending: { benders: 8, horizontal: 1.0, isCameraBending: true, isEnabled: true, radius: 1.0, vertical: 1.0 },
+    bending: {
+      benders: 8,
+      distance: 44.72136,
+      horizontal: 1.0,
+      isCameraBending: true,
+      isEnabled: true,
+      radius: 1.0,
+      shotRadius: 2.0,
+      shotStrength: 0.3,
+      vertical: 1.0,
+    },
     density: 0.6,
     foliage: {
       grassPush: 1.5,
@@ -310,10 +320,13 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
   grass: {
     bending: {
       benders: { isInteger: true, kind: "number", max: 15.0, min: 1.0, recommended: null, wastedAbove: null },
+      distance: { isInteger: false, kind: "number", max: 70.7, min: 0.0, recommended: null, wastedAbove: null },
       horizontal: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
       isCameraBending: { kind: "flag" },
       isEnabled: { kind: "flag" },
       radius: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
+      shotRadius: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
+      shotStrength: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
       vertical: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
     },
     density: { isInteger: false, kind: "number", max: 0.99, min: 0.2, recommended: null, wastedAbove: null },
@@ -1581,6 +1594,14 @@ export type RenderGrassBendingSettings = {
   /** How far a bend pushes a tuft aside, and how far down (`ssfx_int_grass_params_1.y`, `.z`). */
   horizontal: number | null;
   vertical: number | null;
+  /**
+   * Metres across the ground from the camera past which a creature or a shot bends nothing
+   * (`ssfx_grass_interactive.z`, the square of it).
+   */
+  distance: number | null;
+  /** How hard a shot bends the grass ahead of its muzzle, and over how many metres (`ssfx_int_grass_params_2.z`, `.w`). */
+  shotStrength: number | null;
+  shotRadius: number | null;
 };
 
 /**

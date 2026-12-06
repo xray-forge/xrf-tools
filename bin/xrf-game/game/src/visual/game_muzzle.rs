@@ -3,11 +3,14 @@ use xrf_world::WorldHostEffect;
 use crate::visual::game_shot_light::GameShotLight;
 
 /// What the player's shots leave at the muzzle as presentation alone: the last shot's flash, the effects started since
-/// the world last took them, and the run of numbers flashes are varied by.
+/// the world last took them, the weapons whose shots since then push the grass, and the run of numbers flashes are
+/// varied by.
 #[derive(Debug)]
 pub(crate) struct GameMuzzle {
   pub light: Option<GameShotLight>,
   pub started: Vec<WorldHostEffect>,
+  /// The keys of the weapons fired, one a shot.
+  pub grass_shots: Vec<u64>,
   random: u32,
 }
 
@@ -19,6 +22,7 @@ impl GameMuzzle {
     Self {
       light: None,
       started: Vec::new(),
+      grass_shots: Vec::new(),
       random: Self::SEED,
     }
   }

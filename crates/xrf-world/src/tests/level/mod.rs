@@ -3,6 +3,7 @@ pub(crate) mod effects;
 mod engine_clock;
 mod hidden_spawn_groups;
 mod level_animation;
+mod level_grass_benders;
 mod level_loader;
 pub(crate) mod level_object_motions;
 mod level_objects;

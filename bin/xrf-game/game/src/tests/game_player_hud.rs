@@ -1,7 +1,7 @@
 //! The player's first-person hands and firearm: the hands before the eye where the hud section stands them, eased
 //! toward the sights while aiming, the weapon hanging from their anchor bone by its root, both playing the weapon
-//! state's motion from its start, the first-person lens the weapon's `hud_fov` gives, and what each shot leaves at the
-//! muzzle.
+//! state's motion from its start, the first-person lens the weapon's `hud_fov` gives, what each shot leaves at the
+//! muzzle, and its push on the grass.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -9,9 +9,10 @@ use std::time::{Duration, Instant};
 use xrf_game_config::ConfigFile;
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_renderer::EngineSpace;
 use xrf_world::{
-  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostLight, WorldHostObject, WorldHostSocket,
-  WorldHostTransform, WorldObjectKey, WorldObjectMobility,
+  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight, WorldHostObject,
+  WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility,
 };
 
 use crate::state::game_frame::GameFrame;
@@ -201,7 +202,7 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   hud.append_lights((&frame, start), &mut lights);
   assert!(lights.is_empty(), "no flash before a shot");
 
-  hud.shoot(("wpn_ak74", start));
+  hud.shoot(("wpn_ak74", 7, start));
   hud.take_effects(&mut effects);
   hud.take_effects(&mut effects);
 
@@ -241,4 +242,25 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
     "{lights:?}"
   );
   assert!((lights[1].range - lights[0].range * 0.5).abs() < 1e-4, "{lights:?}");
+}
+
+// Each shot pushes the grass a metre and a half ahead of the eye along its line of sight, mirrored into renderer space,
+// keyed by its weapon and taken once, whether or not its weapon names a fire point.
+#[test]
+fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
+  let hud: GamePlayerHud = player_hud();
+  let frame: GameFrame = drawn(0, false);
+  let mut shots: Vec<WorldHostGrassShot> = Vec::new();
+
+  hud.shoot(("wpn_ak74", 7, Instant::now()));
+  hud.shoot(("wpn_unknown", 9, Instant::now()));
+  hud.take_grass_shots(&frame, &mut shots);
+  hud.take_grass_shots(&frame, &mut shots);
+
+  let direction: Vec3 = frame.camera.get_forward().normalize();
+  let ahead: Vec3 = EngineSpace::mirror(frame.camera.position + direction * 1.5);
+
+  assert_eq!(shots.iter().map(|shot| shot.key).collect::<Vec<u64>>(), [7, 9]);
+  assert!((shots[0].position - ahead).length() < 1e-5, "{shots:?}");
+  assert!((shots[0].direction - EngineSpace::mirror(direction)).length() < 1e-5, "{shots:?}");
 }

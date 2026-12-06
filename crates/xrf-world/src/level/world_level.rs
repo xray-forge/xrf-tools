@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_renderer::{
-  LevelPart, LevelParts, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame, RenderSceneUpdate,
+  LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame, RenderSceneUpdate,
   RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId, RenderWorkers,
 };
 
@@ -13,6 +13,8 @@ use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
+use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
@@ -25,6 +27,7 @@ use crate::level::effects::effects_frame::EffectsFrame;
 use crate::level::effects::level_effects::LevelEffects;
 use crate::level::effects::socket_places::SocketPlaces;
 use crate::level::engine_clock::EngineClock;
+use crate::level::grass::level_grass_benders::LevelGrassBenders;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::streaming::level_streaming::LevelStreaming;
@@ -33,8 +36,8 @@ use crate::sound::level::level_sound::LevelSound;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::weather::rain_frame::RainFrame;
 
-/// A level as the world plays it, shared by every viewport showing it: its streaming, animation, effects, weather and
-/// sound.
+/// A level as the world plays it, shared by every viewport showing it: its streaming, animation, effects, weather,
+/// sound, and what bends its grass.
 ///
 /// It owns the level's clock, begun at its first frame (`RenderSceneFrame::opened`) so effects, sound and picture keep
 /// one time, and the `EngineClock` its effects and particles step by. Its sound starts once the scene stands ready, as
@@ -45,6 +48,7 @@ pub(crate) struct WorldLevel {
   effects: LevelEffects,
   weather: LoaderSlot<Arc<WorldLevelWeather>>,
   sound: LevelSound,
+  grass_benders: LevelGrassBenders,
   /// When the level's clock began, on the frames' clock; none before its first frame.
   opened: Option<Instant>,
   /// The engine's clock its effects and its scene's particles step by, which never jumps as the level's clock may.
@@ -63,6 +67,7 @@ impl WorldLevel {
       sound: LevelSound::start(&source, workers),
       streaming: LevelStreaming::start(source, workers),
       animation: LevelAnimation::new(workers),
+      grass_benders: LevelGrassBenders::new(),
       opened: None,
       engine_clock: EngineClock::default(),
       has_stood_ready: false,
@@ -215,6 +220,15 @@ impl WorldLevel {
       self.streaming.list_light_campfires(),
       self.streaming.list_light_motions(),
     );
+    let grass: (&[WorldHostGrassBender], &[WorldHostGrassShot]) = self.streaming.get_objects().list_grass();
+    let grass_benders: Vec<RenderGrassBender> = self.grass_benders.advance(
+      (
+        &context.options.features.grass.bending,
+        &context.camera,
+        self.engine_clock.get_step(),
+      ),
+      grass,
+    );
     let weather: Option<Arc<WorldLevelWeather>> = self.weather.poll().cloned();
     let started: Option<StartedEffect> = effects.started_effect.take();
     let effect: Option<EffectSound<'_>> = started.as_ref().and_then(|started| {
@@ -256,7 +270,7 @@ impl WorldLevel {
       camera_hemi: effects.camera_hemi,
       // The level objects whose sounds play at this frame, by the ids their helpers carry, ascending.
       sounding: self.sound.list_sounding(),
-      grass_benders: Vec::new(),
+      grass_benders,
     }
   }
 

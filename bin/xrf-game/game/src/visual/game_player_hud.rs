@@ -7,10 +7,11 @@ use xrf_game_weapons::{
 };
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_math::{Affine3d, Vector3d};
+use xrf_renderer::EngineSpace;
 use xrf_visual::BoneVisibility;
 use xrf_world::{
-  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostLight, WorldHostObject, WorldHostSocket,
-  WorldHostTransform, WorldObjectKey, WorldObjectMobility,
+  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight, WorldHostObject,
+  WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility,
 };
 
 use crate::state::game_frame::GameFrame;
@@ -50,6 +51,9 @@ impl GamePlayerHud {
   /// Motion a weapon lacking its state's own plays, as `attachable_hud_item::anim_play` falls back to it.
   const ITEM_FALLBACK_MOTION: &'static str = "idle";
 
+  /// Metres ahead of where a shot is fired its push on the grass stands (`ShotPos` in `CWeapon::FireTrace`).
+  const GRASS_SHOT_AHEAD: f32 = 1.5;
+
   /// Visual extension hud sections may include, absent from model names.
   const VISUAL_EXTENSION: &'static str = ".ogf";
 
@@ -62,10 +66,18 @@ impl GamePlayerHud {
     }
   }
 
-  /// Plays a shot of the weapon `section` names at `now`, as `OnShot` and `FireTrace` do at its first-person fire
-  /// point: its flame, following the muzzle, its smoke, left where it starts, and its flash, its colour and range varied
-  /// by their spreads. A weapon whose hud section names no fire point leaves nothing.
-  pub(crate) fn shoot(&self, (section, now): (&str, Instant)) {
+  /// Plays a shot of the weapon `section` names, at `key`, at `now`, as `OnShot` and `FireTrace` do at its first-person
+  /// fire point: its flame, following the muzzle, its smoke, left where it starts, and its flash, its colour and range
+  /// varied by their spreads; and the push it gives the grass ahead. A weapon whose hud section names no fire point
+  /// leaves only the push.
+  pub(crate) fn shoot(&self, (section, key, now): (&str, u64, Instant)) {
+    self
+      .muzzle
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .grass_shots
+      .push(key);
+
     let Some(config) = self.weapons.get(section) else {
       return;
     };
@@ -109,6 +121,20 @@ impl GamePlayerHud {
   /// Moves the muzzle effects shots started since the last take into `effects`.
   pub(crate) fn take_effects(&self, effects: &mut Vec<WorldHostEffect>) {
     effects.append(&mut self.muzzle.lock().unwrap_or_else(PoisonError::into_inner).started);
+  }
+
+  /// Moves the shots fired since the last take into `shots`, each a metre and a half ahead of the eye `frame` stands it
+  /// at, along its line of sight, as `CWeapon::FireTrace` pushes the grass and as the ballistics fire from the eye.
+  pub(crate) fn take_grass_shots(&self, frame: &GameFrame, shots: &mut Vec<WorldHostGrassShot>) {
+    let direction: Vec3 = frame.camera.get_forward().normalize_or(Vec3::Z);
+    let position: Vec3 = frame.camera.position + direction * Self::GRASS_SHOT_AHEAD;
+    let mut muzzle: MutexGuard<'_, GameMuzzle> = self.muzzle.lock().unwrap_or_else(PoisonError::into_inner);
+
+    shots.extend(muzzle.grass_shots.drain(..).map(|key| WorldHostGrassShot {
+      key,
+      position: EngineSpace::mirror(position),
+      direction: EngineSpace::mirror(direction),
+    }));
   }
 
   /// Appends the last shot's flash at the fire point of the weapon `frame` draws while it has not faded at `now`.

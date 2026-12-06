@@ -24,10 +24,20 @@ pub struct RenderGrassBendingSettings {
   pub horizontal: f32,
   #[setting(min = 0, max = 5)]
   pub vertical: f32,
+  /// Metres across the ground from the camera past which a creature or a shot bends nothing
+  /// (`ssfx_grass_interactive.z`, the square of it).
+  #[setting(min = 0, max = 70.7)]
+  pub distance: f32,
+  /// How hard a shot bends the grass ahead of its muzzle, and over how many metres (`ssfx_int_grass_params_2.z`, `.w`).
+  #[setting(min = 0, max = 1)]
+  pub shot_strength: f32,
+  #[setting(min = 0, max = 5)]
+  pub shot_radius: f32,
 }
 
 impl Default for RenderGrassBendingSettings {
-  /// Anomaly's `user.ltx`: on, the player and eight benders, at the shader's own strengths.
+  /// Anomaly's `user.ltx`: on, the player and eight benders, at the shader's own strengths, to 2,000 square metres,
+  /// shots at 0.3 over two metres.
   fn default() -> Self {
     Self {
       is_enabled: true,
@@ -36,6 +46,9 @@ impl Default for RenderGrassBendingSettings {
       radius: 1.0,
       horizontal: 1.0,
       vertical: 1.0,
+      distance: 2000.0_f32.sqrt(),
+      shot_strength: 0.3,
+      shot_radius: 2.0,
     }
   }
 }

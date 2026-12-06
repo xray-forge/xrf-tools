@@ -48,6 +48,8 @@ pub use crate::contract::world_viewport_event::WorldViewportEvent;
 pub use crate::host::object::world_host_attachment::WorldHostAttachment;
 pub use crate::host::object::world_host_cycle::WorldHostCycle;
 pub use crate::host::object::world_host_effect::WorldHostEffect;
+pub use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
+pub use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 pub use crate::host::object::world_host_light::WorldHostLight;
 pub use crate::host::object::world_host_object::WorldHostObject;
 pub use crate::host::object::world_host_socket::WorldHostSocket;

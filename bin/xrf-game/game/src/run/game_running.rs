@@ -407,7 +407,9 @@ impl GameRunning {
         }
         GameEvent::Weapon(event) => {
           if event.owner == self.player && matches!(event.kind, WeaponEventKind::Shot { .. }) {
-            self.player_hud.shoot((&event.section, Instant::now()));
+            self
+              .player_hud
+              .shoot((&event.section, event.weapon.get_raw(), Instant::now()));
           }
 
           log::debug!(
