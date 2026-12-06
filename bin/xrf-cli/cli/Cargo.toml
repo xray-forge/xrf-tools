@@ -1,0 +1,55 @@
+[package]
+name = "xrf-cli"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[build-dependencies]
+xrf-build-info = { workspace = true }
+# Embeds the Windows icon resource. Already in the tree by way of `tauri-build`, and a no-op off Windows.
+embed-resource = "3.0.11"
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xrf-build-info = { workspace = true }
+xrf-cli-archive = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-cli-dds = { workspace = true }
+xrf-cli-dialog = { workspace = true }
+xrf-cli-externs = { workspace = true }
+xrf-cli-gamedata = { workspace = true }
+xrf-cli-gamemtl = { workspace = true }
+xrf-cli-level = { workspace = true }
+xrf-cli-ltx = { workspace = true }
+xrf-cli-object = { workspace = true }
+xrf-cli-ogf = { workspace = true }
+xrf-cli-omf = { workspace = true }
+xrf-cli-particle = { workspace = true }
+xrf-cli-spawn = { workspace = true }
+xrf-cli-sprite = { workspace = true }
+xrf-cli-thm = { workspace = true }
+xrf-cli-translation = { workspace = true }
+xrf-env-flags = { workspace = true }
+xrf-error = { workspace = true }
+xrf-job = { workspace = true }
+xrf-output = { workspace = true }
+xrf-profiler = { workspace = true }
+xrf-utils = { workspace = true }
+
+[dev-dependencies]
+xrf-test-utils = { workspace = true }
+
+[features]
+default = ["gpu"]
+# `level compile --backend gpu`: the light step's, the details' and the AI map's rays traced with GPU ray queries, on
+# Vulkan where no DXC stands beside the CLI. On by default; `--no-default-features` builds a CLI linking no graphics code.
+gpu = ["xrf-cli-level/gpu"]
+# Every crate's zones in a Tracy capture; built with the `tracy` profile.
+tracy = ["xrf-profiler/tracy"]
+# Every allocation in the capture too, with its call stack: for finding what holds memory, never for timing.
+tracy-memory = ["tracy", "xrf-profiler/tracy-memory"]
+
+[lints]
+workspace = true

@@ -4,7 +4,9 @@ members = [
   "bin/xrf-app/app",
   "bin/xrf-app/core",
   "bin/xrf-app/plugins/*",
-  "bin/xrf-cli",
+  "bin/xrf-cli/cli",
+  "bin/xrf-cli/commands/*",
+  "bin/xrf-cli/core",
   "bin/xrf-game/alife",
   "bin/xrf-game/animation",
   "bin/xrf-game/ballistics",
@@ -120,6 +122,9 @@ ddsfile = "0.5.2"
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 bytemuck = { version = "1.25.2", features = ["derive"] }
 bytes = "1.12.1"
+# `string` accepts owned values for the builder, which the CLI's version text is: it is composed at runtime.
+clap = { version = "4.6.6", features = ["derive", "default", "string"] }
+colored = "3.1.1"
 env_logger = { version = "0.11.11", default-features = false, features = ["auto-color", "humantime"] }
 fileslice = { version = "0.8.0", default-features = false }
 image = { version = "0.25.10", default-features = false }
@@ -170,7 +175,24 @@ xrf-audio = { path = "crates/xrf-audio" }
 xrf-audio-scene = { path = "crates/xrf-audio-scene" }
 xrf-build-info = { path = "crates/xrf-build-info" }
 xrf-cache = { path = "crates/xrf-cache" }
-xrf-character = { path = "crates/xrf-character" }
+xrf-cli-archive = { path = "bin/xrf-cli/commands/xrf-cli-archive" }
+xrf-cli-core = { path = "bin/xrf-cli/core" }
+xrf-cli-dds = { path = "bin/xrf-cli/commands/xrf-cli-dds" }
+xrf-cli-dialog = { path = "bin/xrf-cli/commands/xrf-cli-dialog" }
+xrf-cli-externs = { path = "bin/xrf-cli/commands/xrf-cli-externs" }
+xrf-cli-gamedata = { path = "bin/xrf-cli/commands/xrf-cli-gamedata" }
+xrf-cli-gamemtl = { path = "bin/xrf-cli/commands/xrf-cli-gamemtl" }
+xrf-cli-level = { path = "bin/xrf-cli/commands/xrf-cli-level" }
+xrf-cli-ltx = { path = "bin/xrf-cli/commands/xrf-cli-ltx" }
+xrf-cli-object = { path = "bin/xrf-cli/commands/xrf-cli-object" }
+xrf-cli-ogf = { path = "bin/xrf-cli/commands/xrf-cli-ogf" }
+xrf-cli-omf = { path = "bin/xrf-cli/commands/xrf-cli-omf" }
+xrf-cli-particle = { path = "bin/xrf-cli/commands/xrf-cli-particle" }
+xrf-cli-spawn = { path = "bin/xrf-cli/commands/xrf-cli-spawn" }
+xrf-cli-sprite = { path = "bin/xrf-cli/commands/xrf-cli-sprite" }
+xrf-cli-thm = { path = "bin/xrf-cli/commands/xrf-cli-thm" }
+xrf-cli-translation = { path = "bin/xrf-cli/commands/xrf-cli-translation" }
+xrf-character ={ path = "crates/xrf-character" }
 xrf-chunk = { path = "crates/xrf-chunk" }
 xrf-collections = { path = "crates/xrf-collections" }
 xrf-dds = { path = "crates/xrf-dds" }

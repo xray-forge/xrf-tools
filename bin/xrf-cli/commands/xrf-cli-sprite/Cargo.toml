@@ -1,0 +1,23 @@
+[package]
+name = "xrf-cli-sprite"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the sprite commands, packing, unpacking and verifying sprite sheets"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-error = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-output = { workspace = true }
+xrf-report = { workspace = true }
+xrf-sprite = { workspace = true }
+xrf-utils = { workspace = true }
+
+[lints]
+workspace = true

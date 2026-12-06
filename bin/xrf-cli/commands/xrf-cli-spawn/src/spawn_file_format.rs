@@ -1,0 +1,59 @@
+use std::path::Path;
+
+use xrf_cli_core::packed_file::PackedFileFormat;
+use xrf_error::XrfResult;
+use xrf_output::OutputOptions;
+use xrf_spawn::{AnySpawnFile, LevelSpawnExport};
+
+/// Either kind of `.spawn` as the shared packed-file commands read, verify, unpack and pack it, its file or its folder
+/// telling which kind it is.
+pub(crate) struct SpawnFileFormat;
+
+impl PackedFileFormat for SpawnFileFormat {
+  const NOUN: &'static str = "spawn file";
+  const FILE_NAME: &'static str = "*.spawn";
+  const READ_CHECK: &'static str = "spawn.read";
+
+  type File = AnySpawnFile;
+  /// A level's spawn list says how many objects it wrote typed and how many verbatim, and why; a game spawn says nothing.
+  type Unpacked = Option<LevelSpawnExport>;
+
+  fn read(path: &Path) -> XrfResult<AnySpawnFile> {
+    AnySpawnFile::read_from_path(&path)
+  }
+
+  fn import(path: &Path) -> XrfResult<AnySpawnFile> {
+    AnySpawnFile::import_from_path(&path)
+  }
+
+  fn write(file: &AnySpawnFile, path: &Path) -> XrfResult {
+    match file {
+      AnySpawnFile::Game(file) => file.write_to_path(&path),
+      AnySpawnFile::Level(file) => file.write_to_path(&path),
+    }
+  }
+
+  fn export(file: &AnySpawnFile, path: &Path) -> XrfResult<Option<LevelSpawnExport>> {
+    match file {
+      AnySpawnFile::Game(file) => file.export_to_path(&path).map(|()| None),
+      AnySpawnFile::Level(file) => file.export_to_path(&path).map(Some),
+    }
+  }
+
+  fn print_unpacked(unpacked: &Option<LevelSpawnExport>, output: &OutputOptions) {
+    let Some(export) = unpacked else {
+      return;
+    };
+
+    xrf_output::info!(
+      output,
+      "Wrote {} objects typed and {} verbatim",
+      export.typed_objects,
+      export.sum_verbatim_objects()
+    );
+
+    for group in &export.verbatim_objects {
+      xrf_output::warning!(output, "  {} written verbatim: {}", group.objects, group.reason);
+    }
+  }
+}

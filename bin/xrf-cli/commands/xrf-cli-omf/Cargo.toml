@@ -1,0 +1,23 @@
+[package]
+name = "xrf-cli-omf"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the omf commands, describing, filtering, renaming, duplicating and repacking OMF motions"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-omf = { workspace = true }
+xrf-output = { workspace = true }
+xrf-report = { workspace = true }
+xrf-utils = { workspace = true }
+
+[lints]
+workspace = true

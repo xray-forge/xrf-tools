@@ -1,0 +1,42 @@
+[package]
+name = "xrf-cli-core"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the arguments, command contract, reports and terminal output every command domain builds on"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+colored = { workspace = true }
+env_logger = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+walkdir = { workspace = true }
+xrf-build-info = { workspace = true }
+xrf-dltx = { workspace = true }
+xrf-engine-target = { workspace = true }
+xrf-env-flags = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-job = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-output = { workspace = true }
+xrf-report = { workspace = true }
+xrf-utils = { workspace = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+xrf-test-utils = { workspace = true }
+# Publication tests arm a staged write to fail; the feature reaches no normal build.
+xrf-utils = { workspace = true, features = ["staging-faults"] }
+
+[features]
+# Helpers the domain crates' tests drive a command through, as dispatch drives it. Nothing in a normal build turns
+# this on.
+testing = []
+
+[lints]
+workspace = true

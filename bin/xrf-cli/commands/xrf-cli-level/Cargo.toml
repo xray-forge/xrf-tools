@@ -1,0 +1,43 @@
+[package]
+name = "xrf-cli-level"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the level commands, describing, verifying, decompiling, building and compiling levels"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xrf-chunk = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-error = { workspace = true }
+xrf-gamemtl = { workspace = true }
+xrf-job = { workspace = true }
+xrf-level = { workspace = true }
+xrf-level-compiler = { workspace = true }
+xrf-material = { workspace = true }
+xrf-math = { workspace = true }
+xrf-ogf = { workspace = true }
+xrf-output = { workspace = true }
+xrf-rawdata = { workspace = true }
+xrf-report = { workspace = true }
+xrf-texture = { workspace = true }
+xrf-utils = { workspace = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-editable-level = { workspace = true }
+xrf-test-utils = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
+
+[features]
+# `level compile --backend gpu`: the light step's, the details' and the AI map's rays traced with GPU ray
+# queries. The binary turns it on by default.
+gpu = ["xrf-level-compiler/gpu"]
+
+[lints]
+workspace = true

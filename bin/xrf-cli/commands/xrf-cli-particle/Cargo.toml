@@ -1,0 +1,25 @@
+[package]
+name = "xrf-cli-particle"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the particle commands, listing, finding and inspecting particle libraries and packing them"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-error = { workspace = true }
+xrf-output = { workspace = true }
+xrf-particles = { workspace = true }
+xrf-utils = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-test-utils = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

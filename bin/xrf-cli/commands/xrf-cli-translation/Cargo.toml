@@ -1,0 +1,27 @@
+[package]
+name = "xrf-cli-translation"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the translation commands, initializing, parsing, formatting, building and verifying translation files"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-error = { workspace = true }
+xrf-output = { workspace = true }
+xrf-report = { workspace = true }
+xrf-translation = { workspace = true }
+xrf-utils = { workspace = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-test-utils = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

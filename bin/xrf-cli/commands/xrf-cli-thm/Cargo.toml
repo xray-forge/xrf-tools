@@ -1,0 +1,31 @@
+[package]
+name = "xrf-cli-thm"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the thm commands, describing, writing, editing and bump-patching THM texture metadata"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-job = { workspace = true }
+xrf-material = { workspace = true }
+xrf-output = { workspace = true }
+xrf-texture = { workspace = true }
+xrf-thm = { workspace = true }
+xrf-utils = { workspace = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-test-utils = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

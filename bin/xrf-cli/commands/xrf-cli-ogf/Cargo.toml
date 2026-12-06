@@ -1,0 +1,35 @@
+[package]
+name = "xrf-cli-ogf"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the ogf commands, describing, verifying, fixing and patching OGF models"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xrf-chunk = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-job = { workspace = true }
+xrf-math = { workspace = true }
+xrf-ogf = { workspace = true }
+xrf-output = { workspace = true }
+xrf-report = { workspace = true }
+xrf-utils = { workspace = true }
+xrf-vfs = { workspace = true }
+xrf-visual = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-test-utils = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
+# Publication tests arm a staged write to fail; the feature reaches no normal build.
+xrf-utils = { workspace = true, features = ["staging-faults"] }
+
+[lints]
+workspace = true

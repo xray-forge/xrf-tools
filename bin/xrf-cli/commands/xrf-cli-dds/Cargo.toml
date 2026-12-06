@@ -1,0 +1,27 @@
+[package]
+name = "xrf-cli-dds"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the dds commands, describing, converting, cropping and bump-mapping DDS textures"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-error = { workspace = true }
+xrf-job = { workspace = true }
+xrf-output = { workspace = true }
+xrf-texture = { workspace = true }
+xrf-utils = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-test-utils = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

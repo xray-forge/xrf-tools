@@ -131,5 +131,5 @@ cargo doc --locked -p xrf-build-info --no-deps
 ```
 
 Sources: the [emitter](src/build_info_emitter.rs), the [record, display and macro](src/build_info.rs), and the
-[kind mapping](src/build_kind.rs). In use: the [CLI build script](../../bin/xrf-cli/build.rs) and the
+[kind mapping](src/build_kind.rs). In use: the [CLI build script](../../bin/xrf-cli/cli/build.rs) and the
 [desktop build-info command](../../bin/xrf-app/plugins/xrf-app-system/src/diagnostics/commands/get_build_info.rs).

@@ -1,0 +1,31 @@
+[package]
+name = "xrf-cli-ltx"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the ltx commands, listing, finding, inspecting, formatting and verifying LTX configurations"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+walkdir = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-job = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-ltx-inspect = { workspace = true }
+xrf-ltx-project = { workspace = true }
+xrf-output = { workspace = true }
+xrf-report = { workspace = true }
+xrf-utils = { workspace = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+xrf-test-utils = { workspace = true }
+xrf-cli-core = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

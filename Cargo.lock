@@ -8595,57 +8595,357 @@ name = "xrf-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
- "colored",
  "embed-resource",
+ "serde",
+ "xrf-build-info",
+ "xrf-cli-archive",
+ "xrf-cli-core",
+ "xrf-cli-dds",
+ "xrf-cli-dialog",
+ "xrf-cli-externs",
+ "xrf-cli-gamedata",
+ "xrf-cli-gamemtl",
+ "xrf-cli-level",
+ "xrf-cli-ltx",
+ "xrf-cli-object",
+ "xrf-cli-ogf",
+ "xrf-cli-omf",
+ "xrf-cli-particle",
+ "xrf-cli-spawn",
+ "xrf-cli-sprite",
+ "xrf-cli-thm",
+ "xrf-cli-translation",
+ "xrf-env-flags",
+ "xrf-error",
+ "xrf-job",
+ "xrf-output",
+ "xrf-profiler",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-cli-archive"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-archive",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-job",
+ "xrf-output",
+ "xrf-pack",
+ "xrf-report",
+ "xrf-test-utils",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-core"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "colored",
  "env_logger",
  "log",
  "serde",
  "serde_json",
- "uuid",
  "walkdir",
- "xrf-archive",
  "xrf-build-info",
- "xrf-character",
- "xrf-chunk",
- "xrf-collections",
- "xrf-dds",
- "xrf-dialog",
  "xrf-dltx",
- "xrf-editable-level",
- "xrf-editable-object",
  "xrf-engine-target",
  "xrf-env-flags",
  "xrf-error",
- "xrf-export",
  "xrf-extension",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-output",
+ "xrf-report",
+ "xrf-test-utils",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-dds"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-cli-core",
+ "xrf-dds",
+ "xrf-error",
+ "xrf-job",
+ "xrf-output",
+ "xrf-test-utils",
+ "xrf-texture",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-cli-dialog"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-character",
+ "xrf-cli-core",
+ "xrf-collections",
+ "xrf-dialog",
+ "xrf-error",
+ "xrf-ltx-project",
+ "xrf-output",
+ "xrf-report",
+ "xrf-test-utils",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-externs"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-export",
+ "xrf-output",
+ "xrf-report",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-cli-gamedata"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-cli-core",
+ "xrf-engine-target",
+ "xrf-error",
  "xrf-gamedata",
+ "xrf-output",
+ "xrf-report",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-gamemtl"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-gamemtl",
+ "xrf-output",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-cli-level"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-chunk",
+ "xrf-cli-core",
+ "xrf-dds",
+ "xrf-editable-level",
+ "xrf-error",
  "xrf-gamemtl",
  "xrf-job",
  "xrf-level",
  "xrf-level-compiler",
- "xrf-ltx",
- "xrf-ltx-inspect",
- "xrf-ltx-project",
  "xrf-material",
  "xrf-math",
  "xrf-ogf",
- "xrf-omf",
  "xrf-output",
- "xrf-pack",
- "xrf-particles",
- "xrf-profiler",
  "xrf-rawdata",
  "xrf-report",
- "xrf-spawn",
- "xrf-spawn-builder",
- "xrf-sprite",
  "xrf-test-utils",
  "xrf-texture",
- "xrf-thm",
- "xrf-translation",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-ltx"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "walkdir",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-ltx-inspect",
+ "xrf-ltx-project",
+ "xrf-output",
+ "xrf-report",
+ "xrf-test-utils",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-object"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "xrf-chunk",
+ "xrf-cli-core",
+ "xrf-editable-object",
+ "xrf-error",
+ "xrf-level",
+ "xrf-math",
+ "xrf-ogf",
+ "xrf-output",
+ "xrf-rawdata",
+ "xrf-report",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-cli-ogf"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-chunk",
+ "xrf-cli-core",
+ "xrf-dds",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-job",
+ "xrf-math",
+ "xrf-ogf",
+ "xrf-output",
+ "xrf-report",
+ "xrf-test-utils",
  "xrf-utils",
  "xrf-vfs",
  "xrf-visual",
+]
+
+[[package]]
+name = "xrf-cli-omf"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-omf",
+ "xrf-output",
+ "xrf-report",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-cli-particle"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-output",
+ "xrf-particles",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-cli-spawn"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "uuid",
+ "xrf-chunk",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-math",
+ "xrf-output",
+ "xrf-spawn",
+ "xrf-spawn-builder",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-cli-sprite"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "xrf-cli-core",
+ "xrf-dds",
+ "xrf-error",
+ "xrf-ltx",
+ "xrf-output",
+ "xrf-report",
+ "xrf-sprite",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-cli-thm"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-cli-core",
+ "xrf-dds",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-job",
+ "xrf-material",
+ "xrf-output",
+ "xrf-test-utils",
+ "xrf-texture",
+ "xrf-thm",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-translation"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "xrf-cli-core",
+ "xrf-error",
+ "xrf-output",
+ "xrf-report",
+ "xrf-test-utils",
+ "xrf-translation",
+ "xrf-utils",
+ "xrf-vfs",
 ]
 
 [[package]]
