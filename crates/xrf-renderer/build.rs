@@ -10,7 +10,7 @@ fn main() {
   let mut modules: Vec<String> = Vec::new();
 
   // A directory is watched whole: a module added, changed or removed lists them again.
-  println!("cargo:rerun-if-changed=shaders");
+  println!("cargo::rerun-if-changed=shaders");
 
   list_modules(&root, &root, &mut modules);
   modules.sort();

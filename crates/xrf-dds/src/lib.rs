@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod cpp_runtime;
 pub(crate) mod encode;
 pub(crate) mod file;
 pub(crate) mod mip;

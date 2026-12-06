@@ -1,11 +1,11 @@
 /// Binds and links NGX on targets NVIDIA ships the SDK for, and sets the `xrf_dlss_sdk` cfg. Other targets build
 /// without DLSS.
 fn main() {
-  println!("cargo:rustc-check-cfg=cfg(xrf_dlss_sdk)");
-  println!("cargo:rerun-if-env-changed=DLSS_SDK");
-  println!("cargo:rerun-if-env-changed=VULKAN_SDK");
-  println!("cargo:rerun-if-env-changed=LIBCLANG_PATH");
-  println!("cargo:rerun-if-changed=src/ngx/wrapper.h");
+  println!("cargo::rustc-check-cfg=cfg(xrf_dlss_sdk)");
+  println!("cargo::rerun-if-env-changed=DLSS_SDK");
+  println!("cargo::rerun-if-env-changed=VULKAN_SDK");
+  println!("cargo::rerun-if-env-changed=LIBCLANG_PATH");
+  println!("cargo::rerun-if-changed=src/ngx/wrapper.h");
 
   #[cfg(feature = "sdk")]
   sdk::bind();
@@ -50,7 +50,7 @@ mod sdk {
       _ => return,
     };
 
-    println!("cargo:rustc-cfg=xrf_dlss_sdk");
+    println!("cargo::rustc-cfg=xrf_dlss_sdk");
 
     let sdk: PathBuf = PathBuf::from(env::var("DLSS_SDK").expect("DLSS_SDK is set; run `cargo make fetch-sdks`"));
     let vulkan: PathBuf =
@@ -63,11 +63,11 @@ mod sdk {
       .join("src/ngx/wrapper.h");
 
     println!(
-      "cargo:rustc-link-search=native={}",
+      "cargo::rustc-link-search=native={}",
       sdk.join(platform.libraries).display()
     );
     println!(
-      "cargo:rustc-env=XRF_DLSS_RUNTIME={}",
+      "cargo::rustc-env=XRF_DLSS_RUNTIME={}",
       sdk.join(platform.runtime).display()
     );
 
@@ -76,15 +76,15 @@ mod sdk {
       // linking nothing else of advapi32 (the crate's own tests) would leave unresolved.
       "windows" => {
         println!(
-          "cargo:rustc-link-lib=static={}",
+          "cargo::rustc-link-lib=static={}",
           if is_crt_static { "nvsdk_ngx_s" } else { "nvsdk_ngx_d" }
         );
-        println!("cargo:rustc-link-lib=dylib=advapi32");
+        println!("cargo::rustc-link-lib=dylib=advapi32");
       }
       _ => {
-        println!("cargo:rustc-link-lib=static=nvsdk_ngx");
-        println!("cargo:rustc-link-lib=dylib=stdc++");
-        println!("cargo:rustc-link-lib=dylib=dl");
+        println!("cargo::rustc-link-lib=static=nvsdk_ngx");
+        println!("cargo::rustc-link-lib=dylib=stdc++");
+        println!("cargo::rustc-link-lib=dylib=dl");
       }
     }
 

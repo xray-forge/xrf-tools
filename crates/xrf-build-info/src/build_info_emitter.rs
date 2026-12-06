@@ -23,12 +23,12 @@ impl BuildInfoEmitter {
       "CARGO_PROFILE_RELEASE_LTO",
       "CARGO_PROFILE_RELEASE_CODEGEN_UNITS",
     ] {
-      println!("cargo:rerun-if-env-changed={variable}");
+      println!("cargo::rerun-if-env-changed={variable}");
     }
 
     if let Some(git_dir) = Self::git_output(&["rev-parse", "--absolute-git-dir"]) {
-      println!("cargo:rerun-if-changed={git_dir}/HEAD");
-      println!("cargo:rerun-if-changed={git_dir}/logs/HEAD");
+      println!("cargo::rerun-if-changed={git_dir}/HEAD");
+      println!("cargo::rerun-if-changed={git_dir}/logs/HEAD");
     }
 
     // The names written here are the ones `build_info!` reads, which `option_env!` needs spelled as literals there.
@@ -62,7 +62,7 @@ impl BuildInfoEmitter {
   /// Set a variable only when there is a value, so the reader sees absence rather than an empty string.
   fn emit_variable(name: &str, value: Option<String>) {
     if let Some(value) = value.filter(|value| !value.is_empty()) {
-      println!("cargo:rustc-env={name}={value}");
+      println!("cargo::rustc-env={name}={value}");
     }
   }
 

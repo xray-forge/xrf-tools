@@ -65,7 +65,7 @@ fn main() {
 
   clear_stale_inline_plugin_permissions().expect("failed to clear stale inline-plugin permissions");
 
-  println!("cargo:rerun-if-changed=icons");
+  println!("cargo::rerun-if-changed=icons");
 
   keep_delay_loads();
   link_steam_audio_weakly();
@@ -111,21 +111,21 @@ fn keep_delay_loads() {
   }
 
   for library in missing {
-    println!("cargo:rustc-link-arg-bins=/DELAYLOAD:{library}");
+    println!("cargo::rustc-link-arg-bins=/DELAYLOAD:{library}");
   }
 
   if !flags.contains("delayimp.lib") {
-    println!("cargo:rustc-link-arg-bins=delayimp.lib");
+    println!("cargo::rustc-link-arg-bins=delayimp.lib");
   }
 
-  println!("cargo:rustc-link-arg-bins=/IGNORE:4199");
+  println!("cargo::rustc-link-arg-bins=/IGNORE:4199");
 }
 
 /// Links Steam Audio weakly on macOS, so the app starts and plays dry without it. Only this link carries the library's
 /// search path, which the linker needs even for weak libraries.
 fn link_steam_audio_weakly() {
   if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
-    println!("cargo:rustc-link-arg=-Wl,-weak-lphonon");
+    println!("cargo::rustc-link-arg=-Wl,-weak-lphonon");
   }
 }
 
@@ -136,15 +136,15 @@ fn link_dlss_runtime() {
   let is_msvc: bool = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
 
   if is_msvc && env::var_os("CARGO_FEATURE_DLSS").is_some() {
-    println!("cargo:rustc-link-arg-bins=/INCLUDE:wcsstr");
-    println!("cargo:rustc-link-arg-bins=/IGNORE:4217");
+    println!("cargo::rustc-link-arg-bins=/INCLUDE:wcsstr");
+    println!("cargo::rustc-link-arg-bins=/IGNORE:4217");
   }
 }
 
 /// Adds DLSS runtime libraries to the renderer bundle on Windows DLSS builds, merging `tauri.dlss.conf.json` unless the
 /// Tauri CLI already merged a configuration. Other targets skip it: they ship no DLSS or load it from the SDK.
 fn add_dlss_resources() {
-  println!("cargo:rerun-if-changed=tauri.dlss.conf.json");
+  println!("cargo::rerun-if-changed=tauri.dlss.conf.json");
 
   let is_windows: bool = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
 
