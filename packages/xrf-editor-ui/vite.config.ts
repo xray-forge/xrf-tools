@@ -143,6 +143,15 @@ export default defineConfig({
     outDir: path.resolve(import.meta.dirname, "./target/dist"),
     emptyOutDir: true,
     rolldownOptions: {
+      // A dependency's module-level directive, such as `react-compiler-runtime`'s `"use no memo"`, only speaks to a
+      // compiler pass this build does not run, so dropping it while bundling loses nothing. Our own still warn.
+      onLog(level, log, handler) {
+        if (log.code === "MODULE_LEVEL_DIRECTIVE" && normalizePath(log.id ?? log.message).includes("/node_modules/")) {
+          return;
+        }
+
+        handler(level, log);
+      },
       output: {
         codeSplitting: {
           groups: [
