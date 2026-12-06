@@ -185,6 +185,7 @@ impl WorldObjectProvider for GameObjectProvider {
         is_animated: object_visual.is_walked,
         transform: Self::get_transform(pose, object_visual),
         attachment: None,
+        bone_visibility: Vec::new(),
         group: object_visual.group,
         mobility: object_visual.mobility,
       })

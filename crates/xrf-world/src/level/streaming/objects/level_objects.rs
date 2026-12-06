@@ -542,6 +542,7 @@ impl LevelObjects {
           estimated_at: transform.w_axis.truncate(),
           standing: None,
           attachment: None,
+          bone_visibility: Vec::new(),
         })
       })
       .collect();
@@ -628,6 +629,7 @@ impl LevelObjects {
             estimated_at: hosted.transform.w_axis.truncate(),
             standing: None,
             attachment: hosted.attachment,
+            bone_visibility: hosted.bone_visibility,
           });
         }
       }
@@ -651,7 +653,8 @@ impl LevelObjects {
     object.place.mobility.is_moving() && Self::is_same_but_place(object, hosted)
   }
 
-  /// Returns whether a wanted object matches the provider's visual, pose, pick, group, mobility and attachment.
+  /// Returns whether a wanted object matches the provider's visual, pose, pick, group, mobility, attachment and bones
+  /// shown.
   fn is_same_but_place(object: &WantedObject, hosted: &WorldHostObject) -> bool {
     (Arc::ptr_eq(&object.model.visual, &hosted.visual) || object.model.visual == hosted.visual)
       && object.model.pose == hosted.pose
@@ -660,6 +663,7 @@ impl LevelObjects {
       && object.place.group == Self::get_group_index(hosted)
       && object.place.mobility == StaticModelMobility::from(hosted.mobility)
       && object.attachment == hosted.attachment
+      && object.bone_visibility == hosted.bone_visibility
   }
 
   /// Returns a hosted object's visibility group index, from one; zero, always shown, without a spawn group.
@@ -916,7 +920,8 @@ impl LevelObjects {
 
         animation.add(
           handle,
-          SkinnedObject::new(skeleton, (&object.model.visual, object.place.transform), mixer),
+          SkinnedObject::new(skeleton, (&object.model.visual, object.place.transform), mixer)
+            .with_bone_visibility(object.bone_visibility.clone()),
         );
       }
     }

@@ -10,6 +10,7 @@ pub use crate::animation::animation_clip::AnimationClip;
 pub use crate::animation::animation_clip_info::AnimationClipInfo;
 pub use crate::animation::animation_library::AnimationLibrary;
 pub use crate::animation::animation_mixer::AnimationMixer;
+pub use crate::animation::bone_visibility::BoneVisibility;
 pub use crate::data::details::details_description::DetailsDescription;
 pub use crate::data::details::details_model::DetailsModel;
 pub use crate::data::lights::hemi_cube::HemiCube;

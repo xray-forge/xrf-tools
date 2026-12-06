@@ -3,6 +3,7 @@ use xrf_math::glam::Vec3;
 use crate::config::ammo_config::AmmoConfig;
 use crate::config::weapon_addon_status::WeaponAddonStatus;
 use crate::config::weapon_ballistics::WeaponBallistics;
+use crate::config::weapon_bone_visibility::WeaponBoneVisibility;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_difficulty::WeaponDifficulty;
@@ -170,6 +171,68 @@ fn a_cycled_down_weapon_opens_at_the_burst_rate() {
   assert_eq!(rifle.get_shot_time(-1, 0), rifle.mode_shot_time);
   assert_eq!(rifle.get_shot_time(-1, 1), rifle.mode_shot_time);
   assert_eq!(rifle.get_shot_time(-1, 2), rifle.shot_time);
+}
+
+fn shown(bone: &'static str) -> WeaponBoneVisibility {
+  WeaponBoneVisibility { bone, is_visible: true }
+}
+
+fn hidden(bone: &'static str) -> WeaponBoneVisibility {
+  WeaponBoneVisibility {
+    bone,
+    is_visible: false,
+  }
+}
+
+// A disabled addon's bone is hidden, a permanent one's shown, and an attachable one's hidden while weapons carry no
+// attached addons.
+#[test]
+fn a_rifle_hides_the_bones_of_addons_it_does_not_carry() {
+  let configs: WeaponConfigs = configs();
+  let rifle: &WeaponConfig = configs.get(RIFLE).expect("read");
+  let permanent: WeaponConfig = WeaponConfig {
+    scope_status: WeaponAddonStatus::Permanent,
+    grenade_launcher_status: WeaponAddonStatus::Permanent,
+    ..rifle.clone()
+  };
+
+  assert!(!rifle.is_modular_attachments);
+  assert_eq!(
+    rifle.list_addon_bones(),
+    [hidden("wpn_scope"), hidden("wpn_silencer"), hidden("wpn_launcher")]
+  );
+  assert_eq!(
+    permanent.list_addon_bones(),
+    [shown("wpn_scope"), hidden("wpn_silencer"), shown("wpn_launcher")]
+  );
+}
+
+// A modular rifle always hides its scope bone, and without a scope shows what it shows unscoped.
+#[test]
+fn a_modular_rifle_hides_its_scope_bone_and_swaps_its_scoped_pair() {
+  let modular: WeaponConfig = WeaponConfig {
+    is_modular_attachments: true,
+    ..configs().get(RIFLE).expect("read").clone()
+  };
+  let fixed: WeaponConfig = WeaponConfig {
+    scope_status: WeaponAddonStatus::Permanent,
+    ..modular.clone()
+  };
+
+  assert_eq!(
+    modular.list_addon_bones(),
+    [
+      hidden("wpn_scope"),
+      shown("wpn_scoped_hide"),
+      hidden("wpn_scoped_unhide"),
+      hidden("wpn_silencer"),
+      hidden("wpn_launcher"),
+    ]
+  );
+  assert_eq!(
+    fixed.list_addon_bones()[..2],
+    [hidden("wpn_scope"), hidden("wpn_silencer")]
+  );
 }
 
 // Hit power lists the master's first, a missing difficulty taking the master's; the round's keys scale the weapon's.

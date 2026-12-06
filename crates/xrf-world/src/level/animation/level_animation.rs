@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -101,7 +102,8 @@ impl LevelAnimation {
   /// Posts the bone matrices of each skinned object whose pose changes this frame, `step` after the last, and the last
   /// frame's beside them: an animated one's cycles played on and mixed, else one where the scene's pose or its motion's
   /// arrival changed, or one new or still settling, until it stands as asked. A skeleton or motion still on its way
-  /// poses the bind pose meanwhile.
+  /// poses the bind pose meanwhile. The bones its host hides collapse from the frame its skeleton is read, an object
+  /// the scene poses hiding the scene's as well.
   pub(crate) fn pose(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -117,6 +119,16 @@ impl LevelAnimation {
     let mut is_moved: bool = false;
 
     for (handle, object) in objects.iter_mut() {
+      let mut is_newly_hidden: bool = false;
+
+      if object.hidden_bones.is_none()
+        && let Some(skeleton) = animations.get(source, &object.visual)
+      {
+        object.hidden_bones = Some(skeleton.list_hidden_bones(&object.bone_visibility));
+        object.posed = None;
+        is_newly_hidden = true;
+      }
+
       let transforms: Option<Vec<f32>> = match object.mixer.as_mut() {
         Some(mixer) => {
           let skeleton: Option<&Arc<AnimatedSkeleton>> = animations.get(source, &object.visual);
@@ -145,7 +157,7 @@ impl LevelAnimation {
             }
           }
 
-          if mixer.is_empty() && object.skeleton.is_settled() {
+          if mixer.is_empty() && object.skeleton.is_settled() && !is_newly_hidden {
             continue;
           }
 
@@ -172,12 +184,13 @@ impl LevelAnimation {
             .map(|(skeleton, clip)| skeleton.pose_clip(&clip, AnimationClip::get_frame_time(pose.frame)))
         }
       };
-      let hidden: &[u32] = if object.mixer.is_some() {
-        &[]
-      } else {
-        &pose.hidden_bones
+      let own: &[u32] = object.hidden_bones.as_deref().unwrap_or_default();
+      let hidden: Cow<'_, [u32]> = match object.mixer {
+        Some(_) => Cow::Borrowed(own),
+        None if own.is_empty() => Cow::Borrowed(&pose.hidden_bones),
+        None => Cow::Owned(pose.hidden_bones.iter().chain(own).copied().collect()),
       };
-      let (current, previous) = object.skeleton.pose(transforms.as_deref(), hidden);
+      let (current, previous) = object.skeleton.pose(transforms.as_deref(), &hidden);
 
       updates.push(RenderSceneUpdate::PoseObject {
         handle: *handle,

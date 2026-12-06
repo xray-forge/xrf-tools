@@ -65,8 +65,8 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
   revision, or returns `Unchanged`, so the world merges only on new revisions. `Waiting` keeps the scene's objects
   unloaded until the first answer.
 - Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
-  spawn group, such as creatures, are always shown. A change of visual, transform, group or pick name re-places the
-  object. The scene keeps the provider across reopens and renderer restarts.
+  spawn group, such as creatures, are always shown. A change of visual, transform, group, pick name or the bones it
+  shows (`bone_visibility`) re-places the object. The scene keeps the provider across reopens and renderer restarts.
 - A model stays posted until the scene clears, even when no object uses it.
 
 ### Reports

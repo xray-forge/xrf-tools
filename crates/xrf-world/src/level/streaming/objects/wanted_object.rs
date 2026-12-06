@@ -1,6 +1,7 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer::{StaticModelPlace, StaticObjectProxy};
 use xrf_renderer_core::ProxyHandle;
+use xrf_visual::BoneVisibility;
 
 use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_object_key::WorldObjectKey;
@@ -23,4 +24,6 @@ pub(crate) struct WantedObject {
   pub standing: Option<ProxyHandle<StaticObjectProxy>>,
   /// The parent bone it hangs from, its transform then from that bone; it stands only once its parent does.
   pub attachment: Option<WorldHostAttachment>,
+  /// The bones shown or hidden over its skinned visual's, in order; empty for every bone shown.
+  pub bone_visibility: Vec<BoneVisibility>,
 }

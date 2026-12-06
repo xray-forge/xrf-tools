@@ -88,6 +88,7 @@ impl WeaponConfig {
       scope_status: Self::read_addon_status(section, "scope_status"),
       silencer_status: Self::read_addon_status(section, "silencer_status"),
       grenade_launcher_status: Self::read_addon_status(section, "grenade_launcher_status"),
+      is_modular_attachments: section.read_or("modular_attachments", false),
       is_zoom_enabled: section.require_or("zoom_enabled", false),
       zoom_rotate_time: section.require_or("zoom_rotate_time", Self::FALLBACK_ZOOM_ROTATE_TIME),
       hud_fov: Self::read_hud_fov(section),

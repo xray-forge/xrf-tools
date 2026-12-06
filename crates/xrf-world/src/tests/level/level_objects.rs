@@ -13,7 +13,7 @@ use xrf_renderer::{
   RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorkers, RenderWorld, StaticModelMobility,
   StaticModelPlace, StaticObjectLighting, StaticObjectTransform,
 };
-use xrf_visual::HemiEstimator;
+use xrf_visual::{BoneVisibility, HemiEstimator};
 
 use crate::contract::world_toggles::WorldToggles;
 use crate::host::object::world_host_attachment::WorldHostAttachment;
@@ -192,6 +192,7 @@ fn hosted(key: u64, visual: &Arc<str>, x: f32) -> WorldHostObject {
     group: Some(PROP),
     mobility: WorldObjectMobility::Static,
     attachment: None,
+    bone_visibility: Vec::new(),
   }
 }
 
@@ -477,6 +478,46 @@ fn stands_a_hosted_object_again_once_when_its_mobility_changes() {
     }
   );
   assert!(list_transform_updates(&frames).is_empty());
+}
+
+// The bones a host shows are posed on the object as it stands, so a change to them stands it again.
+#[test]
+fn stands_a_hosted_object_again_once_when_its_bone_visibility_changes() {
+  let Shown { mut world, viewport } = show(TestLevelSource {
+    visuals: vec![String::from("crate")],
+    ..TestLevelSource::default()
+  });
+  let provider: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
+  let crate_visual: Arc<str> = Arc::from("crate");
+
+  world.set_object_provider(viewport, Arc::clone(&provider) as Arc<dyn WorldObjectProvider>);
+  provider.set(1, vec![hosted(1, &crate_visual, 0.0)]);
+  advance_until_done(&mut world);
+
+  provider.set(
+    2,
+    vec![WorldHostObject {
+      bone_visibility: vec![BoneVisibility {
+        bone: Arc::from("lid"),
+        is_visible: false,
+      }],
+      ..hosted(1, &crate_visual, 0.0)
+    }],
+  );
+
+  let mut frames: Vec<RenderSceneFrame> = advance(&mut world, 1);
+
+  frames.extend(advance_until_done(&mut world));
+  frames.extend(advance(&mut world, 3));
+
+  assert_eq!(
+    Stood::count(&frames),
+    Stood {
+      models: 0,
+      added: 1,
+      removed: 1,
+    }
+  );
 }
 
 /// Creates a first-person hosted object no group holds, as `hosted` does, hanging from a bone of `parent` when given.

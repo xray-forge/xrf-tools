@@ -39,6 +39,8 @@ pub struct WeaponConfig {
   pub scope_status: WeaponAddonStatus,
   pub silencer_status: WeaponAddonStatus,
   pub grenade_launcher_status: WeaponAddonStatus,
+  /// Whether its scopes draw as models of their own over the scope bone (`modular_attachments`).
+  pub is_modular_attachments: bool,
   /// Whether it aims down the sights (`zoom_enabled`).
   pub is_zoom_enabled: bool,
   /// Seconds the hands take toward the sights and back, about two fifths of the way in that time

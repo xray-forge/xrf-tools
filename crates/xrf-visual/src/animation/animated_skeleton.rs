@@ -8,6 +8,7 @@ use crate::animation::animation_clip::AnimationClip;
 use crate::animation::animation_clip_info::AnimationClipInfo;
 use crate::animation::animation_library::AnimationLibrary;
 use crate::animation::bone_key::BoneKey;
+use crate::animation::bone_visibility::BoneVisibility;
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::visual::visual_skeleton::VisualSkeleton;
@@ -130,6 +131,40 @@ impl AnimatedSkeleton {
   /// The name of bone `bone` (`LL_BoneName_dbg`); `None` past its bones.
   pub fn get_bone_name(&self, bone: usize) -> Option<&str> {
     self.names.get(bone).map(String::as_str)
+  }
+
+  /// The bones `visibility` leaves hidden, ascending: every bone starts shown, then each entry in turn shows or hides
+  /// its bone and every bone under it, so a later entry overrides an earlier one where they overlap. An entry naming no
+  /// bone of this skeleton sets nothing.
+  pub fn list_hidden_bones(&self, visibility: &[BoneVisibility]) -> Vec<u32> {
+    let mut is_shown: Vec<bool> = vec![true; self.count_bones()];
+
+    for BoneVisibility { bone, is_visible } in visibility {
+      let Some(top) = self.find_bone(bone) else {
+        continue;
+      };
+
+      for (index, shown) in is_shown.iter_mut().enumerate() {
+        if self.is_under(index, top) {
+          *shown = *is_visible;
+        }
+      }
+    }
+
+    is_shown
+      .iter()
+      .enumerate()
+      .filter(|(_, shown)| !**shown)
+      .filter_map(|(index, _)| u32::try_from(index).ok())
+      .collect()
+  }
+
+  /// Whether `bone` is `top` or hangs under it; the walk up stops after as many steps as there are bones, so a cycle
+  /// of parents cannot hold it.
+  fn is_under(&self, bone: usize, top: usize) -> bool {
+    std::iter::successors(Some(bone), |index| self.parents[*index])
+      .take(self.count_bones())
+      .any(|index| index == top)
   }
 
   /// Every motion it can play, the first library's first, each name once.

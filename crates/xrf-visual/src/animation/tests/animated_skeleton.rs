@@ -1,5 +1,6 @@
 //! Holds how a skeleton finds what it plays: motions by name across its libraries, each bone by name in their
-//! partitions, and a motion naming no partition played on every one; and how a locked root poses.
+//! partitions, and a motion naming no partition played on every one; how a locked root poses; and which bones a
+//! visibility list hides.
 
 use std::sync::Arc;
 
@@ -10,6 +11,7 @@ use crate::animation::animated_skeleton::AnimatedSkeleton;
 use crate::animation::animation_clip::AnimationClip;
 use crate::animation::animation_library::AnimationLibrary;
 use crate::animation::animation_mixer::AnimationMixer;
+use crate::animation::bone_visibility::BoneVisibility;
 use crate::animation::tests::fixtures::definition;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::tests::fixtures::{bind, bones, vector};
@@ -58,6 +60,37 @@ fn skeleton(libraries: Vec<Arc<AnimationLibrary>>) -> AnimatedSkeleton {
     .collect();
 
   AnimatedSkeleton::new(&bones, &binds, libraries).expect("expect the binds to pair with the bones")
+}
+
+fn shown(bone: &str) -> BoneVisibility {
+  BoneVisibility {
+    bone: Arc::from(bone),
+    is_visible: true,
+  }
+}
+
+fn hidden(bone: &str) -> BoneVisibility {
+  BoneVisibility {
+    bone: Arc::from(bone),
+    is_visible: false,
+  }
+}
+
+// Hiding a bone hides everything under it, a later entry overrides an earlier one, names are blind to case, and a name
+// no bone has sets nothing.
+#[test]
+fn hides_a_bone_with_everything_under_it_in_the_order_asked() {
+  let skeleton: AnimatedSkeleton = skeleton(Vec::new());
+
+  assert_eq!(skeleton.list_hidden_bones(&[]), Vec::<u32>::new());
+  assert_eq!(skeleton.list_hidden_bones(&[hidden("SPINE")]), [0, 1, 2]);
+  assert_eq!(skeleton.list_hidden_bones(&[hidden("l_leg")]), [1]);
+  assert_eq!(skeleton.list_hidden_bones(&[hidden("spine"), shown("head")]), [0, 1]);
+  assert_eq!(
+    skeleton.list_hidden_bones(&[hidden("head"), shown("spine")]),
+    Vec::<u32>::new()
+  );
+  assert_eq!(skeleton.list_hidden_bones(&[hidden("wpn_scope")]), Vec::<u32>::new());
 }
 
 #[test]

@@ -15,6 +15,7 @@ pub use crate::config::camera_recoil::CameraRecoil;
 pub use crate::config::shooter_accuracy::ShooterAccuracy;
 pub use crate::config::weapon_addon_status::WeaponAddonStatus;
 pub use crate::config::weapon_ballistics::WeaponBallistics;
+pub use crate::config::weapon_bone_visibility::WeaponBoneVisibility;
 pub use crate::config::weapon_config::WeaponConfig;
 pub use crate::config::weapon_configs::WeaponConfigs;
 pub use crate::config::weapon_difficulty::WeaponDifficulty;

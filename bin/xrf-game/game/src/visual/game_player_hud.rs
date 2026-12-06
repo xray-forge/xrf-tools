@@ -2,10 +2,12 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
 use xrf_game_weapons::{
-  HudMotion, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig, WeaponHudPlacement,
+  HudMotion, WeaponBoneVisibility, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig,
+  WeaponHudPlacement,
 };
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_math::{Affine3d, Vector3d};
+use xrf_visual::BoneVisibility;
 use xrf_world::{
   WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostLight, WorldHostObject, WorldHostSocket,
   WorldHostTransform, WorldObjectKey, WorldObjectMobility,
@@ -19,7 +21,8 @@ use crate::visual::game_shot_light::GameShotLight;
 
 /// The player's first-person hands and the firearm drawn in them, as X-Ray's `player_hud` draws them: the hands stand
 /// before the eye where the weapon's hud section places them, moved by aiming as `CWeapon::UpdateHudAdditional` eases
-/// them, the weapon hangs from the hands' anchor bone by its root, and both play the hud motion the weapon state plays;
+/// them, the weapon hangs from the hands' anchor bone by its root, showing only the addons it carries
+/// (`CWeapon::UpdateHUDAddonsVisibility`), and both play the hud motion the weapon state plays;
 /// each shot flashes, flames and smokes at the weapon's fire point. Presentation only: the easing and the muzzle are
 /// kept here, and nothing reaches game state.
 pub(crate) struct GamePlayerHud {
@@ -161,9 +164,10 @@ impl GamePlayerHud {
   }
 
   /// Appends the hands and the weapon `frame` draws: the hands first person before the eye, the weapon hanging from
-  /// their anchor bone; the weapon is left out without an item visual or such a bone.
+  /// their anchor bone with the bones of addons it does not carry hidden; the weapon is left out without an item visual
+  /// or such a bone.
   pub(crate) fn append_objects(&self, frame: &GameFrame, objects: &mut Vec<WorldHostObject>) {
-    let (Some(hands), Some((_, _, hud))) = (self.hands.visual.as_ref(), self.find_drawn(frame)) else {
+    let (Some(hands), Some((_, config, hud))) = (self.hands.visual.as_ref(), self.find_drawn(frame)) else {
       return;
     };
     let placement: &WeaponHudPlacement = &hud.placement;
@@ -176,6 +180,7 @@ impl GamePlayerHud {
       is_animated: true,
       transform: Self::get_hands_transform(placement, &self.get_offset()),
       attachment: None,
+      bone_visibility: Vec::new(),
       group: None,
       mobility: WorldObjectMobility::FirstPerson,
     });
@@ -200,6 +205,14 @@ impl GamePlayerHud {
         bone: Arc::clone(bone),
         is_root_locked: true,
       }),
+      bone_visibility: config
+        .list_addon_bones()
+        .into_iter()
+        .map(|WeaponBoneVisibility { bone, is_visible }| BoneVisibility {
+          bone: Arc::from(bone),
+          is_visible,
+        })
+        .collect(),
       group: None,
       mobility: WorldObjectMobility::FirstPerson,
     });
