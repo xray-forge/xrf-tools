@@ -5,7 +5,7 @@ use full_moon::ast::{
 use full_moon::visitors::Visitor;
 
 use crate::lua_scope::LuaScope;
-use crate::xray_lua_value::XRayLuaValue;
+use crate::xray_lua_value::XrayLuaValue;
 
 /// Collects the functions a script defines for others to call by name: every non-local function it declares or
 /// assigns to a plain name, and the names it registers through xrf-engine's `extern(name, value)`.
@@ -77,7 +77,7 @@ impl Visitor for LuaDefinitionCollector {
     // Only a literal name is known without running the script.
     let Some(name) = arguments
       .next()
-      .map(|first| XRayLuaValue::of(first, &scope))
+      .map(|first| XrayLuaValue::of(first, &scope))
       .and_then(|name| name.as_string().map(str::to_owned))
     else {
       return;
@@ -88,7 +88,7 @@ impl Visitor for LuaDefinitionCollector {
       for field in table.fields() {
         let member: Option<String> = match field {
           Field::NameKey { key, .. } => Some(key.token().to_string()),
-          Field::ExpressionKey { key, .. } => XRayLuaValue::of(key, &scope).as_string().map(str::to_owned),
+          Field::ExpressionKey { key, .. } => XrayLuaValue::of(key, &scope).as_string().map(str::to_owned),
           _ => None,
         };
 

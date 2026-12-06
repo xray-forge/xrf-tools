@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::build_prj::models::build_prj_lod_face::BuildPrjLodFace;

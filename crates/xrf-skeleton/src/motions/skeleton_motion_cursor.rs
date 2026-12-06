@@ -1,4 +1,4 @@
-use xrf_chunk::XRayRead;
+use xrf_chunk::XrayRead;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Quaternion, Vector3d};
 

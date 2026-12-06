@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 /// `hdrLEVEL` in c++ codebase, stored in the `fsL_HEADER` chunk of the `level` file.

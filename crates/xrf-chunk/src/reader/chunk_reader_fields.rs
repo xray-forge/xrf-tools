@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 
-use crate::bytes::xray_read::XRayRead;
+use crate::bytes::xray_read::XrayRead;
 use crate::field::chunk_field_reader::ChunkFieldReader;
 use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_data_source::ChunkDataSource;
@@ -14,35 +14,35 @@ impl<D: ChunkDataSource> ChunkFieldReader for ChunkReader<D> {
 
   #[inline]
   fn read_u8(&mut self) -> XrfResult<u8> {
-    Ok(XRayRead::read_u8(self)?)
+    Ok(XrayRead::read_u8(self)?)
   }
 
   #[inline]
   fn read_u16(&mut self) -> XrfResult<u16> {
-    Ok(XRayRead::read_u16(self)?)
+    Ok(XrayRead::read_u16(self)?)
   }
 
   #[inline]
   fn read_u32(&mut self) -> XrfResult<u32> {
-    Ok(XRayRead::read_u32(self)?)
+    Ok(XrayRead::read_u32(self)?)
   }
 
   #[inline]
   fn read_u64(&mut self) -> XrfResult<u64> {
-    Ok(XRayRead::read_u64(self)?)
+    Ok(XrayRead::read_u64(self)?)
   }
 
   #[inline]
   fn read_f32(&mut self) -> XrfResult<f32> {
-    Ok(XRayRead::read_f32(self)?)
+    Ok(XrayRead::read_f32(self)?)
   }
 
   #[inline]
   fn read_vector3(&mut self) -> XrfResult<[f32; 3]> {
     Ok([
-      XRayRead::read_f32(self)?,
-      XRayRead::read_f32(self)?,
-      XRayRead::read_f32(self)?,
+      XrayRead::read_f32(self)?,
+      XrayRead::read_f32(self)?,
+      XrayRead::read_f32(self)?,
     ])
   }
 

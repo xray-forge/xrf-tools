@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 /// One edge between two nodes of a patrol path, by their positions in the path's own node list.

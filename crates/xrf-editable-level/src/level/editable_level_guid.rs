@@ -1,6 +1,6 @@
 use std::io::{Read, Write};
 
-use xrf_chunk::{XRayRead, XRayWrite};
+use xrf_chunk::{XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_ini::IniSection;
 

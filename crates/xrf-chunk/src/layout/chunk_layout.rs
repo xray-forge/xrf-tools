@@ -68,8 +68,8 @@ mod tests {
 
   use xrf_error::XrfResult;
 
-  use crate::bytes::xray_read::XRayRead;
-  use crate::bytes::xray_write::XRayWrite;
+  use crate::bytes::xray_read::XrayRead;
+  use crate::bytes::xray_write::XrayWrite;
   use crate::layout::chunk_layout::ChunkLayout;
   use crate::layout::chunk_payload::ChunkPayload;
   use crate::layout::chunk_sequence::ChunkSequence;

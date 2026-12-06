@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 /// One triangle of the collision mesh the SDK exports beside a static visual: three `u32` corners into the collision

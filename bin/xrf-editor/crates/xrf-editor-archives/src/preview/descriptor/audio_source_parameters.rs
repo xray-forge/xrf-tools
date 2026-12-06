@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_sound::XRaySoundParameters;
+use xrf_sound::XraySoundParameters;
 
 /// The X-Ray source parameters carried in a sound's first vorbis comment.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -13,8 +13,8 @@ pub(crate) struct AudioSourceParameters {
   pub max_ai_distance: f32,
 }
 
-impl From<&XRaySoundParameters> for AudioSourceParameters {
-  fn from(parameters: &XRaySoundParameters) -> Self {
+impl From<&XraySoundParameters> for AudioSourceParameters {
+  fn from(parameters: &XraySoundParameters) -> Self {
     Self {
       min_distance: parameters.min_distance,
       max_distance: parameters.max_distance,

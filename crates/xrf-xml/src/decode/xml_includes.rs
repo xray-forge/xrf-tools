@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XRayEncoding, decode_bytes_to_string_without_bom_handling, new_utf8_encoder};
+use xrf_utils::{XrayEncoding, decode_bytes_to_string_without_bom_handling, new_utf8_encoder};
 
 use crate::bytes::find_bytes;
 use crate::decode::XmlEncoding;
@@ -44,7 +44,7 @@ impl XmlIncludes {
       return Ok(source.to_vec());
     }
 
-    let encoding: XRayEncoding = XmlEncoding::find_declared(source)?.unwrap_or_else(new_utf8_encoder);
+    let encoding: XrayEncoding = XmlEncoding::find_declared(source)?.unwrap_or_else(new_utf8_encoder);
     let mut expanded: Vec<u8> = Vec::with_capacity(source.len());
 
     Self::expand_into(source, encoding, read, 0, &mut expanded)?;
@@ -61,7 +61,7 @@ impl XmlIncludes {
       return Vec::new();
     }
 
-    let encoding: XRayEncoding = XmlEncoding::find_declared(source)
+    let encoding: XrayEncoding = XmlEncoding::find_declared(source)
       .ok()
       .flatten()
       .unwrap_or_else(new_utf8_encoder);
@@ -74,7 +74,7 @@ impl XmlIncludes {
 
   fn expand_into(
     source: &[u8],
-    encoding: XRayEncoding,
+    encoding: XrayEncoding,
     read: &mut dyn FnMut(&str) -> XrfResult<Vec<u8>>,
     depth: usize,
     expanded: &mut Vec<u8>,
@@ -108,7 +108,7 @@ impl XmlIncludes {
   ///
   /// Follows `ParseInclude` in `xrCore/XML/XMLDocument.cpp`: blanks may precede the directive and the opening quote,
   /// and a name missing its closing quote runs to the end of the line.
-  fn parse_include(line: &[u8], encoding: XRayEncoding) -> XrfResult<Option<String>> {
+  fn parse_include(line: &[u8], encoding: XrayEncoding) -> XrfResult<Option<String>> {
     let line: &[u8] = Self::trim_blanks(line);
 
     let Some(rest) = line.strip_prefix(Self::DIRECTIVE) else {

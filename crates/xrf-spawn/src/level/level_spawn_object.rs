@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 

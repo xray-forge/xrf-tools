@@ -3,7 +3,7 @@ use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub};
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter, ChunkRecord, XRayBytes};
+use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter, ChunkRecord, XrayBytes};
 use xrf_error::{XrfError, XrfResult};
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -271,9 +271,9 @@ impl ChunkRecord<12> for Vector3d<f32> {
   #[inline]
   fn decode(bytes: &[u8; 12]) -> Self {
     Self::new(
-      XRayBytes::read_f32(&bytes[0..4]),
-      XRayBytes::read_f32(&bytes[4..8]),
-      XRayBytes::read_f32(&bytes[8..12]),
+      XrayBytes::read_f32(&bytes[0..4]),
+      XrayBytes::read_f32(&bytes[4..8]),
+      XrayBytes::read_f32(&bytes[8..12]),
     )
   }
 
@@ -281,9 +281,9 @@ impl ChunkRecord<12> for Vector3d<f32> {
   fn encode(&self) -> [u8; 12] {
     let mut bytes: [u8; 12] = [0; 12];
 
-    XRayBytes::write_f32(&mut bytes[0..4], self.x);
-    XRayBytes::write_f32(&mut bytes[4..8], self.y);
-    XRayBytes::write_f32(&mut bytes[8..12], self.z);
+    XrayBytes::write_f32(&mut bytes[0..4], self.x);
+    XrayBytes::write_f32(&mut bytes[4..8], self.y);
+    XrayBytes::write_f32(&mut bytes[8..12], self.z);
 
     bytes
   }

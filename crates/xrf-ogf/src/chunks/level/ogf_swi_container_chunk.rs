@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 /// Link to a sliding window table stored outside the visual, `OGF_SWICONTAINER`: an index into the level's `fsL_SWIS`.

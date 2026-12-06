@@ -42,13 +42,13 @@ impl LevelSector {
     let mut portals: Vec<u16> = Vec::with_capacity((size / Self::PORTAL_ID_SIZE) as usize);
 
     for _ in 0..size / Self::PORTAL_ID_SIZE {
-      portals.push(xrf_chunk::XRayRead::read_u16(&mut portals_chunk)?);
+      portals.push(xrf_chunk::XrayRead::read_u16(&mut portals_chunk)?);
     }
 
     portals_chunk.assert_read("Expect all data to be read from level sector portals chunk")?;
 
     let mut root_chunk: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::ROOT_CHUNK_ID)?;
-    let root: u32 = xrf_chunk::XRayRead::read_u32(&mut root_chunk)?;
+    let root: u32 = xrf_chunk::XrayRead::read_u32(&mut root_chunk)?;
 
     root_chunk.assert_read("Expect all data to be read from level sector root chunk")?;
 

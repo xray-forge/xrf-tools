@@ -1,14 +1,14 @@
-use xrf_lua::{XRayLuaChainedCall, XRayLuaMethodCall, XRayLuaValue};
+use xrf_lua::{XrayLuaChainedCall, XrayLuaMethodCall, XrayLuaValue};
 
-use crate::script::XRayShaderBlendFactor;
+use crate::script::XrayShaderBlendFactor;
 
 /// The render state a shader script sets on one pass, in the calls chained onto its `shader:begin`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct XRayShaderPassState {
+pub struct XrayShaderPassState {
   /// Whether the pass is composited rather than written, `blend(true, ...)`.
   pub is_blended: bool,
-  pub blend_source: Option<XRayShaderBlendFactor>,
-  pub blend_destination: Option<XRayShaderBlendFactor>,
+  pub blend_source: Option<XrayShaderBlendFactor>,
+  pub blend_destination: Option<XrayShaderBlendFactor>,
   /// Whether the pass discards texels below its reference, `aref(true, n)`.
   pub is_alpha_tested: bool,
   pub alpha_reference: Option<u8>,
@@ -24,7 +24,7 @@ pub struct XRayShaderPassState {
   pub is_emissive: bool,
 }
 
-impl XRayShaderPassState {
+impl XrayShaderPassState {
   /// A pass sets depth test and write on unless it says otherwise, which is what a fresh state is.
   const DEFAULT: Self = Self {
     alpha_reference: None,
@@ -40,7 +40,7 @@ impl XRayShaderPassState {
   };
 
   /// Reads the state off the calls chained onto one `shader:begin`.
-  pub fn of(call: &XRayLuaMethodCall) -> Self {
+  pub fn of(call: &XrayLuaMethodCall) -> Self {
     let mut state: Self = Self::DEFAULT;
 
     for chained in call.chained() {
@@ -59,32 +59,32 @@ impl XRayShaderPassState {
   }
 
   /// Whether the call's first argument is the literal `true`, which is how every one of these switches is written.
-  fn is_switched_on(chained: &XRayLuaChainedCall) -> bool {
-    chained.argument(0).is_some_and(XRayLuaValue::is_true)
+  fn is_switched_on(chained: &XrayLuaChainedCall) -> bool {
+    chained.argument(0).is_some_and(XrayLuaValue::is_true)
   }
 
-  fn read_blend(&mut self, chained: &XRayLuaChainedCall) {
+  fn read_blend(&mut self, chained: &XrayLuaChainedCall) {
     self.is_blended = Self::is_switched_on(chained);
     self.blend_source = Self::factor(chained.argument(1));
     self.blend_destination = Self::factor(chained.argument(2));
   }
 
-  fn read_alpha_reference(&mut self, chained: &XRayLuaChainedCall) {
+  fn read_alpha_reference(&mut self, chained: &XrayLuaChainedCall) {
     self.is_alpha_tested = Self::is_switched_on(chained);
     self.alpha_reference = chained
       .argument(1)
-      .and_then(XRayLuaValue::as_number)
+      .and_then(XrayLuaValue::as_number)
       .map(|reference| reference.clamp(0.0, f64::from(u8::MAX)) as u8);
   }
 
-  fn read_depth(&mut self, chained: &XRayLuaChainedCall) {
+  fn read_depth(&mut self, chained: &XrayLuaChainedCall) {
     self.is_depth_tested = Self::is_switched_on(chained);
-    self.is_depth_written = chained.argument(1).is_some_and(XRayLuaValue::is_true);
+    self.is_depth_written = chained.argument(1).is_some_and(XrayLuaValue::is_true);
   }
 
-  fn factor(value: Option<&XRayLuaValue>) -> Option<XRayShaderBlendFactor> {
+  fn factor(value: Option<&XrayLuaValue>) -> Option<XrayShaderBlendFactor> {
     value
-      .and_then(XRayLuaValue::as_name)
-      .and_then(XRayShaderBlendFactor::of)
+      .and_then(XrayLuaValue::as_name)
+      .and_then(XrayShaderBlendFactor::of)
   }
 }

@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::narrow_format_size;
 
@@ -231,7 +231,7 @@ impl OgfGeometry {
 mod tests {
   use std::io::Write;
 
-  use xrf_chunk::{ChunkReader, ChunkWriter, XRayWrite};
+  use xrf_chunk::{ChunkReader, ChunkWriter, XrayWrite};
   use xrf_error::XrfResult;
   use xrf_math::Vector3d;
   use xrf_test_utils::{FileSlice, GeneratedResources};

@@ -1,15 +1,15 @@
-use crate::source::{XRayShader, XRayShaderImportReference};
+use crate::source::{XrayShader, XrayShaderImportReference};
 
 /// A resolved shader source imported by another shader source.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct XRayShaderImport {
+pub struct XrayShaderImport {
   line_number: usize,
   path: String,
-  shader: Box<XRayShader>,
+  shader: Box<XrayShader>,
 }
 
-impl XRayShaderImport {
-  pub(crate) fn from_reference(reference: XRayShaderImportReference, shader: XRayShader) -> Self {
+impl XrayShaderImport {
+  pub(crate) fn from_reference(reference: XrayShaderImportReference, shader: XrayShader) -> Self {
     Self {
       line_number: reference.line_number(),
       path: reference.into_path(),
@@ -25,7 +25,7 @@ impl XRayShaderImport {
     &self.path
   }
 
-  pub fn shader(&self) -> &XRayShader {
+  pub fn shader(&self) -> &XrayShader {
     &self.shader
   }
 }

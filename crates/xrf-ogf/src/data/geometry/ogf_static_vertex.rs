@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkWriter, XRayBytes, XRayWrite};
+use xrf_chunk::{ChunkWriter, XrayBytes, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
@@ -27,17 +27,17 @@ impl OgfStaticVertex {
       normal: format.has_normal.then(|| Self::take_vector(&mut cursor)),
       point_size: format
         .has_point_size
-        .then(|| XRayBytes::read_f32(Self::take(&mut cursor))),
-      diffuse: format.has_diffuse.then(|| XRayBytes::read_u32(Self::take(&mut cursor))),
+        .then(|| XrayBytes::read_f32(Self::take(&mut cursor))),
+      diffuse: format.has_diffuse.then(|| XrayBytes::read_u32(Self::take(&mut cursor))),
       specular: format
         .has_specular
-        .then(|| XRayBytes::read_u32(Self::take(&mut cursor))),
+        .then(|| XrayBytes::read_u32(Self::take(&mut cursor))),
       texture_coordinates: format
         .texture_coordinate_sizes
         .iter()
         .map(|size| {
           (0..*size)
-            .map(|_| XRayBytes::read_f32(Self::take(&mut cursor)))
+            .map(|_| XrayBytes::read_f32(Self::take(&mut cursor)))
             .collect()
         })
         .collect(),
@@ -99,9 +99,9 @@ impl OgfStaticVertex {
 
   fn take_vector(cursor: &mut &[u8]) -> Vector3d {
     Vector3d::new(
-      XRayBytes::read_f32(Self::take(cursor)),
-      XRayBytes::read_f32(Self::take(cursor)),
-      XRayBytes::read_f32(Self::take(cursor)),
+      XrayBytes::read_f32(Self::take(cursor)),
+      XrayBytes::read_f32(Self::take(cursor)),
+      XrayBytes::read_f32(Self::take(cursor)),
     )
   }
 

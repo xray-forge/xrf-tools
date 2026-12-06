@@ -6,12 +6,12 @@ use xrf_utils::format_path;
 use crate::source::ShaderRenderer;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct XRayShaderImportReference {
+pub(crate) struct XrayShaderImportReference {
   line_number: usize,
   path: String,
 }
 
-impl XRayShaderImportReference {
+impl XrayShaderImportReference {
   pub(crate) fn parse_all(path: &Path, renderer: ShaderRenderer, source: &[u8]) -> XrfResult<Vec<Self>> {
     match renderer {
       ShaderRenderer::DirectX11 => Self::parse_directx11(path, source),

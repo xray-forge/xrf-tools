@@ -6,7 +6,7 @@ use xrf_utils::{encode_string_to_bytes, new_windows1250_encoder, new_windows1251
 
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
-fn write_encoded(relative_path: &str, source: &str, encoding: xrf_utils::XRayEncoding) -> XrfResult<PathBuf> {
+fn write_encoded(relative_path: &str, source: &str, encoding: xrf_utils::XrayEncoding) -> XrfResult<PathBuf> {
   Ok(GeneratedResources::write(
     relative_path,
     encode_string_to_bytes(source, encoding)?,

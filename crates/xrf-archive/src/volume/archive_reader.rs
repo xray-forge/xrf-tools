@@ -6,11 +6,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XRayRead};
+use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 use xrf_lzhuf::LzhufDecoder;
 use xrf_utils::{
-  XRayEncoding, decode_bytes_to_string_without_bom_handling, format_path, new_declared_vec, new_windows1251_encoder,
+  XrayEncoding, decode_bytes_to_string_without_bom_handling, format_path, new_declared_vec, new_windows1251_encoder,
 };
 
 use crate::volume::archive_constants::{
@@ -49,7 +49,7 @@ impl ArchiveReader {
   }
 
   /// Encoding of a volume's header strings.
-  fn header_encoding() -> XRayEncoding {
+  fn header_encoding() -> XrayEncoding {
     new_windows1251_encoder()
   }
 
@@ -277,7 +277,7 @@ mod tests {
   use std::fs;
   use std::path::PathBuf;
 
-  use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, XRayWrite};
+  use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, XrayWrite};
   use xrf_lzhuf::LzhufEncoder;
   use xrf_test_utils::GeneratedResources;
 

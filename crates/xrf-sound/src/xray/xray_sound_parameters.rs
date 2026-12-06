@@ -4,27 +4,27 @@ use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::vorbis::vorbis_packet_reader::VorbisPacketReader;
-use crate::xray::xray_sound_comment_version::XRaySoundCommentVersion;
-use crate::xray::xray_sound_game_type::XRaySoundGameType;
+use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
+use crate::xray::xray_sound_game_type::XraySoundGameType;
 
 /// How the engine plays a sound as a source in the world, `SoundSourceInfo` (`xrSound/SoundRender_Source.h`), and
 /// what the SDK's sound editor edits as `ESoundThumbnail`. By default the engine's own, which it plays a sound with when
 /// the sound carries none.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct XRaySoundParameters {
+pub struct XraySoundParameters {
   /// Metres within which the sound plays at full volume.
   pub min_distance: f32,
   /// Metres past which the sound is not heard.
   pub max_distance: f32,
   /// The volume the sound plays at before distance, where 1 is as recorded.
   pub base_volume: f32,
-  pub game_type: XRaySoundGameType,
+  pub game_type: XraySoundGameType,
   /// Metres past which the AI does not hear the sound.
   pub max_ai_distance: f32,
 }
 
-impl XRaySoundParameters {
+impl XraySoundParameters {
   /// The shortest maximum distance, and maximum AI distance, `CSoundRender_Source::LoadWave` loads a sound with.
   pub const MINIMUM_MAX_DISTANCE: f32 = 0.1;
 
@@ -40,23 +40,23 @@ impl XRaySoundParameters {
   /// Reads the parameter block of the first comment as `CSoundRender_Source::LoadWave` does: a `u32` version, then that
   /// version's fields. Version 1 stores no base volume, which reads as 1, and versions 1 and 2 no maximum AI distance,
   /// which reads as the maximum distance. None for a comment holding no version the engine reads
-  /// ([`XRaySoundCommentVersion::read`]).
-  pub(crate) fn read(comment: &[u8]) -> Result<Option<(XRaySoundCommentVersion, Self)>, String> {
-    let Some(version) = XRaySoundCommentVersion::read(comment) else {
+  /// ([`XraySoundCommentVersion::read`]).
+  pub(crate) fn read(comment: &[u8]) -> Result<Option<(XraySoundCommentVersion, Self)>, String> {
+    let Some(version) = XraySoundCommentVersion::read(comment) else {
       return Ok(None);
     };
-    let mut reader: VorbisPacketReader<'_> = VorbisPacketReader::new(&comment[XRaySoundCommentVersion::SIZE..]);
+    let mut reader: VorbisPacketReader<'_> = VorbisPacketReader::new(&comment[XraySoundCommentVersion::SIZE..]);
 
     let min_distance: f32 = reader.read_f32("minimum distance")?;
     let max_distance: f32 = reader.read_f32("maximum distance")?;
     let base_volume: f32 = match version {
-      XRaySoundCommentVersion::V1 => 1.0,
-      XRaySoundCommentVersion::V2 | XRaySoundCommentVersion::V3 => reader.read_f32("base volume")?,
+      XraySoundCommentVersion::V1 => 1.0,
+      XraySoundCommentVersion::V2 | XraySoundCommentVersion::V3 => reader.read_f32("base volume")?,
     };
-    let game_type: XRaySoundGameType = XRaySoundGameType::from(reader.read_u32("game type")?);
+    let game_type: XraySoundGameType = XraySoundGameType::from(reader.read_u32("game type")?);
     let max_ai_distance: f32 = match version {
-      XRaySoundCommentVersion::V1 | XRaySoundCommentVersion::V2 => max_distance,
-      XRaySoundCommentVersion::V3 => reader.read_f32("maximum AI distance")?,
+      XraySoundCommentVersion::V1 | XraySoundCommentVersion::V2 => max_distance,
+      XraySoundCommentVersion::V3 => reader.read_f32("maximum AI distance")?,
     };
     let parameters: Self = Self {
       min_distance,
@@ -82,7 +82,7 @@ impl XRaySoundParameters {
 
     let mut comment: Vec<u8> = Vec::with_capacity(24);
 
-    comment.extend_from_slice(&XRaySoundCommentVersion::CURRENT.get_code().to_le_bytes());
+    comment.extend_from_slice(&XraySoundCommentVersion::CURRENT.get_code().to_le_bytes());
     comment.extend_from_slice(&self.min_distance.to_le_bytes());
     comment.extend_from_slice(&self.max_distance.to_le_bytes());
     comment.extend_from_slice(&self.base_volume.to_le_bytes());
@@ -143,14 +143,14 @@ impl XRaySoundParameters {
   }
 }
 
-impl Default for XRaySoundParameters {
+impl Default for XraySoundParameters {
   /// `SoundSourceInfo`'s defaults, which `ESoundThumbnail` starts a sound with as well.
   fn default() -> Self {
     Self {
       min_distance: 1.0,
       max_distance: 300.0,
       base_volume: 1.0,
-      game_type: XRaySoundGameType::default(),
+      game_type: XraySoundGameType::default(),
       max_ai_distance: 300.0,
     }
   }

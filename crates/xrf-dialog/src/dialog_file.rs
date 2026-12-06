@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use xrf_error::XrfResult;
-use xrf_utils::XRayEncoding;
+use xrf_utils::XrayEncoding;
 use xrf_xml::{XmlElementSpan, XmlSourceDocument};
 
 use crate::conversation::dialog::Dialog;
@@ -19,7 +19,7 @@ pub struct DialogFile {
   source: String,
   dialogs: Vec<Dialog>,
   issues: Vec<DialogParseIssue>,
-  encoding: XRayEncoding,
+  encoding: XrayEncoding,
   byte_order_mark: Vec<u8>,
 }
 
@@ -54,7 +54,7 @@ impl DialogFile {
   /// # Errors
   ///
   /// Returns a parsing error when the document is malformed beyond what the engine accepts.
-  pub fn parse(source: String, encoding: XRayEncoding) -> XrfResult<Self> {
+  pub fn parse(source: String, encoding: XrayEncoding) -> XrfResult<Self> {
     Self::from_source(DialogSource {
       byte_order_mark: Vec::new(),
       encoding,
@@ -78,7 +78,7 @@ impl DialogFile {
   }
 
   /// The encoding the source was decoded with, and the one a rewrite has to use.
-  pub fn get_encoding(&self) -> XRayEncoding {
+  pub fn get_encoding(&self) -> XrayEncoding {
     self.encoding
   }
 

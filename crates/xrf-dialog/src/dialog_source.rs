@@ -2,13 +2,13 @@ use std::fs;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XRayEncoding, decode_bytes_to_string_without_bom_handling};
+use xrf_utils::{XrayEncoding, decode_bytes_to_string_without_bom_handling};
 use xrf_xml::XmlEngineSource;
 
 /// A dialog file's bytes, decoded, with what is needed to write them back.
 pub(crate) struct DialogSource {
   pub byte_order_mark: Vec<u8>,
-  pub encoding: XRayEncoding,
+  pub encoding: XrayEncoding,
   pub text: String,
 }
 
@@ -34,7 +34,7 @@ impl DialogSource {
   ///
   /// Returns an encoding error when the bytes are UTF-16 or do not decode as the encoding they claim.
   pub(crate) fn decode(data: &[u8]) -> XrfResult<Self> {
-    let encoding: XRayEncoding = XmlEngineSource::find_encoding(data)?;
+    let encoding: XrayEncoding = XmlEngineSource::find_encoding(data)?;
     let (mark, body) = XmlEngineSource::split_byte_order_mark(data);
 
     Ok(Self {

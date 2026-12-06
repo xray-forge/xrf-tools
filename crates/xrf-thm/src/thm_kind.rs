@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, XRayRead};
+use xrf_chunk::{ChunkDataSource, ChunkReader, XrayRead};
 use xrf_error::XrfResult;
 
 use crate::object::thm_group_file::ThmGroupFile;

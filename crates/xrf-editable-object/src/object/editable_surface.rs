@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 /// One surface of an editable object, `CSurface` as `EOBJ_CHUNK_SURFACES3` stores it: what a face's material is made

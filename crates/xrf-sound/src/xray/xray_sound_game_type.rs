@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 /// offers, `anomaly_type_token` (`xrGame/ai_sounds.cpp`), in its order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "u32", into = "u32")]
-pub enum XRaySoundGameType {
+pub enum XraySoundGameType {
   /// `sg_Undefined`: the AI hears nothing it tells apart.
   Undefined,
   ItemPickingUp,
@@ -34,7 +34,7 @@ pub enum XRaySoundGameType {
   Unknown(u32),
 }
 
-impl XRaySoundGameType {
+impl XraySoundGameType {
   /// Every type the SDK names, in the order its sound editor offers them.
   pub const NAMED: [Self; 21] = [
     Self::Undefined,
@@ -117,14 +117,14 @@ impl XRaySoundGameType {
   }
 }
 
-impl Default for XRaySoundGameType {
+impl Default for XraySoundGameType {
   /// `SoundSourceInfo::gameType` starts zeroed, and so does `ESoundThumbnail`'s.
   fn default() -> Self {
     Self::Undefined
   }
 }
 
-impl From<u32> for XRaySoundGameType {
+impl From<u32> for XraySoundGameType {
   fn from(mask: u32) -> Self {
     Self::NAMED
       .into_iter()
@@ -133,8 +133,8 @@ impl From<u32> for XRaySoundGameType {
   }
 }
 
-impl From<XRaySoundGameType> for u32 {
-  fn from(game_type: XRaySoundGameType) -> Self {
+impl From<XraySoundGameType> for u32 {
+  fn from(game_type: XraySoundGameType) -> Self {
     game_type.get_mask()
   }
 }

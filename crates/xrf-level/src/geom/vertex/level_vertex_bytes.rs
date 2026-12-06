@@ -1,4 +1,4 @@
-use xrf_chunk::XRayBytes;
+use xrf_chunk::XrayBytes;
 use xrf_math::{Vector2d, Vector3d};
 
 use crate::geom::vertex::level_vertex::LevelVertex;
@@ -39,9 +39,9 @@ impl<'a> LevelVertexBytes<'a> {
     let at: usize = usize::from(self.layout.get_position_offset());
 
     Vector3d {
-      x: XRayBytes::read_f32(&self.bytes[at..at + 4]),
-      y: XRayBytes::read_f32(&self.bytes[at + 4..at + 8]),
-      z: XRayBytes::read_f32(&self.bytes[at + 8..at + 12]),
+      x: XrayBytes::read_f32(&self.bytes[at..at + 4]),
+      y: XrayBytes::read_f32(&self.bytes[at + 4..at + 8]),
+      z: XrayBytes::read_f32(&self.bytes[at + 8..at + 12]),
     }
   }
 
@@ -159,6 +159,6 @@ impl<'a> LevelVertexBytes<'a> {
 
   /// One signed 16-bit component of a coordinate element, at a byte of the vertex counted wide.
   fn take_short(&self, at: usize) -> i16 {
-    XRayBytes::read_i16(&self.bytes[at..at + 2])
+    XrayBytes::read_i16(&self.bytes[at..at + 2])
   }
 }

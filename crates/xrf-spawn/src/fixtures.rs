@@ -1,5 +1,5 @@
 use uuid::{Uuid, uuid};
-use xrf_chunk::{ChunkReader, ChunkWriter, XRayWrite};
+use xrf_chunk::{ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 

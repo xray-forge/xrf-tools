@@ -5,12 +5,12 @@
 /// `hasInfoPortion("name")` calls `hasInfoPortion`; a call through anything else, such as `handlers[key]("name")`, names
 /// no function.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct XRayLuaStringCall {
+pub struct XrayLuaStringCall {
   function: Option<String>,
   arguments: Vec<String>,
 }
 
-impl XRayLuaStringCall {
+impl XrayLuaStringCall {
   pub(crate) fn from_parts(function: Option<String>, arguments: Vec<String>) -> Self {
     Self { function, arguments }
   }

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::JobHandle;
-use xrf_shaders::XRayShaderSourceLoader;
+use xrf_shaders::XrayShaderSourceLoader;
 use xrf_utils::format_path;
 use xrf_vfs::XraySearch;
 
@@ -26,7 +26,7 @@ impl<'a> GamedataShaderSourceLoader<'a> {
   }
 }
 
-impl XRayShaderSourceLoader for GamedataShaderSourceLoader<'_> {
+impl XrayShaderSourceLoader for GamedataShaderSourceLoader<'_> {
   fn load_source(&self, path: &Path) -> XrfResult<Option<Vec<u8>>> {
     self.job.check_cancelled()?;
     let logical_path: &str = path.to_str().ok_or_else(|| {

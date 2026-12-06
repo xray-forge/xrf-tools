@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, InMemoryChunkDataSource, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 /// One detail object of the detail tool, `EDetail` as `EDetail::Save` writes it: the library object it plants, by

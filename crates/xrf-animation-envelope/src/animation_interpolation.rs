@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XRayRead};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead};
 use xrf_error::XrfResult;
 
 /// The curve parameters every key carries, `st_Key`'s tension, continuity, bias and `param`. Zero by default, as

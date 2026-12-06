@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkReadWrite, ChunkWriter, XRayBytes, XRayWrite};
+use xrf_chunk::{ChunkReadWrite, ChunkWriter, XrayBytes, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
@@ -34,7 +34,7 @@ impl OgfVertex {
 
     if links_count == 1 {
       let link: OgfVertexLink = OgfVertexLink {
-        bone: XRayBytes::read_u32(&vertex[Self::GEOMETRY_SIZE..Self::GEOMETRY_SIZE + 4]) as u16,
+        bone: XrayBytes::read_u32(&vertex[Self::GEOMETRY_SIZE..Self::GEOMETRY_SIZE + 4]) as u16,
         weight: 1.0,
       };
 
@@ -55,7 +55,7 @@ impl OgfVertex {
     for (index, weight) in stored.iter_mut().enumerate() {
       let offset: usize = weights_offset + index * 4;
 
-      *weight = XRayBytes::read_f32(&vertex[offset..offset + 4]);
+      *weight = XrayBytes::read_f32(&vertex[offset..offset + 4]);
     }
 
     // Two links are the engine's lerp, whose one stored weight belongs to the second bone, leaving the remainder to the
@@ -78,7 +78,7 @@ impl OgfVertex {
     }
 
     for (index, link) in links.iter_mut().enumerate() {
-      link.bone = XRayBytes::read_u16(&vertex[index * 2..index * 2 + 2]);
+      link.bone = XrayBytes::read_u16(&vertex[index * 2..index * 2 + 2]);
     }
 
     Self::read_geometry(
@@ -149,9 +149,9 @@ impl OgfVertex {
 
   fn read_geometry(vectors: &[u8], uv: &[u8], links: OgfVertexLinks) -> Self {
     let vector = |offset: usize| Vector3d {
-      x: XRayBytes::read_f32(&vectors[offset..offset + 4]),
-      y: XRayBytes::read_f32(&vectors[offset + 4..offset + 8]),
-      z: XRayBytes::read_f32(&vectors[offset + 8..offset + 12]),
+      x: XrayBytes::read_f32(&vectors[offset..offset + 4]),
+      y: XrayBytes::read_f32(&vectors[offset + 4..offset + 8]),
+      z: XrayBytes::read_f32(&vectors[offset + 8..offset + 12]),
     };
 
     Self {
@@ -159,8 +159,8 @@ impl OgfVertex {
       normal: vector(12),
       tangent: vector(24),
       binormal: vector(36),
-      texture_u: XRayBytes::read_f32(&uv[0..4]),
-      texture_v: XRayBytes::read_f32(&uv[4..8]),
+      texture_u: XrayBytes::read_f32(&uv[0..4]),
+      texture_v: XrayBytes::read_f32(&uv[4..8]),
       links,
     }
   }

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::XRayBytes;
+use xrf_chunk::XrayBytes;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
@@ -42,16 +42,16 @@ impl LevelAiNode {
     Self {
       links: layout
         .links
-        .map(|(offset, shift)| (XRayBytes::read_u32(&bytes[offset..offset + 4]) >> shift) & mask),
+        .map(|(offset, shift)| (XrayBytes::read_u32(&bytes[offset..offset + 4]) >> shift) & mask),
       high_cover: Self::decode_cover(&bytes[layout.high_cover..]),
       low_cover: Self::decode_cover(&bytes[layout.low_cover..]),
-      plane: XRayBytes::read_u16(&bytes[layout.plane..]),
+      plane: XrayBytes::read_u16(&bytes[layout.plane..]),
       packed_xz: if layout.is_wide_position {
-        XRayBytes::read_u32(position)
+        XrayBytes::read_u32(position)
       } else {
-        XRayBytes::read_u24(position)
+        XrayBytes::read_u24(position)
       },
-      packed_y: XRayBytes::read_u16(&position[if layout.is_wide_position { 4 } else { 3 }..]),
+      packed_y: XrayBytes::read_u16(&position[if layout.is_wide_position { 4 } else { 3 }..]),
       light: if light_bits == 0 {
         0
       } else {
@@ -89,27 +89,27 @@ impl LevelAiNode {
 
     // The links share bytes, so each is merged into the words already written.
     for (link, (offset, shift)) in self.links.iter().zip(layout.links) {
-      let word: u32 = XRayBytes::read_u32(&bytes[offset..offset + 4]) | (link << shift);
+      let word: u32 = XrayBytes::read_u32(&bytes[offset..offset + 4]) | (link << shift);
 
-      XRayBytes::write_u32(&mut bytes[offset..offset + 4], word);
+      XrayBytes::write_u32(&mut bytes[offset..offset + 4], word);
     }
 
     if light_bits > 0 {
       bytes[layout.high_cover - 1] |= self.light << (8 - light_bits);
     }
 
-    XRayBytes::write_u16(&mut bytes[layout.low_cover..], Self::encode_cover(&self.low_cover));
-    XRayBytes::write_u16(&mut bytes[layout.high_cover..], Self::encode_cover(&self.high_cover));
-    XRayBytes::write_u16(&mut bytes[layout.plane..], self.plane);
+    XrayBytes::write_u16(&mut bytes[layout.low_cover..], Self::encode_cover(&self.low_cover));
+    XrayBytes::write_u16(&mut bytes[layout.high_cover..], Self::encode_cover(&self.high_cover));
+    XrayBytes::write_u16(&mut bytes[layout.plane..], self.plane);
 
     let position: &mut [u8] = &mut bytes[layout.position..];
 
     if layout.is_wide_position {
-      XRayBytes::write_u32(position, self.packed_xz);
-      XRayBytes::write_u16(&mut position[4..], self.packed_y);
+      XrayBytes::write_u32(position, self.packed_xz);
+      XrayBytes::write_u16(&mut position[4..], self.packed_y);
     } else {
-      XRayBytes::write_u24(position, self.packed_xz);
-      XRayBytes::write_u16(&mut position[3..], self.packed_y);
+      XrayBytes::write_u24(position, self.packed_xz);
+      XrayBytes::write_u16(&mut position[3..], self.packed_y);
     }
 
     Ok(())
@@ -127,7 +127,7 @@ impl LevelAiNode {
 
   /// A cover set, `NodeCover5`: four 4-bit values, the first in the lowest bits.
   fn decode_cover(bytes: &[u8]) -> [u8; 4] {
-    let packed: u16 = XRayBytes::read_u16(bytes);
+    let packed: u16 = XrayBytes::read_u16(bytes);
 
     [0, 4, 8, 12].map(|shift| ((packed >> shift) & 0xF) as u8)
   }

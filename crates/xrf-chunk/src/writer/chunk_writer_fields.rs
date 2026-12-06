@@ -2,8 +2,8 @@ use std::io::Write;
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bytes::xray_bytes::XRayBytes;
-use crate::bytes::xray_write::XRayWrite;
+use crate::bytes::xray_bytes::XrayBytes;
+use crate::bytes::xray_write::XrayWrite;
 use crate::field::chunk_field_writer::ChunkFieldWriter;
 use crate::writer::chunk_writer::ChunkWriter;
 
@@ -16,33 +16,33 @@ impl ChunkFieldWriter for ChunkWriter {
 
   #[inline]
   fn write_u8(&mut self, value: u8) -> XrfResult {
-    Ok(XRayWrite::write_u8(self, value)?)
+    Ok(XrayWrite::write_u8(self, value)?)
   }
 
   #[inline]
   fn write_u16(&mut self, value: u16) -> XrfResult {
-    Ok(XRayWrite::write_u16(self, value)?)
+    Ok(XrayWrite::write_u16(self, value)?)
   }
 
   #[inline]
   fn write_u32(&mut self, value: u32) -> XrfResult {
-    Ok(XRayWrite::write_u32(self, value)?)
+    Ok(XrayWrite::write_u32(self, value)?)
   }
 
   #[inline]
   fn write_u64(&mut self, value: u64) -> XrfResult {
-    Ok(XRayWrite::write_u64(self, value)?)
+    Ok(XrayWrite::write_u64(self, value)?)
   }
 
   #[inline]
   fn write_f32(&mut self, value: f32) -> XrfResult {
-    Ok(XRayWrite::write_f32(self, value)?)
+    Ok(XrayWrite::write_f32(self, value)?)
   }
 
   #[inline]
   fn write_vector3(&mut self, value: [f32; 3]) -> XrfResult {
     for component in value {
-      XRayWrite::write_f32(self, component)?;
+      XrayWrite::write_f32(self, component)?;
     }
 
     Ok(())
@@ -73,7 +73,7 @@ impl ChunkFieldWriter for ChunkWriter {
       .get_mut(at..at + size_of::<u16>())
       .ok_or_else(|| XrfError::new_invalid_error(format!("Cannot patch a u16 at {at}, {written} bytes are written")))?;
 
-    XRayBytes::write_u16(bytes, value);
+    XrayBytes::write_u16(bytes, value);
 
     Ok(())
   }

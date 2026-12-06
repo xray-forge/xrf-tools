@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XRayEncoding, decode_bytes_to_string_without_bom_handling, new_utf8_encoder, new_windows1251_encoder};
+use xrf_utils::{XrayEncoding, decode_bytes_to_string_without_bom_handling, new_utf8_encoder, new_windows1251_encoder};
 
 use crate::decode::{XmlEncoding, XmlIncludes};
 use crate::source::XmlSourceDocument;
@@ -53,7 +53,7 @@ impl XmlEngineSource {
   ///
   /// Returns an encoding error for UTF-16, which no gameplay config encoder holds and which decoding as a code page
   /// would silently mangle, and for a declaration naming a code page there is no encoder for.
-  pub fn find_encoding(data: &[u8]) -> XrfResult<XRayEncoding> {
+  pub fn find_encoding(data: &[u8]) -> XrfResult<XrayEncoding> {
     if Self::UTF16_BYTE_ORDER_MARKS.iter().any(|mark| data.starts_with(mark)) {
       return Err(XrfError::new_encoding_error(
         "XML is UTF-16, which gameplay configs cannot be written as",
@@ -81,7 +81,7 @@ impl XmlEngineSource {
   ///
   /// As [`Self::find_encoding`], and an encoding error for bytes that do not decode as it.
   pub fn decode(data: &[u8]) -> XrfResult<String> {
-    let encoding: XRayEncoding = Self::find_encoding(data)?;
+    let encoding: XrayEncoding = Self::find_encoding(data)?;
     let (_, body) = Self::split_byte_order_mark(data);
 
     // Mapped rather than converted: bytes that do not decode are the document's own defect, and `From<io::Error>` would

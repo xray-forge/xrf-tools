@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use xrf_sound::{SoundFile, XRaySoundParameters};
+use xrf_sound::{SoundFile, XraySoundParameters};
 use xrf_vfs::{XrayInputAnswer, XraySearch};
 use xrf_world::{WorldSound, WorldSoundInfo};
 
@@ -75,7 +75,7 @@ impl<'a> LevelSoundFiles<'a> {
     let file: SoundFile = SoundFile::read_from_bytes(&bytes)
       .inspect_err(|error| log::warn!("The sound '{reference}' is not a sound the engine loads: {error}"))
       .ok()?;
-    let parameters: XRaySoundParameters = file.metadata.get_parameters();
+    let parameters: XraySoundParameters = file.metadata.get_parameters();
 
     Some(WorldSoundInfo {
       length: file.get_duration(),

@@ -1,12 +1,12 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XRayEncoding, decode_bytes_to_string_without_bom_handling, encode_string_to_bytes, new_utf8_encoder};
+use xrf_utils::{XrayEncoding, decode_bytes_to_string_without_bom_handling, encode_string_to_bytes, new_utf8_encoder};
 
 use crate::xml::translation_identity::TranslationIdentity;
 
 /// A string table's bytes, decoded, with what is needed to write them back.
 pub(crate) struct DecodedTranslation {
   pub byte_order_mark: Vec<u8>,
-  pub encoding: XRayEncoding,
+  pub encoding: XrayEncoding,
   pub text: String,
 }
 
@@ -22,7 +22,7 @@ impl DecodedTranslation {
     // A byte order mark decides the encoding and outranks everything else, because it is the one statement about the
     // bytes no tool writes by accident. It is also kept out of the decoded text and put back verbatim, because the
     // usual decode strips it and re-encoding would then drop it from a file that had one.
-    let encoding: XRayEncoding = if mark.is_empty() {
+    let encoding: XrayEncoding = if mark.is_empty() {
       identity.resolve_encoding(body)?
     } else {
       new_utf8_encoder()

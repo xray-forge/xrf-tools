@@ -4,7 +4,7 @@ use std::io::{Result, Write};
 ///
 /// Implemented for every writer. A [`crate::ChunkWriter`] is one, and is also a [`crate::ChunkFieldWriter`], whose
 /// methods share these names, so a file using both traits calls one through its trait name.
-pub trait XRayWrite: Write {
+pub trait XrayWrite: Write {
   #[inline]
   fn write_u8(&mut self, value: u8) -> Result<()> {
     self.write_all(&value.to_le_bytes())
@@ -73,14 +73,14 @@ pub trait XRayWrite: Write {
   }
 }
 
-impl<W: Write + ?Sized> XRayWrite for W {}
+impl<W: Write + ?Sized> XrayWrite for W {}
 
 #[cfg(test)]
 mod tests {
   use std::io::Cursor;
 
-  use crate::bytes::xray_read::XRayRead;
-  use crate::bytes::xray_write::XRayWrite;
+  use crate::bytes::xray_read::XrayRead;
+  use crate::bytes::xray_write::XrayWrite;
 
   #[test]
   fn writes_every_width_little_endian_and_reads_it_back() -> std::io::Result<()> {

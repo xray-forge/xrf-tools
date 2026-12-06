@@ -2,11 +2,11 @@ use full_moon::ast::{Expression, Var};
 use full_moon::tokenizer::{StringLiteralQuoteType, TokenType};
 
 use crate::lua_scope::LuaScope;
-use crate::xray_lua_binding::XRayLuaBinding;
+use crate::xray_lua_binding::XrayLuaBinding;
 
 /// One argument of a Lua call, as far as a reader that never runs the script can know it.
 #[derive(Clone, Debug, PartialEq)]
-pub enum XRayLuaValue {
+pub enum XrayLuaValue {
   String(String),
   Number(f64),
   Boolean(bool),
@@ -16,13 +16,13 @@ pub enum XRayLuaValue {
   /// A bare name a local or a parameter binds where it is written, and what binds it.
   Local {
     name: String,
-    binding: XRayLuaBinding,
+    binding: XrayLuaBinding,
   },
   /// Anything a reader cannot reduce to the above: a table, an operation, a call, a string it cannot decode.
   Other,
 }
 
-impl XRayLuaValue {
+impl XrayLuaValue {
   /// Reads one argument expression as far as it can be read without running the script, a bare name through what
   /// `scope` binds it to.
   pub(crate) fn of(expression: &Expression, scope: &LuaScope) -> Self {

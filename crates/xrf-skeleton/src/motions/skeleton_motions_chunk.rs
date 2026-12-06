@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::{assert_equal, narrow_format_size};
 
@@ -92,7 +92,7 @@ impl ChunkReadWrite for SkeletonMotionsChunk {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XRayWrite};
+  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayWrite};
   use xrf_error::XrfResult;
 
   use crate::motions::{SkeletonMotion, SkeletonMotionsChunk};

@@ -1,13 +1,13 @@
 use std::collections::HashSet;
 
-use crate::xray_lua_binding::XRayLuaBinding;
+use crate::xray_lua_binding::XrayLuaBinding;
 
 /// The locals and parameters in scope at one point of a walk over a script, the innermost last.
 #[derive(Debug, Default)]
 pub(crate) struct LuaScope {
   /// One frame a block, a function body or a loop, each holding what it declares in declaration order: the name,
   /// where its declaration is written, and what it binds.
-  frames: Vec<Vec<(String, usize, XRayLuaBinding)>>,
+  frames: Vec<Vec<(String, usize, XrayLuaBinding)>>,
   /// Declarations an assignment gives another value somewhere in the script, by where each is written: what such a
   /// name holds where it is read depends on the order the script runs in, which a walk in source order cannot know.
   reassigned: HashSet<usize>,
@@ -33,9 +33,9 @@ impl LuaScope {
   }
 
   /// Declares a name written at byte `at` in the innermost frame, shadowing any it held before.
-  pub(crate) fn bind(&mut self, name: String, at: usize, binding: XRayLuaBinding) {
-    let binding: XRayLuaBinding = if self.reassigned.contains(&at) {
-      XRayLuaBinding::Other
+  pub(crate) fn bind(&mut self, name: String, at: usize, binding: XrayLuaBinding) {
+    let binding: XrayLuaBinding = if self.reassigned.contains(&at) {
+      XrayLuaBinding::Other
     } else {
       binding
     };
@@ -46,7 +46,7 @@ impl LuaScope {
   }
 
   /// What a name means here: its innermost, latest declaration, or `None` for a global.
-  pub(crate) fn resolve(&self, name: &str) -> Option<&XRayLuaBinding> {
+  pub(crate) fn resolve(&self, name: &str) -> Option<&XrayLuaBinding> {
     self.find(name).map(|(_, _, binding)| binding)
   }
 
@@ -55,7 +55,7 @@ impl LuaScope {
     self.find(name).map(|(_, at, _)| *at)
   }
 
-  fn find(&self, name: &str) -> Option<&(String, usize, XRayLuaBinding)> {
+  fn find(&self, name: &str) -> Option<&(String, usize, XrayLuaBinding)> {
     self
       .frames
       .iter()

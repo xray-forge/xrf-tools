@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XRayRead, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Quaternion, Vector3d};
 use xrf_utils::{assert_count_fits, new_bounded_vec};
@@ -177,7 +177,7 @@ impl ChunkReadWrite for SkeletonMotion {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, XRayWrite};
+  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
   use xrf_error::XrfResult;
   use xrf_test_utils::{FileSlice, GeneratedResources};
 

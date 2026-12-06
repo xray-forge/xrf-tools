@@ -1,31 +1,31 @@
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_lua::{XRayLuaMethodCall, XRayLuaScript};
+use xrf_lua::{XrayLuaMethodCall, XrayLuaScript};
 
-use crate::script::{XRayShaderPass, XRayShaderSampler};
+use crate::script::{XrayShaderPass, XrayShaderSampler};
 
 /// An X-Ray renderer shader script and the literal passes it declares.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct XRayShaderScript {
-  passes: Vec<XRayShaderPass>,
+pub struct XrayShaderScript {
+  passes: Vec<XrayShaderPass>,
   path: PathBuf,
 }
 
-impl XRayShaderScript {
+impl XrayShaderScript {
   /// Parse an X-Ray shader script and collect literal `shader:begin` calls.
   pub fn parse<P>(path: P, source: &str) -> XrfResult<Self>
   where
     P: AsRef<Path>,
   {
     let path: &Path = path.as_ref();
-    let lua_script: XRayLuaScript = XRayLuaScript::parse(path, source)?;
-    let begins: Vec<&XRayLuaMethodCall> = lua_script.method_calls("shader", "begin");
-    let samplers: Vec<&XRayLuaMethodCall> = [XRayShaderSampler::SAMPLER_METHOD, XRayShaderSampler::TEXTURE_METHOD]
+    let lua_script: XrayLuaScript = XrayLuaScript::parse(path, source)?;
+    let begins: Vec<&XrayLuaMethodCall> = lua_script.method_calls("shader", "begin");
+    let samplers: Vec<&XrayLuaMethodCall> = [XrayShaderSampler::SAMPLER_METHOD, XrayShaderSampler::TEXTURE_METHOD]
       .into_iter()
       .flat_map(|method| lua_script.method_calls("shader", method))
       .collect();
-    let passes: Vec<XRayShaderPass> = begins
+    let passes: Vec<XrayShaderPass> = begins
       .iter()
       .filter_map(|method_call| {
         let arguments: Vec<String> = method_call.literal_string_arguments()?;
@@ -42,7 +42,7 @@ impl XRayShaderScript {
           .map(|next| next.line_number())
           .min()
           .unwrap_or(usize::MAX);
-        let mut bound: Vec<&XRayLuaMethodCall> = samplers
+        let mut bound: Vec<&XrayLuaMethodCall> = samplers
           .iter()
           .copied()
           .filter(|sampler| {
@@ -53,9 +53,9 @@ impl XRayShaderScript {
         // In source order, whichever call bound each.
         bound.sort_by_key(|sampler| sampler.line_number());
 
-        let bound: Vec<XRayShaderSampler> = bound.into_iter().filter_map(XRayShaderSampler::of).collect();
+        let bound: Vec<XrayShaderSampler> = bound.into_iter().filter_map(XrayShaderSampler::of).collect();
 
-        Some(XRayShaderPass::of(method_call, vertex_shader.clone(), pixel_shader.clone()).with_samplers(bound))
+        Some(XrayShaderPass::of(method_call, vertex_shader.clone(), pixel_shader.clone()).with_samplers(bound))
       })
       .collect();
 
@@ -65,13 +65,13 @@ impl XRayShaderScript {
     })
   }
 
-  pub fn passes(&self) -> &[XRayShaderPass] {
+  pub fn passes(&self) -> &[XrayShaderPass] {
     &self.passes
   }
 
   /// The first pass the script's `function` declares, for a reader that wants the one the engine compiles: `normal`
   /// is the base element every surface is drawn by.
-  pub fn pass_of(&self, function: &str) -> Option<&XRayShaderPass> {
+  pub fn pass_of(&self, function: &str) -> Option<&XrayShaderPass> {
     self.passes.iter().find(|pass| pass.function() == Some(function))
   }
 
@@ -87,12 +87,12 @@ mod tests {
   use xrf_error::{XrfError, XrfResult};
 
   use crate::script::{
-    XRayShaderBlendFactor, XRayShaderPass, XRayShaderPassState, XRayShaderSamplerTexture, XRayShaderScript,
+    XrayShaderBlendFactor, XrayShaderPass, XrayShaderPassState, XrayShaderSamplerTexture, XrayShaderScript,
   };
 
   #[test]
   fn collects_literal_shader_passes() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r3/example.s"),
       r#"
 function normal(shader)
@@ -114,7 +114,7 @@ end
 
   #[test]
   fn reports_luajit_syntax_errors() {
-    let result = XRayShaderScript::parse(Path::new("invalid.s"), "function normal(");
+    let result = XrayShaderScript::parse(Path::new("invalid.s"), "function normal(");
 
     assert!(matches!(result, Err(XrfError::Verify { .. })));
   }
@@ -122,7 +122,7 @@ end
   // `zero, one`, which draws nothing at all.
   #[test]
   fn reads_the_state_of_the_pass_the_engine_compiles() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r2/effects_lightplanes.s"),
       r#"
 --[[
@@ -144,13 +144,13 @@ end
 "#,
     )?;
 
-    let pass: &XRayShaderPass = script.pass_of(XRayShaderPass::BASE_FUNCTION).expect("a base pass");
-    let state: &XRayShaderPassState = pass.state();
+    let pass: &XrayShaderPass = script.pass_of(XrayShaderPass::BASE_FUNCTION).expect("a base pass");
+    let state: &XrayShaderPassState = pass.state();
 
     assert_eq!(pass.vertex_shader(), "base_lplanes");
     assert!(state.is_blended);
-    assert_eq!(state.blend_source, Some(XRayShaderBlendFactor::SourceAlpha));
-    assert_eq!(state.blend_destination, Some(XRayShaderBlendFactor::One));
+    assert_eq!(state.blend_source, Some(XrayShaderBlendFactor::SourceAlpha));
+    assert_eq!(state.blend_destination, Some(XrayShaderBlendFactor::One));
     assert!(state.is_alpha_tested);
     assert_eq!(state.alpha_reference, Some(0));
     assert!(state.is_depth_tested);
@@ -163,7 +163,7 @@ end
   // `shaders/r2/effects_wallmarkblend.s`, which is how a mark laid on a wall is drawn.
   #[test]
   fn reads_a_wall_mark_as_one() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r2/effects_wallmarkblend.s"),
       r#"
 function normal		(shader, t_base, t_second, t_detail)
@@ -176,13 +176,13 @@ end
 "#,
     )?;
 
-    let state: &XRayShaderPassState = script
-      .pass_of(XRayShaderPass::BASE_FUNCTION)
+    let state: &XrayShaderPassState = script
+      .pass_of(XrayShaderPass::BASE_FUNCTION)
       .expect("a base pass")
       .state();
 
-    assert_eq!(state.blend_source, Some(XRayShaderBlendFactor::SourceAlpha));
-    assert_eq!(state.blend_destination, Some(XRayShaderBlendFactor::InverseSourceAlpha));
+    assert_eq!(state.blend_source, Some(XrayShaderBlendFactor::SourceAlpha));
+    assert_eq!(state.blend_destination, Some(XrayShaderBlendFactor::InverseSourceAlpha));
     assert!(state.is_wallmark);
 
     Ok(())
@@ -192,7 +192,7 @@ end
   // distorting.
   #[test]
   fn reads_a_self_lit_pass_apart_from_a_distorting_one() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r3/models_selflight.s"),
       r#"
 function normal		(shader, t_base, t_second, t_detail)
@@ -210,12 +210,12 @@ end
 "#,
     )?;
 
-    let base: &XRayShaderPassState = script
-      .pass_of(XRayShaderPass::BASE_FUNCTION)
+    let base: &XrayShaderPassState = script
+      .pass_of(XrayShaderPass::BASE_FUNCTION)
       .expect("a base pass")
       .state();
-    let special: &XRayShaderPassState = script
-      .pass_of(XRayShaderPass::SPECIAL_FUNCTION)
+    let special: &XrayShaderPassState = script
+      .pass_of(XrayShaderPass::SPECIAL_FUNCTION)
       .expect("a special pass")
       .state();
 
@@ -228,7 +228,7 @@ end
   // `shaders/r2/effects_water.s`: its textures are named once at the top, each pass binds its own.
   #[test]
   fn reads_the_samplers_each_pass_binds() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r2/effects_water.s"),
       r#"
 local tex_nmap                = "water\\water_normal"
@@ -251,23 +251,23 @@ end
 "#,
     )?;
 
-    let normal: &XRayShaderPass = script.pass_of(XRayShaderPass::BASE_FUNCTION).expect("a base pass");
-    let special: &XRayShaderPass = script
-      .pass_of(XRayShaderPass::SPECIAL_FUNCTION)
+    let normal: &XrayShaderPass = script.pass_of(XrayShaderPass::BASE_FUNCTION).expect("a base pass");
+    let special: &XrayShaderPass = script
+      .pass_of(XrayShaderPass::SPECIAL_FUNCTION)
       .expect("a distortion pass");
-    let texture = |pass: &XRayShaderPass, name: &str| pass.sampler(name).map(|sampler| sampler.texture().clone());
+    let texture = |pass: &XrayShaderPass, name: &str| pass.sampler(name).map(|sampler| sampler.texture().clone());
 
     assert_eq!(normal.samplers().len(), 4);
     assert_eq!(
       texture(normal, "s_base"),
-      Some(XRayShaderSamplerTexture::Parameter {
+      Some(XrayShaderSamplerTexture::Parameter {
         name: "t_base".to_owned(),
         index: 1,
       })
     );
     assert_eq!(
       texture(normal, "s_nmap"),
-      Some(XRayShaderSamplerTexture::Named(r"water\water_normal".to_owned()))
+      Some(XrayShaderSamplerTexture::Named(r"water\water_normal".to_owned()))
     );
     assert_eq!(normal.sampler("s_env0").and_then(|it| it.texture().file()), None);
     assert_eq!(
@@ -276,7 +276,7 @@ end
     );
     assert_eq!(
       texture(special, "s_distort"),
-      Some(XRayShaderSamplerTexture::Named(r"water\water_dudv".to_owned()))
+      Some(XrayShaderSamplerTexture::Named(r"water\water_dudv".to_owned()))
     );
     assert!(special.sampler("s_nmap").is_none());
 
@@ -286,7 +286,7 @@ end
   // A parameter or a local of the pass's function hides a top-level name of the same spelling, as it does in Lua.
   #[test]
   fn reads_a_samplers_texture_through_the_binding_nearest_it() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r2/effects_shadowed.s"),
       r#"
 local t_base   = "outer\\base"
@@ -303,23 +303,23 @@ end
 "#,
     )?;
 
-    let normal: &XRayShaderPass = script.pass_of(XRayShaderPass::BASE_FUNCTION).expect("a base pass");
+    let normal: &XrayShaderPass = script.pass_of(XrayShaderPass::BASE_FUNCTION).expect("a base pass");
     let texture = |name: &str| normal.sampler(name).map(|sampler| sampler.texture().clone());
 
     assert_eq!(
       texture("s_base"),
-      Some(XRayShaderSamplerTexture::Parameter {
+      Some(XrayShaderSamplerTexture::Parameter {
         name: "t_base".to_owned(),
         index: 1,
       })
     );
     assert_eq!(
       texture("s_nmap"),
-      Some(XRayShaderSamplerTexture::Named(r"inner\normal".to_owned()))
+      Some(XrayShaderSamplerTexture::Named(r"inner\normal".to_owned()))
     );
     assert_eq!(
       texture("s_image"),
-      Some(XRayShaderSamplerTexture::Global("t_rt".to_owned()))
+      Some(XrayShaderSamplerTexture::Global("t_rt".to_owned()))
     );
 
     Ok(())
@@ -329,7 +329,7 @@ end
   // `dx10sampler`, which binds no texture of its own.
   #[test]
   fn reads_the_textures_a_dx10_pass_binds() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r3/effects_water.s"),
       r#"
 local tex_nmap = "water\\water_normal"
@@ -345,7 +345,7 @@ end
 "#,
     )?;
 
-    let normal: &XRayShaderPass = script.pass_of(XRayShaderPass::BASE_FUNCTION).expect("a base pass");
+    let normal: &XrayShaderPass = script.pass_of(XrayShaderPass::BASE_FUNCTION).expect("a base pass");
     let texture = |name: &str| normal.sampler(name).map(|sampler| sampler.texture().clone());
 
     assert_eq!(
@@ -354,14 +354,14 @@ end
     );
     assert_eq!(
       texture("s_base"),
-      Some(XRayShaderSamplerTexture::Parameter {
+      Some(XrayShaderSamplerTexture::Parameter {
         name: "t_base".to_owned(),
         index: 1,
       })
     );
     assert_eq!(
       texture("s_nmap"),
-      Some(XRayShaderSamplerTexture::Named(r"water\water_normal".to_owned()))
+      Some(XrayShaderSamplerTexture::Named(r"water\water_normal".to_owned()))
     );
     assert_eq!(normal.sampler("s_env0").and_then(|it| it.texture().file()), None);
     assert!(normal.state().is_blended);
@@ -372,12 +372,12 @@ end
   // DX10 begins a pass with a geometry program too, `_passgs`, and the pixel program is the last of the three.
   #[test]
   fn reads_a_pass_begun_with_a_geometry_program() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r3/geometry.s"),
       r#"function normal(shader) shader:begin("stub_default", "test", "stub_pixel") end"#,
     )?;
 
-    let pass: &XRayShaderPass = script.pass_of(XRayShaderPass::BASE_FUNCTION).expect("a base pass");
+    let pass: &XrayShaderPass = script.pass_of(XrayShaderPass::BASE_FUNCTION).expect("a base pass");
 
     assert_eq!(
       (pass.vertex_shader(), pass.pixel_shader()),
@@ -390,7 +390,7 @@ end
   // A script whose only function is `l_special` declares no base element, so there is no pass to read for one.
   #[test]
   fn answers_nothing_for_a_function_the_script_does_not_declare() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r2/details_lod.s"),
       r#"
 function l_special	(shader, t_base, t_second, t_detail)
@@ -399,8 +399,8 @@ end
 "#,
     )?;
 
-    assert!(script.pass_of(XRayShaderPass::BASE_FUNCTION).is_none());
-    assert!(script.pass_of(XRayShaderPass::SPECIAL_FUNCTION).is_some());
+    assert!(script.pass_of(XrayShaderPass::BASE_FUNCTION).is_none());
+    assert!(script.pass_of(XrayShaderPass::SPECIAL_FUNCTION).is_some());
 
     Ok(())
   }
@@ -408,12 +408,12 @@ end
   // Nothing chained means the defaults the renderer starts a pass with: written, tested, not composited.
   #[test]
   fn reads_a_bare_pass_as_the_state_a_pass_starts_in() -> XrfResult {
-    let script: XRayShaderScript = XRayShaderScript::parse(
+    let script: XrayShaderScript = XrayShaderScript::parse(
       Path::new("shaders/r2/bare.s"),
       "function normal(shader) shader:begin(\"v\", \"p\") end",
     )?;
 
-    let state: &XRayShaderPassState = script.pass_of("normal").expect("a base pass").state();
+    let state: &XrayShaderPassState = script.pass_of("normal").expect("a base pass").state();
 
     assert!(!state.is_blended);
     assert!(state.is_depth_tested);

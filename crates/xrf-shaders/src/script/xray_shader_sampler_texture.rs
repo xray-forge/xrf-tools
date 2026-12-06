@@ -1,8 +1,8 @@
-use xrf_lua::{XRayLuaBinding, XRayLuaValue};
+use xrf_lua::{XrayLuaBinding, XrayLuaValue};
 
 /// What a script binds to one of its samplers, as far as reading it without running it can tell.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum XRayShaderSamplerTexture {
+pub enum XrayShaderSamplerTexture {
   /// A texture named outright, or through a local bound to its name where the sampler is written:
   /// `water\water_normal`, or an engine target such as `$user$sky0`.
   Named(String),
@@ -16,28 +16,28 @@ pub enum XRayShaderSamplerTexture {
   Unresolved,
 }
 
-impl XRayShaderSamplerTexture {
+impl XrayShaderSamplerTexture {
   /// The prefix of a name the engine binds itself rather than reading a file for.
   pub const ENGINE_TARGET_PREFIX: &'static str = "$";
 
   /// What a texture argument binds, read through what its name means where the script passes it.
-  pub fn of(value: Option<&XRayLuaValue>) -> Self {
+  pub fn of(value: Option<&XrayLuaValue>) -> Self {
     match value {
       Some(
-        XRayLuaValue::String(value)
-        | XRayLuaValue::Local {
-          binding: XRayLuaBinding::String(value),
+        XrayLuaValue::String(value)
+        | XrayLuaValue::Local {
+          binding: XrayLuaBinding::String(value),
           ..
         },
       ) => Self::Named(value.clone()),
-      Some(XRayLuaValue::Local {
-        binding: XRayLuaBinding::Parameter { index },
+      Some(XrayLuaValue::Local {
+        binding: XrayLuaBinding::Parameter { index },
         name,
       }) => Self::Parameter {
         name: name.clone(),
         index: *index,
       },
-      Some(XRayLuaValue::Name(name)) => Self::Global(name.clone()),
+      Some(XrayLuaValue::Name(name)) => Self::Global(name.clone()),
       _ => Self::Unresolved,
     }
   }

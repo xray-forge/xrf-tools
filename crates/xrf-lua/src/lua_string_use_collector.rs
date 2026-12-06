@@ -7,8 +7,8 @@ use full_moon::ast::{
 use full_moon::visitors::Visitor;
 
 use crate::lua_scope::LuaScope;
-use crate::xray_lua_string_call::XRayLuaStringCall;
-use crate::xray_lua_value::XRayLuaValue;
+use crate::xray_lua_string_call::XrayLuaStringCall;
+use crate::xray_lua_value::XrayLuaValue;
 
 /// Collects the literal strings a script uses as names: those it passes straight to a call, whatever it calls, those it
 /// keeps in a table as data, and those it builds names from by concatenating something onto them.
@@ -20,7 +20,7 @@ use crate::xray_lua_value::XRayLuaValue;
 #[derive(Default)]
 pub(crate) struct LuaStringUseCollector {
   /// The calls passed literal strings, each with the function it names, in source order.
-  pub(crate) calls: Vec<XRayLuaStringCall>,
+  pub(crate) calls: Vec<XrayLuaStringCall>,
   /// Strings a table constructor holds as keys or values, in source order, a field whose key spells its value left out.
   pub(crate) table_strings: Vec<String>,
   /// Strings opening a chain of `..`, in source order.
@@ -39,7 +39,7 @@ impl LuaStringUseCollector {
 
   /// The string an expression is, for a literal one.
   fn read_string(expression: &Expression) -> Option<String> {
-    XRayLuaValue::of(expression, &LuaScope::default())
+    XrayLuaValue::of(expression, &LuaScope::default())
       .as_string()
       .map(str::to_owned)
   }
@@ -55,7 +55,7 @@ impl LuaStringUseCollector {
     };
 
     if !strings.is_empty() {
-      self.calls.push(XRayLuaStringCall::from_parts(function, strings));
+      self.calls.push(XrayLuaStringCall::from_parts(function, strings));
     }
   }
 }

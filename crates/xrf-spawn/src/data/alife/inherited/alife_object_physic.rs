@@ -98,7 +98,7 @@ impl AlifePacketsReadWrite for AlifeObjectPhysic {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource, XRayRead};
+  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayRead};
   use xrf_error::XrfResult;
   use xrf_ltx::Ltx;
   use xrf_math::Vector3d;

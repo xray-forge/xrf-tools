@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::{
-  XRayEncoding, decode_bytes_to_string, new_utf8_encoder, new_windows1250_encoder, new_windows1251_encoder,
+  XrayEncoding, decode_bytes_to_string, new_utf8_encoder, new_windows1250_encoder, new_windows1251_encoder,
   new_windows1252_encoder,
 };
 
@@ -25,7 +25,7 @@ impl XmlEncoding {
   /// # Errors
   ///
   /// Returns an encoding error when the declaration names a code page there is no encoder for.
-  pub fn find_declared(input: &[u8]) -> XrfResult<Option<XRayEncoding>> {
+  pub fn find_declared(input: &[u8]) -> XrfResult<Option<XrayEncoding>> {
     let Some(label) = Self::find_declaration(input).and_then(Self::find_label) else {
       return Ok(None);
     };
@@ -38,7 +38,7 @@ impl XmlEncoding {
   /// # Errors
   ///
   /// Returns an encoding error for a name none of the X-Ray encoders cover.
-  pub fn from_label(label: &str) -> XrfResult<XRayEncoding> {
+  pub fn from_label(label: &str) -> XrfResult<XrayEncoding> {
     let normalized: String = label
       .chars()
       .filter(|character| character.is_ascii_alphanumeric())

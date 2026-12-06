@@ -1,6 +1,6 @@
 /// One factor of a blend equation, as a shader script spells it: `blend.srcalpha` and its kin.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum XRayShaderBlendFactor {
+pub enum XrayShaderBlendFactor {
   Zero,
   One,
   SourceColor,
@@ -14,7 +14,7 @@ pub enum XRayShaderBlendFactor {
   SourceAlphaSaturated,
 }
 
-impl XRayShaderBlendFactor {
+impl XrayShaderBlendFactor {
   /// The prefix every factor is written behind, since the script reads them off a table called `blend`.
   const PREFIX: &'static str = "blend.";
 

@@ -3,7 +3,7 @@ use std::io::SeekFrom;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, XRayRead};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 

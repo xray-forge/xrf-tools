@@ -6,7 +6,7 @@ Reads X-Ray shaders in the three forms the game ships:
 | ------------------ | -------------------------------- | ----------------------------------------------------------------------- |
 | `shaders.xr`       | `ShaderLibraryFile`              | The compiled blender library                                            |
 | `shaders_xrlc.xr`  | `ShaderCompilerFile`             | The level compiler's per-shader settings                                |
-| `shaders\` sources | `XRayShaderScript`, `XRayShader` | `.s` Lua scripts, and the HLSL or GLSL sources they name, with includes |
+| `shaders\` sources | `XrayShaderScript`, `XrayShader` | `.s` Lua scripts, and the HLSL or GLSL sources they name, with includes |
 
 - [xrf-material](../xrf-material/README.md) resolves how a surface looks from the library and the scripts.
 - `xrf-gamedata` verifies the library, the scripts and the sources.
@@ -72,18 +72,18 @@ density in texels per unit.
 
 ## Shader scripts
 
-A `.s` script is Lua the renderer runs to build a shader's passes. `XRayShaderScript::parse` reads one without running
+A `.s` script is Lua the renderer runs to build a shader's passes. `XrayShaderScript::parse` reads one without running
 it:
 
 ```rust
-use xrf_shaders::{XRayShaderPass, XRayShaderScript};
+use xrf_shaders::{XrayShaderPass, XrayShaderScript};
 
 fn main() -> xrf_error::XrfResult {
-  let script = XRayShaderScript::parse(
+  let script = XrayShaderScript::parse(
     "shaders/r3/example.s",
     "function normal(shader) shader:begin(\"vertex\", \"pixel\") : zb(true, false) end",
   )?;
-  let pass = script.pass_of(XRayShaderPass::BASE_FUNCTION).expect("a base pass");
+  let pass = script.pass_of(XrayShaderPass::BASE_FUNCTION).expect("a base pass");
 
   assert_eq!(pass.vertex_shader(), "vertex");
   assert_eq!(pass.pixel_shader(), "pixel");
@@ -121,7 +121,7 @@ that chains nothing tests and writes depth and does not blend.
 `samplers()` are the `shader:sampler(name):texture(texture)` and DX10 `shader:dx10texture(name, texture)` calls after
 `begin` and before the function's next `begin`, in source order. `dx10sampler` binds no texture and is skipped.
 
-Each texture is an `XRayShaderSamplerTexture`:
+Each texture is an `XrayShaderSamplerTexture`:
 
 | Variant      | Meaning                                                                                                            |
 | ------------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -134,9 +134,9 @@ A parameter or local hides a top-level name of the same spelling, as in Lua.
 
 ## Shader sources and includes
 
-`XRayShader::load` reads a source and every source it includes, recursively, for one `ShaderRenderer`.
+`XrayShader::load` reads a source and every source it includes, recursively, for one `ShaderRenderer`.
 
-Storage is the caller's. An `XRayShaderSourceLoader` returns `Ok(None)` for an absent path and `Err` for one that
+Storage is the caller's. An `XrayShaderSourceLoader` returns `Ok(None)` for an absent path and `Err` for one that
 exists but cannot be read, so a storage failure is never mistaken for an include fallback. Loose and archived bytes are
 served alike.
 
@@ -153,11 +153,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_shaders::{ShaderRenderer, XRayShader, XRayShaderSourceLoader};
+use xrf_shaders::{ShaderRenderer, XrayShader, XrayShaderSourceLoader};
 
 struct MemoryLoader(HashMap<PathBuf, Vec<u8>>);
 
-impl XRayShaderSourceLoader for MemoryLoader {
+impl XrayShaderSourceLoader for MemoryLoader {
   fn load_source(&self, path: &Path) -> XrfResult<Option<Vec<u8>>> {
     Ok(self.0.get(path).cloned())
   }
@@ -169,7 +169,7 @@ fn main() -> XrfResult {
     (root.join("r3/main.ps"), b"#include \"shared/common.h\"\n".to_vec()),
     (root.join("shared/common.h"), b"float value;\n".to_vec()),
   ]));
-  let shader: XRayShader = XRayShader::load(root.join("r3/main.ps"), ShaderRenderer::DirectX11, root, &loader)?;
+  let shader: XrayShader = XrayShader::load(root.join("r3/main.ps"), ShaderRenderer::DirectX11, root, &loader)?;
 
   // `r3/shared/common.h` is absent, so DirectX 11 falls back to the shaders root.
   assert_eq!(shader.imports()[0].path(), "shared/common.h");
@@ -186,13 +186,13 @@ Errors:
 - An include cycle is `XrfError::Verify`.
 - A loader's own error passes through unchanged.
 
-`XRayShader::is_source_path` recognizes a compiled source in a VFS listing by its extension, ignoring ASCII case, from
-`XRayShader::SOURCE_FILE_EXTENSIONS` (`h`, `vs`, `ps`, `cs`, `hs`, `ds`, `gs`). `.s` scripts are not sources.
+`XrayShader::is_source_path` recognizes a compiled source in a VFS listing by its extension, ignoring ASCII case, from
+`XrayShader::SOURCE_FILE_EXTENSIONS` (`h`, `vs`, `ps`, `cs`, `hs`, `ds`, `gs`). `.s` scripts are not sources.
 
 ## Limitations
 
-- Nothing compiles a shader here. `XRayShaderCompiler` is the interface for a caller-provided backend; the supplied
-  `XRayShaderPlaceholderCompiler` always fails with `XrfError::NotImplemented`. Resolving includes does not prove that
+- Nothing compiles a shader here. `XrayShaderCompiler` is the interface for a caller-provided backend; the supplied
+  `XrayShaderPlaceholderCompiler` always fails with `XrfError::NotImplemented`. Resolving includes does not prove that
   HLSL or GLSL compiles.
 - `ShaderRenderer` covers DirectX 11 (`r3`) and OpenGL (`gl`) only, not the legacy `r1` and `r2` paths.
 

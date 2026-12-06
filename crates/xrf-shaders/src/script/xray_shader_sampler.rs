@@ -1,16 +1,16 @@
-use xrf_lua::XRayLuaMethodCall;
+use xrf_lua::XrayLuaMethodCall;
 
-use crate::script::XRayShaderSamplerTexture;
+use crate::script::XrayShaderSamplerTexture;
 
 /// One texture a pass binds by name: `shader:sampler("s_nmap"):texture(tex_nmap)`, or on DX10 and later
 /// `shader:dx10texture("s_nmap", tex_nmap)`.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct XRayShaderSampler {
+pub struct XrayShaderSampler {
   name: String,
-  texture: XRayShaderSamplerTexture,
+  texture: XrayShaderSamplerTexture,
 }
 
-impl XRayShaderSampler {
+impl XrayShaderSampler {
   /// The call that binds a sampler and its texture together, which every renderer's scripts may use.
   pub const SAMPLER_METHOD: &'static str = "sampler";
   /// The call DX10 and later bind a texture with, apart from the sampler state `dx10sampler` declares
@@ -22,15 +22,15 @@ impl XRayShaderSampler {
 
   /// Reads one `shader:sampler` or `shader:dx10texture` call, its texture resolved through what the name it passes
   /// means where it passes it; `None` for any other call, or one naming no sampler.
-  pub fn of(call: &XRayLuaMethodCall) -> Option<Self> {
+  pub fn of(call: &XrayLuaMethodCall) -> Option<Self> {
     let name: String = call.arguments().first()?.as_string()?.to_owned();
-    let texture: XRayShaderSamplerTexture = match call.method() {
-      Self::SAMPLER_METHOD => XRayShaderSamplerTexture::of(
+    let texture: XrayShaderSamplerTexture = match call.method() {
+      Self::SAMPLER_METHOD => XrayShaderSamplerTexture::of(
         call
           .chained_call(Self::SAMPLER_TEXTURE_METHOD)
           .and_then(|texture| texture.argument(0)),
       ),
-      Self::TEXTURE_METHOD => XRayShaderSamplerTexture::of(call.arguments().get(1)),
+      Self::TEXTURE_METHOD => XrayShaderSamplerTexture::of(call.arguments().get(1)),
       _ => return None,
     };
 
@@ -42,7 +42,7 @@ impl XRayShaderSampler {
     &self.name
   }
 
-  pub fn texture(&self) -> &XRayShaderSamplerTexture {
+  pub fn texture(&self) -> &XrayShaderSamplerTexture {
     &self.texture
   }
 }

@@ -3,7 +3,7 @@ use std::io::Write;
 use std::path::Path;
 
 use xrf_chunk::{
-  ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, XRayBytes, XRayWrite,
+  ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, XrayBytes, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::{StagedFile, format_path, narrow_format_size};
@@ -186,7 +186,7 @@ impl EditableObjectFile {
         Self::FLAGS_CHUNK_ID if flags.is_none() => {
           flags_size = Self::check_flags_size(chunk.read_bytes_remain())?;
           flags = Some(
-            u32::try_from(XRayBytes::read_uint(&chunk.read_remaining()?, flags_size.into()))
+            u32::try_from(XrayBytes::read_uint(&chunk.read_remaining()?, flags_size.into()))
               .map_err(|_| XrfError::new_parsing_error("Object flags do not fit 32 bits"))?,
           );
         }
@@ -326,7 +326,7 @@ impl EditableObjectFile {
 
       let mut bytes: [u8; 4] = [0; 4];
 
-      XRayBytes::write_uint(&mut bytes, self.flags.into(), size);
+      XrayBytes::write_uint(&mut bytes, self.flags.into(), size);
 
       Ok(writer.write_all(&bytes[..size])?)
     })?;

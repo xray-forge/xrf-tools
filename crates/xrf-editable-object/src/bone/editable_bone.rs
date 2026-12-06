@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, XRayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_skeleton::SkeletonBoneShape;
 

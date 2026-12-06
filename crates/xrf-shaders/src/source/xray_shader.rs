@@ -5,18 +5,18 @@ use xrf_extension::{XrayExtension, XrayExtensionOf};
 use xrf_utils::format_path;
 
 use crate::source::{
-  ShaderRenderer, XRayShaderCompiler, XRayShaderImport, XRayShaderImportReference, XRayShaderSourceLoader,
+  ShaderRenderer, XrayShaderCompiler, XrayShaderImport, XrayShaderImportReference, XrayShaderSourceLoader,
 };
 
 /// A fully resolved X-Ray shader source file and its nested imports.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct XRayShader {
-  imports: Vec<XRayShaderImport>,
+pub struct XrayShader {
+  imports: Vec<XrayShaderImport>,
   path: PathBuf,
   source: Vec<u8>,
 }
 
-impl XRayShader {
+impl XrayShader {
   /// File extensions the engine treats as renderer shader sources.
   pub const SOURCE_FILE_EXTENSIONS: &[XrayExtension] = &[
     XrayExtension::H,
@@ -43,7 +43,7 @@ impl XRayShader {
   pub fn load<P, L>(path: P, renderer: ShaderRenderer, shaders_root: &Path, loader: &L) -> XrfResult<Self>
   where
     P: AsRef<Path>,
-    L: XRayShaderSourceLoader,
+    L: XrayShaderSourceLoader,
   {
     let mut active_paths: Vec<PathBuf> = Vec::new();
 
@@ -53,12 +53,12 @@ impl XRayShader {
   /// Compile this resolved shader through a renderer-specific compiler.
   pub fn compile<C>(&self, renderer: ShaderRenderer, compiler: &C) -> XrfResult
   where
-    C: XRayShaderCompiler,
+    C: XrayShaderCompiler,
   {
     compiler.compile(self, renderer)
   }
 
-  pub fn imports(&self) -> &[XRayShaderImport] {
+  pub fn imports(&self) -> &[XrayShaderImport] {
     &self.imports
   }
 
@@ -78,7 +78,7 @@ impl XRayShader {
     active_paths: &mut Vec<PathBuf>,
   ) -> XrfResult<Self>
   where
-    L: XRayShaderSourceLoader,
+    L: XrayShaderSourceLoader,
   {
     let Some(source) = loader.load_source(path)? else {
       return Err(XrfError::new_not_found_error(format!(
@@ -99,7 +99,7 @@ impl XRayShader {
     active_paths: &mut Vec<PathBuf>,
   ) -> XrfResult<Self>
   where
-    L: XRayShaderSourceLoader,
+    L: XrayShaderSourceLoader,
   {
     if active_paths.iter().any(|active_path| active_path == path) {
       return Err(XrfError::new_verify_error(format!(
@@ -110,13 +110,13 @@ impl XRayShader {
 
     active_paths.push(path.to_path_buf());
 
-    let imports: Vec<XRayShaderImportReference> = XRayShaderImportReference::parse_all(path, renderer, &source)?;
-    let mut resolved_imports: Vec<XRayShaderImport> = Vec::with_capacity(imports.len());
+    let imports: Vec<XrayShaderImportReference> = XrayShaderImportReference::parse_all(path, renderer, &source)?;
+    let mut resolved_imports: Vec<XrayShaderImport> = Vec::with_capacity(imports.len());
 
     for import in imports {
       let shader: Self = Self::load_import(path, &import, renderer, shaders_root, loader, active_paths)?;
 
-      resolved_imports.push(XRayShaderImport::from_reference(import, shader));
+      resolved_imports.push(XrayShaderImport::from_reference(import, shader));
     }
 
     active_paths.pop();
@@ -130,14 +130,14 @@ impl XRayShader {
 
   fn load_import<L>(
     source_path: &Path,
-    import: &XRayShaderImportReference,
+    import: &XrayShaderImportReference,
     renderer: ShaderRenderer,
     shaders_root: &Path,
     loader: &L,
     active_paths: &mut Vec<PathBuf>,
   ) -> XrfResult<Self>
   where
-    L: XRayShaderSourceLoader,
+    L: XrayShaderSourceLoader,
   {
     for candidate in renderer.include_candidate_paths(shaders_root, import.path()) {
       if let Some(source) = loader.load_source(&candidate)? {
@@ -162,7 +162,7 @@ mod tests {
   use xrf_error::{XrfError, XrfResult};
   use xrf_extension::XrayExtension;
 
-  use crate::source::{ShaderRenderer, XRayShader, XRayShaderPlaceholderCompiler, XRayShaderSourceLoader};
+  use crate::source::{ShaderRenderer, XrayShader, XrayShaderPlaceholderCompiler, XrayShaderSourceLoader};
 
   struct TestSourceLoader {
     sources: HashMap<PathBuf, Vec<u8>>,
@@ -176,7 +176,7 @@ mod tests {
     }
   }
 
-  impl XRayShaderSourceLoader for TestSourceLoader {
+  impl XrayShaderSourceLoader for TestSourceLoader {
     fn load_source(&self, path: &Path) -> XrfResult<Option<Vec<u8>>> {
       Ok(self.sources.get(path).cloned())
     }
@@ -192,7 +192,7 @@ mod tests {
       (common_path.clone(), b"float value;\n".to_vec()),
     ]);
 
-    let shader: XRayShader = XRayShader::load(&main_path, ShaderRenderer::DirectX11, root, &loader)?;
+    let shader: XrayShader = XrayShader::load(&main_path, ShaderRenderer::DirectX11, root, &loader)?;
 
     assert_eq!(shader.path(), main_path);
     assert_eq!(shader.imports().len(), 1);
@@ -212,7 +212,7 @@ mod tests {
       (common_path.clone(), b"float value;\n".to_vec()),
     ]);
 
-    let shader: XRayShader = XRayShader::load(&main_path, ShaderRenderer::DirectX11, root, &loader)?;
+    let shader: XrayShader = XrayShader::load(&main_path, ShaderRenderer::DirectX11, root, &loader)?;
 
     assert_eq!(shader.imports()[0].shader().path(), common_path);
 
@@ -234,8 +234,8 @@ mod tests {
       (opengl_path.clone(), b"//#include \"commented.h\"\n".to_vec()),
     ]);
 
-    let directx_shader: XRayShader = XRayShader::load(&directx_path, ShaderRenderer::DirectX11, root, &loader)?;
-    let opengl_result = XRayShader::load(&opengl_path, ShaderRenderer::OpenGl, root, &loader);
+    let directx_shader: XrayShader = XrayShader::load(&directx_path, ShaderRenderer::DirectX11, root, &loader)?;
+    let opengl_result = XrayShader::load(&opengl_path, ShaderRenderer::OpenGl, root, &loader);
 
     assert_eq!(directx_shader.imports().len(), 1);
     assert_eq!(directx_shader.imports()[0].shader().path(), directx_common_path);
@@ -256,8 +256,8 @@ mod tests {
       (second_path, b"#include \"first.h\"\n".to_vec()),
     ]);
 
-    let invalid_result = XRayShader::load(&invalid_path, ShaderRenderer::OpenGl, root, &loader);
-    let cycle_result = XRayShader::load(&first_path, ShaderRenderer::OpenGl, root, &loader);
+    let invalid_result = XrayShader::load(&invalid_path, ShaderRenderer::OpenGl, root, &loader);
+    let cycle_result = XrayShader::load(&first_path, ShaderRenderer::OpenGl, root, &loader);
 
     assert!(matches!(invalid_result, Err(XrfError::Invalid { .. })));
     assert!(matches!(cycle_result, Err(XrfError::Verify { .. })));
@@ -268,8 +268,8 @@ mod tests {
     let root: &Path = Path::new("shaders");
     let path: PathBuf = root.join("r3/main.ps");
     let loader: TestSourceLoader = TestSourceLoader::with_sources([(path.clone(), b"float value;\n".to_vec())]);
-    let shader: XRayShader = XRayShader::load(&path, ShaderRenderer::DirectX11, root, &loader)?;
-    let result = shader.compile(ShaderRenderer::DirectX11, &XRayShaderPlaceholderCompiler);
+    let shader: XrayShader = XrayShader::load(&path, ShaderRenderer::DirectX11, root, &loader)?;
+    let result = shader.compile(ShaderRenderer::DirectX11, &XrayShaderPlaceholderCompiler);
 
     assert!(matches!(result, Err(XrfError::NotImplemented { .. })));
 
@@ -278,9 +278,9 @@ mod tests {
 
   #[test]
   fn recognizes_every_compiled_source_spelling_without_case() {
-    for extension in XRayShader::SOURCE_FILE_EXTENSIONS {
-      assert!(XRayShader::is_source_path(&format!("shaders\\r3\\model.{extension}")));
-      assert!(XRayShader::is_source_path(&format!(
+    for extension in XrayShader::SOURCE_FILE_EXTENSIONS {
+      assert!(XrayShader::is_source_path(&format!("shaders\\r3\\model.{extension}")));
+      assert!(XrayShader::is_source_path(&format!(
         "shaders\\r3\\model.{}",
         extension.as_str().to_uppercase()
       )));
@@ -290,21 +290,21 @@ mod tests {
   #[test]
   fn a_script_is_not_a_source_and_neither_is_anything_else_beside_them() {
     // Scripts are Lua the renderer runs, not HLSL it compiles, so the two sets stay apart.
-    assert!(!XRayShader::is_source_path("shaders\\r3\\basic.s"));
-    assert!(!XRayShader::is_source_path("shaders\\r3\\basic.s_"));
-    assert!(!XRayShader::is_source_path("shaders\\r3\\readme.txt"));
-    assert!(!XRayShader::is_source_path("shaders\\r3\\notes"));
+    assert!(!XrayShader::is_source_path("shaders\\r3\\basic.s"));
+    assert!(!XrayShader::is_source_path("shaders\\r3\\basic.s_"));
+    assert!(!XrayShader::is_source_path("shaders\\r3\\readme.txt"));
+    assert!(!XrayShader::is_source_path("shaders\\r3\\notes"));
   }
 
   #[test]
   fn a_name_merely_ending_in_a_source_spelling_is_not_a_source() {
-    assert!(!XRayShader::is_source_path("shaders\\r3\\lightps"));
-    assert!(!XRayShader::is_source_path("shaders\\r3\\model.myps"));
+    assert!(!XrayShader::is_source_path("shaders\\r3\\lightps"));
+    assert!(!XrayShader::is_source_path("shaders\\r3\\model.myps"));
   }
 
   #[test]
   fn the_script_spelling_is_the_one_whose_whole_name_the_engine_ships() {
     assert!(XrayExtension::S.matches("shaders\\r1\\.s"));
-    assert!(!XRayShader::SOURCE_FILE_EXTENSIONS.contains(&XrayExtension::S));
+    assert!(!XrayShader::SOURCE_FILE_EXTENSIONS.contains(&XrayExtension::S));
   }
 }

@@ -8,23 +8,23 @@ use xrf_utils::format_path;
 use crate::lua_definition_collector::LuaDefinitionCollector;
 use crate::lua_method_call_collector::LuaMethodCallCollector;
 use crate::lua_string_use_collector::LuaStringUseCollector;
-use crate::xray_lua_method_call::XRayLuaMethodCall;
-use crate::xray_lua_string_call::XRayLuaStringCall;
+use crate::xray_lua_method_call::XrayLuaMethodCall;
+use crate::xray_lua_string_call::XrayLuaStringCall;
 
 /// A parsed LuaJIT script with normalized method calls, each argument read in the scope it is written in, and the
 /// functions it defines for others to call by name.
 #[derive(Clone, Debug, PartialEq)]
-pub struct XRayLuaScript {
-  method_calls: Vec<XRayLuaMethodCall>,
+pub struct XrayLuaScript {
+  method_calls: Vec<XrayLuaMethodCall>,
   global_functions: Vec<String>,
   registered_names: Vec<String>,
-  string_calls: Vec<XRayLuaStringCall>,
+  string_calls: Vec<XrayLuaStringCall>,
   table_strings: Vec<String>,
   concatenation_prefixes: Vec<String>,
   path: PathBuf,
 }
 
-impl XRayLuaScript {
+impl XrayLuaScript {
   /// Parse LuaJIT source and read its method calls; `path` only names the script in diagnostics.
   ///
   /// # Errors
@@ -65,7 +65,7 @@ impl XRayLuaScript {
 
   /// The calls the script passes literal strings to, in source order, each with the function it names: the names it
   /// hands to functions that act on them, such as the info portions it gives and checks.
-  pub fn get_string_calls(&self) -> &[XRayLuaStringCall] {
+  pub fn get_string_calls(&self) -> &[XrayLuaStringCall] {
     &self.string_calls
   }
 
@@ -96,7 +96,7 @@ impl XRayLuaScript {
   }
 
   /// Every call of `method` on a receiver named `receiver` directly, in source order.
-  pub fn method_calls(&self, receiver: &str, method: &str) -> Vec<&XRayLuaMethodCall> {
+  pub fn method_calls(&self, receiver: &str, method: &str) -> Vec<&XrayLuaMethodCall> {
     self
       .method_calls
       .iter()
@@ -128,16 +128,16 @@ mod tests {
 
   use xrf_error::XrfResult;
 
-  use super::XRayLuaScript;
-  use crate::xray_lua_binding::XRayLuaBinding;
-  use crate::xray_lua_chained_call::XRayLuaChainedCall;
-  use crate::xray_lua_method_call::XRayLuaMethodCall;
-  use crate::xray_lua_string_call::XRayLuaStringCall;
-  use crate::xray_lua_value::XRayLuaValue;
+  use super::XrayLuaScript;
+  use crate::xray_lua_binding::XrayLuaBinding;
+  use crate::xray_lua_chained_call::XrayLuaChainedCall;
+  use crate::xray_lua_method_call::XrayLuaMethodCall;
+  use crate::xray_lua_string_call::XrayLuaStringCall;
+  use crate::xray_lua_value::XrayLuaValue;
 
   #[test]
   fn collects_literal_and_dynamic_method_calls() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("script.s"),
       r#"
 shader:begin("vertex", "pixel")
@@ -160,7 +160,7 @@ other:begin("ignored_vertex", "ignored_pixel")
 
   #[test]
   fn collects_the_calls_chained_onto_one() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("script.s"),
       r#"
 function normal(shader)
@@ -171,21 +171,21 @@ function normal(shader)
 end
 "#,
     )?;
-    let begin: &XRayLuaMethodCall = script.method_calls("shader", "begin")[0];
+    let begin: &XrayLuaMethodCall = script.method_calls("shader", "begin")[0];
 
     assert_eq!(begin.function(), Some("normal"));
     assert_eq!(begin.chained().len(), 3);
 
-    let blend: &XRayLuaChainedCall = begin.chained_call("blend").expect("a blend in the chain");
+    let blend: &XrayLuaChainedCall = begin.chained_call("blend").expect("a blend in the chain");
 
     assert!(blend.argument(0).expect("the switch").is_true());
     assert_eq!(
-      blend.argument(1).and_then(XRayLuaValue::as_name),
+      blend.argument(1).and_then(XrayLuaValue::as_name),
       Some("blend.srcalpha")
     );
-    assert_eq!(blend.argument(2).and_then(XRayLuaValue::as_name), Some("blend.one"));
+    assert_eq!(blend.argument(2).and_then(XrayLuaValue::as_name), Some("blend.one"));
 
-    let zb: &XRayLuaChainedCall = begin.chained_call("zb").expect("a zb in the chain");
+    let zb: &XrayLuaChainedCall = begin.chained_call("zb").expect("a zb in the chain");
 
     assert!(zb.argument(0).expect("the test").is_true());
     assert!(!zb.argument(1).expect("the write").is_true());
@@ -194,7 +194,7 @@ end
       begin
         .chained_call("aref")
         .and_then(|aref| aref.argument(1))
-        .and_then(XRayLuaValue::as_number),
+        .and_then(XrayLuaValue::as_number),
       Some(32.0)
     );
 
@@ -202,7 +202,7 @@ end
   }
 
   /// What the first argument of each `:texture` chained onto a `shader:sampler` reads as, in source order.
-  fn textures(script: &XRayLuaScript) -> Vec<XRayLuaValue> {
+  fn textures(script: &XrayLuaScript) -> Vec<XrayLuaValue> {
     script
       .method_calls("shader", "sampler")
       .iter()
@@ -218,7 +218,7 @@ end
   // `effects_water.s` names its textures once at the top and binds them in two functions.
   #[test]
   fn reads_a_name_bound_to_a_top_level_string_as_that_string() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("effects_water.s"),
       r#"
 local tex_base = "water\\water_water"
@@ -235,15 +235,15 @@ end
     assert_eq!(
       textures(&script),
       vec![
-        XRayLuaValue::Local {
-          binding: XRayLuaBinding::String(r"water\water_water".to_owned()),
+        XrayLuaValue::Local {
+          binding: XrayLuaBinding::String(r"water\water_water".to_owned()),
           name: "tex_base".to_owned(),
         },
-        XRayLuaValue::Local {
-          binding: XRayLuaBinding::Other,
+        XrayLuaValue::Local {
+          binding: XrayLuaBinding::Other,
           name: "count".to_owned(),
         },
-        XRayLuaValue::Name("t_rt".to_owned()),
+        XrayLuaValue::Name("t_rt".to_owned()),
       ]
     );
 
@@ -253,7 +253,7 @@ end
   // Lua resolves a name to its innermost declaration: a parameter or a local of the function hides the top-level one.
   #[test]
   fn reads_a_name_through_the_innermost_local_or_parameter_binding_it() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("effects_water.s"),
       r#"
 local tex_base = "outer"
@@ -282,10 +282,10 @@ callback = function(shader)
 end
 "#,
     )?;
-    let bindings: Vec<Option<XRayLuaBinding>> = textures(&script)
+    let bindings: Vec<Option<XrayLuaBinding>> = textures(&script)
       .into_iter()
       .map(|value| match value {
-        XRayLuaValue::Local { binding, .. } => Some(binding),
+        XrayLuaValue::Local { binding, .. } => Some(binding),
         _ => None,
       })
       .collect();
@@ -293,11 +293,11 @@ end
     assert_eq!(
       bindings,
       vec![
-        Some(XRayLuaBinding::Parameter { index: 1 }),
-        Some(XRayLuaBinding::String("inner".to_owned())),
-        Some(XRayLuaBinding::String("inner".to_owned())),
-        Some(XRayLuaBinding::Other),
-        Some(XRayLuaBinding::String("outer".to_owned())),
+        Some(XrayLuaBinding::Parameter { index: 1 }),
+        Some(XrayLuaBinding::String("inner".to_owned())),
+        Some(XrayLuaBinding::String("inner".to_owned())),
+        Some(XrayLuaBinding::Other),
+        Some(XrayLuaBinding::String("outer".to_owned())),
       ]
     );
 
@@ -307,7 +307,7 @@ end
   // A local is in scope only after the statement declaring it, and a function declared before it reads the global.
   #[test]
   fn reads_a_name_declared_after_its_use_as_the_global() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("script.s"),
       r#"
 function normal(shader)
@@ -323,9 +323,9 @@ shader:sampler("s_self"):texture(tex_self)
     assert_eq!(
       textures(&script),
       vec![
-        XRayLuaValue::Name("tex_base".to_owned()),
-        XRayLuaValue::Local {
-          binding: XRayLuaBinding::Other,
+        XrayLuaValue::Name("tex_base".to_owned()),
+        XrayLuaValue::Local {
+          binding: XrayLuaBinding::Other,
           name: "tex_self".to_owned(),
         },
       ]
@@ -335,11 +335,11 @@ shader:sampler("s_self"):texture(tex_self)
   }
 
   /// What each `:texture` argument's binding is, `None` for one no local or parameter binds.
-  fn bindings(script: &XRayLuaScript) -> Vec<Option<XRayLuaBinding>> {
+  fn bindings(script: &XrayLuaScript) -> Vec<Option<XrayLuaBinding>> {
     textures(script)
       .into_iter()
       .map(|value| match value {
-        XRayLuaValue::Local { binding, .. } => Some(binding),
+        XrayLuaValue::Local { binding, .. } => Some(binding),
         _ => None,
       })
       .collect()
@@ -348,7 +348,7 @@ shader:sampler("s_self"):texture(tex_self)
   // Lua's `until` is inside the body's scope, and a loop's bounds are outside its variables.
   #[test]
   fn reads_a_repeat_condition_inside_its_body_and_a_loops_bounds_outside_it() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("script.s"),
       r#"
 local tex = "outer"
@@ -372,12 +372,12 @@ end
     assert_eq!(
       bindings(&script),
       vec![
-        Some(XRayLuaBinding::String("body".to_owned())),
-        Some(XRayLuaBinding::String("outer".to_owned())),
-        Some(XRayLuaBinding::String("outer".to_owned())),
-        Some(XRayLuaBinding::Other),
-        Some(XRayLuaBinding::String("outer".to_owned())),
-        Some(XRayLuaBinding::Other),
+        Some(XrayLuaBinding::String("body".to_owned())),
+        Some(XrayLuaBinding::String("outer".to_owned())),
+        Some(XrayLuaBinding::String("outer".to_owned())),
+        Some(XrayLuaBinding::Other),
+        Some(XrayLuaBinding::String("outer".to_owned())),
+        Some(XrayLuaBinding::Other),
       ]
     );
 
@@ -387,7 +387,7 @@ end
   // `function object:method()` declares `self`; a label or a `goto` declares nothing.
   #[test]
   fn binds_self_in_a_method_and_nothing_for_a_label() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("script.s"),
       r#"
 local continue = "outer"
@@ -408,8 +408,8 @@ shader:sampler("s_after_label"):texture(continue)
     assert_eq!(
       bindings(&script),
       vec![
-        Some(XRayLuaBinding::Parameter { index: 0 }),
-        Some(XRayLuaBinding::String("outer".to_owned())),
+        Some(XrayLuaBinding::Parameter { index: 0 }),
+        Some(XrayLuaBinding::String("outer".to_owned())),
       ]
     );
 
@@ -419,7 +419,7 @@ shader:sampler("s_after_label"):texture(continue)
   // A parameter is the argument at its position; a method's declared parameters come after its implicit `self`.
   #[test]
   fn binds_each_parameter_to_its_argument_position() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("script.s"),
       r#"
 function normal(shader, t_base, t_second)
@@ -435,8 +435,8 @@ end
     assert_eq!(
       bindings(&script),
       vec![
-        Some(XRayLuaBinding::Parameter { index: 2 }),
-        Some(XRayLuaBinding::Parameter { index: 2 }),
+        Some(XrayLuaBinding::Parameter { index: 2 }),
+        Some(XrayLuaBinding::Parameter { index: 2 }),
       ]
     );
 
@@ -447,7 +447,7 @@ end
   // a script declares run after the whole chunk, so a later assignment at the top reaches them too.
   #[test]
   fn reads_a_local_some_assignment_changes_as_nothing_it_knows() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("script.s"),
       r#"
 local tex_base = "first"
@@ -469,9 +469,9 @@ function helper() end
     assert_eq!(
       bindings(&script),
       vec![
-        Some(XRayLuaBinding::Other),
-        Some(XRayLuaBinding::String("kept".to_owned())),
-        Some(XRayLuaBinding::Other),
+        Some(XrayLuaBinding::Other),
+        Some(XrayLuaBinding::String("kept".to_owned())),
+        Some(XrayLuaBinding::Other),
       ]
     );
 
@@ -480,12 +480,12 @@ function helper() end
 
   #[test]
   fn reads_nil_and_varargs_as_nothing_it_knows() -> XrfResult {
-    let script: XRayLuaScript =
-      XRayLuaScript::parse(Path::new("script.s"), "function f(...) shader:begin(nil, ...) end")?;
+    let script: XrayLuaScript =
+      XrayLuaScript::parse(Path::new("script.s"), "function f(...) shader:begin(nil, ...) end")?;
 
     assert_eq!(
       script.method_calls("shader", "begin")[0].arguments(),
-      &[XRayLuaValue::Other, XRayLuaValue::Other]
+      &[XrayLuaValue::Other, XrayLuaValue::Other]
     );
 
     Ok(())
@@ -493,7 +493,7 @@ function helper() end
 
   #[test]
   fn reads_a_long_bracket_string_as_written() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(Path::new("script.s"), "shader:begin([[a\\b]], [==[\nfirst]==])")?;
+    let script: XrayLuaScript = XrayLuaScript::parse(Path::new("script.s"), "shader:begin([[a\\b]], [==[\nfirst]==])")?;
 
     assert_eq!(
       script.method_calls("shader", "begin")[0].literal_string_arguments(),
@@ -505,7 +505,7 @@ function helper() end
 
   #[test]
   fn decodes_every_escape_a_quoted_string_may_carry() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("script.s"),
       r#"shader:begin("\a\b\f\n\r\t\v\\\"\'", "\65\066\0671", "\x41\u{42}\u{44f}", "a\z
           b", "tail\
@@ -528,11 +528,11 @@ next")"#,
 
   #[test]
   fn reads_a_string_whose_escape_it_cannot_decode_as_nothing_it_knows() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(Path::new("script.s"), r#"shader:begin("\256", "\xZZ", "\q")"#)?;
+    let script: XrayLuaScript = XrayLuaScript::parse(Path::new("script.s"), r#"shader:begin("\256", "\xZZ", "\q")"#)?;
 
     assert_eq!(
       script.method_calls("shader", "begin")[0].arguments(),
-      &[XRayLuaValue::Other, XRayLuaValue::Other, XRayLuaValue::Other]
+      &[XrayLuaValue::Other, XrayLuaValue::Other, XrayLuaValue::Other]
     );
 
     Ok(())
@@ -541,7 +541,7 @@ next")"#,
   // A call outside every function belongs to none, which is what tells a script's own passes from its examples.
   #[test]
   fn leaves_a_call_at_the_top_level_without_a_function() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(Path::new("script.s"), "shader:begin(\"v\", \"p\")")?;
+    let script: XrayLuaScript = XrayLuaScript::parse(Path::new("script.s"), "shader:begin(\"v\", \"p\")")?;
 
     assert_eq!(script.method_calls("shader", "begin")[0].function(), None);
 
@@ -551,7 +551,7 @@ next")"#,
   // A local function is as much a named function as a global one, and the call after it is back at the top.
   #[test]
   fn names_the_local_function_a_call_is_written_in() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("script.s"),
       r#"
 local function helper(shader)
@@ -561,7 +561,7 @@ end
 shader:begin("top", "level")
 "#,
     )?;
-    let begins: Vec<&XRayLuaMethodCall> = script.method_calls("shader", "begin");
+    let begins: Vec<&XrayLuaMethodCall> = script.method_calls("shader", "begin");
 
     assert_eq!(begins[0].function(), Some("helper"));
     assert_eq!(begins[1].function(), None);
@@ -571,12 +571,12 @@ shader:begin("top", "level")
 
   #[test]
   fn reads_decimal_hexadecimal_and_exponent_numbers() -> XrfResult {
-    let script: XRayLuaScript =
-      XRayLuaScript::parse(Path::new("script.s"), "shader:begin(32, 0x80, 0XfF, 1.5e2, .5, 10LL)")?;
+    let script: XrayLuaScript =
+      XrayLuaScript::parse(Path::new("script.s"), "shader:begin(32, 0x80, 0XfF, 1.5e2, .5, 10LL)")?;
     let numbers: Vec<Option<f64>> = script.method_calls("shader", "begin")[0]
       .arguments()
       .iter()
-      .map(XRayLuaValue::as_number)
+      .map(XrayLuaValue::as_number)
       .collect();
 
     assert_eq!(
@@ -590,7 +590,7 @@ shader:begin("top", "level")
   // A script's top level is what X-Ray runs when it loads the script into its namespace.
   #[test]
   fn lists_the_functions_the_top_level_defines_and_the_names_it_registers() -> XrfResult {
-    let script: XRayLuaScript = XRayLuaScript::parse(
+    let script: XrayLuaScript = XrayLuaScript::parse(
       Path::new("dialogs.script"),
       r#"
 function break_dialog(first_speaker, second_speaker) end
@@ -646,9 +646,9 @@ handlers[key]("unnamed_call")
 local built = "built_prefix_" .. index .. "_suffix"
 local inner = name .. "middle_part_" .. index
 "#;
-    let script: XRayLuaScript = XRayLuaScript::parse("info.script", code)?;
-    let call = |function: Option<&str>, argument: &str| -> XRayLuaStringCall {
-      XRayLuaStringCall::from_parts(function.map(str::to_owned), vec![String::from(argument)])
+    let script: XrayLuaScript = XrayLuaScript::parse("info.script", code)?;
+    let call = |function: Option<&str>, argument: &str| -> XrayLuaStringCall {
+      XrayLuaStringCall::from_parts(function.map(str::to_owned), vec![String::from(argument)])
     };
 
     assert_eq!(
@@ -686,12 +686,12 @@ end
 return ____exports
 "#;
 
-    assert!(XRayLuaScript::verify(Path::new("generated.script"), code).is_ok());
+    assert!(XrayLuaScript::verify(Path::new("generated.script"), code).is_ok());
   }
 
   #[test]
   fn reports_invalid_luajit_syntax_with_source_path() {
-    let error: String = XRayLuaScript::verify(Path::new("invalid.script"), "local value =")
+    let error: String = XrayLuaScript::verify(Path::new("invalid.script"), "local value =")
       .expect_err("Expected malformed LuaJIT script to fail")
       .to_string();
 

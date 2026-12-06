@@ -1113,7 +1113,7 @@ impl AlifeObjectInherited {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource, XRayRead};
+  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayRead};
   use xrf_error::XrfResult;
   use xrf_math::Vector3d;
 

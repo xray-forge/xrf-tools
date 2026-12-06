@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /// The layout of the X-Ray parameter block a sound's first Vorbis comment holds, by the `u32` it starts with.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-pub enum XRaySoundCommentVersion {
+pub enum XraySoundCommentVersion {
   /// Minimum and maximum distance and game type.
   V1,
   /// Adds the base volume.
@@ -11,7 +11,7 @@ pub enum XRaySoundCommentVersion {
   V3,
 }
 
-impl XRaySoundCommentVersion {
+impl XraySoundCommentVersion {
   /// The version `CSoundManager::MakeGameSound` writes, `OGG_COMMENT_VERSION`.
   pub const CURRENT: Self = Self::V3;
 

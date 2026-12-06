@@ -3,7 +3,7 @@ use std::io::SeekFrom;
 use fileslice::FileSlice;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bytes::xray_read::XRayRead;
+use crate::bytes::xray_read::XrayRead;
 use crate::chunk_constants::CHUNK_SIZE_FIELD_SIZE;
 use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_data_source::ChunkDataSource;

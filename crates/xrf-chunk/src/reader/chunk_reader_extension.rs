@@ -2,7 +2,7 @@ use std::io::{Read, SeekFrom};
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bytes::xray_read::XRayRead;
+use crate::bytes::xray_read::XrayRead;
 use crate::read_write::chunk_read_write::ChunkReadWrite;
 use crate::read_write::chunk_read_write_list::ChunkReadWriteList;
 use crate::read_write::chunk_read_write_optional::ChunkReadWriteOptional;
@@ -232,8 +232,8 @@ impl<D: ChunkDataSource> ChunkReader<D> {
 mod tests {
   use xrf_error::XrfResult;
 
-  use crate::bytes::xray_read::XRayRead;
-  use crate::bytes::xray_write::XRayWrite;
+  use crate::bytes::xray_read::XrayRead;
+  use crate::bytes::xray_write::XrayWrite;
   use crate::read_write::chunk_read_write::ChunkReadWrite;
   use crate::reader::chunk_reader::ChunkReader;
   use crate::source::chunk_data_source::ChunkDataSource;

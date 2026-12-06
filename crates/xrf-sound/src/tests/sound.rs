@@ -5,9 +5,9 @@ use xrf_error::XrfResult;
 use crate::sound_file::SoundFile;
 use crate::sound_metadata::SoundMetadata;
 use crate::tests::fixtures::{SAMPLES_COUNT, audio_packets, comment, identification, sound, sound_of, xray_comment};
-use crate::xray::xray_sound_comment_version::XRaySoundCommentVersion;
-use crate::xray::xray_sound_game_type::XRaySoundGameType;
-use crate::xray::xray_sound_parameters::XRaySoundParameters;
+use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
+use crate::xray::xray_sound_game_type::XraySoundGameType;
+use crate::xray::xray_sound_parameters::XraySoundParameters;
 
 #[test]
 fn reads_what_the_engine_loads_of_a_sound() -> XrfResult {
@@ -20,12 +20,12 @@ fn reads_what_the_engine_loads_of_a_sound() -> XrfResult {
   assert_eq!(
     file.metadata,
     SoundMetadata::XRay {
-      version: XRaySoundCommentVersion::V3,
-      parameters: XRaySoundParameters {
+      version: XraySoundCommentVersion::V3,
+      parameters: XraySoundParameters {
         min_distance: 2.0,
         max_distance: 80.0,
         base_volume: 0.5,
-        game_type: XRaySoundGameType::WorldAmbient,
+        game_type: XraySoundGameType::WorldAmbient,
         max_ai_distance: 40.0,
       },
     }
@@ -39,7 +39,7 @@ fn a_sound_without_comments_plays_with_the_engine_defaults() -> XrfResult {
   let file: SoundFile = SoundFile::read_from_bytes(&sound(&[]))?;
 
   assert_eq!(file.metadata, SoundMetadata::EngineDefaults);
-  assert_eq!(file.metadata.get_parameters(), XRaySoundParameters::default());
+  assert_eq!(file.metadata.get_parameters(), XraySoundParameters::default());
 
   Ok(())
 }
@@ -88,11 +88,11 @@ fn refuses_a_comment_header_shorter_than_its_comments() {
 #[test]
 fn writes_parameters_into_a_sound_keeping_its_audio_and_other_comments() -> XrfResult {
   let original: Vec<u8> = sound(&[xray_comment(1.0, 50.0, 1.0, 0, 50.0), b"TITLE=shot".to_vec()]);
-  let parameters: XRaySoundParameters = XRaySoundParameters {
+  let parameters: XraySoundParameters = XraySoundParameters {
     min_distance: 3.0,
     max_distance: 120.0,
     base_volume: 0.8,
-    game_type: XRaySoundGameType::WeaponShooting,
+    game_type: XraySoundGameType::WeaponShooting,
     max_ai_distance: 90.0,
   };
   let written: Vec<u8> = SoundFile::write_parameters(&original, &parameters)?;
@@ -112,7 +112,7 @@ fn writes_parameters_into_a_sound_keeping_its_audio_and_other_comments() -> XrfR
 
 #[test]
 fn writes_parameters_ahead_of_a_first_comment_the_engine_does_not_read() -> XrfResult {
-  let parameters: XRaySoundParameters = XRaySoundParameters::default();
+  let parameters: XraySoundParameters = XraySoundParameters::default();
   let written: Vec<u8> = SoundFile::write_parameters(&sound(&[b"TITLE=shot".to_vec()]), &parameters)?;
 
   assert_eq!(
@@ -125,9 +125,9 @@ fn writes_parameters_ahead_of_a_first_comment_the_engine_does_not_read() -> XrfR
 
 #[test]
 fn refuses_to_write_parameters_the_engine_does_not_load() {
-  let parameters: XRaySoundParameters = XRaySoundParameters {
+  let parameters: XraySoundParameters = XraySoundParameters {
     max_distance: 0.0,
-    ..XRaySoundParameters::default()
+    ..XraySoundParameters::default()
   };
 
   assert!(SoundFile::write_parameters(&sound(&[]), &parameters).is_err());

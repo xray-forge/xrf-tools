@@ -10,8 +10,8 @@ use xrf_utils::format_path;
 
 use crate::sound_metadata::SoundMetadata;
 use crate::vorbis::vorbis_stream::VorbisStream;
-use crate::xray::xray_sound_comment_version::XRaySoundCommentVersion;
-use crate::xray::xray_sound_parameters::XRaySoundParameters;
+use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
+use crate::xray::xray_sound_parameters::XraySoundParameters;
 
 /// What the engine reads of an Ogg/Vorbis sound when it loads it, `CSoundRender_Source::LoadWave`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -62,9 +62,9 @@ impl SoundFile {
   ///
   /// # Errors
   ///
-  /// Returns an error for parameters the engine refuses ([`XRaySoundParameters::validate`]), or bytes that are not a
+  /// Returns an error for parameters the engine refuses ([`XraySoundParameters::validate`]), or bytes that are not a
   /// sound [`Self::read_from_bytes`] reads, or that carry a second Ogg stream.
-  pub fn write_parameters(bytes: &[u8], parameters: &XRaySoundParameters) -> XrfResult<Vec<u8>> {
+  pub fn write_parameters(bytes: &[u8], parameters: &XraySoundParameters) -> XrfResult<Vec<u8>> {
     let xray_comment: Vec<u8> = parameters.write()?;
 
     Self::rewrite_comment(bytes, xray_comment)
@@ -118,7 +118,7 @@ impl SoundFile {
 
     stream
       .comment
-      .set_first(xray_comment, |first| XRaySoundCommentVersion::read(first).is_some());
+      .set_first(xray_comment, |first| XraySoundCommentVersion::read(first).is_some());
 
     stream.rewrite(&mut reader)
   }

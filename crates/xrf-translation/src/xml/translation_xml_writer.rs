@@ -5,7 +5,7 @@ use std::ops::Range;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, XRayEncoding, format_path};
+use xrf_utils::{StagedFile, XrayEncoding, format_path};
 use xrf_xml::{XmlElementSpan, XmlEscape, XmlSourceDocument};
 
 use crate::language::translation_code_page::TranslationCodePage;
@@ -63,7 +63,7 @@ impl TranslationXmlWriter {
     path: &Path,
     source: String,
     edits: &[TranslationEdit],
-    encoding: XRayEncoding,
+    encoding: XrayEncoding,
   ) -> XrfResult<String> {
     let document: XmlSourceDocument = XmlSourceDocument::parse(source)?;
     let source: &str = document.source();
@@ -168,7 +168,7 @@ impl TranslationXmlWriter {
       })
   }
 
-  fn validate_encodable(path: &Path, encoding: XRayEncoding, id: &str, field: &str, value: &str) -> XrfResult {
+  fn validate_encodable(path: &Path, encoding: XrayEncoding, id: &str, field: &str, value: &str) -> XrfResult {
     if let Some(character) = TranslationCodePage::find_unencodable(value, encoding) {
       return Err(XrfError::new_encoding_error(format!(
         "Translation '{}' entry '{id}' {field} cannot be encoded as {}: {}",

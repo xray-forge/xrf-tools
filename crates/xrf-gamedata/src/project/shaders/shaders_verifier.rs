@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_shaders::{ShaderRenderer, XRayShader, XRayShaderScript};
+use xrf_shaders::{ShaderRenderer, XrayShader, XrayShaderScript};
 use xrf_vfs::XraySearch;
 
 use crate::project::gamedata_check::GamedataCheck;
@@ -118,7 +118,7 @@ impl<'a> ShadersVerifier<'a> {
 
     // Scripts and sources are different sets: a `.s` script is Lua the renderer runs, so a renderer holding only
     // scripts is still checked rather than reported absent.
-    for source in entries.iter().filter(|name| XRayShader::is_source_path(name)) {
+    for source in entries.iter().filter(|name| XrayShader::is_source_path(name)) {
       if self.options.job.is_cancelled() {
         break;
       }
@@ -188,7 +188,7 @@ impl<'a> ShadersVerifier<'a> {
 
       match self.read_script(file.get_logical_path().as_str()) {
         Ok(source) => {
-          if let Err(error) = XRayShaderScript::parse(&path, &source) {
+          if let Err(error) = XrayShaderScript::parse(&path, &source) {
             result.add_finding(GamedataFindingFactory::for_asset(
               GamedataVerificationRule::ShadersLuaSyntax,
               &path,
@@ -226,7 +226,7 @@ impl<'a> ShadersVerifier<'a> {
       return;
     }
 
-    match XRayShader::load(path, renderer, &self.shaders_root, source_loader) {
+    match XrayShader::load(path, renderer, &self.shaders_root, source_loader) {
       Ok(shader) => Self::record_checked_shader_sources(&shader, checked_sources, result),
       Err(error) => {
         checked_sources.insert(path.to_path_buf());
@@ -251,7 +251,7 @@ impl<'a> ShadersVerifier<'a> {
   }
 
   fn record_checked_shader_sources(
-    shader: &XRayShader,
+    shader: &XrayShader,
     checked_sources: &mut HashSet<PathBuf>,
     result: &mut GamedataShadersVerificationResult,
   ) {

@@ -8,9 +8,9 @@ mod xray_shader_sampler;
 mod xray_shader_sampler_texture;
 mod xray_shader_script;
 
-pub use xray_shader_blend_factor::XRayShaderBlendFactor;
-pub use xray_shader_pass::XRayShaderPass;
-pub use xray_shader_pass_state::XRayShaderPassState;
-pub use xray_shader_sampler::XRayShaderSampler;
-pub use xray_shader_sampler_texture::XRayShaderSamplerTexture;
-pub use xray_shader_script::XRayShaderScript;
+pub use xray_shader_blend_factor::XrayShaderBlendFactor;
+pub use xray_shader_pass::XrayShaderPass;
+pub use xray_shader_pass_state::XrayShaderPassState;
+pub use xray_shader_sampler::XrayShaderSampler;
+pub use xray_shader_sampler_texture::XrayShaderSamplerTexture;
+pub use xray_shader_script::XrayShaderScript;

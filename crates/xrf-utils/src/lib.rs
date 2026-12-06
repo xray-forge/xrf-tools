@@ -20,7 +20,7 @@ pub use crate::staging::StagedFile;
 #[cfg(feature = "staging-faults")]
 pub use crate::staging::StagingFaults;
 pub use crate::text::{
-  LineEndings, XRayEncoding, decode_bytes_from_base64, decode_bytes_to_string,
+  LineEndings, XrayEncoding, decode_bytes_from_base64, decode_bytes_to_string,
   decode_bytes_to_string_without_bom_handling, decode_string_from_base64, decode_w1251_bytes_to_string,
   decode_w1251_field_to_string, encode_bytes_to_base64, encode_string_into_w1251_bytes, encode_string_to_base64,
   encode_string_to_bytes, encode_string_to_w1251_bytes, error_to_string, format_camel_case, natural_cmp,

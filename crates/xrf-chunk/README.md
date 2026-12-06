@@ -79,8 +79,8 @@ A chunk header is two `u32` fields, ID then payload size (`CHUNK_HEADER_SIZE`). 
 flush methods read that buffer without changing it, so clear it or create another writer before constructing an
 unrelated payload. A payload larger than a `u32` can declare is refused.
 
-Every X-Ray format is little-endian, and so is everything here. `XRayRead` and `XRayWrite` read and write each number
-width on any reader or writer, `ChunkReader` and `ChunkWriter` among them; `XRayBytes` does the same at the front of a
+Every X-Ray format is little-endian, and so is everything here. `XrayRead` and `XrayWrite` read and write each number
+width on any reader or writer, `ChunkReader` and `ChunkWriter` among them; `XrayBytes` does the same at the front of a
 byte slice already in hand. No other crate names a byte order.
 
 Strings are null-terminated Windows-1251, read up to 10,240 bytes unless a `_limited` form gives another bound, and
@@ -112,7 +112,7 @@ a Windows-1251 string, raw bytes, the position (`w_tell`), a `u16` patch (`w_see
   form) from a blanket impl, so its bytes are its fields over a `ChunkWriter` and the two forms cannot drift. Every
   `xrf-math` chunk type and every `xrf-spawn` ALife class and value is written this way.
 
-The traits' methods share their names with `XRayRead`'s and `XRayWrite`'s (`write_u16`), so a file using both on a
+The traits' methods share their names with `XrayRead`'s and `XrayWrite`'s (`write_u16`), so a file using both on a
 `ChunkWriter` calls one through its trait.
 
 ## Layout of a container

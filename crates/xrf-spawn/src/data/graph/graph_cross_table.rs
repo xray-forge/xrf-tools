@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use xrf_chunk::{
   CHUNK_SIZE_FIELD_SIZE, ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkSizePackedIterator,
-  ChunkWriter, InMemoryChunkDataSource, XRayRead, XRayWrite,
+  ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::{assert_length, narrow_format_size};

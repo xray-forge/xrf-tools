@@ -10,9 +10,9 @@ pub(crate) mod reader;
 pub(crate) mod source;
 pub(crate) mod writer;
 
-pub use crate::bytes::xray_bytes::XRayBytes;
-pub use crate::bytes::xray_read::XRayRead;
-pub use crate::bytes::xray_write::XRayWrite;
+pub use crate::bytes::xray_bytes::XrayBytes;
+pub use crate::bytes::xray_read::XrayRead;
+pub use crate::bytes::xray_write::XrayWrite;
 pub use crate::chunk_constants::{
   CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_FIELD_SIZE, CHUNK_ID_MASK, CHUNK_SIZE_FIELD_SIZE,
 };

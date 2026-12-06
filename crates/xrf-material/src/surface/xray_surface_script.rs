@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xrf_extension::XrayExtension;
 use xrf_shaders::{
-  XRayShaderBlendFactor, XRayShaderPass, XRayShaderPassState, XRayShaderSampler, XRayShaderSamplerTexture,
-  XRayShaderScript,
+  XrayShaderBlendFactor, XrayShaderPass, XrayShaderPassState, XrayShaderSampler, XrayShaderSamplerTexture,
+  XrayShaderScript,
 };
 use xrf_vfs::{XrayAsset, XraySearch};
 
@@ -61,13 +61,13 @@ impl XraySurfaceScript {
     let source: Arc<String> = search
       .read_parsed(&asset, |bytes| Ok(String::from_utf8_lossy(&bytes).into_owned()))
       .ok()?;
-    let script: XRayShaderScript = XRayShaderScript::parse(&logical_path, &source).ok()?;
-    let base: Option<&XRayShaderPass> = Self::find_base_pass(&script, search, scope, textures);
-    let special: Option<&XRayShaderPass> = script.pass_of(XRayShaderPass::SPECIAL_FUNCTION);
+    let script: XrayShaderScript = XrayShaderScript::parse(&logical_path, &source).ok()?;
+    let base: Option<&XrayShaderPass> = Self::find_base_pass(&script, search, scope, textures);
+    let special: Option<&XrayShaderPass> = script.pass_of(XrayShaderPass::SPECIAL_FUNCTION);
     // `_lua_HasShader`: a script is the shader when it declares either; one with only a special pass draws nothing
     // into the scene itself.
-    let pass: &XRayShaderPass = base.or(special)?;
-    let state: &XRayShaderPassState = pass.state();
+    let pass: &XrayShaderPass = base.or(special)?;
+    let state: &XrayShaderPassState = pass.state();
     let samplers: Vec<XraySurfaceSampler> = base
       .into_iter()
       .chain(special)
@@ -105,7 +105,7 @@ impl XraySurfaceScript {
         .filter(|_| base.is_some_and(|pass| pass.state().is_emissive))
         .map(|pass| XraySurfaceEmission::of_program(pass.pixel_shader())),
       fade: base.and_then(|pass| XraySurfaceFade::of_programs(pass.vertex_shader(), pass.pixel_shader())),
-      is_shadowless: script.pass_of(XRayShaderPass::SHADOW_FUNCTION).is_none(),
+      is_shadowless: script.pass_of(XrayShaderPass::SHADOW_FUNCTION).is_none(),
       is_object_lod: false,
     })
   }
@@ -113,12 +113,12 @@ impl XraySurfaceScript {
   /// The pass `_lua_Create` compiles the high quality base element from: `normal_hq` where the script declares one and
   /// the base texture's descriptor names a detail, `normal` otherwise.
   fn find_base_pass<'a>(
-    script: &'a XRayShaderScript,
+    script: &'a XrayShaderScript,
     search: &XraySearch,
     scope: &XrayTextureScope,
     textures: &[String],
-  ) -> Option<&'a XRayShaderPass> {
-    let detailed: Option<&XRayShaderPass> = script.pass_of(XRayShaderPass::DETAILED_BASE_FUNCTION);
+  ) -> Option<&'a XrayShaderPass> {
+    let detailed: Option<&XrayShaderPass> = script.pass_of(XrayShaderPass::DETAILED_BASE_FUNCTION);
     let is_detailed = || {
       textures
         .first()
@@ -127,20 +127,20 @@ impl XraySurfaceScript {
 
     match detailed {
       Some(detailed) if is_detailed() => Some(detailed),
-      _ => script.pass_of(XRayShaderPass::BASE_FUNCTION),
+      _ => script.pass_of(XrayShaderPass::BASE_FUNCTION),
     }
   }
 
   /// The texture files one pass binds, each by its sampler, a parameter read from the surface's textures by position.
-  fn list_samplers(pass: &XRayShaderPass, textures: &[String]) -> Vec<XraySurfaceSampler> {
+  fn list_samplers(pass: &XrayShaderPass, textures: &[String]) -> Vec<XraySurfaceSampler> {
     let element: &str = pass.function().unwrap_or_default();
 
     pass
       .samplers()
       .iter()
-      .filter_map(|sampler: &XRayShaderSampler| {
+      .filter_map(|sampler: &XrayShaderSampler| {
         let texture: &str = match sampler.texture() {
-          XRayShaderSamplerTexture::Parameter { index, .. } => Self::find_parameter_texture(*index, textures)?,
+          XrayShaderSamplerTexture::Parameter { index, .. } => Self::find_parameter_texture(*index, textures)?,
           texture => texture.file()?,
         };
 
@@ -167,7 +167,7 @@ impl XraySurfaceScript {
   /// Water, for a pass drawn by a water program, which no blend state tells apart from a plain surface. Soft where
   /// it blends: `water_soft` is vanilla's one blended program and the only one reading the depth behind it, while
   /// vanilla's plain `water` draws `blend(false)`.
-  fn find_water_draw(pass: &XRayShaderPass) -> Option<XraySurfaceDraw> {
+  fn find_water_draw(pass: &XrayShaderPass) -> Option<XraySurfaceDraw> {
     let program: &str = pass.vertex_shader();
 
     (program == Self::WATER_PROGRAM || program.starts_with(Self::WATER_VARIANT_PREFIX)).then_some(
@@ -178,7 +178,7 @@ impl XraySurfaceScript {
   }
 
   /// The pass the script declares, as the draw the renderer compiles from it.
-  fn get_draw(state: &XRayShaderPassState) -> XraySurfaceDraw {
+  fn get_draw(state: &XrayShaderPassState) -> XraySurfaceDraw {
     let reference: u8 = state.alpha_reference.unwrap_or(0);
 
     if !state.is_blended {
@@ -194,21 +194,21 @@ impl XraySurfaceScript {
 
     match (state.blend_source, state.blend_destination) {
       // Keeps what is behind and adds nothing of its own.
-      (Some(XRayShaderBlendFactor::Zero), Some(XRayShaderBlendFactor::One)) => XraySurfaceDraw::Invisible,
+      (Some(XrayShaderBlendFactor::Zero), Some(XrayShaderBlendFactor::One)) => XraySurfaceDraw::Invisible,
       // Writes its own colour outright, which is the equation of a pass that is not really blending.
-      (Some(XRayShaderBlendFactor::One), Some(XRayShaderBlendFactor::Zero)) => XraySurfaceDraw::Opaque,
-      (Some(XRayShaderBlendFactor::SourceAlpha), Some(XRayShaderBlendFactor::One)) => XraySurfaceDraw::Added {
+      (Some(XrayShaderBlendFactor::One), Some(XrayShaderBlendFactor::Zero)) => XraySurfaceDraw::Opaque,
+      (Some(XrayShaderBlendFactor::SourceAlpha), Some(XrayShaderBlendFactor::One)) => XraySurfaceDraw::Added {
         is_weighted: true,
         reference,
       },
-      (Some(XRayShaderBlendFactor::One), Some(XRayShaderBlendFactor::One)) => XraySurfaceDraw::Added {
+      (Some(XrayShaderBlendFactor::One), Some(XrayShaderBlendFactor::One)) => XraySurfaceDraw::Added {
         is_weighted: false,
         reference,
       },
-      (Some(XRayShaderBlendFactor::DestinationColor), Some(XRayShaderBlendFactor::Zero)) => {
+      (Some(XrayShaderBlendFactor::DestinationColor), Some(XrayShaderBlendFactor::Zero)) => {
         XraySurfaceDraw::Multiplied { is_doubled: false }
       }
-      (Some(XRayShaderBlendFactor::DestinationColor), Some(XRayShaderBlendFactor::SourceColor)) => {
+      (Some(XrayShaderBlendFactor::DestinationColor), Some(XrayShaderBlendFactor::SourceColor)) => {
         XraySurfaceDraw::Multiplied { is_doubled: true }
       }
       // Source alpha over its inverse, and everything else a script writes: the ordinary composite, which is the one

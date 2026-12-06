@@ -1,11 +1,11 @@
-use xrf_utils::XRayEncoding;
+use xrf_utils::XrayEncoding;
 
 /// What a code page can hold, asked by the build, both writers and edit validation of a language's own.
 pub(crate) struct TranslationCodePage;
 
 impl TranslationCodePage {
   /// The first character `encoding` cannot represent, or none when it holds the whole value.
-  pub(crate) fn find_unencodable(value: &str, encoding: XRayEncoding) -> Option<char> {
+  pub(crate) fn find_unencodable(value: &str, encoding: XrayEncoding) -> Option<char> {
     // One pass over the value first, because almost every value is writable and needs no per-character search.
     if !encoding.encode(value).2 {
       return None;

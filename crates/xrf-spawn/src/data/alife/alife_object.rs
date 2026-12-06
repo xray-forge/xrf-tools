@@ -289,7 +289,7 @@ mod tests {
   use std::path::PathBuf;
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XRayBytes, XRayWrite};
+  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayBytes, XrayWrite};
   use xrf_error::{MapXrfErr, XrfError, XrfResult};
   use xrf_ltx::{Ltx, LtxImportExport};
   use xrf_math::Vector3d;
@@ -995,11 +995,11 @@ mod tests {
 
     // The inherited payload ends the spawn chunk, so its size prefix is the two bytes before it. Eight bytes of outer
     // chunk header, then the spawn chunk's own header, then its payload.
-    let spawn_end: usize = 16 + XRayBytes::read_u32(&bytes[12..16]) as usize;
+    let spawn_end: usize = 16 + XrayBytes::read_u32(&bytes[12..16]) as usize;
     let prefix_at: usize = spawn_end - inherited_length - 2;
 
     assert_eq!(
-      XRayBytes::read_u16(&bytes[prefix_at..prefix_at + 2]),
+      XrayBytes::read_u16(&bytes[prefix_at..prefix_at + 2]),
       inherited_length as u16 + 2,
       "Expect the inherited size prefix at the computed offset"
     );
@@ -1007,7 +1007,7 @@ mod tests {
     for size in [0u16, 1u16] {
       let mut corrupted: Vec<u8> = bytes.clone();
 
-      XRayBytes::write_u16(&mut corrupted[prefix_at..prefix_at + 2], size);
+      XrayBytes::write_u16(&mut corrupted[prefix_at..prefix_at + 2], size);
 
       let mut reader: ChunkReader<InMemoryChunkDataSource> =
         ChunkReader::from_bytes(&corrupted)?.read_child_by_index(0)?;
@@ -1472,20 +1472,20 @@ mod tests {
     original.write(&mut writer)?;
 
     let mut bytes: Vec<u8> = writer.flush_chunk_into_buffer(0)?;
-    let update_at: usize = 16 + XRayBytes::read_u32(&bytes[12..16]) as usize;
+    let update_at: usize = 16 + XrayBytes::read_u32(&bytes[12..16]) as usize;
 
     // One stray byte: the outer chunk, the update chunk and its length each grow by one.
     bytes.push(7);
 
     for at in [4, update_at + 4] {
-      let size: u32 = XRayBytes::read_u32(&bytes[at..at + 4]);
+      let size: u32 = XrayBytes::read_u32(&bytes[at..at + 4]);
 
-      XRayBytes::write_u32(&mut bytes[at..at + 4], size + 1);
+      XrayBytes::write_u32(&mut bytes[at..at + 4], size + 1);
     }
 
-    let length: u16 = XRayBytes::read_u16(&bytes[update_at + 8..update_at + 10]);
+    let length: u16 = XrayBytes::read_u16(&bytes[update_at + 8..update_at + 10]);
 
-    XRayBytes::write_u16(&mut bytes[update_at + 8..update_at + 10], length + 1);
+    XrayBytes::write_u16(&mut bytes[update_at + 8..update_at + 10], length + 1);
 
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&bytes)?.read_child_by_index(0)?;
     let error: String = AlifeObject::read(&mut reader)

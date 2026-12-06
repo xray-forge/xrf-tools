@@ -9,10 +9,10 @@ use full_moon::tokenizer::TokenReference;
 use full_moon::visitors::Visitor;
 
 use crate::lua_scope::LuaScope;
-use crate::xray_lua_binding::XRayLuaBinding;
-use crate::xray_lua_chained_call::XRayLuaChainedCall;
-use crate::xray_lua_method_call::XRayLuaMethodCall;
-use crate::xray_lua_value::XRayLuaValue;
+use crate::xray_lua_binding::XrayLuaBinding;
+use crate::xray_lua_chained_call::XrayLuaChainedCall;
+use crate::xray_lua_method_call::XrayLuaMethodCall;
+use crate::xray_lua_value::XrayLuaValue;
 
 /// Collects a script's method calls, each argument read with the scope it is written in.
 ///
@@ -20,7 +20,7 @@ use crate::xray_lua_value::XRayLuaValue;
 /// whose locals its `until` still sees. A local some assignment gives another value reads as unknown throughout.
 #[derive(Default)]
 pub(crate) struct LuaMethodCallCollector {
-  method_calls: Vec<XRayLuaMethodCall>,
+  method_calls: Vec<XrayLuaMethodCall>,
   scope: LuaScope,
   /// The named functions the walk is inside, the innermost last.
   functions: Vec<String>,
@@ -37,7 +37,7 @@ pub(crate) struct LuaMethodCallCollector {
 impl LuaMethodCallCollector {
   /// Every method call of a script, in source order: a first walk finds the locals assignments change, and the
   /// second reads the calls knowing them.
-  pub(crate) fn collect(ast: &Ast) -> Vec<XRayLuaMethodCall> {
+  pub(crate) fn collect(ast: &Ast) -> Vec<XrayLuaMethodCall> {
     let mut first: Self = Self::default();
 
     first.visit_ast(ast);
@@ -64,15 +64,15 @@ impl LuaMethodCallCollector {
   }
 
   /// The arguments of one call, each read as far as a reader that never runs the script can read it.
-  fn arguments(&self, arguments: &FunctionArgs) -> Vec<XRayLuaValue> {
+  fn arguments(&self, arguments: &FunctionArgs) -> Vec<XrayLuaValue> {
     match arguments {
       FunctionArgs::Parentheses { arguments, .. } => arguments
         .iter()
-        .map(|argument| XRayLuaValue::of(argument, &self.scope))
+        .map(|argument| XrayLuaValue::of(argument, &self.scope))
         .collect(),
       // `shader:begin "name"` is the same call written without its parentheses.
-      FunctionArgs::String(string) => vec![XRayLuaValue::of(&Expression::String(string.clone()), &self.scope)],
-      _ => vec![XRayLuaValue::Other],
+      FunctionArgs::String(string) => vec![XrayLuaValue::of(&Expression::String(string.clone()), &self.scope)],
+      _ => vec![XrayLuaValue::Other],
     }
   }
 }
@@ -86,7 +86,7 @@ impl Visitor for LuaMethodCallCollector {
       && let Some((_, variables)) = self.loops.pop()
     {
       for (name, at) in variables {
-        self.scope.bind(name, at, XRayLuaBinding::Other);
+        self.scope.bind(name, at, XrayLuaBinding::Other);
       }
     }
   }
@@ -117,7 +117,7 @@ impl Visitor for LuaMethodCallCollector {
       Some(at) => {
         self
           .scope
-          .bind(String::from("self"), at, XRayLuaBinding::Parameter { index: 0 });
+          .bind(String::from("self"), at, XrayLuaBinding::Parameter { index: 0 });
 
         1
       }
@@ -129,7 +129,7 @@ impl Visitor for LuaMethodCallCollector {
         self.scope.bind(
           name.token().to_string(),
           Self::position(name),
-          XRayLuaBinding::Parameter { index: first + index },
+          XrayLuaBinding::Parameter { index: first + index },
         );
       }
     }
@@ -161,17 +161,17 @@ impl Visitor for LuaMethodCallCollector {
 
   // After its values are read: `local x = x` reads the `x` outside.
   fn visit_local_assignment_end(&mut self, assignment: &LocalAssignment) {
-    let values: Vec<XRayLuaBinding> = assignment
+    let values: Vec<XrayLuaBinding> = assignment
       .expressions()
       .iter()
-      .map(|expression| XRayLuaBinding::from(&XRayLuaValue::of(expression, &self.scope)))
+      .map(|expression| XrayLuaBinding::from(&XrayLuaValue::of(expression, &self.scope)))
       .collect();
 
     for (index, name) in assignment.names().iter().enumerate() {
       self.scope.bind(
         name.token().to_string(),
         Self::position(name),
-        values.get(index).cloned().unwrap_or(XRayLuaBinding::Other),
+        values.get(index).cloned().unwrap_or(XrayLuaBinding::Other),
       );
     }
   }
@@ -182,7 +182,7 @@ impl Visitor for LuaMethodCallCollector {
 
     self
       .scope
-      .bind(name.clone(), Self::position(function.name()), XRayLuaBinding::Other);
+      .bind(name.clone(), Self::position(function.name()), XrayLuaBinding::Other);
     self.functions.push(name);
   }
 
@@ -232,16 +232,16 @@ impl Visitor for LuaMethodCallCollector {
 
     // Everything after the first suffix is chained onto what the one before it answered, which is how a script states
     // a pass: one `begin` and then the states it is drawn with.
-    let chained: Vec<XRayLuaChainedCall> = suffixes
+    let chained: Vec<XrayLuaChainedCall> = suffixes
       .filter_map(|suffix| match suffix {
-        Suffix::Call(Call::MethodCall(call)) => Some(XRayLuaChainedCall::from_parts(
+        Suffix::Call(Call::MethodCall(call)) => Some(XrayLuaChainedCall::from_parts(
           call.name().token().to_string(),
           self.arguments(call.args()),
         )),
         _ => None,
       })
       .collect();
-    self.method_calls.push(XRayLuaMethodCall::from_parts(
+    self.method_calls.push(XrayLuaMethodCall::from_parts(
       first.name().token().start_position().line(),
       receiver.token().to_string(),
       first.name().token().to_string(),

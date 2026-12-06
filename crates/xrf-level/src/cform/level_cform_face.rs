@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkRecord, XRayBytes};
+use xrf_chunk::{ChunkRecord, XrayBytes};
 
 /// One triangle of the collision form, `CDB::TRI` (`xrCDB/xrCDB.h`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,7 +31,7 @@ impl LevelCformFace {
 
   /// The game material of a face's bytes, read where they lie, for a reader wanting nothing else of the face.
   pub fn read_material(face: &[u8; Self::SERIALIZED_SIZE]) -> u16 {
-    Self::material_of(XRayBytes::read_u32(&face[Self::PACKED_OFFSET..]))
+    Self::material_of(XrayBytes::read_u32(&face[Self::PACKED_OFFSET..]))
   }
 
   fn material_of(packed: u32) -> u16 {
@@ -43,13 +43,13 @@ impl LevelCformFace {
 impl ChunkRecord<{ Self::SERIALIZED_SIZE }> for LevelCformFace {
   #[inline]
   fn decode(bytes: &[u8; Self::SERIALIZED_SIZE]) -> Self {
-    let packed: u32 = XRayBytes::read_u32(&bytes[Self::PACKED_OFFSET..]);
+    let packed: u32 = XrayBytes::read_u32(&bytes[Self::PACKED_OFFSET..]);
 
     Self {
       vertices: [
-        XRayBytes::read_u32(&bytes[0..4]),
-        XRayBytes::read_u32(&bytes[4..8]),
-        XRayBytes::read_u32(&bytes[8..12]),
+        XrayBytes::read_u32(&bytes[0..4]),
+        XrayBytes::read_u32(&bytes[4..8]),
+        XrayBytes::read_u32(&bytes[8..12]),
       ],
       material: Self::material_of(packed),
       is_shadow_suppressed: packed & (1 << 14) != 0,
@@ -63,10 +63,10 @@ impl ChunkRecord<{ Self::SERIALIZED_SIZE }> for LevelCformFace {
     let mut bytes: [u8; Self::SERIALIZED_SIZE] = [0; Self::SERIALIZED_SIZE];
 
     for (corner, vertex) in self.vertices.iter().enumerate() {
-      XRayBytes::write_u32(&mut bytes[corner * 4..], *vertex);
+      XrayBytes::write_u32(&mut bytes[corner * 4..], *vertex);
     }
 
-    XRayBytes::write_u32(
+    XrayBytes::write_u32(
       &mut bytes[Self::PACKED_OFFSET..],
       (u32::from(self.material) & Self::MATERIAL_MASK)
         | (u32::from(self.is_shadow_suppressed) << 14)

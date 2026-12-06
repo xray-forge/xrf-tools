@@ -1,4 +1,4 @@
-use crate::bytes::xray_bytes::XRayBytes;
+use crate::bytes::xray_bytes::XrayBytes;
 
 /// A value stored as exactly `SIZE` bytes, every one of whose byte patterns is a value: the one statement of its layout.
 ///
@@ -18,7 +18,7 @@ pub trait ChunkRecord<const SIZE: usize>: Sized {
 impl ChunkRecord<2> for u16 {
   #[inline]
   fn decode(bytes: &[u8; 2]) -> Self {
-    XRayBytes::read_u16(bytes)
+    XrayBytes::read_u16(bytes)
   }
 
   #[inline]
@@ -30,7 +30,7 @@ impl ChunkRecord<2> for u16 {
 impl ChunkRecord<4> for u32 {
   #[inline]
   fn decode(bytes: &[u8; 4]) -> Self {
-    XRayBytes::read_u32(bytes)
+    XrayBytes::read_u32(bytes)
   }
 
   #[inline]
@@ -42,7 +42,7 @@ impl ChunkRecord<4> for u32 {
 impl ChunkRecord<4> for f32 {
   #[inline]
   fn decode(bytes: &[u8; 4]) -> Self {
-    XRayBytes::read_f32(bytes)
+    XrayBytes::read_f32(bytes)
   }
 
   #[inline]

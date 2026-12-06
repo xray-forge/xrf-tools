@@ -59,7 +59,7 @@ without reading the audio in between. `get_duration` divides it by the sample ra
 
 ## X-Ray parameters
 
-`SoundMetadata::XRay` carries the comment version (`V1`, `V2` or `V3`) and the resulting `XRaySoundParameters`: minimum
+`SoundMetadata::XRay` carries the comment version (`V1`, `V2` or `V3`) and the resulting `XraySoundParameters`: minimum
 distance, maximum distance, base volume, game type, and maximum AI distance.
 
 - The first Vorbis comment is read as a little-endian `u32` version, then that version's fields.
@@ -73,10 +73,10 @@ distance, maximum distance, base volume, game type, and maximum AI distance.
 - or a first comment cut short (GAMMA's re-encoded sounds carry two bytes, which the engine reads past).
 
 It describes the absence of recognized metadata, not values the author wrote. `get_parameters` returns the parameters
-the sound plays with either way. `XRaySoundParameters::default()` is the engine's set, which the SDK's sound editor
+the sound plays with either way. `XraySoundParameters::default()` is the engine's set, which the SDK's sound editor
 also starts a sound with.
 
-`XRaySoundGameType` is what the sound means to the AI, an `ESoundTypes` mask. Its named values are the SDK editor's
+`XraySoundGameType` is what the sound means to the AI, an `ESoundTypes` mask. Its named values are the SDK editor's
 list and labels; a mask the SDK has no name for reads as `Unknown` and is written back unchanged.
 
 ## Edit sound parameters
@@ -87,19 +87,19 @@ list and labels; a mask the SDK has no name for reads as `Unknown` and is writte
 - A first comment that is an X-Ray block is replaced. Any other first comment, and every later one, follows the new
   block.
 - Audio packets and their granule positions are kept; the pages are laid out again.
-- `XRaySoundParameters::validate` refuses what the engine refuses to load.
+- `XraySoundParameters::validate` refuses what the engine refuses to load.
 - `clamp` holds each value to the ranges the SDK's sound editor offers, with the maximum AI distance within the maximum
   distance.
 
 ```rust,no_run
-use xrf_sound::{SoundFile, XRaySoundGameType};
+use xrf_sound::{SoundFile, XraySoundGameType};
 
 fn main() -> xrf_error::XrfResult {
   let bytes: Vec<u8> = std::fs::read("gamedata/sounds/weapons/shot.ogg")?;
   let mut parameters = SoundFile::read_from_bytes(&bytes)?.metadata.get_parameters();
 
   parameters.max_distance = 150.0;
-  parameters.game_type = XRaySoundGameType::WeaponShooting;
+  parameters.game_type = XraySoundGameType::WeaponShooting;
   parameters.clamp();
 
   std::fs::write("shot.ogg", SoundFile::write_parameters(&bytes, &parameters)?)?;

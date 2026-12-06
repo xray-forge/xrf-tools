@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::JobHandle;
 use xrf_job::parallel::prelude::*;
-use xrf_lua::XRayLuaScript;
+use xrf_lua::XrayLuaScript;
 use xrf_report::Finding;
 use xrf_utils::read_as_string_from_w1251_encoded;
 use xrf_vfs::{XrayAsset, XrayAssetType};
@@ -92,13 +92,13 @@ impl ScriptsVerifier<'_> {
   ///
   /// The project's snapshot retains the parse, so every check reading the script meets the same one, and a script
   /// LuaJIT refuses is refused once. A script that does not read is answered as an error and not retained.
-  fn read_parsed(project: &GamedataProject, script: &XrayAsset) -> XrfResult<Arc<XrfResult<XRayLuaScript>>> {
+  fn read_parsed(project: &GamedataProject, script: &XrayAsset) -> XrfResult<Arc<XrfResult<XrayLuaScript>>> {
     let path: &str = script.get_logical_path().as_str();
 
     project.read_resolved_parsed(script, |bytes| {
       let code: String = read_as_string_from_w1251_encoded(&mut Cursor::new(bytes))?;
 
-      Ok(XRayLuaScript::parse(path, &code))
+      Ok(XrayLuaScript::parse(path, &code))
     })
   }
 
@@ -110,7 +110,7 @@ impl ScriptsVerifier<'_> {
   /// The finding one script raises: it does not read, or LuaJIT rejects it.
   fn verify_script(&self, script: &XrayAsset) -> Option<Finding> {
     let path: &str = script.get_logical_path().as_str();
-    let parse: Arc<XrfResult<XRayLuaScript>> = match Self::read_parsed(self.project, script) {
+    let parse: Arc<XrfResult<XrayLuaScript>> = match Self::read_parsed(self.project, script) {
       Ok(parse) => parse,
       Err(error) => {
         return Some(GamedataFindingFactory::for_asset(

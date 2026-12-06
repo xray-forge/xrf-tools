@@ -17,10 +17,10 @@ pub use crate::library::{
   ShaderBlenderToken, ShaderLibraryFile,
 };
 pub use crate::script::{
-  XRayShaderBlendFactor, XRayShaderPass, XRayShaderPassState, XRayShaderSampler, XRayShaderSamplerTexture,
-  XRayShaderScript,
+  XrayShaderBlendFactor, XrayShaderPass, XrayShaderPassState, XrayShaderSampler, XrayShaderSamplerTexture,
+  XrayShaderScript,
 };
 pub use crate::source::{
-  ShaderRenderer, XRayShader, XRayShaderCompiler, XRayShaderImport, XRayShaderPlaceholderCompiler,
-  XRayShaderSourceLoader,
+  ShaderRenderer, XrayShader, XrayShaderCompiler, XrayShaderImport, XrayShaderPlaceholderCompiler,
+  XrayShaderSourceLoader,
 };

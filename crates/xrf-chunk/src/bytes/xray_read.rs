@@ -4,7 +4,7 @@ use std::io::{Read, Result};
 ///
 /// Implemented for every reader. A [`crate::ChunkReader`] is one, and is also a [`crate::ChunkFieldReader`], whose
 /// methods share these names, so a file using both traits calls one through its trait name.
-pub trait XRayRead: Read {
+pub trait XrayRead: Read {
   #[inline]
   fn read_u8(&mut self) -> Result<u8> {
     Ok(u8::from_le_bytes(read_array(self)?))
@@ -69,7 +69,7 @@ pub trait XRayRead: Read {
   }
 }
 
-impl<R: Read + ?Sized> XRayRead for R {}
+impl<R: Read + ?Sized> XrayRead for R {}
 
 #[inline]
 fn read_array<const N: usize, R: Read + ?Sized>(reader: &mut R) -> Result<[u8; N]> {

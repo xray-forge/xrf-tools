@@ -8,7 +8,7 @@ use fileslice::FileSlice;
 use xrf_chunk::{
   ChunkDataSource, ChunkField, ChunkFieldKind, ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldRecorder,
   ChunkFieldReplay, ChunkFieldSource, ChunkFieldWriter, ChunkReadWrite, ChunkReader, ChunkRecord, ChunkWriter,
-  InMemoryChunkDataSource, XRayBytes, XRayRead, XRayWrite,
+  InMemoryChunkDataSource, XrayBytes, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_test_utils::GeneratedResources;
@@ -55,13 +55,13 @@ impl Vertex {
 
 impl ChunkRecord<VERTEX_SIZE> for Vertex {
   fn decode(bytes: &[u8; VERTEX_SIZE]) -> Self {
-    let float = |at: usize| XRayBytes::read_f32(&bytes[at..]);
+    let float = |at: usize| XrayBytes::read_f32(&bytes[at..]);
 
     Self {
       position: [float(0), float(4), float(8)],
       normal: [float(12), float(16), float(20)],
       uv: [float(24), float(28)],
-      bone: XRayBytes::read_u32(&bytes[32..]),
+      bone: XrayBytes::read_u32(&bytes[32..]),
     }
   }
 
@@ -69,10 +69,10 @@ impl ChunkRecord<VERTEX_SIZE> for Vertex {
     let mut bytes: [u8; VERTEX_SIZE] = [0; VERTEX_SIZE];
 
     for (index, value) in self.position.iter().chain(&self.normal).chain(&self.uv).enumerate() {
-      XRayBytes::write_f32(&mut bytes[index * 4..], *value);
+      XrayBytes::write_f32(&mut bytes[index * 4..], *value);
     }
 
-    XRayBytes::write_u32(&mut bytes[32..], self.bone);
+    XrayBytes::write_u32(&mut bytes[32..], self.bone);
 
     bytes
   }
@@ -80,22 +80,22 @@ impl ChunkRecord<VERTEX_SIZE> for Vertex {
 
 impl ChunkReadWrite for Vertex {
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
-    let mut float = || XRayRead::read_f32(reader);
+    let mut float = || XrayRead::read_f32(reader);
 
     Ok(Self {
       position: [float()?, float()?, float()?],
       normal: [float()?, float()?, float()?],
       uv: [float()?, float()?],
-      bone: XRayRead::read_u32(reader)?,
+      bone: XrayRead::read_u32(reader)?,
     })
   }
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     for value in self.position.iter().chain(&self.normal).chain(&self.uv) {
-      XRayWrite::write_f32(writer, *value)?;
+      XrayWrite::write_f32(writer, *value)?;
     }
 
-    Ok(XRayWrite::write_u32(writer, self.bone)?)
+    Ok(XrayWrite::write_u32(writer, self.bone)?)
   }
 }
 

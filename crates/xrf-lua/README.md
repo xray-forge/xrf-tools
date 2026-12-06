@@ -13,10 +13,10 @@ Parsing is static: scripts are never run.
 ## Read method calls
 
 ```rust
-use xrf_lua::{XRayLuaBinding, XRayLuaScript, XRayLuaValue};
+use xrf_lua::{XrayLuaBinding, XrayLuaScript, XrayLuaValue};
 
 fn main() -> xrf_error::XrfResult {
-  let script = XRayLuaScript::parse(
+  let script = XrayLuaScript::parse(
     "shaders/r3/example.s",
     r#"
 local tex_base = "water\\water_water"
@@ -36,17 +36,17 @@ end
 
   let blend = begin.chained_call("blend").expect("a blend in the chain");
 
-  assert!(blend.argument(0).is_some_and(XRayLuaValue::is_true));
-  assert_eq!(blend.argument(1).and_then(XRayLuaValue::as_name), Some("blend.srcalpha"));
+  assert!(blend.argument(0).is_some_and(XrayLuaValue::is_true));
+  assert_eq!(blend.argument(1).and_then(XrayLuaValue::as_name), Some("blend.srcalpha"));
 
   let sampler = script.method_calls("shader", "sampler")[0];
   let texture = sampler.chained_call("texture").and_then(|call| call.argument(0));
 
   assert_eq!(
     texture,
-    Some(&XRayLuaValue::Local {
+    Some(&XrayLuaValue::Local {
       name: String::from("tex_base"),
-      binding: XRayLuaBinding::String(String::from(r"water\water_water")),
+      binding: XrayLuaBinding::String(String::from(r"water\water_water")),
     })
   );
 
@@ -54,13 +54,13 @@ end
 }
 ```
 
-`XRayLuaScript::parse(path, source)` parses the supplied source string; the path only names the script in diagnostics
+`XrayLuaScript::parse(path, source)` parses the supplied source string; the path only names the script in diagnostics
 and is never opened. `method_calls(receiver, method)` answers every call of that method on a receiver named directly,
 in source order.
 
 ## Call records
 
-Each `XRayLuaMethodCall` exposes:
+Each `XrayLuaMethodCall` exposes:
 
 - its receiver, method and 1-based `line_number`;
 - its arguments; `literal_string_arguments` answers them only when every one is a literal string;
@@ -68,12 +68,12 @@ Each `XRayLuaMethodCall` exposes:
 - the named `function` it is written in, `local function` included; `None` at the top level or in an anonymous
   function.
 
-Arguments are `XRayLuaValue`s, read as far as possible without running the script:
+Arguments are `XrayLuaValue`s, read as far as possible without running the script:
 
 - literal strings (quoted escapes decoded as LuaJIT's lexer does, long brackets as written), numbers (decimal, with a
   fraction or exponent, or a hexadecimal integer), and booleans;
 - `Name`: a global or a dotted name such as `blend.srcalpha`, kept verbatim;
-- `Local`: a bare name a local or parameter binds where it is written, with its `XRayLuaBinding`: a literal string, the
+- `Local`: a bare name a local or parameter binds where it is written, with its `XrayLuaBinding`: a literal string, the
   argument at a parameter index (a method's implicit `self` is index 0), or anything else;
 - `Other`: tables, operations (a negative number among them), calls, `nil`, varargs, numbers only LuaJIT's FFI reads
   (`10LL`, `1i`), and strings with an escape LuaJIT would refuse.
@@ -93,14 +93,14 @@ depend on missing globals or fail at runtime.
 
 ## Syntax-only checks
 
-Call `XRayLuaScript::verify(path, source)` when only validity matters; it parses the same way and reads no calls.
+Call `XrayLuaScript::verify(path, source)` when only validity matters; it parses the same way and reads no calls.
 
 ```rust
-use xrf_lua::XRayLuaScript;
+use xrf_lua::XrayLuaScript;
 
 fn main() -> xrf_error::XrfResult {
-  XRayLuaScript::verify("scripts/example.script", "local enabled = true")?;
-  assert!(XRayLuaScript::verify("broken.script", "function broken(").is_err());
+  XrayLuaScript::verify("scripts/example.script", "local enabled = true")?;
+  assert!(XrayLuaScript::verify("broken.script", "function broken(").is_err());
 
   Ok(())
 }

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
-use xrf_utils::XRayEncoding;
+use xrf_utils::XrayEncoding;
 use xrf_vfs::XrayRoots;
 use xrf_xml::{XmlEncoding, XmlEscape};
 
@@ -75,7 +75,7 @@ impl TranslationProjectDescriptor {
       return Ok(None);
     };
 
-    let encoding: XRayEncoding = XmlEncoding::from_label(label)?;
+    let encoding: XrayEncoding = XmlEncoding::from_label(label)?;
 
     if let Some(character) = TranslationCodePage::find_unencodable(text, encoding) {
       return Ok(Some(format!(

@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_animation_envelope::{
   AnimationBehavior, AnimationEnvelope, AnimationInterpolation, AnimationKey, AnimationPlayback, AnimationShape,
 };
-use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource, XRayWrite};
+use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 

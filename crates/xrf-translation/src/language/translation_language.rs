@@ -3,7 +3,7 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use xrf_enum_derive::EnumDisplay;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XRayEncoding, new_windows1250_encoder, new_windows1251_encoder, new_windows1252_encoder};
+use xrf_utils::{XrayEncoding, new_windows1250_encoder, new_windows1251_encoder, new_windows1252_encoder};
 
 /// A language a translation is written in, spelled on the wire as its code; `all` stands for every one at once.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -87,7 +87,7 @@ impl TranslationLanguage {
   /// A table's own `encoding` declaration plays no part, and shipped tables contradict it: Clear Sky's Polish, Czech,
   /// Hungarian and German tables all declare Windows-1251. [`Self::All`] stands for no one language and answers the
   /// unprefixed fonts'.
-  pub fn get_encoding(self) -> XRayEncoding {
+  pub fn get_encoding(self) -> XrayEncoding {
     match self {
       Self::French | Self::German | Self::Italian | Self::Spanish => new_windows1252_encoder(),
       Self::Polish => new_windows1250_encoder(),

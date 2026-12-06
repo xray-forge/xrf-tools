@@ -8,39 +8,39 @@ use encoding_rs::{Encoding, UTF_8, WINDOWS_1250, WINDOWS_1251, WINDOWS_1252};
 use xrf_error::{XrfError, XrfResult};
 
 /// A text encoding a format names, never one guessed from the bytes.
-pub type XRayEncoding = &'static Encoding;
+pub type XrayEncoding = &'static Encoding;
 
 /// URL-safe Base64 without padding, the one alphabet the workspace writes.
 const BASE64_ENGINE: GeneralPurpose = GeneralPurpose::new(&alphabet::URL_SAFE, general_purpose::NO_PAD);
 
 /// The Windows-1250 code page.
 #[inline]
-pub fn new_windows1250_encoder() -> XRayEncoding {
+pub fn new_windows1250_encoder() -> XrayEncoding {
   WINDOWS_1250
 }
 
 /// The Windows-1251 code page, the encoding game text is written in.
 #[inline]
-pub fn new_windows1251_encoder() -> XRayEncoding {
+pub fn new_windows1251_encoder() -> XrayEncoding {
   WINDOWS_1251
 }
 
 /// The Windows-1252 code page.
 #[inline]
-pub fn new_windows1252_encoder() -> XRayEncoding {
+pub fn new_windows1252_encoder() -> XrayEncoding {
   WINDOWS_1252
 }
 
 /// UTF-8, for text a format declares as Unicode.
 #[inline]
-pub fn new_utf8_encoder() -> XRayEncoding {
+pub fn new_utf8_encoder() -> XrayEncoding {
   UTF_8
 }
 
 /// Decodes `bytes` in `encoding`, honouring and removing a byte order mark, and refusing rather than substituting a
 /// byte the encoding cannot read.
 #[inline]
-pub fn decode_bytes_to_string(bytes: &[u8], encoding: XRayEncoding) -> io::Result<String> {
+pub fn decode_bytes_to_string(bytes: &[u8], encoding: XrayEncoding) -> io::Result<String> {
   let (cow, _, had_errors) = encoding.decode(bytes);
 
   if had_errors {
@@ -52,7 +52,7 @@ pub fn decode_bytes_to_string(bytes: &[u8], encoding: XRayEncoding) -> io::Resul
 
 /// Decodes `bytes` in `encoding` as [`decode_bytes_to_string`] does, keeping the buffer as the string when its bytes
 /// already are that text, as ASCII is in every code page.
-fn decode_vec_to_string(bytes: Vec<u8>, encoding: XRayEncoding) -> io::Result<String> {
+fn decode_vec_to_string(bytes: Vec<u8>, encoding: XrayEncoding) -> io::Result<String> {
   let (cow, _, had_errors) = encoding.decode(&bytes);
 
   if had_errors {
@@ -71,7 +71,7 @@ fn decode_vec_to_string(bytes: Vec<u8>, encoding: XRayEncoding) -> io::Result<St
   }
 }
 
-fn new_decode_error(encoding: XRayEncoding, length: usize) -> io::Error {
+fn new_decode_error(encoding: XrayEncoding, length: usize) -> io::Error {
   io::Error::new(
     ErrorKind::InvalidData,
     format!("Failed to decode buffer data with {encoding:?} encoding, {length} bytes"),
@@ -80,7 +80,7 @@ fn new_decode_error(encoding: XRayEncoding, length: usize) -> io::Error {
 
 /// Decodes `bytes` in `encoding` as [`decode_bytes_to_string`] does, but reads a byte order mark as text.
 #[inline]
-pub fn decode_bytes_to_string_without_bom_handling(bytes: &[u8], encoding: XRayEncoding) -> io::Result<String> {
+pub fn decode_bytes_to_string_without_bom_handling(bytes: &[u8], encoding: XrayEncoding) -> io::Result<String> {
   let (cow, had_errors) = encoding.decode_without_bom_handling(bytes);
 
   if had_errors {
@@ -99,7 +99,7 @@ pub fn decode_bytes_to_string_without_bom_handling(bytes: &[u8], encoding: XRayE
 
 /// Encodes `string` in `encoding`, refusing rather than substituting a character the encoding cannot write.
 #[inline]
-pub fn encode_string_to_bytes(string: &str, encoding: XRayEncoding) -> io::Result<Vec<u8>> {
+pub fn encode_string_to_bytes(string: &str, encoding: XrayEncoding) -> io::Result<Vec<u8>> {
   let (transformed, _, had_errors) = encoding.encode(string);
 
   if had_errors {
@@ -114,7 +114,7 @@ pub fn encode_string_to_bytes(string: &str, encoding: XRayEncoding) -> io::Resul
 
 /// Encodes `string` in `encoding` as [`encode_string_to_bytes`] does, handing back the string's own buffer when its
 /// bytes already are the encoding, as ASCII is in every code page.
-fn encode_string_into_bytes(string: String, encoding: XRayEncoding) -> io::Result<Vec<u8>> {
+fn encode_string_into_bytes(string: String, encoding: XrayEncoding) -> io::Result<Vec<u8>> {
   let (transformed, _, had_errors) = encoding.encode(&string);
 
   if had_errors {
@@ -129,7 +129,7 @@ fn encode_string_into_bytes(string: String, encoding: XRayEncoding) -> io::Resul
   Ok(encoded.unwrap_or_else(|| string.into_bytes()))
 }
 
-fn new_encode_error(encoding: XRayEncoding, byte_length: usize) -> io::Error {
+fn new_encode_error(encoding: XrayEncoding, byte_length: usize) -> io::Error {
   io::Error::new(
     ErrorKind::InvalidData,
     format!("Failed to encode string with {encoding:?} encoding, {byte_length} bytes"),

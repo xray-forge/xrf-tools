@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkRecord, XRayBytes};
+use xrf_chunk::{ChunkRecord, XrayBytes};
 
 /// One AI node's place in the game graph, `CGameLevelCrossTable::CCell`: its game vertex and its distance from it, in
 /// metres along links. A node no graph point reaches keeps the level's first vertex and a distance whose bits are
@@ -20,8 +20,8 @@ impl ChunkRecord<{ Self::SIZE }> for GraphCrossTableCell {
   #[inline]
   fn decode(bytes: &[u8; Self::SIZE]) -> Self {
     Self {
-      game_vertex_id: XRayBytes::read_u16(&bytes[..2]),
-      distance: XRayBytes::read_f32(&bytes[2..]),
+      game_vertex_id: XrayBytes::read_u16(&bytes[..2]),
+      distance: XrayBytes::read_f32(&bytes[2..]),
     }
   }
 
@@ -29,8 +29,8 @@ impl ChunkRecord<{ Self::SIZE }> for GraphCrossTableCell {
   fn encode(&self) -> [u8; Self::SIZE] {
     let mut bytes: [u8; Self::SIZE] = [0; Self::SIZE];
 
-    XRayBytes::write_u16(&mut bytes[..2], self.game_vertex_id);
-    XRayBytes::write_f32(&mut bytes[2..], self.distance);
+    XrayBytes::write_u16(&mut bytes[..2], self.game_vertex_id);
+    XrayBytes::write_f32(&mut bytes[2..], self.distance);
 
     bytes
   }

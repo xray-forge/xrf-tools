@@ -1,12 +1,12 @@
-use crate::xray_lua_chained_call::XRayLuaChainedCall;
-use crate::xray_lua_value::XRayLuaValue;
+use crate::xray_lua_chained_call::XrayLuaChainedCall;
+use crate::xray_lua_value::XrayLuaValue;
 
 /// A Lua method call with its receiver, its arguments, whatever is chained onto it, and where it was written.
 #[derive(Clone, Debug, PartialEq)]
-pub struct XRayLuaMethodCall {
-  arguments: Vec<XRayLuaValue>,
+pub struct XrayLuaMethodCall {
+  arguments: Vec<XrayLuaValue>,
   /// The calls chained onto this one's result, in source order.
-  chained: Vec<XRayLuaChainedCall>,
+  chained: Vec<XrayLuaChainedCall>,
   /// The function this call was written in, for a reader that cares which one the engine invokes.
   function: Option<String>,
   line_number: usize,
@@ -14,13 +14,13 @@ pub struct XRayLuaMethodCall {
   receiver: String,
 }
 
-impl XRayLuaMethodCall {
+impl XrayLuaMethodCall {
   pub(crate) fn from_parts(
     line_number: usize,
     receiver: String,
     method: String,
-    arguments: Vec<XRayLuaValue>,
-    chained: Vec<XRayLuaChainedCall>,
+    arguments: Vec<XrayLuaValue>,
+    chained: Vec<XrayLuaChainedCall>,
     function: Option<String>,
   ) -> Self {
     Self {
@@ -45,11 +45,11 @@ impl XRayLuaMethodCall {
     &self.receiver
   }
 
-  pub fn arguments(&self) -> &[XRayLuaValue] {
+  pub fn arguments(&self) -> &[XrayLuaValue] {
     &self.arguments
   }
 
-  pub fn chained(&self) -> &[XRayLuaChainedCall] {
+  pub fn chained(&self) -> &[XrayLuaChainedCall] {
     &self.chained
   }
 
@@ -59,7 +59,7 @@ impl XRayLuaMethodCall {
   }
 
   /// The first chained call of a name, for a reader looking for one state among the chain.
-  pub fn chained_call(&self, method: &str) -> Option<&XRayLuaChainedCall> {
+  pub fn chained_call(&self, method: &str) -> Option<&XrayLuaChainedCall> {
     self.chained.iter().find(|call| call.method() == method)
   }
 

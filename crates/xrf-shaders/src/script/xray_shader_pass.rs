@@ -1,21 +1,21 @@
-use xrf_lua::XRayLuaMethodCall;
+use xrf_lua::XrayLuaMethodCall;
 
-use crate::script::{XRayShaderPassState, XRayShaderSampler};
+use crate::script::{XrayShaderPassState, XrayShaderSampler};
 
 /// A literal vertex and pixel shader pair selected by `shader:begin`, and the state chained onto it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct XRayShaderPass {
+pub struct XrayShaderPass {
   /// The function the pass was declared in, which is what decides when the engine compiles it.
   function: Option<String>,
   line_number: usize,
   pixel_shader: String,
   /// The samplers the function binds after this `begin` and before its next one, in source order.
-  samplers: Vec<XRayShaderSampler>,
-  state: XRayShaderPassState,
+  samplers: Vec<XrayShaderSampler>,
+  state: XrayShaderPassState,
   vertex_shader: String,
 }
 
-impl XRayShaderPass {
+impl XrayShaderPass {
   /// The function whose pass the renderer compiles as a surface's base element (`_lua_Create`).
   pub const BASE_FUNCTION: &'static str = "normal";
 
@@ -33,19 +33,19 @@ impl XRayShaderPass {
   pub const SHADOW_FUNCTION: &'static str = "l_point";
 
   /// Reads one pass off a literal `shader:begin` and whatever is chained onto it.
-  pub fn of(call: &XRayLuaMethodCall, vertex_shader: String, pixel_shader: String) -> Self {
+  pub fn of(call: &XrayLuaMethodCall, vertex_shader: String, pixel_shader: String) -> Self {
     Self {
       function: call.function().map(str::to_owned),
       line_number: call.line_number(),
       pixel_shader,
       samplers: Vec::new(),
-      state: XRayShaderPassState::of(call),
+      state: XrayShaderPassState::of(call),
       vertex_shader,
     }
   }
 
   /// The same pass, binding these samplers.
-  pub(crate) fn with_samplers(mut self, samplers: Vec<XRayShaderSampler>) -> Self {
+  pub(crate) fn with_samplers(mut self, samplers: Vec<XrayShaderSampler>) -> Self {
     self.samplers = samplers;
 
     self
@@ -63,16 +63,16 @@ impl XRayShaderPass {
     &self.pixel_shader
   }
 
-  pub fn samplers(&self) -> &[XRayShaderSampler] {
+  pub fn samplers(&self) -> &[XrayShaderSampler] {
     &self.samplers
   }
 
   /// The sampler of a name the pass binds, `s_nmap` and its kin.
-  pub fn sampler(&self, name: &str) -> Option<&XRayShaderSampler> {
+  pub fn sampler(&self, name: &str) -> Option<&XrayShaderSampler> {
     self.samplers.iter().find(|sampler| sampler.name() == name)
   }
 
-  pub fn state(&self) -> &XRayShaderPassState {
+  pub fn state(&self) -> &XrayShaderPassState {
     &self.state
   }
 
