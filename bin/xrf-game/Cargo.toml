@@ -14,6 +14,10 @@ path = "src/lib.rs"
 name = "xrf-game"
 path = "src/main.rs"
 
+[build-dependencies]
+# Embeds the Windows icon resource. Already in the tree by way of `tauri-build`, and a no-op off Windows.
+embed-resource = "3.0.11"
+
 [features]
 default = ["dlss"]
 # NVIDIA DLSS through the renderer, its SDK fetched into `.sdks` by `cargo make fetch-sdks`; a GPU without it resolves

@@ -9137,6 +9137,7 @@ name = "xrf-game"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "embed-resource",
  "log",
  "png",
  "rayon",
@@ -9342,6 +9343,7 @@ dependencies = [
 name = "xrf-game-mcp"
 version = "0.1.0"
 dependencies = [
+ "embed-resource",
  "libc",
  "log",
  "serde",

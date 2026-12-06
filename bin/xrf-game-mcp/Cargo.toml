@@ -20,6 +20,10 @@ name = "game_child_dying"
 path = "tests/game_child_dying.rs"
 harness = false
 
+[build-dependencies]
+# Embeds the Windows icon resource. Already in the tree by way of `tauri-build`, and a no-op off Windows.
+embed-resource = "3.0.11"
+
 [dependencies]
 log = { workspace = true }
 serde_json = { workspace = true }
