@@ -42,9 +42,9 @@ pub struct WalkState {
   /// Current eye height over the feet in metres, easing to the stance height.
   pub eye: f32,
   pub footing: Option<MovementFooting>,
-  /// Feet where the actor last stood with ground straight under them, or where it was created before it first stands
-  /// so; a fall out of the level stands it back there.
-  pub ground_feet: Vec3,
+  /// Feet where the actor last stood with ground straight under them, `None` before it first stands so; a fall out of
+  /// the level stands it back there, or holds it where it fell to when `None`.
+  pub ground_feet: Option<Vec3>,
 }
 
 impl WalkState {

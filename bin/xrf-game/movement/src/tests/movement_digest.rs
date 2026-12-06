@@ -238,7 +238,7 @@ fn moves_with_each_field_of_what_walking_keeps() {
       }),
       DigestChange::new("eye", |walk| walk.eye = 1.6),
       DigestChange::new("footing", |walk| walk.footing = Some(footing(0.0))),
-      DigestChange::new("ground feet", |walk| walk.ground_feet = Vec3::X),
+      DigestChange::new("ground feet", |walk| walk.ground_feet = Some(Vec3::X)),
     ],
   );
   assert_each_change_digests_apart(

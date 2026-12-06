@@ -6,7 +6,8 @@ use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_place::ItemPlace;
 use crate::tests::fixtures::{
-  AMMO, ARTEFACT, OUTFIT, PDA, RIFLE, SECOND_RIFLE, STATUE, actor, inventory, item, stalker,
+  AMMO, ARTEFACT, BACKPACK, CLOSED_OUTFIT, HELMET, OUTFIT, PDA, RIFLE, SECOND_RIFLE, STATUE, actor, inventory, item,
+  stalker,
 };
 
 const RIFLE_PLACE: ItemPlace = ItemPlace::Slot(InventoryConfig::RIFLE_SLOT);
@@ -84,6 +85,84 @@ fn the_belt_holds_what_the_outfit_allows() {
   );
   assert_eq!(inventory.take(&mut registry, owner, artefacts[2]), Ok(ItemPlace::Ruck));
   assert_eq!(inventory.get_extra_weight(&registry, owner), 14.0);
+}
+
+// A belt artefact's 2 kg count by its condition; the outfit's 10 kg in full whatever its own.
+#[test]
+fn a_belt_artefact_adds_carry_weight_by_its_condition() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: Inventory = inventory();
+  let owner: ObjectId = actor(&mut registry);
+  let (outfit, artefact) = (item(&mut registry, OUTFIT), item(&mut registry, ARTEFACT));
+
+  inventory.take(&mut registry, owner, outfit).expect("taken");
+  inventory.take(&mut registry, owner, artefact).expect("taken");
+  registry.set_item(artefact, ObjectItem { condition: 0.5 });
+  registry.set_item(outfit, ObjectItem { condition: 0.5 });
+
+  assert!((inventory.get_extra_weight(&registry, owner) - 11.0).abs() < 1e-5);
+}
+
+#[test]
+fn an_outfit_with_no_room_for_a_helmet_or_backpack_moves_them_to_the_ruck() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: Inventory = inventory();
+  let owner: ObjectId = actor(&mut registry);
+  let (helmet, backpack) = (item(&mut registry, HELMET), item(&mut registry, BACKPACK));
+  let (closed, open) = (item(&mut registry, CLOSED_OUTFIT), item(&mut registry, OUTFIT));
+
+  assert_eq!(
+    inventory.take(&mut registry, owner, helmet),
+    Ok(ItemPlace::Slot(InventoryConfig::HELMET_SLOT))
+  );
+  assert_eq!(
+    inventory.take(&mut registry, owner, backpack),
+    Ok(ItemPlace::Slot(InventoryConfig::BACKPACK_SLOT))
+  );
+  assert_eq!(
+    inventory.take(&mut registry, owner, closed),
+    Ok(ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT))
+  );
+  assert_eq!(inventory.get_place(helmet), Some(ItemPlace::Ruck));
+  assert_eq!(inventory.get_place(backpack), Some(ItemPlace::Ruck));
+
+  // Put on from the ruck, as the inventory view moves it, it rucks them the same.
+  assert_eq!(inventory.take(&mut registry, owner, open), Ok(ItemPlace::Ruck));
+  inventory
+    .move_to(&registry, (owner, closed), ItemPlace::Ruck)
+    .expect("moved");
+  inventory
+    .move_to(
+      &registry,
+      (owner, helmet),
+      ItemPlace::Slot(InventoryConfig::HELMET_SLOT),
+    )
+    .expect("moved");
+  inventory
+    .move_to(
+      &registry,
+      (owner, closed),
+      ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT),
+    )
+    .expect("moved");
+
+  assert_eq!(inventory.get_place(helmet), Some(ItemPlace::Ruck));
+}
+
+#[test]
+fn give_leaves_an_offline_owners_item_unplaced_until_it_comes_online() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: Inventory = inventory();
+  let owner: ObjectId = actor(&mut registry);
+  let rifle: ObjectId = inventory.give(&mut registry, (owner, RIFLE), 7).expect("given");
+
+  assert_eq!(registry.get_parent(rifle), Some(owner));
+  assert_eq!(inventory.get_place(rifle), None);
+
+  registry.bring_online(owner, 8);
+
+  assert_eq!(inventory.place_held(&registry, owner), 1);
+  assert_eq!(inventory.get_place(rifle), Some(RIFLE_PLACE));
 }
 
 #[test]

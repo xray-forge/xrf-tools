@@ -22,6 +22,9 @@ use crate::motion::creature_stride::CreatureStride;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CreatureMotions {
   motions: ObjectTable<CreatureMotion>,
+  /// The death motions of corpses taken offline, kept until they come back online so they hold the pose they fell
+  /// to rather than falling again; dropped as their creature is released or lives again.
+  corpses: ObjectTable<CreatureMotion>,
   /// Where each creature stood at the last step.
   strides: ObjectTable<CreatureStride>,
   gaits: Arc<CreatureGaits>,
@@ -44,6 +47,7 @@ impl CreatureMotions {
   pub fn new((gaits, deaths): (Arc<CreatureGaits>, Arc<CreatureDeathMotions>)) -> Self {
     Self {
       motions: ObjectTable::default(),
+      corpses: ObjectTable::default(),
       strides: ObjectTable::default(),
       gaits,
       deaths,
@@ -121,6 +125,7 @@ impl StateDigest for CreatureMotions {
   fn digest(&self, hasher: &mut StateHasher) {
     let Self {
       motions,
+      corpses,
       strides,
       // Read once from the configs at the game's start and shared, never written during a game.
       gaits: _,
@@ -128,6 +133,7 @@ impl StateDigest for CreatureMotions {
     } = self;
 
     motions.digest(hasher);
+    corpses.digest(hasher);
     strides.digest(hasher);
   }
 }
@@ -146,7 +152,7 @@ impl LoopSystem for CreatureMotions {
 
   /// Measures each walking creature's speed in the level's plane since the last step, zero for one new or placed, and
   /// begins its cycle again where it changes or keeps it at the new rate. A dead creature begins a death motion at rate
-  /// 1 on the tick it is first seen dead and keeps it, the motion holding its last frame.
+  /// 1 on the tick it is first seen dead and keeps it, the motion holding its last frame, offline too.
   fn step(
     &mut self,
     time: &LoopTime,
@@ -174,16 +180,23 @@ impl LoopSystem for CreatureMotions {
         .is_some_and(|creature| creature.health <= 0.0)
       {
         if current.is_none_or(|motion| !motion.cycle.is_death()) {
-          let cycle: CreatureCycle =
-            CreatureCycle::Death(self.choose_death((kind, &record.section), (seed, id, time.tick)));
+          let motion: CreatureMotion = match self.corpses.remove(id).filter(|motion| motion.kind == kind) {
+            Some(fallen) => fallen,
+            None => {
+              let cycle: CreatureCycle =
+                CreatureCycle::Death(self.choose_death((kind, &record.section), (seed, id, time.tick)));
 
-          self
-            .motions
-            .insert(id, CreatureMotion::begin(kind, cycle, (time.tick, 1.0)));
+              CreatureMotion::begin(kind, cycle, (time.tick, 1.0))
+            }
+          };
+
+          self.motions.insert(id, motion);
         }
 
         continue;
       }
+
+      self.corpses.remove(id);
 
       let speed: f32 = match last {
         Some(last) if last.teleports == stride.teleports && seconds > 0.0 => {
@@ -206,8 +219,15 @@ impl LoopSystem for CreatureMotions {
     Ok(())
   }
 
-  /// Drops the rows of objects released or taken offline.
+  /// Drops the rows of objects released or taken offline, keeping a corpse's death motion until it comes back.
   fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
+    for id in lifecycle.get_offline() {
+      if let Some(motion) = self.motions.get(*id).filter(|motion| motion.cycle.is_death()) {
+        self.corpses.insert(*id, motion.clone());
+      }
+    }
+
+    self.corpses.forget(lifecycle);
     self.motions.forget_offline(lifecycle);
     self.motions.forget(lifecycle);
     self.strides.forget_offline(lifecycle);

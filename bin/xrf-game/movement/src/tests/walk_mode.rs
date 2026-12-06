@@ -395,7 +395,29 @@ fn stands_back_where_it_last_stood_after_falling_out_of_the_level() {
     feet.y.abs() < 0.05 && (19.0..=20.0).contains(&feet.z),
     "stands at {feet}"
   );
-  assert_eq!(movement.get_walk().ground_feet, feet);
+  assert_eq!(movement.get_walk().ground_feet, Some(feet));
+}
+
+#[test]
+fn holds_an_actor_that_never_stood_once_it_falls_out_of_the_level() {
+  let mut physics: PhysicsWorld = floor();
+  // Created in the air beyond the floor's edge, with no ground ever under it to stand back on.
+  let mut movement: Movement = Movement::new(
+    MovementCamera::looking_at(Vec3::new(0.0, eye(), 30.0), Vec3::new(0.0, eye(), 31.0)),
+    MovementMode::Walk,
+    MovementModes::default(),
+  );
+
+  step(&mut movement, &mut physics, 300);
+
+  let held: Vec3 = movement.get_feet();
+
+  step(&mut movement, &mut physics, 100);
+
+  // Out of the level it stops where it is, as monolith disables a character below the level's floor.
+  assert!(held.y < -10.0, "held at {held}");
+  assert_eq!(movement.get_feet(), held);
+  assert_eq!(movement.get_walk().ground_feet, None);
 }
 
 #[test]

@@ -117,22 +117,23 @@ impl Inventory {
     }
   }
 
-  /// The kilograms `owner`'s equipment adds to what it may carry (`CActor::get_additional_weight`): the actor's outfit,
-  /// backpack and belt artefacts, a stalker's outfit alone by its own key. Condition is not modelled, so an artefact
-  /// adds in full.
+  /// The kilograms `owner`'s equipment adds to what it may carry (`CActor::get_additional_weight`): the actor's outfit
+  /// and backpack in full and belt artefacts by their condition, a stalker's outfit alone by its own key.
   pub fn get_extra_weight(&self, registry: &ObjectRegistry, owner: ObjectId) -> f32 {
     match self.find_owner(registry, owner) {
       Some(InventoryOwner::Actor) => registry
         .get_children(owner)
         .iter()
-        .filter(|child| {
-          matches!(
-            self.get_place(**child),
-            Some(ItemPlace::Belt | ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT | InventoryConfig::BACKPACK_SLOT))
-          )
+        .filter_map(|child| {
+          let share: f32 = match self.get_place(*child)? {
+            // `CArtefact::AdditionalInventoryWeight` times `GetCondition`.
+            ItemPlace::Belt => registry.get_items().get(*child).map_or(1.0, |row| row.condition),
+            ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT | InventoryConfig::BACKPACK_SLOT) => 1.0,
+            _ => return None,
+          };
+
+          Some(self.find_config(registry, *child)?.extra_weight * share)
         })
-        .filter_map(|child| self.find_config(registry, *child))
-        .map(|config| config.extra_weight)
         .fold(0.0, |total, weight| total + weight),
       Some(InventoryOwner::Stalker) => self
         .get_slot_item(registry, owner, InventoryConfig::OUTFIT_SLOT)
@@ -207,8 +208,8 @@ impl Inventory {
   }
 
   /// Makes a new item of `section` in `owner`'s hands at `tick`, as `alife():create` with a parent spawns one: made where
-  /// its owner stands, an ammo box full, held, online with an online owner, and placed by `Take`'s rules. Answers the
-  /// new item.
+  /// its owner stands, an ammo box full, held, and with an online owner online and placed by `Take`'s rules; an offline
+  /// owner's item stands nowhere until its owner comes online. Answers the new item.
   ///
   /// # Errors
   ///
@@ -269,9 +270,8 @@ impl Inventory {
 
     if registry.is_online(owner) {
       registry.bring_online(owner, tick);
+      self.place(registry, (owner, kind), item);
     }
-
-    self.place(registry, (owner, kind), item);
 
     Ok(item)
   }
@@ -345,6 +345,7 @@ impl Inventory {
 
     if let ItemPlace::Slot(slot) = place {
       self.take_in_hand(owner, slot);
+      self.ruck_forbidden((registry, owner), (kind, slot));
     }
 
     Ok(())
@@ -430,9 +431,36 @@ impl Inventory {
 
     if let (ItemPlace::Slot(slot), InventoryOwner::Actor) = (place, kind) {
       self.take_in_hand(owner, slot);
+      self.ruck_forbidden((registry, owner), (kind, slot));
     }
 
     place
+  }
+
+  /// `CCustomOutfit::OnMoveToSlot`: an outfit the actor puts on in `slot` moves to the ruck the helmet and backpack it
+  /// leaves no room for.
+  fn ruck_forbidden(&mut self, (registry, owner): (&ObjectRegistry, ObjectId), (kind, slot): (InventoryOwner, u8)) {
+    if kind != InventoryOwner::Actor || slot != InventoryConfig::OUTFIT_SLOT {
+      return;
+    }
+
+    let Some(outfit) = self
+      .get_slot_item(registry, owner, InventoryConfig::OUTFIT_SLOT)
+      .and_then(|outfit| self.find_config(registry, outfit))
+    else {
+      return;
+    };
+    let forbidden: [(u8, bool); 2] = [
+      (InventoryConfig::HELMET_SLOT, outfit.is_helmet_allowed),
+      (InventoryConfig::BACKPACK_SLOT, outfit.is_backpack_allowed),
+    ];
+
+    for (slot, is_allowed) in forbidden {
+      if !is_allowed && let Some(item) = self.get_slot_item(registry, owner, slot) {
+        self.leave_hand(owner, Some(ItemPlace::Slot(slot)));
+        self.set_place(item, ItemPlace::Ruck);
+      }
+    }
   }
 
   /// `CInventory::CanPutInSlot`: a slot that exists and is empty, not an outfit or PDA for a stalker, and a helmet or

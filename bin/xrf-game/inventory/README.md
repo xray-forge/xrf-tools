@@ -6,20 +6,20 @@ the `Inventory` and lends it where items change hands.
 - **Who holds what** is the registry's parent relation; the inventory keeps only where each held item stands
   (`ItemPlace`: a slot, the belt or the ruck) and each owner's slot in hand. Places live while their item is online: an
   owner taken offline loses its items' places, as monolith clears their client data, and `place_online` places them
-  again when it comes back.
+  again when it comes back; an item `give` makes for an offline owner stands nowhere until then.
 - **Owners** are the actor and stalkers or traders (`InventoryOwner`, by server class). The actor always takes and uses
   its belt; a stalker carries only its section's `inv_max_weight` (else `[inventory]`'s `max_weight`) and refuses an
   outfit or PDA in its slots.
 - **Taking** (`take`, `CInventory::Take` with no place given): an item goes to its slot when free and allowed, unless it
   goes to the ruck first (`default_to_ruck`), else the belt, else the ruck. The actor takes a slotted item in hand when
   none is. `move_to`, `drop_item` and `activate` follow `Slot`, `Belt`, `Ruck`, `DropItem` and `ActiveWeapon`; an item
-  moves only to its own slot.
+  moves only to its own slot. An outfit the actor puts on moves to the ruck the helmet and backpack it has no room for
+  (`CCustomOutfit::OnMoveToSlot`).
 - **Configs:** `InventoryConfig` reads `[inventory]` (slots while `slot_persistent_N` and `slot_active_N` exist, as
   Anomaly builds them, and `max_weight`); `ItemConfigs` reads every section whose `class` is an inventory item's, by
   `CInventoryItem::Load` and the outfit's, backpack's, artefact's and ammo box's own keys.
-- **Weight:** an ammo box weighs by the rounds left; the actor's outfit, backpack and belt artefacts add to what it may
-  carry, a stalker's outfit by its own key. Item condition lives in the registry's items table but weight ignores it,
-  so an artefact adds in full.
+- **Weight:** an ammo box weighs by the rounds left; the actor's outfit and backpack add to what it may carry in full
+  and its belt artefacts by their condition (the registry's items table), a stalker's outfit by its own key.
 - **Ammo for firearms** stays ammo-box items in the ruck: `xrf-game-weapons` counts and draws rounds from the owner's
   boxes of a section, and a weapon's magazine is the registry's weapon row, never an item.
 - **The hand** (`activate`, `get_active_item`) is the inventory's; `xrf-game-weapons` follows it, hiding the old

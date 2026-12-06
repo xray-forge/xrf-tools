@@ -14,6 +14,12 @@ pub(crate) const RIFLE: &str = "wpn_ak74";
 pub(crate) const SECOND_RIFLE: &str = "wpn_abakan";
 /// An outfit letting the belt hold two artefacts, adding 10 kg for the actor and 5 kg for a stalker.
 pub(crate) const OUTFIT: &str = "stalker_outfit";
+/// An exoskeleton with a helmet of its own and no room for a backpack.
+pub(crate) const CLOSED_OUTFIT: &str = "exo_outfit";
+/// A helmet, slot 12.
+pub(crate) const HELMET: &str = "helm_respirator";
+/// A backpack, slot 13, adding 5 kg.
+pub(crate) const BACKPACK: &str = "itm_backpack";
 /// An artefact for the belt, adding 2 kg.
 pub(crate) const ARTEFACT: &str = "af_medusa";
 /// A box of 30 rounds weighing 0.3 kg full, the rifle's first ammo.
@@ -55,6 +61,28 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
         extra_weight: 10.0,
         extra_weight_npc: 5.0,
         ..slotted(InventoryConfig::OUTFIT_SLOT, 8.0)
+      },
+    ),
+    (
+      String::from(CLOSED_OUTFIT),
+      ClsId::EStlk,
+      ItemConfig {
+        is_helmet_allowed: false,
+        is_backpack_allowed: false,
+        ..slotted(InventoryConfig::OUTFIT_SLOT, 20.0)
+      },
+    ),
+    (
+      String::from(HELMET),
+      ClsId::EHlmet,
+      slotted(InventoryConfig::HELMET_SLOT, 1.0),
+    ),
+    (
+      String::from(BACKPACK),
+      ClsId::EStlk,
+      ItemConfig {
+        extra_weight: 5.0,
+        ..slotted(InventoryConfig::BACKPACK_SLOT, 1.0)
       },
     ),
     (

@@ -158,6 +158,27 @@ fn a_dead_creature_falls_by_a_drawn_death_motion_and_holds_it() {
 }
 
 #[test]
+fn a_corpse_back_online_holds_the_death_motion_it_fell_by() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let mut motions: CreatureMotions = motions();
+  let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
+
+  kill(&mut objects, id);
+  step(&mut motions, &mut objects, 10);
+
+  let fallen: CreatureMotion = motions.get_motion(id).expect("a death motion").clone();
+
+  objects.take_offline(id);
+  step(&mut motions, &mut objects, 11);
+  assert!(motions.get_motion(id).is_none(), "an offline corpse draws nothing");
+
+  objects.bring_online(id, 500);
+  step(&mut motions, &mut objects, 500);
+
+  assert_eq!(motions.get_motion(id), Some(&fallen));
+}
+
+#[test]
 fn a_section_naming_no_death_motion_falls_by_its_kinds_own() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let mut motions: CreatureMotions = motions();

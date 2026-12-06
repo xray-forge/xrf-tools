@@ -119,6 +119,22 @@ impl Movement {
     self.strides = WalkStrides::default();
   }
 
+  /// Stops an actor fallen out of the level with no ground it ever stood on where it is, its record left at the feet
+  /// the last step moved it to, as monolith disables a character below the level's floor (`PhOutOfBoundaries`); a
+  /// pose or flight moves it on. Warns once, as the fall stops.
+  fn hold_out_of_level(&mut self) {
+    if self.walk.fall != 0.0 || self.walk.ground_velocity != Vec3::ZERO {
+      // The hole it fell through is a gap in the level's collision, worth finding.
+      log::warn!(
+        "The actor fell out of the level at {} with no ground it stood on, holding it there",
+        self.get_feet()
+      );
+    }
+
+    self.walk.fall = 0.0;
+    self.walk.ground_velocity = Vec3::ZERO;
+  }
+
   /// Places the camera at `camera`; the next step teleports the player there.
   fn stand(&mut self, camera: MovementCamera) {
     self.camera = camera;
@@ -173,7 +189,8 @@ impl LoopSystem for Movement {
   }
 
   /// Applies the presented heading and moves. Flying releases any walking actor; walking creates one when missing or
-  /// after a pose, and an actor fallen out of the level is posed standing where it last stood on ground. The player
+  /// after a pose, and an actor fallen out of the level is posed standing where it last stood on ground, or held
+  /// where it is when it never stood. The player
   /// record then moves to the feet, as a teleport after any pose, else as a move. A jump or a landing is then told to
   /// its hook and emitted, followed by a completed stride.
   fn step(
@@ -210,19 +227,24 @@ impl LoopSystem for Movement {
             .get_level_bounds()
             .is_some_and(|(lowest, _)| self.get_feet().y < lowest.y - Self::FALL_OUT_DEPTH);
 
-        if is_out_of_level {
-          let eye: f32 = self.modes.walk.get_eye_height(WalkStance::Standing);
+        if is_out_of_level && !self.is_teleported {
+          match self.walk.ground_feet {
+            Some(ground_feet) => {
+              let eye: f32 = self.modes.walk.get_eye_height(WalkStance::Standing);
 
-          // The hole it fell through is a gap in the level's collision, worth finding.
-          log::warn!(
-            "The actor fell out of the level at {}, standing it back at {}",
-            self.get_feet(),
-            self.walk.ground_feet
-          );
-          self.stand(MovementCamera::facing(
-            self.walk.ground_feet + Vec3::Y * eye,
-            self.heading,
-          ));
+              // The hole it fell through is a gap in the level's collision, worth finding.
+              log::warn!(
+                "The actor fell out of the level at {}, standing it back at {ground_feet}",
+                self.get_feet()
+              );
+              self.stand(MovementCamera::facing(ground_feet + Vec3::Y * eye, self.heading));
+            }
+            None => {
+              self.hold_out_of_level();
+
+              return Ok(());
+            }
+          }
         }
 
         // The walking step reads the camera back from the actor's feet, so a camera stood elsewhere takes the actor

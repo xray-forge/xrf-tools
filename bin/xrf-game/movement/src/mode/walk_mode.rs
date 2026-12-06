@@ -232,7 +232,6 @@ impl WalkMode {
         *state = WalkState {
           character: Some(character),
           eye,
-          ground_feet: feet,
           ..WalkState::default()
         };
 
@@ -366,7 +365,7 @@ impl WalkMode {
         .find_ground(after.feet + Vec3::Y * Self::GROUND_PROBE, 2.0 * Self::GROUND_PROBE)?
         .is_some()
     {
-      state.ground_feet = after.feet;
+      state.ground_feet = Some(after.feet);
     }
 
     // A ladder holds the actor up as ground does (`peAtWall`), and leaves it no speed to fall at.
