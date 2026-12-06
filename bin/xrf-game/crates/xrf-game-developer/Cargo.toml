@@ -12,7 +12,7 @@ path = "src/lib.rs"
 
 [dependencies]
 # Its built-in fonts alone: without them every glyph draws as a box.
-egui = { version = "0.37.0", default-features = false, features = ["default_fonts"] }
+egui = { version = "0.38.0", default-features = false, features = ["default_fonts"] }
 log = { workspace = true }
 xrf-game-platform = { workspace = true }
 xrf-renderer = { workspace = true }
