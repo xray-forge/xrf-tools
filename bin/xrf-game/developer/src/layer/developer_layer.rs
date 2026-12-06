@@ -100,6 +100,9 @@ impl DeveloperLayer {
   /// Window height share of the open console drawer.
   const CONSOLE_SHARE: f32 = 0.4;
 
+  /// What the paused banner says.
+  const PAUSED: &'static str = "PAUSED";
+
   /// Returns the last build's times: egui run, then tessellation and painting; zero before the first.
   pub fn get_build_times(&self) -> DeveloperBuildTimes {
     self.build_times
@@ -333,7 +336,7 @@ impl DeveloperLayer {
 
   /// Builds one frame of `build`, laid out from the top (`DeveloperWorkArea`): menu bar in tools mode, drawer when
   /// open, then frame readout top left and camera readout bottom right, the HUD's crosshair centred and its readout
-  /// above the camera readout, the notice beside the frame readout, panels
+  /// above the camera readout, the notice beside the frame readout, the paused banner centred on the screen, panels
   /// between, the main menu centred over a game dimmed or over none outside tools mode, and a toast at the bottom
   /// while the drawer is closed. While loading, the loading view covers everything except the notice. With the drawer
   /// or tools mode on and no loading, left clicks on the view are kept for `take_view_click`.
@@ -348,6 +351,7 @@ impl DeveloperLayer {
       mut menu_bar,
       main_menu,
       notice,
+      is_paused,
       hud,
     } = build;
     // Tools mode hides the main menu, so the level it covers can be looked at; a load covers it as it covers all.
@@ -468,6 +472,7 @@ impl DeveloperLayer {
       }
 
       work_area.notice = notice.map(|notice| Self::show_notice(ui, work_area.free, work_area.frame, notice));
+      work_area.pause = is_paused.then(|| Self::show_pause(ui));
       // The panels start under the lower of the frame readout and the notice, so they cover neither.
       let top: f32 = [work_area.frame, work_area.notice]
         .into_iter()
@@ -725,6 +730,36 @@ impl DeveloperLayer {
           .corner_radius(3.0)
           .show(ui, |ui| {
             ui.add(egui::Label::new(egui::RichText::new(notice).monospace().color(color)).wrap());
+          });
+      })
+      .response
+      .rect
+  }
+
+  /// Draws the paused banner centred on the screen, whatever its size and scale, monospace on a dark backing, and
+  /// returns its rect. It sits above floating panels; clicks pass through.
+  fn show_pause(ui: &mut egui::Ui) -> egui::Rect {
+    egui::Area::new(egui::Id::unique("developer_pause"))
+      .order(egui::Order::Foreground)
+      .pivot(egui::Align2::CENTER_CENTER)
+      .fixed_pos(ui.ctx().content_rect().center())
+      .interactable(false)
+      .fade_in(false)
+      .show(ui.ctx(), |ui| {
+        egui::Frame::new()
+          .fill(egui::Color32::from_black_alpha(220))
+          .inner_margin(egui::Margin::symmetric(12, 6))
+          .corner_radius(3.0)
+          .show(ui, |ui| {
+            ui.add(
+              egui::Label::new(
+                egui::RichText::new(Self::PAUSED)
+                  .monospace()
+                  .strong()
+                  .color(egui::Color32::from_gray(230)),
+              )
+              .extend(),
+            );
           });
       })
       .response

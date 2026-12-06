@@ -175,6 +175,7 @@ impl LevelScene {
       source,
       // The level's clock begins once, in `LevelScene::new`.
       opened: _,
+      level_time,
       engine_time,
       driver,
       updates,
@@ -194,6 +195,7 @@ impl LevelScene {
     self.source = source;
     // Set before the updates, which start effects at this time.
     self.engine_time = engine_time;
+    self.clock.set_played(level_time);
 
     let assets: Arc<dyn RenderAssetSource> = Arc::clone(&self.source) as Arc<dyn RenderAssetSource>;
 
@@ -326,7 +328,8 @@ impl LevelScene {
     self.trace = None;
   }
 
-  /// Moves it to the time this frame is drawn at on the frames' clock, which everything living in it moves by.
+  /// Moves it to the time this frame is drawn at on the frames' clock, which everything living in it moves by until
+  /// the world's frame says how long its level has played (`LevelClock::set_played`).
   pub(crate) fn set_now(&mut self, now: Instant) {
     self.clock.set_now(now);
   }
@@ -336,8 +339,8 @@ impl LevelScene {
     self.clock.get_now()
   }
 
-  /// How long it has lived at this frame, on the frames' clock: what its clouds, sway, water, lights and effects move
-  /// by.
+  /// How long it has played at this frame, its host's pauses left out: what its clouds, sway, water, lights and
+  /// effects move by.
   pub(crate) fn get_time(&self) -> LevelTime {
     self.clock.get_time()
   }

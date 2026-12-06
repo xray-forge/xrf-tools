@@ -11,6 +11,7 @@ use crate::contract::camera::world_camera_command::WorldCameraCommand;
 use crate::contract::camera::world_camera_pose::WorldCameraPose;
 use crate::contract::camera::world_input_event::WorldInputEvent;
 use crate::host::world_host_clock::WorldHostClock;
+use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_view_provider::WorldViewProvider;
 
 /// Drives a viewport camera from its consumer's description and user input, or from its host's provider.
@@ -101,11 +102,11 @@ impl CameraController {
     }
   }
 
-  /// Returns whether a hosted camera's host holds the level's sound; the world's own cameras never do.
-  pub(crate) fn is_sound_held(&self) -> bool {
+  /// Returns the pause of a hosted camera's host; the world's own cameras never pause.
+  pub(crate) fn get_pause(&self) -> Option<WorldHostPause> {
     match self {
-      Self::Host(controller) => controller.is_sound_held(),
-      Self::Fly(_) | Self::Orbit(_) => false,
+      Self::Host(controller) => controller.get_pause(),
+      Self::Fly(_) | Self::Orbit(_) => None,
     }
   }
 

@@ -66,8 +66,8 @@ pub(crate) struct WeatherPlayer {
   thunder: WeatherThunder,
   /// Whether the last frame was lit by a strike, which the frame after it ends lights without.
   is_flashing: bool,
-  /// What the real clock the bolts strike by runs from.
-  epoch: Instant,
+  /// What the clock the bolts strike by runs from: the first frame's time, none before it.
+  epoch: Option<Instant>,
 }
 
 impl Default for WeatherPlayer {
@@ -90,7 +90,7 @@ impl Default for WeatherPlayer {
       is_jumped: false,
       thunder: WeatherThunder::new(Self::THUNDER_SEED),
       is_flashing: false,
-      epoch: Instant::now(),
+      epoch: None,
     }
   }
 }
@@ -171,8 +171,6 @@ impl WeatherPlayer {
     }
   }
 
-  // todo: hold thunder, fades, rain, wind and particles while the game loop is paused: a held hosted clock stops the
-  // day's time alone, and these run on their own instants.
   /// Follows the host clock, or its own clock for `None`. Forward steps advance the clock and effects; backward steps
   /// or steps past [`LONGEST_FOLLOW`] seek.
   pub(crate) fn follow_clock(&mut self, clock: Option<WorldHostClock>) {
@@ -294,7 +292,7 @@ impl WeatherPlayer {
     play: ThunderPlay,
     lighting: Option<RenderLighting>,
   ) -> Option<RenderLighting> {
-    let clock: Duration = now.saturating_duration_since(self.epoch);
+    let clock: Duration = now.saturating_duration_since(*self.epoch.get_or_insert(now));
     let (Some(weather), Some(mix), Some(shown)) = (&self.weather, &self.mix, &self.shown) else {
       return lighting;
     };

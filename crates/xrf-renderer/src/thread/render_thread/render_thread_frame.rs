@@ -318,6 +318,7 @@ impl RenderThread {
       &mut self.time_slicer,
       TextureUploadPace::of(is_opening),
     );
+    // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest.
     gpu.textures.play(encoder, self.drawn_at);
     gpu.weather_textures.update(&gpu.context.device, &gpu.context.queue);
   }

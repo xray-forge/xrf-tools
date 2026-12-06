@@ -3,10 +3,12 @@ use std::time::{Duration, Instant};
 
 use crate::snapshot::loop_events::LoopEvents;
 use crate::snapshot::loop_frame::LoopFrame;
+use crate::snapshot::loop_pace::LoopPace;
 use crate::snapshot::loop_read::LoopRead;
 use crate::snapshot::loop_snapshots::LoopSnapshots;
 use crate::snapshot::loop_status::LoopStatus;
 use crate::tests::test_state::TestFrame;
+use crate::thread::loop_pause_reason::LoopPauseReason;
 
 fn frame(tick: u64, value: f32) -> LoopFrame<TestFrame> {
   LoopFrame {
@@ -55,6 +57,33 @@ fn reads_a_tick_behind_between_the_last_two_frames_sharing_them() {
     &snapshots.get_latest().expect("the latest"),
     &halfway.latest
   ));
+}
+
+#[test]
+fn reads_the_loops_time_at_its_latest_tick_while_held_stepping_or_not() {
+  let snapshots: LoopSnapshots<TestFrame> = LoopSnapshots::new(Duration::from_millis(10));
+  let now: Instant = Instant::now();
+  let holds: Vec<LoopPauseReason> = vec![LoopPauseReason::new("developer")];
+
+  snapshots.set_pace(LoopPace::Paused {
+    tick: 0,
+    holds: holds.clone(),
+  });
+
+  assert_eq!(snapshots.get_paused_at(), None, "nothing before the first frame");
+
+  snapshots.publish(now, frame(250, 0.0));
+
+  assert_eq!(snapshots.get_paused_at(), Some(Duration::from_millis(2_500)));
+
+  snapshots.set_pace(LoopPace::Stepping { until: 252, holds });
+  snapshots.publish(now, frame(251, 0.0));
+
+  assert_eq!(snapshots.get_paused_at(), Some(Duration::from_millis(2_510)));
+
+  snapshots.set_pace(LoopPace::Running);
+
+  assert_eq!(snapshots.get_paused_at(), None, "nothing while it runs");
 }
 
 #[test]

@@ -70,7 +70,7 @@ impl<S: LoopState> GameLoop<S> {
     let replay_end: Option<u64> = replay.as_ref().map(LoopCommandLog::get_end);
     let (sender, receiver) = mpsc::channel::<LoopSentCommand<S>>();
     let (control, controls) = mpsc::channel::<LoopControl<S>>();
-    let snapshots: Arc<LoopSnapshots<S::Frame>> = Arc::new(LoopSnapshots::default());
+    let snapshots: Arc<LoopSnapshots<S::Frame>> = Arc::new(LoopSnapshots::new(clock.get_step()));
     let events: Arc<LoopEvents<S::Event>> = Arc::new(LoopEvents::default());
     let is_stopping: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let mut holds: LoopHolds = LoopHolds::default();

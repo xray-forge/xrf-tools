@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use crate::clock::loop_clock::LoopClock;
 use crate::snapshot::loop_frame::LoopFrame;
 use crate::snapshot::loop_pace::LoopPace;
 use crate::snapshot::loop_read::LoopRead;
@@ -12,6 +13,8 @@ use crate::timing::loop_timings::LoopTimings;
 /// and tick costs. Locks are held only to clone two handles or copy a few span costs.
 #[derive(Debug)]
 pub struct LoopSnapshots<F> {
+  /// The time between the loop's ticks.
+  step: Duration,
   frames: Mutex<[Option<PublishedFrame<F>>; 2]>,
   status: Mutex<LoopStatus>,
   pace: Mutex<LoopPace>,
@@ -19,17 +22,24 @@ pub struct LoopSnapshots<F> {
 }
 
 impl<F> Default for LoopSnapshots<F> {
+  /// Snapshots of a loop at the default tick rate.
   fn default() -> Self {
+    Self::new(LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE).get_step())
+  }
+}
+
+impl<F> LoopSnapshots<F> {
+  /// Snapshots of a loop ticking every `step`, before its first frame.
+  pub fn new(step: Duration) -> Self {
     Self {
+      step,
       frames: Mutex::new([None, None]),
       status: Mutex::new(LoopStatus::Running),
       pace: Mutex::new(LoopPace::Running),
       timings: Mutex::new(LoopTimings::default()),
     }
   }
-}
 
-impl<F> LoopSnapshots<F> {
   /// Publishes the frame of the tick due at `at`, keeping the previous one.
   pub fn publish(&self, at: Instant, frame: LoopFrame<F>) {
     let mut frames = self.lock_frames();
@@ -90,6 +100,19 @@ impl<F> LoopSnapshots<F> {
   /// interpolation.
   pub fn is_paused(&self) -> bool {
     self.pace.lock().unwrap_or_else(PoisonError::into_inner).is_paused()
+  }
+
+  /// Returns the loop's own time while a hold stands, stepping or not: the latest tick's, so a step moves it on by
+  /// exactly its ticks. `None` while it runs or before its first frame.
+  pub fn get_paused_at(&self) -> Option<Duration> {
+    if self.get_pace().is_running() {
+      return None;
+    }
+
+    let tick: u64 = self.lock_frames()[1].as_ref()?.frame.tick;
+    let nanoseconds: u128 = self.step.as_nanos() * u128::from(tick);
+
+    Some(Duration::from_nanos(u64::try_from(nanoseconds).unwrap_or(u64::MAX)))
   }
 
   /// Returns the last published tick costs: every span named from the start, latest times from the first tick, and

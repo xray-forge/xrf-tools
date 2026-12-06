@@ -42,9 +42,10 @@ use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
 
 /// Developer layer as the game runs it, above every other layer: menu bar, console drawer, toasts, readouts, open
-/// panels, tool drawings, the window input notice, the loading view, the main menu and the player's HUD (`GameHud`). It takes keyboard and mouse
-/// while the drawer is open, tools mode is on (`GamePanels`) or the main menu shows (`GameFlow::is_menu_open`). It
-/// builds about 30 times a second, sooner after input, timing each build into `GameMainTimes`.
+/// panels, tool drawings, the window input notice, the paused banner, the loading view, the main menu and the player's
+/// HUD (`GameHud`). It takes keyboard and mouse while the drawer is open, tools mode is on (`GamePanels`) or the main
+/// menu shows (`GameFlow::is_menu_open`). It builds about 30 times a second, sooner after input, timing each build into
+/// `GameMainTimes`.
 pub(crate) struct GameDeveloper {
   layer: DeveloperLayer,
   /// Log records the console shows.
@@ -451,6 +452,8 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         menu_bar: Some(self.menu_bar.lend_menu_bar()),
         main_menu: is_menu.then(|| self.main_menu.lend_main_menu()),
         notice: context.window_input.get_notice(),
+        // Held, stepping or not; the main menu says its own pause, dimming the game it holds.
+        is_paused: !is_menu && status.get_sim_state().is_some_and(|pace| !pace.is_running()),
         hud: hud.as_ref(),
       })
     };

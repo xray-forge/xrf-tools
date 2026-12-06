@@ -243,7 +243,7 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
     WorldHostView {
       camera: lens,
       clock: None,
-      is_sound_held: false,
+      pause: None,
     }
   );
 

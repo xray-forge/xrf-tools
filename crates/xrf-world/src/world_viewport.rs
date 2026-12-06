@@ -16,6 +16,7 @@ use crate::contract::world_viewport_event::WorldViewportEvent;
 use crate::host::world_event_sink::WorldEventSink;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::level::ambient::ambient_frame::AmbientFrame;
+use crate::play_clock::PlayClock;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::thunder_sound::ThunderSound;
 use crate::weather::thunder::strike_thunder::StrikeThunder;
@@ -48,6 +49,8 @@ pub(crate) struct WorldViewport {
   pub toggles: WorldToggles,
   /// The sequence it drew this frame at its own time, none while it draws on the frames' clock.
   pub sequence: Option<RenderViewSequenceCapture>,
+  /// The time its world plays at, which its weather and the scene it drives run by.
+  play: PlayClock,
   sink: Option<Box<dyn WorldEventSink>>,
   sent_pose: Option<WorldCameraPose>,
   pose_due: Instant,
@@ -66,6 +69,7 @@ impl WorldViewport {
       pose: WorldModelPose::default(),
       toggles: WorldToggles::default(),
       sequence: None,
+      play: PlayClock::default(),
       sink: None,
       sent_pose: None,
       pose_due: now,
@@ -79,7 +83,8 @@ impl WorldViewport {
 
   /// Moves the camera and the weather on a frame, publishes what changed, and answers the frame's input; `ambient` is
   /// where its scene's ambient effects stand, which its weather report carries, and `level` what its scene read every
-  /// weather of the level plays with.
+  /// weather of the level plays with. The camera moves on the frames' clock; the weather by the time its world plays
+  /// at, which its host's pause holds and a sequence sets.
   pub(crate) fn advance(
     &mut self,
     input: RenderViewInput<'_>,
@@ -97,6 +102,11 @@ impl WorldViewport {
 
     self.sequence = sequence;
     self.camera.update(now, delta, height);
+
+    let played: Instant = match sequence {
+      Some(_) => self.play.catch_up(now),
+      None => self.play.advance(now, self.camera.get_pause()),
+    };
     // A host running the game's day drives the weather's clock; the world's own cameras leave it to the viewport.
     self.weather.follow_clock(self.camera.get_clock());
 
@@ -110,9 +120,11 @@ impl WorldViewport {
     self.look = EngineSpace::mirror(self.camera.get_pose().target.into()) - eye;
     self.options.clone_from(options);
 
-    self.weather.advance(now, eye.to_array(), thunder, level, |lighting| {
-      skies.request_sky(&lighting.sky)
-    });
+    self
+      .weather
+      .advance(played, eye.to_array(), thunder, level, |lighting| {
+        skies.request_sky(&lighting.sky)
+      });
     // A strike is heard by the frame after it or by none, so one no scene's frame took, as while no GPU draws, goes.
     self.thunders.clear();
     self.thunders.extend(self.weather.get_player_mut().take_thunders().map(
@@ -124,7 +136,7 @@ impl WorldViewport {
         bolt,
         position,
         distance,
-        at: now,
+        at: played,
       },
     ));
 
@@ -154,6 +166,11 @@ impl WorldViewport {
       weather: self.weather.get_level().map(|level| Arc::clone(&level.render)),
       clock_rate: self.weather.get_player().get_clock_rate(),
     }
+  }
+
+  /// The time its world plays at when the frames' clock stands at `now`: behind it by every pause of its host.
+  pub(crate) fn get_played(&self, now: Instant) -> Instant {
+    self.play.get_played(now)
   }
 
   /// What its weather's ambients play from this frame, for the ambient effects of a scene it drives.

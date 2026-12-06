@@ -1,6 +1,7 @@
 mod cameras;
 pub(crate) mod fixtures;
 pub(crate) mod level;
+mod play_clock;
 mod scene_reload;
 mod scenes;
 pub(crate) mod sound;

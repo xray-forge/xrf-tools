@@ -5,6 +5,7 @@ pub(crate) mod world_ambient_effect;
 pub(crate) mod world_event_sink;
 pub(crate) mod world_host_camera;
 pub(crate) mod world_host_clock;
+pub(crate) mod world_host_pause;
 pub(crate) mod world_host_view;
 pub(crate) mod world_level_source;
 pub(crate) mod world_level_weather;

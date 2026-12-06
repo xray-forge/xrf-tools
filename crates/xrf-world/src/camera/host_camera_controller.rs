@@ -7,6 +7,7 @@ use xrf_renderer::{CameraFrame, EngineSpace};
 
 use crate::contract::camera::world_camera_pose::WorldCameraPose;
 use crate::host::world_host_clock::WorldHostClock;
+use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_host_view::WorldHostView;
 use crate::host::world_view_provider::WorldViewProvider;
 
@@ -45,9 +46,9 @@ impl HostCameraController {
     self.view.clock
   }
 
-  /// Returns whether the host holds the level's sound.
-  pub(crate) fn is_sound_held(&self) -> bool {
-    self.view.is_sound_held
+  /// Returns the host's last pause; `None` while it plays.
+  pub(crate) fn get_pause(&self) -> Option<WorldHostPause> {
+    self.view.pause
   }
 
   /// Returns the position and the point one metre ahead, in renderer space.

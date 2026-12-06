@@ -504,9 +504,9 @@ impl RenderWorld for World {
         .unwrap_or(driving);
       let sound: SoundUpdateContext<'_> = SoundUpdateContext {
         scene: *id,
-        at: now,
+        at: hearing.get_played(now),
         is_audible,
-        is_held: hearing.camera.is_sound_held(),
+        is_held: hearing.camera.get_pause().is_some(),
         is_room_heard: room == Some(*id),
         eye: hearing.eye,
         forward: hearing.look,
@@ -523,6 +523,7 @@ impl RenderWorld for World {
       };
       let frame: RenderSceneFrame = scene.level.advance(
         now,
+        driving.get_played(now),
         LevelUpdateContext {
           viewport: driver,
           options: &driving.options,

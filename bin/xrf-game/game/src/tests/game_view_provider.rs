@@ -8,7 +8,7 @@ use xrf_game_movement::{
 };
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
-use xrf_world::{WorldHostCamera, WorldHostClock, WorldViewProvider};
+use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldViewProvider};
 
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
@@ -346,14 +346,11 @@ fn draws_a_camera_stood_far_off_there_at_once_without_sweeping_across_the_level(
 }
 
 #[test]
-fn holds_the_view_and_the_days_rate_still_while_paused() {
+fn holds_the_view_the_day_and_the_world_still_while_paused() {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
-  let game_loop: GameLoop<GameState> = GameLoop::start(
-    LoopStepper::new(clock.get_step(), state()),
-    clock,
-    LoopSession::default(),
-  )
-  .expect("the loop starts");
+  let step: Duration = clock.get_step();
+  let game_loop: GameLoop<GameState> =
+    GameLoop::start(LoopStepper::new(step, state()), clock, LoopSession::default()).expect("the loop starts");
   let provider: GameViewProvider = GameViewProvider::new(
     Arc::clone(game_loop.get_snapshots()),
     Arc::new(GameCameraManager::default()),
@@ -391,7 +388,7 @@ fn holds_the_view_and_the_days_rate_still_while_paused() {
   }
 
   // Running, the view stands a tick behind, at the earlier tick at the latest's instant, while the player moves on,
-  // the day runs at its factor and the level's sound plays.
+  // the day runs at its factor and the world plays.
   let latest_at: Instant = read(&game_loop).latest_at;
   let running: LoopRead<GameFrame> = game_loop.get_snapshots().read(latest_at).expect("a frame");
   let behind: MovementCamera = provider.get_camera(&running, latest_at);
@@ -399,15 +396,15 @@ fn holds_the_view_and_the_days_rate_still_while_paused() {
   assert_eq!(behind.position, running.previous.state.camera.position);
   assert_ne!(behind.position, running.latest.state.camera.position);
   assert_eq!(provider.get_clock(&running).rate, running.latest.state.time_factor);
-  assert!(!provider.read(latest_at).is_sound_held);
+  assert_eq!(provider.read(latest_at).pause, None);
 
   game_loop
     .pause(GamePauseReason::DEVELOPER)
     .recv_timeout(WAIT)
     .expect("the loop takes the pause");
 
-  // Paused, the view stands where the latest tick left it at any instant, the day holds there and so does the level's
-  // sound.
+  // Paused, the view stands where the latest tick left it at any instant, the day holds there and so does the world,
+  // at the loop's time of that tick.
   let paused_at: Instant = read(&game_loop).latest_at;
   let paused: LoopRead<GameFrame> = game_loop.get_snapshots().read(paused_at).expect("a frame");
 
@@ -422,5 +419,10 @@ fn holds_the_view_and_the_days_rate_still_while_paused() {
       rate: 0.0,
     }
   );
-  assert!(provider.read(paused_at).is_sound_held);
+  assert_eq!(
+    provider.read(paused_at).pause,
+    Some(WorldHostPause {
+      at: step * u32::try_from(paused.latest.tick).expect("a short run"),
+    })
+  );
 }

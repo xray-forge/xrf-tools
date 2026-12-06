@@ -771,6 +771,56 @@ fn stands_a_notice_beside_the_frame_readout_clear_of_the_readouts_and_the_panels
 }
 
 #[test]
+fn stands_the_paused_banner_at_the_screens_centre_at_every_size_and_scale_while_paused() {
+  let frame: [String; 2] = [String::from("60 fps · 16.6 ms"), String::from("Tick 1")];
+  let camera: [String; 1] = [String::from("x 1.0 y 2.0 z 3.0")];
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+  let mut build = |view: DeveloperView, is_paused: bool| -> DeveloperWorkArea {
+    // egui sizes a new area on its first pass, where it stands from the next.
+    for _ in 0..2 {
+      layer.build(DeveloperBuild {
+        frame: &frame,
+        camera: &camera,
+        notice: Some("Window input is off"),
+        is_paused,
+        ..DeveloperBuild::over(view)
+      });
+    }
+
+    layer.get_work_area()
+  };
+  let views: [DeveloperView; 3] = [
+    VIEW,
+    DeveloperView {
+      width: 640,
+      height: 720,
+      ..VIEW
+    },
+    DeveloperView {
+      width: 3840,
+      height: 2160,
+      scale: 2.0,
+      ..VIEW
+    },
+  ];
+
+  for view in views {
+    let work_area: DeveloperWorkArea = build(view, true);
+    let shown: egui::Rect = work_area.pause.expect("the banner");
+    let scale: f32 = view.get_scale();
+    let centre: egui::Pos2 = egui::pos2(view.width as f32 / scale / 2.0, view.height as f32 / scale / 2.0);
+
+    assert!(shown.width() > 0.0, "drawn: {work_area:?}");
+    assert!(
+      shown.center().distance(centre) < 1.0,
+      "at the screen's centre {centre:?}: {work_area:?}"
+    );
+  }
+
+  assert_eq!(build(VIEW, false).pause, None, "gone once the game plays");
+}
+
+#[test]
 fn stands_the_notice_over_the_load_view() {
   let loading: DeveloperLoading = DeveloperLoading {
     title: String::from("Loading zaton"),
