@@ -7,7 +7,7 @@ use xrf_ltx_inspect::{
   LtxResolvedIndex, LtxRootReader, LtxTextReader,
 };
 use xrf_ltx_project::{LtxEntryVerification, LtxProject};
-use xrf_utils::{decode_w1251_bytes_to_string, error_to_string};
+use xrf_utils::decode_w1251_bytes_to_string;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::project::{ConfigsDeclarationSearch, ConfigsDocument, ConfigsProjectDescriptor, ConfigsResolvedRoot};
@@ -146,7 +146,7 @@ impl ConfigsProject {
       });
     };
 
-    let entry: XrayLogicalPath = XrayLogicalPath::new(first).map_err(error_to_string)?;
+    let entry: XrayLogicalPath = XrayLogicalPath::new(first)?;
 
     let (structure, findings): (LtxFileStructure, Vec<LtxAnchoredFinding>) =
       // No origins: a structure read asks whether a parent resolves and what `$scheme` a section ends with, and a

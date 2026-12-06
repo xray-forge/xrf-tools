@@ -1,7 +1,6 @@
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::session::SessionId;
-use xrf_utils::error_to_string;
 
 use crate::project::TranslationProjects;
 
@@ -17,5 +16,5 @@ pub(crate) async fn translations_validate_text(
 ) -> TauriResult<Option<String>> {
   let project = projects.require(session_id)?;
 
-  project.find_unwritable(language, text).map_err(error_to_string)
+  project.find_unwritable(language, text).map_err(String::from)
 }

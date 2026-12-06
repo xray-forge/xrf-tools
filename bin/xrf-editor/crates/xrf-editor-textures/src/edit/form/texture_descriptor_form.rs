@@ -4,7 +4,6 @@ use xrf_thm::{
   ThmBumpChunk, ThmBumpMode, ThmDetailChunk, ThmFile, ThmFormat, ThmMaterial, ThmMaterialChunk, ThmMipFilter,
   ThmTextureEdit, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk, ThmTextureType,
 };
-use xrf_utils::error_to_string;
 
 /// The descriptor fields the editor owns, read off a `.thm` and written back onto one.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -136,7 +135,7 @@ impl TextureDescriptorForm {
       form.format = format.into();
     }
 
-    form.to_descriptor(file).write_to_bytes().map_err(error_to_string)
+    form.to_descriptor(file).write_to_bytes().map_err(String::from)
   }
 
   /// `value` where it differs from `current`, which is the only case an edit names it.

@@ -7,7 +7,6 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_editor_core::transport::TransportResponse;
 use xrf_texture::TextureEncodingFormat;
-use xrf_utils::error_to_string;
 
 use crate::encoding::{TextureComparison, TextureComparisons};
 
@@ -31,7 +30,7 @@ pub(crate) async fn textures_read_candidate(
   let png: Vec<u8> = app
     .state::<ExecutionState>()
     .run_blocking("Decoding texture candidate", move || {
-      Ok::<_, String>(held.require(format)?.to_png().map_err(error_to_string)?.bytes)
+      Ok::<_, String>(held.require(format)?.to_png()?.bytes)
     })
     .await??;
 

@@ -6,7 +6,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_utils::{WrittenFiles, error_to_string};
+use xrf_utils::WrittenFiles;
 
 use crate::file::{SpawnFiles, SpawnSession};
 
@@ -27,9 +27,7 @@ pub(crate) async fn spawn_save_file(
 
   execution
     .run_blocking("Writing a spawn", move || {
-      WrittenFiles::of_path(&path)
-        .assert_free(is_forced)
-        .map_err(error_to_string)?;
+      WrittenFiles::of_path(&path).assert_free(is_forced)?;
       let mut writes: AssetWrites = AssetWrites::default();
 
       writes.stage_written(&path, |staging| opened.file.write_to_path(&staging))?;

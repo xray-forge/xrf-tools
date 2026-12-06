@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use xrf_editor_core::TauriResult;
 use xrf_pack::{ArchivePackConfig, ArchivePacker};
-use xrf_utils::{error_to_string, format_path};
+use xrf_utils::format_path;
 
 /// Volumes of this configuration's set the destination already holds.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
@@ -14,5 +14,5 @@ pub(crate) async fn archives_list_pack_volumes(config: ArchivePackConfig) -> Tau
     format_path(&config.destination)
   );
 
-  ArchivePacker::list_published_volumes(&config).map_err(error_to_string)
+  ArchivePacker::list_published_volumes(&config).map_err(String::from)
 }

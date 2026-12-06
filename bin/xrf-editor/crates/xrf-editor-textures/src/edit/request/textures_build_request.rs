@@ -5,7 +5,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::jobs::JobResource;
 use xrf_texture::{BuildTextureNormalMap, BuildTextureRecipe, ImageFileReader, TextureEncodingQuality};
 use xrf_thm::ThmFile;
-use xrf_utils::{error_to_string, format_path};
+use xrf_utils::format_path;
 
 use crate::describe::TextureFiles;
 use crate::edit::TextureDescriptorForm;
@@ -67,7 +67,7 @@ impl TexturesBuildRequest {
           format_path(&files.descriptor)
         )
       })?,
-      image: ImageFileReader::read_rgba(&files.texture).map_err(error_to_string)?,
+      image: ImageFileReader::read_rgba(&files.texture)?,
     }))
   }
 }

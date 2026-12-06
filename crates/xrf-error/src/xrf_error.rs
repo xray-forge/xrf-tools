@@ -147,6 +147,13 @@ impl From<Box<dyn Error + Send + Sync>> for XrfError {
   }
 }
 
+/// A boundary that carries messages rather than errors, as an editor command does, takes one with `?`.
+impl From<XrfError> for String {
+  fn from(value: XrfError) -> Self {
+    value.to_string()
+  }
+}
+
 #[cfg(test)]
 mod tests {
   use std::io::{Error as IoError, ErrorKind};
@@ -180,5 +187,12 @@ mod tests {
     let boxed: XrfError = Box::<dyn std::error::Error + Send + Sync>::from("boxed").into();
 
     assert!(matches!(&boxed, XrfError::Generic { message } if message == "boxed"));
+  }
+
+  #[test]
+  fn a_message_boundary_takes_the_display_text() {
+    let message: String = XrfError::new_not_found_error("level").into();
+
+    assert_eq!(message, "Not found error: level");
   }
 }

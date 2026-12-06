@@ -11,7 +11,6 @@ use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_editor_core::session::SessionSnapshot;
 use xrf_editor_render::TextureReloads;
 use xrf_job::JobProgress;
-use xrf_utils::error_to_string;
 
 use crate::edit::{TextureSaveOutcome, TextureSaver, TextureWrite, TexturesSaveRequest};
 use crate::encoding::{TextureComparison, TextureComparisons};
@@ -75,8 +74,7 @@ pub(crate) async fn textures_save(
           (Some(save), Some(held), Some(path)) => Some(TextureWrite {
             bytes: held
               .require_for_save(save.format, request.descriptor.form.has_alpha())?
-              .write_to_bytes()
-              .map_err(error_to_string)?,
+              .write_to_bytes()?,
             path,
             expected: save.expected,
             format: save.format,

@@ -3,7 +3,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_texture::{BuildTextureOptions, BuildTextureProcessor, BuildTextureResult, GenerateBumpResult};
-use xrf_utils::{error_to_string, format_portable_path};
+use xrf_utils::format_portable_path;
 
 use crate::edit::{TextureBuildOmissionReport, TextureStagedWriter};
 
@@ -56,7 +56,7 @@ impl TextureBuildOutcome {
     }
 
     let mut writer: TextureStagedWriter = TextureStagedWriter::default();
-    let built: BuildTextureResult = BuildTextureProcessor::build_into(options, &mut writer).map_err(error_to_string)?;
+    let built: BuildTextureResult = BuildTextureProcessor::build_into(options, &mut writer)?;
 
     writer.publish(assets)?;
 

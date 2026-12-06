@@ -6,7 +6,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::SessionId;
 use xrf_texture::TextureEncodingQuality;
-use xrf_utils::{error_to_string, format_path};
+use xrf_utils::format_path;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayRoots, XraySearch};
 
 use crate::describe::{TextureFiles, TextureSource};
@@ -75,7 +75,7 @@ impl TexturesCompareRequest {
           .and_then(|resolution| resolution.get_asset().cloned());
 
         Ok((
-          search.read_asset(&texture).map_err(error_to_string)?,
+          search.read_asset(&texture)?,
           TextureEditTargets::locate(&texture, descriptor.as_ref()),
         ))
       }

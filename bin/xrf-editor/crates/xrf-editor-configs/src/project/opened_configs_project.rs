@@ -7,7 +7,7 @@ use xrf_editor_core::session::{SessionDerived, SessionSnapshot};
 use xrf_ltx::LtxDocumentSource;
 use xrf_ltx_inspect::{LtxInventory, LtxInventoryReader};
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_utils::{error_to_string, format_path};
+use xrf_utils::format_path;
 use xrf_vfs::{XrayInputRecord, XrayRoots, XraySearch};
 
 use crate::project::{ConfigsProject, ConfigsProjectDescriptor};
@@ -40,14 +40,11 @@ impl OpenedConfigsProject {
       &search.clone().with_recording(&inputs),
       prefix.as_deref(),
       options,
-    )
-    .map_err(error_to_string)?;
+    )?;
     let inventory: LtxInventory = {
       let source = project.document_source();
 
-      LtxInventoryReader::new(&project, &source as &dyn LtxDocumentSource)
-        .read()
-        .map_err(error_to_string)?
+      LtxInventoryReader::new(&project, &source as &dyn LtxDocumentSource).read()?
     };
     let descriptor: Arc<ConfigsProjectDescriptor> = Arc::new(ConfigsProjectDescriptor {
       declared_schemes: project

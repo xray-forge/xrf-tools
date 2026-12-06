@@ -2,7 +2,6 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_error::XrfError;
 use xrf_ltx_project::{LtxFormatOptions, LtxProject, LtxProjectFormatResult};
-use xrf_utils::error_to_string;
 use xrf_vfs::{XrayRoots, XraySearch, XrayTransaction};
 
 /// Formatting the configs a set of roots holds, or checking that they are formatted.
@@ -25,8 +24,7 @@ impl ConfigsFormat {
   ) -> TauriResult<LtxProjectFormatResult> {
     // Opened in the shared snapshot too, so every rewrite lands in a mount it holds.
     let search: XraySearch = assets.search_fresh(roots)?;
-    let project: LtxProject =
-      LtxProject::open_at_roots_opt(roots, prefix, Default::default()).map_err(error_to_string)?;
+    let project: LtxProject = LtxProject::open_at_roots_opt(roots, prefix, Default::default())?;
 
     project
       .format_all_files_with(options, |rewrites| {
@@ -38,7 +36,7 @@ impl ConfigsFormat {
 
         assets.commit(&transaction).map(drop).map_err(XrfError::new_asset_error)
       })
-      .map_err(error_to_string)
+      .map_err(String::from)
   }
 
   /// Reports which configs `roots` hold below `prefix` are not formatted, writing nothing.
@@ -53,6 +51,6 @@ impl ConfigsFormat {
   ) -> TauriResult<LtxProjectFormatResult> {
     LtxProject::open_at_roots_opt(roots, prefix, Default::default())
       .and_then(|project| project.check_format_all_files_opt(options))
-      .map_err(error_to_string)
+      .map_err(String::from)
   }
 }

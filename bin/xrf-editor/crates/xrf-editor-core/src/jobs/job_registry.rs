@@ -11,7 +11,7 @@ use serde_json::Value;
 use tauri::ipc::Channel;
 use uuid::Uuid;
 use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
-use xrf_utils::{error_to_string, format_duration, wall_clock_millis};
+use xrf_utils::{format_duration, wall_clock_millis};
 
 use crate::execution::ExecutionState;
 use crate::jobs::job_description::JobDescription;
@@ -187,7 +187,7 @@ impl JobRegistry {
 
     execution
       .run_blocking(&format!("Job {kind}"), move || {
-        let result: TauriResult<T> = work(job).map_err(error_to_string);
+        let result: TauriResult<T> = work(job).map_err(|error| error.to_string());
         let cancelled: bool = result
           .as_ref()
           .is_ok_and(|value| get_outcome(value) == JobOutcome::Cancelled);

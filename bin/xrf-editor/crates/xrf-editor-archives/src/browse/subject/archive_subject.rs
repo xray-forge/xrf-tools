@@ -9,7 +9,6 @@ use xrf_editor_core::session::{SessionDerived, SessionSnapshot};
 use xrf_pack::{
   ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveExtractResult, ArchiveUnpacker, XrayWorldExtractor,
 };
-use xrf_utils::error_to_string;
 use xrf_vfs::{XrayArchiveSource, XrayInputRecord, XrayMountMode, XrayRoots, XraySearch};
 
 use crate::browse::report::{ArchiveOverrideReport, ArchiveResolution};
@@ -202,7 +201,7 @@ impl ArchiveSubject {
       }
       Self::World { world, .. } => XrayWorldExtractor::extract_file(&world.search, name, destination),
     }
-    .map_err(error_to_string)
+    .map_err(String::from)
   }
 
   /// Writes everything under one directory into a destination root, as `options` asks.
@@ -224,6 +223,6 @@ impl ArchiveSubject {
         XrayWorldExtractor::extract_directory_opt(&world.search, prefix, destination, options)
       }
     }
-    .map_err(error_to_string)
+    .map_err(String::from)
   }
 }

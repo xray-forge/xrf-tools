@@ -8,7 +8,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_job::JobProgress;
 use xrf_translation::{TranslationLanguage, TranslationParseOptions, TranslationParseResult, TranslationParser};
-use xrf_utils::{error_to_string, format_path};
+use xrf_utils::format_path;
 
 use crate::ipc::translations::TRANSLATIONS_JOB_PARSE;
 use crate::request::TranslationsParseRequest;
@@ -38,7 +38,7 @@ pub(crate) async fn translations_parse_project(
     is_overwrite,
     is_dry_run,
   } = request;
-  let language: TranslationLanguage = language.into_single().map_err(error_to_string)?;
+  let language: TranslationLanguage = language.into_single()?;
 
   log::info!(
     "Parsing translations: {} root(s), '{language}', into {}{}",

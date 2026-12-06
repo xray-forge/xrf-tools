@@ -5,7 +5,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_thm::{ThmFile, ThmFormat};
-use xrf_utils::{WrittenFiles, error_to_string, format_path};
+use xrf_utils::{WrittenFiles, format_path};
 use xrf_vfs::{XrayAsset, XraySearch, XrayTransaction};
 
 use crate::edit::{
@@ -65,7 +65,7 @@ impl TextureSaveAsWriter {
         _ => Self::read_original(&search, file)?,
       };
 
-      transaction = transaction.with_write(&file.to, bytes).map_err(error_to_string)?;
+      transaction = transaction.with_write(&file.to, bytes)?;
     }
 
     // Stopping is checked once, after everything is read and built and before the commit writes anything.
@@ -95,8 +95,7 @@ impl TextureSaveAsWriter {
       .find(|file| file.role == TextureSaveAsRole::Texture)
       .and_then(|file| file.from.as_deref())
       .map(|from| search.find(from))
-      .transpose()
-      .map_err(error_to_string)?
+      .transpose()?
       .flatten()
       .as_ref()
       .and_then(XrayAsset::to_physical_path);
@@ -138,7 +137,7 @@ impl TextureSaveAsWriter {
       .as_deref()
       .ok_or_else(|| format!("No original file to copy into '{}'", file.to))?;
 
-    search.read(from).map_err(error_to_string)
+    search.read(from).map_err(String::from)
   }
 
   /// The original's descriptor, if it has one. The copy's is built on it so chunks the form does not edit are kept.
@@ -147,9 +146,7 @@ impl TextureSaveAsWriter {
       return Ok(None);
     }
 
-    Ok(Some(
-      ThmFile::read_from_bytes(Self::read_original(search, file)?).map_err(error_to_string)?,
-    ))
+    Ok(Some(ThmFile::read_from_bytes(Self::read_original(search, file)?)?))
   }
 
   /// Where each file of the copy was written on disk.
@@ -165,8 +162,7 @@ impl TextureSaveAsWriter {
       .iter()
       .map(|file| {
         search
-          .find(&file.to)
-          .map_err(error_to_string)?
+          .find(&file.to)?
           .as_ref()
           .and_then(XrayAsset::to_physical_path)
           .map(|path| path.display().to_string())

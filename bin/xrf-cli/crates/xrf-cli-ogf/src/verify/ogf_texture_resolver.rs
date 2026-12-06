@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_error::XrfResult;
-use xrf_utils::{error_to_string, format_path};
+use xrf_utils::format_path;
 use xrf_vfs::{XrayAssetType, XrayResolution, XrayRootProbe, XraySearch, XraySearchPlan};
 
 use crate::verify::texture_resolution::TextureResolution;
@@ -166,7 +166,7 @@ impl OgfTextureResolver {
       .or_insert_with(|| {
         DdsFile::read_metadata_from_path(path)
           .map(|metadata| (metadata.get_format_label(), metadata))
-          .map_err(error_to_string)
+          .map_err(String::from)
       })
       .clone()
   }

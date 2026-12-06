@@ -5,7 +5,6 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_export::{ExportsProject, ExportsProjectParser};
-use xrf_utils::error_to_string;
 
 use crate::project::ExportsProjects;
 
@@ -25,7 +24,7 @@ pub(crate) async fn exports_open_project(
     .open_on_pool(&execution, session_id, "Opening an exports project", move || {
       ExportsProjectParser::new()
         .parse_project_from_path(&project_path)
-        .map_err(error_to_string)
+        .map_err(String::from)
     })
     .await
 }

@@ -8,7 +8,6 @@ use xrf_job::JobHandle;
 use xrf_texture::{
   GenerateBumpFormat, GenerateBumpOptions, GenerateBumpProcessor, ImageFileReader, TextureEncodingQuality,
 };
-use xrf_utils::error_to_string;
 
 use crate::edit::request::TextureBumpGloss;
 
@@ -74,10 +73,10 @@ impl TexturesMakeBumpRequest {
     Ok(GenerateBumpOptions {
       job,
       bump: self.to_bump(),
-      height: ImageFileReader::read_rgba(&self.height).map_err(error_to_string)?,
+      height: ImageFileReader::read_rgba(&self.height)?,
       gloss: self.gloss.to_gloss()?,
       normal_map: match &self.normal_map {
-        Some(path) => Some(ImageFileReader::read_rgba(path).map_err(error_to_string)?),
+        Some(path) => Some(ImageFileReader::read_rgba(path)?),
         None => None,
       },
       virtual_height: self

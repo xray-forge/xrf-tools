@@ -8,7 +8,6 @@ use xrf_translation::{
   TranslationEdit, TranslationEditor, TranslationFile, TranslationProjectDescriptor, TranslationProjectMode,
   TranslationSource,
 };
-use xrf_utils::error_to_string;
 use xrf_vfs::{XrayChangeSet, XrayInputKind, XrayInputRecord, XrayLogicalPath, XrayRoots, XraySearch};
 
 use crate::project::TranslationProjects;
@@ -84,10 +83,7 @@ impl TranslationSavePlan {
     assets: &AssetMountState,
     edits: &HashMap<String, Vec<TranslationEdit>>,
   ) -> TauriResult<XrayChangeSet> {
-    let sources: XraySearch = assets
-      .search(&self.roots)?
-      .with_optional_prefix(Some(&self.prefix))
-      .map_err(error_to_string)?;
+    let sources: XraySearch = assets.search(&self.roots)?.with_optional_prefix(Some(&self.prefix))?;
     let written: HashSet<XrayLogicalPath> = self
       .sources
       .values()
@@ -99,9 +95,7 @@ impl TranslationSavePlan {
       .to_filtered(|input| matches!(input.get_kind(), XrayInputKind::File(path) if written.contains(path)));
 
     assets.commit(
-      &TranslationEditor::build_save_transaction(&sources, &self.file, &self.sources, edits)
-        .map_err(error_to_string)?
-        .with_expected(&expected),
+      &TranslationEditor::build_save_transaction(&sources, &self.file, &self.sources, edits)?.with_expected(&expected),
     )
   }
 

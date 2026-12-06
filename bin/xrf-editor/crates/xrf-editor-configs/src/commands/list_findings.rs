@@ -5,7 +5,6 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::SessionSnapshot;
 use xrf_ltx_inspect::LtxAnchoredFinding;
-use xrf_utils::error_to_string;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::project::ConfigsProjects;
@@ -22,7 +21,7 @@ pub(crate) async fn configs_list_findings(
 ) -> TauriResult<SessionSnapshot<Arc<Vec<LtxAnchoredFinding>>>> {
   let ConfigsListRequest { session_id, entry } = request;
 
-  let entry: XrayLogicalPath = XrayLogicalPath::new(&entry).map_err(error_to_string)?;
+  let entry: XrayLogicalPath = XrayLogicalPath::new(&entry)?;
 
   projects
     .read_on_pool(&execution, session_id, "Configs findings", move |opened| {

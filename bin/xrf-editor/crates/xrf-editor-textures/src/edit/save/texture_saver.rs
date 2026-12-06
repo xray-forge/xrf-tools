@@ -4,7 +4,6 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_thm::{ThmFile, ThmFormat};
-use xrf_utils::error_to_string;
 
 use crate::edit::{TextureDescriptorSave, TextureSaveOutcome, TextureStagedWriter, TextureWrite};
 
@@ -74,7 +73,7 @@ impl TextureSaver {
     synced_format: Option<ThmFormat>,
   ) -> TauriResult<Vec<u8>> {
     let existing: Option<ThmFile> = match save.target.expected {
-      Some(_) => Some(ThmFile::read_from_path(&path).map_err(error_to_string)?),
+      Some(_) => Some(ThmFile::read_from_path(&path)?),
       None => None,
     };
 

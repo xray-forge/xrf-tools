@@ -11,7 +11,6 @@ use xrf_editor_render::TextureReloads;
 use xrf_job::JobProgress;
 use xrf_texture::{BuildTextureOptions, ImageFileReader};
 use xrf_thm::ThmFile;
-use xrf_utils::error_to_string;
 
 use crate::edit::{TextureBuildOutcome, TexturesBuildRequest};
 use crate::ipc::textures::TEXTURES_JOB_BUILD;
@@ -45,7 +44,7 @@ pub(crate) async fn textures_build_from_source(
       move |job| {
         let options: BuildTextureOptions = BuildTextureOptions {
           destination: request.to_destination(),
-          source: ImageFileReader::read_rgba(&request.source).map_err(error_to_string)?,
+          source: ImageFileReader::read_rgba(&request.source)?,
           descriptor: request.descriptor.to_descriptor(Some(ThmFile::new_texture())),
           normal_map: request.to_normal_map()?,
           quality: request.quality.to_quality(),

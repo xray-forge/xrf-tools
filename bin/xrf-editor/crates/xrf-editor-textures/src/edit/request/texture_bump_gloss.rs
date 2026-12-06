@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_editor_core::TauriResult;
 use xrf_texture::{GenerateBumpGloss, ImageFileReader};
-use xrf_utils::error_to_string;
 
 /// Where a generated bump pair takes its gloss from.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -29,9 +28,7 @@ impl TextureBumpGloss {
       Self::Constant { level } => Err(format!(
         "Gloss level {level} is outside the 0 to 1 range a gloss is measured in"
       )),
-      Self::Mask { path } => Ok(GenerateBumpGloss::Mask(
-        ImageFileReader::read_rgba(path).map_err(error_to_string)?,
-      )),
+      Self::Mask { path } => Ok(GenerateBumpGloss::Mask(ImageFileReader::read_rgba(path)?)),
     }
   }
 }

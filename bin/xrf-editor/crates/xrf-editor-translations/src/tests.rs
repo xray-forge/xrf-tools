@@ -11,7 +11,6 @@ use xrf_test_utils::GeneratedResources;
 use xrf_translation::{
   TranslationEdit, TranslationProjectDescriptor, TranslationProjectMode, TranslationSourceReader, TranslationVariant,
 };
-use xrf_utils::error_to_string;
 use xrf_vfs::{XrayChangeSet, XrayMountMode, XrayRevision, XrayRoots, XraySearch, XrayTransaction};
 
 use crate::format::TranslationFormatGuard;
@@ -47,7 +46,7 @@ fn write_project(name: &str, value: &str) -> TauriResult<XrayRoots> {
       &format!("{name}/{PREFIX}/{file}"),
       format!(r#"{{"{ID}":{{"{LANGUAGE}":"{value}"}}}}"#),
     )
-    .map_err(error_to_string)?;
+    .map_err(|error| error.to_string())?;
   }
 
   Ok(XrayRoots::one(GeneratedResources::path(name), XrayMountMode::Directory))
@@ -67,10 +66,7 @@ fn entry_of(descriptor: &TranslationProjectDescriptor) -> String {
 
 /// What a file reads as now, straight off disk through a mount of its own.
 fn value_on_disk(roots: &XrayRoots, file: &str) -> TauriResult<String> {
-  Ok(entry_in(
-    &TranslationSourceReader::read(roots, PREFIX).map_err(error_to_string)?,
-    file,
-  ))
+  Ok(entry_in(&TranslationSourceReader::read(roots, PREFIX)?, file))
 }
 
 /// What the state reports as open, or `None` when nothing is.
@@ -222,14 +218,10 @@ fn a_save_refuses_a_file_that_changed_since_its_project_read_it() -> TauriResult
   let search = assets.search(&roots)?;
 
   // Someone else's commit to the very file, after the plan's project read it.
-  assets.commit(
-    &XrayTransaction::new(&search)
-      .with_write(
-        &format!("{PREFIX}\\{FILE}"),
-        format!(r#"{{"{ID}":{{"{LANGUAGE}":"theirs"}}}}"#),
-      )
-      .map_err(error_to_string)?,
-  )?;
+  assets.commit(&XrayTransaction::new(&search).with_write(
+    &format!("{PREFIX}\\{FILE}"),
+    format!(r#"{{"{ID}":{{"{LANGUAGE}":"theirs"}}}}"#),
+  )?)?;
 
   let error: String = plan
     .write(&assets, &edits("mine"))

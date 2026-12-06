@@ -10,7 +10,6 @@ use xrf_gamedata::{
 };
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 use xrf_report::Status;
-use xrf_utils::error_to_string;
 
 use crate::request::GamedataVerifyRequest;
 use crate::verify::GamedataCheckSummary;
@@ -43,7 +42,7 @@ impl GamedataVerifySummary {
     match Self::verify(request, job) {
       Ok(report) => Ok(Self::of(&report, job.elapsed())),
       Err(XrfError::Cancelled { .. }) => Ok(Self::cancelled(job.elapsed())),
-      Err(error) => Err(error_to_string(error)),
+      Err(error) => Err(error.into()),
     }
   }
 

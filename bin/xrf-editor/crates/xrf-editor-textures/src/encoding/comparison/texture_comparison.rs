@@ -7,7 +7,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::session::SessionId;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 use xrf_texture::TextureEncodingFormat;
-use xrf_utils::{error_to_string, format_path};
+use xrf_utils::format_path;
 use xrf_vfs::XrayRoots;
 
 use crate::describe::{TextureFiles, TextureSource};
@@ -49,9 +49,9 @@ impl TextureComparison {
     files: Option<TextureFiles>,
     mipmaps: DdsMipmaps,
   ) -> TauriResult<(Self, TextureEncodingCurrent, JobOutcome)> {
-    let file: DdsFile = DdsFile::read_from_bytes(bytes).map_err(error_to_string)?;
-    let base: RgbaImage = file.decode_rgba(0).map_err(error_to_string)?;
-    let chain: DdsMipChain = DdsMipChain::build(base, mipmaps).map_err(error_to_string)?;
+    let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
+    let base: RgbaImage = file.decode_rgba(0)?;
+    let chain: DdsMipChain = DdsMipChain::build(base, mipmaps)?;
 
     let weighing: JobScope = job.enter(Self::PHASE_WEIGH, Some(DdsEncodeCandidate::ALL.len() as u64));
     let mut attempts: Vec<DdsEncodeAttempt> = Vec::with_capacity(DdsEncodeCandidate::ALL.len());
@@ -64,8 +64,11 @@ impl TextureComparison {
       }
 
       job.set_detail(Some(candidate.label().to_owned()));
-      attempts
-        .push(DdsEncodeAttempt::measure(&chain, candidate, request.quality.to_quality()).map_err(error_to_string)?);
+      attempts.push(DdsEncodeAttempt::measure(
+        &chain,
+        candidate,
+        request.quality.to_quality(),
+      )?);
       weighing.advance();
     }
 
@@ -75,8 +78,7 @@ impl TextureComparison {
       JobOutcome::Completed => Some(
         DdsEncoding::new(ImageFormat::BC1RgbaUnorm, request.quality.to_quality())
           .with_cut_out()
-          .encode(&chain)
-          .map_err(error_to_string)?,
+          .encode(&chain)?,
       ),
       JobOutcome::Cancelled | JobOutcome::Failed => None,
     };

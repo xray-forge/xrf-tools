@@ -1,6 +1,5 @@
 use serde::Serialize;
 use xrf_editor_core::TauriResult;
-use xrf_utils::error_to_string;
 use xrf_vfs::{XrayAsset, XrayAssetRules, XrayAssetType, XrayLogicalPath, XraySearch};
 
 use crate::edit::{
@@ -94,7 +93,7 @@ impl TextureSaveAsPlan {
       files.push(TextureSaveAsFile {
         role,
         from: from.map(|asset| asset.get_logical_path().as_str().to_owned()),
-        is_replacing: search.find(&to).map_err(error_to_string)?.is_some(),
+        is_replacing: search.find(&to)?.is_some(),
         to,
       });
     }
@@ -143,16 +142,13 @@ impl TextureSaveAsPlan {
 
   /// The file `role` names for the texture named `texture`, where the roots have one.
   fn find(search: &XraySearch, role: TextureSaveAsRole, texture: &str) -> TauriResult<Option<XrayAsset>> {
-    search
-      .find(&Self::logical_path(role, texture)?)
-      .map_err(error_to_string)
+    search.find(&Self::logical_path(role, texture)?).map_err(String::from)
   }
 
   /// The logical path of the file `role` names for the texture named `texture`.
   fn logical_path(role: TextureSaveAsRole, texture: &str) -> TauriResult<String> {
     Ok(
-      Self::join(Self::rules_of(role.get_asset_type())?, &role.name_for(texture))
-        .map_err(error_to_string)?
+      Self::join(Self::rules_of(role.get_asset_type())?, &role.name_for(texture))?
         .as_str()
         .to_owned(),
     )

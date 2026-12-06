@@ -1,6 +1,5 @@
 use xrf_editor_core::TauriResult;
 use xrf_pack::ArchivePatchConfig;
-use xrf_utils::error_to_string;
 
 /// Read a patching configuration file over the configuration the caller holds.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
@@ -11,5 +10,5 @@ pub(crate) async fn archives_import_patch_config(
 ) -> TauriResult<ArchivePatchConfig> {
   log::info!("Importing patch config: {path}");
 
-  config.with_config_file(path).map_err(error_to_string)
+  config.with_config_file(path).map_err(String::from)
 }

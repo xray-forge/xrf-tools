@@ -4,7 +4,6 @@ use xrf_editor_core::session::{SessionDerived, SessionSnapshot};
 use xrf_translation::{
   TranslationGamedataReader, TranslationProjectDescriptor, TranslationProjectMode, TranslationSourceReader,
 };
-use xrf_utils::error_to_string;
 use xrf_vfs::{XrayInputRecord, XrayRoots, XraySearch};
 
 /// How a translations project is read through the shared roots, recording every file and listing it reads: what an
@@ -29,8 +28,7 @@ impl TranslationProjectRead {
     let descriptor: TranslationProjectDescriptor = match mode {
       TranslationProjectMode::Source => TranslationSourceReader::read_in(&search, roots, prefix),
       TranslationProjectMode::Gamedata => TranslationGamedataReader::read_in(&search, roots, prefix),
-    }
-    .map_err(error_to_string)?;
+    }?;
 
     Ok(SessionDerived::new(descriptor, inputs))
   }

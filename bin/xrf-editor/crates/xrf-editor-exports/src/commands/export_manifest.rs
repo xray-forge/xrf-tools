@@ -5,7 +5,6 @@ use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_export::{ExportsProject, ExternFormat};
-use xrf_utils::error_to_string;
 
 use crate::project::ExportsProjects;
 
@@ -21,10 +20,7 @@ pub(crate) async fn exports_export_manifest(
 
   let project: Arc<SessionSnapshot<ExportsProject>> = projects.require(session_id)?;
   let destination: &Path = Path::new(path);
-  let format: ExternFormat = ExternFormat::from_extension(destination).map_err(error_to_string)?;
+  let format: ExternFormat = ExternFormat::from_extension(destination)?;
 
-  project
-    .manifest
-    .write(destination, format, None)
-    .map_err(error_to_string)
+  project.manifest.write(destination, format, None).map_err(String::from)
 }

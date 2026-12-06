@@ -11,7 +11,6 @@ use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_sprite::EquipmentSprite;
-use xrf_utils::error_to_string;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 
 use crate::sprite::{
@@ -114,7 +113,7 @@ impl EquipmentSpriteDocument {
 
   /// Decodes whatever the sheet turned out to be.
   fn decode_preview(read: XrfResult<DdsFile>) -> TauriResult<DdsPng> {
-    read.and_then(|dds| dds.to_png()).map_err(error_to_string)
+    read.and_then(|dds| dds.to_png()).map_err(String::from)
   }
 
   /// Reads the configuration and lists what it puts on the sheet.
@@ -133,19 +132,18 @@ impl EquipmentSpriteDocument {
   fn read_config(search: Option<&XraySearch>, open: &EquipmentSpriteOpen, config: &AssetSource) -> TauriResult<Ltx> {
     match config {
       AssetSource::File { path } => {
-        Ltx::read_from_file_with_dialect(path, DltxDialect::select(open.is_dltx).as_ref()).map_err(error_to_string)
+        Ltx::read_from_file_with_dialect(path, DltxDialect::select(open.is_dltx).as_ref()).map_err(String::from)
       }
       AssetSource::Asset { logical_path } => {
         let options: LtxProjectOptions = LtxProjectOptions::default().with_dialect(DltxDialect::select(open.is_dltx));
         let project: LtxProject =
-          LtxProject::open_at_search_opt(open.roots.describe(), Self::require(search)?, None, options)
-            .map_err(error_to_string)?;
-        let entry: XrayLogicalPath = XrayLogicalPath::new(logical_path).map_err(error_to_string)?;
+          LtxProject::open_at_search_opt(open.roots.describe(), Self::require(search)?, None, options)?;
+        let entry: XrayLogicalPath = XrayLogicalPath::new(logical_path)?;
 
         project
           .read_resolution(&entry)
           .map(|resolution| resolution.ltx.clone())
-          .map_err(error_to_string)
+          .map_err(String::from)
       }
     }
   }

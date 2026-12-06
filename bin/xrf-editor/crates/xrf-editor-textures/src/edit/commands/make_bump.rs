@@ -11,7 +11,6 @@ use xrf_editor_core::jobs::{JobRegistry, JobStart};
 use xrf_editor_render::TextureReloads;
 use xrf_job::JobProgress;
 use xrf_texture::{GenerateBumpProcessor, GenerateBumpResult};
-use xrf_utils::error_to_string;
 
 use crate::edit::{TextureMakeBumpOutcome, TextureStagedWriter, TexturesMakeBumpRequest};
 use crate::ipc::textures::TEXTURES_JOB_MAKE_BUMP;
@@ -46,8 +45,7 @@ pub(crate) async fn textures_make_bump(
       move |job| {
         let mut writer: TextureStagedWriter = TextureStagedWriter::default();
         let result: GenerateBumpResult =
-          GenerateBumpProcessor::generate_into(&request.to_options(job, mip_filter)?, &mut writer)
-            .map_err(error_to_string)?;
+          GenerateBumpProcessor::generate_into(&request.to_options(job, mip_filter)?, &mut writer)?;
 
         // Both halves as one write, so the pair lands whole or not at all; a stopped run staged neither.
         writer.publish(&assets)?;

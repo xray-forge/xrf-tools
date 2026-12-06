@@ -2,7 +2,6 @@ use tauri::State;
 use xrf_dialog::DialogProjectMode;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
-use xrf_utils::error_to_string;
 use xrf_vfs::XrayRoots;
 
 /// Report which layout roots looks like, for the open form to preselect; on the pool, since it looks through the roots.
@@ -14,7 +13,7 @@ pub(crate) async fn dialogs_detect_mode(
 ) -> TauriResult<DialogProjectMode> {
   execution
     .run_blocking("Detecting a dialogs layout", move || {
-      let mode: DialogProjectMode = DialogProjectMode::detect(&roots).map_err(error_to_string)?;
+      let mode: DialogProjectMode = DialogProjectMode::detect(&roots)?;
 
       log::info!(
         "Detected dialogs layout across {} root(s): {:?}",

@@ -2,7 +2,6 @@ use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::session::SessionId;
 use xrf_export::ExportSourceContent;
-use xrf_utils::error_to_string;
 
 use crate::project::ExportsProjects;
 
@@ -19,5 +18,5 @@ pub(crate) async fn exports_get_source(
   projects
     .require(session_id)?
     .read_declaration_source(name)
-    .map_err(error_to_string)
+    .map_err(String::from)
 }

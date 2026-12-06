@@ -4,7 +4,7 @@ use std::str::FromStr;
 use xrf_editor_core::TauriResult;
 use xrf_job::JobHandle;
 use xrf_translation::{TranslationFormatOptions, TranslationFormatResult, TranslationFormatter};
-use xrf_utils::{LineEndings, error_to_string};
+use xrf_utils::LineEndings;
 
 /// Normalizing the JSON translation sources under a directory, or checking that they are.
 pub struct TranslationsFormatRun;
@@ -20,7 +20,7 @@ impl TranslationsFormatRun {
     directory: PathBuf,
     line_endings: Option<String>,
   ) -> TauriResult<TranslationFormatResult> {
-    TranslationFormatter::format_opt(&[directory], Self::parse_options(job, line_endings)?).map_err(error_to_string)
+    TranslationFormatter::format_opt(&[directory], Self::parse_options(job, line_endings)?).map_err(String::from)
   }
 
   /// Reports which sources under `directory` are not normalized, writing nothing.
@@ -33,16 +33,11 @@ impl TranslationsFormatRun {
     directory: PathBuf,
     line_endings: Option<String>,
   ) -> TauriResult<TranslationFormatResult> {
-    TranslationFormatter::check_format_opt(&[directory], Self::parse_options(job, line_endings)?)
-      .map_err(error_to_string)
+    TranslationFormatter::check_format_opt(&[directory], Self::parse_options(job, line_endings)?).map_err(String::from)
   }
 
   fn parse_options(job: JobHandle, line_endings: Option<String>) -> TauriResult<TranslationFormatOptions> {
-    let line_endings: Option<LineEndings> = line_endings
-      .as_deref()
-      .map(LineEndings::from_str)
-      .transpose()
-      .map_err(error_to_string)?;
+    let line_endings: Option<LineEndings> = line_endings.as_deref().map(LineEndings::from_str).transpose()?;
 
     Ok(
       TranslationFormatOptions::default()

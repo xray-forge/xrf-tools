@@ -6,7 +6,6 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::SessionSnapshot;
-use xrf_utils::error_to_string;
 
 use crate::project::{DialogProjects, OpenedDialogProject};
 use crate::request::DialogsOpenRequest;
@@ -39,8 +38,7 @@ pub(crate) async fn dialogs_open_project(
   let opened: Arc<SessionSnapshot<OpenedDialogProject>> = projects
     .open_on_pool(&execution, session_id, "Opening a dialogs project", move || {
       // Through the shared mounts, read afresh, as every open a person makes is.
-      let project: DialogProject =
-        DialogProject::from_search(assets.search_fresh(&roots)?, &roots, &layout).map_err(error_to_string)?;
+      let project: DialogProject = DialogProject::from_search(assets.search_fresh(&roots)?, &roots, &layout)?;
 
       Ok(OpenedDialogProject::new(project))
     })
