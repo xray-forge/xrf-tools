@@ -290,8 +290,8 @@ fn a_job_between_scopes_reports_nothing_rather_than_an_empty_stack() {
 
 #[test]
 fn cancellation_is_visible_through_every_clone_of_the_handle() {
-  // The app keeps one handle to cancel with and moves a clone onto a blocking thread. If the flag did not travel, the
-  // control would do nothing at all.
+  // The editor keeps one handle to cancel with and moves a clone onto a blocking thread. If the flag did not travel,
+  // the control would do nothing at all.
   let (job, _sink) = recording();
   let working: JobHandle = job.clone();
 

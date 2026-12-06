@@ -20,8 +20,8 @@ Converts between the game's compiled assets and the SDK's rawdata, the tree the 
 It sits beside the format crates because each conversion reads one format and writes another, so `xrf-ogf` and
 `xrf-editable-object` stay independent of each other.
 
-`xrf-cli level decompile` and `level build`, and the app's level decompiler and compiler, call the two front-end entry
-points. Each takes a `LevelDecompileRequest` or `LevelBuildRequest` and:
+`xrf-cli level decompile` and `level build`, and the editor's level decompiler and compiler, call the two front-end
+entry points. Each takes a `LevelDecompileRequest` or `LevelBuildRequest` and:
 
 - resolves the defaults the SDK's layout gives: the gamedata beside a level, its game spawn and libraries, the objects
   and textures roots beside a scene;

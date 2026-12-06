@@ -38,7 +38,7 @@ Worker threads are already named (`xrf-worker-<n>`, `xrf-once`), and the capture
 
    ```text
    cargo build --profile tracy -p xrf-cli --features tracy
-   cargo build --profile tracy -p xrf-app --features tracy
+   cargo build --profile tracy -p xrf-editor --features tracy
    ```
 
 3. Connect the Tracy 0.14 profiler, then run.

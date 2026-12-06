@@ -142,7 +142,7 @@ fn draws_sky_over_ground_offscreen() {
 }
 
 /// Builds every pass a frame draws with, each pipeline checked by an error scope as it is made, so a layout or shader
-/// that no longer matches its pass fails here rather than in the app.
+/// that no longer matches its pass fails here rather than in the editor.
 #[test]
 fn builds_every_pass() {
   let Some(context) = create_test_context("to draw with") else {

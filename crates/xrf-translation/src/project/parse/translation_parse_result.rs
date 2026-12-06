@@ -35,7 +35,7 @@ pub struct TranslationParseResult {
   /// The findings, in the shape every other XRF command reports them in.
   ///
   /// Sealed by `finalize` once the run is over, so the crate's own result is
-  /// what both the CLI and the desktop app deposit — neither has to restate the shape, and they
+  /// what both the CLI and the editor deposit — neither has to restate the shape, and they
   /// cannot drift apart by restating it differently.
   pub report: Report,
   #[serde(skip_serializing)]

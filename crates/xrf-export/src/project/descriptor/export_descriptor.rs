@@ -17,8 +17,8 @@ pub struct ExportDescriptor {
   pub contract: ExportContractDescriptor,
 }
 
-/// A parsed declaration as the app shows it: a callable's description and return description from its JSDoc, a value's
-/// description alone.
+/// A parsed declaration as the editor shows it: a callable's description and return description from its JSDoc, a
+/// value's description alone.
 impl From<ParsedExtern> for ExportDescriptor {
   fn from(parsed: ParsedExtern) -> Self {
     let source: ExportSourceDescriptor = ExportSourceDescriptor::from(parsed.location);

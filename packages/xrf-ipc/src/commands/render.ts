@@ -4,7 +4,7 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { RenderPickRequest, ViewportEvent } from "#/types/xrf-app-render";
+import { RenderPickRequest, ViewportEvent } from "#/types/xrf-editor-render";
 import {
   RenderBackendAvailability,
   RenderDeviceReport,

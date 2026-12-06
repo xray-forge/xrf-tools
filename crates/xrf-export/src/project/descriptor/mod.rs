@@ -1,4 +1,4 @@
-//! One extern as the desktop app shows it: its name and description, where it is declared, and its contract.
+//! One extern as the editor shows it: its name and description, where it is declared, and its contract.
 
 pub(crate) mod export_contract_descriptor;
 pub(crate) mod export_descriptor;

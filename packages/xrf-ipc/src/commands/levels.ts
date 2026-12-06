@@ -4,7 +4,7 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { SessionRestore } from "#/types/xrf-app-core";
+import { SessionRestore } from "#/types/xrf-editor-core";
 import {
   CubeCaptureRequest,
   CubeExportRequest,
@@ -28,8 +28,8 @@ import {
   SelectedSceneDescription,
   SequenceCaptureRequest,
   SequenceOutcome,
-} from "#/types/xrf-app-levels";
-import { CaptureOutcome } from "#/types/xrf-app-render";
+} from "#/types/xrf-editor-levels";
+import { CaptureOutcome } from "#/types/xrf-editor-render";
 import { WeatherCycleId } from "#/types/xrf-environment";
 import { JobProgress } from "#/types/xrf-job";
 import { LevelCompileRequest } from "#/types/xrf-level-compiler";

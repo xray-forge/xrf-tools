@@ -3,7 +3,7 @@
 Turns an [xrf-ltx-project](../xrf-ltx-project/README.md) project into serializable records for config browsers: inventory, structure,
 resolved fields, scheme reports, source lines, and findings anchored to lines.
 
-The records feed the desktop app's configs explorer and `xrf-cli ltx list`, `find` and `inspect`.
+The records feed the editor's configs explorer and `xrf-cli ltx list`, `find` and `inspect`.
 
 - Every record serializes in camelCase, is anchored to source lines, and carries the `entry` point it was computed
   against, so a consumer can key a cache by it and never computes a line number itself.

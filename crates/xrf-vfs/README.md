@@ -48,7 +48,7 @@ let bytes: Vec<u8> = rawdata.read(&format!("{objects}\\editor\\axis.object"))?;
 | Logical path | `XrayLogicalPath` | An engine path: lower case, `\`-separated                  |
 | Search plan  | `XraySearchPlan`  | The ordered places to read, declared before anything opens |
 | VFS snapshot | `XrayVfs`         | The mounted sources, frozen while in use                   |
-| Search       | `XraySearch`      | Ordered search paths over one snapshot; the first hit wins        |
+| Search       | `XraySearch`      | Ordered search paths over one snapshot; the first hit wins |
 | Mount mode   | `XrayMountMode`   | How a caller's path turns into mounts                      |
 
 ### Logical path
@@ -173,13 +173,13 @@ println!(
 
 Every listing holds one entry per logical path: the copy the earliest search path answers with.
 
-| Listing                  | Returns                                                 | Order        |
-| ------------------------ | ------------------------------------------------------- | ------------ |
-| `list_files`             | Winners, without sizes (cheapest)                       | Logical path |
-| `list_entries`           | Winners with sizes; one metadata lookup per loose file  | Logical path |
-| `list_shadowing_entries` | Also the copies each winner hides, with their own sizes | Logical path |
-| `list_children`          | One directory level                                     | Logical path |
-| `list_assets`            | Every asset of one kind                                 | Search path order   |
+| Listing                  | Returns                                                 | Order             |
+| ------------------------ | ------------------------------------------------------- | ----------------- |
+| `list_files`             | Winners, without sizes (cheapest)                       | Logical path      |
+| `list_entries`           | Winners with sizes; one metadata lookup per loose file  | Logical path      |
+| `list_shadowing_entries` | Also the copies each winner hides, with their own sizes | Logical path      |
+| `list_children`          | One directory level                                     | Logical path      |
+| `list_assets`            | Every asset of one kind                                 | Search path order |
 
 About the sources:
 
@@ -297,7 +297,7 @@ nothing.
 
 ## Share one snapshot
 
-`XrayVfsHost` owns the current snapshot for a long-running process such as the desktop app.
+`XrayVfsHost` owns the current snapshot for a long-running process such as the editor.
 
 - `search(&roots)` plans an `XrayRoots` once, mounts only what the newest snapshot lacks, and returns a search.
 - `search_fresh` plans again and retries sources that failed to open, for an open a person makes.
@@ -316,15 +316,15 @@ More flows are documented on their types:
 
 ## Errors
 
-| Operation                           | Absent asset                  | Failure                                      |
-| ----------------------------------- | ----------------------------- | -------------------------------------------- |
-| `find`, `find_beside`               | `Ok(None)`                    | `Err` — invalid path, or a kind with no home |
-| `locate`, `resolve`                 | `Ok(XrayResolution::Missing)` | `Err` — invalid path or reference            |
-| `read`, `read_asset`                | `Err` (`NotFound` variant)    | `Err` — the source's own read error          |
-| `read_size`, `read_recorded_crc`    | `None`                        | `None` — a gate discards the difference      |
-| `XraySearchPlan::with_root_mode`    | Empty search path, reported skipped  | `Err` — an existing root cannot be planned   |
-| `XraySearchPlan::open`              | n/a                           | `Err` only when a plan cannot be mounted     |
-| `XrayVfs::commit`, `XrayVfs::apply` | n/a                           | `Err`, with nothing changed                  |
+| Operation                           | Absent asset                        | Failure                                      |
+| ----------------------------------- | ----------------------------------- | -------------------------------------------- |
+| `find`, `find_beside`               | `Ok(None)`                          | `Err` — invalid path, or a kind with no home |
+| `locate`, `resolve`                 | `Ok(XrayResolution::Missing)`       | `Err` — invalid path or reference            |
+| `read`, `read_asset`                | `Err` (`NotFound` variant)          | `Err` — the source's own read error          |
+| `read_size`, `read_recorded_crc`    | `None`                              | `None` — a gate discards the difference      |
+| `XraySearchPlan::with_root_mode`    | Empty search path, reported skipped | `Err` — an existing root cannot be planned   |
+| `XraySearchPlan::open`              | n/a                                 | `Err` only when a plan cannot be mounted     |
+| `XrayVfs::commit`, `XrayVfs::apply` | n/a                                 | `Err`, with nothing changed                  |
 
 More detail:
 
@@ -341,16 +341,16 @@ More detail:
 
 Every module is private; supported names are re-exported from the crate root.
 
-| Module   | Answers                                                                                                 |
-| -------- | ------------------------------------------------------------------------------------------------------- |
-| `path`   | What an engine identity is; the only place separators and case are decided                              |
-| `asset`  | What a resolved asset is, and the per-kind rules that turn a reference into one                         |
-| `source` | The mountable surface, and the engine's two sources (`directory/` holds the loose one)                  |
-| `mount`  | Ordering sources and planning mounts: `plan/` search paths, `root/` caller paths, `fsgame/` layout files       |
-| `search` | Reading a snapshot: the ordered search, its `search_path/`s and scopes, and its `listing/`s                    |
-| `vfs`    | The snapshot (mounts, revisions) and its host; `cache/` retention after parsing, `trace/` what was read |
-| `change` | Changing a snapshot: a `transaction/` committed through the `disk/` swap, or external changes applied   |
-| `input`  | Which inputs a recording search resolved, and their revisions then                                      |
+| Module   | Answers                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------- |
+| `path`   | What an engine identity is; the only place separators and case are decided                               |
+| `asset`  | What a resolved asset is, and the per-kind rules that turn a reference into one                          |
+| `source` | The mountable surface, and the engine's two sources (`directory/` holds the loose one)                   |
+| `mount`  | Ordering sources and planning mounts: `plan/` search paths, `root/` caller paths, `fsgame/` layout files |
+| `search` | Reading a snapshot: the ordered search, its `search_path/`s and scopes, and its `listing/`s              |
+| `vfs`    | The snapshot (mounts, revisions) and its host; `cache/` retention after parsing, `trace/` what was read  |
+| `change` | Changing a snapshot: a `transaction/` committed through the `disk/` swap, or external changes applied    |
+| `input`  | Which inputs a recording search resolved, and their revisions then                                       |
 
 An aspect of `XrayVfs` belonging to one of these lives in that module as `xray_vfs_<aspect>.rs`: plan mounting in
 `mount/plan/`, committing and the on-disk check in `change/`, input answers in `input/`.

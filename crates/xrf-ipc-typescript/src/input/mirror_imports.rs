@@ -54,7 +54,7 @@ mod tests {
     assert_eq!(imports.raw(), "#/raw");
     assert_eq!(imports.bulk(), "#/bulk/bulk-call");
     assert_eq!(imports.signature(), "#/signature");
-    assert_eq!(imports.type_module("xrf-app-core"), "#/types/xrf-app-core");
+    assert_eq!(imports.type_module("xrf-editor-core"), "#/types/xrf-editor-core");
     assert_eq!(imports.command_module("levels-bulk"), "#/commands/levels-bulk");
   }
 }

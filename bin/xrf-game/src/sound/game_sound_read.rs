@@ -8,7 +8,7 @@ use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 
 /// Developer panel read of level sound on the calling thread, at most once per period: the world report copied under
-/// the world lock, joined with the audio scene description as xrf-app joins them.
+/// the world lock, joined with the audio scene description as xrf-editor joins them.
 ///
 /// Both halves are read in place: the world lock covers a copy of a few dozen voices, and the audio control thread
 /// answers on wake within its current tick, never waiting on the device. On Anomaly Zaton both took under 0.2 ms at

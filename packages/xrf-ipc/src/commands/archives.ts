@@ -4,6 +4,9 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
+import { ArchiveReadResult, ArchiveSharedPayload } from "#/types/xrf-archive";
+import { ArchiveStatistics } from "#/types/xrf-archive-stats";
+import { AudioTransportId } from "#/types/xrf-audio";
 import {
   ArchiveFileDescription,
   ArchiveOverrideReport,
@@ -15,11 +18,8 @@ import {
   ArchivesUnpackRequest,
   AudioDescriptor,
   ImageDescriptor,
-} from "#/types/xrf-app-archives";
-import { AssetTextureDescriptor, SessionRestore } from "#/types/xrf-app-core";
-import { ArchiveReadResult, ArchiveSharedPayload } from "#/types/xrf-archive";
-import { ArchiveStatistics } from "#/types/xrf-archive-stats";
-import { AudioTransportId } from "#/types/xrf-audio";
+} from "#/types/xrf-editor-archives";
+import { AssetTextureDescriptor, SessionRestore } from "#/types/xrf-editor-core";
 import { JobProgress } from "#/types/xrf-job";
 import {
   ArchiveExtractDirectoryResult,

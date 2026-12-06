@@ -7,7 +7,7 @@ arrays.
 - Bakes skeletal motions.
 - Resolves a model's texture and motion dependencies.
 
-It reads through `xrf-ogf`, `xrf-level`, `xrf-skeleton` and `xrf-spawn`. The native renderer and the desktop app's model
+It reads through `xrf-ogf`, `xrf-level`, `xrf-skeleton` and `xrf-spawn`. The native renderer and the editor's model
 and level viewers use what it produces. It does not render; surface alpha and THM material behaviour belong to
 [xrf-material](../xrf-material/README.md).
 

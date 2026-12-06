@@ -4,7 +4,7 @@ Reads, writes, evaluates and edits light animation libraries (`lanims.xr` in the
 lamps and other lights use to pulse or flicker.
 
 `LightAnimFile` holds the library. [xrf-visual](../xrf-visual/README.md)'s light packer resolves level lights'
-animations against it, and the desktop app's level viewer and archive describer read it.
+animations against it, and the editor's level viewer and archive describer read it.
 
 ## Read and write a library
 

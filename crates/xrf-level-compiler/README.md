@@ -2,7 +2,7 @@
 
 Compiles a level from the files `level build` writes (`xrf-rawdata`'s `LevelBuildExporter`) into what the game loads:
 the geometry with its lightmaps and collision, the details' light and the AI map. Each step ports an SDK compiler and
-runs in process. `xrf-cli level compile` and the app's level compiler call it.
+runs in process. `xrf-cli level compile` and the editor's level compiler call it.
 
 | Step       | Ports           | Reads from the level's directory                                   | Writes                                                                                                                 |
 | ---------- | --------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
@@ -175,11 +175,11 @@ one step and 99.97% exact on either backend, and the GPU compiles it in about 10
 | `Gpu`                  | with hardware ray queries; refused where the build or the machine cannot   |
 | `Cpu`                  | on the installed rayon pool; the reference the SDK's runs are matched with |
 
-The GPU backend is the `gpu` feature, off by default, so a build without it links no graphics code; the CLI and the app
-turn it on. It starts an `xrf-renderer-core` `RayQueryDevice`: D3D12 where DXC's library is given, else Vulkan, on the
-requested GPU or the high-performance one. The ray model is uploaded once as two geometries: opaque faces, which end a
-ray, and alpha faces, which the shader dims the light through (`ray/gpu/shadow_rays.wgsl`). Faces passing light are left
-out.
+The GPU backend is the `gpu` feature, off by default, so a build without it links no graphics code; the CLI and the
+editor turn it on. It starts an `xrf-renderer-core` `RayQueryDevice`: D3D12 where DXC's library is given, else Vulkan,
+on the requested GPU or the high-performance one. The ray model is uploaded once as two geometries: opaque faces, which
+end a ray, and alpha faces, which the shader dims the light through (`ray/gpu/shadow_rays.wgsl`). Faces passing light
+are left out.
 
 ### Shadow materials
 

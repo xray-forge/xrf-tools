@@ -3,7 +3,7 @@ use xrf_renderer::{RenderAntialiasing, RenderFrameReport};
 use crate::readout::developer_memory_line::DeveloperMemoryLine;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
-/// Renderer readout lines from a frame report, as xrf-app's `RenderFrameReadout` builds them: frame rate and time,
+/// Renderer readout lines from a frame report, as xrf-editor's `RenderFrameReadout` builds them: frame rate and time,
 /// process and GPU memory (`DeveloperMemoryLine`), drawn size and antialiasing, and any scene scaling.
 pub struct DeveloperReadout;
 

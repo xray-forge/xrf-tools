@@ -1,7 +1,7 @@
 # xrf-object-visual
 
 Turns an SDK `.object` editable object into the model a renderer draws: compiled as the Actor Editor's `Export OGF`
-writes it, then packed as any game visual is. The desktop app's model viewer and scene editor draw `.object` files
+writes it, then packed as any game visual is. The editor's model viewer and scene editor draw `.object` files
 through it.
 
 It joins [xrf-rawdata](../xrf-rawdata/README.md), which compiles the object, and [xrf-visual](../xrf-visual/README.md),

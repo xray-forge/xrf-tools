@@ -16,8 +16,8 @@ import {
   ConfigsReadSectionSchemeRequest,
   ConfigsReadSectionsRequest,
   ConfigsVerifyRequest,
-} from "#/types/xrf-app-configs";
-import { SessionRestore } from "#/types/xrf-app-core";
+} from "#/types/xrf-editor-configs";
+import { SessionRestore } from "#/types/xrf-editor-core";
 import { JobProgress } from "#/types/xrf-job";
 import {
   LtxAnchoredFinding,

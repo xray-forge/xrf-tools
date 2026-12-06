@@ -10,7 +10,7 @@ Reads X-Ray shaders in the three forms the game ships:
 
 - [xrf-material](../xrf-material/README.md) resolves how a surface looks from the library and the scripts.
 - `xrf-gamedata` verifies the library, the scripts and the sources.
-- The desktop app describes both archived tables.
+- The editor describes both archived tables.
 
 ## The blender library
 

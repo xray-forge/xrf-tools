@@ -12,7 +12,7 @@ import {
   resetMockInvoke,
   resetMockIsTauri,
 } from "#/testing/index";
-import { AssetChangeEvent, SessionChange } from "#/types/xrf-app-core";
+import { AssetChangeEvent, SessionChange } from "#/types/xrf-editor-core";
 
 import { mockInjectedService } from "../../test/container";
 

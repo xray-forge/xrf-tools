@@ -8036,457 +8036,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-app"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-fs",
- "tauri-plugin-shell",
- "tauri-plugin-store",
- "windows",
- "xrf-app-archives",
- "xrf-app-audio",
- "xrf-app-configs",
- "xrf-app-core",
- "xrf-app-dialogs",
- "xrf-app-exports",
- "xrf-app-gamedata",
- "xrf-app-levels",
- "xrf-app-render",
- "xrf-app-spawn",
- "xrf-app-sprite-equipment",
- "xrf-app-system",
- "xrf-app-textures",
- "xrf-app-translations",
- "xrf-app-visuals",
- "xrf-audio",
- "xrf-build-info",
- "xrf-env-flags",
- "xrf-error",
- "xrf-ipc-typescript",
- "xrf-job",
- "xrf-logging",
- "xrf-profiler",
- "xrf-renderer",
- "xrf-test-utils",
- "xrf-utils",
-]
-
-[[package]]
-name = "xrf-app-archives"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "xrf-animation-envelope",
- "xrf-anm",
- "xrf-app-audio",
- "xrf-app-core",
- "xrf-archive",
- "xrf-archive-stats",
- "xrf-audio",
- "xrf-chunk",
- "xrf-efd",
- "xrf-error",
- "xrf-extension",
- "xrf-gamemtl",
- "xrf-ipc",
- "xrf-job",
- "xrf-level",
- "xrf-light-anim",
- "xrf-math",
- "xrf-omf",
- "xrf-pack",
- "xrf-particles",
- "xrf-ppe",
- "xrf-shaders",
- "xrf-skeleton",
- "xrf-sound",
- "xrf-spawn",
- "xrf-test-utils",
- "xrf-texture",
- "xrf-thm",
- "xrf-utils",
- "xrf-vfs",
-]
-
-[[package]]
-name = "xrf-app-audio"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "serde_json",
- "specta",
- "tauri",
- "tauri-specta",
- "xrf-app-core",
- "xrf-audio",
-]
-
-[[package]]
-name = "xrf-app-configs"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "xrf-app-core",
- "xrf-dltx",
- "xrf-error",
- "xrf-ipc",
- "xrf-job",
- "xrf-ltx",
- "xrf-ltx-inspect",
- "xrf-ltx-project",
- "xrf-test-utils",
- "xrf-utils",
- "xrf-vfs",
-]
-
-[[package]]
-name = "xrf-app-core"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "env_filter",
- "getrandom 0.4.3",
- "http-body-util",
- "hyper",
- "hyper-util",
- "log",
- "serde",
- "serde_json",
- "specta",
- "specta-typescript",
- "tauri",
- "tauri-plugin-store",
- "tauri-specta",
- "tokio",
- "uuid",
- "windows",
- "xrf-cache",
- "xrf-dds",
- "xrf-directories",
- "xrf-engine-target",
- "xrf-env-flags",
- "xrf-error",
- "xrf-ipc-typescript",
- "xrf-job",
- "xrf-logging",
- "xrf-session",
- "xrf-test-utils",
- "xrf-utils",
- "xrf-vfs",
-]
-
-[[package]]
-name = "xrf-app-dialogs"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "xrf-app-core",
- "xrf-dialog",
- "xrf-job",
- "xrf-test-utils",
- "xrf-utils",
- "xrf-vfs",
-]
-
-[[package]]
-name = "xrf-app-exports"
-version = "0.1.0"
-dependencies = [
- "log",
- "specta",
- "tauri",
- "tauri-specta",
- "xrf-app-core",
- "xrf-export",
- "xrf-job",
- "xrf-test-utils",
- "xrf-utils",
-]
-
-[[package]]
-name = "xrf-app-gamedata"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "xrf-app-core",
- "xrf-engine-target",
- "xrf-error",
- "xrf-gamedata",
- "xrf-ipc",
- "xrf-job",
- "xrf-report",
- "xrf-test-utils",
- "xrf-utils",
-]
-
-[[package]]
-name = "xrf-app-levels"
-version = "0.1.0"
-dependencies = [
- "image",
- "log",
- "resvg",
- "serde",
- "serde_json",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "windows",
- "xrf-anm",
- "xrf-app-core",
- "xrf-app-render",
- "xrf-audio",
- "xrf-build-info",
- "xrf-chunk",
- "xrf-dds",
- "xrf-dltx",
- "xrf-editable-level",
- "xrf-editable-object",
- "xrf-engine-target",
- "xrf-environment",
- "xrf-error",
- "xrf-extension",
- "xrf-gamemtl",
- "xrf-geometry",
- "xrf-ini",
- "xrf-ipc",
- "xrf-job",
- "xrf-level",
- "xrf-level-compiler",
- "xrf-level-source",
- "xrf-light-anim",
- "xrf-ltx",
- "xrf-ltx-project",
- "xrf-material",
- "xrf-math",
- "xrf-object-visual",
- "xrf-ogf",
- "xrf-particles",
- "xrf-profiler",
- "xrf-rawdata",
- "xrf-renderer",
- "xrf-renderer-host",
- "xrf-shaders",
- "xrf-sound",
- "xrf-spawn",
- "xrf-test-utils",
- "xrf-texture",
- "xrf-thm",
- "xrf-utils",
- "xrf-vfs",
- "xrf-visual",
- "xrf-world",
-]
-
-[[package]]
-name = "xrf-app-render"
-version = "0.1.0"
-dependencies = [
- "image",
- "log",
- "notify",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "xrf-app-core",
- "xrf-cache",
- "xrf-environment",
- "xrf-error",
- "xrf-extension",
- "xrf-job",
- "xrf-material",
- "xrf-profiler",
- "xrf-renderer",
- "xrf-renderer-host",
- "xrf-test-utils",
- "xrf-utils",
- "xrf-vfs",
- "xrf-visual",
- "xrf-world",
-]
-
-[[package]]
-name = "xrf-app-spawn"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "serde_json",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "xrf-app-core",
- "xrf-chunk",
- "xrf-dltx",
- "xrf-error",
- "xrf-ipc",
- "xrf-job",
- "xrf-ltx",
- "xrf-spawn",
- "xrf-spawn-builder",
- "xrf-test-utils",
- "xrf-utils",
-]
-
-[[package]]
-name = "xrf-app-sprite-equipment"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "log",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "xrf-app-core",
- "xrf-dds",
- "xrf-dltx",
- "xrf-error",
- "xrf-ipc",
- "xrf-job",
- "xrf-ltx",
- "xrf-ltx-project",
- "xrf-sprite",
- "xrf-utils",
- "xrf-vfs",
-]
-
-[[package]]
-name = "xrf-app-system"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "serde_json",
- "specta",
- "sysinfo",
- "tauri",
- "tauri-specta",
- "webview2-com",
- "windows",
- "xrf-app-core",
- "xrf-app-render",
- "xrf-build-info",
- "xrf-cache",
- "xrf-env-flags",
- "xrf-logging",
- "xrf-renderer",
- "xrf-renderer-host",
- "xrf-test-utils",
- "xrf-utils",
-]
-
-[[package]]
-name = "xrf-app-textures"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "xrf-app-core",
- "xrf-app-render",
- "xrf-chunk",
- "xrf-dds",
- "xrf-environment",
- "xrf-error",
- "xrf-ipc",
- "xrf-job",
- "xrf-material",
- "xrf-pack",
- "xrf-renderer",
- "xrf-test-utils",
- "xrf-texture",
- "xrf-thm",
- "xrf-utils",
- "xrf-vfs",
- "xrf-visual",
- "xrf-world",
-]
-
-[[package]]
-name = "xrf-app-translations"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "uuid",
- "xrf-app-core",
- "xrf-ipc",
- "xrf-job",
- "xrf-output",
- "xrf-test-utils",
- "xrf-translation",
- "xrf-utils",
- "xrf-vfs",
-]
-
-[[package]]
-name = "xrf-app-visuals"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "specta",
- "tauri",
- "tauri-specta",
- "xrf-app-core",
- "xrf-app-render",
- "xrf-chunk",
- "xrf-editable-object",
- "xrf-environment",
- "xrf-error",
- "xrf-extension",
- "xrf-job",
- "xrf-material",
- "xrf-math",
- "xrf-object-visual",
- "xrf-ogf",
- "xrf-rawdata",
- "xrf-renderer",
- "xrf-renderer-host",
- "xrf-test-utils",
- "xrf-vfs",
- "xrf-visual",
- "xrf-world",
-]
-
-[[package]]
 name = "xrf-archive"
 version = "0.1.0"
 dependencies = [
@@ -9048,6 +8597,457 @@ dependencies = [
  "xrf-skeleton",
  "xrf-test-utils",
  "xrf-utils",
+]
+
+[[package]]
+name = "xrf-editor"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-fs",
+ "tauri-plugin-shell",
+ "tauri-plugin-store",
+ "windows",
+ "xrf-audio",
+ "xrf-build-info",
+ "xrf-editor-archives",
+ "xrf-editor-audio",
+ "xrf-editor-configs",
+ "xrf-editor-core",
+ "xrf-editor-dialogs",
+ "xrf-editor-exports",
+ "xrf-editor-gamedata",
+ "xrf-editor-levels",
+ "xrf-editor-render",
+ "xrf-editor-spawn",
+ "xrf-editor-sprite-equipment",
+ "xrf-editor-system",
+ "xrf-editor-textures",
+ "xrf-editor-translations",
+ "xrf-editor-visuals",
+ "xrf-env-flags",
+ "xrf-error",
+ "xrf-ipc-typescript",
+ "xrf-job",
+ "xrf-logging",
+ "xrf-profiler",
+ "xrf-renderer",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-editor-archives"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "xrf-animation-envelope",
+ "xrf-anm",
+ "xrf-archive",
+ "xrf-archive-stats",
+ "xrf-audio",
+ "xrf-chunk",
+ "xrf-editor-audio",
+ "xrf-editor-core",
+ "xrf-efd",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-gamemtl",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-level",
+ "xrf-light-anim",
+ "xrf-math",
+ "xrf-omf",
+ "xrf-pack",
+ "xrf-particles",
+ "xrf-ppe",
+ "xrf-shaders",
+ "xrf-skeleton",
+ "xrf-sound",
+ "xrf-spawn",
+ "xrf-test-utils",
+ "xrf-texture",
+ "xrf-thm",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-editor-audio"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "xrf-audio",
+ "xrf-editor-core",
+]
+
+[[package]]
+name = "xrf-editor-configs"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "xrf-dltx",
+ "xrf-editor-core",
+ "xrf-error",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-ltx-inspect",
+ "xrf-ltx-project",
+ "xrf-test-utils",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-editor-core"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "env_filter",
+ "getrandom 0.4.3",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "log",
+ "serde",
+ "serde_json",
+ "specta",
+ "specta-typescript",
+ "tauri",
+ "tauri-plugin-store",
+ "tauri-specta",
+ "tokio",
+ "uuid",
+ "windows",
+ "xrf-cache",
+ "xrf-dds",
+ "xrf-directories",
+ "xrf-engine-target",
+ "xrf-env-flags",
+ "xrf-error",
+ "xrf-ipc-typescript",
+ "xrf-job",
+ "xrf-logging",
+ "xrf-session",
+ "xrf-test-utils",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-editor-dialogs"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "xrf-dialog",
+ "xrf-editor-core",
+ "xrf-job",
+ "xrf-test-utils",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-editor-exports"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "xrf-editor-core",
+ "xrf-export",
+ "xrf-job",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-editor-gamedata"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "xrf-editor-core",
+ "xrf-engine-target",
+ "xrf-error",
+ "xrf-gamedata",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-report",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-editor-levels"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "log",
+ "resvg",
+ "serde",
+ "serde_json",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "windows",
+ "xrf-anm",
+ "xrf-audio",
+ "xrf-build-info",
+ "xrf-chunk",
+ "xrf-dds",
+ "xrf-dltx",
+ "xrf-editable-level",
+ "xrf-editable-object",
+ "xrf-editor-core",
+ "xrf-editor-render",
+ "xrf-engine-target",
+ "xrf-environment",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-gamemtl",
+ "xrf-geometry",
+ "xrf-ini",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-level",
+ "xrf-level-compiler",
+ "xrf-level-source",
+ "xrf-light-anim",
+ "xrf-ltx",
+ "xrf-ltx-project",
+ "xrf-material",
+ "xrf-math",
+ "xrf-object-visual",
+ "xrf-ogf",
+ "xrf-particles",
+ "xrf-profiler",
+ "xrf-rawdata",
+ "xrf-renderer",
+ "xrf-renderer-host",
+ "xrf-shaders",
+ "xrf-sound",
+ "xrf-spawn",
+ "xrf-test-utils",
+ "xrf-texture",
+ "xrf-thm",
+ "xrf-utils",
+ "xrf-vfs",
+ "xrf-visual",
+ "xrf-world",
+]
+
+[[package]]
+name = "xrf-editor-render"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "log",
+ "notify",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "xrf-cache",
+ "xrf-editor-core",
+ "xrf-environment",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-job",
+ "xrf-material",
+ "xrf-profiler",
+ "xrf-renderer",
+ "xrf-renderer-host",
+ "xrf-test-utils",
+ "xrf-utils",
+ "xrf-vfs",
+ "xrf-visual",
+ "xrf-world",
+]
+
+[[package]]
+name = "xrf-editor-spawn"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "xrf-chunk",
+ "xrf-dltx",
+ "xrf-editor-core",
+ "xrf-error",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-spawn",
+ "xrf-spawn-builder",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-editor-sprite-equipment"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "log",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "xrf-dds",
+ "xrf-dltx",
+ "xrf-editor-core",
+ "xrf-error",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-ltx-project",
+ "xrf-sprite",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-editor-system"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "specta",
+ "sysinfo",
+ "tauri",
+ "tauri-specta",
+ "webview2-com",
+ "windows",
+ "xrf-build-info",
+ "xrf-cache",
+ "xrf-editor-core",
+ "xrf-editor-render",
+ "xrf-env-flags",
+ "xrf-logging",
+ "xrf-renderer",
+ "xrf-renderer-host",
+ "xrf-test-utils",
+ "xrf-utils",
+]
+
+[[package]]
+name = "xrf-editor-textures"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "xrf-chunk",
+ "xrf-dds",
+ "xrf-editor-core",
+ "xrf-editor-render",
+ "xrf-environment",
+ "xrf-error",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-material",
+ "xrf-pack",
+ "xrf-renderer",
+ "xrf-test-utils",
+ "xrf-texture",
+ "xrf-thm",
+ "xrf-utils",
+ "xrf-vfs",
+ "xrf-visual",
+ "xrf-world",
+]
+
+[[package]]
+name = "xrf-editor-translations"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "uuid",
+ "xrf-editor-core",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-output",
+ "xrf-test-utils",
+ "xrf-translation",
+ "xrf-utils",
+ "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-editor-visuals"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "specta",
+ "tauri",
+ "tauri-specta",
+ "xrf-chunk",
+ "xrf-editable-object",
+ "xrf-editor-core",
+ "xrf-editor-render",
+ "xrf-environment",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-job",
+ "xrf-material",
+ "xrf-math",
+ "xrf-object-visual",
+ "xrf-ogf",
+ "xrf-rawdata",
+ "xrf-renderer",
+ "xrf-renderer-host",
+ "xrf-test-utils",
+ "xrf-vfs",
+ "xrf-visual",
+ "xrf-world",
 ]
 
 [[package]]

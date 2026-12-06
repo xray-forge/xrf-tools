@@ -1,4 +1,4 @@
-/* Token markers scope the rules. Dark is the app's first-paint fallback. */
+/* Token markers scope the rules. Dark is the editor's first-paint fallback. */
 [data-syntax-token="comment"] {
   color: #6a9955;
 }

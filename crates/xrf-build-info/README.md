@@ -4,7 +4,7 @@ Embeds build provenance in XRF binaries: package version, source commit, build k
 CI run.
 
 - `xrf-cli` prints it for `--version` and in its reports.
-- The desktop app logs it at startup, shows it in Settings and About, and colours its icon by build kind.
+- The editor logs it at startup, shows it in Settings and About, and colours its icon by build kind.
 
 Everything is fixed at compile time. Reading the record runs no Git command and reads no runtime environment.
 
@@ -79,7 +79,7 @@ Output helpers:
 - `short_commit()` returns the first seven characters of the commit, or `None`. A `GITHUB_SHA` override is not checked
   to be a hash.
 - `get_tool_version()` is the version a file the binary writes records as its tool's: `<version> (<short commit>)`, or
-  the version alone without a commit. The CLI's and the app's decompilers and the CLI's object compile stamp it.
+  the version alone without a commit. The CLI's and the editor's decompilers and the CLI's object compile stamp it.
 - `BuildInfo` and `BuildKind` serialize in camelCase (`builtAt`, `"development"`). The `typescript-bindings` feature
   adds Specta types for the frontend.
 
@@ -132,4 +132,4 @@ cargo doc --locked -p xrf-build-info --no-deps
 
 Sources: the [emitter](src/build_info_emitter.rs), the [record, display and macro](src/build_info.rs), and the
 [kind mapping](src/build_kind.rs). In use: the [CLI build script](../../bin/xrf-cli/build.rs) and the
-[desktop build-info command](../../bin/xrf-app/crates/xrf-app-system/src/diagnostics/commands/get_build_info.rs).
+[desktop build-info command](../../bin/xrf-editor/crates/xrf-editor-system/src/diagnostics/commands/get_build_info.rs).

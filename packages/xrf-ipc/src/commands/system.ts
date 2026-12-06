@@ -2,9 +2,11 @@
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
+import { BuildInfo } from "#/types/xrf-build-info";
+import { AppCacheEviction, AppCachePolicy } from "#/types/xrf-cache";
 import {
-  AppStorageUsage,
-  EAppStorageKind,
+  EditorStorageUsage,
+  EEditorStorageKind,
   ELeaveDecision,
   HostInfo,
   MemoryUsage,
@@ -12,18 +14,16 @@ import {
   RuntimeSnapshot,
   UiLogLevel,
   UiLogRecord,
-} from "#/types/xrf-app-system";
-import { BuildInfo } from "#/types/xrf-build-info";
-import { AppCacheEviction, AppCachePolicy } from "#/types/xrf-cache";
+} from "#/types/xrf-editor-system";
 import { EnvFlagReading } from "#/types/xrf-env-flags";
 
 /** The wire name of every command of the `system` plugin. */
 export enum ESystemCommand {
   APPROVE_WINDOW_CLOSE = "plugin:system|approve_window_close",
-  CLEAR_APP_STORAGE = "plugin:system|clear_app_storage",
+  CLEAR_EDITOR_STORAGE = "plugin:system|clear_editor_storage",
   DESCRIBE_PATH = "plugin:system|describe_path",
   GET_APP_DATA_ROOT = "plugin:system|get_app_data_root",
-  GET_APP_STORAGE = "plugin:system|get_app_storage",
+  GET_EDITOR_STORAGE = "plugin:system|get_editor_storage",
   GET_BUILD_INFO = "plugin:system|get_build_info",
   GET_DEFAULT_OUTPUT_ROOT = "plugin:system|get_default_output_root",
   GET_ENVIRONMENT_FLAGS = "plugin:system|get_environment_flags",
@@ -46,13 +46,13 @@ export const systemCommands = {
    * Removes what the application keeps of a kind that may be rebuilt, the renderer's cache alone; a kind that may not is
    * refused.
    */
-  clearAppStorage: (kind: EAppStorageKind) => __TAURI_INVOKE<null>(ESystemCommand.CLEAR_APP_STORAGE, { kind }),
+  clearEditorStorage: (kind: EEditorStorageKind) => __TAURI_INVOKE<null>(ESystemCommand.CLEAR_EDITOR_STORAGE, { kind }),
   /** Describe what a path currently holds. */
   describePath: (path: string) => __TAURI_INVOKE<PathDescription>(ESystemCommand.DESCRIBE_PATH, { path }),
   /** Where the application keeps its own files, as its logs are kept: its first data directory with a Unicode path. */
   getAppDataRoot: () => __TAURI_INVOKE<string>(ESystemCommand.GET_APP_DATA_ROOT),
   /** What the application keeps in its own data directory, the one its caches go to, by kind. */
-  getAppStorage: () => __TAURI_INVOKE<AppStorageUsage>(ESystemCommand.GET_APP_STORAGE),
+  getEditorStorage: () => __TAURI_INVOKE<EditorStorageUsage>(ESystemCommand.GET_EDITOR_STORAGE),
   /** Report which build of the application is running, as the application recorded it. */
   getBuildInfo: () => __TAURI_INVOKE<BuildInfo>(ESystemCommand.GET_BUILD_INFO),
   /** Where tools write when no output directory has been configured. */
@@ -97,10 +97,10 @@ export const systemCommands = {
 /** What each command of the `system` plugin takes and resolves to, keyed by its wire name. */
 export interface ISystemCommandSignatures {
   [ESystemCommand.APPROVE_WINDOW_CLOSE]: IIpcCommandSignature<typeof systemCommands.approveWindowClose, []>;
-  [ESystemCommand.CLEAR_APP_STORAGE]: IIpcCommandSignature<typeof systemCommands.clearAppStorage, ["kind"]>;
+  [ESystemCommand.CLEAR_EDITOR_STORAGE]: IIpcCommandSignature<typeof systemCommands.clearEditorStorage, ["kind"]>;
   [ESystemCommand.DESCRIBE_PATH]: IIpcCommandSignature<typeof systemCommands.describePath, ["path"]>;
   [ESystemCommand.GET_APP_DATA_ROOT]: IIpcCommandSignature<typeof systemCommands.getAppDataRoot, []>;
-  [ESystemCommand.GET_APP_STORAGE]: IIpcCommandSignature<typeof systemCommands.getAppStorage, []>;
+  [ESystemCommand.GET_EDITOR_STORAGE]: IIpcCommandSignature<typeof systemCommands.getEditorStorage, []>;
   [ESystemCommand.GET_BUILD_INFO]: IIpcCommandSignature<typeof systemCommands.getBuildInfo, []>;
   [ESystemCommand.GET_DEFAULT_OUTPUT_ROOT]: IIpcCommandSignature<typeof systemCommands.getDefaultOutputRoot, []>;
   [ESystemCommand.GET_ENVIRONMENT_FLAGS]: IIpcCommandSignature<typeof systemCommands.getEnvironmentFlags, []>;

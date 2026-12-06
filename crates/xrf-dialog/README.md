@@ -1,7 +1,7 @@
 # xrf-dialog
 
 Reads S.T.A.L.K.E.R. dialog XML into conversations, phrases, links and script elements, with source ranges and parse
-issues. It feeds the desktop app's dialog viewer and `xrf-cli dialog`.
+issues. It feeds the editor's dialog viewer and `xrf-cli dialog`.
 
 Dialogs live in `dialog*.xml` under `configs\gameplay`. Each `dialog` holds phrases, and each phrase names:
 

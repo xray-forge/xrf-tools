@@ -10,7 +10,7 @@ pub struct GameDirectories {
 }
 
 impl GameDirectories {
-  /// Bundle identifier naming the local data directory, after the tools' `com.xrf.tools`.
+  /// Bundle identifier naming the local data directory, after the tools' `com.xrf.editor`.
   pub const IDENTIFIER: &'static str = "com.xrf.game";
 
   /// Game folder within `appdata`, apart from the desktop app's.

@@ -6,21 +6,21 @@
 [![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat)](./LICENSE)
 [![language-rust](https://img.shields.io/badge/language-Rust-orange.svg?style=flat)](https://www.rust-lang.org/)
 
-XRF Tools is an open-source desktop application and command-line toolkit for reading, validating, editing, packing, and
-converting assets for S.T.A.L.K.E.R.: Call of Pripyat–style X-Ray games.
+XRF Tools is an open-source editor and command-line toolkit for reading, validating, editing, packing, and converting
+assets for S.T.A.L.K.E.R.: Call of Pripyat–style X-Ray games.
 
 ## Get XRF Tools
 
 [Download the nightly builds](https://github.com/xray-forge/xrf-tools/releases/tag/nightly).
 
-- **Windows:** desktop application and CLI.
+- **Windows:** XRF Editor and CLI.
 - **Linux:** CLI.
 
 ## What it includes
 
-### Desktop application
+### XRF Editor
 
-The Windows application provides focused workspaces for:
+XRF Editor, the Windows desktop application, provides focused workspaces for:
 
 - browsing, extracting, and packing X-Ray archive volumes;
 - browsing LTX configs, dialog trees, quests, info portions, character profiles, and script exports, and formatting or
@@ -30,7 +30,7 @@ The Windows application provides focused workspaces for:
 - parsing, editing, building, and checking translations;
 - validating assembled `gamedata` trees.
 
-<img src="https://xray-forge.github.io/xrf-book/images/xrf-app-main-window.png" alt="XRF Tools desktop application">
+<img src="https://xray-forge.github.io/xrf-book/images/xrf-editor-main-window.png" alt="XRF Editor main window">
 
 ### Command-line interface
 
@@ -48,12 +48,12 @@ ship.
 
 ## Build from source
 
-The repository is a Rust workspace with a Tauri desktop app and React UI.
+The repository is a Rust workspace with a Tauri editor and React UI.
 
 ### Install prerequisites
 
 The CLI needs the Rust toolchain `rust-toolchain.toml` pins and [Cargo Make](https://github.com/sagiegurari/cargo-make).
-The desktop app also needs Node.js 26 or later, pnpm 12.3.4, and the
+The editor also needs Node.js 26 or later, pnpm 12.3.4, and the
 [Tauri CLI](https://v2.tauri.app/start/prerequisites/).
 
 After installing Rust, Node.js, and pnpm, install the project tools, then the locked TypeScript workspace at the root:
@@ -69,13 +69,13 @@ pnpm install --frozen-lockfile
 
 ```powershell
 cargo make build-cli-release
-cargo make build-app-release
+cargo make build-editor-release
 ```
 
-For desktop development, run the backend and UI together:
+For editor development, run its backend and UI together:
 
 ```powershell
-cargo make dev-app
+cargo make dev-editor
 ```
 
 See [Development commands](./DEVELOPMENT.md) for the complete task reference.

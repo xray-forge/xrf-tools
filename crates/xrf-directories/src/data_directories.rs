@@ -21,7 +21,7 @@ impl DataDirectories {
     Self { local_data }
   }
 
-  /// Creates directories for the application bundle `identifier`, such as `com.xrf.tools`, using the system's local
+  /// Creates directories for the application bundle `identifier`, such as `com.xrf.editor`, using the system's local
   /// data directory.
   pub fn for_identifier(identifier: &str) -> Self {
     Self::new(dirs::data_local_dir().map(|directory| directory.join(identifier)))

@@ -1,13 +1,13 @@
 # xrf-directories
 
 Resolves where a native application keeps its own files: `appdata` beside the executable when that directory is
-writable, as in a portable install, otherwise the system's local data directory. The desktop app and the game both
+writable, as in a portable install, otherwise the system's local data directory. The editor and the game both
 use it.
 
 ## Use
 
 - `DataDirectories::for_identifier(identifier)` takes the local data directory from the bundle identifier
-  (`com.xrf.tools`, `com.xrf.game`), so folders are known before anything else runs. `new(local_data)` sets it
+  (`com.xrf.editor`, `com.xrf.game`), so folders are known before anything else runs. `new(local_data)` sets it
   directly.
 - `get_app_data_directories()` lists candidate data directories, best first. `get_logs_directories()` lists the `logs`
   folder in each; applications sharing an `appdata` share it.

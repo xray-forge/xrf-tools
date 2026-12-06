@@ -4,7 +4,7 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { AssetChangeEvent } from "#/types/xrf-app-core";
+import { AssetChangeEvent } from "#/types/xrf-editor-core";
 import { XrayEngineResolution } from "#/types/xrf-engine-target";
 import { EXrayAssetType, XrayAsset, XrayRevision, XrayRootProbe, XrayRoots } from "#/types/xrf-vfs";
 

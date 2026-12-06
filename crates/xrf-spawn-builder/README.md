@@ -2,7 +2,7 @@
 
 Builds a game's game spawn as SDK 0.7's `xrAI -s` does, without xrAI: every level's `level.ai`, `level.spawn` and
 `level.game` into one spawn with its game graph, cross tables, entities, artefact points and patrols. `xrf-cli spawn
-build` and the desktop app's spawn compiler (`spawn|build_spawn`) call it. It is not a step of `xrf-level-compiler`,
+build` and the editor's spawn compiler (`spawn|build_spawn`) call it. It is not a step of `xrf-level-compiler`,
 since it works on every level of a game at once.
 
 ## Build a spawn

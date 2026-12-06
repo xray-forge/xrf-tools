@@ -41,7 +41,8 @@ fn main() -> xrf_error::XrfResult {
 | `EditableLevelScene` | The `.level` and its part directory   | The main file and each tool's parts                                     |
 
 `EditableLevelScene::read_from_source` finds a scene's parts as the editor does, over any `EditableScenePartSource`
-that lists and reads the part directory: `read_from_path` gives it the host directory, and the app its mounted search.
+that lists and reads the part directory: `read_from_path` gives it the host directory, and the editor its mounted
+search.
 
 - A part file starting with `[` is text. Any other is chunks, whose data chunk is the class of the tool the file is
   named after (`EditableBinaryPart::get_tool_class_id`), where it has one.

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "The desktop app's IPC: the generated command and type mirror, the counted invoke, raw and bulk clients, their metrics, the session protocol and its React hook.",
+  "description": "The editor's IPC: the generated command and type mirror, the counted invoke, raw and bulk clients, their metrics, the session protocol and its React hook.",
   "exports": {
     ".": "./src/index.ts",
     "./commands/*": "./src/commands/*.ts",

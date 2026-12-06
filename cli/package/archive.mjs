@@ -30,7 +30,7 @@ export function parsePackageArguments() {
   });
 
   if (!values.name) {
-    throw new Error("Name the archive with --name, as `cargo make package-cli` and `package-app` do");
+    throw new Error("Name the archive with --name, as `cargo make package-cli` and `package-editor` do");
   }
 
   return { profile: values.profile, name: values.name };

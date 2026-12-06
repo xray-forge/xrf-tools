@@ -2,7 +2,7 @@ import { jest } from "@jest/globals";
 
 // Types only, as in `invoke.mocks`: no command module may load before a test setup mocks Tauri.
 import type { IIpcBulkRouteSignatures } from "#/commands/signatures";
-import type { TransportEndpoint } from "#/types/xrf-app-core";
+import type { TransportEndpoint } from "#/types/xrf-editor-core";
 
 /** What a route answers: bytes, as a buffer or a view of one. */
 export type IpcBulkBytes = ArrayBuffer | ArrayBufferView;

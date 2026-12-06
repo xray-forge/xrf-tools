@@ -1,4 +1,5 @@
 use std::sync::Arc;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_ogf::{OgfBone, OgfBoneIkData, OgfBonesChunk, OgfFile, OgfIkDataChunk, OgfSkeleton, OgfUserDataChunk};
 use xrf_omf::OmfFile;
@@ -7,7 +8,6 @@ use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::animation::animated_skeleton::AnimatedSkeleton;
 use crate::animation::animation_library::AnimationLibrary;
-
 use crate::pack::visual::motion::visual_motion_bake::VisualMotionBake;
 use crate::pack::visual::motion::visual_motion_baker::VisualMotionBaker;
 use crate::pack::visual::motion::visual_motion_pose::VisualMotionPose;

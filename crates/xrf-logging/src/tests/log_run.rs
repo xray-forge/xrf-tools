@@ -9,7 +9,7 @@ use crate::file::log_file::LogFile;
 use crate::file::log_run::LogRun;
 use crate::file::log_run_name::LogRunName;
 
-const APPLICATION: &str = "xrf-app";
+const APPLICATION: &str = "xrf-editor";
 const COMPANION: &str = ".ui.log";
 const NEW_YEAR_2026: u64 = 1_767_225_600;
 
@@ -72,7 +72,7 @@ fn names_a_run_by_its_application_its_utc_second_and_its_process() {
 
   assert_eq!(
     LogRunName::new(APPLICATION, leap_day, 4242).format_log(),
-    "xrf-app.2024-02-29T12-34-56Z.4242.log"
+    "xrf-editor.2024-02-29T12-34-56Z.4242.log"
   );
   assert_eq!(
     LogRunName::new(APPLICATION, leap_day + Duration::from_millis(999), 4242),
@@ -83,11 +83,11 @@ fn names_a_run_by_its_application_its_utc_second_and_its_process() {
     LogRunName::new("xrf-game", UNIX_EPOCH, 7).format_log(),
     "xrf-game.1970-01-01T00-00-00Z.7.log"
   );
-  assert_eq!(run(0, 1).format_log(), "xrf-app.2026-01-01T00-00-00Z.1.log");
-  assert_eq!(run(86_399, 1).format_log(), "xrf-app.2026-01-01T23-59-59Z.1.log");
+  assert_eq!(run(0, 1).format_log(), "xrf-editor.2026-01-01T00-00-00Z.1.log");
+  assert_eq!(run(86_399, 1).format_log(), "xrf-editor.2026-01-01T23-59-59Z.1.log");
   assert_eq!(
     run(0, 1).format_companion(COMPANION),
-    "xrf-app.2026-01-01T00-00-00Z.1.ui.log"
+    "xrf-editor.2026-01-01T00-00-00Z.1.ui.log"
   );
 }
 
@@ -99,33 +99,33 @@ fn reads_a_run_back_from_its_logs_name() {
 
   // 2026-11-22, 325 days into the year, at 10:30:05.
   assert_eq!(
-    LogRunName::parse_log(APPLICATION, "xrf-app.2026-11-22T10-30-05Z.4242.log"),
+    LogRunName::parse_log(APPLICATION, "xrf-editor.2026-11-22T10-30-05Z.4242.log"),
     Some(run(325 * 86_400 + 37_805, 4242))
   );
 }
 
 #[test]
 fn tells_a_runs_log_from_its_companions_another_applications_and_the_single_logs_earlier_versions_wrote() {
-  assert!(LogRunName::parse_log(APPLICATION, "xrf-app.2026-11-22T10-30-05Z.4242.log").is_some());
-  assert!(LogRunName::parse_log(APPLICATION, "xrf-app.2026-11-22T10-30-05Z.4242.ui.log").is_none());
+  assert!(LogRunName::parse_log(APPLICATION, "xrf-editor.2026-11-22T10-30-05Z.4242.log").is_some());
+  assert!(LogRunName::parse_log(APPLICATION, "xrf-editor.2026-11-22T10-30-05Z.4242.ui.log").is_none());
   assert!(LogRunName::parse_log(APPLICATION, "xrf-game.2026-11-22T10-30-05Z.4242.log").is_none());
-  assert!(LogRunName::parse_log(APPLICATION, "xrf-app.log").is_none());
-  assert!(LogRunName::parse_log(APPLICATION, "xrf-app.previous.log").is_none());
-  assert!(LogRunName::parse_log(APPLICATION, "xrf-app.2026-11-22T10-30-05Z.4242.txt").is_none());
+  assert!(LogRunName::parse_log(APPLICATION, "xrf-editor.log").is_none());
+  assert!(LogRunName::parse_log(APPLICATION, "xrf-editor.previous.log").is_none());
+  assert!(LogRunName::parse_log(APPLICATION, "xrf-editor.2026-11-22T10-30-05Z.4242.txt").is_none());
 }
 
 // Pruning removes files, so a name no run of this application would write is never taken for a run's.
 #[test]
 fn takes_no_name_a_run_would_not_write_for_a_runs() {
   for name in [
-    "xrf-app.2026-13-22T10-30-05Z.4242.log",
-    "xrf-app.2026-11-22T10-30-05Z.+4242.log",
-    "xrf-app.2026-11-22T10-30-05Z.04242.log",
-    "xrf-app.2026-11-22T10-30-05Z..log",
-    "xrf-app.2026-11-22T10:30:05Z.4242.log",
-    "xrf-app.2026-11-22.4242.log",
-    "xrf-app.2026-11-22T10-30-05Z.99999999999.log",
-    "xrf-appx.2026-11-22T10-30-05Z.4242.log",
+    "xrf-editor.2026-13-22T10-30-05Z.4242.log",
+    "xrf-editor.2026-11-22T10-30-05Z.+4242.log",
+    "xrf-editor.2026-11-22T10-30-05Z.04242.log",
+    "xrf-editor.2026-11-22T10-30-05Z..log",
+    "xrf-editor.2026-11-22T10:30:05Z.4242.log",
+    "xrf-editor.2026-11-22.4242.log",
+    "xrf-editor.2026-11-22T10-30-05Z.99999999999.log",
+    "xrf-editorx.2026-11-22T10-30-05Z.4242.log",
   ] {
     assert_eq!(LogRunName::parse_log(APPLICATION, name), None, "'{name}'");
   }
@@ -135,10 +135,10 @@ fn takes_no_name_a_run_would_not_write_for_a_runs() {
 fn owns_its_log_and_companions_but_no_other_runs_files() {
   let name: LogRunName = run(0, 42);
 
-  assert!(name.is_own_file("xrf-app.2026-01-01T00-00-00Z.42.log"));
-  assert!(name.is_own_file("xrf-app.2026-01-01T00-00-00Z.42.ui.log"));
-  assert!(!name.is_own_file("xrf-app.2026-01-01T00-00-00Z.420.log"));
-  assert!(!name.is_own_file("xrf-app.2026-01-01T00-00-00Z.42.ui.txt"));
+  assert!(name.is_own_file("xrf-editor.2026-01-01T00-00-00Z.42.log"));
+  assert!(name.is_own_file("xrf-editor.2026-01-01T00-00-00Z.42.ui.log"));
+  assert!(!name.is_own_file("xrf-editor.2026-01-01T00-00-00Z.420.log"));
+  assert!(!name.is_own_file("xrf-editor.2026-01-01T00-00-00Z.42.ui.txt"));
 }
 
 // Nothing keeps a second instance from starting: none may move or replace the log of one still writing it.
@@ -170,8 +170,8 @@ fn prunes_the_oldest_runs_beyond_what_it_keeps_and_leaves_other_files() {
   let directory: PathBuf = fresh("pruned");
 
   fs::create_dir_all(&directory).expect("the logs folder is made");
-  fs::write(directory.join("xrf-app.log"), "an earlier version's").expect("a single log");
-  fs::write(directory.join("xrf-app.previous.log"), "an earlier version's").expect("a single log");
+  fs::write(directory.join("xrf-editor.log"), "an earlier version's").expect("a single log");
+  fs::write(directory.join("xrf-editor.previous.log"), "an earlier version's").expect("a single log");
   fs::write(
     directory.join("xrf-game.2026-01-01T00-00-00Z.1.log"),
     "another application's",
@@ -186,8 +186,8 @@ fn prunes_the_oldest_runs_beyond_what_it_keeps_and_leaves_other_files() {
 
   assert_eq!(runs.len(), LogRun::KEPT_RUNS);
   assert_eq!(runs[0], run(2, 1), "the two oldest pruned");
-  assert!(directory.join("xrf-app.log").is_file());
-  assert!(directory.join("xrf-app.previous.log").is_file());
+  assert!(directory.join("xrf-editor.log").is_file());
+  assert!(directory.join("xrf-editor.previous.log").is_file());
   assert!(directory.join("xrf-game.2026-01-01T00-00-00Z.1.log").is_file());
 }
 

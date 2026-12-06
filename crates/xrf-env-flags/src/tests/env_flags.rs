@@ -20,7 +20,7 @@ fn names_the_workspaces_own_by_area() {
     let area: &str = flag.name.split('_').nth(1).unwrap_or_default();
 
     assert!(
-      ["RENDER", "APP", "CLI", "BUILD", "DLSS"].contains(&area),
+      ["RENDER", "EDITOR", "CLI", "BUILD", "DLSS"].contains(&area),
       "{} names no area as XRF_<AREA>_<NAME> does",
       flag.name
     );

@@ -7,7 +7,7 @@ Reads and writes the game's `.spawn` files:
 - **Level spawn lists**, which a level's server spawns on load.
 
 It depends on `xrf-chunk`, `xrf-math` and `xrf-ltx` (for the LTX form a set is unpacked into). Users: the CLI's `spawn`
-commands, the desktop app's spawn descriptions and level view, and `xrf-visual`, which places spawned lamps.
+commands, the editor's spawn descriptions and level view, and `xrf-visual`, which places spawned lamps.
 
 ## Two formats share `.spawn`
 

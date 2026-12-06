@@ -106,7 +106,7 @@ fn removes_nothing_outside_the_cache_folder() {
     data.join("level-viewer/screenshots/zaton.png"),
     data.join("level-viewer/sequences/rain/frame-000.png"),
     data.join("level-viewer/views/dusk.json"),
-    data.join("logs/xrf-app.log"),
+    data.join("logs/xrf-editor.log"),
     data.join("preferences.json"),
     output.join("exports/textures/wood.dds"),
   ]

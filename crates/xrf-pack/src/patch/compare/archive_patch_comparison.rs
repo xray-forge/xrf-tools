@@ -103,8 +103,8 @@ impl ArchivePatchComparison {
     job: &JobHandle,
     is_verifying_payload: bool,
   ) -> XrfResult<()> {
-    // On whatever pool the caller installed, whose width is the binary's to bound (`-j`, the app's execution pool). An
-    // indexed collection, so rayon hands the answers back in the order the merge queued them.
+    // On whatever pool the caller installed, whose width is the binary's to bound (`-j`, the editor's execution pool).
+    // An indexed collection, so rayon hands the answers back in the order the merge queued them.
     let decided: Vec<XrfResult<ArchivePatchDecision>> = pending
       .par_iter()
       .map(|entry| {

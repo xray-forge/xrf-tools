@@ -7,7 +7,7 @@ A `GamedataProject` is a game data tree, or a whole installation with its archiv
 Each check reads one kind of asset (configs, meshes, textures, levels, scripts and so on) through its format crate and
 reports findings by rule.
 
-- `xrf-cli gamedata verify` and the desktop app's verifier are built on it.
+- `xrf-cli gamedata verify` and the editor's verifier are built on it.
 - It checks static data only. It does not launch the game or run its scripts.
 
 ## Verify a project

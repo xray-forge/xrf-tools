@@ -3,7 +3,7 @@
 Reads, writes and evaluates `.efd` evaluation function data, the pattern tables the game's AI scores choices with.
 
 Each file is one trained evaluation function, the engine's `CPatternFunction` (`xrGame/ef_pattern.cpp`): a table of
-weights looked up by the bucketed values of a few input functions. `EfdFile` holds it; the desktop app's archive
+weights looked up by the bucketed values of a few input functions. `EfdFile` holds it; the editor's archive
 describer reads it.
 
 ## Read, evaluate and write a function

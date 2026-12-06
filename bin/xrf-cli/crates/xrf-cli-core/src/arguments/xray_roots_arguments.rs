@@ -7,7 +7,7 @@ use xrf_vfs::{XrayMountMode, XrayRoots};
 use crate::arguments::InputArgument;
 
 /// The roots a command reads, as its positional input, with `--source` and `--prefix`: one vocabulary, so a second root
-/// layers a tree in front of an installation exactly as the desktop app does it, whichever command is asked.
+/// layers a tree in front of an installation exactly as the editor does it, whichever command is asked.
 pub struct XrayRootsArguments;
 
 impl XrayRootsArguments {

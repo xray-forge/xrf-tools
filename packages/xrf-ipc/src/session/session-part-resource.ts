@@ -6,7 +6,7 @@ import { assertExhaustive, Maybe, Nullable } from "@xrf/types";
 
 import { SESSION_CHANGE_EVENT } from "#/session/session.types";
 import { isOlderSessionAnswer, isSessionMovedPast } from "#/session/session.utils";
-import { ESessionRootChange, SessionChange } from "#/types/xrf-app-core";
+import { ESessionRootChange, SessionChange } from "#/types/xrf-editor-core";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 
 /**

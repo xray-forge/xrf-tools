@@ -1,4 +1,4 @@
-//! The desktop app's view of a declarations tree: every extern projected into a serializable descriptor, with the
+//! The editor's view of a declarations tree: every extern projected into a serializable descriptor, with the
 //! manifest it came from and a way to read a declaration's source back.
 
 pub(crate) mod descriptor;

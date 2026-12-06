@@ -4,7 +4,7 @@ import { Nullable } from "@xrf/types";
 import { IBulkCall } from "#/bulk/bulk-call";
 import { BULK_ENDPOINT } from "#/bulk/bulk-endpoint";
 import { IPC_METRICS, IpcCallMeasurement, weighIpcPayload } from "#/metrics/index";
-import { TransportEndpoint } from "#/types/xrf-app-core";
+import { TransportEndpoint } from "#/types/xrf-editor-core";
 
 /**
  * Fetches a bulk route over the loopback transport, counting what it cost the way an IPC call is counted.

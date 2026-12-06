@@ -7,7 +7,7 @@ The game shows text through string tables: XML files under `configs\text\<langua
 language's text. XRF authors the same text as JSON sources, one file per table holding every language, and builds the
 string tables from them.
 
-This crate owns both formats, the import from game tables into sources, and the read model the desktop app's
+This crate owns both formats, the import from game tables into sources, and the read model the editor's
 translation editor and [xrf-dialog](../xrf-dialog/README.md) resolve text through.
 
 ## Source format

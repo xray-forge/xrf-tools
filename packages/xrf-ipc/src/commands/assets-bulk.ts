@@ -2,7 +2,7 @@
 
 import { IBulkCall } from "#/bulk/bulk-call";
 import { IIpcBulkRouteSignature } from "#/signature";
-import { AssetSource } from "#/types/xrf-app-core";
+import { AssetSource } from "#/types/xrf-editor-core";
 import { XrayRoots } from "#/types/xrf-vfs";
 
 /** Every bulk route of the `assets` plugin, as the transport serves it. */

@@ -159,7 +159,7 @@ impl GenericCommand for CompileCommand {
 }
 
 impl CompileCommand {
-  /// Where DXC stands beside the CLI's executable, as the app bundles it for the renderer.
+  /// Where DXC stands beside the CLI's executable, as the editor bundles it for the renderer.
   const DXC_LIBRARY: [&'static str; 2] = ["dxc", "dxcompiler.dll"];
 
   /// DXC's library beside the executable, where it stands there; none otherwise.

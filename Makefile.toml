@@ -5,18 +5,18 @@ skip_core_tasks = true
 [env]
 # The packages and Cargo features that every Cargo check task builds on the host, so the tasks share one build. CI runs
 # the same tasks, so each job checks what a developer on its host checks. Linux leaves out the crates whose native
-# libraries it lacks: the desktop application and its frontend bindings (Tauri's GTK and WebKit), the game (SDL) and the
+# libraries it lacks: the editor and its frontend bindings (Tauri's GTK and WebKit), the game (SDL) and the
 # physics (Jolt, which `cli/sdks/fetch.mjs` does not fetch for Linux). Cargo rejects a feature of an excluded package,
 # so Linux enables only the features of the packages it checks.
-CHECK_PACKAGES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "--workspace", mapping = { linux = "--workspace --exclude xrf-app* --exclude xrf-ipc-typescript --exclude xrf-game --exclude xrf-game-* --exclude xrf-physics" } }
-CHECK_FEATURES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "xrf-app/typescript-bindings,xrf-app/dlss,xrf-job/testing", mapping = { linux = "xrf-job/testing" } }
-# Tauri CLI version pinned by the `packages/xrf-app-ui` lockfile. Desktop tasks run it with Node from `bin/xrf-app`,
-# which holds `tauri.conf.json`.
-NODE_TAURI = "../../packages/xrf-app-ui/node_modules/@tauri-apps/cli/tauri.js"
+CHECK_PACKAGES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "--workspace", mapping = { linux = "--workspace --exclude xrf-editor* --exclude xrf-ipc-typescript --exclude xrf-game --exclude xrf-game-* --exclude xrf-physics" } }
+CHECK_FEATURES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "xrf-editor/typescript-bindings,xrf-editor/dlss,xrf-job/testing", mapping = { linux = "xrf-job/testing" } }
+# Tauri CLI version pinned by the `packages/xrf-editor-ui` lockfile. Desktop tasks run it with Node from
+# `bin/xrf-editor`, which holds `tauri.conf.json`.
+NODE_TAURI = "../../packages/xrf-editor-ui/node_modules/@tauri-apps/cli/tauri.js"
 # The Tauri CLI's argument that ships DLSS's runtime libraries with the application, set where those libraries are the
 # ones the configuration names, Windows': a task built with DLSS drops the argument elsewhere, where the feature builds
 # as off or the libraries are loaded from the SDK.
-APP_DLSS_CONFIG = { value = "--config=tauri.dlss.conf.json", condition = { platforms = ["windows"] } }
+EDITOR_DLSS_CONFIG = { value = "--config=tauri.dlss.conf.json", condition = { platforms = ["windows"] } }
 
 # Checks.
 
@@ -62,7 +62,7 @@ args = ["test", "@@split(CHECK_PACKAGES, )", "--doc", "--locked", "--features", 
 
 [tasks.test-doc-native]
 description = """\
-  Run the documentation examples of the crates that CHECK_PACKAGES leaves out on Linux: the desktop application, \
+  Run the documentation examples of the crates that CHECK_PACKAGES leaves out on Linux: the editor, \
   frontend bindings, game and physics. Only the Windows CI job runs this part of test-doc."""
 category = "Verification"
 dependencies = ["fetch-sdks"]
@@ -72,7 +72,7 @@ args = [
   "--doc",
   "--locked",
   "-p",
-  "xrf-app*",
+  "xrf-editor*",
   "-p",
   "xrf-ipc-typescript",
   "-p",
@@ -151,17 +151,17 @@ description = """\
 category = "Verification"
 dependencies = ["test-cli", "lint-cli"]
 
-[tasks.test-app]
+[tasks.test-editor]
 description = """\
-  Run the tests of the desktop application's crates (bin/xrf-app): the application, its core and every plugin, the \
+  Run the tests of the editor's crates (bin/xrf-editor): the application, its core and every plugin, the \
   frontend bindings check among them."""
 category = "Verification"
 dependencies = ["fetch-sdks"]
 command = "cargo"
-args = ["test", "--locked", "--lib", "--bins", "-p", "xrf-app*", "--features", "xrf-app/typescript-bindings,xrf-app/dlss"]
+args = ["test", "--locked", "--lib", "--bins", "-p", "xrf-editor*", "--features", "xrf-editor/typescript-bindings,xrf-editor/dlss"]
 
-[tasks.lint-app]
-description = "Run Clippy on the desktop application's crates and their tests. Warnings fail the task."
+[tasks.lint-editor]
+description = "Run Clippy on the editor's crates and their tests. Warnings fail the task."
 category = "Verification"
 dependencies = ["fetch-sdks"]
 command = "cargo"
@@ -170,20 +170,20 @@ args = [
   "--locked",
   "--all-targets",
   "-p",
-  "xrf-app*",
+  "xrf-editor*",
   "--features",
-  "xrf-app/typescript-bindings,xrf-app/dlss",
+  "xrf-editor/typescript-bindings,xrf-editor/dlss",
   "--",
   "-D",
   "warnings",
 ]
 
-[tasks.check-app]
+[tasks.check-editor]
 description = """\
-  Run the desktop application's own checks: its crates' tests and Clippy, so a change to a tool learns it broke without \
+  Run the editor's own checks: its crates' tests and Clippy, so a change to a tool learns it broke without \
   waiting on verify, which still runs before pushing."""
 category = "Verification"
-dependencies = ["test-app", "lint-app"]
+dependencies = ["test-editor", "lint-editor"]
 
 # Builds.
 
@@ -233,72 +233,72 @@ args = ["cli/package/cli.mjs", "--name", "${PACKAGE_NAME}"]
 [tasks.package-cli.env]
 PACKAGE_NAME = { value = "xrf-cli-${CARGO_MAKE_RUST_TARGET_OS}-x64", condition = { env_not_set = ["PACKAGE_NAME"] } }
 
-[tasks.build-app]
-description = "Build the desktop application in debug mode, without DLSS."
+[tasks.build-editor]
+description = "Build the editor in debug mode, without DLSS."
 category = "Build"
 dependencies = ["install-ui", "fetch-sdks"]
-cwd = "bin/xrf-app"
+cwd = "bin/xrf-editor"
 command = "node"
 args = ["${NODE_TAURI}", "build", "--debug", "--no-bundle"]
 
-[tasks.build-app.env]
+[tasks.build-editor.env]
 XRF_BUILD_KIND = { value = "development", condition = { env_not_set = ["XRF_BUILD_KIND"] } }
 
-# `--no-bundle` skips the installers. `package-app` produces the archive the application ships as.
+# `--no-bundle` skips the installers. `package-editor` produces the archive the editor ships as.
 # Tauri copies the bundle's resources beside the executable but never prunes them, so one renamed or removed since an
 # earlier build would otherwise ship.
-[tasks.clear-app-resources]
+[tasks.clear-editor-resources]
 description = "Remove the resources an earlier release build copied beside the executable."
 category = "Build"
 command = "node"
 args = ["-e", "require('node:fs').rmSync('target/release/resources', { recursive: true, force: true })"]
 
-[tasks.build-app-release]
-description = "Build the desktop application in release mode, with DLSS."
+[tasks.build-editor-release]
+description = "Build the editor in release mode, with DLSS."
 category = "Build"
-dependencies = ["install-ui", "fetch-sdks", "clear-app-resources"]
-cwd = "bin/xrf-app"
+dependencies = ["install-ui", "fetch-sdks", "clear-editor-resources"]
+cwd = "bin/xrf-editor"
 command = "node"
-args = ["${NODE_TAURI}", "build", "--no-bundle", "--features", "dlss", "@@remove-empty(APP_DLSS_CONFIG)"]
+args = ["${NODE_TAURI}", "build", "--no-bundle", "--features", "dlss", "@@remove-empty(EDITOR_DLSS_CONFIG)"]
 
-[tasks.build-app-release.env]
+[tasks.build-editor-release.env]
 XRF_BUILD_KIND = { value = "optimized", condition = { env_not_set = ["XRF_BUILD_KIND"] } }
 
-[tasks.package-app]
-description = "Build the release application and pack it into target/package/<PACKAGE_NAME>.zip (default xrf-app-windows-x64)."
+[tasks.package-editor]
+description = "Build the release editor and pack it into target/package/<PACKAGE_NAME>.zip (default xrf-editor-windows-x64)."
 category = "Build"
-dependencies = ["build-app-release"]
+dependencies = ["build-editor-release"]
 command = "node"
-args = ["cli/package/app.mjs", "--name", "${PACKAGE_NAME}"]
+args = ["cli/package/editor.mjs", "--name", "${PACKAGE_NAME}"]
 
-[tasks.package-app.env]
-PACKAGE_NAME = { value = "xrf-app-windows-x64", condition = { env_not_set = ["PACKAGE_NAME"] } }
+[tasks.package-editor.env]
+PACKAGE_NAME = { value = "xrf-editor-windows-x64", condition = { env_not_set = ["PACKAGE_NAME"] } }
 
 # Development.
 
-[tasks.dev-app]
-description = "Run the desktop backend and UI in watch mode."
+[tasks.dev-editor]
+description = "Run the editor's backend and UI in watch mode."
 category = "Development"
 dependencies = ["install-ui", "fetch-sdks"]
-cwd = "bin/xrf-app"
+cwd = "bin/xrf-editor"
 command = "node"
 args = ["${NODE_TAURI}", "dev"]
 
-[tasks.dev-app-optimized]
-description = "Run the desktop application in watch mode with DLSS and the dev-optimized profile (workspace opt-level 1, dependencies 3)."
+[tasks.dev-editor-optimized]
+description = "Run the editor in watch mode with DLSS and the dev-optimized profile (workspace opt-level 1, dependencies 3)."
 category = "Development"
 dependencies = ["fetch-sdks", "install-ui"]
-cwd = "bin/xrf-app"
+cwd = "bin/xrf-editor"
 command = "node"
-args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(APP_DLSS_CONFIG)", "--", "--profile", "dev-optimized"]
+args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(EDITOR_DLSS_CONFIG)", "--", "--profile", "dev-optimized"]
 
-[tasks.dev-app-profiling]
-description = "Run the desktop application in watch mode with DLSS and the profiling profile (release code with line tables)."
+[tasks.dev-editor-profiling]
+description = "Run the editor in watch mode with DLSS and the profiling profile (release code with line tables)."
 category = "Development"
 dependencies = ["fetch-sdks", "install-ui"]
-cwd = "bin/xrf-app"
+cwd = "bin/xrf-editor"
 command = "node"
-args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(APP_DLSS_CONFIG)", "--", "--profile", "profiling"]
+args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(EDITOR_DLSS_CONFIG)", "--", "--profile", "profiling"]
 
 [tasks.run-game]
 description = """\
@@ -330,16 +330,16 @@ command = "cargo"
 args = ["run", "--profile", "tracy", "--locked", "-p", "xrf-game", "--features", "tracy-memory", "--", "${@}"]
 
 [tasks.serve-backend]
-description = "Run the desktop backend without the UI dev server, with full debug information for a debugger."
+description = "Run the editor's backend without the UI dev server, with full debug information for a debugger."
 category = "Development"
 dependencies = ["fetch-sdks"]
 command = "cargo"
-args = ["run", "-p", "xrf-app", "--no-default-features", "--profile", "debugging"]
+args = ["run", "-p", "xrf-editor", "--no-default-features", "--profile", "debugging"]
 
 [tasks.serve-ui]
 description = "Run the UI dev server without the backend."
 category = "Development"
-cwd = "packages/xrf-app-ui"
+cwd = "packages/xrf-editor-ui"
 script_runner = "@shell"
 script = "pnpm run dev"
 
@@ -366,7 +366,7 @@ command = "cargo"
 args = [
   "test",
   "-p",
-  "xrf-app",
+  "xrf-editor",
   "--features",
   "typescript-bindings",
   "--",

@@ -6,7 +6,7 @@ import { cn } from "#/theme";
 /** The build a mark's core names: a release, a continuous-integration artifact, or a developer machine's own. */
 export type XrfMarkCore = "optimized" | "development" | "local";
 
-/** Core colour per build, matching the application icons in `bin/xrf-app/icons`. */
+/** Core colour per build, matching the application icons in `bin/xrf-editor/icons`. */
 const CORE_COLORS: Readonly<Record<XrfMarkCore, string>> = {
   optimized: "#FFA200",
   development: "#8B9AFF",

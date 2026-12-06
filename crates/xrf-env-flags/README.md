@@ -39,12 +39,12 @@ let log_filter: Option<String> = EnvFlags::RUST_LOG.read_text();
 `EnvFlagKind` says who sets a variable and when it is read. It picks the variable's section in `ENVIRONMENT.md` and
 whether a running binary reports it.
 
-| Kind          | Meaning                                                                    |
-| ------------- | -------------------------------------------------------------------------- |
-| `Runtime`     | Read by a running binary; set by whoever starts it                         |
-| `PassThrough` | Read by a third-party library (`RUST_LOG`, WebView2's); the app reports it |
-| `Build`       | Read during the build, by a build script, `cargo make` or CI               |
-| `Internal`    | Set by a build script for the compiler; listed so the name is not reused   |
+| Kind          | Meaning                                                                       |
+| ------------- | ----------------------------------------------------------------------------- |
+| `Runtime`     | Read by a running binary; set by whoever starts it                            |
+| `PassThrough` | Read by a third-party library (`RUST_LOG`, WebView2's); the editor reports it |
+| `Build`       | Read during the build, by a build script, `cargo make` or CI                  |
+| `Internal`    | Set by a build script for the compiler; listed so the name is not reused      |
 
 Build scripts read their variables with `std::env` (as xrf-build-info's emitter does); the table still documents them.
 
@@ -53,10 +53,10 @@ Build scripts read their variables with `std::env` (as xrf-build-info's emitter 
 1. Declare a constant on `EnvFlags` with the constructor matching its `EnvFlagValue`: `SwitchFlag::new` for
    `EnvFlagValue::Switch`, `ChoiceFlag::new` for `Choice`, and so on. The constructors are `const fn`s that assert the
    match, so a mismatch fails the build.
-2. Name it `XRF_<AREA>_<NAME>`. The test `names_the_workspaces_own_by_area` accepts the areas `RENDER`, `APP`, `CLI`,
+2. Name it `XRF_<AREA>_<NAME>`. The test `names_the_workspaces_own_by_area` accepts the areas `RENDER`, `EDITOR`, `CLI`,
    `BUILD` and `DLSS`; add a new area there. wgpu's instance switches keep wgpu's `WGPU_*` names.
-3. List it in `EnvFlags::ALL`, in the order the document shows. Write `readers` as binary names (`xrf-app`, `xrf-cli`);
-   `list_read_by` matches them exactly.
+3. List it in `EnvFlags::ALL`, in the order the document shows. Write `readers` as binary names (`xrf-editor`,
+   `xrf-cli`); `list_read_by` matches them exactly.
 4. Read it through the constant where it is needed.
 5. Run `cargo test --locked -p xrf-env-flags`. If `ENVIRONMENT.md` is out of date, the test rewrites it and fails once;
    commit the file.
@@ -67,7 +67,7 @@ Test-only and benchmark-only variables, such as `XRF_BENCH_CORPUS`, stay with th
 
 - `EnvFlags::list_readings` returns an `EnvFlagReading` for every runtime and pass-through variable, set or not, in
   `ALL`'s order: the `value` as set, the `applied` value in the table's spelling, `is_set`, and `is_refused` (set but
-  invalid). The desktop app logs the set ones at startup and lists them in Settings, About.
+  invalid). The editor logs the set ones at startup and lists them in Settings, About.
 - `EnvFlags::list_read_by` returns the runtime and pass-through variables one binary reads; `xrf-cli --help` ends with
   them.
 - `EnvFlags::format_markdown` renders `ENVIRONMENT.md`.

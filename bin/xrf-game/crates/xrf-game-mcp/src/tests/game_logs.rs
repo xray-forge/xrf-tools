@@ -61,7 +61,7 @@ fn reads_the_newest_game_log_and_no_other_log_while_no_game_is_driven_and_says_s
   let newer: PathBuf = write_log(&logs, "xrf-game.2026-11-27T02-00-00Z.2.log");
 
   fs::write(&older, create_line(0, Level::Info, "old", "old")).expect("written");
-  fs::write(logs.join("xrf-app.2026-11-27T03-00-00Z.3.log"), "the app's\n").expect("written");
+  fs::write(logs.join("xrf-editor.2026-11-27T03-00-00Z.3.log"), "the app's\n").expect("written");
   age(&older);
 
   let answer: String = GameLogs::new(vec![logs.clone()])
@@ -238,7 +238,7 @@ fn refuses_a_count_of_lines_out_of_bounds_a_long_match_or_a_mark_it_never_gave()
     "no mark",
     "xrf-game.a.log@-1",
     "..\\secrets\\xrf-game.a.log@0",
-    "xrf-app.a.log@0",
+    "xrf-editor.a.log@0",
     &format!("xrf-game.{}.log@0", "a".repeat(GameLogMark::LONGEST)),
   ] {
     assert!(GameLogQuery::of(&json!({ "after": mark })).is_err(), "{mark}");

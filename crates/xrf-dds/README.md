@@ -2,7 +2,7 @@
 
 Reads, writes, encodes and compares DDS textures, and says which renderer path can load each one.
 
-It is the workspace's only DDS reader: texture building, sprite sheets, the CLI's `dds` commands, the desktop app's
+It is the workspace's only DDS reader: texture building, sprite sheets, the CLI's `dds` commands, the editor's
 texture views and the renderer's texture upload all go through it. For texture recipes and sprite sheets, use
 [xrf-texture](../xrf-texture/README.md).
 

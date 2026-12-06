@@ -1,0 +1,9 @@
+{
+  "extends": "@xrf/toolchain/tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./target/tsconfig.node.tsbuildinfo",
+    // Node loads these natively, so imports name their files and the editor's `@/` alias does not exist here.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["vite.config.ts", "cli/build/**/*.ts", "package.json"]
+}

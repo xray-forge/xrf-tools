@@ -2,7 +2,7 @@
 
 import { IBulkCall } from "#/bulk/bulk-call";
 import { IIpcBulkRouteSignature } from "#/signature";
-import { AssetSource } from "#/types/xrf-app-core";
+import { AssetSource } from "#/types/xrf-editor-core";
 import { SessionId } from "#/types/xrf-session";
 import { ETextureEncodingFormat } from "#/types/xrf-texture";
 import { XrayRoots } from "#/types/xrf-vfs";

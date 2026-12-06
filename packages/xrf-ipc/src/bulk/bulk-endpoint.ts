@@ -1,7 +1,7 @@
 import { Nullable } from "@xrf/types";
 
 import { transportCommands } from "#/commands/transport";
-import { TransportEndpoint } from "#/types/xrf-app-core";
+import { TransportEndpoint } from "#/types/xrf-editor-core";
 
 /**
  * Where the transport listens, asked of the backend once and kept for as long as the page lives: the port and token

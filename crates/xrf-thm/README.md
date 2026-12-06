@@ -8,7 +8,7 @@ what the engine loads it as, and which bump pair goes with it. It is the SDK's `
 
 - [xrf-material](../xrf-material/README.md) resolves what a descriptor makes the renderer bind.
 - [xrf-texture](../xrf-texture/README.md) builds a texture from one.
-- The CLI's `thm` commands, the texture verifier, and the desktop app's texture editor and archive describer read and
+- The CLI's `thm` commands, the texture verifier, and the editor's texture editor and archive describer read and
   write them.
 
 ## Read and write a descriptor
@@ -56,7 +56,7 @@ fn main() -> xrf_error::XrfResult {
 | Terrain    | Loses its mip maps, becomes implicitly lit and DXT1                 |
 
 Normal map and terrain also drop the flags only the converter's colour path reads. `ThmTextureType`'s
-`get_cleared_flags`, `get_set_flags`, `get_format` and `get_mip_filter` give each part, so the desktop app's form makes
+`get_cleared_flags`, `get_set_flags`, `get_format` and `get_mip_filter` give each part, so the editor's form makes
 the same change.
 
 ## Chunks and preservation
@@ -137,7 +137,7 @@ and synthetic files.
 ## Edit a descriptor's fields
 
 `ThmTextureEdit` names the fields to set, each `None` or empty to leave it alone, and is how the CLI's `thm set-field`
-and `thm patch-bump` and the desktop app's texture editor change a descriptor:
+and `thm patch-bump` and the editor's texture editor change a descriptor:
 
 - `apply_to` sets the named fields on a `ThmFile`. A chunk the file lacks is added, at its defaults, only when a field
   in it is named.

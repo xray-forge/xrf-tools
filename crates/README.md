@@ -1,6 +1,6 @@
 # XRF Rust crates
 
-Libraries used by the XRF CLI and desktop app. These packages are workspace members and are not published to crates.io.
+Libraries used by the XRF CLI and editor. These packages are workspace members and are not published to crates.io.
 Package names use hyphens (`xrf-ltx`); Rust imports use underscores (`xrf_ltx`). Each game format has a crate of its
 own, and a structure two formats share has one too: `xrf-anm` and `xrf-ppe` both read `xrf-animation-envelope`. Each
 README is also its crate's rustdoc page.

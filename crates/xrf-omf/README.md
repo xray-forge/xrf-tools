@@ -4,7 +4,7 @@ Reads, edits and writes `.omf` motion libraries: the shared animation banks a sk
 as a weapon's hand animations or a stalker's walk cycles.
 
 `OmfFile` holds one bank as the two chunks [xrf-skeleton](../xrf-skeleton/README.md) owns, which a self-animated OGF
-also embeds. The CLI's `omf` commands, the weapon, HUD animation and mesh verifiers, and the desktop app's model viewer
+also embeds. The CLI's `omf` commands, the weapon, HUD animation and mesh verifiers, and the editor's model viewer
 and archive describer read banks through it.
 
 ## Read, edit and write a bank

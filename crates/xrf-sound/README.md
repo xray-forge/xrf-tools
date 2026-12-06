@@ -10,7 +10,7 @@ The sound files the engine plays, and the environment presets it mixes them in.
 | `SoundSource`          | Opens either by its container, for a player                                             |
 | `SoundEnvironmentFile` | Reads, edits and writes `senvironment.xr`, the reverb preset library                    |
 
-The sound verifier, `xrf-audio` and the desktop app's archive previews read through it. It is the one crate that
+The sound verifier, `xrf-audio` and the editor's archive previews read through it. It is the one crate that
 decodes sound files, through symphonia; it does not play or encode them.
 
 ## Read sound metadata

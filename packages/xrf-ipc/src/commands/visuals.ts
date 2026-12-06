@@ -2,8 +2,8 @@
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { AssetSource, SessionRestore } from "#/types/xrf-app-core";
-import { SelectedVisualDescription } from "#/types/xrf-app-visuals";
+import { AssetSource, SessionRestore } from "#/types/xrf-editor-core";
+import { SelectedVisualDescription } from "#/types/xrf-editor-visuals";
 import { RenderViewportId } from "#/types/xrf-renderer";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { XrayRoots } from "#/types/xrf-vfs";

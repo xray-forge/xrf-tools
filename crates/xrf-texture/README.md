@@ -4,7 +4,7 @@ X-Ray texture recipes and the operations that build them: textures from `.thm` d
 measurements, plus the image reading, fitting and writing they share.
 
 It sits above [xrf-dds](../xrf-dds/README.md), which reads and encodes DDS files, and below the CLI's `dds` commands,
-the desktop app's texture editor and [xrf-sprite](../xrf-sprite/README.md)'s sprite sheets. For THM dependency
+the editor's texture editor and [xrf-sprite](../xrf-sprite/README.md)'s sprite sheets. For THM dependency
 resolution, use [xrf-material](../xrf-material/README.md).
 
 ## Choose an operation
@@ -25,7 +25,7 @@ General points:
   by extension. No other `image` codec is built.
 - `ImageFit` scales an image into a rectangle, letterboxed, and `ImageFileWriter` writes DDS or PNG; the sprite sheets
   build on both.
-- `TextureEncodingFormat` and `TextureEncodingQuality` are the five formats and three effort levels the desktop app's
+- `TextureEncodingFormat` and `TextureEncodingQuality` are the five formats and three effort levels the editor's
   editors offer; `to_candidate` and `to_quality` turn them into [xrf-dds](../xrf-dds/README.md)'s encoder inputs.
 
 ## Build from a THM recipe
@@ -140,7 +140,7 @@ Behaviour matching the SDK:
 Differences from the SDK:
 
 - The SDK always reduces both halves with a box filter; here the filter is an option (box by default in the CLI and the
-  app).
+  editor).
 - Where a rescaled height or an error exceeds 255, the SDK keeps its low eight bits; these are clamped.
 
 ## Albedo

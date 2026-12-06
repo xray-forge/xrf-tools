@@ -2,7 +2,7 @@
 
 Opens a compiled level for a host and provides the `WorldLevelSource` that [xrf-world](../xrf-world/README.md) plays
 and [xrf-renderer](../xrf-renderer/README.md) draws. An open level is a small root plus parts read separately, each
-kept with its inputs. The crate has no application shell: the desktop app opens levels as documents through it, and
+kept with its inputs. The crate has no application shell: the editor opens levels as documents through it, and
 other native hosts can use the same pieces. Level files are parsed by `xrf-level`, the spawn by `xrf-spawn`, and
 weather by `xrf-environment`.
 
@@ -41,12 +41,12 @@ changes.
 ## Errors
 
 Readers return `XrfResult`, whose kind says what failed: a read (`Read`), a missing file or name (`NotFound`), or a
-refused input (`Invalid`). Hosts convert errors to text at their boundary, as the app's levels plugin does into
+refused input (`Invalid`). Hosts convert errors to text at their boundary, as the editor's levels plugin does into
 `TauriResult`; the renderer and world traits take them as they are.
 
 ## Features
 
-- `typescript-bindings` derives Specta types and registers constants for the app's page.
+- `typescript-bindings` derives Specta types and registers constants for the editor's page.
 - `fixtures` exposes the test builders (`fixtures`: levels, searches, catalogs and spawned objects) to host tests.
 
 ## Checks

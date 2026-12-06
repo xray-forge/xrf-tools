@@ -5,7 +5,7 @@ weather, the level streaming into its scene, its skinned objects' poses, and the
 render thread before each frame and hands the renderer one frame's input: the renderer draws, this crate decides what
 there is to draw.
 
-The desktop app owns one `World`, shares it with the renderer as its `RenderWorld`, and steers it from its viewport
+The editor owns one `World`, shares it with the renderer as its `RenderWorld`, and steers it from its viewport
 commands.
 
 ## The world and its viewports
@@ -33,8 +33,8 @@ holds is keyed by `RenderViewportId`.
 `show_level(viewport, source)` shows a level in a viewport and plays its weather there; `None` shows nothing. It returns
 the `RenderSceneId` that load reports name.
 
-The source is a `WorldLevelSource`, which the app implements. It extends the renderer's `RenderLevelSource` with every
-read the world makes: packed sectors, lights, spawns and their models, grass, particles, motions, and the level's
+The source is a `WorldLevelSource`, which the editor implements. It extends the renderer's `RenderLevelSource` with
+every read the world makes: packed sectors, lights, spawns and their models, grass, particles, motions, and the level's
 weather (a `WorldLevelWeather` whose `render` part the renderer draws with). Each read is called from loader threads,
 several at once.
 

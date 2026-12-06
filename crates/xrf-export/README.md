@@ -6,7 +6,7 @@ In xrf-engine, `extern("name", value)` (from `xray16/lib`) publishes a function 
 configs and engine callbacks can reach. The declarations live under `src/engine/declarations`.
 
 - `xrf-cli externs export` writes or checks the manifest file.
-- The desktop app's exports browser reads the same declarations.
+- The editor's exports browser reads the same declarations.
 
 ## Extract and render declarations
 
@@ -74,10 +74,10 @@ Typing rules:
 - A function passed by reference must have a resolvable type. Otherwise parsing fails, suggesting
   `name as (arg: Type) => ReturnType`.
 
-For the desktop app:
+For the editor:
 
 - `ExportsProjectParser::parse_project_from_path` builds an `ExportsProject`: the same parse as serializable
-  `ExportDescriptor`s, plus the manifest, so the app can write the file without parsing again.
+  `ExportDescriptor`s, plus the manifest, so the editor can write the file without parsing again.
 - `ExportsProject::read_declaration_source(name)` returns a declaration's source lines. It reads only files the project
   already parsed, and returns whatever lines remain if a file has since shrunk.
 
@@ -122,7 +122,7 @@ Run `cargo test --locked -p xrf-export` from the repository root.
 | `manifest` | The model                                                             |
 | `parse`    | Source selection, and the per-call parsers under `parse::declaration` |
 | `render`   | The formats and their renderers                                       |
-| `project`  | The desktop app's view                                                |
+| `project`  | The editor's view                                                     |
 
 Sources: the [parser](src/parse/extern_manifest_parser.rs), [manifest](src/manifest/extern_manifest.rs) and
 [formats](src/render/extern_format.rs).

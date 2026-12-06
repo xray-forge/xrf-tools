@@ -5,7 +5,7 @@ The error and result types every XRF crate and binary shares:
 - `XrfError`, one enum of failure kinds;
 - `XrfResult<T = ()>`, an alias for `Result<T, XrfError>`.
 
-Format crates, the CLI and the desktop app's commands all return them, so a failure keeps its kind from the reader that
+Format crates, the CLI and the editor's commands all return them, so a failure keeps its kind from the reader that
 found it to the surface that reports it.
 
 ## Return a typed error

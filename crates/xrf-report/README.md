@@ -78,7 +78,7 @@ every other verdict as it stood. A producer builds the lenient report and the co
 - Statuses and severities are lowercase strings, identifiers plain strings, and `duration` whole milliseconds or `null`.
 - Construction fixes the order, so the output does not depend on which worker finished first.
 
-The CLI's JSON reports, their e2e snapshots and the app's TypeScript mirrors read this shape, which the
+The CLI's JSON reports, their e2e snapshots and the editor's TypeScript mirrors read this shape, which the
 [serialization tests](src/tests.rs) pin.
 
 Building a report does not log, write a file, or choose an exit code; the consuming command does. Use

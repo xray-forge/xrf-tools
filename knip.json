@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "includeEntryExports": true,
   "ignoreExportsUsedInFile": true,
-  "ignore": ["bin/xrf-app/extensions/**", "packages/xrf-ipc/src/types/**"],
+  "ignore": ["bin/xrf-editor/extensions/**", "packages/xrf-ipc/src/types/**"],
   "ignoreBinaries": ["rustc"],
   "ignoreIssues": {
     "packages/xrf-logging/src/log-forwarder/index.ts": ["types"],
@@ -15,7 +15,7 @@
         "config": ["cli/hooks/lint-staged.config.mjs"]
       }
     },
-    "packages/xrf-app-ui": {
+    "packages/xrf-editor-ui": {
       "entry": ["src/main-init.ts", "public/**/*.css"],
       "ignoreDependencies": ["@tauri-apps/cli", "mobx-react-observer", "tailwindcss"]
     },

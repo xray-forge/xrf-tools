@@ -39,5 +39,5 @@ it on its own thread so pool workers can wait on it.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-session` from the repository root. The types are also exercised by `xrf-app-core`
+Run `cargo test --locked -p xrf-session` from the repository root. The types are also exercised by `xrf-editor-core`
 tests.

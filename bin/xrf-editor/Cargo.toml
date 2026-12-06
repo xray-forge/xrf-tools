@@ -1,0 +1,91 @@
+[package]
+name = "xrf-editor"
+version = "0.1.0"
+publish = false
+description = "XRF development tools"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[build-dependencies]
+xrf-build-info = { workspace = true }
+tauri-build = { version = "2.6.3", features = [
+  "codegen"
+] }
+
+[dependencies]
+log = { workspace = true }
+serde = { workspace = true }
+tauri = { workspace = true }
+tauri-plugin-dialog = "2.7.3"
+tauri-plugin-fs = "2.5.2"
+tauri-plugin-shell = "2.3.6"
+tauri-plugin-store = { workspace = true }
+xrf-editor-archives = { workspace = true }
+xrf-editor-audio = { workspace = true }
+xrf-editor-configs = { workspace = true }
+xrf-editor-core = { workspace = true }
+xrf-editor-dialogs = { workspace = true }
+xrf-editor-exports = { workspace = true }
+xrf-editor-gamedata = { workspace = true }
+xrf-editor-levels = { workspace = true }
+xrf-editor-render = { workspace = true }
+xrf-editor-spawn = { workspace = true }
+xrf-editor-sprite-equipment = { workspace = true }
+xrf-editor-system = { workspace = true }
+xrf-editor-textures = { workspace = true }
+xrf-editor-translations = { workspace = true }
+xrf-editor-visuals = { workspace = true }
+xrf-build-info = { workspace = true }
+xrf-env-flags = { workspace = true }
+xrf-ipc-typescript = { workspace = true, optional = true }
+xrf-job = { workspace = true }
+xrf-logging = { workspace = true }
+xrf-profiler = { workspace = true }
+xrf-renderer = { workspace = true }
+xrf-utils = { workspace = true }
+
+# The message a release build shows when it cannot start.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+# The mock runtime, which dispatches a command the way a webview would without one.
+serde_json = { workspace = true }
+tauri = { workspace = true, features = ["test"] }
+xrf-editor-core = { workspace = true, features = ["fixtures"] }
+xrf-audio = { workspace = true }
+xrf-error = { workspace = true }
+xrf-test-utils = { workspace = true }
+
+[features]
+# This feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
+custom-protocol = ["tauri/custom-protocol"]
+# Every crate's zones, the renderer's GPU zones and frame marks for a Tracy capture; built with the `tracy` profile.
+tracy = ["xrf-profiler/tracy"]
+# Every allocation in the capture too, with its call stack: for finding what holds memory, never for timing.
+tracy-memory = ["tracy", "xrf-profiler/tracy-memory"]
+# Upscales with NVIDIA DLSS on Vulkan and D3D12, built against its SDK as DEVELOPMENT.md sets it up.
+dlss = ["xrf-renderer/dlss"]
+# Emits TypeScript mirrors and command bindings. Nothing in a normal build turns this on.
+typescript-bindings = [
+  "xrf-ipc-typescript",
+  "xrf-editor-archives/typescript-bindings",
+  "xrf-editor-audio/typescript-bindings",
+  "xrf-editor-configs/typescript-bindings",
+  "xrf-editor-core/typescript-bindings",
+  "xrf-editor-dialogs/typescript-bindings",
+  "xrf-editor-exports/typescript-bindings",
+  "xrf-editor-gamedata/typescript-bindings",
+  "xrf-editor-levels/typescript-bindings",
+  "xrf-editor-render/typescript-bindings",
+  "xrf-editor-spawn/typescript-bindings",
+  "xrf-editor-sprite-equipment/typescript-bindings",
+  "xrf-editor-system/typescript-bindings",
+  "xrf-editor-textures/typescript-bindings",
+  "xrf-editor-translations/typescript-bindings",
+  "xrf-editor-visuals/typescript-bindings",
+]
+
+[lints]
+workspace = true

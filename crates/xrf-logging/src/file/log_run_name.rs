@@ -3,7 +3,7 @@ use std::time::SystemTime;
 use crate::line::log_timestamp::LogTimestamp;
 
 /// Run identity used in file names: application, UTC start second and process id. The log is `<application>.<UTC
-/// start>.<process>.log`, such as `xrf-app.2026-11-22T10-30-05Z.4242.log`, and companions add their suffix before
+/// start>.<process>.log`, such as `xrf-editor.2026-11-22T10-30-05Z.4242.log`, and companions add their suffix before
 /// `.log`. Runs order by start, then process.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct LogRunName {

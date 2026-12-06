@@ -47,24 +47,24 @@ mod tests {
       Some(String::from("xrf-material"))
     );
     assert_eq!(
-      modules.module_of("xrf_app_levels::parts"),
-      Some(String::from("xrf-app-levels"))
+      modules.module_of("xrf_editor_levels::parts"),
+      Some(String::from("xrf-editor-levels"))
     );
     assert_eq!(modules.module_of("serde_json::value"), None);
   }
 
   #[test]
   fn a_family_of_crates_shares_its_module() {
-    let modules: TypeModules = TypeModules::default().with_family("xrf_app", "xrf-app");
+    let modules: TypeModules = TypeModules::default().with_family("xrf_editor", "xrf-editor");
 
     for module_path in [
-      "xrf_app::ipc",
-      "xrf_app_core::session",
-      "xrf_app_sprite_equipment::state",
+      "xrf_editor::ipc",
+      "xrf_editor_core::session",
+      "xrf_editor_sprite_equipment::state",
     ] {
       assert_eq!(
         modules.module_of(module_path),
-        Some(String::from("xrf-app")),
+        Some(String::from("xrf-editor")),
         "{module_path}"
       );
     }

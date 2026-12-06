@@ -1,4 +1,4 @@
-//! The serialized report, which the CLI's JSON reports, their e2e snapshots and the app's TypeScript mirrors read.
+//! The serialized report, which the CLI's JSON reports, their e2e snapshots and the editor's TypeScript mirrors read.
 
 use std::time::Duration;
 

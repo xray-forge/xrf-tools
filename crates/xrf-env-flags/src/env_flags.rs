@@ -18,7 +18,7 @@ impl EnvFlags {
     kind: EnvFlagKind::Runtime,
     value: EnvFlagValue::Choice(&["d3d12", "vulkan", "metal"]),
     default: "the API chosen in the settings",
-    readers: &["xrf-app"],
+    readers: &["xrf-editor"],
     condition: None,
     description: "Starts the renderer on this graphics API instead of the one chosen in the settings. If it cannot \
                   start, the renderer falls back to the other APIs of the platform: D3D12 and Vulkan on Windows, Metal \
@@ -30,18 +30,18 @@ impl EnvFlags {
     kind: EnvFlagKind::Runtime,
     value: EnvFlagValue::Switch,
     default: "on when the GPU supports ray queries",
-    readers: &["xrf-app"],
+    readers: &["xrf-editor"],
     condition: None,
     description: "Set it off to stop the renderer using hardware ray queries. Traced effects then use their untraced \
                   versions.",
   });
 
-  pub const APP_EXTENSIONS_DIR: PathFlag = PathFlag::new(EnvFlag {
-    name: "XRF_APP_EXTENSIONS_DIR",
+  pub const EDITOR_EXTENSIONS_DIR: PathFlag = PathFlag::new(EnvFlag {
+    name: "XRF_EDITOR_EXTENSIONS_DIR",
     kind: EnvFlagKind::Runtime,
     value: EnvFlagValue::Path,
-    default: "`bin/xrf-app/extensions/unpacked` in the checkout",
-    readers: &["xrf-app"],
+    default: "`bin/xrf-editor/extensions/unpacked` in the checkout",
+    readers: &["xrf-editor"],
     condition: Some("debug builds on Windows"),
     description: "Directory to load unpacked browser extensions into the webview from. Each entry must be a folder \
                   with a `manifest.json`.",
@@ -51,8 +51,8 @@ impl EnvFlags {
     name: "RUST_LOG",
     kind: EnvFlagKind::PassThrough,
     value: EnvFlagValue::Text,
-    default: "`info` for xrf-app (`debug` in a debug build), `error` for xrf-cli (`warn` in a debug build)",
-    readers: &["xrf-app", "xrf-cli"],
+    default: "`info` for xrf-editor (`debug` in a debug build), `error` for xrf-cli (`warn` in a debug build)",
+    readers: &["xrf-editor", "xrf-cli"],
     condition: None,
     description: "Log filter in `env_logger` syntax, for example `info,wgpu_hal=warn`.",
   });
@@ -124,7 +124,7 @@ impl EnvFlags {
     kind: EnvFlagKind::Build,
     value: EnvFlagValue::Choice(&["development", "optimized"]),
     default: "`local`",
-    readers: &["xrf-build-info", "xrf-app"],
+    readers: &["xrf-build-info", "xrf-editor"],
     condition: None,
     description: "Kind the build reports itself as, matched exactly. It is a label, not a Cargo profile; CI sets it.",
   });
@@ -161,10 +161,10 @@ impl EnvFlags {
     name: "PACKAGE_NAME",
     kind: EnvFlagKind::Build,
     value: EnvFlagValue::Text,
-    default: "`xrf-cli-<os>-x64` for `package-cli`, `xrf-app-windows-x64` for `package-app`",
-    readers: &["cargo make package-cli", "cargo make package-app"],
+    default: "`xrf-cli-<os>-x64` for `package-cli`, `xrf-editor-windows-x64` for `package-editor`",
+    readers: &["cargo make package-cli", "cargo make package-editor"],
     condition: None,
-    description: "Name of the archive `package-cli` or `package-app` packs the release CLI or application into, under \
+    description: "Name of the archive `package-cli` or `package-editor` packs the release CLI or editor into, under \
                   `target/package/`.",
   });
 
@@ -200,7 +200,7 @@ impl EnvFlags {
   pub const ALL: &'static [EnvFlag] = &[
     *Self::RENDER_BACKEND.get_flag(),
     *Self::RENDER_RAY_QUERY.get_flag(),
-    *Self::APP_EXTENSIONS_DIR.get_flag(),
+    *Self::EDITOR_EXTENSIONS_DIR.get_flag(),
     *Self::RUST_LOG.get_flag(),
     *Self::WGPU_VALIDATION.get_flag(),
     *Self::WGPU_DEBUG.get_flag(),
@@ -307,7 +307,7 @@ impl EnvFlags {
       kind: EnvFlagKind::Runtime,
       value: EnvFlagValue::Switch,
       default,
-      readers: &["xrf-app"],
+      readers: &["xrf-editor"],
       condition: None,
       description,
     })
@@ -333,7 +333,7 @@ impl EnvFlags {
       kind: EnvFlagKind::PassThrough,
       value: EnvFlagValue::Text,
       default: "the runtime's default",
-      readers: &["xrf-app"],
+      readers: &["xrf-editor"],
       condition: Some("Windows"),
       description,
     })

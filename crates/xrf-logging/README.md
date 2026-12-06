@@ -1,7 +1,7 @@
 # xrf-logging
 
 Logging for native applications: every record goes to the console and to the run's log file, panics included, so
-release builds without a console still leave a log. The desktop app and the game both use it, each under its own name.
+release builds without a console still leave a log. The editor and the game both use it, each under its own name.
 
 ## Setup
 
@@ -10,14 +10,14 @@ before anything logs. It returns the run (`LogRun`), or `None` when no directory
 
 - `levels` (`LogLevels`, built from a `LogFilter`) decides which records pass. `set` changes the level for all targets
   or a target prefix at runtime, and `None` removes the change. Threads cache the filter, so a record costs one atomic
-  read. The game's console changes levels (`log_level`); the app does not.
+  read. The game's console changes levels (`log_level`); the editor does not.
 - `LogFilter::from_environment()` reads `RUST_LOG`. Without it the level is debug in debug builds and info in release,
   with naga, wgpu, offset_allocator, NGX's `xrf_dlss::ngx` and Symphonia's crates held at warn because their debug
   output stalls the render thread or floods the log a line per sound. Hosts that read their own records outside the
-  logger, such as the app's UI log, filter with the same `LogFilter`.
+  logger, such as the editor's UI log, filter with the same `LogFilter`.
 - `tail`, a `LogTail`, keeps passing records at or above its level as `LogEntry` values (level, target, message) for an
   in-app viewer such as the game's console. `take` returns a `LogTaken` with the entries and how many were dropped once
-  the bounded buffer filled. `set_level` changes its level at runtime. The desktop app installs no tail.
+  the bounded buffer filled. `set_level` changes its level at runtime. The editor installs no tail.
 - `watches`, a `LogWatches`, sees every passing record. `arm(text, left_out, waker)` returns a `LogWatch` that keeps
   the first later record whose message or target contains `text`, skips target `left_out`, and wakes `waker`. Dropping
   the watch disarms it. With no watch armed a record costs one atomic read. The game's control endpoint waits for log
@@ -38,10 +38,10 @@ text.
 
 ## Run files
 
-- A run's log is `<application>.<UTC start>.<process>.log`, such as `xrf-app.2026-11-22T10-30-05Z.4242.log`, created
+- A run's log is `<application>.<UTC start>.<process>.log`, such as `xrf-editor.2026-11-22T10-30-05Z.4242.log`, created
   in the first writable directory of `directories`.
-- `LogRun::create_companion(suffix)` creates a companion file beside the log, such as the app's
-  `xrf-app.<start>.<process>.ui.log`.
+- `LogRun::create_companion(suffix)` creates a companion file beside the log, such as the editor's
+  `xrf-editor.<start>.<process>.ui.log`.
 - A directory keeps the last `LogRun::KEPT_RUNS` runs of each application, pruning a log with its companions. Only
   exact run names are pruned, and files held by a running instance stay. On Windows logs open without delete sharing.
 - Records are written unbuffered, so a log read after a freeze or crash holds everything before it.

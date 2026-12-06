@@ -1,7 +1,7 @@
 # xrf-renderer-host
 
 Host-side pieces for [xrf-renderer](../xrf-renderer/README.md): window hosts for viewports, the renderer's file
-resources, texture resolution, and the on-disk pipeline cache. It has no application shell, so the desktop app and other
+resources, texture resolution, and the on-disk pipeline cache. It has no application shell, so the editor and other
 native hosts build their renderer from the same pieces.
 
 ## Windows

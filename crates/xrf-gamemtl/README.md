@@ -5,7 +5,7 @@ Reads and writes `gamemtl.xr`, the game material library:
 - **materials**, the physical surfaces a collision face names;
 - **pairs**, which decide what happens when two materials meet: step and impact sounds, particles and marks.
 
-`GameMtlFile` holds the library. It is used by the desktop app's archive describer and grass packing (which asks which
+`GameMtlFile` holds the library. It is used by the editor's archive describer and grass packing (which asks which
 materials are passable), by `xrf-cli gamemtl info`, and by [xrf-gamedata](../xrf-gamedata/README.md), which checks the
 library and everything resolved against it.
 

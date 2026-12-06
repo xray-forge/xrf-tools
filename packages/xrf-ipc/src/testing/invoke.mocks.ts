@@ -112,7 +112,7 @@ const channelState: { created: Array<MockChannel<unknown>>; handed: Map<MockChan
  * Stand-in for the Tauri IPC channel.
  *
  * Carries the same two members production code touches - an id assigned on construction and a settable `onmessage` -
- * so a service that builds one, hands it over, and routes what arrives behaves here as it does in the desktop app.
+ * so a service that builds one, hands it over, and routes what arrives behaves here as it does in the editor.
  */
 export class MockChannel<T> {
   public static nextId: number = 0;

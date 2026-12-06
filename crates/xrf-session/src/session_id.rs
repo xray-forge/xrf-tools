@@ -11,7 +11,7 @@ use uuid::Uuid;
 pub struct SessionId(Uuid);
 
 impl SessionId {
-  /// Generates a fresh id for a native host; the app page sends its own.
+  /// Generates a fresh id for a native host; the editor page sends its own.
   pub fn generate() -> Self {
     Self(Uuid::new_v4())
   }

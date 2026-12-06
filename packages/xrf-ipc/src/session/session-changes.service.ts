@@ -6,7 +6,7 @@ import { Nullable } from "@xrf/types";
 
 import { assetsCommands } from "#/commands/assets";
 import { SESSION_CHANGE_EVENT } from "#/session/session.types";
-import { AssetChangeEvent, SessionChange } from "#/types/xrf-app-core";
+import { AssetChangeEvent, SessionChange } from "#/types/xrf-editor-core";
 
 /**
  * The window's one subscription to committed changes: each change's sessions go out one at a time as

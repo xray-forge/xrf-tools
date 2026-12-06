@@ -4,7 +4,7 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { SessionRestore } from "#/types/xrf-app-core";
+import { SessionRestore } from "#/types/xrf-editor-core";
 import {
   ESpawnChunkKind,
   SpawnBuildResult,
@@ -12,7 +12,7 @@ import {
   SpawnConversionResult,
   SpawnConvertRequest,
   SpawnSessionDescriptor,
-} from "#/types/xrf-app-spawn";
+} from "#/types/xrf-editor-spawn";
 import { JobProgress } from "#/types/xrf-job";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { GameSpawnRequest, SpawnListedLevel } from "#/types/xrf-spawn-builder";

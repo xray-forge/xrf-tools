@@ -8,7 +8,7 @@ use crate::mixer::tap::audio_tap_end::AudioTapEnd;
 use crate::mixer::tap::mixer_tap::MixerTap;
 use crate::mixer::tap::tap_shared::TapShared;
 
-/// The mix taken after the reverb and before the master, without the app's master volume or background mute, read
+/// The mix taken after the reverb and before the master, without the editor's master volume or background mute, read
 /// in blocks from any one thread through a ring as long as asked.
 ///
 /// A block the ring had no room for is dropped and counted, leaving a gap in the frames. Dropping the tap removes it

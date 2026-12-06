@@ -17,7 +17,7 @@ for every target:
 - `Dlss`, `DlssUpscaler` and `DlssRayReconstructor` cannot be made.
 - `Dlss::IS_BUILT` says which build this is.
 
-The renderer's `dlss` feature, and through it the app's and the game's, turns `sdk` on.
+The renderer's `dlss` feature, and through it the editor's and the game's, turns `sdk` on.
 
 Building with DLSS needs NVIDIA's DLSS SDK (`DLSS_SDK`), the Vulkan headers (`VULKAN_SDK`) and libclang
 (`LIBCLANG_PATH`). `cargo make fetch-sdks` places them under `.sdks/`, where `.cargo/config.toml` points those

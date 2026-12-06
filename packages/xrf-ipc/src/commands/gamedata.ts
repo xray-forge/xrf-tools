@@ -4,7 +4,7 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { GamedataVerifyRequest, GamedataVerifySummary } from "#/types/xrf-app-gamedata";
+import { GamedataVerifyRequest, GamedataVerifySummary } from "#/types/xrf-editor-gamedata";
 import { JobProgress } from "#/types/xrf-job";
 
 /** The wire name of every command of the `gamedata` plugin. */

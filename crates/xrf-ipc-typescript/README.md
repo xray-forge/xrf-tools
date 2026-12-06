@@ -10,7 +10,7 @@ The crate knows no particular application. The caller supplies:
 - which crates share a types module (`TypeModules`);
 - how generated modules import one another and the runtime beside them (`MirrorImports`).
 
-The desktop app drives it from `bin/xrf-app/src/ipc/bindings/generator.rs` and writes `packages/xrf-ipc/src/`.
+The editor drives it from `bin/xrf-editor/src/ipc/bindings/generator.rs` and writes `packages/xrf-ipc/src/`.
 `cargo make generate-typescript` regenerates that tree and formats it.
 
 ## Generate and verify
@@ -37,7 +37,7 @@ fn verify<R: tauri::Runtime>(committed: &Path, scratch: &Path, surfaces: &[IpcCo
 }
 ```
 
-The app runs generation as an ignored `#[test]`, because the test harness is what links the Specta builders in.
+The editor runs generation as an ignored `#[test]`, because the test harness is what links the Specta builders in.
 
 ### Inputs
 
@@ -49,7 +49,7 @@ An `IpcCommandSurface` is one plugin:
   `(argument, TypeScript type)` pairs.
 
 `MirrorImports::new(root)` names the output directory as its modules import it: an application alias, or `#` inside a
-package that maps `"#/*"` to its own sources, as the desktop app's `@xrf/ipc` package does.
+package that maps `"#/*"` to its own sources, as the editor's `@xrf/ipc` package does.
 
 The runtime beside the mirror must provide:
 
@@ -92,8 +92,8 @@ Whatever it wrote before failing stays for the next run to replace.
 
 - A type is written once, into the module of the crate that declares it, taken from the first segment of its
   `module_path!()`: `xrf_renderer` becomes `xrf-renderer.ts`. There is no hand-written list.
-- A family of crates can share one module: `TypeModules::with_family("xrf_app", "xrf-app")` puts `xrf_app` and every
-  `xrf_app_<part>` into `xrf-app.ts`.
+- A family of crates can share one module: `TypeModules::with_family("xrf_editor", "xrf-editor")` puts `xrf_editor` and
+  every `xrf_editor_<part>` into `xrf-editor.ts`.
 - Only `xrf_*` crates get modules. A command referencing a type declared elsewhere fails generation.
 - Modules import one another as `<root>/types/<module>`.
 

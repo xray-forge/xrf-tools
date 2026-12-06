@@ -97,7 +97,7 @@ the first two; a mono device gets the two averaged.
 
 ### Record the mix
 
-`AudioServer::open_tap` hands a recorder the mix before the master, so the app's volume stays out of the recording:
+`AudioServer::open_tap` hands a recorder the mix before the master, so the editor's volume stays out of the recording:
 
 - Whole blocks arrive, each with its first frame, through a ring the control side makes.
 - A block the reader has no room for is dropped and counted, never waited for.

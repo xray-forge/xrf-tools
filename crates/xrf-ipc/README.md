@@ -46,7 +46,7 @@ compute a value, are in [xrf-ipc-derive](../xrf-ipc-derive/README.md).
   ```
 
 - **Linking.** A constant reaches the bindings only from a binary that links its crate with that feature on, as the
-  app's `typescript-bindings` feature does for every crate it mirrors.
+  editor's `typescript-bindings` feature does for every crate it mirrors.
 - **Location.** Declare it in an `xrf_*` crate: its bindings module is named after the crate, and generation fails for
   a constant declared anywhere else.
 - **Type.** It must implement `serde::Serialize` and `specta::Type`. The value is what `serde_json` writes, an `f32` in

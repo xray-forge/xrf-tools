@@ -3,15 +3,15 @@
 Progress reporting, cooperative cancellation and worker limits for long-running XRF operations.
 
 An operation takes a `JobHandle` (usually in its options struct) and runs on an installed thread pool. The CLI and the
-desktop app decide where progress goes, when to cancel, and how many workers to use.
+editor decide where progress goes, when to cancel, and how many workers to use.
 
 Live messages belong to [xrf-output](../xrf-output/README.md), and final findings to
 [xrf-report](../xrf-report/README.md).
 
 ## Report progress
 
-A `JobHandle` is one run's progress and cancellation. Clones share the run: the app gives one clone to the thread doing
-the work and keeps another to call `cancel` on.
+A `JobHandle` is one run's progress and cancellation. Clones share the run: the editor gives one clone to the thread
+doing the work and keeps another to call `cancel` on.
 
 | Constructor                       | Use                                                                               |
 | --------------------------------- | --------------------------------------------------------------------------------- |
@@ -69,7 +69,7 @@ created, and the current `detail`.
 - `NoopSink` discards snapshots.
 - `RecordingSink` keeps every snapshot for tests (`list_reported`, `take_reported`).
 - Consumers write their own: the CLI's `TerminalProgressSink` writes a line to stderr every two seconds when stderr is
-  a terminal (otherwise the CLI's handle is inert); the app forwards snapshots to the window.
+  a terminal (otherwise the CLI's handle is inert); the editor forwards snapshots to the window.
 
 ## Cancel
 

@@ -2,7 +2,7 @@
 
 The native renderer: one GPU and one render thread drawing viewports into the application's windows.
 
-Every viewer in the desktop app draws through it, under a transparent webview: the level viewer, the mesh viewers and
+Every viewer in the editor draws through it, under a transparent webview: the level viewer, the mesh viewers and
 the texture view.
 
 - It is built on wgpu and on [xrf-renderer-core](../xrf-renderer-core/README.md)'s frame graph.
@@ -12,18 +12,18 @@ the texture view.
 ## What the host provides
 
 The renderer takes what it draws in memory and never opens a file. It knows its host only through these types: traits
-the app implements, and the thread pool it hands in.
+the editor implements, and the thread pool it hands in.
 
-| Type                | What the host gives                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `RenderLevelSource` | An open level as a scene draws it: its sector count and shader table's surfaces            |
-| `RenderAssetSource` | Texture bytes by reference, within a scope two sources share when they read the same files |
-| `RenderWindowHost`  | A native window to draw into: its surface target, client size, and whether it is hidden    |
-| `RenderEventSink`   | Where one viewport's `RenderViewportEvent`s go; in the app, the channel its page attached  |
-| `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)   |
-| `RenderCacheStore`  | Bytes kept between runs: the driver's compiled pipelines                                   |
-| `RenderResources` | The files the renderer ships beside its code, under `assets/` (`RENDER_RESOURCES_SOURCE`) |
-| `RenderWorkers`     | The application's thread pool, which every loader reads and decodes on                     |
+| Type                | What the host gives                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `RenderLevelSource` | An open level as a scene draws it: its sector count and shader table's surfaces              |
+| `RenderAssetSource` | Texture bytes by reference, within a scope two sources share when they read the same files   |
+| `RenderWindowHost`  | A native window to draw into: its surface target, client size, and whether it is hidden      |
+| `RenderEventSink`   | Where one viewport's `RenderViewportEvent`s go; in the editor, the channel its page attached |
+| `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)     |
+| `RenderCacheStore`  | Bytes kept between runs: the driver's compiled pipelines                                     |
+| `RenderResources`   | The files the renderer ships beside its code, under `assets/` (`RENDER_RESOURCES_SOURCE`)    |
+| `RenderWorkers`     | The application's thread pool, which every loader reads and decodes on                       |
 
 `RenderWindowHost` is an `unsafe trait`. The surface target it returns must name a live window (or a layer drawn in
 one) until every viewport attached with it is detached and the render thread has handled that detach

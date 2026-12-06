@@ -4,7 +4,7 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { JobDescription } from "#/types/xrf-app-core";
+import { JobDescription } from "#/types/xrf-editor-core";
 import { JobProgress } from "#/types/xrf-job";
 
 /** The wire name of every command of the `jobs` plugin. */

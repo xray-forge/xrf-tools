@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="tauri: dev-optimized" type="CargoCommandRunConfiguration" factoryName="Cargo Command" folderName="application">
-    <option name="command" value="make dev-app-optimized" />
+    <option name="command" value="make dev-editor-optimized" />
     <option name="workingDirectory" value="file://$PROJECT_DIR$" />
     <envs>
       <env name="RUST_LOG" value="info" />

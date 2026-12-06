@@ -61,7 +61,7 @@ jobs:
       - name: Run workspace tests and verify frontend bindings
         run: cargo make test
 
-      - name: Run documentation examples of the desktop application, game and physics crates
+      - name: Run documentation examples of the editor, game and physics crates
         run: cargo make test-doc-native
 
       - name: Show compiler cache statistics
@@ -182,7 +182,7 @@ jobs:
           path: ${{ env.FRONTEND_TOOL_STATE }}
           key: ${{ steps.frontend-tools.outputs.cache-primary-key }}
 
-  build-app-windows:
+  build-editor-windows:
     runs-on: windows-latest
     env:
       CARGO_PROFILE_RELEASE_LTO: "false"
@@ -230,10 +230,10 @@ jobs:
       # workflow (`development`).
       - name: Build and package the application as a development build
         env:
-          PACKAGE_NAME: xrf-app-dev-windows-x64
-        run: cargo make package-app
+          PACKAGE_NAME: xrf-editor-dev-windows-x64
+        run: cargo make package-editor
 
-      # `package-app` installs the TypeScript dependencies, so the store is complete only now.
+      # `package-editor` installs the TypeScript dependencies, so the store is complete only now.
       - name: Save the pnpm store
         if: ${{ github.ref == 'refs/heads/main' && steps.pnpm-store.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
@@ -245,8 +245,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
-          name: xrf-app
-          path: target/package/xrf-app-dev-windows-x64.zip
+          name: xrf-editor
+          path: target/package/xrf-editor-dev-windows-x64.zip
           compression-level: 0
           retention-days: 1
 
@@ -328,7 +328,7 @@ jobs:
 
   publish-nightly:
     if: ${{ github.ref_name == 'main' && github.event_name != 'pull_request' }}
-    needs: [ check-rust-windows, build-cli-windows, check-and-build-linux, check-typescript, build-app-windows ]
+    needs: [ check-rust-windows, build-cli-windows, check-and-build-linux, check-typescript, build-editor-windows ]
     runs-on: ubuntu-latest
 
     steps:
@@ -356,13 +356,13 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: xrf-app
+          name: xrf-editor
 
       - name: Publish the nightly application archive
         if: ${{ steps.update-nightly-tag.outcome == 'success' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload --clobber nightly xrf-app-dev-windows-x64.zip
+        run: gh release upload --clobber nightly xrf-editor-dev-windows-x64.zip
 
   release-e2e:
     if: ${{ github.ref_name == 'main' && github.event_name != 'pull_request' }}

@@ -14,7 +14,7 @@ Starts the renderer on this graphics API instead of the one chosen in the settin
 
 - Takes: `d3d12`, `vulkan` or `metal`.
 - Default: the API chosen in the settings.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 
 ### `XRF_RENDER_RAY_QUERY`
 
@@ -22,15 +22,15 @@ Set it off to stop the renderer using hardware ray queries. Traced effects then 
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: on when the GPU supports ray queries.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 
-### `XRF_APP_EXTENSIONS_DIR`
+### `XRF_EDITOR_EXTENSIONS_DIR`
 
 Directory to load unpacked browser extensions into the webview from. Each entry must be a folder with a `manifest.json`.
 
 - Takes: a path.
-- Default: `bin/xrf-app/extensions/unpacked` in the checkout.
-- Read by: `xrf-app`.
+- Default: `bin/xrf-editor/extensions/unpacked` in the checkout.
+- Read by: `xrf-editor`.
 - Only in: debug builds on Windows.
 
 ### `WGPU_VALIDATION`
@@ -39,7 +39,7 @@ Turns wgpu's API validation on or off.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: on in debug builds, off otherwise.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 
 ### `WGPU_DEBUG`
 
@@ -47,7 +47,7 @@ Turns wgpu's debug labels and markers on GPU objects on or off, for graphics deb
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: on in debug builds, off otherwise.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 
 ### `WGPU_GPU_BASED_VALIDATION`
 
@@ -55,7 +55,7 @@ Turns on the driver's GPU-based validation. It is much slower and needs `WGPU_VA
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: off.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 
 ### `WGPU_VALIDATION_INDIRECT_CALL`
 
@@ -63,7 +63,7 @@ Turns wgpu's validation of indirect draw and dispatch arguments on or off.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: on.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 
 ### `WGPU_DISCARD_HAL_LABELS`
 
@@ -71,7 +71,7 @@ When on, wgpu does not pass labels down to the graphics API's objects.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: off.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 
 ### `WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER`
 
@@ -79,7 +79,7 @@ When on, wgpu also offers adapters it does not consider compliant.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: off.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 
 ### `WGPU_STRICT_WEBGPU_COMPLIANCE`
 
@@ -87,7 +87,7 @@ When on, wgpu enforces WebGPU's limits strictly.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: off.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 
 ## Passed through
 
@@ -98,8 +98,8 @@ Read by third-party libraries. The application logs them at startup along with i
 Log filter in `env_logger` syntax, for example `info,wgpu_hal=warn`.
 
 - Takes: text.
-- Default: `info` for xrf-app (`debug` in a debug build), `error` for xrf-cli (`warn` in a debug build).
-- Read by: `xrf-app`, `xrf-cli`.
+- Default: `info` for xrf-editor (`debug` in a debug build), `error` for xrf-cli (`warn` in a debug build).
+- Read by: `xrf-editor`, `xrf-cli`.
 
 ### `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`
 
@@ -107,7 +107,7 @@ Extra Chromium switches for the webview, for example `--auto-open-devtools-for-t
 
 - Takes: text.
 - Default: the runtime's default.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 - Only in: Windows.
 
 ### `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER`
@@ -116,7 +116,7 @@ Folder of a fixed-version WebView2 runtime to use instead of the installed one.
 
 - Takes: text.
 - Default: the runtime's default.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 - Only in: Windows.
 
 ### `WEBVIEW2_RELEASE_CHANNEL_PREFERENCE`
@@ -125,7 +125,7 @@ Set it to `1` to prefer the least stable installed Edge channel over the stable 
 
 - Takes: text.
 - Default: the runtime's default.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 - Only in: Windows.
 
 ### `WEBVIEW2_USER_DATA_FOLDER`
@@ -134,7 +134,7 @@ Folder for the webview's profile, instead of the application's default.
 
 - Takes: text.
 - Default: the runtime's default.
-- Read by: `xrf-app`.
+- Read by: `xrf-editor`.
 - Only in: Windows.
 
 ## Build
@@ -147,7 +147,7 @@ Kind the build reports itself as, matched exactly. It is a label, not a Cargo pr
 
 - Takes: `development` or `optimized`.
 - Default: `local`.
-- Read by: `xrf-build-info`, `xrf-app`.
+- Read by: `xrf-build-info`, `xrf-editor`.
 
 ### `XRF_BUILD_TIMESTAMP`
 
@@ -183,11 +183,11 @@ Workflow run the build reports. GitHub Actions sets it.
 
 ### `PACKAGE_NAME`
 
-Name of the archive `package-cli` or `package-app` packs the release CLI or application into, under `target/package/`.
+Name of the archive `package-cli` or `package-editor` packs the release CLI or editor into, under `target/package/`.
 
 - Takes: text.
-- Default: `xrf-cli-<os>-x64` for `package-cli`, `xrf-app-windows-x64` for `package-app`.
-- Read by: `cargo make package-cli`, `cargo make package-app`.
+- Default: `xrf-cli-<os>-x64` for `package-cli`, `xrf-editor-windows-x64` for `package-editor`.
+- Read by: `cargo make package-cli`, `cargo make package-editor`.
 
 ### `DLSS_SDK`
 

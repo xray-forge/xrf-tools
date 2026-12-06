@@ -4,7 +4,6 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { AudioSettings } from "#/types/xrf-app-audio";
 import {
   AudioDeviceDescription,
   AudioOutputStatus,
@@ -12,6 +11,7 @@ import {
   AudioTransportState,
   SoundPeaks,
 } from "#/types/xrf-audio";
+import { AudioSettings } from "#/types/xrf-editor-audio";
 
 /** The wire name of every command of the `audio` plugin. */
 export enum EAudioCommand {

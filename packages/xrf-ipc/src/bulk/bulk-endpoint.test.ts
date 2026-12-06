@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 
 import { BulkEndpoint } from "#/bulk/bulk-endpoint";
-import { TransportEndpoint } from "#/types/xrf-app-core";
+import { TransportEndpoint } from "#/types/xrf-editor-core";
 
 const ENDPOINT: TransportEndpoint = { origin: "http://127.0.0.1:5", token: "secret" };
 

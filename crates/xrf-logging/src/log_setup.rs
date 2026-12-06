@@ -17,7 +17,7 @@ use crate::tail::log_watches::LogWatches;
 
 /// Process logging setup: console and run log file, panics included.
 pub struct LogSetup {
-  /// Application name used for log files and the first line, such as `xrf-app`.
+  /// Application name used for log files and the first line, such as `xrf-editor`.
   pub application: &'static str,
   pub version: String,
   /// Candidate log directories, best first.

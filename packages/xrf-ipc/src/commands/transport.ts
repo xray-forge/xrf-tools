@@ -2,7 +2,7 @@
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { TransportEndpoint } from "#/types/xrf-app-core";
+import { TransportEndpoint } from "#/types/xrf-editor-core";
 
 /** The wire name of every command of the `transport` plugin. */
 export enum ETransportCommand {

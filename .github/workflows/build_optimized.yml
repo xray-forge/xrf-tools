@@ -61,7 +61,7 @@ jobs:
         run: cargo make package-cli
 
       - name: Build and package the application
-        run: cargo make package-app
+        run: cargo make package-editor
 
       - name: Upload the optimized Windows CLI
         uses: actions/upload-artifact@v7
@@ -76,8 +76,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
-          name: optimized-windows-app
-          path: target/package/xrf-app-windows-x64.zip
+          name: optimized-windows-editor
+          path: target/package/xrf-editor-windows-x64.zip
           compression-level: 0
           retention-days: 1
 
@@ -131,7 +131,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: optimized-windows-app
+          name: optimized-windows-editor
 
       - uses: actions/download-artifact@v8
         with:
@@ -142,4 +142,4 @@ jobs:
       - name: Publish the optimized binaries to the nightly release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload --clobber nightly xrf-cli-windows-x64.zip xrf-app-windows-x64.zip xrf-cli-linux-x64.tar.gz
+        run: gh release upload --clobber nightly xrf-cli-windows-x64.zip xrf-editor-windows-x64.zip xrf-cli-linux-x64.tar.gz

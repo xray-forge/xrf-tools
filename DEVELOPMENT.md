@@ -4,7 +4,7 @@ Run every task with `cargo make <task>` from the repository root. The root `Make
 task runs once for the whole workspace. List them with `cargo make --list-all-steps`.
 
 CI's Windows jobs run the same tasks, so a passing `cargo make verify` means their checks pass too. The desktop tasks
-use the Tauri CLI version locked in `packages/xrf-app-ui`, so `cargo-make` is the only tool to install globally.
+use the Tauri CLI version locked in `packages/xrf-editor-ui`, so `cargo-make` is the only tool to install globally.
 
 [ENVIRONMENT.md](./ENVIRONMENT.md) lists every environment variable the binaries and the build read.
 `crates/xrf-env-flags` generates it. To add a variable, add it to that crate's table instead of reading it with
@@ -12,52 +12,52 @@ use the Tauri CLI version locked in `packages/xrf-app-ui`, so `cargo-make` is th
 
 ## Common workflows
 
-| Goal                                        | Command                        |
-| ------------------------------------------- | ------------------------------ |
-| Develop the desktop app                     | `cargo make dev-app`           |
-| Develop the desktop app with optimized Rust | `cargo make dev-app-optimized` |
-| Build the CLI for local use                 | `cargo make build-cli`         |
-| Build the desktop app for local use         | `cargo make build-app`         |
-| Run the complete pre-push check suite       | `cargo make verify`            |
+| Goal                                   | Command                           |
+| -------------------------------------- | --------------------------------- |
+| Develop the editor                     | `cargo make dev-editor`           |
+| Develop the editor with optimized Rust | `cargo make dev-editor-optimized` |
+| Build the CLI for local use            | `cargo make build-cli`            |
+| Build the editor for local use         | `cargo make build-editor`         |
+| Run the complete pre-push check suite  | `cargo make verify`               |
 
-`dev-app` starts the Tauri backend and the Vite UI in watch mode. Use `serve-backend` or `serve-ui` when working on one
-layer independently or need to attach debugger.
+`dev-editor` starts the Tauri backend and the Vite UI in watch mode. Use `serve-backend` or `serve-ui` when working on
+one layer independently or need to attach debugger.
 
 Local development and tests use Rust optimization level 0 and line tables only for faster builds: panics and backtraces
 name files and lines, but a debugger cannot inspect variables. `serve-backend` and the IDE run configuration
 `tauri: debug` build the `debugging` profile, with full debug information, in its own `target/debugging` folder.
 
-Use `cargo make dev-app-optimized` for renderer and viewer work or expensive asset operations: it runs Tauri with the
+Use `cargo make dev-editor-optimized` for renderer and viewer work or expensive asset operations: it runs Tauri with the
 `dev-optimized` profile (workspace crates at level 1, dependencies at level 3) in its own `target/dev-optimized` folder,
-so it never rebuilds what `dev-app` built. The IDE run configuration `tauri: dev-optimized` does the same. Profile with
-`cargo make dev-app-profiling`: the `profiling` profile builds release code with line tables, unstripped, in
+so it never rebuilds what `dev-editor` built. The IDE run configuration `tauri: dev-optimized` does the same. Profile
+with `cargo make dev-editor-profiling`: the `profiling` profile builds release code with line tables, unstripped, in
 `target/profiling`, so a profiler measures and names the code that ships.
 
 ## Task reference
 
 ### Development
 
-| Task                | What it does                                                        |
-| ------------------- | ------------------------------------------------------------------- |
-| `dev-app`           | Runs the desktop backend and UI in watch mode.                      |
-| `dev-app-optimized` | Runs the same watch mode with DLSS and the `dev-optimized` profile. |
-| `dev-app-profiling` | Runs the same watch mode with DLSS and the `profiling` profile.     |
-| `serve-backend`     | Runs the desktop backend without the UI dev server, for a debugger. |
-| `serve-ui`          | Runs the Vite UI dev server without the backend.                    |
+| Task                   | What it does                                                         |
+| ---------------------- | -------------------------------------------------------------------- |
+| `dev-editor`           | Runs the editor's backend and UI in watch mode.                      |
+| `dev-editor-optimized` | Runs the same watch mode with DLSS and the `dev-optimized` profile.  |
+| `dev-editor-profiling` | Runs the same watch mode with DLSS and the `profiling` profile.      |
+| `serve-backend`        | Runs the editor's backend without the UI dev server, for a debugger. |
+| `serve-ui`             | Runs the Vite UI dev server without the backend.                     |
 
 ### Build
 
-| Task                | What it does                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `build-cli`         | Builds the CLI in debug mode.                                                                                                  |
-| `build-cli-release` | Builds the CLI in release mode.                                                                                                |
-| `build-app`         | Builds the desktop application in debug mode, without DLSS.                                                                    |
-| `build-app-release` | Builds the desktop application in release mode, with DLSS, from cleared resources. Sets `XRF_BUILD_KIND=optimized` unless set. |
-| `package-cli`       | Builds the release CLI and packs it into `target/package/<PACKAGE_NAME>`, a `.zip` on Windows and a `.tar.gz` on Linux.        |
-| `package-app`       | Builds the release application and packs it into `target/package/<PACKAGE_NAME>.zip`.                                          |
-| `fetch-sdks`        | Fetches the pinned DLSS SDK, Vulkan headers, libclang, DXC, Steam Audio, SDL and Jolt into `.sdks/`.                           |
+| Task                   | What it does                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `build-cli`            | Builds the CLI in debug mode.                                                                                           |
+| `build-cli-release`    | Builds the CLI in release mode.                                                                                         |
+| `build-editor`         | Builds the editor in debug mode, without DLSS.                                                                          |
+| `build-editor-release` | Builds the editor in release mode, with DLSS, from cleared resources. Sets `XRF_BUILD_KIND=optimized` unless set.       |
+| `package-cli`          | Builds the release CLI and packs it into `target/package/<PACKAGE_NAME>`, a `.zip` on Windows and a `.tar.gz` on Linux. |
+| `package-editor`       | Builds the release editor and packs it into `target/package/<PACKAGE_NAME>.zip`.                                        |
+| `fetch-sdks`           | Fetches the pinned DLSS SDK, Vulkan headers, libclang, DXC, Steam Audio, SDL and Jolt into `.sdks/`.                    |
 
-`package-cli` names the archive `xrf-cli-<os>-x64` and `package-app` names it `xrf-app-windows-x64` unless
+`package-cli` names the archive `xrf-cli-<os>-x64` and `package-editor` names it `xrf-editor-windows-x64` unless
 `PACKAGE_NAME` is set. `fetch-sdks` skips anything already at its pinned version, so repeated runs fetch nothing.
 
 ### Verification
@@ -102,16 +102,16 @@ Change the scope in `Makefile.toml`. CI follows, because every job runs these ta
 
 ## Prerequisites
 
-See the [build requirements](./README.md#build-from-source). The desktop app needs the Rust toolchain, Node.js and
-pnpm; the Tauri CLI comes locked with `packages/xrf-app-ui`. The CLI-only tasks need Rust and Cargo Make.
+See the [build requirements](./README.md#build-from-source). The editor needs the Rust toolchain, Node.js and
+pnpm; the Tauri CLI comes locked with `packages/xrf-editor-ui`. The CLI-only tasks need Rust and Cargo Make.
 
 The renderer's water and rain maps (`crates/xrf-renderer/assets/water`, `assets/rain`) are stored in Git LFS. Install
 it before cloning (`git lfs install`), or run `git lfs pull` after: without it the tree holds pointer files in their
-place and `package-app` refuses to pack.
+place and `package-editor` refuses to pack.
 
 On Windows the application ships DXC, which D3D12 compiles shader model 6 with: `cargo make fetch-sdks` places the
 pinned release in `.sdks/dxc`, and `tauri.windows.conf.json` copies it into the renderer's bundle. Every task that
-builds the application fetches it first; a plain `cargo build -p xrf-app` wants it fetched once.
+builds the application fetches it first; a plain `cargo build -p xrf-editor` wants it fetched once.
 
 Every build of the application links Valve's Steam Audio (Apache-2.0, through the `audionimbus` crate) for its
 acoustics:
@@ -122,10 +122,9 @@ acoustics:
 - Its bindings need libclang: `.cargo/config.toml` points `LIBCLANG_PATH` at `.sdks/libclang`, the fetched one on
   Windows and a link to the system's elsewhere (Xcode's command line tools, libclang-dev or LLVM).
 - The library loads when the audio starts, so where it is missing or broken sound plays dry and the Sound panel says
-  why. On Windows every binary delay-loads `phonon.dll` (`.cargo/config.toml`); on macOS the app's and the game's build
-  scripts link it weakly.
-  `tauri.windows.conf.json` and `tauri.macos.conf.json` copy it and its notices into `resources/audio/steam-audio/`; a
-  development build loads it from `.sdks/steam-audio`.
+  why. On Windows every binary delay-loads `phonon.dll` (`.cargo/config.toml`); on macOS the editor's and the game's
+  build scripts link it weakly. `tauri.windows.conf.json` and `tauri.macos.conf.json` copy it and its notices into
+  `resources/audio/steam-audio/`; a development build loads it from `.sdks/steam-audio`.
 - `xrf-audio` builds without it when its `steam-audio` feature is off, playing dry; Linux CI tests it that way.
 
 The native game uses SDL 3 (zlib licence, through the `sdl3` crate) for its window and input, linked against SDL's own
@@ -143,11 +142,10 @@ Linux have none.
 
 ### DLSS
 
-The desktop app upscales with NVIDIA DLSS when built with the `dlss` feature (`cargo build -p xrf-app --features dlss`),
+The editor upscales with NVIDIA DLSS when built with the `dlss` feature (`cargo build -p xrf-editor --features dlss`),
 on an RTX GPU, with either graphics API. NVIDIA ships the SDK only for x86-64 Windows and Linux; on other targets,
-including macOS, the feature builds as if off. `dev-app` and `build-app` build without it and need none of the setup
-below.
-`build-app-release`, `dev-app-optimized`, `dev-app-profiling`, `lint` and `test` build with it.
+including macOS, the feature builds as if off. `dev-editor` and `build-editor` build without it and need none of the
+setup below. `build-editor-release`, `dev-editor-optimized`, `dev-editor-profiling`, `lint` and `test` build with it.
 
 - `cargo make fetch-sdks` checks the DLSS SDK and Vulkan's C headers out into `.sdks/`, each pinned to a commit, only
   the files the build reads, and on Windows places LLVM's libclang there for bindgen. Whatever is already there at the
@@ -158,7 +156,7 @@ below.
   missing or points at another library, or set `LIBCLANG_PATH`. On Linux the archives are unpacked with `unzip`, which
   must be installed.
 - A build with the feature copies `nvngx_dlss.dll`, `nvngx_dlssd.dll` and NVIDIA's `LICENSE.txt` into its profile's
-  `resources/renderer/dlss/` (`bin/xrf-app/tauri.dlss.conf.json`). NVIDIA's licence lets them ship only inside the
+  `resources/renderer/dlss/` (`bin/xrf-editor/tauri.dlss.conf.json`). NVIDIA's licence lets them ship only inside the
   application, under terms as protective as its own, so they are never committed.
 - wgpu and naga come from the `xray-forge/xrf-wgpu` fork (`[patch.crates-io]` in `Cargo.toml`): a wgpu release with
   its commits on top: the D3D12 command list a HAL encoder records into exposed, which NGX records DLSS into, with the
@@ -169,6 +167,6 @@ below.
 ### Tracy
 
 A capture build for [Tracy](https://github.com/wolfpld/tracy) is the `profiling` profile (release code with line
-tables) with the app's `tracy` feature, the renderer's zones, GPU zones and frame marks, built with the `tracy`
+tables) with the editor's `tracy` feature, the renderer's zones, GPU zones and frame marks, built with the `tracy`
 profile into a target folder of its own, so switching never rebuilds the others:
-`cargo build -p xrf-app --profile tracy --features tracy,dlss`. Tracy's profiler connects to the running app.
+`cargo build -p xrf-editor --profile tracy --features tracy,dlss`. Tracy's profiler connects to the running editor.

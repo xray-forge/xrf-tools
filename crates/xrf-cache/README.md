@@ -1,7 +1,7 @@
 # xrf-cache
 
 On-disk application caches for data that can be rebuilt, such as the renderer's compiled pipelines. Each client gets
-its own folder, and all folders are pruned together by age and size. The desktop app uses it, and any native host can
+its own folder, and all folders are pruned together by age and size. The editor uses it, and any native host can
 build the same caches over its own folder.
 
 ## Caches
@@ -18,7 +18,7 @@ until the rest fit the size limit. It returns an `AppCacheEviction` with what wa
 - `AppCache::is_own_file(name)` tells these bookkeeping files apart from client data.
 
 `AppCachePolicy` sets the age and size limits. `DEFAULT_APP_CACHE_POLICY` is a week unused and five gibibytes, and is
-exported to the app's page as a generated constant.
+exported to the editor's page as a generated constant.
 
 ## Client cache
 

@@ -219,7 +219,8 @@ const ARCHIVED_TOOLS = [
   },
   {
     // DXC 1.9.2609 (September 2026), which the renderer's D3D12 compiles shader model 6 with, ray queries among it; the
-    // application ships it beside its executable, as `bin/xrf-app/tauri.windows.conf.json` maps it, with its licences.
+    // application ships it beside its executable, as `bin/xrf-editor/tauri.windows.conf.json` maps it, with its
+    // licences.
     name: "dxc",
     archives: [
       {
@@ -255,7 +256,7 @@ const ARCHIVED_TOOLS = [
   {
     // Steam Audio 4.8.1 (February 2026), the audio's acoustics: `audionimbus-sys` links the library (`STEAMAUDIO_LIB_DIR`
     // in `.cargo/config.toml`), and the application ships it with Valve's licence and its third-party notices, as
-    // `bin/xrf-app/tauri.windows.conf.json` and `tauri.macos.conf.json` map them.
+    // `bin/xrf-editor/tauri.windows.conf.json` and `tauri.macos.conf.json` map them.
     name: "steam-audio",
     archives: [
       {

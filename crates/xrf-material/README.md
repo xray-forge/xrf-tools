@@ -11,7 +11,7 @@ A surface declares two independent things, and neither is stored in the mesh:
 
 A mesh's diffuse texture name does not determine its alpha mode; its shader does.
 
-The renderer, the desktop app's level, model and texture views, and the texture verifier use it. Binary THM parsing is
+The renderer, the editor's level, model and texture views, and the texture verifier use it. Binary THM parsing is
 in [xrf-thm](../xrf-thm/README.md); the shader library and scripts are in [xrf-shaders](../xrf-shaders/README.md).
 
 ## Describe a material and a surface
