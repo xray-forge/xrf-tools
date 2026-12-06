@@ -1,21 +1,23 @@
 # xrf-cli-particle
 
-The `particle` commands of `xrf-cli`, over particle libraries (`particles.xr`): `find`, `info`, `inspect`, `list`,
-`pack`, `unpack`, `repack`, `re-unpack`, `verify`. The format work is `xrf-particles`'s; this crate owns what only the
-CLI does with them: each command's arguments, its sweeps, checks and fixes, what it tells a person, and the typed result
-it deposits for `--json` or `--report`. The packed-file commands are `xrf-cli-core`'s, registered over this crate's
-format type as `xrf-cli-spawn` registers its own.
+The `particle` commands of `xrf-cli`, over particle libraries (`particles.xr`). `list` lists the effects and groups a
+library holds, `find` finds the effects drawing with a texture or shader or running an action and the groups playing an
+effect, `inspect` explains one effect or group, and `info` prints what a library holds. `pack`, `unpack`, `repack`,
+`re-unpack` and `verify` are the shared packed-file commands of `xrf-cli-core`, registered over this crate's format
+type. Reading and writing libraries are `xrf-particles`'s work; this crate owns the arguments, the reports and how names
+are matched.
 
 ## Layout
 
 - `particle_group.rs`: `ParticleGroup`, the domain as the binary registers it.
-- One folder per command (`find/`, `info/`, `inspect/`, `list/`), holding `command.rs`, its `report.rs` and the report's
-  nested shapes.
-- `particles_file_format.rs`: A particle library as the shared packed-file commands read and write it.
-- `particles_file_input.rs`: A `particles.xr` as a command's input.
-- `particle_names.rs`: how the particle commands compare names a person types with names a library holds, alike in every
-  command.
-- `tests` and `fixtures`: the synthetic files the command tests share.
+- One folder per command of its own (`find/`, `info/`, `inspect/`, `list/`), each holding `command.rs` and `report.rs`
+  with its nested shapes.
+- `particles_file_format.rs`: a particle library as the shared packed-file commands read and write it.
+- `particles_file_input.rs`: a `particles.xr` as a command's input, and its opening.
+- `particle_names.rs`: how every particle command matches a name a person types against the library, as the engine
+  compares them: in any case, with either slash, and a texture without its extension.
+- `tests` and `fixtures`: the tests of the packed-file commands over a library, and the synthetic library every
+  command test shares.
 
 ## Checks
 

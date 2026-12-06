@@ -1,16 +1,18 @@
 # xrf-cli-dds
 
-The `dds` commands of `xrf-cli`, over DDS textures: `convert`, `crop`, `info`, `make-bump`. The format work is `xrf-dds`
-and `xrf-texture`'s; this crate owns what only the CLI does with them: each command's arguments, its sweeps, checks and
-fixes, what it tells a person, and the typed result it deposits for `--json` or `--report`.
+The `dds` commands of `xrf-cli`, over DDS textures: `convert` re-encodes a texture with its mip chain rebuilt, `crop`
+cuts a region into a new file, `info` prints what a file holds, and `make-bump` generates the `_bump` and `_bump#` pair
+from a height map. Decoding and encoding are `xrf-dds`'s work, cropping and bump generation `xrf-texture`'s; this crate
+owns the arguments and the reports.
 
 ## Layout
 
 - `dds_group.rs`: `DdsGroup`, the domain as the binary registers it.
-- One folder per command (`convert/`, `crop/`, `info/`, `make_bump/`), holding `command.rs`, its `report.rs` and the
-  report's nested shapes.
-- `dds_compatibility_report.rs`: one renderer's answer about a format.
-- `dds_encode_arguments.rs`: `--mip-filter` and `--quality`.
+- One folder per command (`convert/`, `crop/`, `info/`, `make_bump/`), each holding `command.rs` and `report.rs` with
+  its nested shapes.
+- `dds_compatibility_report.rs`: whether each renderer supports, refuses or has not been checked against a written
+  format, as `convert` and `make-bump` report it.
+- `dds_encode_arguments.rs`: `--mip-filter` and `--quality`, the encoder settings both writing commands take.
 
 ## Checks
 

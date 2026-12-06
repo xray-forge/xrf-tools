@@ -1,14 +1,17 @@
 # xrf-cli-translation
 
-The `translation` commands of `xrf-cli`, over translation files: `build`, `format`, `initialize`, `parse`, `verify`. The
-format work is `xrf-translation`'s; this crate owns what only the CLI does with them: each command's arguments, its
-sweeps, checks and fixes, what it tells a person, and the typed result it deposits for `--json` or `--report`.
+The `translation` commands of `xrf-cli`, over translation sources and the XML string tables the game loads. `parse`
+turns XML translations into JSON sources, `initialize` gives each id a `null` placeholder for every language it has no
+text in, `format` normalizes JSON
+sources, `build` writes them into gamedata as string tables, and `verify` checks that sources build to tables the game
+loads as written and are translated into every language. Reading, writing and checking translations are
+`xrf-translation`'s work; this crate owns the arguments and the reports.
 
 ## Layout
 
 - `translation_group.rs`: `TranslationGroup`, the domain as the binary registers it.
-- One folder per command (`build/`, `format/`, `initialize/`, `parse/`, `verify/`), holding `command.rs`, its
-  `report.rs` and the report's nested shapes.
+- One folder per command (`build/`, `format/`, `initialize/`, `parse/`, `verify/`), each holding `command.rs`;
+  `verify/` also holds `report.rs`.
 
 ## Checks
 

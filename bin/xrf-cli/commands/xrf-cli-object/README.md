@@ -1,15 +1,16 @@
 # xrf-cli-object
 
-The `object` commands of `xrf-cli`, over SDK editable objects (`.object`): `compile`, `decompile`, `verify`. The format
-work is `xrf-editable-object`, `xrf-ogf` and `xrf-rawdata`'s; this crate owns what only the CLI does with them: each
-command's arguments, its sweeps, checks and fixes, what it tells a person, and the typed result it deposits for `--json`
-or `--report`.
+The `object` commands of `xrf-cli`, over SDK editable objects (`.object`). `compile` turns an object into the OGF the
+engine loads, or into a `.dm` detail model; `decompile` turns an OGF or a `.dm` back into an object with a
+`.object.xrf.json` provenance sidecar; `verify` compiles an object in memory and compares it with the OGF it should
+stand in for, one check per area the engine reads. Reading objects is `xrf-editable-object`'s work, OGF files
+`xrf-ogf`'s, and the conversions and the comparison `xrf-rawdata`'s; this crate owns the arguments and the reports.
 
 ## Layout
 
 - `object_group.rs`: `ObjectGroup`, the domain as the binary registers it.
-- One folder per command (`compile/`, `decompile/`, `verify/`), holding `command.rs`, its `report.rs` and the report's
-  nested shapes.
+- One folder per command (`compile/`, `decompile/`, `verify/`), each holding `command.rs`; `verify/` also holds
+  `report.rs`.
 
 ## Checks
 

@@ -1,18 +1,21 @@
 # xrf-cli-spawn
 
-The `spawn` commands of `xrf-cli`, over spawn files (a game's `all.spawn` and a level's spawn list): `build`, `info`,
-`pack`, `unpack`, `repack`, `re-unpack`, `verify`. The format work is `xrf-spawn` and `xrf-spawn-builder`'s; this crate
-owns what only the CLI does with them: each command's arguments, its sweeps, checks and fixes, what it tells a person,
-and the typed result it deposits for `--json` or `--report`. The packed-file commands are `xrf-cli-core`'s, registered
-over this crate's format type as `xrf-cli-particle` registers its own.
+The `spawn` commands of `xrf-cli`, over spawn files: a game's `all.spawn` and a level's spawn list (`level.spawn`).
+`build` builds a game spawn from a gamedata root's levels, the same levels always giving the same file, and `info`
+prints what a spawn file holds. `pack`, `unpack`, `repack`, `re-unpack` and `verify` are the shared packed-file commands
+of `xrf-cli-core`, registered over this crate's format type. Reading and writing spawn files are `xrf-spawn`'s work and
+building one `xrf-spawn-builder`'s; this crate owns the arguments and the reports.
 
 ## Layout
 
 - `spawn_group.rs`: `SpawnGroup`, the domain as the binary registers it.
-- One folder per command (`build/`, `info/`), holding `command.rs`, its `report.rs` and the report's nested shapes.
-- `spawn_file_format.rs`: either kind of `.spawn` as the shared packed-file commands read, verify, unpack and pack it,
-  its file or its folder telling which kind it is.
-- `tests` and `fixtures`: the synthetic files the command tests share.
+- One folder per command of its own (`build/`, `info/`); `info/` holds `command.rs` and `report.rs` with its nested
+  shapes, `build/` only `command.rs`.
+- `spawn_file_format.rs`: either kind of spawn file as the shared packed-file commands read and write it, the file or
+  folder itself telling which kind it is. Unpacking a level's spawn list also reports how many objects it wrote typed
+  and how many verbatim.
+- `tests` and `fixtures`: the tests of the packed-file commands over both kinds, and the synthetic spawns the command
+  tests share.
 
 ## Checks
 

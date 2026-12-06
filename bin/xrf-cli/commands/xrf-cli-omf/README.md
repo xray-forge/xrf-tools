@@ -1,15 +1,16 @@
 # xrf-cli-omf
 
-The `omf` commands of `xrf-cli`, over OMF motion banks: `duplicate-motion`, `filter-motions`, `info`, `rename-motions`,
-`repack`. The format work is `xrf-omf` and `workspace`'s; this crate owns what only the CLI does with them: each
-command's arguments, its sweeps, checks and fixes, what it tells a person, and the typed result it deposits for `--json`
-or `--report`.
+The `omf` commands of `xrf-cli`, over OMF motion files: `info` prints what a file holds; `duplicate-motion`,
+`filter-motions` and `rename-motions` copy, keep or rename its motions; and `repack` rewrites a file or, with
+`--verify`, checks that every OMF file under a path serializes back into the bytes it was read from. Reading and writing
+the format are `xrf-omf`'s work; this crate owns the arguments, the reports and the `repack --verify` round trip.
 
 ## Layout
 
 - `omf_group.rs`: `OmfGroup`, the domain as the binary registers it.
-- One folder per command (`duplicate_motion/`, `filter_motions/`, `info/`, `rename_motions/`, `repack/`), holding
-  `command.rs`, its `report.rs` and the report's nested shapes.
+- One folder per command (`duplicate_motion/`, `filter_motions/`, `info/`, `rename_motions/`, `repack/`), each holding
+  `command.rs` and `report.rs` with its nested shapes. `repack/` also holds each file's outcome and the run's
+  statistics.
 
 ## Checks
 

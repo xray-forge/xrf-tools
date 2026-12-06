@@ -1,13 +1,14 @@
 # xrf-cli-externs
 
-The `externs` commands of `xrf-cli`, over the script externs the engine declares: `export`. The format work is
-`xrf-export`'s; this crate owns what only the CLI does with them: each command's arguments, its sweeps, checks and
-fixes, what it tells a person, and the typed result it deposits for `--json` or `--report`.
+The `externs` commands of `xrf-cli`: `export` reads a tree of TypeScript extern declarations and writes them as a JSON,
+XML or HTML artifact, or with `--check` verifies an existing artifact still describes them. Parsing the declarations and
+writing the artifact are `xrf-export`'s work; this crate owns the arguments, the reports, and the `--check` verdict,
+which counts unparsable declarations and a stale artifact as findings and only an unreadable input as a failure.
 
 ## Layout
 
 - `externs_group.rs`: `ExternsGroup`, the domain as the binary registers it.
-- One folder per command (`export/`), holding `command.rs`, its `report.rs` and the report's nested shapes.
+- `export/`: `command.rs`, `report.rs` for a write, and `externs_check_report.rs` for a check.
 
 ## Checks
 

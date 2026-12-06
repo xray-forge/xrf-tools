@@ -1,17 +1,22 @@
 # xrf-cli-ltx
 
-The `ltx` commands of `xrf-cli`, over LTX configurations: `find`, `format`, `inspect`, `list`, `verify`. The format work
-is `xrf-ltx`, `xrf-ltx-inspect` and `xrf-ltx-project`'s; this crate owns what only the CLI does with them: each
-command's arguments, its sweeps, checks and fixes, what it tells a person, and the typed result it deposits for `--json`
-or `--report`.
+The `ltx` commands of `xrf-cli`, over LTX configurations, read from a folder of configs or a whole game installation.
+`list` lists the configs a project holds and the role each plays, `find` finds where a section or field is written,
+declared or patched, `inspect` explains one resolved section and where each value comes from, `format` formats LTX and
+INI files, and `verify` checks them. Parsing is `xrf-ltx`'s work; the project, its formatter and its checks are
+`xrf-ltx-project`'s; and the inventory, search and section resolution behind `list`, `find` and `inspect` are
+`xrf-ltx-inspect`'s. This crate owns the arguments, the reports and how a project is opened.
 
 ## Layout
 
 - `ltx_group.rs`: `LtxGroup`, the domain as the binary registers it.
-- One folder per command (`find/`, `format/`, `inspect/`, `list/`, `verify/`), holding `command.rs`, its `report.rs` and
-  the report's nested shapes.
-- `ltx_installation.rs`: how every LTX command tells a game installation from a folder of configs, and mounts one.
-- `ltx_project_opening.rs`: opens the LTX project a command was pointed at, directory or installation.
+- One folder per command (`find/`, `format/`, `inspect/`, `list/`, `verify/`), each holding `command.rs` and, where the
+  command defines its own result, `report.rs` with its nested shapes. `format/` also holds the selection of files a run
+  formats and those it declines.
+- `ltx_installation.rs`: how every LTX command tells a game installation from a folder of configs: only a path directly
+  holding an `fsgame` file is an installation, mounted with its archives.
+- `ltx_project_opening.rs`: opens the project a command was pointed at, so the reading commands and `ltx verify` agree
+  on which files a tree holds, archived configs included.
 
 ## Checks
 
