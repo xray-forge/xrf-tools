@@ -110,8 +110,8 @@ impl GameRunning {
       level,
       levels,
     } = session;
-    let seed: u64 = state.progress.seed;
-    let player: ObjectId = state.progress.player;
+    let seed: u64 = state.world.random.get_seed();
+    let player: ObjectId = state.world.player;
     let entered: u32 = state.level.entered;
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 

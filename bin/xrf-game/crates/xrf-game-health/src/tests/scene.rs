@@ -7,6 +7,7 @@ use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader,
 };
+use xrf_game_world::RandomStreams;
 use xrf_spawn::ClsId;
 
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
@@ -28,6 +29,8 @@ pub(crate) struct Scene {
   visuals: CreatureVisualConfigs,
   equipment: SceneEquipment,
   hooks: HookRegistry,
+  /// The game's random streams sizing wounds.
+  random: RandomStreams,
   time: LoopTime,
   /// Game seconds a simulated second.
   time_factor: f32,
@@ -47,6 +50,7 @@ impl Scene {
       visuals: CreatureVisualConfigs::default(),
       equipment: SceneEquipment::default(),
       hooks: HealthHooks::of_defaults().expect("registered"),
+      random: RandomStreams::new(Self::SEED),
       time: LoopTime::new(Self::STEP),
       time_factor: 0.0,
     }
@@ -194,7 +198,7 @@ impl Scene {
         equipment: &self.equipment,
         hooks: &self.hooks,
         damages: &mut damages,
-        seed: Self::SEED,
+        random: &mut self.random,
         game_step: Self::STEP.mul_f32(self.time_factor),
       },
     )?;

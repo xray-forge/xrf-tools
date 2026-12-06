@@ -38,7 +38,7 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
     )
   };
   let item: ObjectId = game
-    .progress
+    .world
     .objects
     .create(lying, Some(SPAWN_LEVEL))
     .expect("an id for the rifle");
@@ -87,7 +87,7 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
   let (mut game, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 1.0));
   let owner: u64 = player_id().get_raw();
   let standing: Vec3 = game
-    .progress
+    .world
     .objects
     .get_records()
     .get(player_id())
@@ -110,16 +110,10 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
   );
 
   // No AI map here, so the item lies where the view points, flattened: along +Z from the actor's feet.
-  let lying: Vec3 = game
-    .progress
-    .objects
-    .get_records()
-    .get(item)
-    .expect("the rifle")
-    .position;
+  let lying: Vec3 = game.world.objects.get_records().get(item).expect("the rifle").position;
 
   assert!(lying.distance(standing + Vec3::Z * GameState::DROP_AHEAD) < 1e-5);
-  assert_eq!(game.progress.objects.get_parent(item), None);
+  assert_eq!(game.world.objects.get_parent(item), None);
   assert_eq!(game.inventory.get_place(item), None);
   assert_eq!(game.get_frame().active_item, None);
 }

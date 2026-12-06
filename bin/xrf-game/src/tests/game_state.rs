@@ -12,6 +12,7 @@ use xrf_game_movement::{
 use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
+use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
 
@@ -44,6 +45,7 @@ fn assert_near(actual: Vec3, expected: Vec3) {
 /// End state of a recorded session replay.
 struct Replay {
   frames: Vec<LoopFrame<GameFrame>>,
+  world: GameWorld,
   progress: GameProgress,
   movement: Movement,
 }
@@ -108,14 +110,14 @@ fn counts_the_players_teleports_in_the_registry_and_poses_each_object_with_its_o
   stepper.step([]).expect("a step");
 
   // Teleported once at the start, then flown, never stood: moved, so counted nowhere.
-  assert_eq!(stepper.get_state().progress.objects.get_teleports(player_id()), 1);
+  assert_eq!(stepper.get_state().world.objects.get_teleports(player_id()), 1);
 
   stepper
     .step([GameCommand::Movement(MovementCommand::SetCamera(camera))])
     .expect("a step");
 
   let frame: LoopFrame<GameFrame> = stepper.get_frame();
-  let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
+  let objects: &ObjectRegistry = &stepper.get_state().world.objects;
 
   assert_eq!(objects.get_teleports(player_id()), 2);
   assert_eq!(frame.state.teleports, 2);
@@ -129,10 +131,10 @@ fn counts_the_players_teleports_in_the_registry_and_poses_each_object_with_its_o
   let teleported: ObjectId = ObjectId::of_index(3);
   let place: ObjectPlace = ObjectPlace {
     position: Vec3::new(0.0, 0.0, 70.0),
-    ..state.progress.objects.get_place(teleported).expect("a place")
+    ..state.world.objects.get_place(teleported).expect("a place")
   };
 
-  assert!(state.progress.objects.teleport_to(teleported, place));
+  assert!(state.world.objects.teleport_to(teleported, place));
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
@@ -155,14 +157,14 @@ fn counts_the_players_teleports_in_the_registry_and_poses_each_object_with_its_o
 fn releases_an_object_from_every_table_of_the_state() {
   let mut state: GameState = state();
   let released: ObjectId = ObjectId::of_index(2);
-  let place: ObjectPlace = state.progress.objects.get_place(released).expect("a place");
+  let place: ObjectPlace = state.world.objects.get_place(released).expect("a place");
 
-  state.progress.objects.bring_online(released, 0);
-  assert!(state.progress.objects.teleport_to(released, place));
+  state.world.objects.bring_online(released, 0);
+  assert!(state.world.objects.teleport_to(released, place));
   assert!(state.release(released));
   assert!(!state.release(released));
 
-  let objects: &ObjectRegistry = &state.progress.objects;
+  let objects: &ObjectRegistry = &state.world.objects;
 
   assert!(objects.get_lifecycle().is_empty(), "the release was handed on");
   assert!(objects.get_records().get(released).is_none());
@@ -175,24 +177,24 @@ fn releases_an_object_from_every_table_of_the_state() {
 fn hands_on_what_was_done_to_objects_before_a_command_and_in_each_step() {
   let mut state: GameState = state();
 
-  state.progress.objects.bring_online(ObjectId::of_index(2), 0);
-  assert!(!state.progress.objects.get_lifecycle().is_empty());
+  state.world.objects.bring_online(ObjectId::of_index(2), 0);
+  assert!(!state.world.objects.get_lifecycle().is_empty());
 
   // The state hands on what is pending whenever the loop asks it.
   state.apply_deferred();
-  assert!(state.progress.objects.get_lifecycle().is_empty());
+  assert!(state.world.objects.get_lifecycle().is_empty());
 
   // A change before a command is handed on with it, and A-Life's switch after its step.
-  state.progress.objects.bring_online(ObjectId::of_index(3), 0);
+  state.world.objects.bring_online(ObjectId::of_index(3), 0);
 
-  let online: usize = state.progress.objects.get_online().len();
+  let online: usize = state.world.objects.get_online().len();
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
   stepper
     .step([GameCommand::Time(GameTimeCommand::SetFactor { factor: 2.0 })])
     .expect("a step");
 
-  let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
+  let objects: &ObjectRegistry = &stepper.get_state().world.objects;
 
   assert!(objects.get_online().len() > online);
   assert!(objects.get_lifecycle().is_empty());
@@ -391,14 +393,14 @@ fn switches_objects_online_around_the_player_as_it_flies_and_writes_its_record()
   }
 
   let camera_z: f32 = stepper.get_frame().state.camera.position.z;
-  let progress: &GameProgress = &stepper.get_state().progress;
-  let online: Vec<u32> = progress
+  let world: &GameWorld = &stepper.get_state().world;
+  let online: Vec<u32> = world
     .objects
     .get_online()
     .iter()
     .map(|(id, _)| id.get_index())
     .collect();
-  let player: &ObjectRecord = progress
+  let player: &ObjectRecord = world
     .objects
     .get_records()
     .get(player_id())
@@ -456,6 +458,7 @@ fn steps_a_recorded_session_to_the_same_frames_and_state_every_time() {
 
     Replay {
       frames,
+      world: stepper.get_state().world.clone(),
       progress: stepper.get_state().progress.clone(),
       movement: stepper.get_state().movement.clone(),
     }
@@ -465,6 +468,7 @@ fn steps_a_recorded_session_to_the_same_frames_and_state_every_time() {
   let first_frames: &[LoopFrame<GameFrame>] = &first.frames;
 
   assert_eq!(first.frames, second.frames);
+  assert!(first.world == second.world);
   assert!(first.progress == second.progress);
   assert_eq!(first.movement, second.movement);
   assert!(
@@ -492,7 +496,7 @@ fn read(game_loop: &GameLoop<GameState>) -> Seen {
         tick: stepper.get_time().tick,
         graph_level: state.level.graph_level,
         camera: *state.movement.get_camera(),
-        objects: state.progress.objects.get_records().len(),
+        objects: state.world.objects.get_records().len(),
         elapsed: state.progress.time.get_elapsed(),
       }
     })
@@ -559,7 +563,7 @@ fn holds_player(objects: &ObjectRegistry, level: u8) -> bool {
 #[test]
 fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawns() {
   let started: GameState = state();
-  let place: ObjectPlace = started.progress.objects.get_place(player_id()).expect("a place");
+  let place: ObjectPlace = started.world.objects.get_place(player_id()).expect("a place");
 
   // Where movement stands its feet, on the level played, teleported with no way between; on no vertex of a graph that
   // holds none, nor a node of a level without an AI map.
@@ -568,7 +572,7 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
   assert_eq!((place.game_vertex, place.level_vertex), (None, None));
   assert_eq!(
     travel_state()
-      .progress
+      .world
       .objects
       .get_place(player_id())
       .expect("a place")
@@ -576,16 +580,16 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
     Some(0),
     "the level's vertex nearest the feet"
   );
-  assert!(holds_player(&started.progress.objects, LEVEL));
-  assert!(!holds_player(&started.progress.objects, SPAWN_LEVEL));
-  assert_eq!(started.progress.objects.get_teleports(player_id()), 1);
+  assert!(holds_player(&started.world.objects, LEVEL));
+  assert!(!holds_player(&started.world.objects, SPAWN_LEVEL));
+  assert_eq!(started.world.objects.get_teleports(player_id()), 1);
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), started);
 
   stepper.step([press_forward()]).expect("a step");
   stepper.step([]).expect("a step");
 
-  let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
+  let objects: &ObjectRegistry = &stepper.get_state().world.objects;
 
   // Kept on the level played as it flies, moved there, never teleported again.
   assert_eq!(objects.get_level(player_id()), Some(LEVEL));
@@ -634,7 +638,7 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
 
   let entered: LoopFrame<GameFrame> = stepper.get_frame();
   let state: &GameState = stepper.get_state();
-  let objects: &ObjectRegistry = &state.progress.objects;
+  let objects: &ObjectRegistry = &state.world.objects;
   let place: ObjectPlace = objects.get_place(player_id()).expect("a place");
 
   // On the arrival vertex's level point, game and level vertices, angles zero.
@@ -737,7 +741,7 @@ fn stands_the_player_on_no_level_where_the_graph_holds_none_and_the_switch_rests
   stepper.step([]).expect("a step");
 
   let state: &GameState = stepper.get_state();
-  let objects: &ObjectRegistry = &state.progress.objects;
+  let objects: &ObjectRegistry = &state.world.objects;
 
   assert_eq!(objects.get_level(player_id()), None);
   assert!(!holds_player(objects, LEVEL) && !holds_player(objects, SPAWN_LEVEL));

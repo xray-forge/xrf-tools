@@ -29,6 +29,7 @@ use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_sound::{MaterialSounds, MaterialSoundsConfig, SoundHooks};
 use xrf_game_vitals::Stamina;
 use xrf_game_weapons::{WeaponHand, WeaponHooks, Weapons};
+use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
 use xrf_logging::{LogFilter, LogLevels};
@@ -76,6 +77,7 @@ use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
+use crate::state::game_static_data::GameStaticData;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
@@ -422,12 +424,17 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
   HealthHooks::register(&mut hooks).expect("health's hooks");
 
   let mut state: GameState = GameState {
-    progress: GameProgress {
-      seed: 7,
-      time: GameTime::new(GameClock::default()),
+    world: GameWorld {
       objects,
-      alife: Alife::new(AlifeSettings::default(), AlifeData::default()),
       player: player_id(),
+      random: RandomStreams::new(7),
+    },
+    progress: GameProgress {
+      time: GameTime::new(GameClock::default()),
+      alife: Alife::new(AlifeSettings::default(), AlifeData::default()),
+    },
+    static_data: GameStaticData {
+      hit_boxes: Arc::default(),
     },
     level: GameLevelState {
       physics,
@@ -439,10 +446,9 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     movement,
     stamina: Stamina::default(),
     inventory: Inventory::new(InventoryConfig::default(), Arc::default()),
-    weapons: Weapons::new(Arc::default(), 7),
+    weapons: Weapons::new(Arc::default()),
     ballistics: Ballistics::new(BallisticsConfig::default(), Arc::default()),
     health: Health::new(Arc::default(), Arc::default()),
-    hit_boxes: Arc::default(),
     material_sounds: MaterialSounds::new(Arc::default(), MaterialSoundsConfig::default()),
     patrol_routes: PatrolRoutes::default(),
     formation_slots: FormationSlots::default(),
@@ -509,7 +515,7 @@ pub(crate) fn patrol_state() -> GameState {
     .expect("the test system.ltx reads"),
     &mut issues,
   ));
-  let objects: &mut ObjectRegistry = &mut state.progress.objects;
+  let objects: &mut ObjectRegistry = &mut state.world.objects;
 
   for index in 0..u32::from(STALKERS) {
     objects.set_creature(ObjectId::of_index(index), ObjectCreature { health: 1.0 });
@@ -591,7 +597,7 @@ pub(crate) fn squad_members() -> [ObjectId; 3] {
 /// Creates the patrol state with the walker leading an online squad of [`squad_members`].
 pub(crate) fn squad_state() -> GameState {
   let mut state: GameState = patrol_state();
-  let objects: &mut ObjectRegistry = &mut state.progress.objects;
+  let objects: &mut ObjectRegistry = &mut state.world.objects;
   let squad: Option<ObjectId> = objects.create(
     ObjectRecord {
       section: String::from("squad"),

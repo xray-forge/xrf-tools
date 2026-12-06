@@ -88,7 +88,10 @@ impl Weapons {
       .get(hand.item)
       .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
     let chance: f32 = misfire(context.objects, hand.item, config.misfire.get_probability(condition)).clamp(0.0, 1.0);
-    let is_misfired: bool = self.draw_unit() < chance;
+    let is_misfired: bool = self
+      .next_stream(Self::MISFIRE_DOMAIN, hand.item, context.random)
+      .next_f32()
+      < chance;
 
     if is_misfired {
       self.get_item_or_new((hand.item, config)).is_misfired = true;
@@ -115,7 +118,7 @@ impl Weapons {
       .map_or("", String::as_str);
     let ammo: Cow<'_, AmmoConfig> = configs.get_ammo(section);
 
-    self.kick(hand, (config, &ammo));
+    self.kick(hand, (config, &ammo), context.random);
 
     let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.impair).clamp(0.0, 1.0);
 

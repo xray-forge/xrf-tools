@@ -20,9 +20,9 @@ impl GameRead for GameInventoryRead {
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameInventoryReport {
     let state: &GameState = stepper.get_state();
-    let objects: &ObjectRegistry = &state.progress.objects;
+    let objects: &ObjectRegistry = &state.world.objects;
     let inventory: &Inventory = &state.inventory;
-    let player: ObjectId = state.progress.player;
+    let player: ObjectId = state.world.player;
     let owner: ObjectId = match self.owner {
       None => player,
       Some(raw) => match ObjectId::of_raw(raw) {

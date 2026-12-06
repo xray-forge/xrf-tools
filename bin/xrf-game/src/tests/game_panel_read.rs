@@ -129,7 +129,7 @@ fn says_a_read_is_lost_once_its_loop_stopped_before_answering() {
   let mut faulting: GameState = state();
 
   // A game with no record of its player faults at its first step, which ends the loop's thread.
-  faulting.progress.player = ObjectId::of_index(9_999);
+  faulting.world.player = ObjectId::of_index(9_999);
 
   let game: GameLoop<GameState> = start(faulting);
   let deadline: Instant = Instant::now() + WAIT;

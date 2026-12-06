@@ -4,8 +4,9 @@ Repeatable random numbers for simulations: the same seed gives the same numbers 
 number of threads, in any draw order.
 
 `RandomStream::new(seed, address)` creates the stream at a `RandomAddress`: what the numbers decide (`domain`), for
-which entity, and at which step. Draws (`next_u64`, `next_u32`, `next_f32` and `next_f64` in `[0, 1)`, unbiased
-`below`, and `chance`) use exact integer arithmetic. Streams keep no shared state, so a save stores only the seed and a
+which entity, at which step, and which of the entity's streams for that decision at the step (`ordinal`, keying
+Philox's second key word, so ordinal 0 is the stream an address without one had). Draws (`next_u64`, `next_u32`,
+`next_f32` and `next_f64` in `[0, 1)`, unbiased `below`, and `chance`) use exact integer arithmetic. Streams keep no shared state, so a save stores only the seed and a
 stream is created where it is needed:
 
 ```rust
@@ -13,7 +14,7 @@ use xrf_random::{RandomAddress, RandomStream};
 
 const MOVEMENT: u64 = RandomAddress::domain("alife.movement");
 
-let mut stream = RandomStream::new(0x5eed, RandomAddress { domain: MOVEMENT, entity: 412, step: 9_120 });
+let mut stream = RandomStream::new(0x5eed, RandomAddress { domain: MOVEMENT, entity: 412, step: 9_120, ordinal: 0 });
 let turn: u64 = stream.below(3);
 ```
 

@@ -29,7 +29,7 @@ struct Field {
 
 fn field() -> Field {
   let mut state: GameState = state();
-  let objects: &mut ObjectRegistry = &mut state.progress.objects;
+  let objects: &mut ObjectRegistry = &mut state.world.objects;
   let pda: ObjectId = objects
     .create(
       record(String::from("pda"), ClsId::Artefact, Vec3::new(999.0, 0.0, 999.0), 900),

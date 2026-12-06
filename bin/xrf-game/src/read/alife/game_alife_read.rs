@@ -121,11 +121,11 @@ impl GameRead for GameAlifeRead {
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameAlifeReport {
     let state: &GameState = stepper.get_state();
-    let objects: &ObjectRegistry = &state.progress.objects;
+    let objects: &ObjectRegistry = &state.world.objects;
 
     GameAlifeReport {
       status: state.progress.alife.get_status(objects),
-      lists: self.find_lists(objects, state.progress.player),
+      lists: self.find_lists(objects, state.world.player),
     }
   }
 

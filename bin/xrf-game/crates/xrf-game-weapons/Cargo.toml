@@ -20,6 +20,7 @@ xrf-game-inventory = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-sound = { workspace = true }
+xrf-game-world = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
 xrf-random = { workspace = true }

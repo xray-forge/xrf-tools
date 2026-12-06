@@ -356,6 +356,7 @@ impl LoopSystem for PatrolRoutes {
           domain: Self::NEXT_POINT_DOMAIN,
           entity: id.get_raw(),
           step: time.tick,
+          ordinal: 0,
         },
       );
       // The walk goes on at the speed it started at.

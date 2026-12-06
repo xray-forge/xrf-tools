@@ -1,0 +1,22 @@
+[package]
+name = "xrf-game-world"
+version = "0.1.0"
+publish = false
+description = "XRF game: the game world, typed per-object stores, keyed random streams and the state archive"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xrf-game-objects = { workspace = true }
+xrf-random = { workspace = true }
+
+[dev-dependencies]
+xrf-math = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[lints]
+workspace = true

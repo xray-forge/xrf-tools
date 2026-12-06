@@ -99,7 +99,7 @@ impl GameRead for GameDrawRead {
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameDrawReport {
     let state: &GameState = stepper.get_state();
-    let objects: &ObjectRegistry = &state.progress.objects;
+    let objects: &ObjectRegistry = &state.world.objects;
     let level: Option<u8> = state.level.graph_level;
     let is_drawn = |kind: GameDrawKind| self.kinds.contains(&kind);
     let on_level = |is_asked: bool| level.filter(|_| is_asked);
@@ -117,7 +117,7 @@ impl GameRead for GameDrawRead {
           Self::read_switch(
             objects,
             &state.progress.alife.get_status(objects),
-            state.progress.player,
+            state.world.player,
             level,
           )
         })

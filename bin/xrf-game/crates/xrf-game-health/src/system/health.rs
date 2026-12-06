@@ -158,7 +158,7 @@ impl LoopSystem for Health {
       equipment,
       hooks,
       damages,
-      seed,
+      random,
       game_step,
     } = context;
     // Read before anything is written, so a missing hook faults the step whole.
@@ -180,7 +180,7 @@ impl LoopSystem for Health {
       harms.push((hit, harm));
     }
 
-    let opened: Vec<f32> = self.open_wounds(&harms, (objects, seed, time.tick));
+    let opened: Vec<f32> = self.open_wounds(&harms, (objects, random, time.tick));
 
     self.bleed(&mut losses, (objects, game_step));
 

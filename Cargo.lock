@@ -9168,6 +9168,7 @@ dependencies = [
  "xrf-game-vitals",
  "xrf-game-weapons",
  "xrf-game-wire",
+ "xrf-game-world",
  "xrf-gamemtl",
  "xrf-job",
  "xrf-level",
@@ -9229,6 +9230,7 @@ dependencies = [
  "xrf-game-config",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-world",
  "xrf-gamemtl",
  "xrf-level",
  "xrf-math",
@@ -9294,6 +9296,7 @@ dependencies = [
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-world",
  "xrf-random",
  "xrf-spawn",
 ]
@@ -9443,6 +9446,7 @@ dependencies = [
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-world",
  "xrf-gamemtl",
  "xrf-math",
  "xrf-random",
@@ -9470,6 +9474,7 @@ dependencies = [
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-sound",
+ "xrf-game-world",
  "xrf-ltx",
  "xrf-math",
  "xrf-random",
@@ -9482,6 +9487,16 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "xrf-game-world"
+version = "0.1.0"
+dependencies = [
+ "xrf-game-objects",
+ "xrf-math",
+ "xrf-random",
+ "xrf-spawn",
 ]
 
 [[package]]

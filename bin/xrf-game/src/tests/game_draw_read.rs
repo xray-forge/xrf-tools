@@ -35,7 +35,7 @@ fn create(objects: &mut ObjectRegistry, name: &str, class: ClsId, position: Vec3
 /// and a squad on another level assigned to the same smart terrain.
 fn squads_state() -> GameState {
   let mut state: GameState = state();
-  let objects: &mut ObjectRegistry = &mut state.progress.objects;
+  let objects: &mut ObjectRegistry = &mut state.world.objects;
   let smart: ObjectId = create(objects, "smart", ClsId::SmrtTrrn, Vec3::new(40.0, 1.0, 40.0), LEVEL);
   let squad: ObjectId = create(objects, "squad", ClsId::OnOffS, Vec3::new(5.0, 0.0, 5.0), LEVEL);
   let away: ObjectId = create(objects, "away", ClsId::OnOffS, Vec3::new(9.0, 0.0, 9.0), ELSEWHERE);
@@ -82,7 +82,7 @@ fn measures_the_switch_from_the_actor_record_not_the_camera() {
   let actor: Vec3 = Vec3::new(100.0, 2.0, -30.0);
 
   // The camera stays at the origin; the actor's record stands elsewhere, as it does while a free camera flies.
-  let objects: &mut ObjectRegistry = &mut state.progress.objects;
+  let objects: &mut ObjectRegistry = &mut state.world.objects;
   let place: ObjectPlace = ObjectPlace {
     position: actor,
     ..objects.get_place(player_id()).expect("the actor's place")

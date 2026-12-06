@@ -121,7 +121,7 @@ impl Ballistics {
     let config: &BallisticsConfig = self.get_config();
     let direction: Vec3 = bullet.direction;
     let reflected: Vec3 = direction - normal * (2.0 * normal.dot(direction));
-    let turned: Vec3 = Self::disperse(reflected, (Self::RICOCHET_SPREAD, &mut *context.random));
+    let turned: Vec3 = Self::disperse(reflected, (Self::RICOCHET_SPREAD, &mut context.random));
     let (low, high): (f32, f32) = Self::RICOCHET_DRAW;
     let draw: f32 = low + context.random.next_f32() * (high - low);
     let (scale, outcome): (f32, BulletHitOutcome) =
@@ -140,7 +140,7 @@ impl Ballistics {
       } else if pierced < Self::PIERCE_EPSILON {
         (0.0, BulletHitOutcome::Stuck)
       } else {
-        bullet.direction = Self::scatter(direction, (Self::PIERCE_SPREAD, &mut *context.random));
+        bullet.direction = Self::scatter(direction, (Self::PIERCE_SPREAD, &mut context.random));
 
         (pierced, BulletHitOutcome::Pierced)
       };

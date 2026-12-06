@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
+use xrf_game_world::RandomStreams;
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::config::creature_condition::CreatureCondition;
@@ -16,22 +17,13 @@ impl Health {
   const WOUND_DOMAIN: u64 = RandomAddress::domain("health.wound");
 
   /// Opens the wound of each of `harms` on a living creature at `tick`, in order, as `AddWound` does: its size drawn
-  /// between half and one and a half of the harm's, keyed by `seed`. Returns each harm's size opened, none for a harm
-  /// opening none or a creature already dead.
+  /// between half and one and a half of the harm's, from the target's next stream of the tick. Returns each harm's
+  /// size opened, none for a harm opening none or a creature already dead.
   pub(crate) fn open_wounds(
     &mut self,
     harms: &[(&CreatureHit, CreatureHarm)],
-    (objects, seed, tick): (&ObjectRegistry, u64, u64),
+    (objects, random, tick): (&ObjectRegistry, &mut RandomStreams, u64),
   ) -> Vec<f32> {
-    let mut random: RandomStream = RandomStream::new(
-      seed,
-      RandomAddress {
-        domain: Self::WOUND_DOMAIN,
-        step: tick,
-        ..RandomAddress::default()
-      },
-    );
-
     harms
       .iter()
       .map(|(hit, harm)| {
@@ -46,7 +38,8 @@ impl Health {
         }
 
         // `::Random.randF(0.5f, 1.5f)`.
-        let size: f32 = harm.wound * (0.5 + random.next_f32());
+        let mut stream: RandomStream = random.next(Self::WOUND_DOMAIN, hit.target, tick);
+        let size: f32 = harm.wound * (0.5 + stream.next_f32());
 
         self
           .wounds

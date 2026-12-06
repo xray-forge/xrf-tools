@@ -87,7 +87,7 @@ impl GameRead for GameInspectRead {
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameInspectReport {
     let state: &GameState = stepper.get_state();
-    let objects: &ObjectRegistry = &state.progress.objects;
+    let objects: &ObjectRegistry = &state.world.objects;
     let id: Option<ObjectId> = match self.target {
       GameInspectTarget::Id(id) => Some(id),
       GameInspectTarget::Slot(slot) => Self::find_in_slot(objects, slot),

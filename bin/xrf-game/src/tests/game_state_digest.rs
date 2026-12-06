@@ -16,6 +16,7 @@ use xrf_game_sound::{
   MaterialSoundsContext,
 };
 use xrf_game_weapons::WeaponCommand;
+use xrf_game_world::{FieldListArchive, GameWorld, RandomStreams, StateField, TransientKind};
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 use xrf_spawn::ClsId;
@@ -61,7 +62,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "3ff27a7ae13c1b6a";
+const PINNED: &str = "d173553da91f80a9";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -99,7 +100,7 @@ fn pins_the_digest_of_a_fixed_flight() {
 
   stepper.step(flight_at(0)).expect("a step");
 
-  let online: usize = stepper.get_state().progress.objects.get_online().len();
+  let online: usize = stepper.get_state().world.objects.get_online().len();
 
   for tick in 1..FLIGHT_TICKS {
     stepper.step(flight_at(tick)).expect("a step");
@@ -108,7 +109,7 @@ fn pins_the_digest_of_a_fixed_flight() {
   let game: &GameState = stepper.get_state();
 
   // The flight went far enough along the field to bring more of it online, and A-Life's schedule ran late in it.
-  assert!(game.progress.objects.get_online().len() > online);
+  assert!(game.world.objects.get_online().len() > online);
   assert!(game.progress.alife.get_last_schedule().tick > Some(FLIGHT_TICKS - 30));
 
   let digest: String = GameStateDigest::of(stepper.get_time().tick, game).to_string();
@@ -139,7 +140,7 @@ fn comes_to_the_same_digest_on_two_runs_of_the_flight() {
 fn tells_an_object_teleported_from_one_moved_to_the_same_place() {
   let moved = |write: fn(&mut ObjectRegistry, ObjectId, ObjectPlace) -> bool| -> GameStateDigest {
     let mut game: GameState = state();
-    let objects: &mut ObjectRegistry = &mut game.progress.objects;
+    let objects: &mut ObjectRegistry = &mut game.world.objects;
     let place: ObjectPlace = ObjectPlace {
       position: Vec3::new(3.0, 0.0, 40.0),
       ..objects.get_place(ObjectId::of_index(2)).expect("a place")
@@ -172,7 +173,13 @@ fn changed(change: fn(&mut GameState)) -> GameStateDigest {
 #[test]
 fn moves_with_each_part_of_the_state() {
   let GameState {
-    progress: _,
+    world: GameWorld {
+      objects: _,
+      player: _,
+      random: _,
+    },
+    progress: GameProgress { time: _, alife: _ },
+    static_data: _,
     level:
       GameLevelState {
         physics: _,
@@ -187,7 +194,6 @@ fn moves_with_each_part_of_the_state() {
     weapons: _,
     ballistics: _,
     health: _,
-    hit_boxes: _,
     material_sounds: _,
     patrol_routes: _,
     formation_slots: _,
@@ -196,13 +202,6 @@ fn moves_with_each_part_of_the_state() {
     creature_motions: _,
     hooks: _,
   } = state();
-  let GameProgress {
-    seed: _,
-    time: _,
-    objects: _,
-    alife: _,
-    player: _,
-  } = state().progress;
   let GameClock {
     start_time: _,
     factor: _,
@@ -212,7 +211,9 @@ fn moves_with_each_part_of_the_state() {
     assert_ne!(changed(change), base, "a change of {name} moves no digest");
   };
 
-  moves("seed", |game| game.progress.seed += 1);
+  moves("seed", |game| {
+    game.world.random = RandomStreams::new(game.world.random.get_seed() + 1);
+  });
   moves("elapsed time", |game| {
     game.progress.time.advance(Duration::from_millis(10));
   });
@@ -227,7 +228,7 @@ fn moves_with_each_part_of_the_state() {
   });
   moves("objects", |game| {
     game
-      .progress
+      .world
       .objects
       .set_name(ObjectId::of_index(0), String::from("renamed"));
   });
@@ -249,7 +250,7 @@ fn moves_with_each_part_of_the_state() {
       )
       .expect("A-Life steps");
   });
-  moves("player", |game| game.progress.player = ObjectId::of_index(0));
+  moves("player", |game| game.world.player = ObjectId::of_index(0));
   moves("graph level", |game| game.level.graph_level = None);
   moves("levels entered", |game| game.level.entered += 1);
   moves("movement", |game| {
@@ -263,8 +264,8 @@ fn moves_with_each_part_of_the_state() {
     game
       .inventory
       .give(
-        &mut game.progress.objects,
-        (game.progress.player, "wpn_test"),
+        &mut game.world.objects,
+        (game.world.player, "wpn_test"),
         game.progress.time.get_tick(),
       )
       .expect("the player takes a given item");
@@ -280,7 +281,7 @@ fn moves_with_each_part_of_the_state() {
     let table: MaterialSoundTable = MaterialSoundTable::new(BTreeMap::from([(1, set)]));
     let mut sounds: MaterialSounds = MaterialSounds::new(Arc::new(table), MaterialSoundsConfig::default());
     let contact: MaterialContact = MaterialContact {
-      object: game.progress.player,
+      object: game.world.player,
       kind: MaterialContactKind::Step { power: 1.0 },
       material: Some(1),
       feet: Vec3::ZERO,
@@ -290,7 +291,7 @@ fn moves_with_each_part_of_the_state() {
       .step(
         &LoopTime::new(Duration::from_millis(10)),
         MaterialSoundsContext {
-          seed: game.progress.seed,
+          random: &mut game.world.random,
           contacts: &[contact],
           hooks: &game.hooks,
           cues: &mut Vec::new(),
@@ -301,8 +302,8 @@ fn moves_with_each_part_of_the_state() {
   });
   moves("ballistics", |game| {
     let shot: BulletShot = BulletShot {
-      weapon: game.progress.player,
-      owner: game.progress.player,
+      weapon: game.world.player,
+      owner: game.world.player,
       ammo: String::from("ammo"),
       origin: Vec3::new(0.0, 1.0, 0.0),
       direction: Vec3::Y,
@@ -321,7 +322,7 @@ fn moves_with_each_part_of_the_state() {
       .step(
         &LoopTime::new(Duration::from_millis(10)),
         BallisticsContext {
-          seed: game.progress.seed,
+          random: &mut game.world.random,
           shots: &[shot],
           physics: &game.level.physics,
           targets: &(),
@@ -377,8 +378,8 @@ fn moves_with_each_part_of_the_state() {
       .step(
         &LoopTime::new(Duration::from_millis(10)),
         CreatureMotionsContext {
-          objects: &walked.progress.objects,
-          seed: walked.progress.seed,
+          objects: &walked.world.objects,
+          seed: walked.world.random.get_seed(),
         },
       )
       .expect("creature motions step");
@@ -394,7 +395,7 @@ fn moves_with_each_part_of_the_state() {
       .step(
         &LoopTime::new(Duration::from_millis(10)),
         NavigationContext {
-          objects: &game.progress.objects,
+          objects: &game.world.objects,
           locomotion: &mut game.locomotion,
         },
       )
@@ -463,6 +464,63 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
     base
   );
   assert_eq!(changed(|game| game.hooks = HookRegistry::default()), base);
+}
+
+/// The walk saves and digests share names every part one way or the other: a part added to the walk but not here, or
+/// listed under another reason, fails this, as one left out of the walk fails to build.
+#[test]
+fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
+  let saved = |name: &'static str| StateField { name, transient: None };
+  let skipped = |name: &'static str, kind: TransientKind| StateField {
+    name,
+    transient: Some(kind),
+  };
+  let mut archive: FieldListArchive = FieldListArchive::default();
+
+  state().archive(&mut archive);
+
+  assert_eq!(
+    archive.fields,
+    [
+      saved("objects"),
+      saved("player"),
+      saved("random"),
+      saved("time"),
+      saved("alife"),
+      skipped("static_data", TransientKind::StaticData),
+      skipped("level.physics", TransientKind::Physics),
+      saved("level.graph_level"),
+      skipped("level.navigation_grid", TransientKind::StaticData),
+      skipped("level.ladders", TransientKind::StaticData),
+      saved("level.entered"),
+      saved("movement"),
+      saved("stamina"),
+      saved("inventory"),
+      saved("weapons"),
+      saved("ballistics"),
+      saved("health"),
+      saved("material_sounds"),
+      saved("patrol_routes"),
+      saved("formation_slots"),
+      saved("navigation"),
+      saved("locomotion"),
+      saved("creature_motions"),
+      skipped("hooks", TransientKind::Hooks),
+    ]
+  );
+}
+
+/// Ordinals count an object's streams within one tick and start over at the next, so they steer no later draw.
+#[test]
+fn leaves_the_ordinals_of_a_ticks_draws_out_of_the_digest() {
+  let base: GameStateDigest = changed(|_| {});
+
+  assert_eq!(
+    changed(|game| {
+      game.world.random.next(1, game.world.player, 0);
+    }),
+    base
+  );
 }
 
 #[test]

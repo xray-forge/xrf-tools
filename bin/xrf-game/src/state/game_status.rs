@@ -28,7 +28,7 @@ impl GameStatus {
       time_of_day: state.progress.time.get_time_of_day(),
       time_factor: state.progress.time.get_clock().factor,
       camera: *state.movement.get_camera(),
-      alife: state.progress.alife.get_status(&state.progress.objects),
+      alife: state.progress.alife.get_status(&state.world.objects),
     }
   }
 

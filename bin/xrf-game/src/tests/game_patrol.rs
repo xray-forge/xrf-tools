@@ -72,7 +72,7 @@ fn header() -> GameRecordingHeader {
 fn walker_at(stepper: &LoopStepper<GameState>) -> Vec3 {
   stepper
     .get_state()
-    .progress
+    .world
     .objects
     .get_records()
     .get(walker_id())
@@ -196,7 +196,7 @@ fn records_a_squads_follow_and_stop_and_replays_them_to_every_digest() {
       );
       assert_eq!(
         state
-          .progress
+          .world
           .objects
           .get_records()
           .get(squad_id())
@@ -206,7 +206,7 @@ fn records_a_squads_follow_and_stop_and_replays_them_to_every_digest() {
       // From 20 m and 40 m off, each ran more than 10 m nearer.
       followers_walked = squad_members()[1..].iter().zip([20.0, 40.0]).all(|(member, start)| {
         let at: Vec3 = state
-          .progress
+          .world
           .objects
           .get_records()
           .get(*member)
@@ -318,7 +318,7 @@ fn walks_a_creature_on_the_levels_ai_map_and_toward_its_points_on_a_level_withou
 
     stepper
       .get_state()
-      .progress
+      .world
       .objects
       .get_place(walker_id())
       .expect("the walker's place")

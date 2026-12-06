@@ -42,12 +42,12 @@ impl GameRead for GameGotoRead {
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameGotoReport {
     let state: &GameState = stepper.get_state();
-    let objects: &ObjectRegistry = &state.progress.objects;
+    let objects: &ObjectRegistry = &state.world.objects;
 
     GameGotoReport {
       id: self.id,
       // Read from the registry the object's own level is, so the two are compared within one table.
-      actor_level: objects.get_level(state.progress.player),
+      actor_level: objects.get_level(state.world.player),
       object: Self::copy(objects, self.id),
     }
   }

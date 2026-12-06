@@ -1,3 +1,4 @@
+use xrf_game_world::RandomStreams;
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::config::ammo_config::AmmoConfig;
@@ -14,8 +15,13 @@ impl Weapons {
 
   /// `on_weapon_shot_start`: a shot of the weapon in `hand` climbs the player's view by its aiming recoil while aimed,
   /// else its hip one; another weapon's recoil starts over, the same weapon's takes the config. A weapon of no modes
-  /// fires single shots, as `GetCurrentFireMode` answers 1. The draws are the shot's own, by its number and tick.
-  pub(crate) fn kick(&mut self, hand: &WeaponHand, (config, ammo): (&WeaponConfig, &AmmoConfig)) {
+  /// fires single shots, as `GetCurrentFireMode` answers 1. The draws are the weapon's next stream of the tick.
+  pub(crate) fn kick(
+    &mut self,
+    hand: &WeaponHand,
+    (config, ammo): (&WeaponConfig, &AmmoConfig),
+    random: &mut RandomStreams,
+  ) {
     let camera: CameraRecoil = if hand.is_zoomed {
       config.zoom_recoil
     } else {
@@ -23,14 +29,7 @@ impl Weapons {
     };
     let mode: u8 = self.get_item_or_new((hand.item, config)).fire_mode;
     let is_single_shot: bool = config.fire_modes.is_empty() || config.get_queue_size(mode) == 1;
-    let mut stream: RandomStream = RandomStream::new(
-      self.seed,
-      RandomAddress {
-        domain: Self::RECOIL_DOMAIN,
-        entity: u64::from(hand.shots),
-        step: self.tick,
-      },
-    );
+    let mut stream: RandomStream = self.next_stream(Self::RECOIL_DOMAIN, hand.item, random);
     let recoil: &mut WeaponRecoil = match &mut self.recoil {
       Some(recoil) if recoil.weapon == hand.item => {
         recoil.config = camera;

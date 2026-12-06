@@ -69,6 +69,7 @@ impl CreatureMotions {
         domain: Self::DEATH_DOMAIN,
         entity: id.get_raw(),
         step: tick,
+        ordinal: 0,
       },
     );
     let index: usize = usize::try_from(random.below(motions.len() as u64)).unwrap_or_default();

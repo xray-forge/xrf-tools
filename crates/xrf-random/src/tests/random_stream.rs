@@ -20,6 +20,7 @@ fn draws_the_same_at_an_address_whoever_draws_and_wherever() {
     domain: RandomAddress::domain("test"),
     entity,
     step: 7,
+    ordinal: 0,
   };
   let draw = |entity: u64| -> Vec<u64> {
     let mut stream: RandomStream = RandomStream::new(42, address(entity));
@@ -50,6 +51,7 @@ fn differs_in_every_part_of_its_address_and_its_seed() {
     domain: 1,
     entity: 2,
     step: 3,
+    ordinal: 0,
   };
   let first = |seed: u64, address: RandomAddress| RandomStream::new(seed, address).next_u64();
   let words: Vec<u64> = vec![
@@ -58,6 +60,7 @@ fn differs_in_every_part_of_its_address_and_its_seed() {
     first(9, RandomAddress { domain: 4, ..base }),
     first(9, RandomAddress { entity: 4, ..base }),
     first(9, RandomAddress { step: 4, ..base }),
+    first(9, RandomAddress { ordinal: 4, ..base }),
   ];
 
   for (index, word) in words.iter().enumerate() {

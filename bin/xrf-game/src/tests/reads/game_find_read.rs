@@ -31,7 +31,7 @@ struct Field {
 
 fn field() -> Field {
   let mut state: GameState = state();
-  let objects: &mut ObjectRegistry = &mut state.progress.objects;
+  let objects: &mut ObjectRegistry = &mut state.world.objects;
   let artefact: ObjectId = objects
     .create(
       ObjectRecord {

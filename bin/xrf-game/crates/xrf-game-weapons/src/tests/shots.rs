@@ -66,7 +66,7 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
 fn a_harder_difficulty_fires_its_own_hit_power() {
   let mut scene: Scene = Scene::new();
 
-  scene.weapons = Weapons::new(Arc::new(configs()), 7).with_difficulty(WeaponDifficulty::Master);
+  scene.weapons = Weapons::new(Arc::new(configs())).with_difficulty(WeaponDifficulty::Master);
 
   let rifle: ObjectId = scene.give(RIFLE);
 

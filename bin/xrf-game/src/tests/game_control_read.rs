@@ -888,7 +888,7 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
 #[test]
 fn answers_an_alife_read_with_as_many_rows_as_asked() {
   let mut crowded: GameState = state();
-  let objects: &mut ObjectRegistry = &mut crowded.progress.objects;
+  let objects: &mut ObjectRegistry = &mut crowded.world.objects;
 
   // More stalkers beside the player than any read lists.
   for index in 0..250_u16 {
@@ -1021,7 +1021,7 @@ fn fails_a_loop_read_whose_loop_stopped_before_answering() {
   let mut faulting: GameState = state();
 
   // A game with no record of its player faults at its first step, which ends the loop's thread.
-  faulting.progress.player = ObjectId::of_index(9_999);
+  faulting.world.player = ObjectId::of_index(9_999);
 
   let game: GameLoop<GameState> = start(faulting);
   let deadline: Instant = Instant::now() + WAIT;

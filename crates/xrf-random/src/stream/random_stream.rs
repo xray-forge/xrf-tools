@@ -2,8 +2,8 @@ use crate::philox::philox4x64::Philox4x64;
 use crate::stream::random_address::RandomAddress;
 
 /// Random numbers at one address under one seed: Philox4x64-10 over `[draw block, domain, entity, step]` keyed by
-/// `[seed, 0]`. It keeps only its position, so saves store just the seed, and draws are exact integer arithmetic on
-/// every machine.
+/// `[seed, ordinal]`. It keeps only its position, so saves store just the seed, and draws are exact integer arithmetic
+/// on every machine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RandomStream {
   key: [u64; 2],
@@ -17,7 +17,7 @@ pub struct RandomStream {
 impl RandomStream {
   /// Creates the stream at `address` under `seed`.
   pub fn new(seed: u64, address: RandomAddress) -> Self {
-    let key: [u64; 2] = [seed, 0];
+    let key: [u64; 2] = [seed, address.ordinal];
 
     Self {
       key,

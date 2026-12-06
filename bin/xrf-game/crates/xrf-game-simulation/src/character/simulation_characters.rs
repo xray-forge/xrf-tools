@@ -130,6 +130,7 @@ impl SimulationCharacters<'_> {
       domain,
       entity,
       step: 0,
+      ordinal: 0,
     }
   }
 }

@@ -21,6 +21,7 @@ use xrf_game_simulation::{
 use xrf_game_sound::{MaterialSoundTable, MaterialSounds, MaterialSoundsConfig, SoundHooks};
 use xrf_game_vitals::Stamina;
 use xrf_game_weapons::{WeaponConfigs, WeaponHooks, Weapons};
+use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
@@ -56,6 +57,7 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
+use crate::state::game_static_data::GameStaticData;
 use crate::time::game_time::GameTime;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::visual::game_creature_visuals::GameCreatureVisuals;
@@ -212,12 +214,17 @@ impl GameSession {
     let weapons: Arc<WeaponConfigs> = Arc::new(weapons);
     let player_hud: Arc<GamePlayerHud> = Arc::new(GamePlayerHud::new(Arc::clone(&weapons), hands));
     let mut state: GameState = GameState {
-      progress: GameProgress {
-        seed,
-        time: GameTime::new(start.clock),
+      world: GameWorld {
         objects: start.objects,
-        alife: start.alife,
         player: start.player,
+        random: RandomStreams::new(seed),
+      },
+      progress: GameProgress {
+        time: GameTime::new(start.clock),
+        alife: start.alife,
+      },
+      static_data: GameStaticData {
+        hit_boxes: Arc::new(hit_boxes),
       },
       level: GameLevelState {
         physics,
@@ -238,10 +245,9 @@ impl GameSession {
       .with_materials(Arc::new(CollisionMaterials::of_materials(materials))),
       stamina: Stamina::new(start.player_config.stamina),
       inventory: start.inventory,
-      weapons: Weapons::new(Arc::clone(&weapons), seed),
+      weapons: Weapons::new(Arc::clone(&weapons)),
       ballistics: Ballistics::new(start.ballistics, Arc::new(BulletMaterials::of_materials(materials))),
       health: Health::new(Arc::new(start.health), Arc::new(visuals)),
-      hit_boxes: Arc::new(hit_boxes),
       material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
@@ -255,7 +261,7 @@ impl GameSession {
     if !state.teleport_player() {
       return Err(XrfError::new_internal_error(format!(
         "the game holds no record of its player {}",
-        state.progress.player
+        state.world.player
       )));
     }
 

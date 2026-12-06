@@ -30,6 +30,7 @@ fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
       domain: 1,
       entity: 2,
       step: 0,
+      ordinal: 0,
     },
   );
   let mut roll: SupplyRoll<'_> = SupplyRoll {

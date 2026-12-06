@@ -99,6 +99,7 @@ impl GameSupplies<'_> {
           domain: Self::DOMAIN,
           entity: owner.get_raw(),
           step: 0,
+          ordinal: 0,
         },
       );
       let mut roll: SupplyRoll<'_> = SupplyRoll {

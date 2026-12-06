@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::ObjectId;
+use xrf_game_world::RandomStreams;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
@@ -194,6 +195,7 @@ pub(crate) struct Scene {
   pub(crate) time: LoopTime,
   pub(crate) hits: Vec<BulletHit>,
   shots: Vec<BulletShot>,
+  random: RandomStreams,
 }
 
 impl Scene {
@@ -205,6 +207,7 @@ impl Scene {
       time: LoopTime::new(Duration::from_micros(16_667)),
       hits: Vec::new(),
       shots: Vec::new(),
+      random: RandomStreams::new(7),
     }
   }
 
@@ -230,7 +233,7 @@ impl Scene {
         .step(
           &self.time,
           BallisticsContext {
-            seed: 7,
+            random: &mut self.random,
             shots: &shots,
             physics: &self.physics,
             targets: &self.bodies,

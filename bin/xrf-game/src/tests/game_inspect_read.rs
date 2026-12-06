@@ -41,7 +41,7 @@ fn field() -> (LoopStepper<GameState>, Added) {
 /// Creates the `field` state before stepping.
 fn create_field() -> (GameState, Added) {
   let mut field: GameState = state();
-  let objects: &mut ObjectRegistry = &mut field.progress.objects;
+  let objects: &mut ObjectRegistry = &mut field.world.objects;
   let mut create = |record: ObjectRecord| objects.create(record, Some(LEVEL)).expect("a free slot");
   let smart: ObjectId = create(record(
     String::from("zat_smart"),
@@ -208,7 +208,7 @@ fn resolves_a_slot_to_the_object_standing_in_it_now_and_finds_none_by_an_id_let_
   assert!(state.release(added.item));
 
   let created: ObjectId = state
-    .progress
+    .world
     .objects
     .create(
       record(

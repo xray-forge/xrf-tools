@@ -37,7 +37,10 @@ impl Weapons {
       };
 
       for layer in &sound.layers {
-        let index: usize = self.draw_below(layer.len());
+        let index: usize = Self::draw_below(
+          self.next_stream(Self::SOUND_DOMAIN, event.weapon, context.random),
+          layer.len(),
+        );
 
         if let Some(variant) = layer.get(index) {
           context.cues.push(SoundCue {

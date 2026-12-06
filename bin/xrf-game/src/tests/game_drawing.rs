@@ -314,7 +314,7 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
   let smart: Vec3 = Vec3::new(40.0, 1.0, 40.0);
 
   field
-    .progress
+    .world
     .objects
     .create(
       record(String::from("smart"), ClsId::SmrtTrrn, smart, u16::MAX),

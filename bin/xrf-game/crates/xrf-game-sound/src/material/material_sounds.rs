@@ -53,6 +53,7 @@ impl MaterialSounds {
   /// (`CharacterEffectPars::vel_cret_sound`, `sqrt(mass_limit) * default_l_limit`).
   const IMPACT_SPAN: f32 = 100.0 * 150.0 - 20.0;
 
+  /// Kind of the draws choosing a contact's sounds, one stream a contact.
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("sound.material");
 
   /// Creates the sounds of `table` with `config`'s volumes.
@@ -176,23 +177,16 @@ impl LoopSystem for MaterialSounds {
   /// point never registered is a not found error, a game setup fault.
   fn step(&mut self, time: &LoopTime, context: MaterialSoundsContext<'_>) -> XrfResult<()> {
     let MaterialSoundsContext {
-      seed,
+      random,
       contacts,
       hooks,
       cues,
     } = context;
-    let mut random: RandomStream = RandomStream::new(
-      seed,
-      RandomAddress {
-        domain: Self::RANDOM_DOMAIN,
-        step: time.tick,
-        ..RandomAddress::default()
-      },
-    );
 
     for contact in contacts {
       let modify: Arc<SoundCueModifier> = hooks.get(&Self::get_hook(contact.kind))?;
-      let chosen: Vec<SoundCue> = self.choose(contact, &mut random);
+      let mut stream: RandomStream = random.next(Self::RANDOM_DOMAIN, contact.object, time.tick);
+      let chosen: Vec<SoundCue> = self.choose(contact, &mut stream);
 
       cues.extend(modify(contact, chosen));
     }

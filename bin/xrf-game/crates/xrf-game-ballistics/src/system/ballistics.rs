@@ -26,7 +26,11 @@ pub struct Ballistics {
 }
 
 impl Ballistics {
-  const RANDOM_DOMAIN: u64 = RandomAddress::domain("ballistics");
+  /// Kind of the draws dispersing a shot's pellets, one stream a shot.
+  const SPREAD_DOMAIN: u64 = RandomAddress::domain("ballistics.spread");
+
+  /// Kind of the draws deciding what a bullet does meeting a surface, one stream a bullet each tick it flies.
+  const IMPACT_DOMAIN: u64 = RandomAddress::domain("ballistics.impact");
 
   /// Creates the flight by `config` through `materials`.
   pub fn new(config: BallisticsConfig, materials: Arc<BulletMaterials>) -> Self {
@@ -85,39 +89,34 @@ impl LoopSystem for Ballistics {
   /// first included, and keeps those still flying in order.
   fn step(&mut self, time: &LoopTime, context: BallisticsContext<'_>) -> XrfResult<()> {
     let BallisticsContext {
-      seed,
+      random,
       shots,
       physics,
       targets,
       hits,
     } = context;
-    let mut random: RandomStream = RandomStream::new(
-      seed,
-      RandomAddress {
-        domain: Self::RANDOM_DOMAIN,
-        step: time.tick,
-        ..RandomAddress::default()
-      },
-    );
 
     for shot in shots {
+      let mut spread: RandomStream = random.next(Self::SPREAD_DOMAIN, shot.weapon, time.tick);
+
       for _ in 0..shot.pellets {
-        let direction: Vec3 = Self::disperse(shot.direction, (shot.dispersion, &mut random));
+        let direction: Vec3 = Self::disperse(shot.direction, (shot.dispersion, &mut spread));
 
         self.bullets.push(Bullet::fire(shot, direction));
       }
     }
 
     let delta: f32 = time.step.as_secs_f32();
-    let mut flight: FlightContext<'_> = FlightContext {
-      physics,
-      targets,
-      random: &mut random,
-      hits,
-    };
     let flying: Vec<Bullet> = std::mem::take(&mut self.bullets);
 
     for mut bullet in flying {
+      let mut flight: FlightContext<'_> = FlightContext {
+        physics,
+        targets,
+        random: random.next(Self::IMPACT_DOMAIN, bullet.weapon, time.tick),
+        hits: &mut *hits,
+      };
+
       if self.fly(&mut bullet, (delta, &mut flight))? {
         self.bullets.push(bullet);
       }

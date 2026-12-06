@@ -8,6 +8,7 @@ use crate::target::bullet_targets::BulletTargets;
 pub(crate) struct FlightContext<'a> {
   pub(crate) physics: &'a PhysicsWorld,
   pub(crate) targets: &'a dyn BulletTargets,
-  pub(crate) random: &'a mut RandomStream,
+  /// The flying bullet's own stream this tick.
+  pub(crate) random: RandomStream,
   pub(crate) hits: &'a mut Vec<BulletHit>,
 }

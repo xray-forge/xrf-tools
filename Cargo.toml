@@ -131,6 +131,7 @@ xrf-game-simulation = { path = "bin/xrf-game/crates/xrf-game-simulation" }
 xrf-game-sound = { path = "bin/xrf-game/crates/xrf-game-sound" }
 xrf-game-vitals = { path = "bin/xrf-game/crates/xrf-game-vitals" }
 xrf-game-weapons = { path = "bin/xrf-game/crates/xrf-game-weapons" }
+xrf-game-world = { path = "bin/xrf-game/crates/xrf-game-world" }
 xrf-game-wire = { path = "crates/xrf-game-wire" }
 xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-gamemtl = { path = "crates/xrf-gamemtl" }

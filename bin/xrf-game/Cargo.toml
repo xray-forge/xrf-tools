@@ -69,6 +69,7 @@ xrf-game-simulation = { workspace = true }
 xrf-game-sound = { workspace = true }
 xrf-game-vitals = { workspace = true }
 xrf-game-weapons = { workspace = true }
+xrf-game-world = { workspace = true }
 xrf-game-wire = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }

@@ -43,6 +43,7 @@ fn draw(patrol: &GamePatrol, route: &PatrolRoute, seed: u64, entity: u64, tick: 
         domain: RandomAddress::domain("test"),
         entity,
         step: tick,
+        ordinal: 0,
       },
     ),
   )

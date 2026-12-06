@@ -5,6 +5,7 @@ use std::time::Duration;
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::ObjectId;
+use xrf_game_world::RandomStreams;
 use xrf_math::glam::Vec3;
 
 use crate::{
@@ -69,7 +70,7 @@ pub(crate) fn step(sounds: &mut MaterialSounds, tick: u64, contacts: &[MaterialC
     .step(
       &time(tick),
       MaterialSoundsContext {
-        seed: SEED,
+        random: &mut RandomStreams::new(SEED),
         contacts,
         hooks: &hooks(),
         cues: &mut cues,
@@ -92,7 +93,7 @@ pub(crate) fn step_with(
     .step(
       &time(1),
       MaterialSoundsContext {
-        seed: SEED,
+        random: &mut RandomStreams::new(SEED),
         contacts,
         hooks,
         cues: &mut cues,

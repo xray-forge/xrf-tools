@@ -280,6 +280,7 @@ impl SimulationStart<'_> {
       domain,
       entity: id.get_raw(),
       step: 0,
+      ordinal: 0,
     }
   }
 }

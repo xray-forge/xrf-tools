@@ -4,6 +4,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, StateDigest, StateHasher};
+use xrf_game_world::RandomStreams;
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -26,9 +27,6 @@ use crate::system::weapons_context::WeaponsContext;
 #[derive(Debug)]
 pub struct Weapons {
   configs: Arc<WeaponConfigs>,
-  /// The game's seed and the draws made from it: each motion variant and misfire draws once at its own address.
-  pub(crate) seed: u64,
-  draws: u64,
   /// Microseconds of loop time stepped, the clock motions run on, and the tick being stepped.
   pub(crate) now: u64,
   pub(crate) tick: u64,
@@ -48,13 +46,18 @@ pub struct Weapons {
 }
 
 impl Weapons {
-  const RANDOM_DOMAIN: u64 = RandomAddress::domain("weapons");
+  /// Kind of the draws picking which variant of a hud motion plays.
+  pub(crate) const MOTION_DOMAIN: u64 = RandomAddress::domain("weapons.motion");
 
-  pub fn new(configs: Arc<WeaponConfigs>, seed: u64) -> Self {
+  /// Kind of the draws picking which variant of a sound layer plays.
+  pub(crate) const SOUND_DOMAIN: u64 = RandomAddress::domain("weapons.sound");
+
+  /// Kind of the draws deciding whether a shot misfires.
+  pub(crate) const MISFIRE_DOMAIN: u64 = RandomAddress::domain("weapons.misfire");
+
+  pub fn new(configs: Arc<WeaponConfigs>) -> Self {
     Self {
       configs,
-      seed,
-      draws: 0,
       now: 0,
       tick: 0,
       hand: None,
@@ -116,32 +119,14 @@ impl Weapons {
     })
   }
 
-  /// A whole number below `bound`, drawn at its own address; zero for a bound of one or none.
-  pub(crate) fn draw_below(&mut self, bound: usize) -> usize {
-    if bound <= 1 {
-      return 0;
-    }
-
-    usize::try_from(self.next_stream().below(bound as u64)).unwrap_or(0)
+  /// `weapon`'s next stream of `domain` this tick, so one weapon's draws never shift another's.
+  pub(crate) fn next_stream(&self, domain: u64, weapon: ObjectId, random: &mut RandomStreams) -> RandomStream {
+    random.next(domain, weapon, self.tick)
   }
 
-  /// A number in `[0, 1)`, drawn at its own address.
-  pub(crate) fn draw_unit(&mut self) -> f32 {
-    self.next_stream().next_f32()
-  }
-
-  fn next_stream(&mut self) -> RandomStream {
-    let stream: RandomStream = RandomStream::new(
-      self.seed,
-      RandomAddress {
-        domain: Self::RANDOM_DOMAIN,
-        entity: self.draws,
-        ..RandomAddress::default()
-      },
-    );
-
-    self.draws += 1;
-    stream
+  /// A whole number below `bound` drawn from `stream`; zero for a bound of one or none.
+  pub(crate) fn draw_below(mut stream: RandomStream, bound: usize) -> usize {
+    usize::try_from(stream.below(bound as u64)).unwrap_or(0)
   }
 }
 
@@ -150,8 +135,6 @@ impl StateDigest for Weapons {
     let Self {
       // Read from the tree at the game's start; no step writes it.
       configs: _,
-      seed,
-      draws,
       now,
       tick,
       hand,
@@ -163,8 +146,6 @@ impl StateDigest for Weapons {
       recoil,
     } = self;
 
-    seed.digest(hasher);
-    draws.digest(hasher);
     now.digest(hasher);
     tick.digest(hasher);
     hand.digest(hasher);

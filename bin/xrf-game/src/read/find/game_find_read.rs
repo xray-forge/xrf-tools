@@ -68,9 +68,9 @@ impl GameRead for GameFindRead {
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameFindReport {
     let state: &GameState = stepper.get_state();
-    let objects: &ObjectRegistry = &state.progress.objects;
+    let objects: &ObjectRegistry = &state.world.objects;
     let records: &IdMap<ObjectRecord> = objects.get_records();
-    let player: ObjectId = state.progress.player;
+    let player: ObjectId = state.world.player;
     // The actor's level and place both come from its record, out of the table every row's level is read from.
     let actor_level: Option<u8> = objects.get_level(player);
     // Measured from only where the actor stands on a level: an object on none is on no level the actor shares.

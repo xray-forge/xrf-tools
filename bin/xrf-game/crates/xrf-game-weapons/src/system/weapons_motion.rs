@@ -26,7 +26,7 @@ impl Weapons {
     &mut self,
     hand: &mut WeaponHand,
     (alias, state): (&str, WeaponState),
-    (config, _): (&WeaponConfig, &mut WeaponsContext<'_>),
+    (config, context): (&WeaponConfig, &mut WeaponsContext<'_>),
   ) {
     let configs: Arc<WeaponConfigs> = self.share_configs();
     let Some(hud) = configs.get_hud(&config.hud) else {
@@ -40,7 +40,10 @@ impl Weapons {
     }
 
     let variants: &[HudMotion] = hud.motions.get_variants(alias);
-    let variant: usize = self.draw_below(variants.len());
+    let variant: usize = Self::draw_below(
+      self.next_stream(Self::MOTION_DOMAIN, hand.item, context.random),
+      variants.len(),
+    );
     let now: u64 = self.now;
     let (end, mark): (Option<u64>, Option<u64>) = match variants.get(variant) {
       Some(motion) => (

@@ -7,6 +7,7 @@ use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_sound::SoundCue;
+use xrf_game_world::RandomStreams;
 use xrf_spawn::ClsId;
 
 use crate::event::view_kick::ViewKick;
@@ -26,6 +27,7 @@ pub(crate) struct Scene {
   pub(crate) weapons: Weapons,
   pub(crate) objects: ObjectRegistry,
   pub(crate) inventory: Inventory,
+  random: RandomStreams,
   hooks: HookRegistry,
   events: Vec<WeaponEvent>,
   cues: Vec<SoundCue>,
@@ -64,9 +66,10 @@ impl Scene {
     objects.bring_online(player, 0);
 
     Self {
-      weapons: Weapons::new(Arc::new(configs()), 7),
+      weapons: Weapons::new(Arc::new(configs())),
       objects,
       inventory: Inventory::new(InventoryConfig::default(), Self::items()),
+      random: RandomStreams::new(7),
       hooks: WeaponHooks::of_defaults().expect("registered"),
       events: Vec::new(),
       cues: Vec::new(),
@@ -133,6 +136,7 @@ impl Scene {
       &self.time,
       WeaponsContext {
         objects: &mut self.objects,
+        random: &mut self.random,
         inventory: &mut self.inventory,
         player: self.player,
         shooter: self.shooter,

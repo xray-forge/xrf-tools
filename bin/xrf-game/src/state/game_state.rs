@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
@@ -17,19 +15,17 @@ use xrf_game_navigation::{
   FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext,
   PatrolContext, PatrolRoutes,
 };
-use xrf_game_objects::{
-  ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectWeapon, StateDigest, StateHasher,
-};
+use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectWeapon};
 use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds, MaterialSoundsContext, SoundCue};
 use xrf_game_vitals::Stamina;
 use xrf_game_weapons::{
   ViewKick, WeaponConfig, WeaponEvent, WeaponHand, WeaponShooter, WeaponShot, Weapons, WeaponsContext,
 };
+use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
 use crate::hit::game_bullet_targets::GameBulletTargets;
 use crate::hit::game_creature_equipment::GameCreatureEquipment;
-use crate::hit::game_hit_boxes::GameHitBoxes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
@@ -39,17 +35,21 @@ use crate::state::game_level_error::GameLevelError;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
+use crate::state::game_static_data::GameStaticData;
 use crate::state::game_system::GameSystem;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in a fixed
-/// order, and each gets its context from here rather than looking it up. Data lives for the game (`progress`,
-/// `movement`, the movement layers, `hooks`) or for the played level (`level`, replaced whole on a level change). A new
-/// system adds a field, a command route, its hook points at game start, a `GameSystem` with its step and its line in
-/// `apply_deferred`.
+/// order, and each gets its context from here rather than looking it up. Data lives for the game (`world`, `progress`,
+/// `static_data`, `movement`, the movement layers, `hooks`) or for the played level (`level`, replaced whole on a level
+/// change). A new system adds a field, a command route, its hook points at game start, a `GameSystem` with its step,
+/// its line in `apply_deferred` and its line in `archive`.
 #[derive(Debug)]
 pub struct GameState {
+  /// The registry, the player and the random streams, lent to systems by part.
+  pub world: GameWorld,
   pub progress: GameProgress,
+  pub static_data: GameStaticData,
   pub level: GameLevelState,
   pub movement: Movement,
   /// The player's stamina, which movement spends and restores.
@@ -62,8 +62,6 @@ pub struct GameState {
   pub ballistics: Ballistics,
   /// Creatures' health as hits take it.
   pub health: Health,
-  /// The bone shapes bullets meet on walking creatures, read at the game's start.
-  pub hit_boxes: Arc<GameHitBoxes>,
   /// The sounds the player's steps, jumps and landings make on the materials they meet.
   pub material_sounds: MaterialSounds,
   /// Creatures' goal layer: patrol followers writing navigation's move requests.
@@ -124,14 +122,14 @@ impl GameState {
   /// nearest the feet and the AI map node under them, each `None` where the level has none. Returns `false`, teleporting
   /// nothing, when the game has no player record.
   pub(crate) fn teleport_player(&mut self) -> bool {
-    let Some(standing) = self.progress.objects.get_place(self.progress.player) else {
+    let Some(standing) = self.world.objects.get_place(self.world.player) else {
       return false;
     };
     let feet: Vec3 = self.movement.get_feet();
     let level: Option<u8> = self.level.graph_level;
 
-    self.progress.objects.teleport_to(
-      self.progress.player,
+    self.world.objects.teleport_to(
+      self.world.player,
       ObjectPlace {
         position: feet,
         direction: standing.direction,
@@ -157,7 +155,7 @@ impl GameState {
     let target: u8 = level
       .graph_level
       .ok_or_else(|| GameLevelError::LevelOffGraph { level: name.clone() })?;
-    let player: Option<ObjectPlace> = self.progress.objects.get_place(self.progress.player);
+    let player: Option<ObjectPlace> = self.world.objects.get_place(self.world.player);
     let graph: &GameGraph = self.patrol_routes.get_graph();
     let departure: GameVertexId = player
       .and_then(|place| {
@@ -189,7 +187,7 @@ impl GameState {
     self.ballistics.clear();
     self.movement.enter_level(place.position, MovementHeading::default());
     // A game holding no record of its player faults at its next step, whose write needs it.
-    self.progress.objects.teleport_to(self.progress.player, place);
+    self.world.objects.teleport_to(self.world.player, place);
 
     Ok(())
   }
@@ -263,6 +261,7 @@ impl GameState {
       target: target.object,
       owner: hit.owner,
       bone: self
+        .static_data
         .hit_boxes
         .get(target.object)
         .and_then(|(boxes, _)| boxes.get_bone_name(usize::from(target.bone)))
@@ -277,8 +276,8 @@ impl GameState {
   /// nothing, a strike or on a burning material radiation.
   fn get_crash_hit(&self, crash: MovementCrash) -> CreatureHit {
     CreatureHit {
-      target: self.progress.player,
-      owner: self.progress.player,
+      target: self.world.player,
+      owner: self.world.player,
       bone: None,
       kind: if crash.is_injurious {
         HitKind::Radiation
@@ -292,7 +291,7 @@ impl GameState {
 
   /// The drawn firearm as a frame shows it; `None` with no firearm drawn.
   fn get_weapon_frame(&self) -> Option<GameWeaponFrame> {
-    let objects: &ObjectRegistry = &self.progress.objects;
+    let objects: &ObjectRegistry = &self.world.objects;
     let hand: &WeaponHand = self.weapons.get_hand()?;
     let config: Option<&WeaponConfig> = self.weapons.get_configs().get(&hand.section);
     let row: Option<&ObjectWeapon> = objects.get_weapons().get(hand.item);
@@ -314,7 +313,7 @@ impl GameState {
       rounds: row.map_or(0, |row| row.rounds),
       magazine_size: config.map_or(0, |config| config.magazine_size),
       carried: ammo.as_deref().map_or(0, |section| {
-        Weapons::count_carried(objects, &self.inventory, (self.progress.player, section))
+        Weapons::count_carried(objects, &self.inventory, (self.world.player, section))
       }),
       ammo,
       fire_mode,
@@ -325,49 +324,6 @@ impl GameState {
         .filter(|recoil| recoil.weapon == hand.item)
         .map_or((0.0, 0.0), |recoil| (recoil.vertical, recoil.horizontal)),
     })
-  }
-}
-
-impl StateDigest for GameState {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      progress,
-      level,
-      movement,
-      stamina,
-      inventory,
-      weapons,
-      ballistics,
-      health,
-      // Read once from the visuals at the game's start and shared, never written during a game.
-      hit_boxes: _,
-      material_sounds,
-      patrol_routes,
-      formation_slots,
-      navigation,
-      locomotion,
-      creature_motions,
-      // Functions, not data: each point holds its default from the game's start and no step writes one; whether a point
-      // was replaced is told to readers alone and steers no step.
-      // todo: digest what a script's hook keeps between calls once scripts replace hooks, as such state steers the
-      //  steps unseen by the digest.
-      hooks: _,
-    } = self;
-
-    progress.digest(hasher);
-    level.digest(hasher);
-    movement.digest(hasher);
-    stamina.digest(hasher);
-    inventory.digest(hasher);
-    weapons.digest(hasher);
-    ballistics.digest(hasher);
-    health.digest(hasher);
-    material_sounds.digest(hasher);
-    patrol_routes.digest(hasher);
-    formation_slots.digest(hasher);
-    navigation.digest(hasher);
-    locomotion.digest(hasher);
-    creature_motions.digest(hasher);
   }
 }
 
@@ -409,8 +365,8 @@ impl LoopState for GameState {
         .apply(
           command,
           PatrolCommandContext {
-            objects: &self.progress.objects,
-            player: self.progress.player,
+            objects: &self.world.objects,
+            player: self.world.player,
             navigation: &mut self.navigation,
             formation: &mut self.formation_slots,
           },
@@ -443,8 +399,8 @@ impl LoopState for GameState {
           MovementContext {
             physics: &mut self.level.physics,
             ladders: &self.level.ladders,
-            objects: &mut self.progress.objects,
-            player: self.progress.player,
+            objects: &mut self.world.objects,
+            player: self.world.player,
             stamina: &mut self.stamina,
             time_factor: self.progress.time.get_clock().factor,
             hooks: &self.hooks,
@@ -465,9 +421,10 @@ impl LoopState for GameState {
         self.weapons.step(
           time,
           WeaponsContext {
-            objects: &mut self.progress.objects,
+            objects: &mut self.world.objects,
+            random: &mut self.world.random,
             inventory: &mut self.inventory,
-            player: self.progress.player,
+            player: self.world.player,
             shooter,
             hooks: &self.hooks,
             events: &mut weapon_events,
@@ -497,13 +454,13 @@ impl LoopState for GameState {
         self.ballistics.step(
           time,
           BallisticsContext {
-            seed: self.progress.seed,
+            random: &mut self.world.random,
             shots: &shots,
             physics: &self.level.physics,
             targets: &GameBulletTargets {
-              hit_boxes: &self.hit_boxes,
+              hit_boxes: &self.static_data.hit_boxes,
               motions: &self.creature_motions,
-              objects: &self.progress.objects,
+              objects: &self.world.objects,
               navigation: &self.navigation,
               clock: (time.tick, time.step),
             },
@@ -531,13 +488,13 @@ impl LoopState for GameState {
           time,
           HealthContext {
             hits: &hits,
-            objects: &mut self.progress.objects,
+            objects: &mut self.world.objects,
             equipment: &GameCreatureEquipment {
               inventory: &self.inventory,
             },
             hooks: &self.hooks,
             damages: &mut damages,
-            seed: self.progress.seed,
+            random: &mut self.world.random,
             game_step: time.step.mul_f32(self.progress.time.get_clock().factor),
           },
         )?;
@@ -549,7 +506,7 @@ impl LoopState for GameState {
         let contacts: Vec<MaterialContact> = events
           .iter()
           .filter_map(|event| match event {
-            GameEvent::Movement(event) => Some(Self::get_contact(self.progress.player, event)),
+            GameEvent::Movement(event) => Some(Self::get_contact(self.world.player, event)),
             GameEvent::Weapon(_)
             | GameEvent::Shot(_)
             | GameEvent::Bullet(_)
@@ -564,7 +521,7 @@ impl LoopState for GameState {
         self.material_sounds.step(
           time,
           MaterialSoundsContext {
-            seed: self.progress.seed,
+            random: &mut self.world.random,
             contacts: &contacts,
             hooks: &self.hooks,
             cues: &mut cues,
@@ -578,7 +535,7 @@ impl LoopState for GameState {
         self.patrol_routes.step(
           time,
           PatrolContext {
-            seed: self.progress.seed,
+            seed: self.world.random.get_seed(),
             navigation: &mut self.navigation,
           },
         )?;
@@ -589,7 +546,7 @@ impl LoopState for GameState {
         self.formation_slots.step(
           time,
           FormationContext {
-            objects: &self.progress.objects,
+            objects: &self.world.objects,
             navigation: &mut self.navigation,
           },
         )?;
@@ -600,7 +557,7 @@ impl LoopState for GameState {
         self.navigation.step(
           time,
           NavigationContext {
-            objects: &self.progress.objects,
+            objects: &self.world.objects,
             locomotion: &mut self.locomotion,
           },
         )?;
@@ -611,7 +568,7 @@ impl LoopState for GameState {
         self.locomotion.step(
           time,
           LocomotionContext {
-            objects: &mut self.progress.objects,
+            objects: &mut self.world.objects,
             navigation_grid: self.level.navigation_grid.as_ref(),
           },
         )?;
@@ -629,9 +586,7 @@ impl LoopState for GameState {
       GameSystem::Alife => {
         xrf_profiler::scope!("alife");
 
-        let GameProgress {
-          objects, alife, player, ..
-        } = &mut self.progress;
+        let GameWorld { objects, player, .. } = &mut self.world;
         let actor: Vec3 = objects
           .get_records()
           .get(*player)
@@ -639,7 +594,7 @@ impl LoopState for GameState {
           .position;
         let mut alife_events: Vec<AlifeEvent> = Vec::new();
 
-        alife.step(
+        self.progress.alife.step(
           time,
           AlifeContext {
             objects,
@@ -657,8 +612,8 @@ impl LoopState for GameState {
         self.creature_motions.step(
           time,
           CreatureMotionsContext {
-            objects: &self.progress.objects,
-            seed: self.progress.seed,
+            objects: &self.world.objects,
+            seed: self.world.random.get_seed(),
           },
         )?;
       }
@@ -670,23 +625,25 @@ impl LoopState for GameState {
   /// Takes what the registry's methods did to objects since the last hand-off and hands it to every system. Every field
   /// is named, so a new field does not build until it takes the lifecycle or is skipped with a reason.
   fn apply_deferred(&mut self) {
-    let lifecycle: ObjectLifecycle = self.progress.objects.take_lifecycle();
+    let lifecycle: ObjectLifecycle = self.world.objects.take_lifecycle();
 
     if lifecycle.is_empty() {
       return;
     }
 
     let Self {
-      progress:
-        GameProgress {
-          // Numbers and the player's id, which the registry never releases while the game runs.
-          seed: _,
-          player: _,
-          time,
+      world:
+        GameWorld {
           // Wrote the lifecycle and keeps its own tables with it; the inventory reads it below.
           objects,
-          alife,
+          // The player's id, which the registry never releases while the game runs.
+          player: _,
+          // Draws keyed by objects' ids, which keep no rows.
+          random: _,
         },
+      progress: GameProgress { time, alife },
+      // Read once at the game's start, kept for every object it names, online or not.
+      static_data: _,
       // The physics world holds the walking player alone, the graph level is a number and the navigation grid is the
       // level's ground, keyed by no object.
       level:
@@ -704,8 +661,6 @@ impl LoopState for GameState {
       weapons,
       ballistics,
       health,
-      // Kept for every walking creature the game started with, online or not.
-      hit_boxes: _,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -737,12 +692,12 @@ impl LoopState for GameState {
   fn get_frame(&self) -> GameFrame {
     xrf_profiler::scope!("game frame");
 
-    let objects: &ObjectRegistry = &self.progress.objects;
+    let objects: &ObjectRegistry = &self.world.objects;
     let walk: &WalkState = self.movement.get_walk();
 
     GameFrame {
       camera: *self.movement.get_camera(),
-      teleports: objects.get_teleports(self.progress.player),
+      teleports: objects.get_teleports(self.world.player),
       held: *self.movement.get_input(),
       feet: self.movement.get_feet(),
       mode: self.movement.get_mode(),
@@ -785,8 +740,8 @@ impl LoopState for GameState {
         .collect(),
       level_entered: self.level.entered,
       graph_level: self.level.graph_level,
-      player: self.progress.player,
-      active_item: self.inventory.get_active_item(objects, self.progress.player),
+      player: self.world.player,
+      active_item: self.inventory.get_active_item(objects, self.world.player),
       weapon: self.get_weapon_frame(),
     }
   }

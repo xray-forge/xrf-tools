@@ -18,13 +18,13 @@ impl GameState {
   /// Applies an inventory `command` to the inventory and registry: the player takes only within reach of its eye, a
   /// drop lands ahead of the player or at a creature's feet, and a given item is stamped with the current tick.
   pub(crate) fn apply_inventory(&mut self, command: InventoryCommand) -> Result<(), InventoryRefusal> {
-    let objects: &mut ObjectRegistry = &mut self.progress.objects;
+    let objects: &mut ObjectRegistry = &mut self.world.objects;
 
     match command {
       InventoryCommand::Take { owner, item } => {
         let (owner, item) = (Self::find_id(owner)?, Self::find_id(item)?);
 
-        if owner == self.progress.player {
+        if owner == self.world.player {
           let position: Vec3 = objects
             .get_records()
             .get(item)
@@ -47,9 +47,7 @@ impl GameState {
         let (owner, item) = (Self::find_id(owner)?, Self::find_id(item)?);
         let place: ObjectPlace = self.find_drop_place(owner)?;
 
-        self
-          .inventory
-          .drop_item(&mut self.progress.objects, (owner, item), place)
+        self.inventory.drop_item(&mut self.world.objects, (owner, item), place)
       }
       InventoryCommand::Activate { owner, slot } => self
         .inventory
@@ -69,12 +67,8 @@ impl GameState {
   /// Where an item `owner` drops lands: on the AI map's ground half a metre ahead of the player's view, or at a
   /// creature's feet, keeping the owner's level and vertices where the ground is off the map.
   fn find_drop_place(&self, owner: ObjectId) -> Result<ObjectPlace, InventoryRefusal> {
-    let standing: ObjectPlace = self
-      .progress
-      .objects
-      .get_place(owner)
-      .ok_or(InventoryRefusal::NoOwner)?;
-    let ahead: Vec3 = if owner == self.progress.player {
+    let standing: ObjectPlace = self.world.objects.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
+    let ahead: Vec3 = if owner == self.world.player {
       let forward: Vec3 = self.movement.get_camera().get_forward() * Vec3::new(1.0, 0.0, 1.0);
 
       standing.position + forward.normalize_or_zero() * Self::DROP_AHEAD
@@ -102,7 +96,7 @@ impl GameState {
 
   /// Returns what the player carries by its inventory, which stamina weighs before the player moves.
   pub(crate) fn get_player_load(&self) -> StaminaLoad {
-    let (objects, player): (&ObjectRegistry, ObjectId) = (&self.progress.objects, self.progress.player);
+    let (objects, player): (&ObjectRegistry, ObjectId) = (&self.world.objects, self.world.player);
 
     StaminaLoad {
       carried: self.inventory.get_weight(objects, player),
