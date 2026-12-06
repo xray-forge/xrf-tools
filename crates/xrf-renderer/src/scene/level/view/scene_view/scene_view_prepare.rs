@@ -175,6 +175,7 @@ impl SceneView {
         })
         .flatten(),
       slot_value: GrassSlotValue::of(options.mode.debug_view),
+      benders: &scene.grass_benders,
     };
 
     self

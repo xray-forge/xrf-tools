@@ -7,6 +7,7 @@ use xrf_math::glam::Vec3;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::host::level::render_level_source::RenderLevelSource;
 use crate::host::world::feedback::render_streaming_progress::RenderStreamingProgress;
+use crate::host::world::render_grass_bender::RenderGrassBender;
 use crate::host::world::render_motion_pose::RenderMotionPose;
 use crate::host::world::render_scene_update::RenderSceneUpdate;
 use crate::lighting::wind::ambient_gust::AmbientGust;
@@ -42,4 +43,6 @@ pub struct RenderSceneFrame {
   pub camera_hemi: Option<f32>,
   /// Ids, ascending, of the level objects whose sounds play this frame; their helpers draw lit.
   pub sounding: Vec<u32>,
+  /// What bends the grass this frame besides the camera, as many as the grass settings' benders taken in order.
+  pub grass_benders: Vec<RenderGrassBender>,
 }

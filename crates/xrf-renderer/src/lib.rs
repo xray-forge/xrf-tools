@@ -81,6 +81,7 @@ pub use crate::contract::feature::lighting::render_indirect_light_settings::Rend
 pub use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_FILTER, RenderShadowSettings};
 pub use crate::contract::feature::scene::render_foliage_mode::RenderFoliageMode;
 pub use crate::contract::feature::scene::render_foliage_settings::RenderFoliageSettings;
+pub use crate::contract::feature::scene::render_grass_bending_settings::RenderGrassBendingSettings;
 pub use crate::contract::feature::scene::render_grass_settings::RenderGrassSettings;
 pub use crate::contract::feature::scene::render_lod_settings::RenderLodSettings;
 pub use crate::contract::feature::scene::render_parallax_mode::RenderParallaxMode;
@@ -227,6 +228,7 @@ pub use crate::host::world::feedback::render_model_failure::RenderModelFailure;
 pub use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;
 pub use crate::host::world::feedback::render_sector_failure::RenderSectorFailure;
 pub use crate::host::world::feedback::render_streaming_progress::RenderStreamingProgress;
+pub use crate::host::world::render_grass_bender::RenderGrassBender;
 pub use crate::host::world::render_motion_pose::RenderMotionPose;
 pub use crate::host::world::render_scene_frame::RenderSceneFrame;
 pub use crate::host::world::render_scene_id::RenderSceneId;

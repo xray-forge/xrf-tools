@@ -114,6 +114,7 @@ function isUnshadowedGrass(grass: TRenderGrassSettings): boolean {
  * times the game's the tufts stand, a control of its own over `RENDER_GRASS_DENSITY_LIMITS`.
  */
 export const RENDER_GRASS_SETTINGS: TRenderSettings<TRenderGrassSettings> = {
+  bending: { control: ERenderSettingControl.CUSTOM, label: "Bending" },
   density: {
     control: ERenderSettingControl.CUSTOM,
     description: "Multiplier over the game's density. Higher costs more to generate and draw.",

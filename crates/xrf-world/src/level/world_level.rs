@@ -256,6 +256,7 @@ impl WorldLevel {
       camera_hemi: effects.camera_hemi,
       // The level objects whose sounds play at this frame, by the ids their helpers carry, ascending.
       sounding: self.sound.list_sounding(),
+      grass_benders: Vec::new(),
     }
   }
 

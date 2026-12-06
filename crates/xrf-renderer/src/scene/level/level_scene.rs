@@ -24,6 +24,7 @@ use crate::host::render_asset_source::RenderAssetSource;
 use crate::host::world::feedback::render_model_failure::RenderModelFailure;
 use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;
 use crate::host::world::feedback::render_sector_failure::RenderSectorFailure;
+use crate::host::world::render_grass_bender::RenderGrassBender;
 use crate::host::world::render_scene_frame::RenderSceneFrame;
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::host::world::render_scene_update::RenderSceneUpdate;
@@ -89,6 +90,8 @@ pub(crate) struct LevelScene {
   pub is_detector_hidden_lit: bool,
   /// The driving camera's smoothed hemi, none where it is not estimated.
   pub camera_hemi: Option<f32>,
+  /// What bends the grass besides each view's camera.
+  pub grass_benders: Vec<RenderGrassBender>,
   /// How wet the level is and how full its puddles, which every view of it wets its surfaces by.
   pub(super) wetness: LevelWetness,
   /// The engine's time at this frame (`RenderSceneFrame::engine_time`), which the particles step and start by.
@@ -139,6 +142,7 @@ impl LevelScene {
       slow_zones: HashSet::new(),
       is_detector_hidden_lit: true,
       camera_hemi: None,
+      grass_benders: Vec::new(),
       wetness: LevelWetness::default(),
       engine_time: Duration::ZERO,
       sector_failures: Vec::new(),
@@ -183,6 +187,7 @@ impl LevelScene {
       motions,
       camera_hemi,
       sounding,
+      grass_benders,
     } = frame;
 
     // The world moves a scene onto a next source of its level, which every read from now on goes through.
@@ -251,6 +256,7 @@ impl LevelScene {
     self.is_detector_hidden_lit = is_detector_hidden_lit;
     self.camera_hemi = camera_hemi;
     self.sounding = sounding;
+    self.grass_benders = grass_benders;
     self.lights.begin_frame(&motions);
     self.helpers.follow(&motions);
     self.statics.prepare_draws(device, queue, encoder);

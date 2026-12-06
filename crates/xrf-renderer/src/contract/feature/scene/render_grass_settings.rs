@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_renderer_derive::RenderSettingSchema;
 
 use crate::contract::feature::scene::render_foliage_settings::RenderFoliageSettings;
+use crate::contract::feature::scene::render_grass_bending_settings::RenderGrassBendingSettings;
 
 /// Metres grass is planted to at most, whatever a setting asks: past it the planting's buffers outgrow any device.
 pub(crate) const RENDER_MAX_GRASS_RADIUS: f32 = 512.0;
@@ -33,6 +34,8 @@ pub struct RenderGrassSettings {
   pub slope_limit: f32,
   /// Whether a tuft stands along its ground's normal rather than straight up.
   pub is_aligned: bool,
+  /// How the camera and what moves through the grass bend it aside.
+  pub bending: RenderGrassBendingSettings,
   /// Whether the grass casts shadows at all: the contact shadows' within `shadow_radius`, and as cards (`GrassCards`)
   /// the sun's and the lamps' traced under ray reconstruction or a traced occlusion, the sun's drawn into its
   /// `shadow_cascades` nearest cascades otherwise, as Screen Space Shaders' `ssfx_grass_shadows` draws them. Neither
@@ -60,6 +63,7 @@ impl Default for RenderGrassSettings {
       foliage: RenderFoliageSettings::default(),
       slope_limit: 90.0,
       is_aligned: false,
+      bending: RenderGrassBendingSettings::default(),
       is_shadowed: false,
       shadow_radius: 50.0,
       shadow_cascades: 0,

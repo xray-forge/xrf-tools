@@ -6,8 +6,8 @@
 #import "generated/grass/cards"
 
 // The grass's cards, which cast its shadows: every tuft the ring holds within `card_reach` metres of the eye, kept as
-// the cull keeps it but whether the view sees it or not, its model's triangles stood and swayed where the grass draw
-// stands them this frame, so the shadows meet the grass the frame draws, cut out by its texture's alpha: an
+// the cull keeps it but whether the view sees it or not, its model's triangles stood, swayed and bent where the grass
+// draw stands them this frame, so the shadows meet the grass the frame draws, cut out by its texture's alpha: an
 // acceleration structure is built over them where the view traces its light (`GrassCards`), and
 // `grass/card_shadow.wgsl` draws them into the sun's nearest cascades where those shadow the frame. Over the reach's
 // last `card_fade` metres each tuft shrinks to its foot, so its shadow fades out smoothly as the eye moves rather than
@@ -141,7 +141,8 @@ fn cs_grass_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wor
       let standing: vec3<f32> = tuft_standing(place, look.x, stance, position);
       let share: f32 = position.y / max(model.shape.w, 0.0001);
 
-      corners[corner] = tuft_swayed(wind, standing, place.y, stance.waving, share, false);
+      corners[corner] = tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, false),
+        standing.y - place.y, false);
       coordinates[corner] = vec2<f32>(uvs[vertex * 2u], uvs[vertex * 2u + 1u]);
     }
 

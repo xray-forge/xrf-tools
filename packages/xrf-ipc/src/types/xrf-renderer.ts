@@ -67,6 +67,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   glass: { mode: "blended", refraction: 1.0 },
   grading: { contrast: 1.0, saturation: 1.0 },
   grass: {
+    bending: { benders: 8, horizontal: 1.0, isCameraBending: true, isEnabled: true, radius: 1.0, vertical: 1.0 },
     density: 0.6,
     foliage: {
       grassPush: 1.5,
@@ -307,6 +308,14 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     saturation: { isInteger: false, kind: "number", max: 2.0, min: 0.0, recommended: null, wastedAbove: null },
   },
   grass: {
+    bending: {
+      benders: { isInteger: true, kind: "number", max: 15.0, min: 1.0, recommended: null, wastedAbove: null },
+      horizontal: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
+      isCameraBending: { kind: "flag" },
+      isEnabled: { kind: "flag" },
+      radius: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
+      vertical: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
+    },
     density: { isInteger: false, kind: "number", max: 0.99, min: 0.2, recommended: null, wastedAbove: null },
     foliage: {
       grassPush: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
@@ -1554,6 +1563,27 @@ export type RenderGraphTransient = {
 };
 
 /**
+ * Grass bent aside by what moves through it, as Screen Space Shaders' interactive grass bends it
+ * (`ssfx_grass_interactive`, `ssfx_int_grass_params_1`): the camera, as the player, and the host's benders, each
+ * pushing the tufts about it aside and down by their height over the ground.
+ */
+export type RenderGrassBendingSettings = {
+  isEnabled: boolean;
+  /** Whether the camera bends the grass about it, as the player does (`ssfx_grass_interactive.x`). */
+  isCameraBending: boolean;
+  /** How many of the host's benders bend the grass at once (`ssfx_grass_interactive.y`). */
+  benders: number;
+  /**
+   * Metres about the camera, and about a bender of no reach of its own, the grass bends to
+   * (`ssfx_int_grass_params_1.x`).
+   */
+  radius: number | null;
+  /** How far a bend pushes a tuft aside, and how far down (`ssfx_int_grass_params_1.y`, `.z`). */
+  horizontal: number | null;
+  vertical: number | null;
+};
+
+/**
  * The grass (`CDetailManager`): planted on the GPU around the camera as the engine plants it, and drawn into the
  * G-buffer. The engine's are 49 metres round at a density of 0.6 (`r__detail_radius`, `r__detail_density`).
  */
@@ -1574,6 +1604,8 @@ export type RenderGrassSettings = {
   slopeLimit: number | null;
   /** Whether a tuft stands along its ground's normal rather than straight up. */
   isAligned: boolean;
+  /** How the camera and what moves through the grass bend it aside. */
+  bending: RenderGrassBendingSettings;
   /**
    * Whether the grass casts shadows at all: the contact shadows' within `shadow_radius`, and as cards (`GrassCards`)
    * the sun's and the lamps' traced under ray reconstruction or a traced occlusion, the sun's drawn into its

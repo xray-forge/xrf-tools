@@ -1,4 +1,4 @@
-use xrf_math::glam::{IVec2, IVec4, Vec3};
+use xrf_math::glam::{IVec2, IVec4, Vec3, Vec4};
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
   GraphTexture, StorageArray, StorageArrayMut, StorageValue, StorageValueMut, UniformBinding,
@@ -63,6 +63,8 @@ pub(crate) struct GrassView {
   wind: GrassWind,
   /// How the grass sways this frame.
   sway: GrassWindUniform,
+  /// The benders last frame bent the grass by, which this frame's bent tufts are measured from.
+  bent: Option<[Vec4; GrassWindUniform::BENDER_ROWS]>,
   /// This frame's puddle sites, and where they stand, which no tuft is planted in.
   puddles: Option<(wgpu::TextureView, GrassPuddlesUniform)>,
   /// The grass level, steps, jitter and slope limit the planting last ran with, a change of any of which plants every
@@ -99,6 +101,7 @@ impl GrassView {
       },
       wind: GrassWind::default(),
       sway: GrassWindUniform::default(),
+      bent: None,
       puddles: None,
       planted: None,
       is_drawn: false,
@@ -135,6 +138,7 @@ impl GrassView {
       is_reflected,
       cascade_reach,
       slot_value,
+      benders,
     } = *frame;
 
     // Shown whether or not the grass is drawn: the slots stand without it.
@@ -147,7 +151,10 @@ impl GrassView {
       .wind
       .advance(time, FoliageMotion::of(is_windy), strength)
       .with_foliage(foliage)
-      .with_alignment(settings.is_aligned);
+      .with_alignment(settings.is_aligned)
+      .with_bending((&settings.bending, camera.position, benders), self.bent.as_ref());
+
+    self.bent = Some(wind.benders);
 
     self.is_drawn = false;
     self.trace = TraceGrassUniform::default();
@@ -776,10 +783,13 @@ impl ViewFeature for GrassView {
   }
 
   /// Its motion restarted, the engine's sway starts again from nothing, as at a view's first frame; a cut leaves it,
-  /// which follows the time and not the camera.
+  /// which follows the time and not the camera. Either forgets last frame's benders, the camera's among them, so a
+  /// bent tuft is not moved from where it stood before the jump.
   fn restart(&mut self, restart: ViewRestart) {
     if restart == ViewRestart::Motion {
       self.wind = GrassWind::default();
     }
+
+    self.bent = None;
   }
 }

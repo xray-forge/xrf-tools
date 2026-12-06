@@ -188,6 +188,9 @@ struct GrassWind {
   foliage_gusts: vec4<f32>,
   foliage_previous_gusts: vec4<f32>,
   alignment: vec4<f32>,
+  benders: array<vec4<f32>, 32>,
+  previous_benders: array<vec4<f32>, 32>,
+  bending: vec4<f32>,
 }
 
 struct TraceGrass {

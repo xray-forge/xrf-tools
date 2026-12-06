@@ -183,6 +183,7 @@ impl GrassFrames {
         is_reflected: traced.1,
         cascade_reach: Some(40.0),
         slot_value: None,
+        benders: &[],
       },
     );
   }

@@ -55,7 +55,9 @@ fn vs_grass(@location(0) position: vec3<f32>, @location(1) uv: vec2<f32>,
   let stance: TuftStance = tuft_stance(wind, look);
   let standing: vec3<f32> = tuft_standing(place, look.x, stance, position);
   let share: f32 = position.y / max(model.shape.w, 0.0001);
-  let current: vec3<f32> = tuft_swayed(wind, standing, place.y, stance.waving, share, false);
+  let height: f32 = standing.y - place.y;
+  let current: vec3<f32> = tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, false), height,
+    false);
   let view: mat3x3<f32> = mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz);
   var out: GrassVarying;
 
@@ -67,7 +69,8 @@ fn vs_grass(@location(0) position: vec3<f32>, @location(1) uv: vec2<f32>,
   out.hemi = look.y;
   out.sun = look.z;
   out.world = current;
-  out.moved = tuft_swayed(wind, standing, place.y, stance.waving, share, true) - current;
+  out.moved = tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, true), height, true) -
+    current;
   out.flora = select(0.0, 1.0, wind.foliage_flora.w > 0.5);
 
   return out;

@@ -3,9 +3,9 @@
 #import "grass/records"
 
 // A tuft as the cull keeps it (`grass/planting`): its place and yaw, then its size, hemisphere, sun, and its wave with
-// its ground's normal packed in one float; stood, turned, scaled and swayed as the grass draw stands it, so what the
-// trace's cards hold is where the frame draws it. How the grass sways (`GrassWind`) is declared by
-// `feature/scene/grass/draw/grass_wind_uniform.rs`, in the engine's space.
+// its ground's normal packed in one float; stood, turned, scaled, swayed and bent as the grass draw stands it, so what
+// the trace's cards hold is where the frame draws it. How the grass sways and bends (`GrassWind`) is declared by
+// `feature/scene/grass/draw/grass_wind_uniform.rs`: its sway in the engine's space, its benders in renderer space.
 
 // A waving tuft's vertex leant across the ground by its wave's `wind`, as far as its height over the foot times the
 // wave at its place, and as much of that as its own height in the model lets it. The wave runs through the engine's
@@ -35,6 +35,37 @@ fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share
   let lean: f32 = (standing.y - foot) * cyclic(dot(engine, phase.xyz) + phase.w) * share;
 
   return standing + vec3<f32>(lean_wind.x * lean, 0.0, -lean_wind.z * lean);
+}
+
+// A tuft's vertex at `point`, `height` metres over its foot as it stood, pushed aside and down by each bender about it
+// in turn, as Screen Space Shaders' interactive grass bends it (`deffer_grass.vs`); by the benders the frame before
+// where `is_previous`. A bender of no reach of its own takes the settings' radius and strengths and fades over two
+// metres of height; one with a way bends only the tufts standing that way from it.
+fn tuft_bent(wind: GrassWind, point: vec3<f32>, height: f32, is_previous: bool) -> vec3<f32> {
+  var bent: vec3<f32> = point;
+  let count: u32 = u32(wind.bending.w);
+
+  for (var slot: u32 = 0u; slot < count; slot++) {
+    let place: vec4<f32> = select(wind.benders[slot], wind.previous_benders[slot], is_previous);
+    let way: vec4<f32> = select(wind.benders[slot + 16u], wind.previous_benders[slot + 16u], is_previous);
+    let is_fixed: bool = place.w <= 0.0;
+    let reach: f32 = select(place.w, wind.bending.x, is_fixed);
+    let strength: vec2<f32> = way.ww * select(vec2<f32>(1.0), wind.bending.yz, is_fixed);
+    let height_limit: f32 = (1.0 - saturate(abs(bent.y - place.y) / select(place.w, 2.0, is_fixed))) * height;
+    let bend: f32 = 1.0 - saturate(distance(bent.xz, place.xz) / (reach + 0.001));
+    let away: vec3<f32> = bent - place.xyz;
+    var push: vec3<f32> = select(vec3<f32>(0.0), normalize(away), dot(away, away) > 1e-8) * bend;
+    let way_limit: vec3<f32> = select(vec3<f32>(1.0), vec3<f32>(saturate(dot(push, way.xyz) * 5.0)), way.y >= -1.0);
+
+    push = vec3<f32>(push.x * way_limit.x, push.y, push.z * way_limit.z);
+    bent = vec3<f32>(
+      bent.x + push.x * 2.0 * strength.x * height_limit,
+      bent.y - bend * 0.6 * strength.y * height_limit * way_limit.y,
+      bent.z + push.z * 2.0 * strength.x * height_limit,
+    );
+  }
+
+  return bent;
 }
 
 // A ground normal facing up from the whole number its `x` and `z` were kept as, `y` following.
