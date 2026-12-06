@@ -98,6 +98,8 @@ Encoding:
 - Sides need not be multiples of `DdsEncoding::BLOCK_SIZE`; the encoder pads whole blocks and records the real size.
 - Block compression is lossy. Compare decoded output with a tolerance.
 - Reducing and encoding both run on rayon's pool and give the same bytes however the work is split.
+- BC7 encodes through ISPC kernels chosen at runtime for the CPU's SIMD support (SSE, AVX2, AVX-512, Neon), so its
+  bytes and exact error differ between machines; each machine is deterministic.
 
 ## Compare encodings
 
