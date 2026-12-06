@@ -42,8 +42,8 @@ jobs:
         with:
           tool: cargo-make@0.37.24
 
-      # Formatting and the derive macro diagnostics hold on every host, so `check-and-build-linux` runs them for the whole
-      # workspace, with the documentation examples of every crate this job alone can build.
+      # `check-and-build-linux` runs the checks that give the same result on every host: formatting, the derive macro
+      # diagnostics and the documentation examples of the crates Linux builds. This job runs the remaining examples.
       - name: Run linter
         run: cargo make lint
 
@@ -244,38 +244,37 @@ jobs:
 
       - uses: ./.github/actions/pinned-toolchain
 
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-make@0.37.24,cargo-about@0.9.3
+
       - name: Check formatting
-        run: cargo fmt --all -- --check
+        run: cargo make check-format
 
       - name: Install the ALSA headers xrf-audio's device layer builds against
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libasound2-dev
+
+      - uses: ./.github/actions/native-sdks
 
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      # The game's crates link SDL, and `xrf-physics` links Jolt, which `cli/sdks/fetch.mjs` fetches for Windows only.
-      - name: Run workspace tests on default features
-        run: cargo test --verbose --workspace --lib --locked --exclude xrf-ipc-typescript --exclude 'xrf-app*' --exclude xrf-game --exclude 'xrf-game-*' --exclude xrf-physics
-
-      - name: Run CLI tests
-        run: cargo test --verbose -p xrf-cli --bins --locked
+      # `Makefile.toml` chooses the packages and features these tasks check on Linux.
+      - name: Run workspace tests
+        run: cargo make test
 
       - name: Run derive macro diagnostics
-        run: cargo test --verbose --workspace --test ui --locked
+        run: cargo make test-derive
 
       - name: Run documentation examples
-        run: cargo test --verbose --workspace --doc --locked --exclude xrf-ipc-typescript --exclude 'xrf-app*' --exclude xrf-game --exclude 'xrf-game-*' --exclude xrf-physics
+        run: cargo make test-doc
 
       - name: Discard trybuild scratch crates
         run: rm -rf target/tests
 
       - name: Record the build timestamp
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
-
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@0.37.24,cargo-about@0.9.3
 
       - name: Use Node.js 26.x
         uses: actions/setup-node@v7

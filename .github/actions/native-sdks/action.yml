@@ -1,8 +1,8 @@
 name: Native SDKs
 description: >
-  Restores the SDKs that the `dlss` feature builds against into `.sdks/`, where `.cargo/config.toml` points the build,
-  then fetches anything missing. All jobs and workflows share one cache entry keyed on `cli/sdks/fetch.mjs`, which pins
-  each SDK, so the key changes only when a pin does.
+  Restores the native SDKs that `cli/sdks/fetch.mjs` pins for the runner's platform into `.sdks/`, where
+  `.cargo/config.toml` points the build, then fetches anything missing. The jobs and workflows on one runner OS share
+  one cache entry keyed on that script, so the key changes only when a pin does.
 
 runs:
   using: composite

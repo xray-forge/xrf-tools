@@ -3,9 +3,13 @@ default_to_workspace = false
 skip_core_tasks = true
 
 [env]
-# Cargo features that every Cargo check task enables, so they share one build. CI runs the same tasks, so it uses the
-# same list.
-CHECK_FEATURES = "xrf-app/typescript-bindings,xrf-app/dlss,xrf-job/testing"
+# The packages and Cargo features that every Cargo check task builds on the host, so the tasks share one build. CI runs
+# the same tasks, so each job checks what a developer on its host checks. Linux leaves out the crates whose native
+# libraries it lacks: the desktop application and its frontend bindings (Tauri's GTK and WebKit), the game (SDL) and the
+# physics (Jolt, which `cli/sdks/fetch.mjs` does not fetch for Linux). Cargo rejects a feature of an excluded package,
+# so Linux enables only the features of the packages it checks.
+CHECK_PACKAGES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "--workspace", mapping = { linux = "--workspace --exclude xrf-app* --exclude xrf-ipc-typescript --exclude xrf-game --exclude xrf-game-* --exclude xrf-physics" } }
+CHECK_FEATURES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "xrf-app/typescript-bindings,xrf-app/dlss,xrf-job/testing", mapping = { linux = "xrf-job/testing" } }
 # Tauri CLI version pinned by the `bin/xrf-app/ui` lockfile. Desktop tasks run it with Node from `bin/xrf-app/app`,
 # which holds `tauri.conf.json`.
 NODE_TAURI = "../ui/node_modules/@tauri-apps/cli/tauri.js"
@@ -29,37 +33,37 @@ command = "cargo"
 args = ["fmt", "--all", "--", "--check"]
 
 [tasks.lint]
-description = "Run Clippy on all workspace targets with CHECK_FEATURES. Warnings fail the task."
+description = "Run Clippy on every target of the packages CHECK_PACKAGES selects. Warnings fail the task."
 category = "Verification"
 dependencies = ["fetch-sdks"]
 command = "cargo"
-args = ["clippy", "--workspace", "--all-targets", "--locked", "--features", "${CHECK_FEATURES}", "--", "-D", "warnings"]
+args = ["clippy", "@@split(CHECK_PACKAGES, )", "--all-targets", "--locked", "--features", "${CHECK_FEATURES}", "--", "-D", "warnings"]
 
 [tasks.test]
-description = "Run workspace library and binary tests with CHECK_FEATURES, including the frontend bindings check."
+description = "Run the library and binary tests of the packages CHECK_PACKAGES selects, the frontend bindings check among them."
 category = "Verification"
 dependencies = ["fetch-sdks"]
 command = "cargo"
-args = ["test", "--workspace", "--lib", "--bins", "--locked", "--features", "${CHECK_FEATURES}"]
+args = ["test", "@@split(CHECK_PACKAGES, )", "--lib", "--bins", "--locked", "--features", "${CHECK_FEATURES}"]
 
 [tasks.test-derive]
-description = "Run every derive crate's diagnostic snapshot tests with CHECK_FEATURES: each `tests/ui.rs` in the workspace."
+description = "Run the diagnostic snapshot tests (each `tests/ui.rs`) of the derive crates among CHECK_PACKAGES."
 category = "Verification"
 dependencies = ["fetch-sdks"]
 command = "cargo"
-args = ["test", "--workspace", "--test", "ui", "--locked", "--features", "${CHECK_FEATURES}"]
+args = ["test", "@@split(CHECK_PACKAGES, )", "--test", "ui", "--locked", "--features", "${CHECK_FEATURES}"]
 
 [tasks.test-doc]
-description = "Run the documentation examples of every workspace crate with CHECK_FEATURES, READMEs included."
+description = "Run the documentation examples of the packages CHECK_PACKAGES selects, READMEs included."
 category = "Verification"
 dependencies = ["fetch-sdks"]
 command = "cargo"
-args = ["test", "--workspace", "--doc", "--locked", "--features", "${CHECK_FEATURES}"]
+args = ["test", "@@split(CHECK_PACKAGES, )", "--doc", "--locked", "--features", "${CHECK_FEATURES}"]
 
 [tasks.test-doc-native]
 description = """\
-  Run the documentation examples of the crates that link Tauri or the native SDKs (desktop application, game, \
-  physics, frontend bindings) with CHECK_FEATURES: the part of test-doc a host without those SDKs cannot run."""
+  Run the documentation examples of the crates that CHECK_PACKAGES leaves out on Linux: the desktop application, \
+  frontend bindings, game and physics. Only the Windows CI job runs this part of test-doc."""
 category = "Verification"
 dependencies = ["fetch-sdks"]
 command = "cargo"
@@ -70,13 +74,13 @@ args = [
   "-p",
   "xrf-app*",
   "-p",
+  "xrf-ipc-typescript",
+  "-p",
   "xrf-game",
   "-p",
   "xrf-game-*",
   "-p",
   "xrf-physics",
-  "-p",
-  "xrf-ipc-typescript",
   "--features",
   "${CHECK_FEATURES}",
 ]

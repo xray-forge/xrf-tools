@@ -66,19 +66,23 @@ so it never rebuilds what `dev-app` built. The IDE run configuration `tauri: dev
 | ----------------- | --------------------------------------------------------------------------------------------------- |
 | `format`          | Formats the Rust codebase.                                                                          |
 | `check-format`    | Checks Rust formatting without writing files.                                                       |
-| `lint`            | Runs Clippy on all workspace targets with DLSS. Fetches the SDKs first.                             |
-| `test`            | Runs workspace library and binary tests with DLSS and checks the generated frontend bindings.       |
+| `lint`            | Runs Clippy on every target of the host's check packages. Fetches the SDKs first.                   |
+| `test`            | Runs the check packages' library and binary tests and checks the generated frontend bindings.       |
 | `test-derive`     | Runs every derive crate's UI diagnostic snapshots (each crate's `tests/ui.rs`).                     |
-| `test-doc`        | Runs the documentation examples of every workspace crate, READMEs included.                         |
-| `test-doc-native` | Runs the documentation examples of the crates that link Tauri or the native SDKs alone.             |
+| `test-doc`        | Runs the documentation examples of the check packages, READMEs included.                            |
+| `test-doc-native` | Runs the documentation examples of the crates Linux leaves out of its check packages.               |
 | `install-ui`      | Installs the locked TypeScript dependencies.                                                        |
 | `test-ui`         | Runs the tests of every TypeScript workspace member.                                                |
 | `verify-ui`       | Installs locked TypeScript dependencies, then typechecks, tests, and lints every workspace member.  |
 | `verify`          | Runs the CI-gated suite: format check, lint, workspace tests, derive diagnostics, doc examples, UI. |
 
-`lint` and `test` enable the Cargo features listed in `CHECK_FEATURES` in `Makefile.toml`. Change the list there;
-CI follows because its Windows job runs the same tasks. Its Linux job runs formatting, the derive diagnostics and the
-documentation examples of every crate but those `test-doc-native` covers.
+The Cargo check tasks build the host's check packages, `CHECK_PACKAGES`, with the features in `CHECK_FEATURES`.
+`Makefile.toml` chooses both by host. Every host but Linux checks the whole workspace with DLSS. Linux leaves out the desktop
+application, its frontend bindings, the game and the physics, because it lacks their native libraries, and it leaves out
+their features with them.
+
+Change the scope in `Makefile.toml`. CI follows, because every job runs these tasks: Windows runs `lint`, `test` and
+`test-doc-native`, and Linux runs `check-format`, `test`, `test-derive` and `test-doc`.
 
 ### Documentation and generated code
 
