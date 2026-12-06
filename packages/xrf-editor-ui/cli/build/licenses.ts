@@ -32,8 +32,8 @@ function findPackageDirectory(id: string): string | null {
 
 /**
  * @param directory - An npm package's directory.
- * @returns The package as the notices list it.
- * @throws {Error} When the package ships no licence file, whose text the notices cannot then carry.
+ * @returns The package as the notices list it: a package publishing no licence file is listed by the licence its
+ *   manifest declares, with no text.
  */
 function readPackage(directory: string): IBundledPackage {
   const manifest: { name: string; version: string; license?: string } = JSON.parse(
@@ -44,10 +44,6 @@ function readPackage(directory: string): IBundledPackage {
     .filter((name: string) => LICENCE_FILE.test(name) && fs.statSync(path.join(directory, name)).isFile())
     .sort()
     .map((name: string) => ({ name, text: fs.readFileSync(path.join(directory, name), "utf8") }));
-
-  if (files.length === 0) {
-    throw new Error(`${manifest.name} ${manifest.version} ships no licence file in '${directory}'`);
-  }
 
   return { name: manifest.name, version: manifest.version, license: manifest.license ?? "UNKNOWN", files };
 }
@@ -82,6 +78,12 @@ export function npmLicensesPlugin(output: string): Plugin {
       const packages: Array<IBundledPackage> = [...directories]
         .map(readPackage)
         .sort((left, right) => left.name.localeCompare(right.name) || left.version.localeCompare(right.version));
+
+      for (const bundled of packages) {
+        if (bundled.files.length === 0) {
+          this.warn(`${bundled.name} ${bundled.version} publishes no licence file; listed as ${bundled.license}`);
+        }
+      }
 
       fs.mkdirSync(path.dirname(output), { recursive: true });
       fs.writeFileSync(output, JSON.stringify(packages, null, 2));
