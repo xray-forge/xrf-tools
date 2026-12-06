@@ -74,7 +74,7 @@ export function GraphCanvas({
   return (
     <div data-testid={dataTestId} id={id} className={cn("flex h-full min-h-0 w-full min-w-0 grow", className)}>
       <ReactFlow
-        colorMode={(mode ?? "system") as ColorMode}
+        forceColorMode={(mode ?? "system") as ColorMode}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}

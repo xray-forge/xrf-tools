@@ -1,6 +1,6 @@
 const path = require("node:path");
 
-const { createJestConfig } = require("@xrf/toolchain/jest");
+const { createJestConfig, SOURCE_PATTERN } = require("@xrf/toolchain/jest");
 
 const ROOT_DIR = path.resolve(__dirname, "../../");
 
@@ -24,6 +24,6 @@ module.exports = createJestConfig({
   setupFilesAfterEnv: [path.resolve(__dirname, "./jest-setup.ts")],
   testEnvironment: "jsdom",
   transform: {
-    "^.+\\.[jt]sx?$": path.resolve(__dirname, "./transformer.cjs"),
+    [SOURCE_PATTERN]: path.resolve(__dirname, "./transformer.cjs"),
   },
 });
