@@ -38,6 +38,8 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      - uses: ./.github/actions/sccache
+
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-make@0.37.24
@@ -52,6 +54,10 @@ jobs:
 
       - name: Run documentation examples of the desktop application, game and physics crates
         run: cargo make test-doc-native
+
+      - name: Show compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: sccache --show-stats
 
   build-cli-windows:
     runs-on: windows-latest
@@ -68,6 +74,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: ./.github/actions/sccache
 
       - name: Record the build timestamp
         shell: bash
@@ -96,6 +104,10 @@ jobs:
           path: target/package/xrf-cli-dev-windows-x64.zip
           compression-level: 0
           retention-days: 1
+
+      - name: Show compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: sccache --show-stats
 
   check-typescript:
     runs-on: ubuntu-latest
@@ -198,6 +210,8 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      - uses: ./.github/actions/sccache
+
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-make@0.37.24,cargo-about@0.9.3
@@ -230,6 +244,10 @@ jobs:
           compression-level: 0
           retention-days: 1
 
+      - name: Show compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: sccache --show-stats
+
   check-and-build-linux:
     runs-on: ubuntu-latest
     env:
@@ -259,6 +277,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: ./.github/actions/sccache
 
       # `Makefile.toml` chooses the packages and features these tasks check on Linux.
       - name: Run workspace tests
@@ -295,6 +315,10 @@ jobs:
           path: target/package/xrf-cli-dev-linux-x64.tar.gz
           compression-level: 0
           retention-days: 1
+
+      - name: Show compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: sccache --show-stats
 
   publish-nightly:
     if: ${{ github.ref_name == 'main' && github.event_name != 'pull_request' }}

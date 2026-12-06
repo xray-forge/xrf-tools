@@ -1,0 +1,24 @@
+name: Compiler cache
+description: >
+  Compiles every later Rust crate through sccache, which keeps each compiler call's output in the GitHub Actions cache
+  under a hash of its inputs, so a crate whose sources and dependencies are unchanged is fetched rather than compiled,
+  whatever its files' times. Runs after the Rust cache restores, so it does not change that cache's key. Only `main`
+  writes; other refs read what `main` wrote, as their entries would be visible to no other run.
+
+runs:
+  using: composite
+  steps:
+    - name: Install sccache
+      uses: mozilla-actions/sccache-action@v0.0.11
+      with:
+        version: v0.21.0
+
+    - name: Route the compiler through sccache
+      shell: bash
+      env:
+        SCCACHE_GHA_RW_MODE: ${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}
+      run: |
+        echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+        echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        echo "SCCACHE_GHA_RW_MODE=$SCCACHE_GHA_RW_MODE" >> "$GITHUB_ENV"
+        echo "Compiler cache: $SCCACHE_GHA_RW_MODE"
