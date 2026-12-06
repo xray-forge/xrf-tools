@@ -130,6 +130,61 @@ description = """\
 category = "Verification"
 dependencies = ["test-game", "lint-game"]
 
+[tasks.test-cli]
+description = "Run the tests of the command line's crates (bin/xrf-cli): the binary, its core and every command domain."
+category = "Verification"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["test", "--locked", "--lib", "--bins", "-p", "xrf-cli", "-p", "xrf-cli-*"]
+
+[tasks.lint-cli]
+description = "Run Clippy on the command line's crates and their tests. Warnings fail the task."
+category = "Verification"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["clippy", "--locked", "--all-targets", "-p", "xrf-cli", "-p", "xrf-cli-*", "--", "-D", "warnings"]
+
+[tasks.check-cli]
+description = """\
+  Run the command line's own checks: its crates' tests and Clippy, so a change to a command learns it broke without \
+  waiting on verify, which still runs before pushing."""
+category = "Verification"
+dependencies = ["test-cli", "lint-cli"]
+
+[tasks.test-app]
+description = """\
+  Run the tests of the desktop application's crates (bin/xrf-app): the application, its core and every plugin, the \
+  frontend bindings check among them."""
+category = "Verification"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["test", "--locked", "--lib", "--bins", "-p", "xrf-app*", "--features", "xrf-app/typescript-bindings,xrf-app/dlss"]
+
+[tasks.lint-app]
+description = "Run Clippy on the desktop application's crates and their tests. Warnings fail the task."
+category = "Verification"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = [
+  "clippy",
+  "--locked",
+  "--all-targets",
+  "-p",
+  "xrf-app*",
+  "--features",
+  "xrf-app/typescript-bindings,xrf-app/dlss",
+  "--",
+  "-D",
+  "warnings",
+]
+
+[tasks.check-app]
+description = """\
+  Run the desktop application's own checks: its crates' tests and Clippy, so a change to a tool learns it broke without \
+  waiting on verify, which still runs before pushing."""
+category = "Verification"
+dependencies = ["test-app", "lint-app"]
+
 # Builds.
 
 [tasks.fetch-sdks]

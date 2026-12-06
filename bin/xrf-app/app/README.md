@@ -38,5 +38,6 @@ Beside `src/`:
 
 ## Checks
 
-Run `cargo test -p xrf-app` from the repository root. The tests set up every plugin over the state managed before it,
-check the declared inline plugins against the registered ones, and cover the window's geometry.
+Run `cargo test -p xrf-app` from the repository root, or `cargo make check-app` for every app crate's tests and Clippy.
+The tests set up every plugin over the state managed before it, check the declared inline plugins against the registered
+ones, and cover the window's geometry.
