@@ -12,10 +12,10 @@ use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::Pending;
 use xrf_game_developer::{DeveloperBuildTimes, DeveloperPanelKind};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopPauseReason, LoopSession, LoopStatus, LoopStepper};
-use xrf_game_mcp::{GameFrameSection, GameReadSubject};
 use xrf_game_movement::{FlyMode, MovementCamera, MovementHeading};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_wire::{GameFrameSection, GameReadSubject};
 use xrf_math::glam::Vec3;
 use xrf_renderer::{
   RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderFrameReport, RenderMemoryReport,

@@ -4,7 +4,7 @@ use std::task::Waker;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_mcp::GameEndpoint;
+use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_job::ExecutionRequest;

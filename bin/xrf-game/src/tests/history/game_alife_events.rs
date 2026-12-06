@@ -7,9 +7,9 @@ use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_developer::{DeveloperAlife, DeveloperAlifeRequest, DeveloperTable, DeveloperTableColumn};
 use xrf_game_loop::{GameLoop, LoopSession};
-use xrf_game_mcp::GameReadSubject;
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_wire::GameReadSubject;
 
 use crate::console::game_console::GameConsole;
 use crate::control::game_control_read::GameControlRead;

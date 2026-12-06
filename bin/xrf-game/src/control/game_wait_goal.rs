@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_loop::{GameLoop, LoopFrame};
-use xrf_game_mcp::GameWaitUntil;
+use xrf_game_wire::GameWaitUntil;
 use xrf_logging::LogWatch;
 
 use crate::control::game_control_read::GameControlRead;

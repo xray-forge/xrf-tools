@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
-use xrf_game_mcp::{GameFrameSection, GameReadSubject};
 use xrf_game_objects::ObjectId;
+use xrf_game_wire::{GameFrameSection, GameReadSubject};
 
 use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::game_console_state::GameConsoleState;

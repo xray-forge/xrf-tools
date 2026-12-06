@@ -1,0 +1,93 @@
+# xrf-game-mcp
+
+A Model Context Protocol (MCP) server over standard streams through which an agent drives, debugs and views the native
+game. It starts the game built beside it (`GameChild`) or attaches to one already running (`GameAttached`). Over
+either it speaks the [xrf-game-wire](../../crates/xrf-game-wire/README.md) line protocol (`GameChannel`) to the game's
+[xrf-game-endpoint](../xrf-game/crates/xrf-game-endpoint/README.md).
+
+The bridge is a separate executable, not a game subcommand, so an open agent session never blocks rebuilding
+`xrf-game.exe`.
+
+## Registering the bridge
+
+Build the game and the bridge with `cargo make build-game` (profile `dev-optimized`, into `target/dev-optimized`), then
+register the bridge as a standard-streams MCP server named `xrf-game`, for example in a Claude Code `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "xrf-game": { "command": "C:/path/to/xrf-tools/target/dev-optimized/xrf-game-mcp.exe", "args": [] }
+  }
+}
+```
+
+Windows refuses to overwrite a running executable, so `cargo make build-game` fails on the bridge while any session
+runs it. A launcher that copies the bridge to its own name in the same folder and runs the copy avoids this; the copy
+finds the game, logs and attach file beside it. While a newer `xrf-game-mcp.exe` stands beside a running copy,
+`game_start` and `game_attach` say so (`GameBridgeBuild`); reconnect the server to run it.
+
+## Bridge tools
+
+Every tool refuses arguments its schema does not name (`additionalProperties: false`) and names those it takes. Tests
+hold each schema's enums and bounds against the wire types and constants. `game_read`, `game_pose`, `game_input`,
+`game_console` and `game_capture` parse their arguments as the matching wire request, so bridge and game apply one
+check.
+
+Failures (`GameFailure`) say who failed in their first words: `The bridge refused: ` (an argument, a bound, no game,
+no log, a stale attach file), `The game refused: ` (the game's own answer), or a sentence naming the game when it is
+lost (`The game did not answer in time: ...`, `The game exited with exit code 2 ...`, `The attached game is gone ...`).
+
+| Tool           | Does                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `game_start`   | Starts a game (`GameLaunch`) and waits up to 300 s for it to stand ready.                 |
+| `game_attach`  | Attaches to a `--listen` game by its `attach.json`, checked with a status read.           |
+| `game_detach`  | Leaves an attached game running, releasing its requests and input; quits a started one.   |
+| `game_read`    | Sends a `read` request.                                                                   |
+| `game_pose`    | Sends a `pose` request.                                                                   |
+| `game_input`   | Sends an `input` request.                                                                 |
+| `game_console` | Runs a console line; `help <command>` and `help <setting>` describe arguments and bounds. |
+| `game_wait`    | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds`, `log` or `flow`.           |
+| `game_capture` | Sends a `capture`; a lossless PNG at the `png` crate's fast level, about 16 MB at 4K.     |
+| `game_log`     | Reads the newest log records.                                                             |
+| `game_errors`  | Summarizes warnings and errors since the game started.                                    |
+| `game_quit`    | Quits the game.                                                                           |
+
+`game_start` takes the wire's `GameLaunch` fields, one per game command-line option, checked before a process starts
+([Launch](../../crates/xrf-game-wire/README.md#launch)). With neither `spawn` nor `replay` the game opens on its menu,
+and `game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests, checks and
+captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status` reports it as `windowInput`.
+
+`game_attach` finds `attach.json` beside the game executable or in its local data. A file whose process no longer runs
+the game is reported as left over from a crash and kept.
+
+`game_wait` takes exactly one goal plus optional `timeout_ms` and `console`, and waits for its timeout plus the 30 s
+answer wait.
+
+### Logs
+
+`game_log` and `game_errors` read `xrf-game.*.log` from disk (`GameLogs`, `bridge/log/`), record by record
+(`xrf-logging`'s `LogRecords`), so hung or crashed games still have readable logs. With a driven game they read that
+process's log; otherwise the log a mark names, else the newest. The answer's first line says which
+(`Log: <path> (the driven game's, process 4120)`).
+
+- `game_log` answers the newest records within `lines` (100 by default, 1 to 2,000), at a minimum `level`, containing
+  `match` (at most 200 characters).
+- `game_errors` answers warnings and errors since start: each panic whole first, then up to 40 groups by level, target
+  and message with a count and first and last stamps, errors first.
+
+Both end with a `Mark:` (`<file>@<offset>`); passed back as `after`, it limits the answer to newer records, or reads
+from the top when the log is another file.
+
+### Game lifetime
+
+A game that exits or closes its output or connection is reported gone by the next tool, with a child's exit code and
+its log's panics and last errors; `game_start` can then start another. When the session's input ends, the bridge acts
+as `game_detach`: attached games keep running, so reconnecting never quits a hand-started game, and started games
+quit. The server answers `initialize`, `ping`, `tools/list` and `tools/call` without an async runtime.
+
+## Checks
+
+Run `cargo test --locked -p xrf-game-mcp` from the repository root, or `cargo make check-game` for every game crate,
+the wire and this bridge included. The attach tests drive the game's real `GameEndpoint` (a dev-dependency), so a
+handshake change fails on both sides. `tests/game_child_dying.rs` has no test harness: the bridge starts that
+test's executable as its game with `--mcp`, which no harness accepts.

@@ -1,0 +1,360 @@
+use std::fs;
+use std::io::ErrorKind;
+use std::path::PathBuf;
+use std::time::Duration;
+
+use xrf_directories::DataDirectories;
+use xrf_error::XrfError;
+use xrf_game_wire::{
+  GameAttach, GameLaunch, GameReadSubject, GameRequest, GameRequestKind, GameResponse, GameWaitRequest,
+};
+
+use crate::bridge::game_attached::GameAttached;
+use crate::bridge::game_bridge_build::GameBridgeBuild;
+use crate::bridge::game_child::GameChild;
+use crate::bridge::game_failure::GameFailure;
+use crate::bridge::game_gone::GameGone;
+use crate::bridge::game_link::GameLink;
+use crate::bridge::game_process::GameProcess;
+use crate::bridge::log::game_log_mark::GameLogMark;
+use crate::bridge::log::game_log_query::GameLogQuery;
+use crate::bridge::log::game_logs::GameLogs;
+
+/// Bridge tool backend: starts the game as a child or attaches to one started with `--listen`, and sends it requests;
+/// also reads game logs from disk, with or without a running game. Every failure names who failed (`GameFailure`).
+pub struct GameBridge {
+  /// Game executable started as the bridge's child.
+  executable: PathBuf,
+  /// Game logs on disk.
+  logs: GameLogs,
+  /// Candidate attach file locations written by a listening game, best first.
+  attach_files: Vec<PathBuf>,
+  /// Driven game, if any.
+  game: Option<GameLink>,
+  /// Running bridge build compared with the one built beside it; `None` when unknown.
+  build: Option<GameBridgeBuild>,
+}
+
+impl GameBridge {
+  /// Start timeout for the game to stand ready; a first run compiles the renderer's shaders.
+  const READY_WAIT: Duration = Duration::from_secs(300);
+
+  /// Time a game with closed output gets to exit before it counts as hung; a panicking game unwinds and writes its log
+  /// first.
+  const EXIT_WAIT: Duration = Duration::from_secs(5);
+
+  /// Game's own folder name under `appdata`.
+  const FOLDER: &'static str = "xrf-game";
+
+  /// Creates a bridge over game `executable`, its `logs`, and candidate `attach_files`.
+  pub fn new(executable: PathBuf, logs: GameLogs, attach_files: Vec<PathBuf>) -> Self {
+    Self {
+      executable,
+      logs,
+      attach_files,
+      game: None,
+      build: None,
+    }
+  }
+
+  /// Returns the bridge reporting, on start or attach, any build newer than `build`'s running one.
+  #[must_use]
+  pub fn with_build(mut self, build: Option<GameBridgeBuild>) -> Self {
+    self.build = build;
+
+    self
+  }
+
+  /// Creates a bridge over the game built beside it, with logs and attach file in the game's folder beside the
+  /// executables, else its local data directory; it reports newer bridge builds (`GameBridgeBuild`).
+  pub fn locate() -> Self {
+    let executable: PathBuf = std::env::current_exe()
+      .ok()
+      .and_then(|bridge| bridge.parent().map(PathBuf::from))
+      .unwrap_or_default()
+      .join(format!("xrf-game{}", std::env::consts::EXE_SUFFIX));
+    let data: DataDirectories = DataDirectories::for_identifier(GameLogs::IDENTIFIER);
+    let attach_files: Vec<PathBuf> = DataDirectories::get_writable_executable_directory()
+      .map(|directory| directory.join(DataDirectories::APP_DATA_DIRECTORY).join(Self::FOLDER))
+      .into_iter()
+      .chain(data.get_local_data().map(PathBuf::from))
+      .map(|directory| directory.join(GameAttach::FILE_NAME))
+      .collect();
+
+    Self::new(executable, GameLogs::locate(), attach_files).with_build(GameBridgeBuild::locate())
+  }
+
+  /// Appends any newer bridge build notice to `answer`.
+  fn tell_newer(&self, answer: String) -> String {
+    match self.build.as_ref().and_then(GameBridgeBuild::describe_newer) {
+      Some(newer) => format!("{answer}\n{newer}"),
+      None => answer,
+    }
+  }
+
+  /// Starts the game as `launch` asks and waits up to [`Self::READY_WAIT`] for it to stand ready: the level of the game
+  /// its spawn starts shown, or its first frame drawn with none started.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `launch` is refused (`GameLaunch::check`), a game already runs, it cannot start, it exits
+  /// first (its log says why), or it is not ready in time, which stops it.
+  pub fn start(&mut self, launch: &GameLaunch) -> Result<String, GameFailure> {
+    if let Some(reason) = launch.check() {
+      return Err(GameFailure::refused(reason));
+    }
+
+    self.refuse_second()?;
+
+    // A game that exited unseen is let go before its successor starts.
+    self.game = None;
+
+    let mut game: GameChild =
+      GameChild::start(&self.executable, &launch.create_command_line()).map_err(GameFailure::of_error)?;
+
+    match game.channel.wait_ready(Self::READY_WAIT) {
+      Ok(shown) => {
+        self.game = Some(GameLink::Child(game));
+
+        Ok(self.tell_newer(match shown {
+          Some(level) => format!("The game shows '{level}'"),
+          None => String::from("The game runs with no game started; game_console 'start all' starts one"),
+        }))
+      }
+      Err(error) if Self::is_gone(&error) => Err(self.describe_gone(GameLink::Child(game), "before it stood ready")),
+      Err(_) => Err(GameFailure::Lost(format!(
+        "The game was not ready within {} s; it is stopped",
+        Self::READY_WAIT.as_secs()
+      ))),
+    }
+  }
+
+  /// Attaches to a game started with `--listen`, from the first attach file found, and confirms it answers. A file
+  /// whose process no longer runs the game is reported as stale, left in place, and never connected to, since its port
+  /// may belong to another program.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a game is already driven, none listens, the file is stale, or the game does not answer.
+  pub fn attach(&mut self) -> Result<String, GameFailure> {
+    self.refuse_second()?;
+
+    let file: &PathBuf = self
+      .attach_files
+      .iter()
+      .find(|file| file.is_file())
+      .ok_or_else(|| GameFailure::refused("no game listens; start one by hand with --listen, or use game_start"))?;
+    let read: Vec<u8> =
+      fs::read(file).map_err(|error| GameFailure::refused(format!("'{}': {error}", file.display())))?;
+    let attach: GameAttach = serde_json::from_slice(&read)
+      .map_err(|error| GameFailure::refused(format!("'{}' does not read: {error}", file.display())))?;
+    let image: String = self
+      .executable
+      .file_name()
+      .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+
+    if GameProcess::new(attach.process, &image).is_running() == Some(false) {
+      return Err(GameFailure::refused(format!(
+        "'{}' is left over from a game that no longer runs (process {}); start one by hand with --listen, or use \
+         game_start",
+        file.display(),
+        attach.process
+      )));
+    }
+
+    let mut game: GameAttached = GameAttached::connect(attach).map_err(|error| {
+      GameFailure::Lost(format!(
+        "The game '{}' names does not answer ({error}); it may have crashed",
+        file.display()
+      ))
+    })?;
+
+    game
+      .channel
+      .request(
+        GameRequestKind::Read {
+          subject: GameReadSubject::Status,
+        },
+        GameRequest::ANSWER_WAIT,
+      )
+      .map_err(GameFailure::of_error)?;
+
+    let answer: String = format!("Attached to the game (process {})", game.attach.process);
+
+    self.game = Some(GameLink::Attached(game));
+
+    Ok(self.tell_newer(answer))
+  }
+
+  /// Leaves an attached game, which keeps running, dropping pending answers and having the game release held input; a
+  /// child game is quit instead.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a child's exit cannot be awaited.
+  pub fn detach(&mut self) -> Result<String, GameFailure> {
+    match self.game.take() {
+      Some(GameLink::Attached(mut game)) => {
+        game.leave();
+
+        Ok(String::from("Detached; the game plays on"))
+      }
+      Some(GameLink::Child(game)) => Ok(format!(
+        "The game was the bridge's own, so it quit with {}",
+        game.quit().map_err(GameFailure::of_error)?
+      )),
+      None => Ok(String::from("No game is driven")),
+    }
+  }
+
+  /// Sends a request to the driven game and returns its answer, refusing out-of-bounds requests first
+  /// (`GameRequestKind::check`). The bridge waits [`GameRequest::ANSWER_WAIT`], plus a wait request's own timeout.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the bridge refuses, no game is driven, the answer is late, or the game fails. A game that
+  /// exited or closed its stream is reported gone, with a child's exit code and its log's panics and last errors, and
+  /// released so the next `start` needs no quit.
+  pub fn ask(&mut self, kind: GameRequestKind) -> Result<String, GameFailure> {
+    if let Some(reason) = kind.check() {
+      return Err(GameFailure::refused(reason));
+    }
+
+    let within: Duration = match &kind {
+      GameRequestKind::Wait(request) => request.get_timeout() + GameRequest::ANSWER_WAIT,
+      _ => GameRequest::ANSWER_WAIT,
+    };
+    let game: &mut GameLink = self
+      .game
+      .as_mut()
+      .ok_or_else(|| GameFailure::refused("no game runs; start one with game_start or attach with game_attach"))?;
+
+    if !game.is_running() {
+      return Err(self.describe_gone_link("since the last request"));
+    }
+
+    let response: GameResponse = match game.get_channel_mut().request(kind, within) {
+      Ok(response) => response,
+      Err(error) if Self::is_gone(&error) => return Err(self.describe_gone_link("while answering the request")),
+      Err(error) => return Err(GameFailure::of_error(error)),
+    };
+
+    match (response.ok, response.result) {
+      (true, Some(result)) => Ok(serde_json::to_string_pretty(&result).unwrap_or_else(|_| result.to_string())),
+      (true, None) => Ok(String::from("done")),
+      (false, _) => Err(GameFailure::Game(response.error.unwrap_or_default())),
+    }
+  }
+
+  /// Asks the driven game to wait as `request` describes (`ask`).
+  ///
+  /// # Errors
+  ///
+  /// Returns the game's reason the condition was not met, or a refusal or missing answer as `ask` does.
+  pub fn wait(&mut self, request: GameWaitRequest) -> Result<String, GameFailure> {
+    self.ask(GameRequestKind::Wait(request))
+  }
+
+  /// Reads `query` records from the driven game's log, or the newest log when none is driven (`GameLogs::read`).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no log can be read.
+  pub(crate) fn read_log(&self, query: &GameLogQuery) -> Result<String, GameFailure> {
+    self.logs.read(query, self.get_driven()).map_err(GameFailure::of_error)
+  }
+
+  /// Reads warnings and errors from the driven game's log, or the newest, since start or after `after`
+  /// (`GameLogs::read_errors`).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no log can be read.
+  pub(crate) fn read_errors(&self, after: Option<&GameLogMark>) -> Result<String, GameFailure> {
+    self
+      .logs
+      .read_errors(after, self.get_driven())
+      .map_err(GameFailure::of_error)
+  }
+
+  /// Quits the driven game: a child is closed and awaited; an attached game is asked to quit, as its close button does.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a child's exit cannot be awaited or an attached game refuses the quit.
+  pub fn quit(&mut self) -> Result<String, GameFailure> {
+    match self.game.take() {
+      Some(GameLink::Child(game)) => Ok(format!(
+        "The game exited with {}",
+        game.quit().map_err(GameFailure::of_error)?
+      )),
+      Some(GameLink::Attached(mut game)) => {
+        game
+          .channel
+          .request(GameRequestKind::Quit, GameRequest::ANSWER_WAIT)
+          .map_err(GameFailure::of_error)?;
+
+        Ok(String::from("The attached game is quitting"))
+      }
+      None => Ok(String::from("No game runs")),
+    }
+  }
+
+  /// Returns the driven game's process id, if any.
+  fn get_driven(&self) -> Option<u32> {
+    self.game.as_ref().map(GameLink::get_process)
+  }
+
+  /// Returns whether `error` means the game is gone: a closed stream or connection.
+  fn is_gone(error: &XrfError) -> bool {
+    matches!(
+      error,
+      XrfError::Io {
+        kind: ErrorKind::BrokenPipe | ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted,
+        ..
+      }
+    )
+  }
+
+  /// Releases the driven game as gone during `when`, describing how (`describe_gone`).
+  fn describe_gone_link(&mut self, when: &str) -> GameFailure {
+    match self.game.take() {
+      Some(game) => self.describe_gone(game, when),
+      None => GameFailure::Lost(format!("The game is gone {when}")),
+    }
+  }
+
+  /// Describes a game gone during `when`: a child's exit, briefly awaited, or an attached game's closed connection,
+  /// plus its log's panics and last errors. The game is then dropped, stopping a child that has not exited.
+  fn describe_gone(&self, game: GameLink, when: &str) -> GameFailure {
+    let gone: GameGone = match game {
+      GameLink::Child(mut child) => GameGone {
+        said: match child.wait_exit(Self::EXIT_WAIT) {
+          Some(exit) => format!("The game exited with {exit} {when}"),
+          None => format!(
+            "The game closed its output {when} and had not exited {} s later; it is stopped",
+            Self::EXIT_WAIT.as_secs()
+          ),
+        },
+        process: child.get_process(),
+      },
+      GameLink::Attached(attached) => GameGone {
+        said: format!("The attached game is gone {when}: its connection closed"),
+        process: attached.attach.process,
+      },
+    };
+
+    GameFailure::Lost(format!("{}. {}", gone.said, self.logs.describe_end(gone.process)))
+  }
+
+  /// Refuses a second game while one is driven.
+  fn refuse_second(&mut self) -> Result<(), GameFailure> {
+    if self.game.as_mut().is_some_and(GameLink::is_running) {
+      return Err(GameFailure::refused(
+        "a game is driven already; quit it or game_detach first",
+      ));
+    }
+
+    Ok(())
+  }
+}

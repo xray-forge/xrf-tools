@@ -36,7 +36,8 @@ cargo make run-game --root C:\Games\anomaly --start all
 - `--paused` starts the `--start` or `--replay` game paused at the first tick, still drawing, until `pause off` or
   the Pause key runs it or `step` runs some ticks; with `--replay` the recording is stepped through from its start.
 - `--mcp` starts the control endpoint on standard input and output, as the
-  [xrf-game-mcp](crates/xrf-game-mcp/README.md) bridge starts the game; the game quits when its input ends.
+  [xrf-game-mcp](../xrf-game-mcp/README.md) bridge starts the game; the game quits when its input ends
+  ([xrf-game-endpoint](crates/xrf-game-endpoint/README.md)).
 - `--listen` starts the endpoint for a game started by hand: it listens on a loopback port and writes `attach.json`
   (port, token, process) to its own folder, removed on exit. The bridge `game_attach` reads it; a bridge leaving
   quits nothing and releases what its input held. Ignored with `--mcp`. Without `--mcp` or `--listen` the game reads

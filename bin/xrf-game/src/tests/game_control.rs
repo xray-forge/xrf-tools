@@ -9,7 +9,7 @@ use log::{Level, Record};
 use serde_json::Value;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply, Pending};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepTaken, LoopStepper};
-use xrf_game_mcp::{GameCaptureMode, GameResponse, GameWaitFlow, GameWaitUntil};
+use xrf_game_wire::{GameCaptureMode, GameResponse, GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatches;
 
 use crate::console::flight::game_console_flights::GameConsoleFlights;

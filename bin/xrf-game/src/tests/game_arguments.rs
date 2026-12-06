@@ -1,5 +1,5 @@
 use clap::Parser;
-use xrf_game_mcp::{GameLaunch, GameLaunchMode};
+use xrf_game_wire::{GameLaunch, GameLaunchMode};
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::session::game_load_request::GameLoadRequest;

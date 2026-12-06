@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use xrf_game_mcp::{GameInput, GameResponse};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
+use xrf_game_wire::{GameInput, GameResponse};
 
 use crate::control::game_control_input::GameControlInput;
 

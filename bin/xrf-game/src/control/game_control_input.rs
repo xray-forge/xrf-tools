@@ -2,8 +2,8 @@ use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use xrf_game_mcp::{GameInput, GameResponse};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
+use xrf_game_wire::{GameInput, GameResponse};
 
 use crate::control::game_held_button::GameHeldButton;
 use crate::control::game_input_steps::GameInputSteps;

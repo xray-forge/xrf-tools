@@ -882,11 +882,10 @@ fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
     crate::control::game_control::GameControl::describe_console_answer("7", refused),
   )
   .expect("JSON");
-  let error: String = response["error"].as_str().expect("a failure").to_owned();
-
+  assert_eq!(response["ok"], false);
   assert_eq!(
-    xrf_game_mcp::GameFailure::Game(error).to_string(),
-    "The game refused: Not taken: a time factor of inf is no number of game seconds a second above 0"
+    response["error"],
+    "Not taken: a time factor of inf is no number of game seconds a second above 0"
   );
 }
 

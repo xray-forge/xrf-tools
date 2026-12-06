@@ -1,4 +1,4 @@
-use xrf_game_mcp::GameWaitFlow;
+use xrf_game_wire::GameWaitFlow;
 
 /// Main thread flow stage.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

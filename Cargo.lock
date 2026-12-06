@@ -9162,12 +9162,12 @@ dependencies = [
  "xrf-game-config",
  "xrf-game-console",
  "xrf-game-developer",
+ "xrf-game-endpoint",
  "xrf-game-graph",
  "xrf-game-health",
  "xrf-game-hooks",
  "xrf-game-inventory",
  "xrf-game-loop",
- "xrf-game-mcp",
  "xrf-game-movement",
  "xrf-game-navigation",
  "xrf-game-objects",
@@ -9177,6 +9177,7 @@ dependencies = [
  "xrf-game-sound",
  "xrf-game-vitals",
  "xrf-game-weapons",
+ "xrf-game-wire",
  "xrf-gamemtl",
  "xrf-job",
  "xrf-level",
@@ -9272,6 +9273,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-game-endpoint"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "uuid",
+ "xrf-error",
+ "xrf-game-wire",
+]
+
+[[package]]
 name = "xrf-game-graph"
 version = "0.1.0"
 dependencies = [
@@ -9337,6 +9350,8 @@ dependencies = [
  "windows",
  "xrf-directories",
  "xrf-error",
+ "xrf-game-endpoint",
+ "xrf-game-wire",
  "xrf-logging",
 ]
 
@@ -9468,6 +9483,14 @@ dependencies = [
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
+]
+
+[[package]]
+name = "xrf-game-wire"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -3,8 +3,8 @@ use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
-use xrf_game_mcp::{GamePoseCamera, GameRequestKind};
 use xrf_game_movement::MovementCamera;
+use xrf_game_wire::{GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;
 
 use crate::console::game_console::GameConsole;

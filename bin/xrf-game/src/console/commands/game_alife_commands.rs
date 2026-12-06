@@ -1,7 +1,7 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
-use xrf_game_mcp::GameReadSubject;
+use xrf_game_wire::GameReadSubject;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;

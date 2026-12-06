@@ -2,9 +2,9 @@ use std::time::{Duration, Instant};
 
 use xrf_game_developer::{DeveloperBuild, DeveloperLayer, DeveloperView};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
-use xrf_game_mcp::GameInput;
 use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
+use xrf_game_wire::GameInput;
 use xrf_math::glam::Vec3;
 
 use crate::control::game_input_steps::GameInputSteps;

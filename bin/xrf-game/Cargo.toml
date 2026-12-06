@@ -50,12 +50,12 @@ xrf-game-ballistics = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-developer = { workspace = true }
+xrf-game-endpoint = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-health = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-loop = { workspace = true }
-xrf-game-mcp = { workspace = true }
 xrf-game-movement = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
@@ -65,6 +65,7 @@ xrf-game-simulation = { workspace = true }
 xrf-game-sound = { workspace = true }
 xrf-game-vitals = { workspace = true }
 xrf-game-weapons = { workspace = true }
+xrf-game-wire = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 xrf-level-source = { workspace = true }

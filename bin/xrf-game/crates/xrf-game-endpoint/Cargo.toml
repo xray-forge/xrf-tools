@@ -1,0 +1,22 @@
+[package]
+name = "xrf-game-endpoint"
+version = "0.1.0"
+publish = false
+description = "XRF game: the control endpoint's game side, reading requests from the bridge's streams or a loopback port"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true, features = ["v4"] }
+xrf-error = { workspace = true }
+xrf-game-wire = { workspace = true }
+
+[lints]
+workspace = true

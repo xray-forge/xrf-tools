@@ -1,0 +1,645 @@
+use std::time::Duration;
+
+use serde_json::json;
+
+use crate::line::game_capture_mode::GameCaptureMode;
+use crate::line::game_event::GameEvent;
+use crate::line::game_frame_section::GameFrameSection;
+use crate::line::game_input::GameInput;
+use crate::line::game_line::GameLine;
+use crate::line::game_pose_camera::GamePoseCamera;
+use crate::line::game_read_subject::GameReadSubject;
+use crate::line::game_request::GameRequest;
+use crate::line::game_request_kind::GameRequestKind;
+use crate::line::game_response::GameResponse;
+use crate::line::game_wait_flow::GameWaitFlow;
+use crate::line::game_wait_request::GameWaitRequest;
+use crate::line::game_wait_until::GameWaitUntil;
+
+#[test]
+fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
+  assert_eq!(
+    GameRequest::parse(r#" {"id":"3","kind":"pose","position":[1,2,3],"target":[1,2,4]} "#),
+    Some(GameRequest {
+      id: String::from("3"),
+      kind: GameRequestKind::Pose {
+        position: [1.0, 2.0, 3.0],
+        target: [1.0, 2.0, 4.0],
+        camera: GamePoseCamera::Actor,
+      },
+    })
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"4","kind":"pose","position":[1,2,3],"target":[1,2,4],"camera":"free"}"#)
+      .map(|request| request.kind),
+    Some(GameRequestKind::Pose {
+      position: [1.0, 2.0, 3.0],
+      target: [1.0, 2.0, 4.0],
+      camera: GamePoseCamera::Free,
+    })
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"6","kind":"pose","position":[1,2,3],"target":[1,2,4],"camera":"eyes"}"#),
+    None
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"8","kind":"console","line":"list shadows"}"#).map(|request| request.kind),
+    Some(GameRequestKind::Console {
+      line: String::from("list shadows"),
+    })
+  );
+  assert_eq!(GameRequest::parse(r#"{"id":"5","kind":"dance"}"#), None);
+  assert_eq!(GameRequest::parse("not json"), None);
+}
+
+/// Parses the subject of a read line; `None` for other lines.
+fn parse_subject(line: &str) -> Option<GameReadSubject> {
+  match GameRequest::parse(line)?.kind {
+    GameRequestKind::Read { subject } => Some(subject),
+    _ => None,
+  }
+}
+
+#[test]
+fn parses_each_read_subject_with_its_arguments() {
+  assert_eq!(
+    parse_subject(r#"{"id":"1","kind":"read","what":"status"}"#),
+    Some(GameReadSubject::Status)
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"2","kind":"read","what":"alife"}"#),
+    Some(GameReadSubject::Alife { rows: None })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"3","kind":"read","what":"alife","rows":120}"#),
+    Some(GameReadSubject::Alife { rows: Some(120) })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"4","kind":"read","what":"object","object_id":13321}"#),
+    Some(GameReadSubject::Object { object_id: 13_321 })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"5","kind":"read","what":"frame","sections":["graph","times"],"seconds":2.5}"#),
+    Some(GameReadSubject::Frame {
+      sections: Some(vec![GameFrameSection::Graph, GameFrameSection::Times]),
+      seconds: Some(2.5),
+    })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"6","kind":"read","what":"weather"}"#),
+    Some(GameReadSubject::Weather)
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"7","kind":"read","what":"sound","voices":18446744073709551615}"#)
+      .and_then(|subject| subject.check()),
+    Some(format!("'voices' {} is past the 200 a read lists", u64::MAX)),
+    "a count past the bound reads, and its check refuses it on either side"
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"8","kind":"read","what":"object"}"#),
+    None,
+    "an object read needs its id"
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"9","kind":"read","what":"find","text":"stalker","rows":20}"#),
+    Some(GameReadSubject::Find {
+      text: String::from("stalker"),
+      rows: Some(20),
+    })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"10","kind":"read","what":"find"}"#),
+    None,
+    "a find needs its text"
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"11","kind":"read","what":"events"}"#),
+    Some(GameReadSubject::Events {
+      after_tick: None,
+      rows: None,
+    })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"12","kind":"read","what":"events","after_tick":4210,"rows":20}"#),
+    Some(GameReadSubject::Events {
+      after_tick: Some(4210),
+      rows: Some(20),
+    })
+  );
+}
+
+#[test]
+fn refuses_an_events_read_past_its_tick_or_rows_on_either_side() {
+  let events = |after_tick: Option<u64>, rows: Option<u64>| GameReadSubject::Events { after_tick, rows }.check();
+
+  assert_eq!(events(None, None), None);
+  assert_eq!(events(Some(GameReadSubject::MOST_TICK), Some(200)), None);
+  assert_eq!(
+    events(Some(GameReadSubject::MOST_TICK + 1), None),
+    Some(String::from(
+      "9007199254740992 is no tick: a tick is a number of at most 53 bits, as an events read gives it"
+    ))
+  );
+  assert_eq!(
+    events(Some(0), Some(201)),
+    Some(String::from("'rows' 201 is past the 200 a read lists"))
+  );
+}
+
+#[test]
+fn refuses_a_find_of_a_blank_or_overlong_text_or_past_its_rows_on_either_side() {
+  let find = |text: &str, rows: Option<u64>| {
+    GameReadSubject::Find {
+      text: String::from(text),
+      rows,
+    }
+    .check()
+  };
+  let blank: Option<String> = Some(String::from(
+    "a find needs a text to look for: part of a name, section, class or story id, or an id",
+  ));
+
+  assert_eq!(find("", None), blank);
+  assert_eq!(find(" \t ", None), blank);
+  assert_eq!(
+    find(&"a".repeat(201), None),
+    Some(String::from(
+      "a find's text of 201 characters is past the 200 it looks for"
+    ))
+  );
+  assert_eq!(
+    find("stalker", Some(201)),
+    Some(String::from("'rows' 201 is past the 200 a read lists"))
+  );
+  assert_eq!(find("stalker", Some(200)), None);
+  assert_eq!(find(&"ы".repeat(200), None), None, "counted in characters, not bytes");
+}
+
+#[test]
+fn refuses_a_read_of_an_unknown_subject() {
+  assert_eq!(GameRequest::parse(r#"{"id":"1","kind":"read","what":"dreams"}"#), None);
+  assert_eq!(GameRequest::parse(r#"{"id":"2","kind":"read"}"#), None);
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"3","kind":"status"}"#),
+    None,
+    "the read took its place"
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"4","kind":"read","what":"frame","sections":["shadows"]}"#),
+    None
+  );
+}
+
+#[test]
+fn writes_a_read_with_its_subject_beside_its_kind() {
+  let line: String = serde_json::to_string(&GameRequest {
+    id: String::from("9"),
+    kind: GameRequestKind::Read {
+      subject: GameReadSubject::Alife { rows: Some(10) },
+    },
+  })
+  .expect("it serializes");
+
+  assert_eq!(line, r#"{"id":"9","kind":"read","what":"alife","rows":10}"#);
+}
+
+#[test]
+fn reads_a_wait_of_each_goal() {
+  let wait = |line: &str| GameRequest::parse(line).map(|request| request.kind);
+
+  let request = |until: GameWaitUntil| GameWaitRequest {
+    until,
+    timeout_ms: None,
+    console: None,
+  };
+
+  assert_eq!(
+    wait(r#"{"id":"1","kind":"wait","goal":"tick","tick":4210}"#),
+    Some(GameRequestKind::Wait(request(GameWaitUntil::Tick { tick: 4210 })))
+  );
+  assert_eq!(
+    wait(r#"{"id":"2","kind":"wait","goal":"ticks","ticks":10,"timeout_ms":5000,"console":"step 10"}"#),
+    Some(GameRequestKind::Wait(GameWaitRequest {
+      until: GameWaitUntil::Ticks { ticks: 10 },
+      timeout_ms: Some(5000),
+      console: Some(String::from("step 10")),
+    }))
+  );
+  assert_eq!(
+    wait(r#"{"id":"3","kind":"wait","goal":"game_seconds","seconds":90.5}"#),
+    Some(GameRequestKind::Wait(request(GameWaitUntil::GameSeconds {
+      seconds: 90.5
+    })))
+  );
+  assert_eq!(
+    wait(r#"{"id":"4","kind":"wait","goal":"log","text":"Game loop paused"}"#),
+    Some(GameRequestKind::Wait(request(GameWaitUntil::Log {
+      text: String::from("Game loop paused")
+    })))
+  );
+  assert_eq!(
+    wait(r#"{"id":"8","kind":"wait","goal":"flow","flow":"playing","console":"start all"}"#),
+    Some(GameRequestKind::Wait(GameWaitRequest {
+      until: GameWaitUntil::Flow {
+        flow: GameWaitFlow::Playing
+      },
+      timeout_ms: None,
+      console: Some(String::from("start all")),
+    }))
+  );
+  assert_eq!(
+    wait(r#"{"id":"9","kind":"wait","goal":"flow","flow":"lobby"}"#),
+    None,
+    "a flow the game has no stage of"
+  );
+  assert_eq!(wait(r#"{"id":"5","kind":"wait","goal":"dawn"}"#), None);
+  assert_eq!(
+    wait(r#"{"id":"6","kind":"wait","goal":"tick"}"#),
+    None,
+    "a tick wait needs its tick"
+  );
+
+  let line: String = serde_json::to_string(&GameRequest {
+    id: String::from("7"),
+    kind: GameRequestKind::Wait(GameWaitRequest {
+      timeout_ms: Some(30_000),
+      ..request(GameWaitUntil::Ticks { ticks: 3 })
+    }),
+  })
+  .expect("it serializes");
+
+  assert_eq!(
+    line,
+    r#"{"id":"7","kind":"wait","goal":"ticks","ticks":3,"timeout_ms":30000}"#
+  );
+}
+
+#[test]
+fn reads_input_steps_by_type_with_optional_fields_defaulted() {
+  assert_eq!(
+    GameRequest::parse(
+      r#"{"id":"6","kind":"input","inputs":[{"type":"press","key":"Grave"},{"type":"wait","ms":100},
+      {"type":"text","text":"help"},{"type":"move","dx":5,"dy":-2},{"type":"click","x":10,"y":20}]}"#
+    )
+    .map(|request| request.kind),
+    Some(GameRequestKind::Input {
+      inputs: vec![
+        GameInput::Press {
+          key: String::from("Grave")
+        },
+        GameInput::Wait { ms: 100 },
+        GameInput::Text {
+          text: String::from("help")
+        },
+        GameInput::Move {
+          dx: 5.0,
+          dy: -2.0,
+          x: None,
+          y: None
+        },
+        GameInput::Click {
+          x: 10.0,
+          y: 20.0,
+          button: None
+        },
+      ]
+    })
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"7","kind":"input","inputs":[{"type":"jump"}]}"#),
+    None
+  );
+}
+
+#[test]
+fn reads_held_buttons_a_drag_and_a_move_that_places_the_pointer() {
+  assert_eq!(
+    GameRequest::parse(
+      r#"{"id":"9","kind":"input","inputs":[{"type":"mouse_down","x":1,"y":2,"button":"right"},
+      {"type":"mouse_up","x":3,"y":4},{"type":"drag","x":10,"y":20,"to_x":30,"to_y":40},
+      {"type":"drag","x":0,"y":0,"to_x":5,"to_y":5,"button":"middle","ms":120},{"type":"move","x":7,"y":8}]}"#
+    )
+    .map(|request| request.kind),
+    Some(GameRequestKind::Input {
+      inputs: vec![
+        GameInput::MouseDown {
+          x: 1.0,
+          y: 2.0,
+          button: Some(String::from("right"))
+        },
+        GameInput::MouseUp {
+          x: 3.0,
+          y: 4.0,
+          button: None
+        },
+        GameInput::Drag {
+          x: 10.0,
+          y: 20.0,
+          to_x: 30.0,
+          to_y: 40.0,
+          button: None,
+          ms: None
+        },
+        GameInput::Drag {
+          x: 0.0,
+          y: 0.0,
+          to_x: 5.0,
+          to_y: 5.0,
+          button: Some(String::from("middle")),
+          ms: Some(120)
+        },
+        GameInput::Move {
+          dx: 0.0,
+          dy: 0.0,
+          x: Some(7.0),
+          y: Some(8.0)
+        },
+      ]
+    })
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"10","kind":"input","inputs":[{"type":"drag","x":1,"y":2}]}"#),
+    None,
+    "a drag needs where it ends"
+  );
+}
+
+#[test]
+fn reads_a_turn_with_its_time_defaulted_and_writes_it_back_without_one() {
+  assert_eq!(
+    GameRequest::parse(
+      r#"{"id":"11","kind":"input","inputs":[{"type":"turn","dx":628},{"type":"turn","dy":-40,"ms":1000}]}"#
+    )
+    .map(|request| request.kind),
+    Some(GameRequestKind::Input {
+      inputs: vec![
+        GameInput::Turn {
+          dx: 628.0,
+          dy: 0.0,
+          ms: None
+        },
+        GameInput::Turn {
+          dx: 0.0,
+          dy: -40.0,
+          ms: Some(1000)
+        },
+      ]
+    })
+  );
+
+  let line: String = serde_json::to_string(&GameInput::Turn {
+    dx: 5.0,
+    dy: 0.0,
+    ms: None,
+  })
+  .expect("it serializes");
+
+  assert_eq!(line, r#"{"type":"turn","dx":5.0,"dy":0.0}"#);
+}
+
+#[test]
+fn refuses_a_count_past_the_most_or_no_number_and_a_place_that_is_no_number() {
+  let turn = |dx: f32, dy: f32| GameInput::Turn { dx, dy, ms: None };
+  let jump = |dx: f32, dy: f32| GameInput::Move {
+    dx,
+    dy,
+    x: None,
+    y: None,
+  };
+
+  for input in [
+    turn(GameInput::MOST_COUNTS + 1.0, 0.0),
+    turn(0.0, -f32::INFINITY),
+    jump(f32::NAN, 0.0),
+    jump(0.0, -GameInput::MOST_COUNTS * 10.0),
+  ] {
+    assert!(
+      input
+        .check()
+        .is_some_and(|reason| reason.starts_with("a mouse count of ")),
+      "{input:?}"
+    );
+  }
+
+  for input in [
+    GameInput::Move {
+      dx: 0.0,
+      dy: 0.0,
+      x: Some(f32::INFINITY),
+      y: Some(0.0),
+    },
+    GameInput::Click {
+      x: 1.0,
+      y: f32::NAN,
+      button: None,
+    },
+    GameInput::Drag {
+      x: 0.0,
+      y: 0.0,
+      to_x: f32::INFINITY,
+      to_y: 0.0,
+      button: None,
+      ms: None,
+    },
+    GameInput::Wheel { dy: f32::NAN },
+  ] {
+    assert!(input.check().is_some(), "{input:?}");
+  }
+
+  for input in [
+    turn(GameInput::MOST_COUNTS, -GameInput::MOST_COUNTS),
+    jump(-628.0, 40.0),
+    GameInput::Press { key: String::from("W") },
+  ] {
+    assert_eq!(input.check(), None, "{input:?}");
+  }
+}
+
+#[test]
+fn refuses_a_console_line_typed_text_or_key_name_past_its_length_counted_in_characters() {
+  let console = |line: String| GameRequestKind::Console { line }.check();
+  let wait = |line: String| {
+    GameRequestKind::Wait(GameWaitRequest {
+      until: GameWaitUntil::Ticks { ticks: 1 },
+      timeout_ms: None,
+      console: Some(line),
+    })
+    .check()
+  };
+  let text = |text: String| GameInput::Text { text }.check();
+  let keys = |key: String| {
+    [
+      GameInput::Press { key: key.clone() },
+      GameInput::Down { key: key.clone() },
+      GameInput::Up { key },
+    ]
+    .map(|input| input.check())
+  };
+  let line_past: Option<String> = Some(format!(
+    "a console line of {} characters is past the {} one may be",
+    GameRequestKind::MOST_LINE_CHARS + 1,
+    GameRequestKind::MOST_LINE_CHARS
+  ));
+  let key_past: Option<String> = Some(format!(
+    "a key name of {} characters is past the {} a key's name may be",
+    GameInput::MOST_KEY_CHARS + 1,
+    GameInput::MOST_KEY_CHARS
+  ));
+
+  assert_eq!(console("x".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
+  assert_eq!(console("x".repeat(GameRequestKind::MOST_LINE_CHARS + 1)), line_past);
+  assert_eq!(wait("x".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
+  assert_eq!(wait("x".repeat(GameRequestKind::MOST_LINE_CHARS + 1)), line_past);
+  assert_eq!(text("x".repeat(GameInput::MOST_TEXT_CHARS)), None);
+  assert_eq!(
+    text("x".repeat(GameInput::MOST_TEXT_CHARS + 1)),
+    Some(format!(
+      "a typed text of {} characters is past the {} a text step may type",
+      GameInput::MOST_TEXT_CHARS + 1,
+      GameInput::MOST_TEXT_CHARS
+    ))
+  );
+  assert_eq!(keys("x".repeat(GameInput::MOST_KEY_CHARS)), [None, None, None]);
+  assert_eq!(
+    keys("x".repeat(GameInput::MOST_KEY_CHARS + 1)),
+    [key_past.clone(), key_past.clone(), key_past]
+  );
+
+  // A multi-byte character counts as one, as a find's text counts them.
+  assert_eq!(console("ы".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
+  assert_eq!(wait("ы".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
+  assert_eq!(text("ы".repeat(GameInput::MOST_TEXT_CHARS)), None);
+  assert_eq!(keys("ы".repeat(GameInput::MOST_KEY_CHARS)), [None, None, None]);
+}
+
+#[test]
+fn counts_each_steps_length_as_the_game_lays_it_out() {
+  let drag = |ms: Option<u64>| GameInput::Drag {
+    x: 0.0,
+    y: 0.0,
+    to_x: 1.0,
+    to_y: 1.0,
+    button: None,
+    ms,
+  };
+
+  assert_eq!(
+    GameInput::Press { key: String::from("W") }.get_length(),
+    GameInput::PRESS
+  );
+  assert_eq!(GameInput::Wait { ms: 7 }.get_length(), Duration::from_millis(7));
+  assert_eq!(
+    GameInput::Turn {
+      dx: 1.0,
+      dy: 0.0,
+      ms: None
+    }
+    .get_length(),
+    GameInput::TURN
+  );
+  assert_eq!(drag(Some(100)).get_length(), Duration::from_millis(150));
+  assert_eq!(
+    drag(Some(1)).get_length(),
+    GameInput::DRAG_STEP * 3,
+    "a drag shorter than a step still moves a step apart"
+  );
+  assert_eq!(GameInput::Wheel { dy: 1.0 }.get_length(), Duration::ZERO);
+
+  let longest: u64 = u64::try_from(GameInput::LONGEST.as_millis()).expect("it fits");
+  let wait = |ms: u64| GameInput::Wait { ms };
+
+  assert_eq!(
+    GameRequestKind::Input {
+      inputs: vec![wait(longest)]
+    }
+    .check(),
+    None
+  );
+  assert!(
+    GameRequestKind::Input {
+      inputs: vec![wait(longest), wait(1)]
+    }
+    .check()
+    .is_some()
+  );
+  assert!(
+    GameRequestKind::Input {
+      inputs: vec![wait(u64::MAX), wait(u64::MAX)]
+    }
+    .check()
+    .is_some(),
+    "lengths no instant holds are refused, never added past their range"
+  );
+}
+
+#[test]
+fn writes_a_move_naming_no_place_without_one() {
+  let line: String = serde_json::to_string(&GameInput::Move {
+    dx: 5.0,
+    dy: -2.0,
+    x: None,
+    y: None,
+  })
+  .expect("it serializes");
+
+  assert_eq!(line, r#"{"type":"move","dx":5.0,"dy":-2.0}"#);
+}
+
+#[test]
+fn writes_a_request_as_one_flat_object() {
+  let line: String = serde_json::to_string(&GameRequest {
+    id: String::from("1"),
+    kind: GameRequestKind::Capture {
+      mode: GameCaptureMode::Clean,
+    },
+  })
+  .expect("it serializes");
+
+  assert_eq!(line, r#"{"id":"1","kind":"capture","mode":"clean"}"#);
+}
+
+#[test]
+fn a_capture_defaults_to_tools_and_reads_its_mode() {
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"1","kind":"capture"}"#).map(|request| request.kind),
+    Some(GameRequestKind::Capture {
+      mode: GameCaptureMode::Tools
+    }),
+    "the presented frame, how an agent reads a panel"
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"1","kind":"capture","mode":"clean"}"#).map(|request| request.kind),
+    Some(GameRequestKind::Capture {
+      mode: GameCaptureMode::Clean
+    })
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"1","kind":"capture","mode":"jpeg"}"#),
+    None,
+    "no mode but the two"
+  );
+}
+
+#[test]
+fn tells_an_answer_from_an_event_and_skips_anything_else() {
+  assert_eq!(
+    GameLine::parse(r#"{"event":"ready","level":"zaton"}"#),
+    Some(GameLine::Event(GameEvent::Ready {
+      level: Some(String::from("zaton"))
+    }))
+  );
+  assert_eq!(
+    GameLine::parse(r#"{"event":"ready","level":null}"#),
+    Some(GameLine::Event(GameEvent::Ready { level: None })),
+    "ready on the menu, no game started"
+  );
+  assert_eq!(
+    GameLine::parse(r#"{"id":"2","ok":true,"result":{"tick":5}}"#),
+    Some(GameLine::Response(GameResponse::succeed("2", json!({ "tick": 5 }))))
+  );
+  assert_eq!(
+    GameLine::parse(r#"{"id":"2","ok":false,"error":"no frame"}"#),
+    Some(GameLine::Response(GameResponse::fail("2", "no frame")))
+  );
+  assert_eq!(GameLine::parse("[2026] a stray line"), None);
+}

@@ -7,6 +7,7 @@ members = [
   "bin/xrf-cli/crates/*",
   "bin/xrf-game",
   "bin/xrf-game/crates/*",
+  "bin/xrf-game-mcp",
   "crates/*",
 ]
 
@@ -116,12 +117,12 @@ xrf-game-ballistics = { path = "bin/xrf-game/crates/xrf-game-ballistics" }
 xrf-game-config = { path = "bin/xrf-game/crates/xrf-game-config" }
 xrf-game-console = { path = "bin/xrf-game/crates/xrf-game-console" }
 xrf-game-developer = { path = "bin/xrf-game/crates/xrf-game-developer" }
+xrf-game-endpoint = { path = "bin/xrf-game/crates/xrf-game-endpoint" }
 xrf-game-graph = { path = "bin/xrf-game/crates/xrf-game-graph" }
 xrf-game-health = { path = "bin/xrf-game/crates/xrf-game-health" }
 xrf-game-hooks = { path = "bin/xrf-game/crates/xrf-game-hooks" }
 xrf-game-inventory = { path = "bin/xrf-game/crates/xrf-game-inventory" }
 xrf-game-loop = { path = "bin/xrf-game/crates/xrf-game-loop" }
-xrf-game-mcp = { path = "bin/xrf-game/crates/xrf-game-mcp" }
 xrf-game-movement = { path = "bin/xrf-game/crates/xrf-game-movement" }
 xrf-game-navigation = { path = "bin/xrf-game/crates/xrf-game-navigation" }
 xrf-game-objects = { path = "bin/xrf-game/crates/xrf-game-objects" }
@@ -131,6 +132,7 @@ xrf-game-simulation = { path = "bin/xrf-game/crates/xrf-game-simulation" }
 xrf-game-sound = { path = "bin/xrf-game/crates/xrf-game-sound" }
 xrf-game-vitals = { path = "bin/xrf-game/crates/xrf-game-vitals" }
 xrf-game-weapons = { path = "bin/xrf-game/crates/xrf-game-weapons" }
+xrf-game-wire = { path = "crates/xrf-game-wire" }
 xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-gamemtl = { path = "crates/xrf-gamemtl" }
 xrf-geometry = { path = "crates/xrf-geometry" }

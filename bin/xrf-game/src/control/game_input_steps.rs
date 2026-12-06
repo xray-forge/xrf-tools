@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
 use xrf_game_loop::LoopClock;
-use xrf_game_mcp::GameInput;
 use xrf_game_platform::{PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
+use xrf_game_wire::GameInput;
 
 use crate::control::scheduled_input::ScheduledInput;
 

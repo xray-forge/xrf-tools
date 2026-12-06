@@ -1,0 +1,13 @@
+pub(crate) mod game_capture_mode;
+pub(crate) mod game_event;
+pub(crate) mod game_frame_section;
+pub(crate) mod game_input;
+pub(crate) mod game_line;
+pub(crate) mod game_pose_camera;
+pub(crate) mod game_read_subject;
+pub(crate) mod game_request;
+pub(crate) mod game_request_kind;
+pub(crate) mod game_response;
+pub(crate) mod game_wait_flow;
+pub(crate) mod game_wait_request;
+pub(crate) mod game_wait_until;

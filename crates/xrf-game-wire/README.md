@@ -1,0 +1,132 @@
+# xrf-game-wire
+
+Messages and checks the native game and its MCP bridge share to drive the game from an agent. The game reads them in
+[xrf-game-endpoint](../../bin/xrf-game/crates/xrf-game-endpoint/README.md) and the bridge sends them from
+[xrf-game-mcp](../../bin/xrf-game-mcp/README.md); both run the same checks, so they refuse the same input in the same
+words. The crate holds three contracts:
+
+- **Line protocol**: requests, answers and events, one JSON object a line, with every state-free bound
+  (`GameRequestKind::check`).
+- **Launch**: `GameLaunch`, the options a bridge starts the game with and the command line they become.
+- **Attach file**: `GameAttach`, what a `--listen` game writes to `attach.json` so a bridge can find it.
+
+## Use
+
+Parse a request as the game does, check it, and tell its answer from an event as the bridge does:
+
+```rust
+use serde_json::json;
+use xrf_game_wire::{GameLine, GameRequest, GameResponse};
+
+let request = GameRequest::parse(r#"{"id":"7","kind":"read","what":"status"}"#).expect("a request line");
+
+assert_eq!(request.kind.check(), None, "within every bound");
+
+let answer: String = serde_json::to_string(&GameResponse::succeed(&request.id, json!({ "tick": 5 })))?;
+
+assert!(matches!(GameLine::parse(&answer), Some(GameLine::Response(_))));
+# Ok::<(), serde_json::Error>(())
+```
+
+## Line protocol
+
+Each line is one JSON object. Each side skips lines it cannot read (`GameRequest::parse`, `GameLine::parse`). The
+game's standard error is not piped; its log file holds every record.
+
+- **Request** (`GameRequest`): an id and a `kind` with its arguments,
+  `{"id":"3f0c9a1b-3","kind":"pose","position":[1,2,3],"target":[1,2,4]}`. Kinds (`GameRequestKind`) are `read`,
+  `pose`, `input`, `console`, `wait`, `capture` and `quit`. Ids carry a per-channel prefix, so a late answer to a
+  departed bridge is never taken by the next.
+- **Answer** (`GameResponse`): the id, `ok`, and a `result` or an `error` in the game's words.
+- **Event** (`GameEvent`): `{"event":"ready","level":"<level>"}`, sent once the renderer reports every sector, particle
+  and texture of the started game's level settled, so a capture after it shows the whole level. A game started with no
+  spawn opens on its menu and sends `{"event":"ready","level":null}` once its first frame is drawn.
+
+The game's input ending quits it, so a dead bridge never leaves a game holding its executable; an attached connection
+ending is a leave, never a quit.
+
+### Bounds
+
+`GameRequestKind::check` holds every state-free bound. The bridge runs it before sending and the game runs it again on
+receipt, so both refuse the same requests in the same words. Limits refuse rather than clamp, and numbers must be
+finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths count characters, not bytes.
+
+| Bound                                      | Limit                                           |
+| ------------------------------------------ | ----------------------------------------------- |
+| Read rows (`GameReadSubject::MOST_ROWS`)   | 200                                             |
+| Frame span                                 | above 0, at most 10 s                           |
+| Object id, event tick                      | 53 bits                                         |
+| Pose coordinate                            | 100 km                                          |
+| Mouse counts, place                        | 100,000                                         |
+| Wheel step                                 | 1,000 lines                                     |
+| One request's input (`GameInput::LONGEST`) | 20 s, under the 30 s `GameRequest::ANSWER_WAIT` |
+| Wait timeout                               | 120 s                                           |
+| Wait log text, find text                   | 200 characters; find text not blank             |
+| Console line, typed text                   | 32,768 characters                               |
+| Key name                                   | 64 characters                                   |
+
+### Request kinds
+
+- **`read`** answers a developer panel as JSON by `what` (`GameReadSubject`):
+  `{"id":"7","kind":"read","what":"alife","rows":50}`. Subjects are `status`, `alife` (`rows`), `events`
+  (`after_tick`, `rows`, newest first), `object` (`object_id`), `find` (`text`, `rows`), `frame` (`sections` from
+  `GameFrameSection`, all but `groups` and `graph` by default, and `seconds`), `weather` and `sound` (`voices`).
+  Omitted counts take the panel default of 50. What a reading holds is the game's rule
+  ([xrf-game](../../bin/xrf-game/README.md)).
+- **`pose`** places `camera` (`GamePoseCamera`). `actor`, the default, is a recorded loop command: it moves a walking
+  actor, is refused in a replay, and while paused is taken on the next step. `free` places the free camera at once,
+  also while paused or replaying. The answer holds `positionM`, `targetM`, `camera`, `view` and `taken` (null when
+  taken at once). The console `pose` line uses the same bounds (`GameRequestKind::check_pose`).
+- **`input`** plays steps (`GameInput`, named by `type`) as window events after earlier ones, answering with the
+  `delivered` count once the last step ends:
+  - `press`, `down`, `up` take SDL scancode names (`W`, `Grave`, `Return`, `Left Shift`). `press` holds the key 40 ms
+    (`GameInput::PRESS`, four ticks), moving the actor about 4.4 cm; walk with `down` `W`, `wait`, `up` `W` (about
+    2.8 m/s).
+  - `turn` steers: `dx`, `dy` mouse counts (0.0025 rad each at default sensitivity; 628 is a quarter turn right) over
+    `ms` (300 by default), spread as one motion per 10 ms tick. It also turns a flying free camera.
+  - `move` turns by its whole count in one event; with both `x` and `y` it also places the pointer.
+  - `drag` (`x`, `y` to `to_x`, `to_y`, `button`, `ms`) presses, moves in steps at least 25 ms apart and releases.
+    Hand-made `mouse_down`/`mouse_up` sequences need a wait of about 50 ms before the first move and after the last,
+    since steps without waits arrive in one frame.
+  - `text`, `click`, `wheel` and `wait` complete the set. `GameInput::get_length` gives each step's duration.
+- **`console`** runs a line as the drawer does and answers with the console's lines.
+- **`wait`** (`GameWaitRequest`) waits for one `goal` (`GameWaitUntil`): `tick`, `ticks` past the latest frame,
+  `game_seconds` past the latest frame, `log` (`text` in a later record's message or target), or `flow` (`menu`,
+  `loading` or `playing`, `GameWaitFlow`, met once its `console` line answered):
+  `{"id":"9","kind":"wait","goal":"ticks","ticks":10,"timeout_ms":5000,"console":"step 10"}`. The optional `console`
+  line runs once the wait is armed, so the line that meets the goal goes in the same request. A met goal answers `met`,
+  `flow`, `tick`, `timeOfDay`, `simState`, `line` and `console`. It fails at `timeout_ms` (30,000 by default) naming
+  where it stood, or at once when the loop is stopped or paused short of a tick or time goal. Log waits see only records
+  the logger takes, never a console line's own echo.
+- **`capture`** writes the next frame as a PNG in `mode` (`GameCaptureMode`): `tools` (the presented frame, default)
+  or `clean` (the world alone). It answers, once written off the main thread, with `path`, `widthPx`, `heightPx`,
+  `sizeBytes` and the `metadata` in its `xrf-game` text chunk.
+- **`quit`** quits the game as its close button does.
+
+## Launch
+
+`GameLaunch` has one field per game command-line option a bridge may pass: `root`, `spawn` (passed as `--start`),
+`mode` (`fly` or `walk`, `GameLaunchMode`), `seed`, `replay`, `record`, `paused`, `preset`, `set` (a list of
+`path=value`) and `window_input` (`on` or `off`, `GameLaunchWindowInput`). Unset fields take the game's defaults; with
+neither `spawn` nor `replay` the game opens on its menu.
+
+`GameLaunch::check` refuses a start before any process runs:
+
+- a value past its bound: paths of 1,024 characters, names of 128, a seed past 2^53 - 1, more than 64 settings or one
+  past 512 characters;
+- what the game refuses itself: `replay` with `record`, `spawn`, `mode` or `seed`; `seed`, `record` or `paused` with
+  no game started; a `set` not in `path=value` form. The words match the game's `GameArguments` checks, and the game's
+  tests hold them together.
+
+`GameLaunch::create_command_line` writes each option as one `--name=value` word, so the game starts with an argument
+list, never through a shell; the bridge adds `--mcp`.
+
+## Attach file
+
+A game started with `--listen` writes `GameAttach` (loopback port, per-run token, process id) as JSON to
+`GameAttach::FILE_NAME` (`attach.json`) in its folder, and removes it on exit. A bridge reads it to attach.
+
+## Checks
+
+Run `cargo test --locked -p xrf-game-wire`. The bridge's tests hold each tool schema's enums and bounds against this
+crate's types and constants.

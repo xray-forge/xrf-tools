@@ -110,6 +110,7 @@ README is also its crate's rustdoc page.
 | [xrf-env-flags](xrf-env-flags/README.md)       | Declare and read every environment variable the workspace honours |
 | [xrf-error](xrf-error/README.md)               | Share typed errors and results                                    |
 | [xrf-error-derive](xrf-error-derive/README.md) | Generate message-based error constructors                         |
+| [xrf-game-wire](xrf-game-wire/README.md)       | Share the native game's control protocol with its MCP bridge      |
 | [xrf-geometry](xrf-geometry/README.md)         | Trace rays and boxes against triangles as the engine's CDB does   |
 | [xrf-job](xrf-job/README.md)                   | Report progress, request cancellation, and plan worker limits     |
 | [xrf-logging](xrf-logging/README.md)           | Log to the console and per-run log files                          |

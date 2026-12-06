@@ -11,8 +11,8 @@ CARGO_MAKE_TASK = { unset = true }
 CARGO_MAKE_PR = { unset = true }
 # The packages and Cargo features that every Cargo check task builds on the host, so the tasks share one build. CI runs
 # the same tasks, so each job checks what a developer on its host checks. Linux leaves out the crates whose native
-# libraries it lacks: the editor and its frontend bindings (Tauri's GTK and WebKit), the game (SDL) and the
-# physics (Jolt, which `cli/sdks/fetch.mjs` does not fetch for Linux). Cargo rejects a feature of an excluded package,
+# libraries it lacks: the editor and its frontend bindings (Tauri's GTK and WebKit), the game (SDL; `xrf-game-*` also
+# takes its bridge and wire) and the physics (Jolt, which `cli/sdks/fetch.mjs` does not fetch for Linux). Cargo rejects a feature of an excluded package,
 # so Linux enables only the features of the packages it checks.
 CHECK_PACKAGES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "--workspace", mapping = { linux = "--workspace --exclude xrf-editor* --exclude xrf-ipc-typescript --exclude xrf-game --exclude xrf-game-* --exclude xrf-physics" } }
 CHECK_FEATURES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "xrf-editor/typescript-bindings,xrf-editor/dlss,xrf-job/testing", mapping = { linux = "xrf-job/testing" } }
@@ -116,7 +116,7 @@ category = "Verification"
 dependencies = ["check-format", "lint", "test", "test-derive", "test-doc", "verify-ui"]
 
 [tasks.test-game]
-description = "Run the tests of the native game's crates (bin/xrf-game), their READMEs' examples included."
+description = "Run the tests of the native game's crates (bin/xrf-game), its MCP bridge (bin/xrf-game-mcp) and their wire (crates/xrf-game-wire), their READMEs' examples included."
 category = "Verification"
 dependencies = ["fetch-sdks"]
 command = "cargo"

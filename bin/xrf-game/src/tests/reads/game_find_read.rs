@@ -4,8 +4,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopSession, LoopStepper};
-use xrf_game_mcp::GameReadSubject;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_wire::GameReadSubject;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
