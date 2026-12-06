@@ -84,7 +84,7 @@ impl TranslationProjectDescriptor {
       )));
     }
 
-    let length: usize = encoding.encode(&XmlEscape::text(text)).0.len() + Self::TEXT_LINE_OVERHEAD;
+    let length: usize = encoding.encode_lossy(&XmlEscape::text(text)).len() + Self::TEXT_LINE_OVERHEAD;
 
     if length > TranslationLineLimit::MAX_BYTES {
       return Ok(Some(format!(

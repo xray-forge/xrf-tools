@@ -23,7 +23,7 @@ fn source(id: &str, language: &str, text: &str) -> TranslationJson {
 fn compile(source: &TranslationJson, language: TranslationLanguage) -> String {
   let bytes: Vec<u8> = TranslationTableCompiler::compile(SUBJECT, source, language, false).unwrap();
 
-  language.get_encoding().decode(&bytes).0.into_owned()
+  language.get_encoding().decode(&bytes).unwrap()
 }
 
 #[test]

@@ -7,7 +7,7 @@ use xrf_ltx_inspect::{
   LtxResolvedIndex, LtxRootReader, LtxTextReader,
 };
 use xrf_ltx_project::{LtxEntryVerification, LtxProject};
-use xrf_utils::decode_w1251_bytes_to_string;
+use xrf_utils::XrayEncoding;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::project::{ConfigsDeclarationSearch, ConfigsDocument, ConfigsProjectDescriptor, ConfigsResolvedRoot};
@@ -127,8 +127,9 @@ impl ConfigsProject {
 
     // Configs are strict Windows-1251, loose and archived alike; a lossy decode would put a viewer and a writer at odds
     // about what the file says.
-    let contents: String =
-      decode_w1251_bytes_to_string(&bytes).map_err(|error| format!("Cannot decode '{}': {error}", path.as_str()))?;
+    let contents: String = XrayEncoding::WINDOWS_1251
+      .decode(&bytes)
+      .map_err(|error| format!("Cannot decode '{}': {error}", path.as_str()))?;
 
     let text: LtxFileText = LtxTextReader::read(path.as_str(), &contents);
 

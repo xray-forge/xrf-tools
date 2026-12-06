@@ -173,7 +173,7 @@ mod tests {
   use xrf_chunk::ChunkWriter;
   use xrf_error::XrfResult;
   use xrf_test_utils::GeneratedResources;
-  use xrf_utils::encode_bytes_to_base64;
+  use xrf_utils::UrlBase64;
 
   use crate::fixtures::LevelSpawnObjects;
   use crate::level::level_spawn_export::LevelSpawnExport;
@@ -256,7 +256,7 @@ mod tests {
       text.starts_with(&format!(
         "[0]\r\nform = verbatim\r\nreason = {reason}\r\nsection = graph_point\r\nname = l04u_graph_point_0\r\n\
          script_game_id = 0\r\nscript_rp = 255\r\nposition = -4,0.5,7.75\r\ndirection = 0,0,0\r\npayload = {}\r\n",
-        encode_bytes_to_base64(&list.objects[0].payload)
+        UrlBase64::encode(&list.objects[0].payload)
       )),
       "{text}"
     );
@@ -297,7 +297,7 @@ mod tests {
       format!(
         "[0]\r\nform = verbatim\r\nreason = edited by hand\r\nsection = bolt\r\nname = zat_bolt\r\nscript_game_id = 0\r\n\
          script_rp = 254\r\nposition = 12.5,-3,101.25\r\ndirection = 0,1.5,0\r\npayload = {}\r\n",
-        encode_bytes_to_base64(&bolt.payload)
+        UrlBase64::encode(&bolt.payload)
       ),
     )?;
 

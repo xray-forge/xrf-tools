@@ -3,7 +3,7 @@ use std::io::Write;
 use std::path::Path;
 
 use xrf_error::XrfResult;
-use xrf_utils::{StagedFile, encode_string_into_w1251_bytes, read_as_string_from_w1251_encoded};
+use xrf_utils::{StagedFile, XrayEncoding};
 
 use crate::binding::LtxWrite;
 use crate::ltx::{Ltx, SectionSetter};
@@ -30,7 +30,7 @@ impl Ltx {
   pub fn format_file<P: AsRef<Path>>(filename: P, write: bool) -> XrfResult<bool> {
     let formatted: String = Self::format_from_file(&filename)?;
     let existing: String =
-      read_as_string_from_w1251_encoded(&mut fs::OpenOptions::new().read(true).open(filename.as_ref())?)?;
+      XrayEncoding::WINDOWS_1251.read_to_string(&mut fs::OpenOptions::new().read(true).open(filename.as_ref())?)?;
 
     if existing == formatted {
       Ok(false)
@@ -38,7 +38,7 @@ impl Ltx {
       if write {
         // The read path above decodes Windows-1251, so the rewrite has to go back in that encoding. Staged, so a
         // failed write leaves the source as it was.
-        StagedFile::write(filename.as_ref(), &encode_string_into_w1251_bytes(formatted)?)?;
+        StagedFile::write(filename.as_ref(), &XrayEncoding::WINDOWS_1251.encode_owned(formatted)?)?;
       }
 
       Ok(true)
@@ -80,7 +80,7 @@ impl Ltx {
       }
     }
 
-    Ok(encode_string_into_w1251_bytes(self.render())?)
+    Ok(XrayEncoding::WINDOWS_1251.encode_owned(self.render())?)
   }
 
   /// The text of the file, sized by a first pass so tens of megabytes are not copied each time a buffer doubles.
@@ -156,7 +156,8 @@ impl Ltx {
 
 #[cfg(test)]
 mod test {
-  use xrf_utils::{decode_w1251_bytes_to_string, encode_string_to_w1251_bytes};
+
+  use xrf_utils::XrayEncoding;
 
   use crate::binding::LtxSectionWrite;
   use crate::ltx::Ltx;
@@ -303,8 +304,8 @@ a3 = n3
     let mut output: Vec<u8> = Vec::new();
     ltx.write_to(&mut output).unwrap();
 
-    assert_eq!(output, encode_string_to_w1251_bytes(&input).unwrap());
-    assert_eq!(decode_w1251_bytes_to_string(&output).unwrap(), input);
+    assert_eq!(output, XrayEncoding::WINDOWS_1251.encode(&input).unwrap());
+    assert_eq!(XrayEncoding::WINDOWS_1251.decode(&output).unwrap(), input);
   }
 
   #[test]

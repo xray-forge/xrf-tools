@@ -3,7 +3,7 @@ use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
-use xrf_utils::{decode_bytes_from_base64, encode_bytes_to_base64, vector_to_string};
+use xrf_utils::{UrlBase64, vector_to_string};
 
 use crate::data::physics::raw_float::RawFloat;
 
@@ -192,7 +192,7 @@ impl ActorPhysicsState {
         bone_data_size: section.read_field(&key("bone_data_size"))?,
         low_corner: RawFloat::import_array(section, &key("low_corner"))?,
         high_corner: RawFloat::import_array(section, &key("high_corner"))?,
-        bones: decode_bytes_from_base64(&section.read_field::<String>(&key("bones"))?)?,
+        bones: UrlBase64::decode(&section.read_field::<String>(&key("bones"))?)?,
       },
       kind => {
         return Err(XrfError::new_parsing_error(format!(
@@ -246,7 +246,7 @@ impl ActorPhysicsState {
           .set(key("bone_data_size"), bone_data_size)
           .set(key("low_corner"), vector_to_string(low_corner))
           .set(key("high_corner"), vector_to_string(high_corner))
-          .set(key("bones"), encode_bytes_to_base64(bones));
+          .set(key("bones"), UrlBase64::encode(bones));
       }
     }
   }

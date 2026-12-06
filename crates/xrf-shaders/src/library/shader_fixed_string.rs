@@ -2,7 +2,7 @@ use std::io::Write;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{decode_w1251_field_to_string, encode_string_to_w1251_bytes};
+use xrf_utils::XrayEncoding;
 
 /// Reads a fixed width, null terminated windows-1251 field.
 ///
@@ -22,7 +22,7 @@ pub(crate) fn read_shader_fixed_string<D: ChunkDataSource>(
     )));
   };
 
-  Ok(decode_w1251_field_to_string(&bytes[..end])?)
+  Ok(XrayEncoding::WINDOWS_1251.decode_field(&bytes[..end])?)
 }
 
 /// Writes a fixed width field, null padded the way the engine's own buffers are.
@@ -31,7 +31,7 @@ pub(crate) fn read_shader_fixed_string<D: ChunkDataSource>(
 ///
 /// When the value leaves no room for its terminator, which is the length the engine's own buffer would truncate at.
 pub(crate) fn write_shader_fixed_string(writer: &mut ChunkWriter, value: &str, size: usize, what: &str) -> XrfResult {
-  let bytes: Vec<u8> = encode_string_to_w1251_bytes(value)?;
+  let bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(value)?;
 
   if bytes.len() >= size {
     return Err(XrfError::new_invalid_error(format!(

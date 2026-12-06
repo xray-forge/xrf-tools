@@ -3,7 +3,7 @@ use std::path::Path;
 
 use xrf_error::XrfResult;
 use xrf_test_utils::GeneratedResources;
-use xrf_utils::{encode_string_to_bytes, new_windows1251_encoder, new_windows1252_encoder};
+use xrf_utils::XrayEncoding;
 
 use crate::text::translation_edit::TranslationEdit;
 use crate::text::translation_variant::TranslationVariant;
@@ -33,7 +33,7 @@ fn splice(edits: &[TranslationEdit]) -> String {
     Path::new("st_test.xml"),
     String::from(SOURCE),
     edits,
-    new_windows1252_encoder(),
+    XrayEncoding::WINDOWS_1252,
   )
   .expect("Expected a spliced document")
 }
@@ -107,7 +107,7 @@ fn a_value_the_encoding_cannot_hold_is_refused_with_the_character_named() {
     Path::new("st_test.xml"),
     String::from(SOURCE),
     &[set("st_first", "Привет")],
-    new_windows1252_encoder(),
+    XrayEncoding::WINDOWS_1252,
   )
   .unwrap_err();
 
@@ -118,17 +118,12 @@ fn a_value_the_encoding_cannot_hold_is_refused_with_the_character_named() {
 #[test]
 fn writing_a_file_leaves_every_untouched_byte_alone() -> XrfResult {
   let relative_path: &str = "xml_write/in_place.rus.xml";
-  let path = GeneratedResources::write(
-    relative_path,
-    encode_string_to_bytes(SOURCE, new_windows1251_encoder())?,
-  )?;
+  let path = GeneratedResources::write(relative_path, XrayEncoding::WINDOWS_1251.encode(SOURCE)?)?;
 
   TranslationXmlWriter::apply_edits(&path, &[set("st_first", "Привет")])?;
 
-  let expected: Vec<u8> = encode_string_to_bytes(
-    &SOURCE.replace("<text>first</text>", "<text>Привет</text>"),
-    new_windows1251_encoder(),
-  )?;
+  let expected: Vec<u8> =
+    XrayEncoding::WINDOWS_1251.encode(&SOURCE.replace("<text>first</text>", "<text>Привет</text>"))?;
 
   assert_eq!(fs::read(&path)?, expected);
 

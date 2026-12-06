@@ -4,7 +4,7 @@ use xrf_editable_level::{
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Affine3d, Vector3d};
-use xrf_utils::{decode_w1251_bytes_to_string, encode_string_to_w1251_bytes};
+use xrf_utils::XrayEncoding;
 
 use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::level::parts::level_map_settings::LevelMapSettings;
@@ -43,7 +43,7 @@ impl LevelMapConversion {
   /// Returns an error for a `bound_rect` that is not four floats, or a `[sub_level_map]` line that is not a sector's
   /// number and a map's part.
   pub(crate) fn decompile(bytes: &[u8]) -> XrfResult<LevelMapSettings> {
-    let text: String = decode_w1251_bytes_to_string(bytes)?;
+    let text: String = XrayEncoding::WINDOWS_1251.decode(bytes)?;
     let mut settings: LevelMapSettings = LevelMapSettings::default();
     let mut section: String = String::new();
 
@@ -211,7 +211,7 @@ impl LevelMapConversion {
       Self::line(&mut text, &format!("{number} = {}", sector.map_index));
     }
 
-    encode_string_to_w1251_bytes(&text).map_err(|error| {
+    XrayEncoding::WINDOWS_1251.encode(&text).map_err(|error| {
       XrfError::new_encoding_error(format!(
         "{} has text Windows-1251 cannot hold: {error}",
         Self::FILE_NAME

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XrayEncoding, decode_bytes_to_string_without_bom_handling};
+use xrf_utils::XrayEncoding;
 use xrf_xml::XmlEngineSource;
 
 /// A dialog file's bytes, decoded, with what is needed to write them back.
@@ -40,7 +40,8 @@ impl DialogSource {
     Ok(Self {
       byte_order_mark: mark.to_vec(),
       encoding,
-      text: decode_bytes_to_string_without_bom_handling(body, encoding)
+      text: encoding
+        .decode_field(body)
         .map_err(|error| XrfError::new_encoding_error(error.to_string()))?,
     })
   }

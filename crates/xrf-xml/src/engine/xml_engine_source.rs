@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XrayEncoding, decode_bytes_to_string_without_bom_handling, new_utf8_encoder, new_windows1251_encoder};
+use xrf_utils::XrayEncoding;
 
 use crate::decode::{XmlEncoding, XmlIncludes};
 use crate::source::XmlSourceDocument;
@@ -61,10 +61,10 @@ impl XmlEngineSource {
     }
 
     if data.starts_with(Self::UTF8_BYTE_ORDER_MARK) {
-      return Ok(new_utf8_encoder());
+      return Ok(XrayEncoding::UTF_8);
     }
 
-    Ok(XmlEncoding::find_declared(data)?.unwrap_or_else(new_windows1251_encoder))
+    Ok(XmlEncoding::find_declared(data)?.unwrap_or(XrayEncoding::WINDOWS_1251))
   }
 
   /// Split a leading UTF-8 byte order mark off a config's bytes, so a rewrite can put it back as it was.
@@ -86,7 +86,8 @@ impl XmlEngineSource {
 
     // Mapped rather than converted: bytes that do not decode are the document's own defect, and `From<io::Error>` would
     // report them as an IO failure, which a caller reads as the file never having been read.
-    decode_bytes_to_string_without_bom_handling(body, encoding)
+    encoding
+      .decode_field(body)
       .map_err(|error| XrfError::new_encoding_error(error.to_string()))
   }
 }

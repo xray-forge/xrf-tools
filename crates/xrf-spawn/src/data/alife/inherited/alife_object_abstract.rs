@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
-use xrf_utils::{decode_string_from_base64, encode_string_to_base64};
+use xrf_utils::UrlBase64;
 
 /// Generic ALife object abstraction data.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -73,7 +73,7 @@ impl LtxImportExport for AlifeObjectAbstract {
       direct_control: section.read_field("abstract.direct_control")?,
       level_vertex_id: section.read_field("abstract.level_vertex_id")?,
       flags: section.read_field("abstract.flags")?,
-      custom_data: decode_string_from_base64(&section.read_field::<String>("abstract.custom_data")?)?,
+      custom_data: UrlBase64::decode_text(&section.read_field::<String>("abstract.custom_data")?)?,
       story_id: section.read_field("abstract.story_id")?,
       spawn_story_id: section.read_field("abstract.spawn_story_id")?,
     })
@@ -88,7 +88,7 @@ impl LtxImportExport for AlifeObjectAbstract {
       .set("abstract.direct_control", self.direct_control)
       .set("abstract.level_vertex_id", self.level_vertex_id)
       .set("abstract.flags", self.flags)
-      .set("abstract.custom_data", encode_string_to_base64(&self.custom_data))
+      .set("abstract.custom_data", UrlBase64::encode(&self.custom_data))
       .set("abstract.story_id", self.story_id)
       .set("abstract.spawn_story_id", self.spawn_story_id);
 

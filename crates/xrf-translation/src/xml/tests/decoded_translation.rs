@@ -2,15 +2,12 @@ use std::path::PathBuf;
 
 use xrf_error::XrfResult;
 use xrf_test_utils::GeneratedResources;
-use xrf_utils::{encode_string_to_bytes, new_windows1250_encoder, new_windows1251_encoder};
+use xrf_utils::XrayEncoding;
 
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
-fn write_encoded(relative_path: &str, source: &str, encoding: xrf_utils::XrayEncoding) -> XrfResult<PathBuf> {
-  Ok(GeneratedResources::write(
-    relative_path,
-    encode_string_to_bytes(source, encoding)?,
-  )?)
+fn write_encoded(relative_path: &str, source: &str, encoding: XrayEncoding) -> XrfResult<PathBuf> {
+  Ok(GeneratedResources::write(relative_path, encoding.encode(source)?)?)
 }
 
 #[test]
@@ -18,7 +15,7 @@ fn a_language_directory_is_read_in_the_code_page_the_game_draws_it_with() -> Xrf
   // Shaped like Clear Sky's Polish tables: declared Windows-1251, written in Windows-1250 for the `_cent` fonts. The
   // engine reads no declaration, so trusting this one showed every Polish letter as Cyrillic.
   let source: &str = "<?xml version=\"1.0\" encoding=\"windows-1251\"?><string_table><string id=\"st_test\"><text>Do następnego razu!</text></string></string_table>";
-  let path: PathBuf = write_encoded("xml_encoding/pol/st_dialogs.xml", source, new_windows1250_encoder())?;
+  let path: PathBuf = write_encoded("xml_encoding/pol/st_dialogs.xml", source, XrayEncoding::WINDOWS_1250)?;
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
@@ -31,7 +28,7 @@ fn a_language_directory_is_read_in_the_code_page_the_game_draws_it_with() -> Xrf
 #[test]
 fn a_declaration_speaks_for_a_language_xrf_has_no_code_page_for() -> XrfResult {
   let source: &str = "<?xml version=\"1.0\" encoding=\"windows-1250\"?><string_table><string id=\"st_test\"><text>Příště</text></string></string_table>";
-  let path: PathBuf = write_encoded("xml_encoding/cze/st_dialogs.xml", source, new_windows1250_encoder())?;
+  let path: PathBuf = write_encoded("xml_encoding/cze/st_dialogs.xml", source, XrayEncoding::WINDOWS_1250)?;
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
@@ -44,7 +41,7 @@ fn a_declaration_speaks_for_a_language_xrf_has_no_code_page_for() -> XrfResult {
 #[test]
 fn a_gamedata_directory_supplies_the_encoding_when_nothing_else_does() -> XrfResult {
   let source: &str = "<string_table><string id=\"st_test\"><text>Привет</text></string></string_table>";
-  let path: PathBuf = write_encoded("xml_encoding/rus/undeclared.xml", source, new_windows1251_encoder())?;
+  let path: PathBuf = write_encoded("xml_encoding/rus/undeclared.xml", source, XrayEncoding::WINDOWS_1251)?;
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
@@ -57,7 +54,7 @@ fn a_gamedata_directory_supplies_the_encoding_when_nothing_else_does() -> XrfRes
 #[test]
 fn a_file_saying_nothing_of_its_language_is_read_as_the_unprefixed_fonts_draw_it() -> XrfResult {
   let source: &str = "<string_table><string id=\"st_test\"><text>Привіт</text></string></string_table>";
-  let path: PathBuf = write_encoded("xml_encoding/undeclared.xml", source, new_windows1251_encoder())?;
+  let path: PathBuf = write_encoded("xml_encoding/undeclared.xml", source, XrayEncoding::WINDOWS_1251)?;
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,

@@ -3,7 +3,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{decode_w1251_bytes_to_string, format_path, read_as_string_from_w1251_encoded};
+use xrf_utils::{XrayEncoding, format_path};
 
 use crate::binding::LtxRead;
 use crate::dialect::{LtxDialect, LtxResolveRequest, LtxStandardDialect};
@@ -68,7 +68,7 @@ impl Ltx {
   ///
   /// Returns an error when the bytes are not Windows-1251 or will not parse.
   pub(crate) fn read_document_from<R: Read>(reader: &mut R) -> XrfResult<LtxDocument> {
-    Self::read_document_from_str(&read_as_string_from_w1251_encoded(reader)?)
+    Self::read_document_from_str(&XrayEncoding::WINDOWS_1251.read_to_string(reader)?)
   }
 
   /// Read a config from the filesystem, resolving it under `dialect`.
@@ -97,7 +97,7 @@ impl Ltx {
 
   /// Read one document from a reader under standard rules, decoding strict Windows-1251.
   pub(crate) fn read_from<R: Read>(reader: &mut R) -> XrfResult<Self> {
-    Self::read_from_str(&read_as_string_from_w1251_encoded(reader)?)
+    Self::read_from_str(&XrayEncoding::WINDOWS_1251.read_to_string(reader)?)
   }
 }
 
@@ -109,7 +109,7 @@ impl Ltx {
 
   /// Load formatted LTX as string from file.
   pub(crate) fn format_from_file<P: AsRef<Path>>(filename: P) -> XrfResult<String> {
-    Self::format_from_str(&read_as_string_from_w1251_encoded(&mut File::open(filename.as_ref())?)?)
+    Self::format_from_str(&XrayEncoding::WINDOWS_1251.read_to_string(&mut File::open(filename.as_ref())?)?)
   }
 
   /// Whether the given LTX bytes are already formatted canonically.
@@ -118,7 +118,7 @@ impl Ltx {
   ///
   /// Returns an error when the bytes cannot be decoded or parsed.
   pub fn is_formatted(bytes: &[u8]) -> XrfResult<bool> {
-    let existing: String = decode_w1251_bytes_to_string(bytes)?;
+    let existing: String = XrayEncoding::WINDOWS_1251.decode(bytes)?;
 
     Ok(existing == Self::format_from_str(&existing)?)
   }

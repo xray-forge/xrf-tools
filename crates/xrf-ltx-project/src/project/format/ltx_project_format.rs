@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use xrf_error::XrfResult;
 use xrf_job::{JobOutcome, JobScope};
 use xrf_ltx::Ltx;
-use xrf_utils::{decode_w1251_bytes_to_string, encode_string_to_w1251_bytes, format_path};
+use xrf_utils::{XrayEncoding, format_path};
 use xrf_vfs::{XrayTransaction, require_writable_path};
 
 use crate::project::{LtxFormatOptions, LtxProject, LtxProjectFormatResult};
@@ -60,7 +60,7 @@ impl LtxProject {
 
       options.job.set_detail(Some(format_path(&file).to_string()));
 
-      let existing: String = decode_w1251_bytes_to_string(&self.read_counted_bytes(logical_path)?)?;
+      let existing: String = XrayEncoding::WINDOWS_1251.decode(&self.read_counted_bytes(logical_path)?)?;
       let formatted: String = Ltx::format_from_str(&existing)?;
 
       if existing == formatted {
@@ -69,7 +69,7 @@ impl LtxProject {
         result.invalid_files += 1;
         result.to_format.push(file.clone());
         // The read decodes Windows-1251, so the rewrite goes back in that encoding.
-        rewrites.push((file, encode_string_to_w1251_bytes(&formatted)?));
+        rewrites.push((file, XrayEncoding::WINDOWS_1251.encode(&formatted)?));
       }
 
       result.total_files += 1;
@@ -120,7 +120,7 @@ impl LtxProject {
       // from the document the project already holds, so this pass parses nothing.
       let contents: Vec<u8> = self.read_counted_bytes(logical_path)?;
       let formatted: bool =
-        decode_w1251_bytes_to_string(&contents)? == self.read_document(logical_path)?.to_formatted()?;
+        XrayEncoding::WINDOWS_1251.decode(&contents)? == self.read_document(logical_path)?.to_formatted()?;
 
       result.record_checked(self.path_of(logical_path), formatted);
       checking.advance();

@@ -5,7 +5,7 @@ use xrf_chunk::{
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, is_value_kept};
 use xrf_math::Vector3d;
-use xrf_utils::{assert_equal, decode_w1251_bytes_to_string, encode_string_to_w1251_bytes, narrow_format_size};
+use xrf_utils::{XrayEncoding, assert_equal, narrow_format_size};
 
 /// `CPatrolPoint::load_raw`, `CPatrolPoint::load` in xray codebase.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -107,7 +107,8 @@ impl PatrolPoint {
   /// The name as `name_bytes` carries it where no value can: its Windows-1251 bytes in hex.
   fn get_name_bytes(&self) -> XrfResult<String> {
     Ok(
-      encode_string_to_w1251_bytes(&self.name)?
+      XrayEncoding::WINDOWS_1251
+        .encode(&self.name)?
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect(),
@@ -131,7 +132,7 @@ impl PatrolPoint {
       .map(|at| u8::from_str_radix(&hex[at..at + 2], 16).map_err(|_| invalid()))
       .collect::<XrfResult<_>>()?;
 
-    Ok(decode_w1251_bytes_to_string(&bytes)?)
+    Ok(XrayEncoding::WINDOWS_1251.decode(&bytes)?)
   }
 }
 

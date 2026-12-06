@@ -7,7 +7,7 @@ use xrf_job::JobHandle;
 use xrf_job::parallel::prelude::*;
 use xrf_lua::XrayLuaScript;
 use xrf_report::Finding;
-use xrf_utils::read_as_string_from_w1251_encoded;
+use xrf_utils::XrayEncoding;
 use xrf_vfs::{XrayAsset, XrayAssetType};
 
 use crate::project::gamedata_asset_sweep::GamedataAssetSweep;
@@ -96,7 +96,7 @@ impl ScriptsVerifier<'_> {
     let path: &str = script.get_logical_path().as_str();
 
     project.read_resolved_parsed(script, |bytes| {
-      let code: String = read_as_string_from_w1251_encoded(&mut Cursor::new(bytes))?;
+      let code: String = XrayEncoding::WINDOWS_1251.read_to_string(&mut Cursor::new(bytes))?;
 
       Ok(XrayLuaScript::parse(path, &code))
     })

@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_test_utils::GeneratedResources;
-use xrf_utils::encode_string_to_w1251_bytes;
+use xrf_utils::XrayEncoding;
 
 use crate::ini_encoding::IniEncoding;
 use crate::ini_field::IniField;
@@ -30,7 +30,7 @@ const SAVED: &str = concat!(
 
 #[test]
 fn a_saved_file_comes_back_byte_for_byte() -> XrfResult {
-  let bytes: Vec<u8> = encode_string_to_w1251_bytes(SAVED)?;
+  let bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(SAVED)?;
   let file: IniFile = IniFile::read_from_bytes_as(&bytes, &IniFormat::XRAY_SAVE_AS)?;
 
   assert_eq!(

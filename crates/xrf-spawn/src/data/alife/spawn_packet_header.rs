@@ -3,7 +3,7 @@ use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
-use xrf_utils::{decode_bytes_from_base64, encode_bytes_to_base64, narrow_format_size};
+use xrf_utils::{UrlBase64, narrow_format_size};
 
 use crate::constants::NET_ACTION_SPAWN;
 use crate::data::alife::spawn_layout::SpawnLayout;
@@ -241,7 +241,7 @@ impl LtxImportExport for SpawnPacketHeader {
       version,
       game_type: section.read_field("game_type")?,
       script_version: section.read_field("script_version")?,
-      client_data: decode_bytes_from_base64(&section.read_field::<String>("client_data")?)?,
+      client_data: UrlBase64::decode(&section.read_field::<String>("client_data")?)?,
       spawn_id: section.read_field("spawn_id")?,
     })
   }
@@ -264,7 +264,7 @@ impl LtxImportExport for SpawnPacketHeader {
       .set("version", self.version)
       .set("game_type", self.game_type)
       .set("script_version", self.script_version)
-      .set("client_data", encode_bytes_to_base64(&self.client_data))
+      .set("client_data", UrlBase64::encode(&self.client_data))
       .set("spawn_id", self.spawn_id);
 
     Ok(())

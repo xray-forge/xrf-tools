@@ -84,7 +84,7 @@ width on any reader or writer, `ChunkReader` and `ChunkWriter` among them; `Xray
 byte slice already in hand. No other crate names a byte order.
 
 Strings are null-terminated Windows-1251, read up to 10,240 bytes unless a `_limited` form gives another bound, and
-decoded through `xrf_utils::decode_w1251_field_to_string`. No byte order mark is looked for: a string opening on
+decoded through `XrayEncoding::WINDOWS_1251.decode_field`. No byte order mark is looked for: a string opening on
 `EF BB BF` reads as `п»ї` and writes back as the same bytes.
 
 `read_w1251_line` reads a value ended by any run of `\r` and `\n`, and returns a `ChunkLine` carrying that terminator

@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_utils::new_windows1251_encoder;
+use xrf_utils::XrayEncoding;
 
 use crate::conversation::dialog_element::DialogElement;
 use crate::conversation::dialog_element_kind::DialogElementKind;
@@ -12,7 +12,7 @@ fn phrase_of(body: &str) -> XrfResult<DialogPhrase> {
     format!(
       r#"<game_dialogs><dialog id="d"><phrase_list><phrase id="0">{body}</phrase></phrase_list></dialog></game_dialogs>"#
     ),
-    new_windows1251_encoder(),
+    XrayEncoding::WINDOWS_1251,
   )?;
 
   Ok(file.get_dialogs()[0].get_phrases()[0].clone())

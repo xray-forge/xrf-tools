@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{encode_string_to_bytes, natural_cmp};
+use xrf_utils::natural_cmp;
 use xrf_xml::XmlEscape;
 
 use crate::language::translation_code_page::TranslationCodePage;
@@ -38,7 +38,7 @@ impl TranslationTableCompiler {
     }
 
     let rendered: String = Self::render(source, language, is_sorted);
-    let bytes: Vec<u8> = encode_string_to_bytes(&rendered, language.get_encoding())?;
+    let bytes: Vec<u8> = language.get_encoding().encode(&rendered)?;
 
     if let Some((number, line)) = TranslationLineLimit::find_overlong(&bytes).first() {
       return Err(XrfError::new_invalid_error(format!(
@@ -76,7 +76,7 @@ impl TranslationTableCompiler {
 
     let rendered: String = Self::render(source, language, false);
     // Lossy, because an unencodable character is already reported above and still takes its bytes on the line.
-    let bytes: Vec<u8> = language.get_encoding().encode(&rendered).0.into_owned();
+    let bytes: Vec<u8> = language.get_encoding().encode_lossy(&rendered);
 
     for (number, line) in TranslationLineLimit::find_overlong(&bytes) {
       findings.push(TranslationFinding::new(

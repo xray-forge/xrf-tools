@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 use xrf_error::XrfResult;
 use xrf_math::EPS;
-use xrf_utils::{decode_bytes_to_string, new_windows1251_encoder};
+use xrf_utils::XrayEncoding;
 use xrf_vfs::{FsgameFile, XrayRoots, XraySearch};
 
 use crate::report::LevelReport;
@@ -80,7 +80,7 @@ impl LevelConsoleDefaults {
 
     Ok(Self {
       is_shipped: true,
-      ..Self::parse(&decode_bytes_to_string(&bytes, new_windows1251_encoder())?)
+      ..Self::parse(&XrayEncoding::WINDOWS_1251.decode(&bytes)?)
     })
   }
 
@@ -151,7 +151,8 @@ impl LevelConsoleDefaults {
       }
     };
 
-    decode_bytes_to_string(&bytes, new_windows1251_encoder())
+    XrayEncoding::WINDOWS_1251
+      .decode(&bytes)
       .inspect_err(|error| LevelReport::unreadable_console(&path, error))
       .ok()
       .map(|text| (path, text))

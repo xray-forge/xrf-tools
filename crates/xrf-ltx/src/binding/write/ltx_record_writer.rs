@@ -5,7 +5,7 @@ use std::path::Path;
 use xrf_collections::FastBuildHasher;
 use xrf_collections::hashbrown::HashTable;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, encode_string_into_w1251_bytes};
+use xrf_utils::{StagedFile, XrayEncoding};
 
 use crate::binding::{LtxFieldIndex, LtxRecordSection, LtxWrite};
 use crate::syntax::{
@@ -101,7 +101,7 @@ impl LtxRecordWriter {
       ));
     }
 
-    Ok(encode_string_into_w1251_bytes(self.text)?)
+    Ok(XrayEncoding::WINDOWS_1251.encode_owned(self.text)?)
   }
 
   /// Opens `name`, finishing the section before it; false when `name` was finished, or is a late root section.

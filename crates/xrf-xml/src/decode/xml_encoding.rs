@@ -1,8 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{
-  XrayEncoding, decode_bytes_to_string, new_utf8_encoder, new_windows1250_encoder, new_windows1251_encoder,
-  new_windows1252_encoder,
-};
+use xrf_utils::XrayEncoding;
 
 use crate::bytes::find_bytes;
 
@@ -46,10 +43,10 @@ impl XmlEncoding {
       .collect();
 
     match normalized.as_str() {
-      "utf8" => Ok(new_utf8_encoder()),
-      "cp1250" | "windows1250" => Ok(new_windows1250_encoder()),
-      "cp1251" | "windows1251" => Ok(new_windows1251_encoder()),
-      "cp1252" | "windows1252" => Ok(new_windows1252_encoder()),
+      "utf8" => Ok(XrayEncoding::UTF_8),
+      "cp1250" | "windows1250" => Ok(XrayEncoding::WINDOWS_1250),
+      "cp1251" | "windows1251" => Ok(XrayEncoding::WINDOWS_1251),
+      "cp1252" | "windows1252" => Ok(XrayEncoding::WINDOWS_1252),
       _ => Err(XrfError::new_encoding_error(format!(
         "Unsupported XML encoding '{label}'"
       ))),
@@ -64,7 +61,8 @@ impl XmlEncoding {
   pub(crate) fn decode(input: &[u8]) -> XrfResult<String> {
     // Mapped rather than converted: bytes that do not decode are the document's own defect, and `From<io::Error>` would
     // report them as an IO failure, which a caller reads as the file never having been read.
-    decode_bytes_to_string(input, Self::find_declared(input)?.unwrap_or_else(new_utf8_encoder))
+    (Self::find_declared(input)?.unwrap_or(XrayEncoding::UTF_8))
+      .decode(input)
       .map_err(|error| XrfError::new_encoding_error(error.to_string()))
   }
 
@@ -118,7 +116,7 @@ impl XmlEncoding {
 
 #[cfg(test)]
 mod tests {
-  use xrf_utils::{new_utf8_encoder, new_windows1250_encoder, new_windows1251_encoder, new_windows1252_encoder};
+  use xrf_utils::XrayEncoding;
 
   use crate::decode::XmlEncoding;
 
@@ -128,7 +126,7 @@ mod tests {
 
     assert_eq!(
       XmlEncoding::find_declared(input).unwrap(),
-      Some(new_windows1251_encoder())
+      Some(XrayEncoding::WINDOWS_1251)
     );
   }
 
@@ -138,7 +136,7 @@ mod tests {
 
     assert_eq!(
       XmlEncoding::find_declared(input).unwrap(),
-      Some(new_windows1250_encoder())
+      Some(XrayEncoding::WINDOWS_1250)
     );
   }
 
@@ -162,10 +160,10 @@ mod tests {
   fn normalizes_punctuation_and_case_in_a_label() {
     assert_eq!(
       XmlEncoding::from_label("WINDOWS-1252").unwrap(),
-      new_windows1252_encoder()
+      XrayEncoding::WINDOWS_1252
     );
-    assert_eq!(XmlEncoding::from_label("cp_1251").unwrap(), new_windows1251_encoder());
-    assert_eq!(XmlEncoding::from_label("UTF-8").unwrap(), new_utf8_encoder());
+    assert_eq!(XmlEncoding::from_label("cp_1251").unwrap(), XrayEncoding::WINDOWS_1251);
+    assert_eq!(XmlEncoding::from_label("UTF-8").unwrap(), XrayEncoding::UTF_8);
   }
 
   #[test]
@@ -175,7 +173,7 @@ mod tests {
 
     assert_eq!(
       XmlEncoding::find_declared(input).unwrap(),
-      Some(new_windows1251_encoder())
+      Some(XrayEncoding::WINDOWS_1251)
     );
   }
 
@@ -189,7 +187,7 @@ mod tests {
 
     assert_eq!(
       XmlEncoding::find_declared(&input).unwrap(),
-      Some(new_windows1250_encoder())
+      Some(XrayEncoding::WINDOWS_1250)
     );
   }
 
@@ -217,7 +215,7 @@ mod tests {
 
     assert_eq!(
       XmlEncoding::find_declared(input).unwrap(),
-      Some(new_windows1252_encoder())
+      Some(XrayEncoding::WINDOWS_1252)
     );
   }
 }

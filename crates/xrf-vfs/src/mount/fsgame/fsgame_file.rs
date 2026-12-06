@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveDataRoot;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{decode_bytes_to_string, format_path, new_windows1251_encoder};
+use xrf_utils::{XrayEncoding, format_path};
 
 use crate::mount::fsgame::FsgameDeclaration;
 
@@ -70,7 +70,7 @@ impl FsgameFile {
     let bytes: Vec<u8> = fs::read(path)
       .map_err(|error| XrfError::new_read_error(format!("failed to read {}: {error}", format_path(path))))?;
 
-    Self::parse(root, &decode_bytes_to_string(&bytes, new_windows1251_encoder())?)
+    Self::parse(root, &XrayEncoding::WINDOWS_1251.decode(&bytes)?)
   }
 
   /// Parses declarations out of file contents.

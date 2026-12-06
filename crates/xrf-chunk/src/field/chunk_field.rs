@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_utils::encode_string_to_w1251_bytes;
+use xrf_utils::XrayEncoding;
 
 use crate::field::chunk_field_kind::ChunkFieldKind;
 
@@ -41,7 +41,7 @@ impl ChunkField {
       Self::U64(_) => size_of::<u64>(),
       Self::F32(_) => size_of::<f32>(),
       Self::Vector3(_) => size_of::<[f32; 3]>(),
-      Self::String(value) => encode_string_to_w1251_bytes(value)?.len() + 1,
+      Self::String(value) => XrayEncoding::WINDOWS_1251.encode(value)?.len() + 1,
     })
   }
 }

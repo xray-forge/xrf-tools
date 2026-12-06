@@ -171,13 +171,20 @@ Its tests pin it against real rustfmt output.
 
 The encoding always comes from the format, never from guessing. Game text is Windows-1251.
 
-- `new_windows1251_encoder` and its siblings return `encoding_rs` encodings (UTF-8, Windows-1250, 1251, 1252).
-- `decode_bytes_to_string` handles a BOM; `decode_bytes_to_string_without_bom_handling` does not;
-  `encode_string_to_bytes` encodes. Each returns `InvalidData` rather than substituting characters.
-- Windows-1251 helpers: `decode_w1251_bytes_to_string`, `encode_string_to_w1251_bytes`,
-  `read_as_string_from_w1251_encoded`.
-- `encode_string_into_w1251_bytes` and `read_as_string_from_w1251_encoded` keep an ASCII buffer instead of copying it.
-- Base64 helpers use the URL-safe alphabet without padding.
+- `XrayEncoding` is one of `WINDOWS_1251`, `WINDOWS_1250`, `WINDOWS_1252` and `UTF_8`.
+- `decode` reads a document and honours a byte order mark; `decode_field` reads a string inside a binary format and
+  looks for none; `encode` writes. Each returns `InvalidData` rather than substituting characters; `encode_lossy` and
+  `can_encode` serve a writer that reports what a code page lacks.
+- `encode_owned` and `read_to_string` keep an ASCII buffer instead of copying it.
+- `UrlBase64` encodes and decodes the URL-safe alphabet without padding.
+
+```rust
+use xrf_utils::XrayEncoding;
+
+let bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode("мова").unwrap();
+
+assert_eq!(XrayEncoding::WINDOWS_1251.decode(&bytes).unwrap(), "мова");
+```
 
 ### Parsing
 

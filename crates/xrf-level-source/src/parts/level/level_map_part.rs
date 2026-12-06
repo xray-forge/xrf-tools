@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, Section, read_engine_floats};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
-use xrf_utils::{decode_bytes_to_string, new_windows1251_encoder};
+use xrf_utils::XrayEncoding;
 use xrf_vfs::{XrayInputRecord, XraySearch};
 
 use crate::level::{LevelSource, SelectedLevel};
@@ -56,7 +56,8 @@ impl LevelMapPart {
       .ok()
       .flatten()?;
 
-    decode_bytes_to_string(&bytes, new_windows1251_encoder())
+    XrayEncoding::WINDOWS_1251
+      .decode(&bytes)
       .map_err(XrfError::from)
       .and_then(|text| Self::parse(&text))
       .inspect_err(|error| LevelReport::unreadable_map(source, &source.create_read_error(Self::FILE, error)))

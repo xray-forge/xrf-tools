@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
-use xrf_utils::{decode_bytes_from_base64, encode_bytes_to_base64};
+use xrf_utils::UrlBase64;
 
 use crate::constants::NET_ACTION_SPAWN;
 use crate::data::alife::alife_object::AlifeObject;
@@ -49,7 +49,7 @@ impl LevelSpawnObject {
           .set("script_rp", self.script_rp)
           .set("position", self.position)
           .set("direction", self.direction)
-          .set(Self::PAYLOAD, encode_bytes_to_base64(&self.payload));
+          .set(Self::PAYLOAD, UrlBase64::encode(&self.payload));
         export.count_verbatim(&reason);
       }
     }
@@ -95,7 +95,7 @@ impl LevelSpawnObject {
         script_rp: section.read_field("script_rp")?,
         position: section.read_field("position")?,
         direction: section.read_field("direction")?,
-        payload: decode_bytes_from_base64(&section.read_field::<String>(Self::PAYLOAD)?)?,
+        payload: UrlBase64::decode(&section.read_field::<String>(Self::PAYLOAD)?)?,
       }),
       Some(form) => Err(XrfError::new_parsing_error(format!(
         "Level spawn record '{section_name}' is of form '{form}', expected none for a typed object or '{}'",

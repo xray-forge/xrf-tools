@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_test_utils::GeneratedResources;
-use xrf_utils::new_windows1251_encoder;
+use xrf_utils::XrayEncoding;
 
 use crate::conversation::dialog::Dialog;
 use crate::conversation::dialog_element_kind::DialogElementKind;
@@ -9,7 +9,7 @@ use crate::dialog_file::DialogFile;
 
 /// Parse decoded text, which is what most of these tests need.
 fn parse(source: &str) -> XrfResult<DialogFile> {
-  DialogFile::parse(String::from(source), new_windows1251_encoder())
+  DialogFile::parse(String::from(source), XrayEncoding::WINDOWS_1251)
 }
 
 #[test]

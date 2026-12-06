@@ -2,7 +2,7 @@ use xrf_chunk::{
   CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, ChunkDataSource, ChunkReader, ChunkTrailing, XrayBytes,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::decode_w1251_field_to_string;
+use xrf_utils::XrayEncoding;
 
 use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::chunks::skeleton::ogf_lods_chunk::OgfLodsChunk;
@@ -138,7 +138,7 @@ impl OgfResidue {
       return None;
     }
 
-    decode_w1251_field_to_string(path).ok()
+    XrayEncoding::WINDOWS_1251.decode_field(path).ok()
   }
 
   /// Widens a last motion refs chunk whose counted references run on past its declared size to the end of the file,

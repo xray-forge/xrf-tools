@@ -9,9 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 use xrf_lzhuf::LzhufDecoder;
-use xrf_utils::{
-  XrayEncoding, decode_bytes_to_string_without_bom_handling, format_path, new_declared_vec, new_windows1251_encoder,
-};
+use xrf_utils::{XrayEncoding, format_path, new_declared_vec};
 
 use crate::volume::archive_constants::{
   CHUNK_ID_FILE_DESCRIPTORS_READ, CHUNK_ID_METADATA_READ, DESCRIPTOR_ROW_FIELDS_SIZE, MAXIMUM_ENTRY_NAME_SIZE,
@@ -50,7 +48,7 @@ impl ArchiveReader {
 
   /// Encoding of a volume's header strings.
   fn header_encoding() -> XrayEncoding {
-    new_windows1251_encoder()
+    XrayEncoding::WINDOWS_1251
   }
 
   /// Reads a volume's header chunks into a descriptor, returned alongside its entries, which the project merges and
@@ -126,7 +124,7 @@ impl ArchiveReader {
         descriptors = Some((self.read_stored_chunk(chunk_size)?, is_compressed));
       } else if CHUNK_ID_METADATA_READ.contains(&chunk_id) {
         let chunk: Vec<u8> = self.read_chunk(chunk_size, is_compressed)?;
-        let metadata: String = decode_bytes_to_string_without_bom_handling(&chunk, Self::header_encoding())?;
+        let metadata: String = Self::header_encoding().decode_field(&chunk)?;
 
         entry_point = Some(ArchiveMetadata::find_entry_point(&metadata).ok_or_else(|| {
           XrfError::new_read_error(format!(
@@ -257,10 +255,7 @@ impl ArchiveReader {
       reader.read_exact(name_bytes)?;
 
       let offset: u32 = reader.read_u32()?;
-      let name: Arc<str> = Arc::from(decode_bytes_to_string_without_bom_handling(
-        name_bytes,
-        Self::header_encoding(),
-      )?);
+      let name: Arc<str> = Arc::from(Self::header_encoding().decode_field(name_bytes)?);
 
       file_descriptors.insert(
         Arc::clone(&name),

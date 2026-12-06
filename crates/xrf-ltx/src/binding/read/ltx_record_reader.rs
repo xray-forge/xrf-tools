@@ -5,7 +5,7 @@ use std::path::Path;
 
 use xrf_collections::FastSet;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{format_path, read_as_string_from_w1251_encoded};
+use xrf_utils::{XrayEncoding, format_path};
 
 use crate::binding::{LtxImportExport, LtxRecord};
 use crate::dialect::LtxStandardLowering;
@@ -52,7 +52,12 @@ impl LtxRecordReader {
     V: FnMut(&LtxRecord<'_>) -> XrfResult,
   {
     let path: &Path = path.as_ref();
-    let read = || -> XrfResult { Self::read_str(&read_as_string_from_w1251_encoded(&mut File::open(path)?)?, visit) };
+    let read = || -> XrfResult {
+      Self::read_str(
+        &XrayEncoding::WINDOWS_1251.read_to_string(&mut File::open(path)?)?,
+        visit,
+      )
+    };
 
     read().map_err(|error| XrfError::new_read_error(format!("{} was not read: {error}", format_path(path))))
   }

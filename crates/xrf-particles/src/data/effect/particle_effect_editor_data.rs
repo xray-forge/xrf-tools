@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, META_TYPE_FIELD};
-use xrf_utils::{assert_equal, decode_bytes_from_base64, encode_bytes_to_base64};
+use xrf_utils::{UrlBase64, assert_equal};
 
 use crate::data::editor::particle_editor_action::ParticleEditorAction;
 
@@ -87,7 +87,7 @@ impl LtxImportExport for ParticleEffectEditorData {
     )?;
 
     Ok(Self {
-      value: decode_bytes_from_base64(&section.read_field::<String>("value")?)?,
+      value: UrlBase64::decode(&section.read_field::<String>("value")?)?,
     })
   }
 
@@ -96,7 +96,7 @@ impl LtxImportExport for ParticleEffectEditorData {
     ltx
       .with_section(section_name)
       .set(META_TYPE_FIELD, Self::META_TYPE)
-      .set("value", encode_bytes_to_base64(&self.value));
+      .set("value", UrlBase64::encode(&self.value));
 
     Ok(())
   }

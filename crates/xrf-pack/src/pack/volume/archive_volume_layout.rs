@@ -1,6 +1,6 @@
 use xrf_archive::{CHUNK_HEADER_SIZE, CHUNK_SIZE_FIELD_SIZE};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::encode_string_to_w1251_bytes;
+use xrf_utils::XrayEncoding;
 
 use crate::pack::config::ArchiveVolumeSettings;
 use crate::pack::volume::ArchiveDescriptorTable;
@@ -20,7 +20,7 @@ impl ArchiveVolumeLayout {
       .header
       .as_ref()
       .map(|header| {
-        encode_string_to_w1251_bytes(&header.to_text()).map_err(|error| {
+        XrayEncoding::WINDOWS_1251.encode(&header.to_text()).map_err(|error| {
           XrfError::new_encoding_error(format!("Failed to encode archive header as windows-1251: {error}"))
         })
       })

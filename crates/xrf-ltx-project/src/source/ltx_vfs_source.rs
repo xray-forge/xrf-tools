@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxDocument, LtxDocumentSource, LtxIncludeMask};
-use xrf_utils::{decode_bytes_to_string, new_windows1251_encoder};
+use xrf_utils::XrayEncoding;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::project::LtxReadCounters;
@@ -56,7 +56,7 @@ impl<'a> LtxVfsSource<'a> {
         counters.record_parse();
       }
 
-      Ltx::read_document_from_str(&decode_bytes_to_string(&bytes, new_windows1251_encoder())?)
+      Ltx::read_document_from_str(&XrayEncoding::WINDOWS_1251.decode(&bytes)?)
     })
   }
 

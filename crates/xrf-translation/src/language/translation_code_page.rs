@@ -7,13 +7,13 @@ impl TranslationCodePage {
   /// The first character `encoding` cannot represent, or none when it holds the whole value.
   pub(crate) fn find_unencodable(value: &str, encoding: XrayEncoding) -> Option<char> {
     // One pass over the value first, because almost every value is writable and needs no per-character search.
-    if !encoding.encode(value).2 {
+    if encoding.can_encode(value) {
       return None;
     }
 
     value
       .chars()
-      .find(|character| encoding.encode(&String::from(*character)).2)
+      .find(|character| !encoding.can_encode(character.encode_utf8(&mut [0; 4])))
   }
 
   /// How a refusal names a character: itself and its code point, since the one a code page lacks is often one a

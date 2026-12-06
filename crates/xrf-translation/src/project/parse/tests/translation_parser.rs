@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_test_utils::{GeneratedResources, HostFilesystem};
-use xrf_utils::{HostLinkPolicy, encode_string_to_bytes};
+use xrf_utils::HostLinkPolicy;
 
 use crate::language::translation_language::TranslationLanguage;
 use crate::project::parse::translation_parse_options::TranslationParseOptions;
@@ -53,7 +53,7 @@ fn write_table(relative_path: &str, language: TranslationLanguage, id: &str, tex
     table(id, text)
   );
 
-  GeneratedResources::write(relative_path, encode_string_to_bytes(&source, language.get_encoding())?)?;
+  GeneratedResources::write(relative_path, language.get_encoding().encode(&source)?)?;
 
   Ok(())
 }

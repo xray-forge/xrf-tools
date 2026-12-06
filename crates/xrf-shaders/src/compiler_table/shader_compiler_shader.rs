@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{decode_w1251_field_to_string, encode_string_to_w1251_bytes};
+use xrf_utils::XrayEncoding;
 
 /// One compiler shader, `Shader_xrLC` (`utils/Shader_xrLC.h`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -65,7 +65,10 @@ impl ShaderCompilerShader {
       ));
     };
 
-    Ok((decode_w1251_field_to_string(&bytes[..end])?, bytes[end..].to_vec()))
+    Ok((
+      XrayEncoding::WINDOWS_1251.decode_field(&bytes[..end])?,
+      bytes[end..].to_vec(),
+    ))
   }
 
   /// Rebuilds the name field out of the name and what trailed it.
@@ -75,7 +78,7 @@ impl ShaderCompilerShader {
   /// Returns an error when the two do not fill the field exactly, which means one of them was changed without the
   /// other.
   pub fn write_name(&self) -> XrfResult<Vec<u8>> {
-    let mut bytes: Vec<u8> = encode_string_to_w1251_bytes(&self.name)?;
+    let mut bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(&self.name)?;
 
     bytes.extend_from_slice(&self.name_trailing);
 

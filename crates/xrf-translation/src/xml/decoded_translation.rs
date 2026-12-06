@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XrayEncoding, decode_bytes_to_string_without_bom_handling, encode_string_to_bytes, new_utf8_encoder};
+use xrf_utils::XrayEncoding;
 
 use crate::xml::translation_identity::TranslationIdentity;
 
@@ -25,13 +25,13 @@ impl DecodedTranslation {
     let encoding: XrayEncoding = if mark.is_empty() {
       identity.resolve_encoding(body)?
     } else {
-      new_utf8_encoder()
+      XrayEncoding::UTF_8
     };
 
     Ok(Self {
       byte_order_mark: mark.to_vec(),
       encoding,
-      text: decode_bytes_to_string_without_bom_handling(body, encoding)?,
+      text: encoding.decode_field(body)?,
     })
   }
 
@@ -56,7 +56,7 @@ impl DecodedTranslation {
   pub(crate) fn encode(&self, text: &str) -> XrfResult<Vec<u8>> {
     let mut written: Vec<u8> = self.byte_order_mark.clone();
 
-    written.extend(encode_string_to_bytes(text, self.encoding)?);
+    written.extend(self.encoding.encode(text)?);
 
     Ok(written)
   }

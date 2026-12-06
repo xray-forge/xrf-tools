@@ -3,7 +3,7 @@ use std::io::Write;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{decode_w1251_field_to_string, encode_string_to_w1251_bytes};
+use xrf_utils::XrayEncoding;
 
 /// A name in one of the editor's fixed buffers, `string128` or `string64`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -28,7 +28,7 @@ impl BuildPrjName {
   ///
   /// Returns an error when the name is not Windows-1251, or leaves no room for its terminator.
   pub fn new(value: &str, size: usize) -> XrfResult<Self> {
-    let length: usize = encode_string_to_w1251_bytes(value)?.len();
+    let length: usize = XrayEncoding::WINDOWS_1251.encode(value)?.len();
 
     if length >= size {
       return Err(XrfError::new_invalid_error(format!(
@@ -57,7 +57,7 @@ impl BuildPrjName {
     };
 
     Ok(Self {
-      value: decode_w1251_field_to_string(&bytes[..end])?,
+      value: XrayEncoding::WINDOWS_1251.decode_field(&bytes[..end])?,
       trailing: bytes[end..].to_vec(),
     })
   }
@@ -69,7 +69,7 @@ impl BuildPrjName {
   /// Returns an error when the name and its trailing bytes do not fill the field exactly, which means one was changed
   /// without the other, or the writer refuses the bytes.
   pub fn write(&self, writer: &mut ChunkWriter, size: usize) -> XrfResult {
-    let mut bytes: Vec<u8> = encode_string_to_w1251_bytes(&self.value)?;
+    let mut bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(&self.value)?;
 
     bytes.extend_from_slice(&self.trailing);
 

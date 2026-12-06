@@ -3,7 +3,7 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use xrf_enum_derive::EnumDisplay;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XrayEncoding, new_windows1250_encoder, new_windows1251_encoder, new_windows1252_encoder};
+use xrf_utils::XrayEncoding;
 
 /// A language a translation is written in, spelled on the wire as its code; `all` stands for every one at once.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -89,9 +89,9 @@ impl TranslationLanguage {
   /// unprefixed fonts'.
   pub fn get_encoding(self) -> XrayEncoding {
     match self {
-      Self::French | Self::German | Self::Italian | Self::Spanish => new_windows1252_encoder(),
-      Self::Polish => new_windows1250_encoder(),
-      Self::All | Self::English | Self::Russian | Self::Ukrainian => new_windows1251_encoder(),
+      Self::French | Self::German | Self::Italian | Self::Spanish => XrayEncoding::WINDOWS_1252,
+      Self::Polish => XrayEncoding::WINDOWS_1250,
+      Self::All | Self::English | Self::Russian | Self::Ukrainian => XrayEncoding::WINDOWS_1251,
     }
   }
 

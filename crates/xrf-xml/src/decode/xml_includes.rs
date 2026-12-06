@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XrayEncoding, decode_bytes_to_string_without_bom_handling, new_utf8_encoder};
+use xrf_utils::XrayEncoding;
 
 use crate::bytes::find_bytes;
 use crate::decode::XmlEncoding;
@@ -44,7 +44,7 @@ impl XmlIncludes {
       return Ok(source.to_vec());
     }
 
-    let encoding: XrayEncoding = XmlEncoding::find_declared(source)?.unwrap_or_else(new_utf8_encoder);
+    let encoding: XrayEncoding = XmlEncoding::find_declared(source)?.unwrap_or(XrayEncoding::UTF_8);
     let mut expanded: Vec<u8> = Vec::with_capacity(source.len());
 
     Self::expand_into(source, encoding, read, 0, &mut expanded)?;
@@ -64,7 +64,7 @@ impl XmlIncludes {
     let encoding: XrayEncoding = XmlEncoding::find_declared(source)
       .ok()
       .flatten()
-      .unwrap_or_else(new_utf8_encoder);
+      .unwrap_or(XrayEncoding::UTF_8);
 
     source
       .split_inclusive(|byte| *byte == b'\n')
@@ -132,15 +132,13 @@ impl XmlIncludes {
       )));
     }
 
-    decode_bytes_to_string_without_bom_handling(name, encoding)
-      .map(Some)
-      .map_err(|_| {
-        XrfError::new_parsing_error(format!(
-          "Invalid XML include directive '{}', the name is not {}",
-          String::from_utf8_lossy(line),
-          encoding.name()
-        ))
-      })
+    encoding.decode_field(name).map(Some).map_err(|_| {
+      XrfError::new_parsing_error(format!(
+        "Invalid XML include directive '{}', the name is not {}",
+        String::from_utf8_lossy(line),
+        encoding.name()
+      ))
+    })
   }
 
   /// An included file's content without its byte order mark and XML declaration.

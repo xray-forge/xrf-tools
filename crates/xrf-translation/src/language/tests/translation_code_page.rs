@@ -1,25 +1,25 @@
-use xrf_utils::{new_windows1250_encoder, new_windows1251_encoder, new_windows1252_encoder};
+use xrf_utils::XrayEncoding;
 
 use crate::language::translation_code_page::TranslationCodePage;
 
 #[test]
 fn finds_the_character_an_encoding_cannot_hold() {
   assert_eq!(
-    TranslationCodePage::find_unencodable("plain ascii", new_windows1252_encoder()),
+    TranslationCodePage::find_unencodable("plain ascii", XrayEncoding::WINDOWS_1252),
     None
   );
   assert_eq!(
-    TranslationCodePage::find_unencodable("Привет", new_windows1252_encoder()),
+    TranslationCodePage::find_unencodable("Привет", XrayEncoding::WINDOWS_1252),
     Some('П')
   );
   // Cyrillic is not in 1250 either, which is what makes a Polish target refuse it.
   assert_eq!(
-    TranslationCodePage::find_unencodable("Й", new_windows1250_encoder()),
+    TranslationCodePage::find_unencodable("Й", XrayEncoding::WINDOWS_1250),
     Some('Й')
   );
   // The first one, not merely some, so a refusal names the character a reader meets first.
   assert_eq!(
-    TranslationCodePage::find_unencodable("ok, José and Jürgen", new_windows1251_encoder()),
+    TranslationCodePage::find_unencodable("ok, José and Jürgen", XrayEncoding::WINDOWS_1251),
     Some('é')
   );
 }

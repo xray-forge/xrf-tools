@@ -1,7 +1,7 @@
 use std::io::Write;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{encode_string_to_w1251_bytes, narrow_format_size};
+use xrf_utils::{XrayEncoding, narrow_format_size};
 
 use crate::bytes::xray_write::XrayWrite;
 use crate::read_write::chunk_read_write::ChunkReadWrite;
@@ -48,7 +48,7 @@ impl ChunkWriter {
 
   /// Write a null-terminated Windows-1251 string, returning the bytes written.
   pub fn write_w1251_string(&mut self, data: &str) -> XrfResult<usize> {
-    let bytes: Vec<u8> = encode_string_to_w1251_bytes(data)?;
+    let bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(data)?;
 
     self.write_all(&bytes)?;
     self.write_u8(0)?;
@@ -73,7 +73,7 @@ impl ChunkWriter {
       )));
     }
 
-    let bytes: Vec<u8> = encode_string_to_w1251_bytes(data)?;
+    let bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(data)?;
 
     self.write_all(&bytes)?;
     self.write_all(terminator.as_bytes())?;
