@@ -1,6 +1,7 @@
 use std::f32::consts::{PI, TAU};
+use std::sync::Arc;
 
-use xrf_game_animation::CreatureMotion;
+use xrf_game_animation::{CreatureKind, CreatureMotion};
 use xrf_game_loop::LoopBlend;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
@@ -22,6 +23,11 @@ pub struct GamePose {
   pub is_takeable: bool,
   /// The cycle a walking creature plays; `None` for anything else.
   pub motion: Option<CreatureMotion>,
+  /// The model a creature wears (`ObjectRegistry::get_visuals`), the one its body is hit in, so it is drawn as it is
+  /// hit; `None` for anything but a creature.
+  pub visual: Option<Arc<str>>,
+  /// Which body a stalker or monster animates, by its server class; `None` for anything else.
+  pub kind: Option<CreatureKind>,
 }
 
 impl GamePose {

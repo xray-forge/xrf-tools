@@ -9,7 +9,7 @@ use crate::hit_box::hit_box_set::HitBoxSet;
 /// from the game's files.
 #[derive(Clone, Debug)]
 pub struct CreatureBody {
-  pub visual: String,
+  pub visual: Arc<str>,
   pub hit_boxes: Arc<HitBoxSet>,
 }
 
@@ -23,6 +23,6 @@ impl StateDigest for CreatureBody {
   fn digest(&self, hasher: &mut StateHasher) {
     let Self { visual, hit_boxes: _ } = self;
 
-    visual.digest(hasher);
+    visual.as_ref().digest(hasher);
   }
 }

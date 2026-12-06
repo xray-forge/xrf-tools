@@ -53,7 +53,7 @@ impl CreatureBodies {
     })?;
 
     Ok(CreatureBody {
-      visual: visual.name.clone(),
+      visual: Arc::clone(&visual.name),
       hit_boxes: set,
     })
   }

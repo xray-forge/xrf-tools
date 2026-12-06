@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::iter::Peekable;
 use std::slice::Iter;
 use std::sync::Arc;
@@ -23,12 +24,13 @@ use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
 
 /// World provider of online A-Life objects from the loop frames: each unheld object with an object visual, keyed by id
-/// and picked by slot. Its revision hashes what stands and how, and where static objects stand, once per tick, so the
-/// world merges only when objects switch, a static one moves, or one is picked up or dropped. Movable objects are drawn
-/// between the two latest ticks, as the actor view is, and a creature that walks plays the cycle the loop chose for it,
-/// held still while the game is paused. Given a player hud, the hands and the firearm drawn stand in
-/// first person over them, the weapon section counted in the revision, with what its shots leave at the muzzle. Living
-/// creatures that walk and the player's shots bend the grass. None of it reaches game state.
+/// and picked by slot, a creature created or dressed in play drawn in the visual it is hit in; the player, seen in
+/// first person, is not. Its revision hashes what stands and how, and where static objects stand, once per tick, so the
+/// world merges only when objects switch, are created, change dress, a static one moves, or one is picked up or
+/// dropped. Movable objects are drawn between the two latest ticks, as the actor view is, and a creature that walks
+/// plays the cycle the loop chose for it, held still while the game is paused. Given a player hud, the hands and the
+/// firearm drawn stand in first person over them, the weapon section counted in the revision, with what its shots leave
+/// at the muzzle. Living creatures that walk and the player's shots bend the grass. None of it reaches game state.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
@@ -66,15 +68,6 @@ impl GameObjectProvider {
     }
   }
 
-  /// Returns the object visual `pose` is drawn with; `None` when held or drawn as nothing.
-  fn get_drawn_look(&self, pose: &GamePose) -> Option<&GameObjectVisual> {
-    if pose.holder.is_some() {
-      return None;
-    }
-
-    self.object_visuals.get(pose.id)
-  }
-
   /// Returns the revision at `latest`'s tick, computed once per tick and stable while nothing that stands changes or a
   /// static object moves.
   fn get_revision(&self, latest: &LoopFrame<GameFrame>) -> u64 {
@@ -83,10 +76,10 @@ impl GameObjectProvider {
     }
 
     let revision: u64 = latest.state.poses.iter().fold(Self::HASH_START, |hash, pose| {
-      let Some(object_visual) = self.get_drawn_look(pose) else {
+      let Some(object_visual) = self.object_visuals.get_drawn(pose, latest.state.player) else {
         return hash;
       };
-      let hash: u64 = Self::hash_visual(hash, pose, object_visual);
+      let hash: u64 = Self::hash_visual(hash, pose, &object_visual);
 
       if object_visual.mobility == WorldObjectMobility::Movable {
         return hash;
@@ -118,7 +111,8 @@ impl GameObjectProvider {
     revision
   }
 
-  /// Returns `hash` folded with what stands for `pose`: its id, visual, posing cycle, group and mobility.
+  /// Returns `hash` folded with what stands for `pose`: its id, visual, posing cycle, group, mobility and whether it
+  /// walks.
   fn hash_visual(hash: u64, pose: &GamePose, object_visual: &GameObjectVisual) -> u64 {
     let hash: u64 = Self::hash_words(
       hash,
@@ -126,7 +120,7 @@ impl GameObjectProvider {
         pose.id.get_raw(),
         u64::from(object_visual.group.map_or(0, |group| group.get_index())),
         u64::from(object_visual.mobility == WorldObjectMobility::Movable),
-        u64::from(object_visual.is_walked),
+        u64::from(pose.motion.is_some()),
       ],
     );
     let hash: u64 = Self::hash_text(hash, &object_visual.visual);
@@ -169,14 +163,14 @@ impl WorldObjectProvider for GameObjectProvider {
     }
 
     objects.extend(latest.state.poses.iter().filter_map(|pose| {
-      let object_visual: &GameObjectVisual = self.get_drawn_look(pose)?;
+      let object_visual: Cow<'_, GameObjectVisual> = self.object_visuals.get_drawn(pose, latest.state.player)?;
 
       Some(WorldHostObject {
         key: WorldObjectKey::new(pose.id.get_raw()),
         pick: pose.id.get_index(),
         visual: Arc::clone(&object_visual.visual),
         pose: object_visual.pose.clone(),
-        is_animated: object_visual.is_walked,
+        is_animated: pose.motion.is_some(),
         transform: Self::get_transform(pose),
         attachment: None,
         bone_visibility: Vec::new(),
@@ -207,7 +201,8 @@ impl WorldObjectProvider for GameObjectProvider {
 
     for pose in &read.latest.state.poses {
       if self
-        .get_drawn_look(pose)
+        .object_visuals
+        .get_drawn(pose, read.latest.state.player)
         .is_none_or(|object_visual| object_visual.mobility != WorldObjectMobility::Movable)
       {
         continue;
@@ -251,7 +246,7 @@ impl WorldObjectProvider for GameObjectProvider {
       let Some(motion): Option<&CreatureMotion> = pose
         .motion
         .as_ref()
-        .filter(|_| self.get_drawn_look(pose).is_some_and(|look| look.is_walked))
+        .filter(|_| self.object_visuals.get_drawn(pose, read.latest.state.player).is_some())
       else {
         continue;
       };
@@ -297,9 +292,8 @@ impl WorldObjectProvider for GameObjectProvider {
       frame
         .poses
         .iter()
-        .filter(|pose| pose.id != frame.player)
         .filter(|pose| pose.motion.as_ref().is_some_and(|motion| !motion.cycle.is_death()))
-        .filter(|pose| self.get_drawn_look(pose).is_some_and(|look| look.is_walked))
+        .filter(|pose| self.object_visuals.get_drawn(pose, frame.player).is_some())
         .map(|pose| WorldHostGrassBender {
           key: pose.id.get_raw(),
           position: EngineSpace::mirror(pose.position),

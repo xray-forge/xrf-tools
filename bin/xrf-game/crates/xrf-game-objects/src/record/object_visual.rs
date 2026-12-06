@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 
@@ -6,15 +8,16 @@ use crate::digest::state_hasher::StateHasher;
 /// (`CSE_ALifeTraderAbstract::set_specific_character`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ObjectVisual {
-  /// Model name in the meshes folder, without its extension, as `CSE_Visual::set_visual` keeps it.
-  pub name: String,
+  /// Model name in the meshes folder, without its extension, as `CSE_Visual::set_visual` keeps it; shared, so the
+  /// frames presentation draws from name it without copying.
+  pub name: Arc<str>,
 }
 
 impl StateDigest for ObjectVisual {
   fn digest(&self, hasher: &mut StateHasher) {
     let Self { name } = self;
 
-    name.digest(hasher);
+    name.as_ref().digest(hasher);
   }
 }
 
@@ -31,8 +34,6 @@ impl ObjectVisual {
       _ => name,
     };
 
-    (!name.is_empty()).then(|| Self {
-      name: String::from(name),
-    })
+    (!name.is_empty()).then(|| Self { name: Arc::from(name) })
   }
 }

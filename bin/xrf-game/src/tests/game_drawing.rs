@@ -86,6 +86,8 @@ fn frame() -> LoopFrame<GameFrame> {
     teleports: 0,
     is_takeable: false,
     motion: None,
+    visual: None,
+    kind: None,
   };
 
   LoopFrame {
@@ -107,7 +109,7 @@ fn frame() -> LoopFrame<GameFrame> {
       poses: vec![pose(3, None), pose(4, Some(3))],
       level_entered: 0,
       graph_level: None,
-      player: ObjectId::of_index(0),
+      player: ObjectId::of_index(99),
       active_item: None,
       weapon: None,
     },
@@ -122,7 +124,6 @@ fn object_visuals() -> GameObjectVisuals {
     pose: None,
     group: None,
     mobility: WorldObjectMobility::Static,
-    is_walked: false,
   }))
 }
 

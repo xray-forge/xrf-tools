@@ -104,7 +104,7 @@ fn gives_a_creature_coming_online_in_play_its_visuals_body_read_once() {
     .get(first)
     .expect("expect the spawned creature to have a body");
 
-  assert_eq!(body.visual, VISUAL);
+  assert_eq!(&*body.visual, VISUAL);
   assert_eq!(body.hit_boxes.get_boxes().len(), 1);
   assert_eq!(scene.bodies.get(second), Some(body));
   assert_eq!(scene.skeletons.count_reads(), 1);

@@ -27,15 +27,14 @@ use crate::visual::game_object_visuals::GameObjectVisuals;
 /// Loop tick length, as the game runs it.
 const TICK: Duration = Duration::from_millis(10);
 
-/// One creature in slot 0, walked when `is_walked`.
-fn creature(is_walked: bool) -> Arc<GameObjectVisuals> {
+/// One creature in slot 0.
+fn creature() -> Arc<GameObjectVisuals> {
   Arc::new(GameObjectVisuals::new([GameObjectVisual {
     id: ObjectId::of_index(0),
     visual: Arc::from("creature"),
     pose: None,
     group: None,
     mobility: WorldObjectMobility::Movable,
-    is_walked,
   }]))
 }
 
@@ -64,10 +63,12 @@ fn frame(tick: u64, motion: Option<CreatureMotion>) -> LoopFrame<GameFrame> {
         teleports: 0,
         is_takeable: false,
         motion,
+        visual: None,
+        kind: None,
       }],
       level_entered: 0,
       graph_level: None,
-      player: ObjectId::of_index(0),
+      player: ObjectId::of_index(99),
       active_item: None,
       weapon: None,
     },
@@ -100,7 +101,7 @@ fn read_cycles(
 }
 
 fn read_walked(motion: Option<CreatureMotion>) -> Vec<(String, f32, u64)> {
-  read_cycles(&Arc::new(LoopSnapshots::default()), creature(true), motion)
+  read_cycles(&Arc::new(LoopSnapshots::default()), creature(), motion)
 }
 
 fn cycles(expected: &[(&str, f32, u64)]) -> Vec<(String, f32, u64)> {
@@ -113,10 +114,13 @@ fn cycles(expected: &[(&str, f32, u64)]) -> Vec<(String, f32, u64)> {
 #[test]
 fn places_a_creature_that_walks_animated() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), creature(true));
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), creature());
   let mut objects: Vec<WorldHostObject> = Vec::new();
 
-  frames.publish(Instant::now(), frame(1, None));
+  frames.publish(
+    Instant::now(),
+    frame(1, motion(CreatureKind::Monster, CreatureCycle::Walk, 1.0)),
+  );
 
   assert!(matches!(
     provider.read(Instant::now(), None, &mut objects),
@@ -181,12 +185,12 @@ fn plays_a_death_motion_alone_from_its_start_with_its_kinds_fallback() {
 }
 
 #[test]
-fn plays_nothing_without_a_motion_or_for_a_creature_not_walked() {
+fn plays_nothing_without_a_motion_or_for_a_creature_drawn_as_nothing() {
   assert!(read_walked(None).is_empty());
   assert!(
     read_cycles(
       &Arc::new(LoopSnapshots::default()),
-      creature(false),
+      Arc::default(),
       motion(CreatureKind::Monster, CreatureCycle::Walk, 1.0)
     )
     .is_empty()
@@ -209,7 +213,7 @@ fn holds_every_cycle_still_while_the_game_is_paused() {
   assert_eq!(
     read_cycles(
       game_loop.get_snapshots(),
-      creature(true),
+      creature(),
       motion(CreatureKind::Monster, CreatureCycle::Walk, 1.5)
     ),
     cycles(&[("stand_walk_fwd_0", 0.0, 40)])

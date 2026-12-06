@@ -197,7 +197,7 @@ fn dresses_a_created_member_in_its_sections_visual() {
   let worn: Vec<(String, String)> = objects
     .get_visuals()
     .iter()
-    .filter_map(|(id, visual)| Some((objects.get_records().get(id)?.section.clone(), visual.name.clone())))
+    .filter_map(|(id, visual)| Some((objects.get_records().get(id)?.section.clone(), visual.name.to_string())))
     .collect();
 
   assert_eq!(

@@ -1,5 +1,7 @@
 //! Holds which model each creature's body and look are read from.
 
+use std::sync::Arc;
+
 use crate::id::object_id::ObjectId;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_trader::ObjectTrader;
@@ -8,9 +10,7 @@ use crate::registry::object_registry::ObjectRegistry;
 use crate::tests::fixtures::record;
 
 fn visual(name: &str) -> ObjectVisual {
-  ObjectVisual {
-    name: String::from(name),
-  }
+  ObjectVisual { name: Arc::from(name) }
 }
 
 #[test]

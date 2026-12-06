@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -315,7 +316,7 @@ fn moves_with_each_table_of_the_registry() {
         registry.set_visual(
           ObjectId::of_index(1),
           ObjectVisual {
-            name: String::from("actors\\stalker_neutral\\stalker_neutral_1"),
+            name: Arc::from("actors\\stalker_neutral\\stalker_neutral_1"),
           },
         );
       }),

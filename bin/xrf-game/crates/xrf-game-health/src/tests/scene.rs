@@ -145,7 +145,7 @@ impl Scene {
     let name: String = format!("visual_{}", id.get_index());
 
     self.health.insert_visual(&name, &Arc::new(visual(user_data).0));
-    self.objects.set_visual(id, ObjectVisual { name });
+    self.objects.set_visual(id, ObjectVisual { name: Arc::from(name) });
   }
 
   pub(crate) fn get_health(&self, id: ObjectId) -> f32 {

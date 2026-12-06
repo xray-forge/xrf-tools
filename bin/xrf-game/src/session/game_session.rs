@@ -61,9 +61,6 @@ use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::time::game_time::GameTime;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
-use crate::visual::game_creature_visuals::GameCreatureVisuals;
-use crate::visual::game_idle_poses::GameIdlePoses;
-use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
 use crate::visual::spawn_id_index::SpawnIdIndex;
@@ -477,8 +474,7 @@ impl GameSession {
       clock.factor
     );
 
-    let poses: GameIdlePoses = GameIdlePoses::new();
-    let spawn_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, configs, &poses);
+    let object_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, configs);
     let ladders: GameLadders = GameLadders::of_spawn(&spawn.placed);
     let custom_data: SpawnIdIndex<(u16, String)> = GameSupplies::index_custom_data(&spawn.placed);
     let data: AlifeData = Self::read_alife_data(configs, spawn);
@@ -546,15 +542,13 @@ impl GameSession {
     );
     Self::log_issues("Supplies", supply_issues.iter());
 
-    // Built once the start squads exist and are dressed, as their members' looks are the visuals their records wear.
-    let creature_visuals: Vec<GameObjectVisual> = GameCreatureVisuals::list(&objects, &spawn_visuals, &poses);
     let gaits: CreatureGaits = Self::read_gaits(&locomotion);
     let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &locomotion);
-    let object_visuals: GameObjectVisuals = spawn_visuals.extended(creature_visuals).walked(&objects, &gaits);
 
     log::info!(
-      "{} of the game's objects can stand drawn, {} traders of {} specific characters",
+      "{} spawn-placed objects can stand drawn, {} creatures wear a visual, {} traders of {} specific characters",
       object_visuals.count(),
+      objects.get_visuals().len(),
       objects.get_traders().len(),
       objects.get_used_characters().len()
     );

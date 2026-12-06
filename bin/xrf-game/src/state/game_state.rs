@@ -1,6 +1,8 @@
+use std::sync::Arc;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
-use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
+use xrf_game_animation::{CreatureKind, CreatureMotions, CreatureMotionsContext};
 use xrf_game_ballistics::{Ballistics, BallisticsContext, BulletHit, BulletTarget};
 use xrf_game_body::{CreatureBodies, CreatureBodiesContext};
 use xrf_game_combat::{Hit, HitKind, Shot, ShotAim};
@@ -747,6 +749,8 @@ impl LoopState for GameState {
               .get(&record.section)
               .is_some_and(|item| item.can_take),
             motion: self.creature_motions.get_motion(id).cloned(),
+            visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
+            kind: CreatureKind::of_class(&record.class),
           })
         })
         .collect(),

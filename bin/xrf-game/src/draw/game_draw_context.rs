@@ -35,17 +35,20 @@ pub(crate) struct GameDrawContext<'a> {
 }
 
 impl GameDrawContext<'_> {
-  /// Returns whether the outlined object is drawn at the latest tick: online, not held, and with an object visual.
+  /// Returns whether the outlined object is drawn at the latest tick: online and drawn as its object visuals say.
   pub(crate) fn is_drawn(&self, outline: &GamePanelOutline) -> bool {
     let (Some(latest), Some(object_visuals)) = (self.latest, self.object_visuals) else {
       return false;
     };
 
-    object_visuals.get(outline.id).is_some()
-      && latest
-        .state
-        .poses
-        .binary_search_by_key(&outline.id, |pose| pose.id)
-        .is_ok_and(|index| latest.state.poses[index].holder.is_none())
+    latest
+      .state
+      .poses
+      .binary_search_by_key(&outline.id, |pose| pose.id)
+      .is_ok_and(|index| {
+        object_visuals
+          .get_drawn(&latest.state.poses[index], latest.state.player)
+          .is_some()
+      })
   }
 }

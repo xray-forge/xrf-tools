@@ -1,11 +1,12 @@
 //! Online objects as the world places them: frame contents drawn, revision moving only when what stands changes or a
-//! static object moves, objects switched offline leaving, held objects never placed, and movable objects drawn between
-//! the two latest ticks.
+//! static object moves, objects switched offline leaving, creatures created in play joining, held objects never
+//! placed, and movable objects drawn between the two latest ticks.
 
 use std::f32::consts::PI;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_game_animation::CreatureKind;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectPlace};
@@ -58,7 +59,6 @@ fn object_visuals_of(
     pose: None,
     group,
     mobility,
-    is_walked: false,
   })))
 }
 
@@ -72,6 +72,8 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     teleports: 0,
     is_takeable: false,
     motion: None,
+    visual: None,
+    kind: None,
   }
 }
 
@@ -96,7 +98,7 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
       poses,
       level_entered: 0,
       graph_level: None,
-      player: ObjectId::of_index(0),
+      player: ObjectId::of_index(99),
       active_item: None,
       weapon: None,
     },
@@ -214,6 +216,32 @@ fn leaves_out_an_object_switched_offline() {
 }
 
 #[test]
+fn draws_a_creature_created_in_play_in_the_visual_its_pose_wears() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None)]));
+
+  let revision: u64 = read(&provider, None).get_revision();
+  let created: GamePose = GamePose {
+    visual: Some(Arc::from("monsters\\dog\\dog_weak")),
+    kind: Some(CreatureKind::Monster),
+    ..pose(5, 2.0, None)
+  };
+
+  // A spawn command or A-Life made it after the game opened: the next tick's frame alone names its visual.
+  frames.publish(Instant::now(), frame(2, vec![pose(0, 0.0, None), created]));
+
+  let after: ProviderRead = read(&provider, Some(revision));
+
+  assert_ne!(after.get_revision(), revision);
+  assert_eq!(after.list_keys(), [WorldObjectKey::new(0), WorldObjectKey::new(5)]);
+  assert_eq!(&*after.objects[1].visual, "monsters\\dog\\dog_weak");
+  assert_eq!(after.objects[1].pose.as_deref(), Some("stand_idle_0"));
+  assert_eq!(after.objects[1].mobility, WorldObjectMobility::Movable);
+}
+
+#[test]
 fn draws_an_object_where_its_pose_stands_with_its_looks_cycle() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let visual: Arc<str> = Arc::from("dog");
@@ -223,7 +251,6 @@ fn draws_an_object_where_its_pose_stands_with_its_looks_cycle() {
     pose: Some(Arc::from("stand_idle_0")),
     group: None,
     mobility: WorldObjectMobility::Movable,
-    is_walked: false,
   }]));
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals);
   let mut placed: GamePose = pose(0, 1.0, None);
@@ -502,7 +529,6 @@ fn reads_no_transform_of_a_held_static_or_unseen_object() {
     pose: None,
     group: None,
     mobility,
-    is_walked: false,
   };
   let object_visuals: GameObjectVisuals = GameObjectVisuals::new([
     look(0, WorldObjectMobility::Movable),
