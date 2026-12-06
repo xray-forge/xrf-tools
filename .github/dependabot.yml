@@ -70,8 +70,12 @@ updates:
           - minor
           - patch
     ignore:
-      # Types follow the Node major the project targets: the root `package.json` engines floor, 24.15.
+      # Types follow the Node major the project targets: the root `package.json` engines floor, 26.
       - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+      # MobX stays on 6: a major moves by hand, together with the stores and observers built on it.
+      - dependency-name: mobx
         update-types:
           - version-update:semver-major
 
