@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use xrf_error::XrfResult;
 use xrf_test_utils::GeneratedResources;
 
-use crate::output::OutputFiles;
+use crate::written::WrittenFiles;
 
 fn holding(case: &str, names: &[&str]) -> XrfResult<PathBuf> {
   let directory: PathBuf = GeneratedResources::create_dir(&format!("output/{case}"))?;
@@ -38,7 +38,7 @@ fn names(paths: &[PathBuf], directory: &Path) -> Vec<String> {
 #[test]
 fn lets_a_run_write_where_none_of_its_files_is_there() -> XrfResult {
   let directory: PathBuf = holding("free", &["readme.txt"])?;
-  let outputs: OutputFiles = OutputFiles::new(&directory)
+  let outputs: WrittenFiles = WrittenFiles::new(&directory)
     .with_files(["level", "level.geom"])
     .with_family("lmap#");
 
@@ -46,7 +46,7 @@ fn lets_a_run_write_where_none_of_its_files_is_there() -> XrfResult {
 
   assert!(outputs.find_existing()?.is_empty());
   assert!(
-    OutputFiles::new(&directory.join("missing"))
+    WrittenFiles::new(&directory.join("missing"))
       .with_file("level")
       .find_existing()?
       .is_empty(),
@@ -59,7 +59,7 @@ fn lets_a_run_write_where_none_of_its_files_is_there() -> XrfResult {
 #[test]
 fn refuses_unforced_a_file_there_in_any_case_and_names_it() -> XrfResult {
   let directory: PathBuf = holding("clash", &["Level.Geom", "terrain/Terrain_Lm.dds"])?;
-  let outputs: OutputFiles = OutputFiles::new(&directory).with_files(["level.geom", "terrain\\terrain_lm.dds"]);
+  let outputs: WrittenFiles = WrittenFiles::new(&directory).with_files(["level.geom", "terrain\\terrain_lm.dds"]);
   let error: String = outputs
     .assert_free(false)
     .expect_err("a file of the run is there")
@@ -86,20 +86,20 @@ fn owns_the_one_file_or_directory_a_path_names() -> XrfResult {
 
   assert_eq!(
     names(
-      &OutputFiles::of_path(&directory.join("all.spawn")).find_existing()?,
+      &WrittenFiles::of_path(&directory.join("all.spawn")).find_existing()?,
       &directory
     ),
     ["All.spawn"]
   );
   assert_eq!(
     names(
-      &OutputFiles::of_path(&directory.join("UNPACKED")).find_existing()?,
+      &WrittenFiles::of_path(&directory.join("UNPACKED")).find_existing()?,
       &directory
     ),
     ["unpacked"]
   );
   assert!(
-    OutputFiles::of_path(&directory.join("test.spawn"))
+    WrittenFiles::of_path(&directory.join("test.spawn"))
       .assert_free(false)
       .is_ok()
   );
@@ -110,7 +110,7 @@ fn owns_the_one_file_or_directory_a_path_names() -> XrfResult {
 #[test]
 fn finds_each_named_file_in_any_case_in_the_order_named() -> XrfResult {
   let directory: PathBuf = holding("each", &["Terrain/Terrain_Lm.dds", "level.geom"])?;
-  let found: Vec<Option<PathBuf>> = OutputFiles::new(&directory)
+  let found: Vec<Option<PathBuf>> = WrittenFiles::new(&directory)
     .with_files(["LEVEL.GEOM", "missing.dds", "terrain\\terrain_lm.dds"])
     .with_family("level")
     .find_each()?;
@@ -130,7 +130,7 @@ fn finds_each_named_file_in_any_case_in_the_order_named() -> XrfResult {
 // A bare file name lies in the working directory, the crate's own under `cargo test`.
 #[test]
 fn owns_a_bare_file_name_in_the_working_directory() -> XrfResult {
-  let outputs: OutputFiles = OutputFiles::of_path(Path::new("cargo.toml"));
+  let outputs: WrittenFiles = WrittenFiles::of_path(Path::new("cargo.toml"));
 
   assert_eq!(outputs.find_existing()?, [PathBuf::from("Cargo.toml")]);
   assert!(outputs.assert_free(false).is_err());
@@ -151,7 +151,7 @@ fn counts_a_familys_members_as_the_runs_own() -> XrfResult {
       "Test_Level/spawn.part",
     ],
   )?;
-  let outputs: OutputFiles = OutputFiles::new(&directory)
+  let outputs: WrittenFiles = WrittenFiles::new(&directory)
     .with_family("lmap#")
     .with_family("meshes/brkbl#")
     .with_family("test_level/");
@@ -173,7 +173,7 @@ fn counts_a_familys_members_as_the_runs_own() -> XrfResult {
 #[test]
 fn removes_only_its_own_files_it_did_not_write_this_time() -> XrfResult {
   let directory: PathBuf = holding("stale", &["level", "lmap#1_1.dds", "lmap#2_1.dds", "notes.txt"])?;
-  let outputs: OutputFiles = OutputFiles::new(&directory).with_file("level").with_family("lmap#");
+  let outputs: WrittenFiles = WrittenFiles::new(&directory).with_file("level").with_family("lmap#");
   // Written under another case than the file system holds it, as a write over an existing file on Windows keeps.
   let removed: Vec<PathBuf> = outputs.remove_stale(&[directory.join("LEVEL"), directory.join("lmap#1_1.dds")])?;
 
@@ -188,7 +188,7 @@ fn removes_only_its_own_files_it_did_not_write_this_time() -> XrfResult {
 #[test]
 fn refuses_to_remove_against_a_written_path_outside_its_directory() -> XrfResult {
   let directory: PathBuf = holding("elsewhere", &["level", "lmap#1_1.dds"])?;
-  let outputs: OutputFiles = OutputFiles::new(&directory).with_family("lmap#");
+  let outputs: WrittenFiles = WrittenFiles::new(&directory).with_family("lmap#");
 
   assert!(outputs.remove_stale(&[PathBuf::from("lmap#1_1.dds")]).is_err());
   assert!(directory.join("lmap#1_1.dds").is_file());

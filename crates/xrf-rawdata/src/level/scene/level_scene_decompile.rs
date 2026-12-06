@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_editable_level::EditableLevelScene;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{HostDestination, HostLinkPolicy, HostRelativePath, OutputFiles, StagedFile, format_path};
+use xrf_utils::{HostDestination, HostLinkPolicy, HostRelativePath, StagedFile, WrittenFiles, format_path};
 
 use crate::level::scene::level_scene_library_file::LevelSceneLibraryFile;
 use crate::level::scene::level_scene_object_file::LevelSceneObjectFile;
@@ -47,7 +47,7 @@ impl LevelSceneDecompile {
   /// Each of `paths`, which lie below `root`, as the file system holds it there in any case, as the game and Windows
   /// match names; none where it is not there.
   fn find_held(root: &Path, paths: &[PathBuf]) -> XrfResult<Vec<Option<PathBuf>>> {
-    let mut outputs: OutputFiles = OutputFiles::new(root);
+    let mut outputs: WrittenFiles = WrittenFiles::new(root);
 
     for path in paths {
       let below: &Path = path.strip_prefix(root).map_err(|_| {

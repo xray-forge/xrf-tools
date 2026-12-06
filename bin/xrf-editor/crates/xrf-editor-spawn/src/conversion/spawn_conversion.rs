@@ -9,7 +9,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobKind, JobPhase, JobRegistry, JobResource, JobStart};
 use xrf_job::{JobHandle, JobOutcome, JobProgress};
 use xrf_spawn::SpawnFile;
-use xrf_utils::{OutputFiles, error_to_string};
+use xrf_utils::{WrittenFiles, error_to_string};
 
 use crate::conversion::SpawnConversionResult;
 use crate::ipc::spawn::{SPAWN_JOB_PACK, SPAWN_JOB_UNPACK};
@@ -86,7 +86,7 @@ impl SpawnConversion {
       return Ok(result);
     }
 
-    OutputFiles::of_path(&request.destination)
+    WrittenFiles::of_path(&request.destination)
       .assert_free(request.is_forced)
       .map_err(error_to_string)?;
 

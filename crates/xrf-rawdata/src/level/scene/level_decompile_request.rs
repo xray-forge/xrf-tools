@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use xrf_editable_level::EditableLevelFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{HostLinkPolicy, OutputFiles, format_path};
+use xrf_utils::{HostLinkPolicy, WrittenFiles, format_path};
 
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::surfaces::level_surface_inference::LevelSurfaceInference;
@@ -85,10 +85,10 @@ impl LevelDecompileRequest {
   /// # Errors
   ///
   /// Returns an error when the destination names no `.level` file.
-  pub fn get_scene_outputs(&self) -> XrfResult<OutputFiles> {
+  pub fn get_scene_outputs(&self) -> XrfResult<WrittenFiles> {
     let name: String = self.get_level_name()?;
     let directory: &Path = self.destination.parent().unwrap_or_else(|| Path::new(""));
-    let mut outputs: OutputFiles = OutputFiles::new(directory).with_family(&format!("{name}/"));
+    let mut outputs: WrittenFiles = WrittenFiles::new(directory).with_family(&format!("{name}/"));
 
     for path in [
       self.destination.clone(),
@@ -108,10 +108,10 @@ impl LevelDecompileRequest {
   /// # Errors
   ///
   /// Returns an error when the destination names no `.level` file.
-  pub fn get_object_outputs(&self) -> XrfResult<OutputFiles> {
+  pub fn get_object_outputs(&self) -> XrfResult<WrittenFiles> {
     let name: String = self.get_level_name()?;
 
-    Ok(OutputFiles::new(&self.get_objects_root()).with_family(&format!("levels/{name}/{name}_")))
+    Ok(WrittenFiles::new(&self.get_objects_root()).with_family(&format!("levels/{name}/{name}_")))
   }
 
   /// The objects root: the one named, else `<rawdata>/objects`, where the SDK's `fs.ltx` puts `$objects$`.

@@ -8,7 +8,7 @@ use std::time::Duration;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
-use xrf_utils::{HostDestination, HostRelativePath, OutputFiles};
+use xrf_utils::{HostDestination, HostRelativePath, WrittenFiles};
 
 use crate::unpack::{ArchiveExtractOptions, TreeEntry, TreeWriteSummary};
 
@@ -40,7 +40,7 @@ impl TreeWriter {
       .map(|entry| entry.relative.as_path().to_string_lossy().into_owned())
       .collect();
 
-    OutputFiles::new(destination.get_root())
+    WrittenFiles::new(destination.get_root())
       .with_files(files.iter().map(String::as_str))
       .assert_free(options.is_forced)?;
 

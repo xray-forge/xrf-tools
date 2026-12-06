@@ -8,7 +8,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::terminal::CliJob;
 use xrf_output::OutputOptions;
 use xrf_pack::{ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveExtractResult, ArchiveUnpacker};
-use xrf_utils::OutputFiles;
+use xrf_utils::WrittenFiles;
 
 #[derive(Default)]
 pub(crate) struct ExtractCommand;
@@ -75,7 +75,7 @@ impl GenericCommand for ExtractCommand {
     let project: ArchiveProject = ArchiveProject::new(path)?;
 
     if let Some(file) = matches.get_one::<String>("file") {
-      OutputFiles::of_path(destination).assert_free(is_forced)?;
+      WrittenFiles::of_path(destination).assert_free(is_forced)?;
 
       let result: ArchiveExtractResult = ArchiveUnpacker::extract_file(&project, file, destination)?;
 

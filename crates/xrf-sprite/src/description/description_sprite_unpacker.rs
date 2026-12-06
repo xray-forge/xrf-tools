@@ -7,7 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_job::parallel::prelude::*;
 use xrf_texture::ImageFileWriter;
-use xrf_utils::{HostDestination, HostRelativePath, OutputFiles, format_path};
+use xrf_utils::{HostDestination, HostRelativePath, WrittenFiles, format_path};
 
 use crate::description::{
   DescriptionSpriteOptions, DescriptionSpriteResult, TextureFileDescriptor, XmlDescriptionCollection,
@@ -35,7 +35,7 @@ impl DescriptionSpriteUnpacker {
 
     // Every name is checked, and every sprite already there refused unforced, before the first sprite is written, so a
     // refusal leaves no partial output behind.
-    let mut outputs: OutputFiles = OutputFiles::new(&options.output_path);
+    let mut outputs: WrittenFiles = WrittenFiles::new(&options.output_path);
 
     for file in &selected {
       for path in file.to_sprite_paths()? {

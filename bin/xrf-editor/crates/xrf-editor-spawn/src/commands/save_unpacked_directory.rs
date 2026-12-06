@@ -6,7 +6,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_utils::{OutputFiles, error_to_string};
+use xrf_utils::{WrittenFiles, error_to_string};
 
 use crate::file::{SpawnFiles, SpawnSession};
 
@@ -27,7 +27,7 @@ pub(crate) async fn spawn_save_unpacked_directory(
 
   execution
     .run_blocking("Writing an unpacked spawn", move || {
-      OutputFiles::of_path(&path)
+      WrittenFiles::of_path(&path)
         .assert_free(is_forced)
         .map_err(error_to_string)?;
       let mut writes: AssetWrites = AssetWrites::default();

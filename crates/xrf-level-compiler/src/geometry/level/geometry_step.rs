@@ -5,7 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_job::JobHandle;
 use xrf_level::{BuildCformFile, BuildPrjFile, LevelCformFile, LevelFile, LevelGeomFile, LevelLightsFile};
 use xrf_shaders::ShaderCompilerFile;
-use xrf_utils::OutputFiles;
+use xrf_utils::WrittenFiles;
 
 use crate::compile::compiler_output::CompilerOutput;
 use crate::compile::level_compile_request::LevelCompileRequest;
@@ -112,7 +112,7 @@ impl GeometryStep {
     }
 
     // A compile baking fewer pages than an earlier one leaves that one's last pages behind, which the game would load.
-    OutputFiles::new(level)
+    WrittenFiles::new(level)
       .with_family(Self::LIGHTMAP_FAMILY)
       .remove_stale(&pages)?;
 

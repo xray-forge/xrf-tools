@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use xrf_utils::OutputFiles;
+use xrf_utils::WrittenFiles;
 
 use crate::level::build::level_build_export::LevelBuildExport;
 use crate::level::build::level_build_impostor_limit::LevelBuildImpostorLimit;
@@ -38,8 +38,8 @@ impl LevelBuildRequest {
 
   /// The files the build owns in its destination: the game files ([`LevelSceneExporter::FILE_NAMES`]), and where the
   /// game materials are named the level compiler's ([`LevelBuildExport::FILE_NAMES`]) and the breakable parts.
-  pub fn get_outputs(&self) -> OutputFiles {
-    let outputs: OutputFiles = OutputFiles::new(&self.destination).with_files(LevelSceneExporter::FILE_NAMES);
+  pub fn get_outputs(&self) -> WrittenFiles {
+    let outputs: WrittenFiles = WrittenFiles::new(&self.destination).with_files(LevelSceneExporter::FILE_NAMES);
 
     match self.game_materials {
       Some(_) => outputs

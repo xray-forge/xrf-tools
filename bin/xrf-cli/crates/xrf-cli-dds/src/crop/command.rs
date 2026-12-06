@@ -6,7 +6,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_dds::{DdsMipmaps, ImageFormat};
 use xrf_output::OutputOptions;
 use xrf_texture::{CropTextureOptions, CropTextureProcessor, CropTextureResult};
-use xrf_utils::{OutputFiles, format_path};
+use xrf_utils::{WrittenFiles, format_path};
 
 use super::report::DdsCropReport;
 
@@ -97,7 +97,7 @@ impl GenericCommand for CropCommand {
 
     let output: OutputOptions = context.get_output().clone();
 
-    OutputFiles::of_path(output_path).assert_free(matches.get_flag("force"))?;
+    WrittenFiles::of_path(output_path).assert_free(matches.get_flag("force"))?;
 
     let options: CropTextureOptions = CropTextureOptions {
       source: source.clone(),

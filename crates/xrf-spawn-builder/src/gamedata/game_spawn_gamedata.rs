@@ -8,7 +8,7 @@ use xrf_job::{JobHandle, JobScope};
 use xrf_ltx::LtxDialect;
 use xrf_report::Report;
 use xrf_spawn::SpawnSectionClasses;
-use xrf_utils::{OutputFiles, narrow_format_size};
+use xrf_utils::{WrittenFiles, narrow_format_size};
 
 use crate::game_spawn::game_spawn_build::GameSpawnBuild;
 use crate::game_spawn::game_spawn_builder::GameSpawnBuilder;
@@ -51,7 +51,7 @@ impl GameSpawnGamedata {
 
     let destination: PathBuf = request.get_spawn_path();
 
-    OutputFiles::of_path(&destination).assert_free(request.is_forced)?;
+    WrittenFiles::of_path(&destination).assert_free(request.is_forced)?;
 
     let stages: JobScope = job.enter(Self::PROGRESS_STAGES, Some(3));
 

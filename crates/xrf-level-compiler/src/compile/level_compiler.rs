@@ -5,7 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_job::{JobHandle, JobScope};
 use xrf_level::{BuildCformFile, BuildPrjFile, LevelLightsFile};
 use xrf_shaders::ShaderCompilerFile;
-use xrf_utils::{OutputFiles, format_path};
+use xrf_utils::{WrittenFiles, format_path};
 
 use crate::ai::ai_step::AiStep;
 use crate::compile::level_compile_report::LevelCompileReport;
@@ -275,8 +275,8 @@ impl LevelCompiler {
     request: &LevelCompileRequest,
     steps: &[LevelCompileStep],
     implicit: &[String],
-  ) -> OutputFiles {
-    let mut outputs: OutputFiles = OutputFiles::new(&request.level);
+  ) -> WrittenFiles {
+    let mut outputs: WrittenFiles = WrittenFiles::new(&request.level);
 
     if steps.contains(&LevelCompileStep::Geometry) {
       outputs = outputs

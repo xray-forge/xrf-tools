@@ -14,7 +14,7 @@ use crate::host_path::format_path;
 /// ([`Self::with_family`], by name prefix, as a compile owns every `lmap#` page). Names are compared without case, as
 /// the game and Windows read them, so a run on a case-sensitive file system meets the same refusal it would on Windows.
 #[derive(Clone, Debug)]
-pub struct OutputFiles {
+pub struct WrittenFiles {
   directory: PathBuf,
   /// Each file's path below the directory, by component, folded.
   files: Vec<Vec<String>>,
@@ -30,7 +30,7 @@ struct OutputFamily {
   prefix: String,
 }
 
-impl OutputFiles {
+impl WrittenFiles {
   /// How many of the files found a refusal names before counting the rest.
   const NAMED_IN_REFUSAL: usize = 5;
 

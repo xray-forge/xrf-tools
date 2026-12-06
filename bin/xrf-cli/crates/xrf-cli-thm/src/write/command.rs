@@ -7,7 +7,7 @@ use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_output::OutputOptions;
 use xrf_texture::TextureEncodedDescriptor;
 use xrf_thm::{ThmFile, ThmTextureEdit};
-use xrf_utils::{OutputFiles, format_path};
+use xrf_utils::{WrittenFiles, format_path};
 
 use super::report::ThmWriteReport;
 use crate::thm_field_arguments::ThmFieldArguments;
@@ -64,7 +64,7 @@ impl GenericCommand for WriteCommand {
     let edit: ThmTextureEdit = ThmFieldArguments::of(matches)?;
     let output: OutputOptions = context.get_output().clone();
 
-    OutputFiles::of_path(&destination).assert_free(matches.get_flag("force"))?;
+    WrittenFiles::of_path(&destination).assert_free(matches.get_flag("force"))?;
 
     let descriptor: ThmFile = Self::describe(source, &edit)?;
 

@@ -2,7 +2,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{OutputFiles, StagedFile, format_path};
+use xrf_utils::{StagedFile, WrittenFiles, format_path};
 
 use crate::object::compile::detail::detail_model_builder::DetailModelBuilder;
 use crate::object::compile::object_compile::ObjectCompile;
@@ -37,7 +37,7 @@ impl ObjectCompiler {
     tool: &str,
     tool_version: &str,
   ) -> XrfResult<ObjectCompileReport> {
-    OutputFiles::of_path(&request.destination).assert_free(request.is_forced)?;
+    WrittenFiles::of_path(&request.destination).assert_free(request.is_forced)?;
 
     let object: EditableObjectFile = EditableObjectFile::read_from_path(&request.source)?;
     let compiled: ObjectCompile = if request.is_detail() {

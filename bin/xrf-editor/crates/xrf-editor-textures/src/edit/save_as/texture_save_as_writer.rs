@@ -5,7 +5,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_thm::{ThmFile, ThmFormat};
-use xrf_utils::{OutputFiles, error_to_string, format_path};
+use xrf_utils::{WrittenFiles, error_to_string, format_path};
 use xrf_vfs::{XrayAsset, XraySearch, XrayTransaction};
 
 use crate::edit::{
@@ -128,7 +128,7 @@ impl TextureSaveAsWriter {
       return Ok(());
     }
 
-    Err(OutputFiles::new_replace_refusal("Game data", &taken).to_string())
+    Err(WrittenFiles::new_replace_refusal("Game data", &taken).to_string())
   }
 
   /// The original's bytes for one file of the copy.
