@@ -1,114 +1,13 @@
 [workspace]
 resolver = "3"
 members = [
-  "bin/xrf-app/app",
-  "bin/xrf-app/core",
-  "bin/xrf-app/plugins/*",
-  "bin/xrf-cli/cli",
-  "bin/xrf-cli/commands/*",
-  "bin/xrf-cli/core",
-  "bin/xrf-game/alife",
-  "bin/xrf-game/animation",
-  "bin/xrf-game/ballistics",
-  "bin/xrf-game/config",
-  "bin/xrf-game/console",
-  "bin/xrf-game/developer",
-  "bin/xrf-game/game",
-  "bin/xrf-game/graph",
-  "bin/xrf-game/health",
-  "bin/xrf-game/hooks",
-  "bin/xrf-game/inventory",
-  "bin/xrf-game/loop",
-  "bin/xrf-game/mcp",
-  "bin/xrf-game/movement",
-  "bin/xrf-game/navigation",
-  "bin/xrf-game/objects",
-  "bin/xrf-game/platform",
-  "bin/xrf-game/settings",
-  "bin/xrf-game/simulation",
-  "bin/xrf-game/sound",
-  "bin/xrf-game/vitals",
-  "bin/xrf-game/weapons",
-  "crates/xrf-animation-envelope",
-  "crates/xrf-anm",
-  "crates/xrf-archive",
-  "crates/xrf-archive-stats",
-  "crates/xrf-audio",
-  "crates/xrf-audio-scene",
-  "crates/xrf-build-info",
-  "crates/xrf-cache",
-  "crates/xrf-character",
-  "crates/xrf-chunk",
-  "crates/xrf-collections",
-  "crates/xrf-dds",
-  "crates/xrf-dialog",
-  "crates/xrf-directories",
-  "crates/xrf-dlss",
-  "crates/xrf-dltx",
-  "crates/xrf-editable-level",
-  "crates/xrf-editable-object",
-  "crates/xrf-efd",
-  "crates/xrf-engine-target",
-  "crates/xrf-enum-derive",
-  "crates/xrf-env-flags",
-  "crates/xrf-environment",
-  "crates/xrf-error",
-  "crates/xrf-error-derive",
-  "crates/xrf-export",
-  "crates/xrf-extension",
-  "crates/xrf-gamedata",
-  "crates/xrf-gamemtl",
-  "crates/xrf-geometry",
-  "crates/xrf-physics",
-  "crates/xrf-ini",
-  "crates/xrf-ipc",
-  "crates/xrf-ipc-derive",
-  "crates/xrf-ipc-typescript",
-  "crates/xrf-job",
-  "crates/xrf-level",
-  "crates/xrf-level-compiler",
-  "crates/xrf-level-source",
-  "crates/xrf-light-anim",
-  "crates/xrf-ltx",
-  "crates/xrf-ltx-inspect",
-  "crates/xrf-ltx-project",
-  "crates/xrf-logging",
-  "crates/xrf-lua",
-  "crates/xrf-lzhuf",
-  "crates/xrf-material",
-  "crates/xrf-math",
-  "crates/xrf-object-visual",
-  "crates/xrf-ogf",
-  "crates/xrf-omf",
-  "crates/xrf-output",
-  "crates/xrf-pack",
-  "crates/xrf-particles",
-  "crates/xrf-ppe",
-  "crates/xrf-profiler",
-  "crates/xrf-random",
-  "crates/xrf-rawdata",
-  "crates/xrf-renderer-core",
-  "crates/xrf-renderer-derive",
-  "crates/xrf-renderer-host",
-  "crates/xrf-renderer",
-  "crates/xrf-report",
-  "crates/xrf-session",
-  "crates/xrf-shaders",
-  "crates/xrf-skeleton",
-  "crates/xrf-sound",
-  "crates/xrf-spawn",
-  "crates/xrf-spawn-builder",
-  "crates/xrf-sprite",
-  "crates/xrf-test-utils",
-  "crates/xrf-texture",
-  "crates/xrf-thm",
-  "crates/xrf-translation",
-  "crates/xrf-typescript",
-  "crates/xrf-utils",
-  "crates/xrf-vfs",
-  "crates/xrf-visual",
-  "crates/xrf-world",
-  "crates/xrf-xml",
+  "bin/xrf-app",
+  "bin/xrf-app/crates/*",
+  "bin/xrf-cli",
+  "bin/xrf-cli/crates/*",
+  "bin/xrf-game",
+  "bin/xrf-game/crates/*",
+  "crates/*",
 ]
 
 [workspace.package]
@@ -153,21 +52,21 @@ walkdir = "2.5.0"
 windows = "0.62.2"
 wgpu = { version = "30.0.0", default-features = false, features = ["std", "dx12", "vulkan", "metal", "wgsl"] }
 xrf-animation-envelope = { path = "crates/xrf-animation-envelope" }
-xrf-app-archives = { path = "bin/xrf-app/plugins/xrf-app-archives" }
-xrf-app-audio = { path = "bin/xrf-app/plugins/xrf-app-audio" }
-xrf-app-configs = { path = "bin/xrf-app/plugins/xrf-app-configs" }
-xrf-app-core = { path = "bin/xrf-app/core" }
-xrf-app-dialogs = { path = "bin/xrf-app/plugins/xrf-app-dialogs" }
-xrf-app-exports = { path = "bin/xrf-app/plugins/xrf-app-exports" }
-xrf-app-gamedata = { path = "bin/xrf-app/plugins/xrf-app-gamedata" }
-xrf-app-levels = { path = "bin/xrf-app/plugins/xrf-app-levels" }
-xrf-app-render = { path = "bin/xrf-app/plugins/xrf-app-render" }
-xrf-app-spawn = { path = "bin/xrf-app/plugins/xrf-app-spawn" }
-xrf-app-sprite-equipment = { path = "bin/xrf-app/plugins/xrf-app-sprite-equipment" }
-xrf-app-system = { path = "bin/xrf-app/plugins/xrf-app-system" }
-xrf-app-textures = { path = "bin/xrf-app/plugins/xrf-app-textures" }
-xrf-app-translations = { path = "bin/xrf-app/plugins/xrf-app-translations" }
-xrf-app-visuals = { path = "bin/xrf-app/plugins/xrf-app-visuals" }
+xrf-app-archives = { path = "bin/xrf-app/crates/xrf-app-archives" }
+xrf-app-audio = { path = "bin/xrf-app/crates/xrf-app-audio" }
+xrf-app-configs = { path = "bin/xrf-app/crates/xrf-app-configs" }
+xrf-app-core = { path = "bin/xrf-app/crates/xrf-app-core" }
+xrf-app-dialogs = { path = "bin/xrf-app/crates/xrf-app-dialogs" }
+xrf-app-exports = { path = "bin/xrf-app/crates/xrf-app-exports" }
+xrf-app-gamedata = { path = "bin/xrf-app/crates/xrf-app-gamedata" }
+xrf-app-levels = { path = "bin/xrf-app/crates/xrf-app-levels" }
+xrf-app-render = { path = "bin/xrf-app/crates/xrf-app-render" }
+xrf-app-spawn = { path = "bin/xrf-app/crates/xrf-app-spawn" }
+xrf-app-sprite-equipment = { path = "bin/xrf-app/crates/xrf-app-sprite-equipment" }
+xrf-app-system = { path = "bin/xrf-app/crates/xrf-app-system" }
+xrf-app-textures = { path = "bin/xrf-app/crates/xrf-app-textures" }
+xrf-app-translations = { path = "bin/xrf-app/crates/xrf-app-translations" }
+xrf-app-visuals = { path = "bin/xrf-app/crates/xrf-app-visuals" }
 xrf-anm = { path = "crates/xrf-anm" }
 xrf-archive = { path = "crates/xrf-archive" }
 xrf-archive-stats = { path = "crates/xrf-archive-stats" }
@@ -175,23 +74,23 @@ xrf-audio = { path = "crates/xrf-audio" }
 xrf-audio-scene = { path = "crates/xrf-audio-scene" }
 xrf-build-info = { path = "crates/xrf-build-info" }
 xrf-cache = { path = "crates/xrf-cache" }
-xrf-cli-archive = { path = "bin/xrf-cli/commands/xrf-cli-archive" }
-xrf-cli-core = { path = "bin/xrf-cli/core" }
-xrf-cli-dds = { path = "bin/xrf-cli/commands/xrf-cli-dds" }
-xrf-cli-dialog = { path = "bin/xrf-cli/commands/xrf-cli-dialog" }
-xrf-cli-externs = { path = "bin/xrf-cli/commands/xrf-cli-externs" }
-xrf-cli-gamedata = { path = "bin/xrf-cli/commands/xrf-cli-gamedata" }
-xrf-cli-gamemtl = { path = "bin/xrf-cli/commands/xrf-cli-gamemtl" }
-xrf-cli-level = { path = "bin/xrf-cli/commands/xrf-cli-level" }
-xrf-cli-ltx = { path = "bin/xrf-cli/commands/xrf-cli-ltx" }
-xrf-cli-object = { path = "bin/xrf-cli/commands/xrf-cli-object" }
-xrf-cli-ogf = { path = "bin/xrf-cli/commands/xrf-cli-ogf" }
-xrf-cli-omf = { path = "bin/xrf-cli/commands/xrf-cli-omf" }
-xrf-cli-particle = { path = "bin/xrf-cli/commands/xrf-cli-particle" }
-xrf-cli-spawn = { path = "bin/xrf-cli/commands/xrf-cli-spawn" }
-xrf-cli-sprite = { path = "bin/xrf-cli/commands/xrf-cli-sprite" }
-xrf-cli-thm = { path = "bin/xrf-cli/commands/xrf-cli-thm" }
-xrf-cli-translation = { path = "bin/xrf-cli/commands/xrf-cli-translation" }
+xrf-cli-archive = { path = "bin/xrf-cli/crates/xrf-cli-archive" }
+xrf-cli-core = { path = "bin/xrf-cli/crates/xrf-cli-core" }
+xrf-cli-dds = { path = "bin/xrf-cli/crates/xrf-cli-dds" }
+xrf-cli-dialog = { path = "bin/xrf-cli/crates/xrf-cli-dialog" }
+xrf-cli-externs = { path = "bin/xrf-cli/crates/xrf-cli-externs" }
+xrf-cli-gamedata = { path = "bin/xrf-cli/crates/xrf-cli-gamedata" }
+xrf-cli-gamemtl = { path = "bin/xrf-cli/crates/xrf-cli-gamemtl" }
+xrf-cli-level = { path = "bin/xrf-cli/crates/xrf-cli-level" }
+xrf-cli-ltx = { path = "bin/xrf-cli/crates/xrf-cli-ltx" }
+xrf-cli-object = { path = "bin/xrf-cli/crates/xrf-cli-object" }
+xrf-cli-ogf = { path = "bin/xrf-cli/crates/xrf-cli-ogf" }
+xrf-cli-omf = { path = "bin/xrf-cli/crates/xrf-cli-omf" }
+xrf-cli-particle = { path = "bin/xrf-cli/crates/xrf-cli-particle" }
+xrf-cli-spawn = { path = "bin/xrf-cli/crates/xrf-cli-spawn" }
+xrf-cli-sprite = { path = "bin/xrf-cli/crates/xrf-cli-sprite" }
+xrf-cli-thm = { path = "bin/xrf-cli/crates/xrf-cli-thm" }
+xrf-cli-translation = { path = "bin/xrf-cli/crates/xrf-cli-translation" }
 xrf-character ={ path = "crates/xrf-character" }
 xrf-chunk = { path = "crates/xrf-chunk" }
 xrf-collections = { path = "crates/xrf-collections" }
@@ -211,27 +110,27 @@ xrf-enum-derive = { path = "crates/xrf-enum-derive" }
 xrf-env-flags = { path = "crates/xrf-env-flags" }
 xrf-environment = { path = "crates/xrf-environment" }
 xrf-extension = { path = "crates/xrf-extension" }
-xrf-game-alife = { path = "bin/xrf-game/alife" }
-xrf-game-animation = { path = "bin/xrf-game/animation" }
-xrf-game-ballistics = { path = "bin/xrf-game/ballistics" }
-xrf-game-config = { path = "bin/xrf-game/config" }
-xrf-game-console = { path = "bin/xrf-game/console" }
-xrf-game-developer = { path = "bin/xrf-game/developer" }
-xrf-game-graph = { path = "bin/xrf-game/graph" }
-xrf-game-health = { path = "bin/xrf-game/health" }
-xrf-game-hooks = { path = "bin/xrf-game/hooks" }
-xrf-game-inventory = { path = "bin/xrf-game/inventory" }
-xrf-game-loop = { path = "bin/xrf-game/loop" }
-xrf-game-mcp = { path = "bin/xrf-game/mcp" }
-xrf-game-movement = { path = "bin/xrf-game/movement" }
-xrf-game-navigation = { path = "bin/xrf-game/navigation" }
-xrf-game-objects = { path = "bin/xrf-game/objects" }
-xrf-game-platform = { path = "bin/xrf-game/platform" }
-xrf-game-settings = { path = "bin/xrf-game/settings" }
-xrf-game-simulation = { path = "bin/xrf-game/simulation" }
-xrf-game-sound = { path = "bin/xrf-game/sound" }
-xrf-game-vitals = { path = "bin/xrf-game/vitals" }
-xrf-game-weapons = { path = "bin/xrf-game/weapons" }
+xrf-game-alife = { path = "bin/xrf-game/crates/xrf-game-alife" }
+xrf-game-animation = { path = "bin/xrf-game/crates/xrf-game-animation" }
+xrf-game-ballistics = { path = "bin/xrf-game/crates/xrf-game-ballistics" }
+xrf-game-config = { path = "bin/xrf-game/crates/xrf-game-config" }
+xrf-game-console = { path = "bin/xrf-game/crates/xrf-game-console" }
+xrf-game-developer = { path = "bin/xrf-game/crates/xrf-game-developer" }
+xrf-game-graph = { path = "bin/xrf-game/crates/xrf-game-graph" }
+xrf-game-health = { path = "bin/xrf-game/crates/xrf-game-health" }
+xrf-game-hooks = { path = "bin/xrf-game/crates/xrf-game-hooks" }
+xrf-game-inventory = { path = "bin/xrf-game/crates/xrf-game-inventory" }
+xrf-game-loop = { path = "bin/xrf-game/crates/xrf-game-loop" }
+xrf-game-mcp = { path = "bin/xrf-game/crates/xrf-game-mcp" }
+xrf-game-movement = { path = "bin/xrf-game/crates/xrf-game-movement" }
+xrf-game-navigation = { path = "bin/xrf-game/crates/xrf-game-navigation" }
+xrf-game-objects = { path = "bin/xrf-game/crates/xrf-game-objects" }
+xrf-game-platform = { path = "bin/xrf-game/crates/xrf-game-platform" }
+xrf-game-settings = { path = "bin/xrf-game/crates/xrf-game-settings" }
+xrf-game-simulation = { path = "bin/xrf-game/crates/xrf-game-simulation" }
+xrf-game-sound = { path = "bin/xrf-game/crates/xrf-game-sound" }
+xrf-game-vitals = { path = "bin/xrf-game/crates/xrf-game-vitals" }
+xrf-game-weapons = { path = "bin/xrf-game/crates/xrf-game-weapons" }
 xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-gamemtl = { path = "crates/xrf-gamemtl" }
 xrf-geometry = { path = "crates/xrf-geometry" }

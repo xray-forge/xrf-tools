@@ -4,7 +4,7 @@ Run every task with `cargo make <task>` from the repository root. The root `Make
 task runs once for the whole workspace. List them with `cargo make --list-all-steps`.
 
 CI's Windows jobs run the same tasks, so a passing `cargo make verify` means their checks pass too. The desktop tasks
-use the Tauri CLI version locked in `bin/xrf-app/ui`, so `cargo-make` is the only tool to install globally.
+use the Tauri CLI version locked in `packages/xrf-app-ui`, so `cargo-make` is the only tool to install globally.
 
 [ENVIRONMENT.md](./ENVIRONMENT.md) lists every environment variable the binaries and the build read.
 `crates/xrf-env-flags` generates it. To add a variable, add it to that crate's table instead of reading it with
@@ -103,7 +103,7 @@ Change the scope in `Makefile.toml`. CI follows, because every job runs these ta
 ## Prerequisites
 
 See the [build requirements](./README.md#build-from-source). The desktop app needs the Rust toolchain, Node.js and
-pnpm; the Tauri CLI comes locked with `bin/xrf-app/ui`. The CLI-only tasks need Rust and Cargo Make.
+pnpm; the Tauri CLI comes locked with `packages/xrf-app-ui`. The CLI-only tasks need Rust and Cargo Make.
 
 The renderer's water and rain maps (`crates/xrf-renderer/assets/water`, `assets/rain`) are stored in Git LFS. Install
 it before cloning (`git lfs install`), or run `git lfs pull` after: without it the tree holds pointer files in their
@@ -158,7 +158,7 @@ below.
   missing or points at another library, or set `LIBCLANG_PATH`. On Linux the archives are unpacked with `unzip`, which
   must be installed.
 - A build with the feature copies `nvngx_dlss.dll`, `nvngx_dlssd.dll` and NVIDIA's `LICENSE.txt` into its profile's
-  `resources/renderer/dlss/` (`bin/xrf-app/app/tauri.dlss.conf.json`). NVIDIA's licence lets them ship only inside the
+  `resources/renderer/dlss/` (`bin/xrf-app/tauri.dlss.conf.json`). NVIDIA's licence lets them ship only inside the
   application, under terms as protective as its own, so they are never committed.
 - wgpu and naga come from the `xray-forge/xrf-wgpu` fork (`[patch.crates-io]` in `Cargo.toml`): a wgpu release with
   its commits on top: the D3D12 command list a HAL encoder records into exposed, which NGX records DLSS into, with the

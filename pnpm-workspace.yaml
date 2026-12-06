@@ -1,5 +1,4 @@
 packages:
-  - bin/xrf-app/ui
   - cli
   - packages/*
 

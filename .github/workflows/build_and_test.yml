@@ -114,14 +114,11 @@ jobs:
     env:
       # What typecheck, Jest and ESLint keep between runs, restored before them and saved after.
       FRONTEND_TOOL_STATE: |
-        bin/xrf-app/ui/target/jest-cache
-        bin/xrf-app/ui/target/eslint
-        bin/xrf-app/ui/target/tsconfig.tsbuildinfo
-        bin/xrf-app/ui/target/tsconfig.node.tsbuildinfo
         cli/target/eslint
         packages/*/target/jest-cache
         packages/*/target/eslint
         packages/*/target/tsconfig.tsbuildinfo
+        packages/*/target/tsconfig.node.tsbuildinfo
 
     steps:
       - uses: actions/checkout@v7

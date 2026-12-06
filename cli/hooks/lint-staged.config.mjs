@@ -11,5 +11,5 @@ const ESLINT = [
 ].join(" ");
 
 export default {
-  "{bin/xrf-app/ui,cli,packages}/**/*.{cjs,js,mjs,ts,tsx}": ["prettier --write", ESLINT],
+  "{cli,packages}/**/*.{cjs,js,mjs,ts,tsx}": ["prettier --write", ESLINT],
 };

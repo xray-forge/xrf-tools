@@ -10,9 +10,9 @@ skip_core_tasks = true
 # so Linux enables only the features of the packages it checks.
 CHECK_PACKAGES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "--workspace", mapping = { linux = "--workspace --exclude xrf-app* --exclude xrf-ipc-typescript --exclude xrf-game --exclude xrf-game-* --exclude xrf-physics" } }
 CHECK_FEATURES = { source = "${CARGO_MAKE_RUST_TARGET_OS}", default_value = "xrf-app/typescript-bindings,xrf-app/dlss,xrf-job/testing", mapping = { linux = "xrf-job/testing" } }
-# Tauri CLI version pinned by the `bin/xrf-app/ui` lockfile. Desktop tasks run it with Node from `bin/xrf-app/app`,
+# Tauri CLI version pinned by the `packages/xrf-app-ui` lockfile. Desktop tasks run it with Node from `bin/xrf-app`,
 # which holds `tauri.conf.json`.
-NODE_TAURI = "../ui/node_modules/@tauri-apps/cli/tauri.js"
+NODE_TAURI = "../../packages/xrf-app-ui/node_modules/@tauri-apps/cli/tauri.js"
 # The Tauri CLI's argument that ships DLSS's runtime libraries with the application, set where those libraries are the
 # ones the configuration names, Windows': a task built with DLSS drops the argument elsewhere, where the feature builds
 # as off or the libraries are loaded from the SDK.
@@ -237,7 +237,7 @@ PACKAGE_NAME = { value = "xrf-cli-${CARGO_MAKE_RUST_TARGET_OS}-x64", condition =
 description = "Build the desktop application in debug mode, without DLSS."
 category = "Build"
 dependencies = ["install-ui", "fetch-sdks"]
-cwd = "bin/xrf-app/app"
+cwd = "bin/xrf-app"
 command = "node"
 args = ["${NODE_TAURI}", "build", "--debug", "--no-bundle"]
 
@@ -257,7 +257,7 @@ args = ["-e", "require('node:fs').rmSync('target/release/resources', { recursive
 description = "Build the desktop application in release mode, with DLSS."
 category = "Build"
 dependencies = ["install-ui", "fetch-sdks", "clear-app-resources"]
-cwd = "bin/xrf-app/app"
+cwd = "bin/xrf-app"
 command = "node"
 args = ["${NODE_TAURI}", "build", "--no-bundle", "--features", "dlss", "@@remove-empty(APP_DLSS_CONFIG)"]
 
@@ -280,7 +280,7 @@ PACKAGE_NAME = { value = "xrf-app-windows-x64", condition = { env_not_set = ["PA
 description = "Run the desktop backend and UI in watch mode."
 category = "Development"
 dependencies = ["install-ui", "fetch-sdks"]
-cwd = "bin/xrf-app/app"
+cwd = "bin/xrf-app"
 command = "node"
 args = ["${NODE_TAURI}", "dev"]
 
@@ -288,7 +288,7 @@ args = ["${NODE_TAURI}", "dev"]
 description = "Run the desktop application in watch mode with DLSS and the dev-optimized profile (workspace opt-level 1, dependencies 3)."
 category = "Development"
 dependencies = ["fetch-sdks", "install-ui"]
-cwd = "bin/xrf-app/app"
+cwd = "bin/xrf-app"
 command = "node"
 args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(APP_DLSS_CONFIG)", "--", "--profile", "dev-optimized"]
 
@@ -296,7 +296,7 @@ args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(APP_DLSS_C
 description = "Run the desktop application in watch mode with DLSS and the profiling profile (release code with line tables)."
 category = "Development"
 dependencies = ["fetch-sdks", "install-ui"]
-cwd = "bin/xrf-app/app"
+cwd = "bin/xrf-app"
 command = "node"
 args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(APP_DLSS_CONFIG)", "--", "--profile", "profiling"]
 
@@ -339,7 +339,7 @@ args = ["run", "-p", "xrf-app", "--no-default-features", "--profile", "debugging
 [tasks.serve-ui]
 description = "Run the UI dev server without the backend."
 category = "Development"
-cwd = "bin/xrf-app/ui"
+cwd = "packages/xrf-app-ui"
 script_runner = "@shell"
 script = "pnpm run dev"
 

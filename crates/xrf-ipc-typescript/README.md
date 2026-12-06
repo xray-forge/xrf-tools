@@ -10,7 +10,7 @@ The crate knows no particular application. The caller supplies:
 - which crates share a types module (`TypeModules`);
 - how generated modules import one another and the runtime beside them (`MirrorImports`).
 
-The desktop app drives it from `bin/xrf-app/app/src/ipc/bindings/generator.rs` and writes `packages/xrf-ipc/src/`.
+The desktop app drives it from `bin/xrf-app/src/ipc/bindings/generator.rs` and writes `packages/xrf-ipc/src/`.
 `cargo make generate-typescript` regenerates that tree and formats it.
 
 ## Generate and verify

@@ -186,9 +186,9 @@ fn keeps_the_codes_own_frames_where_line_tables_name_them_bare() {
    4: core::panicking::panic_fmt
              at /rustc/abc/library/core/src/panicking.rs:80:14
    5: step
-             at ./bin/xrf-game/game/src/loop.rs:7:5
+             at ./bin/xrf-game/src/loop.rs:7:5
    6: {closure#0}
-             at ./bin/xrf-game/game/src/loop.rs:30:9
+             at ./bin/xrf-game/src/loop.rs:30:9
    7: std::sys::backtrace::__rust_begin_short_backtrace::<_, ()>
              at /rustc/abc/library/std/src/sys/backtrace.rs:160:18
    8: __pthread_start";
