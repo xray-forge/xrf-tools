@@ -7,7 +7,7 @@ use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_libraries::GpuLibraries;
 use crate::contract::settings::gpu::render_backend::RenderBackend;
 use crate::contract::settings::gpu::render_backend_availability::RenderBackendAvailability;
-use crate::tests::support::test_render_resources::checkout_dxc;
+use crate::tests::support::test_libraries::checkout_dxc;
 
 /// A GPU no machine has.
 const MISSING: RenderGpu = RenderGpu {

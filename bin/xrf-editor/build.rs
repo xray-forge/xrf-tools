@@ -141,8 +141,8 @@ fn link_dlss_runtime() {
   }
 }
 
-/// Adds DLSS runtime libraries to the renderer bundle on Windows DLSS builds, merging `tauri.dlss.conf.json` unless the
-/// Tauri CLI already merged a configuration. Other targets skip it: they ship no DLSS or load it from the SDK.
+/// Adds DLSS runtime libraries to the install's `bin/` on Windows DLSS builds, merging `tauri.dlss.conf.json` unless
+/// the Tauri CLI already merged a configuration. Other targets skip it: they ship no DLSS.
 fn add_dlss_resources() {
   println!("cargo::rerun-if-changed=tauri.dlss.conf.json");
 

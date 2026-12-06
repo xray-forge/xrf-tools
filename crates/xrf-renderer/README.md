@@ -22,7 +22,7 @@ the editor implements, and the thread pool it hands in.
 | `RenderEventSink`   | Where one viewport's `RenderViewportEvent`s go; in the editor, the channel its page attached |
 | `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)     |
 | `RenderCacheStore`  | Bytes kept between runs: the driver's compiled pipelines                                     |
-| `RenderResources`   | The files the renderer ships beside its code, under `assets/` (`RENDER_RESOURCES_SOURCE`)    |
+| `LibraryLocator`    | Where the application ships the native libraries the renderer loads: DXC, the DLSS runtimes  |
 | `RenderWorkers`     | The application's thread pool, which every loader reads and decodes on                       |
 
 `RenderWindowHost` is an `unsafe trait`. The surface target it returns must name a live window (or a layer drawn in
@@ -173,7 +173,14 @@ The renderer's WGSL lives in `shaders/`.
 - A module is named by its path under `shaders/`, without the extension; `#import` inlines another.
 - An import needing a feature the device lacks is composed as its fallback (the scene trace without ray queries).
 - Every file under `shaders/` is embedded (listed by `build.rs`), so adding a module is just adding its file.
+- Every file under `assets/` (SMAA's lookups, the water and rain maps, the helper icon atlas) is embedded the same way
+  and read by its path there (`RenderAssets`); the build fails on a Git LFS pointer, so pull LFS files first.
 - A debug build also reads them from the checkout and watches them, so an edit shows on the next reload.
+- `EmbeddedShaders` lists the embedded modules and writes them out as files (`export`). An application overrides
+  modules with `RenderCommand::ShaderOverrides`; the queue keeps the overrides for threads it starts later.
+- An override the same as its embedded module counts as no override. A module composing an override compiles with
+  every runtime check, since only the embedded modules are trusted without bounds checks. If its overrides fail to
+  compile, or the pipeline refuses their bindings, it draws from its embedded source and logs a warning naming them.
 
 `shaders/generated/` is written from Rust:
 

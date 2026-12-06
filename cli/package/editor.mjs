@@ -2,15 +2,22 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as process from "node:process";
 
-import { packArchive, parsePackageArguments, requireNoLfsPointers } from "./archive.mjs";
-import { findCrateNotices, renderCrateLicenses, renderNpmLicenses, REPOSITORY_ROOT, writeText } from "./licenses.mjs";
+import {
+  BINARIES_DIRECTORY,
+  copyShaderSources,
+  LICENSES_DIRECTORY,
+  packArchive,
+  parsePackageArguments,
+  requireNoLfsPointers,
+} from "./archive.mjs";
+import { renderNpmLicenses, REPOSITORY_ROOT, writeBinaryLicenses, writeText } from "./licenses.mjs";
 
 /**
- * Packs a built desktop application into the archive it ships as. The archive holds one `xrf-editor/` folder with the
- * executable, the renderer resources beside it (the shader compiler, lookup textures and, in DLSS builds, NVIDIA's runtime
- * and licence), the repository licence, and `licenses/` with the notices of everything compiled into the executable:
- * the Rust crates, the npm packages of the embedded page, and the credits workspace crates keep for code they adapt.
- * A bundled library's own licence stays beside it in `resources/`.
+ * Packs a built desktop application into the archive it ships as, laid out as a game install's top level: the
+ * executable, `bin/` with the native libraries Tauri copied beside it (the shader compiler, Steam Audio and, in DLSS
+ * builds, NVIDIA's runtimes), `gamedata/shaders/xrf/` with the renderer's shader sources to override, and `licenses/`
+ * with each library's licence and the notices of everything compiled into the executable: the repository's own, the Rust crates, the npm packages of the embedded page, and the credits
+ * workspace crates keep for code they adapt.
  *
  * Usage: node cli/package/editor.mjs [--profile release] --name xrf-editor-windows-x64
  * Writes `target/package/<name>.zip`.
@@ -24,33 +31,31 @@ if (process.platform !== "win32") {
 const { profile, name } = parsePackageArguments();
 const built = path.join(REPOSITORY_ROOT, "target", profile);
 const executable = path.join(built, EXECUTABLE);
-const resources = path.join(built, "resources");
+const binaries = path.join(built, BINARIES_DIRECTORY);
+const libraryLicenses = path.join(built, LICENSES_DIRECTORY);
 
-for (const required of [executable, path.join(resources, "renderer")]) {
+for (const required of [executable, binaries, libraryLicenses]) {
   if (!fs.existsSync(required)) {
     throw new Error(`'${path.relative(REPOSITORY_ROOT, required)}' is missing: build the application first`);
   }
 }
 
-requireNoLfsPointers(resources);
+requireNoLfsPointers(binaries);
 
-const isDlss = fs.existsSync(path.join(resources, "renderer", "dlss"));
+const isDlss = fs.existsSync(path.join(binaries, "nvngx_dlss.dll"));
 // The page's packages, as the release UI build recorded them beside its bundle.
 const npmPackages = path.join(REPOSITORY_ROOT, "packages", "xrf-editor-ui", "target", "licenses", "npm-packages.json");
 const graph = { binary: "xrf-editor", features: isDlss ? ["dlss"] : [] };
 
 console.info(`Packing xrf-editor ${isDlss ? "with" : "without"} DLSS`);
 
-packArchive(name, "xrf-editor", (folder) => {
-  const licenses = path.join(folder, "licenses");
+packArchive(name, (install) => {
+  const licenses = path.join(install, LICENSES_DIRECTORY);
 
-  fs.copyFileSync(executable, path.join(folder, EXECUTABLE));
-  fs.cpSync(resources, path.join(folder, "resources"), { recursive: true });
-  fs.copyFileSync(path.join(REPOSITORY_ROOT, "LICENSE"), path.join(folder, "LICENSE"));
-  writeText(path.join(licenses, "rust-crates.txt"), renderCrateLicenses(graph));
-  writeText(path.join(licenses, "npm-packages.txt"), renderNpmLicenses(npmPackages));
-
-  for (const notice of findCrateNotices(graph)) {
-    fs.copyFileSync(notice.file, path.join(licenses, notice.name));
-  }
+  fs.copyFileSync(executable, path.join(install, EXECUTABLE));
+  fs.cpSync(binaries, path.join(install, BINARIES_DIRECTORY), { recursive: true });
+  fs.cpSync(libraryLicenses, licenses, { recursive: true });
+  copyShaderSources(install);
+  writeBinaryLicenses(licenses, graph);
+  writeText(path.join(licenses, "xrf-editor-npm-packages.txt"), renderNpmLicenses(npmPackages));
 });

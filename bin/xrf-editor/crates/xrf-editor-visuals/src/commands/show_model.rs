@@ -4,19 +4,25 @@ use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_editor_render::{TextureReloads, ViewportShows};
+use xrf_editor_render::{Renderer, TextureReloads, ViewportShows};
 use xrf_renderer::RenderViewportId;
 use xrf_world::WorldLevelSource;
 
 use crate::model::{SelectedVisual, VisualModels, VisualRenderSource};
 
-/// Draw the open model in a viewport, `detail` down its collapse chain, its textures read by the renderer; no session
+/// Draw the open model in a viewport, `detail` down its collapse chain, its textures read by the renderer with its
+/// tree's shader overrides; no session
 /// draws none. Answers the scene drawn, which the viewport's load reports name, or none. Off the main thread, as every
 /// show is, its ticket taken first so a model asked for later is never replaced by this one.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "show_model")]
+#[expect(
+  clippy::too_many_arguments,
+  reason = "Tauri injects each managed state as an argument of its own"
+)]
 pub(crate) async fn visuals_show_model(
   shows: State<'_, ViewportShows>,
+  renderer: State<'_, Renderer>,
   reloads: State<'_, TextureReloads>,
   models: State<'_, VisualModels>,
   assets: State<'_, AssetMountState>,
@@ -30,6 +36,7 @@ pub(crate) async fn visuals_show_model(
       let visual: Arc<SessionSnapshot<SelectedVisual>> = models.require(session_id)?;
 
       reloads.watch(&visual.description.roots);
+      renderer.override_shaders(&assets.search(&visual.description.roots)?);
 
       log::info!(
         "Showing model '{}' in native viewport {viewport} at detail {detail}",

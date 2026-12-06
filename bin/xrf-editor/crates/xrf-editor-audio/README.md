@@ -25,7 +25,7 @@ are `xrf-audio`. This crate knows no domain: the archives plugin, for one, opens
 
 - A window's previews close when its page reloads or the window closes.
 - The application mutes while no window has the focus, if the settings say so.
-- Steam Audio loads from the packaged resources, else from the checkout's `.sdks/steam-audio`.
+- Steam Audio loads from the resources' `bin/`, which the Tauri maps fill in a development build too.
 - The server shuts down when the application exits.
 
 ## Checks

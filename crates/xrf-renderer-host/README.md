@@ -1,8 +1,8 @@
 # xrf-renderer-host
 
-Host-side pieces for [xrf-renderer](../xrf-renderer/README.md): window hosts for viewports, the renderer's file
-resources, texture resolution, and the on-disk pipeline cache. It has no application shell, so the editor and other
-native hosts build their renderer from the same pieces.
+Host-side pieces for [xrf-renderer](../xrf-renderer/README.md): window hosts for viewports, the native libraries the
+renderer loads, a game tree's shader overrides, texture resolution, and the on-disk pipeline cache. It has no
+application shell, so the editor and other native hosts build their renderer from the same pieces.
 
 ## Windows
 
@@ -25,10 +25,19 @@ To close it, detach its viewports, wait for `RenderQueue::wait_handled`, then dr
 thread. Dropping it while a host is held leaks the window and logs an error. Pass a clone for cheaply cloned window
 types such as SDL's. It supports Win32 windows only.
 
-## Resources
+## Libraries
 
-`PackagedRenderResources::locate(resource_dir)` reads the renderer resources from `resources/renderer` in a packaged
-application, or from the renderer checkout (`RENDER_RESOURCES_SOURCE`) in development builds, and logs which it used.
+`RendererLibraries::new(layout)` finds DXC and the DLSS runtimes flat in the install's `bin/`
+([xrf-directories](../xrf-directories/README.md)) and nowhere else; a development build stages them into
+`target/<profile>/bin/`. The renderer's pictures and tables are compiled into it.
+
+## Shader overrides
+
+`ShaderOverrides::read(&search)` reads the renderer's shader sources a game tree holds under `shaders\xrf`, through
+the tree as any game file is read, archives included. Each file mirrors an embedded module's path
+(`EmbeddedShaders`). The result goes to the renderer as `RenderCommand::ShaderOverrides`. Files the same as their
+embedded module, as the shipped sources are, are not counted as overrides, and a file named after no module is
+ignored.
 
 ## Textures
 

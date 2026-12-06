@@ -17,8 +17,9 @@ cargo make run-game --root C:\Games\anomaly --start all
 `run-game` runs that build and passes every argument after the task name to the game.
 
 - `--root <path>` names the game tree: an installation with archives (Anomaly), a folder of volumes, or loose
-  `gamedata`, mounted as the tools mount it (`GameFileSystem`). The tree stays mounted, its configs, materials and
-  audio kept (`GameHost`), for every game the run starts.
+  `gamedata`, mounted as the tools mount it (`GameFileSystem`). Without it the tree is the folder holding
+  `xrf-game.exe`, so the extracted archive plays from an installation's root. The tree stays mounted, its configs,
+  materials and audio kept (`GameHost`), for every game the run starts.
 - `--start <spawn>` starts a new game at once from `spawns\<spawn>.spawn`, as the console's `start <spawn>` does; a
   spawn is named, never a path. The level is the one the spawn's actor stands on, and the game refuses a spawn with no
   actor. Without `--start` or `--replay` the game opens on its [menu](#the-menu) and no game runs until `start` starts
@@ -44,6 +45,17 @@ cargo make run-game --root C:\Games\anomaly --start all
   no input and opens no port.
 - `--window-input on|off` (default `on`) sets whether window keyboard, mouse and gamepads play. `off` leaves only the
   endpoint input, so an agent-driven pose holds whatever reaches the focused window ([Window input](#window-input)).
+- `--export-shaders [folder]` writes the shaders compiled into the game as `.wgsl` files, to `gamedata\shaders\xrf`
+  under the tree when no folder is named, and quits.
+
+### Shader overrides
+
+The renderer's shaders are compiled into the game, and the archive also ships their sources in
+`gamedata\shaders\xrf`. When the tree mounts, the game reads that folder through the tree as it reads any game file
+(`ShaderOverrides` in [xrf-renderer-host](../../crates/xrf-renderer-host/README.md)). A file whose text differs from
+the compiled copy replaces the module of the same path, and a file the renderer has no module for is warned of and
+ignored. Overrides compile with every runtime check on. A module whose overrides fail to compile, or whose bindings no longer match the game, draws from its compiled
+copy and logs a warning naming the files. `--export-shaders` writes the compiled sources a build reads.
 
 ### Keys
 
@@ -394,8 +406,8 @@ loop and its thread, the world's level and view provider, and the load waiting o
 renderer and its pipelines stay. A game that does not open is logged and leaves no game, unless the bridge started it
 with `--start`, which ends the run. The load runs on its own thread (`GameOpening`), mounting the tree first in the
 run's first load, while the main thread starts the app and draws the loading view; `GameFlow` moves from Loading to
-Playing once the level has streamed. `GameSession` opens the level, sound (`GameSound`: Steam Audio from `.sdks` or
-`resources/audio/steam-audio` beside the executable, dry without it), world view and a new `GameState`:
+Playing once the level has streamed. `GameSession` opens the level, sound (`GameSound`: Steam Audio from the install's
+`bin/`, which the build script stages in `target/<profile>/bin/`; dry without it), world view and a new `GameState`:
 
 - objects from `spawns\<spawn>.spawn` in the registry (`xrf-game-objects`), with the spawn actor as player, read once
   with the game graph and patrols (`GameFileSystem::read_spawn`, `GameSpawn`); the level is the actor's game vertex's

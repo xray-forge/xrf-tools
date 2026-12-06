@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use clap::Parser;
+use xrf_directories::InstallLayout;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementMode;
 use xrf_game_settings::GamePreset;
@@ -18,7 +19,8 @@ use crate::session::game_recording_request::GameRecordingRequest;
 #[derive(Clone, Debug, Default, Parser)]
 #[command(name = "xrf-game", version, about = "The XRF game")]
 pub struct GameArguments {
-  /// X-Ray game tree root: unpacked `gamedata` or packed archives.
+  /// X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the
+  /// folder holding the executable.
   #[arg(long)]
   pub root: Option<PathBuf>,
   /// Spawn to start a new game from at once (`all` for `spawns\all.spawn`), as the console's `start` does; the level is
@@ -59,6 +61,10 @@ pub struct GameArguments {
   /// agent-driven run holds its pose until `window_input on`; close and resize work either way.
   #[arg(long, value_enum, value_name = "ON|OFF", default_value_t)]
   pub window_input: GameWindowInputArgument,
+  /// Writes the shaders compiled into the game as `.wgsl` files to the folder named, `gamedata\shaders\xrf` under the
+  /// tree without one, and quits: the sources a file of the same path under the tree's `shaders\xrf` overrides.
+  #[arg(long, value_name = "FOLDER", num_args = 0..=1)]
+  pub export_shaders: Option<Option<PathBuf>>,
   /// Per-run setting as a dotted path and value (`view.shadows.resolution=4096`), repeatable, applied in order and
   /// never saved.
   #[arg(long = "set", value_name = "PATH=VALUE")]
@@ -66,15 +72,34 @@ pub struct GameArguments {
 }
 
 impl GameArguments {
-  /// Returns the game tree every game of the run is started on.
+  /// Returns the game tree every game of the run is started on: `--root`, or else the folder holding the executable.
   ///
   /// # Errors
   ///
-  /// Returns an error when no tree is named.
+  /// Returns an error when no tree is named and the executable's folder cannot be found.
   pub fn read_tree(&self) -> XrfResult<PathBuf> {
-    self.root.clone().ok_or_else(|| {
-      XrfError::new_invalid_error("name the game tree to play with --root <path>, and a game to start with --start all")
-    })
+    if let Some(root) = &self.root {
+      return Ok(root.clone());
+    }
+
+    InstallLayout::locate_executable()
+      .map(|layout| layout.get_root().to_path_buf())
+      .ok_or_else(|| {
+        XrfError::new_invalid_error("the executable's folder is unknown: name the game tree with --root <path>")
+      })
+  }
+
+  /// Returns the folder `--export-shaders` writes the game's shaders to, `None` when it is not given.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when it names no folder and no tree is found (`read_tree`).
+  pub fn read_shader_export(&self) -> XrfResult<Option<PathBuf>> {
+    match &self.export_shaders {
+      None => Ok(None),
+      Some(Some(folder)) => Ok(Some(folder.clone())),
+      Some(None) => Ok(Some(self.read_tree()?.join("gamedata").join("shaders").join("xrf"))),
+    }
   }
 
   /// Returns the movement mode every game of the run plays in.
@@ -90,7 +115,7 @@ impl GameArguments {
   ///
   /// # Errors
   ///
-  /// Returns an error when no tree is named, the arguments conflict (`check_start`, `check_replay`), the spawn name is
+  /// Returns an error when no tree is found, the arguments conflict (`check_start`, `check_replay`), the spawn name is
   /// no name, or the replay header cannot be read.
   pub fn read_start(&self) -> XrfResult<Option<GameLoadRequest>> {
     let tree: PathBuf = self.read_tree()?;

@@ -9,7 +9,6 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
-use crate::tests::support::test_render_resources::TestRenderResources;
 use crate::thread::gpu::gpu_state::GpuState;
 
 /// One texel of `format`, standing for a map the rain's parameters bind.
@@ -40,7 +39,7 @@ fn the_rings_draw_into_their_first_level_and_reduce_into_the_rest() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let gpu: GpuState = build_test_gpu(context, &shaders, &TestRenderResources::checkout()).unwrap();
+  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
   let scope: wgpu::ErrorScopeGuard = device.push_error_scope(wgpu::ErrorFilter::Validation);
   let passes: LevelPasses<'_> = gpu.get_level_passes(&shaders);

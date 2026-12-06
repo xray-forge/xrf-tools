@@ -44,7 +44,6 @@ whether a running binary reports it.
 | `Runtime`     | Read by a running binary; set by whoever starts it                            |
 | `PassThrough` | Read by a third-party library (`RUST_LOG`, WebView2's); the editor reports it |
 | `Build`       | Read during the build, by a build script, `cargo make` or CI                  |
-| `Internal`    | Set by a build script for the compiler; listed so the name is not reused      |
 
 Build scripts read their variables with `std::env` (as xrf-build-info's emitter does); the table still documents them.
 

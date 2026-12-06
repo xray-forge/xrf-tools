@@ -5,9 +5,10 @@ use tauri::webview::{PageLoadEvent, PageLoadPayload, WebviewWindow};
 use tauri::{AppHandle, Manager, RunEvent, Runtime, Webview, WindowEvent};
 use xrf_cache::AppCache;
 use xrf_editor_core::execution::ExecutionState;
+use xrf_directories::InstallLayout;
 use xrf_editor_core::window::{WindowCloseApprovals, WindowHandles};
 use xrf_renderer::{RenderQueue, RenderWorkers};
-use xrf_renderer_host::{DiskCacheStore, PackagedRenderResources};
+use xrf_renderer_host::{DiskCacheStore, RendererLibraries};
 
 use crate::device::RenderDeviceWatchers;
 use crate::renderer::Renderer;
@@ -15,11 +16,11 @@ use crate::texture::TextureReloads;
 use crate::viewport::{RenderViewports, ViewportShows};
 use crate::world::WorldState;
 
-/// The `render` plugin: the native renderer (`Renderer`, its loaders on the application's pool, its resources and the
-/// driver's pipeline cache on disk) and the units its commands and every domain's show take what they touch from: the
-/// world it draws (`WorldState`), the shows asked of each viewport (`ViewportShows`), the viewports in each window
-/// (`RenderViewports`), the pages watching the GPU it draws on (`RenderDeviceWatchers`) and the drawn textures kept
-/// current with their files (`TextureReloads`). It knows no domain: each shows its own documents through these units.
+/// The `render` plugin: the native renderer (`Renderer`, its loaders on the application's pool, its native libraries
+/// and the driver's pipeline cache on disk) and the units its commands and every domain's show take what they touch
+/// from: the world it draws (`WorldState`), the shows asked of each viewport (`ViewportShows`), the viewports in each
+/// window (`RenderViewports`), the pages watching the GPU it draws on (`RenderDeviceWatchers`) and the drawn textures
+/// kept current with their files (`TextureReloads`). It knows no domain: each shows its own documents through these units.
 /// Its hooks detach a window's viewports and its device watch as a page starts loading over them or the window closes,
 /// and stop the renderer as the application exits.
 pub struct RenderPlugin;
@@ -31,8 +32,9 @@ impl RenderPlugin {
       .setup(|application, _| {
         // The renderer's loaders run on the application's one pool, beside every other job.
         let workers: RenderWorkers = RenderWorkers::new(application.state::<ExecutionState>().get_pool());
-        let resources: PackagedRenderResources =
-          PackagedRenderResources::locate(application.path().resource_dir().ok().as_deref());
+        // Tauri resolves its resources to the install's root, the executable's folder on Windows.
+        let libraries: RendererLibraries =
+          RendererLibraries::new(application.path().resource_dir().ok().map(InstallLayout::new));
         // The driver's compiled pipelines, kept between runs where the backend keeps them.
         let store: Option<DiskCacheStore> = application
           .try_state::<AppCache>()
@@ -40,7 +42,7 @@ impl RenderPlugin {
 
         let world: WorldState = WorldState::new(workers.clone());
         let watchers: RenderDeviceWatchers = RenderDeviceWatchers::default();
-        let queue: RenderQueue = RenderQueue::new(workers, Arc::new(resources), world.as_render_world())
+        let queue: RenderQueue = RenderQueue::new(workers, Arc::new(libraries), world.as_render_world())
           .with_device_sink(Arc::new(watchers.clone()));
         let renderer: Renderer = Renderer::new(match store {
           Some(store) => queue.with_cache_store(Arc::new(store)),

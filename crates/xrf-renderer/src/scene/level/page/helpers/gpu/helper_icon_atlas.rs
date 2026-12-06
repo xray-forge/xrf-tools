@@ -2,8 +2,8 @@ use image::RgbaImage;
 use image::imageops::FilterType;
 use xrf_error::{XrfError, XrfResult};
 
+use crate::asset::render_assets::RenderAssets;
 use crate::contract::overlay::render_helper_icon::RENDER_HELPER_ICONS;
-use crate::host::render_resources::RenderResources;
 
 /// The helpers' icons as one texture: a cell each, [`RENDER_HELPER_ICONS`] row by row, white pictures outlined in
 /// black that a helper tints by its kind's colour, with mips down to an eighth of a cell.
@@ -13,7 +13,7 @@ pub(crate) struct HelperIconAtlas {
 }
 
 impl HelperIconAtlas {
-  /// The atlas's path in the renderer's bundle, which the generator writes (`cargo make generate-helper-icons`).
+  /// The atlas's path in the renderer's assets, which the generator writes (`cargo make generate-helper-icons`).
   pub(crate) const PATH: &'static str = "helpers/icons.png";
 
   /// Pixels a cell spans each way, cells a row, and the pixels a cell's picture leaves clear round it, so neither its
@@ -34,14 +34,13 @@ impl HelperIconAtlas {
     )
   }
 
-  /// The atlas read from `bundle`, with its mips.
+  /// The atlas from the renderer's assets, with its mips.
   ///
   /// # Errors
   ///
-  /// Returns an error where the bundle does not hold it, it does not decode, or it is not the size its icons make.
-  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, resources: &dyn RenderResources) -> XrfResult<Self> {
-    let image: RgbaImage =
-      image::load_from_memory_with_format(&resources.read_bundled(Self::PATH)?, image::ImageFormat::Png)
+  /// Returns an error where it does not decode or is not the size its icons make.
+  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> XrfResult<Self> {
+    let image: RgbaImage = image::load_from_memory_with_format(RenderAssets::read(Self::PATH)?, image::ImageFormat::Png)
         .map_err(|error| XrfError::new_internal_error(format!("The helper icon atlas does not decode: {error}")))?
         .to_rgba8();
     let (width, height) = Self::get_size(RENDER_HELPER_ICONS.len());

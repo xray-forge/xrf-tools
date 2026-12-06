@@ -16,9 +16,10 @@ sdl3 = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-host = { workspace = true }
 
-# Loads SDL's library by its full path before the first call into it.
+# Loads SDL's library by its full path, from the install's `bin/`, before the first call into it.
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
+xrf-directories = { workspace = true }
 
 [lints]
 workspace = true

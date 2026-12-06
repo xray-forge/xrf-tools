@@ -34,7 +34,6 @@ fn reports_only_what_a_running_binary_reads() {
   assert!(names.contains(&"XRF_RENDER_BACKEND"));
   assert!(names.contains(&"RUST_LOG"));
   assert!(!names.contains(&"XRF_BUILD_KIND"));
-  assert!(!names.contains(&"XRF_DLSS_RUNTIME"));
   assert!(
     EnvFlags::list_read_by("xrf-cli")
       .iter()

@@ -191,16 +191,6 @@ impl EnvFlags {
     "Location of the libclang that `bindgen` uses to generate the DLSS bindings.",
   );
 
-  pub const DLSS_RUNTIME: PathFlag = PathFlag::new(EnvFlag {
-    name: "XRF_DLSS_RUNTIME",
-    kind: EnvFlagKind::Internal,
-    value: EnvFlagValue::Path,
-    default: "set by the build script",
-    readers: &["xrf-dlss"],
-    condition: Some("builds with the `dlss` feature"),
-    description: "SDK runtime directory compiled into the binary as the last place to look for the DLSS library.",
-  });
-
   /// Every variable, in the order the document lists them.
   pub const ALL: &'static [EnvFlag] = &[
     *Self::RENDER_BACKEND.get_flag(),
@@ -227,11 +217,10 @@ impl EnvFlags {
     *Self::DLSS_SDK.get_flag(),
     *Self::VULKAN_SDK.get_flag(),
     *Self::LIBCLANG_PATH.get_flag(),
-    *Self::DLSS_RUNTIME.get_flag(),
   ];
 
   /// The document's sections: each kind with its title and summary.
-  const SECTIONS: [(EnvFlagKind, &'static str, &'static str); 4] = [
+  const SECTIONS: [(EnvFlagKind, &'static str, &'static str); 3] = [
     (
       EnvFlagKind::Runtime,
       "Runtime",
@@ -246,11 +235,6 @@ impl EnvFlags {
       EnvFlagKind::Build,
       "Build",
       "Read during the build, by a build script or CI.",
-    ),
-    (
-      EnvFlagKind::Internal,
-      "Internal",
-      "Set by a build script for the compiler. Never set them by hand; they are listed so the names are not reused.",
     ),
   ];
 

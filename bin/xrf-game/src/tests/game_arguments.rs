@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use clap::Parser;
 use xrf_game_wire::{GameLaunch, GameLaunchMode};
 
@@ -104,6 +106,34 @@ fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
 
   assert_eq!(request.spawn, "all");
   assert_eq!(request.game, GameLoadSource::New { seed: 7 });
+}
+
+#[test]
+fn plays_the_named_root_or_else_the_folder_holding_the_executable() {
+  assert_eq!(
+    parse(&["xrf-game", "--root", "r"]).read_tree().expect("the root reads"),
+    PathBuf::from("r")
+  );
+  assert_eq!(
+    parse(&["xrf-game"]).read_tree().expect("the executable's folder reads"),
+    std::env::current_exe()
+      .expect("the test executable is known")
+      .parent()
+      .expect("the test executable sits in a folder")
+  );
+}
+
+#[test]
+fn exports_shaders_to_the_named_folder_or_else_under_the_tree() {
+  assert_eq!(parse(&["xrf-game", "--root", "r"]).read_shader_export().expect("reads"), None);
+  assert_eq!(
+    parse(&["xrf-game", "--export-shaders", "out"]).read_shader_export().expect("reads"),
+    Some(PathBuf::from("out"))
+  );
+  assert_eq!(
+    parse(&["xrf-game", "--root", "r", "--export-shaders"]).read_shader_export().expect("reads"),
+    Some(PathBuf::from("r").join("gamedata").join("shaders").join("xrf"))
+  );
 }
 
 #[test]

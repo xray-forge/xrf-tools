@@ -16,10 +16,10 @@ mod sdk {
   use std::env;
   use std::path::PathBuf;
 
-  /// The SDK's directories for a target: its static libraries and its runtime library.
+  /// The SDK's directory of static libraries for a target. Its runtime library is never named here: a binary loads it
+  /// from its install's `bin/`, not from where the SDK lay at build time.
   struct Platform {
     libraries: &'static str,
-    runtime: &'static str,
   }
 
   /// Whether bindgen loads the libclang `cargo make fetch-sdks` placed in `.sdks/libclang` on a Windows host, where
@@ -40,11 +40,9 @@ mod sdk {
     let platform: Platform = match (os.as_str(), arch.as_str()) {
       ("windows", "x86_64") => Platform {
         libraries: "lib/Windows_x86_64/x64",
-        runtime: "lib/Windows_x86_64/rel",
       },
       ("linux", "x86_64") => Platform {
         libraries: "lib/Linux_x86_64",
-        runtime: "lib/Linux_x86_64/rel",
       },
       // NVIDIA ships no libraries for the target, macOS among them.
       _ => return,
@@ -65,10 +63,6 @@ mod sdk {
     println!(
       "cargo::rustc-link-search=native={}",
       sdk.join(platform.libraries).display()
-    );
-    println!(
-      "cargo::rustc-env=XRF_DLSS_RUNTIME={}",
-      sdk.join(platform.runtime).display()
     );
 
     match os.as_str() {

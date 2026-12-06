@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use wgpu::util::StagingBelt;
 
 use crate::contract::ui_overlay::render_ui_overlay::RenderUiOverlay;
@@ -10,11 +8,9 @@ use crate::contract::ui_overlay::render_ui_overlay_textures::RenderUiOverlayText
 use crate::contract::ui_overlay::render_ui_overlay_vertex::RenderUiOverlayVertex;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::host::render_resources::RenderResources;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
-use crate::tests::support::test_render_resources::TestRenderResources;
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
@@ -161,8 +157,7 @@ fn hands_a_ui_overlay_brought_up_while_starting_on_to_the_running_gpu() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let resources: Arc<dyn RenderResources> = Arc::new(TestRenderResources::checkout());
-  let mut starting: StartingGpu = StartingGpu::begin(context, &shaders, &create_workers(), &resources, None).unwrap();
+  let mut starting: StartingGpu = StartingGpu::begin(context, &shaders, &create_workers(), None).unwrap();
   let mut ui_overlay: ViewportUiOverlay = create_ui_overlay();
   let mut encoder: FrameEncoder = starting.begin_encoder();
 

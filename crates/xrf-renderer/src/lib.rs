@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod asset;
 pub(crate) mod camera;
 pub(crate) mod capture;
 pub(crate) mod context;
@@ -209,7 +210,7 @@ pub use crate::host::render_asset_source::{RenderAssetSource, get_texture_name};
 pub use crate::host::render_cache_store::RenderCacheStore;
 pub use crate::host::render_device_sink::RenderDeviceSink;
 pub use crate::host::render_event_sink::RenderEventSink;
-pub use crate::host::render_resources::{RENDER_RESOURCES_SOURCE, RenderResources};
+pub use crate::host::library_locator::LibraryLocator;
 pub use crate::host::render_window_host::RenderWindowHost;
 pub use crate::host::weather::flares::render_flare::RenderFlare;
 pub use crate::host::weather::flares::render_lens_flare::RenderLensFlare;
@@ -237,6 +238,7 @@ pub use crate::host::world::render_world::RenderWorld;
 pub use crate::host::world::view::render_view_frame::RenderViewFrame;
 pub use crate::host::world::view::render_view_input::RenderViewInput;
 pub use crate::host::world::view::render_view_sequence_capture::RenderViewSequenceCapture;
+pub use crate::shader::embedded_shaders::EmbeddedShaders;
 pub use crate::lighting::lamp::light_animation::get_interpolated_color;
 pub use crate::lighting::weather::render_clouds::RenderClouds;
 pub use crate::lighting::weather::render_fog::RenderFog;

@@ -1,0 +1,44 @@
+use std::path::{Path, PathBuf};
+
+use xrf_error::XrfResult;
+
+/// The WGSL modules compiled into the renderer, as the build script lists them from the crate's `shaders/` folder: each
+/// by the name an `#import` gives it, its path under `shaders/` without the extension. An application overrides one
+/// by handing the renderer a source under the same name (`RenderCommand::ShaderOverrides`).
+pub struct EmbeddedShaders;
+
+impl EmbeddedShaders {
+  /// Extension of a module's file.
+  pub const EXTENSION: &'static str = "wgsl";
+
+  const MODULES: &'static [(&'static str, &'static str)] = include!(concat!(env!("OUT_DIR"), "/shader_modules.rs"));
+
+  /// Every module's name and source.
+  pub fn list() -> &'static [(&'static str, &'static str)] {
+    Self::MODULES
+  }
+
+  /// The file of module `name` under `folder`: its name's path with the module extension.
+  pub fn get_file(folder: &Path, name: &str) -> PathBuf {
+    folder.join(format!("{name}.{}", Self::EXTENSION))
+  }
+
+  /// Writes every module under `folder` as its file (`get_file`), creating folders as needed; answers how many.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a folder cannot be created or a file cannot be written.
+  pub fn export(folder: &Path) -> XrfResult<usize> {
+    for (name, source) in Self::MODULES {
+      let file: PathBuf = Self::get_file(folder, name);
+
+      if let Some(parent) = file.parent() {
+        std::fs::create_dir_all(parent)?;
+      }
+
+      std::fs::write(&file, source)?;
+    }
+
+    Ok(Self::MODULES.len())
+  }
+}

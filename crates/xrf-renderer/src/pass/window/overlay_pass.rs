@@ -1,7 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineMap, RasterContext, RenderPipelineDescription, VertexLayout};
 
-use crate::host::render_resources::RenderResources;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::window::overlay_draw::OverlayDraw;
 use crate::pass::window::overlay_parameters::OverlayParameters;
@@ -18,7 +17,7 @@ pub(crate) struct OverlayPass {
   view_layout: wgpu::BindGroupLayout,
   /// The helper icon atlas and its sampler, bound as the icons' third group.
   atlas_layout: wgpu::BindGroupLayout,
-  /// None where the bundle holds no atlas it can read, and no icon is drawn.
+  /// None where the atlas does not decode, and no icon is drawn.
   atlas: Option<wgpu::BindGroup>,
   /// The lines', the sun's, the points', the helpers' wires' and icons', one set a window format, built on first use.
   pipelines: PipelineMap<wgpu::TextureFormat, OverlayPipelines>,
@@ -29,13 +28,12 @@ impl OverlayPass {
     queue: &wgpu::Queue,
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,
-    resources: &dyn RenderResources,
   ) -> Self {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = OverlayParameters::create_layout(device);
     let atlas_layout: wgpu::BindGroupLayout = Self::create_atlas_layout(device);
-    let atlas: Option<wgpu::BindGroup> = HelperIconAtlas::new(device, queue, resources)
+    let atlas: Option<wgpu::BindGroup> = HelperIconAtlas::new(device, queue)
       .inspect_err(|error| log::error!("Helper icons not drawn: {error}"))
       .ok()
       .map(|atlas| {

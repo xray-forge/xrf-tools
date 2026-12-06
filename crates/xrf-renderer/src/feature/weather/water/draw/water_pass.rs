@@ -38,7 +38,6 @@ use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::host::render_resources::RenderResources;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 
@@ -84,7 +83,6 @@ impl WaterPass {
     queue: &wgpu::Queue,
     source: PipelineSource<'_>,
     [view_layout, scene_layout, texture_layout]: [&wgpu::BindGroupLayout; 3],
-    resources: &dyn RenderResources,
   ) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
@@ -114,7 +112,7 @@ impl WaterPass {
         Self::create_pipelines(source, &layouts, &request_layout, &parameter_layouts)?,
       ),
       blur: WaterBlurPass::new(source)?,
-      maps: RefractiveWaterMaps::new(device, queue, resources, &nothing),
+      maps: RefractiveWaterMaps::new(device, queue, &nothing),
       nothing,
       no_rays: WaterRays::new(device, "water nothing", 0),
       layouts,

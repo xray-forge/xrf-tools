@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::task::Waker;
@@ -147,7 +148,13 @@ impl GameOpening {
 
         log::info!("Configs opened, system.ltx resolved, in {:.1?}", opened.elapsed());
 
-        XrfResult::Ok((configs, tree.read_materials()?))
+        // Overrides that do not read leave the game drawing with the embedded shaders.
+        let shaders: BTreeMap<String, String> = tree.read_shader_overrides().unwrap_or_else(|error| {
+          log::warn!("The shader overrides did not read, so the embedded shaders draw: {error}");
+          BTreeMap::new()
+        });
+
+        XrfResult::Ok((configs, tree.read_materials()?, shaders))
       },
       || {
         progress.run(GameLoadStage::Spawn, || {
@@ -156,12 +163,12 @@ impl GameOpening {
         })
       },
     );
-    let (configs, materials) = host_parts?;
+    let (configs, materials, shaders) = host_parts?;
     let audio: LevelAudio = {
       xrf_profiler::scope!("load audio");
       GameSound::start()?
     };
-    let host: Arc<GameHost> = Arc::new(GameHost::new(tree, configs, materials, audio));
+    let host: Arc<GameHost> = Arc::new(GameHost::new(tree, configs, materials, audio).with_shader_overrides(shaders));
 
     // Kept by the flow before the spawn is looked at, so a spawn that does not read leaves the host for the next start.
     tell(GameOpened::Host(Arc::clone(&host)));

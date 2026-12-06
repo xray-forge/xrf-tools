@@ -181,9 +181,9 @@ impl RenderThread {
       return;
     }
 
-    let dxc: Option<PathBuf> = self.resources.locate_bundled(GpuContext::DXC_LIBRARY);
+    let dxc: Option<PathBuf> = self.libraries.locate_library(GpuContext::DXC_LIBRARY);
     let dlss: Option<PathBuf> =
-      locate_dlss_runtime(self.resources.as_ref()).and_then(|library| library.parent().map(PathBuf::from));
+      locate_dlss_runtime(self.libraries.as_ref()).and_then(|library| library.parent().map(PathBuf::from));
     let started: XrfResult<StartingGpu> = GpuContext::create_preferred(
       RenderBackend::get_asked(self.settings.backend),
       self.settings.gpu,
@@ -197,7 +197,6 @@ impl RenderThread {
         context,
         &self.shaders,
         &self.workers,
-        &self.resources,
         self.store.as_ref(),
       )
     });

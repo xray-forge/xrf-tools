@@ -52,7 +52,6 @@ pub use crate::record::game_recording_line::GameRecordingLine;
 pub use crate::record::game_replay::GameReplay;
 pub use crate::record::game_replay_check::GameReplayCheck;
 pub use crate::record::game_state_digest::GameStateDigest;
-pub use crate::render::game_render_resources::GameRenderResources;
 pub use crate::render::game_view::GameView;
 pub use crate::run::game_run::GameRun;
 pub use crate::session::game_load_request::GameLoadRequest;

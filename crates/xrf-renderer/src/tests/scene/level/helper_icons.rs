@@ -4,8 +4,8 @@ use image::{Rgba, RgbaImage};
 use resvg::{tiny_skia, usvg};
 use serde_json::{Value, json};
 
+use crate::asset::render_assets::RenderAssets;
 use crate::contract::overlay::render_helper_icon::{RENDER_HELPER_ICONS, RenderHelperIcon};
-use crate::host::render_resources::RENDER_RESOURCES_SOURCE;
 use crate::scene::level::page::helpers::gpu::helper_icon_atlas::HelperIconAtlas;
 
 /// Where the icons' manifest and the pictures exported for it stand, which only the generator reads.
@@ -63,10 +63,11 @@ fn the_manifest_names_every_icon_in_the_atlas_order() {
 }
 
 #[test]
-fn the_bundled_atlas_holds_a_cell_for_every_icon() {
-  let atlas: RgbaImage = image::open(PathBuf::from(RENDER_RESOURCES_SOURCE).join(HelperIconAtlas::PATH))
-    .expect("the atlas is bundled")
-    .to_rgba8();
+fn the_embedded_atlas_holds_a_cell_for_every_icon() {
+  let atlas: RgbaImage =
+    image::load_from_memory(RenderAssets::read(HelperIconAtlas::PATH).expect("the atlas is embedded"))
+      .expect("the atlas decodes")
+      .to_rgba8();
 
   assert_eq!(atlas.dimensions(), HelperIconAtlas::get_size(RENDER_HELPER_ICONS.len()));
   // Each cell draws its picture, in white within its margin.
@@ -89,10 +90,10 @@ fn the_bundled_atlas_holds_a_cell_for_every_icon() {
   }
 }
 
-/// Rasterises the exported pictures into the bundled atlas, each white outlined in black, centred in its cell within
+/// Rasterises the exported pictures into the embedded atlas, each white outlined in black, centred in its cell within
 /// its margin; run by `cargo make generate-helper-icons` after the pictures are exported.
 #[test]
-#[ignore = "rewrites the bundled atlas; run through `cargo make generate-helper-icons`"]
+#[ignore = "rewrites the embedded atlas; run through `cargo make generate-helper-icons`"]
 fn generate_helper_icon_atlas() {
   let (width, height) = HelperIconAtlas::get_size(RENDER_HELPER_ICONS.len());
   let drawn: u32 = HelperIconAtlas::CELL - HelperIconAtlas::MARGIN * 2;
@@ -147,7 +148,7 @@ fn generate_helper_icon_atlas() {
     }
   }
 
-  let out: PathBuf = PathBuf::from(RENDER_RESOURCES_SOURCE).join(HelperIconAtlas::PATH);
+  let out: PathBuf = PathBuf::from(RenderAssets::SOURCE).join(HelperIconAtlas::PATH);
 
   std::fs::create_dir_all(out.parent().expect("the atlas stands in a folder")).expect("the folder is made");
   atlas.save(&out).expect("the atlas is written");

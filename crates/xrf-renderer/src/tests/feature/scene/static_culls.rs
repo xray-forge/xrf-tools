@@ -36,7 +36,6 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
-use crate::tests::support::test_render_resources::TestRenderResources;
 use crate::tests::support::test_source::EmptySource;
 use crate::thread::gpu::gpu_state::GpuState;
 
@@ -344,7 +343,7 @@ fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut gpu: GpuState = build_test_gpu(context, &shaders, &TestRenderResources::checkout()).unwrap();
+  let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut scene: StaticScene = StaticScene::new(&gpu.context.device, &gpu.context.queue);
@@ -422,7 +421,7 @@ fn draws_a_first_person_object_whole_and_casts_no_shadow() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut gpu: GpuState = build_test_gpu(context, &shaders, &TestRenderResources::checkout()).unwrap();
+  let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut scene: StaticScene = StaticScene::new(&gpu.context.device, &gpu.context.queue);
@@ -485,7 +484,7 @@ fn a_second_view_of_a_shared_scene_counts_its_own_cull_alone() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let mut gpu: GpuState = build_test_gpu(context, &shaders, &TestRenderResources::checkout()).unwrap();
+  let mut gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut scene: StaticScene = StaticScene::new(&gpu.context.device, &gpu.context.queue);

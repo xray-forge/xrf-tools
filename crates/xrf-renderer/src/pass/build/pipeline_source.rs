@@ -48,4 +48,12 @@ impl ShaderSource for PipelineSource<'_> {
   fn compose(&self, module: &str) -> XrfResult<String> {
     self.shaders.compose_for(module, self.device.features())
   }
+
+  fn list_overrides(&self, module: &str) -> Vec<String> {
+    self.shaders.list_overrides_for(module, self.device.features())
+  }
+
+  fn compose_shipped(&self, module: &str) -> XrfResult<String> {
+    self.shaders.compose_shipped_for(module, self.device.features())
+  }
 }

@@ -1,7 +1,7 @@
-use crate::host::render_resources::RenderResources;
+use crate::asset::render_assets::RenderAssets;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
-/// The refractive water's maps from the renderer's bundle (`water/`), uploaded once: the reflection's blue noise, the
+/// The refractive water's maps from the renderer's assets (`water/`), uploaded once: the reflection's blue noise, the
 /// perlin noise over the level, the waves' normal map, the wind layer, the caustics, the heights the parallax marches
 /// and the rain's ripples.
 pub(crate) struct RefractiveWaterMaps {
@@ -23,18 +23,12 @@ impl RefractiveWaterMaps {
   const HEIGHT: &str = "water/height.dds";
   const RIPPLES: &str = "water/ripples.dds";
 
-  /// Reads every map; one the bundle cannot give is `nothing`: the reflection's march unjittered, its blur unmixed,
-  /// the waves flat.
-  pub(crate) fn new(
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    resources: &dyn RenderResources,
-    nothing: &wgpu::TextureView,
-  ) -> Self {
+  /// Reads every map; one that does not decode is `nothing`: the reflection's march unjittered, its blur unmixed, the
+  /// waves flat.
+  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, nothing: &wgpu::TextureView) -> Self {
     let load = |path: &str| -> wgpu::TextureView {
-      resources
-        .read_bundled(path)
-        .and_then(|bytes| DecodedTexture::from_dds(&bytes))
+      RenderAssets::read(path)
+        .and_then(DecodedTexture::from_dds)
         .inspect_err(|error| log::error!("The refractive water reads no map '{path}': {error}"))
         .ok()
         .filter(|texture| {

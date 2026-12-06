@@ -5,7 +5,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_editor_render::{TextureReloads, ViewportShows};
+use xrf_editor_render::{Renderer, TextureReloads, ViewportShows};
 use xrf_renderer::RenderViewportId;
 use xrf_world::WorldLevelSource;
 
@@ -15,7 +15,8 @@ use crate::scene::{SceneRenderSource, SelectedScene, SelectedScenes, ShownScenes
 /// Draw the open scene in a viewport, or nothing without a session; answers the drawn scene's id, which the viewport's
 /// load reports carry, or none.
 ///
-/// Each object's model is compiled from its `.object` on demand, with textures from the scene's game data. A later show
+/// Each object's model is compiled from its `.object` on demand, with textures and shader overrides from the scene's
+/// game data. A later show
 /// on the same viewport wins over this one.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "show_scene")]
@@ -25,6 +26,7 @@ use crate::scene::{SceneRenderSource, SelectedScene, SelectedScenes, ShownScenes
 )]
 pub(crate) async fn levels_show_scene(
   shows: State<'_, ViewportShows>,
+  renderer: State<'_, Renderer>,
   shown: State<'_, ShownScenes>,
   reloads: State<'_, TextureReloads>,
   scenes: State<'_, SelectedScenes>,
@@ -39,6 +41,7 @@ pub(crate) async fn levels_show_scene(
       let scene: Arc<SessionSnapshot<SelectedScene>> = scenes.require(session_id)?;
 
       reloads.watch(&scene.game.roots);
+      renderer.override_shaders(&assets.search(&scene.game.roots)?);
       SceneReport::showing(&scene, viewport);
 
       let shown: ShownScenes = ShownScenes::clone(&shown);

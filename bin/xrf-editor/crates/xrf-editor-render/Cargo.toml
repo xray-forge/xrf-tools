@@ -19,6 +19,7 @@ tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 xrf-editor-core = { workspace = true }
 xrf-cache = { workspace = true }
+xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-job = { workspace = true }

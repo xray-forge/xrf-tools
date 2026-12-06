@@ -3,9 +3,9 @@
   reason = "restores the driver's pipeline cache from bytes wgpu cannot fully validate"
 )]
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use xrf_error::{XrfError, XrfResult};
 
@@ -17,13 +17,19 @@ use crate::pipeline::shader_source::ShaderSource;
 /// The shader modules and pipelines a renderer has made, kept by what they were made from: a module by name, a
 /// pipeline by its whole description, permutation and bind group layouts included. Asked for one it has, it hands it
 /// back; asked for one it lacks, it makes it, so precompiling a level's pipelines is asking for them ahead. A module
-/// hot reload changed is invalidated with every pipeline made from it. Every pipeline is made with the driver's own
-/// pipeline cache where the device keeps one, which a renderer saves and hands back at its next start.
+/// hot reload changed is invalidated with every pipeline made from it. A module composing overrides compiles with
+/// every runtime check, and one whose overrides fail, compiling or making a pipeline, falls back to its shipped
+/// source. Every pipeline is made with the driver's own pipeline cache where the device keeps one, which a renderer
+/// saves and hands back at its next start.
 #[derive(Default)]
 pub struct PipelineCache {
   modules: Mutex<HashMap<&'static str, wgpu::ShaderModule>>,
   render: Mutex<HashMap<RenderPipelineDescription, wgpu::RenderPipeline>>,
   compute: Mutex<HashMap<ComputePipelineDescription, wgpu::ComputePipeline>>,
+  /// Modules compiled from overrides, so a pipeline they fail is made again from the shipped source.
+  overridden: Mutex<HashSet<&'static str>>,
+  /// Modules whose overrides failed, drawn from their shipped source until invalidated.
+  shipped: Mutex<HashSet<&'static str>>,
   /// Bumped by every invalidation, so whoever keeps a pipeline it was handed knows to ask again.
   generation: AtomicU64,
   /// The driver's cache of compiled pipelines, where the device keeps one.
@@ -133,6 +139,30 @@ impl PipelineCache {
       return Ok(pipeline.clone());
     }
 
+    let pipeline: wgpu::RenderPipeline = match self.create_render_pipeline(device, source, description) {
+      Err(error) if self.is_overridden(description.module) => {
+        self.reject_overrides(source, description.module, &error);
+        self.create_render_pipeline(device, source, description)?
+      }
+      created => created?,
+    };
+
+    self
+      .render
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .insert(description.clone(), pipeline.clone());
+
+    Ok(pipeline)
+  }
+
+  /// Makes the render pipeline `description` describes from its module, compiled once.
+  fn create_render_pipeline(
+    &self,
+    device: &wgpu::Device,
+    source: &dyn ShaderSource,
+    description: &RenderPipelineDescription,
+  ) -> XrfResult<wgpu::RenderPipeline> {
     let module: wgpu::ShaderModule = self.get_module(device, source, description.module)?;
     let layout: wgpu::PipelineLayout = Self::create_layout(
       device,
@@ -149,7 +179,7 @@ impl PipelineCache {
       .iter()
       .map(|layout| Some(layout.to_wgpu()))
       .collect();
-    let pipeline: wgpu::RenderPipeline = Self::create_checked(device, description.label, || {
+    Self::create_checked(device, description.label, || {
       device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some(description.label),
         layout: Some(&layout),
@@ -171,15 +201,7 @@ impl PipelineCache {
         multiview_mask: None,
         cache: self.driver.as_ref(),
       })
-    })?;
-
-    self
-      .render
-      .lock()
-      .unwrap_or_else(PoisonError::into_inner)
-      .insert(description.clone(), pipeline.clone());
-
-    Ok(pipeline)
+    })
   }
 
   /// The compute pipeline `description` describes, made once.
@@ -202,11 +224,36 @@ impl PipelineCache {
       return Ok(pipeline.clone());
     }
 
+    let pipeline: wgpu::ComputePipeline = match self.create_compute_pipeline(device, source, description) {
+      Err(error) if self.is_overridden(description.module) => {
+        self.reject_overrides(source, description.module, &error);
+        self.create_compute_pipeline(device, source, description)?
+      }
+      created => created?,
+    };
+
+    self
+      .compute
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .insert(description.clone(), pipeline.clone());
+
+    Ok(pipeline)
+  }
+
+  /// Makes the compute pipeline `description` describes from its module, compiled once.
+  fn create_compute_pipeline(
+    &self,
+    device: &wgpu::Device,
+    source: &dyn ShaderSource,
+    description: &ComputePipelineDescription,
+  ) -> XrfResult<wgpu::ComputePipeline> {
     let module: wgpu::ShaderModule = self.get_module(device, source, description.module)?;
     let layout: wgpu::PipelineLayout =
       Self::create_layout(device, description.label, (&description.bind_group_layouts, 0));
     let constants: Vec<(&'static str, f64)> = description.constants.to_wgpu();
-    let pipeline: wgpu::ComputePipeline = Self::create_checked(device, description.label, || {
+
+    Self::create_checked(device, description.label, || {
       device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
         label: Some(description.label),
         layout: Some(&layout),
@@ -218,15 +265,7 @@ impl PipelineCache {
         },
         cache: self.driver.as_ref(),
       })
-    })?;
-
-    self
-      .compute
-      .lock()
-      .unwrap_or_else(PoisonError::into_inner)
-      .insert(description.clone(), pipeline.clone());
-
-    Ok(pipeline)
+    })
   }
 
   /// Makes every pipeline described ahead of the frames that draw with them, so none is compiled mid-frame.
@@ -269,12 +308,16 @@ impl PipelineCache {
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
       .retain(|description, _| description.module != module);
+    self.lock_overridden().remove(module);
+    self.lock_shipped().remove(module);
     self.generation.fetch_add(1, Ordering::AcqRel);
   }
 
   /// Forgets every module and pipeline.
   pub fn invalidate_all(&self) {
     self.modules.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    self.lock_overridden().clear();
+    self.lock_shipped().clear();
     self.render.lock().unwrap_or_else(PoisonError::into_inner).clear();
     self.compute.lock().unwrap_or_else(PoisonError::into_inner).clear();
     self.generation.fetch_add(1, Ordering::AcqRel);
@@ -295,11 +338,29 @@ impl PipelineCache {
       return Ok(compiled.clone());
     }
 
-    let code: String = source.compose(module)?;
+    let is_shipped: bool = self.lock_shipped().contains(module);
+
+    if !is_shipped && !source.list_overrides(module).is_empty() {
+      match Self::create_overridden(device, &source.compose(module)?, module) {
+        Ok(compiled) => {
+          self.lock_overridden().insert(module);
+          self
+            .modules
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(module, compiled.clone());
+
+          return Ok(compiled);
+        }
+        Err(error) => self.reject_overrides(source, module, &error),
+      }
+    }
+
+    let code: String = source.compose_shipped(module)?;
     let compiled: wgpu::ShaderModule = Self::create_checked(device, module, || {
-      // SAFETY: every module is the renderer's own. Its loops each end (a counted bound, a float bound a NaN also
-      // ends, or a ray query's traversal), and its storage buffers are bound through descriptors, which both backends
-      // bound-check in hardware (D3D12's views, Vulkan's robust buffer access), as they do image loads; the dynamic
+      // SAFETY: every shipped module is the renderer's own; overrides compile checked (`create_overridden`). Its
+      // loops each end (a counted bound, a float bound a NaN also ends, or a ray query's traversal), and its storage
+      // buffers are bound through descriptors, which both backends bound-check in hardware (D3D12's views, Vulkan's robust buffer access), as they do image loads; the dynamic
       // uniforms are read at fixed fields and constant-bounded indices. A texture binding array, which no hardware
       // checks and which is bound only up to the slots handed out, is indexed only by slots the renderer itself wrote
       // into its surface, model and light records from what its texture cache handed out; level data reaches it only
@@ -326,6 +387,45 @@ impl PipelineCache {
       .insert(module, compiled.clone());
 
     Ok(compiled)
+  }
+
+  /// Compiles a module that composes overrides. They are not the renderer's own, so every runtime check stays.
+  fn create_overridden(device: &wgpu::Device, code: &str, module: &str) -> XrfResult<wgpu::ShaderModule> {
+    Self::create_checked(device, module, || {
+      device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some(module),
+        source: wgpu::ShaderSource::Wgsl(code.into()),
+      })
+    })
+    .map_err(|error| XrfError::new_invalid_error(ShaderLines::annotate(code, &error.to_string())))
+  }
+
+  /// Whether `module` was compiled from overrides.
+  fn is_overridden(&self, module: &str) -> bool {
+    self.lock_overridden().contains(module)
+  }
+
+  /// Draws `module` from its shipped source until it is invalidated, since its overrides failed with `error`.
+  fn reject_overrides(&self, source: &dyn ShaderSource, module: &'static str, error: &XrfError) {
+    log::warn!(
+      "The shader overrides {} fail in '{module}', so it draws from its shipped source: {error}",
+      source.list_overrides(module).join(", ")
+    );
+    self.lock_overridden().remove(module);
+    self.lock_shipped().insert(module);
+    self
+      .modules
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .remove(module);
+  }
+
+  fn lock_overridden(&self) -> MutexGuard<'_, HashSet<&'static str>> {
+    self.overridden.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
+  fn lock_shipped(&self) -> MutexGuard<'_, HashSet<&'static str>> {
+    self.shipped.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
   fn create_layout(

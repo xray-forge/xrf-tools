@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -12,6 +13,8 @@ use xrf_renderer::{
   RenderSequenceCapture, RenderSettings, RenderTextureReport, RenderViewOptions, RenderViewportId,
   RenderViewportLayout, RenderWait, RenderWindowHost, SequenceEvent,
 };
+use xrf_renderer_host::ShaderOverrides;
+use xrf_vfs::XraySearch;
 
 use crate::renderer::{RenderAnswer, RenderPickRequest};
 
@@ -258,6 +261,18 @@ impl Renderer {
     if !names.is_empty() {
       self.queue.send(RenderCommand::ReloadTextures { names });
     }
+  }
+
+  /// Draws with the shader sources the tree `search` reads holds under `shaders\xrf` in place of the embedded modules
+  /// (`ShaderOverrides`), replacing the overrides of the tree shown before: every viewport draws with those of the
+  /// tree shown last. Overrides that do not read leave the embedded modules drawing, warned of.
+  pub fn override_shaders(&self, search: &XraySearch) {
+    let modules: BTreeMap<String, String> = ShaderOverrides::read(search).unwrap_or_else(|error| {
+      log::warn!("The shader overrides did not read, so the embedded shaders draw: {error}");
+      BTreeMap::new()
+    });
+
+    self.queue.send(RenderCommand::ShaderOverrides { modules });
   }
 
   /// The way to the render thread, for what tells it things from a thread of its own.

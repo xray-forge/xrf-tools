@@ -410,7 +410,10 @@ impl GameFlow {
 
     for event in opened {
       match event {
-        GameOpened::Host(host) => self.host = Some(host),
+        GameOpened::Host(host) => {
+          view.override_shaders(host.get_shader_overrides().clone());
+          self.host = Some(host);
+        }
         GameOpened::Picture(image) => self.loading_picture = Some(image),
         GameOpened::Session(session) => {
           self.opening = None;

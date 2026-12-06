@@ -16,7 +16,7 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_clock::FrameClock;
 use crate::frame::timing::frame_pacer::FramePacer;
 use crate::host::render_cache_store::RenderCacheStore;
-use crate::host::render_resources::RenderResources;
+use crate::host::library_locator::LibraryLocator;
 use crate::host::render_window_host::RenderWindowHost;
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::host::world::render_world::RenderWorld;
@@ -69,8 +69,8 @@ pub(crate) struct RenderThread {
   link: Weak<Mutex<RenderLink>>,
   settings: RenderSettings,
   workers: RenderWorkers,
-  /// The files the renderer ships with, which the GPU's passes read when it starts.
-  resources: Arc<dyn RenderResources>,
+  /// Where the application ships the native libraries the GPU loads when it starts.
+  libraries: Arc<dyn LibraryLocator>,
   /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
   store: Option<Arc<dyn RenderCacheStore>>,
   /// Where the device it draws on is recorded, kept by its queue across threads.
@@ -78,6 +78,8 @@ pub(crate) struct RenderThread {
   /// The world it draws, asked for each viewport's frame.
   world: Arc<Mutex<dyn RenderWorld>>,
   shaders: ShaderLibrary,
+  /// Shader overrides sent and not yet taken in: they are at the next frame that builds no passes.
+  shader_overrides: Option<BTreeMap<String, String>>,
   /// GPU while its passes build, drawing only window UI overlays; `None` once running.
   starting: Option<StartingGpu>,
   /// The GPU and what the frames keep on it, while it runs.
@@ -135,9 +137,10 @@ impl RenderThread {
     receiver: Receiver<RenderCommand>,
     link: Weak<Mutex<RenderLink>>,
     settings: RenderSettings,
+    shaders: ShaderLibrary,
     workers: RenderWorkers,
     RenderHosts {
-      resources,
+      libraries,
       world,
       store,
       device,
@@ -150,11 +153,12 @@ impl RenderThread {
       link,
       settings,
       workers,
-      resources,
+      libraries,
       world,
       store,
       device,
-      shaders: ShaderLibrary::default(),
+      shaders,
+      shader_overrides: None,
       starting: None,
       running: None,
       graph_report: None,

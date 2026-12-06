@@ -1,11 +1,15 @@
 # xrf-directories
 
-Resolves where a native application keeps its own files: `appdata` beside the executable when that directory is
-writable, as in a portable install, otherwise the system's local data directory. The editor and the game both
-use it.
+Resolves where a native application finds and keeps its files. An install is laid out as an X-Ray game install: the
+executables at its root, native libraries flat in `bin/`, written files in `appdata/` and licence notices in
+`licenses/`. Written files go to `appdata` beside the executable when that directory is writable, as in a portable
+install, otherwise to the system's local data directory. The editor and the game both use it.
 
 ## Use
 
+- `InstallLayout::locate_executable()` is the install holding the running executable; `new(root)` takes another root,
+  such as the folder Tauri resolves its resources to. `locate_library(file)` finds a library in `bin/`, the only place
+  looked: a development build stages its libraries into `target/<profile>/bin/`, so no checkout path is compiled in.
 - `DataDirectories::for_identifier(identifier)` takes the local data directory from the bundle identifier
   (`com.xrf.editor`, `com.xrf.game`), so folders are known before anything else runs. `new(local_data)` sets it
   directly.

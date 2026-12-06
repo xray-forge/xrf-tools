@@ -2,7 +2,7 @@ use xrf_test_utils::GpuRequirement;
 
 use crate::context::gpu_context::GpuContext;
 use crate::contract::settings::gpu::render_backend::RenderBackend;
-use crate::tests::support::test_render_resources::checkout_dxc;
+use crate::tests::support::test_libraries::checkout_dxc;
 
 /// A headless context as the application starts one: the first of the platform's backends that starts, D3D12 compiling
 /// with the checkout's DXC. None where the machine has no adapter, the test skipped saying it had no GPU `what` it

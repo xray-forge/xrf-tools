@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -11,6 +12,7 @@ use xrf_level::{LevelCformFile, LevelCformGeometry};
 use xrf_level_source::{LevelEntry, LevelSource};
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
+use xrf_renderer_host::ShaderOverrides;
 use xrf_spawn::{SpawnFile, SpawnPatrolsChunk};
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
 
@@ -172,6 +174,15 @@ impl GameFileSystem {
   /// Returns an error when the library is missing or does not parse.
   pub fn read_materials(&self) -> XrfResult<GameMtlFile> {
     GameMtlFile::read_from_bytes(self.search()?.read(GameMtlFile::FILE_NAME)?)
+  }
+
+  /// Reads the tree's shader sources under `shaders\xrf`, by module name (`ShaderOverrides`).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched or a file found cannot be read.
+  pub fn read_shader_overrides(&self) -> XrfResult<BTreeMap<String, String>> {
+    ShaderOverrides::read(&self.search()?)
   }
 
   /// Lists the names of levels with geometry, in order.

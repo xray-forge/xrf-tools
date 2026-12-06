@@ -9,33 +9,34 @@
 #[cfg(windows)]
 use std::path::{Path, PathBuf};
 
+#[cfg(windows)]
+use xrf_directories::InstallLayout;
+
 /// SDL library loader. Windows binaries delay-load it (`.cargo/config.toml`), so it is loaded by full path rather than
-/// the system search path.
+/// the system search path; a later bind by name finds the loaded module wherever it was loaded from.
 pub(crate) struct PlatformLibrary;
 
 impl PlatformLibrary {
-  /// Library file name on Windows.
+  /// SDL's library file.
   #[cfg(windows)]
-  const FILE: &'static str = "SDL3.dll";
+  const LIBRARY: &'static str = "SDL3.dll";
 
-  /// Checkout location where `cargo make fetch-sdks` places the library for development builds.
-  #[cfg(windows)]
-  const CHECKOUT: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../.sdks/sdl3");
-
-  /// Loads SDL from beside the executable, as packaged games ship it, else from the checkout.
+  /// Loads SDL from the install's `bin/`, where packaged games ship it and development builds stage it.
   ///
   /// # Errors
   ///
   /// Returns where the library was looked for, or why it fails to load.
   #[cfg(windows)]
   pub(crate) fn load() -> Result<(), String> {
-    let library: PathBuf = Self::locate().ok_or_else(|| {
-      format!(
-        "SDL's library {} is neither beside the executable nor in {}: run `cargo make fetch-sdks`",
-        Self::FILE,
-        Self::CHECKOUT
-      )
-    })?;
+    let library: PathBuf = InstallLayout::locate_executable()
+      .and_then(|layout| layout.locate_library(Self::LIBRARY))
+      .ok_or_else(|| {
+        format!(
+          "SDL's library {} is not in the install's {}/: build again, or run `cargo make fetch-sdks` first",
+          Self::LIBRARY,
+          InstallLayout::BINARIES_DIRECTORY
+        )
+      })?;
 
     Self::load_file(&library)?;
     log::info!("SDL loaded from {}", library.display());
@@ -47,19 +48,6 @@ impl PlatformLibrary {
   #[cfg(not(windows))]
   pub(crate) fn load() -> Result<(), String> {
     Ok(())
-  }
-
-  /// Finds the library beside the executable, then in the checkout.
-  #[cfg(windows)]
-  fn locate() -> Option<PathBuf> {
-    let beside: Option<PathBuf> = std::env::current_exe()
-      .ok()
-      .and_then(|executable| executable.parent().map(|directory| directory.join(Self::FILE)));
-
-    beside
-      .into_iter()
-      .chain([Path::new(Self::CHECKOUT).join(Self::FILE)])
-      .find(|file| file.is_file())
   }
 
   #[cfg(windows)]

@@ -1,18 +1,34 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
-/// Lists every WGSL module under `shaders/` for the shader library to embed, each named by its path there without the
-/// extension, so a module is added by its file alone.
+/// Git LFS pointer files start with this line; one in `assets/` would compile in a pointer instead of the picture.
+const LFS_POINTER: &[u8] = b"version https://git-lfs";
+
+/// Lists every WGSL module under `shaders/` and every file under `assets/` for the renderer to embed, each named by its
+/// path there (a module without its extension), so a file is added by its file alone.
 fn main() {
   let manifest: PathBuf = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("Cargo sets the manifest's directory"));
   let out: PathBuf = PathBuf::from(env::var("OUT_DIR").expect("Cargo sets OUT_DIR"));
-  let root: PathBuf = manifest.join("shaders");
-  let mut modules: Vec<String> = Vec::new();
 
-  // A directory is watched whole: a module added, changed or removed lists them again.
+  // A directory is watched whole: a file added, changed or removed lists them again.
   println!("cargo::rerun-if-changed=shaders");
+  println!("cargo::rerun-if-changed=assets");
 
-  list_modules(&root, &root, &mut modules);
+  write_shader_modules(&manifest.join("shaders"), &out);
+  write_assets(&manifest.join("assets"), &out);
+}
+
+fn write_shader_modules(root: &Path, out: &Path) {
+  let mut files: Vec<PathBuf> = Vec::new();
+
+  list_files(root, &mut files);
+
+  let mut modules: Vec<String> = files
+    .iter()
+    .filter(|path| path.extension().is_some_and(|extension| extension == "wgsl"))
+    .map(|path| name_relative(root, &path.with_extension("")))
+    .collect();
+
   modules.sort();
 
   let entries: String = modules
@@ -25,26 +41,56 @@ fn main() {
   fs::write(out.join("shader_modules.rs"), format!("&[\n{entries}]\n")).expect("the shader list is written");
 }
 
-/// Adds the name of every `.wgsl` file under `directory` to `modules`, as its path from `root` joined by `/`.
-fn list_modules(root: &Path, directory: &Path, modules: &mut Vec<String>) {
-  let entries = fs::read_dir(directory).expect("the shaders' directories are readable");
+fn write_assets(root: &Path, out: &Path) {
+  let mut files: Vec<PathBuf> = Vec::new();
+
+  list_files(root, &mut files);
+
+  for file in &files {
+    let bytes: Vec<u8> = fs::read(file).expect("an asset is readable");
+
+    assert!(
+      !bytes.starts_with(LFS_POINTER),
+      "'{}' is a Git LFS pointer: run `git lfs pull` before building",
+      file.display()
+    );
+  }
+
+  let mut names: Vec<String> = files.iter().map(|path| name_relative(root, path)).collect();
+
+  names.sort();
+
+  let entries: String = names
+    .iter()
+    .map(|name| format!("  ({name:?}, include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/assets/{name}\"))),\n"))
+    .collect();
+
+  fs::write(out.join("render_assets.rs"), format!("&[\n{entries}]\n")).expect("the asset list is written");
+}
+
+/// Adds every file under `directory` to `files`.
+fn list_files(directory: &Path, files: &mut Vec<PathBuf>) {
+  let entries = fs::read_dir(directory).expect("an embedded directory is readable");
 
   for entry in entries {
-    let path: PathBuf = entry.expect("a shaders' directory entry is readable").path();
+    let path: PathBuf = entry.expect("an embedded directory entry is readable").path();
 
     if path.is_dir() {
-      list_modules(root, &path, modules);
-    } else if path.extension().is_some_and(|extension| extension == "wgsl") {
-      let relative: PathBuf = path
-        .strip_prefix(root)
-        .expect("a module lies under the root")
-        .with_extension("");
-      let parts: Vec<String> = relative
-        .components()
-        .map(|part| part.as_os_str().to_string_lossy().into_owned())
-        .collect();
-
-      modules.push(parts.join("/"));
+      list_files(&path, files);
+    } else {
+      files.push(path);
     }
   }
+}
+
+/// Names `path` by its path from `root`, joined by `/`.
+fn name_relative(root: &Path, path: &Path) -> String {
+  let parts: Vec<String> = path
+    .strip_prefix(root)
+    .expect("a file lies under its root")
+    .components()
+    .map(|part| part.as_os_str().to_string_lossy().into_owned())
+    .collect();
+
+  parts.join("/")
 }

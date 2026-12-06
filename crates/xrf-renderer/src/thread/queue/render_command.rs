@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
@@ -119,6 +120,12 @@ pub enum RenderCommand {
   /// weather: their files changed.
   ReloadTextures {
     names: Vec<String>,
+  },
+  /// Draws with these sources in place of the embedded modules of the same names (`EmbeddedShaders`), replacing the
+  /// overrides sent before; empty draws with the embedded modules alone. A name the renderer has no module of is warned
+  /// of and left out, and a module whose overrides fail draws from its embedded source with a warning.
+  ShaderOverrides {
+    modules: BTreeMap<String, String>,
   },
   /// Reads a viewport's next presented frame back; the answer never comes for a viewport the renderer does not draw.
   Capture {

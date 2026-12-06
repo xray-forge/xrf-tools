@@ -18,6 +18,7 @@ tauri-specta = { workspace = true, optional = true }
 xrf-editor-core = { workspace = true }
 # The application always ships Steam Audio, as `cargo make fetch-sdks` places it.
 xrf-audio = { workspace = true, features = ["steam-audio"] }
+xrf-directories = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

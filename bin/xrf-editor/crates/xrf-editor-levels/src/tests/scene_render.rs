@@ -658,6 +658,7 @@ fn refuses_to_show_a_session_that_holds_no_scene() {
     application.state(),
     application.state(),
     application.state(),
+    application.state(),
     RenderViewportId(1),
     Some(session_id),
   ));

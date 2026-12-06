@@ -42,11 +42,9 @@ pub(crate) struct GpuContext {
 }
 
 impl GpuContext {
-  /// Where the renderer's bundle keeps DXC's library, which D3D12 compiles shaders with for shader model 6 (ray
-  /// queries among what it brings); FXC, which Windows carries, stops at 5.1.
-  pub(crate) const DXC_LIBRARY: &'static str = "dxc/dxcompiler.dll";
-  /// Where the renderer's bundle keeps DLSS's runtime library, where a build with DLSS ships it.
-  pub(crate) const DLSS_DIRECTORY: &'static str = "dlss";
+  /// DXC's library, which D3D12 compiles shaders with for shader model 6 (ray queries among what it brings); FXC, which
+  /// Windows carries, stops at 5.1.
+  pub(crate) const DXC_LIBRARY: &'static str = "dxcompiler.dll";
   /// Bytes of each memory block the allocator places resources in, a larger resource taking a block of its own: small,
   /// so the holes textures streaming in and out leave in the blocks hold little.
   pub(crate) const MEMORY_BLOCK: u64 = 16 * 1024 * 1024;

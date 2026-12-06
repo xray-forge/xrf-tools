@@ -148,6 +148,56 @@ fn refuses_a_module_wgpu_cannot_compile() {
   assert!(error.contains("'broken'"), "{error}");
 }
 
+/// The shipped modules of `source()` with some overridden.
+struct OverriddenSource(HashMap<&'static str, String>);
+
+impl ShaderSource for OverriddenSource {
+  fn compose(&self, module: &str) -> XrfResult<String> {
+    self.0.get(module).cloned().map_or_else(|| source().compose(module), Ok)
+  }
+
+  fn list_overrides(&self, module: &str) -> Vec<String> {
+    self.0.keys().filter(|name| **name == module).map(ToString::to_string).collect()
+  }
+
+  fn compose_shipped(&self, module: &str) -> XrfResult<String> {
+    source().compose(module)
+  }
+}
+
+#[test]
+fn draws_an_override_and_falls_back_to_the_shipped_module_where_it_fails() {
+  let Some((device, _queue)) = crate::tests::test_device::create_device() else {
+    return;
+  };
+  let layout: wgpu::BindGroupLayout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+    label: Some("counts"),
+    entries: &[crate::param::PassBindingLayout::storage(0, true)],
+  });
+  let describe = |module: &'static str| {
+    ComputePipelineDescription::new(module, module, "main").with_bind_group_layouts(&[None, Some(&layout)])
+  };
+  let make = |overridden: &str| {
+    PipelineCache::new().get_compute_pipeline(
+      &device,
+      &OverriddenSource(HashMap::from([("count_at_one", overridden.to_string())])),
+      &describe("count_at_one"),
+    )
+  };
+
+  make(
+    "@group(1) @binding(0) var<storage, read_write> counts: array<u32>;
+     @compute @workgroup_size(1) fn main() { counts[0] = 2u; }",
+  )
+  .expect("an override that compiles draws");
+  make("fn main( {").expect("an override that does not compile falls back to the shipped module");
+  make(
+    "@group(2) @binding(0) var<storage, read_write> counts: array<u32>;
+     @compute @workgroup_size(1) fn main() { counts[0] = 2u; }",
+  )
+  .expect("an override the pipeline layout refuses falls back to the shipped module");
+}
+
 #[test]
 fn makes_a_pipeline_whose_layout_leaves_a_slot_empty() {
   let Some((device, _queue)) = crate::tests::test_device::create_device() else {

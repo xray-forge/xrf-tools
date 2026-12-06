@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::thread::JoinHandle;
@@ -9,8 +10,9 @@ use crate::contract::settings::gpu::render_libraries::RenderLibraries;
 use crate::contract::settings::render_settings::RenderSettings;
 use crate::host::render_cache_store::RenderCacheStore;
 use crate::host::render_device_sink::RenderDeviceSink;
-use crate::host::render_resources::RenderResources;
+use crate::host::library_locator::LibraryLocator;
 use crate::host::world::render_world::RenderWorld;
+use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_device_state::RenderDeviceState;
 use crate::thread::queue::render_hosts::RenderHosts;
@@ -28,8 +30,8 @@ pub struct RenderQueue {
   link: Arc<Mutex<RenderLink>>,
   /// The pool every thread it starts reads and decodes on.
   workers: RenderWorkers,
-  /// The files the renderer ships with, which the application reads for it.
-  resources: Arc<dyn RenderResources>,
+  /// Where the application ships the native libraries the renderer loads.
+  libraries: Arc<dyn LibraryLocator>,
   /// The world it draws, run on its thread before each frame.
   world: Arc<Mutex<dyn RenderWorld>>,
   /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
@@ -39,11 +41,11 @@ pub struct RenderQueue {
 }
 
 impl RenderQueue {
-  pub fn new(workers: RenderWorkers, resources: Arc<dyn RenderResources>, world: Arc<Mutex<dyn RenderWorld>>) -> Self {
+  pub fn new(workers: RenderWorkers, libraries: Arc<dyn LibraryLocator>, world: Arc<Mutex<dyn RenderWorld>>) -> Self {
     Self {
       link: Arc::default(),
       workers,
-      resources,
+      libraries,
       world,
       store: None,
       device: Arc::default(),
@@ -56,10 +58,10 @@ impl RenderQueue {
   #[cfg(any(test, feature = "testing"))]
   pub fn new_recording(
     workers: RenderWorkers,
-    resources: Arc<dyn RenderResources>,
+    libraries: Arc<dyn LibraryLocator>,
     world: Arc<Mutex<dyn RenderWorld>>,
   ) -> (Self, Receiver<RenderCommand>) {
-    let queue: Self = Self::new(workers, resources, world);
+    let queue: Self = Self::new(workers, libraries, world);
     let (sender, receiver): (Sender<RenderCommand>, Receiver<RenderCommand>) = channel();
 
     queue.lock().sender = Some(sender);
@@ -80,9 +82,9 @@ impl RenderQueue {
     self
   }
 
-  /// The graphics libraries the renderer ships, the DLSS runtime looked for in its bundle.
+  /// The graphics libraries the renderer ships, the DLSS runtime looked for where the application ships it.
   pub fn describe_libraries(&self) -> RenderLibraries {
-    describe_libraries(self.resources.as_ref())
+    describe_libraries(self.libraries.as_ref())
   }
 
   /// The GPU drawn on now and what it can do; none while no GPU is started.
@@ -91,8 +93,8 @@ impl RenderQueue {
   }
 
   /// Sends a command to the running thread, starting one for an attach or a retain; other commands are dropped while no
-  /// thread runs. Settings are kept for threads started later. Settings and a view's options are held to the bounds
-  /// their schema describes on the way, whoever sent them.
+  /// thread runs. Settings and shader overrides are kept for threads started later. Settings and a view's options are
+  /// held to the bounds their schema describes on the way, whoever sent them.
   pub fn send(&self, command: RenderCommand) {
     self.dispatch(command);
   }
@@ -131,8 +133,10 @@ impl RenderQueue {
     let mut link: MutexGuard<'_, RenderLink> = self.lock();
     let is_starting: bool = matches!(command, RenderCommand::Attach { .. } | RenderCommand::Retain { .. });
 
-    if let RenderCommand::Settings { settings } = &command {
-      link.settings = *settings;
+    match &command {
+      RenderCommand::Settings { settings } => link.settings = *settings,
+      RenderCommand::ShaderOverrides { modules } => link.shader_overrides.clone_from(modules),
+      _ => {}
     }
 
     let command: RenderCommand = match &link.sender {
@@ -177,8 +181,9 @@ impl RenderQueue {
     let (sender, receiver) = channel();
     let shared: Weak<Mutex<RenderLink>> = Arc::downgrade(&self.link);
     let settings: RenderSettings = link.settings;
+    let shader_overrides: BTreeMap<String, String> = link.shader_overrides.clone();
     let workers: RenderWorkers = self.workers.clone();
-    let resources: Arc<dyn RenderResources> = Arc::clone(&self.resources);
+    let libraries: Arc<dyn LibraryLocator> = Arc::clone(&self.libraries);
     let world: Arc<Mutex<dyn RenderWorld>> = Arc::clone(&self.world);
     let store: Option<Arc<dyn RenderCacheStore>> = self.store.clone();
     let device: Arc<RenderDeviceState> = Arc::clone(&self.device);
@@ -196,9 +201,10 @@ impl RenderQueue {
           receiver,
           shared,
           settings,
+          ShaderLibrary::default().with_overrides(shader_overrides),
           workers,
           RenderHosts {
-            resources,
+            libraries,
             world,
             store,
             device,

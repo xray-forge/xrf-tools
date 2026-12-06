@@ -7,10 +7,24 @@ import { parseArgs } from "node:util";
 import { REPOSITORY_ROOT } from "./licenses.mjs";
 
 /**
- * How a shipped binary becomes its archive under `target/package/`: one folder, staged and packed, a zip on Windows and
- * a gzipped tarball elsewhere, which keeps the executable bit.
+ * How a shipped binary becomes its archive under `target/package/`: an install's top level, staged and packed with no
+ * folder around it, so it extracts straight into a game install; a zip on Windows and a gzipped tarball elsewhere, which
+ * keeps the executable bit.
  */
 const WINDOWS = process.platform === "win32";
+
+/** The install's native libraries folder, flat, as `xrf-directories`' `InstallLayout` reads it. */
+export const BINARIES_DIRECTORY = "bin";
+/** The install's licence and notice folder. */
+export const LICENSES_DIRECTORY = "licenses";
+/**
+ * Where the install holds the renderer's shader sources, which the game and editor read through the tree before their
+ * embedded copies (`ShaderOverrides` in `xrf-renderer-host`).
+ */
+const SHADERS_DIRECTORY = path.join("gamedata", "shaders", "xrf");
+// The modules the renderer embeds, as its build script lists them.
+const SHADER_SOURCES = path.join(REPOSITORY_ROOT, "crates", "xrf-renderer", "shaders");
+const SHADER_EXTENSION = ".wgsl";
 // What a Git LFS pointer starts with: a checkout without `git lfs pull` leaves one in place of each binary.
 const LFS_POINTER = Buffer.from("version https://git-lfs.github.com/spec/v1");
 
@@ -60,35 +74,63 @@ export function requireNoLfsPointers(directory) {
 }
 
 /**
- * Packs one folder into `target/package/<name>.zip` on Windows or `<name>.tar.gz` elsewhere, replacing an earlier one,
- * and reports its size. The folder is staged beside the archive and removed once packed or failed.
+ * Copies the renderer's shader sources into an install's `gamedata/shaders/xrf/`, mirroring the embedded module paths,
+ * so a modder sees what can be overridden; each matches the copy the build embedded, so none overrides it.
+ *
+ * @param {string} install - The install's top level being packed.
+ * @returns {number} How many sources were copied.
+ */
+export function copyShaderSources(install) {
+  const target = path.join(install, SHADERS_DIRECTORY);
+
+  fs.cpSync(SHADER_SOURCES, target, {
+    recursive: true,
+    filter: (source) => fs.statSync(source).isDirectory() || source.endsWith(SHADER_EXTENSION),
+  });
+
+  const count = fs
+    .readdirSync(target, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile()).length;
+
+  if (count === 0) {
+    throw new Error(`No shader sources were found in '${path.relative(REPOSITORY_ROOT, SHADER_SOURCES)}'`);
+  }
+
+  return count;
+}
+
+/**
+ * Packs an install's top level into `target/package/<name>.zip` on Windows or `<name>.tar.gz` elsewhere, replacing an
+ * earlier one, and reports its size. The install is staged beside the archive and removed once packed or failed.
  *
  * @param {string} name - The archive's name, without its extension.
- * @param {string} folder - The one folder the archive holds.
- * @param {(directory: string) => void} fill - Writes the folder's contents into `directory`.
+ * @param {(directory: string) => void} fill - Writes the install's top level into `directory`.
  * @returns {string} The archive's path.
  */
-export function packArchive(name, folder, fill) {
+export function packArchive(name, fill) {
   const output = path.join(REPOSITORY_ROOT, "target", "package");
   const staging = path.join(output, name);
   const archive = path.join(output, `${name}${WINDOWS ? ".zip" : ".tar.gz"}`);
 
   fs.rmSync(staging, { recursive: true, force: true });
   fs.rmSync(archive, { force: true });
-  fs.mkdirSync(path.join(staging, folder), { recursive: true });
+  fs.mkdirSync(staging, { recursive: true });
 
   try {
-    fill(path.join(staging, folder));
+    fill(staging);
+
+    // Each top-level entry is named, so the archive holds them with no folder of the staging's around them.
+    const entries = fs.readdirSync(staging).sort();
 
     if (WINDOWS) {
       // Windows' own tar writes a zip for an archive named `.zip`.
       cp.execFileSync(
         path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"),
-        ["-a", "-c", "-f", archive, "-C", staging, folder],
+        ["-a", "-c", "-f", archive, "-C", staging, ...entries],
         { stdio: "inherit" }
       );
     } else {
-      cp.execFileSync("tar", ["-czf", archive, "-C", staging, folder], { stdio: "inherit" });
+      cp.execFileSync("tar", ["-czf", archive, "-C", staging, ...entries], { stdio: "inherit" });
     }
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });

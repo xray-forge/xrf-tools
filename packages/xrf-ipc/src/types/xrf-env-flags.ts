@@ -8,8 +8,6 @@ export enum EEnvFlagKind {
   PASS_THROUGH = "passThrough",
   /** Read while the workspace builds, by a build script, `cargo make` or CI. */
   BUILD = "build",
-  /** Set by a build script for the compiler, never by hand. */
-  INTERNAL = "internal",
 }
 
 /** Every `EEnvFlagKind` as the spelling it crosses IPC as, for a value no member has narrowed. */

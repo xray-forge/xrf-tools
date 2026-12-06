@@ -11,8 +11,6 @@ pub enum EnvFlagKind {
   PassThrough,
   /// Read while the workspace builds, by a build script, `cargo make` or CI.
   Build,
-  /// Set by a build script for the compiler, never by hand.
-  Internal,
 }
 
 impl EnvFlagKind {

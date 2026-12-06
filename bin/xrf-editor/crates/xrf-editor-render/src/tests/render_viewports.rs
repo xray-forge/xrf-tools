@@ -14,8 +14,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer::{
-  RenderAssetSource, RenderCommand, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderQueue, RenderResources, RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, RenderWorkers,
+  LibraryLocator, RenderAssetSource, RenderCommand, RenderLevelDetails, RenderLevelParticles, RenderLevelSource,
+  RenderLevelSpawn, RenderQueue, RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, RenderWorkers,
   SurfaceTargetUnsafe,
 };
 use xrf_visual::{LightsDescription, SectorPackage};
@@ -25,15 +25,11 @@ use crate::renderer::Renderer;
 use crate::viewport::{RenderViewports, ViewportShows};
 use crate::world::WorldState;
 
-/// Render resources holding nothing.
-struct EmptyRenderResources;
+/// An application shipping no native library.
+struct NoLibraries;
 
-impl RenderResources for EmptyRenderResources {
-  fn read_bundled(&self, path: &str) -> XrfResult<Vec<u8>> {
-    Err(XrfError::new_not_found_error(path))
-  }
-
-  fn locate_bundled(&self, _: &str) -> Option<PathBuf> {
+impl LibraryLocator for NoLibraries {
+  fn locate_library(&self, _: &str) -> Option<PathBuf> {
     None
   }
 }
@@ -129,7 +125,7 @@ fn create_units() -> Units {
   let world: WorldState = WorldState::new(workers.clone());
   let renderer: Renderer = Renderer::new(RenderQueue::new(
     workers,
-    Arc::new(EmptyRenderResources),
+    Arc::new(NoLibraries),
     world.as_render_world(),
   ));
   let shows: ViewportShows = ViewportShows::new(world.clone());
@@ -147,7 +143,7 @@ fn create_recording_viewports() -> (RenderViewports, Receiver<RenderCommand>) {
   let workers: RenderWorkers = RenderWorkers::new(pool);
   let world: WorldState = WorldState::new(workers.clone());
   let (queue, commands): (RenderQueue, Receiver<RenderCommand>) =
-    RenderQueue::new_recording(workers, Arc::new(EmptyRenderResources), world.as_render_world());
+    RenderQueue::new_recording(workers, Arc::new(NoLibraries), world.as_render_world());
   let shows: ViewportShows = ViewportShows::new(world.clone());
 
   (RenderViewports::new(Renderer::new(queue), world, shows), commands)

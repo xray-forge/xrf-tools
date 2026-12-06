@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::mpsc::Sender;
 use std::thread::JoinHandle;
 
@@ -12,6 +13,8 @@ pub(crate) struct RenderLink {
   pub sender: Option<Sender<RenderCommand>>,
   /// The settings a thread started next begins with.
   pub settings: RenderSettings,
+  /// The shader overrides a thread started next draws with.
+  pub shader_overrides: BTreeMap<String, String>,
   /// The thread started last, which may still be letting its GPU go after it stopped taking commands; the next thread
   /// joins it before it starts a GPU of its own.
   pub thread: Option<JoinHandle<()>>,

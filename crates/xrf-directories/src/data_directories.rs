@@ -1,6 +1,8 @@
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::{env, fs};
+
+use crate::install_layout::InstallLayout;
 
 /// Application data directories: `appdata` beside the executable when writable, else the local data directory. Each
 /// kind is a list of candidates, best first.
@@ -53,9 +55,8 @@ impl DataDirectories {
 
     WRITABLE
       .get_or_init(|| {
-        env::current_exe()
-          .ok()
-          .and_then(|executable| executable.parent().map(Path::to_path_buf))
+        InstallLayout::locate_executable()
+          .map(|layout| layout.get_root().to_path_buf())
           .filter(|directory| Self::is_writable(directory))
       })
       .clone()

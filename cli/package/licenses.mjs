@@ -131,18 +131,6 @@ export function findCrateNotices({ binary, features = [] }) {
 }
 
 /**
- * @param {Array<CrateNotice>} notices - Workspace crates' credits.
- * @returns {string} Each credit in full, under the crate and file it comes from.
- */
-export function renderCrateNotices(notices) {
-  return notices
-    .map((notice) =>
-      [RULE, `${notice.crate}: ${path.basename(notice.file)}`, THIN_RULE, readText(notice.file).trim(), ""].join("\n")
-    )
-    .join("\n");
-}
-
-/**
  * @param {string} file - The JSON the UI build writes beside its bundle
  *   (`packages/xrf-editor-ui/cli/build/licenses.ts`).
  * @returns {string} Every npm package the UI bundle includes, with its licence files in full.
@@ -165,6 +153,24 @@ export function renderNpmLicenses(file) {
   );
 
   return ["Third-party npm packages bundled into the xrf-editor user interface.", "", ...sections].join("\n");
+}
+
+/**
+ * Writes a binary's notices into an install's `licenses/`: the repository's own licence, the registry crates' licences
+ * and the workspace crates' credits, each named for what it covers, so archives extracted into one install never
+ * overwrite each other's differing files.
+ *
+ * @param {string} licenses - The install's `licenses/` folder.
+ * @param {BinaryGraph} graph - The binary and its features.
+ */
+export function writeBinaryLicenses(licenses, graph) {
+  fs.mkdirSync(licenses, { recursive: true });
+  fs.copyFileSync(path.join(REPOSITORY_ROOT, "LICENSE"), path.join(licenses, "xrf-LICENSE.txt"));
+  writeText(path.join(licenses, `${graph.binary}-rust-crates.txt`), renderCrateLicenses(graph));
+
+  for (const notice of findCrateNotices(graph)) {
+    fs.copyFileSync(notice.file, path.join(licenses, notice.name));
+  }
 }
 
 /**

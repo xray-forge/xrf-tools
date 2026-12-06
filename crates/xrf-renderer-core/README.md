@@ -277,6 +277,11 @@ to it:
 - storage buffers are bound through descriptors the backends bound-check in hardware;
 - a texture binding array is indexed only by slots the renderer itself handed out.
 
+**Overrides.** A `ShaderSource` may also list overridden modules (`list_overrides`) and compose the shipped source
+without them (`compose_shipped`). Overrides are not the renderer's own WGSL, so a module composing any compiles with
+`create_shader_module`, every check on. If that compile, or a pipeline made from it, fails, the cache logs a warning
+naming the overrides, compiles the shipped source trusted, and keeps it shipped until the module is invalidated.
+
 **Driver cache.** `PipelineCache::with_driver_cache(device, data)` uses the driver's own pipeline cache where the
 device has `Features::PIPELINE_CACHE`.
 

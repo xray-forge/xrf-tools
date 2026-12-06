@@ -53,7 +53,7 @@ with `cargo make dev-editor-profiling`: the `profiling` profile builds release c
 | `build-cli`            | Builds the CLI in debug mode.                                                                                           |
 | `build-cli-release`    | Builds the CLI in release mode.                                                                                         |
 | `build-editor`         | Builds the editor in debug mode, without DLSS.                                                                          |
-| `build-editor-release` | Builds the editor in release mode, with DLSS, from cleared resources. Sets `XRF_BUILD_KIND=optimized` unless set.       |
+| `build-editor-release` | Builds the editor in release mode, with DLSS, from cleared bundled files. Sets `XRF_BUILD_KIND=optimized` unless set.   |
 | `build-game-release`   | Builds the native game and its MCP bridge in release mode, with DLSS.                                                   |
 | `package-cli`          | Builds the release CLI and packs it into `target/package/<PACKAGE_NAME>`, a `.zip` on Windows and a `.tar.gz` on Linux. |
 | `package-editor`       | Builds the release editor and packs it into `target/package/<PACKAGE_NAME>.zip`.                                        |
@@ -61,8 +61,12 @@ with `cargo make dev-editor-profiling`: the `profiling` profile builds release c
 | `fetch-sdks`           | Fetches the pinned DLSS SDK, Vulkan headers, libclang, DXC, Steam Audio, SDL and Jolt into `.sdks/`.                    |
 
 `package-cli` names the archive `xrf-cli-<os>-x64`, `package-editor` `xrf-editor-windows-x64` and `package-game`
-`xrf-game-windows-x64` unless `PACKAGE_NAME` is set. `package-game` lays out `resources/` as the application does,
-reading the application's Tauri resource maps, with `SDL3.dll` beside the executables; it ships no game data.
+`xrf-game-windows-x64` unless `PACKAGE_NAME` is set. Each archive is laid out as a game install's top level, with no
+folder around it, so it extracts straight into a game folder and the three merge there: the executables, native
+libraries flat in `bin/`, and every licence and notice in `licenses/`, each named for what it covers (`xrf-LICENSE.txt`,
+`<library>-LICENSE*`, `<binary>-rust-crates.txt`). The game and editor archives also ship the renderer's shader
+sources in `gamedata/shaders/xrf/`, which modders may override. `package-game` reads the application's Tauri maps for
+the libraries it shares and adds `SDL3.dll`; it ships no other game data.
 `fetch-sdks` skips anything already at its pinned version, so repeated runs fetch nothing.
 
 ### Verification
@@ -110,12 +114,12 @@ Change the scope in `Makefile.toml`. CI follows, because every job runs these ta
 See the [build requirements](./README.md#build-from-source). The editor needs the Rust toolchain, Node.js and
 pnpm; the Tauri CLI comes locked with `packages/xrf-editor-ui`. The CLI-only tasks need Rust and Cargo Make.
 
-The renderer's water and rain maps (`crates/xrf-renderer/assets/water`, `assets/rain`) are stored in Git LFS. Install
-it before cloning (`git lfs install`), or run `git lfs pull` after: without it the tree holds pointer files in their
-place and `package-editor` and `package-game` refuse to pack.
+The renderer's water and rain maps (`crates/xrf-renderer/assets/water`, `assets/rain`) are stored in Git LFS and
+compiled into the renderer. Install it before cloning (`git lfs install`), or run `git lfs pull` after: without it the
+tree holds pointer files in their place and the renderer's build refuses them.
 
 On Windows the application ships DXC, which D3D12 compiles shader model 6 with: `cargo make fetch-sdks` places the
-pinned release in `.sdks/dxc`, and `tauri.windows.conf.json` copies it into the renderer's bundle. Every task that
+pinned release in `.sdks/dxc`, and `tauri.windows.conf.json` copies it into `bin/`. Every task that
 builds the application fetches it first; a plain `cargo build -p xrf-editor` wants it fetched once.
 
 Every build of the application links Valve's Steam Audio (Apache-2.0, through the `audionimbus` crate) for its
@@ -128,8 +132,8 @@ acoustics:
   Windows and a link to the system's elsewhere (Xcode's command line tools, libclang-dev or LLVM).
 - The library loads when the audio starts, so where it is missing or broken sound plays dry and the Sound panel says
   why. On Windows every binary delay-loads `phonon.dll` (`.cargo/config.toml`); on macOS the editor's and the game's
-  build scripts link it weakly. `tauri.windows.conf.json` and `tauri.macos.conf.json` copy it and its notices into
-  `resources/audio/steam-audio/`; a development build loads it from `.sdks/steam-audio`.
+  build scripts link it weakly. `tauri.windows.conf.json` and `tauri.macos.conf.json` copy it into `bin/` and its
+  notices into `licenses/`.
 - `xrf-audio` builds without it when its `steam-audio` feature is off, playing dry; Linux CI tests it that way.
 
 The native game uses SDL 3 (zlib licence, through the `sdl3` crate) for its window and input, linked against SDL's own
@@ -137,7 +141,12 @@ release build, so no C compiler is needed.
 
 - On Windows, `cargo make fetch-sdks` places the pinned 3.4.20 release in `.sdks/sdl3` (`SDL3.dll`, `SDL3.lib` and
   `LICENSE.txt`). `.cargo/config.toml` points `SDL3_LIB_DIR` there for `xrf-game-platform`'s build script. Binaries
-  delay-load `SDL3.dll` from beside the executable, else from `.sdks/sdl3`.
+  delay-load `SDL3.dll` from the install's `bin/`.
+
+Native libraries load from the install's `bin/` alone; no checkout path is compiled into a binary. A development build
+stages them into `target/<profile>/bin/`: the editor through its Tauri maps, the game through its build script (SDL,
+DXC, Steam Audio and, with `dlss`, the DLSS runtimes), each copying what `cargo make fetch-sdks` placed in `.sdks/`.
+
 - On macOS SDL comes from the system through pkg-config (`brew install sdl3`, ideally the pinned release).
 - Nothing is fetched on Linux, so its CI job skips the `xrf-game` crates.
 
@@ -160,9 +169,9 @@ setup below. `build-editor-release`, `dev-editor-optimized`, `dev-editor-profili
 - Elsewhere than Windows, `.sdks/libclang` links the system's libclang (libclang-dev or LLVM), relinked only when it is
   missing or points at another library, or set `LIBCLANG_PATH`. On Linux the archives are unpacked with `unzip`, which
   must be installed.
-- A build with the feature copies `nvngx_dlss.dll`, `nvngx_dlssd.dll` and NVIDIA's `LICENSE.txt` into its profile's
-  `resources/renderer/dlss/` (`bin/xrf-editor/tauri.dlss.conf.json`). NVIDIA's licence lets them ship only inside the
-  application, under terms as protective as its own, so they are never committed.
+- A build with the feature copies `nvngx_dlss.dll` and `nvngx_dlssd.dll` into its profile's `bin/` and NVIDIA's
+  `LICENSE.txt` into its `licenses/` (`bin/xrf-editor/tauri.dlss.conf.json`). NVIDIA's licence lets them ship only
+  inside the application, under terms as protective as its own, so they are never committed.
 - wgpu and naga come from the `xray-forge/xrf-wgpu` fork (`[patch.crates-io]` in `Cargo.toml`): a wgpu release with
   its commits on top: the D3D12 command list a HAL encoder records into exposed, which NGX records DLSS into, with the
   conditions it is safe under; and bottom-level acceleration structures refit in place where they allow and ask for it,

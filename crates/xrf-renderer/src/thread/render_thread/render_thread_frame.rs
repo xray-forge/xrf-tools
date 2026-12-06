@@ -41,8 +41,16 @@ impl RenderThread {
 
     // A shader written while the passes are built is read once they are, so none is built from a library older than
     // the one the rest are refreshed from.
-    if self.starting.is_none() && self.shader_watcher.take_changed() {
-      let changed: Vec<&'static str> = self.shaders.reload();
+    if self.starting.is_none() {
+      let mut changed: Vec<&'static str> = self
+        .shader_overrides
+        .take()
+        .map(|modules| self.shaders.set_overrides(modules))
+        .unwrap_or_default();
+
+      if self.shader_watcher.take_changed() {
+        changed.extend(self.shaders.reload());
+      }
 
       if !changed.is_empty()
         && let Some(RunningGpu { gpu, surfaces, .. }) = &mut self.running

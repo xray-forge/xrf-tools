@@ -237,7 +237,7 @@ command = "cargo"
 args = ["build", "--release", "--locked", "-p", "xrf-game", "-p", "xrf-game-mcp"]
 
 [tasks.package-game]
-description = "Build the release game and its MCP bridge and pack them with their resources into target/package/<PACKAGE_NAME>.zip (default xrf-game-windows-x64)."
+description = "Build the release game and its MCP bridge and pack them with their libraries into target/package/<PACKAGE_NAME>.zip (default xrf-game-windows-x64)."
 category = "Build"
 dependencies = ["build-game-release"]
 command = "node"
@@ -268,18 +268,21 @@ args = ["${NODE_TAURI}", "build", "--debug", "--no-bundle"]
 XRF_BUILD_KIND = { value = "development", condition = { env_not_set = ["XRF_BUILD_KIND"] } }
 
 # `--no-bundle` skips the installers. `package-editor` produces the archive the editor ships as.
-# Tauri copies the bundle's resources beside the executable but never prunes them, so one renamed or removed since an
-# earlier build would otherwise ship.
-[tasks.clear-editor-resources]
-description = "Remove the resources an earlier release build copied beside the executable."
+# Tauri copies the bundled libraries and licences beside the executable but never prunes them, so one renamed or removed
+# since an earlier build would otherwise ship.
+[tasks.clear-editor-bundle]
+description = "Remove the libraries and licences an earlier release build copied beside the executable."
 category = "Build"
 command = "node"
-args = ["-e", "require('node:fs').rmSync('target/release/resources', { recursive: true, force: true })"]
+args = [
+  "-e",
+  "for (const folder of ['bin', 'licenses']) require('node:fs').rmSync(`target/release/${folder}`, { recursive: true, force: true })",
+]
 
 [tasks.build-editor-release]
 description = "Build the editor in release mode, with DLSS."
 category = "Build"
-dependencies = ["install-ui", "fetch-sdks", "clear-editor-resources"]
+dependencies = ["install-ui", "fetch-sdks", "clear-editor-bundle"]
 cwd = "bin/xrf-editor"
 command = "node"
 args = ["${NODE_TAURI}", "build", "--no-bundle", "--features", "dlss", "@@remove-empty(EDITOR_DLSS_CONFIG)"]

@@ -190,7 +190,7 @@ jobs:
         shell: bash
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
-      # Packs the executable with the renderer resources it needs at runtime. XRF_BUILD_KIND comes from this
+      # Packs the executable with the native libraries it loads at runtime. XRF_BUILD_KIND comes from this
       # workflow (`development`).
       - name: Build and package the application as a development build
         env:
@@ -238,7 +238,7 @@ jobs:
           shared-key: release-windows
           save: false
 
-      # Packs the game and its MCP bridge with the resources they read beside them, laid out as the application's.
+      # Packs the game and its MCP bridge with the native libraries they load, laid out as the application's install.
       - name: Build and package the game as a development build
         env:
           PACKAGE_NAME: xrf-game-dev-windows-x64

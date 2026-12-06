@@ -10,9 +10,9 @@ claims. `open_window(&PlatformWindowRequest)` opens a resizable, centred window,
 that thread.
 
 On Windows every binary delay-loads `SDL3.dll` (`.cargo/config.toml`), so binaries that never start the platform run
-without it. `start` loads it by full path from beside the executable, as packaged games ship it, else from the
-checkout's `.sdks/sdl3`, which `cargo make fetch-sdks` fills. The build script adds `SDL3_LIB_DIR` to the linker path
-for `SDL3.lib`. SDL is fetched only for Windows, so the Linux CI job skips the `xrf-game` crates.
+without it. `start` loads it by full path from the install's `bin/`, where packaged games ship it and the game's
+build script stages the `cargo make fetch-sdks` copy for a development build. The build script adds `SDL3_LIB_DIR` to
+the linker path for `SDL3.lib`. SDL is fetched only for Windows, so the Linux CI job skips the `xrf-game` crates.
 
 ## Events
 

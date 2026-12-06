@@ -71,6 +71,8 @@ impl RenderThread {
           viewport.lay_out(layout);
         }
       }
+      // Taken in at the next frame that builds no passes, as a shader read from disk is.
+      RenderCommand::ShaderOverrides { modules } => self.shader_overrides = Some(modules),
       RenderCommand::ReloadTextures { names } => {
         if let Some(RunningGpu { gpu, .. }) = &mut self.running {
           gpu.textures.reload(&names);

@@ -8053,6 +8053,7 @@ dependencies = [
  "specta",
  "xrf-audio-scene",
  "xrf-collections",
+ "xrf-directories",
  "xrf-error",
  "xrf-math",
  "xrf-sound",
@@ -8520,6 +8521,7 @@ name = "xrf-directories"
 version = "0.1.0"
 dependencies = [
  "dirs",
+ "xrf-test-utils",
 ]
 
 [[package]]
@@ -8670,6 +8672,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "xrf-audio",
+ "xrf-directories",
  "xrf-editor-core",
 ]
 
@@ -8804,6 +8807,7 @@ dependencies = [
  "xrf-build-info",
  "xrf-chunk",
  "xrf-dds",
+ "xrf-directories",
  "xrf-dltx",
  "xrf-editable-level",
  "xrf-editable-object",
@@ -8857,6 +8861,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "xrf-cache",
+ "xrf-directories",
  "xrf-editor-core",
  "xrf-environment",
  "xrf-error",
@@ -9403,6 +9408,7 @@ dependencies = [
  "log",
  "sdl3",
  "windows",
+ "xrf-directories",
  "xrf-renderer",
  "xrf-renderer-host",
 ]
@@ -10073,6 +10079,7 @@ dependencies = [
  "objc2-quartz-core",
  "windows",
  "xrf-cache",
+ "xrf-directories",
  "xrf-error",
  "xrf-material",
  "xrf-renderer",

@@ -1,6 +1,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use xrf_directories::InstallLayout;
+
 #[cfg(feature = "steam-audio")]
 use crate::acoustics::steam::steam_audio::SteamAudio;
 
@@ -29,6 +31,24 @@ impl AudioAcoustics {
   } else {
     "libphonon.so"
   };
+
+  /// Steam Audio loaded from the install `layout`'s `bin/`; dry, and why, where it holds no library.
+  pub fn load_installed(layout: Option<&InstallLayout>) -> Self {
+    match layout.and_then(|layout| layout.locate_library(Self::LIBRARY)) {
+      Some(library) => Self::load(library.parent().unwrap_or(&library)),
+      None => {
+        let reason: String = format!(
+          "Steam Audio's {} is not in the install's {}/",
+          Self::LIBRARY,
+          InstallLayout::BINARIES_DIRECTORY
+        );
+
+        log::warn!("Sound plays dry: {reason}");
+
+        Self::dry(reason)
+      }
+    }
+  }
 
   /// Steam Audio loaded from `directory`, which holds [`Self::LIBRARY`]; dry, and why, where it cannot be.
   pub fn load(directory: &Path) -> Self {

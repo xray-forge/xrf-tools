@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::task::Waker;
 
@@ -8,6 +8,7 @@ use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_job::ExecutionRequest;
+use xrf_renderer::EmbeddedShaders;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::console::game_console::GameConsole;
@@ -47,6 +48,10 @@ impl GameRun {
     directories: &GameDirectories,
     log: GameLog,
   ) -> XrfResult<()> {
+    if let Some(folder) = arguments.read_shader_export()? {
+      return Self::export_shaders(&folder);
+    }
+
     let start: Option<GameLoadRequest> = arguments.read_start()?;
     let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
     // Made before the platform it wakes, for the threads that start before it: the load's, the endpoint's reader.
@@ -120,6 +125,25 @@ impl GameRun {
     app.stop();
 
     played
+  }
+
+  /// Writes the shaders compiled into the game under `folder`, telling the terminal where.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a folder cannot be created or a file cannot be written.
+  #[expect(
+    clippy::print_stdout,
+    reason = "an export started from a terminal says where it wrote, not only in its log"
+  )]
+  fn export_shaders(folder: &Path) -> XrfResult<()> {
+    let count: usize = EmbeddedShaders::export(folder)?;
+    let written: String = format!("Wrote {count} shaders to {}", folder.display());
+
+    log::info!("{written}");
+    println!("{written}");
+
+    Ok(())
   }
 
   /// Returns the window input mode from `arguments`, logging once when it plays nothing.

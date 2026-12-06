@@ -11,8 +11,8 @@ export function SettingsLicensesSection(): ReactElement {
       data-testid={"settings-licenses-section"}
       title={"Licences"}
       description={
-        "xrf-editor is MIT licensed. The notices of the third-party code compiled into it are in the licenses folder " +
-        "beside xrf-editor.exe, and each bundled library's own licence sits beside it under resources."
+        "xrf-editor is MIT licensed. Its licence, the notices of the third-party code compiled into it and each " +
+        "bundled library's own licence are in the licenses folder beside xrf-editor.exe."
       }
     />
   );

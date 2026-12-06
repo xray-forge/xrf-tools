@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -5,6 +6,7 @@ use std::task::Waker;
 use std::time::Duration;
 
 use xrf_cache::AppCache;
+use xrf_directories::InstallLayout;
 use xrf_error::XrfResult;
 use xrf_game_developer::{DeveloperFrame, DeveloperViewClick};
 use xrf_game_platform::{PlatformSize, PlatformWindow};
@@ -16,7 +18,7 @@ use xrf_renderer::{
   RenderSelection, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost,
   RenderWorkers, RenderWorld,
 };
-use xrf_renderer_host::DiskCacheStore;
+use xrf_renderer_host::{DiskCacheStore, RendererLibraries};
 use xrf_world::{
   World, WorldLevelSource, WorldMusicCommand, WorldObjectProvider, WorldOneShotSounds, WorldSceneSound,
   WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
@@ -25,7 +27,6 @@ use xrf_world::{
 use crate::render::game_draw_view::GameDrawView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
-use crate::render::game_render_resources::GameRenderResources;
 use crate::render::game_render_sink::GameRenderSink;
 use crate::render::game_world_sink::GameWorldSink;
 use crate::sound::game_sound_view::GameSoundView;
@@ -78,7 +79,7 @@ impl GameView {
     let world: Arc<Mutex<World>> = Arc::new(Mutex::new(World::new(workers.clone())));
     let mut queue: RenderQueue = RenderQueue::new(
       workers,
-      Arc::new(GameRenderResources::locate()),
+      Arc::new(RendererLibraries::new(InstallLayout::locate_executable())),
       Arc::clone(&world) as Arc<Mutex<dyn RenderWorld>>,
     );
 
@@ -221,6 +222,12 @@ impl GameView {
         ..RenderViewportLayout::default()
       },
     });
+  }
+
+  /// Draws with `modules` in place of the renderer's embedded shaders of the same names, from the next frame that
+  /// builds no passes; a module whose override fails draws from its embedded source, warned of.
+  pub fn override_shaders(&self, modules: BTreeMap<String, String>) {
+    self.queue.send(RenderCommand::ShaderOverrides { modules });
   }
 
   /// Asks for a readback of the next finished window frame; none arrives while the window draws nothing.

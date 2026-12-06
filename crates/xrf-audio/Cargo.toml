@@ -13,6 +13,7 @@ serde = { workspace = true }
 specta = { workspace = true, optional = true }
 xrf-audio-scene = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-math = { workspace = true }
 xrf-sound = { workspace = true }
