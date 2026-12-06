@@ -69,7 +69,7 @@ impl AiCoverGpu<'_> {
       .map(|node| {
         let mut query = queries[parallel::current_thread_index().unwrap_or(0) % queries.len()]
           .lock()
-          .map_err(|_| XrfError::new_unexpected_error("An AI-map flood failed while holding its marks"))?;
+          .map_err(|_| XrfError::new_internal_error("An AI-map flood failed while holding its marks"))?;
 
         query.perform(vertices, *node);
 

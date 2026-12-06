@@ -368,10 +368,10 @@ impl GameRunning {
   pub(crate) fn check(&self) -> XrfResult<()> {
     match self.game_loop.get_snapshots().get_status() {
       LoopStatus::Running => Ok(()),
-      LoopStatus::Faulted { tick, message } => Err(XrfError::new_unexpected_error(format!(
+      LoopStatus::Faulted { tick, message } => Err(XrfError::new_internal_error(format!(
         "the game loop faulted at tick {tick}: {message}"
       ))),
-      LoopStatus::Stopped => Err(XrfError::new_unexpected_error("the game loop stopped")),
+      LoopStatus::Stopped => Err(XrfError::new_internal_error("the game loop stopped")),
     }
   }
 

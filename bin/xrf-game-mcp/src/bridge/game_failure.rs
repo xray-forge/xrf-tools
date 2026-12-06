@@ -42,7 +42,7 @@ impl GameFailure {
       XrfError::Io { message, .. }
       | XrfError::NotFound { message }
       | XrfError::Invalid { message }
-      | XrfError::Unexpected { message } => Self::Bridge(message),
+      | XrfError::Internal { message } => Self::Bridge(message),
       other => Self::Bridge(other.to_string()),
     }
   }

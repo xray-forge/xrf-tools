@@ -175,7 +175,8 @@ mod tests {
       assert_eq!(value.to_string(), format!("0x{bits:08x}"));
       assert_eq!(value.to_string().parse::<RawFloat>()?, value);
       assert_eq!(
-        serde_json::from_str::<RawFloat>(&serde_json::to_string(&value).map_serde_err()?).map_serde_err()?,
+        serde_json::from_str::<RawFloat>(&serde_json::to_string(&value).map_serialization_err()?)
+          .map_serialization_err()?,
         value
       );
     }
@@ -191,11 +192,12 @@ mod tests {
       assert_eq!(raw.to_string(), value.to_string());
       assert_eq!(raw.to_string().parse::<RawFloat>()?, raw);
       assert_eq!(
-        serde_json::to_string(&raw).map_serde_err()?,
-        serde_json::to_string(&value).map_serde_err()?
+        serde_json::to_string(&raw).map_serialization_err()?,
+        serde_json::to_string(&value).map_serialization_err()?
       );
       assert_eq!(
-        serde_json::from_str::<RawFloat>(&serde_json::to_string(&raw).map_serde_err()?).map_serde_err()?,
+        serde_json::from_str::<RawFloat>(&serde_json::to_string(&raw).map_serialization_err()?)
+          .map_serialization_err()?,
         raw
       );
     }
@@ -206,11 +208,11 @@ mod tests {
   #[test]
   fn reads_a_whole_number_from_json() -> XrfResult {
     assert_eq!(
-      serde_json::from_str::<RawFloat>("3").map_serde_err()?,
+      serde_json::from_str::<RawFloat>("3").map_serialization_err()?,
       RawFloat::from(3.0)
     );
     assert_eq!(
-      serde_json::from_str::<RawFloat>("-2").map_serde_err()?,
+      serde_json::from_str::<RawFloat>("-2").map_serialization_err()?,
       RawFloat::from(-2.0)
     );
 

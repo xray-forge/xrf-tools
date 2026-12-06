@@ -113,7 +113,7 @@ impl XrayVfs {
 
     if mount.get_kind() == XraySourceKind::Archive {
       // todo: open a changed volume set again and move every entry it holds, for a watcher that sees one change.
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "cannot apply a change to '{path}': archive '{}' cannot take one in place",
         mount.get_label()
       )));

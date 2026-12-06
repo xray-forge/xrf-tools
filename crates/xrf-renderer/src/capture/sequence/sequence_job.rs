@@ -156,7 +156,7 @@ impl SequenceJob {
           self.in_flight.push(shot);
         }
         None => {
-          return self.stop(XrfError::new_unexpected_error(format!(
+          return self.stop(XrfError::new_internal_error(format!(
             "Sequence frame {} was drawn but not copied out",
             frame - self.sequence.warm_up_frames
           )));

@@ -108,7 +108,7 @@ impl ArchivePatchWorld {
   ///
   /// # Errors
   ///
-  /// Returns the invalid error of the mounted entry.
+  /// Returns the error of the mounted entry.
   pub(crate) fn read_bytes(&self, name: &str) -> XrfResult<Vec<u8>> {
     self.search.read(name)
   }

@@ -27,7 +27,7 @@ impl ArchivePackConfigJson {
   ///
   /// Returns a parse error for malformed JSON, an unknown key, or a value of the wrong shape.
   pub fn parse(source: &[u8]) -> XrfResult<Self> {
-    serde_json::from_slice(source).map_serde_err()
+    serde_json::from_slice(source).map_serialization_err()
   }
 
   /// Render it as JSON text.
@@ -36,7 +36,7 @@ impl ArchivePackConfigJson {
   ///
   /// Returns a serialization error, which the shapes above cannot actually produce.
   pub fn render(&self) -> XrfResult<String> {
-    let mut rendered: String = serde_json::to_string_pretty(self).map_serde_err()?;
+    let mut rendered: String = serde_json::to_string_pretty(self).map_serialization_err()?;
 
     rendered.push('\n');
 

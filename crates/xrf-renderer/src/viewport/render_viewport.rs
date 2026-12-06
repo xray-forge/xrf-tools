@@ -471,7 +471,7 @@ impl RenderViewport {
 
     for CaptureInFlight { capture, reply } in std::mem::take(&mut self.captures_in_flight) {
       let _ = reply.send(capture.take().unwrap_or_else(|| {
-        Err(XrfError::new_unexpected_error(
+        Err(XrfError::new_internal_error(
           "The GPU went before the capture was read back",
         ))
       }));

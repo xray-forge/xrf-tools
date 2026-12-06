@@ -390,7 +390,7 @@ mod tests {
   fn write_file(path: &Path, contents: &str) -> XrfResult {
     let parent: &Path = path
       .parent()
-      .ok_or_else(|| XrfError::new_unexpected_error(format!("Shader test path has no parent: {}", path.display())))?;
+      .ok_or_else(|| XrfError::new_internal_error(format!("Shader test path has no parent: {}", path.display())))?;
 
     fs::create_dir_all(parent)?;
     fs::write(path, contents)?;

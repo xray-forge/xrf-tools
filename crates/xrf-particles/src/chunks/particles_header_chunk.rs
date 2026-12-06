@@ -28,7 +28,7 @@ impl ChunkReadWrite for ParticlesHeaderChunk {
     log::info!("Read header chunk, {} bytes", reader.read_bytes_len());
 
     if header_chunk.version != 1 {
-      return Err(XrfError::new_not_implemented_error(
+      return Err(XrfError::new_unsupported_error(
         "Unknown version in particles header chunk, expected v1 only",
       ));
     }
@@ -132,7 +132,7 @@ mod tests {
 
     assert_eq!(
       ParticlesHeaderChunk::read(&mut reader).unwrap_err().to_string(),
-      "Not implemented error: Unknown version in particles header chunk, expected v1 only",
+      "Unsupported error: Unknown version in particles header chunk, expected v1 only",
     );
 
     Ok(())
@@ -190,7 +190,7 @@ mod tests {
     let mut file: File =
       GeneratedResources::overwrite(&GeneratedResources::sample_name(file!(), "serialize_deserialize.json"))?;
 
-    file.write_all(to_string_pretty(&original).map_serde_err()?.as_bytes())?;
+    file.write_all(to_string_pretty(&original).map_serialization_err()?.as_bytes())?;
     file.seek(SeekFrom::Start(0))?;
 
     let serialized: String = read_to_string(&mut file)?;
@@ -198,7 +198,7 @@ mod tests {
     assert_eq!(serialized.to_string(), serialized);
     assert_eq!(
       original,
-      serde_json::from_str::<ParticlesHeaderChunk>(&serialized).map_serde_err()?
+      serde_json::from_str::<ParticlesHeaderChunk>(&serialized).map_serialization_err()?
     );
 
     Ok(())

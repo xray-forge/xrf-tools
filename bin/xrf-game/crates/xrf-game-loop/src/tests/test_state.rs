@@ -52,7 +52,7 @@ impl LoopSystem for TestCounter {
 
   fn step(&mut self, time: &LoopTime, speed: &f32) -> XrfResult<()> {
     if self.is_failing {
-      return Err(XrfError::new_unexpected_error("the counter was told to fail"));
+      return Err(XrfError::new_internal_error("the counter was told to fail"));
     }
 
     self.value += speed;

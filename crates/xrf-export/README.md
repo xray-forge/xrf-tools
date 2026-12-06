@@ -107,7 +107,7 @@ Errors split by cause, so `externs export --check` can tell a finding from a run
 - `Invalid`: TypeScript that does not parse, an unreadable contract, a duplicate name, two calls overwriting each other
   (naming both), an unsupported extension or format name, a JSON file that is not a manifest, or one describing a
   different manifest.
-- `Serde`: JSON rendering failed.
+- `Serialization`: JSON rendering failed.
 - `NotFound`: `read_declaration_source` asked for a name the project does not hold.
 
 ## Checks

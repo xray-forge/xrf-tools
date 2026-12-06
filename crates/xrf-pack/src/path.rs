@@ -26,7 +26,7 @@ pub(crate) fn parse_host_relative(name: &str) -> XrfResult<HostRelativePath> {
 /// path is not valid Unicode, which leaves no name to write: the archive has to say so rather than drop the file.
 pub(crate) fn resolve_archive_name(source: &Path, path: &Path) -> XrfResult<String> {
   let relative: &Path = path.strip_prefix(source).map_err(|_| {
-    XrfError::new_unexpected_error(format!(
+    XrfError::new_internal_error(format!(
       "Packing source '{}' is not below its root '{}'",
       format_path(path),
       format_path(source)

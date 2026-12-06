@@ -159,7 +159,7 @@ impl ChunkReadWrite for ParticleAction {
       ParticleActionType::Turbulence => Self::Turbulence(Box::new(reader.read_xr()?)),
       ParticleActionType::Scatter => Self::Scatter(Box::new(reader.read_xr()?)),
       ParticleActionType::Unknown | ParticleActionType::CallActionList => {
-        return Err(XrfError::new_unexpected_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Unexpected action type provided for reading: {action_type}"
         )));
       }
@@ -293,7 +293,7 @@ impl LtxImportExport for ParticleAction {
       }
       ParticleActionType::Scatter => Self::Scatter(Box::new(ParticleActionScatter::import(section_name, ltx)?)),
       ParticleActionType::Unknown | ParticleActionType::CallActionList => {
-        return Err(XrfError::new_unexpected_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Unexpected action type provided for reading: {action_type}"
         )));
       }

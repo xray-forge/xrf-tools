@@ -64,7 +64,7 @@ impl EditableSpawnPointObject {
     match kind {
       Self::RESPAWN_POINT => {
         if version == Self::OLDEST_VERSION {
-          return Err(XrfError::new_not_implemented_error(format!(
+          return Err(XrfError::new_unsupported_error(format!(
             "Respawn point [{}] keeps its game type in version {version}'s single mode, which is not read",
             section.name
           )));

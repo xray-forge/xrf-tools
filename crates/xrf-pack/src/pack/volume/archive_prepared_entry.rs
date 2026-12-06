@@ -67,7 +67,7 @@ impl ArchivePreparedEntry {
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read`] answers with, and an unexpected error when compression fails.
+  /// Returns what [`Self::read`] answers with, and an internal error when compression fails.
   pub(crate) fn read_coded(
     config: &ArchivePackConfig,
     payloads: &ArchivePackPayloads<'_>,

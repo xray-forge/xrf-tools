@@ -26,7 +26,7 @@ impl EfdDataFormat {
     match value {
       0 => Ok(Self::Double),
       1 => Ok(Self::Float),
-      _ => Err(XrfError::new_not_implemented_error(format!(
+      _ => Err(XrfError::new_unsupported_error(format!(
         "Unexpected evaluation function data format {value}, the builder writes only 0 (double) and 1 (float)"
       ))),
     }

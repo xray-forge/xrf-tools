@@ -117,7 +117,7 @@ impl LevelVertexLayout {
         }
         (Self::USAGE_TEXCOORD, 1, Self::KIND_SHORT2) => layout.lightmap_coordinate = Some(element.offset),
         (usage, index, kind) => {
-          return Err(XrfError::new_not_implemented_error(format!(
+          return Err(XrfError::new_unsupported_error(format!(
             "Unexpected level vertex element, usage {usage} index {index} of type {kind}, which xrLC does not write"
           )));
         }

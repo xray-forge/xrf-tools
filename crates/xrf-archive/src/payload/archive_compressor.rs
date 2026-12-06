@@ -18,10 +18,10 @@ impl ArchiveCompressor {
   ///
   /// # Errors
   ///
-  /// Returns an unexpected error when the compressor fails.
+  /// Returns an internal error when the compressor fails.
   pub fn compress(&mut self, contents: &[u8], name: &str) -> XrfResult<Vec<u8>> {
     lzokay::compress::compress_with_dict(contents, &mut self.dict)
-      .map_err(|error| XrfError::new_unexpected_error(format!("Failed to compress '{name}': {error}")))
+      .map_err(|error| XrfError::new_internal_error(format!("Failed to compress '{name}': {error}")))
   }
 }
 

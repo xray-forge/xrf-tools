@@ -140,7 +140,7 @@ impl ArchivePatcher {
   ///
   /// # Errors
   ///
-  /// Propagates the invalid error of a destination that cannot be listed.
+  /// Propagates the error of a destination that cannot be listed.
   pub fn list_published_volumes(config: &ArchivePatchConfig) -> XrfResult<Vec<PathBuf>> {
     ArchivePacker::list_published_volumes(&config.to_publication())
   }

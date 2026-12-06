@@ -408,7 +408,7 @@ fn writes_the_scene_and_its_sidecar_and_reads_them_back() -> XrfResult {
 
   let read: EditableLevelScene = EditableLevelScene::read_from_path(&level_path)?;
   let sidecar: LevelSceneProvenance =
-    serde_json::from_slice(&std::fs::read(output.join("test_level.level.xrf.json"))?).map_serde_err()?;
+    serde_json::from_slice(&std::fs::read(output.join("test_level.level.xrf.json"))?).map_serialization_err()?;
 
   assert_eq!(read.level.write_to_bytes()?, decompiled.scene.level.write_to_bytes()?);
   assert_eq!(read.tools.len(), decompiled.scene.tools.len());

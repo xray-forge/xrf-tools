@@ -182,19 +182,19 @@ mod tests {
 
     result.add_check::<TestCheckResult>(
       GamedataVerificationType::Animations,
-      Err(XrfError::new_unexpected_error("boom")),
+      Err(XrfError::new_internal_error("boom")),
     );
 
     assert_eq!(result.get_status(), GamedataVerificationStatus::Error);
     assert_eq!(
       result.get_failure_messages(),
-      vec![String::from("Check failed (animations): Unexpected error: boom")]
+      vec![String::from("Check failed (animations): Internal error: boom")]
     );
     assert_eq!(
       result.get_checks()[0].get_findings(),
       vec![GamedataFindingFactory::without_asset(
         GamedataVerificationRule::CheckExecution,
-        "Unexpected error: boom",
+        "Internal error: boom",
       )]
     );
 

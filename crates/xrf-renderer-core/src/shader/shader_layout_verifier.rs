@@ -47,7 +47,7 @@ impl ShaderLayoutVerifier {
         }
         _ => None,
       })
-      .ok_or_else(|| XrfError::new_unexpected_error(format!("naga parsed no struct `{name}`")))?;
+      .ok_or_else(|| XrfError::new_internal_error(format!("naga parsed no struct `{name}`")))?;
 
     if members.len() != T::MEMBERS.len() {
       return Err(XrfError::new_invalid_error(format!(

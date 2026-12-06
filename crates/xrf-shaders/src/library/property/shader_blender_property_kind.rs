@@ -55,7 +55,7 @@ impl ShaderBlenderPropertyKind {
       8 => Ok(Self::ClassId),
       9 => Ok(Self::Object),
       10 => Ok(Self::Text),
-      _ => Err(XrfError::new_not_implemented_error(format!(
+      _ => Err(XrfError::new_unsupported_error(format!(
         "Shader blender property type {raw} is not supported"
       ))),
     }
@@ -76,7 +76,7 @@ mod tests {
     // can be claimed for them.
     assert_eq!(
       ShaderBlenderPropertyKind::of(11).unwrap_err().to_string(),
-      "Not implemented error: Shader blender property type 11 is not supported"
+      "Unsupported error: Shader blender property type 11 is not supported"
     );
     assert!(ShaderBlenderPropertyKind::of(64).is_err());
   }

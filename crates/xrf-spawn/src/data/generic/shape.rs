@@ -370,12 +370,12 @@ mod tests {
     ] {
       let mut file: File = GeneratedResources::overwrite(&GeneratedResources::sample_name(file!(), name))?;
 
-      file.write_all(to_string_pretty(&original).map_serde_err()?.as_bytes())?;
+      file.write_all(to_string_pretty(&original).map_serialization_err()?.as_bytes())?;
       file.seek(SeekFrom::Start(0))?;
 
       assert_eq!(
         original,
-        serde_json::from_str::<Shape>(&read_to_string(&mut file)?).map_serde_err()?
+        serde_json::from_str::<Shape>(&read_to_string(&mut file)?).map_serialization_err()?
       );
     }
 

@@ -88,7 +88,7 @@ impl<T: ChunkDataSource> Iterator for ChunkIterator<'_, T> {
     };
 
     if id & CHUNK_ID_COMPRESSED_MASK != 0 && !self.is_compression_accepted {
-      return self.fail(XrfError::new_not_implemented_error(format!(
+      return self.fail(XrfError::new_unsupported_error(format!(
         "Compressed chunk {id:#010x} at position {position}"
       )));
     }

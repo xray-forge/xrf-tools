@@ -27,7 +27,7 @@ impl OgfChildrenChunk {
       let mut object_reader: ChunkReader<D> = object_reader?;
 
       if object_reader.id != index {
-        return Err(XrfError::new_unexpected_error(format!(
+        return Err(XrfError::new_invalid_error(format!(
           "Invalid data in OGF children chunk, expected index {}, got {}",
           index, object_reader.id
         )));

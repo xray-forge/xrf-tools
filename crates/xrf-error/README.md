@@ -48,13 +48,11 @@ separates a missing include from a cycle.
 | `Invalid`               | Malformed, undecodable or out-of-range data, or an unusable request             |
 | `NotFound`              | A requested file, asset, section or value is absent                             |
 | `Io`                    | Host I/O failed; `kind` keeps the `std::io::ErrorKind`                          |
-| `Serialization`         | A value cannot be written to its binary format                                  |
+| `Serialization`         | A value cannot be written to or read from its binary format, JSON or other form |
 | `LtxParse`, `LtxScheme` | LTX text fails to parse at `line:col`, or a scheme declaration is malformed     |
-| `NotImplemented`        | The requested operation or format variant is not supported                      |
+| `Unsupported`           | The requested operation, format version or variant is not one this code handles |
 | `Cancelled`             | The operation stopped at a safe boundary because cancellation was requested     |
-| `Unexpected`            | An internal state that should not occur                                         |
-| `Serde`                 | A JSON value cannot be read or written                                          |
-| `Generic`               | Converted from boxed `dyn Error` failures                                       |
+| `Internal`              | A state that should not occur, or a dependency failing on valid input           |
 
 `Cancelled` is control flow, not a failure. It lets a cancellation check use `?` and stop a parallel iterator. An
 operation catches its own `Cancelled` and reports what it completed, so a `Cancelled` reaching a caller means a missed
@@ -67,11 +65,11 @@ catch. See [xrf-job](../xrf-job/README.md) for cancellation.
 | Source                         | Variant             |
 | ------------------------------ | ------------------- |
 | `std::io::Error`               | `Io`, with its kind |
-| `Box<dyn Error + Send + Sync>` | `Generic`           |
+| `Box<dyn Error + Send + Sync>` | `Internal`          |
 
-Map a `serde_json` or `image` error at the call with [`MapXrfErr`](src/map_xrf_err.rs): `map_serde_err()` gives
-`Serde` and `map_invalid_err()` gives `Invalid`. They have no `From` impl because xrf-error does
-not depend on those libraries, and Rust's orphan rule keeps a dependent crate from adding one. Call the trait only on
+Map a `serde_json` or `image` error at the call with [`MapXrfErr`](src/map_xrf_err.rs): `map_serialization_err()`
+gives `Serialization` and `map_invalid_err()` gives `Invalid`. They have no `From` impl because xrf-error does not
+depend on those libraries, and Rust's orphan rule keeps a dependent crate from adding one. Call the trait only on
 another library's error: on an `XrfResult` it compiles and replaces the variant.
 
 ```rust
@@ -80,7 +78,7 @@ use xrf_error::{MapXrfErr, XrfError};
 // A JSON reader would call `serde_json::from_str(text)` here; this crate has no `serde_json` to call.
 let parsed: Result<u32, &str> = Err("expected value at line 1 column 1");
 
-assert!(matches!(parsed.map_serde_err(), Err(XrfError::Serde { .. })));
+assert!(matches!(parsed.map_serialization_err(), Err(XrfError::Serialization { .. })));
 ```
 
 Any other error needs an explicit `map_err` to the variant that describes it. Wrapping everything as `Invalid` loses

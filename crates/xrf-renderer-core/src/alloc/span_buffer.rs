@@ -144,7 +144,7 @@ impl SpanBuffer {
     self.generation += 1;
 
     self.allocator.allocate(count).ok_or_else(|| {
-      XrfError::new_unexpected_error(format!(
+      XrfError::new_internal_error(format!(
         "Span buffer '{}' has no room for {count} after growing",
         self.lanes[0].lane.label
       ))

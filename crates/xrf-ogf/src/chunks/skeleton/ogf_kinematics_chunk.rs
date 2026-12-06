@@ -52,7 +52,7 @@ impl OgfKinematicsChunk {
       }
     } else {
       let [motion_ref] = self.motion_refs.as_slice() else {
-        return Err(XrfError::new_unexpected_error(
+        return Err(XrfError::new_invalid_error(
           "Motions ref chunk writing error, expected vector with 1 value",
         ));
       };

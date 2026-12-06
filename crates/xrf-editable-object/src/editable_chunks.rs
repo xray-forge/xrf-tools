@@ -88,7 +88,7 @@ impl EditableChunks {
     if version == expected {
       Ok(())
     } else {
-      Err(XrfError::new_not_implemented_error(format!(
+      Err(XrfError::new_unsupported_error(format!(
         "Unexpected {what} version {version}, the SDK loads only version {expected}"
       )))
     }

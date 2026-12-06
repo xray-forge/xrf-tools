@@ -67,7 +67,7 @@ impl LevelBuildExporter {
     let params: EditableBuildParams = scene.level.get_build_params()?;
 
     if params.light_quality == Self::DRAFT_QUALITY {
-      return Err(XrfError::new_not_implemented_error(
+      return Err(XrfError::new_unsupported_error(
         "A scene of draft quality is not exported: the build would swap its shaders",
       ));
     }

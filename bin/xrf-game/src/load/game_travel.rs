@@ -92,7 +92,7 @@ impl GameTravel {
         Err(TryRecvError::Empty) => return travelled,
         Err(TryRecvError::Disconnected) => {
           if !travelled.iter().any(|event| matches!(event, GameTravelled::Level(_))) {
-            travelled.push(GameTravelled::Level(Box::new(Err(XrfError::new_unexpected_error(
+            travelled.push(GameTravelled::Level(Box::new(Err(XrfError::new_internal_error(
               "reading the level panicked",
             )))));
           }

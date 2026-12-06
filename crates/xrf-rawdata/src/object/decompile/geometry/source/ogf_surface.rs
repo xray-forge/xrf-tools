@@ -42,7 +42,7 @@ impl OgfSurface {
         Some(OgfVertexData::Skinned(vertices)) => vertices.iter().map(OgfCorner::from).collect(),
         Some(OgfVertexData::Static(vertices)) => vertices.iter().map(OgfCorner::try_from).collect::<XrfResult<_>>()?,
         None => {
-          return Err(XrfError::new_not_implemented_error(
+          return Err(XrfError::new_unsupported_error(
             "An OGF child's vertex layout is not decoded",
           ));
         }

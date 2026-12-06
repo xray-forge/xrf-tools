@@ -250,7 +250,7 @@ impl AudioControl {
     let open: &mut OpenTransport = self
       .transports
       .get_mut(&id)
-      .ok_or_else(|| XrfError::new_unexpected_error(format!("No transport {id:?} is open")))?;
+      .ok_or_else(|| XrfError::new_internal_error(format!("No transport {id:?} is open")))?;
     let transport: &mut AudioTransport = &mut open.transport;
     let engine: &mut AudioEngine = &mut self.engine;
 

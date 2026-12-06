@@ -142,7 +142,7 @@ impl EditableMotion {
     let version: u16 = reader.read_u16()?;
 
     if !(Self::OLDEST_VERSION..=Self::CURRENT_VERSION).contains(&version) {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Motion '{name}' is of version {version}, where the SDK reads {} to {}",
         Self::OLDEST_VERSION,
         Self::CURRENT_VERSION

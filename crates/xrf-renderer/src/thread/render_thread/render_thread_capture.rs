@@ -57,7 +57,7 @@ impl RenderThread {
           let capture: XrfResult<FrameCapture> = if window.is_copyable {
             FrameCapture::new(device, window.target.format, *shown, viewport.get_frame())
           } else {
-            Err(XrfError::new_not_implemented_error(
+            Err(XrfError::new_unsupported_error(
               "Capturing a window whose swapchain the platform allows no copy out of",
             ))
           };

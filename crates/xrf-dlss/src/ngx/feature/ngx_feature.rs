@@ -235,7 +235,7 @@ impl NgxFeature {
     unsafe {
       match api {
         NgxApi::Vulkan => encoder.as_hal_mut::<Vulkan, _, _>(|encoder| {
-          let encoder = encoder.ok_or_else(|| XrfError::new_unexpected_error("DLSS records on Vulkan here"))?;
+          let encoder = encoder.ok_or_else(|| XrfError::new_internal_error("DLSS records on Vulkan here"))?;
 
           Ok(record(NgxCommands::Vulkan(encoder.raw_handle())))
         }),
@@ -243,7 +243,7 @@ impl NgxFeature {
         NgxApi::D3d12 => encoder.as_hal_mut::<Dx12, _, _>(|encoder| {
           let list = encoder
             .and_then(|encoder| encoder.raw_handle())
-            .ok_or_else(|| XrfError::new_unexpected_error("DLSS records on D3D12 here"))?;
+            .ok_or_else(|| XrfError::new_internal_error("DLSS records on D3D12 here"))?;
 
           Ok(record(NgxCommands::D3d12(list.as_raw().cast())))
         }),

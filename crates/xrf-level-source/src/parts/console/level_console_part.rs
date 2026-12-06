@@ -30,7 +30,7 @@ impl LevelConsolePart {
   ///
   /// # Errors
   ///
-  /// Returns the invalid error of the shipped defaults, repeated on later requests.
+  /// Returns the error of the shipped defaults, repeated on later requests.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<LevelConsoleDefaults>> {
     current.parts.get_or_record::<Self>(search, |search| {
       LevelConsoleDefaults::read(search, &current.roots)

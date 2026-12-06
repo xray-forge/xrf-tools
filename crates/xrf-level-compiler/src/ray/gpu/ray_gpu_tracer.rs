@@ -339,7 +339,7 @@ impl RayGpuTracer {
     let mut buffers = self
       .batch
       .lock()
-      .map_err(|_| XrfError::new_unexpected_error("A ray batch failed while holding the GPU's buffers"))?;
+      .map_err(|_| XrfError::new_internal_error("A ray batch failed while holding the GPU's buffers"))?;
     let wanted: [usize; 4] = [packets, batch.origins.len(), singles, batch.ray_count];
 
     if buffers
@@ -392,7 +392,7 @@ impl RayGpuTracer {
     slice.map_async(wgpu::MapMode::Read, |_| {});
     device
       .poll(wgpu::PollType::wait_indefinitely())
-      .map_err(|error| XrfError::new_unexpected_error(format!("The GPU did not finish tracing: {error}")))?;
+      .map_err(|error| XrfError::new_internal_error(format!("The GPU did not finish tracing: {error}")))?;
 
     if let Some(error) = pollster::block_on(scope.pop()) {
       return Err(XrfError::new_invalid_error(format!(
@@ -404,7 +404,7 @@ impl RayGpuTracer {
     let transmittances: Vec<f32> = {
       let mapped: wgpu::BufferView = slice
         .get_mapped_range()
-        .map_err(|error| XrfError::new_unexpected_error(format!("The traced rays were not read back: {error}")))?;
+        .map_err(|error| XrfError::new_internal_error(format!("The traced rays were not read back: {error}")))?;
 
       bytemuck::cast_slice(&mapped).to_vec()
     };

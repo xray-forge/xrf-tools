@@ -101,7 +101,7 @@ impl PpeFile {
     let version: u32 = reader.read_u32()?;
 
     if !Self::SUPPORTED_VERSIONS.contains(&version) {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Unexpected post process effect version {version} on read, only versions {:?} are implemented",
         Self::SUPPORTED_VERSIONS
       )));

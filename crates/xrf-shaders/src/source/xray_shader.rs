@@ -280,7 +280,7 @@ mod tests {
     let shader: XrayShader = XrayShader::load(&path, ShaderRenderer::DirectX11, root, &loader)?;
     let result = shader.compile(ShaderRenderer::DirectX11, &XrayShaderPlaceholderCompiler);
 
-    assert!(matches!(result, Err(XrfError::NotImplemented { .. })));
+    assert!(matches!(result, Err(XrfError::Unsupported { .. })));
 
     Ok(())
   }

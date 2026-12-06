@@ -48,7 +48,7 @@ assert!(visual.geometry.is_none() && visual.get_motion_names().is_empty());
 # }
 ```
 
-Only header version 4 is read; any other is `NotImplemented`.
+Only header version 4 is read; any other is `Unsupported`.
 
 ### What is read
 

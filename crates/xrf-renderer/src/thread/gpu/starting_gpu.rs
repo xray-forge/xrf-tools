@@ -83,7 +83,7 @@ impl StartingGpu {
 
         state
       })
-      .map_err(|error| XrfError::new_unexpected_error(format!("The renderer's passes cannot be built: {error}")))?;
+      .map_err(|error| XrfError::new_internal_error(format!("The renderer's passes cannot be built: {error}")))?;
 
     Ok(Self {
       context,
@@ -123,7 +123,7 @@ impl StartingGpu {
       ..
     } = self;
     let gpu: GpuState = build.join().unwrap_or_else(|_| {
-      Err(XrfError::new_unexpected_error(
+      Err(XrfError::new_internal_error(
         "The renderer's passes panicked while built",
       ))
     })?;

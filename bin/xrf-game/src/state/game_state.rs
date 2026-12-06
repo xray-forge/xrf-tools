@@ -635,7 +635,7 @@ impl LoopState for GameState {
         let actor: Vec3 = objects
           .get_records()
           .get(*player)
-          .ok_or_else(|| XrfError::new_unexpected_error(format!("the game holds no record of its player {player}")))?
+          .ok_or_else(|| XrfError::new_internal_error(format!("the game holds no record of its player {player}")))?
           .position;
         let mut alife_events: Vec<AlifeEvent> = Vec::new();
 

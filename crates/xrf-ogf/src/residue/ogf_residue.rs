@@ -24,7 +24,7 @@ impl OgfResidue {
   ///
   /// # Errors
   ///
-  /// Returns the strict walk's error for bytes this cannot account for, and a not-implemented error for a compressed
+  /// Returns the strict walk's error for bytes this cannot account for, and an unsupported error for a compressed
   /// chunk the engine would decompress.
   pub fn read_root_chunks<D: ChunkDataSource>(
     reader: &mut ChunkReader<D>,
@@ -53,7 +53,7 @@ impl OgfResidue {
       match OgfChunkAccess::of(id) {
         Some(OgfChunkAccess::Sized | OgfChunkAccess::Found) => chunk.id = id,
         Some(OgfChunkAccess::Opened) => {
-          return Err(XrfError::new_not_implemented_error(format!(
+          return Err(XrfError::new_unsupported_error(format!(
             "Compressed ogf chunk {id} at position {}, which the engine decompresses as it opens it",
             chunk.position
           )));

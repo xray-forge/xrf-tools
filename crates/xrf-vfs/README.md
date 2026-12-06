@@ -271,7 +271,7 @@ println!("{:?}", search.read_size("configs\\system.ltx"));
   and refused when there is none.
 - `with_write_in_place` refuses anything but a writable loose winner. A delete needs a loose winner.
 - `with_file_write` names a file on disk instead, written in every writable loose mount whose root holds it.
-- An archive mount refuses a change with `NotImplemented`.
+- An archive mount refuses a change with `Unsupported`.
 - `XrayAsset::to_writable_path` gives a loose asset's host path, and refuses an archived winner by name.
 
 **How it is written.**
@@ -335,7 +335,7 @@ More detail:
 - A commit fails for a stale expectation, a path no writable mount can take, or a failed swap.
 - `NotFound` is reserved for absence, so a consumer tells a missing asset from a failing source without parsing
   messages.
-- `XraySearch::open` and `read_shared` are declared but always answer `NotImplemented`: every read is whole.
+- `XraySearch::open` and `read_shared` are declared but always answer `Unsupported`: every read is whole.
 
 ## Module map
 

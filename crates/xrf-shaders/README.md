@@ -32,7 +32,7 @@ them in. Reading does the same, and refuses:
 - a library without its blenders chunk (id 2);
 - a name defined twice;
 - a blender chunk not consumed whole;
-- a property type the engine never writes (11 and above, `XrfError::NotImplemented`), since guessing its size would
+- a property type the engine never writes (11 and above, `XrfError::Unsupported`), since guessing its size would
   misread every property after it.
 
 ### Blenders
@@ -193,7 +193,7 @@ the `XrfError` it converts back into with `?`:
 ## Limitations
 
 - Nothing compiles a shader here. `XrayShaderCompiler` is the interface for a caller-provided backend; the supplied
-  `XrayShaderPlaceholderCompiler` always fails with `XrfError::NotImplemented`. Resolving includes does not prove that
+  `XrayShaderPlaceholderCompiler` always fails with `XrfError::Unsupported`. Resolving includes does not prove that
   HLSL or GLSL compiles.
 - `ShaderRenderer` covers DirectX 11 (`r3`) and OpenGL (`gl`) only, not the legacy `r1` and `r2` paths.
 

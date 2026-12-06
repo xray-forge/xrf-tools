@@ -89,7 +89,7 @@ impl GpuContext {
       }
     }
 
-    Err(XrfError::new_unexpected_error(format!(
+    Err(XrfError::new_internal_error(format!(
       "No graphics backend starts: {}",
       findings.join("; ")
     )))
@@ -159,11 +159,11 @@ impl GpuContext {
 
     match (gpus.is_empty(), findings.is_empty()) {
       (false, _) => Ok(gpus),
-      (true, true) => Err(XrfError::new_unexpected_error(format!(
+      (true, true) => Err(XrfError::new_internal_error(format!(
         "No {} adapter",
         backend.get_label()
       ))),
-      (true, false) => Err(XrfError::new_unexpected_error(findings.join("; "))),
+      (true, false) => Err(XrfError::new_internal_error(findings.join("; "))),
     }
   }
 
@@ -240,7 +240,7 @@ impl GpuContext {
     instance_use: GpuInstanceUse,
   ) -> XrfResult<wgpu::Adapter> {
     GpuAdapters::request_automatic(instance, instance_use.is_fallback())
-      .map_err(|error| XrfError::new_unexpected_error(format!("No {} adapter: {error}", backend.get_label())))
+      .map_err(|error| XrfError::new_internal_error(format!("No {} adapter: {error}", backend.get_label())))
   }
 
   /// Creates an instance of a backend and picks its adapter: the hardware GPU `gpu` names if the backend has it with
@@ -280,7 +280,7 @@ impl GpuContext {
     if missing.is_empty() {
       Ok(info)
     } else {
-      Err(XrfError::new_unexpected_error(format!(
+      Err(XrfError::new_unsupported_error(format!(
         "The GPU '{}' lacks what the renderer needs: {missing:?}",
         info.name
       )))
@@ -338,7 +338,7 @@ impl GpuContext {
           ..Default::default()
         },
       )
-      .map_err(|error| XrfError::new_unexpected_error(format!("Failed to start the GPU '{}': {error}", info.name)))?;
+      .map_err(|error| XrfError::new_internal_error(format!("Failed to start the GPU '{}': {error}", info.name)))?;
 
     let lost: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let lost_flag: Arc<AtomicBool> = Arc::clone(&lost);

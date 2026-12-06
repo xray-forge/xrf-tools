@@ -127,7 +127,7 @@ impl IpcBindingsGenerator {
     // Each exporter is consumed by its export, so by now this is the one holder left.
     Arc::try_unwrap(collected)
       .map(|collected| collected.into_inner().unwrap_or_else(PoisonError::into_inner))
-      .map_err(|_| XrfError::new_unexpected_error("An exporter still holds the collected commands"))
+      .map_err(|_| XrfError::new_internal_error("An exporter still holds the collected commands"))
   }
 
   /// Fails when two surfaces carry one name: both would write one command module, and the commands exported second

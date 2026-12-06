@@ -509,7 +509,7 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
   fn skip(drawable: u32, error: &XrfError) -> SectorSkip {
     SectorSkip {
       cause: match error {
-        XrfError::NotImplemented { .. } => VisualSkipCause::Unsupported,
+        XrfError::Unsupported { .. } => VisualSkipCause::Unsupported,
         _ => VisualSkipCause::Malformed,
       },
       drawable,

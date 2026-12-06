@@ -12,7 +12,7 @@ impl NgxResult {
       return Ok(());
     }
 
-    Err(XrfError::new_unexpected_error(format!(
+    Err(XrfError::new_internal_error(format!(
       "{what}: {} ({result:#x})",
       Self::describe(result)
     )))

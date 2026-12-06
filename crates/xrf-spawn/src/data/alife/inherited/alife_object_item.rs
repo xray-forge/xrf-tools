@@ -330,7 +330,7 @@ mod tests {
     let mut file: File =
       GeneratedResources::overwrite(&GeneratedResources::sample_name(file!(), "serialize_deserialize.json"))?;
 
-    file.write_all(to_string_pretty(&original).map_serde_err()?.as_bytes())?;
+    file.write_all(to_string_pretty(&original).map_serialization_err()?.as_bytes())?;
     file.seek(SeekFrom::Start(0))?;
 
     let serialized: String = read_to_string(&mut file)?;
@@ -338,7 +338,7 @@ mod tests {
     assert_eq!(serialized.to_string(), serialized);
 
     assert_eq!(
-      serde_json::from_str::<AlifeObjectItem>(&serialized).map_serde_err()?,
+      serde_json::from_str::<AlifeObjectItem>(&serialized).map_serialization_err()?,
       original
     );
 

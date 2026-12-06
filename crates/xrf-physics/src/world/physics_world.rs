@@ -370,7 +370,7 @@ impl PhysicsWorld {
   }
 
   fn create_error(error: impl fmt::Display) -> XrfError {
-    XrfError::new_unexpected_error(format!("physics: {error}"))
+    XrfError::new_internal_error(format!("physics: {error}"))
   }
 }
 

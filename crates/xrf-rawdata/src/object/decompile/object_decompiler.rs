@@ -112,7 +112,7 @@ impl ObjectDecompiler {
     match OgfModelType::from_raw(file.header.model_type) {
       Some(OgfModelType::SkeletonRigid | OgfModelType::SkeletonAnim) => Self::decompile_skeleton(file),
       Some(OgfModelType::Normal | OgfModelType::Progressive | OgfModelType::Hierarchy) => Self::decompile_static(file),
-      other => Err(XrfError::new_not_implemented_error(format!(
+      other => Err(XrfError::new_unsupported_error(format!(
         "An OGF of model type {} is not decompiled; only skeletons and static visuals are",
         other.map_or_else(
           || OgfModelType::label(file.header.model_type),

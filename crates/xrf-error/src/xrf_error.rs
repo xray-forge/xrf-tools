@@ -10,12 +10,14 @@ use xrf_error_derive::ErrorConstructors;
 /// finding of that domain's own type, never one of these.
 #[derive(ThisError, Clone, Debug, ErrorConstructors)]
 pub enum XrfError {
+  /// A request this code does not handle: an operation, format version or variant it was not built for.
   #[constructor]
-  #[error("Not implemented error: {message}")]
-  NotImplemented { message: String },
+  #[error("Unsupported error: {message}")]
+  Unsupported { message: String },
+  /// A state the code should never reach, or a failure from a dependency that says nothing about the input.
   #[constructor]
-  #[error("Unexpected error: {message}")]
-  Unexpected { message: String },
+  #[error("Internal error: {message}")]
+  Internal { message: String },
   /// What was asked for is not there: a file, an entry, a section or a name.
   #[constructor]
   #[error("Not found error: {message}")]
@@ -25,6 +27,7 @@ pub enum XrfError {
   #[constructor]
   #[error("Invalid error: {message}")]
   Invalid { message: String },
+  /// A value that cannot be written to, or read from, its serialized form: a binary format, JSON or another text form.
   #[constructor]
   #[error("Serialization error: {message}")]
   Serialization { message: String },
@@ -45,12 +48,6 @@ pub enum XrfError {
   #[constructor]
   #[error("Cancelled: {message}")]
   Cancelled { message: String },
-  #[constructor]
-  #[error("Generic error: {message}")]
-  Generic { message: String },
-  #[constructor]
-  #[error("Serde error: {message}")]
-  Serde { message: String },
   #[error("IO error: {message}")]
   Io { message: String, kind: ErrorKind },
 }
@@ -102,7 +99,7 @@ impl From<IoError> for XrfError {
 
 impl From<Box<dyn Error + Send + Sync>> for XrfError {
   fn from(value: Box<dyn Error + Send + Sync>) -> Self {
-    Self::Generic {
+    Self::Internal {
       message: value.to_string(),
     }
   }
@@ -144,10 +141,10 @@ mod tests {
   }
 
   #[test]
-  fn converts_boxed_errors_to_generic() {
+  fn converts_boxed_errors_to_internal() {
     let boxed: XrfError = Box::<dyn std::error::Error + Send + Sync>::from("boxed").into();
 
-    assert!(matches!(&boxed, XrfError::Generic { message } if message == "boxed"));
+    assert!(matches!(&boxed, XrfError::Internal { message } if message == "boxed"));
   }
 
   #[test]

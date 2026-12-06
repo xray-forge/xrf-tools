@@ -183,8 +183,8 @@ mod tests {
     let original: AlifeClearSkyStalker = AlifeClearSkyStalker::new_mock(Vector3d::new(1.0, 2.0, 3.0));
 
     assert_eq!(
-      serde_json::from_str::<AlifeClearSkyStalker>(&serde_json::to_string(&original).map_serde_err()?)
-        .map_serde_err()?,
+      serde_json::from_str::<AlifeClearSkyStalker>(&serde_json::to_string(&original).map_serialization_err()?)
+        .map_serialization_err()?,
       original
     );
 

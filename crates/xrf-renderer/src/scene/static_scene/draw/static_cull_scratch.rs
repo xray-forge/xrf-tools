@@ -86,7 +86,7 @@ impl StaticCullScratch {
     let most: u64 = limits.max_buffer_size.min(limits.max_storage_buffer_binding_size);
 
     if bytes > most {
-      return Err(XrfError::new_unexpected_error(format!(
+      return Err(XrfError::new_internal_error(format!(
         "The static scene's visible list would take {bytes} bytes, past the {most} one GPU buffer holds"
       )));
     }

@@ -344,7 +344,8 @@ mod tests {
       Some(state.clone())
     );
     assert_eq!(
-      serde_json::from_str::<PhysicsNetState>(&serde_json::to_string(&state).map_serde_err()?).map_serde_err()?,
+      serde_json::from_str::<PhysicsNetState>(&serde_json::to_string(&state).map_serialization_err()?)
+        .map_serialization_err()?,
       state
     );
 

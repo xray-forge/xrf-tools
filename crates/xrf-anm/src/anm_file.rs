@@ -109,7 +109,7 @@ impl AnmFile {
     let version: u16 = reader.read_u16()?;
 
     if !Self::SUPPORTED_VERSIONS.contains(&version) {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Unexpected animation version {version} on read, only versions {:?} are implemented",
         Self::SUPPORTED_VERSIONS
       )));
@@ -157,7 +157,7 @@ impl AnmFile {
   /// Returns an error when the animation is a version this does not write.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if !Self::WRITABLE_VERSIONS.contains(&self.version) {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Unexpected animation version {} on write, only versions {:?} are implemented",
         self.version,
         Self::WRITABLE_VERSIONS

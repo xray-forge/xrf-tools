@@ -26,7 +26,7 @@ impl ExternManifest {
   /// Returns an error when JSON serialization fails.
   pub fn render(&self, format: ExternFormat, line_endings: Option<LineEndings>) -> XrfResult<String> {
     let content: String = match format {
-      ExternFormat::Json => serde_json::to_string_pretty(self).map_serde_err()?,
+      ExternFormat::Json => serde_json::to_string_pretty(self).map_serialization_err()?,
       ExternFormat::Xml => ExternXmlRenderer::render(self),
       ExternFormat::Html => ExternHtmlRenderer::render(self),
     };

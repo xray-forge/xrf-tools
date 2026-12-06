@@ -80,7 +80,7 @@ impl From<IoError> for CommandError {
 
 impl From<serde_json::Error> for CommandError {
   fn from(value: serde_json::Error) -> Self {
-    Self::Execution(XrfError::new_serde_error(value.to_string()))
+    Self::Execution(XrfError::new_serialization_error(value.to_string()))
   }
 }
 
@@ -100,15 +100,15 @@ mod tests {
 
   #[test]
   fn classifies_exit_codes() {
-    assert_eq!(CommandError::from(XrfError::new_generic_error("boom")).exit_code(), 1);
+    assert_eq!(CommandError::from(XrfError::new_internal_error("boom")).exit_code(), 1);
     assert_eq!(CommandError::new_check_failed(3).exit_code(), 3);
   }
 
   #[test]
   fn renders_the_final_line_per_class() {
     assert_eq!(
-      CommandError::from(XrfError::new_generic_error("boom")).to_string(),
-      "Error: Generic error: boom"
+      CommandError::from(XrfError::new_internal_error("boom")).to_string(),
+      "Error: Internal error: boom"
     );
     assert_eq!(
       CommandError::new_check_failed(3).to_string(),

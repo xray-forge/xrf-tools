@@ -169,7 +169,7 @@ impl GameSession {
       });
     });
 
-    let unread = || XrfError::new_unexpected_error("a part of the level was not read");
+    let unread = || XrfError::new_internal_error("a part of the level was not read");
     let level: GameLevel = level.ok_or_else(unread)??;
     let start: GameStart = start.ok_or_else(unread)??;
     let physics: PhysicsWorld = physics.ok_or_else(unread)??;
@@ -253,7 +253,7 @@ impl GameSession {
     // Movement starts at the level's camera; the actor is stood where the spawn placed it before the loop publishes its
     // first frame, so every frame counts the start alike and none is drawn as stood anew.
     if !state.teleport_player() {
-      return Err(XrfError::new_unexpected_error(format!(
+      return Err(XrfError::new_internal_error(format!(
         "the game holds no record of its player {}",
         state.progress.player
       )));

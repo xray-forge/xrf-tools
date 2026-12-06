@@ -94,7 +94,7 @@ impl GameMtlFile {
     let version: u16 = ChunkReader::find_required_by_id(&chunks, Self::VERSION_CHUNK_ID)?.read_u16_payload()?;
 
     if version != Self::CURRENT_VERSION {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Unexpected game material library version {version} on read, only version {} is implemented",
         Self::CURRENT_VERSION
       )));

@@ -59,7 +59,7 @@ impl SkeletonMotionParametersChunk {
 
   fn assert_version(version: u16, operation: &str) -> XrfResult {
     if version > Self::MAXIMUM_VERSION {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Unexpected parameters version {version} on {operation}, only versions up to {} are implemented",
         Self::MAXIMUM_VERSION
       )));

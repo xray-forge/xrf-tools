@@ -64,7 +64,7 @@ impl LevelFogVolFile {
     let version: u16 = reader.read_u16()?;
 
     if version != Self::CURRENT_VERSION {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Unexpected level fog volume version {version} on read, only version {} is implemented",
         Self::CURRENT_VERSION
       )));

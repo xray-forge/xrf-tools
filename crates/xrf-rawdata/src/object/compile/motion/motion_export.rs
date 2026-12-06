@@ -86,7 +86,7 @@ impl MotionExport {
     placement: &Affine3d,
   ) -> XrfResult<SkeletonMotion> {
     if motion.flags & EditableMotion::ROOT_MOVER_FLAG != 0 {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Motion '{}' moves the object through its root, which is not compiled yet",
         motion.name
       )));

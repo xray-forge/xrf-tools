@@ -130,7 +130,7 @@ impl LevelDetailsFile {
       ChunkReader::find_required_by_id(&chunks, Self::HEADER_CHUNK_ID)?.read_xr::<LevelDetailsHeader>()?;
 
     if header.version != Self::CURRENT_VERSION {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Unexpected level details version {} on read, only version {} is implemented",
         header.version,
         Self::CURRENT_VERSION

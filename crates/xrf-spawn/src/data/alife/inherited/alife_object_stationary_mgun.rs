@@ -152,8 +152,8 @@ mod tests {
     let original: AlifeObjectStationaryMgun = new_object();
 
     assert_eq!(
-      serde_json::from_str::<AlifeObjectStationaryMgun>(&serde_json::to_string(&original).map_serde_err()?)
-        .map_serde_err()?,
+      serde_json::from_str::<AlifeObjectStationaryMgun>(&serde_json::to_string(&original).map_serialization_err()?)
+        .map_serialization_err()?,
       original
     );
 

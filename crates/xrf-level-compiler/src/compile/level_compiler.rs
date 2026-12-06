@@ -75,7 +75,7 @@ impl LevelCompiler {
         LevelCompileStep::Light => {
           let bake: LightBake = baked
             .take()
-            .ok_or_else(|| XrfError::new_unexpected_error("The light step ran with no light baked"))?;
+            .ok_or_else(|| XrfError::new_internal_error("The light step ran with no light baked"))?;
 
           (
             bake.duration,

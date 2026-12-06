@@ -22,7 +22,7 @@ impl GamedataProject {
     let checks: Vec<GamedataVerificationType> = options.selected_checks();
 
     if checks.is_empty() {
-      return Err(XrfError::new_unexpected_error("No gamedata checks to perform provided"));
+      return Err(XrfError::new_invalid_error("No gamedata checks to perform provided"));
     }
 
     options.emit(GamedataEvent::Started {

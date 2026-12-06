@@ -44,11 +44,11 @@ impl SmaaPass {
     let layout: wgpu::BindGroupLayout = SmaaParameters::create_layout(device);
     let area: image::RgbImage =
       image::load_from_memory_with_format(&resources.read_bundled(AREA_TEXTURE)?, image::ImageFormat::Png)
-        .map_err(|error| XrfError::new_unexpected_error(format!("SMAA's area texture does not decode: {error}")))?
+        .map_err(|error| XrfError::new_internal_error(format!("SMAA's area texture does not decode: {error}")))?
         .to_rgb8();
     let search: image::GrayImage =
       image::load_from_memory_with_format(&resources.read_bundled(SEARCH_TEXTURE)?, image::ImageFormat::Png)
-        .map_err(|error| XrfError::new_unexpected_error(format!("SMAA's search texture does not decode: {error}")))?
+        .map_err(|error| XrfError::new_internal_error(format!("SMAA's search texture does not decode: {error}")))?
         .to_luma8();
     let area_texels: Vec<u8> = area.pixels().flat_map(|it| [it.0[0], it.0[1]]).collect();
 

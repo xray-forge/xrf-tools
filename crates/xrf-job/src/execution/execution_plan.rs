@@ -50,9 +50,7 @@ impl ExecutionPlan {
       .num_threads(self.get_workers().get())
       .thread_name(|index| format!("xrf-worker-{index}"))
       .build()
-      .map_err(|error| {
-        XrfError::new_unexpected_error(format!("cannot start {} worker(s): {error}", self.get_workers()))
-      })
+      .map_err(|error| XrfError::new_internal_error(format!("cannot start {} worker(s): {error}", self.get_workers())))
   }
 
   /// Runs `operation` inside this plan's pool, so everything it reaches is bounded by the plan.

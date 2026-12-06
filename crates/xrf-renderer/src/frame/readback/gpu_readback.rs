@@ -84,7 +84,7 @@ impl GpuReadback {
           .slice(..)
           .get_mapped_range()
           .map(|view| read(&view))
-          .map_err(|error| XrfError::new_unexpected_error(format!("Readback: {error}")));
+          .map_err(|error| XrfError::new_internal_error(format!("Readback: {error}")));
 
         self.buffer.unmap();
         self.state.store(FREE, Ordering::Release);
@@ -94,7 +94,7 @@ impl GpuReadback {
       FAILED => {
         self.state.store(FREE, Ordering::Release);
 
-        Some(Err(XrfError::new_unexpected_error(
+        Some(Err(XrfError::new_internal_error(
           "Readback: the buffer could not be mapped",
         )))
       }

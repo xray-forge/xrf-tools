@@ -79,7 +79,7 @@ pub trait XrayAssetSource: Debug + Send + Sync {
   fn with_changes(&self, created: &[&str], deleted: &[&str]) -> XrfResult<Box<dyn XrayAssetSource>> {
     let _ = (created, deleted);
 
-    Err(XrfError::new_not_implemented_error(format!(
+    Err(XrfError::new_unsupported_error(format!(
       "source '{}' cannot take changes in place",
       self.get_label()
     )))

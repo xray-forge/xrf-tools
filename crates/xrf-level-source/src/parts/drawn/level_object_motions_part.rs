@@ -41,7 +41,7 @@ impl LevelObjectMotionsPart {
   fn read_recorded(source: &LevelSource, search: &XraySearch, name: &str) -> XrfResult<AnmFile> {
     // todo: Read `.anms` files, several motions of which `Play(true)` plays the first; no shipped spawn names one.
     if !XrayExtension::Anm.matches(name) {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Object motion '{name}' is not an '.anm' file"
       )));
     }

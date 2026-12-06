@@ -133,8 +133,8 @@ mod tests {
     let original: AlifeObjectOnlineOfflineGroup = AlifeObjectOnlineOfflineGroup::new_mock(vec![6511]);
 
     assert_eq!(
-      serde_json::from_str::<AlifeObjectOnlineOfflineGroup>(&serde_json::to_string(&original).map_serde_err()?)
-        .map_serde_err()?,
+      serde_json::from_str::<AlifeObjectOnlineOfflineGroup>(&serde_json::to_string(&original).map_serialization_err()?)
+        .map_serialization_err()?,
       original
     );
 

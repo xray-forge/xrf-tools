@@ -79,7 +79,7 @@ impl EfdFile {
     let builder_version: u32 = reader.read_u32()?;
 
     if builder_version != Self::CURRENT_VERSION {
-      return Err(XrfError::new_not_implemented_error(format!(
+      return Err(XrfError::new_unsupported_error(format!(
         "Unexpected evaluation function builder version {builder_version} on read, only version {} is implemented",
         Self::CURRENT_VERSION
       )));

@@ -207,7 +207,7 @@ impl GpuState {
     // The same error every frame, so a log that skips repeats logs it once.
     let reason: &str = self.grid_failures.get(&format).map_or("", String::as_str);
 
-    Err(XrfError::new_unexpected_error(format!(
+    Err(XrfError::new_internal_error(format!(
       "The grid cannot be built: {reason}"
     )))
   }

@@ -281,7 +281,7 @@ impl GeometryLevel {
             .trees
             .first()
             .and_then(|tree| tree_nodes.get(tree).copied())
-            .ok_or_else(|| XrfError::new_unexpected_error("A LOD stands over no tree node"))?;
+            .ok_or_else(|| XrfError::new_internal_error("A LOD stands over no tree node"))?;
           let material: u16 = u16::try_from(lod.material)
             .map_err(|_| XrfError::new_invalid_error(format!("A LOD names material {}", lod.material)))?;
 

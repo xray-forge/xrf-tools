@@ -283,7 +283,7 @@ impl LoopSystem for Movement {
         position: self.get_feet(),
         ..standing
       })
-      .ok_or_else(|| XrfError::new_unexpected_error(format!("the game holds no record of its player {player}")))?;
+      .ok_or_else(|| XrfError::new_internal_error(format!("the game holds no record of its player {player}")))?;
 
     // todo: write the player's facing into its record, in the spawn's angles, once a save or a system reads it.
     if is_teleport {

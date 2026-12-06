@@ -35,7 +35,7 @@ impl NgxSdk {
   /// resolution; asks the driver to update the runtime library meanwhile.
   pub(crate) fn start(application: &NgxApplication, device: &wgpu::Device) -> XrfResult<Self> {
     let api: NgxApi =
-      NgxApi::of(device).ok_or_else(|| XrfError::new_unexpected_error("DLSS needs a Vulkan or D3D12 device"))?;
+      NgxApi::of(device).ok_or_else(|| XrfError::new_unsupported_error("DLSS needs a Vulkan or D3D12 device"))?;
 
     Self::update(application);
 
@@ -99,7 +99,7 @@ impl NgxSdk {
     )?;
 
     if is_available == 0 {
-      return Err(XrfError::new_unexpected_error(
+      return Err(XrfError::new_unsupported_error(
         "NGX offers no super resolution on this GPU or driver",
       ));
     }
@@ -126,7 +126,7 @@ impl NgxSdk {
     unsafe {
       let hal = device
         .as_hal::<Vulkan>()
-        .ok_or_else(|| XrfError::new_unexpected_error("DLSS needs a Vulkan device"))?;
+        .ok_or_else(|| XrfError::new_unsupported_error("DLSS needs a Vulkan device"))?;
       let shared = hal.shared_instance();
       let instance = shared.raw_instance();
       let engine_version = application.get_engine_version();
@@ -159,7 +159,7 @@ impl NgxSdk {
     unsafe {
       let hal = device
         .as_hal::<Dx12>()
-        .ok_or_else(|| XrfError::new_unexpected_error("DLSS needs a D3D12 device"))?;
+        .ok_or_else(|| XrfError::new_unsupported_error("DLSS needs a D3D12 device"))?;
       let engine_version = application.get_engine_version();
 
       application.with_feature_info(Default::default(), |info| {

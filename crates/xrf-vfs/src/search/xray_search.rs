@@ -462,11 +462,11 @@ impl XraySearch {
   ///
   /// # Errors
   ///
-  /// Always returns a not-implemented error.
+  /// Always returns an unsupported error.
   pub fn open(&self, logical_path: &str) -> XrfResult<XrayReadHandle> {
     // todo: hand out a seekable handle over a loose file, so a large one streams; an archived entry still decompresses
     //  whole.
-    Err(XrfError::new_not_implemented_error(format!(
+    Err(XrfError::new_unsupported_error(format!(
       "cannot open '{logical_path}' to read in pieces: reads are whole"
     )))
   }
@@ -477,10 +477,10 @@ impl XraySearch {
   ///
   /// # Errors
   ///
-  /// Always returns a not-implemented error.
+  /// Always returns an unsupported error.
   pub fn read_shared(&self, logical_path: &str) -> XrfResult<Arc<[u8]>> {
     // todo: answer shared or mapped bytes without a copy, once copies of large files are measured to cost.
-    Err(XrfError::new_not_implemented_error(format!(
+    Err(XrfError::new_unsupported_error(format!(
       "cannot read '{logical_path}' as shared bytes: reads answer a copy"
     )))
   }

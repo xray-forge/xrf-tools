@@ -209,7 +209,7 @@ impl AudioTransport {
       Err(refusal) => {
         self.failure = Some(format!("Could not play: {refusal}"));
 
-        Err(XrfError::new_unexpected_error(format!(
+        Err(XrfError::new_internal_error(format!(
           "Could not play the sound: {refusal}"
         )))
       }
@@ -219,7 +219,7 @@ impl AudioTransport {
   fn end_voice(&mut self, engine: &mut AudioEngine, voice: AudioVoiceId) -> XrfResult<()> {
     engine
       .stop(voice)
-      .map_err(|refusal| XrfError::new_unexpected_error(format!("Could not stop the sound: {refusal}")))
+      .map_err(|refusal| XrfError::new_internal_error(format!("Could not stop the sound: {refusal}")))
   }
 
   /// Takes in a voice that played to its end, or whose stream failed.
