@@ -14,8 +14,8 @@ use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::timing::game_tick_times::GameTickTimes;
 
 /// Game side of the graphics panel: fills it while open with frame times, the frame report, the device and process
-/// memory, tick and main thread times, and editable settings. Its asks become console lines, so settings are bounded
-/// and refused as the console does.
+/// memory, tick and main thread times, and editable settings drawn as the renderer describes each. Its asks become
+/// console lines, so settings are bounded and refused as the console does.
 #[derive(Debug, Default)]
 pub(crate) struct GameGraphicsPanel {
   view: DeveloperGraphicsPanel,
@@ -52,13 +52,17 @@ impl GameGraphicsPanel {
     })
   }
 
-  /// Lists `store` settings in the panel groups, by path.
+  /// Lists `store` settings in the panel groups, by path, each with what the renderer says it takes.
   fn list_settings(store: &GameSettingsStore) -> Vec<DeveloperSetting> {
     store
       .get_entries()
       .into_iter()
       .filter(|entry| GameSettingsGroup::of_path(&entry.path).is_some_and(|group| Self::GROUPS.contains(&group)))
-      .map(|GameSettingEntry { path, value }| DeveloperSetting { path, value })
+      .map(|GameSettingEntry { path, value }| DeveloperSetting {
+        field: GameSettingsGroup::describe_setting(&path),
+        path,
+        value,
+      })
       .collect()
   }
 }
@@ -108,7 +112,7 @@ impl GamePanelSource for GameGraphicsPanel {
       .take_asked()
       .into_iter()
       .map(|ask| match ask {
-        DeveloperGraphicsRequest::Setting(DeveloperSetting { path, value }) => format!("{path} {value}"),
+        DeveloperGraphicsRequest::Setting { path, value } => format!("{path} {value}"),
         DeveloperGraphicsRequest::GpuTimed { is_timed } => format!("{} {is_timed}", Self::GPU_TIMED_PATH),
       })
       .map(GamePanelAsk::Console)

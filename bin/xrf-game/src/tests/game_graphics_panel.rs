@@ -1,9 +1,9 @@
 use std::sync::{Arc, Mutex};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsRequest, DeveloperProcessMemory, DeveloperSetting};
+use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsRequest, DeveloperProcessMemory};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_renderer::RenderFrameReport;
+use xrf_renderer::{RenderFrameReport, RenderSettingField};
 
 use crate::console::game_console::GameConsole;
 use crate::developer::game_graphics_panel::GameGraphicsPanel;
@@ -83,6 +83,47 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
     graphics
       .get_settings()
       .is_sorted_by(|left, right| left.path <= right.path)
+  );
+}
+
+#[test]
+fn lists_each_setting_with_what_the_renderer_says_it_takes() {
+  let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+
+  panel.fill(&lend(&store, &frame_times, None));
+
+  let graphics: &mut DeveloperGraphics = panel.get_view_mut().get_graphics_mut();
+  let find_field = |path: &str| -> Option<RenderSettingField> {
+    graphics
+      .get_settings()
+      .iter()
+      .find(|setting| setting.path == path)
+      .and_then(|setting| setting.field.clone())
+  };
+
+  assert_eq!(find_field("view.grass.is_shadowed"), Some(RenderSettingField::Flag));
+  assert!(matches!(
+    find_field("view.display_transform"),
+    Some(RenderSettingField::Choice { values }) if values.iter().any(|value| value == "pbr_neutral")
+  ));
+  assert!(matches!(
+    find_field("render.texture_lod"),
+    Some(RenderSettingField::Number(number)) if number.is_integer
+  ));
+  assert!(
+    graphics
+      .get_settings()
+      .iter()
+      .filter(|setting| setting.path.starts_with("world."))
+      .all(|setting| setting.field.is_none()),
+    "the world's settings, which the renderer does not describe, are typed as text"
+  );
+  assert_eq!(
+    find_field("render.is_gpu_timed"),
+    None,
+    "nor the device's, which its schema leaves out"
   );
 }
 
@@ -169,14 +210,14 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   let graphics: &mut DeveloperGraphics = panel.get_view_mut().get_graphics_mut();
 
   graphics.ask(DeveloperGraphicsRequest::GpuTimed { is_timed: true });
-  graphics.ask(DeveloperGraphicsRequest::Setting(DeveloperSetting {
+  graphics.ask(DeveloperGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
     value: String::from("2"),
-  }));
-  graphics.ask(DeveloperGraphicsRequest::Setting(DeveloperSetting {
+  });
+  graphics.ask(DeveloperGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
     value: String::from("sharp"),
-  }));
+  });
 
   let lines: Vec<String> = take_lines(&mut panel);
 
@@ -220,10 +261,10 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
   panel
     .get_view_mut()
     .get_graphics_mut()
-    .ask(DeveloperGraphicsRequest::Setting(DeveloperSetting {
+    .ask(DeveloperGraphicsRequest::Setting {
       path: String::from("input.bindings.forward"),
       value: String::from("Left Shift"),
-    }));
+    });
 
   for line in take_lines(&mut panel) {
     let ConsoleReply::Now(answer) = console.execute(

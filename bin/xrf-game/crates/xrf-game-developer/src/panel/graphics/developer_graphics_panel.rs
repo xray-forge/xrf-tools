@@ -1,11 +1,16 @@
-use xrf_renderer::{RenderDeviceReport, RenderFrameReport};
+use xrf_renderer::{RenderDeviceReport, RenderFrameReport, RenderSettingField};
 
+use crate::panel::developer_combo::DeveloperCombo;
+use crate::panel::developer_combo_empty::DeveloperComboEmpty;
+use crate::panel::developer_combo_pick::DeveloperComboPick;
 use crate::panel::developer_draft::DeveloperDraft;
+use crate::panel::developer_dragged::DeveloperDragged;
 use crate::panel::developer_field::DeveloperField;
 use crate::panel::developer_monospace::DeveloperMonospace;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
+use crate::panel::developer_slider::DeveloperSlider;
 use crate::panel::graphics::developer_frame_strip_view::DeveloperFrameStripView;
 use crate::panel::graphics::developer_graphics::DeveloperGraphics;
 use crate::panel::graphics::developer_graphics_request::DeveloperGraphicsRequest;
@@ -15,14 +20,18 @@ use crate::panel::table::developer_table_view::DeveloperTableView;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
 /// Graphics panel: collapsible sections for recent frame times and phases (open initially), loop tick and main thread
-/// timings, GPU pass times behind a timing toggle, and render, view and upscaling settings edited as text and applied
-/// on Enter. It draws a game-filled `DeveloperGraphics` and holds only the setting being typed.
+/// timings, GPU pass times behind a timing toggle, and render, view and upscaling settings: a switch, a bounded slider
+/// or a list where the renderer describes the setting, else text applied on Enter. It draws a game-filled
+/// `DeveloperGraphics` and holds only the setting being typed or dragged.
 #[derive(Debug, Default)]
 pub struct DeveloperGraphicsPanel {
   graphics: DeveloperGraphics,
   /// Draft of the field focused in the last build, by setting path; cleared once no drawn field has focus, including a
   /// closed section or removed setting.
   editing: Option<DeveloperDraft>,
+  /// Value of the slider held in the last build, by setting path, so it shows instead of the setting's value until
+  /// released.
+  dragged: Option<DeveloperDragged>,
 }
 
 impl DeveloperGraphicsPanel {
@@ -75,10 +84,10 @@ impl DeveloperGraphicsPanel {
     });
   }
 
-  /// Draws each setting as a row with its path and a `DeveloperField` keyed by path; entered values are requested as
+  /// Draws each setting as a row with its path and its value's control, keyed by path; set values are requested as
   /// console lines.
-  fn show_settings(&mut self, ui: &mut egui::Ui, editing: Option<&DeveloperDraft>) {
-    let mut asked: Vec<DeveloperSetting> = Vec::new();
+  fn show_settings(&mut self, ui: &mut egui::Ui, editing: Option<&DeveloperDraft>, dragged: Option<&DeveloperDragged>) {
+    let mut asked: Vec<DeveloperGraphicsRequest> = Vec::new();
     // Every field as wide as the longest value, so none is cut.
     let longest: usize = self
       .graphics
@@ -100,14 +109,10 @@ impl DeveloperGraphicsPanel {
             for setting in self.graphics.get_settings() {
               ui.label(&setting.path);
 
-              let field: DeveloperField<'_> = DeveloperField {
-                key: &setting.path,
-                value: &setting.value,
-                width,
-              };
+              let held: (Option<&DeveloperDraft>, Option<&DeveloperDragged>) = (editing, dragged);
 
-              if let Some(value) = field.show(ui, editing, &mut self.editing) {
-                asked.push(DeveloperSetting {
+              if let Some(value) = Self::show_value(ui, setting, width, held, (&mut self.editing, &mut self.dragged)) {
+                asked.push(DeveloperGraphicsRequest::Setting {
                   path: setting.path.clone(),
                   value,
                 });
@@ -118,8 +123,66 @@ impl DeveloperGraphicsPanel {
           });
       });
 
-    for setting in asked {
-      self.graphics.ask(DeveloperGraphicsRequest::Setting(setting));
+    for request in asked {
+      self.graphics.ask(request);
+    }
+  }
+
+  /// Draws `setting`'s value as what it takes: a switch for a flag, a slider for a number, a list for a choice, and a
+  /// text field for the rest or a value its kind cannot read, such as an unset `none`. `last` holds the previous build's
+  /// draft and slider value, `next` receives this build's. Returns the value set, as the console line writes it.
+  fn show_value(
+    ui: &mut egui::Ui,
+    setting: &DeveloperSetting,
+    width: f32,
+    last: (Option<&DeveloperDraft>, Option<&DeveloperDragged>),
+    next: (&mut Option<DeveloperDraft>, &mut Option<DeveloperDragged>),
+  ) -> Option<String> {
+    match &setting.field {
+      Some(RenderSettingField::Flag) if let Ok(mut is_on) = setting.value.parse::<bool>() => ui
+        .checkbox(&mut is_on, setting.value.as_str())
+        .changed()
+        .then(|| is_on.to_string()),
+      Some(RenderSettingField::Number(number)) if let Ok(value) = setting.value.parse::<f32>() => {
+        let slider: DeveloperSlider<'_> = DeveloperSlider {
+          key: &setting.path,
+          value,
+          range: number.min..=number.max,
+          is_integer: number.is_integer,
+          width,
+        };
+
+        slider.show(ui, last.1, next.1).map(|value| {
+          if number.is_integer {
+            format!("{value:.0}")
+          } else {
+            value.to_string()
+          }
+        })
+      }
+      Some(RenderSettingField::Choice { values }) => {
+        let list: DeveloperCombo<'_> = DeveloperCombo {
+          key: &setting.path,
+          names: values,
+          picked: values.iter().find(|value| **value == setting.value),
+          empty: DeveloperComboEmpty::Shown(&setting.value),
+          width,
+        };
+
+        match list.show(ui) {
+          Some(DeveloperComboPick::Name(value)) if value != setting.value => Some(value),
+          _ => None,
+        }
+      }
+      _ => {
+        let field: DeveloperField<'_> = DeveloperField {
+          key: &setting.path,
+          value: &setting.value,
+          width,
+        };
+
+        field.show(ui, last.0, next.0)
+      }
     }
   }
 }
@@ -133,6 +196,7 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
     // Kept only by a field drawn with the keyboard in this build, so a draft never outlives its field: shut away or gone,
     // it is drawn again from the store's value.
     let editing: Option<DeveloperDraft> = self.editing.take();
+    let dragged: Option<DeveloperDragged> = self.dragged.take();
 
     DeveloperSection::show(ui, "Frame times", true, |ui| {
       DeveloperFrameStripView::show(ui, self.graphics.get_strip());
@@ -180,6 +244,8 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
         DeveloperTableView::show(ui, &tables.get_graph(), "No graph reported yet");
       });
     });
-    DeveloperSection::show(ui, "Settings", false, |ui| self.show_settings(ui, editing.as_ref()));
+    DeveloperSection::show(ui, "Settings", false, |ui| {
+      self.show_settings(ui, editing.as_ref(), dragged.as_ref());
+    });
   }
 }

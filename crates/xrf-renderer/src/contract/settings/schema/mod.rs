@@ -1,4 +1,4 @@
-//! The settings described once for the page: what each takes and between which bounds, derived beside each field of
+//! The settings described once for the page and the game's panel: what each takes and between which bounds, derived beside each field of
 //! the contract's setting structs, and the defaults a tool's settings start from.
 
 #[cfg(feature = "typescript-bindings")]

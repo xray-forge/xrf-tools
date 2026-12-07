@@ -60,7 +60,7 @@ impl GameSettings {
   }
 
   /// Formats `value` as the settings file writes it: variants in snake case, other text as is, lists comma-separated.
-  fn format_value(value: &Value) -> String {
+  pub(crate) fn format_value(value: &Value) -> String {
     match value {
       Value::String(text) if Self::is_variant(text) => Self::format_snake_case(text),
       Value::String(text) => text.clone(),

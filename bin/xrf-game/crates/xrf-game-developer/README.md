@@ -87,7 +87,8 @@ makes rows clickable). Panels report what was asked through `take_asked`, and th
 Each panel draws a model the game fills:
 
 - `DeveloperGraphicsPanel` (`DeveloperGraphics`): frame times, phases, ticks, main thread, GPU passes, sizes, counts,
-  memory, render graph and settings.
+  memory, render graph and settings. A setting the renderer describes (`RenderSettingField`) is a switch, a slider
+  within its bounds or a list of its choices; the rest are text fields.
 - `DeveloperWeatherPanel` (`DeveloperWeather`): day and weather, cycles, effects, pause and step, time of day, time
   factor and weather mix.
 - `DeveloperAlifePanel` (`DeveloperAlife`): A-Life state, nearest online objects, last update, nearby squads and

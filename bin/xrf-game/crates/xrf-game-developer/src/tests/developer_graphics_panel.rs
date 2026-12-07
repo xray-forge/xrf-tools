@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use xrf_renderer::{RenderFrameReport, RenderMemoryReport, RenderMemorySection, RenderPassCost};
+use xrf_renderer::{
+  RenderFrameReport, RenderMemoryReport, RenderMemorySection, RenderPassCost, RenderSettingField, RenderSettingNumber,
+};
 
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panels::DeveloperPanels;
@@ -57,10 +59,12 @@ impl Drawn {
       DeveloperSetting {
         path: String::from("render.texture_lod"),
         value: String::from("0"),
+        field: None,
       },
       DeveloperSetting {
         path: String::from("view.shadows.resolution"),
         value: String::from("2048"),
+        field: None,
       },
     ]);
 
@@ -253,10 +257,10 @@ fn asks_for_a_setting_typed_into_its_field_once_enter_is_pressed() {
   assert!(!drawn.has_keyboard(), "Enter gives the keyboard back");
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [DeveloperGraphicsRequest::Setting(DeveloperSetting {
+    [DeveloperGraphicsRequest::Setting {
       path: String::from("view.shadows.resolution"),
       value: String::from("1024"),
-    })]
+    }]
   );
 }
 
@@ -271,10 +275,12 @@ fn shows_the_longest_setting_whole_in_its_field() {
     DeveloperSetting {
       path: String::from("render.texture_lod"),
       value: String::from("0"),
+      field: None,
     },
     DeveloperSetting {
       path: String::from("render.texture_filtering"),
       value: String::from(long),
+      field: None,
     },
   ]);
 
@@ -332,9 +338,115 @@ fn types_no_more_once_the_field_is_no_longer_drawn() {
   drawn.panel.get_graphics_mut().set_settings(vec![DeveloperSetting {
     path: String::from("render.texture_lod"),
     value: String::from("0"),
+    field: None,
   }]);
   drawn.run(Vec::new());
 
   assert!(!drawn.has_keyboard(), "a setting gone types no more");
   assert!(drawn.panel.get_graphics_mut().take_asked().is_empty());
+}
+
+/// Creates a setting at `path` holding `value`, which takes `field`.
+fn create_setting(path: &str, value: &str, field: RenderSettingField) -> DeveloperSetting {
+  DeveloperSetting {
+    path: path.to_owned(),
+    value: value.to_owned(),
+    field: Some(field),
+  }
+}
+
+/// Returns a setting request for `value` at `path`.
+fn ask_setting(path: &str, value: &str) -> DeveloperGraphicsRequest {
+  DeveloperGraphicsRequest::Setting {
+    path: path.to_owned(),
+    value: value.to_owned(),
+  }
+}
+
+#[test]
+fn asks_for_a_flag_switched_and_a_choice_picked_from_its_list() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![
+    create_setting("render.is_vsync", "false", RenderSettingField::Flag),
+    create_setting(
+      "view.display_transform",
+      "engine",
+      RenderSettingField::Choice {
+        values: vec![String::from("engine"), String::from("pbr_neutral")],
+      },
+    ),
+  ]);
+  drawn.click("Settings");
+  drawn.click("false");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting("render.is_vsync", "true")]
+  );
+  assert!(!drawn.has_text("pbr_neutral"), "the list is shut until clicked");
+
+  drawn.click("engine");
+  drawn.run(Vec::new());
+  drawn.click("pbr_neutral");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting("view.display_transform", "pbr_neutral")]
+  );
+}
+
+#[test]
+fn asks_for_a_number_once_its_slider_is_released_held_to_its_bounds() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
+    "render.texture_lod",
+    "3",
+    RenderSettingField::Number(RenderSettingNumber {
+      min: 1.0,
+      max: 4.0,
+      is_integer: true,
+      recommended: None,
+      wasted_above: None,
+    }),
+  )]);
+  drawn.click("Settings");
+
+  // The slider's rail ends just before its value; dragged from there to far past its least end.
+  let value: egui::Pos2 = drawn
+    .texts
+    .iter()
+    .find(|(painted, _)| painted == "3")
+    .map(|(_, at)| *at)
+    .expect("the slider's value is painted");
+  let from: egui::Pos2 = value + egui::vec2(-12.0, 6.0);
+  let to: egui::Pos2 = egui::pos2(0.0, from.y);
+  let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
+    pos,
+    button: egui::PointerButton::Primary,
+    pressed,
+    modifiers: egui::Modifiers::NONE,
+  };
+
+  drawn.run(vec![egui::Event::PointerMoved(from), button(from, true)]);
+  drawn.run(vec![egui::Event::PointerMoved(from + egui::vec2(-20.0, 0.0))]);
+  drawn.run(vec![egui::Event::PointerMoved(to)]);
+
+  assert!(
+    drawn.panel.get_graphics_mut().take_asked().is_empty(),
+    "nothing is asked while dragged"
+  );
+  assert!(
+    drawn.has_text("1"),
+    "the held value shows while dragged: {:?}",
+    drawn.texts
+  );
+
+  drawn.run(vec![button(to, false)]);
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting("render.texture_lod", "1")]
+  );
 }

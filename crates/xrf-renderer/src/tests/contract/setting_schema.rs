@@ -53,6 +53,27 @@ fn offers_a_choice_of_each_variant_as_it_serializes() {
 }
 
 #[test]
+fn finds_a_field_by_its_serialized_names_and_nothing_at_a_group_or_past_a_field() {
+  let features: RenderSettingNode = RenderViewFeatures::describe();
+
+  assert_eq!(
+    features.find_field(["shadows", "isEnabled"]),
+    Some(&RenderSettingField::Flag)
+  );
+  assert_eq!(features.find_field(["shadows"]), None, "a group");
+  assert_eq!(
+    features.find_field(["shadows", "isEnabled", "more"]),
+    None,
+    "past a field"
+  );
+  assert_eq!(
+    features.find_field(["shadows", "is_enabled"]),
+    None,
+    "not its serialized name"
+  );
+}
+
+#[test]
 fn holds_each_setting_to_its_bounds_and_leaves_what_the_settings_do_not_set() {
   let mut held: RenderViewFeatures = RenderViewFeatures::default();
   let hemi_strength: f32 = 1e6;

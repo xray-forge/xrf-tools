@@ -17,6 +17,7 @@ pub(crate) mod developer_panel_row;
 pub(crate) mod developer_panel_width;
 pub(crate) mod developer_panels;
 pub(crate) mod developer_section;
+pub(crate) mod developer_slider;
 pub(crate) mod graphics;
 pub(crate) mod inspector;
 pub(crate) mod table;
