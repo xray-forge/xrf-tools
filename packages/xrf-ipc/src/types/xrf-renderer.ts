@@ -15,6 +15,7 @@ export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   gpu: null,
   graph: { isCulling: true, isGrouping: true, isMerging: true, isPooling: true },
   isGpuTimed: false,
+  lowLatency: "off",
   textureFiltering: "anisotropic8",
   textureLod: 0,
   timeSliceBudget: 0.5,
@@ -1415,6 +1416,14 @@ export type RenderFrameReport = {
    * scanout; none where the GPU's clock cannot be placed on the CPU's (D3D12 alone can) or the device cannot time it.
    */
   renderLatency: number | null;
+  /** Whether NVIDIA Reflex paced the frames when the span was reported. */
+  isReflex: boolean;
+  /**
+   * NVIDIA's game-to-render latency from the driver's report of its recent frames: mean milliseconds from a frame's
+   * simulation start, its sleep done, to the GPU finishing it; none while Reflex does not pace the frames or before
+   * the driver has whole ones.
+   */
+  reflexLatency: number | null;
   /** Where the render thread's time goes a frame, waiting for the window's image and presenting included. */
   phases: RenderFramePhases;
   /** What each encode group cost the render thread a frame, in the order the frame records them. */
@@ -1981,6 +1990,26 @@ export type RenderLodSettings = {
   ssaGlodStart: number | null;
   ssaGlodEnd: number | null;
 };
+
+/**
+ * NVIDIA Reflex Low Latency for a low-latency window's frames (`RenderWindowHost::is_low_latency`), as NVIDIA's own
+ * settings name its modes. Where Reflex is unavailable (another GPU, Vulkan) or no window is low latency, the frames
+ * are paced as with it off.
+ */
+export enum ERenderLowLatency {
+  /** The renderer paces the frames itself. */
+  OFF = "off",
+  /** The driver starts each frame just in time for the GPU, so none waits queued for it. */
+  ON = "on",
+  /**
+   * On, with the GPU held at its highest clocks whatever its load: lower latency where the CPU bounds the frame, at
+   * the cost of power.
+   */
+  BOOST = "boost",
+}
+
+/** Every `ERenderLowLatency` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type RenderLowLatency = `${ERenderLowLatency}`;
 
 /** A level map asked of a viewport: an area in engine space seen straight down, `width` by `height` pixels. */
 export type RenderMapCapture = {
@@ -2618,6 +2647,8 @@ export type RenderSettingNumber = {
 /** What every viewport of the renderer draws with. */
 export type RenderSettings = {
   frameRate: RenderFrameRate;
+  /** NVIDIA Reflex Low Latency for a low-latency window's frames, which the frame rate's limit holds either way. */
+  lowLatency: RenderLowLatency;
   /** Whether each pass of a frame is timed on the GPU, where the device writes timestamps between passes. */
   isGpuTimed: boolean;
   /** Which of the frame graph's mechanisms the frames compile with. */

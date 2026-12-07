@@ -6,7 +6,7 @@ use crate::contract::settings::render_settings::RENDER_DEFAULT_TIME_SLICE_BUDGET
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
-use crate::frame::timing::frame_span::FrameSpan;
+use crate::frame::timing::span::frame_span::FrameSpan;
 
 /// What a frame was granted: each job's passes, the units it drew and what a unit cost before any was learned.
 type FrameGrants = Vec<(&'static [&'static str], f32, f32)>;

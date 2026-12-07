@@ -54,6 +54,15 @@ const SDKS = [
     },
   },
   {
+    // NVAPI's headers, which the renderer's Reflex bindings are written against and checked by: the struct layouts,
+    // their version words and the interface ids `nvapi64.dll`, installed with NVIDIA's driver, answers. No library is
+    // linked or shipped.
+    name: "nvapi",
+    repository: "https://github.com/NVIDIA/nvapi.git",
+    commit: "51e5aae4bc40c3ccd3fb7d4dfd94256e7bfc496e",
+    paths: { common: ["/*.h", "/License.txt", "/LICENSE*"] },
+  },
+  {
     // Vulkan's C headers 1.4.365, which the NGX headers include: what of the Vulkan SDK the `dlss` feature needs.
     name: "vulkan-headers",
     repository: "https://github.com/KhronosGroup/Vulkan-Headers.git",

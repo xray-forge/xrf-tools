@@ -8,7 +8,8 @@ use xrf_renderer_core::{GraphRuntime, PipelineCache};
 
 use crate::context::gpu_context::GpuContext;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::timing::frame_span_timer::FrameSpanTimer;
+use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
+use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
 use crate::host::render_cache_store::RenderCacheStore;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
@@ -131,6 +132,7 @@ impl StartingGpu {
       gpu,
       surfaces,
       is_level_cache_saved: false,
+      reflex: ReflexPacer::default(),
     })
   }
 

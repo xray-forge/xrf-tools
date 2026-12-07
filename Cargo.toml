@@ -167,6 +167,7 @@ xrf-ppe = { path = "crates/xrf-ppe" }
 xrf-profiler = { path = "crates/xrf-profiler" }
 xrf-random = { path = "crates/xrf-random" }
 xrf-rawdata = { path = "crates/xrf-rawdata" }
+xrf-reflex = { path = "crates/xrf-reflex" }
 xrf-renderer-core = { path = "crates/xrf-renderer-core" }
 xrf-renderer-derive = { path = "crates/xrf-renderer-derive" }
 xrf-renderer-host = { path = "crates/xrf-renderer-host" }

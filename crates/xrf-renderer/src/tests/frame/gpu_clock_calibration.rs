@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use crate::frame::timing::gpu_clock_calibration::GpuClockCalibration;
+use crate::frame::timing::span::gpu_clock_calibration::GpuClockCalibration;
 
 fn calibrated_at(at: Instant) -> GpuClockCalibration {
   GpuClockCalibration {

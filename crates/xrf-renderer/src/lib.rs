@@ -150,6 +150,7 @@ pub use crate::contract::settings::gpu::render_gpu_description::RenderGpuDescrip
 pub use crate::contract::settings::gpu::render_libraries::RenderLibraries;
 pub use crate::contract::settings::render_frame_rate::RenderFrameRate;
 pub use crate::contract::settings::render_graph_settings::RenderGraphSettings;
+pub use crate::contract::settings::render_low_latency::RenderLowLatency;
 pub use crate::contract::settings::render_settings::RenderSettings;
 pub use crate::contract::ui_overlay::render_ui_overlay::RenderUiOverlay;
 pub use crate::contract::ui_overlay::render_ui_overlay_mesh::RenderUiOverlayMesh;

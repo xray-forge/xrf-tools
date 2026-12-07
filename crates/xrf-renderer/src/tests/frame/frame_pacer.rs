@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
-use crate::frame::timing::frame_pacer::FramePacer;
-use crate::frame::timing::frame_pacing::FramePacing;
+use crate::frame::timing::pacing::frame_pacer::FramePacer;
+use crate::frame::timing::pacing::frame_pacing::FramePacing;
 
 const INTERVAL: Option<Duration> = Some(Duration::from_millis(8));
 

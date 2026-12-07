@@ -1165,6 +1165,11 @@ fn answers_a_frame_read_with_the_summary_and_the_sections_asked_the_rest_null() 
     shown["renderLatencyAbsent"],
     "the GPU's clock cannot be placed on the CPU's here"
   );
+  assert_eq!(shown["isReflex"], false);
+  assert_eq!(
+    shown["reflexLatencyAbsent"],
+    "NVIDIA Reflex does not pace the frames, or the driver has no whole frame yet"
+  );
   assert!(shown.get("cpuTimes").is_none(), "no per-frame list");
   assert!(shown["groups"].is_null() && shown["graph"].is_null(), "{shown}");
   assert!(
@@ -1220,6 +1225,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   let graphed: RenderFrameReport = RenderFrameReport {
     gpu_time: Some(5.0),
     render_latency: Some(12.0),
+    reflex_latency: Some(11.0),
     frame_times: vec![16.0],
     ..RenderFrameReport::default()
   };

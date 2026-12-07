@@ -9,7 +9,7 @@ use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::timing::frame_phases::FramePhases;
-use crate::frame::timing::frame_span::FrameSpan;
+use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::copies::record_copy::RecordCopy;

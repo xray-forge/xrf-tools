@@ -1,0 +1,32 @@
+[package]
+name = "xrf-reflex"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+wgpu = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D12",
+  "Win32_System_LibraryLoader",
+] }
+
+[build-dependencies]
+cc = { version = "1.4.5", optional = true }
+
+[features]
+# Checks the bindings against NVAPI's own headers (`NVAPI_SDK`, which `cargo make fetch-sdks` places): the tests then
+# compare every struct's size, field offsets, version word and interface id with what the headers declare. Without it the
+# same bindings run; only that comparison is left out.
+sdk = ["dep:cc"]
+
+[lints]
+workspace = true

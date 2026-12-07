@@ -40,6 +40,12 @@ pub struct RenderFrameReport {
   /// last command, so the render thread's work, the queue and the GPU's, never the present queue or the display's
   /// scanout; none where the GPU's clock cannot be placed on the CPU's (D3D12 alone can) or the device cannot time it.
   pub render_latency: Option<f32>,
+  /// Whether NVIDIA Reflex paced the frames when the span was reported.
+  pub is_reflex: bool,
+  /// NVIDIA's game-to-render latency from the driver's report of its recent frames: mean milliseconds from a frame's
+  /// simulation start, its sleep done, to the GPU finishing it; none while Reflex does not pace the frames or before
+  /// the driver has whole ones.
+  pub reflex_latency: Option<f32>,
   /// Where the render thread's time goes a frame, waiting for the window's image and presenting included.
   pub phases: RenderFramePhases,
   /// What each encode group cost the render thread a frame, in the order the frame records them.

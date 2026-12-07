@@ -40,6 +40,7 @@ rustflags = [
 [env]
 DLSS_SDK = { value = ".sdks/dlss", relative = true }
 VULKAN_SDK = { value = ".sdks/vulkan-headers", relative = true }
+NVAPI_SDK = { value = ".sdks/nvapi", relative = true }
 LIBCLANG_PATH = { value = ".sdks/libclang", relative = true }
 STEAMAUDIO_LIB_DIR = { value = ".sdks/steam-audio", relative = true }
 SDL3_LIB_DIR = { value = ".sdks/sdl3", relative = true }

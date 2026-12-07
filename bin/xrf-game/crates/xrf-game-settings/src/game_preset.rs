@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use xrf_renderer::{
   RENDER_MAX_CONTACT_SHADOW_LIGHTS, RENDER_MAX_SHADOW_FILTER, RenderAmbientOcclusionMethod, RenderAntialiasing,
   RenderBloomMode, RenderContactShadowMode, RenderDebandingMode, RenderFogMode, RenderFoliageMode, RenderGlassMode,
-  RenderIndirectLightMode, RenderLightShadowFilter, RenderParallaxMode, RenderRainDropsMode, RenderRainMode,
-  RenderReflectionMode, RenderReflectionProbeResolution, RenderTerrainTiling, RenderTextureFiltering,
+  RenderIndirectLightMode, RenderLightShadowFilter, RenderLowLatency, RenderParallaxMode, RenderRainDropsMode,
+  RenderRainMode, RenderReflectionMode, RenderReflectionProbeResolution, RenderTerrainTiling, RenderTextureFiltering,
   RenderTonemapMode, RenderTraceSize, RenderViewFeatures, RenderVolumetricMode, RenderWaterMode,
 };
 
@@ -126,6 +126,8 @@ impl GamePreset {
     settings.render.texture_filtering = RenderTextureFiltering::Anisotropic16;
     // The engine's full quality, `texture_lod 0`, as Anomaly's extreme preset sets it.
     settings.render.texture_lod = 0;
+    // NVIDIA Reflex Low Latency where the GPU has it; Boost left to the player, as it costs power.
+    settings.render.low_latency = RenderLowLatency::On;
 
     settings
   }

@@ -17,6 +17,7 @@ import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
 import { LEVEL_GEOMETRY_PART, LEVEL_MAP_PART } from "@xrf/ipc/types/xrf-level-source";
 import {
   ERenderLevelHit,
+  ERenderLowLatency,
   ERenderTextureFiltering,
   ERenderTextureGroup,
   ERenderViewportEvent,
@@ -71,6 +72,7 @@ describe("LevelRenderService", () => {
           gpu: null,
           graph: DEFAULT_RENDER_GRAPH_SETTINGS,
           isGpuTimed: false,
+          lowLatency: ERenderLowLatency.OFF,
           timeSliceBudget: RENDER_DEFAULT_TIME_SLICE_BUDGET,
           textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,
           textureLod: 0,

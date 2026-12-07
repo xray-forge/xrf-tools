@@ -10036,6 +10036,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-reflex"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "log",
+ "wgpu",
+ "windows",
+]
+
+[[package]]
 name = "xrf-renderer"
 version = "0.1.0"
 dependencies = [
@@ -10067,6 +10077,7 @@ dependencies = [
  "xrf-math",
  "xrf-particles",
  "xrf-profiler",
+ "xrf-reflex",
  "xrf-renderer-core",
  "xrf-renderer-derive",
  "xrf-test-utils",

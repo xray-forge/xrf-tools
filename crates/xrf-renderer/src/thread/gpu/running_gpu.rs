@@ -2,7 +2,8 @@ use wgpu::util::StagingBelt;
 use xrf_renderer_core::GraphRuntime;
 
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::timing::frame_span_timer::FrameSpanTimer;
+use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
+use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
 use crate::host::render_cache_store::RenderCacheStore;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
@@ -10,6 +11,9 @@ use crate::thread::gpu::window_surfaces::WindowSurfaces;
 /// Running GPU after its passes are built (`StartingGpu::finish`): everything created on it plus frame state, released
 /// together.
 pub(crate) struct RunningGpu {
+  /// NVIDIA Reflex on this GPU, started the first time a low-latency window asks for it; first, so NVAPI lets the
+  /// device go before the device itself goes.
+  pub reflex: ReflexPacer,
   /// Frame graph state kept between frames, including the GPU timer.
   pub runtime: GraphRuntime,
   /// GPU time per frame, which sets the time-sliced work budget.

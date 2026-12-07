@@ -30,9 +30,9 @@ use crate::contract::viewport::render_viewport_layout::RenderViewportLayout;
 use crate::frame::readback::frame_capture::{CaptureReply, FrameCapture};
 use crate::frame::readback::gpu_memory::GpuMemory;
 use crate::frame::timing::frame_phases::FramePhases;
-use crate::frame::timing::frame_span::FrameSpan;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 use crate::frame::timing::frame_summary::FrameSummary;
+use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::host::render_event_sink::RenderEventSink;
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::host::world::view::render_view_frame::RenderViewFrame;
@@ -48,6 +48,7 @@ use crate::viewport::pick::pending_pick::PendingPick;
 use crate::viewport::pick::pick_in_flight::PickInFlight;
 use crate::viewport::pick::pick_unprojection::PickUnprojection;
 use crate::viewport::reported_graph::ReportedGraph;
+use crate::viewport::reported_reflex::ReportedReflex;
 use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 use crate::viewport::viewport_overlays::ViewportOverlays;
 use crate::viewport::viewport_parts::ViewportParts;
@@ -93,6 +94,8 @@ pub(crate) struct RenderViewport {
   binding: Option<ViewBinding>,
   sink: Box<dyn RenderEventSink>,
   statistics: FrameStatistics,
+  /// What NVIDIA Reflex was doing as its frames were last noted, which its next report states.
+  reflex: ReportedReflex,
   /// What it was last told its frames cost, answered to a caller polling rather than listening.
   sent_frame: Option<RenderFrameReport>,
   /// What it was last told its frames are drawn with, and how far its scene has loaded.
@@ -541,6 +544,7 @@ impl RenderViewport {
       binding: None,
       sink,
       statistics: FrameStatistics::new(now),
+      reflex: ReportedReflex::default(),
       sent_frame: None,
       sent_applied: None,
       sent_load: None,
@@ -593,6 +597,11 @@ impl RenderViewport {
   ) {
     self.frame += 1;
     self.statistics.record(interval, cpu, span, phases, groups);
+  }
+
+  /// Notes what NVIDIA Reflex is doing, which the next report states.
+  pub(crate) fn note_reflex(&mut self, reflex: ReportedReflex) {
+    self.reflex = reflex;
   }
 
   /// Reports the frames since the last report, once one is due: `allocator` what the GPU allocator and the GPU's own
@@ -680,6 +689,8 @@ impl RenderViewport {
       gpu_time,
       gpu_times,
       render_latency,
+      is_reflex: self.reflex.is_pacing,
+      reflex_latency: self.reflex.latency,
       phases,
       groups,
       width: rect.width,

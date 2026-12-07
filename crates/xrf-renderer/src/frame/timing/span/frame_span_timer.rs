@@ -1,8 +1,8 @@
 use std::time::Instant;
 
 use crate::frame::readback::gpu_readback::GpuReadback;
-use crate::frame::timing::frame_span::FrameSpan;
-use crate::frame::timing::gpu_clock_calibration::GpuClockCalibration;
+use crate::frame::timing::span::frame_span::FrameSpan;
+use crate::frame::timing::span::gpu_clock_calibration::GpuClockCalibration;
 
 /// How long the GPU spends on each frame from its first command to its last, whether or not its passes are timed: a
 /// stamp at the start of the frame's own encoder and one in a buffer submitted after every other, read back without

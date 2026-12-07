@@ -2,13 +2,15 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_reflex::ReflexMarker;
 use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
 
 use super::{ALLOCATOR_REPORT_EVERY, RenderThread, TEXTURE_SWEEP};
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::readback::gpu_memory::GpuMemory;
-use crate::frame::timing::frame_span::FrameSpan;
+use crate::frame::timing::pacing::frame_pacing::FramePacing;
+use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;
 use crate::host::world::render_scene_frame::RenderSceneFrame;
@@ -24,6 +26,7 @@ use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;
+use crate::viewport::reported_reflex::ReportedReflex;
 
 impl RenderThread {
   /// Runs one frame and returns whether windows were presented. Nothing presents without a GPU, window or graph; while
@@ -31,12 +34,18 @@ impl RenderThread {
   pub(super) fn frame(&mut self) -> bool {
     xrf_profiler::scope!("frame");
 
+    let pacing: FramePacing = self.get_pacing();
+
     let interval: Option<Duration> = self.settings.frame_rate.get_interval();
 
-    // A limit's start and the swapchain's wait both come before the frame's clock is read where a window is low latency,
-    // so the cameras it draws are read once both let it start.
-    self.pacer.set_pacing(self.get_pacing());
+    self.drive_reflex(pacing);
+    self.latency_frame += 1;
+
+    // A limit's start, NVIDIA Reflex's sleep and the swapchain's wait all come before the frame's clock is read where a
+    // window is low latency, so the cameras it draws are read once all let it start.
+    self.pacer.set_pacing(pacing);
     self.pacer.wait_for_start(interval);
+    self.sleep_reflex();
 
     let started: Instant = Instant::now();
 
@@ -45,11 +54,14 @@ impl RenderThread {
     let now: Instant = Instant::now();
     let delta: Duration = now.duration_since(self.last_frame);
 
+    self.mark_reflex(ReflexMarker::InputSample);
     self.last_frame = now;
     self.pacer.begin(started, interval);
 
     let (clock, clock_delta): (Instant, Duration) = self.tick_clock(now);
     let scene_frames: HashMap<RenderSceneId, RenderSceneFrame> = self.advance_world(clock, clock_delta);
+
+    self.mark_reflex(ReflexMarker::SimulationEnd);
 
     // A shader written while the passes are built is read once they are, so none is built from a library older than
     // the one the rest are refreshed from.
@@ -75,6 +87,8 @@ impl RenderThread {
     if self.starting.is_some() {
       return self.draw_starting();
     }
+
+    self.mark_reflex(ReflexMarker::RenderSubmitStart);
 
     let Some((mut encoder, span)) = self.begin_frame_work(delta, now) else {
       return false;
@@ -375,7 +389,10 @@ impl RenderThread {
   /// Delivers what earlier frames' reads asked for, without waiting on this frame's work, and reports each viewport:
   /// its readbacks answered, its frame with the allocator's totals and the graph, and its scene's load.
   fn report_viewports(&mut self, now: Instant) {
-    let Some(RunningGpu { gpu, runtime, .. }) = &mut self.running else {
+    let Some(RunningGpu {
+      gpu, runtime, reflex, ..
+    }) = &mut self.running
+    else {
       return;
     };
     let _ = gpu.context.device.poll(wgpu::PollType::Poll);
@@ -401,8 +418,17 @@ impl RenderThread {
     } else {
       Vec::new()
     };
+    // The driver's report holds 64 frames, so it is read only in a round a report is due.
+    let reported: Option<ReportedReflex> = is_any_due.then(|| ReportedReflex {
+      is_pacing: reflex.is_pacing(),
+      latency: reflex.read_latency().map(|report| report.game_to_render_latency),
+    });
 
     for viewport in self.viewports.values_mut() {
+      if let Some(reported) = reported {
+        viewport.note_reflex(reported);
+      }
+
       viewport.answer_readbacks(&self.scenes);
       viewport.report(
         now,

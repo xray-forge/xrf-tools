@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use crate::frame::timing::frame_pacing::FramePacing;
+use crate::frame::timing::pacing::frame_pacing::FramePacing;
 
 /// When a limited frame rate starts and presents its frames. Each is presented at a due time kept in step at the
 /// interval, waiting out what is left of it once its work is done, so how long the work took does not move when it is

@@ -14,7 +14,7 @@ use crate::frame::readback::gpu_memory::GpuMemory;
 use crate::frame::time_slicing::time_slice_budget::TimeSliceBudget;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_clock::FrameClock;
-use crate::frame::timing::frame_pacer::FramePacer;
+use crate::frame::timing::pacing::frame_pacer::FramePacer;
 use crate::host::library_locator::LibraryLocator;
 use crate::host::render_cache_store::RenderCacheStore;
 use crate::host::render_window_host::RenderWindowHost;
@@ -40,6 +40,7 @@ mod render_thread_commands;
 mod render_thread_draw;
 mod render_thread_frame;
 mod render_thread_lifecycle;
+mod render_thread_reflex;
 mod render_thread_starting;
 mod render_thread_submit;
 mod render_thread_views;
@@ -120,6 +121,8 @@ pub(crate) struct RenderThread {
   drawn_at: Instant,
   /// When a limited rate's frames start and present: each presented at its due, the next started a lead ahead of it.
   pacer: FramePacer,
+  /// The number NVIDIA Reflex knows the frame drawn now by, strictly increasing over the thread's life, across GPUs.
+  latency_frame: u64,
   /// When each window last called present, which is what a frame's interval is measured from.
   last_present: HashMap<u64, Instant>,
   /// Tells a debug build when a shader file was written, which it reads the shaders again for.
@@ -179,6 +182,7 @@ impl RenderThread {
       clock: FrameClock::default(),
       drawn_at: now,
       pacer: FramePacer::default(),
+      latency_frame: 0,
       last_present: HashMap::new(),
       shader_watcher: ShaderWatcher::new(&ShaderLibrary::get_source_root()),
       textures_swept: now,

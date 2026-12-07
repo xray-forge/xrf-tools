@@ -42,6 +42,13 @@ pub(crate) struct GameFrameReading<'a> {
   pub render_latency_ms: Option<f32>,
   /// Reason the asked render latency is null: the GPU's clock cannot be placed on the CPU's here.
   pub render_latency_absent: Option<&'static str>,
+  /// `phases`: whether NVIDIA Reflex paces the frames.
+  pub is_reflex: Option<bool>,
+  /// `phases`: NVIDIA's game-to-render latency from the driver's report, from a frame's simulation start to the GPU
+  /// finishing it.
+  pub reflex_latency_ms: Option<f32>,
+  /// Reason the asked Reflex latency is null: Reflex does not pace the frames, or the driver has no whole frame yet.
+  pub reflex_latency_absent: Option<&'static str>,
   /// `groups`: cost per encode group, in frame recording order.
   pub groups: Option<&'a [RenderGroupCost]>,
   /// `passes`: whether passes are GPU-timed.
@@ -109,6 +116,10 @@ impl<'a> GameFrameReading<'a> {
   /// Reason the asked render latency is null.
   const NO_RENDER_LATENCY: &'static str = "the GPU's clock cannot be placed on the CPU's here";
 
+  /// Reason the asked Reflex latency is null.
+  const NO_REFLEX_LATENCY: &'static str =
+    "NVIDIA Reflex does not pace the frames, or the driver has no whole frame yet";
+
   /// Reason the asked graph is null.
   const NO_GRAPH: &'static str = "the frame graph has drawn no frame yet";
 
@@ -148,6 +159,11 @@ impl<'a> GameFrameReading<'a> {
       render_latency_absent: phases
         .filter(|report| report.render_latency.is_none())
         .map(|_| Self::NO_RENDER_LATENCY),
+      is_reflex: phases.map(|report| report.is_reflex),
+      reflex_latency_ms: phases.and_then(|report| report.reflex_latency),
+      reflex_latency_absent: phases
+        .filter(|report| report.reflex_latency.is_none())
+        .map(|_| Self::NO_REFLEX_LATENCY),
       groups: has(GameFrameSection::Groups).map(|report| report.groups.as_slice()),
       is_gpu_timed: passes.map(|report| report.is_gpu_timed),
       passes: passes.map(|report| report.passes.as_slice()),

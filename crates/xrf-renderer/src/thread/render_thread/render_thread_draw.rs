@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use wgpu::util::StagingBelt;
 use xrf_error::{XrfError, XrfResult};
+use xrf_reflex::ReflexMarker;
 use xrf_renderer_core::{
   ExecutedGraph, ExecutedGroup, FrameGraph, GraphBindings, GraphDeclaration, GraphOwner, GraphReport, PipelineCache,
 };
@@ -20,10 +21,10 @@ use crate::frame::frame_upload::FrameUpload;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
-use crate::frame::timing::frame_pacing::FramePacing;
 use crate::frame::timing::frame_phases::FramePhases;
-use crate::frame::timing::frame_span::FrameSpan;
 use crate::frame::timing::frame_statistics::FrameStatistics;
+use crate::frame::timing::pacing::frame_pacing::FramePacing;
+use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::window::backdrop_uniform::BackdropUniform;
 use crate::pass::window::overlay_parameters::OverlayParameters;
@@ -422,11 +423,14 @@ impl RenderThread {
     let waited: Duration = windows.iter().map(|window| window.acquire).sum();
     let groups: Vec<ExecutedGroup> = self.submit_frame(running, executed, encoder, recording, waited, &mut phases);
 
+    running.reflex.mark(self.latency_frame, ReflexMarker::RenderSubmitEnd);
     self.end_view_frames(frames, copies);
 
     let cpu: Duration = started.elapsed().saturating_sub(waited);
 
+    running.reflex.mark(self.latency_frame, ReflexMarker::PresentStart);
     self.present_windows(&running.gpu.context.queue, windows, phases, cpu, span, &groups);
+    running.reflex.mark(self.latency_frame, ReflexMarker::PresentEnd);
 
     xrf_profiler::finish_frame!();
 

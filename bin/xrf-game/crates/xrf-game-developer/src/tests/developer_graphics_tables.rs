@@ -21,6 +21,7 @@ fn create_report() -> RenderFrameReport {
     cpu_time: 4.25,
     gpu_time: Some(9.5),
     render_latency: Some(21.75),
+    is_reflex: true,
     phases: RenderFramePhases {
       update: 0.5,
       acquire: 1.25,
@@ -186,6 +187,7 @@ fn reads_the_groups_sizes_and_what_draws_the_frame_its_states_as_text() {
     ]
   );
   assert_eq!(get_row(&features, "antialiasing"), ["antialiasing", "DLSS RR"]);
+  assert_eq!(get_row(&features, "reflex"), ["reflex", "on"]);
   assert_eq!(get_row(&features, "dlss"), ["dlss", "available"]);
   assert_eq!(
     get_row(&features, "ray reconstruction"),
@@ -195,6 +197,13 @@ fn reads_the_groups_sizes_and_what_draws_the_frame_its_states_as_text() {
   assert_eq!(get_row(&features, "backend"), ["backend", "Vulkan"]);
   assert_eq!(get_row(&features, "adapter"), ["adapter", "Test GPU"]);
   assert!(get_number_columns(&features).is_empty(), "a state is text");
+  assert_eq!(
+    get_row(
+      &DeveloperGraphicsTables::of(&RenderFrameReport::default()).get_features(),
+      "reflex"
+    ),
+    ["reflex", "off"]
+  );
 }
 
 #[test]

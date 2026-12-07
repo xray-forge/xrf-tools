@@ -132,8 +132,8 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// Returns antialiasing and upscaling, then the device's DLSS and ray reconstruction availability, ray queries,
-  /// backend and adapter, each stating that no GPU is started while none is.
+  /// Returns antialiasing and upscaling, whether NVIDIA Reflex paces the frames, then the device's DLSS and ray
+  /// reconstruction availability, ray queries, backend and adapter, each stating that no GPU is started while none is.
   pub fn get_features(&self) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::text("feature"),
@@ -150,6 +150,7 @@ impl<'a> DeveloperGraphicsTables<'a> {
 
     for (name, state) in [
       ("antialiasing", antialiasing),
+      ("reflex", String::from(if report.is_reflex { "on" } else { "off" })),
       ("dlss", device(|device| Self::get_availability_name(device.dlss))),
       (
         "ray reconstruction",

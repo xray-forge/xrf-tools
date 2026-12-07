@@ -5,6 +5,7 @@ use xrf_renderer_derive::RenderSettingSchema;
 use crate::contract::settings::gpu::render_backend::RenderBackend;
 use crate::contract::settings::render_frame_rate::RenderFrameRate;
 use crate::contract::settings::render_graph_settings::RenderGraphSettings;
+use crate::contract::settings::render_low_latency::RenderLowLatency;
 use crate::contract::settings::schema::render_setting_schema::RenderSettingSchema;
 use crate::contract::view::render_texture_filtering::RenderTextureFiltering;
 
@@ -21,6 +22,9 @@ pub struct RenderSettings {
   // The textures' filtering and quality alone are settings a preset chooses; the rest is the device's.
   #[setting(skip)]
   pub frame_rate: RenderFrameRate,
+  /// NVIDIA Reflex Low Latency for a low-latency window's frames, which the frame rate's limit holds either way.
+  #[setting(skip)]
+  pub low_latency: RenderLowLatency,
   /// Whether each pass of a frame is timed on the GPU, where the device writes timestamps between passes.
   #[setting(skip)]
   pub is_gpu_timed: bool,
@@ -52,6 +56,7 @@ impl Default for RenderSettings {
   fn default() -> Self {
     Self {
       frame_rate: RenderFrameRate::default(),
+      low_latency: RenderLowLatency::default(),
       is_gpu_timed: false,
       graph: RenderGraphSettings::default(),
       backend: None,
