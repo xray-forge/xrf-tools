@@ -8900,6 +8900,7 @@ dependencies = [
  "xrf-spawn-builder",
  "xrf-test-utils",
  "xrf-utils",
+ "xrf-vfs",
 ]
 
 [[package]]

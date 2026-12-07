@@ -5,14 +5,19 @@ use std::sync::Arc;
 use serde_json::json;
 use tauri::ipc::Channel;
 use uuid::Uuid;
+use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::JobRegistry;
 use xrf_job::{ExecutionRequest, JobHandle, JobOutcome};
 use xrf_ltx::LtxStandardDialect;
-use xrf_spawn_builder::{GameSpawnOptions, GameSpawnRequest};
+use xrf_spawn::SpawnFile;
+use xrf_spawn_builder::{GameSpawnOptions, GameSpawnRequest, SpawnFileWriter};
 use xrf_test_utils::GeneratedResources;
+use xrf_vfs::{XrayMountMode, XrayRevision, XrayRoots};
 
 use crate::build::SpawnBuild;
+use crate::build::spawn_staged_writer::SpawnStagedWriter;
+use crate::tests::synthetic_spawn;
 
 // Lists `labx8` alone and its built files are empty, so a build reads the list and refuses the level's files.
 fn request(case: &str) -> GameSpawnRequest {
@@ -74,7 +79,8 @@ fn a_build_cancelled_before_it_writes_ends_cancelled_with_nothing_written() {
 
   job.cancel();
 
-  let result = SpawnBuild::build(&request, &LtxStandardDialect, &job).expect("a cancelled build");
+  let result =
+    SpawnBuild::build(&request, &LtxStandardDialect, &job, &AssetMountState::new()).expect("a cancelled build");
 
   assert_eq!(result.outcome, JobOutcome::Cancelled);
   assert!(result.spawn.is_none());
@@ -90,7 +96,7 @@ fn a_refused_build_fails_with_its_reason_and_releases_its_spawn() {
     tauri::async_runtime::block_on(registry.run(
       &execution,
       SpawnBuild::start(&request, id, Channel::new(|_| Ok(()))),
-      move |job| SpawnBuild::build(&request, &LtxStandardDialect, &job),
+      move |job| SpawnBuild::build(&request, &LtxStandardDialect, &job, &AssetMountState::new()),
       |result| result.outcome,
     ))
   };
@@ -118,6 +124,39 @@ fn a_refused_build_fails_with_its_reason_and_releases_its_spawn() {
   let error: String = run(unlisted, Uuid::new_v4()).expect_err("an unlisted level");
 
   assert!(error.contains("Level jupiter is not one"), "Unexpected error: {error}");
+}
+
+#[test]
+fn a_staged_spawn_publishes_as_a_commit_of_the_mounted_tree() {
+  let root: PathBuf = GeneratedResources::create_dir("spawn/build/published").expect("scratch directory");
+  let destination: PathBuf = root.join("spawns").join("all.spawn");
+
+  fs::create_dir_all(root.join("spawns")).expect("spawns directory");
+  fs::write(&destination, b"old").expect("old spawn");
+
+  let assets: AssetMountState = AssetMountState::new();
+  let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
+
+  assets.search(&roots).expect("the tree mounts");
+
+  let before: XrayRevision = assets.get_vfs().get_revision();
+  let spawn: SpawnFile = synthetic_spawn();
+  let mut expected: Vec<u8> = Vec::new();
+  let mut writer: SpawnStagedWriter = SpawnStagedWriter::default();
+
+  spawn.write_to(&mut expected).expect("the spawn writes");
+  writer.write(&destination, &spawn).expect("the spawn stages");
+  writer.publish(&assets).expect("the spawn publishes");
+
+  assert_ne!(assets.get_vfs().get_revision(), before, "the publish is a commit");
+  assert_eq!(
+    assets
+      .search(&roots)
+      .expect("the tree mounts")
+      .read("spawns\\all.spawn")
+      .expect("the spawn reads"),
+    expected
+  );
 }
 
 #[test]

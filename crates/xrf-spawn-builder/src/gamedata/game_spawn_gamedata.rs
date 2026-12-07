@@ -20,6 +20,8 @@ use crate::gamedata::spawn_game_level::SpawnGameLevel;
 use crate::gamedata::spawn_game_levels::SpawnGameLevels;
 use crate::gamedata::spawn_level_files::SpawnLevelFiles;
 use crate::gamedata::spawn_listed_level::SpawnListedLevel;
+use crate::output::spawn_disk_writer::SpawnDiskWriter;
+use crate::output::spawn_file_writer::SpawnFileWriter;
 
 /// The game spawn build over a gamedata root, as `xrAI -s` reads `$game_levels$` and writes `$game_spawn$`.
 ///
@@ -31,17 +33,32 @@ impl GameSpawnGamedata {
   /// The job progress key of a build's three stages: levels read, spawn built, spawn written.
   pub const PROGRESS_STAGES: &'static str = "stages";
 
-  /// Builds the spawn `request` asks for and writes it, stopping between stages where `job` is cancelled. The game's
-  /// configs are read under `dialect`; where they do not read, as with includes not on disk, each section's class
-  /// comes from the table alone and the report says why.
+  /// Builds the spawn `request` asks for and writes it at its path, as [`Self::build_into`] does with
+  /// [`SpawnDiskWriter`].
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::build_into`].
+  pub fn build(request: &GameSpawnRequest, dialect: &dyn LtxDialect, job: &JobHandle) -> XrfResult<GameSpawnOutcome> {
+    Self::build_into(request, dialect, job, &mut SpawnDiskWriter)
+  }
+
+  /// Builds the spawn `request` asks for and hands it to `writer` for its path, stopping between stages where `job` is
+  /// cancelled. The game's configs are read under `dialect`; where they do not read, as with includes not on disk,
+  /// each section's class comes from the table alone and the report says why.
   ///
   /// # Errors
   ///
   /// Returns an error when the name is no plain file name, the request asks for no level or one twice, the level list
   /// does not read or lacks a level to build, a level's files do not read, an object's section has no class,
   /// `GameSpawnBuilder::build` refuses, an unforced request finds the spawn present in any case of its name, the job is
-  /// cancelled, or the spawn cannot be written.
-  pub fn build(request: &GameSpawnRequest, dialect: &dyn LtxDialect, job: &JobHandle) -> XrfResult<GameSpawnOutcome> {
+  /// cancelled, or `writer` refuses the spawn.
+  pub fn build_into(
+    request: &GameSpawnRequest,
+    dialect: &dyn LtxDialect,
+    job: &JobHandle,
+    writer: &mut dyn SpawnFileWriter,
+  ) -> XrfResult<GameSpawnOutcome> {
     if request.name.is_empty() || Path::new(&request.name).file_name() != Some(OsStr::new(&request.name)) {
       return Err(XrfError::new_invalid_error(format!(
         "The spawn's name '{}' is not a file name",
@@ -84,7 +101,7 @@ impl GameSpawnGamedata {
     stages.advance();
     job.check_cancelled()?;
     job.set_detail(Some(destination.display().to_string()));
-    build.spawn.write_to_path(&destination)?;
+    writer.write(&destination, &build.spawn)?;
     stages.advance();
 
     Ok(GameSpawnOutcome {

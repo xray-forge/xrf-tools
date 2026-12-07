@@ -33,8 +33,9 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-`GameSpawnGamedata::build` runs over a gamedata root as xrAI runs over `$game_levels$` and writes `$game_spawn$`. The
-`GameSpawnRequest` fields:
+`GameSpawnGamedata::build` runs over a gamedata root as xrAI runs over `$game_levels$` and writes `$game_spawn$`.
+`build_into` hands the spawn to a `SpawnFileWriter` instead, as the editor does to stage it and publish it through its
+asset mounts, so an open level reads the new file. The `GameSpawnRequest` fields:
 
 - `gamedata`: the root holding `configs/game_levels.ltx`.
 - `levels_root`: the levels' directories; `None` for `levels/` under the root.
@@ -95,6 +96,7 @@ twice, and blames whichever side its first node falls on.
 | `entity/`     | A level's entities, artefact points, level changers and patrols placed                      |
 | `separator/`  | The space restrictors xrAI checks and the nodes their borders cut off                       |
 | `game_spawn/` | The build from levels already read, the actor's start and the report                        |
+| `output/`     | Where the finished spawn goes: `SpawnFileWriter` and the disk writer                        |
 
 Per level, then across the levels:
 

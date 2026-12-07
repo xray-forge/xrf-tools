@@ -6,6 +6,7 @@ mod gamedata;
 mod graph;
 mod map;
 mod merge;
+mod output;
 mod separator;
 
 #[cfg(test)]
@@ -29,3 +30,5 @@ pub use crate::merge::spawn_game_graph_merge::SpawnGameGraphMerge;
 pub use crate::merge::spawn_game_graph_merger::SpawnGameGraphMerger;
 pub use crate::merge::spawn_merge_level::SpawnMergeLevel;
 pub use crate::merge::spawn_random::SpawnRandom;
+pub use crate::output::spawn_disk_writer::SpawnDiskWriter;
+pub use crate::output::spawn_file_writer::SpawnFileWriter;
