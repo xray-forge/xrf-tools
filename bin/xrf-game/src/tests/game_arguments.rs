@@ -41,9 +41,12 @@ fn refuses_a_replay_beside_what_it_takes_from_its_recording_as_the_bridge_does_i
     launch(|launch| launch.seed = Some(7))
   );
   assert_eq!(
-    replay(&["--record", "b.jsonl"]).check_replay(),
-    launch(|launch| launch.record = Some(String::from("b.jsonl")))
+    replay(&["--record", "a.jsonl"]).check_replay(),
+    launch(|launch| launch.record = Some(String::from("a.jsonl")))
   );
+  assert!(replay(&["--record", "a.jsonl"]).check_replay().is_some());
+  assert_eq!(replay(&["--record", "b.jsonl"]).check_replay(), None);
+  assert_eq!(launch(|launch| launch.record = Some(String::from("b.jsonl"))), None);
   assert!(replay(&["--start", "all"]).check_replay().is_some());
   assert!(
     replay(&["--start", "all"])

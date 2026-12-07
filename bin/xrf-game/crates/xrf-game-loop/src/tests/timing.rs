@@ -20,7 +20,7 @@ const WAIT: Duration = Duration::from_secs(5);
 /// Tenth-of-a-second tick, so a window is ten ticks.
 const STEP: Duration = Duration::from_millis(100);
 
-const SPANS: [LoopSpan; 2] = [LoopSpan::new(0, "movement"), LoopSpan::new(1, "alife")];
+const SPANS: [LoopSpan; 2] = [LoopSpan::new("movement"), LoopSpan::new("alife")];
 
 fn micros(micros: u64) -> Duration {
   Duration::from_micros(micros)
@@ -180,7 +180,7 @@ fn times_a_span_only_into_times_it_was_given() {
 
   {
     let mut spans: LoopSpans<'_> = LoopSpans::untimed();
-    let _timed = spans.time(TestState::COUNTER);
+    let _timed = spans.time(0);
   }
 
   assert_eq!(times, [Duration::MAX], "an untimed span writes nothing");
@@ -188,9 +188,9 @@ fn times_a_span_only_into_times_it_was_given() {
   {
     let mut spans: LoopSpans<'_> = LoopSpans::timed(&mut times);
 
-    drop(spans.time(TestState::COUNTER));
+    drop(spans.time(0));
     // A span past the times given is not timed, and nothing fails.
-    drop(spans.time(LoopSpan::new(5, "past")));
+    drop(spans.time(5));
   }
 
   assert!(times[0] < Duration::from_secs(1), "{times:?}");

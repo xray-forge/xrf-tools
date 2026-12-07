@@ -1,9 +1,8 @@
 use std::time::Duration;
 
-use crate::timing::loop_span::LoopSpan;
 use crate::timing::loop_span_timed::LoopSpanTimed;
 
-/// Span timing for a step: into per-index times on the loop thread, or into nothing, without reading the clock,
+/// Span timing for a step: into times by span place on the loop thread, or into nothing, without reading the clock,
 /// elsewhere. The stepper times each system through it and the state never sees it, so steps behave the same timed or
 /// not and replays match their recording.
 #[derive(Debug)]
@@ -18,18 +17,13 @@ impl<'a> LoopSpans<'a> {
     Self { times: None }
   }
 
-  /// Creates spans timed into `times` by index; spans past the end are untimed.
+  /// Creates spans timed into `times` by their place in the state's spans; places past the end are untimed.
   pub fn timed(times: &'a mut [Duration]) -> Self {
     Self { times: Some(times) }
   }
 
-  /// Times `span` until the returned guard drops.
-  pub fn time(&mut self, span: LoopSpan) -> LoopSpanTimed<'_> {
-    LoopSpanTimed::start(
-      self
-        .times
-        .as_deref_mut()
-        .and_then(|times| times.get_mut(span.get_index())),
-    )
+  /// Times the span at `place` in the state's spans until the returned guard drops.
+  pub fn time(&mut self, place: usize) -> LoopSpanTimed<'_> {
+    LoopSpanTimed::start(self.times.as_deref_mut().and_then(|times| times.get_mut(place)))
   }
 }

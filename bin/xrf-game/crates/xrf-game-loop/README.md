@@ -85,8 +85,8 @@ takes it, so paused and stepped sessions replay to the same values as straight o
 - `get_timings` returns `LoopTimings`, published every tick beside the pace, never in frames: whole tick without
   sleep, state step, each named span and frame assembly, each a `LoopTiming` with its latest time and its mean and
   worst over the last one-second window; tick lateness; and the window's count of ticks late by more than a tick.
-- The state names each system's span in `LoopState::SYSTEMS` (`LoopSpan`s by index), and the stepper times each system
-  through `LoopSpans` (`spans.time(span)` until dropped). Only the loop thread reads the clock: `LoopStepper::step`
+- The state names each system's span in `LoopState::SYSTEMS`, and the stepper times each system at
+  its place in that list through `LoopSpans` (`spans.time(place)` until dropped). Only the loop thread reads the clock: `LoopStepper::step`
   times nothing, and `step_timed` writes into given slots. The state never reads times back, so timed and untimed steps match and
   nothing timed is recorded or digested. A tick reads the clock eleven times besides sleeping and allocates nothing.
 - `LoopTimingSums` does the window arithmetic and is public, so the game's main thread aggregates its own times the

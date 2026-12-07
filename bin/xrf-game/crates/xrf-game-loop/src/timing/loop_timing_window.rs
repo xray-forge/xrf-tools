@@ -24,11 +24,6 @@ pub(crate) struct LoopTimingWindow {
 impl LoopTimingWindow {
   /// Creates a one-second window, at least one tick, for a loop with step `step` and state spans `spans`.
   pub(crate) fn new(spans: &[LoopSpan], step: Duration) -> Self {
-    debug_assert!(
-      spans.iter().enumerate().all(|(index, span)| span.get_index() == index),
-      "a state lists each span at its own index"
-    );
-
     let length: u32 = u32::try_from(Duration::from_secs(1).as_nanos() / step.as_nanos().max(1))
       .unwrap_or(u32::MAX)
       .max(1);

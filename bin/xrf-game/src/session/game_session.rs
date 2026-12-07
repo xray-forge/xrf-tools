@@ -1,4 +1,5 @@
 use std::fmt::Display;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -121,15 +122,16 @@ impl GameSession {
     // Kept apart from the spawn, which the new game's read takes.
     let level_name: &str = &spawn.level.name.clone();
     let started: Instant = Instant::now();
-    // First, so a recording that cannot be written or does not read stops the load before the level is read.
-    let recorder: Option<GameRecorder> = match &request.recording {
-      Some(GameRecordingRequest::Record(file)) => Some(GameRecorder::create(file, &GameRecordingHeader::of(request))?),
-      _ => None,
+    // First, so a recording that cannot be written or does not read stops the load before the level is read; the replay
+    // before the recorder, so one that does not read leaves no new file.
+    let (replay, record): (Option<GameReplay>, Option<&PathBuf>) = match &request.recording {
+      Some(GameRecordingRequest::Record(file)) => (None, Some(file)),
+      Some(GameRecordingRequest::Replay { file, record }) => (Some(GameReplay::read(file)?), record.as_ref()),
+      None => (None, None),
     };
-    let replay: Option<GameReplay> = match &request.recording {
-      Some(GameRecordingRequest::Replay(file)) => Some(GameReplay::read(file)?),
-      _ => None,
-    };
+    let recorder: Option<GameRecorder> = record
+      .map(|file| GameRecorder::create(file, &GameRecordingHeader::of(request)))
+      .transpose()?;
 
     log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
 
@@ -284,9 +286,9 @@ impl GameSession {
     })
   }
 
-  /// Creates the loop session `request` asks for: recorded by `recorder`, `replay` checked against its digests with
-  /// each level it enters built by `levels`, or live and unwatched. It starts under the developer pause when the
-  /// request says so.
+  /// Creates the loop session `request` asks for: `replay` checked against its digests with each level it enters built
+  /// by `levels`, recorded again by `recorder` when given; live and recorded by `recorder`; or live and unwatched. It
+  /// starts under the developer pause when the request says so.
   ///
   /// # Errors
   ///
@@ -297,12 +299,12 @@ impl GameSession {
     replay: Option<GameReplay>,
     levels: &GameLevelLoader,
   ) -> XrfResult<LoopSession<GameState>> {
-    let session: LoopSession<GameState> = match (recorder, replay) {
-      (Some(recorder), _) => LoopSession {
+    let session: LoopSession<GameState> = match (replay, recorder) {
+      (Some(replay), recorder) => replay.into_session(|name| levels.load(name), recorder)?,
+      (None, Some(recorder)) => LoopSession {
         observer: Some(Box::new(recorder)),
         ..LoopSession::default()
       },
-      (None, Some(replay)) => replay.into_session(|name| levels.load(name))?,
       (None, None) => LoopSession::default(),
     };
 

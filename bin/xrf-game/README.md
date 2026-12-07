@@ -31,8 +31,8 @@ cargo make run-game --root C:\Games\anomaly --start all
 - `--preset <name>` starts from a settings preset; `--set <path>=<value>`, repeatable, overrides one setting for this
   run without saving it.
 - `--record <file>` records the `--start` game; `--replay <file>` replays one on the same tree, taking spawn, seed and
-  mode from the recording ([Recording and replaying](#recording-and-replaying)). `--replay` with `--start`, `--mode`,
-  `--seed` or `--record` is refused, and so are `--seed`, `--record` or `--paused` with no game started, in the same
+  mode from the recording, and with `--record` records it again ([Recording and replaying](#recording-and-replaying)).
+  `--replay` with `--start`, `--mode`, `--seed` or `--record` naming its own file is refused, and so are `--seed`, `--record` or `--paused` with no game started, in the same
   words as the bridge `game_start` (`GameArguments::check_replay`, `check_start`).
 - `--paused` starts the `--start` or `--replay` game paused at the first tick, still drawing, until `pause off` or
   the Pause key runs it or `step` runs some ticks; with `--replay` the recording is stepped through from its start.
@@ -493,13 +493,17 @@ game graph level, player movement and the creatures' patrol routes, move request
 `xrf-game-objects` `StateHasher` (FNV-1a over value bytes) through `StateDigest`. Every state type names each field, so a new field does not build until it is digested or skipped with a
 reason. Physics is covered through the player it moves, hooks and script callbacks hold functions (what scripts keep
 per object, `ScriptStores`, is digested), and A-Life settings and reports are not step state. A test (`src/tests/game_state_digest.rs`) pins the digest of a fixed flight; when it moves, kept replays
-are recorded again.
+are recorded again with `--replay <old> --record <new>`.
 
 `--replay <file>` opens what the header names on the `--root` tree (`GameReplay`), steps the recorded commands with
 live input dropped and the view facing as recorded, and compares each digest (`GameReplayCheck`). The log reports
 `The replay followed its recording to its end at tick N: all M state digests matched`, or the tick of the first
 mismatch. Input resumes after the end. With `--paused` the replay starts held and is stepped with `step`; a command
 sent while paused is recorded at the tick that took it.
+
+`--replay <old> --record <new>` records the replay again: the same header and commands, this build's digests, ended at
+the replay's end (`GameRecorder::ending_at`) while the game plays on. The check beside it logs a parting as information,
+naming the tick a change to the state moved the digests by. `--record` naming the replayed file itself is refused.
 
 A recording is a debugging aid, not a save. The format stays at 1 with no compatibility promise until the first release;
 other versions are refused by name, and a build whose steps changed diverges at the first digest. A recording replays

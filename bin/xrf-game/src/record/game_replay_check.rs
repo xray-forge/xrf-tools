@@ -7,7 +7,8 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
 /// Replay check against the recording: at each tick with a recorded digest the state digest is compared. The first
-/// mismatch is logged as an error with its tick, and the end is logged with the matched count.
+/// mismatch is logged with its tick, and the end with the matched count: as errors, or as information for a replay
+/// recorded again, whose digests are expected to have moved.
 pub struct GameReplayCheck {
   /// Recorded digests by tick.
   digests: BTreeMap<u64, String>,
@@ -16,6 +17,8 @@ pub struct GameReplayCheck {
   matched: usize,
   /// Tick of the first mismatched digest.
   parted_at: Option<u64>,
+  /// Level a parting is logged at.
+  parting_level: log::Level,
 }
 
 impl GameReplayCheck {
@@ -26,6 +29,15 @@ impl GameReplayCheck {
       end,
       matched: 0,
       parted_at: None,
+      parting_level: log::Level::Error,
+    }
+  }
+
+  /// Checks a replay recorded again, logging a parting as information.
+  pub fn recorded_again(self) -> Self {
+    Self {
+      parting_level: log::Level::Info,
+      ..self
     }
   }
 
@@ -54,7 +66,8 @@ impl GameReplayCheck {
       self.matched += 1;
     } else {
       self.parted_at = Some(tick);
-      log::error!(
+      log::log!(
+        self.parting_level,
         "The replay parted from its recording by tick {tick}: the state's digest is {digest}, recorded {recorded}"
       );
     }
@@ -68,7 +81,8 @@ impl GameReplayCheck {
         "The replay followed its recording to its end at tick {}: all {count} state digests matched",
         self.end
       ),
-      Some(tick) => log::error!(
+      Some(tick) => log::log!(
+        self.parting_level,
         "The replay reached its recording's end at tick {} having parted from it by tick {tick}: {} of {count} state \
          digests matched before",
         self.end,

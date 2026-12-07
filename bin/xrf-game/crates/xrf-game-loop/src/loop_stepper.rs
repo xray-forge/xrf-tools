@@ -78,9 +78,9 @@ impl<S: LoopState> LoopStepper<S> {
       self.state.apply_deferred();
     }
 
-    for (system, span) in S::SYSTEMS {
+    for (place, (system, _)) in S::SYSTEMS.iter().enumerate() {
       {
-        let _timed = spans.time(*span);
+        let _timed = spans.time(place);
 
         self.state.step_system(*system, &self.time, &mut events)?;
       }

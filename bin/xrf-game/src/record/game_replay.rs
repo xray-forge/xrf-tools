@@ -4,9 +4,10 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_loop::{LoopCommandLog, LoopSession};
+use xrf_game_loop::{LoopCommandLog, LoopObserver, LoopSession};
 
 use crate::record::game_recorded_command::GameRecordedCommand;
+use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay_check::GameReplayCheck;
@@ -99,7 +100,8 @@ impl GameReplay {
   }
 
   /// Converts the replay into a loop session that checks each digest on the way, building each level it enters with
-  /// `load` now, as the loop thread that replays it builds none.
+  /// `load` now, as the loop thread that replays it builds none. With `recorder`, the replay is recorded again to its
+  /// end, and a digest that parts from the recording is expected rather than an error.
   ///
   /// # Errors
   ///
@@ -107,6 +109,7 @@ impl GameReplay {
   pub fn into_session(
     self,
     mut load: impl FnMut(&str) -> XrfResult<GameLevelEntry>,
+    recorder: Option<GameRecorder>,
   ) -> XrfResult<LoopSession<GameState>> {
     let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
@@ -116,9 +119,16 @@ impl GameReplay {
 
     log.end_at(self.end);
 
+    let check: GameReplayCheck = GameReplayCheck::new(self.digests, self.end);
+    let observer: Box<dyn LoopObserver<GameState>> = match recorder {
+      // The log's end, past its last command, so the recording again holds every command replayed.
+      Some(recorder) => Box::new((check.recorded_again(), recorder.ending_at(log.get_end()))),
+      None => Box::new(check),
+    };
+
     Ok(LoopSession {
       replay: Some(log),
-      observer: Some(Box::new(GameReplayCheck::new(self.digests, self.end))),
+      observer: Some(observer),
       ..LoopSession::default()
     })
   }

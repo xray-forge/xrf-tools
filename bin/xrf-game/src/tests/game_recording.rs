@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use xrf_game_loop::{
-  GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopSession, LoopSpans, LoopState, LoopStepper,
+  GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopSession, LoopSpan, LoopSpans, LoopState, LoopStepper,
 };
 use xrf_game_movement::{
   MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind, MovementMode,
@@ -254,8 +254,14 @@ fn walks_to_the_same_digests_and_state_with_its_spans_timed_as_untimed() {
   );
   assert!(stepper.get_state().progress == untimed.progress);
   // The walk's movement and physics took time worth reading, so the spans were timed, not skipped.
+  let time_of = |span: LoopSpan| -> Duration {
+    let spans: Vec<LoopSpan> = GameState::get_spans();
+
+    timed[spans.iter().position(|listed| *listed == span).expect("a listed span")]
+  };
+
   assert!(
-    timed[GameState::MOVEMENT.get_index()] > Duration::ZERO && timed[GameState::PHYSICS.get_index()] > Duration::ZERO,
+    time_of(GameState::MOVEMENT) > Duration::ZERO && time_of(GameState::PHYSICS) > Duration::ZERO,
     "{timed:?}"
   );
 }
@@ -297,7 +303,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   assert_eq!(recorded.log.len(), commands);
   assert_eq!(recorded.digests.len() as u64, TICKS / GameStateDigest::INTERVAL);
 
-  let LoopSession { replay, observer, .. } = replayed.into_session(load_next_level).expect("a session");
+  let LoopSession { replay, observer, .. } = replayed.into_session(load_next_level, None).expect("a session");
   let log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
 
   assert!(observer.is_some());
@@ -359,10 +365,13 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
 
   let LoopSession { replay, .. } = GameReplay::read(&file)
     .expect("the recording reads back")
-    .into_session(|name| {
-      asked.push(name.to_owned());
-      load_next_level(name)
-    })
+    .into_session(
+      |name| {
+        asked.push(name.to_owned());
+        load_next_level(name)
+      },
+      None,
+    )
     .expect("a session");
   let mut log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
   let mut check: GameReplayCheck = GameReplayCheck::new(read_lines(&file).digests, LEVEL_TICKS);
@@ -384,11 +393,54 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
   assert!(
     GameReplay::read(&file)
       .expect("the recording reads back")
-      .into_session(|_| Err(xrf_error::XrfError::new_not_found_error("no such level")))
+      .into_session(|_| Err(xrf_error::XrfError::new_not_found_error("no such level")), None)
       .is_err()
   );
 
   std::fs::remove_file(&file).expect("the recording is removed");
+}
+
+/// A replay recorded again, as `--replay` with `--record` runs it, writes its recording line for line, ending where
+/// the recording did while the game plays on.
+#[test]
+fn records_a_replay_again_line_for_line_to_its_end() {
+  const PLAYED_ON: u64 = 150;
+  let file: PathBuf = recording_file("again-source");
+  let again: PathBuf = recording_file("again");
+
+  record_walk(&file);
+
+  let recorder: GameRecorder = GameRecorder::create(&again, &header()).expect("the recording starts");
+  let LoopSession { replay, observer, .. } = GameReplay::read(&file)
+    .expect("the recording reads back")
+    .into_session(load_next_level, Some(recorder))
+    .expect("a session");
+  let mut log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
+  let mut observer: Box<dyn LoopObserver<GameState>> = observer.expect("an observer");
+  let mut stepper: LoopStepper<GameState> = stepper();
+
+  // Past the replay's end the game plays on live, held keys and all, which the recording again leaves out.
+  for tick in 0..TICKS + PLAYED_ON {
+    let commands: Vec<GameCommand> = if tick < log.get_end() {
+      log.take_at(tick).collect()
+    } else {
+      vec![GameCommand::Movement(press(MovementAction::Left, tick % 2 == 0))]
+    };
+
+    observer.on_commands(tick, &commands);
+    stepper.step(commands).expect("a step");
+    observer.on_step(&stepper);
+  }
+
+  // Read with the observer still held: the recording again ended at its tick, not on drop.
+  assert_eq!(
+    std::fs::read_to_string(&again).expect("the recording again reads"),
+    std::fs::read_to_string(&file).expect("the recording reads")
+  );
+
+  drop(observer);
+  std::fs::remove_file(&file).expect("the recording is removed");
+  std::fs::remove_file(&again).expect("the recording again is removed");
 }
 
 #[test]

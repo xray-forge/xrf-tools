@@ -114,7 +114,8 @@ neither `spawn` nor `replay` the game opens on its menu.
 
 - a value past its bound: paths of 1,024 characters, names of 128, a seed past 2^53 - 1, more than 64 settings or one
   past 512 characters;
-- what the game refuses itself: `replay` with `record`, `spawn`, `mode` or `seed`; `seed`, `record` or `paused` with
+- what the game refuses itself: `replay` with `spawn`, `mode` or `seed`, or with `record` naming the same file (a
+  different one records the replay again); `seed`, `record` or `paused` with
   no game started; a `set` not in `path=value` form. The words match the game's `GameArguments` checks, and the game's
   tests hold them together.
 

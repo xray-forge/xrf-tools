@@ -66,7 +66,7 @@ impl LoopSystem for TestCounter {
 
 impl TestState {
   /// Counter step, the only timed span.
-  pub(crate) const COUNTER: LoopSpan = LoopSpan::new(0, "counter");
+  pub(crate) const COUNTER: LoopSpan = LoopSpan::new("counter");
 
   /// Error of `TestCommand::Refuse`.
   pub(crate) const REFUSAL: &'static str = "the test state refuses this command";

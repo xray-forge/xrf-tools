@@ -22,7 +22,7 @@ pub struct GameChannels {
   pub weapon_events: TickChannel<WeaponEvent, ActPhase>,
   /// Rounds the firearms fired, which ballistics flies.
   pub shots: TickChannel<Shot, ActPhase>,
-  /// The sounds of movers' steps and of the firearms.
+  /// The firearms' sounds; steps go to the events straight from the sound system.
   pub cues: TickChannel<SoundCue, ActPhase>,
   /// Bullets meeting a level face or a body's bone.
   pub bullet_hits: TickChannel<BulletHit, ResolvePhase>,

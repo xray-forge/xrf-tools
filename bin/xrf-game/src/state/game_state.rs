@@ -59,61 +59,61 @@ pub struct GameState {
 
 impl GameState {
   /// Channel emptying span in a step, as loop readouts name it.
-  pub(crate) const INTAKE: LoopSpan = LoopSpan::new(0, "intake");
+  pub(crate) const INTAKE: LoopSpan = LoopSpan::new("intake");
 
   /// Creature controllers span.
-  pub(crate) const THINK: LoopSpan = LoopSpan::new(1, "think");
+  pub(crate) const THINK: LoopSpan = LoopSpan::new("think");
 
   /// Movers span.
-  pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new(2, "movement");
+  pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new("movement");
 
   /// Holders' firearms span.
-  pub(crate) const WEAPONS: LoopSpan = LoopSpan::new(3, "weapons");
+  pub(crate) const WEAPONS: LoopSpan = LoopSpan::new("weapons");
 
   /// Bullet flight span.
-  pub(crate) const BALLISTICS: LoopSpan = LoopSpan::new(4, "ballistics");
+  pub(crate) const BALLISTICS: LoopSpan = LoopSpan::new("ballistics");
 
   /// Creature health span.
-  pub(crate) const HEALTH: LoopSpan = LoopSpan::new(5, "health");
+  pub(crate) const HEALTH: LoopSpan = LoopSpan::new("health");
 
   /// Creature stamina span.
-  pub(crate) const VITALS: LoopSpan = LoopSpan::new(6, "vitals");
+  pub(crate) const VITALS: LoopSpan = LoopSpan::new("vitals");
 
   /// Material sounds span.
-  pub(crate) const SOUND: LoopSpan = LoopSpan::new(7, "sound");
+  pub(crate) const SOUND: LoopSpan = LoopSpan::new("sound");
 
   /// Patrol route followers span.
-  pub(crate) const PATROL: LoopSpan = LoopSpan::new(8, "patrol");
+  pub(crate) const PATROL: LoopSpan = LoopSpan::new("patrol");
 
   /// Formation slots span.
-  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(9, "formation");
+  pub(crate) const FORMATION: LoopSpan = LoopSpan::new("formation");
 
   /// Navigation span.
-  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(10, "navigation");
+  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new("navigation");
 
   /// Locomotion span.
-  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(11, "locomotion");
+  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new("locomotion");
 
   /// Level physics step span.
-  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(12, "physics step");
+  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new("physics step");
 
   /// Game time advance span.
-  pub(crate) const TIME: LoopSpan = LoopSpan::new(13, "game time");
+  pub(crate) const TIME: LoopSpan = LoopSpan::new("game time");
 
   /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(14, "alife");
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new("alife");
 
   /// Creature motions span.
-  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new(15, "animation");
+  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new("animation");
 
   /// Creature bodies span.
-  pub(crate) const BODY: LoopSpan = LoopSpan::new(16, "body");
+  pub(crate) const BODY: LoopSpan = LoopSpan::new("body");
 
   /// Binder updates span.
-  pub(crate) const SCRIPT_UPDATE: LoopSpan = LoopSpan::new(17, "script update");
+  pub(crate) const SCRIPT_UPDATE: LoopSpan = LoopSpan::new("script update");
 
   /// Channel hand-out span.
-  pub(crate) const PUBLISH: LoopSpan = LoopSpan::new(18, "publish");
+  pub(crate) const PUBLISH: LoopSpan = LoopSpan::new("publish");
 
   /// The player's moving body; `None` for a game whose player has none.
   pub(crate) fn get_player_mover(&self) -> Option<&Mover> {

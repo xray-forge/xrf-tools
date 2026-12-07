@@ -11,3 +11,16 @@ pub trait LoopObserver<S: LoopState>: Send {
   /// Observes the state after a step, at the following tick.
   fn on_step(&mut self, stepper: &LoopStepper<S>);
 }
+
+/// Two observers of one session, each called in turn: a replay check and a recorder writing the replay again.
+impl<S: LoopState, A: LoopObserver<S>, B: LoopObserver<S>> LoopObserver<S> for (A, B) {
+  fn on_commands(&mut self, tick: u64, commands: &[S::Command]) {
+    self.0.on_commands(tick, commands);
+    self.1.on_commands(tick, commands);
+  }
+
+  fn on_step(&mut self, stepper: &LoopStepper<S>) {
+    self.0.on_step(stepper);
+    self.1.on_step(stepper);
+  }
+}

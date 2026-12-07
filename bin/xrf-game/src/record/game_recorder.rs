@@ -14,14 +14,16 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
 /// Recorder that writes a session to a file as the loop steps it: each command with its tick, a state digest at an
-/// interval, and the end tick on drop. Data is flushed at each digest, so a crash loses at most a second. A write
-/// failure ends the recording with one log line while the game plays on.
+/// interval, and the end tick on drop or at the tick it ends at. Data is flushed at each digest, so a crash loses at
+/// most a second. A write failure ends the recording with one log line while the game plays on.
 pub struct GameRecorder {
   file: PathBuf,
   /// Output file writer; `None` once the recording ended.
   writer: Option<BufWriter<File>>,
   /// Current session tick.
   tick: u64,
+  /// Tick the recording ends at; `None` to record until dropped.
+  end: Option<u64>,
   commands: usize,
   digests: usize,
   /// Longest digest time spent on the loop thread between two ticks.
@@ -50,6 +52,7 @@ impl GameRecorder {
       file: file.to_path_buf(),
       writer: Some(BufWriter::new(File::create(file).map_err(describe)?)),
       tick: 0,
+      end: None,
       commands: 0,
       digests: 0,
       slowest_digest: Duration::ZERO,
@@ -61,6 +64,14 @@ impl GameRecorder {
     log::info!("Recording the session to '{}'", file.display());
 
     Ok(recorder)
+  }
+
+  /// Ends the recording once the loop reaches `tick`, its last digest written: a replay recorded again stops where its
+  /// recording did, while the game plays on.
+  pub fn ending_at(mut self, tick: u64) -> Self {
+    self.end = Some(tick);
+
+    self
   }
 
   /// Writes `line` and flushes to disk for every line except a command.
@@ -103,6 +114,14 @@ impl GameRecorder {
       return;
     }
 
+    if let Some(end) = self.end.filter(|end| self.tick < *end) {
+      log::warn!(
+        "The recording '{}' stopped at tick {}, short of the replay's end at tick {end}",
+        self.file.display(),
+        self.tick
+      );
+    }
+
     log::info!(
       "Recorded {} commands and {} state digests over {} ticks to '{}', the slowest digest in {:.1?}",
       self.commands,
@@ -116,6 +135,10 @@ impl GameRecorder {
 
 impl LoopObserver<GameState> for GameRecorder {
   fn on_commands(&mut self, tick: u64, commands: &[GameCommand]) {
+    if self.writer.is_none() {
+      return;
+    }
+
     for command in commands {
       self.record(&GameRecordingLine::Command {
         tick,
@@ -132,19 +155,21 @@ impl LoopObserver<GameState> for GameRecorder {
 
     self.tick = stepper.get_time().tick;
 
-    if !self.tick.is_multiple_of(GameStateDigest::INTERVAL) {
-      return;
+    if self.tick.is_multiple_of(GameStateDigest::INTERVAL) {
+      let started: Instant = Instant::now();
+      let digest: GameStateDigest = GameStateDigest::of(self.tick, stepper.get_state());
+
+      self.slowest_digest = self.slowest_digest.max(started.elapsed());
+      self.digests += 1;
+      self.record(&GameRecordingLine::Digest {
+        tick: self.tick,
+        digest: digest.to_string(),
+      });
     }
 
-    let started: Instant = Instant::now();
-    let digest: GameStateDigest = GameStateDigest::of(self.tick, stepper.get_state());
-
-    self.slowest_digest = self.slowest_digest.max(started.elapsed());
-    self.digests += 1;
-    self.record(&GameRecordingLine::Digest {
-      tick: self.tick,
-      digest: digest.to_string(),
-    });
+    if self.end == Some(self.tick) {
+      self.end();
+    }
   }
 }
 

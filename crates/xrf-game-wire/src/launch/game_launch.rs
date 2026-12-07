@@ -22,7 +22,8 @@ pub struct GameLaunch {
   pub seed: Option<u64>,
   /// Recording to replay, supplying spawn, seed and mode.
   pub replay: Option<String>,
-  /// File to record the game `spawn` starts to, overwritten.
+  /// File to record the game `spawn` starts to, overwritten; beside `replay`, the replay recorded again to its end
+  /// with this build's state digests.
   pub record: Option<String>,
   /// Whether the game `spawn` or `replay` starts is held at its first tick.
   #[serde(default, rename = "paused")]
@@ -71,7 +72,7 @@ impl GameLaunch {
   }
 
   /// Returns why the game cannot start with these options, if so: an empty or oversized value, a spawn, mode or seed
-  /// beside a replay, a replay that also records, a seed, record or pause with no game started, or a setting not in
+  /// beside a replay, a replay recorded into its own file, a seed, record or pause with no game started, or a setting not in
   /// `path=value` form.
   pub fn check(&self) -> Option<String> {
     Self::check_text("root", &self.root, Self::LONGEST_PATH)
@@ -118,13 +119,14 @@ impl GameLaunch {
     line
   }
 
-  /// Returns why the replay setup is invalid, if so: a replay that records or names a spawn, mode or seed.
+  /// Returns why the replay setup is invalid, if so: a replay recorded again into its own file, or naming a spawn, mode
+  /// or seed.
   fn check_replay(&self) -> Option<String> {
-    self.replay.as_ref()?;
+    let replay: &String = self.replay.as_ref()?;
 
-    if self.record.is_some() {
+    if self.record.as_ref() == Some(replay) {
       return Some(String::from(
-        "'replay' and 'record' cannot go together: a replay steps a recording again; record in a start of its own",
+        "'replay' and 'record' name the same file: a replay is recorded again into a new file",
       ));
     }
 

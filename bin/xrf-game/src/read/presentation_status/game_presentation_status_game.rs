@@ -25,7 +25,7 @@ pub(crate) struct GamePresentationStatusGame {
   /// Frame published before `latest`, read with it so the two are a tick apart; `latest` itself while only one was
   /// published, `None` before the first.
   pub previous: Option<Arc<LoopFrame<GameFrame>>>,
-  /// File the session records to; `None` when not recording.
+  /// File the session records to, a replay's up to its end; `None` when not recording.
   pub record_path: Option<PathBuf>,
   /// File the session replays; `None` when not replaying.
   pub replay_path: Option<PathBuf>,
@@ -49,10 +49,10 @@ impl GamePresentationStatusGame {
       previous: frames.map(|frames| frames.previous),
       record_path: recording.and_then(|recording| match recording {
         GameRecordingRequest::Record(file) => Some(file.clone()),
-        GameRecordingRequest::Replay(_) => None,
+        GameRecordingRequest::Replay { record, .. } => record.clone(),
       }),
       replay_path: recording.and_then(|recording| match recording {
-        GameRecordingRequest::Replay(file) => Some(file.clone()),
+        GameRecordingRequest::Replay { file, .. } => Some(file.clone()),
         GameRecordingRequest::Record(_) => None,
       }),
       is_replaying: running.get_loop().is_replaying(),

@@ -93,6 +93,17 @@ fn starts_a_replay_by_its_recording_alone() {
 }
 
 #[test]
+fn records_a_replay_again_into_a_new_file() {
+  let again: GameLaunch = launch(json!({ "root": "r", "replay": "a.jsonl", "record": "b.jsonl" }));
+
+  assert_eq!(again.check(), None);
+  assert_eq!(
+    again.create_command_line(),
+    ["--root=r", "--record=b.jsonl", "--replay=a.jsonl"]
+  );
+}
+
+#[test]
 fn keeps_a_value_starting_with_a_dash_its_options_own_word() {
   let started: GameLaunch = launch(json!({ "root": "--mcp", "spawn": "-all" }));
 
@@ -127,8 +138,8 @@ fn refuses_what_the_game_would_refuse_or_ignore_before_it_starts() {
       "'paused' is of the game started at once",
     ),
     (
-      json!({ "root": "r", "replay": "a.jsonl", "record": "b.jsonl" }),
-      "'replay' and 'record' cannot go together",
+      json!({ "root": "r", "replay": "a.jsonl", "record": "a.jsonl" }),
+      "'replay' and 'record' name the same file",
     ),
     (
       json!({ "root": "r", "replay": "a.jsonl", "spawn": "all" }),

@@ -46,11 +46,13 @@ pub struct GameArguments {
   #[arg(long)]
   pub seed: Option<u64>,
   /// Recording file of the game `--start` begins, created anew: every command with its tick and a state digest each
-  /// simulated second, until that game ends.
+  /// simulated second, until that game ends. Beside `--replay`, the replay is recorded again to its end with this
+  /// build's digests, the way to keep a recording whose digests a change to the state moved.
   #[arg(long, value_name = "FILE")]
   pub record: Option<PathBuf>,
   /// Recording file to replay on the same tree, ignoring input until its end and logging digest mismatches, then
-  /// playing on. Spawn, seed and mode come from the recording, so naming them or `--record` is refused.
+  /// playing on. Spawn, seed and mode come from the recording, so naming them is refused, as is `--record` naming the
+  /// same file.
   #[arg(long, value_name = "FILE")]
   pub replay: Option<PathBuf>,
   /// Starts the game `--start` or `--replay` begins paused at the first tick until `pause off`, the Pause key or
@@ -133,7 +135,10 @@ impl GameArguments {
         spawn: header.spawn,
         game: GameLoadSource::New { seed: header.seed },
         mode: header.mode,
-        recording: Some(GameRecordingRequest::Replay(file.clone())),
+        recording: Some(GameRecordingRequest::Replay {
+          file: file.clone(),
+          record: self.record.clone(),
+        }),
         is_paused: self.paused,
       }));
     }
@@ -156,14 +161,14 @@ impl GameArguments {
     }))
   }
 
-  /// Returns why a replay conflicts with `--record`, a start, mode or seed, if it does. Worded as the bridge's
-  /// `GameLaunch::check`, which a test holds.
+  /// Returns why a replay conflicts with a start, mode or seed, or with `--record` naming its file, if it does. Worded
+  /// as the bridge's `GameLaunch::check`, which a test holds.
   pub(crate) fn check_replay(&self) -> Option<String> {
-    self.replay.as_ref()?;
+    let replay: &PathBuf = self.replay.as_ref()?;
 
-    if self.record.is_some() {
+    if self.record.as_ref() == Some(replay) {
       return Some(String::from(
-        "'replay' and 'record' cannot go together: a replay steps a recording again; record in a start of its own",
+        "'replay' and 'record' name the same file: a replay is recorded again into a new file",
       ));
     }
 

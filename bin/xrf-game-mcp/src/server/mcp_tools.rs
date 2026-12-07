@@ -58,8 +58,8 @@ impl McpTools {
           will test after your setup, or hand it back once the scene is set with game_console `window_input on`. A \
           person at the machine can take the input back with Ctrl+Shift+F10, after which the pose may move; \
           game_read `status` tells whether it plays (`windowInput`). \
-          Contradictions (`replay` with `record`, or with `spawn`, `mode` or `seed`, which a replay takes from its \
-          recording; `seed`, `record` or `paused` with neither `spawn` nor `replay`) and values past their bounds are \
+          Contradictions (`replay` with `spawn`, `mode` or `seed`, which a replay takes from its recording, or with \
+          `record` naming the same file; `seed`, `record` or `paused` with neither `spawn` nor `replay`) and values past their bounds are \
           refused before a game starts.",
         "inputSchema": {
           "type": "object",
@@ -98,7 +98,8 @@ impl McpTools {
               "type": "string",
               "minLength": 1,
               "maxLength": GameLaunch::LONGEST_PATH,
-              "description": "A file to record the session to, made anew"
+              "description": "A file to record the session to, made anew; beside `replay`, the replay recorded again \
+                to its end with this build's state digests"
             },
             "paused": {
               "type": "boolean",

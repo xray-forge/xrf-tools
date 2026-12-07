@@ -67,8 +67,8 @@ impl LoopState for TestNotesState {
   type System = TestNotesSystem;
 
   const SYSTEMS: &'static [(TestNotesSystem, LoopSpan)] = &[
-    (TestNotesSystem::First, LoopSpan::new(0, "first")),
-    (TestNotesSystem::Second, LoopSpan::new(1, "second")),
+    (TestNotesSystem::First, LoopSpan::new("first")),
+    (TestNotesSystem::Second, LoopSpan::new("second")),
   ];
 
   fn apply(&mut self, note: &'static str) -> LoopOutcome<String> {

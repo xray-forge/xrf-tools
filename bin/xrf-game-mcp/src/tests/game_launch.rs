@@ -12,7 +12,7 @@ fn refuses_a_start_before_any_process_starts() {
     GameBridge::new(PathBuf::from("no-such-game.exe"), GameLogs::new(Vec::new()), Vec::new());
   let refusal: String = bridge
     .start(&GameLaunch {
-      record: Some(String::from("b.jsonl")),
+      record: Some(String::from("a.jsonl")),
       replay: Some(String::from("a.jsonl")),
       spawn: None,
       ..GameLaunch::new("r", "l")
@@ -21,7 +21,7 @@ fn refuses_a_start_before_any_process_starts() {
     .to_string();
 
   assert!(
-    refusal.contains("'replay' and 'record' cannot go together"),
+    refusal.contains("'replay' and 'record' name the same file"),
     "{refusal}"
   );
   assert!(!refusal.contains("cannot start"), "no process was started: {refusal}");

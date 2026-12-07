@@ -87,7 +87,7 @@ fn tabulates_each_span_then_the_lateness_in_milliseconds_and_says_what_the_windo
 }
 
 #[test]
-fn names_each_of_the_games_spans_at_its_own_index() {
+fn names_each_of_the_games_spans_in_step_order() {
   let names: Vec<&str> = GameState::get_spans().iter().map(|span| span.get_name()).collect();
 
   assert_eq!(
@@ -113,11 +113,5 @@ fn names_each_of_the_games_spans_at_its_own_index() {
       "script update",
       "publish"
     ]
-  );
-  assert!(
-    GameState::get_spans()
-      .iter()
-      .enumerate()
-      .all(|(index, span)| span.get_index() == index)
   );
 }
