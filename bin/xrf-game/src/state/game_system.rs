@@ -6,7 +6,7 @@ use crate::phase::simulate_system::SimulateSystem;
 /// later ones what it decided through the tick's channels.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameSystem {
-  /// Empties the tick's channels, so a tick reads only what its own phases wrote.
+  /// Opens the tick on the empty channels the last tick's Publish left, so a tick reads only what its own phases wrote.
   Intake,
   /// Creatures' controllers decide what they ask of their bodies and weapons this tick.
   Think,
@@ -18,6 +18,6 @@ pub enum GameSystem {
   Simulate(SimulateSystem),
   /// Bound objects' binders update, on the loop thread in id order.
   ScriptUpdate,
-  /// Hands the tick's channels out as events.
+  /// Hands the tick's channels out as events, leaving every channel empty.
   Publish,
 }

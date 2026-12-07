@@ -1,7 +1,7 @@
 //! Holds that a creature told to attack fires the firearm in its hands at the player and its bullets take the player's
 //! health through the tick's phases, holders firing in one tick the same whatever order they step in, and that a
 //! recoil's kick turns the player's aim as game state, the same on every run of the same commands with no presentation
-//! running.
+//! running, and that the tick's channels are empty between ticks.
 
 use std::time::Duration;
 
@@ -322,4 +322,18 @@ fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
 
   assert!(lost(&events).is_some_and(|lost| lost > 0.0));
   assert!(stamina < 1.0, "a hit took no stamina: {stamina}");
+}
+
+#[test]
+fn ticks_that_shoot_and_hit_leave_every_channel_empty_between_them() {
+  let mut game: GameState = armed_state();
+  let stalker: ObjectId = add_shooter(&mut game);
+
+  arm(&mut game, (stalker, 30));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+  let events: Vec<GameEvent> = attack(&mut stepper, stalker);
+
+  assert!(events.iter().any(|event| matches!(event, GameEvent::Damage(_))));
+  assert!(stepper.get_state().channels.is_empty());
 }

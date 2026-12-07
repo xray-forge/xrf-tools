@@ -10,8 +10,8 @@ use xrf_game_world::TickChannel;
 use crate::phase::act_phase::ActPhase;
 use crate::phase::resolve_phase::ResolvePhase;
 
-/// What a tick's phases hand later phases, each channel naming the one phase that writes it: emptied as the tick
-/// starts, handed out as events as it ends, and empty between ticks.
+/// What a tick's phases hand later phases, each channel naming the one phase that writes it: handed out as events and
+/// emptied as the tick ends, so empty between ticks. A faulted tick leaves them filled, and a fault stops the loop.
 #[derive(Debug, Default)]
 pub struct GameChannels {
   /// Movers' steps, jumps and landings.
@@ -35,8 +35,8 @@ pub struct GameChannels {
 }
 
 impl GameChannels {
-  /// Empties every channel.
-  pub(crate) fn clear(&mut self) {
+  /// Returns whether every channel is empty.
+  pub(crate) fn is_empty(&self) -> bool {
     let Self {
       movement_events,
       exertions,
@@ -49,14 +49,14 @@ impl GameChannels {
       deaths,
     } = self;
 
-    movement_events.clear();
-    exertions.clear();
-    weapon_events.clear();
-    shots.clear();
-    cues.clear();
-    bullet_hits.clear();
-    hits.clear();
-    damages.clear();
-    deaths.clear();
+    movement_events.is_empty()
+      && exertions.is_empty()
+      && weapon_events.is_empty()
+      && shots.is_empty()
+      && cues.is_empty()
+      && bullet_hits.is_empty()
+      && hits.is_empty()
+      && damages.is_empty()
+      && deaths.is_empty()
   }
 }
