@@ -224,14 +224,16 @@ impl WorldLevel {
       self.streaming.list_light_motions(),
     );
     let grass: (&[WorldHostGrassBender], &[WorldHostGrassShot]) = self.streaming.get_objects().list_grass();
-    let grass_benders: Vec<RenderGrassBender> = self.grass_benders.advance(
-      (
-        &context.options.features.grass.bending,
-        &context.camera,
-        self.engine_clock.get_step(),
-      ),
-      grass,
-    );
+    let grass_benders: Vec<RenderGrassBender> = if context.options.features.grass.bending.is_enabled {
+      self.grass_benders.advance(
+        (&context.settings.grass, &context.camera, self.engine_clock.get_step()),
+        grass,
+      )
+    } else {
+      self.grass_benders.clear();
+
+      Vec::new()
+    };
     let weather: Option<Arc<WorldLevelWeather>> = self.weather.poll().cloned();
     let started: Option<StartedEffect> = effects.started_effect.take();
     let effect: Option<EffectSound<'_>> = started.as_ref().and_then(|started| {

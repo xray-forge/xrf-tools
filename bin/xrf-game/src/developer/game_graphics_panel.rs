@@ -27,11 +27,12 @@ impl GameGraphicsPanel {
   /// Strip span, matching the `frame_times` default.
   const STRIP_SPAN: Duration = Duration::from_secs(5);
 
-  /// Settings groups shown: frame, view and upscaling.
-  const GROUPS: [GameSettingsGroup; 3] = [
+  /// Settings groups shown: frame, view, upscaling and how the world plays, whose grass bends with the view's.
+  const GROUPS: [GameSettingsGroup; 4] = [
     GameSettingsGroup::Render,
     GameSettingsGroup::View,
     GameSettingsGroup::Upscaling,
+    GameSettingsGroup::World,
   ];
 
   /// Setting of the panel's GPU pass timing switch.

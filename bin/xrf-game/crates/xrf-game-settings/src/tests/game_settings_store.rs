@@ -57,6 +57,10 @@ fn groups_a_path_by_its_first_part() {
     GameSettingsGroup::of_path("audio.volumes.music"),
     Some(GameSettingsGroup::Audio)
   );
+  assert_eq!(
+    GameSettingsGroup::of_path("world.grass.shot_radius"),
+    Some(GameSettingsGroup::World)
+  );
   assert_eq!(GameSettingsGroup::of_path("sound.volume"), None);
 }
 

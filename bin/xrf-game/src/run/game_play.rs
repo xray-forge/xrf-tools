@@ -175,6 +175,7 @@ impl<'a> GamePlay<'a> {
       GameSettingsGroup::Render,
       GameSettingsGroup::View,
       GameSettingsGroup::Upscaling,
+      GameSettingsGroup::World,
     ]) {
       self.context.view.apply_settings(self.context.settings.get());
     }

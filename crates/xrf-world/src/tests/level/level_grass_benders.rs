@@ -1,11 +1,12 @@
 //! The level's grass benders: creatures near the camera and in view claim the ring's slot and ease to full strength,
-//! shots take the first free slot and fade out, and a creature gone or the bending off frees its slot.
+//! shots take the first free slot and fade out, and a creature gone frees its slot.
 
 use std::time::Duration;
 
 use xrf_math::glam::Vec3;
-use xrf_renderer::{CameraFrame, RenderGrassBender, RenderGrassBendingSettings};
+use xrf_renderer::{CameraFrame, RenderGrassBender};
 
+use crate::contract::settings::world_grass_settings::WorldGrassSettings;
 use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::level::grass::level_grass_benders::LevelGrassBenders;
@@ -19,7 +20,7 @@ fn creature(key: u64, position: Vec3) -> WorldHostGrassBender {
 
 fn advance(
   benders: &mut LevelGrassBenders,
-  settings: &RenderGrassBendingSettings,
+  settings: &WorldGrassSettings,
   (creatures, shots): (&[WorldHostGrassBender], &[WorldHostGrassShot]),
 ) -> Vec<RenderGrassBender> {
   benders.advance((settings, &CameraFrame::default(), STEP), (creatures, shots))
@@ -27,7 +28,7 @@ fn advance(
 
 #[test]
 fn claims_a_slot_for_a_creature_ahead_and_eases_it_to_full_strength_by_the_settings_radius() {
-  let settings: RenderGrassBendingSettings = RenderGrassBendingSettings::default();
+  let settings: WorldGrassSettings = WorldGrassSettings::default();
   let mut benders: LevelGrassBenders = LevelGrassBenders::new();
   let ahead: [WorldHostGrassBender; 1] = [creature(4, Vec3::new(0.0, 0.0, -5.0))];
   let first: Vec<RenderGrassBender> = advance(&mut benders, &settings, (&ahead, &[]));
@@ -52,7 +53,7 @@ fn claims_a_slot_for_a_creature_ahead_and_eases_it_to_full_strength_by_the_setti
 
 #[test]
 fn claims_nothing_for_a_creature_behind_the_camera_or_past_the_distance() {
-  let settings: RenderGrassBendingSettings = RenderGrassBendingSettings::default();
+  let settings: WorldGrassSettings = WorldGrassSettings::default();
   let mut benders: LevelGrassBenders = LevelGrassBenders::new();
   let out_of_reach: [WorldHostGrassBender; 2] = [
     creature(1, Vec3::new(0.0, 0.0, 5.0)),
@@ -63,29 +64,38 @@ fn claims_nothing_for_a_creature_behind_the_camera_or_past_the_distance() {
 }
 
 #[test]
-fn frees_a_gone_creatures_slot_and_every_slot_while_off() {
-  let settings: RenderGrassBendingSettings = RenderGrassBendingSettings::default();
+fn frees_a_gone_creatures_slot() {
+  let settings: WorldGrassSettings = WorldGrassSettings::default();
   let mut benders: LevelGrassBenders = LevelGrassBenders::new();
   let ahead: [WorldHostGrassBender; 1] = [creature(4, Vec3::new(0.0, 0.0, -5.0))];
 
   assert_eq!(advance(&mut benders, &settings, (&ahead, &[])).len(), 1);
   assert!(advance(&mut benders, &settings, (&[], &[])).is_empty(), "gone");
+}
 
-  advance(&mut benders, &settings, (&ahead, &[]));
-
-  let off: RenderGrassBendingSettings = RenderGrassBendingSettings {
-    is_enabled: false,
-    ..settings
+#[test]
+fn holds_its_settings_to_their_bounds() {
+  let mut settings: WorldGrassSettings = WorldGrassSettings {
+    benders: 99,
+    distance: f32::NAN,
+    shot_strength: 2.0,
+    shot_radius: -1.0,
   };
 
-  assert!(advance(&mut benders, &off, (&ahead, &[])).is_empty());
+  settings.hold_to_bounds();
+
+  assert_eq!(settings.benders as usize, RenderGrassBender::LIMIT);
+  assert_eq!(
+    (settings.distance, settings.shot_strength, settings.shot_radius),
+    (0.0, 1.0, 0.0)
+  );
 }
 
 #[test]
 fn takes_no_more_slots_than_the_settings_let_bend() {
-  let two: RenderGrassBendingSettings = RenderGrassBendingSettings {
+  let two: WorldGrassSettings = WorldGrassSettings {
     benders: 2,
-    ..RenderGrassBendingSettings::default()
+    ..WorldGrassSettings::default()
   };
   let mut benders: LevelGrassBenders = LevelGrassBenders::new();
   let three: Vec<WorldHostGrassBender> = (1..=3)
@@ -102,7 +112,7 @@ fn takes_no_more_slots_than_the_settings_let_bend() {
 
 #[test]
 fn pushes_the_grass_ahead_of_a_shot_over_its_radius_then_fades_it_out() {
-  let settings: RenderGrassBendingSettings = RenderGrassBendingSettings::default();
+  let settings: WorldGrassSettings = WorldGrassSettings::default();
   let mut benders: LevelGrassBenders = LevelGrassBenders::new();
   let shot: [WorldHostGrassShot; 1] = [WorldHostGrassShot {
     key: 9,

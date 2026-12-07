@@ -5,6 +5,9 @@ use crate::contract::feature::scene::render_grass_bending_settings::RenderGrassB
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::host::world::render_grass_bender::RenderGrassBender;
 
+/// Rows of [`GrassWindUniform::benders`]: each slot's place, then its way, the camera's slot first.
+const BENDER_ROWS: usize = (RenderGrassBender::LIMIT + 1) * 2;
+
 /// How the grass sways and bends this frame, as `shaders/grass/tuft.wgsl` reads it: in the engine's space each wave's
 /// lean across the ground, then each wave's direction with its phase in `w`, both over a turn; the benders in renderer
 /// space.
@@ -36,25 +39,20 @@ pub(crate) struct GrassWindUniform {
   pub foliage_previous_gusts: Vec4,
   /// One in `x` where a tuft stands along its ground's normal rather than straight up.
   pub alignment: Vec4,
-  /// The benders in renderer space, as Screen Space Shaders' `benders_pos` holds them: each one's place with its reach
-  /// in `w` (nought or less for the settings' radius), then from the seventeenth each one's way with its strength in
-  /// `w` (a `y` under minus one for every way). The camera stands first.
-  pub benders: [Vec4; 32],
+  /// The benders in renderer space, as Screen Space Shaders' `benders_pos` holds them, two rows a slot and the camera's
+  /// first: its place with its reach in `w` (nought or less for the settings' radius), then its way with its strength in
+  /// `w` (a `y` under minus one for every way).
+  pub benders: [Vec4; BENDER_ROWS],
   /// The same the frame before, which a bent tuft's motion is measured from (`benders_prevpos`).
-  pub previous_benders: [Vec4; 32],
+  pub previous_benders: [Vec4; BENDER_ROWS],
   /// `benders_setup`: the radius, sideways and downward strengths of a bender of no reach of its own, then how many
   /// slots the shader loops over, the camera's counted, none where the grass is not bent.
   pub bending: Vec4,
+  /// The same the frame before, so last frame's bend loops over last frame's slots.
+  pub previous_bending: Vec4,
 }
 
 impl GrassWindUniform {
-  /// The benders the shader holds, the camera's slot first (Screen Space Shaders' sixteen).
-  pub(crate) const BENDER_SLOTS: usize = 16;
-
-  /// Rows of `benders`: each slot's place, then each slot's way. The fields spell it out, as the shader layout's
-  /// derive cannot name `Self`.
-  pub(crate) const BENDER_ROWS: usize = Self::BENDER_SLOTS * 2;
-
   /// A way that pushes every way and no strength, as `GrassBendersReset` leaves a slot (`0, -99, 0`).
   const EVERY_WAY: Vec4 = Vec4::new(0.0, -99.0, 0.0, 0.0);
 
@@ -89,17 +87,17 @@ impl GrassWindUniform {
     self
   }
 
-  /// The same wind bent by the camera standing at `eye` and as many `benders` as `settings` lets bend, as
-  /// `CDetailManager::hw_Render_dump` fills `benders_pos`; after the benders the view bent by last frame, or by these
+  /// The same wind bent by the camera standing at `eye` and the first `benders` up to [`RenderGrassBender::LIMIT`], as
+  /// `CDetailManager::hw_Render_dump` fills `benders_pos`; after them the benders and setup `before` bent by, or these
   /// for a first frame. A bender of no strength stands in every slot left.
   pub(crate) fn with_bending(
     mut self,
     (settings, eye, benders): (&RenderGrassBendingSettings, Vec3, &[RenderGrassBender]),
-    before: Option<&[Vec4; Self::BENDER_ROWS]>,
+    before: Option<&Self>,
   ) -> Self {
     // Only the benders standing are looped over, unlike Screen Space Shaders' every slot the settings allow.
     let count: usize = if settings.is_enabled {
-      benders.len().min(settings.benders as usize).min(Self::BENDER_SLOTS - 1)
+      benders.len().min(RenderGrassBender::LIMIT)
     } else {
       0
     };
@@ -110,29 +108,24 @@ impl GrassWindUniform {
       strength: if settings.is_camera_bending { 1.0 } else { 0.0 },
     };
 
-    self.benders = std::array::from_fn(|row| {
-      if row < Self::BENDER_SLOTS {
-        Vec4::ZERO
-      } else {
-        Self::EVERY_WAY
-      }
-    });
+    self.benders = std::array::from_fn(|row| if row % 2 == 0 { Vec4::ZERO } else { Self::EVERY_WAY });
 
     for (slot, bender) in std::iter::once(&camera).chain(benders.iter().take(count)).enumerate() {
-      self.benders[slot] = bender.position.extend(bender.reach.unwrap_or(-1.0));
-      self.benders[Self::BENDER_SLOTS + slot] = bender
+      self.benders[slot * 2] = bender.position.extend(bender.reach.unwrap_or(-1.0));
+      self.benders[slot * 2 + 1] = bender
         .direction
         .map_or(Self::EVERY_WAY, |direction| direction.extend(0.0))
         .with_w(bender.strength);
     }
 
-    self.previous_benders = before.copied().unwrap_or(self.benders);
     self.bending = Vec4::new(
       settings.radius,
       settings.horizontal,
       settings.vertical,
       if settings.is_enabled { (count + 1) as f32 } else { 0.0 },
     );
+    (self.previous_benders, self.previous_bending) =
+      before.map_or((self.benders, self.bending), |before| (before.benders, before.bending));
     self
   }
 }

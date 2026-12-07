@@ -73,7 +73,7 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
   assert_eq!(find_value(graphics, "render.texture_lod"), Some("0"));
   assert!(
     graphics.get_settings().iter().all(|setting| {
-      ["render.", "view.", "upscaling."]
+      ["render.", "view.", "upscaling.", "world."]
         .iter()
         .any(|group| setting.path.starts_with(group))
     }),

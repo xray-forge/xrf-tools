@@ -26,6 +26,8 @@ pub use crate::contract::level::world_model_pose::WorldModelPose;
 pub use crate::contract::level::world_sector_skip::WorldSectorSkip;
 pub use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 pub use crate::contract::level::world_surface_span::WorldSurfaceSpan;
+pub use crate::contract::settings::world_grass_settings::WorldGrassSettings;
+pub use crate::contract::settings::world_settings::WorldSettings;
 pub use crate::contract::sound::report::world_scene_sound::WorldSceneSound;
 pub use crate::contract::sound::report::world_sound_acoustics_report::WorldSoundAcousticsReport;
 pub use crate::contract::sound::report::world_sound_channel_report::WorldSoundChannelReport;

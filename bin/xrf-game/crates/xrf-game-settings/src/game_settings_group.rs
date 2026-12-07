@@ -7,6 +7,8 @@ pub enum GameSettingsGroup {
   View,
   /// Scene resolution and upscaling (`upscaling.`).
   Upscaling,
+  /// How the world plays (`world.`).
+  World,
   /// Window (`window.`), applied only when it opens.
   Window,
   /// Input (`input.`): mouse sensitivity and bindings.
@@ -22,6 +24,7 @@ impl GameSettingsGroup {
       "render" => Some(Self::Render),
       "view" => Some(Self::View),
       "upscaling" => Some(Self::Upscaling),
+      "world" => Some(Self::World),
       "window" => Some(Self::Window),
       "input" => Some(Self::Input),
       "audio" => Some(Self::Audio),

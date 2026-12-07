@@ -14,6 +14,7 @@ use crate::contract::camera::world_input_event::WorldInputEvent;
 use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
+use crate::contract::settings::world_settings::WorldSettings;
 use crate::contract::sound::report::world_scene_sound::WorldSceneSound;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
@@ -44,6 +45,7 @@ pub struct World {
   next_scene: u32,
   /// The pool its levels and weather are read on.
   workers: RenderWorkers,
+  settings: WorldSettings,
   /// The listener candidates in the order `get_listener` tries them: pinned, named by the host, last shown a level.
   pinned: Option<RenderViewportId>,
   listener: Option<RenderViewportId>,
@@ -57,10 +59,17 @@ impl World {
       scenes: HashMap::new(),
       next_scene: 1,
       workers,
+      settings: WorldSettings::default(),
       pinned: None,
       listener: None,
       last_shown: None,
     }
+  }
+
+  /// Plays every level by `settings` from the next frame on, held to their bounds.
+  pub fn set_settings(&mut self, mut settings: WorldSettings) {
+    settings.hold_to_bounds();
+    self.settings = settings;
   }
 
   /// Hears the scene `viewport` shows from its camera from the next frame on; every other scene plays on silent. A
@@ -526,6 +535,7 @@ impl RenderWorld for World {
         driving.get_played(now),
         LevelUpdateContext {
           viewport: driver,
+          settings: &self.settings,
           options: &driving.options,
           toggles: &driving.toggles,
           ambient: driving.get_ambient_frame(),

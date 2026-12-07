@@ -191,6 +191,7 @@ struct GrassWind {
   benders: array<vec4<f32>, 32>,
   previous_benders: array<vec4<f32>, 32>,
   bending: vec4<f32>,
+  previous_bending: vec4<f32>,
 }
 
 struct TraceGrass {

@@ -2,8 +2,9 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use xrf_math::glam::{Vec2, Vec3Swizzles};
-use xrf_renderer::{CameraFrame, RenderGrassBender, RenderGrassBendingSettings};
+use xrf_renderer::{CameraFrame, RenderGrassBender};
 
+use crate::contract::settings::world_grass_settings::WorldGrassSettings;
 use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::level::grass::creature_bender::CreatureBender;
@@ -13,10 +14,10 @@ use crate::level::grass::view_cone::ViewCone;
 /// The level's grass benders besides the camera, as monolith's `IGame_Persistent` keeps them: the creatures moving
 /// through the grass near the camera and in view, each claiming the slot a ring points at and checked again some
 /// frames later, and the shots, each taking the first free slot and fading out. As many slots bend as the settings'
-/// `benders`; each keeps its bender from frame to frame, so the grass draw measures a bent tuft's motion against the
-/// same bender. Presentation only: nothing of it reaches the game.
+/// `benders`, up to the grass draw's [`RenderGrassBender::LIMIT`]; each keeps its bender from frame to frame.
+/// Presentation only: nothing of it reaches the game.
 pub(crate) struct LevelGrassBenders {
-  slots: [GrassBenderSlot; Self::SLOTS],
+  slots: [GrassBenderSlot; RenderGrassBender::LIMIT],
   /// The slot the next creature tries (`grass_data::index`).
   ring: usize,
   /// Frames advanced, which creatures' checks are timed by.
@@ -25,9 +26,6 @@ pub(crate) struct LevelGrassBenders {
 }
 
 impl LevelGrassBenders {
-  /// The shader's sixteen slots less the camera's.
-  const SLOTS: usize = 15;
-
   /// Frames a creature waits before its next check, at least and spread over (`Random.randI(10, 35)`).
   const CHECK_WAIT: u64 = 10;
   const CHECK_SPREAD: u64 = 26;
@@ -37,28 +35,22 @@ impl LevelGrassBenders {
 
   pub(crate) fn new() -> Self {
     Self {
-      slots: [GrassBenderSlot::default(); Self::SLOTS],
+      slots: [GrassBenderSlot::default(); RenderGrassBender::LIMIT],
       ring: 0,
       frame: 0,
       creatures: HashMap::new(),
     }
   }
 
-  /// Moves the benders on by a frame `step` long, seen through `camera`, as `settings` bends: the creatures `benders`
-  /// names are kept or claim slots, those it no longer names free theirs, and `shots` push the grass. Returns the slots
-  /// as the grass draw bends by them, up to the last one held.
+  /// Moves the benders on by a frame `step` long, seen through `camera`, as `settings` picks them: the creatures
+  /// `benders` names are kept or claim slots, those it no longer names free theirs, and `shots` push the grass. Returns
+  /// the slots as the grass draw bends by them, up to the last one held.
   pub(crate) fn advance(
     &mut self,
-    (settings, camera, step): (&RenderGrassBendingSettings, &CameraFrame, Duration),
+    (settings, camera, step): (&WorldGrassSettings, &CameraFrame, Duration),
     (benders, shots): (&[WorldHostGrassBender], &[WorldHostGrassShot]),
   ) -> Vec<RenderGrassBender> {
-    if !settings.is_enabled {
-      self.clear();
-
-      return Vec::new();
-    }
-
-    let limit: usize = (settings.benders as usize).clamp(1, Self::SLOTS);
+    let limit: usize = (settings.benders as usize).clamp(1, RenderGrassBender::LIMIT);
     let view: ViewCone = ViewCone::of(camera);
     let eye: Vec2 = camera.position.xz();
 
@@ -93,8 +85,8 @@ impl LevelGrassBenders {
   }
 
   /// Frees every slot and forgets every creature, as the grass stops bending.
-  fn clear(&mut self) {
-    self.slots = [GrassBenderSlot::default(); Self::SLOTS];
+  pub(crate) fn clear(&mut self) {
+    self.slots = [GrassBenderSlot::default(); RenderGrassBender::LIMIT];
     self.ring = 0;
     self.creatures.clear();
   }
@@ -120,7 +112,7 @@ impl LevelGrassBenders {
   fn update_creature(
     &mut self,
     bender: &WorldHostGrassBender,
-    (settings, eye, view): (&RenderGrassBendingSettings, Vec2, &ViewCone),
+    (settings, eye, view): (&WorldGrassSettings, Vec2, &ViewCone),
     limit: usize,
   ) {
     let frame: u64 = self.frame;
@@ -173,12 +165,7 @@ impl LevelGrassBenders {
 
   /// Pushes the grass ahead of a shot near the camera, strengthening the push its weapon's last shot left or taking the
   /// first free slot, as `IGame_Persistent::GrassBendersAddShot` does.
-  fn add_shot(
-    &mut self,
-    shot: &WorldHostGrassShot,
-    (settings, eye): (&RenderGrassBendingSettings, Vec2),
-    limit: usize,
-  ) {
+  fn add_shot(&mut self, shot: &WorldHostGrassShot, (settings, eye): (&WorldGrassSettings, Vec2), limit: usize) {
     let strength: f32 = settings.shot_strength;
 
     if strength <= 0.0 || shot.position.xz().distance_squared(eye) > settings.distance * settings.distance {

@@ -9463,6 +9463,7 @@ dependencies = [
  "xrf-error",
  "xrf-ltx",
  "xrf-renderer",
+ "xrf-world",
 ]
 
 [[package]]

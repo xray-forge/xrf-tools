@@ -376,9 +376,10 @@ Level music follows the world schedule. `music`, `music_list` and `set_music <tr
 Grass bends around the camera, the creatures walking near it and the player's shots, as monolith's grass benders do;
 presentation only, never stepped, recorded or saved. `GameObjectProvider` lists each drawn creature that walks and has
 not died, and the player hud hands over the shots fired since the last frame, each 1.5 m ahead of the eye, both in the
-one `WorldObjectFrame` it fills per frame; xrf-world keeps the slots and their animations. `view.grass.bending.*` sets it: on,
-whether the camera bends, the number of benders, their radius and horizontal and vertical strengths, the distance
-creatures and shots bend within, and a shot's strength and radius.
+one `WorldObjectFrame` it fills per frame; xrf-world keeps the slots and their animations. `view.grass.bending.*` sets
+how the grass bends: on, whether the camera bends, the radius and horizontal and vertical strengths. `world.grass.*`
+sets what bends it: the number of benders, the distance creatures and shots bend within, and a shot's strength and
+radius.
 
 ## Architecture
 

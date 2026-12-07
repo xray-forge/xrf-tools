@@ -39,18 +39,20 @@ fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share
 
 // A tuft's vertex at `point`, `height` metres over its foot as it stood, pushed aside and down by each bender about it
 // in turn, as Screen Space Shaders' interactive grass bends it (`deffer_grass.vs`); by the benders the frame before
-// where `is_previous`. A bender of no reach of its own takes the settings' radius and strengths and fades over two
-// metres of height; one with a way bends only the tufts standing that way from it.
+// where `is_previous`, with the frame before's setup and slots. A bender of no reach of its own takes the settings'
+// radius and strengths and fades over two metres of height; one with a way bends only the tufts standing that way
+// from it.
 fn tuft_bent(wind: GrassWind, point: vec3<f32>, height: f32, is_previous: bool) -> vec3<f32> {
   var bent: vec3<f32> = point;
-  let count: u32 = u32(wind.bending.w);
+  let setup: vec4<f32> = select(wind.bending, wind.previous_bending, is_previous);
+  let count: u32 = u32(setup.w);
 
   for (var slot: u32 = 0u; slot < count; slot++) {
-    let place: vec4<f32> = select(wind.benders[slot], wind.previous_benders[slot], is_previous);
-    let way: vec4<f32> = select(wind.benders[slot + 16u], wind.previous_benders[slot + 16u], is_previous);
+    let place: vec4<f32> = select(wind.benders[slot * 2u], wind.previous_benders[slot * 2u], is_previous);
+    let way: vec4<f32> = select(wind.benders[slot * 2u + 1u], wind.previous_benders[slot * 2u + 1u], is_previous);
     let is_fixed: bool = place.w <= 0.0;
-    let reach: f32 = select(place.w, wind.bending.x, is_fixed);
-    let strength: vec2<f32> = way.ww * select(vec2<f32>(1.0), wind.bending.yz, is_fixed);
+    let reach: f32 = select(place.w, setup.x, is_fixed);
+    let strength: vec2<f32> = way.ww * select(vec2<f32>(1.0), setup.yz, is_fixed);
     let height_limit: f32 = (1.0 - saturate(abs(bent.y - place.y) / select(place.w, 2.0, is_fixed))) * height;
     let bend: f32 = 1.0 - saturate(distance(bent.xz, place.xz) / (reach + 0.001));
     let away: vec3<f32> = bent - place.xyz;

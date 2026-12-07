@@ -170,15 +170,18 @@ impl GameView {
         weather: Arc::clone(&self.weather),
       }),
     );
+    self.lock_world().set_settings(settings.world.clone());
     self.send_options(settings);
     self.fit(window);
   }
 
-  /// Applies `settings` from the next frame, including view features and upscaling. Window settings apply only at open.
+  /// Applies `settings` from the next frame, including view features, upscaling and how the world plays. Window
+  /// settings apply only at open.
   pub fn apply_settings(&self, settings: &GameSettings) {
     self.queue.send(RenderCommand::Settings {
       settings: settings.render,
     });
+    self.lock_world().set_settings(settings.world.clone());
     self.send_options(settings);
   }
 

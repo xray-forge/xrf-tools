@@ -48,6 +48,20 @@ fn changes_a_number_a_flag_and_a_variant_over_the_preset() {
 }
 
 #[test]
+fn sets_how_the_world_bends_the_grass_held_to_its_bounds() {
+  let mut settings: GameSettings = high().merge(&[
+    over("world.grass.benders", "40"),
+    over("world.grass.shot_radius", "3.5"),
+    over("view.grass.bending.shot_radius", "1"),
+  ]);
+
+  settings.hold_to_bounds();
+
+  assert_eq!(settings.world.grass.benders, 15);
+  assert!((settings.world.grass.shot_radius - 3.5).abs() < 1e-6);
+}
+
+#[test]
 fn replaces_a_list_whole() {
   let settings: GameSettings = high().merge(&[over("view.shadows.cascades", "10, 40")]);
 

@@ -15,7 +15,7 @@ impl GameSettings {
     }
   }
 
-  /// Clamps renderer settings to the renderer's bounds, so they read as drawn, plus sensitivity and volumes. Window
+  /// Clamps renderer and world settings to their bounds, so they read as played, plus sensitivity and volumes. Window
   /// settings are unchanged.
   pub fn hold_to_bounds(&mut self) {
     let mut options: RenderViewOptions = self.get_view_options();
@@ -24,6 +24,7 @@ impl GameSettings {
     self.render.hold_to_bounds();
     self.view = options.features;
     self.upscaling = options.output.upscaling;
+    self.world.hold_to_bounds();
     self.input.hold_to_bounds();
     self.audio.hold_to_bounds();
   }

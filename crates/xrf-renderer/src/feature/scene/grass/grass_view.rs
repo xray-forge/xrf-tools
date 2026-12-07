@@ -1,4 +1,4 @@
-use xrf_math::glam::{IVec2, IVec4, Vec3, Vec4};
+use xrf_math::glam::{IVec2, IVec4, Vec3};
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
   GraphTexture, StorageArray, StorageArrayMut, StorageValue, StorageValueMut, UniformBinding,
@@ -63,8 +63,8 @@ pub(crate) struct GrassView {
   wind: GrassWind,
   /// How the grass sways this frame.
   sway: GrassWindUniform,
-  /// The benders last frame bent the grass by, which this frame's bent tufts are measured from.
-  bent: Option<[Vec4; GrassWindUniform::BENDER_ROWS]>,
+  /// How last frame bent the grass, which this frame's bent tufts are measured from.
+  bent: Option<GrassWindUniform>,
   /// This frame's puddle sites, and where they stand, which no tuft is planted in.
   puddles: Option<(wgpu::TextureView, GrassPuddlesUniform)>,
   /// The grass level, steps, jitter and slope limit the planting last ran with, a change of any of which plants every
@@ -155,7 +155,7 @@ impl GrassView {
       .with_alignment(settings.is_aligned)
       .with_bending((&settings.bending, camera.position, benders), self.bent.as_ref());
 
-    self.bent = Some(wind.benders);
+    self.bent = Some(wind);
 
     self.is_drawn = false;
     self.trace = TraceGrassUniform::default();
