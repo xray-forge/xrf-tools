@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{
-  FrameGraph, GraphColorAttachment, GraphRuntime, GraphTexture, GraphTextureDescriptor, PassParameters, PipelineSet,
-  UniformBinding,
+  FrameGraph, GraphBufferAccess, GraphColorAttachment, GraphRuntime, GraphTexture, GraphTextureDescriptor,
+  PassParameters, PipelineSet, UniformBinding,
 };
 
 use crate::feature::weather::water::reflection::water_blur_parameters::WaterBlurParameters;
@@ -51,8 +51,8 @@ impl WaterBlurPass {
       .refresh(source.cache, || Self::create_pipeline(source, &self.layout))
   }
 
-  /// Declares one way of the blur, from its source into a transient of its size within its rectangles, and answers that
-  /// transient, cleared outside them.
+  /// Declares one way of the blur, from its source into a transient of its size within its rectangles, drawn by its
+  /// arguments, and answers that transient, cleared outside them and wherever its arguments draw nothing.
   pub(crate) fn add<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -63,6 +63,7 @@ impl WaterBlurPass {
       size: (width, height),
       way,
       rects,
+      args,
     }: WaterBlurWay,
     refractive: UniformBinding<RefractiveWaterUniform>,
   ) -> GraphTexture {
@@ -86,7 +87,10 @@ impl WaterBlurPass {
         wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
       ))
       .parameters(&parameters)
+      .buffer(args.buffer, GraphBufferAccess::Indirect)
       .record(move |context| {
+        let buffer: &wgpu::Buffer = context.get_buffer(args.buffer);
+
         context.bind(&parameters);
 
         let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
@@ -95,7 +99,7 @@ impl WaterBlurPass {
 
         for rect in &rects {
           pass.set_scissor_rect(rect.x.cast_unsigned(), rect.y.cast_unsigned(), rect.width, rect.height);
-          pass.draw(0..3, 0..1);
+          pass.draw_indirect(buffer, 0);
         }
       });
 

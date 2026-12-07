@@ -1,10 +1,12 @@
 use crate::feature::tracing::ray_guides::ray_guides_pass::RayGuidesPass;
 
-/// What every water batch draws with: the nearest water's depth, the refractive water's reflection and its resolve over
-/// the history, then the surface as the engine draws it or refractive, the refractive one also writing ray
-/// reconstruction's guides where it reads them, on a device whose targets hold them all (`GUIDED_BYTES`).
+/// What every water batch draws with: the nearest water's depth, alone or marking whether any of the refractive water
+/// shows, the refractive water's reflection and its resolve over the history, then the surface as the engine draws it
+/// or refractive, the refractive one also writing ray reconstruction's guides where it reads them, on a device whose
+/// targets hold them all (`GUIDED_BYTES`).
 pub(crate) struct WaterPipelines {
   pub depth: wgpu::RenderPipeline,
+  pub depth_drawn: wgpu::RenderPipeline,
   pub reflection: wgpu::RenderPipeline,
   pub reflection_resolve: wgpu::RenderPipeline,
   pub engine: wgpu::RenderPipeline,

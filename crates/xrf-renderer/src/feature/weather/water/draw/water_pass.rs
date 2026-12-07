@@ -18,12 +18,15 @@ use crate::feature::tracing::scene_trace::scene_trace_bindings::SceneTraceBindin
 use crate::feature::tracing::scene_trace::scene_trace_request::SceneTraceRequest;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::weather::water::draw::traced_water::TracedWater;
+use crate::feature::weather::water::draw::water_depth_drawn_parameters::WaterDepthDrawnParameters;
 use crate::feature::weather::water::draw::water_depth_parameters::WaterDepthParameters;
 use crate::feature::weather::water::draw::water_draw::WaterDraw;
 use crate::feature::weather::water::draw::water_groups::WaterGroups;
 use crate::feature::weather::water::draw::water_parameter_layouts::WaterParameterLayouts;
 use crate::feature::weather::water::draw::water_pipelines::WaterPipelines;
 use crate::feature::weather::water::draw::water_surface_parameters::WaterSurfaceParameters;
+use crate::feature::weather::water::indirect::water_indirect_args::WaterIndirectArgs;
+use crate::feature::weather::water::indirect::water_indirect_pass::WaterIndirectPass;
 use crate::feature::weather::water::reflection::water_blur_pass::WaterBlurPass;
 use crate::feature::weather::water::reflection::water_blur_uniform::WaterBlurUniform;
 use crate::feature::weather::water::reflection::water_blur_way::WaterBlurWay;
@@ -43,13 +46,15 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 
 /// What the frame's water passes share once declared: the uniforms, both skies, the nearest water, the cull's argument
-/// buffers and the groups below the passes' own.
+/// buffers, the groups below the passes' own, and for the refractive water the arguments its depth pass sets where any
+/// of it shows.
 struct WaterFrameHandles<'a> {
   uniform: UniformBinding<WaterUniform>,
   skies: [GraphTexture; 2],
   nearest: GraphTexture,
   args: Vec<GraphBuffer>,
   groups: WaterGroups<'a>,
+  drawn: Option<WaterIndirectArgs>,
 }
 
 /// Draws a viewport's visible water over its lit scene, tested against the G-buffer's depth without writing it, the
@@ -66,6 +71,8 @@ pub(crate) struct WaterPass {
   parameter_layouts: WaterParameterLayouts,
   /// What every batch draws with, its own static draws' group bound before it.
   pipelines: PipelineSet<WaterPipelines>,
+  /// The arguments the refractive water's depth pass marks where any of it shows, which its copy and blur draw by.
+  indirect: WaterIndirectPass,
   blur: WaterBlurPass,
   maps: RefractiveWaterMaps,
   /// What a binding a pass does not read is given: a texel of nothing, and a ray record of nothing.
@@ -112,6 +119,7 @@ impl WaterPass {
         source.cache,
         Self::create_pipelines(source, &layouts, &request_layout, &parameter_layouts)?,
       ),
+      indirect: WaterIndirectPass::new(source)?,
       blur: WaterBlurPass::new(source)?,
       maps: RefractiveWaterMaps::new(device, queue, &nothing),
       nothing,
@@ -149,6 +157,10 @@ impl WaterPass {
       log::error!("Water rejected, drawing with the last one: {error}");
     }
 
+    if let Err(error) = self.indirect.refresh(source) {
+      log::error!("Water scene copy rejected, copying with the last one: {error}");
+    }
+
     if let Err(error) = self.blur.refresh(source) {
       log::error!("Water blur rejected, blurring with the last one: {error}");
     }
@@ -183,20 +195,39 @@ impl WaterPass {
         textures: draw.textures,
         layouts: draw.layouts,
       },
+      drawn: draw.water.is_refractive().then(|| self.indirect.add_args(graph)),
     };
 
     add_texture_copy(graph, "water depth copy", draw.targets.depth, frame.nearest);
-    self.add_batch_pass(
-      graph
-        .add_raster_pass("water depth")
-        // Reversed, so the nearest water is the greatest; over the G-buffer's, where water behind it stays unwritten.
-        .depth(GraphDepthAttachment::new(frame.nearest, wgpu::LoadOp::Load)),
-      WaterDepthParameters { water: frame.uniform },
-      None,
-      &frame.args,
-      frame.groups,
-      |it| &it.depth,
-    );
+
+    // Reversed, so the nearest water is the greatest; over the G-buffer's, where water behind it stays unwritten.
+    let depth_pass = graph
+      .add_raster_pass("water depth")
+      .depth(GraphDepthAttachment::new(frame.nearest, wgpu::LoadOp::Load));
+
+    match frame.drawn {
+      // The refractive water's also marks whether any of it shows, which what is drawn about its surface draws by.
+      Some(drawn) => self.add_batch_pass(
+        depth_pass,
+        WaterDepthDrawnParameters {
+          water: frame.uniform,
+          depth_target: draw.targets.depth,
+          water_drawn: StorageArrayMut::new(drawn.buffer),
+        },
+        None,
+        &frame.args,
+        frame.groups,
+        |it| &it.depth_drawn,
+      ),
+      None => self.add_batch_pass(
+        depth_pass,
+        WaterDepthParameters { water: frame.uniform },
+        None,
+        &frame.args,
+        frame.groups,
+        |it| &it.depth,
+      ),
+    }
 
     if draw.water.is_refractive() {
       self.add_refractive_passes(graph, bindings, runtime, &draw, &frame);
@@ -224,8 +255,9 @@ impl WaterPass {
     frame.nearest
   }
 
-  /// Declares the refractive water over the frame's copy before it, which it refracts: its reflection and the
-  /// reflection's blur while it reflects, then its surface; nothing without the copy.
+  /// Declares the refractive water over the frame's copy before it, which it refracts: the copy where the resolve takes
+  /// none, its reflection and the reflection's blur while it reflects, then its surface; nothing without the arguments
+  /// its depth pass set.
   fn add_refractive_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -235,6 +267,15 @@ impl WaterPass {
     frame: &WaterFrameHandles<'a>,
   ) {
     let water: &WaterFeature = draw.water;
+    // Whether any of the water shows this frame, as its depth pass marked it: the copy and the blur below draw by it,
+    // so water every nearer surface hides costs none of their work.
+    let Some(args) = frame.drawn else {
+      return;
+    };
+    // The resolve's copy where it reads one too, the water's own otherwise.
+    let scene: GraphTexture = draw
+      .before_water
+      .unwrap_or_else(|| self.indirect.add_scene_copy(graph, draw.targets, args));
     let refractive: UniformBinding<RefractiveWaterUniform> = runtime.push_uniform(water.get_refractive_uniform());
     let mut import = |label: &'static str, view: &'a wgpu::TextureView| bindings.import_view(graph, label, view);
     let nothing: GraphTexture = import("water nothing", &self.nothing);
@@ -246,9 +287,6 @@ impl WaterPass {
       import("water height", &self.maps.height),
       import("water ripples", &self.maps.ripples),
     ];
-    let Some(scene) = draw.before_water else {
-      return;
-    };
     let reflection: Option<WaterReflectionInputs<'a>> =
       water.get_reflection().map(|reflection| WaterReflectionInputs {
         refractive,
@@ -259,6 +297,7 @@ impl WaterPass {
           .histories
           .get_sides()
           .map(|side| import("water reflection", &side.view)),
+        args,
       });
 
     let WaterReflected { blurred, history } = match reflection {
@@ -334,6 +373,7 @@ impl WaterPass {
       nothing,
       reflection,
       histories,
+      args,
     } = inputs;
     let (width, height) = draw.targets.size;
     let [written, read]: [GraphTexture; 2] = histories;
@@ -486,6 +526,7 @@ impl WaterPass {
         size: half,
         way: WaterBlurUniform::ACROSS,
         rects: tiles.grown(0, reach).get_rects(half),
+        args,
       },
       refractive,
     );
@@ -498,6 +539,7 @@ impl WaterPass {
         size: half,
         way: WaterBlurUniform::DOWN,
         rects: tiles.get_rects(half),
+        args,
       },
       refractive,
     );
@@ -581,9 +623,10 @@ impl WaterPass {
     }
   }
 
-  /// The pipelines every batch draws with: the depth and the engine's surface from `static/water`, the refractive
-  /// surface from `static/water_refractive`, each module with its own group 3; its reflection and resolve from
-  /// `static/water_reflection`, with its own group 4 past the request list the reflection fills.
+  /// The pipelines every batch draws with: the depth, alone or marking whether the water shows, and the engine's
+  /// surface from `static/water`, the refractive surface from `static/water_refractive`, each module with its own group
+  /// 3; its reflection and resolve from `static/water_reflection`, with its own group 4 past the request list the
+  /// reflection fills.
   fn create_pipelines(
     source: PipelineSource<'_>,
     [view_layout, texture_layout, scene_layout]: &[wgpu::BindGroupLayout; 3],
@@ -607,6 +650,12 @@ impl WaterPass {
       Some(texture_layout),
       Some(scene_layout),
       Some(&parameters.depth),
+    ];
+    let depth_drawn_layouts: [Option<&wgpu::BindGroupLayout>; 4] = [
+      Some(view_layout),
+      Some(texture_layout),
+      Some(scene_layout),
+      Some(&parameters.depth_drawn),
     ];
     let reflection_layouts: [Option<&wgpu::BindGroupLayout>; 5] = [
       Some(view_layout),
@@ -676,6 +725,10 @@ impl WaterPass {
 
     Ok(WaterPipelines {
       depth: source.get_render_pipeline(&describe("water depth", "static/water", &depth_layouts, true))?,
+      depth_drawn: source.get_render_pipeline(
+        &describe("water depth drawn", "static/water", &depth_drawn_layouts, true)
+          .with_fragment("fs_water_depth_drawn"),
+      )?,
       reflection: surface(
         ("water reflection", "static/water_reflection", "fs_water_reflection"),
         &reflection_layouts,

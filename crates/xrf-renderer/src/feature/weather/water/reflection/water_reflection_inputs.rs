@@ -1,5 +1,6 @@
 use xrf_renderer_core::{GraphTexture, UniformBinding};
 
+use crate::feature::weather::water::indirect::water_indirect_args::WaterIndirectArgs;
 use crate::feature::weather::water::reflection::water_reflection::WaterReflection;
 use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 
@@ -14,4 +15,6 @@ pub(crate) struct WaterReflectionInputs<'a> {
   pub reflection: &'a WaterReflection,
   /// The two histories as the frame's graph holds them, written then read.
   pub histories: [GraphTexture; 2],
+  /// What its blur is drawn by: nothing where none of the water shows this frame.
+  pub args: WaterIndirectArgs,
 }

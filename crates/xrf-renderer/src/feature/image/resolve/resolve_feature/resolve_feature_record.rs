@@ -37,15 +37,15 @@ impl ResolveFeature {
   }
 
   /// Copies the frame as it stands before the water, the translucent surfaces and the particles draw, once for all that
-  /// read it: the temporal resolve's reactive weight is what the rest change of it, and the `readers` besides. None
-  /// where nothing reads it.
+  /// read it: the temporal resolve's reactive weight is what the rest change of it, and the `readers` besides; the
+  /// refractive water shares it. None where none of them reads it.
   pub(crate) fn add_before_water(
     &self,
     graph: &mut FrameGraph<'_>,
     handles: ViewTargetHandles,
     readers: BeforeWaterReaders,
   ) -> Option<GraphTexture> {
-    (self.is_reading_scene_before_water() || readers.is_guided || readers.is_water_reading).then(|| {
+    (self.is_reading_scene_before_water() || readers.is_guided).then(|| {
       let (width, height) = handles.size;
       let copy: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
         "scene before water",

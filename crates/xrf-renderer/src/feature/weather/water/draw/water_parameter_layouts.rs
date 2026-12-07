@@ -1,5 +1,6 @@
 use xrf_renderer_core::PassParameters;
 
+use crate::feature::weather::water::draw::water_depth_drawn_parameters::WaterDepthDrawnParameters;
 use crate::feature::weather::water::draw::water_depth_parameters::WaterDepthParameters;
 use crate::feature::weather::water::draw::water_surface_parameters::WaterSurfaceParameters;
 use crate::feature::weather::water::reflection::water_reflection_parameters::WaterReflectionParameters;
@@ -10,6 +11,7 @@ pub(crate) struct WaterParameterLayouts {
   pub engine: wgpu::BindGroupLayout,
   pub refractive: wgpu::BindGroupLayout,
   pub depth: wgpu::BindGroupLayout,
+  pub depth_drawn: wgpu::BindGroupLayout,
   pub reflection: wgpu::BindGroupLayout,
 }
 
@@ -19,6 +21,7 @@ impl WaterParameterLayouts {
       engine: WaterSurfaceParameters::create_layout(device),
       refractive: RefractiveWaterParameters::create_layout(device),
       depth: WaterDepthParameters::create_layout(device),
+      depth_drawn: WaterDepthDrawnParameters::create_layout(device),
       reflection: WaterReflectionParameters::create_layout(device),
     }
   }

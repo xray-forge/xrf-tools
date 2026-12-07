@@ -9,3 +9,4 @@
 @group(3) @binding(4) var sky_cube_1: texture_cube<f32>;
 @group(3) @binding(5) var sky_clamp: sampler;
 @group(3) @binding(6) var nearest_water: texture_depth_2d;
+@group(3) @binding(7) var<storage, read_write> water_drawn: array<u32>;

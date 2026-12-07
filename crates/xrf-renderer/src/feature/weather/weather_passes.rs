@@ -128,8 +128,10 @@ impl WeatherPasses {
     use crate::feature::weather::volumetric::froxels::froxel_integrate_parameters::FroxelIntegrateParameters;
     use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
     use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_parameters::VolumetricLightParameters;
+    use crate::feature::weather::water::draw::water_depth_drawn_parameters::WaterDepthDrawnParameters;
     use crate::feature::weather::water::draw::water_depth_parameters::WaterDepthParameters;
     use crate::feature::weather::water::draw::water_surface_parameters::WaterSurfaceParameters;
+    use crate::feature::weather::water::indirect::water_scene_copy_parameters::WaterSceneCopyParameters;
     use crate::feature::weather::water::reflection::water_blur_parameters::WaterBlurParameters;
     use crate::feature::weather::water::reflection::water_blur_uniform::WaterBlurUniform;
     use crate::feature::weather::water::reflection::water_reflection_parameters::WaterReflectionParameters;
@@ -158,10 +160,12 @@ impl WeatherPasses {
       .declare::<WetUniform>();
     modules
       .add::<WaterDepthParameters>("generated/static/water")?
+      .add::<WaterDepthDrawnParameters>("generated/static/water")?
       .add::<WaterSurfaceParameters<'_>>("generated/static/water")?
       .add::<RefractiveWaterParameters<'_>>("generated/static/water_refractive")?
       .add::<WaterReflectionParameters<'_>>("generated/static/water_reflection")?
       .add::<WaterBlurParameters<'_>>("generated/frame/water_blur")?
+      .add::<WaterSceneCopyParameters>("generated/frame/water_scene_copy")?
       .add::<FogScatteringParameters<'_>>("generated/frame/fog_scattering")?
       .add::<SkyParameters<'_>>("generated/common/sky")?
       .add::<SkyMotionParameters>("generated/frame/sky_motion")?

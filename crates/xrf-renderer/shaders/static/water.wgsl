@@ -28,6 +28,22 @@ fn sky_cubes(direction: vec3<f32>) -> vec3<f32> {
   );
 }
 
+// Where an indirect draw's instance count stands among its words (`WaterIndirectArgs`).
+const DRAW_INSTANCES: u32 = 1u;
+
+// The refractive water's nearest depth, as the depth-only pipeline writes it, marking whether any of its water shows:
+// the full-screen draw `water_drawn` holds gets its instance, which the copy of the frame and the reflection's blur
+// draw by in this frame. Writing storage holds the depth test back until after the fragment shades, so the scene's
+// depth is tested here first; a fragment behind it fails the target's test too, the target being the scene's depth
+// with only water drawn over it, so the depth written is the depth-only pipeline's. Read first so a core writes the
+// word about once a frame.
+@fragment
+fn fs_water_depth_drawn(in: WaterVarying) {
+  if (in.clip.z > textureLoad(depth_target, vec2<i32>(in.clip.xy), 0) && water_drawn[DRAW_INSTANCES] == 0u) {
+    water_drawn[DRAW_INSTANCES] = 1u;
+  }
+}
+
 @fragment
 fn fs_water(in: WaterVarying) -> WaterOutput {
   let fragment: WaterFragment = read_water(in, water, lighting, depth_target, nearest_water);

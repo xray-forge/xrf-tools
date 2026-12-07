@@ -12,12 +12,13 @@ use crate::scene::level::view::record::lighting_handles::LightingHandles;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// What a frame's water is drawn from: the view's targets as its graph imported them, the frame copied as it stood
-/// before the water, what the static draws bind, the frame's lighting, both skies, the view's water, and the scene pass
-/// its reflection's rays are left to, with what it traces by where the device traces rays: the sky's group, the level's
-/// trace and the texture cache's group.
+/// before the water where the resolve copied it, what the static draws bind, the frame's lighting, both skies, the
+/// view's water, and the scene pass its reflection's rays are left to, with what it traces by where the device traces
+/// rays: the sky's group, the level's trace and the texture cache's group.
 pub(crate) struct WaterDraw<'a> {
   pub targets: ViewTargetHandles,
-  /// The frame as it stood before the water, which the refractive water refracts and reflects; none for the engine's.
+  /// The frame as it stood before the water where the resolve copied it for its own readers, which the refractive water
+  /// refracts and reflects; none where the refractive water copies it itself, and for the engine's.
   pub before_water: Option<GraphTexture>,
   pub view: &'a ViewBinding,
   pub textures: &'a wgpu::BindGroup,

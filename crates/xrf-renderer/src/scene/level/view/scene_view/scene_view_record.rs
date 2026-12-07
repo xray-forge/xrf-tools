@@ -401,14 +401,12 @@ impl SceneView {
     }
 
     let water_views: Option<&SkyViews> = self.features.sky.get_views();
+    // Shared by the refractive water where taken; where not, the water copies the frame itself where any of it draws.
     let before_water: Option<GraphTexture> = self.features.resolve.add_before_water(
       &mut *graph,
       handles,
       BeforeWaterReaders {
         is_guided: ray_guides.is_some(),
-        is_water_reading: water_views.is_some()
-          && self.features.water.is_drawn()
-          && self.features.water.is_refractive(),
       },
     );
     let opaque: Option<GraphTexture> = self.features.resolve.add_reactive_passes(
