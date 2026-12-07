@@ -8,7 +8,7 @@ use crate::mip::dds_mip_filter::DdsMipFilter;
 /// Channels a texture carries, which the passes below walk one at a time.
 const CHANNELS: usize = 4;
 
-/// Bytes the horizontally reduced rows of one slab may take. Reducing every source row at once would hold 268 MB for
+/// Bytes the horizontally reduced rows of one slab may take. Reducing every source row at once would hold 134 MB for
 /// the first level of a 4096 square base.
 const SLAB_BYTES: usize = 32 << 20;
 
@@ -37,16 +37,17 @@ impl DdsMipResampler {
 
   /// Applies the reduction, one axis after the other.
   ///
-  /// Values stay `f64` between the passes and are rounded to a byte once, at the end. Destination rows go in slabs
-  /// whose source rows fit [`SLAB_BYTES`], spread over every worker; each value sums its window in order, so the split
-  /// never changes a byte.
+  /// Both passes sum in `f64`; the horizontally reduced rows are kept as `f32` between them, which halves the memory
+  /// the vertical pass streams through, and the result is rounded to a byte once, at the end. Destination rows go in
+  /// slabs whose source rows fit [`SLAB_BYTES`], spread over every worker; each value sums its window in order, so the
+  /// split never changes a byte.
   pub(crate) fn resample(&self, source: &RgbaImage) -> RgbaImage {
     let row_length: usize = self.width as usize * CHANNELS;
     let source_row_length: usize = source.width() as usize * CHANNELS;
-    let slab_rows: usize = (SLAB_BYTES / (row_length * size_of::<f64>())).max(1);
+    let slab_rows: usize = (SLAB_BYTES / (row_length * size_of::<f32>())).max(1);
     let mut destination: RgbaImage = RgbaImage::new(self.width, self.height);
     let bytes: &mut [u8] = &mut destination;
-    let mut reduced: Vec<f64> = Vec::new();
+    let mut reduced: Vec<f32> = Vec::new();
     let mut first: usize = 0;
 
     while first < self.vertical.len() {
@@ -96,8 +97,9 @@ impl DdsMipResampler {
     }
   }
 
-  /// One source row reduced along the horizontal axis, a value per destination pixel and channel.
-  fn reduce_row(&self, source: &[u8], reduced: &mut [f64]) {
+  /// One source row reduced along the horizontal axis, a value per destination pixel and channel, summed in `f64` and
+  /// kept as `f32`.
+  fn reduce_row(&self, source: &[u8], reduced: &mut [f32]) {
     for (taps, values) in self.horizontal.iter().zip(reduced.as_chunks_mut::<CHANNELS>().0) {
       let mut sums: [f64; CHANNELS] = [-0.0; CHANNELS];
 
@@ -111,27 +113,33 @@ impl DdsMipResampler {
         }
       }
 
-      *values = sums;
+      *values = sums.map(Self::keep_reduced);
     }
   }
 
   /// One destination row from the reduced rows of `slab`, which starts at source row `slab_start`, rounded to bytes.
-  fn reduce_column(taps: &DdsMipTaps, slab: &[f64], slab_start: usize, sums: &mut [f64], row: &mut [u8]) {
+  fn reduce_column(taps: &DdsMipTaps, slab: &[f32], slab_start: usize, sums: &mut [f64], row: &mut [u8]) {
     let row_length: usize = row.len();
 
     sums.fill(-0.0);
 
     for (offset, weight) in taps.weights.iter().enumerate() {
-      let reduced: &[f64] = &slab[(taps.start + offset - slab_start) * row_length..][..row_length];
+      let reduced: &[f32] = &slab[(taps.start + offset - slab_start) * row_length..][..row_length];
 
       for (sum, value) in sums.iter_mut().zip(reduced) {
-        *sum += weight * value;
+        *sum += weight * f64::from(*value);
       }
     }
 
     for (byte, sum) in row.iter_mut().zip(sums.iter()) {
       *byte = Self::quantize_byte(*sum);
     }
+  }
+
+  /// A horizontally reduced value as the vertical pass reads it: rounded to the nearest `f32`, which moves a written
+  /// byte only where a sum lands within that rounding of a half.
+  fn keep_reduced(value: f64) -> f32 {
+    value as f32
   }
 
   /// Rounds a resampled value back into a byte, clamping the overshoot a kernel with negative lobes produces.
@@ -241,7 +249,8 @@ mod tests {
       .collect()
   }
 
-  // One sum per pixel and channel over the whole window: what the slabs must answer byte for byte.
+  // One sum per pixel and channel over the whole window, the horizontal sums kept as the passes keep them: what the
+  // slabs must answer byte for byte.
   fn reduced_directly(resampler: &DdsMipResampler, source: &RgbaImage) -> RgbaImage {
     let weigh = |taps: &DdsMipTaps, sample_at: &dyn Fn(usize) -> f64| -> f64 {
       taps
@@ -258,9 +267,9 @@ mod tests {
 
       Rgba(std::array::from_fn(|channel| {
         DdsMipResampler::quantize_byte(weigh(vertical, &|row| {
-          weigh(horizontal, &|column| {
+          f64::from(DdsMipResampler::keep_reduced(weigh(horizontal, &|column| {
             f64::from(source.get_pixel(column as u32, row as u32).0[channel])
-          })
+          })))
         }))
       }))
     })
