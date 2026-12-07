@@ -5,8 +5,8 @@ use crate::record::loop_observer::LoopObserver;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 
-/// Loop session setup: command source, observer, waker, and whether it starts held. By default it takes live commands,
-/// has no observer or waker, and ticks from the start.
+/// Loop session setup: command source, observer, waker, whether it starts held and whether its replay fast-forwards. By
+/// default it takes live commands, has no observer or waker, and ticks from the start at its clock's rate.
 pub struct LoopSession<S: LoopState> {
   /// Recorded session to replay: until the log ends each tick takes the logged commands and drops live ones; afterwards
   /// live commands play on.
@@ -18,6 +18,9 @@ pub struct LoopSession<S: LoopState> {
   /// Hold the loop starts under, still at its first tick until released or stepped, so replays can be stepped from the
   /// start; `None` ticks at once.
   pub paused_by: Option<LoopPauseReason>,
+  /// Whether the replay's ticks step back to back rather than each at its instant, so a check of a recording takes
+  /// the time its steps take; from the replay's end the loop keeps its clock's rate again.
+  pub is_fast_forward: bool,
 }
 
 impl<S: LoopState> Default for LoopSession<S> {
@@ -27,6 +30,7 @@ impl<S: LoopState> Default for LoopSession<S> {
       observer: None,
       waker: None,
       paused_by: None,
+      is_fast_forward: false,
     }
   }
 }

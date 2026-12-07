@@ -80,6 +80,7 @@ impl Watched {
       observer: Some(Box::new(TestObserver(Arc::clone(&witnessed)))),
       waker: None,
       paused_by,
+      is_fast_forward: false,
     });
 
     Self { thread, witnessed }
@@ -431,6 +432,48 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
     assert!(Instant::now() < deadline, "the loop never took a live command");
     std::thread::sleep(Duration::from_millis(1));
   }
+}
+
+#[test]
+fn fast_forwards_a_replay_to_the_same_values_then_ticks_at_its_clocks_rate() {
+  /// Ten seconds of ticks at the clock's rate, which a fast-forward steps in a fraction of that.
+  const END: u64 = 1_000;
+
+  let mut recorded: Witnessed = record();
+
+  recorded.log.end_at(END);
+
+  let witnessed: Arc<Mutex<Witnessed>> = Arc::new(Mutex::new(Witnessed::default()));
+  let started: Instant = Instant::now();
+  let thread: GameLoop<TestState> = start_session(LoopSession {
+    replay: Some(recorded.log.clone()),
+    observer: Some(Box::new(TestObserver(Arc::clone(&witnessed)))),
+    is_fast_forward: true,
+    ..LoopSession::default()
+  });
+
+  wait_past(&thread, END);
+
+  assert!(
+    started.elapsed() < Duration::from_secs(2),
+    "ten seconds of ticks took {:?}",
+    started.elapsed()
+  );
+
+  let replayed: Witnessed = witnessed.lock().expect("the observer's lock").clone();
+
+  assert_eq!(replayed.values[..recorded.values.len()], recorded.values[..]);
+  assert_eq!(replayed.log.len(), 3, "{:?}", replayed.log);
+
+  // Past the replay's end the clock runs from that moment, without racing to catch up the replayed time.
+  let ended: u64 = read_tick(&thread);
+
+  std::thread::sleep(Duration::from_millis(200));
+
+  let later: u64 = read_tick(&thread);
+
+  assert!(later > ended, "the loop plays on past the replay");
+  assert!(later - ended < 100, "{} ticks in 0.2 s", later - ended);
 }
 
 #[test]

@@ -38,7 +38,8 @@ const MOST_BEHIND: u64 = 25;
 /// Wait of a paused thread for the next control before checking whether to stop.
 const PAUSED_WAIT: Duration = Duration::from_millis(10);
 
-/// Game loop stepping the game state on its own thread at its clock's rate. Each tick it sleeps until due, takes loop
+/// Game loop stepping the game state on its own thread at its clock's rate, or a fast-forwarded replay's ticks back to
+/// back until its end. Each tick it sleeps until due, takes loop
 /// controls and commands, steps, publishes the frame and queues events. Named holds pause it, steps advance it a number
 /// of ticks under them, and snapshots read it between ticks. A step fault stops it with a logged status. Sessions can
 /// replay recorded commands, be witnessed and start held. Dropping it stops and joins the thread.
@@ -66,6 +67,7 @@ impl<S: LoopState> GameLoop<S> {
       observer,
       waker,
       paused_by,
+      is_fast_forward,
     } = session;
     let replay_end: Option<u64> = replay.as_ref().map(LoopCommandLog::get_end);
     let (sender, receiver) = mpsc::channel::<LoopSentCommand<S>>();
@@ -98,6 +100,7 @@ impl<S: LoopState> GameLoop<S> {
         holds,
         step: None,
         replay,
+        is_fast_forward,
         observer,
         times: LoopTickTimes::new(S::SYSTEMS.len()),
         window,
@@ -304,6 +307,8 @@ struct LoopThread<S: LoopState> {
   step: Option<LoopStep>,
   /// Recorded session being replayed, until its end.
   replay: Option<LoopCommandLog<S::Command>>,
+  /// Whether the replay's ticks step back to back, each due as the last ends.
+  is_fast_forward: bool,
   observer: Option<Box<dyn LoopObserver<S>>>,
   /// Current tick's times, overwritten each tick.
   times: LoopTickTimes,
@@ -337,8 +342,13 @@ impl<S: LoopState> LoopThread<S> {
         continue;
       }
 
-      let due: Instant = self.clock.get_instant(self.stepper.get_time().tick + 1);
+      let is_fast: bool = self.is_fast_forward && self.replay.is_some();
       let now: Instant = Instant::now();
+      let due: Instant = if is_fast {
+        now
+      } else {
+        self.clock.get_instant(self.stepper.get_time().tick + 1)
+      };
 
       // A sleep rather than a timed receive, whose wait on Windows is coarser; what arrives is only taken at a tick's
       // start anyway.
@@ -400,6 +410,12 @@ impl<S: LoopState> LoopThread<S> {
       let tick: u64 = self.stepper.get_time().tick;
 
       ending.tick = tick;
+
+      // A fast-forwarded tick is due as it ends, so its frame stands at the moment it is drawn and the loop's clock runs
+      // on from there once the replay ends.
+      if is_fast {
+        self.clock.slip(tick, Instant::now());
+      }
 
       let framing: Instant = Instant::now();
       let frame: LoopFrame<S::Frame> = self.stepper.get_frame();

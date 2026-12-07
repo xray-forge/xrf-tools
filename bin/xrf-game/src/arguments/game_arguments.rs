@@ -55,6 +55,10 @@ pub struct GameArguments {
   /// same file.
   #[arg(long, value_name = "FILE")]
   pub replay: Option<PathBuf>,
+  /// Steps the `--replay`'s ticks back to back instead of each at its instant, so checking a recording takes the time
+  /// its steps take rather than the time it was played for; from the replay's end the game plays at its rate.
+  #[arg(long)]
+  pub fast_forward: bool,
   /// Starts the game `--start` or `--replay` begins paused at the first tick until `pause off`, the Pause key or
   /// `step`; a replay is then stepped from its start.
   #[arg(long)]
@@ -138,6 +142,7 @@ impl GameArguments {
         recording: Some(GameRecordingRequest::Replay {
           file: file.clone(),
           record: self.record.clone(),
+          is_fast_forward: self.fast_forward,
         }),
         is_paused: self.paused,
       }));
@@ -161,10 +166,15 @@ impl GameArguments {
     }))
   }
 
-  /// Returns why a replay conflicts with a start, mode or seed, or with `--record` naming its file, if it does. Worded
+  /// Returns why a replay conflicts with a start, mode or seed, or with `--record` naming its file, or why
+  /// `--fast-forward` is given with no replay, if so. Worded
   /// as the bridge's `GameLaunch::check`, which a test holds.
   pub(crate) fn check_replay(&self) -> Option<String> {
-    let replay: &PathBuf = self.replay.as_ref()?;
+    let Some(replay) = self.replay.as_ref() else {
+      return self
+        .fast_forward
+        .then(|| String::from("'fast_forward' is of a replay: name its 'replay' too"));
+    };
 
     if self.record.as_ref() == Some(replay) {
       return Some(String::from(

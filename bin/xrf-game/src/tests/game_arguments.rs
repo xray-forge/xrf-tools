@@ -55,6 +55,11 @@ fn refuses_a_replay_beside_what_it_takes_from_its_recording_as_the_bridge_does_i
     "refused before the recording is read"
   );
   assert_eq!(replay(&["--paused", "--window-input", "off"]).check_replay(), None);
+  assert_eq!(replay(&["--fast-forward"]).check_replay(), None);
+  assert_eq!(
+    parse(&["xrf-game", "--root", "r", "--fast-forward"]).check_replay(),
+    Some(String::from("'fast_forward' is of a replay: name its 'replay' too"))
+  );
   assert_eq!(
     parse(&["xrf-game", "--root", "r", "--start", "l", "--mode", "fly"]).check_replay(),
     None

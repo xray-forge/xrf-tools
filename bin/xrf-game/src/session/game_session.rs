@@ -126,7 +126,7 @@ impl GameSession {
     // before the recorder, so one that does not read leaves no new file.
     let (replay, record): (Option<GameReplay>, Option<&PathBuf>) = match &request.recording {
       Some(GameRecordingRequest::Record(file)) => (None, Some(file)),
-      Some(GameRecordingRequest::Replay { file, record }) => (Some(GameReplay::read(file)?), record.as_ref()),
+      Some(GameRecordingRequest::Replay { file, record, .. }) => (Some(GameReplay::read(file)?), record.as_ref()),
       None => (None, None),
     };
     let recorder: Option<GameRecorder> = record
@@ -288,7 +288,7 @@ impl GameSession {
 
   /// Creates the loop session `request` asks for: `replay` checked against its digests with each level it enters built
   /// by `levels`, recorded again by `recorder` when given; live and recorded by `recorder`; or live and unwatched. It
-  /// starts under the developer pause when the request says so.
+  /// starts under the developer pause and fast-forwards its replay when the request says so.
   ///
   /// # Errors
   ///
@@ -310,6 +310,13 @@ impl GameSession {
 
     Ok(LoopSession {
       paused_by: request.is_paused.then_some(GamePauseReason::DEVELOPER),
+      is_fast_forward: matches!(
+        request.recording,
+        Some(GameRecordingRequest::Replay {
+          is_fast_forward: true,
+          ..
+        })
+      ),
       ..session
     })
   }
