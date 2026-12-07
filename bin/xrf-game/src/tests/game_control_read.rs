@@ -1181,6 +1181,40 @@ fn answers_a_frame_read_with_the_summary_and_the_sections_asked_the_rest_null() 
 
   assert!(asked["groups"].is_array());
   assert!(asked["frameTimes"].is_null() && asked["widthPx"].is_null(), "{asked}");
+  assert!(
+    shown["frameIntervalsMs"].is_null() && shown["frameIntervalsAbsent"].is_null(),
+    "intervals only where asked: {shown}"
+  );
+}
+
+#[test]
+fn answers_the_frame_reads_intervals_oldest_first_as_the_times_summary_sums_them() {
+  let report: RenderFrameReport = RenderFrameReport {
+    frame_times: vec![16.0, 17.0, 40.0],
+    ..RenderFrameReport::default()
+  };
+  let shown: Value = read_frame(
+    Some(report),
+    None,
+    Some(vec![GameFrameSection::Times, GameFrameSection::Intervals]),
+    Some(1.0),
+  );
+
+  assert_eq!(shown["frameIntervalsMs"], json!([16.0, 17.0, 40.0]));
+  assert_eq!(shown["frameTimes"]["frames"], 3);
+
+  let unframed: Value = read_frame(
+    Some(RenderFrameReport::default()),
+    None,
+    Some(vec![GameFrameSection::Intervals]),
+    None,
+  );
+
+  assert!(unframed["frameIntervalsMs"].is_null(), "{unframed}");
+  assert_eq!(
+    unframed["frameIntervalsAbsent"],
+    "no frame was reported in the seconds asked"
+  );
 }
 
 #[test]
@@ -1238,6 +1272,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
     GameFrameSection::Counts,
     GameFrameSection::Memory,
     GameFrameSection::Graph,
+    GameFrameSection::Intervals,
   ];
 
   // The same fields whether every value is known or none is, and whatever was asked.

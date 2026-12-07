@@ -290,15 +290,16 @@ impl McpTools {
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["times", "phases", "groups", "passes", "sizes", "counts", "memory", "graph"]
+                "enum": ["times", "phases", "groups", "passes", "sizes", "counts", "memory", "graph", "intervals"]
               },
-              "description": "frame: the sections answered, all but groups and graph unless given"
+              "description": "frame: the sections answered, all but groups, graph and intervals unless given; \
+                intervals lists each present interval of the seconds asked, oldest first"
             },
             "seconds": {
               "type": "number",
               "exclusiveMinimum": 0,
               "maximum": GameReadSubject::MOST_SECONDS,
-              "description": "frame: how far back the frame times are summed, 5 unless given, 10 at most"
+              "description": "frame: how far back the frame times are summed and listed, 5 unless given, 10 at most"
             },
             "voices": {
               "type": "integer",

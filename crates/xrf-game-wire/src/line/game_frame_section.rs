@@ -20,10 +20,12 @@ pub enum GameFrameSection {
   Memory,
   /// Frame graph of the latest frame.
   Graph,
+  /// Present intervals over the requested seconds, oldest first, as `times` sums them.
+  Intervals,
 }
 
 impl GameFrameSection {
-  /// Sections read when none are named: all but the two longest, encode groups and render graph.
+  /// Sections read when none are named: all but the three longest, encode groups, render graph and frame intervals.
   pub const DEFAULT: [Self; 6] = [
     Self::Times,
     Self::Phases,

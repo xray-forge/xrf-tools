@@ -11,7 +11,8 @@ use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 
 /// Graphics panel as agents read it from the latest frame report and the device: the asked `sections`, frame rate, then
 /// each section's fields borrowed from the report, the device's GPU among `sizes`. Every field is present: null when
-/// its section was not asked, or null with a reason when unknown. Frame times come as a summary over the asked seconds;
+/// its section was not asked, or null with a reason when unknown. Frame times come as a summary over the asked seconds,
+/// and as their raw present intervals where asked;
 /// report sections keep renderer names, with phases and passes in milliseconds per frame and memory in bytes.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -30,6 +31,10 @@ pub(crate) struct GameFrameReading<'a> {
   pub frame_times: Option<GameFrameTimesSummary>,
   /// Reason the asked frame times are null: no frame was reported in the asked seconds.
   pub frame_times_absent: Option<&'static str>,
+  /// `intervals`: present intervals over the asked seconds, oldest first; the frames `times` sums.
+  pub frame_intervals_ms: Option<Vec<f32>>,
+  /// Reason the asked frame intervals are null: no frame was reported in the asked seconds.
+  pub frame_intervals_absent: Option<&'static str>,
   /// `phases`: render thread phases.
   pub phases: Option<&'a RenderFramePhases>,
   /// `phases`: render thread CPU time per frame.
@@ -107,7 +112,7 @@ impl<'a> GameFrameReading<'a> {
   /// Reason a reading has no fields before the first report.
   pub(crate) const NO_FRAME: &'static str = "no frame reported yet";
 
-  /// Reason the asked frame times are null.
+  /// Reason the asked frame times or intervals are null.
   const NO_TIMES: &'static str = "no frame was reported in the seconds asked";
 
   /// Reason the asked GPU time is null.
@@ -123,23 +128,26 @@ impl<'a> GameFrameReading<'a> {
   /// Reason the asked graph is null.
   const NO_GRAPH: &'static str = "the frame graph has drawn no frame yet";
 
-  /// Creates the reading of `sections` of `report` (absent before the first), with frame times summarized from
-  /// `frame_times` and the last read process memory.
+  /// Creates the reading of `sections` of `report` (absent before the first), with `frame_times`, the present intervals
+  /// over the asked seconds oldest first, summarized and listed, and the last read process memory.
   pub(crate) fn of(
     report: Option<&'a RenderFrameReport>,
-    frame_times: Option<GameFrameTimesSummary>,
+    frame_times: Vec<f32>,
     process: Option<GameProcessMemory>,
     sections: &'a [GameFrameSection],
   ) -> Self {
     let has = |section: GameFrameSection| report.filter(|_| sections.contains(&section));
     let times: bool = has(GameFrameSection::Times).is_some();
+    let intervals: bool = has(GameFrameSection::Intervals).is_some();
     let phases: Option<&RenderFrameReport> = has(GameFrameSection::Phases);
     let passes: Option<&RenderFrameReport> = has(GameFrameSection::Passes);
     let sizes: Option<&RenderFrameReport> = has(GameFrameSection::Sizes);
     let counts: Option<&RenderFrameReport> = has(GameFrameSection::Counts);
     let memory: Option<&RenderFrameReport> = has(GameFrameSection::Memory);
     let graph: Option<&RenderFrameReport> = has(GameFrameSection::Graph);
-    let frame_times: Option<GameFrameTimesSummary> = frame_times.filter(|_| times);
+    let is_timed: bool = !frame_times.is_empty();
+    let summary: Option<GameFrameTimesSummary> =
+      times.then(|| GameFrameTimesSummary::of(frame_times.clone())).flatten();
 
     Self {
       sections,
@@ -147,8 +155,10 @@ impl<'a> GameFrameReading<'a> {
       frames_per_second: report.map(|report| report.frames_per_second),
       frame_time_ms: report.map(|report| report.frame_time),
       frame_time_max_ms: report.map(|report| report.frame_time_max),
-      frame_times_absent: (times && frame_times.is_none()).then_some(Self::NO_TIMES),
-      frame_times,
+      frame_times_absent: (times && !is_timed).then_some(Self::NO_TIMES),
+      frame_times: summary,
+      frame_intervals_absent: (intervals && !is_timed).then_some(Self::NO_TIMES),
+      frame_intervals_ms: (intervals && is_timed).then_some(frame_times),
       phases: phases.map(|report| &report.phases),
       cpu_time_ms: phases.map(|report| report.cpu_time),
       gpu_time_ms: phases.and_then(|report| report.gpu_time),

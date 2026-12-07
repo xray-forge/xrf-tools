@@ -25,7 +25,6 @@ use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_reading::GameInspectReading;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 use crate::render::game_frame_reading::GameFrameReading;
-use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::sound::game_sound_read::GameSoundRead;
 use crate::sound::game_sound_reading::GameSoundReading;
 use crate::sound::game_sound_server::GameSoundServer;
@@ -133,8 +132,8 @@ impl GameControlRead {
     GameReadReply::Later(read.ask(game_loop, describe, Self::LOST))
   }
 
-  /// Reads the latest frame report's `sections` (all but the longest by default) with frame times summed over
-  /// `seconds`; every field is null with a reason before the first report.
+  /// Reads the latest frame report's `sections` (all but the longest by default) with frame times summed and listed
+  /// over `seconds`; every field is null with a reason before the first report.
   fn read_frame(
     context: &GamePanelContext<'_>,
     sections: Option<Vec<GameFrameSection>>,
@@ -142,18 +141,17 @@ impl GameControlRead {
   ) -> Result<Value, String> {
     let span: Duration = seconds.map_or(GameRenderCommands::SPAN, Duration::from_secs_f32);
     let sections: Vec<GameFrameSection> = sections.unwrap_or_else(|| GameFrameSection::DEFAULT.to_vec());
-    let times: Option<GameFrameTimesSummary> = if sections.contains(&GameFrameSection::Times) {
-      // Copied under the lock the render thread takes, summed after it is let go.
-      let times: Vec<f32> = context
-        .frame_times
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .read(span);
-
-      GameFrameTimesSummary::of(times)
-    } else {
-      None
-    };
+    let times: Vec<f32> =
+      if sections.contains(&GameFrameSection::Times) || sections.contains(&GameFrameSection::Intervals) {
+        // Copied under the lock the render thread takes, summed after it is let go.
+        context
+          .frame_times
+          .lock()
+          .unwrap_or_else(PoisonError::into_inner)
+          .read(span)
+      } else {
+        Vec::new()
+      };
 
     Self::encode(
       &GameFrameReading::of(
