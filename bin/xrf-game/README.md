@@ -32,8 +32,12 @@ cargo make run-game --root C:\Games\anomaly --start all
   run without saving it.
 - `--record <file>` records the `--start` game; `--replay <file>` replays one on the same tree, taking spawn, seed and
   mode from the recording, and with `--record` records it again ([Recording and replaying](#recording-and-replaying)).
-  `--replay` with `--start`, `--mode`, `--seed` or `--record` naming its own file is refused, and so are `--seed`, `--record` or `--paused` with no game started, in the same
-  words as the bridge `game_start` (`GameArguments::check_replay`, `check_start`).
+  `--replay` with `--start`, `--mode`, `--seed` or `--record` naming its own file is refused, and so are `--seed`,
+  `--record` or `--paused` with no game started, and `--fast-forward` or `--exit-at-end` with no replay, by the rules the
+  bridge's `game_start` applies (`GameLaunchOptions`, filled by `GameArguments::check`).
+- `--fast-forward` steps the `--replay`'s ticks back to back, sounds and shot flashes left out, then plays on at the
+  game's rate; `--exit-at-end` ends the run at the replay's end, exiting 0 when it passed or was recorded again and 2
+  when it parted from the recording.
 - `--paused` starts the `--start` or `--replay` game paused at the first tick, still drawing, until `pause off` or
   the Pause key runs it or `step` runs some ticks; with `--replay` the recording is stepped through from its start.
 - `--mcp` starts the control endpoint on standard input and output, as the
@@ -505,6 +509,12 @@ sent while paused is recorded at the tick that took it.
 `--replay <old> --record <new>` records the replay again: the same header and commands, this build's digests, ended at
 the replay's end (`GameRecorder::ending_at`) while the game plays on. The check beside it logs a parting as information,
 naming the tick a change to the state moved the digests by. `--record` naming the replayed file itself is refused.
+
+`--fast-forward` steps the replay's ticks back to back (`LoopSession::is_fast_forward`) instead of each at its instant,
+and from the replay's end the loop's clock runs from that moment. Many such ticks pass in one frame, so presentation
+plays none of their sounds or shot flashes (`GameLoop::is_fast_forwarded`), keeping their log lines and A-Life history.
+The check hands its verdict (`GameReplayVerdict`) to the main thread, and with `--exit-at-end` the run ends there
+(`GameRunEnd::Replayed`), exiting 0 when the replay passed or was recorded again and 2 when it parted.
 
 A recording is a debugging aid, not a save. The format stays at 1 with no compatibility promise until the first release;
 other versions are refused by name, and a build whose steps changed diverges at the first digest. A recording replays

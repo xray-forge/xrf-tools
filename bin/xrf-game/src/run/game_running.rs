@@ -22,6 +22,7 @@ use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 use crate::render::game_view::GameView;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -76,6 +77,8 @@ pub(crate) struct GameRunning {
   seed: u64,
   /// Recording the session writes or replays; `None` for a live one. Owned by presentation, never the loop.
   recording: Option<GameRecordingRequest>,
+  /// Verdict a replay's check sets at the recording's end; `None` without a replay.
+  replay_verdict: Option<GameReplayVerdictSlot>,
   /// A-Life history from played events, owned by presentation and dropped with the running game.
   alife_history: GameAlifeHistory,
 }
@@ -107,6 +110,7 @@ impl GameRunning {
       player_hud,
       loop_session,
       recording,
+      replay_verdict,
       level,
       levels,
     } = session;
@@ -138,6 +142,7 @@ impl GameRunning {
       levels,
       seed,
       recording,
+      replay_verdict,
       alife_history: GameAlifeHistory::default(),
     };
 
@@ -276,6 +281,24 @@ impl GameRunning {
     self.recording.as_ref()
   }
 
+  /// Returns the verdict of a replay that reached its recording's end and was asked to end the run there
+  /// (`--exit-at-end`); `None` before the end, or for any other session.
+  pub(crate) fn find_ended_replay(&self) -> Option<GameReplayVerdict> {
+    let is_exit_at_end: bool = matches!(
+      self.recording,
+      Some(GameRecordingRequest::Replay {
+        is_exit_at_end: true,
+        ..
+      })
+    );
+
+    if !is_exit_at_end {
+      return None;
+    }
+
+    self.replay_verdict.as_ref()?.get().copied()
+  }
+
   /// Sets level sound `volumes` from the next audio block, at start and on change.
   pub(crate) fn set_volumes(&self, volumes: &AudioVolumes) {
     self.get_audio().set_gains(volumes.get_gains());
@@ -379,14 +402,19 @@ impl GameRunning {
   /// the listener at the actor eyes while the view is on the actor, flashes each of the player's shots at the muzzle,
   /// turns the control rotation by the player's recoil, logs where bullets hit, and records A-Life events with their
   /// tick. Object switching changes nothing here; the world object provider draws online objects from frame poses.
+  /// Ticks of a fast-forwarded replay play no sound and flash no shot, since many of them pass in one frame.
   pub(crate) fn play_events(&mut self) {
     let listener: Option<ObjectId> =
       (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(self.player);
 
     for told in self.game_loop.get_events().take() {
+      // A fast-forwarded tick stood for a moment long past by the time it is played: what it showed or sounded for that
+      // moment alone is left out, while its record (logs, history) is kept.
+      let is_present: bool = !self.game_loop.is_fast_forwarded(told.tick);
+
       match told.event {
         GameEvent::Sound(cue) => {
-          if let Some(one_shots) = &mut self.one_shots {
+          if is_present && let Some(one_shots) = &mut self.one_shots {
             one_shots.play(self.sound_cues.hear(&cue, listener));
           }
         }
@@ -417,7 +445,7 @@ impl GameRunning {
           );
         }
         GameEvent::Weapon(event) => {
-          if event.owner == self.player && matches!(event.kind, WeaponEventKind::Shot { .. }) {
+          if is_present && event.owner == self.player && matches!(event.kind, WeaponEventKind::Shot { .. }) {
             self.player_hud.shoot((
               &event.section,
               event.weapon.get_raw(),

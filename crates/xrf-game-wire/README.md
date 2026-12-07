@@ -106,8 +106,8 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
 ## Launch
 
 `GameLaunch` has one field per game command-line option a bridge may pass: `root`, `spawn` (passed as `--start`),
-`mode` (`fly` or `walk`, `GameLaunchMode`), `seed`, `replay`, `record`, `paused`, `preset`, `set` (a list of
-`path=value`) and `window_input` (`on` or `off`, `GameLaunchWindowInput`). Unset fields take the game's defaults; with
+`mode` (`fly` or `walk`, `GameLaunchMode`), `seed`, `replay`, `record`, `paused`, `fast_forward`, `exit_at_end`,
+`preset`, `set` (a list of `path=value`) and `window_input` (`on` or `off`, `GameLaunchWindowInput`). Unset fields take the game's defaults; with
 neither `spawn` nor `replay` the game opens on its menu.
 
 `GameLaunch::check` refuses a start before any process runs:
@@ -115,9 +115,13 @@ neither `spawn` nor `replay` the game opens on its menu.
 - a value past its bound: paths of 1,024 characters, names of 128, a seed past 2^53 - 1, more than 64 settings or one
   past 512 characters;
 - what the game refuses itself: `replay` with `spawn`, `mode` or `seed`, or with `record` naming the same file (a
-  different one records the replay again); `seed`, `record` or `paused` with
-  no game started; a `set` not in `path=value` form. The words match the game's `GameArguments` checks, and the game's
-  tests hold them together.
+  different one records the replay again); `seed`, `record` or `paused` with no game started; `fast_forward` or
+  `exit_at_end` with no replay; a `set` not in `path=value` form. Both sides judge the options by one rule set,
+  `GameLaunchOptions`, which the game's `GameArguments::check` fills from its command line, and the game's tests hold
+  each option to the bridge's verdict.
+
+A game started with `exit_at_end` exits at its replay's end with the verdict as its code: 0 passed or recorded again,
+`GameLaunch::PARTED_EXIT_CODE` (2) parted from the recording, 1 when the run failed.
 
 `GameLaunch::create_command_line` writes each option as one `--name=value` word, so the game starts with an argument
 list, never through a shell; the bridge adds `--mcp`.

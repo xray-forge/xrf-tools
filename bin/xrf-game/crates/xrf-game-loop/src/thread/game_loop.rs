@@ -50,6 +50,8 @@ pub struct GameLoop<S: LoopState> {
   events: Arc<LoopEvents<S::Event>>,
   /// Replayed session's end tick; `None` for live sessions.
   replay_end: Option<u64>,
+  /// Whether the replay's ticks step back to back.
+  is_fast_forward: bool,
   is_stopping: Arc<AtomicBool>,
   handle: Option<JoinHandle<()>>,
 }
@@ -126,6 +128,7 @@ impl<S: LoopState> GameLoop<S> {
       snapshots,
       events,
       replay_end,
+      is_fast_forward,
       is_stopping,
       handle: Some(handle),
     })
@@ -148,6 +151,12 @@ impl<S: LoopState> GameLoop<S> {
   /// the session was recorded, whenever presentation plays it. `false` when not replaying.
   pub fn is_replayed(&self, tick: u64) -> bool {
     self.replay_end.is_some_and(|end| tick < end)
+  }
+
+  /// Returns whether step `tick` replays the recorded session fast-forwarded, stepped as soon as the last one ended
+  /// rather than at its instant: presentation plays many such ticks in one frame. `false` when not replaying.
+  pub fn is_fast_forwarded(&self, tick: u64) -> bool {
+    self.is_fast_forward && self.is_replayed(tick)
   }
 
   /// Sends `command` for the next tick. It is refused while replaying (`is_replaying`) or after the thread stopped.

@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::path::PathBuf;
 
 use clap::Parser;
@@ -5,6 +6,7 @@ use xrf_directories::InstallLayout;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementMode;
 use xrf_game_settings::GamePreset;
+use xrf_game_wire::GameLaunchOptions;
 
 use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
@@ -59,6 +61,10 @@ pub struct GameArguments {
   /// its steps take rather than the time it was played for; from the replay's end the game plays at its rate.
   #[arg(long)]
   pub fast_forward: bool,
+  /// Ends the run at the `--replay`'s end, its exit code the verdict: 0 when every digest matched or the replay was
+  /// recorded again, 2 when it parted from its recording; a check that ends itself.
+  #[arg(long)]
+  pub exit_at_end: bool,
   /// Starts the game `--start` or `--replay` begins paused at the first tick until `pause off`, the Pause key or
   /// `step`; a replay is then stepped from its start.
   #[arg(long)]
@@ -121,12 +127,12 @@ impl GameArguments {
   ///
   /// # Errors
   ///
-  /// Returns an error when no tree is found, the arguments conflict (`check_start`, `check_replay`), the spawn name is
-  /// no name, or the replay header cannot be read.
+  /// Returns an error when no tree is found, the arguments conflict (`check`), the spawn name is no name, or the replay
+  /// header cannot be read.
   pub fn read_start(&self) -> XrfResult<Option<GameLoadRequest>> {
     let tree: PathBuf = self.read_tree()?;
 
-    if let Some(reason) = self.check_replay().or_else(|| self.check_start()) {
+    if let Some(reason) = self.check() {
       return Err(XrfError::new_invalid_error(reason));
     }
 
@@ -143,6 +149,7 @@ impl GameArguments {
           file: file.clone(),
           record: self.record.clone(),
           is_fast_forward: self.fast_forward,
+          is_exit_at_end: self.exit_at_end,
         }),
         is_paused: self.paused,
       }));
@@ -166,48 +173,22 @@ impl GameArguments {
     }))
   }
 
-  /// Returns why a replay conflicts with a start, mode or seed, or with `--record` naming its file, or why
-  /// `--fast-forward` is given with no replay, if so. Worded
-  /// as the bridge's `GameLaunch::check`, which a test holds.
-  pub(crate) fn check_replay(&self) -> Option<String> {
-    let Some(replay) = self.replay.as_ref() else {
-      return self
-        .fast_forward
-        .then(|| String::from("'fast_forward' is of a replay: name its 'replay' too"));
-    };
+  /// Returns why the start options cannot go together, if so, by the rules the bridge's `game_start` applies
+  /// ([`GameLaunchOptions::check`]), so both refuse in the same words.
+  pub(crate) fn check(&self) -> Option<String> {
+    let replay: Option<Cow<'_, str>> = self.replay.as_ref().map(|file| file.to_string_lossy());
+    let record: Option<Cow<'_, str>> = self.record.as_ref().map(|file| file.to_string_lossy());
 
-    if self.record.as_ref() == Some(replay) {
-      return Some(String::from(
-        "'replay' and 'record' name the same file: a replay is recorded again into a new file",
-      ));
+    GameLaunchOptions {
+      is_spawn_named: self.start.is_some(),
+      is_mode_named: self.mode.is_some(),
+      is_seed_named: self.seed.is_some(),
+      replay: replay.as_deref(),
+      record: record.as_deref(),
+      is_paused: self.paused,
+      is_fast_forward: self.fast_forward,
+      is_exit_at_end: self.exit_at_end,
     }
-
-    [
-      ("spawn", self.start.is_some()),
-      ("mode", self.mode.is_some()),
-      ("seed", self.seed.is_some()),
-    ]
-    .into_iter()
-    .find(|(_, is_named)| *is_named)
-    .map(|(name, _)| {
-      format!("'{name}' cannot go with 'replay': a replay takes its spawn, seed and mode from its recording")
-    })
-  }
-
-  /// Returns why an option of the game started at once is given with none started, if so. Worded as the bridge's
-  /// `GameLaunch::check`, which a test holds.
-  pub(crate) fn check_start(&self) -> Option<String> {
-    if self.start.is_some() || self.replay.is_some() {
-      return None;
-    }
-
-    [
-      ("seed", self.seed.is_some()),
-      ("record", self.record.is_some()),
-      ("paused", self.paused),
-    ]
-    .into_iter()
-    .find(|(_, is_named)| *is_named)
-    .map(|(name, _)| format!("'{name}' is of the game started at once: name its 'spawn' too"))
+    .check()
   }
 }

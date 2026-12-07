@@ -1,14 +1,17 @@
 use std::collections::BTreeMap;
+use std::sync::{Arc, OnceLock};
 
 use xrf_game_loop::{LoopObserver, LoopStepper};
 
+use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
 /// Replay check against the recording: at each tick with a recorded digest the state digest is compared. The first
-/// mismatch is logged with its tick, and the end with the matched count: as errors, or as information for a replay
-/// recorded again, whose digests are expected to have moved.
+/// mismatch is logged with its tick, and at the end the verdict, which the check also hands to whoever shares it
+/// (`share_verdict`): as errors, or as information for a replay recorded again, whose digests are expected to have
+/// moved.
 pub struct GameReplayCheck {
   /// Recorded digests by tick.
   digests: BTreeMap<u64, String>,
@@ -17,8 +20,10 @@ pub struct GameReplayCheck {
   matched: usize,
   /// Tick of the first mismatched digest.
   parted_at: Option<u64>,
-  /// Level a parting is logged at.
-  parting_level: log::Level,
+  /// Whether the replay is recorded again, where a parting is information.
+  is_recorded_again: bool,
+  /// Verdict, set once at the end.
+  verdict: GameReplayVerdictSlot,
 }
 
 impl GameReplayCheck {
@@ -29,16 +34,22 @@ impl GameReplayCheck {
       end,
       matched: 0,
       parted_at: None,
-      parting_level: log::Level::Error,
+      is_recorded_again: false,
+      verdict: Arc::new(OnceLock::new()),
     }
   }
 
   /// Checks a replay recorded again, logging a parting as information.
   pub fn recorded_again(self) -> Self {
     Self {
-      parting_level: log::Level::Info,
+      is_recorded_again: true,
       ..self
     }
+  }
+
+  /// Returns the verdict this check sets once the replay reaches its end, for the main thread to read.
+  pub fn share_verdict(&self) -> GameReplayVerdictSlot {
+    Arc::clone(&self.verdict)
   }
 
   /// Returns how many digests matched so far.
@@ -67,27 +78,37 @@ impl GameReplayCheck {
     } else {
       self.parted_at = Some(tick);
       log::log!(
-        self.parting_level,
+        self.get_parting_level(),
         "The replay parted from its recording by tick {tick}: the state's digest is {digest}, recorded {recorded}"
       );
     }
   }
 
-  fn log_end(&self) {
-    let count: usize = self.digests.range(..=self.end).count();
+  /// Logs the verdict at the end and hands it over.
+  fn conclude(&self) {
+    let verdict: GameReplayVerdict = GameReplayVerdict {
+      end: self.end,
+      matched: self.matched,
+      recorded: self.digests.range(..=self.end).count(),
+      parted_at: self.parted_at,
+      is_recorded_again: self.is_recorded_again,
+    };
+    let level: log::Level = match verdict.parted_at {
+      None => log::Level::Info,
+      Some(_) => self.get_parting_level(),
+    };
 
-    match self.parted_at {
-      None => log::info!(
-        "The replay followed its recording to its end at tick {}: all {count} state digests matched",
-        self.end
-      ),
-      Some(tick) => log::log!(
-        self.parting_level,
-        "The replay reached its recording's end at tick {} having parted from it by tick {tick}: {} of {count} state \
-         digests matched before",
-        self.end,
-        self.matched
-      ),
+    log::log!(level, "{verdict}");
+    // Set once: the end tick is stepped once.
+    let _ = self.verdict.set(verdict);
+  }
+
+  /// Returns the level a parting is logged at: an error, or information for a replay recorded again.
+  fn get_parting_level(&self) -> log::Level {
+    if self.is_recorded_again {
+      log::Level::Info
+    } else {
+      log::Level::Error
     }
   }
 }
@@ -105,7 +126,7 @@ impl LoopObserver<GameState> for GameReplayCheck {
     self.compare(tick, stepper.get_state());
 
     if tick == self.end {
-      self.log_end();
+      self.conclude();
     }
   }
 }

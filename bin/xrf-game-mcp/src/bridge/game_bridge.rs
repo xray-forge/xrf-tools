@@ -1,12 +1,14 @@
 use std::fs;
 use std::io::ErrorKind;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+use log::LevelFilter;
 
 use xrf_directories::DataDirectories;
 use xrf_error::XrfError;
 use xrf_game_wire::{
-  GameAttach, GameLaunch, GameReadSubject, GameRequest, GameRequestKind, GameResponse, GameWaitRequest,
+  GameAttach, GameLaunch, GameLaunchWindowInput, GameReadSubject, GameRequest, GameRequestKind, GameResponse,
 };
 
 use crate::bridge::game_attached::GameAttached;
@@ -42,6 +44,9 @@ impl GameBridge {
   /// Time a game with closed output gets to exit before it counts as hung; a panicking game unwinds and writes its log
   /// first.
   const EXIT_WAIT: Duration = Duration::from_secs(5);
+
+  /// Log lines about a verified replay its answer quotes, the verdict last.
+  const VERDICT_LINES: usize = 12;
 
   /// Game's own folder name under `appdata`.
   const FOLDER: &'static str = "xrf-game";
@@ -127,6 +132,76 @@ impl GameBridge {
         Self::READY_WAIT.as_secs()
       ))),
     }
+  }
+
+  /// Replays the recording `launch` names to its end as a check, fast-forwarded with window input off, and answers
+  /// how it went once the game exits there: within `within`, the exit code its verdict gave (0 when every digest
+  /// matched or it was recorded again, [`GameLaunch::PARTED_EXIT_CODE`] when it parted), the seconds taken, and the
+  /// log's lines about the replay. The game started is never left driven.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `launch` is refused or names no replay, a game is already driven, the game cannot start,
+  /// exits otherwise (its log's errors said), or does not end within `within`, which stops it.
+  pub fn verify_replay(&mut self, launch: &GameLaunch, within: Duration) -> Result<String, GameFailure> {
+    let checked: GameLaunch = GameLaunch {
+      is_fast_forward: true,
+      is_exit_at_end: true,
+      window_input: Some(GameLaunchWindowInput::Off),
+      ..launch.clone()
+    };
+
+    if checked.replay.is_none() {
+      return Err(GameFailure::refused("'replay' names the recording to verify"));
+    }
+
+    if let Some(reason) = checked.check() {
+      return Err(GameFailure::refused(reason));
+    }
+
+    self.refuse_second()?;
+    self.game = None;
+
+    let started: Instant = Instant::now();
+    let mut game: GameChild =
+      GameChild::start(&self.executable, &checked.create_command_line()).map_err(GameFailure::of_error)?;
+    let process: u32 = game.get_process();
+    let Some(exit) = game.wait_exit(within) else {
+      drop(game);
+
+      return Err(GameFailure::Lost(format!(
+        "The replay did not end within {} s; the game is stopped. {}",
+        within.as_secs(),
+        self.logs.describe_end(process)
+      )));
+    };
+    let taken: f32 = started.elapsed().as_secs_f32();
+    let said: String = match exit.code {
+      Some(0) => format!("The replay passed in {taken:.1} s"),
+      Some(code) if code == i32::from(GameLaunch::PARTED_EXIT_CODE) => {
+        format!("The replay parted from its recording, its end reached in {taken:.1} s")
+      }
+      _ => {
+        return Err(GameFailure::Lost(format!(
+          "The game exited with {exit} before the replay's verdict, after {taken:.1} s. {}",
+          self.logs.describe_end(process)
+        )));
+      }
+    };
+    let lines: String = self
+      .logs
+      .read(
+        &GameLogQuery {
+          lines: Self::VERDICT_LINES,
+          level: LevelFilter::Info,
+          text: Some(String::from("replay")),
+          after: None,
+        },
+        Some(process),
+      )
+      .unwrap_or_else(|error| format!("Its log does not read: {error}"));
+
+    Ok(self.tell_newer(format!("{said} ({exit}).\n{lines}")))
   }
 
   /// Attaches to a game started with `--listen`, from the first attach file found, and confirms it answers. A file
@@ -244,15 +319,6 @@ impl GameBridge {
       (true, None) => Ok(String::from("done")),
       (false, _) => Err(GameFailure::Game(response.error.unwrap_or_default())),
     }
-  }
-
-  /// Asks the driven game to wait as `request` describes (`ask`).
-  ///
-  /// # Errors
-  ///
-  /// Returns the game's reason the condition was not met, or a refusal or missing answer as `ask` does.
-  pub fn wait(&mut self, request: GameWaitRequest) -> Result<String, GameFailure> {
-    self.ask(GameRequestKind::Wait(request))
   }
 
   /// Reads `query` records from the driven game's log, or the newest log when none is driven (`GameLogs::read`).

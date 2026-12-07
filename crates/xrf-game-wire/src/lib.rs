@@ -10,6 +10,7 @@ mod tests;
 pub use crate::game_attach::GameAttach;
 pub use crate::launch::game_launch::GameLaunch;
 pub use crate::launch::game_launch_mode::GameLaunchMode;
+pub use crate::launch::game_launch_options::GameLaunchOptions;
 pub use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 pub use crate::line::game_capture_mode::GameCaptureMode;
 pub use crate::line::game_event::GameEvent;

@@ -30,10 +30,14 @@ fn main() -> ExitCode {
   );
 
   match GameRun::run(&arguments, &settings, &directories, log) {
-    Ok(()) => {
-      log::info!("Exiting after {:.1?}", ProcessStart::get_uptime());
+    Ok(end) => {
+      log::info!(
+        "Exiting with code {} after {:.1?}",
+        end.get_exit_code(),
+        ProcessStart::get_uptime()
+      );
 
-      ExitCode::SUCCESS
+      ExitCode::from(end.get_exit_code())
     }
     #[expect(
       clippy::print_stderr,

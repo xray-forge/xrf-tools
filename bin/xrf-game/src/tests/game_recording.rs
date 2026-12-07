@@ -9,6 +9,7 @@ use xrf_game_movement::{
   MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind, MovementMode,
   MoverEvent,
 };
+use xrf_game_wire::GameLaunch;
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
@@ -18,7 +19,9 @@ use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_replay_check::GameReplayCheck;
+use crate::record::game_replay_verdict::GameReplayVerdict;
 use crate::record::game_state_digest::GameStateDigest;
+use crate::run::game_run_end::GameRunEnd;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_pause_reason::GamePauseReason;
@@ -161,7 +164,7 @@ fn step_through(mut log: LoopCommandLog<GameCommand>, check: &mut GameReplayChec
     let commands: Vec<GameCommand> = log.take_at(tick).collect();
 
     stepper.step(commands).expect("a step");
-    check.compare(stepper.get_time().tick, stepper.get_state());
+    check.on_step(&stepper);
   }
 }
 
@@ -303,7 +306,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   assert_eq!(recorded.log.len(), commands);
   assert_eq!(recorded.digests.len() as u64, TICKS / GameStateDigest::INTERVAL);
 
-  let LoopSession { replay, observer, .. } = replayed.into_session(load_next_level, None).expect("a session");
+  let LoopSession { replay, observer, .. } = replayed.into_session(load_next_level, None).expect("a session").session;
   let log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
 
   assert!(observer.is_some());
@@ -318,6 +321,21 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
+  // At the recording's end the verdict is handed to whoever shares it: passed, and a run ending there exits with 0.
+  assert_eq!(
+    check.share_verdict().get().copied(),
+    Some(GameReplayVerdict {
+      end: TICKS,
+      matched: recorded.digests.len(),
+      recorded: recorded.digests.len(),
+      parted_at: None,
+      is_recorded_again: false,
+    })
+  );
+  assert_eq!(
+    GameRunEnd::Replayed(*check.share_verdict().get().expect("a verdict")).get_exit_code(),
+    0
+  );
 
   std::fs::remove_file(&file).expect("the recording is removed");
 }
@@ -372,7 +390,8 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
       },
       None,
     )
-    .expect("a session");
+    .expect("a session")
+    .session;
   let mut log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
   let mut check: GameReplayCheck = GameReplayCheck::new(read_lines(&file).digests, LEVEL_TICKS);
   let mut replayed: LoopStepper<GameState> = create();
@@ -414,7 +433,8 @@ fn records_a_replay_again_line_for_line_to_its_end() {
   let LoopSession { replay, observer, .. } = GameReplay::read(&file)
     .expect("the recording reads back")
     .into_session(load_next_level, Some(recorder))
-    .expect("a session");
+    .expect("a session")
+    .session;
   let mut log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
   let mut observer: Box<dyn LoopObserver<GameState>> = observer.expect("an observer");
   let mut stepper: LoopStepper<GameState> = stepper();
@@ -477,6 +497,19 @@ fn says_where_a_replay_parted_from_its_recording() {
   // The three digests before the turn matched; the first after it did not, and nothing is compared past it.
   assert_eq!(check.get_parted_at(), Some(400));
   assert_eq!(check.count_matched(), 3);
+
+  // A run ending at the replay's end says it parted; recorded again, the parting is expected and passes.
+  let verdict: GameReplayVerdict = *check.share_verdict().get().expect("a verdict");
+
+  assert!(!verdict.is_passed());
+  assert_eq!(verdict.get_exit_code(), GameLaunch::PARTED_EXIT_CODE);
+  assert!(
+    GameReplayVerdict {
+      is_recorded_again: true,
+      ..verdict
+    }
+    .is_passed()
+  );
 
   std::fs::remove_file(&file).expect("the recording is removed");
 }

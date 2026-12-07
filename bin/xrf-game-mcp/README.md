@@ -30,32 +30,39 @@ finds the game, logs and attach file beside it. While a newer `xrf-game-mcp.exe`
 
 Every tool refuses arguments its schema does not name (`additionalProperties: false`) and names those it takes. Tests
 hold each schema's enums and bounds against the wire types and constants. `game_read`, `game_pose`, `game_input`,
-`game_console` and `game_capture` parse their arguments as the matching wire request, so bridge and game apply one
-check.
+`game_console`, `game_wait` and `game_capture` parse their arguments as the matching wire request, so bridge and game
+apply one check. The tool list is built once.
 
 Failures (`GameFailure`) say who failed in their first words: `The bridge refused: ` (an argument, a bound, no game,
 no log, a stale attach file), `The game refused: ` (the game's own answer), or a sentence naming the game when it is
 lost (`The game did not answer in time: ...`, `The game exited with exit code 2 ...`, `The attached game is gone ...`).
 
-| Tool           | Does                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| `game_start`   | Starts a game (`GameLaunch`) and waits up to 300 s for it to stand ready.                 |
-| `game_attach`  | Attaches to a `--listen` game by its `attach.json`, checked with a status read.           |
-| `game_detach`  | Leaves an attached game running, releasing its requests and input; quits a started one.   |
-| `game_read`    | Sends a `read` request.                                                                   |
-| `game_pose`    | Sends a `pose` request.                                                                   |
-| `game_input`   | Sends an `input` request.                                                                 |
-| `game_console` | Runs a console line; `help <command>` and `help <setting>` describe arguments and bounds. |
-| `game_wait`    | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds`, `log` or `flow`.           |
-| `game_capture` | Sends a `capture`; a lossless PNG at the `png` crate's fast level, about 16 MB at 4K.     |
-| `game_log`     | Reads the newest log records.                                                             |
-| `game_errors`  | Summarizes warnings and errors since the game started.                                    |
-| `game_quit`    | Quits the game.                                                                           |
+| Tool                 | Does                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `game_start`         | Starts a game (`GameLaunch`) and waits up to 300 s for it to stand ready.                 |
+| `game_verify_replay` | Replays a recording fast-forwarded to its end and answers the game's verdict.             |
+| `game_attach`        | Attaches to a `--listen` game by its `attach.json`, checked with a status read.           |
+| `game_detach`        | Leaves an attached game running, releasing its requests and input; quits a started one.   |
+| `game_read`          | Sends a `read` request.                                                                   |
+| `game_pose`          | Sends a `pose` request.                                                                   |
+| `game_input`         | Sends an `input` request.                                                                 |
+| `game_console`       | Runs a console line; `help <command>` and `help <setting>` describe arguments and bounds. |
+| `game_wait`          | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds`, `log` or `flow`.           |
+| `game_capture`       | Sends a `capture`; a lossless PNG at the `png` crate's fast level, about 16 MB at 4K.     |
+| `game_log`           | Reads the newest log records.                                                             |
+| `game_errors`        | Summarizes warnings and errors since the game started.                                    |
+| `game_quit`          | Quits the game.                                                                           |
 
 `game_start` takes the wire's `GameLaunch` fields, one per game command-line option, checked before a process starts
 ([Launch](../../crates/xrf-game-wire/README.md#launch)). With neither `spawn` nor `replay` the game opens on its menu,
 and `game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests, checks and
 captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status` reports it as `windowInput`.
+`fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds.
+
+`game_verify_replay` starts the game on a `replay` with `--fast-forward`, `--exit-at-end` and window input off, waits up
+to `timeout_s` (600 by default) for it to exit, and answers by the exit code: 0 passed, 2
+(`GameLaunch::PARTED_EXIT_CODE`) parted from the recording, with the seconds taken and the log's lines about the replay.
+Any other exit fails with the log's errors. With `record` the replay is recorded again with this build's digests.
 
 `game_attach` finds `attach.json` beside the game executable or in its local data. A file whose process no longer runs
 the game is reported as left over from a crash and kept.

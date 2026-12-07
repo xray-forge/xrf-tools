@@ -2,13 +2,15 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::launch::game_launch_mode::GameLaunchMode;
+use crate::launch::game_launch_options::GameLaunchOptions;
 use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 
-/// `game_start` options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started
-/// at once, movement mode, seed, replay or record file, start paused, preset, run settings and window input. Unset
-/// fields keep the game's defaults: no game started, flying, a clock seed, running, the settings file, and window input
-/// on. Values are bounded and contradictions refused before any process starts (`check`); the game starts with an
-/// argument list, never a shell (`create_command_line`).
+/// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
+/// once, movement mode, seed, replay or record file, start paused, a replay fast-forwarded or ending the game, preset,
+/// run settings and window input. Unset fields keep the game's defaults: no game started, flying, a clock seed,
+/// running, a replay at the game's rate played on past its end, the settings file, and window input on. Values are
+/// bounded and contradictions refused before any process starts (`check`, the game's own rules in
+/// [`GameLaunchOptions`]); the game starts with an argument list, never a shell (`create_command_line`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
@@ -28,6 +30,12 @@ pub struct GameLaunch {
   /// Whether the game `spawn` or `replay` starts is held at its first tick.
   #[serde(default, rename = "paused")]
   pub is_paused: bool,
+  /// Whether the replay's ticks step back to back rather than at the game's rate, until its end.
+  #[serde(default, rename = "fast_forward")]
+  pub is_fast_forward: bool,
+  /// Whether the game exits at the replay's end, its exit code the verdict (`--exit-at-end`).
+  #[serde(default, rename = "exit_at_end")]
+  pub is_exit_at_end: bool,
   /// Game preset replacing the settings file's.
   pub preset: Option<String>,
   /// Run settings as `path=value`, applied in order over the settings file.
@@ -53,6 +61,10 @@ impl GameLaunch {
   /// Maximum seed: the largest integer JSON clients write exactly, so the game plays the seed the agent passed.
   pub const MOST_SEED: u64 = (1 << 53) - 1;
 
+  /// Exit code of a game that ended at its replay's end (`exit_at_end`) having parted from the recording, unless it
+  /// recorded the replay again; 0 when it passed, 1 when the run failed.
+  pub const PARTED_EXIT_CODE: u8 = 2;
+
   /// Creates a start of a new game from `spawn` on the tree at `root` with default options.
   pub fn new(root: impl Into<String>, spawn: impl Into<String>) -> Self {
     Self {
@@ -62,22 +74,20 @@ impl GameLaunch {
     }
   }
 
-  /// Parses `game_start` `arguments` without checking them.
+  /// Parses start `arguments` without checking them.
   ///
   /// # Errors
   ///
   /// Returns an error for a mistyped field, an invalid option value, an unknown field, or a missing root.
   pub fn of(arguments: &Value) -> Result<Self, String> {
-    serde_json::from_value(arguments.clone()).map_err(|error| format!("game_start's arguments do not read: {error}"))
+    serde_json::from_value(arguments.clone()).map_err(|error| format!("the arguments do not read: {error}"))
   }
 
-  /// Returns why the game cannot start with these options, if so: an empty or oversized value, a spawn, mode or seed
-  /// beside a replay, a replay recorded into its own file, a seed, record or pause with no game started, or a setting not in
-  /// `path=value` form.
+  /// Returns why the game cannot start with these options, if so: an empty or oversized value, options that cannot go
+  /// together ([`GameLaunchOptions::check`]), or a setting not in `path=value` form.
   pub fn check(&self) -> Option<String> {
     Self::check_text("root", &self.root, Self::LONGEST_PATH)
-      .or_else(|| self.check_replay())
-      .or_else(|| self.check_start())
+      .or_else(|| self.get_options().check())
       .or_else(|| {
         [
           ("spawn", self.spawn.as_deref(), Self::LONGEST_NAME),
@@ -110,6 +120,8 @@ impl GameLaunch {
     line.extend(self.record.iter().map(|file| format!("--record={file}")));
     line.extend(self.replay.iter().map(|file| format!("--replay={file}")));
     line.extend(self.is_paused.then(|| String::from("--paused")));
+    line.extend(self.is_fast_forward.then(|| String::from("--fast-forward")));
+    line.extend(self.is_exit_at_end.then(|| String::from("--exit-at-end")));
     line.extend(
       self
         .window_input
@@ -119,43 +131,18 @@ impl GameLaunch {
     line
   }
 
-  /// Returns why the replay setup is invalid, if so: a replay recorded again into its own file, or naming a spawn, mode
-  /// or seed.
-  fn check_replay(&self) -> Option<String> {
-    let replay: &String = self.replay.as_ref()?;
-
-    if self.record.as_ref() == Some(replay) {
-      return Some(String::from(
-        "'replay' and 'record' name the same file: a replay is recorded again into a new file",
-      ));
+  /// Returns which start options these name, for the rules the game applies to its own command line too.
+  pub fn get_options(&self) -> GameLaunchOptions<'_> {
+    GameLaunchOptions {
+      is_spawn_named: self.spawn.is_some(),
+      is_mode_named: self.mode.is_some(),
+      is_seed_named: self.seed.is_some(),
+      replay: self.replay.as_deref(),
+      record: self.record.as_deref(),
+      is_paused: self.is_paused,
+      is_fast_forward: self.is_fast_forward,
+      is_exit_at_end: self.is_exit_at_end,
     }
-
-    [
-      ("spawn", self.spawn.is_some()),
-      ("mode", self.mode.is_some()),
-      ("seed", self.seed.is_some()),
-    ]
-    .into_iter()
-    .find(|(_, is_named)| *is_named)
-    .map(|(name, _)| {
-      format!("'{name}' cannot go with 'replay': a replay takes its spawn, seed and mode from its recording")
-    })
-  }
-
-  /// Returns why an option of the game started at once is given with none started, if so.
-  fn check_start(&self) -> Option<String> {
-    if self.spawn.is_some() || self.replay.is_some() {
-      return None;
-    }
-
-    [
-      ("seed", self.seed.is_some()),
-      ("record", self.record.is_some()),
-      ("paused", self.is_paused),
-    ]
-    .into_iter()
-    .find(|(_, is_named)| *is_named)
-    .map(|(name, _)| format!("'{name}' is of the game started at once: name its 'spawn' too"))
   }
 
   /// Returns why the run settings are invalid, if so: too many, too long, or not `path=value` with a path, as the game

@@ -1,3 +1,6 @@
+use std::sync::LazyLock;
+use std::time::Duration;
+
 use serde_json::{Map, Value, json};
 use xrf_game_wire::{GameInput, GameLaunch, GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil};
 
@@ -10,8 +13,39 @@ use crate::bridge::log::game_log_query::GameLogQuery;
 pub(crate) struct McpTools;
 
 impl McpTools {
-  /// Lists every tool for `tools/list`.
-  pub(crate) fn list() -> Value {
+  /// Time a verified replay gets to end unless the call says, a first run's shader compile included.
+  pub(crate) const REPLAY_WAIT_S: u64 = 600;
+
+  /// Longest time a verified replay may be given to end.
+  pub(crate) const MOST_REPLAY_WAIT_S: u64 = 3_600;
+
+  /// The goals `game_wait` takes, exactly one per call: each argument's name and the wire's field for its value.
+  const WAIT_GOALS: [(&'static str, &'static str); 5] = [
+    ("tick", "tick"),
+    ("ticks", "ticks"),
+    ("game_seconds", "seconds"),
+    ("log", "text"),
+    ("flow", "flow"),
+  ];
+
+  /// Lists every tool for `tools/list`, built once.
+  pub(crate) fn list() -> &'static Value {
+    static TOOLS: LazyLock<Value> = LazyLock::new(McpTools::create_list);
+
+    &TOOLS
+  }
+
+  /// Returns tool `name`'s argument schema; `None` for a tool not listed.
+  fn find_schema(name: &str) -> Option<&'static Value> {
+    Self::list()
+      .as_array()?
+      .iter()
+      .find(|tool| tool["name"] == name)
+      .map(|tool| &tool["inputSchema"])
+  }
+
+  /// Creates the tool list: names, descriptions and argument schemas.
+  fn create_list() -> Value {
     let point = |what: &str| {
       json!({
         "type": "array",
@@ -31,6 +65,30 @@ impl McpTools {
         "minimum": -GameInput::MOST_PLACE,
         "maximum": GameInput::MOST_PLACE,
         "description": what
+      })
+    };
+    let path = |what: &str| {
+      json!({
+        "type": "string",
+        "minLength": 1,
+        "maxLength": GameLaunch::LONGEST_PATH,
+        "description": what
+      })
+    };
+    let preset = || {
+      json!({
+        "type": "string",
+        "minLength": 1,
+        "maxLength": GameLaunch::LONGEST_NAME,
+        "description": "A preset of the game's own in place of the settings file's, as `high`"
+      })
+    };
+    let sets = || {
+      json!({
+        "type": "array",
+        "maxItems": GameLaunch::MOST_SETS,
+        "items": { "type": "string", "maxLength": GameLaunch::LONGEST_SET },
+        "description": "Settings for this run, each `path=value`, as `window.mode=windowed`; never written back"
       })
     };
     let mark = || {
@@ -59,17 +117,13 @@ impl McpTools {
           person at the machine can take the input back with Ctrl+Shift+F10, after which the pose may move; \
           game_read `status` tells whether it plays (`windowInput`). \
           Contradictions (`replay` with `spawn`, `mode` or `seed`, which a replay takes from its recording, or with \
-          `record` naming the same file; `seed`, `record` or `paused` with neither `spawn` nor `replay`) and values past their bounds are \
-          refused before a game starts.",
+          `record` naming the same file; `seed`, `record` or `paused` with neither `spawn` nor `replay`; \
+          `fast_forward` without `replay`) and values past their bounds are refused before a game starts. To check a \
+          recording replays to its digests, game_verify_replay does it in one call.",
         "inputSchema": {
           "type": "object",
           "properties": {
-            "root": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": GameLaunch::LONGEST_PATH,
-              "description": "The game tree's root folder: an installation, volumes or gamedata"
-            },
+            "root": path("The game tree's root folder: an installation, volumes or gamedata"),
             "spawn": {
               "type": "string",
               "minLength": 1,
@@ -88,35 +142,21 @@ impl McpTools {
               "maximum": GameLaunch::MOST_SEED,
               "description": "The new game's seed, the same seed starting the same game; from the clock unless given"
             },
-            "replay": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": GameLaunch::LONGEST_PATH,
-              "description": "A recording to step again on this tree, its spawn, seed and mode its own"
-            },
-            "record": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": GameLaunch::LONGEST_PATH,
-              "description": "A file to record the session to, made anew; beside `replay`, the replay recorded again \
-                to its end with this build's state digests"
-            },
+            "replay": path("A recording to step again on this tree, its spawn, seed and mode its own"),
+            "record": path("A file to record the session to, made anew; beside `replay`, the replay recorded again \
+              to its end with this build's state digests"),
             "paused": {
               "type": "boolean",
               "description": "Start held at the first tick, drawing on, until `pause off` or `step`; false unless given"
             },
-            "preset": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": GameLaunch::LONGEST_NAME,
-              "description": "A preset of the game's own in place of the settings file's, as `high`"
+            "fast_forward": {
+              "type": "boolean",
+              "description": "Step the replay's ticks back to back rather than each at its instant, to reach a \
+                recorded moment in seconds; the game then plays on at its rate. Its ticks play no sound and flash \
+                no shot, since many pass in one frame. False unless given"
             },
-            "set": {
-              "type": "array",
-              "maxItems": GameLaunch::MOST_SETS,
-              "items": { "type": "string", "maxLength": GameLaunch::LONGEST_SET },
-              "description": "Settings for this run, each `path=value`, as `window.mode=windowed`; never written back"
-            },
+            "preset": preset(),
+            "set": sets(),
             "window_input": {
               "type": "string",
               "enum": ["on", "off"],
@@ -125,6 +165,39 @@ impl McpTools {
             }
           },
           "required": ["root"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "game_verify_replay",
+        "description": "Check that a recording replays on this build: start the game on it fast-forwarded, window \
+          input off, wait for the game to exit at the recording's end and answer its verdict: passed (every state \
+          digest matched, exit code 0) or parted from the recording (exit code 2), the seconds taken, and the log's \
+          lines about the replay, the tick it parted by among them. With `record`, the replay is recorded again to \
+          that file with this build's digests and passes however they moved: how a recording is kept once a change \
+          moved the state on purpose. A game that ends otherwise, or not within `timeout_s`, fails with its log's \
+          errors. Refused while a game is driven; no game is left driven after.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "root": path("The game tree's root folder: an installation, volumes or gamedata"),
+            "replay": path("The recording to verify, its spawn, seed and mode its own"),
+            "record": path("A file to record the replay again to, made anew, with this build's state digests; not \
+              the replayed file"),
+            "preset": preset(),
+            "set": sets(),
+            "timeout_s": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": Self::MOST_REPLAY_WAIT_S,
+              "description": format!(
+                "How long the game may take to end, its load and a first run's shader compile included: {} s \
+                 unless given",
+                Self::REPLAY_WAIT_S
+              )
+            }
+          },
+          "required": ["root", "replay"],
           "additionalProperties": false
         }
       },
@@ -505,9 +578,9 @@ impl McpTools {
   /// (`check_names`), and game requests are parsed as wire requests, so bridge and game apply one check
   /// (`GameRequestKind::check`).
   pub(crate) fn call(bridge: &mut GameBridge, name: &str, arguments: &Value) -> Option<Result<String, GameFailure>> {
-    let schema: Value = Self::list().as_array()?.iter().find(|tool| tool["name"] == name)?["inputSchema"].clone();
+    let schema: &Value = Self::find_schema(name)?;
 
-    if let Err(failure) = Self::check_names(name, &schema, arguments) {
+    if let Err(failure) = Self::check_names(name, schema, arguments) {
       return Some(Err(failure));
     }
 
@@ -515,13 +588,16 @@ impl McpTools {
       "game_start" => GameLaunch::of(arguments)
         .map_err(GameFailure::refused)
         .and_then(|launch| bridge.start(&launch)),
+      "game_verify_replay" => {
+        Self::read_verify(arguments).and_then(|(launch, within)| bridge.verify_replay(&launch, within))
+      }
       "game_attach" => bridge.attach(),
       "game_detach" => bridge.detach(),
       "game_read" => Self::read_request("read", arguments).and_then(|kind| bridge.ask(kind)),
       "game_pose" => Self::read_request("pose", arguments).and_then(|kind| bridge.ask(kind)),
       "game_input" => Self::read_request("input", arguments).and_then(|kind| bridge.ask(kind)),
       "game_console" => Self::read_request("console", arguments).and_then(|kind| bridge.ask(kind)),
-      "game_wait" => Self::read_wait(arguments).and_then(|request| bridge.wait(request)),
+      "game_wait" => Self::read_wait(arguments).and_then(|kind| bridge.ask(kind)),
       "game_capture" => Self::read_request("capture", arguments).and_then(|kind| bridge.ask(kind)),
       "game_log" => GameLogQuery::of(arguments)
         .map_err(GameFailure::refused)
@@ -575,76 +651,49 @@ impl McpTools {
       .map_err(|error| GameFailure::refused(format!("the arguments do not read: {error}")))
   }
 
-  /// Parses `game_wait` arguments: exactly one goal, a timeout, and an optional console line run once armed; refuses
-  /// none, several goals or mistyped values before sending.
-  fn read_wait(arguments: &Value) -> Result<GameWaitRequest, GameFailure> {
-    let invalid = |what: &str| GameFailure::refused(format!("'{what}' must be a whole number at or above 0"));
-    let mut goals: Vec<GameWaitUntil> = Vec::new();
-
-    if let Some(tick) = arguments.get("tick") {
-      goals.push(GameWaitUntil::Tick {
-        tick: tick.as_u64().ok_or_else(|| invalid("tick"))?,
-      });
-    }
-
-    if let Some(ticks) = arguments.get("ticks") {
-      goals.push(GameWaitUntil::Ticks {
-        ticks: ticks.as_u64().ok_or_else(|| invalid("ticks"))?,
-      });
-    }
-
-    if let Some(seconds) = arguments.get("game_seconds") {
-      goals.push(GameWaitUntil::GameSeconds {
-        seconds: seconds
-          .as_f64()
-          .ok_or_else(|| GameFailure::refused("'game_seconds' must be a number"))?,
-      });
-    }
-
-    if arguments.get("log").is_some() {
-      goals.push(GameWaitUntil::Log {
-        text: Self::read_text(arguments, "log")?.to_owned(),
-      });
-    }
-
-    if let Some(flow) = arguments.get("flow") {
-      goals.push(GameWaitUntil::Flow {
-        flow: serde_json::from_value(flow.clone())
-          .map_err(|_| GameFailure::refused("'flow' must be one of 'menu', 'loading' or 'playing'"))?,
-      });
-    }
-
-    let timeout_ms: Option<u64> = match arguments.get("timeout_ms") {
-      Some(timeout) => Some(timeout.as_u64().ok_or_else(|| invalid("timeout_ms"))?),
-      None => None,
+  /// Parses `game_verify_replay` arguments: a replay start without `timeout_s`, and that bound, by default
+  /// [`Self::REPLAY_WAIT_S`].
+  fn read_verify(arguments: &Value) -> Result<(GameLaunch, Duration), GameFailure> {
+    let mut line: Map<String, Value> = arguments.as_object().cloned().unwrap_or_default();
+    let seconds: u64 = match line.remove("timeout_s") {
+      None => Self::REPLAY_WAIT_S,
+      Some(seconds) => seconds
+        .as_u64()
+        .filter(|seconds| (1..=Self::MOST_REPLAY_WAIT_S).contains(seconds))
+        .ok_or_else(|| {
+          GameFailure::refused(format!(
+            "'timeout_s' must be a whole number from 1 to {}",
+            Self::MOST_REPLAY_WAIT_S
+          ))
+        })?,
     };
-    let console: Option<String> = match arguments.get("console") {
-      Some(_) => Some(Self::read_text(arguments, "console")?.to_owned()),
-      None => None,
-    };
-    let [until] = <[GameWaitUntil; 1]>::try_from(goals).map_err(|goals| {
-      GameFailure::refused(format!(
-        "name exactly one of 'tick', 'ticks', 'game_seconds', 'log' or 'flow' to wait for, not {}",
-        goals.len()
-      ))
-    })?;
+    let launch: GameLaunch = GameLaunch::of(&Value::Object(line)).map_err(GameFailure::refused)?;
 
-    Ok(GameWaitRequest {
-      until,
-      timeout_ms,
-      console,
-    })
+    Ok((launch, Duration::from_secs(seconds)))
   }
 
-  /// Reads text argument `name`.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when it is missing or not text.
-  fn read_text<'a>(arguments: &'a Value, name: &str) -> Result<&'a str, GameFailure> {
-    arguments
-      .get(name)
-      .and_then(Value::as_str)
-      .ok_or_else(|| GameFailure::refused(format!("'{name}' must be a string")))
+  /// Parses `game_wait` arguments as the wire reads a wait: exactly one goal, named by its argument, with a timeout and
+  /// an optional console line run once armed; refuses none or several goals before the wire reads the rest.
+  fn read_wait(arguments: &Value) -> Result<GameRequestKind, GameFailure> {
+    let named: Vec<(&str, &str)> = Self::WAIT_GOALS
+      .into_iter()
+      .filter(|(goal, _)| arguments.get(goal).is_some())
+      .collect();
+    let [(goal, field)] = <[(&str, &str); 1]>::try_from(named).map_err(|named| {
+      GameFailure::refused(format!(
+        "name exactly one of 'tick', 'ticks', 'game_seconds', 'log' or 'flow' to wait for, not {}",
+        named.len()
+      ))
+    })?;
+    let mut line: Map<String, Value> = arguments.as_object().cloned().unwrap_or_default();
+
+    // The wire names the goal by `goal`, as the argument is named, its value beside it under the goal's own field.
+    if let Some(value) = line.remove(goal) {
+      line.insert(String::from(field), value);
+    }
+
+    line.insert(String::from("goal"), Value::from(goal));
+
+    Self::read_request("wait", &Value::Object(line))
   }
 }

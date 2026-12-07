@@ -1,11 +1,13 @@
 use std::path::PathBuf;
 
 use clap::Parser;
-use xrf_game_wire::{GameLaunch, GameLaunchMode};
+use serde_json::{Value, json};
+use xrf_game_wire::GameLaunch;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
+use crate::session::game_recording_request::GameRecordingRequest;
 
 /// Parses the command line `words`.
 fn parse(words: &[&str]) -> GameArguments {
@@ -13,88 +15,62 @@ fn parse(words: &[&str]) -> GameArguments {
 }
 
 #[test]
-fn refuses_a_replay_beside_what_it_takes_from_its_recording_as_the_bridge_does_in_its_words() {
-  let replay = |extra: &[&str]| -> GameArguments {
-    parse(&[["xrf-game", "--root", "r", "--replay", "a.jsonl"].as_slice(), extra].concat())
-  };
-  let launch = |change: fn(&mut GameLaunch)| -> Option<String> {
-    let mut launch: GameLaunch = GameLaunch {
-      replay: Some(String::from("a.jsonl")),
-      spawn: None,
-      ..GameLaunch::new("r", "l")
-    };
+fn names_each_start_option_to_the_rules_the_bridge_applies() {
+  // Each command line beside the `game_start` naming the same options: both are judged by one rule set.
+  for (words, arguments) in [
+    (
+      vec!["--replay", "a.jsonl", "--start", "all"],
+      json!({ "replay": "a.jsonl", "spawn": "all" }),
+    ),
+    (
+      vec!["--replay", "a.jsonl", "--mode", "walk"],
+      json!({ "replay": "a.jsonl", "mode": "walk" }),
+    ),
+    (
+      vec!["--replay", "a.jsonl", "--seed", "7"],
+      json!({ "replay": "a.jsonl", "seed": 7 }),
+    ),
+    (
+      vec!["--replay", "a.jsonl", "--record", "a.jsonl"],
+      json!({ "replay": "a.jsonl", "record": "a.jsonl" }),
+    ),
+    (
+      vec!["--replay", "a.jsonl", "--record", "b.jsonl"],
+      json!({ "replay": "a.jsonl", "record": "b.jsonl" }),
+    ),
+    (
+      vec!["--replay", "a.jsonl", "--fast-forward", "--exit-at-end", "--paused"],
+      json!({ "replay": "a.jsonl", "fast_forward": true, "exit_at_end": true, "paused": true }),
+    ),
+    (vec!["--fast-forward"], json!({ "fast_forward": true })),
+    (vec!["--exit-at-end"], json!({ "exit_at_end": true })),
+    (vec!["--seed", "7"], json!({ "seed": 7 })),
+    (vec!["--record", "b.jsonl"], json!({ "record": "b.jsonl" })),
+    (vec!["--paused"], json!({ "paused": true })),
+    (
+      vec!["--start", "all", "--seed", "7", "--paused"],
+      json!({ "spawn": "all", "seed": 7, "paused": true }),
+    ),
+  ] {
+    let mut launch: Value = arguments;
 
-    change(&mut launch);
-    launch.check()
-  };
+    launch["root"] = json!("r");
+
+    let bridge: Option<String> = GameLaunch::of(&launch).expect("the arguments read").check();
+    let game: Option<String> = parse(&[["xrf-game", "--root", "r"].as_slice(), &words].concat()).check();
+
+    assert_eq!(game, bridge, "{words:?}");
+  }
 
   assert_eq!(
-    replay(&["--start", "all"]).check_replay(),
-    launch(|launch| launch.spawn = Some(String::from("all")))
+    parse(&["xrf-game", "--root", "r", "--fast-forward"]).check().as_deref(),
+    Some("'fast_forward' is of a replay: name its 'replay' too")
   );
-  assert_eq!(
-    replay(&["--mode", "walk"]).check_replay(),
-    launch(|launch| launch.mode = Some(GameLaunchMode::Walk))
-  );
-  assert_eq!(
-    replay(&["--seed", "7"]).check_replay(),
-    launch(|launch| launch.seed = Some(7))
-  );
-  assert_eq!(
-    replay(&["--record", "a.jsonl"]).check_replay(),
-    launch(|launch| launch.record = Some(String::from("a.jsonl")))
-  );
-  assert!(replay(&["--record", "a.jsonl"]).check_replay().is_some());
-  assert_eq!(replay(&["--record", "b.jsonl"]).check_replay(), None);
-  assert_eq!(launch(|launch| launch.record = Some(String::from("b.jsonl"))), None);
-  assert!(replay(&["--start", "all"]).check_replay().is_some());
   assert!(
-    replay(&["--start", "all"])
+    parse(&["xrf-game", "--root", "r", "--replay", "a.jsonl", "--start", "all"])
       .read_start()
       .is_err_and(|error| error.to_string().contains("'spawn' cannot go with 'replay'")),
     "refused before the recording is read"
-  );
-  assert_eq!(replay(&["--paused", "--window-input", "off"]).check_replay(), None);
-  assert_eq!(replay(&["--fast-forward"]).check_replay(), None);
-  assert_eq!(
-    parse(&["xrf-game", "--root", "r", "--fast-forward"]).check_replay(),
-    Some(String::from("'fast_forward' is of a replay: name its 'replay' too"))
-  );
-  assert_eq!(
-    parse(&["xrf-game", "--root", "r", "--start", "l", "--mode", "fly"]).check_replay(),
-    None
-  );
-}
-
-#[test]
-fn refuses_an_option_of_the_game_started_at_once_with_none_started_as_the_bridge_does_in_its_words() {
-  let opened = |extra: &[&str]| -> GameArguments { parse(&[["xrf-game", "--root", "r"].as_slice(), extra].concat()) };
-  let launch = |change: fn(&mut GameLaunch)| -> Option<String> {
-    let mut launch: GameLaunch = GameLaunch {
-      spawn: None,
-      ..GameLaunch::new("r", "l")
-    };
-
-    change(&mut launch);
-    launch.check()
-  };
-
-  assert_eq!(
-    opened(&["--seed", "7"]).check_start(),
-    launch(|launch| launch.seed = Some(7))
-  );
-  assert_eq!(
-    opened(&["--record", "b.jsonl"]).check_start(),
-    launch(|launch| launch.record = Some(String::from("b.jsonl")))
-  );
-  assert_eq!(
-    opened(&["--paused"]).check_start(),
-    launch(|launch| launch.is_paused = true)
-  );
-  assert!(opened(&["--seed", "7"]).check_start().is_some());
-  assert_eq!(
-    opened(&["--start", "all", "--seed", "7", "--paused"]).check_start(),
-    None
   );
 }
 
@@ -114,6 +90,7 @@ fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
 
   assert_eq!(request.spawn, "all");
   assert_eq!(request.game, GameLoadSource::New { seed: 7 });
+  assert_eq!(request.recording, None::<GameRecordingRequest>);
 }
 
 #[test]

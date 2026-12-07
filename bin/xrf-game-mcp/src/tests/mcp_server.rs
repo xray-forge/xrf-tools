@@ -84,6 +84,7 @@ fn lists_its_tools_game_read_and_game_errors_among_them_and_answers_a_notificati
     names,
     [
       "game_start",
+      "game_verify_replay",
       "game_attach",
       "game_detach",
       "game_read",
@@ -307,12 +308,10 @@ fn refuses_a_wait_naming_no_goal_or_two_or_out_of_bounds_before_a_game_is_asked(
     ),
     (r#"{"tick":5,"log":"paused"}"#, "not 2"),
     (r#"{"tick":5,"flow":"menu"}"#, "not 2"),
-    (
-      r#"{"flow":"lobby"}"#,
-      "'flow' must be one of 'menu', 'loading' or 'playing'",
-    ),
-    (r#"{"tick":-1}"#, "'tick' must be a whole number at or above 0"),
-    (r#"{"ticks":1.5}"#, "'ticks' must be a whole number at or above 0"),
+    // Read as the wire reads a wait, so the refusal is the wire's own.
+    (r#"{"flow":"lobby"}"#, "unknown variant `lobby`"),
+    (r#"{"tick":-1}"#, "invalid value: integer `-1`, expected u64"),
+    (r#"{"ticks":1.5}"#, "invalid type: floating point `1.5`, expected u64"),
     (r#"{"game_seconds":-3}"#, "-3 is no span of game seconds"),
     (r#"{"log":""}"#, "a log wait needs a text to look for"),
     (&format!(r#"{{"log":"{long}"}}"#), "201 characters long, past the 200"),
@@ -326,7 +325,7 @@ fn refuses_a_wait_naming_no_goal_or_two_or_out_of_bounds_before_a_game_is_asked(
     ),
     (
       r#"{"ticks":10,"timeout_ms":1e30}"#,
-      "'timeout_ms' must be a whole number",
+      "invalid type: floating point `1e+30`, expected u64",
     ),
   ] {
     let text: String = refuse(&mut server, "game_wait", arguments);
@@ -336,6 +335,48 @@ fn refuses_a_wait_naming_no_goal_or_two_or_out_of_bounds_before_a_game_is_asked(
 
   // A goal in bounds reaches the bridge, which has no game to ask.
   assert!(refuse(&mut server, "game_wait", r#"{"ticks":10,"timeout_ms":120000}"#).contains("no game runs"));
+}
+
+#[test]
+fn refuses_a_replay_verification_that_cannot_start_before_any_game_starts() {
+  let mut server: McpServer = server();
+
+  for (arguments, refusal) in [
+    (r#"{"root":"r"}"#, "'replay' names the recording to verify"),
+    (
+      r#"{"root":"r","replay":"a.jsonl","record":"a.jsonl"}"#,
+      "'replay' and 'record' name the same file",
+    ),
+    (
+      r#"{"root":"r","replay":"a.jsonl","timeout_s":0}"#,
+      "'timeout_s' must be a whole number from 1 to 3600",
+    ),
+    (
+      r#"{"root":"r","replay":"a.jsonl","timeout_s":3601}"#,
+      "'timeout_s' must be a whole number from 1 to 3600",
+    ),
+    (
+      r#"{"root":"r","replay":"a.jsonl","set":["nopath"]}"#,
+      "'set' entry 'nopath' is not path=value",
+    ),
+    (
+      r#"{"root":"r","replay":"a.jsonl","spawn":"all"}"#,
+      "game_verify_replay takes no argument spawn",
+    ),
+  ] {
+    let text: String = refuse(&mut server, "game_verify_replay", arguments);
+
+    assert!(
+      text.starts_with(&format!("{}{refusal}", GameFailure::BRIDGE)),
+      "{arguments}: {text}"
+    );
+  }
+
+  // A fast-forward on its own is refused at game_start as on the command line.
+  assert!(
+    refuse(&mut server, "game_start", r#"{"root":"r","fast_forward":true}"#)
+      .contains("'fast_forward' is of a replay: name its 'replay' too")
+  );
 }
 
 #[test]
@@ -387,8 +428,7 @@ fn list_variants<T: DeserializeOwned>(wrap: impl Fn(&str) -> Value) -> Vec<Strin
 
 /// Returns the enum in tool `tool`'s schema at JSON pointer `path`.
 fn find_enum(tool: &str, path: &str) -> Vec<String> {
-  let tools: Value = McpTools::list();
-  let schema: &Value = tools
+  let schema: &Value = McpTools::list()
     .as_array()
     .expect("a list")
     .iter()
@@ -526,6 +566,42 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
       "/properties/set/items",
       "maxLength",
       GameLaunch::LONGEST_SET as f64,
+    ),
+    (
+      "game_verify_replay",
+      "/properties/root",
+      "maxLength",
+      GameLaunch::LONGEST_PATH as f64,
+    ),
+    (
+      "game_verify_replay",
+      "/properties/replay",
+      "maxLength",
+      GameLaunch::LONGEST_PATH as f64,
+    ),
+    (
+      "game_verify_replay",
+      "/properties/record",
+      "maxLength",
+      GameLaunch::LONGEST_PATH as f64,
+    ),
+    (
+      "game_verify_replay",
+      "/properties/preset",
+      "maxLength",
+      GameLaunch::LONGEST_NAME as f64,
+    ),
+    (
+      "game_verify_replay",
+      "/properties/set/items",
+      "maxLength",
+      GameLaunch::LONGEST_SET as f64,
+    ),
+    (
+      "game_verify_replay",
+      "/properties/timeout_s",
+      "maximum",
+      McpTools::MOST_REPLAY_WAIT_S as f64,
     ),
     (
       "game_read",

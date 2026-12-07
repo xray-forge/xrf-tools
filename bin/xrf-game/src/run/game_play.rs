@@ -12,6 +12,8 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::run::game_cursor::GameCursor;
 use crate::run::game_flow_stage::GameFlowStage;
+use crate::run::game_run_end::GameRunEnd;
+use crate::run::game_running::GameRunning;
 use crate::run::game_startup::GameStartup;
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_part::GameMainPart;
@@ -57,12 +59,12 @@ impl<'a> GamePlay<'a> {
     &mut self.context
   }
 
-  /// Plays until the player or an agent quits.
+  /// Plays until the player or an agent quits, or a replay asked to end the run at its end reaches it.
   ///
   /// # Errors
   ///
   /// Returns an error when the loading game did not open, or its loop did not start or stopped stepping.
-  pub(crate) fn run(&mut self, platform: &mut Platform) -> XrfResult<()> {
+  pub(crate) fn run(&mut self, platform: &mut Platform) -> XrfResult<GameRunEnd> {
     let mut events: Vec<PlatformEvent> = Vec::new();
     // Always on, as the loop's tick times are: a clock read at each boundary between the iteration's stretches.
     let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
@@ -106,7 +108,7 @@ impl<'a> GamePlay<'a> {
       lap.end(GameMainPart::Events);
 
       if self.context.is_quitting() {
-        return Ok(());
+        return Ok(GameRunEnd::Quit);
       }
 
       {
@@ -118,6 +120,10 @@ impl<'a> GamePlay<'a> {
       }
 
       lap.end(GameMainPart::Flow);
+
+      if let Some(verdict) = self.context.flow.get_running().and_then(GameRunning::find_ended_replay) {
+        return Ok(GameRunEnd::Replayed(verdict));
+      }
 
       {
         xrf_profiler::scope!("main console");
@@ -145,7 +151,7 @@ impl<'a> GamePlay<'a> {
       lap.restart();
 
       if self.context.is_quitting() {
-        return Ok(());
+        return Ok(GameRunEnd::Quit);
       }
     }
   }

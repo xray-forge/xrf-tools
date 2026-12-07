@@ -41,6 +41,8 @@ use crate::phase::game_channels::GameChannels;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
+use crate::record::game_replay_session::GameReplaySession;
+use crate::record::game_replay_verdict::GameReplayVerdictSlot;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::script::script_module::ScriptModule;
@@ -94,6 +96,8 @@ pub struct GameSession {
   pub loop_session: LoopSession<GameState>,
   /// Requested recording, so presentation can name the file; `None` for a live session.
   pub recording: Option<GameRecordingRequest>,
+  /// Verdict a replay's check sets at the recording's end; `None` without a replay.
+  pub replay_verdict: Option<GameReplayVerdictSlot>,
   /// Level name from the request.
   pub level: String,
   /// Reads the levels the game moves to.
@@ -264,7 +268,7 @@ impl GameSession {
       )));
     }
 
-    let loop_session: LoopSession<GameState> = Self::open_loop_session(request, recorder, replay, &levels)?;
+    let (loop_session, replay_verdict) = Self::open_loop_session(request, recorder, replay, &levels)?;
 
     log::info!("Level '{level_name}' opened in {:.1?}", started.elapsed());
 
@@ -281,14 +285,15 @@ impl GameSession {
       player_hud,
       loop_session,
       recording: request.recording.clone(),
+      replay_verdict,
       level: level_name.to_owned(),
       levels,
     })
   }
 
-  /// Creates the loop session `request` asks for: `replay` checked against its digests with each level it enters built
-  /// by `levels`, recorded again by `recorder` when given; live and recorded by `recorder`; or live and unwatched. It
-  /// starts under the developer pause and fast-forwards its replay when the request says so.
+  /// Creates the loop session `request` asks for, with a replay's verdict: `replay` checked against its digests with
+  /// each level it enters built by `levels`, recorded again by `recorder` when given; live and recorded by `recorder`;
+  /// or live and unwatched. It starts under the developer pause and fast-forwards its replay when the request says so.
   ///
   /// # Errors
   ///
@@ -298,27 +303,37 @@ impl GameSession {
     recorder: Option<GameRecorder>,
     replay: Option<GameReplay>,
     levels: &GameLevelLoader,
-  ) -> XrfResult<LoopSession<GameState>> {
-    let session: LoopSession<GameState> = match (replay, recorder) {
-      (Some(replay), recorder) => replay.into_session(|name| levels.load(name), recorder)?,
-      (None, Some(recorder)) => LoopSession {
-        observer: Some(Box::new(recorder)),
-        ..LoopSession::default()
-      },
-      (None, None) => LoopSession::default(),
+  ) -> XrfResult<(LoopSession<GameState>, Option<GameReplayVerdictSlot>)> {
+    let (session, verdict): (LoopSession<GameState>, Option<GameReplayVerdictSlot>) = match (replay, recorder) {
+      (Some(replay), recorder) => {
+        let GameReplaySession { session, verdict } = replay.into_session(|name| levels.load(name), recorder)?;
+
+        (session, Some(verdict))
+      }
+      (None, Some(recorder)) => (
+        LoopSession {
+          observer: Some(Box::new(recorder)),
+          ..LoopSession::default()
+        },
+        None,
+      ),
+      (None, None) => (LoopSession::default(), None),
     };
 
-    Ok(LoopSession {
-      paused_by: request.is_paused.then_some(GamePauseReason::DEVELOPER),
-      is_fast_forward: matches!(
-        request.recording,
-        Some(GameRecordingRequest::Replay {
-          is_fast_forward: true,
-          ..
-        })
-      ),
-      ..session
-    })
+    Ok((
+      LoopSession {
+        paused_by: request.is_paused.then_some(GamePauseReason::DEVELOPER),
+        is_fast_forward: matches!(
+          request.recording,
+          Some(GameRecordingRequest::Replay {
+            is_fast_forward: true,
+            ..
+          })
+        ),
+        ..session
+      },
+      verdict,
+    ))
   }
 
   /// Logs up to [`Self::LOGGED_ISSUES`] of `issues` under `subject`, and the count of the rest.

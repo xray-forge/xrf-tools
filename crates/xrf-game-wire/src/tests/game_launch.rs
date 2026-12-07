@@ -93,6 +93,29 @@ fn starts_a_replay_by_its_recording_alone() {
 }
 
 #[test]
+fn fast_forwards_a_replay_and_exits_at_its_end() {
+  let check: GameLaunch = launch(json!({
+    "root": "r",
+    "replay": "a.jsonl",
+    "fast_forward": true,
+    "exit_at_end": true,
+    "window_input": "off"
+  }));
+
+  assert_eq!(check.check(), None);
+  assert_eq!(
+    check.create_command_line(),
+    [
+      "--root=r",
+      "--replay=a.jsonl",
+      "--fast-forward",
+      "--exit-at-end",
+      "--window-input=off"
+    ]
+  );
+}
+
+#[test]
 fn records_a_replay_again_into_a_new_file() {
   let again: GameLaunch = launch(json!({ "root": "r", "replay": "a.jsonl", "record": "b.jsonl" }));
 
@@ -136,6 +159,14 @@ fn refuses_what_the_game_would_refuse_or_ignore_before_it_starts() {
     (
       json!({ "root": "r", "paused": true }),
       "'paused' is of the game started at once",
+    ),
+    (
+      json!({ "root": "r", "spawn": "l", "fast_forward": true }),
+      "'fast_forward' is of a replay: name its 'replay' too",
+    ),
+    (
+      json!({ "root": "r", "exit_at_end": true }),
+      "'exit_at_end' is of a replay: name its 'replay' too",
     ),
     (
       json!({ "root": "r", "replay": "a.jsonl", "record": "a.jsonl" }),

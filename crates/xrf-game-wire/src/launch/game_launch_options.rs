@@ -1,0 +1,77 @@
+/// Which of the game's start options a start names, read from the bridge's `game_start` or the game's own command line,
+/// so both refuse the same contradictions in the same words: the one place those rules live.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct GameLaunchOptions<'a> {
+  /// Whether a spawn is started at once.
+  pub is_spawn_named: bool,
+  /// Whether a movement mode is named.
+  pub is_mode_named: bool,
+  /// Whether a seed is named.
+  pub is_seed_named: bool,
+  /// Recording replayed.
+  pub replay: Option<&'a str>,
+  /// File recorded to.
+  pub record: Option<&'a str>,
+  /// Whether the game starts held.
+  pub is_paused: bool,
+  /// Whether the replay's ticks step back to back.
+  pub is_fast_forward: bool,
+  /// Whether the game exits at the replay's end.
+  pub is_exit_at_end: bool,
+}
+
+impl GameLaunchOptions<'_> {
+  /// Returns why these options cannot go together, if so: a replay recorded again into its own file, a spawn, mode or
+  /// seed beside a replay, which takes them from its recording; a replay's option with no replay; or a seed, record or
+  /// pause with no game started.
+  pub fn check(&self) -> Option<String> {
+    match self.replay {
+      Some(replay) => self.check_replay(replay),
+      None => self.check_without_replay(),
+    }
+  }
+
+  /// Returns why a replay of `replay` conflicts with the other options, if it does.
+  fn check_replay(&self, replay: &str) -> Option<String> {
+    if self.record == Some(replay) {
+      return Some(String::from(
+        "'replay' and 'record' name the same file: a replay is recorded again into a new file",
+      ));
+    }
+
+    [
+      ("spawn", self.is_spawn_named),
+      ("mode", self.is_mode_named),
+      ("seed", self.is_seed_named),
+    ]
+    .into_iter()
+    .find(|(_, is_named)| *is_named)
+    .map(|(name, _)| {
+      format!("'{name}' cannot go with 'replay': a replay takes its spawn, seed and mode from its recording")
+    })
+  }
+
+  /// Returns why an option given with no replay needs one, or a game started at once, if so.
+  fn check_without_replay(&self) -> Option<String> {
+    let replays: Option<String> = [
+      ("fast_forward", self.is_fast_forward),
+      ("exit_at_end", self.is_exit_at_end),
+    ]
+    .into_iter()
+    .find(|(_, is_named)| *is_named)
+    .map(|(name, _)| format!("'{name}' is of a replay: name its 'replay' too"));
+
+    if replays.is_some() || self.is_spawn_named {
+      return replays;
+    }
+
+    [
+      ("seed", self.is_seed_named),
+      ("record", self.record.is_some()),
+      ("paused", self.is_paused),
+    ]
+    .into_iter()
+    .find(|(_, is_named)| *is_named)
+    .map(|(name, _)| format!("'{name}' is of the game started at once: name its 'spawn' too"))
+  }
+}

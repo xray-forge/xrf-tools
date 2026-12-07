@@ -417,6 +417,8 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
   // What a tick did stays replayed by its tick, however late presentation plays it.
   assert!(watched.thread.is_replayed(end - 1));
   assert!(!watched.thread.is_replayed(end));
+  // Replayed at the recording's pace, its ticks are not fast-forwarded.
+  assert!(!watched.thread.is_fast_forwarded(end - 1));
 
   let replayed: Witnessed = watched.read();
 
@@ -464,6 +466,9 @@ fn fast_forwards_a_replay_to_the_same_values_then_ticks_at_its_clocks_rate() {
 
   assert_eq!(replayed.values[..recorded.values.len()], recorded.values[..]);
   assert_eq!(replayed.log.len(), 3, "{:?}", replayed.log);
+  // The replay's ticks are told fast-forwarded, for presentation to leave their moments out; none after its end.
+  assert!(thread.is_fast_forwarded(END - 1));
+  assert!(!thread.is_fast_forwarded(END));
 
   // Past the replay's end the clock runs from that moment, without racing to catch up the replayed time.
   let ended: u64 = read_tick(&thread);

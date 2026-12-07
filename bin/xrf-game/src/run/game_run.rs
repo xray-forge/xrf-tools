@@ -24,6 +24,7 @@ use crate::logging::game_log::GameLog;
 use crate::run::game_app::GameApp;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_play::GamePlay;
+use crate::run::game_run_end::GameRunEnd;
 use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::session::game_load_request::GameLoadRequest;
@@ -35,8 +36,8 @@ use crate::session::game_load_request::GameLoadRequest;
 pub struct GameRun;
 
 impl GameRun {
-  /// Plays on the tree `arguments` name, starting the game they ask for, until the player or an agent quits; the
-  /// console shows `log` records and sets its levels.
+  /// Plays on the tree `arguments` name, starting the game they ask for, until the player or an agent quits, or a
+  /// replay asked to end the run reaches its end; the console shows `log` records and sets its levels.
   ///
   /// # Errors
   ///
@@ -47,9 +48,11 @@ impl GameRun {
     settings: &GameSettings,
     directories: &GameDirectories,
     log: GameLog,
-  ) -> XrfResult<()> {
+  ) -> XrfResult<GameRunEnd> {
     if let Some(folder) = arguments.read_shader_export()? {
-      return Self::export_shaders(&folder);
+      Self::export_shaders(&folder)?;
+
+      return Ok(GameRunEnd::Quit);
     }
 
     let start: Option<GameLoadRequest> = arguments.read_start()?;
@@ -85,7 +88,7 @@ impl GameRun {
 
     let mut app: GameApp = GameApp::start(settings, directories, &pool, &waker)?;
     // Play, and with it the flow and the game's loop, ends before the app is stopped, however it ends.
-    let played: XrfResult<()> = {
+    let played: XrfResult<GameRunEnd> = {
       // The presentation layers, topmost first: input runs down them, and they draw from the bottom up.
       let mut layers: GameLayers<GameLayerContext<'_>> = GameLayers::default();
 
@@ -110,7 +113,7 @@ impl GameRun {
         ),
         layers,
       );
-      let played: XrfResult<()> = play.run(&mut app.platform);
+      let played: XrfResult<GameRunEnd> = play.run(&mut app.platform);
       let context: &mut GameLayerContext<'_> = play.get_context_mut();
 
       // However play ended, what was changed while it ran is kept for the next run, as X-Ray saves its console's on

@@ -11,6 +11,8 @@ use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay_check::GameReplayCheck;
+use crate::record::game_replay_session::GameReplaySession;
+use crate::record::game_replay_verdict::GameReplayVerdictSlot;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_state::GameState;
@@ -100,8 +102,9 @@ impl GameReplay {
   }
 
   /// Converts the replay into a loop session that checks each digest on the way, building each level it enters with
-  /// `load` now, as the loop thread that replays it builds none. With `recorder`, the replay is recorded again to its
-  /// end, and a digest that parts from the recording is expected rather than an error.
+  /// `load` now, as the loop thread that replays it builds none, with the verdict its check sets at the end. With
+  /// `recorder`, the replay is recorded again to its end, and a digest that parts from the recording is expected
+  /// rather than an error.
   ///
   /// # Errors
   ///
@@ -110,7 +113,7 @@ impl GameReplay {
     self,
     mut load: impl FnMut(&str) -> XrfResult<GameLevelEntry>,
     recorder: Option<GameRecorder>,
-  ) -> XrfResult<LoopSession<GameState>> {
+  ) -> XrfResult<GameReplaySession> {
     let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
     for (tick, command) in self.commands {
@@ -120,16 +123,20 @@ impl GameReplay {
     log.end_at(self.end);
 
     let check: GameReplayCheck = GameReplayCheck::new(self.digests, self.end);
+    let verdict: GameReplayVerdictSlot = check.share_verdict();
     let observer: Box<dyn LoopObserver<GameState>> = match recorder {
       // The log's end, past its last command, so the recording again holds every command replayed.
       Some(recorder) => Box::new((check.recorded_again(), recorder.ending_at(log.get_end()))),
       None => Box::new(check),
     };
 
-    Ok(LoopSession {
-      replay: Some(log),
-      observer: Some(observer),
-      ..LoopSession::default()
+    Ok(GameReplaySession {
+      session: LoopSession {
+        replay: Some(log),
+        observer: Some(observer),
+        ..LoopSession::default()
+      },
+      verdict,
     })
   }
 
