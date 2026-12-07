@@ -166,6 +166,7 @@ impl SceneView {
       is_traced,
       // The water readies before the scene, in the weather's units.
       is_reflected: is_scene_traced && self.features.water.is_fully_traced(),
+      is_reflection_held: is_scene_traced && self.features.water.is_full_trace_held(),
       cascade_reach: is_cascaded
         .then(|| {
           options

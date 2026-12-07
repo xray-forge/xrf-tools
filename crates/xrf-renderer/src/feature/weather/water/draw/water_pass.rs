@@ -2,7 +2,8 @@ use xrf_error::XrfResult;
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration,
   GraphDepthAttachment, GraphRuntime, GraphTexture, GraphTextureDescriptor, PassParameters, PipelineSet, RasterContext,
-  RasterPassBuilder, RenderPipelineDescription, StorageArray, StorageArrayMut, StorageValue, UniformBinding,
+  RasterPassBuilder, RenderPipelineDescription, StorageArray, StorageArrayMut, StorageValue, StorageValueMut,
+  UniformBinding,
 };
 
 use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
@@ -359,6 +360,7 @@ impl WaterPass {
         .add_reset(graph, bindings, "water reflection requests clear", &reflection.requests);
     let rays: GraphBuffer = bindings.import_buffer(graph, "water reflection rays", &reflection.rays.records);
     let no_rays: GraphBuffer = bindings.import_buffer(graph, "water nothing rays", &self.no_rays.records);
+    let seen: GraphBuffer = bindings.import_buffer(graph, "water seen", &reflection.visibility.seen);
     let parameters: WaterReflectionParameters<'a> = WaterReflectionParameters {
       lighting: draw.lit.lighting,
       water: frame.uniform,
@@ -374,6 +376,7 @@ impl WaterPass {
       material_target: draw.targets.material,
       water_current: nothing,
       water_rays: StorageArrayMut::new(rays),
+      water_seen: StorageValueMut::new(seen),
     };
 
     self.add_batch_pass(
@@ -467,6 +470,8 @@ impl WaterPass {
       frame.groups,
       |it| &it.reflection_resolve,
     );
+    // Whether any of the water showed, read back a frame or more late, which every pixel's trace waits for.
+    reflection.visibility.add_readback(graph, seen);
 
     // Blurred only about the tiles the water may touch: down within them, across within the rows down reads.
     let half: (u32, u32) = (width.div_ceil(2), height.div_ceil(2));

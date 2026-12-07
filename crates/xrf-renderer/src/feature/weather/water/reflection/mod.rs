@@ -7,3 +7,5 @@ pub(crate) mod water_reflection;
 pub(crate) mod water_reflection_inputs;
 pub(crate) mod water_reflection_parameters;
 pub(crate) mod water_reflection_trace;
+pub(crate) mod water_visibility;
+pub(crate) mod water_visibility_hold;

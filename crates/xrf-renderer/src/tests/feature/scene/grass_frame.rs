@@ -113,6 +113,8 @@ struct GrassFrames {
   _puddles: wgpu::Texture,
   puddles_view: wgpu::TextureView,
   settings: RenderGrassSettings,
+  /// Whether the view's water is asked to trace every pixel but sees none of its water (`is_reflection_held`).
+  is_reflection_held: bool,
   camera: CameraView,
   runtime: GraphRuntime,
 }
@@ -158,6 +160,7 @@ impl GrassFrames {
         is_shadowed: true,
         ..RenderGrassSettings::default()
       },
+      is_reflection_held: false,
       camera: CameraView::new(Vec3::new(0.0, 1.0, 0.0), Mat4::IDENTITY, 60.0, 4.0 / 3.0, 0.2, 1000.0),
       runtime: GraphRuntime::new(device, &context.queue),
     }
@@ -181,6 +184,7 @@ impl GrassFrames {
         puddles: (&self.puddles_view, GrassPuddlesUniform::default()),
         is_traced: traced.0,
         is_reflected: traced.1,
+        is_reflection_held: self.is_reflection_held,
         cascade_reach: Some(40.0),
         slot_value: None,
         benders: &[],
@@ -350,6 +354,49 @@ fn the_cards_stand_for_the_waters_trace_whether_or_not_they_shadow() {
     (Some(GrassCards::REFLECTION_MASK | GrassCards::SHADOW_MASK), whole)
   );
   assert_eq!(traced(&frames, &mut grass, (false, false)), (None, 0.0));
+}
+
+// While the water sees none of itself it traces no cards, but they keep their room for when it does, and are dropped
+// once the water no longer asks for them.
+#[test]
+fn the_cards_keep_their_room_while_the_water_sees_none_of_itself() {
+  let Some(context) = create_test_context("to trace with") else {
+    return;
+  };
+
+  if !can_trace(&context.device) {
+    TestSkip::report("the adapter traces no rays");
+
+    return;
+  }
+
+  let mut frames: GrassFrames = GrassFrames::new(&context);
+  let level: GrassLevel = GrassLevel::new(
+    &context.device,
+    &create_details(1),
+    &mut frames.textures,
+    &frames.assets,
+  );
+  let mut grass: GrassView = GrassView::new(&context.device);
+
+  frames.settings.is_shadowed = false;
+  frames.prepare(&context, &mut grass, &level, 0, (true, true));
+
+  let traced: Option<u32> = grass.get_card_capacity();
+
+  assert!(traced.is_some(), "the water's trace stands the cards");
+
+  frames.is_reflection_held = true;
+  frames.prepare(&context, &mut grass, &level, 1, (true, false));
+
+  assert_eq!(grass.get_card_capacity(), traced, "held, the cards keep their room");
+  assert!(grass.get_trace_instance().is_none(), "held, the cards are not traced");
+  assert_eq!(grass.get_trace_uniform().card_reach, 0.0);
+
+  frames.is_reflection_held = false;
+  frames.prepare(&context, &mut grass, &level, 2, (true, false));
+
+  assert_eq!(grass.get_card_capacity(), None);
 }
 
 /// A scene's grass replaced by another read is planted again whole by a view drawing it, every pass binding the new

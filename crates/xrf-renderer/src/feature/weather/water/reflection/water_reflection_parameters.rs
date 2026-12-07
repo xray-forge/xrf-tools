@@ -1,4 +1,4 @@
-use xrf_renderer_core::{GraphTexture, PassParameters, StorageArrayMut, UniformBinding};
+use xrf_renderer_core::{GraphTexture, PassParameters, StorageArrayMut, StorageValueMut, UniformBinding};
 
 use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 use crate::feature::weather::water::water_uniform::WaterUniform;
@@ -47,4 +47,7 @@ pub(crate) struct WaterReflectionParameters<'a> {
   /// one.
   #[storage]
   pub water_rays: StorageArrayMut<u32>,
+  /// The word every pixel the reflection draws in front of the scene marks (`WaterVisibility::seen`).
+  #[storage]
+  pub water_seen: StorageValueMut<u32>,
 }

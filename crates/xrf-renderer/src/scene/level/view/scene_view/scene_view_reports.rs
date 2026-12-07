@@ -15,6 +15,7 @@ impl SceneView {
   pub(crate) fn request_stats(&self) {
     self.features.statics.request_stats();
     self.features.grass.request_stats();
+    self.features.water.request_visibility();
     self.features.lights.request_report();
     self.features.reflections.request_demand();
     self.stages.effects.request_readbacks();

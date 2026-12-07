@@ -279,6 +279,12 @@ fn fs_water_reflection(in: WaterVarying) -> @location(0) vec4<f32> {
     discard;
   }
 
+  // The water shows: marks the word read back for it (`WaterVisibility`), read first so a core writes it about once
+  // a frame rather than once a pixel; every pixel writes the same value.
+  if (water_seen == 0u) {
+    water_seen = 1u;
+  }
+
   let size: vec2<f32> = camera.viewport.xy;
   let uv: vec2<f32> = (floor(in.clip.xy) + 0.5) / size;
   let normal: vec3<f32> = normalize(in.normal);

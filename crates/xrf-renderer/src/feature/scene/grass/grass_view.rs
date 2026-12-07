@@ -136,6 +136,7 @@ impl GrassView {
       puddles,
       is_traced,
       is_reflected,
+      is_reflection_held,
       cascade_reach,
       slot_value,
       benders,
@@ -174,16 +175,18 @@ impl GrassView {
     self.card_cascade_reach = cascade_reach.filter(|_| settings.is_shadowed);
     self.card_mask = GrassCards::REFLECTION_MASK | if is_shadow_traced { GrassCards::SHADOW_MASK } else { 0 };
 
-    // Made again where the radius or what their tufts ask wants them to hold another number of triangles.
-    let capacity: u32 = GrassCards::get_capacity(
-      self.cards.as_ref().map_or(0, |cards| cards.capacity),
-      self.card_demand.take()[0],
-    );
+    // Made again where the radius or what their tufts ask wants them to hold another number of triangles; held for the
+    // water's trace, never smaller than they stand, as what the cascades alone ask is less.
+    let current: u32 = self.cards.as_ref().map_or(0, |cards| cards.capacity);
+    let asked: u32 = GrassCards::get_capacity(current, self.card_demand.take()[0]);
+    let capacity: u32 = if is_reflection_held { asked.max(current) } else { asked };
 
-    if !self.is_card_traced && self.card_cascade_reach.is_none() {
+    if self.is_card_standing() {
+      if self.cards.as_ref().is_none_or(|cards| cards.capacity != capacity) {
+        self.cards = Some(GrassCards::new(device, capacity));
+      }
+    } else if !is_reflection_held {
       self.cards = None;
-    } else if self.cards.as_ref().is_none_or(|cards| cards.capacity != capacity) {
-      self.cards = Some(GrassCards::new(device, capacity));
     }
 
     // `dm_current_size`, `dm_current_fade` and `d_size`, from `r__detail_radius` and `r__detail_density`.
@@ -275,6 +278,11 @@ impl GrassView {
       },
       _pad: [0.0; 2],
     };
+  }
+
+  /// Whether the cards stand for anything this frame: traced, drawn into the sun's cascades, or both.
+  fn is_card_standing(&self) -> bool {
+    self.is_card_traced || self.card_cascade_reach.is_some()
   }
 
   /// The cards as an instance of the view's own top level, where the view traces them this frame: for the grass's
@@ -414,7 +422,8 @@ impl GrassView {
       return None;
     };
 
-    if !self.is_drawn {
+    // Cards only held for the water's trace stand for nothing this frame.
+    if !self.is_drawn || !self.is_card_standing() {
       return None;
     }
 
@@ -553,6 +562,12 @@ impl GrassView {
   #[cfg(test)]
   pub(crate) fn get_generation(&self) -> u32 {
     self.values.generation
+  }
+
+  /// Triangles the cards hold at most, none where none are kept.
+  #[cfg(test)]
+  pub(crate) fn get_card_capacity(&self) -> Option<u32> {
+    self.cards.as_ref().map(|cards| cards.capacity)
   }
 
   /// Writes into `applied` the grass as planted by `settings`, none where none is.
