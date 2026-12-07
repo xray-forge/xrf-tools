@@ -69,7 +69,8 @@ export const visualsCommands = {
   restoreModel: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<SelectedVisualDescription>>(EVisualsCommand.RESTORE_MODEL, { tool }),
   /**
-   * Draw the open model in a viewport, `detail` down its collapse chain, its textures read by the renderer; no session
+   * Draw the open model in a viewport, `detail` down its collapse chain, its textures read by the renderer with its
+   * tree's shader overrides; no session
    * draws none. Answers the scene drawn, which the viewport's load reports name, or none. Off the main thread, as every
    * show is, its ticket taken first so a model asked for later is never replaced by this one.
    */

@@ -305,7 +305,8 @@ export const levelsCommands = {
   /** Write a level view as its JSON text to the JSON file the page names. */
   saveView: (path: string, text: string) => __TAURI_INVOKE<null>(ELevelsCommand.SAVE_VIEW, { path, text }),
   /**
-   * Draw the open level in a viewport, its sectors and textures read by the renderer; no session draws none. Answers
+   * Draw the open level in a viewport, its sectors and textures read by the renderer, with its tree's shader overrides;
+   * no session draws none. Answers
    * the scene drawn, which the viewport's load reports name, or none. The source may resolve the level's surfaces, so
    * it is made on the pool, after the ticket that keeps a level asked for later from being replaced by this one.
    */
@@ -315,7 +316,8 @@ export const levelsCommands = {
    * Draw the open scene in a viewport, or nothing without a session; answers the drawn scene's id, which the viewport's
    * load reports carry, or none.
    *
-   * Each object's model is compiled from its `.object` on demand, with textures from the scene's game data. A later show
+   * Each object's model is compiled from its `.object` on demand, with textures and shader overrides from the scene's
+   * game data. A later show
    * on the same viewport wins over this one.
    */
   showScene: (viewport: RenderViewportId, sessionId: SessionId | null) =>
