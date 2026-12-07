@@ -34,8 +34,8 @@ hold each schema's enums and bounds against the wire types and constants. `game_
 apply one check. The tool list is built once.
 
 Failures (`GameFailure`) say who failed in their first words: `The bridge refused: ` (an argument, a bound, no game,
-no log, a stale attach file), `The game refused: ` (the game's own answer), or a sentence naming the game when it is
-lost (`The game did not answer in time: ...`, `The game exited with exit code 2 ...`, `The attached game is gone ...`).
+no log, a stale attach file), `The game refused: ` (the game's own answer), a sentence naming a check the game ran that
+did not pass (`The replay parted from its recording ...`), or a sentence naming the game when it is lost (`The game did not answer in time: ...`, `The game exited with exit code 2 ...`, `The attached game is gone ...`).
 
 | Tool                 | Does                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------- |
@@ -61,7 +61,8 @@ captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status
 
 `game_verify_replay` starts the game on a `replay` with `--fast-forward`, `--exit-at-end` and window input off, waits up
 to `timeout_s` (600 by default) for it to exit, and answers by the exit code: 0 passed, 2
-(`GameLaunch::PARTED_EXIT_CODE`) parted from the recording, with the seconds taken and the log's lines about the replay.
+(`GameLaunch::PARTED_EXIT_CODE`) a failed call saying it parted from the recording, either with the seconds taken and
+the log's lines about the replay.
 Any other exit fails with the log's errors. With `record` the replay is recorded again with this build's digests.
 
 `game_attach` finds `attach.json` beside the game executable or in its local data. A file whose process no longer runs

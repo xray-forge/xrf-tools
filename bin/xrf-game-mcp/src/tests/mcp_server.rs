@@ -403,6 +403,11 @@ fn says_who_refused_once_and_with_no_second_prefix() {
     GameFailure::Game(String::from("a pose needs a running game")).to_string(),
     "The game refused: a pose needs a running game"
   );
+  // A check that did not pass says so in its own sentence, nobody having refused.
+  assert_eq!(
+    GameFailure::Check(String::from("The replay parted from its recording")).to_string(),
+    "The replay parted from its recording"
+  );
 }
 
 /// Returns the variants serde lists for `T` when `wrap` gives an unknown name.

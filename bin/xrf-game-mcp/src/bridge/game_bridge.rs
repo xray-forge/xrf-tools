@@ -135,14 +135,15 @@ impl GameBridge {
   }
 
   /// Replays the recording `launch` names to its end as a check, fast-forwarded with window input off, and answers
-  /// how it went once the game exits there: within `within`, the exit code its verdict gave (0 when every digest
-  /// matched or it was recorded again, [`GameLaunch::PARTED_EXIT_CODE`] when it parted), the seconds taken, and the
-  /// log's lines about the replay. The game started is never left driven.
+  /// once the game exits there within `within`: passed when every digest matched or it was recorded again (exit code
+  /// 0), with the seconds taken and the log's lines about the replay. The game started is never left driven.
   ///
   /// # Errors
   ///
-  /// Returns an error when `launch` is refused or names no replay, a game is already driven, the game cannot start,
-  /// exits otherwise (its log's errors said), or does not end within `within`, which stops it.
+  /// Returns a failed check ([`GameFailure::Check`]) with the same lines when the replay parted from its recording
+  /// ([`GameLaunch::PARTED_EXIT_CODE`]); an error when `launch` is refused or names no replay, a game is already
+  /// driven, the game cannot start, exits otherwise (its log's errors said), or does not end within `within`, which
+  /// stops it.
   pub fn verify_replay(&mut self, launch: &GameLaunch, within: Duration) -> Result<String, GameFailure> {
     let checked: GameLaunch = GameLaunch {
       is_fast_forward: true,
@@ -176,11 +177,9 @@ impl GameBridge {
       )));
     };
     let taken: f32 = started.elapsed().as_secs_f32();
-    let said: String = match exit.code {
-      Some(0) => format!("The replay passed in {taken:.1} s"),
-      Some(code) if code == i32::from(GameLaunch::PARTED_EXIT_CODE) => {
-        format!("The replay parted from its recording, its end reached in {taken:.1} s")
-      }
+    let is_passed: bool = match exit.code {
+      Some(0) => true,
+      Some(code) if code == i32::from(GameLaunch::PARTED_EXIT_CODE) => false,
       _ => {
         return Err(GameFailure::Lost(format!(
           "The game exited with {exit} before the replay's verdict, after {taken:.1} s. {}",
@@ -201,7 +200,13 @@ impl GameBridge {
       )
       .unwrap_or_else(|error| format!("Its log does not read: {error}"));
 
-    Ok(self.tell_newer(format!("{said} ({exit}).\n{lines}")))
+    if is_passed {
+      Ok(self.tell_newer(format!("The replay passed in {taken:.1} s ({exit}).\n{lines}")))
+    } else {
+      Err(GameFailure::Check(format!(
+        "The replay parted from its recording, its end reached in {taken:.1} s ({exit}).\n{lines}"
+      )))
+    }
   }
 
   /// Attaches to a game started with `--listen`, from the first attach file found, and confirms it answers. A file

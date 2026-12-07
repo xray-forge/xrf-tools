@@ -171,11 +171,11 @@ impl McpTools {
       {
         "name": "game_verify_replay",
         "description": "Check that a recording replays on this build: start the game on it fast-forwarded, window \
-          input off, wait for the game to exit at the recording's end and answer its verdict: passed (every state \
-          digest matched, exit code 0) or parted from the recording (exit code 2), the seconds taken, and the log's \
-          lines about the replay, the tick it parted by among them. With `record`, the replay is recorded again to \
-          that file with this build's digests and passes however they moved: how a recording is kept once a change \
-          moved the state on purpose. A game that ends otherwise, or not within `timeout_s`, fails with its log's \
+          input off, wait for the game to exit at the recording's end and answer its verdict with the seconds taken \
+          and the log's lines about the replay: passed (every state digest matched, exit code 0), or a failed call \
+          opening `The replay parted from its recording` (exit code 2), the tick it parted by among the lines. With \
+          `record`, the replay is recorded again to that file with this build's digests and passes however they \
+          moved: how a recording is kept once a change moved the state on purpose. A game that ends otherwise, or not within `timeout_s`, fails with its log's \
           errors. Refused while a game is driven; no game is left driven after.",
         "inputSchema": {
           "type": "object",

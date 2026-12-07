@@ -57,8 +57,8 @@ impl McpServer {
     (the default) is the frame the window shows, panels and overlays included; `clean` the world alone, a debug view \
     still shown; its answer carries the metadata the PNG holds. A game that dies is said so \
     by the next tool, with its exit and its last errors; game_start then starts a new one. A failed call starts with \
-    `The bridge refused:` (an argument, a bound, no game) or `The game refused:` (the game's own answer), or says the \
-    game is gone or did not answer. Every tool refuses an argument it does not list and a value past its bound. \
+    `The bridge refused:` (an argument, a bound, no game) or `The game refused:` (the game's own answer), says how a \
+    check did not pass (game_verify_replay's `The replay parted`), or says the game is gone or did not answer. Every tool refuses an argument it does not list and a value past its bound. \
     Ending this session detaches from a game attached to, which plays on, and quits one game_start started.";
 
   /// Creates a server whose tools drive the game through `bridge`.
