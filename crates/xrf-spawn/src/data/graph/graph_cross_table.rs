@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use xrf_chunk::{
   CHUNK_SIZE_FIELD_SIZE, ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkSizePackedIterator,
-  ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
+  ChunkWriter, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::{assert_length, narrow_format_size};
@@ -33,22 +33,14 @@ impl GraphCrossTable {
   /// The header's bytes: version, both counts and both GUIDs.
   pub const HEADER_SIZE: u64 = 4 + 4 + 4 + 16 + 16;
 
-  /// Import cross tables from a separate gct chunk file; an empty file, as a graph of no level exports, holds none.
+  /// Import cross tables from a separate gct chunk file, read as [`ChunkReadWriteList::read_list`] reads them; an empty
+  /// file, as a graph of no level exports, holds none.
   pub fn import_list(file: &mut File) -> XrfResult<Vec<Self>> {
-    let mut cross_tables: Vec<Self> = Vec::new();
-
     if file.metadata()?.len() == 0 {
-      return Ok(cross_tables);
+      return Ok(Vec::new());
     }
 
-    for cross_table_reader in ChunkSizePackedIterator::from_current(&mut ChunkReader::from_file(file.try_clone()?)?) {
-      let mut cross_table_reader: ChunkReader<InMemoryChunkDataSource> = cross_table_reader?;
-
-      cross_tables.push(cross_table_reader.read_xr()?);
-      cross_table_reader.assert_read("Expect cross table chunk to be ended")?;
-    }
-
-    Ok(cross_tables)
+    Self::read_list(&mut ChunkReader::from_file(file.try_clone()?)?)
   }
 
   /// Export cross-tables as a separate gct chunk file's bytes.
