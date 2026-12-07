@@ -34,8 +34,9 @@ export enum ESpawnCommand {
 /** Commands */
 export const spawnCommands = {
   /**
-   * Build and write a game spawn from a game's levels, as `spawn build` does, as a job cancellable until it writes. The
-   * game's configs are read with the DLTX patch dialect where `is_dltx` asks, as `spawn build --dltx` does.
+   * Build a game spawn from a game's levels, as `spawn build` does, as a job cancellable until it writes, and publish it
+   * as a commit when mounted. The game's configs are read with the DLTX patch dialect where `is_dltx` asks, as
+   * `spawn build --dltx` does.
    */
   buildSpawn: (request: GameSpawnRequest, isDltx: boolean, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<SpawnBuildResult>(ESpawnCommand.BUILD_SPAWN, { request, isDltx, jobId, progress }),
