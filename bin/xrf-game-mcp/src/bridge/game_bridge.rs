@@ -66,8 +66,8 @@ impl GameBridge {
     self
   }
 
-  /// Creates a bridge over the game built beside it, with logs and attach file in the game's folder beside the
-  /// executables, else its local data directory; it reports newer bridge builds (`GameBridgeBuild`).
+  /// Creates a bridge over the game built beside it, with logs and attach file in `appdata` beside the executables,
+  /// else its local data directory; it reports newer bridge builds (`GameBridgeBuild`).
   pub fn locate() -> Self {
     let executable: PathBuf = std::env::current_exe()
       .ok()
