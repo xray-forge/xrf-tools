@@ -14,12 +14,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-windows:
+  build-cli-windows:
     runs-on: windows-latest
 
     steps:
       # Pinned to main rather than the dispatch ref: a dispatch can name any branch, and these artifacts
       # go to the nightly release, which tracks main.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      # No Rust cache: the routine jobs build under relaxed profile settings, so theirs would not match, and an entry
+      # of its own for a build dispatched once or twice a week would only push theirs out of the 10 GB limit.
+      - uses: ./.github/actions/rust-job
+        with:
+          native-sdks: false
+          cache: none
+
+      - name: Record the build timestamp
+        shell: bash
+        run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/node
+
+      # No CARGO_PROFILE_RELEASE_* overrides anywhere in this workflow: the committed profile is the
+      # maximal build, so producing it means leaving it alone.
+      - name: Build and package the CLI
+        run: cargo make package-cli
+
+      - name: Upload the optimized Windows CLI
+        uses: actions/upload-artifact@v7
+        with:
+          if-no-files-found: error
+          name: optimized-windows-cli
+          path: target/package/xrf-cli-windows-x64.zip
+          compression-level: 0
+          retention-days: 1
+
+  build-editor-windows:
+    runs-on: windows-latest
+
+    steps:
       - uses: actions/checkout@v7
         with:
           ref: main
@@ -36,8 +71,6 @@ jobs:
       # Restored, never saved: main's routine build stores it.
       - uses: ./.github/actions/pnpm-store
 
-      # No Rust cache: the routine jobs build under relaxed profile settings, so theirs would not match, and an entry
-      # of its own for a build dispatched once or twice a week would only push theirs out of the 10 GB limit.
       - uses: ./.github/actions/rust-job
         with:
           cache: none
@@ -46,22 +79,8 @@ jobs:
         shell: bash
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
-      # No CARGO_PROFILE_RELEASE_* overrides anywhere in this workflow: the committed profile is the
-      # maximal build, so producing it means leaving it alone.
-      - name: Build and package the CLI
-        run: cargo make package-cli
-
       - name: Build and package the application
         run: cargo make package-editor
-
-      - name: Upload the optimized Windows CLI
-        uses: actions/upload-artifact@v7
-        with:
-          if-no-files-found: error
-          name: optimized-windows
-          path: target/package/xrf-cli-windows-x64.zip
-          compression-level: 0
-          retention-days: 1
 
       - name: Upload the optimized application archive
         uses: actions/upload-artifact@v7
@@ -131,7 +150,7 @@ jobs:
           retention-days: 1
 
   publish-nightly:
-    needs: [ build-windows, build-game-windows, build-cli-linux ]
+    needs: [ build-cli-windows, build-editor-windows, build-game-windows, build-cli-linux ]
     runs-on: ubuntu-latest
 
     steps:
@@ -141,7 +160,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: optimized-windows
+          name: optimized-windows-cli
 
       - uses: actions/download-artifact@v8
         with:
