@@ -495,7 +495,7 @@ digest, so a crash loses at most a second.
 
 `GameStateDigest` hashes the state between two ticks: seed and time, every object registry table, A-Life state, the
 game graph level, player movement and the creatures' patrol routes, move requests, statuses and targets, fed to
-`xrf-game-objects` `StateHasher` (FNV-1a over value bytes) through `StateDigest`. Every state type names each field, so a new field does not build until it is digested or skipped with a
+`xrf-game-objects` `StateHasher` (a word-at-a-time hash over value bytes) through `StateDigest`. Every state type names each field, so a new field does not build until it is digested or skipped with a
 reason. Physics is covered through the player it moves, hooks and script callbacks hold functions (what scripts keep
 per object, `ScriptStores`, is digested), and A-Life settings and reports are not step state. A test (`src/tests/game_state_digest.rs`) pins the digest of a fixed flight; when it moves, kept replays
 are recorded again with `--replay <old> --record <new>`.

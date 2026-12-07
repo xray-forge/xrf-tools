@@ -9,7 +9,7 @@ use crate::state::game_state::GameState;
 /// covered through the player it moves.
 ///
 /// Each part of the state implements [`StateDigest`] by naming every field, so a new field does not build until it is
-/// digested or skipped with a reason. A [`StateHasher`] runs FNV-1a over the values, stable across builds, without
+/// digested or skipped with a reason. A [`StateHasher`] hashes the values eight bytes at a time, stable across builds, without
 /// formatting or allocating. A change to the hashed data parts older recordings at their first digest; a test pins the
 /// digest of a fixed state.
 // todo: hash the state's saved bytes instead, once the game's state is written to a save.

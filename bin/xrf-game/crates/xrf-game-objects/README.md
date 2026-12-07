@@ -78,7 +78,7 @@ X-Ray's `CID_Generator` prefers unused ids because its 16-bit ids have no genera
 
 ## State digest
 
-`StateDigest` feeds a `StateHasher` (64-bit FNV-1a) for the game's state digest; it lives here because every state
+`StateDigest` feeds a `StateHasher` (64-bit, eight little-endian bytes a multiply) for the game's state digest; it lives here because every state
 crate depends on this one. Encoding is fixed: little-endian integers and `u64` lengths, floats by bits (so `-0.0` and
 `0.0` differ and every NaN is one value), length-prefixed text and sequences, tagged `Option`s and enums with explicit
 tags, and only ordered collections. Every registry table and record destructures itself with each field named, so new

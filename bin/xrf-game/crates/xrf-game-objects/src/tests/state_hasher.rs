@@ -10,33 +10,81 @@ fn hash_of<T: StateDigest + ?Sized>(value: &T) -> u64 {
   StateHasher::hash_of(value)
 }
 
-#[test]
-fn hashes_bytes_as_fnv_1a_of_64_bits() {
+fn hash_of_bytes(bytes: &[u8]) -> u64 {
   let mut hasher: StateHasher = StateHasher::default();
 
-  assert_eq!(hasher.get_hash(), StateHasher::OFFSET_BASIS);
+  hasher.write_bytes(bytes);
 
-  // FNV-1a's published 64-bit value of "a".
-  hasher.write_bytes(b"a");
-  assert_eq!(hasher.get_hash(), 0xaf63_dc4c_8601_ec8c);
+  hasher.get_hash()
+}
+
+/// The values every recording's digests rest on: a change here moves every digest.
+#[test]
+fn pins_the_hash_of_nothing_a_byte_and_more_than_a_word() {
+  assert_eq!(StateHasher::default().get_hash(), PINNED_EMPTY);
+  assert_eq!(hash_of_bytes(b"a"), PINNED_A);
+  assert_eq!(hash_of_bytes(b"stalker_zaton"), PINNED_LONGER);
+}
+
+const PINNED_EMPTY: u64 = 0x832f_f0d4_5093_5050;
+const PINNED_A: u64 = 0x71f5_4ed1_5c2c_7cc8;
+const PINNED_LONGER: u64 = 0xeeae_b0d4_dcd7_d269;
+
+#[test]
+fn hashes_the_byte_stream_whatever_writes_it_arrives_in() {
+  let bytes: Vec<u8> = (0..=40).collect();
+  let whole: u64 = hash_of_bytes(&bytes);
+
+  for split in [
+    &[1, 2, 3, 4, 5, 6, 7][..],
+    &[1, 7, 8, 9],
+    &[3, 3, 3, 3, 3],
+    &[16, 1],
+    &[0, 40],
+  ] {
+    let mut hasher: StateHasher = StateHasher::default();
+    let mut rest: &[u8] = &bytes;
+
+    for size in split {
+      let (head, tail): (&[u8], &[u8]) = rest.split_at(*size);
+
+      hasher.write_bytes(head);
+      rest = tail;
+    }
+
+    hasher.write_bytes(rest);
+    assert_eq!(hasher.get_hash(), whole, "split as {split:?}");
+  }
+}
+
+#[test]
+fn tells_trailing_zeros_apart_by_the_count_of_bytes() {
+  assert_ne!(hash_of_bytes(b""), hash_of_bytes(&[0]));
+  assert_ne!(hash_of_bytes(b"a"), hash_of_bytes(b"a\0"));
+  assert_ne!(hash_of_bytes(&[0; 8]), hash_of_bytes(&[0; 16]));
+}
+
+#[test]
+fn reads_the_hash_without_ending_the_stream() {
+  let mut hasher: StateHasher = StateHasher::default();
+
+  hasher.write_bytes(b"abc");
+
+  let midway: u64 = hasher.get_hash();
+
+  hasher.write_bytes(b"defghij");
+  assert_eq!(midway, hash_of_bytes(b"abc"));
+  assert_eq!(hasher.get_hash(), hash_of_bytes(b"abcdefghij"));
 }
 
 #[test]
 fn writes_integers_as_their_little_endian_bytes_and_lengths_as_u64s() {
-  let bytes = |bytes: &[u8]| -> u64 {
-    let mut hasher: StateHasher = StateHasher::default();
-
-    hasher.write_bytes(bytes);
-
-    hasher.get_hash()
-  };
-
-  assert_eq!(hash_of(&0x0102_u16), bytes(&[0x02, 0x01]));
-  assert_eq!(hash_of(&-2_i32), bytes(&[0xfe, 0xff, 0xff, 0xff]));
+  assert_eq!(hash_of(&0x0102_u16), hash_of_bytes(&[0x02, 0x01]));
+  assert_eq!(hash_of(&-2_i32), hash_of_bytes(&[0xfe, 0xff, 0xff, 0xff]));
   assert_eq!(hash_of(&3_usize), hash_of(&3_u64));
-  assert_eq!(hash_of(&true), bytes(&[1]));
-  assert_eq!(hash_of(&false), bytes(&[0]));
-  assert_eq!(hash_of("ab"), bytes(&[2, 0, 0, 0, 0, 0, 0, 0, b'a', b'b']));
+  assert_eq!(hash_of(&true), hash_of_bytes(&[1]));
+  assert_eq!(hash_of(&false), hash_of_bytes(&[0]));
+  assert_eq!(hash_of("ab"), hash_of_bytes(&[2, 0, 0, 0, 0, 0, 0, 0, b'a', b'b']));
 }
 
 #[test]
