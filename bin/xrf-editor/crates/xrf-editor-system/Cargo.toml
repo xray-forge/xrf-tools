@@ -20,6 +20,7 @@ xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-cache = { workspace = true }
+xrf-directories = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-renderer = { workspace = true }

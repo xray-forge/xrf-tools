@@ -47,9 +47,6 @@ impl GameBridge {
   /// Log lines about a verified replay its answer quotes, the verdict last.
   const VERDICT_LINES: usize = 12;
 
-  /// Game's own folder name under `appdata`.
-  const FOLDER: &'static str = "xrf-game";
-
   /// Creates a bridge over game `executable`, its `logs`, and candidate `attach_files`.
   pub fn new(executable: PathBuf, logs: GameLogs, attach_files: Vec<PathBuf>) -> Self {
     Self {
@@ -78,10 +75,9 @@ impl GameBridge {
       .unwrap_or_default()
       .join(format!("xrf-game{}", std::env::consts::EXE_SUFFIX));
     let data: DataDirectories = DataDirectories::for_identifier(GameLogs::IDENTIFIER);
-    let attach_files: Vec<PathBuf> = DataDirectories::get_writable_executable_directory()
-      .map(|directory| directory.join(DataDirectories::APP_DATA_DIRECTORY).join(Self::FOLDER))
+    let attach_files: Vec<PathBuf> = data
+      .get_app_data_directories()
       .into_iter()
-      .chain(data.get_local_data().map(PathBuf::from))
       .map(|directory| directory.join(GameAttach::FILE_NAME))
       .collect();
 

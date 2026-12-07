@@ -20,19 +20,20 @@ fn root(name: &str) -> PathBuf {
   path
 }
 
-/// Every file of the application's data directory is measured into its kind, by where it lies; only the renderer's
-/// cache may be cleared.
+/// Every file of the application's data directory is measured into its kind, by where it lies, the game's caches
+/// beside the application's among the other caches; only the renderer's cache may be cleared.
 #[test]
 fn the_application_storage_is_measured_by_kind() {
   let root: PathBuf = root("storage");
 
   for (path, bytes) in [
-    ("cache/renderer/vulkan_pipelines", 100),
-    ("cache/renderer/shaders/a.bin", 50),
-    ("cache/renderer/shaders/b.bin", 20),
-    ("cache/thumbnails/a.png", 7),
-    ("cache/.tidied", 0),
-    ("cache/.lock", 0),
+    ("cache/editor/renderer/vulkan_pipelines", 100),
+    ("cache/editor/renderer/shaders/a.bin", 50),
+    ("cache/editor/renderer/shaders/b.bin", 20),
+    ("cache/editor/thumbnails/a.png", 7),
+    ("cache/editor/.tidied", 0),
+    ("cache/editor/.lock", 0),
+    ("cache/game/renderer/vulkan_pipelines", 5),
     ("logs/xrf-editor.log", 3),
     ("preferences.json", 2),
     ("level-viewer/screenshots/a.png", 40),
@@ -56,14 +57,14 @@ fn the_application_storage_is_measured_by_kind() {
     measured,
     [
       (EditorStorageKind::RendererCache, 170, 3),
-      (EditorStorageKind::OtherCaches, 7, 1),
+      (EditorStorageKind::OtherCaches, 12, 2),
       (EditorStorageKind::Logs, 3, 1),
       (EditorStorageKind::Preferences, 2, 1),
       (EditorStorageKind::SavedFiles, 100, 2),
       (EditorStorageKind::Other, 1, 1),
     ]
   );
-  assert_eq!(usage.bytes, 283);
+  assert_eq!(usage.bytes, 288);
   assert!(usage.areas.iter().all(|area| area.last_used.is_some()));
   assert!(
     EditorStorageKind::ALL

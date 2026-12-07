@@ -8942,6 +8942,7 @@ dependencies = [
  "windows",
  "xrf-build-info",
  "xrf-cache",
+ "xrf-directories",
  "xrf-editor-core",
  "xrf-editor-render",
  "xrf-env-flags",

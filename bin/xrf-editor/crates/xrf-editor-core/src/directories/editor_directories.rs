@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use xrf_cache::AppCache;
-use xrf_directories::DataDirectories;
+use xrf_directories::{DataCache, DataDirectories};
 
 /// Application write locations from `xrf-directories` (`appdata` beside the executable when writable, else local data)
 /// and what it keeps there. Each kind is a list of candidates, best first.
@@ -16,9 +16,6 @@ impl EditorDirectories {
 
   /// Directory, beside the executable or in the local data directory, for everything tools write.
   pub const OUTPUT_DIRECTORY: &'static str = "target";
-
-  /// Directory within the application's own data that caches rebuilt from nothing are kept in.
-  pub const CACHE_DIRECTORY: &'static str = "cache";
 
   /// Directory within the application's own data the logs are kept in.
   pub const LOGS_DIRECTORY: &'static str = DataDirectories::LOGS_DIRECTORY;
@@ -80,13 +77,14 @@ impl EditorDirectories {
       .map(|directory| directory.join(Self::PREFERENCES_FILE))
   }
 
-  /// The directory the caches are kept in (`AppCache`), in the best of the application's own data directories.
+  /// The directory the caches are kept in (`AppCache`), `cache/editor` in the best of the application's own data
+  /// directories.
   pub fn get_cache_root(&self) -> Option<PathBuf> {
     self
       .get_app_data_directories()
       .into_iter()
       .next()
-      .map(|directory| directory.join(Self::CACHE_DIRECTORY))
+      .map(|directory| directory.join(DataCache::Editor.get_path()))
   }
 
   /// Returns the caches over the cache folder only, so prunes never touch saved files, logs or exports; `None` without

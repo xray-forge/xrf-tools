@@ -263,7 +263,7 @@ General menu and the bridge `capture` take one.
   free camera and in a replay. While the level opens the console answers that no game runs.
 - `GameScreenshotWriter`, one thread (`xrf-screenshots`), waits up to 10 s for the frame, encodes and writes it, so the
   main thread never waits. At most eight shots wait; more are refused with a reason.
-- Files are `ss_<date>_<time>_(<level>).png` in local time under `appdata/xrf-game/screenshots/`, bridge captures
+- Files are `ss_<date>_<time>_(<level>).png` in local time under `appdata/screenshots/`, bridge captures
   `capture_...` under `captures/`. A file is staged and hard-linked under the first free name (`-2` and on within a
   second), so nothing is replaced or left half written.
 - The PNG is tagged sRGB and carries `GameScreenshotMetadata` as JSON in an `iTXt` chunk under `xrf-game`. Player
@@ -288,7 +288,7 @@ failure is answered with its reason alone.
   (a `LogWatch` on the logger, without console echo), or the flow standing at a stage (`menu`, `loading`, `playing`,
   `GameFlowStage`), within its own timeout. It fails at once when the loop is paused short of a tick or time goal, or
   stopped. A goal met before its `console` line answered is held until it does.
-- `capture` takes a [screenshot](#screenshots), `tools` unless `clean` is asked, into `appdata/xrf-game/captures/`,
+- `capture` takes a [screenshot](#screenshots), `tools` unless `clean` is asked, into `appdata/captures/`,
   answering `path`, `widthPx`, `heightPx`, `sizeBytes` and `metadata`.
 - `console` and `quit` run a line and quit. A console line, loop read or capture waits at most 35 s, past the bridge
   30 s.
@@ -526,9 +526,10 @@ and ends when it stops.
 
 ## Files
 
-- Game files live under `appdata/xrf-game/` beside the executable when writable, else in the local data directory
-  (`com.xrf.game`): `settings.ltx`, `cache/` (renderer pipeline cache), `screenshots/`, `captures/` and `crashes/`
-  (`GameDirectories`).
+- Game files live in `appdata/` beside the executable when writable, as X-Ray keeps its own there, else in the local
+  data directory (`com.xrf.game`): `settings.ltx`, `cache/game/` (renderer pipeline cache), `screenshots/`, `captures/`
+  and `crashes/` (`GameDirectories`). The editor shares that `appdata/`: the logs are both apps', and its caches are in
+  `cache/editor/`, since each app prunes only its own.
 - A run that ends in an error or a panic saves a crash report in `crashes/<UTC time>.<process>/`: `report.txt` (time,
   uptime, version, system, command line, the error and the first panic with its backtrace) and copies of the run's log
   and `settings.ltx`, so the crash outlives the logs' pruning. The newest 10 are kept (`GameCrashReports`). A run a

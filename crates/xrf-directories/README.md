@@ -15,6 +15,9 @@ install, otherwise to the system's local data directory. The editor and the game
   directly.
 - `get_app_data_directories()` lists candidate data directories, best first. `get_logs_directories()` lists the `logs`
   folder in each; applications sharing an `appdata` share it.
+- `DataCache::Game` and `DataCache::Editor` name each application's caches, `cache/game` and `cache/editor` within a
+  data directory (`get_path()`), apart because each application prunes only its own. `DataCache::find(relative)` tells
+  which caches a path within a data directory lies in.
 - `get_writable_executable_directory()` checks once per run whether the executable's directory is writable, by writing
   and removing a probe file, so every caller gets the same answer.
 

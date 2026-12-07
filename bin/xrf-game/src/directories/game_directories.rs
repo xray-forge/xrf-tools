@@ -1,10 +1,11 @@
 use std::path::PathBuf;
 
 use xrf_cache::AppCache;
-use xrf_directories::DataDirectories;
+use xrf_directories::{DataCache, DataDirectories};
 
-/// Game write locations: own files under `appdata/xrf-game/` beside the executable when writable, else local data, crash
-/// reports among them; logs in `appdata/logs/`, shared with the desktop app.
+/// Game write locations: its files in `appdata` beside the executable when writable, else local data, as X-Ray keeps
+/// its own there, crash reports among them. It shares `appdata` with the desktop app: the logs in `appdata/logs/` are
+/// both apps', and its caches are in `cache/game/`, apart from the app's, since each prunes its own.
 pub struct GameDirectories {
   data: DataDirectories,
 }
@@ -13,14 +14,8 @@ impl GameDirectories {
   /// Bundle identifier naming the local data directory, after the tools' `com.xrf.editor`.
   pub const IDENTIFIER: &'static str = "com.xrf.game";
 
-  /// Game folder within `appdata`, apart from the desktop app's.
-  pub const FOLDER: &'static str = "xrf-game";
-
   /// Settings file name.
   pub const SETTINGS_FILE: &'static str = "settings.ltx";
-
-  /// Cache folder, holding the renderer's pipeline cache among others.
-  pub const CACHE_DIRECTORY: &'static str = "cache";
 
   /// Bridge capture folder.
   pub const CAPTURES_DIRECTORY: &'static str = "captures";
@@ -45,12 +40,9 @@ impl GameDirectories {
     }
   }
 
-  /// Returns own file directories, best first: writable `appdata/xrf-game` beside the executable, then local data.
+  /// Returns own file directories, best first: writable `appdata` beside the executable, then local data.
   pub fn get_own_directories(&self) -> Vec<PathBuf> {
-    Self::order_own_directories(
-      DataDirectories::get_writable_executable_directory(),
-      self.data.get_local_data().map(PathBuf::from),
-    )
+    self.data.get_app_data_directories()
   }
 
   /// Returns log directories, best first, shared with the desktop app.
@@ -58,14 +50,19 @@ impl GameDirectories {
     self.data.get_logs_directories()
   }
 
-  /// Returns caches over the best own directory's `cache` folder only, since pruning removes files there; `None`
-  /// without an own directory.
-  pub fn get_cache(&self) -> Option<AppCache> {
+  /// Returns the caches' directory, `cache/game` in the best own directory, if any.
+  pub fn get_cache_root(&self) -> Option<PathBuf> {
     self
       .get_own_directories()
       .into_iter()
       .next()
-      .map(|directory| AppCache::new(directory.join(Self::CACHE_DIRECTORY)))
+      .map(|directory| directory.join(DataCache::Game.get_path()))
+  }
+
+  /// Returns caches over [`Self::get_cache_root`] only, since pruning removes files there; `None` without an own
+  /// directory.
+  pub fn get_cache(&self) -> Option<AppCache> {
+    self.get_cache_root().map(AppCache::new)
   }
 
   /// Returns the capture directory in the best own directory, if any.
@@ -106,14 +103,6 @@ impl GameDirectories {
       .get_own_directories()
       .into_iter()
       .map(|directory| directory.join(Self::SETTINGS_FILE))
-      .collect()
-  }
-
-  pub(crate) fn order_own_directories(executable: Option<PathBuf>, local_data: Option<PathBuf>) -> Vec<PathBuf> {
-    executable
-      .map(|directory| directory.join(DataDirectories::APP_DATA_DIRECTORY).join(Self::FOLDER))
-      .into_iter()
-      .chain(local_data)
       .collect()
   }
 }
