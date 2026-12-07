@@ -9,4 +9,7 @@ pub(crate) struct LevelBuildBreakableExport {
   pub(crate) entities: Vec<AlifeObject>,
   /// Each part refused, by its name, with why.
   pub(crate) findings: Vec<(String, String)>,
+  /// Faces the parts' skeletons left out: degenerate ones and duplicates, a two-sided face's mirror included, which the
+  /// editor logs and leaves out too ("duplicate(degenerate) face(s)").
+  pub(crate) dropped_faces: usize,
 }

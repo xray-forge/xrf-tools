@@ -92,8 +92,8 @@ impl LevelBuildBreakables {
     self.parts.add_object(placed, object, game_materials)
   }
 
-  /// A breakable of each part, numbered by part. A part with a face sharing no edge with another is refused, as the
-  /// Build refuses it.
+  /// A breakable of each part, numbered by part. A part with a face sharing no edge with another, or with a shader and
+  /// texture whose faces all drop out of its skeleton, is refused, as the Build refuses it.
   ///
   /// # Errors
   ///
@@ -103,16 +103,25 @@ impl LevelBuildBreakables {
       parts: Vec::new(),
       entities: Vec::new(),
       findings: Vec::new(),
+      dropped_faces: 0,
     };
 
     let groups: LevelBuildPartGroups = self.parts.group();
 
     for (index, part) in groups.parts.iter().enumerate() {
       let (name, path) = LevelBreakableConversion::get_part_names(index);
+      let prepared: PreparedPart = match self.prepare(&groups, part) {
+        Ok(prepared) => prepared,
+        Err(reason) => {
+          export.findings.push((name, reason));
+          continue;
+        }
+      };
 
-      match self.prepare(&groups, part) {
-        Ok(prepared) => {
-          export.parts.push(self.build_part(path, part, &prepared)?);
+      match self.build_part(path, part, &prepared)? {
+        Ok(built) => {
+          export.dropped_faces += built.geometry.dropped_faces;
+          export.parts.push(built);
           export.entities.push(Self::get_entity(&name, &prepared.frame));
         }
         Err(reason) => export.findings.push((name, reason)),
@@ -261,8 +270,18 @@ impl LevelBuildBreakables {
   }
 
   /// `SBPart::Export`: a rigid skeleton of a bone per fragment, every bone a child of the first. Each bone's physics
-  /// box is the box around its vertices, and its mass the area it grew.
-  fn build_part(&self, path: String, part: &[usize], prepared: &PreparedPart) -> XrfResult<LevelBuildBreakablePart> {
+  /// box is the box around its vertices, and its mass the area it grew. Refused, with why, where every face of a shader
+  /// and texture drops out of the skeleton, which leaves the editor an empty split ("Degenerate part found").
+  ///
+  /// # Errors
+  ///
+  /// Returns an error where the skeleton does not build.
+  fn build_part(
+    &self,
+    path: String,
+    part: &[usize],
+    prepared: &PreparedPart,
+  ) -> XrfResult<Result<LevelBuildBreakablePart, String>> {
     let mut builder: SkeletonGeometryBuilder = SkeletonGeometryBuilder::of_faces(prepared.bounds);
 
     for (index, face) in part.iter().enumerate() {
@@ -281,6 +300,13 @@ impl LevelBuildBreakables {
     }
 
     let geometry: SkeletonGeometry = builder.finish(TangentMethod::ActorEditor)?;
+
+    if let Some(texture) = geometry.emptied_textures.first() {
+      return Ok(Err(format!(
+        "every face of texture '{texture}' drops out as degenerate or a duplicate (\"Degenerate part found\")"
+      )));
+    }
+
     let mut bones: Vec<EditableBone> = prepared
       .fragments
       .iter()
@@ -298,7 +324,7 @@ impl LevelBuildBreakables {
       bone.shape.obb = obb;
     }
 
-    Ok(LevelBuildBreakablePart {
+    Ok(Ok(LevelBuildBreakablePart {
       path,
       object: EditableObjectFile {
         flags: 0,
@@ -316,7 +342,7 @@ impl LevelBuildBreakables {
         layout: ChunkLayout::default(),
       },
       geometry,
-    })
+    }))
   }
 
   /// A fragment's bone, named by its number, with a breakable joint of no kind.

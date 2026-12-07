@@ -243,7 +243,7 @@ impl LevelBuildExporter {
 
     stats.faces = geometry.faces.len();
     stats.skipped_faces = geometry.skipped_faces;
-    stats.invalid_faces = geometry.invalid_faces;
+    stats.invalid_faces = geometry.invalid_faces + breakables.dropped_faces;
     stats.static_lights = lights.static_lights.len();
     stats.dynamic_lights = lights.dynamic_lights.len();
     stats.glows = glows.len();

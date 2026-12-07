@@ -15,7 +15,7 @@ pub struct LevelBuildStats {
   /// Faces of occluder, breakable and climbable surfaces, which other exports take.
   pub skipped_faces: usize,
   /// Faces of no area left out: the objects' faces, which the Build drops, and the wall marks' triangles, which xrLC
-  /// would stop on.
+  /// would stop on; and the breakables' degenerate and duplicate faces, which their export drops.
   pub invalid_faces: usize,
   pub static_lights: usize,
   pub dynamic_lights: usize,

@@ -74,7 +74,7 @@ export type LevelBuildStats = {
   skippedFaces: number;
   /**
    * Faces of no area left out: the objects' faces, which the Build drops, and the wall marks' triangles, which xrLC
-   * would stop on.
+   * would stop on; and the breakables' degenerate and duplicate faces, which their export drops.
    */
   invalidFaces: number;
   staticLights: number;

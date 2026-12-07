@@ -625,6 +625,108 @@ fn makes_a_breakable_of_a_breakable_part_in_the_frame_of_its_box() -> XrfResult 
   Ok(())
 }
 
+fn glass_library() -> GameMtlFile {
+  let mut glass: GameMtlMaterial = GameMtlMaterial::new(9, "materials\\glass");
+
+  glass.flags |= GameMtlMaterial::FLAG_BREAKABLE;
+
+  GameMtlFile::new(vec![glass], Vec::new())
+}
+
+/// A glass pane of four triangles standing in x and y.
+fn glass_pane() -> Vec<[Vector3d; 3]> {
+  let corner = |x: f32, y: f32| Vector3d::new(x, y, 0.0);
+
+  (0..2)
+    .flat_map(|step| {
+      let x: f32 = step as f32 * 0.5;
+
+      [
+        [corner(x, 0.0), corner(x, 1.0), corner(x + 0.5, 1.0)],
+        [corner(x, 0.0), corner(x + 0.5, 1.0), corner(x + 0.5, 0.0)],
+      ]
+    })
+    .collect()
+}
+
+#[test]
+fn counts_the_duplicate_faces_a_breakables_skeleton_leaves_out() -> XrfResult {
+  let library: GameMtlFile = glass_library();
+  let pane: EditableObjectFile = object_of(&glass_pane(), "materials\\glass", 0)?;
+  let mut breakables: LevelBuildBreakables = LevelBuildBreakables::default();
+
+  // The same pane placed twice where it stands: every face of the second is a duplicate of one of the first.
+  breakables.add_object(&placed_at(10.0), &pane, &library)?;
+  breakables.add_object(&placed_at(10.0), &pane, &library)?;
+
+  let export = breakables.into_export()?;
+
+  assert_eq!((export.parts.len(), export.findings.len()), (1, 0), "built");
+  // A duplicate drops only where it falls in its original's fragment: in another, its corners follow another bone, so
+  // pack into vertices of their own, as in the editor.
+  assert!(
+    (1..=4).contains(&export.dropped_faces),
+    "some of the second pane's four faces left out: {}",
+    export.dropped_faces
+  );
+
+  Ok(())
+}
+
+#[test]
+fn refuses_a_breakable_part_whose_faces_of_one_texture_all_drop_out() -> XrfResult {
+  let library: GameMtlFile = glass_library();
+  // A triangle on the pane's left edge of another texture, every point but its lowest then moved just past the edge's
+  // top corner, closer than the skeleton export tells corners apart: whatever faces the decompile made of it collapse.
+  let wing = [[
+    Vector3d::new(0.0, 0.0, 0.0),
+    Vector3d::new(-0.5, 0.5, 0.0),
+    Vector3d::new(0.0, 1.0, 0.0),
+  ]];
+  let mut slivered: EditableObjectFile = object_of(&wing, "materials\\glass", 0)?;
+
+  for surface in slivered.surfaces.iter_mut().flatten() {
+    surface.texture = String::from("glass\\sliver");
+  }
+
+  for point in slivered.meshes.iter_mut().flatten().flat_map(|mesh| &mut mesh.points) {
+    if point.y > 0.25 {
+      *point = Vector3d::new(0.0, 1.000_005, 0.0);
+    }
+  }
+
+  let mut breakables: LevelBuildBreakables = LevelBuildBreakables::default();
+
+  breakables.add_object(
+    &placed_at(10.0),
+    &object_of(&glass_pane(), "materials\\glass", 0)?,
+    &library,
+  )?;
+  // Placed as an object of its own: a build takes a surface by its object's reference and its name.
+  breakables.add_object(
+    &EditableSceneObject {
+      reference: String::from("slivered"),
+      ..placed_at(10.0)
+    },
+    &slivered,
+    &library,
+  )?;
+
+  let export = breakables.into_export()?;
+  let [(name, reason)] = export.findings.as_slice() else {
+    panic!("the one part refused: {:?}", export.findings);
+  };
+
+  assert_eq!(name, "meshes\\brkbl#0");
+  assert!(
+    reason.contains("'glass\\sliver'"),
+    "names the emptied texture: {reason}"
+  );
+  assert!(export.parts.is_empty() && export.entities.is_empty());
+
+  Ok(())
+}
+
 // An unforced rebuild refuses an earlier build's parts, a forced one replaces or removes them; a build of the game
 // files alone owns none.
 #[test]

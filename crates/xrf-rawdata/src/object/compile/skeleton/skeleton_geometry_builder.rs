@@ -201,12 +201,14 @@ impl SkeletonGeometryBuilder {
   /// Returns an error where the tangent pass cannot read a split's faces.
   pub(crate) fn finish(self, tangents: TangentMethod) -> XrfResult<SkeletonGeometry> {
     let mut dropped_faces: usize = 0;
+    let mut emptied_textures: Vec<String> = Vec::new();
     let mut splits: Vec<SkeletonSplit> = Vec::with_capacity(self.splits.len());
 
     for PendingSplit { mut split, packer } in self.splits {
       dropped_faces += packer.get_dropped_faces();
 
       if packer.get_faces().is_empty() {
+        emptied_textures.push(split.texture);
         continue;
       }
 
@@ -246,6 +248,10 @@ impl SkeletonGeometryBuilder {
       }
     }
 
-    Ok(SkeletonGeometry { splits, dropped_faces })
+    Ok(SkeletonGeometry {
+      splits,
+      dropped_faces,
+      emptied_textures,
+    })
   }
 }

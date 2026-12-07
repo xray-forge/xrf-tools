@@ -96,8 +96,8 @@ export type LevelCompileRequest = {
   /** The covers the AI step computes: full ones traced against `build.cform`, or none, needing no `build.cform`. */
   aiCovers: AiMapCovers;
   /**
-   * How finely the light step lights the level: `build.prj`'s settings, or a draft with regenerated sky and sun and
-   * fewer samples. It also decides the sky and sun the geometry step writes to `build.lights`.
+   * How finely the light step lights the level: `build.prj`'s settings, or a draft with a regenerated sun and fewer
+   * samples. It also decides the sun the geometry step writes to `build.lights`.
    */
   lightQuality: LightQuality;
 };
@@ -179,8 +179,9 @@ export enum ELightQuality {
   /** `build.prj`'s own: its sky and sun lights as the editor generated them, its sample counts. */
   SCENE = "scene",
   /**
-   * The cheap estimate: the sky and the sun regenerated at quality 1 (26 and 9 lights), the lightmaps 3 texels a metre
-   * of one sample each, each multi-use model lit from one sample.
+   * The cheap estimate: `build.prj`'s own sky, the sun regenerated at quality 1 (9 lights), the lightmaps 3 texels a
+   * metre of one sample each, each multi-use model lit from one sample. The sky stays at the scene's quality because
+   * it costs little beside the lightmaps' density, and fewer sky directions darken the grass and low bushes.
    */
   DRAFT = "draft",
 }
