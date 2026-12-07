@@ -173,6 +173,7 @@ impl RenderThread {
       asks,
       options,
       output,
+      scale,
       frame,
     } in prepared
     {
@@ -180,7 +181,7 @@ impl RenderThread {
 
       if let (Some(view), Some(scene)) = (view, self.scenes.get(&scene_id)) {
         view.finish_prepare(scene, &gpu.context.device, &mut *encoder, &options, &asks);
-        view.finish_present(scene, &gpu.textures, &options, output);
+        view.finish_present(scene, &gpu.textures, &options, (output, scale));
       }
 
       let Some(mut frame) = frame else {
@@ -460,6 +461,7 @@ impl RenderThread {
       asks,
       options,
       output: *rect,
+      scale,
       frame,
     };
 
@@ -478,6 +480,7 @@ impl RenderThread {
     scene: Option<&LevelScene>,
   ) -> Option<PreparedView> {
     let id: RenderViewportId = viewport.get_id();
+    let scale: f32 = viewport.get_scale();
     let scene: &LevelScene = scene?;
     let ViewportParts {
       capture,
@@ -552,6 +555,7 @@ impl RenderThread {
       asks,
       options,
       output: rect,
+      scale,
       frame,
     })
   }

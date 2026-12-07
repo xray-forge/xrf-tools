@@ -99,6 +99,9 @@ impl OverlaysFeature {
     self.overlays.as_ref()
   }
 
+  /// CSS pixels a selected object's box edges are drawn wide.
+  const BOX_WIDTH: f32 = 1.0;
+
   /// A box's twelve edges as lines in one colour, seen through what is in front.
   fn outline_box(object_box: StaticObjectBox, color: [f32; 3]) -> RenderOverlay {
     let segments: Vec<RenderOverlaySegment> = object_box
@@ -111,6 +114,7 @@ impl OverlaysFeature {
 
     RenderOverlay::Lines {
       segments,
+      width: Self::BOX_WIDTH,
       is_depth_tested: false,
     }
   }

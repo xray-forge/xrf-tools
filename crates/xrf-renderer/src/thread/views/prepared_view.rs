@@ -14,5 +14,7 @@ pub(crate) struct PreparedView {
   pub asks: SceneAsks,
   pub options: RenderViewOptions,
   pub output: RenderRect,
+  /// Device pixels per CSS pixel of the viewport's layout, which the overlays are sized by.
+  pub scale: f32,
   pub frame: Option<ReadiedView>,
 }

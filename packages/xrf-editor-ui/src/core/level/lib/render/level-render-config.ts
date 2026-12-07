@@ -18,7 +18,7 @@ export interface ILevelRenderConfig {
   boundsColor: number;
   /** Colour of the disc drawn where the light comes from. */
   sunColor: number;
-  /** Its width in device pixels. */
+  /** Its width in CSS pixels. */
   sunSize: number;
 }
 

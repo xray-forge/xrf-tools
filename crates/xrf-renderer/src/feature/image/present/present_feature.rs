@@ -25,8 +25,14 @@ pub(crate) struct PresentFeature {
 }
 
 impl PresentFeature {
-  /// Prepares this frame's present into `output`, once every other unit has settled its `inputs`.
-  pub(crate) fn prepare(&mut self, options: &RenderViewOptions, output: RenderRect, inputs: PresentInputs) {
+  /// Prepares this frame's present into `output` at its layout's `scale`, once every other unit has settled its
+  /// `inputs`.
+  pub(crate) fn prepare(
+    &mut self,
+    options: &RenderViewOptions,
+    (output, scale): (RenderRect, f32),
+    inputs: PresentInputs,
+  ) {
     let water = &options.features.water;
 
     // `combine_2` blurs towards the engine's bloom, which is built under the mip chain where a writer may blur.
@@ -44,6 +50,7 @@ impl PresentFeature {
       PresentFrame {
         view: options.mode.debug_view,
         output,
+        scale,
         is_upscaled: inputs.is_upscaled,
         is_occluded: inputs.is_occluded,
         is_indirect: inputs.is_indirect,

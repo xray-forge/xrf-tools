@@ -3,59 +3,56 @@ use xrf_math::glam::Vec3;
 
 use crate::contract::overlay::render_overlay::RenderOverlay;
 use crate::frame::frame_encoder::FrameEncoder;
+use crate::scene::level::page::skeleton_style::SkeletonStyle;
 
-/// A viewport's overlays as their vertices: every line segment's two ends, the points, and the sun's disc, uploaded
-/// once a set; and the skeleton's segments, written again every frame its pose may have moved.
+/// A viewport's overlays as their instances: every line segment, the points, and the sun's disc, uploaded once a set;
+/// and the skeleton's segments, written again every frame its pose may have moved.
 pub(crate) struct LevelOverlays {
   /// The set they were built from.
   pub version: u64,
-  /// Position, then colour with one in `w` where depth tests it, a vertex; and how many vertices.
+  /// Each end's position, then its colour with one in `w` where depth tests it, then the width in CSS pixels, a
+  /// segment; and how many segments.
   pub lines: Option<(wgpu::Buffer, u32)>,
-  /// Position and size, then colour with one in `w` where depth tests it, a point; and how many points.
+  /// Position and size in CSS pixels, then colour with one in `w` where depth tests it, a point; and how many points.
   pub points: Option<(wgpu::Buffer, u32)>,
-  /// Colour, then size in pixels.
+  /// Colour, then size in CSS pixels.
   pub sun: Option<wgpu::Buffer>,
-  /// The skeleton's colour and whether depth tests it, while the set draws one.
-  pub skeleton: Option<([f32; 3], bool)>,
+  /// The skeleton's colour, width and whether depth tests it, while the set draws one.
+  pub skeleton: Option<SkeletonStyle>,
   /// The skeleton's segments as `lines` holds its own, this frame, in a buffer kept while they fit it.
   pub skeleton_lines: Option<(wgpu::Buffer, u32)>,
 }
 
 impl LevelOverlays {
-  /// Floats a line's vertex takes: position, then colour with the depth test in `w`.
-  pub(crate) const LINE_FLOATS: usize = 7;
+  /// Floats a line's end takes: position, then colour with the depth test in `w`, then width.
+  pub(crate) const LINE_END_FLOATS: usize = 8;
+  /// Floats a line segment takes: its two ends.
+  pub(crate) const LINE_FLOATS: usize = 2 * Self::LINE_END_FLOATS;
   /// Floats a point takes: position and size, then colour with the depth test in `w`.
   pub(crate) const POINT_FLOATS: usize = 8;
-  /// Floats the sun takes: colour, then size in pixels.
+  /// Floats the sun takes: colour, then size in CSS pixels.
   pub(crate) const SUN_FLOATS: usize = 4;
 
   pub(crate) fn new(device: &wgpu::Device, overlays: &[RenderOverlay], version: u64) -> Self {
-    let mut vertices: Vec<[f32; Self::LINE_FLOATS]> = Vec::new();
+    let mut lines: Vec<[f32; Self::LINE_FLOATS]> = Vec::new();
     let mut points: Vec<[f32; Self::POINT_FLOATS]> = Vec::new();
     let mut sun: Option<[f32; Self::SUN_FLOATS]> = None;
-    let mut skeleton: Option<([f32; 3], bool)> = None;
+    let mut skeleton: Option<SkeletonStyle> = None;
 
     for overlay in overlays {
       match overlay {
         RenderOverlay::Lines {
           segments,
+          width,
           is_depth_tested,
         } => {
           let tested: f32 = f32::from(u8::from(*is_depth_tested));
 
-          for segment in segments {
-            for (position, color) in segment.ends.iter().zip(&segment.colors) {
-              vertices.push([
-                position[0],
-                position[1],
-                position[2],
-                color[0],
-                color[1],
-                color[2],
-                tested,
-              ]);
-            }
-          }
+          lines.extend(
+            segments
+              .iter()
+              .map(|segment| Self::pack_line(segment.ends, segment.colors, tested, *width)),
+          );
         }
         RenderOverlay::Points {
           positions,
@@ -72,13 +69,23 @@ impl LevelOverlays {
           );
         }
         RenderOverlay::Sun { color, size } => sun = Some([color[0], color[1], color[2], *size]),
-        RenderOverlay::Skeleton { color, is_depth_tested } => skeleton = Some((*color, *is_depth_tested)),
+        RenderOverlay::Skeleton {
+          color,
+          width,
+          is_depth_tested,
+        } => {
+          skeleton = Some(SkeletonStyle {
+            color: *color,
+            width: *width,
+            is_depth_tested: *is_depth_tested,
+          });
+        }
       }
     }
 
     Self {
       version,
-      lines: Self::create_vertices(device, "overlay lines", &vertices),
+      lines: Self::create_vertices(device, "overlay lines", &lines),
       points: Self::create_vertices(device, "overlay points", &points),
       sun: sun.map(|sun| {
         device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -94,19 +101,23 @@ impl LevelOverlays {
 
   /// Takes this frame's skeleton segments, child then parent, in renderer space, while the set draws a skeleton.
   pub(crate) fn set_skeleton(&mut self, device: &wgpu::Device, encoder: &mut FrameEncoder, segments: &[(Vec3, Vec3)]) {
-    let Some((color, is_depth_tested)) = self.skeleton else {
+    let Some(SkeletonStyle {
+      color,
+      width,
+      is_depth_tested,
+    }) = self.skeleton
+    else {
       return;
     };
     let tested: f32 = f32::from(u8::from(is_depth_tested));
-    let vertices: Vec<[f32; Self::LINE_FLOATS]> = segments
+    let lines: Vec<[f32; Self::LINE_FLOATS]> = segments
       .iter()
-      .flat_map(|(child, parent)| [*child, *parent])
-      .map(|end| [end.x, end.y, end.z, color[0], color[1], color[2], tested])
+      .map(|(child, parent)| Self::pack_line([child.to_array(), parent.to_array()], [color; 2], tested, width))
       .collect();
 
-    let bytes: &[u8] = bytemuck::cast_slice(&vertices);
+    let bytes: &[u8] = bytemuck::cast_slice(&lines);
 
-    if vertices.is_empty() {
+    if lines.is_empty() {
       self.skeleton_lines = None;
 
       return;
@@ -129,8 +140,19 @@ impl LevelOverlays {
 
     if let Some((buffer, count)) = &mut self.skeleton_lines {
       encoder.write_buffer(buffer, 0, bytes);
-      *count = vertices.len() as u32;
+      *count = lines.len() as u32;
     }
+  }
+
+  /// A segment's floats as the lines' pipeline reads them: each end's position, colour with `tested` in `w`, and
+  /// `width`.
+  fn pack_line(ends: [[f32; 3]; 2], colors: [[f32; 3]; 2], tested: f32, width: f32) -> [f32; Self::LINE_FLOATS] {
+    let [[ax, ay, az], [bx, by, bz]] = ends;
+    let [[ar, ag, ab], [br, bg, bb]] = colors;
+
+    [
+      ax, ay, az, ar, ag, ab, tested, width, bx, by, bz, br, bg, bb, tested, width,
+    ]
   }
 
   /// A vertex buffer of what is given and how many, or none for nothing.

@@ -4,8 +4,10 @@
 
 // Overlays drawn over a viewport's finished frame in the window's pass, unlit, as the raw colours they name: line
 // segments, hidden where the scene stands in front of them if they ask to be, the sun as a disc where the light comes
-// from, and the level objects' helpers' wires, faint where the scene hides them. They are placed without the temporal jitter (`motion_current`), so they hold still under a temporal
-// resolve; the jitter moves no depth, so the depth test still compares like with like.
+// from, and the level objects' helpers' wires, faint where the scene hides them. They are placed without the temporal
+// jitter (`motion_current`), so they hold still under a temporal resolve; the jitter moves no depth, so the depth test
+// still compares like with like. Segments and points are sized in CSS pixels (`present.scale`) and held at the far
+// plane rather than cut by it, so a ring a kilometre out still draws whole.
 
 #import "generated/frame/overlay"
 
@@ -19,13 +21,60 @@ struct LineVarying {
   @location(1) @interpolate(flat) is_depth_tested: u32,
 };
 
-@vertex
-fn vs_line(@location(0) position: vec3<f32>, @location(1) color: vec4<f32>) -> LineVarying {
-  var out: LineVarying;
+// Keeps a clip position past the far plane on it: depth is reversed, the far plane at nought.
+fn hold_at_far_plane(clip: vec4<f32>) -> vec4<f32> {
+  return vec4<f32>(clip.xy, max(clip.z, 0.0), clip.w);
+}
 
-  out.clip = camera.motion_current * vec4<f32>(position, 1.0);
+// A segment's quad, `width` CSS pixels across and as much longer, so a ring's segments meet; the part behind the near
+// plane cut off first, since a point behind the eye has no place on the screen to widen from.
+@vertex
+fn vs_line(
+  @builtin(vertex_index) index: u32,
+  @location(0) start: vec3<f32>,
+  @location(1) start_color: vec4<f32>,
+  @location(2) width: f32,
+  @location(3) end: vec3<f32>,
+  @location(4) end_color: vec4<f32>,
+) -> LineVarying {
+  // Which end of the segment, then which side of it.
+  var corners: array<vec2<f32>, 6> = array<vec2<f32>, 6>(
+    vec2<f32>(0.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0),
+    vec2<f32>(0.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
+  );
+  var out: LineVarying;
+  var head: vec4<f32> = camera.motion_current * vec4<f32>(start, 1.0);
+  var tail: vec4<f32> = camera.motion_current * vec4<f32>(end, 1.0);
+  // How far in front of the near plane each end stands: depth is reversed, the near plane where depth meets `w`.
+  let head_front: f32 = head.w - head.z;
+  let tail_front: f32 = tail.w - tail.z;
+
+  if (head_front < 0.0 && tail_front < 0.0) {
+    out.clip = vec4<f32>(0.0);
+
+    return out;
+  }
+
+  if (head_front < 0.0) {
+    head = mix(head, tail, head_front / (head_front - tail_front));
+  } else if (tail_front < 0.0) {
+    tail = mix(tail, head, tail_front / (tail_front - head_front));
+  }
+
+  let corner: vec2<f32> = corners[index];
+  let is_tail: bool = corner.x > 0.5;
+  let along_pixels: vec2<f32> = (tail.xy / tail.w - head.xy / head.w) * present.size;
+  let along: vec2<f32> = select(vec2<f32>(1.0, 0.0), normalize(along_pixels), dot(along_pixels, along_pixels) > 1e-6);
+  let across: vec2<f32> = vec2<f32>(-along.y, along.x);
+  let half_width: f32 = 0.5 * width * present.scale;
+  let offset: vec2<f32> = (across * corner.y + along * select(-1.0, 1.0, is_tail)) * half_width;
+  let at: vec4<f32> = select(head, tail, is_tail);
+  let color: vec4<f32> = select(start_color, end_color, is_tail);
+
+  // Pixels to clip space: two units of the view across its size, times `w`.
+  out.clip = hold_at_far_plane(vec4<f32>(at.xy + offset * 2.0 / present.size * at.w, at.z, at.w));
   out.color = color.rgb;
-  out.is_depth_tested = u32(color.a > 0.5);
+  out.is_depth_tested = u32(start_color.a > 0.5);
 
   return out;
 }
@@ -54,7 +103,8 @@ struct PointVarying {
   @location(3) @interpolate(flat) is_depth_tested: u32,
 };
 
-// A point's disc, two triangles of its square, `point.w` pixels across where it stands.
+// A point's disc, two triangles of its square, `point.w` CSS pixels across where it stands, kept at the far plane
+// past it.
 @vertex
 fn vs_point(@builtin(vertex_index) index: u32, @location(0) point: vec4<f32>, @location(1) color: vec4<f32>)
   -> PointVarying {
@@ -66,10 +116,12 @@ fn vs_point(@builtin(vertex_index) index: u32, @location(0) point: vec4<f32>, @l
   let corner: vec2<f32> = corners[index];
   var out: PointVarying;
 
-  out.clip = vec4<f32>(center.xy + corner * point.w / present.size * center.w, center.z, center.w);
+  let held: vec4<f32> = hold_at_far_plane(center);
+
+  out.clip = vec4<f32>(held.xy + corner * point.w * present.scale / present.size * held.w, held.z, held.w);
   out.corner = corner;
   out.color = color.rgb;
-  out.depth = center.z / center.w;
+  out.depth = held.z / held.w;
   out.is_depth_tested = u32(color.a > 0.5);
 
   return out;
@@ -270,7 +322,7 @@ struct SunVarying {
   @location(1) @interpolate(flat) color: vec3<f32>,
 };
 
-// The disc's six corners, two triangles of its square, `sun.w` pixels across where the sun stands, in `sun.rgb`;
+// The disc's six corners, two triangles of its square, `sun.w` CSS pixels across where the sun stands, in `sun.rgb`;
 // behind the camera it collapses to nothing.
 @vertex
 fn vs_sun(@builtin(vertex_index) index: u32, @location(0) sun: vec4<f32>) -> SunVarying {
@@ -284,7 +336,7 @@ fn vs_sun(@builtin(vertex_index) index: u32, @location(0) sun: vec4<f32>) -> Sun
   let corner: vec2<f32> = corners[index];
   var out: SunVarying;
 
-  clip = vec4<f32>(clip.xy + corner * sun.w / present.size * clip.w, 0.0, clip.w);
+  clip = vec4<f32>(clip.xy + corner * sun.w * present.scale / present.size * clip.w, 0.0, clip.w);
   out.clip = select(vec4<f32>(0.0), clip, clip.w > 0.0);
   out.corner = corner;
   out.color = sun.rgb;

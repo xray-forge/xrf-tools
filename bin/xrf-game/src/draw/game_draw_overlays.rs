@@ -20,22 +20,22 @@ impl GameDrawOverlays {
   /// Switch distance ring segments.
   const SWITCH_RING_SEGMENTS: u16 = 128;
 
-  /// Squad disc size in device pixels.
+  /// Squad disc size in CSS pixels.
   const SQUAD_SIZE: f32 = 10.0;
 
-  /// Smart terrain post-top disc size in device pixels.
+  /// Smart terrain post-top disc size in CSS pixels.
   const SMART_SIZE: f32 = 10.0;
 
-  /// Switching object disc size in device pixels.
+  /// Switching object disc size in CSS pixels.
   const SWITCHED_SIZE: f32 = 5.0;
 
-  /// Graph vertex disc size in device pixels.
+  /// Graph vertex disc size in CSS pixels.
   const GRAPH_SIZE: f32 = 5.0;
 
   /// Length in metres a ladder's climbing-side line reaches past its front.
   const LADDER_FRONT_LENGTH: f32 = 1.0;
 
-  /// Ladder climbing point disc size in device pixels.
+  /// Ladder climbing point disc size in CSS pixels.
   const LADDER_POINT_SIZE: f32 = 8.0;
 
   /// Actor post height above the feet in metres, visible over roofs and trees from 100 m.
@@ -53,13 +53,19 @@ impl GameDrawOverlays {
   /// Undrawn object tick length in metres.
   pub(crate) const UNDRAWN_TICK: f32 = 2.0;
 
-  /// Marker head disc size in device pixels.
+  /// Width in CSS pixels of the tools' lines, seen from afar through occluders.
+  const LINE_WIDTH: f32 = 2.0;
+
+  /// Width in CSS pixels of the dense game graph's edges.
+  const GRAPH_LINE_WIDTH: f32 = 1.0;
+
+  /// Marker head disc size in CSS pixels.
   const HEAD_SIZE: f32 = 18.0;
 
-  /// Marker post-top disc size in device pixels.
+  /// Marker post-top disc size in CSS pixels.
   const TOP_SIZE: f32 = 12.0;
 
-  /// Undrawn object disc size in device pixels.
+  /// Undrawn object disc size in CSS pixels.
   const UNDRAWN_SIZE: f32 = 16.0;
 
   /// Creates the actor marker at `feet`: a post, a ground ring, and discs at the head and post top.
@@ -80,7 +86,7 @@ impl GameDrawOverlays {
     ));
 
     [
-      Self::create_lines(segments, false),
+      Self::create_lines(segments, Self::LINE_WIDTH, false),
       Self::create_points(vec![feet + Vec3::Y * Self::ACTOR_HEAD], color, Self::HEAD_SIZE),
       Self::create_points(vec![feet + Vec3::Y * Self::ACTOR_POST], color, Self::TOP_SIZE),
     ]
@@ -102,6 +108,7 @@ impl GameDrawOverlays {
           color,
           color,
         )],
+        Self::LINE_WIDTH,
         false,
       ),
       Self::create_points(vec![position], color, Self::UNDRAWN_SIZE),
@@ -141,7 +148,9 @@ impl GameDrawOverlays {
         ))
       })
       .collect();
-    let mut overlays: Vec<RenderOverlay> = Self::create_lines(segments, false).into_iter().collect();
+    let mut overlays: Vec<RenderOverlay> = Self::create_lines(segments, Self::LINE_WIDTH, false)
+      .into_iter()
+      .collect();
 
     overlays.extend(Self::create_points(
       places(true),
@@ -165,6 +174,7 @@ impl GameDrawOverlays {
         .iter()
         .map(|smart| Self::create_segment(*smart, *smart + up, color, color))
         .collect(),
+      Self::LINE_WIDTH,
       false,
     )
     .into_iter()
@@ -195,7 +205,9 @@ impl GameDrawOverlays {
       Self::SWITCH_RING_SEGMENTS,
     ));
 
-    let mut overlays: Vec<RenderOverlay> = Self::create_lines(segments, false).into_iter().collect();
+    let mut overlays: Vec<RenderOverlay> = Self::create_lines(segments, Self::LINE_WIDTH, false)
+      .into_iter()
+      .collect();
 
     overlays.extend(Self::create_points(
       switch.online.clone(),
@@ -252,7 +264,9 @@ impl GameDrawOverlays {
         edges
       })
       .collect();
-    let mut overlays: Vec<RenderOverlay> = Self::create_lines(segments, false).into_iter().collect();
+    let mut overlays: Vec<RenderOverlay> = Self::create_lines(segments, Self::LINE_WIDTH, false)
+      .into_iter()
+      .collect();
 
     overlays.extend(Self::create_points(
       ladders
@@ -286,7 +300,9 @@ impl GameDrawOverlays {
           .collect::<Vec<RenderOverlaySegment>>()
       })
       .collect();
-    let mut overlays: Vec<RenderOverlay> = Self::create_lines(segments, true).into_iter().collect();
+    let mut overlays: Vec<RenderOverlay> = Self::create_lines(segments, Self::GRAPH_LINE_WIDTH, true)
+      .into_iter()
+      .collect();
 
     overlays.extend(Self::create_points_tested(
       ids().map(|(_, vertex)| vertex.level_point).collect(),
@@ -297,10 +313,12 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// Creates one line overlay from `segments`, depth-tested by `is_depth_tested`; `None` when empty.
-  fn create_lines(segments: Vec<RenderOverlaySegment>, is_depth_tested: bool) -> Option<RenderOverlay> {
+  /// Creates one line overlay from `segments`, `width` CSS pixels wide and depth-tested by `is_depth_tested`;
+  /// `None` when empty.
+  fn create_lines(segments: Vec<RenderOverlaySegment>, width: f32, is_depth_tested: bool) -> Option<RenderOverlay> {
     (!segments.is_empty()).then_some(RenderOverlay::Lines {
       segments,
+      width,
       is_depth_tested,
     })
   }

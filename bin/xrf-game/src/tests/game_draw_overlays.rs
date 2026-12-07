@@ -31,6 +31,7 @@ fn draws_a_squad_line_to_its_smart_terrain_in_renderer_space() {
           ends: [[5.0, 0.0, -5.0], [40.0, 1.0, -40.0]],
           colors: [GameDrawColors::SQUAD_ONLINE, GameDrawColors::SMART],
         }],
+        width: 2.0,
         is_depth_tested: false,
       },
       RenderOverlay::Points {
@@ -62,6 +63,7 @@ fn rings_the_actor_at_the_online_and_offline_distances() {
   let RenderOverlay::Lines {
     segments,
     is_depth_tested: false,
+    ..
   } = &overlays[0]
   else {
     panic!("the rings first, through what stands in front, not {:?}", overlays[0]);

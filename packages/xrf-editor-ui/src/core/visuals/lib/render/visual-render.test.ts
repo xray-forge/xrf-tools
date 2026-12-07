@@ -4,6 +4,7 @@ import { EWorldCamera, WorldCamera } from "@xrf/ipc/types/xrf-world";
 import { toRawColor } from "@xrf/math";
 
 import { mockRenderFeatures } from "@/core/render/fixtures/render.mocks";
+import { NATIVE_LINE_WIDTH } from "@/core/render/lib/native/contract/native-overlay";
 import { toVisualCamera, toVisualOverlays, toVisualViewOptions } from "@/core/visuals/lib/render/visual-render";
 import { DEFAULT_VISUAL_PREVIEW_SCENE_CONFIG } from "@/core/visuals/lib/scene/scene-config";
 import { DEFAULT_VISUAL_LIGHTING } from "@/core/visuals/lib/scene/visual-lighting";
@@ -85,7 +86,12 @@ describe("toVisualOverlays", () => {
 
     expect(hidden).toEqual([]);
     expect(shown).toEqual([
-      { color: toRawColor(config.skeletonColor), isDepthTested: false, kind: ERenderOverlay.SKELETON },
+      {
+        color: toRawColor(config.skeletonColor),
+        isDepthTested: false,
+        kind: ERenderOverlay.SKELETON,
+        width: NATIVE_LINE_WIDTH,
+      },
       {
         color: toRawColor(config.highlightColor),
         isDepthTested: false,

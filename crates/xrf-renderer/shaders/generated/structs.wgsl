@@ -76,6 +76,7 @@ struct Present {
   view: u32,
   is_occluded: u32,
   is_upscaled: u32,
+  scale: f32,
   origin: vec2<f32>,
   size: vec2<f32>,
   corrections: vec4<f32>,

@@ -1,12 +1,14 @@
 use crate::contract::view::output::render_debug_view::RenderDebugView;
 use crate::contract::viewport::render_rect::RenderRect;
 
-/// What one frame's present shows and where: the view asked for, the viewport's rectangle it is drawn into, and what
-/// the scene it shows was drawn with.
+/// What one frame's present shows and where: the view asked for, the viewport's rectangle it is drawn into and its
+/// layout's scale, and what the scene it shows was drawn with.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct PresentFrame {
   pub view: RenderDebugView,
   pub output: RenderRect,
+  /// Device pixels per CSS pixel of the viewport's layout (`RenderViewport::get_scale`).
+  pub scale: f32,
   /// Whether the scene was upscaled into the output.
   pub is_upscaled: bool,
   /// Whether an ambient occlusion was searched, and the indirect light gathered.

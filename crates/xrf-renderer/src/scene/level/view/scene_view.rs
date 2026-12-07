@@ -213,13 +213,14 @@ impl SceneView {
     self.features.particles.upload(device, &mut *encoder);
   }
 
-  /// Prepares the window pass after [`Self::finish_prepare`], keeping the engine's bloom where distortion may blur it.
+  /// Prepares the window pass after [`Self::finish_prepare`] into `output` at its layout's `scale`, keeping the
+  /// engine's bloom where distortion may blur it.
   pub(crate) fn finish_present(
     &mut self,
     scene: &LevelScene,
     textures: &TextureCache,
     options: &RenderViewOptions,
-    output: RenderRect,
+    output: (RenderRect, f32),
   ) {
     let distortion: ScreenTiles = self.get_distortion_tiles(options);
     let is_blurring: bool = !distortion.is_empty() && self.is_distortion_blurring(scene, options, textures);

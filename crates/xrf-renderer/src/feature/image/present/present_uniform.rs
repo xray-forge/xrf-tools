@@ -19,7 +19,8 @@ pub(crate) struct PresentUniform {
   pub is_occluded: u32,
   /// One where the frame shown is the upscaled one.
   pub is_upscaled: u32,
-  pub _pad: u32,
+  /// Device pixels per CSS pixel of the viewport's layout, the unit the overlays' sizes are given in.
+  pub scale: f32,
   /// The viewport's top left corner in the window, and its size, in pixels.
   pub origin: Vec2,
   pub size: Vec2,
@@ -72,7 +73,7 @@ impl PresentUniform {
       view: frame.view.get_index(),
       is_occluded: u32::from(frame.is_occluded),
       is_upscaled: u32::from(frame.is_upscaled),
-      _pad: 0,
+      scale: frame.scale,
       origin: Vec2::new(output.x as f32, output.y as f32),
       size: Vec2::new(output.width as f32, output.height as f32),
       selection: frame.selection.map_or(Vec4::ZERO, |[r, g, b]| Vec4::new(r, g, b, 1.0)),

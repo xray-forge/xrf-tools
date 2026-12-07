@@ -389,11 +389,11 @@ impl SceneView {
   }
 
   /// Prepares the window pass's inputs, after every other unit: the `distortion` tiles, the bloom, and the film grain
-  /// for `noise_frame`.
+  /// for `noise_frame`, into `output` at its layout's `scale`.
   pub(super) fn prepare_present(
     &mut self,
     options: &RenderViewOptions,
-    output: RenderRect,
+    (output, scale): (RenderRect, f32),
     noise_frame: u32,
     distortion: ScreenTiles,
   ) {
@@ -419,6 +419,6 @@ impl SceneView {
       grain_frame: noise_frame,
     };
 
-    self.features.present.prepare(options, output, inputs);
+    self.features.present.prepare(options, (output, scale), inputs);
   }
 }

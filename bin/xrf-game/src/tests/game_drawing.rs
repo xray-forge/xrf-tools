@@ -289,6 +289,7 @@ fn marks_the_actor_where_its_feet_stand_only_while_the_view_follows_anything_els
   let RenderOverlay::Lines {
     segments,
     is_depth_tested,
+    ..
   } = &overlays[0]
   else {
     panic!("the post and the ring first, not {:?}", overlays[0]);
@@ -362,7 +363,7 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
   assert_eq!(sent.len(), 1);
   assert!(sent[0].iter().any(|overlay| matches!(
     overlay,
-    RenderOverlay::Lines { segments, is_depth_tested: false }
+    RenderOverlay::Lines { segments, is_depth_tested: false, .. }
       if segments[0].ends == [[40.0, 1.0, -40.0], [40.0, 16.0, -40.0]]
         && segments[0].colors[0] == GameDrawColors::SMART
   )));

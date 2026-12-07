@@ -4,7 +4,7 @@ import { addVectors, normalise, scaleVector, toRadians, toRawColor, toSphereFitD
 import { Nullable } from "@xrf/types";
 
 import { IRenderLighting, toNativeAssetLighting } from "@/core/render/lib/lighting/render-lighting";
-import { toNativeLines } from "@/core/render/lib/native/contract/native-overlay";
+import { NATIVE_LINE_WIDTH, toNativeLines } from "@/core/render/lib/native/contract/native-overlay";
 import { toNativeAssetViewOptions } from "@/core/render/lib/native/contract/native-view-options";
 import { toRenderAxesLines, toRenderGridLines } from "@/core/render/lib/scene/render-grid-lines";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
@@ -104,7 +104,12 @@ export function toVisualOverlays(
   }
 
   if (options.isSkeletonVisible) {
-    overlays.push({ color: toRawColor(config.skeletonColor), isDepthTested: false, kind: ERenderOverlay.SKELETON });
+    overlays.push({
+      color: toRawColor(config.skeletonColor),
+      isDepthTested: false,
+      kind: ERenderOverlay.SKELETON,
+      width: NATIVE_LINE_WIDTH,
+    });
 
     if (joint) {
       overlays.push({

@@ -9,9 +9,10 @@ use crate::scene::level::page::helpers::gpu::helper_icon_instance::HelperIconIns
 use crate::scene::level::page::helpers::gpu::helper_vertex::HelperVertex;
 use crate::scene::level::page::level_overlays::LevelOverlays;
 
-/// Draws a viewport's overlays into the window's pass after its frame: line segments and points, depth tested against
-/// the scene by the shader since the window's pass holds no depth, the sun's disc, and the helpers' wires and icons,
-/// blended by how they show behind the scene and how far off they stand.
+/// Draws a viewport's overlays into the window's pass after its frame: line segments as quads and points as discs,
+/// sized by the viewport's layout scale and depth tested against the scene by the shader since the window's pass holds
+/// no depth, the sun's disc, and the helpers' wires and icons, blended by how they show behind the scene and how far
+/// off they stand.
 pub(crate) struct OverlayPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -138,14 +139,15 @@ impl OverlayPass {
     };
 
     Ok(OverlayPipelines {
+      // A segment an instance, its six corners a quad as wide as it asks, since a line list draws one pixel wide.
       lines: create(OverlayPipelineKind {
         vertex: "vs_line",
         fragment: "fs_line",
-        topology: wgpu::PrimitiveTopology::LineList,
+        topology: wgpu::PrimitiveTopology::TriangleList,
         layout: VertexLayout::new(
           (LevelOverlays::LINE_FLOATS * size_of::<f32>()) as u64,
-          wgpu::VertexStepMode::Vertex,
-          &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4],
+          wgpu::VertexStepMode::Instance,
+          &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4, 2 => Float32, 3 => Float32x3, 4 => Float32x4],
         ),
         blend: None,
         is_iconed: false,
@@ -219,7 +221,7 @@ impl OverlayPass {
       for (buffer, count) in [&overlays.lines, &overlays.skeleton_lines].into_iter().flatten() {
         pass.set_pipeline(&pipelines.lines);
         pass.set_vertex_buffer(0, buffer.slice(..));
-        pass.draw(0..*count, 0..1);
+        pass.draw(0..6, 0..*count);
       }
 
       if let Some((buffer, count)) = &overlays.points {

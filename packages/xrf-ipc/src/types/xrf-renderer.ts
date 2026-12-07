@@ -2110,28 +2110,33 @@ export type RenderMipChainBloomSettings = {
 
 /** Every `kind` the `RenderOverlay` union is told apart by, so a switch or a comparison names one. */
 export enum ERenderOverlay {
-  /** Line segments in renderer space, each with a colour at either end. */
+  /** Line segments in renderer space, `width` CSS pixels wide, each with a colour at either end. */
   LINES = "lines",
-  /** A disc in the sky where the light comes from, `size` device pixels across, following the camera and the lighting. */
+  /** A disc in the sky where the light comes from, `size` CSS pixels across, following the camera and the lighting. */
   SUN = "sun",
-  /** Points in renderer space, drawn as discs of one colour `size` device pixels across wherever they stand. */
+  /** Points in renderer space, drawn as discs of one colour `size` CSS pixels across wherever they stand. */
   POINTS = "points",
-  /** Every skinned model's bones as segments, child to parent, following its pose. */
+  /** Every skinned model's bones as segments `width` CSS pixels wide, child to parent, following its pose. */
   SKELETON = "skeleton",
 }
 
-/** A helper drawn over a viewport's frame, unlit, as the raw colours it names. */
+/**
+ * A helper drawn over a viewport's frame, unlit, as the raw colours it names. Sizes are CSS pixels, which the
+ * viewport's layout scale (`RenderViewportLayout::scale`) turns into device pixels, so they read alike on every
+ * display; the far plane leaves them whole, so they show from as far as the scene is seen.
+ */
 export type RenderOverlay =
-  /** Line segments in renderer space, each with a colour at either end. */
+  /** Line segments in renderer space, `width` CSS pixels wide, each with a colour at either end. */
   | {
       kind: "lines";
       segments: Array<RenderOverlaySegment>;
+      width: number | null;
       /** Whether what the scene draws in front hides them. */
       isDepthTested: boolean;
     }
-  /** A disc in the sky where the light comes from, `size` device pixels across, following the camera and the lighting. */
+  /** A disc in the sky where the light comes from, `size` CSS pixels across, following the camera and the lighting. */
   | { kind: "sun"; color: [number | null, number | null, number | null]; size: number | null }
-  /** Points in renderer space, drawn as discs of one colour `size` device pixels across wherever they stand. */
+  /** Points in renderer space, drawn as discs of one colour `size` CSS pixels across wherever they stand. */
   | {
       kind: "points";
       positions: Array<[number | null, number | null, number | null]>;
@@ -2140,10 +2145,11 @@ export type RenderOverlay =
       /** Whether what the scene draws in front hides them. */
       isDepthTested: boolean;
     }
-  /** Every skinned model's bones as segments, child to parent, following its pose. */
+  /** Every skinned model's bones as segments `width` CSS pixels wide, child to parent, following its pose. */
   | {
       kind: "skeleton";
       color: [number | null, number | null, number | null];
+      width: number | null;
       /** Whether what the scene draws in front hides them. */
       isDepthTested: boolean;
     };

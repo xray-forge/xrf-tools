@@ -53,6 +53,7 @@ mod tests {
     vec![
       RenderOverlay::Skeleton {
         color: [1.0; 3],
+        width: 1.0,
         is_depth_tested: false
       };
       count
