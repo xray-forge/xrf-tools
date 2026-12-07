@@ -4,7 +4,6 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use log::LevelFilter;
-
 use xrf_directories::DataDirectories;
 use xrf_error::XrfError;
 use xrf_game_wire::{
