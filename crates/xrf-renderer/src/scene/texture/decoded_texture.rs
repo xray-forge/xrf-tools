@@ -1,4 +1,7 @@
-use xrf_dds::{D3DFormat, DdsFile, DdsFormat, DdsMetadata, DxgiFormat};
+use image::imageops::{self, FilterType};
+use xrf_dds::{
+  D3DFormat, DdsFile, DdsFormat, DdsMetadata, DdsMipChain, DdsMipFilter, DdsMipmaps, DxgiFormat, RgbaImage,
+};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::scene::texture::height_field::HeightField;
@@ -429,6 +432,70 @@ impl DecodedTexture {
       levels: chain,
       layout: metadata.get_format_label(),
       is_expanded: false,
+    })
+  }
+
+  /// Expands a flat DDS file, its largest `dropped` levels left out, to eight bits a channel at `width` by `height` in
+  /// `levels` levels, so frames of other layouts and sizes can share one array. A file whose first kept level is that
+  /// size keeps its own levels as authored, any it lacks reduced from it; one of another size is resampled to it from
+  /// that level, then reduced. No channel is lost, and a frame is resampled only where it is smaller than the largest.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a file that does not parse or decode, or one that is not flat.
+  pub(crate) fn from_dds_expanded(
+    bytes: &[u8],
+    dropped: u32,
+    (width, height): (u32, u32),
+    levels: u32,
+  ) -> XrfResult<Self> {
+    let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
+    let metadata: DdsMetadata = file.metadata();
+
+    if metadata.is_volume || metadata.is_cubemap {
+      return Err(XrfError::new_invalid_error(
+        "A cube or volume cannot be a sequence's frame",
+      ));
+    }
+
+    let stored: u32 = metadata.mipmap_levels.max(1);
+    let first: u32 = dropped.min(stored - 1);
+    let levels: usize = levels.clamp(1, Self::get_chain_length(width, height)) as usize;
+    let first_size: (u32, u32) = ((metadata.width >> first).max(1), (metadata.height >> first).max(1));
+    let mut chain: Vec<RgbaImage> = if first_size == (width, height) {
+      let own: u32 = (stored - first).min(levels as u32);
+
+      (first..first + own)
+        .map_while(|level| file.decode_rgba(level).ok())
+        .collect()
+    } else {
+      vec![imageops::resize(
+        &file.decode_rgba(first)?,
+        width,
+        height,
+        FilterType::CatmullRom,
+      )]
+    };
+    let base: RgbaImage = chain
+      .first()
+      .cloned()
+      .ok_or_else(|| XrfError::new_invalid_error("The texture holds no level that decodes"))?;
+
+    if chain.len() < levels {
+      let reduced: DdsMipChain = DdsMipChain::build(base, DdsMipmaps::Filtered(DdsMipFilter::Kaiser))?;
+
+      chain.extend(reduced.levels()[chain.len()..levels].iter().cloned());
+    }
+
+    Ok(Self {
+      format: wgpu::TextureFormat::Rgba8Unorm,
+      width,
+      height,
+      layers: 1,
+      is_volume: false,
+      levels: chain.into_iter().map(RgbaImage::into_raw).collect(),
+      layout: metadata.get_format_label(),
+      is_expanded: true,
     })
   }
 

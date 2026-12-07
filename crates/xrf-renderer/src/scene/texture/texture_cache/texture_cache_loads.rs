@@ -12,6 +12,7 @@ use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::sequence::texture_sequence::TextureSequence;
+use crate::scene::texture::sequence::texture_sequence_frame::TextureSequenceFrame;
 use crate::scene::texture::texture_cache::{
   TextureCache, TextureLoad, UPLOAD_BYTES, UPLOAD_PASSES, UPLOAD_SEED, UPLOAD_WAIT_MOST, UPLOADS_OFFERED,
 };
@@ -165,8 +166,8 @@ impl TextureCache {
       .transpose()
   }
 
-  /// A sequence's frames as `CTexture::Load` reads a `.seq`: each loaded as any texture is by its own name, one that
-  /// cannot be had left out; none where no frame can.
+  /// A sequence's frames as `CTexture::Load` reads a `.seq`: each loaded as any texture is by its own name and cut at
+  /// `texture_lod` by it, one that cannot be had left out; none where no frame can.
   fn read_sequence(
     source: &Arc<dyn RenderAssetSource>,
     reference: &str,
@@ -177,8 +178,12 @@ impl TextureCache {
     let frames = sequence
       .frames
       .iter()
-      .filter_map(|frame| match Self::read_decoded(source, frame, lod) {
-        Ok(Some(texture)) => Some((frame.clone(), texture)),
+      .filter_map(|frame| match source.read_texture(frame) {
+        Ok(Some(bytes)) => Some(TextureSequenceFrame {
+          name: frame.clone(),
+          bytes,
+          dropped_levels: Self::get_dropped_levels(lod, lod > 0 && source.is_texture_reduced(frame)),
+        }),
         Ok(None) => {
           log::warn!("Texture sequence '{reference}' leaves out frame '{frame}', which cannot be found");
 
@@ -191,7 +196,7 @@ impl TextureCache {
         }
       });
 
-    Ok(DecodedSequence::stack(reference, frames, sequence.timing).map(LoadedTexture::Sequence))
+    Ok(DecodedSequence::read(reference, frames, sequence.timing).map(LoadedTexture::Sequence))
   }
 
   /// Takes what the loaders finished and uploads it at `pace`, then rebinds the array if a slot changed: up to
