@@ -89,6 +89,7 @@ impl TracingPasses {
     use crate::feature::tracing::ray_guides::ray_guides_parameters::RayGuidesParameters;
     use crate::feature::tracing::reflection_probe::reflection_probe_parameters::ReflectionProbeParameters;
     use crate::feature::tracing::reflection_probe::reflection_probe_uniform::ReflectionProbeUniform;
+    use crate::feature::tracing::reflections::draw::denoiser_tile_parameters::DenoiserTileParameters;
     use crate::feature::tracing::reflections::draw::reflection_parameters::ReflectionParameters;
     use crate::feature::tracing::reflections::reflection_uniform::ReflectionUniform;
     use crate::feature::tracing::reflections::trace::reflection_trace_out_parameters::ReflectionTraceOutParameters;
@@ -125,6 +126,7 @@ impl TracingPasses {
       .add::<SceneListParameters>("generated/frame/scene_list")?
       .add::<WaterRayParameters>("generated/frame/water_rays")?
       .add::<ReflectionTraceOutParameters>("generated/frame/reflection_trace_out")?
+      .add::<DenoiserTileParameters>("generated/frame/denoiser_tiles")?
       .add::<RtgiParameters<'_>>("generated/frame/rtgi")?
       .add::<ReflectionProbeParameters<'_>>("generated/frame/reflection_probe")?
       .add::<TraceSwayParameters>("generated/static/trace_sway")?;

@@ -25,6 +25,9 @@ impl ReflectionTrace {
   pub(crate) const RESOLVE_PASS: &'static str = "reflection resolve";
   pub(crate) const UPSCALE_PASS: &'static str = "reflection upscale";
   pub(crate) const GUIDE_PASS: &'static str = "reflection guide";
+  pub(crate) const TILE_MASK_PASS: &'static str = "reflection tile mask";
+  pub(crate) const AVERAGE_TILE_MASK_PASS: &'static str = "reflection average tile mask";
+  pub(crate) const FRAME_TILE_MASK_PASS: &'static str = "reflection frame tile mask";
   /// The least and the most the sky's highlights are scaled by as light.
   pub(crate) const SKY_GAIN_LEAST: f32 = 0.5;
   pub(crate) const SKY_GAIN_MOST: f32 = 3.0;

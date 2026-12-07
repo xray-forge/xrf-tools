@@ -1,6 +1,6 @@
 use xrf_renderer_core::{
-  FrameGraph, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor,
-  StorageValue, UniformBinding,
+  FrameGraph, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, GraphTexture,
+  GraphTextureDescriptor, StorageArrayMut, StorageValue, UniformBinding,
 };
 
 use crate::context::gpu_requirements::can_trace;
@@ -10,6 +10,9 @@ use crate::contract::report::applied::render_applied_reflections::RenderAppliedR
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
 use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
+use crate::feature::tracing::reflections::draw::denoiser_tile_mask::DenoiserTileMask;
+use crate::feature::tracing::reflections::draw::denoiser_tile_mask_draw::DenoiserTileMaskDraw;
+use crate::feature::tracing::reflections::draw::denoiser_tile_parameters::DenoiserTileParameters;
 use crate::feature::tracing::reflections::draw::reflection_parameters::ReflectionParameters;
 use crate::feature::tracing::reflections::draw::reflection_pass::ReflectionPass;
 use crate::feature::tracing::reflections::draw::reflection_stage::ReflectionStage;
@@ -20,6 +23,7 @@ use crate::feature::tracing::reflections::reflection_source::ReflectionSource;
 use crate::feature::tracing::reflections::reflection_uniform::ReflectionUniform;
 use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecorded;
 use crate::feature::tracing::reflections::trace::budgeted_trace_outputs::BudgetedTraceOutputs;
+use crate::feature::tracing::reflections::trace::denoiser_tile_list::DenoiserTileList;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::feature::tracing::reflections::trace::reflection_trace_frame::ReflectionTraceFrame;
 use crate::feature::tracing::reflections::trace::reflection_trace_out_parameters::ReflectionTraceOutParameters;
@@ -134,6 +138,12 @@ impl ReflectionFeature {
     self.trace
   }
 
+  /// Whether the trace runs under ray budgets, as the compute pass that also lists the tiles the denoiser draws over;
+  /// the fragment trace lists none, so the list is then left standing for the whole frame.
+  fn is_trace_budgeted(&self) -> bool {
+    self.settings.is_ray_budgeted
+  }
+
   /// Writes into `applied` how they are traced this frame, none where they are not: their strength, the share of the
   /// frame traced, full where the raw signal is, and the steps a ray walks.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport) {
@@ -228,6 +238,17 @@ impl ReflectionFeature {
     };
     let traced: GraphTexture = create("reflections traced", (width, height), ReflectionPass::TRACED);
     let ends: GraphTexture = create("reflections ends", (width, height), ReflectionPass::ENDS);
+    let tiles: DenoiserTileList = DenoiserTileList::new(graph, history.size);
+    let reset: &'a wgpu::Buffer = passes.tracing.reflections.get_tile_reset();
+
+    // The budgeted trace lists the tiles in which a pixel traces; the fragment trace lists none, so its denoiser draws
+    // over the whole frame.
+    if self.is_trace_budgeted() {
+      tiles.add_clear(GraphDeclaration::new(graph, bindings, runtime), reset);
+    } else {
+      tiles.add_whole(GraphDeclaration::new(graph, bindings, runtime), reset);
+    }
+
     let frames: Option<ReflectionFrameHandles> =
       Self::import_frames(GraphDeclaration::new(graph, bindings, runtime), history);
     let read: [GraphTexture; 3] = frames.as_ref().map_or([empty; 3], |frames| {
@@ -273,6 +294,8 @@ impl ReflectionFeature {
       ReflectionTraceOutParameters {
         traced_out: traced,
         ends_out: ends,
+        denoiser_tiles_out: StorageArrayMut::new(tiles.tiles),
+        denoiser_tile_args: StorageArrayMut::new(tiles.args),
       },
       scene_trace,
     );
@@ -286,8 +309,15 @@ impl ReflectionFeature {
       });
     };
 
-    let written_full: GraphTexture =
-      Self::add_denoise_passes(graph, passes, view, parameters, traced, frames, history.size);
+    let written_full: GraphTexture = Self::add_denoise_passes(
+      graph,
+      passes,
+      view,
+      ReflectionParameters { traced, ..parameters },
+      frames,
+      tiles,
+      history,
+    );
 
     Some(ReflectionsRecorded {
       radiance: written_full,
@@ -314,6 +344,7 @@ impl ReflectionFeature {
     let ReflectionTraceOutParameters {
       traced_out: traced,
       ends_out: ends,
+      ..
     } = out;
     let parameters: ReflectionParameters<'a> = *parameters;
     let clear = |target: GraphTexture| GraphColorAttachment::new(target, wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT));
@@ -325,7 +356,7 @@ impl ReflectionFeature {
         .add_reset(graph, bindings, "reflection trace requests clear", &history.requests);
     let requests: TraceRequestParameters = listed.to_listed();
 
-    if self.settings.is_ray_budgeted {
+    if self.is_trace_budgeted() {
       let size: (u32, u32) = history.size;
 
       graph
@@ -407,19 +438,34 @@ impl ReflectionFeature {
     }
   }
 
-  /// The trace denoised: each traced pixel's surface worked out once, then the last frame's reflection reprojected, an
-  /// eighth-size average, the trace filtered across the surface, resolved over time into the history's `frames`, and
-  /// brought up to the frame's size. Answers the history written at the frame's size.
+  /// The trace (`parameters`' `traced`) denoised where the tiles in which a pixel traces reach (`tiles`), at the sizes
+  /// `history` traces and draws at: each traced pixel's surface worked out once, then the last frame's reflection
+  /// reprojected, an eighth-size average, the trace filtered across the surface, resolved over time into the history's
+  /// `frames`, and brought up to the frame's size. Answers the history written at the frame's size.
+  ///
+  /// Each stage is depth tested against its size's tile mask, and each target cleared to what its stage writes where
+  /// nothing is traced, so a texel no listed tile reaches holds what the stage would have written there: none for the
+  /// guide, which no stage reads where nothing is traced, and for the reprojection, its variance and the surface and
+  /// distances the history keeps; an opaque nothing for an average over no traced pixel; and the untraced texel for the
+  /// prefiltered and the resolved reflection and the full-size history, which combine reads.
   fn add_denoise_passes<'a>(
     graph: &mut FrameGraph<'a>,
     passes: LevelPasses<'a>,
     view: &'a ViewBinding,
     parameters: ReflectionParameters<'a>,
-    traced: GraphTexture,
     frames: ReflectionFrameHandles,
-    (width, height): (u32, u32),
+    tiles: DenoiserTileList,
+    history: &ReflectionHistory,
   ) -> GraphTexture {
-    let clear = |target: GraphTexture| GraphColorAttachment::new(target, wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT));
+    let (traced, frame): ((u32, u32), (u32, u32)) = (history.size, (history.pyramid.width, history.pyramid.height));
+    let (width, height): (u32, u32) = traced;
+    let clear =
+      |target: GraphTexture, color: wgpu::Color| GraphColorAttachment::new(target, wgpu::LoadOp::Clear(color));
+    let (none, opaque, untraced): (wgpu::Color, wgpu::Color, wgpu::Color) = (
+      wgpu::Color::TRANSPARENT,
+      wgpu::Color::BLACK,
+      ReflectionPass::UNTRACED_CLEAR,
+    );
     let ratio: u32 = ReflectionPass::AVERAGE_RATIO;
     let mut create = |label: &'static str, (width, height): (u32, u32), format: wgpu::TextureFormat| -> GraphTexture {
       graph.create_texture(GraphTextureDescriptor::new_2d(label, width, height, format))
@@ -437,66 +483,58 @@ impl ReflectionFeature {
     let [_, written_surface] = frames.surface;
     let [_, written_held] = frames.held;
     let [previous_full, written_full] = frames.full;
-
-    // Each traced pixel's surface for the stages after the trace, worked out once.
-    graph
-      .add_raster_pass(ReflectionTrace::GUIDE_PASS)
-      .parameters(&parameters)
-      .color(clear(guide))
-      .record(move |context| {
-        passes
-          .tracing
-          .reflections
-          .record_stage(context, view, &parameters, ReflectionStage::Guide);
-      });
-
-    let parameters: ReflectionParameters<'a> = ReflectionParameters { guide, ..parameters };
-    // Each stage, what it reads beside the G-buffer and the history, and what it writes.
+    let guided: ReflectionParameters<'a> = ReflectionParameters { guide, ..parameters };
+    // Each stage, what it reads beside the G-buffer, the trace and the history, and what it writes: first each traced
+    // pixel's surface for the stages after the trace, worked out once.
     let stages: [(
       &'static str,
       ReflectionStage,
       ReflectionParameters<'a>,
-      Vec<GraphTexture>,
-    ); 5] = [
+      Vec<GraphColorAttachment>,
+    ); 6] = [
+      (
+        ReflectionTrace::GUIDE_PASS,
+        ReflectionStage::Guide,
+        parameters,
+        vec![clear(guide, none)],
+      ),
       (
         ReflectionTrace::REPROJECT_PASS,
         ReflectionStage::Reproject,
-        ReflectionParameters { traced, ..parameters },
-        vec![reprojected, variance],
+        guided,
+        vec![clear(reprojected, none), clear(variance, none)],
       ),
       (
         ReflectionTrace::AVERAGE_PASS,
         ReflectionStage::Average,
-        ReflectionParameters {
-          traced,
-          reprojected,
-          ..parameters
-        },
-        vec![average],
+        ReflectionParameters { reprojected, ..guided },
+        vec![clear(average, opaque)],
       ),
       (
         ReflectionTrace::PREFILTER_PASS,
         ReflectionStage::Prefilter,
         ReflectionParameters {
-          traced,
           variance,
           average,
-          ..parameters
+          ..guided
         },
-        vec![prefiltered],
+        vec![clear(prefiltered, untraced)],
       ),
       (
         ReflectionTrace::RESOLVE_PASS,
         ReflectionStage::Resolve,
         ReflectionParameters {
-          traced,
           reprojected,
           variance,
           average,
           prefiltered,
-          ..parameters
+          ..guided
         },
-        vec![written, written_surface, written_held],
+        vec![
+          clear(written, untraced),
+          clear(written_surface, none),
+          clear(written_held, none),
+        ],
       ),
       (
         ReflectionTrace::UPSCALE_PASS,
@@ -504,18 +542,67 @@ impl ReflectionFeature {
         ReflectionParameters {
           resolved: written,
           history_full: previous_full,
-          ..parameters
+          ..guided
         },
-        vec![written_full],
+        vec![clear(written_full, untraced)],
       ),
     ];
+    let listed: DenoiserTileParameters = tiles.to_read();
+    // Each size's mask, marked by a quad for each tile listed before the stages at that size are tested against it.
+    let mut add_mask = |mask: DenoiserTileMask| -> GraphTexture {
+      let (width, height): (u32, u32) = mask.get_size(traced, frame);
+      let target: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
+        mask.get_label(),
+        width,
+        height,
+        DenoiserTileMask::FORMAT,
+      ));
+
+      graph
+        .add_raster_pass(mask.get_pass())
+        .parameters(&parameters)
+        .parameters(&listed)
+        .buffer(tiles.args, GraphBufferAccess::Indirect)
+        .depth(GraphDepthAttachment::new(target, wgpu::LoadOp::Clear(0.0)))
+        .record(move |context| {
+          passes.tracing.reflections.record_tile_mask(
+            context,
+            view,
+            &DenoiserTileMaskDraw {
+              mask,
+              parameters: &parameters,
+              tiles,
+            },
+          );
+        });
+
+      target
+    };
+    let (traced_mask, average_mask): (GraphTexture, GraphTexture) =
+      (add_mask(DenoiserTileMask::Traced), add_mask(DenoiserTileMask::Average));
+    // Traced at the frame's own size, a tile's quad stands over the same texels in the frame's mask as in the traced
+    // one, which the upscale shares.
+    let frame_mask: GraphTexture = if frame == traced {
+      traced_mask
+    } else {
+      add_mask(DenoiserTileMask::Frame)
+    };
 
     for (name, stage, stage_parameters, outputs) in stages {
+      let mask: GraphTexture = match stage.get_mask() {
+        DenoiserTileMask::Traced => traced_mask,
+        DenoiserTileMask::Average => average_mask,
+        DenoiserTileMask::Frame => frame_mask,
+      };
+
       outputs
         .into_iter()
         .fold(
-          graph.add_raster_pass(name).parameters(&stage_parameters),
-          |builder, output| builder.color(clear(output)),
+          graph
+            .add_raster_pass(name)
+            .parameters(&stage_parameters)
+            .depth(GraphDepthAttachment::new_read_only(mask)),
+          |builder, output| builder.color(output),
         )
         .record(move |context| {
           passes

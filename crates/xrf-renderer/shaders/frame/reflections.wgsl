@@ -12,6 +12,7 @@
 #import "common/reflection_end"
 #import "common/trace_requests"
 #import "common/noise"
+#import "common/denoiser_tiles"
 
 // Stochastic screen-space reflections on the frame's surfaces, at the size the quality traces at, a pixel per `ratio`
 // by `ratio` of the frame. Each reflecting pixel's ray leaves in a direction drawn from its surface's GGX lobe (a
@@ -34,8 +35,11 @@
 // The sky's cubes, which a ray meeting nothing reflects.
 #import "generated/common/sky"
 
-// Where the trace writes under ray budgets, as a compute pass.
+// Where the trace writes under ray budgets, as a compute pass, the tiles it lists for the denoiser among it.
 #import "generated/frame/reflection_trace_out"
+
+// The tiles the denoiser's stages draw over (`common/denoiser_tiles`).
+#import "generated/frame/denoiser_tiles"
 
 // The roughness under which a surface is a mirror, whose ray is the same every frame and holds no history: under a
 // puddle's water at rest, which holds a few.
@@ -866,6 +870,15 @@ fn cs_trace_budgeted(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_inv
 
   let count: u32 = atomicLoad(&budget_count);
 
+  // A tile any pixel of which traces is listed for the denoiser, whose stages draw over listed tiles alone.
+  if (local == 0u && count > 0u) {
+    let slot: u32 = atomicAdd(&denoiser_tile_args[DENOISER_TILE_INSTANCES], 1u);
+
+    if (slot < arrayLength(&denoiser_tiles_out)) {
+      denoiser_tiles_out[slot] = group.x | (group.y << 16u);
+    }
+  }
+
   for (var index: u32 = local; index < count; index += 64u) {
     let packed: u32 = budget_rays[index];
     let pixel: vec2<u32> = tile + vec2<u32>(packed & 15u, (packed >> 4u) & 15u);
@@ -945,6 +958,33 @@ fn guide_normal(packed: f32) -> vec3<f32> {
   let bits: u32 = u32(packed);
 
   return octahedral_decode(vec2<f32>(vec2<u32>(bits >> 12u, bits & 4095u)) / 4095.0 * 2.0 - 1.0);
+}
+
+// A listed tile's quad in the mask at the traced size: the guide's, reproject's, prefilter's and resolve's.
+@vertex
+fn vs_traced_tiles(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> FullscreenVarying {
+  let size: vec2<u32> = textureDimensions(traced);
+
+  return denoiser_tile_vertex(vertex, traced_tile_rect(denoiser_tiles[instance], size), vec2<f32>(size));
+}
+
+// A listed tile's quad in the mask at the eighth-size average's size.
+@vertex
+fn vs_average_tiles(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> FullscreenVarying {
+  let size: vec2<u32> = textureDimensions(traced);
+
+  return denoiser_tile_vertex(vertex, average_tile_rect(denoiser_tiles[instance], size),
+    vec2<f32>(denoiser_average_size(size)));
+}
+
+// A listed tile's quad in the mask at the frame's size: every frame pixel the upscale reads one of its traced pixels
+// for.
+@vertex
+fn vs_frame_tiles(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> FullscreenVarying {
+  let size: vec2<u32> = textureDimensions(depth_target);
+
+  return denoiser_tile_vertex(vertex, frame_tile_rect(denoiser_tiles[instance], size, reflection.ratio),
+    vec2<f32>(size));
 }
 
 // The guide a traced pixel's surface is read from by the stages after the trace, worked out once a frame: its world

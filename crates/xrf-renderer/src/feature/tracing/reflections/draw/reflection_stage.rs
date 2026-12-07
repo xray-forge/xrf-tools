@@ -1,3 +1,5 @@
+use crate::feature::tracing::reflections::draw::denoiser_tile_mask::DenoiserTileMask;
+
 /// The reflection denoiser's stages, each a fragment entry point of `frame/reflections.wgsl`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ReflectionStage {
@@ -19,6 +21,15 @@ impl ReflectionStage {
       Self::Resolve => "fs_resolve",
       Self::Upscale => "fs_upscale",
       Self::Guide => "fs_guide",
+    }
+  }
+
+  /// The tile mask the stage is depth tested against, at the size of its targets.
+  pub(crate) const fn get_mask(self) -> DenoiserTileMask {
+    match self {
+      Self::Reproject | Self::Prefilter | Self::Resolve | Self::Guide => DenoiserTileMask::Traced,
+      Self::Average => DenoiserTileMask::Average,
+      Self::Upscale => DenoiserTileMask::Frame,
     }
   }
 }
