@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use uuid::Uuid;
 use xrf_game_combat::Hit;
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopObserver, LoopStepper};
@@ -393,6 +394,7 @@ fn record_binding(file: &Path) -> BTreeMap<u64, String> {
   let header: GameRecordingHeader = GameRecordingHeader {
     version: GameRecordingHeader::VERSION,
     spawn: String::from("all"),
+    spawn_guid: Uuid::nil(),
     seed: 7,
     mode: MovementMode::Walk,
     tick_rate: 100,

@@ -13,7 +13,7 @@ use xrf_level_source::{LevelEntry, LevelSource};
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_renderer_host::ShaderOverrides;
-use xrf_spawn::{SpawnFile, SpawnPatrolsChunk};
+use xrf_spawn::{SpawnFile, SpawnHeaderChunk, SpawnPatrolsChunk};
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
 
 use crate::host::game_configs::GameConfigs;
@@ -132,6 +132,9 @@ impl GameFileSystem {
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
 
     Ok(GameSpawn {
+      guid: ChunkReader::find_required_by_id(&chunks, SpawnHeaderChunk::CHUNK_ID)?
+        .read_xr::<SpawnHeaderChunk>()?
+        .guid,
       placed: SpawnFile::read_objects_from_chunks(&chunks)?,
       graph: GameGraph::of_spawn(&SpawnFile::read_graphs_from_chunks(&chunks)?)?,
       patrols: GamePatrols::of_spawn(

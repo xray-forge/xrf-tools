@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use uuid::{Uuid, uuid};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopSession, LoopSpan, LoopSpans, LoopState, LoopStepper,
 };
@@ -36,6 +37,9 @@ const TICKS: u64 = 1_500;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
+
+/// GUID of the spawn the recorded walk names.
+const SPAWN_GUID: Uuid = uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7");
 
 fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
   MovementCommand::Input(MovementInput {
@@ -131,6 +135,7 @@ fn header() -> GameRecordingHeader {
   GameRecordingHeader {
     version: GameRecordingHeader::VERSION,
     spawn: String::from("all"),
+    spawn_guid: SPAWN_GUID,
     seed: 7,
     mode: MovementMode::Walk,
     tick_rate: 100,
@@ -744,4 +749,22 @@ fn refuses_a_recording_of_another_format_saying_why_or_without_a_header() {
 
   std::fs::remove_file(&other).expect("the recording is removed");
   std::fs::remove_file(&headless).expect("the recording is removed");
+}
+
+#[test]
+fn replays_a_recording_only_on_the_spawn_it_names_saying_why() {
+  let other: Uuid = uuid!("89e55023-10b1-426f-9247-bb680e5fe0c8");
+  let refusal: String = header()
+    .check_spawn(other)
+    .err()
+    .map(|error| error.to_string())
+    .unwrap_or_default();
+
+  assert!(header().check_spawn(SPAWN_GUID).is_ok());
+  assert!(
+    refusal.contains(&format!(
+      "the recording was made from spawn 'all' of GUID {SPAWN_GUID}, and this tree's is {other}"
+    )),
+    "{refusal}"
+  );
 }

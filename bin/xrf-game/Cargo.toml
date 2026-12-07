@@ -102,7 +102,7 @@ windows = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
-uuid = { workspace = true }
+uuid = { workspace = true, features = ["serde"] }
 xrf-environment = { workspace = true }
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }

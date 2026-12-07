@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use uuid::Uuid;
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopObserver, LoopSession, LoopState, LoopStepper};
@@ -62,6 +63,7 @@ fn header() -> GameRecordingHeader {
   GameRecordingHeader {
     version: GameRecordingHeader::VERSION,
     spawn: String::from("all"),
+    spawn_guid: Uuid::nil(),
     seed: 7,
     mode: MovementMode::Fly,
     tick_rate: 100,

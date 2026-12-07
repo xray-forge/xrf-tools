@@ -126,15 +126,20 @@ impl GameSession {
     // Kept apart from the spawn, which the new game's read takes.
     let level_name: &str = &spawn.level.name.clone();
     let started: Instant = Instant::now();
-    // First, so a recording that cannot be written or does not read stops the load before the level is read; the replay
-    // before the recorder, so one that does not read leaves no new file.
+    // First, so a recording that cannot be written or does not read, or a replay of another spawn, stops the load before
+    // the level is read; the replay before the recorder, so one that does not read leaves no new file.
     let (replay, record): (Option<GameReplay>, Option<&PathBuf>) = match &request.recording {
       Some(GameRecordingRequest::Record(file)) => (None, Some(file)),
       Some(GameRecordingRequest::Replay { file, record, .. }) => (Some(GameReplay::read(file)?), record.as_ref()),
       None => (None, None),
     };
+
+    if let Some(replay) = &replay {
+      replay.get_header().check_spawn(spawn.spawn.guid)?;
+    }
+
     let recorder: Option<GameRecorder> = record
-      .map(|file| GameRecorder::create(file, &GameRecordingHeader::of(request)))
+      .map(|file| GameRecorder::create(file, &GameRecordingHeader::of(request, spawn.spawn.guid)))
       .transpose()?;
 
     log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
