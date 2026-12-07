@@ -249,7 +249,7 @@ impl McpTools {
           order, `moreMatched` past `rows`), `frame` (the frame times summed, the frame report's sections), `weather` \
           (cycle, effect, offered lists, the view's report and its mix) or `sound` (heard or why not, listener, voices \
           loudest first, music, mixer, acoustics). Positions in engine space. Every number names its unit or is a \
-          count or an id. A value not known is `null` and present, a list is always present, and why something is \
+          count, an id or a ratio. A value not known is `null` and present, a list is always present, and why something is \
           absent is a named string field beside it: nothing is left out. Reads of the loop (status, alife, object, \
           find) answer between two of its ticks, paused or not. Works with no panel open. A count or span past its \
           bound is refused.",

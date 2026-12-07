@@ -1,7 +1,12 @@
 pub(crate) mod game_draw_view;
+pub(crate) mod game_frame_phases_reading;
 pub(crate) mod game_frame_reading;
 pub(crate) mod game_frame_times;
 pub(crate) mod game_frame_times_summary;
+pub(crate) mod game_gpu_memory_reading;
+pub(crate) mod game_group_cost_reading;
+pub(crate) mod game_particles_reading;
+pub(crate) mod game_pass_cost_reading;
 pub(crate) mod game_pick_view;
 pub(crate) mod game_render_sink;
 pub(crate) mod game_view;

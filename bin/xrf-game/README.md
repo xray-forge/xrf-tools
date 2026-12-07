@@ -312,10 +312,11 @@ Every reading (each `...Reading`, and the `pose`, `wait` and `capture` answers) 
 - a reason for an absent value is a string field named with `Absent` beside it (`reportAbsent`, `gpuTimeAbsent`), `null`
   when present; a frame read names the `sections` it answered, unasked ones `null` without a reason;
 - every number in the game views names its unit (`positionM`, `headingDeg`, `worstUs`, `committedBytes`, `widthPx`) or
-  is a count, id, tick or ratio. Renderer and world reports keep their own names (frame `phases` and `passes` in
-  milliseconds, `memory` in bytes, weather `time` in seconds, sound `gameTime` in milliseconds).
-
-<!-- todo: name the units of the renderer's and the world's report fields an agent reads, as the game's views do -->
+  is a count, id, tick or ratio. This holds for the renderer's and the world's reports a reading carries too: where
+  their serde names carry no unit (frame `phases`, `groups`, `passes`, `particles` and `memory`, the weather report,
+  the sound report), the reading goes through a game view that names it (`updateMs`, `gpuTimeMs`, `totalBytes`,
+  `timeOfDayS`, `timeOfDayMs`, `distanceM`), leaving the desktop app's serde as it is. Only the weather report's
+  `current` mix keeps the keyframe's own names.
 
 `GamePresentationStatus` (`read/presentation_status/`) is built once on the main thread (`GamePresentationStatus::read`)
 and holds presentation state: the flow stage and whether the menu shows, the running game (level, seed, `LoopPace`,

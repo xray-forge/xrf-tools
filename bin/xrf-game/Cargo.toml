@@ -47,6 +47,7 @@ xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-engine-target = { workspace = true }
+xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-game-alife = { workspace = true }
@@ -103,7 +104,6 @@ windows = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
-xrf-environment = { workspace = true }
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 

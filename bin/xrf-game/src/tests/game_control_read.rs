@@ -6,7 +6,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value, json};
-use xrf_audio::AudioSceneReport;
+use xrf_audio::{AudioGains, AudioSceneReport};
+use xrf_engine_target::XrayEngine;
+use xrf_environment::{EnvironmentSection, WeatherDescriptor, WeatherKeyframe};
 use xrf_error::XrfResult;
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::Pending;
@@ -18,11 +20,16 @@ use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_wire::{GameFrameSection, GameReadSubject};
 use xrf_math::glam::Vec3;
 use xrf_renderer::{
-  RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderFrameReport, RenderMemoryReport,
-  RenderMemorySection, RenderSceneId,
+  RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableKind, RenderDrawableReport,
+  RenderFrameReport, RenderGraphPass, RenderGraphPassKind, RenderGraphReport, RenderGraphTransient, RenderGroupCost,
+  RenderMemoryReport, RenderMemorySection, RenderPassCost, RenderSceneId,
 };
 use xrf_spawn::ClsId;
-use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundKind, WorldSoundReport, WorldSoundVoiceReport};
+use xrf_world::{
+  WorldAmbientEffectReport, WorldAmbientReport, WorldMusicCommand, WorldSceneSound, WorldSoundAcousticsReport,
+  WorldSoundChannelReport, WorldSoundKind, WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
+  WorldWeatherEffectReport, WorldWeatherReport,
+};
 
 use crate::console::game_console_state::GameConsoleState;
 use crate::control::game_control_read::GameControlRead;
@@ -46,6 +53,8 @@ use crate::read::presentation_status::game_presentation_status_view::GamePresent
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
+use crate::sound::game_sound_heard::GameSoundHeard;
+use crate::sound::game_sound_reading::GameSoundReading;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_pause_reason::GamePauseReason;
@@ -61,6 +70,7 @@ use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_view_target::GameViewTarget;
+use crate::weather::game_weather_report_reading::GameWeatherReportReading;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -307,9 +317,57 @@ fn collect_number_names(object: &Map<String, Value>, names: &mut Vec<String>) {
   }
 }
 
-/// Returns number fields of `reading` whose names name no unit and are no count or id.
+/// Returns number fields of `reading` whose names name no unit and are no count, id, index or ratio.
 fn find_unitless(reading: &Value) -> Vec<String> {
-  const UNITS: [&str; 9] = ["Us", "Ms", "M", "S", "Deg", "Bytes", "Px", "PerS", "Kg"];
+  const UNITS: [&str; 10] = ["Us", "Ms", "M", "S", "Deg", "Bytes", "Px", "PerS", "PerSecond", "Kg"];
+  // A field named by its unit alone, as a memory section's `bytes`.
+  const BARE_UNITS: [&str; 1] = ["bytes"];
+  // The renderer's pools and culls, a frame graph's pass indexes, the particles and the sound's voices, counted.
+  const REPORT_COUNTS: [&str; 29] = [
+    "frames",
+    "used",
+    "capacity",
+    "drawn",
+    "excess",
+    "inView",
+    "shadowed",
+    "volumetric",
+    "fullClusters",
+    "commands",
+    "keptClusters",
+    "keptTriangles",
+    "occludedClusters",
+    "occludedTriangles",
+    "movableObjects",
+    "effects",
+    "particles",
+    "simulated",
+    "renderPass",
+    "ordinal",
+    "first",
+    "last",
+    "modifiers",
+    "played",
+    "restarts",
+    "triangles",
+    "realVoices",
+    "targets",
+    "unlistedVoices",
+  ];
+  // Linear gains, the mixer's by bus, and shares from 0 to 1.
+  const RATIOS: [&str; 11] = [
+    "weight",
+    "gain",
+    "occlusion",
+    "transmission",
+    "reverbSend",
+    "mixerLoad",
+    "master",
+    "music",
+    "ambience",
+    "world",
+    "previews",
+  ];
   const COUNTS_AND_IDS: [&str; 27] = [
     "moreMatched",
     "dropped",
@@ -343,8 +401,11 @@ fn find_unitless(reading: &Value) -> Vec<String> {
 
   collect_number_names(reading.as_object().expect("an object"), &mut names);
   names.retain(|name| {
-    let is_unit: bool = UNITS.iter().any(|unit| name.ends_with(unit));
+    let is_unit: bool = UNITS.iter().any(|unit| name.ends_with(unit)) || BARE_UNITS.contains(&name.as_str());
     let is_counted: bool = COUNTS_AND_IDS.contains(&name.as_str())
+      || REPORT_COUNTS.contains(&name.as_str())
+      || RATIOS.contains(&name.as_str())
+      || name.ends_with("Count")
       || name.ends_with("Id")
       || name.ends_with("Tick")
       || name.ends_with("Ticks");
@@ -1530,4 +1591,173 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
     find_unitless(&object).iter().all(|name| name == "health"),
     "a creature's health is its record's own scale: {object}"
   );
+}
+
+/// Creates a frame report with every list and optional figure filled, so each number a frame read can carry is read.
+fn report_everything() -> RenderFrameReport {
+  RenderFrameReport {
+    frame_times: vec![16.0],
+    gpu_time: Some(5.0),
+    render_latency: Some(20.0),
+    reflex_latency: Some(25.0),
+    groups: vec![RenderGroupCost {
+      name: String::from("level"),
+      record: 1.0,
+      finish: 0.5,
+    }],
+    passes: vec![RenderPassCost {
+      name: String::from("gbuffer"),
+      gpu_time: 2.0,
+    }],
+    drawables: vec![RenderDrawableReport {
+      kind: RenderDrawableKind::Grass,
+      drawn: 10,
+      capacity: 20,
+    }],
+    memory: RenderMemoryReport {
+      total: Some(8),
+      budget: Some(7),
+      used: Some(6),
+      allocated: Some(5),
+      reserved: Some(4),
+      peak_allocated: Some(5),
+      sections: vec![RenderMemorySection {
+        name: String::from("textures"),
+        bytes: 3,
+        count: 2,
+      }],
+    },
+    graph: Some(Box::new(RenderGraphReport {
+      passes: vec![RenderGraphPass {
+        name: String::from("gbuffer"),
+        kind: RenderGraphPassKind::Raster,
+        group: String::from("level"),
+        render_pass: Some(0),
+      }],
+      transients: vec![RenderGraphTransient {
+        label: String::from("depth"),
+        is_texture: true,
+        ordinal: 0,
+        first: 0,
+        last: 1,
+        bytes: 64,
+      }],
+      render_pass_count: 1,
+      transient_bytes: 64,
+      pooled_count: 1,
+      pooled_bytes: 64,
+      ..RenderGraphReport::default()
+    })),
+    ..RenderFrameReport::default()
+  }
+}
+
+/// Creates a sound report with music, a channel, acoustics and a voice with every figure known.
+fn sound_everything() -> WorldSoundReport {
+  WorldSoundReport {
+    is_audible: true,
+    game_time: 1_000,
+    voices: vec![WorldSoundVoiceReport {
+      object: Some(3),
+      occlusion: Some(0.5),
+      transmission: Some([1.0; 3]),
+      reverb_send: Some(0.2),
+      ..voice(1)
+    }],
+    music: Some(WorldSoundMusicReport {
+      track: Some(String::from("day")),
+      position: Duration::from_secs(1),
+      length: Duration::from_secs(2),
+      wait: Duration::ZERO,
+      chosen: None,
+      tracks: vec![String::from("day")],
+    }),
+    channels: vec![WorldSoundChannelReport {
+      channel: String::from("birds"),
+      wait: Duration::from_secs(3),
+    }],
+    real_voices: 1,
+    targets: 32,
+    mixer_load: Some(0.1),
+    acoustics: Some(WorldSoundAcousticsReport {
+      triangles: Some(100),
+      ..WorldSoundAcousticsReport::default()
+    }),
+    ..WorldSoundReport::default()
+  }
+}
+
+/// Creates a weather report with an effect and an ambient effect playing.
+fn weather_everything() -> WorldWeatherReport {
+  let keyframe: WeatherKeyframe = WeatherKeyframe {
+    time: None,
+    section: EnvironmentSection::new("09:00:00", "weathers\\w_rain1.ltx"),
+  };
+
+  WorldWeatherReport {
+    time: 9.5 * 3600.0,
+    between: [9.0 * 3600.0, 10.0 * 3600.0],
+    weight: 0.5,
+    effect: Some(WorldWeatherEffectReport {
+      name: String::from("fx_rain"),
+      remaining: 30.0,
+    }),
+    modifiers: 2,
+    current: Box::new(WeatherDescriptor::new(&keyframe, XrayEngine::Vanilla)),
+    ambient: Some(WorldAmbientReport {
+      effect: Some(WorldAmbientEffectReport {
+        name: String::from("birds"),
+        particles: String::from("ambient\\birds"),
+        remaining: Duration::from_secs(4),
+      }),
+      is_indoors: false,
+      wait: Duration::from_secs(5),
+      played: 1,
+    }),
+  }
+}
+
+#[test]
+fn names_the_unit_of_every_number_in_the_frame_weather_and_sound_reports_or_counts_it() {
+  let frame: Value = read_frame(
+    Some(report_everything()),
+    None,
+    Some(vec![
+      GameFrameSection::Times,
+      GameFrameSection::Intervals,
+      GameFrameSection::Phases,
+      GameFrameSection::Groups,
+      GameFrameSection::Passes,
+      GameFrameSection::Sizes,
+      GameFrameSection::Counts,
+      GameFrameSection::Memory,
+      GameFrameSection::Graph,
+    ]),
+    Some(1.0),
+  );
+  let heard: GameSoundHeard = GameSoundHeard {
+    report: Some(sound_everything()),
+    gains: Some(AudioGains::default()),
+    ..GameSoundHeard::default()
+  };
+  let sound: Value = serde_json::to_value(GameSoundReading::of(&heard, Duration::ZERO, 10)).expect("JSON");
+  let weather_report: WorldWeatherReport = weather_everything();
+  let mut weather: Value = serde_json::to_value(GameWeatherReportReading::of(&weather_report)).expect("JSON");
+
+  // The mix keeps the keyframe's own names, the ones a keyframe set by hand takes.
+  weather.as_object_mut().expect("an object").remove("current");
+
+  assert!(find_unitless(&frame).is_empty(), "{:?}", find_unitless(&frame));
+  assert_eq!(frame["phases"]["updateMs"], 0.0);
+  assert_eq!(frame["passes"][0]["gpuTimeMs"], 2.0);
+  assert_eq!(frame["memory"]["totalBytes"], 8);
+  assert_eq!(frame["memory"]["sections"][0]["bytes"], 3);
+  assert_eq!(frame["particles"]["simulationTimeMs"], 0.0);
+  assert!(find_unitless(&sound).is_empty(), "{:?}", find_unitless(&sound));
+  assert_eq!(sound["report"]["timeOfDayMs"], 1_000);
+  assert_eq!(sound["report"]["music"]["lengthMs"], 2_000);
+  assert_eq!(sound["report"]["voices"][0]["distanceM"], 10.0);
+  assert!(find_unitless(&weather).is_empty(), "{:?}", find_unitless(&weather));
+  assert_eq!(weather["timeOfDayS"], 9.5 * 3600.0);
+  assert_eq!(weather["ambient"]["waitMs"], 5_000);
 }

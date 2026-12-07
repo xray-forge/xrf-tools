@@ -1,9 +1,14 @@
 pub(crate) mod game_music_report_text;
 pub(crate) mod game_sound;
+pub(crate) mod game_sound_acoustics_reading;
+pub(crate) mod game_sound_channel_reading;
 pub(crate) mod game_sound_cues;
 pub(crate) mod game_sound_gains;
 pub(crate) mod game_sound_heard;
+pub(crate) mod game_sound_music_reading;
 pub(crate) mod game_sound_read;
 pub(crate) mod game_sound_reading;
+pub(crate) mod game_sound_report_reading;
 pub(crate) mod game_sound_server;
 pub(crate) mod game_sound_view;
+pub(crate) mod game_sound_voice_reading;

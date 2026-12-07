@@ -2,18 +2,23 @@ use serde::Serialize;
 use xrf_game_wire::GameFrameSection;
 use xrf_renderer::{
   RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableReport,
-  RenderFramePhases, RenderFrameReport, RenderGraphReport, RenderGroupCost, RenderLightsReport, RenderMemoryReport,
-  RenderParticlesReport, RenderPassCost, RenderStaticReport,
+  RenderFrameReport, RenderGraphReport, RenderLightsReport, RenderStaticReport,
 };
 
 use crate::memory::game_process_memory::GameProcessMemory;
+use crate::render::game_frame_phases_reading::GameFramePhasesReading;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
+use crate::render::game_gpu_memory_reading::GameGpuMemoryReading;
+use crate::render::game_group_cost_reading::GameGroupCostReading;
+use crate::render::game_particles_reading::GameParticlesReading;
+use crate::render::game_pass_cost_reading::GamePassCostReading;
 
 /// Graphics panel as agents read it from the latest frame report and the device: the asked `sections`, frame rate, then
 /// each section's fields borrowed from the report, the device's GPU among `sizes`. Every field is present: null when
 /// its section was not asked, or null with a reason when unknown. Frame times come as a summary over the asked seconds,
-/// and as their raw present intervals where asked;
-/// report sections keep renderer names, with phases and passes in milliseconds per frame and memory in bytes.
+/// and as their raw present intervals where asked. Every number names its unit or is a count, id or ratio: report
+/// sections whose renderer names carry no unit (phases, groups, passes, particles, memory) are read through views that
+/// name it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameFrameReading<'a> {
@@ -36,7 +41,7 @@ pub(crate) struct GameFrameReading<'a> {
   /// Reason the asked frame intervals are null: no frame was reported in the asked seconds.
   pub frame_intervals_absent: Option<&'static str>,
   /// `phases`: render thread phases.
-  pub phases: Option<&'a RenderFramePhases>,
+  pub phases: Option<GameFramePhasesReading>,
   /// `phases`: render thread CPU time per frame.
   pub cpu_time_ms: Option<f32>,
   /// `phases`: GPU time per frame.
@@ -55,11 +60,11 @@ pub(crate) struct GameFrameReading<'a> {
   /// Reason the asked Reflex latency is null: Reflex does not pace the frames, or the driver has no whole frame yet.
   pub reflex_latency_absent: Option<&'static str>,
   /// `groups`: cost per encode group, in frame recording order.
-  pub groups: Option<&'a [RenderGroupCost]>,
+  pub groups: Option<Vec<GameGroupCostReading<'a>>>,
   /// `passes`: whether passes are GPU-timed.
   pub is_gpu_timed: Option<bool>,
   /// `passes`: cost per pass while timed.
-  pub passes: Option<&'a [RenderPassCost]>,
+  pub passes: Option<Vec<GamePassCostReading<'a>>>,
   /// `sizes`: window width.
   pub width_px: Option<u32>,
   /// `sizes`: window height.
@@ -91,13 +96,13 @@ pub(crate) struct GameFrameReading<'a> {
   /// `counts`: level lights against capacity.
   pub lights: Option<&'a RenderLightsReport>,
   /// `counts`: level particles against capacity.
-  pub particles: Option<&'a RenderParticlesReport>,
+  pub particles: Option<GameParticlesReading>,
   /// `counts`: other drawables against capacity.
   pub drawables: Option<&'a [RenderDrawableReport]>,
   /// `counts`: sector search time per frame.
   pub sector_time_ms: Option<f32>,
   /// `memory`: renderer GPU memory by section.
-  pub memory: Option<&'a RenderMemoryReport>,
+  pub memory: Option<GameGpuMemoryReading<'a>>,
   /// `memory`: process private commit in bytes as the readout shows it; null when it could not be read.
   pub process_committed_bytes: Option<u64>,
   /// `memory`: process private working set in bytes as the readout shows it; null when it could not be read.
@@ -159,7 +164,7 @@ impl<'a> GameFrameReading<'a> {
       frame_times: summary,
       frame_intervals_absent: (intervals && !is_timed).then_some(Self::NO_TIMES),
       frame_intervals_ms: (intervals && is_timed).then_some(frame_times),
-      phases: phases.map(|report| &report.phases),
+      phases: phases.map(|report| GameFramePhasesReading::of(&report.phases)),
       cpu_time_ms: phases.map(|report| report.cpu_time),
       gpu_time_ms: phases.and_then(|report| report.gpu_time),
       gpu_time_absent: phases
@@ -174,9 +179,9 @@ impl<'a> GameFrameReading<'a> {
       reflex_latency_absent: phases
         .filter(|report| report.reflex_latency.is_none())
         .map(|_| Self::NO_REFLEX_LATENCY),
-      groups: has(GameFrameSection::Groups).map(|report| report.groups.as_slice()),
+      groups: has(GameFrameSection::Groups).map(|report| report.groups.iter().map(GameGroupCostReading::of).collect()),
       is_gpu_timed: passes.map(|report| report.is_gpu_timed),
-      passes: passes.map(|report| report.passes.as_slice()),
+      passes: passes.map(|report| report.passes.iter().map(GamePassCostReading::of).collect()),
       width_px: sizes.map(|report| report.width),
       height_px: sizes.map(|report| report.height),
       render_width_px: sizes.map(|report| report.render_width),
@@ -192,10 +197,10 @@ impl<'a> GameFrameReading<'a> {
       adapter: None,
       static_draws: counts.map(|report| &report.static_draws),
       lights: counts.map(|report| &report.lights),
-      particles: counts.map(|report| &report.particles),
+      particles: counts.map(|report| GameParticlesReading::of(&report.particles)),
       drawables: counts.map(|report| report.drawables.as_slice()),
       sector_time_ms: counts.map(|report| report.sector_time),
-      memory: memory.map(|report| &report.memory),
+      memory: memory.map(|report| GameGpuMemoryReading::of(&report.memory)),
       process_committed_bytes: memory.and(process).map(|process| process.committed),
       process_working_set_bytes: memory.and(process).and_then(|process| process.working_set),
       graph: graph.and_then(|report| report.graph.as_deref()),

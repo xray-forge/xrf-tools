@@ -1,10 +1,10 @@
 use serde::Serialize;
 use xrf_game_loop::LoopFrame;
-use xrf_world::WorldWeatherReport;
 
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
 use crate::weather::game_weather::GameWeather;
+use crate::weather::game_weather_report_reading::GameWeatherReportReading;
 use crate::weather::game_weather_shown::GameWeatherShown;
 
 /// Weather and time panel as agents read it: latest frame tick, time of day and factor, cycle and effect last asked,
@@ -28,8 +28,8 @@ pub(crate) struct GameWeatherReading<'a> {
   pub offered: &'a [String],
   /// Game weather effects.
   pub effects: &'a [String],
-  /// View weather report as the world serializes it; null before the first.
-  pub report: Option<&'a WorldWeatherReport>,
+  /// View weather report, its times named with their units; null before the first.
+  pub report: Option<GameWeatherReportReading<'a>>,
   /// Reason the report is null; null when there is one.
   pub report_absent: Option<&'static str>,
 }
@@ -48,7 +48,7 @@ impl<'a> GameWeatherReading<'a> {
       effect: weather.get_effect(),
       offered: &weather.get_names().offered,
       effects: &weather.get_names().effects,
-      report: shown.report.as_ref(),
+      report: shown.report.as_ref().map(GameWeatherReportReading::of),
       report_absent: shown.report.is_none().then_some(GameWeatherShown::UNREPORTED),
     }
   }
