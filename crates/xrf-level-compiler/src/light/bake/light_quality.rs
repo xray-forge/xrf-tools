@@ -11,8 +11,9 @@ pub enum LightQuality {
   /// `build.prj`'s own: its sky and sun lights as the editor generated them, its sample counts.
   #[default]
   Scene,
-  /// The cheap estimate: the sky and the sun regenerated at quality 1 (26 and 9 lights), the lightmaps 3 texels a metre
-  /// of one sample each, each multi-use model lit from one sample.
+  /// The cheap estimate: `build.prj`'s own sky, the sun regenerated at quality 1 (9 lights), the lightmaps 3 texels a
+  /// metre of one sample each, each multi-use model lit from one sample. The sky stays at the scene's quality because
+  /// it costs little beside the lightmaps' density, and fewer sky directions darken the grass and low bushes.
   Draft,
 }
 
@@ -33,8 +34,8 @@ impl LightQuality {
     Self::ALL.into_iter().find(|quality| quality.get_name() == name)
   }
 
-  /// The quality the sky and the sun are regenerated at, `xrf_geometry::Sky`'s; none where `build.prj`'s are kept.
-  pub(crate) fn get_sky_quality(self) -> Option<u8> {
+  /// The quality the sun is regenerated at, `xrf_geometry::Sky`'s; none where `build.prj`'s is kept.
+  pub(crate) fn get_sun_quality(self) -> Option<u8> {
     match self {
       Self::Scene => None,
       Self::Draft => Some(1),

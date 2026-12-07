@@ -10,8 +10,8 @@ pub(crate) struct LightLayers;
 
 impl LightLayers {
   /// `build.lights` (`Build.cpp`): the `$static`, `$hemi` and `$sun` layers' lights as xrLC loads them
-  /// (`Build_Load.cpp`), chunks 0, 1 and 2, the sky and the sun regenerated where `quality` asks for another
-  /// quality than `build.prj`'s ([`Self::get_sky_layer`]).
+  /// (`Build_Load.cpp`), chunks 0, 1 and 2, the sun regenerated where `quality` asks for another quality than
+  /// `build.prj`'s ([`Self::get_sun_layer`]).
   ///
   /// # Errors
   ///
@@ -40,14 +40,13 @@ impl LightLayers {
       Ok((control, lights))
     };
     let (_, static_lights) = layer("$static")?;
-    let (hemi_control, mut hemi) = layer("$hemi")?;
+    let (_, hemi) = layer("$hemi")?;
     let (sun_control, mut sun) = layer("$sun")?;
 
-    if let Some(sky) = quality.get_sky_quality() {
+    if let Some(sun_quality) = quality.get_sun_quality() {
       let (pitch, heading) = Sky::get_pitch_heading(&Self::get_sun_direction(project, sun_control, &sun));
 
-      hemi = Self::get_sky_layer(hemi, hemi_control, Sky::get_hemisphere(sky));
-      sun = Self::get_sky_layer(sun, sun_control, Sky::get_sun(sky, pitch, heading)?);
+      sun = Self::get_sun_layer(sun, sun_control, Sky::get_sun(sun_quality, pitch, heading)?);
     }
 
     let chunk = |id: u32, lights: &[LevelDynamicLight]| LevelLightsChunk::Lights {
@@ -60,10 +59,10 @@ impl LightLayers {
     })
   }
 
-  /// A sky or sun layer at the quality `generated` holds. The editor generates the layer's directional lights and
-  /// takes the scene's lights under the layer as point lights alone (`LevelBuildLights`), so the directional ones are
-  /// replaced by `generated` under `controller` and the scene's kept, unless they are as many as `generated` already.
-  fn get_sky_layer(held: Vec<LevelDynamicLight>, controller: u32, generated: Vec<SkyLight>) -> Vec<LevelDynamicLight> {
+  /// The sun layer at the quality `generated` holds. The editor generates the layer's directional lights and takes the
+  /// scene's lights under the layer as point lights alone (`LevelBuildLights`), so the directional ones are replaced by
+  /// `generated` under `controller` and the scene's kept, unless they are as many as `generated` already.
+  fn get_sun_layer(held: Vec<LevelDynamicLight>, controller: u32, generated: Vec<SkyLight>) -> Vec<LevelDynamicLight> {
     if held.iter().filter(|light| light.is_sun()).count() == generated.len() {
       return held;
     }

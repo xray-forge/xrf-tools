@@ -58,9 +58,11 @@ bakes the light where the step runs (`LightBaker::bake`, `light/`) and reports t
 every lightmapped visual takes neutral light (`LightDraft`). Either way the geometry step writes `build.lights` from
 `build.prj`'s light layers (`LightLayers`).
 
-`LightQuality::Scene` keeps `build.prj`'s lights and sample counts. `Draft` replaces the `$hemi` and `$sun` layers'
-lights with the sky and sun the Level Editor builds at quality 1 (`xrf_geometry::Sky`), keeps the lamps, and lights
-lightmaps at 3 texels a metre with one sample, and multi-use models with one sample.
+`LightQuality::Scene` keeps `build.prj`'s lights and sample counts. `Draft` keeps the `$hemi` layer's sky, replaces
+the `$sun` layer's directional lights with the sun the Level Editor builds at quality 1 (`xrf_geometry::Sky`), keeps
+the lamps, and lights lightmaps at 3 texels a metre with one sample, and multi-use models with one sample. The sky
+stays at the scene's quality because it costs little beside the lightmaps, and quality 1's 26 directions darken the
+grass and low bushes.
 
 ### Vertex light
 

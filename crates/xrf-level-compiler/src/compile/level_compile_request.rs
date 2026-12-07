@@ -36,8 +36,8 @@ pub struct LevelCompileRequest {
   pub gpu: Option<RayGpu>,
   /// The covers the AI step computes: full ones traced against `build.cform`, or none, needing no `build.cform`.
   pub ai_covers: AiMapCovers,
-  /// How finely the light step lights the level: `build.prj`'s settings, or a draft with regenerated sky and sun and
-  /// fewer samples. It also decides the sky and sun the geometry step writes to `build.lights`.
+  /// How finely the light step lights the level: `build.prj`'s settings, or a draft with a regenerated sun and fewer
+  /// samples. It also decides the sun the geometry step writes to `build.lights`.
   pub light_quality: LightQuality,
 }
 

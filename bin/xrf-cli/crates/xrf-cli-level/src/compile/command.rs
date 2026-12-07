@@ -104,8 +104,8 @@ impl GenericCommand for CompileCommand {
         Arg::new("quality")
           .help(
             "How finely the light step lights the level: scene uses build.prj's own sky, sun, lightmap density and \
-             samples; draft is a quick estimate, regenerating the sky and sun (also those written to build.lights) at \
-             quality 1, lighting lightmaps at 3 texels a metre with one sample each, and each multi-use object, such \
+             samples; draft is a quick estimate, keeping build.prj's sky but regenerating the sun (also the one \
+             written to build.lights) at quality 1, lighting lightmaps at 3 texels a metre with one sample each, and each multi-use object, such \
              as a tree, from one sample",
           )
           .long("quality")

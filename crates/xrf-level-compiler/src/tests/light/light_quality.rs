@@ -74,24 +74,29 @@ fn keeps_build_prjs_sky_and_sun_at_scene_quality() -> XrfResult {
 }
 
 #[test]
-fn regenerates_the_sky_and_the_sun_at_quality_one_for_a_draft_along_the_same_sun() -> XrfResult {
+fn keeps_the_sky_and_regenerates_the_sun_at_quality_one_for_a_draft_along_the_same_sun() -> XrfResult {
+  let scene: LevelLightsFile = LightLayers::build(&lit(3)?, LightQuality::Scene)?;
   let draft: LevelLightsFile = LightLayers::build(&lit(3)?, LightQuality::Draft)?;
-  // A project lit at quality 1 already keeps its own, which the editor generated as the draft regenerates them.
+  // A project lit at quality 1 already keeps its own sun, which the editor generated as the draft regenerates it.
   let editor: LevelLightsFile = LightLayers::build(&lit(1)?, LightQuality::Draft)?;
 
   assert_eq!(draft.get_role_lights(LevelLightRole::Rgb).count(), 1);
-  // The scene's lamp under `$hemi` stays, after the regenerated sky.
-  assert_eq!(draft.get_role_lights(LevelLightRole::Hemi).count(), 27);
+  // `build.prj`'s 196 sky directions and the scene's lamp under `$hemi`, as at scene quality.
+  assert_eq!(
+    directions(&draft, LevelLightRole::Hemi),
+    directions(&scene, LevelLightRole::Hemi)
+  );
   assert_eq!(draft.get_role_lights(LevelLightRole::Sun).count(), 9);
 
-  for role in [LevelLightRole::Hemi, LevelLightRole::Sun] {
-    let (ours, theirs) = (directions(&draft, role), directions(&editor, role));
+  let (ours, theirs) = (
+    directions(&draft, LevelLightRole::Sun),
+    directions(&editor, LevelLightRole::Sun),
+  );
 
-    assert_eq!(ours.len(), theirs.len());
+  assert_eq!(ours.len(), theirs.len());
 
-    for (ours, theirs) in ours.iter().zip(&theirs) {
-      assert!(ours.distance(theirs) < 1e-5, "{role:?}: {ours:?} against {theirs:?}");
-    }
+  for (ours, theirs) in ours.iter().zip(&theirs) {
+    assert!(ours.distance(theirs) < 1e-5, "{ours:?} against {theirs:?}");
   }
 
   let energy: f32 = draft

@@ -266,7 +266,7 @@ export function LevelCompilerTool(): ReactElement {
         label={"Light quality"}
         description={
           "Scene: build.prj's own sky, sun, lightmap density and samples. Draft: a quick estimate, not for shipping, " +
-          "with the sky and sun at quality 1, lightmaps of 3 texels a metre with one sample each, and each " +
+          "with build.prj's sky but the sun at quality 1, lightmaps of 3 texels a metre with one sample each, and each " +
           "multi-use object lit from one sample"
         }
         options={LIGHT_QUALITY_OPTIONS}
