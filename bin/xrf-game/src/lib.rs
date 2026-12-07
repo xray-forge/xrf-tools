@@ -53,6 +53,7 @@ pub use crate::level::game_level::GameLevel;
 pub use crate::logging::game_log::GameLog;
 pub use crate::logging::game_log_setup::GameLogSetup;
 pub use crate::record::game_recorded_command::GameRecordedCommand;
+pub use crate::record::game_recorded_level::GameRecordedLevel;
 pub use crate::record::game_recorder::GameRecorder;
 pub use crate::record::game_recording_header::GameRecordingHeader;
 pub use crate::record::game_recording_line::GameRecordingLine;

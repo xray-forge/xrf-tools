@@ -1,6 +1,7 @@
 //! Session recording with command ticks, and replay.
 
 pub(crate) mod game_recorded_command;
+pub(crate) mod game_recorded_level;
 pub(crate) mod game_recorder;
 pub(crate) mod game_recording_header;
 pub(crate) mod game_recording_line;
