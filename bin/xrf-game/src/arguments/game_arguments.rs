@@ -114,6 +114,12 @@ impl GameArguments {
     }
   }
 
+  /// Returns whether a person is taken to watch the run, so a dialog may wait for them: not for a bridge's child
+  /// (`--mcp`), a replay ending the run at its end, or a shader export, which a tool or a terminal starts.
+  pub fn is_attended(&self) -> bool {
+    !self.mcp && !self.exit_at_end && self.export_shaders.is_none()
+  }
+
   /// Returns the movement mode every game of the run plays in.
   pub fn read_mode(&self) -> MovementMode {
     match self.mode.unwrap_or_default() {

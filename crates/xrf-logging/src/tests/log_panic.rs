@@ -172,6 +172,37 @@ fn cuts_the_hooks_frames_above_the_panics_handling_whatever_their_names() {
 }
 
 #[test]
+fn counts_a_run_of_std_frames_between_the_codes_own_and_keeps_a_lone_one() {
+  let written: &str = "   0: std::panicking::panic_with_hook
+   1: core::panicking::panic_fmt
+   2: xrf_game::play::run
+   3: xrf_game::run::closure$0
+   4: core::ops::function::FnOnce::call_once
+   5: std::panicking::catch_unwind::do_call
+   6: std::panic::catch_unwind<xrf_game::run::closure_env$0>
+   7: xrf_game::run
+   8: core::ops::function::FnOnce::call_once
+   9: xrf_game::main
+  10: std::sys::backtrace::__rust_begin_short_backtrace<fn(), ()>
+  11: main";
+  let shown: String = LogBacktrace::of_text(written).to_string();
+  let lines: Vec<&str> = shown.lines().collect();
+
+  assert_eq!(
+    lines,
+    [
+      "Backtrace (2 frames of the panic's handling and 2 of the thread's start left out):",
+      "   2: xrf_game::play::run",
+      "   3: xrf_game::run::closure$0",
+      "      [3 std frames left out]",
+      "   7: xrf_game::run",
+      "   8: core::ops::function::FnOnce::call_once",
+      "   9: xrf_game::main"
+    ]
+  );
+}
+
+#[test]
 fn keeps_the_codes_own_frames_where_line_tables_name_them_bare() {
   // macOS with line tables alone names the program's functions without their paths; std's keep theirs, and the
   // program's still have their sources.

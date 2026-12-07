@@ -14,6 +14,7 @@ mod game_control;
 mod game_control_input;
 mod game_control_pose;
 mod game_control_read;
+mod game_crash_report;
 mod game_creature_cycles;
 mod game_debug_view;
 mod game_directories;

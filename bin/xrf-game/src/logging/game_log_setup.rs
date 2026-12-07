@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use log::Level;
@@ -36,8 +37,13 @@ impl GameLogSetup {
     };
 
     // The logger holds its own handle to the log; the run itself only makes companion files, and the game has none.
-    let _ = setup.install();
+    let file: Option<PathBuf> = setup.install().map(|run| run.log.path);
 
-    GameLog { tail, levels, watches }
+    GameLog {
+      tail,
+      levels,
+      watches,
+      file,
+    }
   }
 }

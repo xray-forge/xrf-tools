@@ -1,6 +1,8 @@
+use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::task::Waker;
+use std::thread;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
@@ -87,8 +89,9 @@ impl GameRun {
       GameScreenshotWriter::start(GameScreenshotFolders::of(directories), waker.to_waker())?;
 
     let mut app: GameApp = GameApp::start(settings, directories, &pool, &waker)?;
-    // Play, and with it the flow and the game's loop, ends before the app is stopped, however it ends.
-    let played: XrfResult<GameRunEnd> = {
+    // Play, and with it the flow and the game's loop, ends before the app is stopped, however it ends: a panic in play
+    // is held until the renderer has let go of the window, then goes on, so the process still ends as a panic does.
+    let played: thread::Result<XrfResult<GameRunEnd>> = {
       // The presentation layers, topmost first: input runs down them, and they draw from the bottom up.
       let mut layers: GameLayers<GameLayerContext<'_>> = GameLayers::default();
 
@@ -113,7 +116,8 @@ impl GameRun {
         ),
         layers,
       );
-      let played: XrfResult<GameRunEnd> = play.run(&mut app.platform);
+      let played: thread::Result<XrfResult<GameRunEnd>> =
+        panic::catch_unwind(AssertUnwindSafe(|| play.run(&mut app.platform)));
       let context: &mut GameLayerContext<'_> = play.get_context_mut();
 
       // However play ended, what was changed while it ran is kept for the next run, as X-Ray saves its console's on
@@ -127,7 +131,7 @@ impl GameRun {
 
     app.stop();
 
-    played
+    played.unwrap_or_else(|payload| panic::resume_unwind(payload))
   }
 
   /// Writes the shaders compiled into the game under `folder`, telling the terminal where.

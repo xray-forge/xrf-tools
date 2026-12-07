@@ -27,7 +27,8 @@ before anything logs. It returns the run (`LogRun`), or `None` when no directory
 
 Panics are logged before the default hook as a `LogPanic`: thread, location, message and a `LogBacktrace`. The
 backtrace is captured regardless of `RUST_BACKTRACE`, with std's panic-handling and thread-start frames cut and
-counted. Resolving symbols costs tens to hundreds of milliseconds, paid only on a panic. Builds without symbols keep
+counted, and each run of two or more std frames between the program's own (`catch_unwind`, `call_once`) counted in one
+line. Resolving symbols costs tens to hundreds of milliseconds, paid only on a panic. Builds without symbols keep
 every frame with its address.
 
 ## Reading logs

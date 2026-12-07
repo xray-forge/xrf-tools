@@ -139,3 +139,16 @@ fn refuses_a_start_that_names_no_spawn_of_the_spawns_folder() {
     );
   }
 }
+
+#[test]
+fn takes_a_run_as_attended_unless_a_bridge_a_replay_to_its_end_or_a_shader_export_starts_it() {
+  for (words, is_attended) in [
+    (vec!["xrf-game"], true),
+    (vec!["xrf-game", "--start", "all", "--listen"], true),
+    (vec!["xrf-game", "--mcp"], false),
+    (vec!["xrf-game", "--replay", "a.jsonl", "--exit-at-end"], false),
+    (vec!["xrf-game", "--export-shaders"], false),
+  ] {
+    assert_eq!(parse(&words).is_attended(), is_attended, "{words:?}");
+  }
+}

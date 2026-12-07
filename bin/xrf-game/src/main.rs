@@ -1,9 +1,15 @@
 #![doc = include_str!("../README.md")]
 
+use std::panic::{self, AssertUnwindSafe};
 use std::process::ExitCode;
+use std::sync::Arc;
+use std::thread;
 
 use clap::Parser;
-use xrf_game::{GameArguments, GameDirectories, GameLog, GameLogSetup, GameRun};
+use xrf_error::XrfResult;
+use xrf_game::{
+  GameArguments, GameCrashHandler, GameCrashReports, GameDirectories, GameLog, GameLogSetup, GameRun, GameRunEnd,
+};
 use xrf_game_settings::GameSettings;
 use xrf_logging::ProcessStart;
 
@@ -16,6 +22,14 @@ fn main() -> ExitCode {
   let directories: GameDirectories = GameDirectories::for_game();
 
   let log: GameLog = GameLogSetup::install(&directories, env!("CARGO_PKG_VERSION"));
+  let crash: Arc<GameCrashHandler> = GameCrashHandler {
+    is_attended: arguments.is_attended(),
+    version: env!("CARGO_PKG_VERSION"),
+    log_file: log.file.clone(),
+    settings_file: directories.get_settings_files().into_iter().find(|file| file.is_file()),
+    reports: directories.get_crashes_directory().map(GameCrashReports::new),
+  }
+  .install();
 
   let settings: GameSettings = GameSettings::load(&directories.get_settings_files(), arguments.preset, &arguments.sets);
 
@@ -29,8 +43,14 @@ fn main() -> ExitCode {
     settings.view.shadows.resolution
   );
 
-  match GameRun::run(&arguments, &settings, &directories, log) {
-    Ok(end) => {
+  // The run stops its window before a panic leaves it; the panic is told and goes on, so the process ends with 101. A
+  // build that aborts on panic never gets here: its hook told the panic.
+  let ran: thread::Result<XrfResult<GameRunEnd>> = panic::catch_unwind(AssertUnwindSafe(|| {
+    GameRun::run(&arguments, &settings, &directories, log)
+  }));
+
+  match ran {
+    Ok(Ok(end)) => {
       log::info!(
         "Exiting with code {} after {:.1?}",
         end.get_exit_code(),
@@ -43,11 +63,17 @@ fn main() -> ExitCode {
       clippy::print_stderr,
       reason = "a run started from a terminal says why it cannot start where it was started, not only in its log"
     )]
-    Err(error) => {
+    Ok(Err(error)) => {
       log::error!("The game cannot run: {error}");
       eprintln!("xrf-game: {error}");
+      crash.handle(Some(error.to_string()));
 
       ExitCode::FAILURE
+    }
+    Err(payload) => {
+      crash.handle(None);
+
+      panic::resume_unwind(payload)
     }
   }
 }

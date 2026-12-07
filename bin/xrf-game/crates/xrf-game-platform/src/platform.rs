@@ -83,6 +83,25 @@ impl Platform {
     })
   }
 
+  /// Shows `message` under `title` in an error dialog and waits until the user closes it. It needs no started platform:
+  /// SDL's library loads here when nothing loaded it yet, so it also tells of a run that ended before its window.
+  ///
+  /// # Errors
+  ///
+  /// Returns why the dialog cannot show: a missing library, or SDL refusing the dialog.
+  pub fn show_error(title: &str, message: &str) -> Result<(), String> {
+    PlatformLibrary::load()?;
+
+    // SDL refuses text holding a NUL, as the clipboard does.
+    sdl3::messagebox::show_simple_message_box(
+      sdl3::messagebox::MessageBoxFlag::ERROR,
+      &title.replace('\0', ""),
+      &message.replace('\0', ""),
+      None::<&Window>,
+    )
+    .map_err(|error| format!("SDL's error dialog cannot show: {error}"))
+  }
+
   /// Attaches `waker` so other threads can end event waits; a wake requested earlier ends the next wait at once.
   pub fn attach(&mut self, waker: PlatformWaker) {
     waker.attach(&self.events);

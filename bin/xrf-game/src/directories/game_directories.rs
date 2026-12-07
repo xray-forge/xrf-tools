@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use xrf_cache::AppCache;
 use xrf_directories::DataDirectories;
 
-/// Game write locations: own files under `appdata/xrf-game/` beside the executable when writable, else local data; logs
-/// in `appdata/logs/`, shared with the desktop app.
+/// Game write locations: own files under `appdata/xrf-game/` beside the executable when writable, else local data, crash
+/// reports among them; logs in `appdata/logs/`, shared with the desktop app.
 pub struct GameDirectories {
   data: DataDirectories,
 }
@@ -27,6 +27,9 @@ impl GameDirectories {
 
   /// Player screenshot folder, apart from captures.
   pub const SCREENSHOTS_DIRECTORY: &'static str = "screenshots";
+
+  /// Crash report folder, one folder of its own per crash.
+  pub const CRASHES_DIRECTORY: &'static str = "crashes";
 
   /// Creates the game's directories, using the system local data directory for its identifier.
   pub fn for_game() -> Self {
@@ -81,6 +84,15 @@ impl GameDirectories {
       .into_iter()
       .next()
       .map(|directory| directory.join(Self::SCREENSHOTS_DIRECTORY))
+  }
+
+  /// Returns the crash report directory in the best own directory, if any.
+  pub fn get_crashes_directory(&self) -> Option<PathBuf> {
+    self
+      .get_own_directories()
+      .into_iter()
+      .next()
+      .map(|directory| directory.join(Self::CRASHES_DIRECTORY))
   }
 
   /// Returns the directory for the attach file, the best own directory, if any.

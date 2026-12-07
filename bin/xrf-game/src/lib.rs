@@ -4,6 +4,7 @@
 pub(crate) mod arguments;
 pub(crate) mod console;
 pub(crate) mod control;
+pub(crate) mod crash;
 pub(crate) mod creature;
 pub(crate) mod developer;
 pub(crate) mod directories;
@@ -37,6 +38,9 @@ pub(crate) mod weather;
 
 pub use crate::arguments::game_arguments::GameArguments;
 pub use crate::arguments::game_mode_argument::GameModeArgument;
+pub use crate::crash::game_crash_handler::GameCrashHandler;
+pub use crate::crash::game_crash_report::GameCrashReport;
+pub use crate::crash::game_crash_reports::GameCrashReports;
 pub use crate::directories::game_directories::GameDirectories;
 pub use crate::host::game_file_system::GameFileSystem;
 pub use crate::host::game_host::GameHost;

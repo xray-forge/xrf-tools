@@ -3,8 +3,8 @@ use std::fmt;
 
 use crate::panic::log_backtrace_frame::LogBacktraceFrame;
 
-/// Panic backtrace trimmed to the panicking code's frames, with std's handling and thread-start frames cut and counted.
-/// Without symbols every frame is kept with its address.
+/// Panic backtrace trimmed to the panicking code's frames, with std's handling and thread-start frames cut and counted,
+/// and runs of std frames between the code's own counted in place. Without symbols every frame is kept with its address.
 #[derive(Clone, Debug)]
 pub struct LogBacktrace {
   /// Every frame std wrote, top first.
@@ -20,6 +20,12 @@ pub struct LogBacktrace {
 }
 
 impl LogBacktrace {
+  /// Shortest run of std frames between the program's own that is counted rather than shown.
+  const STD_RUN_CUT: usize = 2;
+
+  /// Indent of a counted run, as std indents a frame's inlined symbols.
+  const STD_RUN_INDENT: &'static str = "      ";
+
   /// Captures the calling thread's backtrace regardless of `RUST_BACKTRACE`. Resolving symbols can take hundreds of
   /// milliseconds on Windows the first time; without own frames it uses std's full format with addresses.
   pub fn capture() -> Self {
@@ -125,16 +131,36 @@ impl fmt::Display for LogBacktrace {
         "Backtrace (no frame of the {} named as the program's own, as in a build without symbols; every frame kept):",
         self.frames.len()
       )?;
-    } else {
-      write!(
-        formatter,
-        "Backtrace ({} frames of the panic's handling and {} of the thread's start left out):",
-        self.handling, self.start
-      )?;
+
+      return self
+        .frames
+        .iter()
+        .try_for_each(|frame| write!(formatter, "\n{}", frame.get_text()));
     }
 
-    for frame in &self.frames[self.handling..self.frames.len() - self.start] {
-      write!(formatter, "\n{}", frame.get_text())?;
+    write!(
+      formatter,
+      "Backtrace ({} frames of the panic's handling and {} of the thread's start left out):",
+      self.handling, self.start
+    )?;
+
+    let shown: &[LogBacktraceFrame] = &self.frames[self.handling..self.frames.len() - self.start];
+
+    // Std's frames between the program's own, such as `catch_unwind` or a closure's `call_once`, say nothing of the
+    // panic, so a run of them is counted instead.
+    for run in shown.chunk_by(|first, second| first.is_std() == second.is_std()) {
+      if run.len() >= Self::STD_RUN_CUT && run[0].is_std() {
+        write!(
+          formatter,
+          "\n{}[{} std frames left out]",
+          Self::STD_RUN_INDENT,
+          run.len()
+        )?;
+      } else {
+        run
+          .iter()
+          .try_for_each(|frame| write!(formatter, "\n{}", frame.get_text()))?;
+      }
     }
 
     Ok(())

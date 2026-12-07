@@ -1,0 +1,86 @@
+use std::path::{Path, PathBuf};
+use std::{fs, io};
+
+use crate::crash::game_crash_report::GameCrashReport;
+
+/// Crash report store: one folder per crash, named `<UTC time>.<process>` such as `2026-12-07T19-23-25Z.28012`, holding
+/// the report and copies of the run's log and settings, so a crash outlives the logs' pruning. The newest
+/// [`Self::KEPT_REPORTS`] are kept.
+pub struct GameCrashReports {
+  directory: PathBuf,
+}
+
+impl GameCrashReports {
+  /// Reports the store keeps, the new one included.
+  pub const KEPT_REPORTS: usize = 10;
+
+  /// Report file name within a crash's folder.
+  pub const REPORT_FILE: &'static str = "report.txt";
+
+  /// Name of the run's log copy within a crash's folder.
+  pub const LOG_FILE: &'static str = "xrf-game.log";
+
+  /// Name of the settings copy within a crash's folder.
+  pub const SETTINGS_FILE: &'static str = "settings.ltx";
+
+  /// Creates the store over `directory`, made on the first write.
+  pub fn new(directory: PathBuf) -> Self {
+    Self { directory }
+  }
+
+  /// Writes `report` into a folder of its own with copies of its log and of `settings_file`, after pruning the
+  /// oldest reports, and returns the folder. A copy that fails is logged and left out; the report still stands.
+  ///
+  /// # Errors
+  ///
+  /// Returns the filesystem error when the folder or report cannot be written.
+  pub fn write(&self, report: &GameCrashReport, settings_file: Option<&Path>) -> io::Result<PathBuf> {
+    let folder: PathBuf = self
+      .directory
+      .join(format!("{}.{}", report.time.format_file_stamp(), report.process));
+
+    fs::create_dir_all(&self.directory)?;
+    self.prune();
+    fs::create_dir_all(&folder)?;
+    fs::write(folder.join(Self::REPORT_FILE), report.to_string())?;
+
+    let copies = [
+      (report.log_file.as_deref(), Self::LOG_FILE),
+      (settings_file, Self::SETTINGS_FILE),
+    ];
+
+    for (source, name) in copies {
+      if let Some(source) = source
+        && let Err(error) = fs::copy(source, folder.join(name))
+      {
+        log::warn!("The crash report keeps no copy of '{}': {error}", source.display());
+      }
+    }
+
+    Ok(folder)
+  }
+
+  /// Removes the oldest reports so at most [`Self::KEPT_REPORTS`] remain with the new one. Only folders holding a
+  /// report count, so nothing else placed here is touched.
+  fn prune(&self) {
+    let Ok(entries) = fs::read_dir(&self.directory) else {
+      return;
+    };
+    let mut folders: Vec<PathBuf> = entries
+      .filter_map(Result::ok)
+      .map(|entry| entry.path())
+      .filter(|path| path.join(Self::REPORT_FILE).is_file())
+      .collect();
+
+    // Names start with their UTC second, so they sort oldest first.
+    folders.sort();
+
+    let excess: usize = folders.len().saturating_sub(Self::KEPT_REPORTS - 1);
+
+    for folder in folders.into_iter().take(excess) {
+      if let Err(error) = fs::remove_dir_all(&folder) {
+        log::warn!("An old crash report '{}' cannot be removed: {error}", folder.display());
+      }
+    }
+  }
+}

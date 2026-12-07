@@ -527,8 +527,15 @@ and ends when it stops.
 ## Files
 
 - Game files live under `appdata/xrf-game/` beside the executable when writable, else in the local data directory
-  (`com.xrf.game`): `settings.ltx`, `cache/` (renderer pipeline cache), `screenshots/` and `captures/`
+  (`com.xrf.game`): `settings.ltx`, `cache/` (renderer pipeline cache), `screenshots/`, `captures/` and `crashes/`
   (`GameDirectories`).
+- A run that ends in an error or a panic saves a crash report in `crashes/<UTC time>.<process>/`: `report.txt` (time,
+  uptime, version, system, command line, the error and the first panic with its backtrace) and copies of the run's log
+  and `settings.ltx`, so the crash outlives the logs' pruning. The newest 10 are kept (`GameCrashReports`). A run a
+  person watches then shows an error dialog with the cause, the start of the backtrace and the report's folder; a
+  bridge's child, a replay run to its end and a shader export show none (`GameCrashHandler`,
+  `GameArguments::is_attended`). A panic on the main thread stops the renderer, window and platform in order, then
+  goes on, so the process still exits with 101.
 - Logs are `xrf-game.<UTC start>.<process>.log` in the shared `appdata/logs/`, through
   [xrf-logging](../../crates/xrf-logging/README.md) (`GameLogSetup`, `GameLog`). Console
   `log_level [target] [level|default]` shows or sets the level for all targets or a prefix, starting from `RUST_LOG`;

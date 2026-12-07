@@ -47,8 +47,8 @@ impl LogTimestamp {
     }
   }
 
-  /// Formats the run file name stamp, such as `2026-11-22T10-30-05Z`.
-  pub(crate) fn format_file_stamp(&self) -> String {
+  /// Formats the run file name stamp, such as `2026-11-22T10-30-05Z`: the moment's second, sortable as text.
+  pub fn format_file_stamp(&self) -> String {
     self.instant.strftime(Self::FILE_STAMP).to_string()
   }
 }

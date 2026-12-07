@@ -55,6 +55,9 @@ Gamepads are opened on connect, which makes SDL report their buttons. Events the
   panics on. Read and write failures are each logged once until the clipboard works again. Access goes through
   `PlatformClipboardAccess`, so tests use a double without SDL.
 
+`Platform::show_error(title, message)` shows a modal system error dialog and waits until it is closed. It loads SDL but
+needs neither a started platform nor a window, so it works after the window is gone, as a crash report needs it.
+
 Windows does not give foreground focus to a window started from a background process, such as an agent bridge, so it
 has no keyboard focus until clicked.
 
