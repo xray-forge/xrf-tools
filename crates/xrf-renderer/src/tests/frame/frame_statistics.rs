@@ -4,6 +4,7 @@ use xrf_renderer_core::ExecutedGroup;
 
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::frame::timing::frame_phases::FramePhases;
+use crate::frame::timing::frame_span::FrameSpan;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 
 #[test]
@@ -30,7 +31,11 @@ fn reports_only_once_due_and_drawn() {
   statistics.record(
     Duration::from_millis(10),
     Duration::from_millis(1),
-    Some(4.0),
+    Some(FrameSpan {
+      tag: 1,
+      gpu: 4.0,
+      render_latency: Some(9.0),
+    }),
     &phases(2, 4),
     &groups(1, 2),
   );
@@ -55,6 +60,8 @@ fn reports_only_once_due_and_drawn() {
   // A frame whose GPU time did not come back counts none.
   assert_eq!(summary.gpu_time, Some(4.0));
   assert_eq!(summary.gpu_times, vec![4.0]);
+  // Its render latency likewise.
+  assert_eq!(summary.render_latency, Some(9.0));
   // Each group is averaged over the frames, by name.
   assert_eq!(summary.groups.len(), 1);
   assert!((summary.groups[0].record - 2.0).abs() < 1e-3);

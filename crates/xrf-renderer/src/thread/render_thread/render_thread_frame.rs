@@ -8,6 +8,7 @@ use super::{ALLOCATOR_REPORT_EVERY, RenderThread, TEXTURE_SWEEP};
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::readback::gpu_memory::GpuMemory;
+use crate::frame::timing::frame_span::FrameSpan;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;
 use crate::host::world::render_scene_frame::RenderSceneFrame;
@@ -30,11 +31,22 @@ impl RenderThread {
   pub(super) fn frame(&mut self) -> bool {
     xrf_profiler::scope!("frame");
 
+    let interval: Option<Duration> = self.settings.frame_rate.get_interval();
+
+    // A limit's start and the swapchain's wait both come before the frame's clock is read where a window is low latency,
+    // so the cameras it draws are read once both let it start.
+    self.pacer.set_pacing(self.get_pacing());
+    self.pacer.wait_for_start(interval);
+
+    let started: Instant = Instant::now();
+
+    self.acquire_low_latency_windows();
+
     let now: Instant = Instant::now();
     let delta: Duration = now.duration_since(self.last_frame);
 
     self.last_frame = now;
-    self.pacer.begin(now, self.settings.frame_rate.get_interval());
+    self.pacer.begin(started, interval);
 
     let (clock, clock_delta): (Instant, Duration) = self.tick_clock(now);
     let scene_frames: HashMap<RenderSceneId, RenderSceneFrame> = self.advance_world(clock, clock_delta);
@@ -64,7 +76,7 @@ impl RenderThread {
       return self.draw_starting();
     }
 
-    let Some((mut encoder, span)) = self.begin_frame_work(delta) else {
+    let Some((mut encoder, span)) = self.begin_frame_work(delta, now) else {
       return false;
     };
     let live: HashSet<RenderSceneId> = self.ingest_scenes(scene_frames, &mut encoder);
@@ -173,22 +185,26 @@ impl RenderThread {
     world.advance_scenes(now, feedback)
   }
 
-  /// Opens the frame's encoder and grants its time-sliced work and streaming against one budget, the streaming's rounds
-  /// first, from the timers read back since; answers the encoder and the GPU's milliseconds on the latest frame read
-  /// back. None without a GPU.
-  fn begin_frame_work(&mut self, delta: Duration) -> Option<(FrameEncoder, Option<f32>)> {
+  /// Opens the frame's encoder, which read its cameras at `now`, and grants its time-sliced work and streaming against
+  /// one budget, the streaming's rounds first, from the timers read back since; answers the encoder and the latest
+  /// frame's span read back. None without a GPU.
+  fn begin_frame_work(&mut self, delta: Duration, now: Instant) -> Option<(FrameEncoder, Option<FrameSpan>)> {
     let running: &mut RunningGpu = self.running.as_mut()?;
     let mut encoder: FrameEncoder = running.begin_encoder();
     let times: Vec<GraphTaggedTime> = running.runtime.timer.take_tagged();
-    let spans: Vec<(u64, f32)> = running.frame_span.take();
-    let span: Option<f32> = spans.last().map(|(_, span)| *span);
-    let budget: f32 =
-      self
-        .time_slice_budget
-        .update(delta, span, self.settings.frame_rate, self.settings.time_slice_budget);
+    let spans: Vec<FrameSpan> = running.frame_span.take(&running.gpu.context.queue);
+    let span: Option<FrameSpan> = spans.last().copied();
+    let budget: f32 = self.time_slice_budget.update(
+      delta,
+      span.map(|span| span.gpu),
+      self.settings.frame_rate,
+      self.settings.time_slice_budget,
+    );
 
     self.time_slicer.begin(budget, &times, &spans);
-    running.frame_span.begin(&mut encoder, self.time_slicer.get_frame());
+    running
+      .frame_span
+      .begin(&mut encoder, self.time_slicer.get_frame(), now);
 
     Some((encoder, span))
   }

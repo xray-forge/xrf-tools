@@ -26,3 +26,9 @@ pub struct GameSettings {
   /// Sound volumes.
   pub audio: GameAudioSettings,
 }
+
+impl GameSettings {
+  /// The most frames a second the game draws whatever its settings, so a light scene or the menu never spends the GPU
+  /// on thousands a second.
+  pub const MAX_FRAME_RATE: u32 = 360;
+}

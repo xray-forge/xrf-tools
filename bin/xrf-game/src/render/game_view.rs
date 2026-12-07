@@ -88,7 +88,7 @@ impl GameView {
     }
 
     queue.send(RenderCommand::Settings {
-      settings: settings.render,
+      settings: settings.get_render_settings(),
     });
 
     Self {
@@ -179,7 +179,7 @@ impl GameView {
   /// settings apply only at open.
   pub fn apply_settings(&self, settings: &GameSettings) {
     self.queue.send(RenderCommand::Settings {
-      settings: settings.render,
+      settings: settings.get_render_settings(),
     });
     self.lock_world().set_settings(settings.world.clone());
     self.send_options(settings);

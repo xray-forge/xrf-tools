@@ -1409,6 +1409,12 @@ export type RenderFrameReport = {
   gpuTime: number | null;
   /** Milliseconds the GPU spent on each frame read back over the span, in order; each comes back a few frames late. */
   gpuTimes: Array<number | null>;
+  /**
+   * Mean render latency over the frames read back: milliseconds from a frame's camera read to the GPU finishing its
+   * last command, so the render thread's work, the queue and the GPU's, never the present queue or the display's
+   * scanout; none where the GPU's clock cannot be placed on the CPU's (D3D12 alone can) or the device cannot time it.
+   */
+  renderLatency: number | null;
   /** Where the render thread's time goes a frame, waiting for the window's image and presenting included. */
   phases: RenderFramePhases;
   /** What each encode group cost the render thread a frame, in the order the frame records them. */

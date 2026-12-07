@@ -20,6 +20,7 @@ fn create_report() -> RenderFrameReport {
   RenderFrameReport {
     cpu_time: 4.25,
     gpu_time: Some(9.5),
+    render_latency: Some(21.75),
     phases: RenderFramePhases {
       update: 0.5,
       acquire: 1.25,
@@ -129,12 +130,14 @@ fn reads_the_phases_then_the_threads_and_the_gpus_time_a_frame() {
       "submit",
       "present",
       "render thread",
-      "gpu"
+      "gpu",
+      "render latency"
     ]
   );
   assert_eq!(get_row(&phases, "acquire"), ["acquire", "1.25"]);
   assert_eq!(get_row(&phases, "render thread"), ["render thread", "4.25"]);
   assert_eq!(get_row(&phases, "gpu"), ["gpu", "9.50"]);
+  assert_eq!(get_row(&phases, "render latency"), ["render latency", "21.75"]);
   assert_eq!(get_number_columns(&phases), ["ms"]);
 
   let untimed: RenderFrameReport = RenderFrameReport::default();
@@ -142,6 +145,10 @@ fn reads_the_phases_then_the_threads_and_the_gpus_time_a_frame() {
   assert_eq!(
     get_row(&DeveloperGraphicsTables::of(&untimed).get_phases(), "gpu"),
     ["gpu", "-"]
+  );
+  assert_eq!(
+    get_row(&DeveloperGraphicsTables::of(&untimed).get_phases(), "render latency"),
+    ["render latency", "-"]
   );
 }
 

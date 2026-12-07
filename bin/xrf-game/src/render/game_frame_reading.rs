@@ -38,6 +38,10 @@ pub(crate) struct GameFrameReading<'a> {
   pub gpu_time_ms: Option<f32>,
   /// Reason the asked GPU time is null: the GPU does not time frames here.
   pub gpu_time_absent: Option<&'static str>,
+  /// `phases`: render latency, from a frame's camera read to the GPU finishing it, its present and scanout left out.
+  pub render_latency_ms: Option<f32>,
+  /// Reason the asked render latency is null: the GPU's clock cannot be placed on the CPU's here.
+  pub render_latency_absent: Option<&'static str>,
   /// `groups`: cost per encode group, in frame recording order.
   pub groups: Option<&'a [RenderGroupCost]>,
   /// `passes`: whether passes are GPU-timed.
@@ -102,6 +106,9 @@ impl<'a> GameFrameReading<'a> {
   /// Reason the asked GPU time is null.
   const NO_GPU_TIME: &'static str = "the GPU does not time frames here";
 
+  /// Reason the asked render latency is null.
+  const NO_RENDER_LATENCY: &'static str = "the GPU's clock cannot be placed on the CPU's here";
+
   /// Reason the asked graph is null.
   const NO_GRAPH: &'static str = "the frame graph has drawn no frame yet";
 
@@ -137,6 +144,10 @@ impl<'a> GameFrameReading<'a> {
       gpu_time_absent: phases
         .filter(|report| report.gpu_time.is_none())
         .map(|_| Self::NO_GPU_TIME),
+      render_latency_ms: phases.and_then(|report| report.render_latency),
+      render_latency_absent: phases
+        .filter(|report| report.render_latency.is_none())
+        .map(|_| Self::NO_RENDER_LATENCY),
       groups: has(GameFrameSection::Groups).map(|report| report.groups.as_slice()),
       is_gpu_timed: passes.map(|report| report.is_gpu_timed),
       passes: passes.map(|report| report.passes.as_slice()),

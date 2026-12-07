@@ -108,6 +108,7 @@ impl RenderThread {
         is_backdrop_painted: false,
         image: None,
         acquire: Duration::ZERO,
+        acquire_ahead: Duration::ZERO,
       });
     }
 

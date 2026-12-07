@@ -163,7 +163,7 @@ fn opens_with_the_strip_and_the_phases_and_shows_each_section_its_header_opens()
   let mut drawn: Drawn = Drawn::new();
 
   assert!(drawn.has_text("No frame reported yet"), "the strip's line shows");
-  assert!(drawn.has_text("phase            ms"), "the phases' header shows");
+  assert!(drawn.has_text("phase             ms"), "the phases' header shows");
   assert!(!drawn.has_text("Pass timing is off"), "the passes are shut");
 
   for section in SHUT_SECTIONS {

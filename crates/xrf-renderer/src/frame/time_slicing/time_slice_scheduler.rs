@@ -6,6 +6,7 @@ use crate::contract::settings::render_settings::RENDER_DEFAULT_TIME_SLICE_BUDGET
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+use crate::frame::timing::frame_span::FrameSpan;
 
 /// What a frame was granted: each job's passes, the units it drew and what a unit cost before any was learned.
 type FrameGrants = Vec<(&'static [&'static str], f32, f32)>;
@@ -85,7 +86,7 @@ impl TimeSliceScheduler {
   /// the passes the timer read back since the last frame, and from the GPU's milliseconds on each frame read back
   /// (`spans`, by the frame's tag) where its passes were not timed. What is offered next is the scenes' own until a
   /// view is named.
-  pub(crate) fn begin(&mut self, budget: f32, times: &[GraphTaggedTime], spans: &[(u64, f32)]) {
+  pub(crate) fn begin(&mut self, budget: f32, times: &[GraphTaggedTime], spans: &[FrameSpan]) {
     self.learn(times);
     self.fit(times, spans);
     self.budget = budget.max(0.0);
@@ -291,8 +292,11 @@ impl TimeSliceScheduler {
   /// frame's time is its baseline and its jobs' costs, each job weighed by its units against its typical ones, and each
   /// frame's error moves the baseline and the costs of the jobs it was granted by a normalised least-mean-squares step.
   /// Jobs granted together share the error until the scheduler grants them apart.
-  fn fit(&mut self, times: &[GraphTaggedTime], spans: &[(u64, f32)]) {
-    for &(frame, span) in spans {
+  fn fit(&mut self, times: &[GraphTaggedTime], spans: &[FrameSpan]) {
+    for &FrameSpan {
+      tag: frame, gpu: span, ..
+    } in spans
+    {
       if times.iter().any(|time| time.tag == frame) {
         continue;
       }

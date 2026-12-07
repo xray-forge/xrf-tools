@@ -4,6 +4,7 @@ use xrf_renderer_core::ExecutedGroup;
 
 use crate::contract::report::frame::render_group_cost::RenderGroupCost;
 use crate::frame::timing::frame_phases::FramePhases;
+use crate::frame::timing::frame_span::FrameSpan;
 use crate::frame::timing::frame_summary::FrameSummary;
 
 /// A viewport's frames since its last report.
@@ -18,6 +19,8 @@ pub(crate) struct FrameStatistics {
   cpu_times: Vec<f32>,
   /// The GPU's milliseconds on each frame read back, a few frames after it was drawn.
   gpu_times: Vec<f32>,
+  /// The render latency of each frame read back whose GPU clock could be placed on the CPU's.
+  render_latencies: Vec<f32>,
   phase_sums: FramePhases,
   /// Each encode group's record and finish milliseconds summed, by name in the order first seen.
   group_sums: Vec<(&'static str, f32, f32)>,
@@ -37,19 +40,20 @@ impl FrameStatistics {
       cpu_sum: 0.0,
       cpu_times: Vec::new(),
       gpu_times: Vec::new(),
+      render_latencies: Vec::new(),
       phase_sums: FramePhases::default(),
       group_sums: Vec::new(),
     }
   }
 
-  /// Notes one presented frame: its distance from the one before, the render thread's own work on it, the GPU's
-  /// milliseconds on the frame read back with it where one came back, where the render thread's time went, and what
-  /// each encode group cost.
+  /// Notes one presented frame: its distance from the one before, the render thread's own work on it, the GPU's time
+  /// and render latency of the frame read back with it where one came back, where the render thread's time went, and
+  /// what each encode group cost.
   pub(crate) fn record(
     &mut self,
     interval: Duration,
     cpu: Duration,
-    gpu: Option<f32>,
+    span: Option<FrameSpan>,
     phases: &FramePhases,
     groups: &[ExecutedGroup],
   ) {
@@ -62,7 +66,8 @@ impl FrameStatistics {
     self.interval_max = self.interval_max.max(interval);
     self.cpu_sum += cpu;
     self.cpu_times.push(cpu);
-    self.gpu_times.extend(gpu);
+    self.gpu_times.extend(span.map(|span| span.gpu));
+    self.render_latencies.extend(span.and_then(|span| span.render_latency));
 
     self.phase_sums += *phases;
 
@@ -102,6 +107,8 @@ impl FrameStatistics {
       cpu_times: std::mem::take(&mut self.cpu_times),
       gpu_time: (!self.gpu_times.is_empty()).then(|| self.gpu_times.iter().sum::<f32>() / self.gpu_times.len() as f32),
       gpu_times: std::mem::take(&mut self.gpu_times),
+      render_latency: (!self.render_latencies.is_empty())
+        .then(|| self.render_latencies.iter().sum::<f32>() / self.render_latencies.len() as f32),
       phases: self.phase_sums.to_report(self.frames),
       groups: self
         .group_sums

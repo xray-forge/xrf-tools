@@ -30,6 +30,7 @@ use crate::contract::viewport::render_viewport_layout::RenderViewportLayout;
 use crate::frame::readback::frame_capture::{CaptureReply, FrameCapture};
 use crate::frame::readback::gpu_memory::GpuMemory;
 use crate::frame::timing::frame_phases::FramePhases;
+use crate::frame::timing::frame_span::FrameSpan;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 use crate::frame::timing::frame_summary::FrameSummary;
 use crate::host::render_event_sink::RenderEventSink;
@@ -581,17 +582,17 @@ impl RenderViewport {
   }
 
   /// Counts a frame presented and notes it for the next report: its `interval`, its time on the render thread (`cpu`),
-  /// the GPU's latest span, phases and encode groups.
+  /// the GPU's latest span read back, phases and encode groups.
   pub(crate) fn count_frame(
     &mut self,
     interval: Duration,
     cpu: Duration,
-    gpu: Option<f32>,
+    span: Option<FrameSpan>,
     phases: &FramePhases,
     groups: &[ExecutedGroup],
   ) {
     self.frame += 1;
-    self.statistics.record(interval, cpu, gpu, phases, groups);
+    self.statistics.record(interval, cpu, span, phases, groups);
   }
 
   /// Reports the frames since the last report, once one is due: `allocator` what the GPU allocator and the GPU's own
@@ -648,6 +649,7 @@ impl RenderViewport {
       cpu_times,
       gpu_time,
       gpu_times,
+      render_latency,
       phases,
       groups,
     } = summary;
@@ -677,6 +679,7 @@ impl RenderViewport {
       cpu_times,
       gpu_time,
       gpu_times,
+      render_latency,
       phases,
       groups,
       width: rect.width,

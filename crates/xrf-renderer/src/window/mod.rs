@@ -1,3 +1,4 @@
+pub(crate) mod acquired_image;
 pub(crate) mod composed_overlays;
 pub(crate) mod composed_view;
 pub(crate) mod display_target;

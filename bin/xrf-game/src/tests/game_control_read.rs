@@ -1161,6 +1161,10 @@ fn answers_a_frame_read_with_the_summary_and_the_sections_asked_the_rest_null() 
   assert_eq!(shown["widthPx"], 3840);
   assert_eq!(shown["adapter"], "a GPU");
   assert_eq!(shown["gpuTimeAbsent"], "the GPU does not time frames here");
+  assert_eq!(
+    shown["renderLatencyAbsent"],
+    "the GPU's clock cannot be placed on the CPU's here"
+  );
   assert!(shown.get("cpuTimes").is_none(), "no per-frame list");
   assert!(shown["groups"].is_null() && shown["graph"].is_null(), "{shown}");
   assert!(
@@ -1215,6 +1219,7 @@ fn answers_the_frame_reads_memory_section_with_the_processs_commit_and_working_s
 fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   let graphed: RenderFrameReport = RenderFrameReport {
     gpu_time: Some(5.0),
+    render_latency: Some(12.0),
     frame_times: vec![16.0],
     ..RenderFrameReport::default()
   };

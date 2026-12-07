@@ -5,6 +5,7 @@ use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+use crate::frame::timing::frame_span::FrameSpan;
 
 static PASSES: [&str; 2] = ["job cull", "job draw"];
 static OTHER: [&str; 1] = ["other draw"];
@@ -246,7 +247,7 @@ fn fits_a_job_s_cost_to_the_frames_gpu_times() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
   // Seeded at a tenth of a millisecond, it costs half a millisecond over a 5 ms frame, every third frame.
   let job: TimeSliceJob = waiting(0.1, 0, 2);
-  let mut spans: Vec<(u64, f32)> = Vec::new();
+  let mut spans: Vec<FrameSpan> = Vec::new();
 
   for frame in 0..600 {
     scheduler.begin(1.0, &[], &spans);
@@ -260,7 +261,11 @@ fn fits_a_job_s_cost_to_the_frames_gpu_times() {
     }
 
     scheduler.grant();
-    spans.push((tag, 5.0 + if is_drawn { 0.5 } else { 0.0 }));
+    spans.push(FrameSpan {
+      tag,
+      gpu: 5.0 + if is_drawn { 0.5 } else { 0.0 },
+      render_latency: None,
+    });
   }
 
   assert!(

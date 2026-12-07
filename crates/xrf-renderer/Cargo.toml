@@ -36,7 +36,12 @@ xrf-utils = { workspace = true }
 xrf-visual = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = ["Win32_Graphics_Dxgi", "Win32_Storage_FileSystem"] }
+windows = { workspace = true, features = [
+  "Win32_Graphics_Direct3D12",
+  "Win32_Graphics_Dxgi",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Performance",
+] }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 # Already in the tree through wgpu: the device the memory budget is read from.

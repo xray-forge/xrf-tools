@@ -86,6 +86,7 @@ export const EMPTY_RENDER_FRAME_REPORT: RenderFrameReport = {
   passes: [],
   phases: EMPTY_RENDER_FRAME_PHASES,
   renderHeight: 0,
+  renderLatency: null,
   renderWidth: 0,
   sectorTime: 0,
   staticDraws: EMPTY_RENDER_STATIC_REPORT,

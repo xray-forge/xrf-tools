@@ -9,6 +9,7 @@ use crate::frame::readback::frame_capture::FrameCapture;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::pass::window::overlay_draw::OverlayDraw;
 use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
+use crate::window::acquired_image::AcquiredImage;
 use crate::window::composed_overlays::ComposedOverlays;
 use crate::window::composed_view::ComposedView;
 use crate::window::display_target::DisplayTarget;
@@ -18,8 +19,9 @@ use crate::window::window_passes::WindowPasses;
 use crate::window::window_viewport::WindowViewport;
 
 /// A window this frame draws: what it presents into, each viewport drawn into it, what the page is cleared to around
-/// them and whether its backdrop is painted over that; and the image it draws into, taken only once every view's work
-/// is recorded, so the render thread readies the frame while the GPU still draws the last.
+/// them and whether its backdrop is painted over that; and the image it draws into, taken once every view's work is
+/// recorded, so the render thread readies the frame while the GPU still draws the last, or taken ahead of the frame
+/// where its host is low latency (`RenderWindow::acquire_ahead`).
 pub(crate) struct WindowFrame {
   pub key: u64,
   pub target: DisplayTarget,
@@ -36,8 +38,11 @@ pub(crate) struct WindowFrame {
   pub is_backdrop_painted: bool,
   /// The image, once acquired; none before, or where the surface gave none.
   pub image: Option<wgpu::SurfaceTexture>,
-  /// How long the image took to acquire.
+  /// How long the image took to acquire within the frame, which the render thread's time leaves out.
   pub acquire: Duration,
+  /// How long the image took to acquire ahead of the frame, before its time on the render thread began, so nothing
+  /// leaves it out; the acquire phase reports the two summed.
+  pub acquire_ahead: Duration,
 }
 
 impl WindowFrame {
@@ -46,8 +51,15 @@ impl WindowFrame {
     self.drawn.iter().any(|drawn| drawn.id == id)
   }
 
-  /// Takes the window's next image, timing the wait.
+  /// Takes the window's next image, the one taken ahead of the frame where there is one, timing the wait.
   pub(crate) fn acquire(&mut self, window: &RenderWindow) {
+    if let Some(AcquiredImage { image, wait }) = window.take_acquired() {
+      self.image = image;
+      self.acquire_ahead = wait;
+
+      return;
+    }
+
     let acquiring: Instant = Instant::now();
 
     self.image = {

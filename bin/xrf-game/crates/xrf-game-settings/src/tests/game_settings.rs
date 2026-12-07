@@ -1,5 +1,5 @@
 use xrf_ltx::Ltx;
-use xrf_renderer::{RenderAntialiasing, RenderDisplayTransform, RenderViewFeatures};
+use xrf_renderer::{RenderAntialiasing, RenderDisplayTransform, RenderFrameRate, RenderViewFeatures};
 
 use crate::game_preset::GamePreset;
 use crate::game_setting_override::GameSettingOverride;
@@ -28,6 +28,28 @@ fn starts_the_high_preset_from_the_renderers_defaults() {
   // What the preset leaves alone stays the renderer's own.
   assert_eq!(settings.view.bloom, RenderViewFeatures::default().bloom);
   assert_eq!(settings.window.mode, GameWindowMode::Fullscreen);
+}
+
+#[test]
+fn draws_at_the_most_frames_a_second_the_game_allows_a_lower_limit_beneath_it() {
+  let limited = |limit: Option<u32>, is_vsync: bool| {
+    let mut settings: GameSettings = high();
+
+    settings.render.frame_rate = RenderFrameRate { limit, is_vsync };
+
+    settings.get_render_settings().frame_rate
+  };
+
+  for is_vsync in [false, true] {
+    assert_eq!(limited(None, is_vsync).limit, Some(GameSettings::MAX_FRAME_RATE));
+    assert_eq!(limited(Some(0), is_vsync).limit, Some(GameSettings::MAX_FRAME_RATE));
+    assert_eq!(limited(Some(1000), is_vsync).limit, Some(GameSettings::MAX_FRAME_RATE));
+    assert_eq!(limited(Some(144), is_vsync).limit, Some(144));
+    assert_eq!(limited(None, is_vsync).is_vsync, is_vsync);
+  }
+
+  // The settings themselves keep the player's choice, so it is shown and saved as set.
+  assert_eq!(high().render.frame_rate.limit, None);
 }
 
 #[test]

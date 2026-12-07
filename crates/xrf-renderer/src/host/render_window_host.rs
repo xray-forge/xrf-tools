@@ -26,4 +26,12 @@ pub unsafe trait RenderWindowHost: Send + Sync + 'static {
 
   /// Whether the window shows nothing at all now: minimised, or wherever the platform tells, covered entirely.
   fn is_hidden(&self) -> bool;
+
+  /// Whether each frame waits for the window's next image before it reads its views' cameras, so a camera is drawn as
+  /// late as the swapchain lets the frame start, a frame rate limit's start timed exactly before it too
+  /// (`FramePacing::LowLatency`); otherwise the image is taken once every view is recorded, the wait falling after the
+  /// cameras were read. False unless the host asks.
+  fn is_low_latency(&self) -> bool {
+    false
+  }
 }

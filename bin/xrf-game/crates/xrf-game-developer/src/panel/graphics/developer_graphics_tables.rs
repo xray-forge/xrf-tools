@@ -44,7 +44,8 @@ impl<'a> DeveloperGraphicsTables<'a> {
     Self { device, ..self }
   }
 
-  /// Returns render thread time per frame by phase, then its own and GPU work, in mean milliseconds.
+  /// Returns render thread time per frame by phase, then its own and GPU work and the render latency, in mean
+  /// milliseconds.
   pub fn get_phases(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("phase", &["ms"]);
     let phases: &RenderFramePhases = &self.report.phases;
@@ -64,13 +65,15 @@ impl<'a> DeveloperGraphicsTables<'a> {
       table.push(vec![String::from(name), Self::format_time(time)]);
     }
 
-    table.push(vec![
-      String::from("gpu"),
-      self
-        .report
-        .gpu_time
-        .map_or_else(|| String::from("-"), Self::format_time),
-    ]);
+    for (name, time) in [
+      ("gpu", self.report.gpu_time),
+      ("render latency", self.report.render_latency),
+    ] {
+      table.push(vec![
+        String::from(name),
+        time.map_or_else(|| String::from("-"), Self::format_time),
+      ]);
+    }
 
     table
   }

@@ -20,7 +20,9 @@ use crate::frame::frame_upload::FrameUpload;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
+use crate::frame::timing::frame_pacing::FramePacing;
 use crate::frame::timing::frame_phases::FramePhases;
+use crate::frame::timing::frame_span::FrameSpan;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::window::backdrop_uniform::BackdropUniform;
@@ -219,6 +221,7 @@ impl RenderThread {
             is_backdrop_painted: false,
             image: None,
             acquire: Duration::ZERO,
+            acquire_ahead: Duration::ZERO,
           });
         }
 
@@ -280,16 +283,46 @@ impl RenderThread {
         is_backdrop_painted,
         image: None,
         acquire: Duration::ZERO,
+        acquire_ahead: Duration::ZERO,
       });
     }
 
     windows
   }
 
+  /// Takes the next image of every low-latency window (`RenderWindowHost::is_low_latency`) before the frame reads its
+  /// cameras, so the wait for the swapchain falls before they are read rather than after the frame is recorded; the
+  /// frame then starts from the latest cameras the swapchain lets it draw. A window opens on a frame of its own first.
+  pub(super) fn acquire_low_latency_windows(&mut self) {
+    let Some(RunningGpu { gpu, surfaces, .. }) = &mut self.running else {
+      return;
+    };
+
+    for (key, host) in &self.hosts {
+      if !host.is_low_latency() {
+        continue;
+      }
+
+      if let Some(window) = surfaces.swapchains.get_mut(key) {
+        window.acquire_ahead(&gpu.context, &self.settings.frame_rate);
+      }
+    }
+  }
+
+  /// How a limited frame rate paces the frames: their start timed exactly while any window is low latency, so the
+  /// cameras are read as late as still lets the frame present on its step; slept a looser lead ahead otherwise.
+  pub(super) fn get_pacing(&self) -> FramePacing {
+    if self.hosts.values().any(|host| host.is_low_latency()) {
+      FramePacing::LowLatency
+    } else {
+      FramePacing::Present
+    }
+  }
+
   /// Draws every window's viewports and returns whether they were presented, which paces the next frame.
   ///
-  /// `update` is the frame's time before any window; `span` the GPU milliseconds of the latest frame read back.
-  pub(super) fn draw_windows(&mut self, update: Duration, span: Option<f32>, mut encoder: FrameEncoder) -> bool {
+  /// `update` is the frame's time before any window; `span` the latest frame's GPU time and render latency read back.
+  pub(super) fn draw_windows(&mut self, update: Duration, span: Option<FrameSpan>, mut encoder: FrameEncoder) -> bool {
     let Some(mut running) = self.running.take() else {
       return false;
     };
@@ -334,7 +367,7 @@ impl RenderThread {
     &mut self,
     running: &mut RunningGpu,
     update: Duration,
-    span: Option<f32>,
+    span: Option<FrameSpan>,
     mut windows: Vec<WindowFrame>,
     mut encoder: FrameEncoder,
   ) -> bool {
@@ -494,9 +527,10 @@ impl RenderThread {
   }
 
   /// Records the frame's graph and executes it: each viewport's frame, its passes timed as its own; each window's
-  /// image, acquired only once every view's work is recorded (the wait for it, while the GPU still draws the last
-  /// frame, comes after the frame's own work on the render thread), a capture of a window that gave no image put back
-  /// for the next frame; then each window composed and the captures copied out of it.
+  /// image, acquired once every view's work is recorded (the wait for it, while the GPU still draws the last frame,
+  /// comes after the frame's own work on the render thread) unless a low-latency window's was taken ahead of the frame,
+  /// a capture of a window that gave no image put back for the next frame; then each window composed and the captures
+  /// copied out of it.
   fn record_frame(
     &mut self,
     running: &mut RunningGpu,

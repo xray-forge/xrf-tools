@@ -17,7 +17,7 @@ use crate::window_host::window_host_builder::WindowHostBuilder;
 
 /// Owned window viewports draw into, kept alive while the render thread may present into it. Drop it on the window's
 /// thread after `RenderQueue::wait_handled` confirms every viewport detached; dropping it while a host is held leaks
-/// the window and logs.
+/// the window and logs. Its host is low latency (`RenderWindowHost::is_low_latency`).
 pub struct HostedWindow<W: HasWindowHandle> {
   window: ManuallyDrop<W>,
   host: Arc<dyn RenderWindowHost>,
@@ -51,15 +51,19 @@ impl<W: HasWindowHandle> HostedWindow<W> {
       .as_raw()
     {
       // SAFETY: the window this handle names is owned by the value being made, which drops it only once no host of it
-      // is left, so it lives past the detach of every viewport drawn into it.
-      RawWindowHandle::Win32(handle) => unsafe { WindowHostBuilder::new(handle.hwnd) }.build(),
+      // is left, so it lives past the detach of every viewport drawn into it. Nothing else draws in it, so its frames
+      // wait for its image before reading their cameras.
+      RawWindowHandle::Win32(handle) => unsafe { WindowHostBuilder::new(handle.hwnd) }
+        .with_low_latency()
+        .build(),
       other => Err(format!("A Windows window has a Win32 handle, not {other:?}")),
     }
   }
 
   #[cfg(not(windows))]
   fn create_host(_: &W) -> Result<Arc<dyn RenderWindowHost>, String> {
-    // todo: Host a window this process owns on macOS and Linux, from its AppKit, X11 or Wayland handles.
+    // todo: Host a window this process owns on macOS and Linux, from its AppKit, X11 or Wayland handles, built low
+    //  latency as the Windows host is.
     Err("Hosting a window the process owns is supported on Windows only".to_string())
   }
 }

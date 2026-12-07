@@ -14,12 +14,14 @@ use xrf_renderer::{RenderWindowHost, SurfaceTargetUnsafe};
 /// itself, under any child window such as a webview.
 pub(super) struct Win32WindowHost {
   hwnd: NonZeroIsize,
+  /// Whether its frames wait for the window's image before reading their cameras (`RenderWindowHost::is_low_latency`).
+  is_low_latency: bool,
 }
 
 impl Win32WindowHost {
-  /// Creates a host over the window `hwnd`.
-  pub(super) fn new(hwnd: NonZeroIsize) -> Self {
-    Self { hwnd }
+  /// Creates a host over the window `hwnd`, its frames waiting for its image first where `is_low_latency`.
+  pub(super) fn new(hwnd: NonZeroIsize, is_low_latency: bool) -> Self {
+    Self { hwnd, is_low_latency }
   }
 
   fn get_hwnd(&self) -> HWND {
@@ -64,5 +66,9 @@ unsafe impl RenderWindowHost for Win32WindowHost {
   fn is_hidden(&self) -> bool {
     // SAFETY: plain Win32 read; a handle no longer naming a window answers false.
     unsafe { IsIconic(self.get_hwnd()) }.as_bool()
+  }
+
+  fn is_low_latency(&self) -> bool {
+    self.is_low_latency
   }
 }

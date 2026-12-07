@@ -2,12 +2,14 @@
 
 use std::cell::Cell;
 use std::sync::Arc;
+use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 
 use crate::context::gpu_context::GpuContext;
 use crate::contract::settings::render_frame_rate::RenderFrameRate;
 use crate::host::render_window_host::RenderWindowHost;
+use crate::window::acquired_image::AcquiredImage;
 use crate::window::display_target::DisplayTarget;
 use crate::window::window_backdrop::WindowBackdrop;
 
@@ -22,6 +24,8 @@ const SKIPS_REPORTED_EVERY: u32 = 600;
 /// One native window's swapchain, covering its whole client area; its viewports are rectangles drawn into it.
 pub(crate) struct RenderWindow {
   host: Arc<dyn RenderWindowHost>,
+  /// The image taken ahead of the frame drawing into it, until that frame takes it; dropped before the surface.
+  acquired: Cell<Option<AcquiredImage>>,
   surface: wgpu::Surface<'static>,
   format: wgpu::TextureFormat,
   present_modes: Vec<wgpu::PresentMode>,
@@ -60,6 +64,7 @@ impl RenderWindow {
     );
 
     Ok(Self {
+      acquired: Cell::new(None),
       present_modes: capabilities.present_modes,
       usages: capabilities.usages,
       configured: Cell::new(None),
@@ -123,8 +128,18 @@ impl RenderWindow {
   }
 
   /// Configures the swapchain for the window's size now, presenting as `frame_rate` asks, answering the size; `None`
-  /// while the window shows nothing.
+  /// while the window shows nothing. An image taken ahead holds the swapchain as it is until it is presented, so its
+  /// size is answered then.
   pub(crate) fn ready(&mut self, context: &GpuContext, frame_rate: &RenderFrameRate) -> Option<(u32, u32)> {
+    if let Some(image) = self
+      .acquired
+      .get_mut()
+      .as_ref()
+      .and_then(|acquired| acquired.image.as_ref())
+    {
+      return Some((image.texture.width(), image.texture.height()));
+    }
+
     let (width, height) = self.host.get_client_size();
 
     if width == 0 || height == 0 || self.host.is_hidden() {
@@ -150,6 +165,39 @@ impl RenderWindow {
         .find(|it| self.present_modes.contains(it))
         .unwrap_or(wgpu::PresentMode::Fifo)
     }
+  }
+
+  /// Takes the next image before the frame reads its cameras, the swapchain configured first as `ready` does, so the
+  /// frame starts from the cameras of when the swapchain let it start; the frame then draws into it
+  /// (`take_acquired`). An image still held from a frame that did not present it is kept, and nothing is taken while
+  /// the window shows nothing or its surface is lost.
+  pub(crate) fn acquire_ahead(&mut self, context: &GpuContext, frame_rate: &RenderFrameRate) {
+    let is_held: bool = self
+      .acquired
+      .get_mut()
+      .as_ref()
+      .is_some_and(|acquired| acquired.image.is_some());
+
+    if is_held || self.is_lost() || self.ready(context, frame_rate).is_none() {
+      return;
+    }
+
+    let acquiring: Instant = Instant::now();
+    let image: Option<wgpu::SurfaceTexture> = {
+      xrf_profiler::scope!("acquire");
+
+      self.acquire()
+    };
+
+    self.acquired.set(Some(AcquiredImage {
+      image,
+      wait: acquiring.elapsed(),
+    }));
+  }
+
+  /// The image `acquire_ahead` took for this frame, if it took one.
+  pub(crate) fn take_acquired(&self) -> Option<AcquiredImage> {
+    self.acquired.take()
   }
 
   /// The next image to draw into, of the size `ready` configured; `None` where the surface gives none this time, which

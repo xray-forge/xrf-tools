@@ -55,15 +55,18 @@ pub(crate) struct MacosWindowHost {
   window: NonZeroIsize,
   view: NonZeroIsize,
   layer: NonZeroIsize,
+  /// Whether its frames wait for the window's image before reading their cameras (`RenderWindowHost::is_low_latency`).
+  is_low_latency: bool,
 }
 
 impl MacosWindowHost {
-  /// Attaches to the `NSWindow` at `window`, placing the renderer view on first attach and finding it afterwards.
+  /// Attaches to the `NSWindow` at `window`, placing the renderer view on first attach and finding it afterwards; its
+  /// frames wait for its image first where `is_low_latency`.
   ///
   /// # Errors
   ///
   /// Returns an error off the main thread or for a window without a content view.
-  pub(crate) fn attach(window: NonZeroIsize) -> Result<Self, String> {
+  pub(crate) fn attach(window: NonZeroIsize, is_low_latency: bool) -> Result<Self, String> {
     let marker: MainThreadMarker =
       MainThreadMarker::new().ok_or_else(|| "A native viewport attaches on the main thread only".to_string())?;
     // SAFETY: the handle names a live `NSWindow`, as `WindowHostBuilder`'s caller promised, read on the main thread,
@@ -82,6 +85,7 @@ impl MacosWindowHost {
       view: Self::get_handle(Retained::as_ptr(&view).cast()),
       // The view keeps it while it is in the window; its class makes every backing layer a Metal one.
       layer: Self::get_handle(Retained::as_ptr(&layer).cast()),
+      is_low_latency,
     })
   }
 
@@ -148,5 +152,9 @@ unsafe impl RenderWindowHost for MacosWindowHost {
     let window: &NSWindow = unsafe { &*(self.window.get() as *const NSWindow) };
 
     !window.occlusionState().contains(NSWindowOcclusionState::Visible)
+  }
+
+  fn is_low_latency(&self) -> bool {
+    self.is_low_latency
   }
 }

@@ -1,6 +1,7 @@
 mod frame_clock;
 mod frame_pacer;
 mod frame_statistics;
+mod gpu_clock_calibration;
 mod gpu_memory;
 mod history;
 #[cfg(debug_assertions)]

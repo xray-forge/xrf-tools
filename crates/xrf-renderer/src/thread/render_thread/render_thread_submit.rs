@@ -9,6 +9,7 @@ use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::timing::frame_phases::FramePhases;
+use crate::frame::timing::frame_span::FrameSpan;
 use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::copies::record_copy::RecordCopy;
@@ -240,11 +241,11 @@ impl RenderThread {
     windows: Vec<WindowFrame>,
     phases: FramePhases,
     cpu: Duration,
-    span: Option<f32>,
+    span: Option<FrameSpan>,
     groups: &[ExecutedGroup],
   ) {
-    self.pacer.note_ready(self.last_frame.elapsed());
-    self.pacer.wait_for_due();
+    self.pacer.note_ready();
+    self.pacer.wait_for_present();
 
     for window in windows {
       let Some(image) = window.image else {
@@ -260,7 +261,7 @@ impl RenderThread {
 
       let presented: Instant = Instant::now();
       let window_phases: FramePhases = FramePhases {
-        acquire: window.acquire,
+        acquire: window.acquire + window.acquire_ahead,
         present: presented.duration_since(presenting),
         ..phases
       };
