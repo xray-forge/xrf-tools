@@ -130,9 +130,7 @@ impl LevelBuildGeometry {
         .vertices
         .extend(mesh.points.iter().map(|point| matrix.transform_point(point)));
 
-      for group in surfaces.iter_groups(mesh) {
-        let (surface, surface_faces) = group?;
-
+      for (surface, surface_faces) in surfaces.get_groups(mesh)? {
         // Its faces go to `level.hom` instead.
         if surface.game_material == LevelOccluderConversion::OCCLUDER_GAME_MATERIAL {
           self.skipped_faces += surface_faces.faces.len();

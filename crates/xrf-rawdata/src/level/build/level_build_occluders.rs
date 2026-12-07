@@ -38,8 +38,7 @@ impl LevelBuildOccluders {
     let surfaces: LevelBuildSurfaces<'_> = LevelBuildSurfaces::of(placed, object);
 
     for mesh in object.meshes.iter().flatten() {
-      for group in surfaces.iter_groups(mesh) {
-        let (surface, surface_faces) = group?;
+      for (surface, surface_faces) in surfaces.get_groups(mesh)? {
         let is_occluder: bool = is_hom || surface.game_material == LevelOccluderConversion::OCCLUDER_GAME_MATERIAL;
         let occlusion: Option<f32> = if is_som {
           Some(

@@ -10,6 +10,7 @@ use crate::mesh::editable_face::EditableFace;
 use crate::mesh::editable_surface_faces::EditableSurfaceFaces;
 use crate::mesh::vmap::editable_vmap::EditableVMap;
 use crate::mesh::vmap::editable_vmap_reference::EditableVMapReference;
+use crate::object::editable_surface::EditableSurface;
 
 /// One mesh of an editable object, `CEditableMesh` as `CEditableMesh::SaveMesh` stores it: points, triangles that
 /// index them, the surfaces the triangles are made of, and the vertex maps their corners take UVs and weights from.
@@ -322,6 +323,35 @@ impl EditableMesh {
     }
 
     Ok(point_faces)
+  }
+
+  /// Its face groups in the order the SDK walks them, each with the index into `surfaces` of the surface it names.
+  ///
+  /// The editor keys a mesh's groups by surface pointer (`CEditableMesh::m_SurfFaces`), filling them by name on load,
+  /// so it walks them in the order it allocated the object's surfaces, `surfaces`', whatever order the file stores.
+  ///
+  /// # Errors
+  ///
+  /// Returns the first group naming a surface `surfaces` does not hold, for the caller to name in its own error.
+  pub fn get_surface_faces_in_surface_order<'a>(
+    &'a self,
+    surfaces: &[EditableSurface],
+  ) -> Result<Vec<(usize, &'a EditableSurfaceFaces)>, &'a EditableSurfaceFaces> {
+    let mut groups: Vec<(usize, &'a EditableSurfaceFaces)> = self
+      .surface_faces
+      .iter()
+      .map(|group| {
+        surfaces
+          .iter()
+          .position(|surface| surface.name == group.surface)
+          .map(|index| (index, group))
+          .ok_or(group)
+      })
+      .collect::<Result<_, _>>()?;
+
+    groups.sort_by_key(|(index, _)| *index);
+
+    Ok(groups)
   }
 
   /// Refuses smoothing groups or corner normals that are not one entry per face, since their chunks store no count.

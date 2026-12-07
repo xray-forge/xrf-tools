@@ -4,7 +4,7 @@ use xrf_editable_level::{
   EditableCustomObject, EditableLevelOptions, EditableObjectTransform, EditablePortalObject, EditableSceneObject,
   EditableSectorItem, EditableSectorObject,
 };
-use xrf_editable_object::EditableObjectFile;
+use xrf_editable_object::{EditableMesh, EditableObjectFile, EditableSurface, EditableSurfaceFaces};
 use xrf_error::XrfResult;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level::LevelDynamicLight;
@@ -253,6 +253,63 @@ fn takes_occluders_from_flagged_objects_and_occluder_surfaces_and_sound_occluder
     "a sound occluder of a game material the library lacks"
   );
   assert_eq!(LevelBuildOccluders::default().into_files(), (None, None));
+
+  Ok(())
+}
+
+#[test]
+fn walks_a_meshs_face_groups_in_the_order_of_the_objects_surfaces_not_the_files() -> XrfResult {
+  let mut stone: GameMtlMaterial = GameMtlMaterial::new(3, "materials\\stone");
+  let mut wood: GameMtlMaterial = GameMtlMaterial::new(4, "materials\\wood");
+
+  stone.sound_occlusion_factor = 0.25;
+  wood.sound_occlusion_factor = 0.75;
+
+  // The quad's two faces split between a stone and a wood surface, the file storing the wood group first.
+  let mut object: EditableObjectFile = quad("materials\\stone", EditableObjectFile::SOUND_OCCLUDER_FLAG)?;
+  let surfaces: &mut Vec<EditableSurface> = object.surfaces.as_mut().expect("a decompiled object has surfaces");
+  let mut wooden: EditableSurface = surfaces[0].clone();
+
+  wooden.name = String::from("wooden");
+  wooden.game_material = String::from("materials\\wood");
+
+  let stony: String = surfaces[0].name.clone();
+
+  surfaces.push(wooden);
+
+  let mesh: &mut EditableMesh = object.meshes.iter_mut().flatten().next().expect("a quad has a mesh");
+
+  mesh.surface_faces = vec![
+    EditableSurfaceFaces {
+      surface: String::from("wooden"),
+      faces: vec![1],
+    },
+    EditableSurfaceFaces {
+      surface: stony,
+      faces: vec![0],
+    },
+  ];
+
+  let mut occluders: LevelBuildOccluders = LevelBuildOccluders::default();
+
+  occluders.add_object(
+    &placed_at(0.0),
+    &object,
+    &GameMtlFile::new(vec![stone, wood], Vec::new()),
+  )?;
+
+  let (_, som) = occluders.into_files();
+
+  assert_eq!(
+    som
+      .expect("a sound occluder occludes sound")
+      .polygons
+      .iter()
+      .map(|polygon| polygon.occlusion)
+      .collect::<Vec<_>>(),
+    [0.25, 0.75],
+    "the stone surface first, as the object holds it, though the file stores its faces second"
+  );
 
   Ok(())
 }

@@ -17,28 +17,30 @@ impl<'a> LevelBuildSurfaces<'a> {
     }
   }
 
-  /// Each face group of `mesh` with the surface it names, in the mesh's order of groups.
+  /// Each face group of `mesh` with the surface it names, in the order `BuildMesh` walks them
+  /// (`EditableMesh::get_surface_faces_in_surface_order`).
   ///
   /// # Errors
   ///
-  /// Yields an error, as the Build stops, for a group naming a surface the object does not hold.
-  pub(crate) fn iter_groups<'m>(
+  /// Returns an error, as the Build stops, for a group naming a surface the object does not hold.
+  pub(crate) fn get_groups<'m>(
     &self,
     mesh: &'m EditableMesh,
-  ) -> impl Iterator<Item = XrfResult<(&'a EditableSurface, &'m EditableSurfaceFaces)>> {
-    let (reference, surfaces): (&'a str, &'a [EditableSurface]) = (self.reference, self.surfaces);
+  ) -> XrfResult<Vec<(&'a EditableSurface, &'m EditableSurfaceFaces)>> {
+    let groups: Vec<(usize, &'m EditableSurfaceFaces)> = mesh
+      .get_surface_faces_in_surface_order(self.surfaces)
+      .map_err(|group| {
+        XrfError::new_invalid_error(format!(
+          "Object '{}' mesh '{}' names surface '{}' it does not hold",
+          self.reference, mesh.name, group.surface
+        ))
+      })?;
 
-    mesh.surface_faces.iter().map(move |group| {
-      surfaces
-        .iter()
-        .find(|surface| surface.name == group.surface)
-        .map(|surface| (surface, group))
-        .ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
-            "Object '{reference}' mesh '{}' names surface '{}' it does not hold",
-            mesh.name, group.surface
-          ))
-        })
-    })
+    Ok(
+      groups
+        .into_iter()
+        .map(|(index, group)| (&self.surfaces[index], group))
+        .collect(),
+    )
   }
 }

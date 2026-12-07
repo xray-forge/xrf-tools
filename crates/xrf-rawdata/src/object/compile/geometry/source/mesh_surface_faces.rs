@@ -11,27 +11,24 @@ pub(crate) struct MeshSurfaceFaces<'a> {
 }
 
 impl<'a> MeshSurfaceFaces<'a> {
-  /// `mesh`'s face lists in the order an export walks them: the editor keys a mesh's faces by surface pointer, so walks
-  /// them in the order it allocated the surfaces, the object's `surfaces`.
+  /// `mesh`'s face lists in the order an export walks them, the object's `surfaces`'
+  /// (`EditableMesh::get_surface_faces_in_surface_order`).
   ///
   /// # Errors
   ///
   /// Returns an error where the export fails: a face list naming a surface the object does not have, a surface whose
   /// vertex format names other than one texture coordinate set, or a face past the mesh's.
   pub(crate) fn in_export_order(mesh: &'a EditableMesh, surfaces: &'a [EditableSurface]) -> XrfResult<Vec<Self>> {
-    let mut walked: Vec<Self> = mesh
-      .surface_faces
-      .iter()
-      .map(|surface_faces| {
-        let index: usize = surfaces
-          .iter()
-          .position(|surface| surface.name == surface_faces.surface)
-          .ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
-              "Mesh '{}' names surface '{}', which the object does not have",
-              mesh.name, surface_faces.surface
-            ))
-          })?;
+    mesh
+      .get_surface_faces_in_surface_order(surfaces)
+      .map_err(|surface_faces| {
+        XrfError::new_invalid_error(format!(
+          "Mesh '{}' names surface '{}', which the object does not have",
+          mesh.name, surface_faces.surface
+        ))
+      })?
+      .into_iter()
+      .map(|(index, surface_faces)| {
         let surface: &EditableSurface = &surfaces[index];
 
         if surface.get_fvf_texture_sets() != 1 {
@@ -58,10 +55,6 @@ impl<'a> MeshSurfaceFaces<'a> {
           faces: &surface_faces.faces,
         })
       })
-      .collect::<XrfResult<_>>()?;
-
-    walked.sort_by_key(|it| it.index);
-
-    Ok(walked)
+      .collect()
   }
 }

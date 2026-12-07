@@ -58,8 +58,7 @@ impl LevelBuildParts {
     for mesh in object.meshes.iter().flatten() {
       let mut corner_data: Option<(EditableMeshNormals, Vec<[Vector2d; 3]>)> = None;
 
-      for group in surfaces.iter_groups(mesh) {
-        let (surface, surface_faces) = group?;
+      for (surface, surface_faces) in surfaces.get_groups(mesh)? {
         let material: &GameMtlMaterial = game_materials
           .find_material_by_name(&surface.game_material)
           .ok_or_else(|| {
