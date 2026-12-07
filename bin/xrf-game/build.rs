@@ -3,8 +3,9 @@
 //! libraries the game loads from its install's `bin/` into `target/<profile>/bin/`, so a development build finds them
 //! where a packaged one does.
 
-use std::fs;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 fn main() {
   println!("cargo::rerun-if-changed=build.rs");
@@ -47,6 +48,10 @@ fn stage_libraries() {
     if source.is_file() {
       let target: PathBuf = binaries.join(source.file_name().expect("a library has a file name"));
 
+      // A staged library deleted or never copied (a profile folder emptied by hand, a copy refused while a running game
+      // held it) runs the script again.
+      println!("cargo::rerun-if-changed={}", target.display());
+
       fs::create_dir_all(&binaries).expect("the profile's libraries folder is made");
       copy_changed(&source, &target);
     }
@@ -71,13 +76,28 @@ fn list_libraries() -> Vec<&'static str> {
   }
 }
 
-/// Copies `source` over `target` unless it already holds the same bytes, so a running game keeps its loaded copy.
+/// Copies `source` over `target` unless it already holds the same bytes, so a running game keeps its loaded copy. The
+/// target takes the source's modification time: Cargo reruns a script whose watched file is newer than its last run, so
+/// a copy stamped during the run would rerun it on every build.
 fn copy_changed(source: &Path, target: &Path) {
   let is_same: bool = fs::read(target).is_ok_and(|held| fs::read(source).is_ok_and(|read| read == held));
 
   if !is_same {
     fs::copy(source, target)
       .unwrap_or_else(|error| panic!("{} is not staged at {}: {error}", source.display(), target.display()));
+  }
+
+  let source_modified: Option<SystemTime> = fs::metadata(source).and_then(|metadata| metadata.modified()).ok();
+  let target_modified: Option<SystemTime> = fs::metadata(target).and_then(|metadata| metadata.modified()).ok();
+
+  if let Some(modified) = source_modified
+    && source_modified != target_modified
+  {
+    // A library a running game holds refuses the write; the script then only runs again next build.
+    let _ = File::options()
+      .write(true)
+      .open(target)
+      .and_then(|file| file.set_modified(modified));
   }
 }
 
