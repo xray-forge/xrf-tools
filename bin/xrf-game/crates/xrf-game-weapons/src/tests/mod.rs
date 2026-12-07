@@ -4,6 +4,7 @@ mod holders;
 mod hud;
 mod recoil;
 mod scene;
+mod scene_inventory;
 mod shots;
 mod sounds;
 mod weapons;

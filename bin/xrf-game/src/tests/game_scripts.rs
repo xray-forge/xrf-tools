@@ -11,7 +11,9 @@ use std::time::Duration;
 use xrf_game_combat::Hit;
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopObserver, LoopStepper};
-use xrf_game_movement::MovementMode;
+use xrf_game_movement::{
+  MovementAction, MovementCommand, MovementEvent, MovementInput, MovementInputKind, MovementMode,
+};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{CallbackKind, ScriptBinder, ScriptValue};
 use xrf_game_world::Store;
@@ -24,6 +26,7 @@ use crate::record::game_replay_check::GameReplayCheck;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::script::before_hit_guards::BeforeHitGuard;
 use crate::script::game_object_api::GameObjectApi;
+use crate::script::movement_listeners::MovementListener;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::{BinderUpdate, ScriptCallback};
 use crate::script::script_event::ScriptEvent;
@@ -34,7 +37,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::tests::combat_fixtures::{ATTACK_TICKS, add_shooter, arm, armed_state, attack, run};
-use crate::tests::fixtures::player_id;
+use crate::tests::fixtures::{player_id, walking_state};
 
 /// Returns a module defining the actor's before-hit guard as `guard`.
 fn actor_guard(guard: Arc<BeforeHitGuard>) -> ScriptModule {
@@ -445,4 +448,61 @@ fn records_a_session_with_script_data_twice_to_the_same_digests_and_replays_it()
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), first.len());
+}
+
+/// Counts each actor movement event a listener hears under `name` in the actor's script value `name`.
+fn counting_listener(module: &mut ScriptModule, name: &'static str) {
+  let listener: Arc<MovementListener> = Arc::new(move |api: &mut GameObjectApi<'_>, _: &MovementEvent| {
+    let heard: f64 = match api.get_value(player_id(), name) {
+      Some(ScriptValue::Number(heard)) => *heard,
+      _ => 0.0,
+    };
+
+    api.set_value(player_id(), name, ScriptValue::Number(heard + 1.0));
+  });
+
+  module.set_function(name, ScriptFunction::Movement(listener));
+}
+
+/// The actor's jump and its landing reach the scripts listening by monolith's names, with the world open: what each
+/// writes lands at once, once a jump.
+#[test]
+fn tells_the_actors_jump_and_landing_to_their_listeners_with_the_world_open() {
+  let mut module: ScriptModule = ScriptModule::default();
+
+  counting_listener(&mut module, "CActor_on_jump");
+  counting_listener(&mut module, "CActor_on_land");
+
+  let mut game: GameState = walking_state();
+
+  game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+
+  let mut stepper: LoopStepper<GameState> = new_stepper(game);
+  let jump = |is_pressed: bool| {
+    GameCommand::Movement(MovementCommand::Input(MovementInput {
+      at: Duration::ZERO,
+      kind: MovementInputKind::Action {
+        action: MovementAction::Up,
+        is_pressed,
+      },
+    }))
+  };
+
+  run(&mut stepper, Vec::new(), 20);
+  run(&mut stepper, vec![jump(true)], 1);
+  run(&mut stepper, vec![jump(false)], 200);
+
+  let heard = |name: &str| {
+    stepper
+      .get_state()
+      .world
+      .stores
+      .scripts
+      .values
+      .get(player_id())
+      .and_then(|values| values.get(name).cloned())
+  };
+
+  assert_eq!(heard("CActor_on_jump"), Some(ScriptValue::Number(1.0)));
+  assert_eq!(heard("CActor_on_land"), Some(ScriptValue::Number(1.0)));
 }

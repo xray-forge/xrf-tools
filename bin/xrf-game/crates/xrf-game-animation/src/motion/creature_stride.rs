@@ -3,10 +3,10 @@ use xrf_math::glam::Vec3;
 
 /// Where a creature stood at the last step, the speed of its next step measured from it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct CreatureStride {
-  pub(crate) position: Vec3,
+pub struct CreatureStride {
+  pub position: Vec3,
   /// The registry's teleport count then: a change means the creature was placed, not moved.
-  pub(crate) teleports: u64,
+  pub teleports: u64,
 }
 
 impl StateDigest for CreatureStride {

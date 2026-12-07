@@ -5,7 +5,6 @@ use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
-use crate::state::weapon_intent::WeaponIntent;
 use crate::state::weapon_recoil::WeaponRecoil;
 use crate::system::weapon_shooter::WeaponShooter;
 
@@ -44,15 +43,6 @@ impl WeaponHolder {
       difficulty,
       requests: Vec::new(),
     }
-  }
-
-  /// Takes what its controller asks this tick: aiming where it says, standing still, and its command for the step.
-  pub fn take_intent(&mut self, intent: &WeaponIntent) {
-    self.shooter = WeaponShooter {
-      aim: intent.aim,
-      ..WeaponShooter::default()
-    };
-    self.requests.extend(intent.command);
   }
 }
 

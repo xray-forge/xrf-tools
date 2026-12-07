@@ -42,6 +42,7 @@ additional_inventory_weight = 10
 additional_inventory_weight2 = 5
 artefact_count = 3
 helmet_avaliable = false
+power_loss = 0.1
 
 [af_medusa]
 class = ARTEFACT
@@ -105,10 +106,14 @@ fn items_read_by_their_class() {
   );
   assert_eq!(items.get("ammo_5.45x39_fmj").and_then(|it| it.box_size), Some(30));
   assert_eq!(
-    items
-      .get("stalker_outfit")
-      .map(|it| (it.slot, it.belt_width, it.is_helmet_allowed, it.extra_weight_npc)),
-    Some((Some(7), 3, false, 5.0))
+    items.get("stalker_outfit").map(|it| (
+      it.slot,
+      it.belt_width,
+      it.is_helmet_allowed,
+      it.extra_weight_npc,
+      it.power_loss
+    )),
+    Some((Some(7), 3, false, 5.0, Some(0.1)))
   );
   assert_eq!(
     items

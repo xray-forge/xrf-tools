@@ -1,13 +1,16 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod config;
 pub(crate) mod formation;
 pub(crate) mod locomotion;
 pub(crate) mod navigation;
 pub(crate) mod patrol;
+pub(crate) mod state;
 
 #[cfg(test)]
 mod tests;
 
+pub use crate::config::navigation_config::NavigationConfig;
 pub use crate::formation::formation_context::FormationContext;
 pub use crate::formation::formation_offset::FormationOffset;
 pub use crate::formation::formation_slot::FormationSlot;
@@ -31,3 +34,4 @@ pub use crate::patrol::patrol_error::PatrolError;
 pub use crate::patrol::patrol_route::PatrolRoute;
 pub use crate::patrol::patrol_route_type::PatrolRouteType;
 pub use crate::patrol::patrol_routes::PatrolRoutes;
+pub use crate::state::navigation_stores::NavigationStores;

@@ -6,8 +6,8 @@ use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopSession, LoopSpans, LoopState, LoopStepper,
 };
 use xrf_game_movement::{
-  Movement, MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind,
-  MovementMode,
+  MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind, MovementMode,
+  MoverEvent,
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
@@ -82,7 +82,6 @@ struct Walked {
   strides: usize,
   world: GameWorld<GameStores>,
   progress: GameProgress,
-  movement: Movement,
 }
 
 /// Steps the walk from a new game, taking a state digest at each interval.
@@ -96,7 +95,15 @@ fn walk() -> Walked {
 
     strides += events
       .iter()
-      .filter(|event| matches!(event, GameEvent::Movement(MovementEvent::Step(_))))
+      .filter(|event| {
+        matches!(
+          event,
+          GameEvent::Movement(MoverEvent {
+            event: MovementEvent::Step(_),
+            ..
+          })
+        )
+      })
       .count();
 
     if stepper.get_time().tick.is_multiple_of(GameStateDigest::INTERVAL) {
@@ -109,7 +116,6 @@ fn walk() -> Walked {
     strides,
     world: stepper.get_state().world.clone(),
     progress: stepper.get_state().progress.clone(),
-    movement: stepper.get_state().movement.clone(),
   }
 }
 
@@ -197,11 +203,10 @@ fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_t
 
   assert_eq!(first.digests.len() as u64, TICKS / GameStateDigest::INTERVAL);
   assert_eq!(first.digests, second.digests);
-  assert!(first.world == second.world);
+  // The world by its text, as the digest reads it: the walking actor's id in the player's mover remembers its physics
+  // world, so the ids of two worlds never compare equal though they name the same actor.
+  assert_eq!(format!("{:?}", first.world), format!("{:?}", second.world));
   assert!(first.progress == second.progress);
-  // By its text, as the digest reads it: the walking actor's id remembers its physics world, so the ids of two worlds
-  // never compare equal though they name the same actor.
-  assert_eq!(format!("{:?}", first.movement), format!("{:?}", second.movement));
 
   // The walk went somewhere on its feet, so what repeated is the physics' work, and the state moved between digests.
   let player: Vec3 = first
@@ -242,12 +247,12 @@ fn walks_to_the_same_digests_and_state_with_its_spans_timed_as_untimed() {
   }
 
   assert_eq!(digests, untimed.digests);
-  assert!(stepper.get_state().world == untimed.world);
-  assert!(stepper.get_state().progress == untimed.progress);
+  // The world by its text, its mover's walking actor naming its own physics world.
   assert_eq!(
-    format!("{:?}", stepper.get_state().movement),
-    format!("{:?}", untimed.movement)
+    format!("{:?}", stepper.get_state().world),
+    format!("{:?}", untimed.world)
   );
+  assert!(stepper.get_state().progress == untimed.progress);
   // The walk's movement and physics took time worth reading, so the spans were timed, not skipped.
   assert!(
     timed[GameState::MOVEMENT.get_index()] > Duration::ZERO && timed[GameState::PHYSICS.get_index()] > Duration::ZERO,

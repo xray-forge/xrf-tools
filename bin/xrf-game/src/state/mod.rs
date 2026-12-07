@@ -4,6 +4,7 @@ pub(crate) mod game_command;
 pub(crate) mod game_error;
 pub(crate) mod game_event;
 pub(crate) mod game_frame;
+pub(crate) mod game_inventory_world;
 pub(crate) mod game_level_entry;
 pub(crate) mod game_level_error;
 pub(crate) mod game_level_state;

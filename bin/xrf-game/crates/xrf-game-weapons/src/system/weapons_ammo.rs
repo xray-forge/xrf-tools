@@ -25,7 +25,7 @@ impl Weapons<'_> {
   pub(crate) fn find_box(context: &HolderContext<'_>, (config, ammo_type): (&WeaponConfig, u8)) -> Option<ObjectId> {
     let section: &str = config.ammo_classes.get(usize::from(ammo_type))?;
 
-    Self::list_boxes(context.objects, context.inventory, (context.holder, section))
+    Self::list_boxes(context.objects, context.inventory.get(), (context.holder, section))
       .into_iter()
       .next()
   }
@@ -36,11 +36,11 @@ impl Weapons<'_> {
       return 0;
     };
 
-    Self::count_carried(context.objects, context.inventory, (context.holder, section))
+    Self::count_carried(context.objects, context.inventory.get(), (context.holder, section))
   }
 
   /// Rounds of ammo `section` that `owner` carries in all its boxes.
-  pub fn count_carried(objects: &ObjectRegistry, inventory: &Inventory, (owner, section): (ObjectId, &str)) -> u32 {
+  pub fn count_carried(objects: &ObjectRegistry, inventory: Inventory<'_>, (owner, section): (ObjectId, &str)) -> u32 {
     Self::list_boxes(objects, inventory, (owner, section))
       .into_iter()
       .filter_map(|ammo| objects.get_ammo().get(ammo))
@@ -73,7 +73,7 @@ impl Weapons<'_> {
   pub(crate) fn unload(&self, context: &mut HolderContext<'_>, (section, rounds): (&str, u16)) {
     let size: u16 = context
       .inventory
-      .get_items()
+      .items
       .get(section)
       .and_then(|item| item.box_size)
       .unwrap_or(0);
@@ -84,7 +84,7 @@ impl Weapons<'_> {
 
     let mut left: u16 = rounds;
 
-    if let Some((ammo, held)) = Self::list_boxes(context.objects, context.inventory, (context.holder, section))
+    if let Some((ammo, held)) = Self::list_boxes(context.objects, context.inventory.get(), (context.holder, section))
       .into_iter()
       .filter_map(|ammo| Some((ammo, context.objects.get_ammo().get(ammo)?.rounds)))
       .find(|(_, held)| *held < size)
@@ -96,10 +96,7 @@ impl Weapons<'_> {
     }
 
     while left > 0 {
-      let Ok(ammo) = context
-        .inventory
-        .give(context.objects, (context.holder, section), self.tick)
-      else {
+      let Ok(ammo) = context.inventory.give(context.objects, (context.holder, section)) else {
         log::warn!("Weapon unload could not make a box of '{section}'");
 
         return;
@@ -112,7 +109,11 @@ impl Weapons<'_> {
   }
 
   /// `owner`'s boxes of `section` with rounds left, in the inventory's order.
-  fn list_boxes(objects: &ObjectRegistry, inventory: &Inventory, (owner, section): (ObjectId, &str)) -> Vec<ObjectId> {
+  fn list_boxes(
+    objects: &ObjectRegistry,
+    inventory: Inventory<'_>,
+    (owner, section): (ObjectId, &str),
+  ) -> Vec<ObjectId> {
     inventory
       .list(objects, owner)
       .into_iter()

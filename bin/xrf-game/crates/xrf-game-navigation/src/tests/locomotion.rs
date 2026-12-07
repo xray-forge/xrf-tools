@@ -1,17 +1,19 @@
 use std::f32::consts::{FRAC_PI_2, PI};
 use std::time::Duration;
 
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::{Vec3, Vec3Swizzles};
 use xrf_spawn::ClsId;
 
+use crate::config::navigation_config::NavigationConfig;
 use crate::locomotion::locomotion::Locomotion;
 use crate::locomotion::locomotion_context::LocomotionContext;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::locomotion::move_target::MoveTarget;
 use crate::navigation::navigation_grid::NavigationGrid;
-use crate::tests::fixtures::{LEVEL, create, locomotion, navigation_grid};
+use crate::state::navigation_stores::NavigationStores;
+use crate::tests::fixtures::{LEVEL, config, create, navigation_grid};
 
 /// Place at `position` facing heading `yaw`, on the test level.
 fn place(position: Vec3, yaw: f32) -> ObjectPlace {
@@ -103,21 +105,22 @@ fn turns_the_short_way_across_a_half_turn() {
 fn moves_an_object_by_a_hand_written_target_writing_its_place_as_a_move() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
-  let mut locomotion: Locomotion = locomotion();
+  let config: NavigationConfig = config();
+  let mut stores: NavigationStores = NavigationStores::default();
   let time: LoopTime = LoopTime::new(Duration::from_millis(10));
 
-  locomotion.set_target(dog, target(Vec3::new(10.0, 0.0, 0.0), 2.0));
+  stores.targets.insert(dog, target(Vec3::new(10.0, 0.0, 0.0), 2.0), 0);
 
   for _ in 0..100 {
-    locomotion
-      .step(
-        &time,
-        LocomotionContext {
-          objects: &mut objects,
-          navigation_grid: None,
-        },
-      )
-      .expect("locomotion steps");
+    Locomotion::step(
+      &time,
+      LocomotionContext {
+        config: &config,
+        stores: &stores,
+        objects: &mut objects,
+        navigation_grid: None,
+      },
+    );
   }
 
   let moved: ObjectPlace = objects.get_place(dog).expect("a place");
@@ -135,22 +138,23 @@ fn walk_on_grid(start: Vec3, goal: Vec3, ticks: usize) -> Vec<ObjectPlace> {
   let grid: NavigationGrid = navigation_grid();
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, start, LEVEL);
-  let mut locomotion: Locomotion = locomotion();
+  let config: NavigationConfig = config();
+  let mut stores: NavigationStores = NavigationStores::default();
   let time: LoopTime = LoopTime::new(Duration::from_millis(10));
 
-  locomotion.set_target(dog, target(goal, 1.0));
+  stores.targets.insert(dog, target(goal, 1.0), 0);
 
   (0..ticks)
     .map(|_| {
-      locomotion
-        .step(
-          &time,
-          LocomotionContext {
-            objects: &mut objects,
-            navigation_grid: Some(&grid),
-          },
-        )
-        .expect("locomotion steps");
+      Locomotion::step(
+        &time,
+        LocomotionContext {
+          config: &config,
+          stores: &stores,
+          objects: &mut objects,
+          navigation_grid: Some(&grid),
+        },
+      );
       objects.get_place(dog).expect("a place")
     })
     .collect()
@@ -221,26 +225,28 @@ fn leaves_an_object_at_its_target_and_one_of_a_section_with_no_settings_where_th
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let arrived: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, Vec3::new(1.0, 0.0, 1.0), LEVEL);
   let unread: ObjectId = create(&mut objects, "snork", ClsId::SmSnork, Vec3::ZERO, LEVEL);
-  let mut locomotion: Locomotion = locomotion();
+  let config: NavigationConfig = config();
+  let mut stores: NavigationStores = NavigationStores::default();
   let before: ObjectRegistry = objects.clone();
 
-  locomotion.set_target(
+  stores.targets.insert(
     arrived,
     MoveTarget {
       level_vertex: 0,
       ..target(Vec3::new(1.0, 0.0, 1.0), 2.0)
     },
+    0,
   );
-  locomotion.set_target(unread, target(Vec3::new(10.0, 0.0, 0.0), 2.0));
-  locomotion
-    .step(
-      &LoopTime::new(Duration::from_millis(10)),
-      LocomotionContext {
-        objects: &mut objects,
-        navigation_grid: None,
-      },
-    )
-    .expect("locomotion steps");
+  stores.targets.insert(unread, target(Vec3::new(10.0, 0.0, 0.0), 2.0), 0);
+  Locomotion::step(
+    &LoopTime::new(Duration::from_millis(10)),
+    LocomotionContext {
+      config: &config,
+      stores: &stores,
+      objects: &mut objects,
+      navigation_grid: None,
+    },
+  );
 
   assert_eq!(objects.get_place(arrived), before.get_place(arrived));
   assert_eq!(objects.get_place(unread), before.get_place(unread));
@@ -252,10 +258,10 @@ fn drops_the_target_of_an_object_taken_offline_or_released() {
   let offline: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
   let released: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
   let kept: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
-  let mut locomotion: Locomotion = locomotion();
+  let mut stores: NavigationStores = NavigationStores::default();
 
   for id in [offline, released, kept] {
-    locomotion.set_target(id, target(Vec3::X, 1.0));
+    stores.targets.insert(id, target(Vec3::X, 1.0), 0);
   }
 
   objects.take_lifecycle();
@@ -264,32 +270,10 @@ fn drops_the_target_of_an_object_taken_offline_or_released() {
 
   let lifecycle: ObjectLifecycle = objects.take_lifecycle();
 
-  locomotion.apply_deferred(&lifecycle);
+  stores.forget(&lifecycle);
 
   assert_eq!(
-    locomotion
-      .get_targets()
-      .iter()
-      .map(|(id, _)| id)
-      .collect::<Vec<ObjectId>>(),
+    stores.targets.iter().map(|(id, _)| id).collect::<Vec<ObjectId>>(),
     [kept]
   );
-}
-
-#[test]
-fn sets_clears_and_keeps_targets_as_navigation_asks() {
-  let mut locomotion: Locomotion = locomotion();
-  let first: ObjectId = ObjectId::of_index(1);
-  let second: ObjectId = ObjectId::of_index(2);
-
-  locomotion.set_target(first, target(Vec3::X, 1.0));
-  locomotion.set_target(second, target(Vec3::Z, 1.0));
-  locomotion.set_target(first, target(Vec3::Y, 2.0));
-
-  assert_eq!(locomotion.get_target(first), Some(&target(Vec3::Y, 2.0)));
-
-  locomotion.clear_target(first);
-  locomotion.retain_targets(|id| id != second);
-
-  assert!(locomotion.get_targets().is_empty());
 }

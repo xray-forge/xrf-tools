@@ -2,13 +2,14 @@ use xrf_error::XrfResult;
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
 use xrf_game_combat::Hit;
 use xrf_game_health::{Health, HealthContext};
+use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::MovementEvent;
+use xrf_game_vitals::{StaminaLoss, Vitals, VitalsContext};
 
 use crate::hit::game_bullet_targets::GameBulletTargets;
 use crate::hit::game_creature_equipment::GameCreatureEquipment;
 use crate::phase::resolve_system::ResolveSystem;
-use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 
 /// The resolve phase as the writer of its channels: only its step holds one, so no other phase writes them.
@@ -19,9 +20,10 @@ pub struct ResolvePhase {
 
 impl GameState {
   /// Steps resolve `system`: bullets fly, the tick's shots included, and meet faces and bodies; or the tick's hits,
-  /// bullets on bodies and the player's crash, pass their targets' before-hit guards and take health, telling what
-  /// each took and each death, and firing the hit and death callbacks.
-  pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime, events: &[GameEvent]) -> XrfResult<()> {
+  /// bullets on bodies and movers' crashes, pass their targets' before-hit guards and take health, telling what each
+  /// took and each death, and firing the hit and death callbacks; or stamina spends what movers exerted and what hits
+  /// cost, as `CActorCondition` updates its power after the hits of its frame.
+  pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
     match system {
@@ -38,9 +40,9 @@ impl GameState {
             shots: self.channels.shots.get(),
             physics: &self.level.physics,
             targets: &GameBulletTargets {
-              bodies: &self.bodies,
+              bodies: &self.world.stores.bodies,
               hit_boxes: &self.static_data.hit_boxes,
-              motions: &self.creature_motions,
+              motions: &self.world.stores.animation.motions,
               objects: &self.world.objects,
               time: *time,
             },
@@ -51,11 +53,16 @@ impl GameState {
       ResolveSystem::Health => {
         xrf_profiler::scope!("health");
 
-        // The crash first, as the player moved before anything fired.
-        let crashes = events.iter().filter_map(|event| match event {
-          GameEvent::Movement(MovementEvent::Landing(landing)) => landing.crash.map(|crash| self.get_crash_hit(crash)),
-          _ => None,
-        });
+        // Crashes first, as movers moved before anything fired.
+        let crashes = self
+          .channels
+          .movement_events
+          .get()
+          .iter()
+          .filter_map(|told| match told.event {
+            MovementEvent::Landing(landing) => landing.crash.map(|crash| Self::get_crash_hit(told.mover, crash)),
+            MovementEvent::Step(_) | MovementEvent::Jump(_) => None,
+          });
         let bullets = self
           .channels
           .bullet_hits
@@ -75,7 +82,11 @@ impl GameState {
             hits: self.channels.hits.get(),
             objects: &mut self.world.objects,
             equipment: &GameCreatureEquipment {
-              inventory: &self.inventory,
+              inventory: Inventory {
+                config: &self.static_data.inventory,
+                items: &self.static_data.items,
+                stores: &self.world.stores.inventory,
+              },
             },
             hooks: &self.hooks.health,
             damages: self.channels.damages.write(&phase),
@@ -85,6 +96,29 @@ impl GameState {
           },
         );
         self.fire_health_callbacks(time.tick);
+      }
+      ResolveSystem::Vitals => {
+        xrf_profiler::scope!("vitals");
+
+        let losses: Vec<StaminaLoss> = self
+          .channels
+          .damages
+          .get()
+          .iter()
+          .filter(|damage| damage.power_lost > 0.0)
+          .map(|damage| StaminaLoss {
+            creature: damage.hit.target,
+            amount: damage.power_lost,
+          })
+          .collect();
+
+        Vitals::step(VitalsContext {
+          config: &self.static_data.stamina,
+          stamina: &mut self.world.stores.stamina,
+          exertions: self.channels.exertions.get(),
+          losses: &losses,
+          tick: time.tick,
+        });
       }
     }
 

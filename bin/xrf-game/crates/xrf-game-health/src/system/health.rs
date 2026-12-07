@@ -126,6 +126,7 @@ impl<'a> Health<'a> {
       CreatureDamage {
         hit: hit.clone(),
         lost: harm.lost,
+        power_lost: harm.power_lost,
         wound,
         health: objects
           .get_creatures()

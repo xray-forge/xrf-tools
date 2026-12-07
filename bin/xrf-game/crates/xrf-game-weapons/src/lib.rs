@@ -40,7 +40,6 @@ pub use crate::state::weapon_command::WeaponCommand;
 pub use crate::state::weapon_dispersion::WeaponDispersion;
 pub use crate::state::weapon_hand::WeaponHand;
 pub use crate::state::weapon_holder::WeaponHolder;
-pub use crate::state::weapon_intent::WeaponIntent;
 pub use crate::state::weapon_item::WeaponItem;
 pub use crate::state::weapon_motion_play::WeaponMotionPlay;
 pub use crate::state::weapon_recoil::WeaponRecoil;

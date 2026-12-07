@@ -96,7 +96,10 @@ impl GameState {
       .objects
       .get_place(self.world.player)
       .ok_or(GameSpawnError::NoPlayer)?;
-    let forward: Vec3 = self.movement.get_camera().get_forward() * Vec3::new(1.0, 0.0, 1.0);
+    let forward: Vec3 = self
+      .get_player_mover()
+      .map_or(Vec3::Z, |mover| mover.get_camera().get_forward())
+      * Vec3::new(1.0, 0.0, 1.0);
     let ahead: Vec3 = standing.position + forward.normalize_or(Vec3::Z) * Self::SPAWN_AHEAD;
     let ground: Option<NavigationLocation> = self
       .level

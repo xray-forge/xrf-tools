@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectRegistry, StateHasher};
 use xrf_game_vitals::Stamina;
 use xrf_math::glam::{Quat, Vec3};
@@ -25,10 +25,9 @@ use crate::mode::walk_pace::WalkPace;
 use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
 use crate::mode::walk_strides::WalkStrides;
-use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
-use crate::movement_context::MovementContext;
-use crate::tests::fixtures::{DigestChange, assert_each_change_digests_apart, hooks, objects, player_id};
+use crate::mover::Mover;
+use crate::tests::fixtures::{DigestChange, TestMover, TestWorld, assert_each_change_digests_apart, objects};
 
 fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
   MovementCommand::Input(MovementInput {
@@ -54,22 +53,20 @@ fn footing(x: f32) -> MovementFooting {
 }
 
 /// Walks `movement` forward `ticks` steps in `physics` over the test registry.
-fn walk(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) {
+fn walk(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) {
   let mut objects: ObjectRegistry = objects();
 
   for _ in 0..ticks {
     movement
       .step(
         &LoopTime::new(Duration::from_millis(10)),
-        MovementContext {
+        TestWorld {
           physics,
           ladders: &[],
           objects: &mut objects,
-          player: player_id(),
           look: MovementHeading::default(),
-          stamina: &mut Stamina::default(),
+          stamina: &Stamina::default(),
           time_factor: 1.0,
-          hooks: &hooks(),
           events: &mut Vec::new(),
         },
       )
@@ -318,43 +315,51 @@ fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
   assert_eq!((modes.len(), paces.len(), stances.len()), (2, 4, 3));
 }
 
-/// Movement fields are private, so each reaches the digest through a command or step.
+/// Mover fields are the crate's, so each reaches the digest through a command or step; the controller's input and
+/// heading join it as the game digests them.
 #[test]
-fn moves_with_each_field_of_the_movement() {
-  let base: Movement = Movement::new(start(), MovementMode::Fly, MovementModes::default());
+fn moves_with_each_field_of_the_mover_and_its_controller() {
+  let Mover {
+    camera: _,
+    mode: _,
+    walk: _,
+    strides: _,
+    is_teleported: _,
+  } = Mover::default();
+  let base: TestMover = TestMover::new(start(), MovementMode::Fly, MovementModes::default());
 
   assert_each_change_digests_apart(
     &base,
     &[
       DigestChange::new("camera, with its heading and its teleport", |movement| {
-        movement.apply(
-          MovementCommand::SetCamera(MovementCamera::looking_at(Vec3::X, Vec3::ZERO)),
-          (),
-        );
+        movement.apply(MovementCommand::SetCamera(MovementCamera::looking_at(
+          Vec3::X,
+          Vec3::ZERO,
+        )));
       }),
       DigestChange::new("heading", |movement| {
-        movement.apply(MovementCommand::Face(MovementHeading { yaw: 1.0, pitch: 0.0 }), ());
+        movement.apply(MovementCommand::Face(MovementHeading { yaw: 1.0, pitch: 0.0 }));
       }),
       DigestChange::new("input", |movement| {
-        movement.apply(press(MovementAction::Back, true), ());
+        movement.apply(press(MovementAction::Back, true));
       }),
       DigestChange::new("mode", |movement| {
-        movement.apply(MovementCommand::ToggleMode, ());
+        movement.apply(MovementCommand::ToggleMode);
       }),
       // Stood where it stands: only the teleport changes.
       DigestChange::new("teleport", |movement| {
-        movement.apply(MovementCommand::SetCamera(start()), ());
+        movement.apply(MovementCommand::SetCamera(start()));
       }),
       DigestChange::new("walk and strides, with the camera", |movement| {
-        movement.apply(MovementCommand::ToggleMode, ());
+        movement.apply(MovementCommand::ToggleMode);
         walk(movement, &mut PhysicsWorld::new().expect("a world"), 1);
-        movement.apply(MovementCommand::ToggleMode, ());
+        movement.apply(MovementCommand::ToggleMode);
       }),
     ],
   );
-  assert_ne!(
+  assert_eq!(
     StateHasher::hash_of(&base),
-    StateHasher::hash_of(&Movement::new(
+    StateHasher::hash_of(&TestMover::new(
       start(),
       MovementMode::Fly,
       MovementModes {
@@ -362,7 +367,7 @@ fn moves_with_each_field_of_the_movement() {
         ..MovementModes::default()
       }
     )),
-    "the modes"
+    "the modes are the game's static data, never digested"
   );
 }
 
@@ -370,16 +375,16 @@ fn moves_with_each_field_of_the_movement() {
 /// engine number and agrees.
 #[test]
 fn digests_the_same_walk_in_two_physics_worlds_alike() {
-  let walked = || -> Movement {
-    let mut movement: Movement = Movement::new(start(), MovementMode::Walk, MovementModes::default());
+  let walked = || -> TestMover {
+    let mut movement: TestMover = TestMover::new(start(), MovementMode::Walk, MovementModes::default());
 
-    movement.apply(press(MovementAction::Forward, true), ());
+    movement.apply(press(MovementAction::Forward, true));
     walk(&mut movement, &mut PhysicsWorld::new().expect("a world"), 30);
 
     movement
   };
-  let first: Movement = walked();
-  let second: Movement = walked();
+  let first: TestMover = walked();
+  let second: TestMover = walked();
 
   assert!(first.get_walk().character.is_some());
   assert_ne!(first, second);

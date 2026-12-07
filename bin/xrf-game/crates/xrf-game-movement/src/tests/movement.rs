@@ -1,9 +1,10 @@
 use std::f32::consts::FRAC_PI_2;
 use std::time::Duration;
 
-use xrf_game_loop::{LoopSystem, LoopTime};
-use xrf_game_objects::ObjectRegistry;
-use xrf_game_vitals::Stamina;
+use xrf_game_loop::LoopTime;
+use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
+use xrf_game_vitals::{Stamina, StaminaActivity, StaminaExertion};
+use xrf_game_world::Store;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
@@ -19,12 +20,21 @@ use crate::mode::walk_mode::WalkMode;
 use crate::mode::walk_stance::WalkStance;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
-use crate::movement_context::MovementContext;
-use crate::tests::fixtures::{hooks, objects, player_id, player_position};
+use crate::mover::Mover;
+use crate::tests::fixtures::{TestMover, TestWorld, objects, player_id, player_position};
 
-/// Movement flying a free camera from the origin, with the default speeds.
-fn flying() -> Movement {
-  Movement::new(MovementCamera::default(), MovementMode::Fly, MovementModes::default())
+/// The player's mover flying a free camera from the origin, with the default speeds.
+fn flying() -> TestMover {
+  TestMover::new(MovementCamera::default(), MovementMode::Fly, MovementModes::default())
+}
+
+/// The player's mover walking from 2 m over the origin, facing `+z`.
+fn walking() -> TestMover {
+  TestMover::new(
+    MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0)),
+    MovementMode::Walk,
+    MovementModes::default(),
+  )
 }
 
 fn input(milliseconds: u64, kind: MovementInputKind) -> MovementCommand {
@@ -40,10 +50,10 @@ fn press(milliseconds: u64, action: MovementAction, is_pressed: bool) -> Movemen
 
 #[test]
 fn holds_what_the_player_pressed_until_released() {
-  let mut movement: Movement = flying();
+  let mut movement: TestMover = flying();
 
-  movement.apply(press(1, MovementAction::Forward, true), ());
-  movement.apply(press(2, MovementAction::Accel, true), ());
+  movement.apply(press(1, MovementAction::Forward, true));
+  movement.apply(press(2, MovementAction::Accel, true));
 
   assert_eq!(
     movement
@@ -53,7 +63,7 @@ fn holds_what_the_player_pressed_until_released() {
   );
   assert!(movement.get_input().is_held(MovementAction::Accel));
 
-  movement.apply(press(3, MovementAction::Back, true), ());
+  movement.apply(press(3, MovementAction::Back, true));
   assert_eq!(
     movement
       .get_input()
@@ -61,27 +71,25 @@ fn holds_what_the_player_pressed_until_released() {
     0.0
   );
 
-  movement.apply(input(4, MovementInputKind::ReleaseAll), ());
+  movement.apply(input(4, MovementInputKind::ReleaseAll));
   assert!(!movement.get_input().is_held(MovementAction::Forward));
   assert!(!movement.get_input().is_held(MovementAction::Accel));
 }
 
 /// Steps `movement` once over `physics`, writing the player record in `objects` and returning its events.
-fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, objects: &mut ObjectRegistry) -> Vec<MovementEvent> {
+fn step_once(movement: &mut TestMover, physics: &mut PhysicsWorld, objects: &mut ObjectRegistry) -> Vec<MovementEvent> {
   let mut events: Vec<MovementEvent> = Vec::new();
 
   movement
     .step(
       &LoopTime::new(Duration::from_millis(10)),
-      MovementContext {
+      TestWorld {
         physics,
         ladders: &[],
         objects,
-        player: player_id(),
         look: MovementHeading::default(),
-        stamina: &mut Stamina::default(),
+        stamina: &Stamina::default(),
         time_factor: 1.0,
-        hooks: &hooks(),
         events: &mut events,
       },
     )
@@ -92,7 +100,7 @@ fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, objects: &mut 
 
 #[test]
 fn faces_where_presentation_turned_it_and_flies_along_it() {
-  let mut movement: Movement = flying();
+  let mut movement: TestMover = flying();
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let mut objects: ObjectRegistry = objects();
   let heading: MovementHeading = MovementHeading {
@@ -100,17 +108,8 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
     pitch: 0.0,
   };
 
-  movement.apply(MovementCommand::Face(heading), ());
-  movement.apply(
-    input(
-      0,
-      MovementInputKind::Action {
-        action: MovementAction::Forward,
-        is_pressed: true,
-      },
-    ),
-    (),
-  );
+  movement.apply(MovementCommand::Face(heading));
+  movement.apply(press(0, MovementAction::Forward, true));
   step_once(&mut movement, &mut physics, &mut objects);
 
   // A quarter turn faces `+x`, and the step flew 10 cm along it at 10 m/s.
@@ -128,7 +127,7 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
 
 #[test]
 fn faces_the_presented_heading_turned_by_the_look_and_keeps_the_heading() {
-  let mut movement: Movement = flying();
+  let mut movement: TestMover = flying();
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let mut objects: ObjectRegistry = objects();
   let look: MovementHeading = MovementHeading {
@@ -139,15 +138,13 @@ fn faces_the_presented_heading_turned_by_the_look_and_keeps_the_heading() {
   movement
     .step(
       &LoopTime::new(Duration::from_millis(10)),
-      MovementContext {
+      TestWorld {
         physics: &mut physics,
         ladders: &[],
         objects: &mut objects,
-        player: player_id(),
         look,
-        stamina: &mut Stamina::default(),
+        stamina: &Stamina::default(),
         time_factor: 1.0,
-        hooks: &hooks(),
         events: &mut Vec::new(),
       },
     )
@@ -163,11 +160,11 @@ fn faces_the_presented_heading_turned_by_the_look_and_keeps_the_heading() {
 
 #[test]
 fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
-  let mut movement: Movement = flying();
+  let mut movement: TestMover = flying();
   let camera: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
   let mut objects: ObjectRegistry = objects();
 
-  movement.apply(MovementCommand::SetCamera(camera), ());
+  movement.apply(MovementCommand::SetCamera(camera));
   step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
 
   assert!(movement.get_camera().position.abs_diff_eq(camera.position, 1e-5));
@@ -187,13 +184,13 @@ fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
 
 #[test]
 fn teleports_the_player_once_a_step_however_many_times_the_camera_was_stood() {
-  let mut movement: Movement = flying();
+  let mut movement: TestMover = flying();
   let mut objects: ObjectRegistry = objects();
   let far: MovementCamera = MovementCamera::looking_at(Vec3::new(50.0, 1.0, 2.0), Vec3::ZERO);
   let near: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
 
-  movement.apply(MovementCommand::SetCamera(far), ());
-  movement.apply(MovementCommand::SetCamera(near), ());
+  movement.apply(MovementCommand::SetCamera(far));
+  movement.apply(MovementCommand::SetCamera(near));
   step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
 
   assert_eq!(objects.get_teleports(player_id()), 1);
@@ -204,15 +201,11 @@ fn teleports_the_player_once_a_step_however_many_times_the_camera_was_stood() {
 fn moves_a_walking_actor_where_a_command_stands_the_camera() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let mut objects: ObjectRegistry = objects();
-  let mut movement: Movement = Movement::new(
-    MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0)),
-    MovementMode::Walk,
-    MovementModes::default(),
-  );
+  let mut movement: TestMover = walking();
   let pose: MovementCamera = MovementCamera::looking_at(Vec3::new(300.0, 40.0, -120.0), Vec3::new(301.0, 40.0, -120.0));
 
   step_once(&mut movement, &mut physics, &mut objects);
-  movement.apply(MovementCommand::SetCamera(pose), ());
+  movement.apply(MovementCommand::SetCamera(pose));
 
   let events: Vec<MovementEvent> = step_once(&mut movement, &mut physics, &mut objects);
 
@@ -235,11 +228,7 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
 fn enters_another_level_standing_on_its_arrival_leaving_the_walking_actor_behind() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let mut objects: ObjectRegistry = objects();
-  let mut movement: Movement = Movement::new(
-    MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0)),
-    MovementMode::Walk,
-    MovementModes::default(),
-  );
+  let mut movement: TestMover = walking();
   let feet: Vec3 = Vec3::new(50.0, 1.0, 9.0);
   let eye: f32 = WalkMode::default().get_eye_height(WalkStance::Standing);
 
@@ -263,4 +252,76 @@ fn enters_another_level_standing_on_its_arrival_leaving_the_walking_actor_behind
   assert!(movement.get_walk().character.is_some());
   assert!(player_position(&objects).distance(movement.get_feet()) < 1e-5);
   assert!(player_position(&objects).distance(feet) < 2.0);
+}
+
+#[test]
+fn tells_stamina_what_the_body_did_instead_of_spending_it() {
+  let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
+  let mut objects: ObjectRegistry = objects();
+  let mut movement: TestMover = flying();
+  let flown: StaminaExertion = movement
+    .step(
+      &LoopTime::new(Duration::from_millis(10)),
+      TestWorld {
+        physics: &mut physics,
+        ladders: &[],
+        objects: &mut objects,
+        look: MovementHeading::default(),
+        stamina: &Stamina::default(),
+        time_factor: 10.0,
+        events: &mut Vec::new(),
+      },
+    )
+    .expect("a step");
+
+  // Flight costs nothing; a walking step tells its activity over the tick's game time, by the time factor.
+  assert_eq!(flown, StaminaExertion::of_creature(player_id()));
+
+  let mut movement: TestMover = walking();
+  let walked: StaminaExertion = movement
+    .step(
+      &LoopTime::new(Duration::from_millis(10)),
+      TestWorld {
+        physics: &mut physics,
+        ladders: &[],
+        objects: &mut objects,
+        look: MovementHeading::default(),
+        stamina: &Stamina::default(),
+        time_factor: 10.0,
+        events: &mut Vec::new(),
+      },
+    )
+    .expect("a step");
+
+  assert_eq!(walked.activity, StaminaActivity::Standing);
+  assert!((walked.game_seconds - 0.1).abs() < 1e-6);
+  assert!(!walked.jumped);
+}
+
+#[test]
+fn forgets_a_released_movers_actor_in_the_physics_world() {
+  let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
+  let mut objects: ObjectRegistry = objects();
+  let mut movement: TestMover = walking();
+
+  step_once(&mut movement, &mut physics, &mut objects);
+
+  let mut movers: Store<Mover> = Store::default();
+  let player: ObjectId = player_id();
+
+  movers.insert(player, movement.mover.clone(), 0);
+  objects.release(player);
+
+  let lifecycle: ObjectLifecycle = objects.take_lifecycle();
+
+  Movement::forget((&mut physics, &mut movers), &lifecycle).expect("the actor removed");
+
+  assert!(movers.is_empty());
+  assert!(
+    movement
+      .get_walk()
+      .character
+      .is_some_and(|character| physics.get_character(character).is_err()),
+    "the walking actor left the physics world"
+  );
 }

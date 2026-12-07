@@ -9222,6 +9222,7 @@ dependencies = [
  "xrf-error",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-world",
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
@@ -9348,6 +9349,7 @@ dependencies = [
  "serde",
  "xrf-game-config",
  "xrf-game-objects",
+ "xrf-game-world",
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
@@ -9388,10 +9390,10 @@ dependencies = [
  "serde",
  "xrf-error",
  "xrf-game-config",
- "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-vitals",
+ "xrf-game-world",
  "xrf-gamemtl",
  "xrf-level",
  "xrf-math",
@@ -9412,6 +9414,7 @@ dependencies = [
  "xrf-game-graph",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-world",
  "xrf-level",
  "xrf-math",
  "xrf-random",
@@ -9501,6 +9504,7 @@ dependencies = [
  "log",
  "xrf-game-config",
  "xrf-game-objects",
+ "xrf-game-world",
 ]
 
 [[package]]

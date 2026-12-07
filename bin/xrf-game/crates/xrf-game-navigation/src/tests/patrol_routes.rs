@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use xrf_game_graph::{GamePatrol, GamePatrols};
-use xrf_game_loop::LoopOutcome;
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectTable};
+use xrf_game_objects::{ObjectId, ObjectPlace};
+use xrf_game_world::Store;
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::ClsId;
@@ -73,12 +73,9 @@ fn starts_at_the_patrols_nearest_point_by_straight_distance_walking_at_the_creat
     LEVEL,
   );
 
+  assert_eq!(world.follow(stalker, "loop", PatrolRouteType::Continue), Ok(()));
   assert_eq!(
-    world.follow(stalker, "loop", PatrolRouteType::Continue),
-    LoopOutcome::Taken
-  );
-  assert_eq!(
-    world.patrol_routes.get_routes().get(stalker),
+    world.stores.routes.get(stalker),
     Some(&PatrolRoute {
       patrol: Arc::from("loop"),
       point: 1,
@@ -87,7 +84,7 @@ fn starts_at_the_patrols_nearest_point_by_straight_distance_walking_at_the_creat
     })
   );
   assert_eq!(
-    world.navigation.get_request(stalker),
+    world.stores.requests.get(stalker),
     Some(&MoveRequest {
       goal: Vec3::new(10.0, 0.0, 0.0),
       level_vertex: POINT_VERTEX,
@@ -121,28 +118,22 @@ fn walks_on_to_the_next_point_once_within_ten_centimetres_of_one() {
     LEVEL,
   );
 
-  assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), LoopOutcome::Taken);
+  assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), Ok(()));
   step_until(&mut world, |world| {
-    world.patrol_routes.get_routes().get(dog).map(|route| route.point) == Some(1)
+    world.stores.routes.get(dog).map(|route| route.point) == Some(1)
   });
 
   // Reached, the dog stood within the radius of the point it walked to, and walks on round the loop.
   assert!(world.get_position(dog).distance(Vec3::ZERO) <= MoveRequest::ACCEPTANCE_RADIUS);
+  assert_eq!(world.stores.routes.get(dog).map(|route| route.previous), Some(Some(0)));
   assert_eq!(
-    world.patrol_routes.get_routes().get(dog).map(|route| route.previous),
-    Some(Some(0))
-  );
-  assert_eq!(
-    world.navigation.get_request(dog).map(|request| request.goal),
+    world.stores.requests.get(dog).map(|request| request.goal),
     Some(Vec3::new(10.0, 0.0, 0.0))
   );
-  assert_eq!(
-    world.navigation.get_request(dog).map(|request| request.speed),
-    Some(1.45)
-  );
+  assert_eq!(world.stores.requests.get(dog).map(|request| request.speed), Some(1.45));
 
   step_until(&mut world, |world| {
-    world.patrol_routes.get_routes().get(dog).map(|route| route.point) == Some(2)
+    world.stores.routes.get(dog).map(|route| route.point) == Some(2)
   });
 
   assert!(world.get_position(dog).distance(Vec3::new(10.0, 0.0, 0.0)) <= MoveRequest::ACCEPTANCE_RADIUS);
@@ -220,21 +211,14 @@ fn turns_back_at_a_dead_end_under_continue_and_ends_there_under_stop() {
     LEVEL,
   );
 
-  assert_eq!(
-    world.follow(back, "line", PatrolRouteType::Continue),
-    LoopOutcome::Taken
-  );
-  assert_eq!(world.follow(ends, "line", PatrolRouteType::Stop), LoopOutcome::Taken);
-  step_until(&mut world, |world| !world.patrol_routes.get_routes().contains(ends));
+  assert_eq!(world.follow(back, "line", PatrolRouteType::Continue), Ok(()));
+  assert_eq!(world.follow(ends, "line", PatrolRouteType::Stop), Ok(()));
+  step_until(&mut world, |world| !world.stores.routes.contains(ends));
 
   assert!(world.get_position(ends).length() <= MoveRequest::ACCEPTANCE_RADIUS);
-  assert_eq!(world.navigation.get_request(ends), None);
+  assert_eq!(world.stores.requests.get(ends), None);
   assert_eq!(
-    world
-      .patrol_routes
-      .get_routes()
-      .get(back)
-      .map(|route| (route.point, route.previous)),
+    world.stores.routes.get(back).map(|route| (route.point, route.previous)),
     Some((1, Some(0))),
     "turned back at the near end"
   );
@@ -249,11 +233,11 @@ fn ends_the_walk_at_the_only_point_of_a_patrol_with_no_links() {
   let mut world: World = World::new();
   let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
 
-  assert_eq!(world.follow(dog, "lone", PatrolRouteType::Continue), LoopOutcome::Taken);
-  step_until(&mut world, |world| !world.patrol_routes.get_routes().contains(dog));
+  assert_eq!(world.follow(dog, "lone", PatrolRouteType::Continue), Ok(()));
+  step_until(&mut world, |world| !world.stores.routes.contains(dog));
 
   assert!(world.get_position(dog).distance(Vec3::new(5.0, 0.0, 0.0)) <= MoveRequest::ACCEPTANCE_RADIUS);
-  assert_eq!(world.navigation.get_request(dog), None);
+  assert_eq!(world.stores.requests.get(dog), None);
 }
 
 #[test]
@@ -261,7 +245,7 @@ fn stops_a_follow_where_the_creature_stands_and_refuses_a_stop_of_none() {
   let mut world: World = World::new();
   let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
 
-  assert_eq!(world.follow(dog, "line", PatrolRouteType::Continue), LoopOutcome::Taken);
+  assert_eq!(world.follow(dog, "line", PatrolRouteType::Continue), Ok(()));
 
   for _ in 0..50 {
     world.step();
@@ -269,22 +253,19 @@ fn stops_a_follow_where_the_creature_stands_and_refuses_a_stop_of_none() {
 
   let stood: Vec3 = world.get_position(dog);
 
-  assert_eq!(
-    world.apply(PatrolCommand::Stop { object: dog.get_raw() }),
-    LoopOutcome::Taken
-  );
+  assert_eq!(world.apply(PatrolCommand::Stop { object: dog.get_raw() }), Ok(()));
 
   for _ in 0..50 {
     world.step();
   }
 
   assert_eq!(world.get_position(dog), stood);
-  assert!(world.patrol_routes.get_routes().is_empty());
-  assert!(world.navigation.get_requests().is_empty() && world.navigation.get_statuses().is_empty());
-  assert!(world.locomotion.get_targets().is_empty());
+  assert!(world.stores.routes.is_empty());
+  assert!(world.stores.requests.is_empty() && world.stores.statuses.is_empty());
+  assert!(world.stores.targets.is_empty());
   assert_eq!(
     world.apply(PatrolCommand::Stop { object: dog.get_raw() }),
-    LoopOutcome::Refused(PatrolError::NotFollowing { object: dog.get_raw() })
+    Err(PatrolError::NotFollowing { object: dog.get_raw() })
   );
 }
 
@@ -297,7 +278,7 @@ fn drops_every_layers_rows_of_a_creature_taken_offline_or_released() {
   let kept: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, LEVEL);
 
   for id in [offline, released, kept] {
-    assert_eq!(world.follow(id, "loop", PatrolRouteType::Continue), LoopOutcome::Taken);
+    assert_eq!(world.follow(id, "loop", PatrolRouteType::Continue), Ok(()));
   }
 
   world.step();
@@ -305,15 +286,15 @@ fn drops_every_layers_rows_of_a_creature_taken_offline_or_released() {
   world.objects.release(released);
   world.apply_deferred();
 
-  assert_eq!(list(world.patrol_routes.get_routes()), [kept]);
-  assert_eq!(list(world.navigation.get_requests()), [kept]);
-  assert_eq!(list(world.navigation.get_statuses()), [kept]);
-  assert_eq!(list(world.locomotion.get_targets()), [kept]);
-  assert_eq!(world.navigation.get_status(kept), Some(MoveStatus::Moving));
+  assert_eq!(list(&world.stores.routes), [kept]);
+  assert_eq!(list(&world.stores.requests), [kept]);
+  assert_eq!(list(&world.stores.statuses), [kept]);
+  assert_eq!(list(&world.stores.targets), [kept]);
+  assert_eq!(world.stores.statuses.get(kept).copied(), Some(MoveStatus::Moving));
 }
 
 /// Lists the objects with a row in `table`, in id order.
-fn list<T>(table: &ObjectTable<T>) -> Vec<ObjectId> {
+fn list<T>(table: &Store<T>) -> Vec<ObjectId> {
   table.iter().map(|(id, _)| id).collect()
 }
 
@@ -328,10 +309,10 @@ fn replaces_a_follow_with_a_new_one_starting_again_from_the_nearest_point() {
     LEVEL,
   );
 
-  assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), LoopOutcome::Taken);
-  assert_eq!(world.follow(dog, "line", PatrolRouteType::Stop), LoopOutcome::Taken);
+  assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), Ok(()));
+  assert_eq!(world.follow(dog, "line", PatrolRouteType::Stop), Ok(()));
   assert_eq!(
-    world.patrol_routes.get_routes().get(dog),
+    world.stores.routes.get(dog),
     Some(&PatrolRoute {
       patrol: Arc::from("line"),
       point: 2,

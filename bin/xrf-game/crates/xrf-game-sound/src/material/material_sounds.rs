@@ -1,10 +1,5 @@
-use std::collections::BTreeMap;
-use std::convert::Infallible;
-use std::sync::Arc;
-
-use xrf_error::XrfResult;
-use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectId, ObjectLifecycle, StateDigest, StateHasher};
+use xrf_game_loop::LoopTime;
+use xrf_game_world::Store;
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -20,17 +15,12 @@ use crate::material::material_sounds_config::MaterialSoundsConfig;
 use crate::material::material_sounds_context::MaterialSoundsContext;
 
 /// The sounds objects make meeting materials, chosen in the loop so a replay chooses alike and scripts may change them:
-/// a step plays one of the pair's step sounds, never the last again (`material_sound::play_next`). X-Ray leaves the
-/// jump and the landing to scripts; the defaults here sound a jump as a running step and a landing as a step, a hard
-/// one at full weight with the pair's collide sound by X-Ray's impact volume. Each kind's hook point gets the default
-/// cues and returns those to play.
+/// a step plays one of the pair's step sounds, never the last again (`material_sound::play_next`), the last kept in the
+/// world's rows. X-Ray leaves the jump and the landing to scripts; the defaults here sound a jump as a running step and
+/// a landing as a step, a hard one at full weight with the pair's collide sound by X-Ray's impact volume. Each kind's
+/// hook point gets the default cues and returns those to play.
 #[derive(Debug)]
-pub struct MaterialSounds {
-  table: Arc<MaterialSoundTable>,
-  config: MaterialSoundsConfig,
-  /// Step sound each object played last.
-  last_steps: BTreeMap<ObjectId, LastStepSound>,
-}
+pub struct MaterialSounds;
 
 impl MaterialSounds {
   /// Step power a jump pushes off with, a running step's.
@@ -55,21 +45,37 @@ impl MaterialSounds {
   /// Kind of the draws choosing a contact's sounds, one stream a contact.
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("sound.material");
 
-  /// Creates the sounds of `table` with `config`'s volumes.
-  pub fn new(table: Arc<MaterialSoundTable>, config: MaterialSoundsConfig) -> Self {
-    Self {
+  /// Chooses each contact's cues in order, passes them through the kind's hook and hands on what it returns.
+  pub fn step(time: &LoopTime, context: MaterialSoundsContext<'_>) {
+    let MaterialSoundsContext {
       table,
       config,
-      last_steps: BTreeMap::new(),
+      last_steps,
+      random,
+      contacts,
+      hooks,
+      cues,
+    } = context;
+
+    for contact in contacts {
+      let modify: &SoundCueModifier = hooks.get(contact.kind).get();
+      let mut stream: RandomStream = random.next(Self::RANDOM_DOMAIN, contact.object, time.tick);
+      let chosen: Vec<SoundCue> = Self::choose((table, config), (contact, &mut *last_steps, time.tick), &mut stream);
+
+      cues.extend(modify(contact, chosen));
     }
   }
 
-  /// Returns the default cues of `contact`, drawing from `random`.
-  fn choose(&mut self, contact: &MaterialContact, random: &mut RandomStream) -> Vec<SoundCue> {
+  /// Returns the default cues of `contact` by `table` and `config`'s volumes, drawing from `random` and keeping the
+  /// step sound played in `last_steps` at `tick`.
+  fn choose(
+    (table, config): (&MaterialSoundTable, &MaterialSoundsConfig),
+    (contact, last_steps, tick): (&MaterialContact, &mut Store<LastStepSound>, u64),
+    random: &mut RandomStream,
+  ) -> Vec<SoundCue> {
     let Some(material) = contact.material else {
       return Vec::new();
     };
-    let table: Arc<MaterialSoundTable> = Arc::clone(&self.table);
     let Some(set) = table.get(material) else {
       return Vec::new();
     };
@@ -91,7 +97,7 @@ impl MaterialSounds {
     };
     let mut cues: Vec<SoundCue> = Vec::new();
 
-    if let Some(step) = self.pick_step(contact, set, random) {
+    if let Some(step) = Self::pick_step((contact, set), (last_steps, tick), random) {
       cues.push(cue(SoundCueKind::Footstep, &set.steps[step], power));
     }
 
@@ -99,8 +105,8 @@ impl MaterialSounds {
       && !set.collides.is_empty()
     {
       let index: u64 = random.below(set.collides.len() as u64);
-      let volume: f32 = self.config.collide_min_volume
-        + speed * (self.config.collide_max_volume - self.config.collide_min_volume) / Self::IMPACT_SPAN;
+      let volume: f32 =
+        config.collide_min_volume + speed * (config.collide_max_volume - config.collide_min_volume) / Self::IMPACT_SPAN;
 
       if let Some(reference) = usize::try_from(index).ok().and_then(|index| set.collides.get(index)) {
         cues.push(cue(SoundCueKind::Impact, reference, volume));
@@ -110,12 +116,11 @@ impl MaterialSounds {
     cues
   }
 
-  /// Picks the step sound `contact`'s object makes on its material from `set`: any at first or on another material, then
-  /// any but the last; `None` without a material or a step sound.
+  /// Picks the step sound `contact`'s object makes on its material from `set`: any at first or on another material,
+  /// then any but the last in `last_steps`, which keeps the pick at `tick`; `None` without a material or a step sound.
   fn pick_step(
-    &mut self,
-    contact: &MaterialContact,
-    set: &MaterialSoundSet,
+    (contact, set): (&MaterialContact, &MaterialSoundSet),
+    (last_steps, tick): (&mut Store<LastStepSound>, u64),
     random: &mut RandomStream,
   ) -> Option<usize> {
     let MaterialContact { object, material, .. } = *contact;
@@ -126,66 +131,14 @@ impl MaterialSounds {
       return None;
     }
 
-    let sound: u64 = match self.last_steps.get(&object) {
+    let sound: u64 = match last_steps.get(object) {
       Some(last) if last.material == material && count > 1 => (last.sound as u64 + 1 + random.below(count - 1)) % count,
       _ => random.below(count),
     };
     let sound: usize = usize::try_from(sound).ok()?;
 
-    self.last_steps.insert(object, LastStepSound { material, sound });
+    last_steps.insert(object, LastStepSound { material, sound }, tick);
 
     Some(sound)
-  }
-}
-
-impl StateDigest for MaterialSounds {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      // Read from the tree at the game's start; no step writes it.
-      table: _,
-      config: _,
-      last_steps,
-    } = self;
-
-    last_steps.digest(hasher);
-  }
-}
-
-impl LoopSystem for MaterialSounds {
-  /// No external commands: contacts come from the systems moving objects.
-  type Command = Infallible;
-  type Error = Infallible;
-  type CommandContext<'a> = ();
-  type Context<'a> = MaterialSoundsContext<'a>;
-  type Deferred = ObjectLifecycle;
-
-  fn apply(&mut self, command: Infallible, (): ()) -> LoopOutcome<Infallible> {
-    match command {}
-  }
-
-  /// Chooses each contact's cues in order, passes them through the kind's hook and hands on what it returns.
-  fn step(&mut self, time: &LoopTime, context: MaterialSoundsContext<'_>) -> XrfResult<()> {
-    let MaterialSoundsContext {
-      random,
-      contacts,
-      hooks,
-      cues,
-    } = context;
-
-    for contact in contacts {
-      let modify: &SoundCueModifier = hooks.get(contact.kind).get();
-      let mut stream: RandomStream = random.next(Self::RANDOM_DOMAIN, contact.object, time.tick);
-      let chosen: Vec<SoundCue> = self.choose(contact, &mut stream);
-
-      cues.extend(modify(contact, chosen));
-    }
-
-    Ok(())
-  }
-
-  fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
-    for released in lifecycle.get_released() {
-      self.last_steps.remove(released);
-    }
   }
 }

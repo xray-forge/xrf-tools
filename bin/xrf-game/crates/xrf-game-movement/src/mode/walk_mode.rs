@@ -196,9 +196,9 @@ impl WalkMode {
   }
 
   /// Moves the actor in the context's physics along `camera`'s heading by the held input for the step, creating it at
-  /// the camera's feet when `state` has none, spends stamina by what it did, and pushes a jump or a landing to the
-  /// context's events. Stamina refuses a sprint, a run, a jump or any move as monolith's does, and a lean refuses a
-  /// run.
+  /// the camera's feet when `state` has none, writes what it did to the context's exertion for stamina to spend, and
+  /// pushes a jump or a landing to the context's events. Stamina refuses a sprint, a run, a jump or any move as
+  /// monolith's does, and a lean refuses a run.
   /// A ladder of the context's the actor touches is held and climbed as `CElevatorState` climbs it: along its run at
   /// the climbing factor, without gravity, standing, walking and never jumping. The camera ends at the actor's upright
   /// eye with its heading kept; the lean bends only the drawn view (`MovementCamera::leaned`).
@@ -219,6 +219,7 @@ impl WalkMode {
       time_factor,
       materials,
       events,
+      exertion,
     }: WalkContext<'_>,
   ) -> XrfResult {
     let heading: MovementHeading = camera.get_heading();
@@ -325,7 +326,7 @@ impl WalkMode {
         if is_jump_held && can_move && stamina.can_jump() && Self::can_jump(state) {
           state.is_jump_latched = true;
           state.jump_wait = WalkState::JUMP_WAIT;
-          stamina.jump();
+          exertion.jumped = true;
           events.push(MovementEvent::Jump(MovementJump {
             feet: before.feet,
             material: before.get_contact_material(),
@@ -386,7 +387,8 @@ impl WalkMode {
     let pace: WalkPace = Self::get_pace(input, state, stamina);
     let speed: f32 = climb.map_or(state.ground_velocity.length(), Vec3::length);
 
-    stamina.spend(Self::get_activity(pace, direction, speed), seconds * time_factor);
+    exertion.activity = Self::get_activity(pace, direction, speed);
+    exertion.game_seconds = seconds * time_factor;
     state.eye += (eye - state.eye).clamp(-self.eye_speed * seconds, self.eye_speed * seconds);
     state.footing = Some(MovementFooting {
       feet: after.feet,

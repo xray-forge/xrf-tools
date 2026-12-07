@@ -9,27 +9,27 @@ use std::time::{Duration, Instant};
 use uuid::Uuid;
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
-use xrf_game_alife::{Alife, AlifeData, AlifeSettings};
-use xrf_game_animation::{CreatureGait, CreatureGaits, CreatureMotions};
+use xrf_game_alife::AlifeConfig;
+use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
+use xrf_game_body::HitBoxCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_body::{CreatureBodies, HitBoxCache};
 use xrf_game_combat::ViewState;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
-use xrf_game_inventory::{Inventory, InventoryConfig};
+use xrf_game_inventory::{InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, LoopSession, LoopStepper};
 use xrf_game_movement::{
-  Movement, MovementCamera, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
+  MovementCamera, MovementConfig, MovementInputState, MovementMode, Mover, WalkMode, WalkStance,
 };
-use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
+use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_game_sound::{MaterialSounds, MaterialSoundsConfig};
-use xrf_game_vitals::Stamina;
+use xrf_game_sound::MaterialSoundsConfig;
+use xrf_game_vitals::StaminaConfig;
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
@@ -377,7 +377,7 @@ pub(crate) fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) 
 pub(crate) fn state() -> GameState {
   state_on(
     PhysicsWorld::new().expect("a world"),
-    Movement::new(MovementCamera::default(), MovementMode::Fly, MovementModes::default()),
+    Mover::new(MovementCamera::default(), MovementMode::Fly),
   )
 }
 
@@ -388,15 +388,14 @@ pub(crate) fn walking_state() -> GameState {
 
   state_on(
     floor(),
-    Movement::new(
+    Mover::new(
       MovementCamera::looking_at(Vec3::new(0.0, eye, 0.0), Vec3::new(0.0, eye, 1.0)),
       MovementMode::Walk,
-      MovementModes::default(),
     ),
   )
 }
 
-fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
+fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
 
   for index in 0..STALKERS {
@@ -428,13 +427,16 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
       objects,
       player: player_id(),
       random: RandomStreams::new(7),
-      stores: GameStores::of_player(player_id()),
+      stores: GameStores::of_player(player_id(), mover),
     },
     progress: GameProgress {
       time: GameTime::new(GameClock::default()),
-      alife: Alife::new(AlifeSettings::default(), AlifeData::default()),
     },
     static_data: GameStaticData {
+      movement: MovementConfig::default(),
+      stamina: StaminaConfig::default(),
+      inventory: InventoryConfig::default(),
+      items: Arc::default(),
       hit_boxes: HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
       configs: None,
       weapons: Arc::default(),
@@ -442,6 +444,11 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
       bullet_materials: BulletMaterials::default(),
       health: HealthConfigs::default(),
       health_visuals: CreatureVisualConfigs::default(),
+      animation: AnimationConfig::default(),
+      navigation: NavigationConfig::default(),
+      alife: AlifeConfig::default(),
+      sound_table: Arc::default(),
+      material_sounds: MaterialSoundsConfig::default(),
     },
     level: GameLevelState {
       physics,
@@ -450,17 +457,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
       ladders: Arc::from([]),
       entered: 0,
     },
-    movement,
-    stamina: Stamina::default(),
-    inventory: Inventory::new(InventoryConfig::default(), Arc::default()),
     channels: GameChannels::default(),
-    material_sounds: MaterialSounds::new(Arc::default(), MaterialSoundsConfig::default()),
-    patrol_routes: PatrolRoutes::default(),
-    formation_slots: FormationSlots::default(),
-    navigation: Navigation::default(),
-    locomotion: Locomotion::default(),
-    creature_motions: CreatureMotions::default(),
-    bodies: CreatureBodies::default(),
     hooks: ResolvedHooks::default(),
     script_callbacks: ScriptCallbacks::default(),
   };
@@ -529,19 +526,21 @@ pub(crate) fn patrol_state() -> GameState {
   }
 
   objects.bring_online(walker_id(), 0);
-  state.patrol_routes = PatrolRoutes::new(Arc::new(patrols), Arc::new(graph()), Arc::clone(&config));
-  state.formation_slots = FormationSlots::new(Arc::clone(&config));
-  state.locomotion = Locomotion::new(config);
-  state.creature_motions = CreatureMotions::new((
-    Arc::new(CreatureGaits::new(BTreeMap::from([(
+  state.static_data.navigation = NavigationConfig {
+    locomotion: config,
+    patrols: Arc::new(patrols),
+    graph: Arc::new(graph()),
+  };
+  state.static_data.animation = AnimationConfig {
+    gaits: Arc::new(CreatureGaits::new(BTreeMap::from([(
       String::from("stalker"),
       CreatureGait {
         walk_speed: 1.1,
         run_speed: 3.0,
       },
     )]))),
-    Arc::default(),
-  ));
+    deaths: Arc::default(),
+  };
 
   state
 }
@@ -652,11 +651,10 @@ pub(crate) fn travel_state() -> GameState {
 
 /// Gives `state` the test graph, the player's record stood on it anew.
 pub(crate) fn give_travel_graph(state: &mut GameState) {
-  state.patrol_routes = PatrolRoutes::new(
-    Arc::new(GamePatrols::default()),
-    Arc::new(graph()),
-    Arc::new(LocomotionConfig::default()),
-  );
+  state.static_data.navigation = NavigationConfig {
+    graph: Arc::new(graph()),
+    ..NavigationConfig::default()
+  };
   assert!(state.teleport_player(), "the player's record");
 }
 
@@ -880,4 +878,16 @@ fn floor() -> PhysicsWorld {
   let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
 
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the floor")).expect("a world")
+}
+
+/// Lends `game`'s inventory for a change at its current tick, beside the registry the change writes.
+pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut ObjectRegistry) {
+  let inventory: InventoryMut<'_> = InventoryMut {
+    config: &game.static_data.inventory,
+    items: &game.static_data.items,
+    stores: &mut game.world.stores.inventory,
+    tick: game.progress.time.get_tick(),
+  };
+
+  (inventory, &mut game.world.objects)
 }

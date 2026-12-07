@@ -5,9 +5,13 @@ use crate::inventory::inventory_config::InventoryConfig;
 use crate::item::item_config::ItemConfig;
 
 impl ItemConfig {
+  /// The least share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
+  const LEAST_POWER_LOSS: f32 = 0.0001;
+
   /// Reads an item of `class` from its section as `CInventoryItem::Load` does, then what its class adds: an ammo box's
   /// size (`CWeaponAmmo`), an outfit's belt and room (`CCustomOutfit`), a backpack's room (`CBackpack`), an artefact's
-  /// room (`CArtefact`). Keys X-Ray reads unconditionally are issues when missing and keep the default.
+  /// room (`CArtefact`), and worn gear's stamina share. Keys X-Ray reads unconditionally are issues when missing and
+  /// keep the default.
   pub fn read(section: &mut ConfigReader<'_, '_>, class: AlifeClass) -> Self {
     let defaults: Self = Self::default();
     let slot: Option<u8> = match section.require::<i32>("slot") {
@@ -51,6 +55,7 @@ impl ItemConfig {
         config.belt_width = section.read_or("artefact_count", 0);
         config.is_helmet_allowed = section.read_or("helmet_avaliable", true);
         config.is_backpack_allowed = section.read_or("backpack_avaliable", true);
+        config.power_loss = Some(Self::read_power_loss(section));
       }
       AlifeClass::CseAlifeItemArtefact => {
         config.extra_weight = section.require_or("additional_inventory_weight", 0.0);
@@ -58,10 +63,22 @@ impl ItemConfig {
       _ if config.slot == Some(InventoryConfig::BACKPACK_SLOT) => {
         config.extra_weight = section.require_or("additional_inventory_weight", 0.0);
         config.extra_weight_npc = section.require_or("additional_inventory_weight2", 0.0);
+        config.power_loss = Some(Self::read_power_loss(section));
+      }
+      _ if config.slot == Some(InventoryConfig::HELMET_SLOT) => {
+        config.power_loss = Some(Self::read_power_loss(section));
       }
       _ => {}
     }
 
     config
+  }
+
+  /// Worn gear's `power_loss` as `CCustomOutfit`, `CHelmet` and `CBackpack` read it, `1` where missing, kept from
+  /// zero.
+  fn read_power_loss(section: &mut ConfigReader<'_, '_>) -> f32 {
+    section
+      .read_or("power_loss", 1.0_f32)
+      .clamp(Self::LEAST_POWER_LOSS, 1.0)
   }
 }

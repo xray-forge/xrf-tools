@@ -5,7 +5,7 @@ takes it alike.
 
 - **Configs** (`HealthConfigs`) are read once from the system config: every section naming an `immunities_sect` whose
   condition section (`condition_sect`, else itself) holds `health_hit_part`. Each gives its condition
-  (`CreatureCondition`: the share of a hit taken from health, the optional last chance, and the rates its wounds bleed
+  (`CreatureCondition`: the shares of a hit taken from health and stamina, the optional last chance, and the rates its wounds bleed
   and heal and its health returns at), its immunities to the
   eleven hit kinds (`HitImmunities`), its bones' hit scales from its `damage` section (`BoneHitScales`, the `default`
   line for bones it does not name), and for a monster class its hide (`SkinArmor`, from `protections_sect`, else the
@@ -46,8 +46,9 @@ takes it alike.
 - **Health** (`Health`) sums each creature's losses and bleeding over a tick and applies them in id order: a loss that
   would take a creature above its killing threshold below zero leaves it at its last-chance health, unharmed for its
   invulnerable time, and any other is taken whole; health is held between -0.01 and 1 in the creature's registry row.
-  Each hit is told back as a `CreatureDamage` with the health it took, the wound it opened and the health its creature
-  stands at. Hits on objects without a creature row or a creature section are dropped.
+  Each hit is told back as a `CreatureDamage` with the health it took, the stamina it costs (`power_hit_part` of its
+  power after armour, none for radiation; vitals spends it), the wound it opened and the health its creature stands
+  at. Hits on objects without a creature row or a creature section are dropped.
 - **Deaths** (`CreatureDeath`): each creature a step takes from alive to dead, with the owner and weapon of the tick's
   last hit on it. A creature set to no health outside a hit (a script's setter) waits in `HealthStores`' `killed` and
   dies at the next step, as monolith's update kills a creature no longer alive.

@@ -1,26 +1,28 @@
+use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
-use xrf_game_weapons::WeaponIntent;
 
 use crate::creature::attack_controller::AttackController;
 use crate::state::game_state::GameState;
-
-/// The think phase as the writer of its channels: only its step holds one, so no other phase writes them.
-#[derive(Debug)]
-pub struct ThinkPhase {
-  _private: (),
-}
+use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Creatures' controllers decide what they ask this tick: each creature told to attack aims and pulls its trigger.
+  /// Creatures' controllers decide what they ask this tick: each creature told to attack aims and pulls its trigger
+  /// through its intent.
   pub(crate) fn step_think(&mut self, time: &LoopTime) {
     xrf_profiler::scope!("think");
 
-    let phase: ThinkPhase = ThinkPhase { _private: () };
-    let intents: Vec<WeaponIntent> = AttackController::think(
-      (&self.world.stores.attacks, &self.world.objects, &self.inventory),
-      time.tick,
-    );
+    let GameStores {
+      attacks,
+      intents,
+      inventory,
+      ..
+    } = &mut self.world.stores;
+    let inventory: Inventory<'_> = Inventory {
+      config: &self.static_data.inventory,
+      items: &self.static_data.items,
+      stores: inventory,
+    };
 
-    self.channels.intents.write(&phase).extend(intents);
+    AttackController::think((attacks, &self.world.objects, inventory), (intents, time.tick));
   }
 }

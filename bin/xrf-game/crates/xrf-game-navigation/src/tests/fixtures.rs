@@ -4,7 +4,7 @@ use std::time::Duration;
 use uuid::Uuid;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_graph::{GameGraph, GamePatrols};
-use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::glam::Vec3;
@@ -14,6 +14,7 @@ use xrf_spawn::{
   U32Bytes,
 };
 
+use crate::config::navigation_config::NavigationConfig;
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slots::FormationSlots;
 use crate::locomotion::locomotion::Locomotion;
@@ -28,6 +29,7 @@ use crate::patrol::patrol_context::PatrolContext;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::patrol::patrol_routes::PatrolRoutes;
+use crate::state::navigation_stores::NavigationStores;
 
 /// Level the test creatures and patrols stand on.
 pub(crate) const LEVEL: u8 = 108;
@@ -228,25 +230,15 @@ pub(crate) fn navigation_grid() -> NavigationGrid {
   NavigationGrid::new(header, packed).expect("the test grid reads")
 }
 
-/// Creates the patrol followers over the test patrols, graph and settings.
-pub(crate) fn patrol_routes() -> PatrolRoutes {
-  let (config, _): (LocomotionConfig, ConfigIssues) = read_config();
+/// Creates the navigation configs over the test patrols, graph and settings.
+pub(crate) fn config() -> NavigationConfig {
+  let (locomotion, _): (LocomotionConfig, ConfigIssues) = read_config();
 
-  PatrolRoutes::new(Arc::new(patrols()), Arc::new(graph()), Arc::new(config))
-}
-
-/// Creates the formation slots over the test settings.
-pub(crate) fn formation_slots() -> FormationSlots {
-  let (config, _): (LocomotionConfig, ConfigIssues) = read_config();
-
-  FormationSlots::new(Arc::new(config))
-}
-
-/// Creates the locomotion over the test settings.
-pub(crate) fn locomotion() -> Locomotion {
-  let (config, _): (LocomotionConfig, ConfigIssues) = read_config();
-
-  Locomotion::new(Arc::new(config))
+  NavigationConfig {
+    locomotion: Arc::new(locomotion),
+    patrols: Arc::new(patrols()),
+    graph: Arc::new(graph()),
+  }
 }
 
 /// Creates an online living creature of `section` and `class` at `position` on `level` in `objects`.
@@ -312,10 +304,8 @@ pub(crate) struct World {
   pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
   pub(crate) time: LoopTime,
-  pub(crate) patrol_routes: PatrolRoutes,
-  pub(crate) formation_slots: FormationSlots,
-  pub(crate) navigation: Navigation,
-  pub(crate) locomotion: Locomotion,
+  pub(crate) config: NavigationConfig,
+  pub(crate) stores: NavigationStores,
 }
 
 impl World {
@@ -331,28 +321,27 @@ impl World {
       objects,
       player,
       time: LoopTime::new(Duration::from_millis(10)),
-      patrol_routes: patrol_routes(),
-      formation_slots: formation_slots(),
-      navigation: Navigation::default(),
-      locomotion: locomotion(),
+      config: config(),
+      stores: NavigationStores::default(),
     }
   }
 
   /// Applies `command` as the game state routes it.
-  pub(crate) fn apply(&mut self, command: PatrolCommand) -> LoopOutcome<PatrolError> {
-    let outcome: LoopOutcome<PatrolError> = self.patrol_routes.apply(
+  pub(crate) fn apply(&mut self, command: PatrolCommand) -> Result<(), PatrolError> {
+    let result: Result<(), PatrolError> = PatrolRoutes::apply(
       command,
       PatrolCommandContext {
+        config: &self.config,
+        stores: &mut self.stores,
         objects: &self.objects,
         player: self.player,
-        navigation: &mut self.navigation,
-        formation: &mut self.formation_slots,
+        tick: self.time.tick,
       },
     );
 
     self.apply_deferred();
 
-    outcome
+    result
   }
 
   /// Applies a follow of `object` along `patrol` under `route_type`.
@@ -361,7 +350,7 @@ impl World {
     object: ObjectId,
     patrol: &str,
     route_type: PatrolRouteType,
-  ) -> LoopOutcome<PatrolError> {
+  ) -> Result<(), PatrolError> {
     self.apply(PatrolCommand::Follow {
       object: object.get_raw(),
       patrol: String::from(patrol),
@@ -371,66 +360,55 @@ impl World {
 
   /// Steps the layers one tick.
   pub(crate) fn step(&mut self) {
-    self
-      .patrol_routes
-      .step(
-        &self.time,
-        PatrolContext {
-          seed: Self::SEED,
-          navigation: &mut self.navigation,
-        },
-      )
-      .expect("the patrol steps");
+    PatrolRoutes::step(
+      &self.time,
+      PatrolContext {
+        config: &self.config,
+        stores: &mut self.stores,
+        seed: Self::SEED,
+      },
+    );
     self.apply_deferred();
     self.step_formation();
-    self
-      .navigation
-      .step(
-        &self.time,
-        NavigationContext {
-          objects: &self.objects,
-          locomotion: &mut self.locomotion,
-        },
-      )
-      .expect("navigation steps");
+    Navigation::step(
+      &self.time,
+      NavigationContext {
+        stores: &mut self.stores,
+        objects: &self.objects,
+      },
+    );
     self.apply_deferred();
-    self
-      .locomotion
-      .step(
-        &self.time,
-        LocomotionContext {
-          objects: &mut self.objects,
-          navigation_grid: None,
-        },
-      )
-      .expect("locomotion steps");
+    Locomotion::step(
+      &self.time,
+      LocomotionContext {
+        config: &self.config,
+        stores: &self.stores,
+        objects: &mut self.objects,
+        navigation_grid: None,
+      },
+    );
     self.apply_deferred();
     self.time.tick += 1;
   }
 
   /// Steps the formation slots alone, then hands on what the registry did.
   pub(crate) fn step_formation(&mut self) {
-    self
-      .formation_slots
-      .step(
-        &self.time,
-        FormationContext {
-          objects: &self.objects,
-          navigation: &mut self.navigation,
-        },
-      )
-      .expect("the formation steps");
+    FormationSlots::step(
+      &self.time,
+      FormationContext {
+        config: &self.config,
+        stores: &mut self.stores,
+        objects: &self.objects,
+      },
+    );
     self.apply_deferred();
   }
 
-  /// Hands what the registry did to every layer.
+  /// Hands what the registry did to the stores.
   pub(crate) fn apply_deferred(&mut self) {
     let lifecycle: ObjectLifecycle = self.objects.take_lifecycle();
 
-    self.patrol_routes.apply_deferred(&lifecycle);
-    self.formation_slots.apply_deferred(&lifecycle);
-    self.navigation.apply_deferred(&lifecycle);
-    self.locomotion.apply_deferred(&lifecycle);
+    self.stores.forget(&lifecycle);
   }
 
   /// Returns where `id` stands.

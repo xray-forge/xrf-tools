@@ -1,0 +1,456 @@
+use xrf_game_objects::{
+  ObjectAmmo, ObjectId, ObjectItem, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
+  ObjectWeapon,
+};
+use xrf_math::glam::Vec3;
+use xrf_spawn::{AlifeClass, ClsId};
+
+use crate::inventory::inventory::Inventory;
+use crate::inventory::inventory_command::InventoryCommand;
+use crate::inventory::inventory_config::InventoryConfig;
+use crate::inventory::inventory_owner::InventoryOwner;
+use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_stores::InventoryStores;
+use crate::inventory::inventory_world::InventoryWorld;
+use crate::item::item_config::ItemConfig;
+use crate::item::item_configs::ItemConfigs;
+use crate::item::item_entry::ItemEntry;
+use crate::item::item_place::ItemPlace;
+
+/// A change of every owner's inventory at `tick`, monolith's `CInventory` rules writing the world's `InventoryStores`
+/// with the tree's configs: taking, giving, moving, dropping and activating items, and placing what owners brought
+/// online hold. Reads go through [`Self::get`].
+#[derive(Debug)]
+pub struct InventoryMut<'a> {
+  pub config: &'a InventoryConfig,
+  pub items: &'a ItemConfigs,
+  pub stores: &'a mut InventoryStores,
+  pub tick: u64,
+}
+
+impl<'a> InventoryMut<'a> {
+  /// How far an owner's eye reaches an item it takes, in metres: monolith's pickup ray range and its call-of-duty
+  /// pickup's distance (`Actor.cpp`, `Actor_Feel.cpp`).
+  pub const PICKUP_REACH: f32 = 2.0;
+
+  /// How far ahead of an owner's eye a dropped item lands, in metres, on the ground while items have no bodies to
+  /// throw (owner's call).
+  pub const DROP_AHEAD: f32 = 0.5;
+
+  /// A read of the inventory as it stands.
+  pub fn get(&self) -> Inventory<'_> {
+    Inventory {
+      config: self.config,
+      items: self.items,
+      stores: self.stores,
+    }
+  }
+
+  /// The same change, lent on for a shorter while.
+  pub fn reborrow(&mut self) -> InventoryMut<'_> {
+    InventoryMut {
+      config: self.config,
+      items: self.items,
+      stores: self.stores,
+      tick: self.tick,
+    }
+  }
+
+  /// Applies an inventory `command` to the rows and `registry`: an owner with an eye in `world` takes only within its
+  /// reach, and a dropped item lands on the ground ahead of the eye, or at an owner's feet without one.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an id naming no object, an item out of reach, and what the command's own rule refuses.
+  pub fn apply(
+    &mut self,
+    command: InventoryCommand,
+    (registry, world): (&mut ObjectRegistry, &dyn InventoryWorld),
+  ) -> Result<(), InventoryRefusal> {
+    let find_id = |raw: u64| ObjectId::of_raw(raw).ok_or(InventoryRefusal::NoItem);
+
+    match command {
+      InventoryCommand::Take { owner, item } => {
+        let (owner, item) = (find_id(owner)?, find_id(item)?);
+        let position: Vec3 = registry
+          .get_records()
+          .get(item)
+          .ok_or(InventoryRefusal::NoItem)?
+          .position;
+
+        if world
+          .get_eye(owner)
+          .is_some_and(|(eye, _)| position.distance(eye) > Self::PICKUP_REACH)
+        {
+          return Err(InventoryRefusal::OutOfReach);
+        }
+
+        self.take(registry, owner, item).map(|_| ())
+      }
+      InventoryCommand::Move { owner, item, place } => self.move_to(registry, (find_id(owner)?, find_id(item)?), place),
+      InventoryCommand::Drop { owner, item } => {
+        let (owner, item) = (find_id(owner)?, find_id(item)?);
+        let place: ObjectPlace = Self::find_drop_place((registry, world), owner)?;
+
+        self.drop_item(registry, (owner, item), place)
+      }
+      InventoryCommand::Activate { owner, slot } => self.activate(registry, find_id(owner)?, slot).map(|_| ()),
+      InventoryCommand::Give { owner, section } => self.give(registry, (find_id(owner)?, &section)).map(|_| ()),
+    }
+  }
+
+  /// `owner` takes `item` from the world, `CInventory::Take` after `CanTakeItem`: the registry gives it to the owner
+  /// and it is placed by the item's rules, the actor taking a slotted item in hand when none is. Answers where it
+  /// stands.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an item another holds or the section forbids, an owner that keeps no inventory, and a stalker past its
+  /// weight.
+  pub fn take(
+    &mut self,
+    registry: &mut ObjectRegistry,
+    owner: ObjectId,
+    item: ObjectId,
+  ) -> Result<ItemPlace, InventoryRefusal> {
+    let read: Inventory<'_> = self.get();
+    let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    let config: &ItemConfig = read.find_config(registry, item).ok_or(InventoryRefusal::NoItem)?;
+
+    match registry.get_parent(item) {
+      Some(holder) if holder == owner && self.stores.places.contains(item) => {
+        return Err(InventoryRefusal::AlreadyThere);
+      }
+      Some(holder) if holder != owner => return Err(InventoryRefusal::HeldElsewhere),
+      _ => {}
+    }
+
+    if !config.can_take {
+      return Err(InventoryRefusal::CannotTake);
+    }
+
+    if kind == InventoryOwner::Stalker
+      && read.get_weight(registry, owner) + read.get_item_weight(registry, item) > read.get_max_weight(registry, owner)
+    {
+      return Err(InventoryRefusal::TooHeavy);
+    }
+
+    if !registry.set_parent(item, Some(owner)) {
+      return Err(InventoryRefusal::NoItem);
+    }
+
+    Ok(self.place(registry, (owner, kind), item))
+  }
+
+  /// Makes a new item of `section` in `owner`'s hands, as `alife():create` with a parent spawns one: made where its
+  /// owner stands, an ammo box full, held, and with an online owner online and placed by `Take`'s rules; an offline
+  /// owner's item stands nowhere until its owner comes online. Answers the new item.
+  ///
+  /// # Errors
+  ///
+  /// Refuses a section that makes no inventory item, an owner that keeps no inventory, and a registry out of ids.
+  pub fn give(
+    &mut self,
+    registry: &mut ObjectRegistry,
+    (owner, section): (ObjectId, &str),
+  ) -> Result<ObjectId, InventoryRefusal> {
+    let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    let class: ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?.clone();
+    let box_size: Option<u16> = self.items.get(section).and_then(|config| config.box_size);
+    let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
+    let item: ObjectId = registry
+      .create(
+        ObjectRecord {
+          section: String::from(section),
+          name: String::new(),
+          class: class.clone(),
+          position: place.position,
+          direction: place.direction,
+          game_vertex: place.game_vertex,
+          level_vertex: place.level_vertex,
+          story_id: None,
+          spawn_id: ObjectRecord::NO_SPAWN_ID,
+          switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(&class), ObjectSwitching::CREATED_FLAGS),
+        },
+        place.level,
+      )
+      .ok_or(InventoryRefusal::NoItem)?;
+
+    registry.set_name(item, ObjectRecord::name_created(section, item));
+    registry.set_parent(item, Some(owner));
+
+    registry.set_item(
+      item,
+      ObjectItem {
+        condition: ObjectItem::NEW_CONDITION,
+      },
+    );
+
+    if let Some(rounds) = box_size {
+      registry.set_ammo(item, ObjectAmmo { rounds });
+    }
+
+    // `CSE_ALifeItemWeapon`'s constructor loads nothing and attaches nothing.
+    if AlifeClass::from_cls_id(&class).is_weapon() {
+      registry.set_weapon(
+        item,
+        ObjectWeapon {
+          rounds: 0,
+          ammo_type: 0,
+          addon_flags: 0,
+        },
+      );
+    }
+
+    if registry.is_online(owner) {
+      registry.bring_online(owner, self.tick);
+      self.place(registry, (owner, kind), item);
+    }
+
+    Ok(item)
+  }
+
+  /// Places every item `owner` holds that stands nowhere yet, in the order the registry gives them, as an owner coming
+  /// online takes its children; the actor takes the first slotted one in hand. Answers how many it placed.
+  pub fn place_held(&mut self, registry: &ObjectRegistry, owner: ObjectId) -> usize {
+    let Some(kind): Option<InventoryOwner> = Inventory::find_owner(registry, owner) else {
+      return 0;
+    };
+    let read: Inventory<'_> = self.get();
+    let unplaced: Vec<ObjectId> = registry
+      .get_children(owner)
+      .iter()
+      .copied()
+      .filter(|child| !read.stores.places.contains(*child) && read.find_config(registry, *child).is_some())
+      .collect();
+
+    for item in &unplaced {
+      self.place(registry, (owner, kind), *item);
+    }
+
+    unplaced.len()
+  }
+
+  /// Places what every owner the registry brought online holds, in `lifecycle`'s order.
+  pub fn place_online(&mut self, registry: &ObjectRegistry, lifecycle: &ObjectLifecycle) -> usize {
+    lifecycle
+      .get_online()
+      .iter()
+      .map(|owner| self.place_held(registry, *owner))
+      .sum()
+  }
+
+  /// Moves `item`, which `owner` holds, to `place`: `CInventory::Slot`, `Belt` or `Ruck` as the UI asks them, the item
+  /// only to its own slot. A slotted item reaching an empty hand is taken in hand; one leaving the hand leaves it
+  /// empty.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an item `owner` does not hold, one already there, and a slot or belt that does not take it.
+  pub fn move_to(
+    &mut self,
+    registry: &ObjectRegistry,
+    (owner, item): (ObjectId, ObjectId),
+    place: ItemPlace,
+  ) -> Result<(), InventoryRefusal> {
+    let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+
+    if registry.get_parent(item) != Some(owner) {
+      return Err(InventoryRefusal::NotHeld);
+    }
+
+    let read: Inventory<'_> = self.get();
+    let config: &ItemConfig = read.find_config(registry, item).ok_or(InventoryRefusal::NoItem)?;
+    let current: Option<ItemPlace> = read.get_place(item);
+
+    if current == Some(place) {
+      return Err(InventoryRefusal::AlreadyThere);
+    }
+
+    match place {
+      ItemPlace::Slot(slot) if config.slot != Some(slot) || !read.can_put_in_slot(registry, (owner, kind), slot) => {
+        return Err(InventoryRefusal::SlotRefused);
+      }
+      ItemPlace::Belt if !read.can_put_in_belt(registry, (owner, kind), config) => {
+        return Err(InventoryRefusal::BeltRefused);
+      }
+      _ => {}
+    }
+
+    self.leave_hand(owner, current);
+    self.set_place(item, place);
+
+    if let ItemPlace::Slot(slot) = place {
+      self.take_in_hand(owner, slot);
+      self.ruck_forbidden((registry, owner), (kind, slot));
+    }
+
+    Ok(())
+  }
+
+  /// `owner` drops `item` where `place` stands it, `CInventory::DropItem`: it leaves its place and the hand, and the
+  /// registry lets it go there.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an item `owner` does not hold.
+  pub fn drop_item(
+    &mut self,
+    registry: &mut ObjectRegistry,
+    (owner, item): (ObjectId, ObjectId),
+    place: ObjectPlace,
+  ) -> Result<(), InventoryRefusal> {
+    if registry.get_parent(item) != Some(owner) {
+      return Err(InventoryRefusal::NotHeld);
+    }
+
+    let current: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
+
+    self.leave_hand(owner, current);
+    registry.set_parent(item, None);
+    registry.teleport_to(item, place);
+
+    Ok(())
+  }
+
+  /// `owner` takes `slot`'s item in hand, or puts it away when it is in hand already, as `CInventory::ActiveWeapon`
+  /// toggles it; slot 0 puts away whatever is. Answers the slot in hand after.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an empty slot and one whose item cannot be taken in hand (`slot_active_N`).
+  pub fn activate(&mut self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Result<u8, InventoryRefusal> {
+    Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+
+    if slot == 0 || self.get().get_active_slot(owner) == slot {
+      self.stores.active.remove(owner);
+
+      return Ok(0);
+    }
+
+    let is_active: bool = self.config.get_slot(slot).is_some_and(|it| it.is_active);
+
+    if !is_active || self.get().get_slot_item(registry, owner, slot).is_none() {
+      return Err(InventoryRefusal::CannotActivate);
+    }
+
+    self.set_active(owner, slot);
+
+    Ok(slot)
+  }
+
+  /// Where an item `owner` drops lands: on the ground half a metre ahead of its eye's view along the level's plane, or
+  /// at its feet without an eye, keeping the owner's level and vertices where the ground is off the map.
+  fn find_drop_place(
+    (registry, world): (&ObjectRegistry, &dyn InventoryWorld),
+    owner: ObjectId,
+  ) -> Result<ObjectPlace, InventoryRefusal> {
+    let standing: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
+    let ahead: Vec3 = match world.get_eye(owner) {
+      Some((_, forward)) => {
+        standing.position + (forward * Vec3::new(1.0, 0.0, 1.0)).normalize_or_zero() * Self::DROP_AHEAD
+      }
+      None => standing.position,
+    };
+
+    Ok(match world.find_ground(ahead, standing.level_vertex) {
+      Some((position, level_vertex)) => ObjectPlace {
+        position,
+        level_vertex: Some(level_vertex),
+        ..standing
+      },
+      None => ObjectPlace {
+        position: ahead,
+        ..standing
+      },
+    })
+  }
+
+  /// Places a newly held `item` by `Take`'s rules for a place not given: its slot where free and allowed, unless it
+  /// goes to the ruck first, else the belt, else the ruck. The actor takes a slotted item in hand when none is.
+  fn place(
+    &mut self,
+    registry: &ObjectRegistry,
+    (owner, kind): (ObjectId, InventoryOwner),
+    item: ObjectId,
+  ) -> ItemPlace {
+    let read: Inventory<'_> = self.get();
+    let place: ItemPlace = match read.find_config(registry, item) {
+      Some(config) if !config.is_ruck_default => match config.slot {
+        Some(slot) if read.can_put_in_slot(registry, (owner, kind), slot) => ItemPlace::Slot(slot),
+        _ if read.can_put_in_belt(registry, (owner, kind), config) => ItemPlace::Belt,
+        _ => ItemPlace::Ruck,
+      },
+      _ => ItemPlace::Ruck,
+    };
+
+    self.set_place(item, place);
+
+    if let (ItemPlace::Slot(slot), InventoryOwner::Actor) = (place, kind) {
+      self.take_in_hand(owner, slot);
+      self.ruck_forbidden((registry, owner), (kind, slot));
+    }
+
+    place
+  }
+
+  /// `CCustomOutfit::OnMoveToSlot`: an outfit the actor puts on in `slot` moves to the ruck the helmet and backpack it
+  /// leaves no room for.
+  fn ruck_forbidden(&mut self, (registry, owner): (&ObjectRegistry, ObjectId), (kind, slot): (InventoryOwner, u8)) {
+    if kind != InventoryOwner::Actor || slot != InventoryConfig::OUTFIT_SLOT {
+      return;
+    }
+
+    let Some(outfit) = self
+      .get()
+      .find_worn(registry, (owner, InventoryConfig::OUTFIT_SLOT))
+      .cloned()
+    else {
+      return;
+    };
+    let forbidden: [(u8, bool); 2] = [
+      (InventoryConfig::HELMET_SLOT, outfit.is_helmet_allowed),
+      (InventoryConfig::BACKPACK_SLOT, outfit.is_backpack_allowed),
+    ];
+
+    for (slot, is_allowed) in forbidden {
+      if !is_allowed && let Some(item) = self.get().get_slot_item(registry, owner, slot) {
+        self.leave_hand(owner, Some(ItemPlace::Slot(slot)));
+        self.set_place(item, ItemPlace::Ruck);
+      }
+    }
+  }
+
+  fn set_place(&mut self, item: ObjectId, place: ItemPlace) {
+    self.stores.placements += 1;
+
+    let entry: ItemEntry = ItemEntry {
+      place,
+      order: self.stores.placements,
+    };
+
+    self.stores.places.insert(item, entry, self.tick);
+  }
+
+  fn set_active(&mut self, owner: ObjectId, slot: u8) {
+    self.stores.active.insert(owner, slot, self.tick);
+  }
+
+  /// Takes `slot`'s item in hand when the hand is empty and the slot's item may be, as `Slot` activates: never the PDA.
+  fn take_in_hand(&mut self, owner: ObjectId, slot: u8) {
+    let is_active: bool = self.config.get_slot(slot).is_some_and(|it| it.is_active);
+
+    if is_active && slot != InventoryConfig::PDA_SLOT && !self.stores.active.contains(owner) {
+      self.set_active(owner, slot);
+    }
+  }
+
+  /// Empties `owner`'s hand when an item leaves the slot in it from `place`.
+  fn leave_hand(&mut self, owner: ObjectId, place: Option<ItemPlace>) {
+    if let Some(ItemPlace::Slot(slot)) = place
+      && self.get().get_active_slot(owner) == slot
+    {
+      self.stores.active.remove(owner);
+    }
+  }
+}

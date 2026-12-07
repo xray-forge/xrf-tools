@@ -1,8 +1,10 @@
-use xrf_game_alife::Alife;
+use std::sync::Arc;
+
+use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGaits};
 use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::Inventory;
+use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfigs};
 use xrf_game_navigation::LocomotionConfig;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_sound::MaterialSoundsConfig;
@@ -20,7 +22,7 @@ use crate::visual::game_object_visuals::GameObjectVisuals;
 pub(crate) struct GameStart {
   pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
-  pub(crate) alife: Alife,
+  pub(crate) alife: AlifeConfig,
   /// Day clock from `[alife]`.
   pub(crate) clock: GameClock,
   pub(crate) hooks: ResolvedHooks,
@@ -39,8 +41,13 @@ pub(crate) struct GameStart {
   pub(crate) gaits: CreatureGaits,
   /// The death motions each walking creature section draws from.
   pub(crate) death_motions: CreatureDeathMotions,
-  /// Every owner's inventory, empty of places until owners come online, over `[inventory]` and the item sections.
-  pub(crate) inventory: Inventory,
+  /// How owners carry, from `[inventory]`.
+  pub(crate) inventory: InventoryConfig,
+  /// Every item section as the inventory reads it.
+  pub(crate) items: Arc<ItemConfigs>,
+  /// Every owner's inventory, empty of places until owners come online, with the supplies stalkers and traders are
+  /// made with.
+  pub(crate) inventory_stores: InventoryStores,
   /// Tree controls, under the player bindings.
   pub(crate) controls: GameControls,
   /// Looks of spawn objects when online, owned by presentation outside the state.

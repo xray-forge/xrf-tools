@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_combat::{Shot, ViewState};
-use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
+use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfig, ItemConfigs};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_sound::SoundCue;
@@ -23,6 +23,7 @@ use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
 use crate::system::weapons_context::WeaponsContext;
 use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, configs};
+use crate::tests::scene_inventory::SceneInventory;
 
 /// The actor on level 0 with an inventory and a view of its own, the one holder, stepping the weapons system 10 ms at
 /// a time.
@@ -31,7 +32,7 @@ pub(crate) struct Scene {
   pub(crate) stores: WeaponStores,
   pub(crate) views: Store<ViewState>,
   pub(crate) objects: ObjectRegistry,
-  pub(crate) inventory: Inventory,
+  pub(crate) inventory: SceneInventory,
   random: RandomStreams,
   hooks: WeaponHooks,
   events: Vec<WeaponEvent>,
@@ -66,7 +67,11 @@ impl Scene {
       stores,
       views,
       objects,
-      inventory: Inventory::new(InventoryConfig::default(), Self::items()),
+      inventory: SceneInventory {
+        config: InventoryConfig::default(),
+        items: Self::items(),
+        stores: InventoryStores::default(),
+      },
       random: RandomStreams::new(7),
       hooks: WeaponHooks::default(),
       events: Vec::new(),
@@ -106,7 +111,8 @@ impl Scene {
   pub(crate) fn give_to(&mut self, owner: ObjectId, section: &str) -> ObjectId {
     self
       .inventory
-      .give(&mut self.objects, (owner, section), 0)
+      .edit(0)
+      .give(&mut self.objects, (owner, section))
       .expect("given")
   }
 
@@ -164,7 +170,7 @@ impl Scene {
         views: &mut self.views,
         objects: &mut self.objects,
         random: &mut self.random,
-        inventory: &mut self.inventory,
+        inventory: self.inventory.edit(self.time.tick),
         hooks: &self.hooks,
         events: &mut self.events,
         cues: &mut self.cues,
@@ -219,6 +225,7 @@ impl Scene {
   pub(crate) fn list_boxes(&self, section: &str) -> Vec<u16> {
     self
       .inventory
+      .get()
       .list(&self.objects, self.player)
       .into_iter()
       .filter(|(item, _)| {

@@ -18,7 +18,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::tests::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, attack, run};
-use crate::tests::fixtures::player_id;
+use crate::tests::fixtures::{edit_inventory, player_id};
 
 #[test]
 fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
@@ -77,10 +77,9 @@ fn a_stalker_whose_magazine_is_empty_reloads_from_what_it_carries_before_it_fire
   let stalker: ObjectId = add_shooter(&mut game);
 
   arm(&mut game, (stalker, 0));
-  game
-    .inventory
-    .give(&mut game.world.objects, (stalker, "ammo_5.45x39_fmj"), 0)
-    .expect("given");
+  let (mut inventory, objects) = edit_inventory(&mut game);
+
+  inventory.give(objects, (stalker, "ammo_5.45x39_fmj")).expect("given");
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
   let events: Vec<GameEvent> = attack(&mut stepper, stalker);
@@ -280,4 +279,47 @@ fn reads_an_attack_order_for_the_player_unless_a_target_or_off_is_named() {
     Ok(None)
   );
   assert!(GameAttackCommands::read_command("", Some(1)).is_err());
+}
+
+/// Each hit costs the player stamina in the tick it lands, its power by the condition's `power_hit_part`, as
+/// `CActorCondition::ConditionHit` takes power after the hit's armour.
+#[test]
+fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
+  let mut game: GameState = armed_state();
+  let stalker: ObjectId = add_shooter(&mut game);
+
+  arm(&mut game, (stalker, 30));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+  let order: GameCommand = GameCommand::Attack(GameAttackCommand {
+    attacker: stalker.get_raw(),
+    target: Some(player_id().get_raw()),
+  });
+  let mut events: Vec<GameEvent> = run(&mut stepper, vec![order], 1);
+  let lost = |events: &[GameEvent]| -> Option<f32> {
+    events.iter().find_map(|event| match event {
+      GameEvent::Damage(damage) if damage.hit.target == player_id() => Some(damage.power_lost),
+      _ => None,
+    })
+  };
+
+  for _ in 1..AttackController::PERIOD * 4 {
+    if lost(&events).is_some() {
+      break;
+    }
+
+    events = run(&mut stepper, Vec::new(), 1);
+  }
+
+  let stamina: f32 = stepper
+    .get_state()
+    .world
+    .stores
+    .stamina
+    .get(player_id())
+    .expect("the player's stamina")
+    .get_value();
+
+  assert!(lost(&events).is_some_and(|lost| lost > 0.0));
+  assert!(stamina < 1.0, "a hit took no stamina: {stamina}");
 }

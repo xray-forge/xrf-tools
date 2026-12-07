@@ -65,7 +65,11 @@ fn keeps_each_event_a_step_told_once_with_the_tick_that_told_it() {
       .snapshot(|stepper| {
         let state: &GameState = stepper.get_state();
 
-        state.progress.alife.get_status(&state.world.objects)
+        state
+          .world
+          .stores
+          .alife
+          .get_status(&state.static_data.alife, &state.world.objects)
       })
       .recv_timeout(WAIT)
       .expect("the loop answers");

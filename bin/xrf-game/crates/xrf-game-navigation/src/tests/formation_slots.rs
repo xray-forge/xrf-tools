@@ -1,5 +1,5 @@
-use xrf_game_loop::LoopOutcome;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectTable};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace};
+use xrf_game_world::Store;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -12,7 +12,7 @@ use crate::navigation::move_request::MoveRequest;
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route_type::PatrolRouteType;
-use crate::tests::fixtures::{LEVEL, World, create, create_squad, formation_slots};
+use crate::tests::fixtures::{LEVEL, World, create, create_squad};
 
 /// Creates an online living stalker at `x` metres along `+x` on the test level.
 fn stalker(world: &mut World, x: f32) -> ObjectId {
@@ -26,23 +26,23 @@ fn stalker(world: &mut World, x: f32) -> ObjectId {
 }
 
 /// Applies a follow of `object`, a creature or squad, along `patrol`.
-fn follow(world: &mut World, object: ObjectId, patrol: &str) -> LoopOutcome<PatrolError> {
+fn follow(world: &mut World, object: ObjectId, patrol: &str) -> Result<(), PatrolError> {
   world.follow(object, patrol, PatrolRouteType::Continue)
 }
 
 /// Lists the followers with a slot and their slot indices, in id order.
-fn list_slots(slots: &ObjectTable<FormationSlot>) -> Vec<(ObjectId, u8)> {
+fn list_slots(slots: &Store<FormationSlot>) -> Vec<(ObjectId, u8)> {
   slots.iter().map(|(id, slot)| (id, slot.index)).collect()
 }
 
 /// Returns `id`'s requested goal; `None` without a request.
 fn get_goal(world: &World, id: ObjectId) -> Option<Vec3> {
-  world.navigation.get_request(id).map(|request| request.goal)
+  world.stores.requests.get(id).map(|request| request.goal)
 }
 
 /// Returns `id`'s requested speed; `None` without a request.
 fn get_speed(world: &World, id: ObjectId) -> Option<f32> {
-  world.navigation.get_request(id).map(|request| request.speed)
+  world.stores.requests.get(id).map(|request| request.speed)
 }
 
 /// Creates a request to walk to `goal` at a stalker's walk.
@@ -149,7 +149,7 @@ fn runs_to_catch_up_only_past_the_slots_distance_and_two_metres() {
   let far: ObjectId = stalker(&mut world, 30.5);
   let squad: ObjectId = create_squad(&mut world.objects, &[commander, near, far]);
 
-  assert_eq!(follow(&mut world, squad, "line"), LoopOutcome::Taken);
+  assert_eq!(follow(&mut world, squad, "line"), Ok(()));
   world.step();
 
   assert_eq!(get_speed(&world, near), Some(1.1));
@@ -175,15 +175,16 @@ fn sends_a_follower_at_once_without_a_request_then_once_a_second_with_no_patrol(
   // A commander walking by hand: a request and a place written here, no patrol and no navigation step.
   place(&mut world, commander, Vec3::ZERO, Vec3::Z);
   world
-    .navigation
-    .request_move(commander, walk_to(Vec3::new(0.0, 0.0, 50.0)));
-  world.formation_slots.assign(
-    commander,
-    &[follower],
+    .stores
+    .request_move(commander, walk_to(Vec3::new(0.0, 0.0, 50.0)), world.time.tick);
+  FormationSlots::assign(
+    (commander, &[follower]),
     FormationContext {
+      config: &world.config,
+      stores: &mut world.stores,
       objects: &world.objects,
-      navigation: &mut world.navigation,
     },
+    world.time.tick,
   );
 
   assert_eq!(get_goal(&world, follower), None);
@@ -224,7 +225,7 @@ fn sends_a_follower_at_once_without_a_request_then_once_a_second_with_no_patrol(
 
   // Without a request, sent again the next step.
   place(&mut world, commander, Vec3::new(0.0, 0.0, 6.0), Vec3::Z);
-  world.navigation.abort_move(follower);
+  world.stores.abort_move(follower);
   world.step_formation();
 
   assert!(
@@ -259,27 +260,27 @@ fn gives_a_squads_commander_the_route_and_each_member_that_can_follow_a_slot_in_
   let squad: ObjectId = create_squad(&mut world.objects, &[commander, dog, dead, held, offline, ghost, first]);
 
   // The first follower walked a route of its own before the squad's follow.
-  assert_eq!(follow(&mut world, first, "loop"), LoopOutcome::Taken);
+  assert_eq!(follow(&mut world, first, "loop"), Ok(()));
   world.objects.set_creature(dead, ObjectCreature { health: 0.0 });
   assert!(world.objects.set_parent(held, Some(commander)));
   world.objects.take_offline(offline);
   world.apply_deferred();
 
-  assert_eq!(follow(&mut world, squad, "line"), LoopOutcome::Taken);
+  assert_eq!(follow(&mut world, squad, "line"), Ok(()));
   assert_eq!(
     world
-      .patrol_routes
-      .get_routes()
+      .stores
+      .routes
       .iter()
       .map(|(id, route)| (id, route.patrol.as_ref()))
       .collect::<Vec<_>>(),
     [(commander, "line")]
   );
-  assert_eq!(list_slots(world.formation_slots.get_slots()), [(first, 1), (dog, 0)]);
+  assert_eq!(list_slots(&world.stores.slots), [(first, 1), (dog, 0)]);
   assert!(
     world
-      .formation_slots
-      .get_slots()
+      .stores
+      .slots
       .iter()
       .all(|(_, slot)| slot.commander == commander && slot.formation_type == FormationType::Back)
   );
@@ -287,16 +288,16 @@ fn gives_a_squads_commander_the_route_and_each_member_that_can_follow_a_slot_in_
   world.step();
 
   for id in [commander, dog, first] {
-    assert!(world.navigation.get_request(id).is_some(), "{id} walks");
+    assert!(world.stores.requests.get(id).is_some(), "{id} walks");
   }
 
   for id in [dead, held, ghost] {
-    assert_eq!(world.navigation.get_request(id), None, "{id} stands");
+    assert_eq!(world.stores.requests.get(id), None, "{id} stands");
   }
 
   // A follow given again starts the same slots afresh.
-  assert_eq!(follow(&mut world, squad, "loop"), LoopOutcome::Taken);
-  assert_eq!(list_slots(world.formation_slots.get_slots()), [(first, 1), (dog, 0)]);
+  assert_eq!(follow(&mut world, squad, "loop"), Ok(()));
+  assert_eq!(list_slots(&world.stores.slots), [(first, 1), (dog, 0)]);
 }
 
 #[test]
@@ -307,7 +308,7 @@ fn stops_a_squad_ending_its_commanders_walk_and_releasing_every_slot() {
   let second: ObjectId = stalker(&mut world, 2.5);
   let squad: ObjectId = create_squad(&mut world.objects, &[commander, first, second]);
 
-  assert_eq!(follow(&mut world, squad, "line"), LoopOutcome::Taken);
+  assert_eq!(follow(&mut world, squad, "line"), Ok(()));
 
   for _ in 0..20 {
     world.step();
@@ -318,19 +319,19 @@ fn stops_a_squad_ending_its_commanders_walk_and_releasing_every_slot() {
     world.apply(PatrolCommand::Stop {
       object: second.get_raw()
     }),
-    LoopOutcome::Taken
+    Ok(())
   );
-  assert_eq!(list_slots(world.formation_slots.get_slots()), [(first, 0)]);
-  assert_eq!(world.navigation.get_request(second), None);
+  assert_eq!(list_slots(&world.stores.slots), [(first, 0)]);
+  assert_eq!(world.stores.requests.get(second), None);
   assert_eq!(
     world.apply(PatrolCommand::Stop {
       object: squad.get_raw()
     }),
-    LoopOutcome::Taken
+    Ok(())
   );
-  assert!(world.patrol_routes.get_routes().is_empty());
-  assert!(world.formation_slots.get_slots().is_empty());
-  assert!(world.navigation.get_requests().is_empty());
+  assert!(world.stores.routes.is_empty());
+  assert!(world.stores.slots.is_empty());
+  assert!(world.stores.requests.is_empty());
 }
 
 /// A way a commander stops leading, by name.
@@ -358,10 +359,10 @@ fn drops_the_followers_of_a_commander_gone_offline_released_or_done_walking() {
       name: "done walking",
       end: |world, commander| {
         // Patrol `lone` ends the walk at its only point.
-        assert_eq!(follow(world, commander, "lone"), LoopOutcome::Taken);
+        assert_eq!(follow(world, commander, "lone"), Ok(()));
 
         for _ in 0..1_000 {
-          if !world.patrol_routes.get_routes().contains(commander) {
+          if !world.stores.routes.contains(commander) {
             return;
           }
 
@@ -377,16 +378,16 @@ fn drops_the_followers_of_a_commander_gone_offline_released_or_done_walking() {
     let follower: ObjectId = stalker(&mut world, 3.5);
     let squad: ObjectId = create_squad(&mut world.objects, &[commander, follower]);
 
-    assert_eq!(follow(&mut world, squad, "line"), LoopOutcome::Taken);
+    assert_eq!(follow(&mut world, squad, "line"), Ok(()));
     world.step();
-    assert!(world.navigation.get_request(follower).is_some());
+    assert!(world.stores.requests.get(follower).is_some());
 
     end(&mut world, commander);
     world.apply_deferred();
     world.step();
 
-    assert!(world.formation_slots.get_slots().is_empty(), "{case}");
-    assert_eq!(world.navigation.get_request(follower), None, "{case}");
+    assert!(world.stores.slots.is_empty(), "{case}");
+    assert_eq!(world.stores.requests.get(follower), None, "{case}");
   }
 }
 
@@ -399,16 +400,16 @@ fn drops_a_followers_own_slot_when_it_goes_offline_or_is_released() {
   let kept: ObjectId = stalker(&mut world, 3.5);
   let squad: ObjectId = create_squad(&mut world.objects, &[commander, offline, released, kept]);
 
-  assert_eq!(follow(&mut world, squad, "line"), LoopOutcome::Taken);
+  assert_eq!(follow(&mut world, squad, "line"), Ok(()));
   world.step();
   world.objects.take_offline(offline);
   let _ = world.objects.release(released);
   world.apply_deferred();
 
-  assert_eq!(list_slots(world.formation_slots.get_slots()), [(kept, 2)]);
-  assert_eq!(world.navigation.get_request(offline), None);
-  assert_eq!(world.navigation.get_request(released), None);
-  assert!(world.patrol_routes.get_routes().contains(commander));
+  assert_eq!(list_slots(&world.stores.slots), [(kept, 2)]);
+  assert_eq!(world.stores.requests.get(offline), None);
+  assert_eq!(world.stores.requests.get(released), None);
+  assert!(world.stores.routes.contains(commander));
 }
 
 #[test]
@@ -418,7 +419,7 @@ fn moves_the_squads_record_with_its_commander_and_its_followers_behind() {
   let follower: ObjectId = stalker(&mut world, -1.0);
   let squad: ObjectId = create_squad(&mut world.objects, &[commander, follower]);
 
-  assert_eq!(follow(&mut world, squad, "line"), LoopOutcome::Taken);
+  assert_eq!(follow(&mut world, squad, "line"), Ok(()));
 
   for _ in 0..500 {
     world.step();
@@ -444,26 +445,25 @@ fn leaves_a_formation_of_no_commander_request_without_moves() {
   let mut world: World = World::new();
   let commander: ObjectId = stalker(&mut world, 0.0);
   let follower: ObjectId = stalker(&mut world, -3.0);
-  let mut slots: FormationSlots = formation_slots();
 
-  slots.assign(
-    commander,
-    &[commander, follower],
+  FormationSlots::assign(
+    (commander, &[commander, follower]),
     FormationContext {
+      config: &world.config,
+      stores: &mut world.stores,
       objects: &world.objects,
-      navigation: &mut world.navigation,
     },
+    world.time.tick,
   );
 
   assert_eq!(
-    list_slots(slots.get_slots()),
+    list_slots(&world.stores.slots),
     [(follower, 0)],
     "the commander follows no one"
   );
 
-  world.formation_slots = slots;
   world.step_formation();
 
-  assert!(world.formation_slots.get_slots().is_empty());
-  assert_eq!(world.navigation.get_request(follower), None);
+  assert!(world.stores.slots.is_empty());
+  assert_eq!(world.stores.requests.get(follower), None);
 }

@@ -5,4 +5,6 @@ pub enum ResolveSystem {
   Ballistics,
   /// Creatures' health, taken by the hits of the tick.
   Health,
+  /// Creatures' stamina, spent by their moves and the hits of the tick.
+  Vitals,
 }

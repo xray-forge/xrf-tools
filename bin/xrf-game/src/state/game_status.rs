@@ -27,8 +27,15 @@ impl GameStatus {
       tick: stepper.get_time().tick,
       time_of_day: state.progress.time.get_time_of_day(),
       time_factor: state.progress.time.get_clock().factor,
-      camera: *state.movement.get_camera(),
-      alife: state.progress.alife.get_status(&state.world.objects),
+      camera: state
+        .get_player_mover()
+        .map(|mover| *mover.get_camera())
+        .unwrap_or_default(),
+      alife: state
+        .world
+        .stores
+        .alife
+        .get_status(&state.static_data.alife, &state.world.objects),
     }
   }
 

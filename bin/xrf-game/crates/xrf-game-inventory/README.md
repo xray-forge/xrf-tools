@@ -1,7 +1,9 @@
 # xrf-game-inventory
 
-Inventories as monolith's `CInventory` keeps them, a library the systems call rather than a system: the game state owns
-the `Inventory` and lends it where items change hands.
+Inventories as monolith's `CInventory` keeps them, as rules over rows the game's world keeps: `InventoryStores` holds
+every owner's places and is saved and digested with the world, `InventoryConfig` and `ItemConfigs` are read once into
+the game's static data, and the crate keeps no state of its own. `Inventory` reads the three; `InventoryMut` changes
+the stores at a tick, as a phase or a command lends them.
 
 - **Who holds what** is the registry's parent relation; the inventory keeps only where each held item stands
   (`ItemPlace`: a slot, the belt or the ruck) and each owner's slot in hand. Places live while their item is online: an
@@ -15,16 +17,21 @@ the `Inventory` and lends it where items change hands.
   none is. `move_to`, `drop_item` and `activate` follow `Slot`, `Belt`, `Ruck`, `DropItem` and `ActiveWeapon`; an item
   moves only to its own slot. An outfit the actor puts on moves to the ruck the helmet and backpack it has no room for
   (`CCustomOutfit::OnMoveToSlot`).
+- **Commands** (`InventoryMut::apply`): the game's take, move, drop, activate and give, by raw ids. The world beyond the
+  registry comes through `InventoryWorld`: an owner with an eye takes only within `PICKUP_REACH` (2 m, monolith's
+  pickup ray), and a drop lands on the ground `DROP_AHEAD` (0.5 m) ahead of the eye along the level's plane, or at the
+  feet of an owner without one, keeping the owner's place off the ground's map.
 - **Configs:** `InventoryConfig` reads `[inventory]` (slots while `slot_persistent_N` and `slot_active_N` exist, as
   Anomaly builds them, and `max_weight`); `ItemConfigs` reads every section whose `class` is an inventory item's, by
-  `CInventoryItem::Load` and the outfit's, backpack's, artefact's and ammo box's own keys.
+  `CInventoryItem::Load` and the outfit's, backpack's, artefact's and ammo box's own keys, with worn gear's
+  `power_loss` (outfit, helmet, backpack), which stamina reads.
 - **Weight:** an ammo box weighs by the rounds left; the actor's outfit and backpack add to what it may carry in full
   and its belt artefacts by their condition (the registry's items table), a stalker's outfit by its own key.
 - **Ammo for firearms** stays ammo-box items in the ruck: `xrf-game-weapons` counts and draws rounds from the owner's
   boxes of a section, and a weapon's magazine is the registry's weapon row, never an item.
 - **The hand** (`activate`, `get_active_item`) is the inventory's; `xrf-game-weapons` follows it, hiding the old
   firearm before the new one shows.
-- **Supplies** (`SupplyList`, `Inventory::supply`): what `CSE_ALifeObject::spawn_supplies` gives an owner from LTX
+- **Supplies** (`SupplyList`, `InventoryMut::supply`): what `CSE_ALifeObject::spawn_supplies` gives an owner from LTX
   text, a character's `<supplies>` or custom data. One random line of each `[spawn_loadout]`, `[spawn_loadout2]` and on
   while they exist, among lines whose `level=` names the level, a weapon bringing `count` boxes of its
   `ammo_class[ammo_type]`; then each `[spawn]` line, its count the first comma item and each one kept by its `prob=`.

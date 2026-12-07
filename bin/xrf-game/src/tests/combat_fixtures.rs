@@ -8,7 +8,7 @@ use xrf_game_body::HitBoxCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::ConfigFile;
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
+use xrf_game_inventory::{InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
@@ -20,7 +20,7 @@ use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, STALKERS, player_id, record, state};
+use crate::tests::fixtures::{LEVEL, STALKERS, edit_inventory, player_id, record, state};
 
 /// A rifle drawn in half a second and fired at 600 rounds a minute, its ammo, and the stalker section every fixture
 /// creature names, whose immunity takes a bullet whole.
@@ -107,13 +107,10 @@ pub(crate) fn armed_state() -> GameState {
   game.static_data.weapons = Arc::new(WeaponConfigs::read(&system, &hands));
   game.static_data.health = HealthConfigs::read(&system);
   game.static_data.hit_boxes = HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new());
-  game.inventory = Inventory::new(
-    InventoryConfig::default(),
-    Arc::new(ItemConfigs::new([
-      (String::from("wpn_ak74"), ClsId::WpAk74, rifle),
-      (String::from("ammo_5.45x39_fmj"), ClsId::AmmoS, ammo),
-    ])),
-  );
+  game.static_data.items = Arc::new(ItemConfigs::new([
+    (String::from("wpn_ak74"), ClsId::WpAk74, rifle),
+    (String::from("ammo_5.45x39_fmj"), ClsId::AmmoS, ammo),
+  ]));
   game.world.objects.set_creature(player, ObjectCreature { health: 1.0 });
   game.world.objects.set_visual(
     player,
@@ -136,10 +133,8 @@ pub(crate) fn armed_state() -> GameState {
 
 /// Gives `owner` the rifle loaded with `rounds` in its hands.
 pub(crate) fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
-  let rifle: ObjectId = game
-    .inventory
-    .give(&mut game.world.objects, (owner, "wpn_ak74"), 0)
-    .expect("given");
+  let (mut inventory, objects) = edit_inventory(game);
+  let rifle: ObjectId = inventory.give(objects, (owner, "wpn_ak74")).expect("given");
 
   game.world.objects.set_weapon(
     rifle,
@@ -151,10 +146,11 @@ pub(crate) fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
   );
 
   // The player takes what it is given in hand; a stalker must be told to.
-  if game.inventory.get_active_slot(owner) != InventoryConfig::RIFLE_SLOT {
-    game
-      .inventory
-      .activate(&game.world.objects, owner, InventoryConfig::RIFLE_SLOT)
+  if game.get_inventory().get_active_slot(owner) != InventoryConfig::RIFLE_SLOT {
+    let (mut inventory, objects) = edit_inventory(game);
+
+    inventory
+      .activate(objects, owner, InventoryConfig::RIFLE_SLOT)
       .expect("the rifle in hand");
   }
 }

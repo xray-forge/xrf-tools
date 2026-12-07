@@ -1,29 +1,32 @@
 use xrf_game_ballistics::BulletHit;
 use xrf_game_combat::{Hit, Shot};
 use xrf_game_health::{CreatureDamage, CreatureDeath};
+use xrf_game_movement::MoverEvent;
 use xrf_game_sound::SoundCue;
-use xrf_game_weapons::{WeaponEvent, WeaponIntent};
+use xrf_game_vitals::StaminaExertion;
+use xrf_game_weapons::WeaponEvent;
 use xrf_game_world::TickChannel;
 
 use crate::phase::act_phase::ActPhase;
 use crate::phase::resolve_phase::ResolvePhase;
-use crate::phase::think_phase::ThinkPhase;
 
 /// What a tick's phases hand later phases, each channel naming the one phase that writes it: emptied as the tick
 /// starts, handed out as events as it ends, and empty between ticks.
 #[derive(Debug, Default)]
 pub struct GameChannels {
-  /// What each creature's controller asks its weapon.
-  pub intents: TickChannel<WeaponIntent, ThinkPhase>,
+  /// Movers' steps, jumps and landings.
+  pub movement_events: TickChannel<MoverEvent, ActPhase>,
+  /// What each mover's step cost in stamina.
+  pub exertions: TickChannel<StaminaExertion, ActPhase>,
   /// What holders' firearms did: drawn, fired, jammed, reloaded, a mode switched.
   pub weapon_events: TickChannel<WeaponEvent, ActPhase>,
   /// Rounds the firearms fired, which ballistics flies.
   pub shots: TickChannel<Shot, ActPhase>,
-  /// The firearms' sounds.
+  /// The sounds of movers' steps and of the firearms.
   pub cues: TickChannel<SoundCue, ActPhase>,
   /// Bullets meeting a level face or a body's bone.
   pub bullet_hits: TickChannel<BulletHit, ResolvePhase>,
-  /// What strikes creatures this tick: bullets on bodies and the player's crash.
+  /// What strikes creatures this tick: bullets on bodies and movers' crashes.
   pub hits: TickChannel<Hit, ResolvePhase>,
   /// The health each hit took.
   pub damages: TickChannel<CreatureDamage, ResolvePhase>,
@@ -35,7 +38,8 @@ impl GameChannels {
   /// Empties every channel.
   pub(crate) fn clear(&mut self) {
     let Self {
-      intents,
+      movement_events,
+      exertions,
       weapon_events,
       shots,
       cues,
@@ -45,7 +49,8 @@ impl GameChannels {
       deaths,
     } = self;
 
-    intents.clear();
+    movement_events.clear();
+    exertions.clear();
     weapon_events.clear();
     shots.clear();
     cues.clear();

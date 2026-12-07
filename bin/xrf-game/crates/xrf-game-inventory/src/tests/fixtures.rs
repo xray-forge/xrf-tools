@@ -5,6 +5,8 @@ use xrf_spawn::ClsId;
 
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_config::InventoryConfig;
+use crate::inventory::inventory_mut::InventoryMut;
+use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_config::ItemConfig;
 use crate::item::item_configs::ItemConfigs;
 
@@ -127,8 +129,40 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
   ]))
 }
 
-pub(crate) fn inventory() -> Inventory {
-  Inventory::new(InventoryConfig::default(), items())
+/// The inventory's rows with the configs they read, as the game keeps them in its stores and static data.
+pub(crate) struct TestInventory {
+  pub config: InventoryConfig,
+  pub items: Arc<ItemConfigs>,
+  pub stores: InventoryStores,
+}
+
+impl TestInventory {
+  /// A read of the rows.
+  pub(crate) fn get(&self) -> Inventory<'_> {
+    Inventory {
+      config: &self.config,
+      items: &self.items,
+      stores: &self.stores,
+    }
+  }
+
+  /// A change of the rows at tick 0.
+  pub(crate) fn edit(&mut self) -> InventoryMut<'_> {
+    InventoryMut {
+      config: &self.config,
+      items: &self.items,
+      stores: &mut self.stores,
+      tick: 0,
+    }
+  }
+}
+
+pub(crate) fn inventory() -> TestInventory {
+  TestInventory {
+    config: InventoryConfig::default(),
+    items: items(),
+    stores: InventoryStores::default(),
+  }
 }
 
 pub(crate) fn record(section: &str, class: ClsId) -> ObjectRecord {

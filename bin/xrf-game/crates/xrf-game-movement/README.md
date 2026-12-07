@@ -1,28 +1,34 @@
 # xrf-game-movement
 
-Player movement, a game loop system (`xrf-game-loop`'s `LoopSystem`): the camera, the heading presentation sets, held
-input, and the `MovementMode` that turns them into motion each step, either flying or walking in the physics world
-(`xrf-physics`). Each step's `MovementContext` provides the physics world, the object registry with the player's id,
-the event destination, the player's stamina (`xrf-game-vitals`), the game's time factor and the level's ladders.
+Creatures' moving bodies, as Unreal's `UMoverComponent` moves a pawn: `Movement` is a stateless rule stepped over one
+`Mover` row at a time (the eye, the `MovementMode`, the walking state with its physics character and strides) with the
+game's `MovementConfig` (every mode's settings and the collision materials). Each step's `MovementContext` lends the
+mover, what its controller asks (the held `MovementInputState` and the heading, already turned by any kick its view
+took), its stamina (`xrf-game-vitals`), whose latches it obeys, the physics world (`xrf-physics`), the level's ladders,
+the object registry, the game's time factor, the `MoverEvent` destination and the `StaminaExertion` it writes for
+vitals to spend. The game keeps the rows, the controller's intent and the config; the player is one mover among
+others.
 
-Each step writes the player's position at the feet, keeping the record's graph level and vertices: as a move
-(`ObjectRegistry::move_to`), or as a counted teleport (`teleport_to`) when the camera was posed since the last step.
-Movement knows no graph levels: the game teleports the player record at new game start and level entry
-(`Movement::enter_level` stands the camera at eye height over the arrival's feet with the heading given, leaving any
-walking actor of the level left behind), and steps keep it there.
+Each step writes the creature's position at the feet, keeping the record's graph level and vertices: as a move
+(`ObjectRegistry::move_to`), or as a counted teleport (`teleport_to`) when the mover was posed since the last step.
+Movement knows no graph levels: the game teleports the record at new game start and level entry (`Mover::enter_level`
+stands the camera at eye height over the arrival's feet facing the heading given, leaving any walking actor of the
+level left behind), and steps keep it there. `Movement::forget` takes the actors of released or offline movers out of
+the physics world.
 
 ## Commands and input
 
 - `MovementCamera` is in engine space and looks along `+z` unrotated, like X-Ray's. `looking_at` and `facing` set yaw
   and pitch without roll (`MovementHeading`: yaw from `+z` towards `+x`, pitch down, clamped short of vertical). It
   interpolates between ticks for presentation.
-- `MovementCommand` is applied between steps:
+- `MovementCommand` is what presentation and the control endpoint tell the player, which the game routes between
+  steps: input and heading to the player's intent, a pose and the noclip toggle to its mover.
   - `MovementInput`: an action pressed or released, or every action released, already mapped through bindings and
     stamped with platform time.
   - `Face`: the absolute view heading from presentation; movement never integrates the mouse.
-  - `SetCamera`: a pose from the control endpoint. A walking actor is removed and recreated under the camera at its
-    standing eye height, with no stride counted across the jump.
-  - `ToggleMode`: the noclip toggle between flying and walking.
+  - `SetCamera`: a pose (`Mover::stand`). A walking actor is removed and recreated under the camera at its standing
+    eye height, with no stride counted across the jump.
+  - `ToggleMode`: the noclip toggle between flying and walking (`Mover::toggle_mode`).
 - `MovementInputState` holds held actions, the sprint toggle (`Sprint` presses toggle it, like Call of Pripyat's
   `g_sprint_toggle on`) and the toggled lean (`ToggleLean`, as `g_lookout_toggle` plays it: a press leans that side or
   stands up, clearing the other, and a release of every key keeps it).
@@ -48,8 +54,8 @@ Each step first applies the heading, then moves.
   ground and where the shorter capsule fits. Releasing stands up once the standing capsule fits. Crouched, the actor
   cannot jump or sprint, and the eye eases to the new height.
 - Stamina gates the keys as `CanMove`, `CanJump`, `CanRun` and `CanSprint` do: exhausted, the move keys do nothing;
-  below the sprint threshold the actor neither sprints nor jumps; limping, it walks. Each step spends stamina by
-  activity over game time, and a jump spends it once.
+  below the sprint threshold the actor neither sprints nor jumps; limping, it walks. Each step writes its activity
+  over game time and any jump into its exertion, which vitals spends after the tick's hits.
 - `WalkState::control` keeps the control acceleration the keys pushed with, which presentation's camera effects read.
 
 ## Jumping, falling and landing
@@ -57,12 +63,12 @@ Each step first applies the heading, then moves.
 Up jumps from the ground once the jump key was released since the last jump or landing and `s_fJumpTime` has passed
 (`CanJump`). Off the ground for `s_fFallTime` the actor counts as falling; touching ground then is a landing, which
 latches the jump key and, faster than 4 m/s, holds a landing for `s_fLandingTime1`. Each jump and landing is a
-`MovementEvent` (`MovementJump`, `MovementLanding` with the impact speed), and `MovementHooks` holds the
-`actor.on_jump` and `actor.on_land` event hooks they call.
+`MovementEvent` (`MovementJump`, `MovementLanding` with the impact speed), told as a `MoverEvent` naming its mover;
+the game tells scripts' `CActor_on_jump` and `CActor_on_land` listeners from them.
 
 A landing hurts as `CPHMovementControl::UpdateCollisionDamage` measures it: the ground counts its contact at the fall's
 speed or the slide's times `fPHFriction`, whichever is more, a passable material the whole speed, each times its
-`fBounceDamageFactor` (`CollisionMaterials`, given by `Movement::with_materials`). Past `[actor]`'s
+`fBounceDamageFactor` (`CollisionMaterials` in `MovementConfig`). Past `[actor]`'s
 `ph_crash_speed_min` the landing carries a `MovementCrash` whose power is the share of the way to `ph_crash_speed_max`,
 radiation on an injurious material, else a strike, for the game to hit the actor with. Monolith counts every contact;
 walking never nears the least speed, so only landings are counted.
@@ -92,7 +98,7 @@ sideways departs. The level collision has no ladder shell, so the held ladder bl
 
 ## Footsteps and faults
 
-- `Movement::get_footing` reports the walking actor's `MovementFooting` after each step: feet, ground material, the
+- `Mover::get_footing` reports the walking actor's `MovementFooting` after each step: feet, ground material, the
   passable material the body stands in (water, bushes), `WalkPace` and speed.
 - `WalkStrides` measures ground distance every tick and emits a `MovementEvent::Step` per pace stride, standing in for
   X-Ray's leg animation cycle. Steps, jumps and landings name the material they sound on, the passable one before
@@ -101,7 +107,8 @@ sideways departs. The level collision has no ladder shell, so the held ladder bl
   presentation whether to snap or interpolate the camera.
 - Step faults, such as the physics world refusing the actor, are returned and stop the loop.
 
-The crate depends on the loop, the object registry and the physics world, never on another system.
+The crate depends on the loop, the object registry, the world's stores, stamina's rows and the physics world, never on
+another system.
 
 ## Checks
 

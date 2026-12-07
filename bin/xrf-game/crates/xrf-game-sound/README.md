@@ -3,7 +3,7 @@
 The sounds game objects make, chosen in the game loop so a replay chooses alike and scripts may change them.
 Presentation only plays what the loop chose.
 
-`MaterialSounds` is a loop system. Each tick it takes the contacts objects made with materials, a step, a jump or a
+`MaterialSounds::step` keeps no state of its own. Each tick it takes the contacts objects made with materials, a step, a jump or a
 landing, and chooses cues from the sounds of the owner material and the ground's pair in `gamemtl.xr`
 (`MaterialSoundTable`, the actor's `creatures\actor` pairs):
 
@@ -17,7 +17,8 @@ landing, and chooses cues from the sounds of the owner material and the ground's
   before the ground under it, as X-Ray's character takes its last material.
 
 Every cue plays 0.5 m above the feet, where X-Ray's step manager plays a third-person step. The draws use the game seed
-at the tick, and only each object's last step sound is digested.
+at the tick. Each object's last step sound is a `LastStepSound` row in the game world's stores, the only state
+saved and digested; the table and volumes live in the game's static data.
 
 `SoundHooks` holds a modifier hook for each contact kind: `sound.footstep`, `sound.jump` and `sound.landing`. Each gets
 the contact and the default cues and returns the cues to play, so a script may keep, swap, re-scale or silence them; an

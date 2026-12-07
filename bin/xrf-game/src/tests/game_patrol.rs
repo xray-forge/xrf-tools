@@ -187,8 +187,10 @@ fn records_a_squads_follow_and_stop_and_replays_them_to_every_digest() {
       // Both followers hold their slots behind the walking commander, the squad's record on it.
       assert_eq!(
         state
-          .formation_slots
-          .get_slots()
+          .world
+          .stores
+          .navigation
+          .slots
           .iter()
           .map(|(id, slot)| (id, slot.index))
           .collect::<Vec<_>>(),
@@ -220,8 +222,17 @@ fn records_a_squads_follow_and_stop_and_replays_them_to_every_digest() {
 
   assert!(followers_walked, "the followers came up behind their commander");
   assert!(walker_at(&replayed.recorded).distance(start) > 3.0);
-  assert!(replayed.recorded.get_state().formation_slots.get_slots().is_empty());
-  assert!(replayed.recorded.get_state().navigation.get_requests().is_empty());
+  assert!(replayed.recorded.get_state().world.stores.navigation.slots.is_empty());
+  assert!(
+    replayed
+      .recorded
+      .get_state()
+      .world
+      .stores
+      .navigation
+      .requests
+      .is_empty()
+  );
   assert_eq!(
     replayed.patrols,
     [
@@ -252,7 +263,7 @@ fn records_a_follow_and_a_stop_and_replays_them_to_every_digest() {
   // The walker walked several metres while it followed, and stood where the stop found it.
   assert!(stopped_at.distance(start) > 3.0, "{start} to {stopped_at}");
   assert_eq!(walker_at(stepper), stopped_at);
-  assert!(stepper.get_state().patrol_routes.get_routes().is_empty());
+  assert!(stepper.get_state().world.stores.navigation.routes.is_empty());
   assert_eq!(
     replayed.patrols,
     [

@@ -1,8 +1,9 @@
-use xrf_game_animation::{CreatureMotion, CreatureMotions};
+use xrf_game_animation::CreatureMotion;
 use xrf_game_ballistics::{BodyRayHit, BulletTarget, BulletTargets};
 use xrf_game_body::{CreatureBodies, CreatureBody, HitBoxCache, PoseClip, PoseSampler};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_world::Store;
 use xrf_math::glam::{Mat4, Vec3};
 
 /// The bodies bullets meet at a tick: every online creature with a body, stood at its record's place and posed at the
@@ -11,7 +12,7 @@ use xrf_math::glam::{Mat4, Vec3};
 pub(crate) struct GameBulletTargets<'a> {
   pub(crate) bodies: &'a CreatureBodies,
   pub(crate) hit_boxes: &'a HitBoxCache,
-  pub(crate) motions: &'a CreatureMotions,
+  pub(crate) motions: &'a Store<CreatureMotion>,
   pub(crate) objects: &'a ObjectRegistry,
   /// The tick the skeletons pose at.
   pub(crate) time: LoopTime,
@@ -58,7 +59,7 @@ impl GameBulletTargets<'_> {
 
   /// How creature `id` is posed at this tick: its recorded motion's clips and how far it played, its binds without one.
   fn get_sampler(&self, id: ObjectId) -> PoseSampler<'_> {
-    let Some(motion): Option<&CreatureMotion> = self.motions.get_motion(id) else {
+    let Some(motion): Option<&CreatureMotion> = self.motions.get(id) else {
       return PoseSampler::default();
     };
 

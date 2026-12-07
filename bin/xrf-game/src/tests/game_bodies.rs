@@ -64,9 +64,9 @@ fn step_bodies(state: &mut GameState, tick: u64) {
 /// The creatures a ray from `start` along `+z` meets in `state` at tick `tick`.
 fn cast(state: &GameState, (start, tick): (Vec3, u64)) -> Vec<ObjectId> {
   let hits: Vec<BodyRayHit> = GameBulletTargets {
-    bodies: &state.bodies,
+    bodies: &state.world.stores.bodies,
     hit_boxes: &state.static_data.hit_boxes,
-    motions: &state.creature_motions,
+    motions: &state.world.stores.animation.motions,
     objects: &state.world.objects,
     time: LoopTime {
       tick,
@@ -150,7 +150,7 @@ fn reports_a_creature_whose_skeleton_does_not_read() {
 
   step_bodies(&mut state, 0);
 
-  let bodies: &CreatureBodies = &state.bodies;
+  let bodies: &CreatureBodies = &state.world.stores.bodies;
 
   assert!(bodies.get(broken).is_none());
   assert!(

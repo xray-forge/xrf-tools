@@ -82,7 +82,11 @@ fn reads_the_online_objects_nearest_the_player_the_nearest_first_the_player_left
 
   assert_eq!(
     report.status,
-    state.progress.alife.get_status(&state.world.objects),
+    state
+      .world
+      .stores
+      .alife
+      .get_status(&state.static_data.alife, &state.world.objects),
     "the status alife_status reads"
   );
 }

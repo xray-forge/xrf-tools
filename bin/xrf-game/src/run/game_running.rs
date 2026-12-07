@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_audio::{AudioServer, AudioVolumes};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopStatus, LoopStepper};
-use xrf_game_movement::{MovementEvent, MovementHeading};
+use xrf_game_movement::{MovementEvent, MovementHeading, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::{GameInputSettings, GameSettings};
@@ -115,7 +115,7 @@ impl GameRunning {
     let entered: u32 = state.level.entered;
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
-    camera_manager.get_control_rotation().face(state.movement.get_heading());
+    camera_manager.get_control_rotation().face(state.get_player_heading());
     camera_manager.set_effects(GameCameraEffects::new(camera_effects));
 
     let game_loop: GameLoop<GameState> =
@@ -391,17 +391,26 @@ impl GameRunning {
           }
         }
         // Heard through the sound cues the loop chose for it.
-        GameEvent::Movement(MovementEvent::Step(_)) => {}
-        GameEvent::Movement(MovementEvent::Jump(jump)) => {
-          log::debug!("Actor jumped at tick {} from {}", told.tick, jump.feet);
+        GameEvent::Movement(MoverEvent {
+          event: MovementEvent::Step(_),
+          ..
+        }) => {}
+        GameEvent::Movement(MoverEvent {
+          mover,
+          event: MovementEvent::Jump(jump),
+        }) => {
+          log::debug!("Creature {mover} jumped at tick {} from {}", told.tick, jump.feet);
         }
-        GameEvent::Movement(MovementEvent::Landing(landing)) => {
+        GameEvent::Movement(MoverEvent {
+          mover,
+          event: MovementEvent::Landing(landing),
+        }) => {
           let crash: String = landing
             .crash
             .map_or_else(String::new, |crash| format!(", crashed with power {:.3}", crash.power));
 
           log::debug!(
-            "Actor landed at tick {} at {:.2} m/s on {}{crash}",
+            "Creature {mover} landed at tick {} at {:.2} m/s on {}{crash}",
             told.tick,
             landing.speed,
             landing.feet

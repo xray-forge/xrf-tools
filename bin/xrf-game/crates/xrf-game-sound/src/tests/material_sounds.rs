@@ -1,6 +1,7 @@
 use xrf_game_objects::StateHasher;
 use xrf_math::glam::Vec3;
 
+use crate::tests::fixture_sounds::FixtureSounds;
 use crate::tests::fixtures::{GRAVEL, METAL, VOID, contact, sounds, step};
 use crate::{MaterialContactKind, MaterialSounds, MaterialSoundsConfig, SoundCue, SoundCueKind};
 
@@ -19,7 +20,7 @@ fn plays_a_step_sound_of_the_ground_above_the_feet_at_the_step_power() {
 
 #[test]
 fn never_repeats_the_last_step_sound_on_the_same_ground() {
-  let mut sounds: MaterialSounds = sounds();
+  let mut sounds: FixtureSounds = sounds();
   let picks: Vec<String> = (0..64)
     .map(|tick| {
       step(&mut sounds, tick, &[contact(WALK, Some(GRAVEL))])
@@ -38,7 +39,7 @@ fn never_repeats_the_last_step_sound_on_the_same_ground() {
 
 #[test]
 fn repeats_a_lone_step_sound() {
-  let mut sounds: MaterialSounds = sounds();
+  let mut sounds: FixtureSounds = sounds();
 
   for tick in 0..3 {
     let cues: Vec<SoundCue> = step(&mut sounds, tick, &[contact(WALK, Some(METAL))]);
@@ -112,9 +113,12 @@ fn stays_silent_on_ground_without_sounds_or_material() {
 
 #[test]
 fn digests_the_last_step_sound() {
-  let mut walked: MaterialSounds = sounds();
+  let mut walked: FixtureSounds = sounds();
 
   step(&mut walked, 1, &[contact(WALK, Some(GRAVEL))]);
 
-  assert_ne!(StateHasher::hash_of(&walked), StateHasher::hash_of(&sounds()));
+  assert_ne!(
+    StateHasher::hash_of(&walked.last_steps),
+    StateHasher::hash_of(&sounds().last_steps)
+  );
 }

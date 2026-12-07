@@ -18,6 +18,7 @@ xrf-game-config = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-game-world = { workspace = true }
 xrf-level = { workspace = true }
 xrf-math = { workspace = true }
 xrf-random = { workspace = true }

@@ -1,16 +1,14 @@
 use std::sync::Arc;
 
-use xrf_error::XrfResult;
-use xrf_game_graph::{GameGraph, GamePatrol, GamePatrolLink, GamePatrolPoint, GamePatrols};
-use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectLifecycle, ObjectRecord, ObjectTable, StateDigest, StateHasher,
-};
+use xrf_game_graph::{GamePatrol, GamePatrolLink, GamePatrolPoint};
+use xrf_game_loop::LoopTime;
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
+use crate::config::navigation_config::NavigationConfig;
 use crate::formation::formation_context::FormationContext;
-use crate::locomotion::locomotion_config::LocomotionConfig;
+use crate::formation::formation_slots::FormationSlots;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::navigation::move_request::MoveRequest;
 use crate::navigation::move_status::MoveStatus;
@@ -25,42 +23,87 @@ use crate::patrol::patrol_route_type::PatrolRouteType;
 /// its nearest point, asking navigation to move it to one point at a time at its walking speed. Once a point is
 /// reached it walks on by a link drawn by weight, never straight back while another leads on; at a dead end its route
 /// type says whether it turns back or stops. A squad's first member walks the route, its other members following in
-/// formation slots. xray16: `CPatrolPathManager`.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct PatrolRoutes {
-  routes: ObjectTable<PatrolRoute>,
-  patrols: Arc<GamePatrols>,
-  graph: Arc<GameGraph>,
-  config: Arc<LocomotionConfig>,
-}
+/// formation slots. It keeps no state: the routes live in the world's navigation stores, the patrols in the navigation
+/// configs. xray16: `CPatrolPathManager`.
+#[derive(Clone, Copy, Debug)]
+pub struct PatrolRoutes;
 
 impl PatrolRoutes {
   /// Random domain of the next point drawn at a fork.
   const NEXT_POINT_DOMAIN: u64 = RandomAddress::domain("navigation.patrol.next_point");
 
-  /// Creates followers of `patrols`, placed on levels by `graph`, walking at the speeds of `config`.
-  pub fn new(patrols: Arc<GamePatrols>, graph: Arc<GameGraph>, config: Arc<LocomotionConfig>) -> Self {
-    Self {
-      routes: ObjectTable::default(),
-      patrols,
-      graph,
-      config,
+  /// Takes `command`, writing nothing when it is refused.
+  pub fn apply(command: PatrolCommand, context: PatrolCommandContext<'_>) -> Result<(), PatrolError> {
+    match command {
+      PatrolCommand::Follow {
+        object,
+        patrol,
+        route_type,
+      } => Self::follow(object, (&patrol, route_type), context),
+      PatrolCommand::Stop { object } => Self::stop(object, context),
     }
   }
 
-  /// Returns each follower's route.
-  pub fn get_routes(&self) -> &ObjectTable<PatrolRoute> {
-    &self.routes
-  }
+  /// Walks on every follower whose point navigation reached, in id order, each fork drawn from the game's seed, the
+  /// follower and the tick; ends the follow of one whose walk ended or failed.
+  pub fn step(time: &LoopTime, PatrolContext { config, stores, seed }: PatrolContext<'_>) {
+    let tick: u64 = time.tick;
+    let followers: Vec<ObjectId> = stores.routes.iter().map(|(id, _)| id).collect();
+    let mut ended: Vec<ObjectId> = Vec::new();
 
-  /// Returns the patrols it follows.
-  pub fn get_patrols(&self) -> &GamePatrols {
-    &self.patrols
-  }
+    for id in followers {
+      match stores.statuses.get(id).copied() {
+        Some(MoveStatus::Reached) => {}
+        Some(MoveStatus::Failed) => {
+          ended.push(id);
 
-  /// Returns the game graph placing patrols on levels.
-  pub fn get_graph(&self) -> &GameGraph {
-    &self.graph
+          continue;
+        }
+        Some(MoveStatus::Moving) | None => continue,
+      }
+
+      let Some(route) = stores.routes.get(id) else {
+        continue;
+      };
+      let mut random: RandomStream = RandomStream::new(
+        seed,
+        RandomAddress {
+          domain: Self::NEXT_POINT_DOMAIN,
+          entity: id.get_raw(),
+          step: tick,
+          ordinal: 0,
+        },
+      );
+      // The walk goes on at the speed it started at.
+      let next: Option<(u32, &GamePatrolPoint, f32)> = config.patrols.get(&route.patrol).and_then(|patrol| {
+        let next: u32 = Self::pick_next(patrol, route, &mut random)?;
+
+        Some((
+          next,
+          patrol.points.get(usize::try_from(next).ok()?)?,
+          stores.requests.get(id)?.speed,
+        ))
+      });
+      let Some((next, point, speed)) = next else {
+        ended.push(id);
+
+        continue;
+      };
+
+      if let Some(mut route) = stores.routes.get_mut(id, tick) {
+        let previous: u32 = route.point;
+
+        route.previous = Some(previous);
+        route.point = next;
+      }
+
+      stores.request_move(id, Self::create_request(point, speed), tick);
+    }
+
+    for id in ended {
+      stores.routes.remove(id);
+      stores.abort_move(id);
+    }
   }
 
   /// Returns the index of `patrol`'s point nearest `position` by straight distance, the first of equals; `None` for a
@@ -115,17 +158,16 @@ impl PatrolRoutes {
   /// A squad's first member, its commander, follows as a lone creature does; the other members take formation slots
   /// behind it in member order, dropping any route of their own.
   fn follow(
-    &mut self,
     object: u64,
-    patrol: &str,
-    route_type: PatrolRouteType,
+    (patrol, route_type): (&str, PatrolRouteType),
     context: PatrolCommandContext<'_>,
   ) -> Result<(), PatrolError> {
     let PatrolCommandContext {
+      config,
+      stores,
       objects,
       player,
-      navigation,
-      formation,
+      tick,
     } = context;
     let id: ObjectId = ObjectId::of_raw(object)
       .filter(|id| objects.get_records().contains(*id))
@@ -142,26 +184,34 @@ impl PatrolRoutes {
       id
     };
 
-    self.start(
+    Self::start(
       commander,
-      patrol,
-      route_type,
+      (patrol, route_type),
       PatrolCommandContext {
+        config,
+        stores: &mut *stores,
         objects,
         player,
-        navigation: &mut *navigation,
-        formation: &mut *formation,
+        tick,
       },
     )?;
 
     if let Some((_, followers)) = members.split_first() {
       for follower in followers.iter().copied() {
-        if self.routes.remove(follower).is_some() {
-          navigation.abort_move(follower);
+        if stores.routes.remove(follower).is_some() {
+          stores.abort_move(follower);
         }
       }
 
-      formation.assign(commander, followers, FormationContext { objects, navigation });
+      FormationSlots::assign(
+        (commander, followers),
+        FormationContext {
+          config,
+          stores,
+          objects,
+        },
+        tick,
+      );
     }
 
     Ok(())
@@ -170,16 +220,15 @@ impl PatrolRoutes {
   /// Starts creature `id` following `patrol` under `route_type` once every check passes, writing nothing otherwise; a
   /// formation slot it held is released.
   fn start(
-    &mut self,
     id: ObjectId,
-    patrol: &str,
-    route_type: PatrolRouteType,
+    (patrol, route_type): (&str, PatrolRouteType),
     context: PatrolCommandContext<'_>,
   ) -> Result<(), PatrolError> {
     let PatrolCommandContext {
+      config,
+      stores,
       objects,
-      navigation,
-      formation,
+      tick,
       ..
     } = context;
     let object: u64 = id.get_raw();
@@ -203,13 +252,50 @@ impl PatrolRoutes {
       });
     }
 
-    let game_patrol: &GamePatrol = self.patrols.get(patrol).ok_or_else(|| PatrolError::PatrolNotFound {
+    let (game_patrol, record): (&GamePatrol, &ObjectRecord) = Self::find_patrol(config, objects, (id, patrol))?;
+    let settings: &LocomotionSettings = config
+      .locomotion
+      .get(&record.section)
+      .ok_or_else(|| PatrolError::NoSpeed {
+        object,
+        section: record.section.clone(),
+      })?;
+    let (start, point): (u32, &GamePatrolPoint) = Self::find_nearest(game_patrol, record.position)
+      .and_then(|start| Some((start, game_patrol.points.get(usize::try_from(start).ok()?)?)))
+      .ok_or_else(|| PatrolError::PatrolEmpty {
+        patrol: String::from(patrol),
+      })?;
+
+    FormationSlots::release(stores, id);
+    stores.routes.insert(
+      id,
+      PatrolRoute {
+        patrol: Arc::from(patrol),
+        point: start,
+        previous: None,
+        route_type,
+      },
+      tick,
+    );
+    stores.request_move(id, Self::create_request(point, settings.max_walk_speed), tick);
+
+    Ok(())
+  }
+
+  /// Returns `patrol` from `config` with creature `id`'s record once the patrol has points on the creature's level.
+  fn find_patrol<'a>(
+    config: &'a NavigationConfig,
+    objects: &'a ObjectRegistry,
+    (id, patrol): (ObjectId, &str),
+  ) -> Result<(&'a GamePatrol, &'a ObjectRecord), PatrolError> {
+    let object: u64 = id.get_raw();
+    let game_patrol: &GamePatrol = config.patrols.get(patrol).ok_or_else(|| PatrolError::PatrolNotFound {
       patrol: String::from(patrol),
     })?;
     let first: &GamePatrolPoint = game_patrol.points.first().ok_or_else(|| PatrolError::PatrolEmpty {
       patrol: String::from(patrol),
     })?;
-    let level: Option<u8> = self.graph.get_vertex(first.game_vertex).map(|vertex| vertex.level);
+    let level: Option<u8> = config.graph.get_vertex(first.game_vertex).map(|vertex| vertex.level);
 
     if level.is_none() || level != objects.get_level(id) {
       return Err(PatrolError::OtherLevel {
@@ -222,65 +308,39 @@ impl PatrolRoutes {
       .get_records()
       .get(id)
       .ok_or(PatrolError::ObjectNotFound { object })?;
-    let settings: &LocomotionSettings = self.config.get(&record.section).ok_or_else(|| PatrolError::NoSpeed {
-      object,
-      section: record.section.clone(),
-    })?;
-    let (start, point): (u32, &GamePatrolPoint) = Self::find_nearest(game_patrol, record.position)
-      .and_then(|start| Some((start, game_patrol.points.get(usize::try_from(start).ok()?)?)))
-      .ok_or_else(|| PatrolError::PatrolEmpty {
-        patrol: String::from(patrol),
-      })?;
 
-    formation.release(id, navigation);
-    self.routes.insert(
-      id,
-      PatrolRoute {
-        patrol: Arc::from(patrol),
-        point: start,
-        previous: None,
-        route_type,
-      },
-    );
-    navigation.request_move(id, Self::create_request(point, settings.max_walk_speed));
-
-    Ok(())
+    Ok((game_patrol, record))
   }
 
   /// Ends object `object`'s follow or formation slot and its move request; for a squad, its commander's follow and
   /// every slot behind it.
-  fn stop(&mut self, object: u64, context: PatrolCommandContext<'_>) -> Result<(), PatrolError> {
-    let PatrolCommandContext {
-      objects,
-      navigation,
-      formation,
-      ..
-    } = context;
+  fn stop(object: u64, context: PatrolCommandContext<'_>) -> Result<(), PatrolError> {
+    let PatrolCommandContext { stores, objects, .. } = context;
     let id: ObjectId = ObjectId::of_raw(object).ok_or(PatrolError::NotFollowing { object })?;
 
     if objects.get_groups().contains(id) {
       let Some(commander) = objects.get_group_members(id).first().copied() else {
         return Err(PatrolError::NotFollowing { object });
       };
-      let is_following: bool = self.routes.remove(commander).is_some();
-      let released: usize = formation.release_followers(commander, navigation);
+      let is_following: bool = stores.routes.remove(commander).is_some();
+      let released: usize = FormationSlots::release_followers(stores, commander);
 
       if !is_following && released == 0 {
         return Err(PatrolError::NotFollowing { object });
       }
 
-      navigation.abort_move(commander);
+      stores.abort_move(commander);
 
       return Ok(());
     }
 
-    let is_following: bool = self.routes.remove(id).is_some();
+    let is_following: bool = stores.routes.remove(id).is_some();
 
-    if !formation.release(id, navigation) && !is_following {
+    if !FormationSlots::release(stores, id) && !is_following {
       return Err(PatrolError::NotFollowing { object });
     }
 
-    navigation.abort_move(id);
+    stores.abort_move(id);
 
     Ok(())
   }
@@ -293,104 +353,5 @@ impl PatrolRoutes {
       speed,
       acceptance_radius: MoveRequest::ACCEPTANCE_RADIUS,
     }
-  }
-}
-
-impl StateDigest for PatrolRoutes {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      routes,
-      // Read once from the spawn and configs at the game's start and shared, never written during a game.
-      patrols: _,
-      graph: _,
-      config: _,
-    } = self;
-
-    routes.digest(hasher);
-  }
-}
-
-impl LoopSystem for PatrolRoutes {
-  type Command = PatrolCommand;
-  type Error = PatrolError;
-  type CommandContext<'a> = PatrolCommandContext<'a>;
-  type Context<'a> = PatrolContext<'a>;
-  type Deferred = ObjectLifecycle;
-
-  fn apply(&mut self, command: PatrolCommand, context: PatrolCommandContext<'_>) -> LoopOutcome<PatrolError> {
-    let result: Result<(), PatrolError> = match command {
-      PatrolCommand::Follow {
-        object,
-        patrol,
-        route_type,
-      } => self.follow(object, &patrol, route_type, context),
-      PatrolCommand::Stop { object } => self.stop(object, context),
-    };
-
-    match result {
-      Ok(()) => LoopOutcome::Taken,
-      Err(error) => LoopOutcome::Refused(error),
-    }
-  }
-
-  /// Walks on every follower whose point navigation reached, in id order, each fork drawn from the game's seed, the
-  /// follower and the tick; ends the follow of one whose walk ended or failed.
-  fn step(&mut self, time: &LoopTime, PatrolContext { seed, navigation }: PatrolContext<'_>) -> XrfResult<()> {
-    let Self { routes, patrols, .. } = self;
-    let mut ended: Vec<ObjectId> = Vec::new();
-
-    for (id, route) in routes.iter_mut() {
-      match navigation.get_status(id) {
-        Some(MoveStatus::Reached) => {}
-        Some(MoveStatus::Failed) => {
-          ended.push(id);
-
-          continue;
-        }
-        Some(MoveStatus::Moving) | None => continue,
-      }
-
-      let mut random: RandomStream = RandomStream::new(
-        seed,
-        RandomAddress {
-          domain: Self::NEXT_POINT_DOMAIN,
-          entity: id.get_raw(),
-          step: time.tick,
-          ordinal: 0,
-        },
-      );
-      // The walk goes on at the speed it started at.
-      let next: Option<(u32, &GamePatrolPoint, f32)> = patrols.get(&route.patrol).and_then(|patrol| {
-        let next: u32 = Self::pick_next(patrol, route, &mut random)?;
-
-        Some((
-          next,
-          patrol.points.get(usize::try_from(next).ok()?)?,
-          navigation.get_request(id)?.speed,
-        ))
-      });
-      let Some((next, point, speed)) = next else {
-        ended.push(id);
-
-        continue;
-      };
-
-      route.previous = Some(route.point);
-      route.point = next;
-      navigation.request_move(id, Self::create_request(point, speed));
-    }
-
-    for id in ended {
-      routes.remove(id);
-      navigation.abort_move(id);
-    }
-
-    Ok(())
-  }
-
-  /// Drops the routes of objects released or taken offline, as X-Ray drops a walk when its object goes offline.
-  fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
-    self.routes.forget_offline(lifecycle);
-    self.routes.forget(lifecycle);
   }
 }

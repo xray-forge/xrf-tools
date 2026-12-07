@@ -21,6 +21,7 @@ fn armed_pair() -> (Scene, [ObjectId; 2]) {
     // A stalker takes nothing in hand on its own.
     scene
       .inventory
+      .edit(0)
       .activate(&scene.objects, holder, InventoryConfig::RIFLE_SLOT)
       .expect("activated");
   }

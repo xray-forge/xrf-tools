@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_inventory::{
-  Inventory, InventoryCommand, InventoryConfig, InventoryRefusal, ItemConfig, ItemConfigs, ItemPlace,
+  InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemConfig, ItemConfigs, ItemPlace,
 };
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{ObjectId, ObjectRecord};
@@ -26,7 +26,7 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
   };
   let items: ItemConfigs = ItemConfigs::new([(String::from(RIFLE), ClsId::WpAk74, rifle)]);
 
-  game.inventory = Inventory::new(InventoryConfig::default(), Arc::new(items));
+  game.static_data.items = Arc::new(items);
 
   let lying: ObjectRecord = ObjectRecord {
     section: String::from(RIFLE),
@@ -72,7 +72,7 @@ fn the_player_takes_only_within_reach_of_its_eye() {
 
   assert_eq!(near.apply(command(take)), LoopOutcome::Taken);
   assert_eq!(
-    near.inventory.get_place(item),
+    near.get_inventory().get_place(item),
     Some(ItemPlace::Slot(InventoryConfig::RIFLE_SLOT))
   );
   assert_eq!(
@@ -112,8 +112,8 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
   // No AI map here, so the item lies where the view points, flattened: along +Z from the actor's feet.
   let lying: Vec3 = game.world.objects.get_records().get(item).expect("the rifle").position;
 
-  assert!(lying.distance(standing + Vec3::Z * GameState::DROP_AHEAD) < 1e-5);
+  assert!(lying.distance(standing + Vec3::Z * InventoryMut::DROP_AHEAD) < 1e-5);
   assert_eq!(game.world.objects.get_parent(item), None);
-  assert_eq!(game.inventory.get_place(item), None);
+  assert_eq!(game.get_inventory().get_place(item), None);
   assert_eq!(game.get_frame().active_item, None);
 }

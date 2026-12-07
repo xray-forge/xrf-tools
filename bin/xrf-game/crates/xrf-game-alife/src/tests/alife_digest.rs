@@ -1,53 +1,57 @@
 use std::time::Duration;
 
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectRegistry, ObjectSwitching, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::alife::Alife;
+use crate::alife_config::AlifeConfig;
 use crate::alife_context::AlifeContext;
-use crate::alife_data::AlifeData;
+use crate::alife_state::AlifeState;
 use crate::events::alife_event::AlifeEvent;
 use crate::hooks::alife_hooks::AlifeHooks;
 use crate::schedule::alife_schedule::AlifeSchedule;
-use crate::settings::alife_settings::AlifeSettings;
+use crate::schedule::alife_schedule_report::AlifeScheduleReport;
+use crate::switch::alife_switch_report::AlifeSwitchReport;
 use crate::tests::fixtures::{LEVEL, object, registry, schedule};
 
-/// Creates A-Life with Call of Pripyat's settings and no data.
-fn alife() -> Alife {
-  Alife::new(AlifeSettings::default(), AlifeData::default())
-}
-
-/// Steps A-Life once at `tick` over `objects`, with the actor at the test level's origin.
-fn stepped(mut alife: Alife, objects: &mut ObjectRegistry, tick: u64) -> Alife {
+/// Steps a new game's A-Life once at `tick` by Call of Pripyat's settings over `objects`, with the actor at the test
+/// level's origin.
+fn stepped(objects: &mut ObjectRegistry, tick: u64) -> AlifeState {
+  let config: AlifeConfig = AlifeConfig::default();
+  let mut state: AlifeState = AlifeState::default();
   let hooks: AlifeHooks = AlifeHooks::default();
   let mut events: Vec<AlifeEvent> = Vec::new();
 
-  alife
-    .step(
-      &LoopTime {
-        tick,
-        ..LoopTime::new(Duration::from_millis(10))
-      },
-      AlifeContext {
-        objects,
-        hooks: &hooks,
-        level: Some(LEVEL),
-        actor: Vec3::ZERO,
-        events: &mut events,
-      },
-    )
-    .expect("A-Life steps");
+  Alife::step(
+    &LoopTime {
+      tick,
+      ..LoopTime::new(Duration::from_millis(10))
+    },
+    AlifeContext {
+      config: &config,
+      state: &mut state,
+      objects,
+      hooks: &hooks,
+      level: Some(LEVEL),
+      actor: Vec3::ZERO,
+      events: &mut events,
+    },
+  )
+  .expect("A-Life steps");
 
-  alife
+  state
 }
 
 #[test]
 fn moves_with_the_time_to_its_next_update() {
-  let updated: Alife = stepped(alife(), &mut ObjectRegistry::default(), 0);
+  let updated: AlifeState = stepped(&mut ObjectRegistry::default(), 0);
 
-  assert_ne!(updated.get_until_update(), alife().get_until_update());
-  assert_ne!(StateHasher::hash_of(&updated), StateHasher::hash_of(&alife()));
+  assert_ne!(updated.until_update, AlifeState::default().until_update);
+  assert_ne!(
+    StateHasher::hash_of(&updated),
+    StateHasher::hash_of(&AlifeState::default())
+  );
 }
 
 /// Two updates at one tick, one taking an object and one not, differ only in schedule position; reports are not
@@ -58,11 +62,11 @@ fn moves_with_where_the_schedules_walk_stands() {
 
   schedule(&mut scheduled, 0);
 
-  let walked: Alife = stepped(alife(), &mut scheduled, 0);
-  let idle: Alife = stepped(alife(), &mut ObjectRegistry::default(), 0);
+  let walked: AlifeState = stepped(&mut scheduled, 0);
+  let idle: AlifeState = stepped(&mut ObjectRegistry::default(), 0);
 
-  assert_ne!(walked.get_schedule(), idle.get_schedule());
-  assert_eq!(walked.get_until_update(), idle.get_until_update());
+  assert_ne!(walked.schedule, idle.schedule);
+  assert_eq!(walked.until_update, idle.until_update);
   assert_ne!(StateHasher::hash_of(&walked), StateHasher::hash_of(&idle));
 
   let mut moved: AlifeSchedule = AlifeSchedule::default();
@@ -74,18 +78,26 @@ fn moves_with_where_the_schedules_walk_stands() {
   );
 }
 
-/// Settings come from configs at game start and never change, so they are not digested.
+/// The last update's reports are told to readers and never read back, so they are not digested.
 #[test]
-fn leaves_its_settings_out() {
-  let other: Alife = Alife::new(
-    AlifeSettings {
-      switch_distance: 50.0,
-      objects_per_update: 1,
-      ..AlifeSettings::default()
+fn leaves_its_reports_out() {
+  let reported: AlifeState = AlifeState {
+    last_switch: AlifeSwitchReport {
+      tick: Some(7),
+      swept: 3,
+      went_online: 1,
+      went_offline: 1,
     },
-    AlifeData::default(),
-  );
+    last_schedule: AlifeScheduleReport {
+      tick: Some(7),
+      updated: 2,
+    },
+    ..AlifeState::default()
+  };
 
-  assert_ne!(other, alife());
-  assert_eq!(StateHasher::hash_of(&other), StateHasher::hash_of(&alife()));
+  assert_ne!(reported, AlifeState::default());
+  assert_eq!(
+    StateHasher::hash_of(&reported),
+    StateHasher::hash_of(&AlifeState::default())
+  );
 }

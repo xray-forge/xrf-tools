@@ -7,7 +7,7 @@ use xrf_game_loop::{
   GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopRead, LoopSession, LoopSnapshots, LoopState, LoopStepper,
 };
 use xrf_game_movement::{
-  Movement, MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
+  MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
   MovementInputState, MovementMode, WalkStance,
 };
 use xrf_game_navigation::NavigationGrid;
@@ -49,7 +49,6 @@ struct Replay {
   frames: Vec<LoopFrame<GameFrame>>,
   world: GameWorld<GameStores>,
   progress: GameProgress,
-  movement: Movement,
 }
 
 fn stepper() -> LoopStepper<GameState> {
@@ -212,7 +211,10 @@ fn routes_a_command_to_its_system_and_publishes_the_camera() {
     .expect("a step");
 
   assert_eq!(stepper.get_frame().state.camera, camera);
-  assert_eq!(*stepper.get_state().movement.get_camera(), camera);
+  assert_eq!(
+    *stepper.get_state().get_player_mover().expect("a mover").get_camera(),
+    camera
+  );
 }
 
 #[test]
@@ -463,7 +465,6 @@ fn steps_a_recorded_session_to_the_same_frames_and_state_every_time() {
       frames,
       world: stepper.get_state().world.clone(),
       progress: stepper.get_state().progress.clone(),
-      movement: stepper.get_state().movement.clone(),
     }
   };
   let first: Replay = replay();
@@ -473,7 +474,6 @@ fn steps_a_recorded_session_to_the_same_frames_and_state_every_time() {
   assert_eq!(first.frames, second.frames);
   assert!(first.world == second.world);
   assert!(first.progress == second.progress);
-  assert_eq!(first.movement, second.movement);
   assert!(
     first_frames
       .iter()
@@ -498,7 +498,7 @@ fn read(game_loop: &GameLoop<GameState>) -> Seen {
       Seen {
         tick: stepper.get_time().tick,
         graph_level: state.level.graph_level,
-        camera: *state.movement.get_camera(),
+        camera: *state.get_player_mover().expect("a mover").get_camera(),
         objects: state.world.objects.get_records().len(),
         elapsed: state.progress.time.get_elapsed(),
       }
@@ -570,7 +570,7 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
 
   // Where movement stands its feet, on the level played, teleported with no way between; on no vertex of a graph that
   // holds none, nor a node of a level without an AI map.
-  assert_near(place.position, started.movement.get_feet());
+  assert_near(place.position, started.get_player_mover().expect("a mover").get_feet());
   assert_eq!(place.level, Some(LEVEL));
   assert_eq!((place.game_vertex, place.level_vertex), (None, None));
   assert_eq!(
@@ -652,7 +652,7 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   assert_eq!(place.direction, Vec3::ZERO);
   assert!(holds_player(objects, NEXT_LEVEL));
   assert!(!holds_player(objects, LEVEL));
-  assert_eq!(state.movement.get_heading(), MovementHeading::default());
+  assert_eq!(state.get_player_heading(), MovementHeading::default());
   assert_eq!(
     (entered.state.camera.position.x, entered.state.camera.position.z),
     (ARRIVAL.x, ARRIVAL.z)
@@ -748,6 +748,6 @@ fn stands_the_player_on_no_level_where_the_graph_holds_none_and_the_switch_rests
 
   assert_eq!(objects.get_level(player_id()), None);
   assert!(!holds_player(objects, LEVEL) && !holds_player(objects, SPAWN_LEVEL));
-  assert_eq!(state.progress.alife.get_last_switch().tick, None, "the switch rests");
+  assert_eq!(state.world.stores.alife.last_switch.tick, None, "the switch rests");
   assert!(objects.get_online().is_empty());
 }

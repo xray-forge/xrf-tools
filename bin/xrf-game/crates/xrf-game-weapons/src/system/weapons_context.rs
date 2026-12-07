@@ -1,5 +1,5 @@
 use xrf_game_combat::{Shot, ViewState};
-use xrf_game_inventory::Inventory;
+use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_sound::SoundCue;
 use xrf_game_world::{RandomStreams, Store};
@@ -18,7 +18,7 @@ pub struct WeaponsContext<'a> {
   pub views: &'a mut Store<ViewState>,
   pub objects: &'a mut ObjectRegistry,
   pub random: &'a mut RandomStreams,
-  pub inventory: &'a mut Inventory,
+  pub inventory: InventoryMut<'a>,
   pub hooks: &'a WeaponHooks,
   pub events: &'a mut Vec<WeaponEvent>,
   pub cues: &'a mut Vec<SoundCue>,

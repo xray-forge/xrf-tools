@@ -2,14 +2,15 @@ use xrf_game_alife::AlifeEvent;
 use xrf_game_ballistics::BulletHit;
 use xrf_game_combat::Shot;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
-use xrf_game_movement::MovementEvent;
+use xrf_game_movement::MoverEvent;
 use xrf_game_sound::SoundCue;
 use xrf_game_weapons::WeaponEvent;
 
 /// One-off event the game state tells presentation, in the order its systems told it, routed by system.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GameEvent {
-  Movement(MovementEvent),
+  /// A mover's step, jump or landing.
+  Movement(MoverEvent),
   /// What a holder's firearm did: drawn, fired, jammed, reloaded, its mode switched.
   Weapon(WeaponEvent),
   /// A round a holder's firearm fired, whose bullets ballistics flies along its aim.

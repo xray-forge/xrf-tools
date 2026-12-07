@@ -3,13 +3,14 @@
 pub(crate) mod camera;
 pub(crate) mod collision;
 pub(crate) mod event;
-pub(crate) mod hooks;
 pub(crate) mod input;
 pub(crate) mod ladder;
 pub(crate) mod mode;
 pub(crate) mod movement;
 pub(crate) mod movement_command;
+pub(crate) mod movement_config;
 pub(crate) mod movement_context;
+pub(crate) mod mover;
 
 #[cfg(test)]
 mod tests;
@@ -23,7 +24,7 @@ pub use crate::event::movement_event::MovementEvent;
 pub use crate::event::movement_jump::MovementJump;
 pub use crate::event::movement_landing::MovementLanding;
 pub use crate::event::movement_step::MovementStep;
-pub use crate::hooks::movement_hooks::{MovementHooks, MovementJumpListener, MovementLandingListener};
+pub use crate::event::mover_event::MoverEvent;
 pub use crate::input::movement_action::MovementAction;
 pub use crate::input::movement_input::MovementInput;
 pub use crate::input::movement_input_kind::MovementInputKind;
@@ -43,4 +44,6 @@ pub use crate::mode::walk_state::WalkState;
 pub use crate::mode::walk_strides::WalkStrides;
 pub use crate::movement::Movement;
 pub use crate::movement_command::MovementCommand;
+pub use crate::movement_config::MovementConfig;
 pub use crate::movement_context::MovementContext;
+pub use crate::mover::Mover;

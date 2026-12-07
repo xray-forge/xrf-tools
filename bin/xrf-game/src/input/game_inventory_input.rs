@@ -1,11 +1,10 @@
-use xrf_game_inventory::InventoryCommand;
+use xrf_game_inventory::{InventoryCommand, InventoryMut};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pose::GamePose;
-use crate::state::game_state::GameState;
 
 /// Inventory keys read against the latest frame: use takes the item looked at by the call-of-duty pickup's rule
 /// (`CActor::PickupModeUpdate_COD`), drop drops the item in hand, a slot key takes its item in hand or puts it away
@@ -51,7 +50,7 @@ impl GameInventoryInput {
         let distance: f32 = offset.length();
         let off_ray: f32 = (offset - forward * along).length();
 
-        (along >= 0.0 && distance <= GameState::PICKUP_REACH && off_ray <= Self::RAY_RADIUS)
+        (along >= 0.0 && distance <= InventoryMut::PICKUP_REACH && off_ray <= Self::RAY_RADIUS)
           .then_some((pose.id, off_ray, distance))
       })
       .min_by(|(_, left_off, left_distance), (_, right_off, right_distance)| {

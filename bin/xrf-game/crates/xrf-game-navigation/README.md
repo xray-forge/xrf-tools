@@ -1,21 +1,26 @@
 # xrf-game-navigation
 
-Creatures moving on a level in four game loop systems (`xrf-game-loop`'s `LoopSystem`), stepped in this order between
-player movement and physics. Each layer owns its table and the rules for writing it; the layer above reaches it only
-through methods, lent by the game state through the systems' contexts:
+Creatures moving on a level in four stateless systems, stepped in this order between player movement and physics.
+They keep nothing of their own: every per-object row lives in one `NavigationStores` of `xrf-game-world` `Store`s,
+which the game's world owns, and what no step writes (the creature sections' `LocomotionConfig`, the spawn's patrols
+and the game graph) in one `NavigationConfig`, which the game keeps in its static data. Each system is a unit struct
+with an associated `step(time, context)`, its context lending the config, the stores and the object registry:
 
-- **Goal: `PatrolRoutes`** keeps a `PatrolRoute` per following creature and asks navigation to move it.
-- **Goal: `FormationSlots`** keeps a `FormationSlot` per squad follower and asks navigation to move it to its slot
-  behind its commander.
-- **Navigation: `Navigation`** owns the `MoveRequest`s and their `MoveStatus` (`Moving`, `Reached`, `Failed`). Goal
-  sources call `request_move`, which clears the status so a new request is never read as reached, `abort_move`,
-  `get_request` and `get_status`. Each step sets every object's `MoveTarget`: today the path is a straight line, so the
-  target is the request's goal, reached within its acceptance radius.
-- **Locomotion: `Locomotion`** owns the targets, set through `set_target`, `clear_target` and `retain_targets`, and
-  moves each object toward its target, writing its place (`ObjectRegistry::move_to`).
+- **Goal: `PatrolRoutes`** writes a `PatrolRoute` per following creature (`routes`) and requests its moves.
+  `PatrolRoutes::apply` takes a `PatrolCommand` with a `PatrolCommandContext`, whose tick stamps the rows it writes.
+- **Goal: `FormationSlots`** writes a `FormationSlot` per squad follower (`slots`) and requests its moves to its slot
+  behind its commander; `assign`, `release` and `release_followers` give and take slots.
+- **Navigation: `Navigation`** reads the `MoveRequest`s (`requests`) and writes their `MoveStatus` (`statuses`:
+  `Moving`, `Reached`, `Failed`) and every object's `MoveTarget` (`targets`). Goal sources call
+  `NavigationStores::request_move`, which clears the status so a new request is never read as reached, and
+  `abort_move`, and read the stores' rows. Today the path is a straight line, so the target is the request's goal,
+  reached within its acceptance radius. A status or target equal to the one held is not written again, so its row
+  keeps the tick it last changed on.
+- **Locomotion: `Locomotion`** reads the targets and moves each object toward its target, writing its place
+  (`ObjectRegistry::move_to`).
 
-Every table holds online objects alone: `apply_deferred` drops the rows of objects released or taken offline, as X-Ray
-drops a walk when its object goes offline.
+Every store holds online objects alone: `NavigationStores::forget` drops the rows of objects released or taken
+offline, as X-Ray drops a walk when its object goes offline.
 
 ## Patrols
 
@@ -39,7 +44,7 @@ a follower releases its slot alone.
   the commander's heading with `libm`) at the commander's requested speed, or at its own running speed while farther
   from the commander than the slot's distance plus 2 m (`FormationOffset::is_far_behind`).
 - A follower whose commander has no move request (stopped, done walking, offline or released) loses its slot and its
-  request at the next formation step; a follower released or taken offline loses its slot through `apply_deferred`.
+  request at the next formation step; a follower released or taken offline loses its slot through `forget`.
   No other member becomes commander when one goes: the followers stand.
 - The registry moves a squad's record with its first member (`ObjectRegistry::move_to`), so the squad stands where its
   commander does; A-Life's switch weighs a squad by its nearest member and does not read it.
@@ -64,10 +69,10 @@ a follower releases its slot alone.
 - A request of an object with no place, or of a dead creature, fails, so a corpse stays where it fell and its patrol
   ends.
 
-Every system's tables are digested; the patrols, the game graph and the settings are read once and shared.
+The stores and their rows are digested; the configs are read once at the game's start and shared.
 
-The crate depends on the loop, the object registry, the game graph, the configs and `xrf-level`'s AI map, never on
-another system.
+The crate depends on the loop, the object registry, the world's stores, the game graph, the configs and
+`xrf-level`'s AI map, never on another system.
 
 ## Checks
 

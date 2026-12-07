@@ -21,7 +21,7 @@ impl GameRead for GameInventoryRead {
   fn read(self, stepper: &LoopStepper<GameState>) -> GameInventoryReport {
     let state: &GameState = stepper.get_state();
     let objects: &ObjectRegistry = &state.world.objects;
-    let inventory: &Inventory = &state.inventory;
+    let inventory: Inventory<'_> = state.get_inventory();
     let player: ObjectId = state.world.player;
     let owner: ObjectId = match self.owner {
       None => player,
@@ -58,7 +58,7 @@ impl GameRead for GameInventoryRead {
       weight_kg: inventory.get_weight(objects, owner),
       max_weight_kg: inventory.get_max_weight(objects, owner),
       max_walk_kg: (owner == player)
-        .then(|| state.stamina.get_config().max_walk_weight + inventory.get_extra_weight(objects, owner)),
+        .then(|| state.static_data.stamina.max_walk_weight + inventory.get_extra_weight(objects, owner)),
     }
   }
 

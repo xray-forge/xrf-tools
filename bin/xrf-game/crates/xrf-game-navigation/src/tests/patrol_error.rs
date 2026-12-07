@@ -1,4 +1,3 @@
-use xrf_game_loop::LoopOutcome;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -141,13 +140,13 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   for (command, error) in refusals {
     let line: String = error.to_string();
 
-    assert_eq!(world.apply(command.clone()), LoopOutcome::Refused(error), "{command:?}");
+    assert_eq!(world.apply(command.clone()), Err(error), "{command:?}");
     assert!(!line.is_empty() && !line.contains('\n'), "{line}");
   }
 
-  assert!(world.patrol_routes.get_routes().is_empty());
-  assert!(world.formation_slots.get_slots().is_empty());
-  assert!(world.navigation.get_requests().is_empty() && world.navigation.get_statuses().is_empty());
+  assert!(world.stores.routes.is_empty());
+  assert!(world.stores.slots.is_empty());
+  assert!(world.stores.requests.is_empty() && world.stores.statuses.is_empty());
 }
 
 #[test]

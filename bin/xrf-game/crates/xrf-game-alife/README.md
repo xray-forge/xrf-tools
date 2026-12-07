@@ -1,11 +1,19 @@
 # xrf-game-alife
 
-A-Life, a game loop system (`xrf-game-loop`'s `LoopSystem`): which objects are online near the actor, and which
-offline objects get their turn to update. It lives for the whole game. Its `AlifeContext` provides the object registry
-(`xrf-game-objects`), its hooks (`AlifeHooks`, on `xrf-game-hooks`), the current graph level, the actor's position and the event
-destination, so a new level is swept from the next step. Read-only `AlifeData` (the game graph and patrols from
-`xrf-game-graph`, simulation configs from `xrf-game-simulation`) is read once at start and shared; the game owns the
-draw seed.
+A-Life: which objects are online near the actor, and which offline objects get their turn to update. The rules keep
+no state of their own: `Alife` is a unit struct whose `Alife::step` reads and writes only what its `AlifeContext`
+lends it:
+
+- `AlifeConfig`, kept by the game in its static data and never written by a step: the `AlifeSettings` read from the
+  configs, and read-only `AlifeData` (the game graph and patrols from `xrf-game-graph`, simulation configs from
+  `xrf-game-simulation`), read once at start and shared.
+- `AlifeState`, owned and saved by the game world: the time to the next update, the schedule's position and the last
+  update's reports. `AlifeState::forget` takes the world's object lifecycle and forgets nothing, as A-Life keeps no row
+  per object.
+- The object registry (`xrf-game-objects`), its hooks (`AlifeHooks`, on `xrf-game-hooks`), the current graph level,
+  the actor's position and the event destination, so a new level is swept from the next step.
+
+The game owns the draw seed.
 
 It matches what players see of X-Ray's A-Life rather than its code: rules that shape play are kept, stalls and faults
 are not. Each part is its own module, measured and replaceable alone.
@@ -66,14 +74,15 @@ Not yet implemented: any work on an update, such as graph movement or squad and 
 
 ## Update
 
-`Alife` updates on its first step, then once per update interval of simulated time: the switch sweeps the current
-level, then the schedule runs, as `CALifeUpdateManager::update` orders them. Off the graph, the switch rests and the
-schedule still runs.
+`Alife::step` updates a new game's `AlifeState` on its first step, then once per update interval of simulated time:
+the switch sweeps the current level, then the schedule runs, as `CALifeUpdateManager::update` orders them. Off the
+graph, the switch rests and the schedule still runs.
 
-`Alife::get_status` copies counts, switch distances, time to the next update, and the last sweep and schedule reports
-with their ticks into an `AlifeStatus` in constant time, for the console, developer panels and control endpoint to
-read between ticks. It formats itself (`describe_state`, `describe_update`, the reports' `describe`), so every reader
-shows the same text. Reports are not kept state, so the state digest skips them.
+`AlifeState::get_status` copies counts, the config's switch distances, time to the next update, and the last sweep and
+schedule reports with their ticks into an `AlifeStatus` in constant time, for the console, developer panels and
+control endpoint to read between ticks. It formats itself (`describe_state`, `describe_update`, the reports'
+`describe`), so every reader shows the same text. `AlifeState`'s digest covers the time to the next update and the
+schedule's position; reports are never read back by a step, so it skips them, and the config is not state at all.
 
 ## Checks
 

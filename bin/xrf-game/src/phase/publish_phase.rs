@@ -4,13 +4,14 @@ use crate::state::game_state::GameState;
 
 impl GameState {
   /// Hands the tick's channels out as events, in the order their phases wrote them, leaving every channel empty
-  /// between ticks: what the firearms did, fired and sounded, where bullets met, the health hits took and the deaths.
-  /// Intents and hits stay inside the tick, told through what they caused.
+  /// between ticks: movers' steps, what the firearms did, fired and sounded, where bullets met, the health hits took
+  /// and the deaths. Exertions and hits stay inside the tick, told through what they caused.
   pub(crate) fn step_publish(&mut self, events: &mut Vec<GameEvent>) {
     xrf_profiler::scope!("publish");
 
     let GameChannels {
-      intents,
+      movement_events,
+      exertions,
       weapon_events,
       shots,
       cues,
@@ -20,13 +21,14 @@ impl GameState {
       deaths,
     } = &mut self.channels;
 
+    events.extend(movement_events.take().into_iter().map(GameEvent::Movement));
     events.extend(weapon_events.take().into_iter().map(GameEvent::Weapon));
     events.extend(shots.take().into_iter().map(GameEvent::Shot));
     events.extend(cues.take().into_iter().map(GameEvent::Sound));
     events.extend(bullet_hits.take().into_iter().map(GameEvent::Bullet));
     events.extend(damages.take().into_iter().map(GameEvent::Damage));
     events.extend(deaths.take().into_iter().map(GameEvent::Death));
-    intents.clear();
+    exertions.clear();
     hits.clear();
   }
 }

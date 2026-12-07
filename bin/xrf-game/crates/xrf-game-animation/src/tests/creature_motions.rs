@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -10,11 +10,14 @@ use xrf_spawn::ClsId;
 use crate::gait::creature_gait::CreatureGait;
 use crate::gait::creature_gaits::CreatureGaits;
 use crate::gait::creature_kind::CreatureKind;
+use crate::motion::animation_config::AnimationConfig;
 use crate::motion::creature_cycle::CreatureCycle;
 use crate::motion::creature_death_motions::CreatureDeathMotions;
 use crate::motion::creature_motion::CreatureMotion;
 use crate::motion::creature_motions::CreatureMotions;
 use crate::motion::creature_motions_context::CreatureMotionsContext;
+use crate::state::animation_stores::AnimationStores;
+use crate::tests::fixture_motions::FixtureMotions;
 
 /// The loop's step.
 const STEP: Duration = Duration::from_millis(10);
@@ -38,18 +41,21 @@ const DOG: CreatureGait = CreatureGait {
 const SEED: u64 = 7;
 
 /// Motions of stalker, bandit and dog sections, only the stalker's naming death motions, two.
-fn motions() -> CreatureMotions {
-  CreatureMotions::new((
-    Arc::new(CreatureGaits::new(BTreeMap::from([
-      (String::from("stalker"), STALKER),
-      (String::from("dog"), DOG),
-      (String::from("bandit"), STALKER),
-    ]))),
-    Arc::new(CreatureDeathMotions::new(BTreeMap::from([(
-      String::from("stalker"),
-      vec![Arc::from("fall_front"), Arc::from("fall_back")],
-    )]))),
-  ))
+fn motions() -> FixtureMotions {
+  FixtureMotions {
+    config: AnimationConfig {
+      gaits: Arc::new(CreatureGaits::new(BTreeMap::from([
+        (String::from("stalker"), STALKER),
+        (String::from("dog"), DOG),
+        (String::from("bandit"), STALKER),
+      ]))),
+      deaths: Arc::new(CreatureDeathMotions::new(BTreeMap::from([(
+        String::from("stalker"),
+        vec![Arc::from("fall_front"), Arc::from("fall_back")],
+      )]))),
+    },
+    stores: AnimationStores::default(),
+  }
 }
 
 /// Creates an online living creature of `section` and `class` at the origin.
@@ -79,17 +85,20 @@ fn create(objects: &mut ObjectRegistry, (section, class): (&str, ClsId)) -> Obje
 }
 
 /// Steps `motions` over `objects` on `tick`, handing it what the registry did first.
-fn step(motions: &mut CreatureMotions, objects: &mut ObjectRegistry, tick: u64) {
-  motions.apply_deferred(&objects.take_lifecycle());
-  motions
-    .step(
-      &LoopTime {
-        tick,
-        ..LoopTime::new(STEP)
-      },
-      CreatureMotionsContext { objects, seed: SEED },
-    )
-    .expect("a step");
+fn step(motions: &mut FixtureMotions, objects: &mut ObjectRegistry, tick: u64) {
+  motions.stores.forget(&objects.take_lifecycle(), tick);
+  CreatureMotions::step(
+    &LoopTime {
+      tick,
+      ..LoopTime::new(STEP)
+    },
+    CreatureMotionsContext {
+      config: &motions.config,
+      stores: &mut motions.stores,
+      objects,
+      seed: SEED,
+    },
+  );
 }
 
 /// Moves `id` by `offset`, as locomotion does.
@@ -107,7 +116,7 @@ fn shift(objects: &mut ObjectRegistry, id: ObjectId, offset: Vec3) {
 
 /// Steps `id` along `x` at `speed` metres a second from tick `from` for `ticks`, and returns its motion.
 fn walk(
-  (motions, objects): (&mut CreatureMotions, &mut ObjectRegistry),
+  (motions, objects): (&mut FixtureMotions, &mut ObjectRegistry),
   (id, speed): (ObjectId, f32),
   (from, ticks): (u64, u64),
 ) -> CreatureMotion {
@@ -127,7 +136,7 @@ fn kill(objects: &mut ObjectRegistry, id: ObjectId) {
 #[test]
 fn a_dead_creature_falls_by_a_drawn_death_motion_and_holds_it() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let mut motions: CreatureMotions = motions();
+  let mut motions: FixtureMotions = motions();
   let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
 
   walk((&mut motions, &mut objects), (id, 3.0), (0, 10));
@@ -144,7 +153,7 @@ fn a_dead_creature_falls_by_a_drawn_death_motion_and_holds_it() {
   assert_eq!(held, fallen, "kept whatever the corpse does");
 
   let mut twin: ObjectRegistry = ObjectRegistry::default();
-  let mut twin_motions: CreatureMotions = self::motions();
+  let mut twin_motions: FixtureMotions = self::motions();
   let twin_id: ObjectId = create(&mut twin, ("stalker", ClsId::AiStlS));
 
   kill(&mut twin, twin_id);
@@ -160,7 +169,7 @@ fn a_dead_creature_falls_by_a_drawn_death_motion_and_holds_it() {
 #[test]
 fn a_corpse_back_online_holds_the_death_motion_it_fell_by() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let mut motions: CreatureMotions = motions();
+  let mut motions: FixtureMotions = motions();
   let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
 
   kill(&mut objects, id);
@@ -181,7 +190,7 @@ fn a_corpse_back_online_holds_the_death_motion_it_fell_by() {
 #[test]
 fn a_section_naming_no_death_motion_falls_by_its_kinds_own() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let mut motions: CreatureMotions = motions();
+  let mut motions: FixtureMotions = motions();
   let bandit: ObjectId = create(&mut objects, ("bandit", ClsId::AiStlS));
   let dog: ObjectId = create(&mut objects, ("dog", ClsId::SmDogS));
 
@@ -200,7 +209,7 @@ fn a_section_naming_no_death_motion_falls_by_its_kinds_own() {
 #[test]
 fn a_creature_brought_back_to_life_walks_again() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let mut motions: CreatureMotions = motions();
+  let mut motions: FixtureMotions = motions();
   let id: ObjectId = create(&mut objects, ("dog", ClsId::SmDogS));
 
   kill(&mut objects, id);
@@ -215,7 +224,7 @@ fn a_creature_brought_back_to_life_walks_again() {
 #[test]
 fn a_standing_creature_idles_from_its_first_step() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let mut motions: CreatureMotions = motions();
+  let mut motions: FixtureMotions = motions();
   let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
 
   step(&mut motions, &mut objects, 5);
@@ -234,7 +243,7 @@ fn a_standing_creature_idles_from_its_first_step() {
 #[test]
 fn chooses_the_cycle_by_speed_and_begins_it_when_it_changes() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let mut motions: CreatureMotions = motions();
+  let mut motions: FixtureMotions = motions();
   let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
 
   step(&mut motions, &mut objects, 0);
@@ -281,7 +290,7 @@ fn keeps_how_far_a_cycle_played_when_its_rate_changes() {
 #[test]
 fn a_placed_creature_stands_for_the_step() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let mut motions: CreatureMotions = motions();
+  let mut motions: FixtureMotions = motions();
   let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
 
   step(&mut motions, &mut objects, 0);
@@ -306,7 +315,7 @@ fn a_placed_creature_stands_for_the_step() {
 #[test]
 fn leaves_out_what_does_not_walk_and_forgets_what_goes_offline() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let mut motions: CreatureMotions = motions();
+  let mut motions: FixtureMotions = motions();
   let dog: ObjectId = create(&mut objects, ("dog", ClsId::SmDogS));
   let unknown: ObjectId = create(&mut objects, ("snork", ClsId::SmDogS));
   let item: ObjectId = create(&mut objects, ("stalker", ClsId::WpAk74));
@@ -320,5 +329,5 @@ fn leaves_out_what_does_not_walk_and_forgets_what_goes_offline() {
   objects.take_offline(dog);
   step(&mut motions, &mut objects, 1);
 
-  assert!(motions.get_motions().is_empty());
+  assert!(motions.stores.motions.is_empty());
 }

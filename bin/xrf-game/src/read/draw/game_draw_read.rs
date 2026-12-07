@@ -116,13 +116,13 @@ impl GameRead for GameDrawRead {
         .then(|| {
           Self::read_switch(
             objects,
-            &state.progress.alife.get_status(objects),
+            &state.world.stores.alife.get_status(&state.static_data.alife, objects),
             state.world.player,
             level,
           )
         })
         .flatten(),
-      graph: is_drawn(GameDrawKind::Graph).then(|| Arc::clone(&state.progress.alife.get_data().graph)),
+      graph: is_drawn(GameDrawKind::Graph).then(|| Arc::clone(&state.static_data.alife.data.graph)),
       ladders: if is_drawn(GameDrawKind::Ladders) {
         state.level.ladders.to_vec()
       } else {

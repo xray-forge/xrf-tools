@@ -6,13 +6,13 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeHooks;
 use xrf_game_health::HealthHooks;
 use xrf_game_hooks::{HookKind, HookListing};
-use xrf_game_movement::MovementHooks;
 use xrf_game_script::CallbackKind;
 use xrf_game_simulation::{CharacterHooks, SimulationFunctions};
 use xrf_game_sound::SoundHooks;
 use xrf_game_weapons::WeaponHooks;
 
 use crate::script::before_hit_guards::BeforeHitGuards;
+use crate::script::movement_listeners::MovementListeners;
 use crate::script::script_callbacks::{BinderUpdate, ScriptCallback};
 use crate::script::script_function::ScriptFunction;
 use crate::script::script_module::ScriptModule;
@@ -27,7 +27,8 @@ pub struct ResolvedHooks {
   /// Condlist conditions by name, which condlists look up as they are read.
   pub functions: SimulationFunctions,
   pub health: HealthHooks,
-  pub movement: MovementHooks,
+  /// The actor's jump and landing listeners, by monolith's global names.
+  pub movement: MovementListeners,
   pub sound: SoundHooks,
   pub weapons: WeaponHooks,
   pub before_hit: BeforeHitGuards,
@@ -38,8 +39,9 @@ pub struct ResolvedHooks {
 }
 
 impl ResolvedHooks {
-  /// Resolves `module`'s functions and callbacks over the systems' defaults: a before-hit guard replaces the guard of
-  /// its global name, a binder becomes the class of its name, and a callback joins those of its kind.
+  /// Resolves `module`'s functions and callbacks over the systems' defaults: a before-hit guard or movement listener
+  /// replaces the one of its global name, a binder becomes the class of its name, and a callback joins those of its
+  /// kind.
   ///
   /// # Errors
   ///
@@ -56,6 +58,13 @@ impl ResolvedHooks {
             .find_by_name(name)
             .ok_or_else(|| XrfError::new_invalid_error(format!("No before-hit hook is named '{name}'")))?
             .replace(Arc::clone(guard));
+        }
+        ScriptFunction::Movement(listener) => {
+          hooks
+            .movement
+            .find_by_name(name)
+            .ok_or_else(|| XrfError::new_invalid_error(format!("No movement listener is named '{name}'")))?
+            .replace(Arc::clone(listener));
         }
         ScriptFunction::Binder(update) => {
           hooks.binders.insert(name.clone(), Arc::clone(update));

@@ -112,6 +112,12 @@ impl<'a> Health<'a> {
       } else {
         0.0
       },
+      // Radiation leaves before the power part, as it leaves health alone.
+      power_lost: if kind.is_harming() {
+        power * config.condition.power_hit_part
+      } else {
+        0.0
+      },
       wound: if kind.is_wounding() && is_pierced {
         power * scales.wound
       } else {

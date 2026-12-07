@@ -1,5 +1,5 @@
 use xrf_game_combat::{Shot, ViewState};
-use xrf_game_inventory::Inventory;
+use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{RandomStreams, RowMut};
 
@@ -12,7 +12,7 @@ use crate::system::weapon_shooter::WeaponShooter;
 pub(crate) struct HolderContext<'a> {
   pub(crate) objects: &'a mut ObjectRegistry,
   pub(crate) random: &'a mut RandomStreams,
-  pub(crate) inventory: &'a mut Inventory,
+  pub(crate) inventory: InventoryMut<'a>,
   pub(crate) holder: ObjectId,
   pub(crate) shooter: WeaponShooter,
   /// The look the holder's recoil turns; `None` for a holder with no view of its own, which never kicks.

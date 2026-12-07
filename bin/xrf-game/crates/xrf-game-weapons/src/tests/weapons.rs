@@ -266,6 +266,7 @@ fn another_slot_taken_hides_the_drawn_weapon_before_its_own_shows() {
 
   scene
     .inventory
+    .edit(0)
     .activate(&scene.objects, scene.player, InventoryConfig::PISTOL_SLOT)
     .expect("activated");
   scene.run(0.01);

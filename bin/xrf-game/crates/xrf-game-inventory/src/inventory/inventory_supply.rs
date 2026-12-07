@@ -1,12 +1,12 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
-use crate::inventory::inventory::Inventory;
+use crate::inventory::inventory_mut::InventoryMut;
 use crate::item::item_config::ItemConfig;
 use crate::supply::supply_list::SupplyList;
 use crate::supply::supply_loadout::SupplyLoadout;
 use crate::supply::supply_roll::SupplyRoll;
 
-impl Inventory {
+impl InventoryMut<'_> {
   /// Gives `owner` what `list` supplies, as `CSE_ALifeObject::spawn_supplies` makes it: one line picked from each
   /// loadout section among those offered on the roll's level, a weapon with its boxes of the ammo type the line names,
   /// then each `[spawn]` line's count, each item by its chance. Sections that make no inventory item are logged and
@@ -29,7 +29,7 @@ impl Inventory {
       sections.push(line.section.clone());
 
       if let Some(ammo) = self
-        .get_items()
+        .items
         .get(&line.section)
         .and_then(|config| Self::find_ammo(config, line.ammo_type))
       {
@@ -48,7 +48,7 @@ impl Inventory {
     let mut made: usize = 0;
 
     for section in &sections {
-      match self.give(registry, (owner, section), roll.tick) {
+      match self.give(registry, (owner, section)) {
         Ok(_) => made += 1,
         Err(refusal) => log::debug!("Supply '{section}' left out of {owner}'s inventory: {refusal}"),
       }
@@ -57,8 +57,8 @@ impl Inventory {
     made
   }
 
-  /// Returns the ammo a weapon's loadout line makes: its `ammo_type`th ammo class, or the last when it has fewer, as the
-  /// engine's search ends on the last; `None` for an item firing nothing.
+  /// Returns the ammo a weapon's loadout line makes: its `ammo_type`th ammo class, or the last when it has fewer, as
+  /// the engine's search ends on the last; `None` for an item firing nothing.
   fn find_ammo(config: &ItemConfig, ammo_type: usize) -> Option<&str> {
     config
       .ammo_classes

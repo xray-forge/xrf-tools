@@ -1,6 +1,7 @@
 /// What an inventory item's section says of how it is held, as `CInventoryItem::Load` and the equipment classes' loads
 /// read it: weight and cost, the slot it fits, whether it goes on the belt or to the ruck first, whether it can be taken, and
-/// the carrying room an outfit, backpack or artefact adds.
+/// the carrying room an outfit, backpack or artefact adds,
+/// and the share of stamina worn gear leaves.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ItemConfig {
   /// Kilograms (`inv_weight`); an ammo box's at full, scaled by the rounds left.
@@ -29,6 +30,9 @@ pub struct ItemConfig {
   /// an outfit or backpack to what a stalker carries (`additional_inventory_weight2`).
   pub extra_weight: f32,
   pub extra_weight_npc: f32,
+  /// The share of walking's and jumping's stamina cost an outfit, helmet or backpack leaves (`power_loss`, kept in
+  /// `0.0001..=1`, `1` where the section has none); `None` for anything else.
+  pub power_loss: Option<f32>,
   /// Ammo sections a weapon fires (`ammo_class`), its first the one it is made with; empty for anything else.
   pub ammo_classes: Vec<String>,
 }
@@ -51,6 +55,7 @@ impl Default for ItemConfig {
       is_backpack_allowed: true,
       extra_weight: 0.0,
       extra_weight_npc: 0.0,
+      power_loss: None,
       ammo_classes: Vec::new(),
     }
   }

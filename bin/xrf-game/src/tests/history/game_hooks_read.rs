@@ -44,9 +44,9 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
     [
       ["CAI_Stalker__BeforeHitCallback", "guard", "default"],
       ["CActor__BeforeHitCallback", "guard", "default"],
+      ["CActor_on_jump", "event", "default"],
+      ["CActor_on_land", "event", "default"],
       ["CBaseMonster__BeforeHitCallback", "guard", "default"],
-      ["actor.on_jump", "event", "default"],
-      ["actor.on_land", "event", "default"],
       ["alife.can_switch_offline", "guard", "default"],
       ["alife.can_switch_online", "guard", "default"],
       ["alife.on_switched", "event", "default"],

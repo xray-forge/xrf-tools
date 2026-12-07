@@ -4,7 +4,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 /// What each creature wears as the inventory places it, for health to weigh its hits by.
 pub(crate) struct GameCreatureEquipment<'a> {
-  pub(crate) inventory: &'a Inventory,
+  pub(crate) inventory: Inventory<'a>,
 }
 
 impl CreatureEquipment for GameCreatureEquipment<'_> {

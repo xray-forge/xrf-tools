@@ -19,6 +19,7 @@ impl Weapons<'_> {
   pub(crate) fn sync_hand(&mut self, context: &mut HolderContext<'_>) {
     let target: Option<ObjectId> = context
       .inventory
+      .get()
       .get_active_item(context.objects, context.holder)
       .filter(|item| self.is_firearm(context.objects, *item));
 

@@ -11,7 +11,7 @@ impl GameState {
   pub fn archive(&self, archive: &mut dyn StateArchive) {
     let Self {
       world,
-      progress: GameProgress { time, alife },
+      progress: GameProgress { time },
       static_data: _,
       level:
         GameLevelState {
@@ -21,24 +21,13 @@ impl GameState {
           ladders: _,
           entered,
         },
-      movement,
-      stamina,
-      inventory,
       channels: _,
-      material_sounds,
-      patrol_routes,
-      formation_slots,
-      navigation,
-      locomotion,
-      creature_motions,
-      bodies,
       hooks: _,
       script_callbacks: _,
     } = self;
 
     world.archive(archive);
     archive.save("time", time);
-    archive.save("alife", alife);
     archive.skip("static_data", TransientKind::StaticData);
     // Compared through the player it moves: no engine compares or digests a physics world whole.
     archive.skip("level.physics", TransientKind::Physics);
@@ -48,17 +37,7 @@ impl GameState {
     // The spawn's, fixed for the level: compared through the player climbing them.
     archive.skip("level.ladders", TransientKind::StaticData);
     archive.save("level.entered", entered);
-    archive.save("movement", movement);
-    archive.save("stamina", stamina);
-    archive.save("inventory", inventory);
     archive.skip("channels", TransientKind::Channels);
-    archive.save("material_sounds", material_sounds);
-    archive.save("patrol_routes", patrol_routes);
-    archive.save("formation_slots", formation_slots);
-    archive.save("navigation", navigation);
-    archive.save("locomotion", locomotion);
-    archive.save("creature_motions", creature_motions);
-    archive.save("bodies", bodies);
     // Functions resolved at the game's start, which no step writes; what scripts keep lives in the world's stores.
     archive.skip("hooks", TransientKind::Hooks);
     // Functions scripts set on objects: the kinds set and the binder classes are saved in the world's script stores,

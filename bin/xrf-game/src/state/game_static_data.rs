@@ -1,9 +1,16 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
+use xrf_game_alife::AlifeConfig;
+use xrf_game_animation::AnimationConfig;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
+use xrf_game_inventory::{InventoryConfig, ItemConfigs};
+use xrf_game_movement::MovementConfig;
+use xrf_game_navigation::NavigationConfig;
+use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
+use xrf_game_vitals::StaminaConfig;
 use xrf_game_weapons::WeaponConfigs;
 
 use crate::host::game_configs::GameConfigs;
@@ -11,6 +18,14 @@ use crate::host::game_configs::GameConfigs;
 /// What the game reads from the tree and no step decides, left out of saves and digests: a load reads it again, and
 /// any run reads the same. The rule crates keep no state of their own and read their configs here.
 pub struct GameStaticData {
+  /// How movers fly and walk, and the materials they crash on.
+  pub movement: MovementConfig,
+  /// What creatures' stamina costs and allows.
+  pub stamina: StaminaConfig,
+  /// How owners carry: slots, belt and weights.
+  pub inventory: InventoryConfig,
+  /// Every item section as the inventory reads it, shared with scripts' objects.
+  pub items: Arc<ItemConfigs>,
   /// The hitbox set of every visual a creature has worn, read the first time one is.
   pub hit_boxes: HitBoxCache,
   /// The tree's configs, which a visual's user data resolves against; `None` for a game opened over no tree, whose
@@ -26,12 +41,25 @@ pub struct GameStaticData {
   pub health: HealthConfigs,
   /// What each visual a creature has worn gives its hits, read the first time one is.
   pub health_visuals: CreatureVisualConfigs,
+  /// The speeds walking creatures' cycles are chosen by and the death motions they draw from.
+  pub animation: AnimationConfig,
+  /// Creatures' speeds, the patrols they follow and the game graph they walk.
+  pub navigation: NavigationConfig,
+  /// A-Life's settings and the spawn's graph, patrols and objects.
+  pub alife: AlifeConfig,
+  /// The sounds of each material pair objects meet.
+  pub sound_table: Arc<MaterialSoundTable>,
+  /// The volumes material sounds play at.
+  pub material_sounds: MaterialSoundsConfig,
 }
 
 impl Debug for GameStaticData {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("GameStaticData")
+      .field("movement", &self.movement)
+      .field("stamina", &self.stamina)
+      .field("inventory", &self.inventory)
       .field("hit_boxes", &self.hit_boxes)
       .field("configs", &self.configs.is_some())
       .field("health_visuals", &self.health_visuals.count())

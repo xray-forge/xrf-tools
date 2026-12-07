@@ -1,10 +1,13 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_alife::{AlifeContext, AlifeEvent};
-use xrf_game_animation::CreatureMotionsContext;
+use xrf_game_alife::{Alife, AlifeContext, AlifeEvent};
+use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_loop::{LoopSystem, LoopTime};
-use xrf_game_navigation::{FormationContext, LocomotionContext, NavigationContext, PatrolContext};
-use xrf_game_sound::{MaterialContact, MaterialSoundsContext, SoundCue};
+use xrf_game_navigation::{
+  FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolContext,
+  PatrolRoutes,
+};
+use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext, SoundCue};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
@@ -12,6 +15,7 @@ use crate::hit::game_health_visuals::GameHealthVisuals;
 use crate::phase::simulate_system::SimulateSystem;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
+use crate::state::game_stores::GameStores;
 
 impl GameState {
   /// Steps simulate `system` with the context built from its fields. Events go to `events`, A-Life's after its own
@@ -26,75 +30,79 @@ impl GameState {
       SimulateSystem::Sound => {
         xrf_profiler::scope!("sound");
 
-        let contacts: Vec<MaterialContact> = events
+        let contacts: Vec<MaterialContact> = self
+          .channels
+          .movement_events
+          .get()
           .iter()
-          .filter_map(|event| match event {
-            GameEvent::Movement(event) => Some(Self::get_contact(self.world.player, event)),
-            GameEvent::Weapon(_)
-            | GameEvent::Shot(_)
-            | GameEvent::Bullet(_)
-            | GameEvent::Damage(_)
-            | GameEvent::Death(_)
-            | GameEvent::Alife(_)
-            | GameEvent::Sound(_) => None,
-          })
+          .map(|told| Self::get_contact(told.mover, &told.event))
           .collect();
         let mut cues: Vec<SoundCue> = Vec::new();
+        let GameWorld { random, stores, .. } = &mut self.world;
 
-        self.material_sounds.step(
+        MaterialSounds::step(
           time,
           MaterialSoundsContext {
-            random: &mut self.world.random,
+            table: &self.static_data.sound_table,
+            config: &self.static_data.material_sounds,
+            last_steps: &mut stores.last_steps,
+            random,
             contacts: &contacts,
             hooks: &self.hooks.sound,
             cues: &mut cues,
           },
-        )?;
+        );
         events.extend(cues.into_iter().map(GameEvent::Sound));
       }
       SimulateSystem::Patrol => {
         xrf_profiler::scope!("patrol");
 
-        self.patrol_routes.step(
+        PatrolRoutes::step(
           time,
           PatrolContext {
+            config: &self.static_data.navigation,
+            stores: &mut self.world.stores.navigation,
             seed: self.world.random.get_seed(),
-            navigation: &mut self.navigation,
           },
-        )?;
+        );
       }
       SimulateSystem::Formation => {
         xrf_profiler::scope!("formation");
 
-        self.formation_slots.step(
+        FormationSlots::step(
           time,
           FormationContext {
+            config: &self.static_data.navigation,
+            stores: &mut self.world.stores.navigation,
             objects: &self.world.objects,
-            navigation: &mut self.navigation,
           },
-        )?;
+        );
       }
       SimulateSystem::Navigation => {
         xrf_profiler::scope!("navigation");
 
-        self.navigation.step(
+        Navigation::step(
           time,
           NavigationContext {
+            stores: &mut self.world.stores.navigation,
             objects: &self.world.objects,
-            locomotion: &mut self.locomotion,
           },
-        )?;
+        );
       }
       SimulateSystem::Locomotion => {
         xrf_profiler::scope!("locomotion");
 
-        self.locomotion.step(
+        let GameWorld { objects, stores, .. } = &mut self.world;
+
+        Locomotion::step(
           time,
           LocomotionContext {
-            objects: &mut self.world.objects,
+            config: &self.static_data.navigation,
+            stores: &stores.navigation,
+            objects,
             navigation_grid: self.level.navigation_grid.as_ref(),
           },
-        )?;
+        );
       }
       SimulateSystem::Physics => {
         xrf_profiler::scope!("physics step");
@@ -109,7 +117,12 @@ impl GameState {
       SimulateSystem::Alife => {
         xrf_profiler::scope!("alife");
 
-        let GameWorld { objects, player, .. } = &mut self.world;
+        let GameWorld {
+          objects,
+          player,
+          stores,
+          ..
+        } = &mut self.world;
         let actor: Vec3 = objects
           .get_records()
           .get(*player)
@@ -117,9 +130,11 @@ impl GameState {
           .position;
         let mut alife_events: Vec<AlifeEvent> = Vec::new();
 
-        self.progress.alife.step(
+        Alife::step(
           time,
           AlifeContext {
+            config: &self.static_data.alife,
+            state: &mut stores.alife,
             objects,
             hooks: &self.hooks.alife,
             level: self.level.graph_level,
@@ -132,27 +147,32 @@ impl GameState {
       SimulateSystem::Animation => {
         xrf_profiler::scope!("animation");
 
-        self.creature_motions.step(
+        CreatureMotions::step(
           time,
           CreatureMotionsContext {
+            config: &self.static_data.animation,
+            stores: &mut self.world.stores.animation,
             objects: &self.world.objects,
             seed: self.world.random.get_seed(),
           },
-        )?;
+        );
       }
       SimulateSystem::Body => {
         xrf_profiler::scope!("body");
 
-        self.bodies.step(
+        let GameWorld { objects, stores, .. } = &mut self.world;
+        let GameStores { bodies, .. } = stores;
+
+        bodies.step(
           time,
           CreatureBodiesContext {
-            objects: &self.world.objects,
+            objects,
             hit_boxes: &mut self.static_data.hit_boxes,
           },
         )?;
 
         if let Some(configs) = &self.static_data.configs {
-          GameHealthVisuals { configs }.read_new((&self.bodies, time.tick), &mut self.static_data.health_visuals);
+          GameHealthVisuals { configs }.read_new((bodies, time.tick), &mut self.static_data.health_visuals);
         }
       }
     }

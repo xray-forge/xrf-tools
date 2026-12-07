@@ -21,6 +21,7 @@ fn stalker() -> GameInspectDamageModel {
   GameInspectDamageModel {
     condition: CreatureCondition {
       health_hit_part: 0.5,
+      power_hit_part: 0.5,
       killing_hit_threshold: 0.3,
       last_chance_health: 0.05,
       invulnerable_time: Duration::from_millis(1500),

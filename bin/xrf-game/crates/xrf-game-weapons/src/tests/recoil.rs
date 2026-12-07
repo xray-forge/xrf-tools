@@ -127,6 +127,7 @@ fn hiding_the_weapon_stops_its_recoil() {
   scene.give(PUMP);
   scene
     .inventory
+    .edit(0)
     .activate(&scene.objects, scene.player, InventoryConfig::PISTOL_SLOT)
     .expect("activated");
   scene.run(0.01);

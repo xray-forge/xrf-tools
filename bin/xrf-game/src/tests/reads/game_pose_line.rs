@@ -21,7 +21,7 @@ const WAIT: Duration = Duration::from_secs(5);
 /// Reads the actor camera from the loop state between two ticks.
 fn read_actor(game: &GameLoop<GameState>) -> MovementCamera {
   game
-    .snapshot(|stepper| *stepper.get_state().movement.get_camera())
+    .snapshot(|stepper| *stepper.get_state().get_player_mover().expect("a mover").get_camera())
     .recv_timeout(WAIT)
     .expect("the loop answers")
 }

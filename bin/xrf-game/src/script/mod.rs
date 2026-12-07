@@ -4,6 +4,7 @@ pub(crate) mod game_object_api_alife;
 pub(crate) mod game_object_api_health;
 pub(crate) mod game_object_api_script;
 pub(crate) mod game_state_scripts;
+pub(crate) mod movement_listeners;
 pub(crate) mod resolved_hooks;
 pub(crate) mod script_callbacks;
 pub(crate) mod script_event;

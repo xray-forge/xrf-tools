@@ -1210,6 +1210,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
       "weapons              -        -         -",
       "ballistics           -        -         -",
       "health               -        -         -",
+      "vitals               -        -         -",
       "sound                -        -         -",
       "patrol               -        -         -",
       "formation            -        -         -",
@@ -1241,17 +1242,17 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   let answer: ConsoleAnswer = played.run("tick_times");
 
   assert!(!answer.is_failed);
-  assert_eq!(answer.lines.len(), 24, "{:?}", answer.lines);
+  assert_eq!(answer.lines.len(), 25, "{:?}", answer.lines);
   assert!(
-    answer.lines[1..23].iter().all(|line| !line.contains(" -")),
+    answer.lines[1..24].iter().all(|line| !line.contains(" -")),
     "{:?}",
     answer.lines
   );
   assert!(
-    answer.lines[23].starts_with("Over the last 100 ticks, ")
-      && answer.lines[23].ends_with(" began more than a tick (10.0 ms) late"),
+    answer.lines[24].starts_with("Over the last 100 ticks, ")
+      && answer.lines[24].ends_with(" began more than a tick (10.0 ms) late"),
     "{}",
-    answer.lines[23]
+    answer.lines[24]
   );
 }
 
@@ -1963,7 +1964,7 @@ fn a_command_sent_while_paused_says_when_it_is_taken() {
       .game
       .as_ref()
       .expect("a game runs")
-      .snapshot(|stepper| stepper.get_state().movement.get_mode())
+      .snapshot(|stepper| stepper.get_state().get_player_mover().expect("a mover").get_mode())
       .recv_timeout(WAIT)
       .expect("the loop answers")
   };

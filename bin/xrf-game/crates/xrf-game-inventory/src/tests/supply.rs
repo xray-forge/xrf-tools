@@ -2,12 +2,11 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
-use crate::inventory::inventory::Inventory;
 use crate::supply::supply_item::SupplyItem;
 use crate::supply::supply_list::SupplyList;
 use crate::supply::supply_loadout::SupplyLoadout;
 use crate::supply::supply_roll::SupplyRoll;
-use crate::tests::fixtures::{AMMO, PDA, RIFLE, SECOND_AMMO, inventory, stalker};
+use crate::tests::fixtures::{AMMO, PDA, RIFLE, SECOND_AMMO, TestInventory, inventory, stalker};
 
 fn list(text: &str) -> SupplyList {
   let file: ConfigFile = ConfigFile::parse("custom_data", text).expect("supplies");
@@ -22,7 +21,7 @@ fn list(text: &str) -> SupplyList {
 /// Supplies `owner` from `list` on `level` with a stream of `seed`, answering the sections it then holds by name.
 fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
-  let mut inventory: Inventory = inventory();
+  let mut inventory: TestInventory = inventory();
   let owner: ObjectId = stalker(&mut registry);
   let mut random: RandomStream = RandomStream::new(
     seed,
@@ -35,11 +34,10 @@ fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
   );
   let mut roll: SupplyRoll<'_> = SupplyRoll {
     level,
-    tick: 0,
     random: &mut random,
   };
 
-  inventory.supply(&mut registry, (owner, list), &mut roll);
+  inventory.edit().supply(&mut registry, (owner, list), &mut roll);
 
   let mut held: Vec<String> = registry
     .get_children(owner)

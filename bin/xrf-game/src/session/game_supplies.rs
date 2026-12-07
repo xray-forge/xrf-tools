@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use xrf_character::Characters;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_graph::{GameGraph, GameGraphLevel};
-use xrf_game_inventory::{Inventory, SupplyList, SupplyRoll};
+use xrf_game_inventory::{InventoryMut, SupplyList, SupplyRoll};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::{AlifeObject, SpawnPlacedObjects};
@@ -50,7 +50,7 @@ impl GameSupplies<'_> {
   /// items were made and an issue for each supply text that could not be read.
   pub(crate) fn give(
     &self,
-    (objects, inventory): (&mut ObjectRegistry, &mut Inventory),
+    (objects, mut inventory): (&mut ObjectRegistry, InventoryMut<'_>),
     player: ObjectId,
   ) -> (usize, Vec<String>) {
     let owners: Vec<ObjectId> = objects
@@ -104,11 +104,10 @@ impl GameSupplies<'_> {
       );
       let mut roll: SupplyRoll<'_> = SupplyRoll {
         level,
-        tick: 0,
         random: &mut random,
       };
 
-      match inventory.give(objects, (owner, Self::PDA), 0) {
+      match inventory.give(objects, (owner, Self::PDA)) {
         Ok(_) => made += 1,
         Err(refusal) => issues.push_file(&record.name, format!("is made with no PDA: {refusal}")),
       }

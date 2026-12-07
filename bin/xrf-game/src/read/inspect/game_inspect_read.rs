@@ -1,9 +1,10 @@
-use xrf_game_animation::CreatureMotions;
+use xrf_game_animation::CreatureMotion;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_health::Health;
 use xrf_game_inventory::{Inventory, InventoryOwner};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_world::Store;
 use xrf_spawn::AlifeClass;
 
 use crate::hit::game_creature_equipment::GameCreatureEquipment;
@@ -41,8 +42,8 @@ impl GameInspectRead {
   /// Copies object `id` from `objects`, with its place in a holder's `inventory` and its own; `None` when there is no
   /// such object.
   fn copy(
-    (objects, inventory): (&ObjectRegistry, &Inventory),
-    (health, motions): (&Health<'_>, &CreatureMotions),
+    (objects, inventory): (&ObjectRegistry, Inventory<'_>),
+    (health, motions): (&Health<'_>, &Store<CreatureMotion>),
     id: ObjectId,
   ) -> Option<GameInspectObject> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
@@ -69,7 +70,7 @@ impl GameInspectRead {
       damage_model: health
         .get_damage_model(id, (objects, &GameCreatureEquipment { inventory }))
         .map(|model| GameInspectDamageModel::of(&model, (objects, health.get_wounds(id)))),
-      motion: motions.get_motion(id).cloned(),
+      motion: motions.get(id).cloned(),
       trader: objects.get_traders().get(id).cloned(),
       ammo: objects.get_ammo().get(id).copied(),
       place: inventory.get_place(id),
@@ -97,14 +98,14 @@ impl GameRead for GameInspectRead {
       target: self.target,
       object: id.and_then(|id| {
         Self::copy(
-          (objects, &state.inventory),
+          (objects, state.get_inventory()),
           (
             &Health::new(
               &state.static_data.health,
               &state.static_data.health_visuals,
               &state.world.stores.health,
             ),
-            &state.creature_motions,
+            &state.world.stores.animation.motions,
           ),
           id,
         )

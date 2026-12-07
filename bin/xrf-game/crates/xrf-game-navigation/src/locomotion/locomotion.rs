@@ -1,13 +1,9 @@
-use std::convert::Infallible;
 use std::f32::consts::TAU;
-use std::sync::Arc;
 
-use xrf_error::XrfResult;
-use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectTable, StateDigest, StateHasher};
+use xrf_game_loop::LoopTime;
+use xrf_game_objects::{ObjectPlace, ObjectRecord};
 use xrf_math::glam::Vec3;
 
-use crate::locomotion::locomotion_config::LocomotionConfig;
 use crate::locomotion::locomotion_context::LocomotionContext;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::locomotion::move_target::MoveTarget;
@@ -16,49 +12,43 @@ use crate::navigation::navigation_grid::NavigationGrid;
 /// Locomotion, a game loop system: moves each online object with a move target toward it at the target's speed in
 /// the level's plane, stands it on the navigation grid's ground (its height following in step off the grid), and turns
 /// it toward where it travels at its section's rotation rate. Places are written as moves, and only when they change.
-/// Navigation sets the targets, lent by the game state.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Locomotion {
-  /// Move targets by object, set by navigation.
-  targets: ObjectTable<MoveTarget>,
-  config: Arc<LocomotionConfig>,
-}
+/// It keeps no state: navigation sets the targets in the world's navigation stores, which a step reads.
+#[derive(Clone, Copy, Debug)]
+pub struct Locomotion;
 
 impl Locomotion {
-  /// Creates locomotion turning creatures by their sections' settings in `config`.
-  pub fn new(config: Arc<LocomotionConfig>) -> Self {
-    Self {
-      targets: ObjectTable::default(),
+  /// Advances every object with a target in id order, standing it on the navigation grid's ground where the grid covers
+  /// it. One whose section has no settings stands, as the patrol command refuses it.
+  pub fn step(time: &LoopTime, context: LocomotionContext<'_>) {
+    let LocomotionContext {
       config,
+      stores,
+      objects,
+      navigation_grid,
+    } = context;
+    let step: f32 = time.step.as_secs_f32();
+
+    for (id, target) in stores.targets.iter() {
+      let Some(place) = objects.get_place(id) else {
+        continue;
+      };
+      let Some(settings) = objects
+        .get_records()
+        .get(id)
+        .and_then(|record: &ObjectRecord| config.locomotion.get(&record.section))
+      else {
+        continue;
+      };
+      let advanced: ObjectPlace = Self::advance(place, target, settings, step);
+      let moved: ObjectPlace = match navigation_grid {
+        Some(grid) => Self::ground(advanced, &place, grid),
+        None => advanced,
+      };
+
+      if moved != place {
+        objects.move_to(id, moved);
+      }
     }
-  }
-
-  pub fn get_config(&self) -> &LocomotionConfig {
-    &self.config
-  }
-
-  /// Sets object `id`'s move target, replacing any it had (Detour `requestMoveTarget`).
-  pub fn set_target(&mut self, id: ObjectId, target: MoveTarget) {
-    self.targets.insert(id, target);
-  }
-
-  /// Drops object `id`'s move target, leaving it where it stands (Detour `resetMoveTarget`).
-  pub fn clear_target(&mut self, id: ObjectId) {
-    self.targets.remove(id);
-  }
-
-  /// Keeps only the targets of objects `keep` answers `true` for, in one walk.
-  pub fn retain_targets(&mut self, mut keep: impl FnMut(ObjectId) -> bool) {
-    self.targets.retain(|id, _| keep(id));
-  }
-
-  /// Returns object `id`'s move target; `None` without one.
-  pub fn get_target(&self, id: ObjectId) -> Option<&MoveTarget> {
-    self.targets.get(id)
-  }
-
-  pub fn get_targets(&self) -> &ObjectTable<MoveTarget> {
-    &self.targets
   }
 
   /// Returns `place` moved `step` seconds toward `target`: at most its speed times `step` along the level's plane,
@@ -115,73 +105,5 @@ impl Locomotion {
   /// Returns `angle` in radians brought within half a turn of zero.
   fn wrap_angle(angle: f32) -> f32 {
     angle - TAU * (angle / TAU).round()
-  }
-}
-
-impl StateDigest for Locomotion {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      targets,
-      // Read once from the configs at the game's start and shared, never written during a game.
-      config: _,
-    } = self;
-
-    targets.digest(hasher);
-  }
-}
-
-impl LoopSystem for Locomotion {
-  /// No external commands: navigation writes its targets.
-  type Command = Infallible;
-  type Error = Infallible;
-  type CommandContext<'a> = ();
-  type Context<'a> = LocomotionContext<'a>;
-  type Deferred = ObjectLifecycle;
-
-  fn apply(&mut self, command: Infallible, (): ()) -> LoopOutcome<Infallible> {
-    match command {}
-  }
-
-  /// Advances every object with a target in id order, standing it on the navigation grid's ground where the grid covers
-  /// it. One whose section has no settings stands, as the patrol command refuses it.
-  fn step(
-    &mut self,
-    time: &LoopTime,
-    LocomotionContext {
-      objects,
-      navigation_grid,
-    }: LocomotionContext<'_>,
-  ) -> XrfResult<()> {
-    let step: f32 = time.step.as_secs_f32();
-
-    for (id, target) in self.targets.iter() {
-      let Some(place) = objects.get_place(id) else {
-        continue;
-      };
-      let Some(settings) = objects
-        .get_records()
-        .get(id)
-        .and_then(|record: &ObjectRecord| self.config.get(&record.section))
-      else {
-        continue;
-      };
-      let advanced: ObjectPlace = Self::advance(place, target, settings, step);
-      let moved: ObjectPlace = match navigation_grid {
-        Some(grid) => Self::ground(advanced, &place, grid),
-        None => advanced,
-      };
-
-      if moved != place {
-        objects.move_to(id, moved);
-      }
-    }
-
-    Ok(())
-  }
-
-  /// Drops the targets of objects released or taken offline.
-  fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
-    self.targets.forget_offline(lifecycle);
-    self.targets.forget(lifecycle);
   }
 }

@@ -124,7 +124,7 @@ impl GameRead for GameAlifeRead {
     let objects: &ObjectRegistry = &state.world.objects;
 
     GameAlifeReport {
-      status: state.progress.alife.get_status(objects),
+      status: state.world.stores.alife.get_status(&state.static_data.alife, objects),
       lists: self.find_lists(objects, state.world.player),
     }
   }

@@ -10,6 +10,7 @@ use xrf_spawn::AlifeClass;
 
 use crate::script::before_hit_guards::{BeforeHitGuard, BeforeHitGuards};
 use crate::script::game_object_api::GameObjectApi;
+use crate::script::movement_listeners::MovementListeners;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::BinderUpdate;
 use crate::script::script_event::ScriptEvent;
@@ -19,7 +20,7 @@ impl GameState {
   /// Opens the world to scripts at `tick` until the API is closed.
   pub(crate) fn open_scripts(&mut self, tick: u64) -> GameObjectApi<'_> {
     GameObjectApi::new(
-      (&mut self.world, self.inventory.get_items()),
+      (&mut self.world, &self.static_data.items),
       (&self.hooks, &mut self.script_callbacks),
       tick,
     )
@@ -59,6 +60,43 @@ impl GameState {
     api.close();
 
     kept
+  }
+
+  /// Tells the movement listeners each jump and landing of the actor in the tick's movement events, in order, as
+  /// monolith calls `CActor_on_jump` and `CActor_on_land` from the actor's movement. The events are read from their
+  /// channel beside the open world, with no copy; with every listener at its default the world never opens.
+  pub(crate) fn tell_movement(&mut self, tick: u64) {
+    if self.hooks.movement.is_default() {
+      return;
+    }
+
+    let Self {
+      world,
+      static_data,
+      hooks,
+      script_callbacks,
+      channels,
+      ..
+    } = self;
+    let mut api: GameObjectApi<'_> = GameObjectApi::new((world, &static_data.items), (hooks, script_callbacks), tick);
+    let listeners: &MovementListeners = &api.hooks.movement;
+
+    for told in channels.movement_events.get() {
+      let is_actor: bool = matches!(
+        api.get_class(told.mover),
+        Some(AlifeClass::SeActor | AlifeClass::ClearSkySeActor)
+      );
+      let Some(listener) = listeners.find(&told.event).filter(|_| is_actor) else {
+        continue;
+      };
+
+      if !listener.is_default() {
+        api.enter(told.mover);
+        listener.get()(&mut api, &told.event);
+      }
+    }
+
+    api.close();
   }
 
   /// Fires the hit callback on each creature the tick's damages struck and the death callback on each of its deaths,

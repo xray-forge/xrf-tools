@@ -5,20 +5,19 @@ use std::time::Instant;
 use rayon::ThreadPool;
 use xrf_character::Characters;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_alife::{Alife, AlifeData};
-use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureMotions};
+use xrf_game_alife::{AlifeConfig, AlifeData};
+use xrf_game_animation::{AnimationConfig, CreatureDeathMotions, CreatureGait, CreatureGaits};
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
-use xrf_game_body::{CreatureBodies, HitBoxCache};
+use xrf_game_body::HitBoxCache;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
-use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
+use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
 use xrf_game_loop::LoopSession;
-use xrf_game_movement::{CollisionMaterials, FlyMode, Movement, MovementLadder, MovementModes};
-use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
+use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes, Mover};
+use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid};
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
-use xrf_game_sound::{MaterialSoundTable, MaterialSounds, MaterialSoundsConfig};
-use xrf_game_vitals::Stamina;
+use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
@@ -188,16 +187,16 @@ impl GameSession {
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
     let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, start.player_config.head_bob)?;
-    let data: &AlifeData = start.alife.get_data();
+    let data: &AlifeData = &start.alife.data;
     let locomotion: Arc<LocomotionConfig> = Arc::new(start.locomotion);
     let all_ladders: Arc<GameLadders> = Arc::new(start.ladders);
     let ladders: Arc<[MovementLadder]> = all_ladders.get(start.graph_level);
     let levels: GameLevelLoader = GameLevelLoader::new(Arc::clone(&host), Arc::clone(&data.graph), all_ladders);
-    let patrol_routes: PatrolRoutes = PatrolRoutes::new(
-      Arc::clone(&data.patrols),
-      Arc::clone(&data.graph),
-      Arc::clone(&locomotion),
-    );
+    let navigation: NavigationConfig = NavigationConfig {
+      locomotion,
+      patrols: Arc::clone(&data.patrols),
+      graph: Arc::clone(&data.graph),
+    };
     let (weapons, hands) = GameWeaponConfigs::read(configs, &*source);
     let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, (&source, materials), pool);
     let weapons: Arc<WeaponConfigs> = Arc::new(weapons);
@@ -207,13 +206,25 @@ impl GameSession {
         objects: start.objects,
         player: start.player,
         random: RandomStreams::new(seed),
-        stores: GameStores::of_player(start.player),
+        stores: GameStores {
+          inventory: start.inventory_stores,
+          ..GameStores::of_player(start.player, Mover::new(level.get_start_camera(), request.mode))
+        },
       },
       progress: GameProgress {
         time: GameTime::new(start.clock),
-        alife: start.alife,
       },
       static_data: GameStaticData {
+        movement: MovementConfig {
+          modes: MovementModes {
+            fly: FlyMode::default(),
+            walk: start.player_config.walk,
+          },
+          materials: CollisionMaterials::of_materials(materials),
+        },
+        stamina: start.player_config.stamina,
+        inventory: start.inventory,
+        items: start.items,
         hit_boxes,
         configs: Some(Arc::clone(host.get_configs())),
         weapons: Arc::clone(&weapons),
@@ -221,6 +232,14 @@ impl GameSession {
         bullet_materials: BulletMaterials::of_materials(materials),
         health: start.health,
         health_visuals: CreatureVisualConfigs::default(),
+        animation: AnimationConfig {
+          gaits: Arc::new(start.gaits),
+          deaths: Arc::new(start.death_motions),
+        },
+        navigation,
+        alife: start.alife,
+        sound_table: Arc::new(sound_table),
+        material_sounds: start.material_sounds,
       },
       level: GameLevelState {
         physics,
@@ -231,25 +250,7 @@ impl GameSession {
       },
       hooks: start.hooks,
       script_callbacks: ScriptCallbacks::default(),
-      movement: Movement::new(
-        level.get_start_camera(),
-        request.mode,
-        MovementModes {
-          fly: FlyMode::default(),
-          walk: start.player_config.walk,
-        },
-      )
-      .with_materials(Arc::new(CollisionMaterials::of_materials(materials))),
-      stamina: Stamina::new(start.player_config.stamina),
-      inventory: start.inventory,
       channels: GameChannels::default(),
-      material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
-      patrol_routes,
-      formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
-      navigation: Navigation::default(),
-      creature_motions: CreatureMotions::new((Arc::new(start.gaits), Arc::new(start.death_motions))),
-      bodies: CreatureBodies::default(),
-      locomotion: Locomotion::new(locomotion),
     };
 
     // Movement starts at the level's camera; the actor is stood where the spawn placed it before the loop publishes its
@@ -445,10 +446,9 @@ impl GameSession {
     let ballistics: BallisticsConfig = configs.read_ballistics(&mut issues);
     let health: HealthConfigs = HealthConfigs::read(configs.get_system());
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
-    let mut inventory: Inventory = Inventory::new(
-      InventoryConfig::read(configs.get_system(), &mut issues),
-      Arc::new(ItemConfigs::read(configs.get_system())),
-    );
+    let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
+    let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system()));
+    let mut inventory_stores: InventoryStores = InventoryStores::default();
     let controls: GameControls = configs.read_controls(&mut issues)?;
 
     log::info!("Locomotion: {} creature sections walk", locomotion.len());
@@ -532,7 +532,18 @@ impl GameSession {
       graph: &data.graph,
       seed,
     }
-    .give((&mut objects, &mut inventory), player);
+    .give(
+      (
+        &mut objects,
+        InventoryMut {
+          config: &inventory,
+          items: &items,
+          stores: &mut inventory_stores,
+          tick: 0,
+        },
+      ),
+      player,
+    );
 
     log::info!(
       "Stalkers and traders are made with {made} items, {} issues, in {:.1?}",
@@ -555,7 +566,7 @@ impl GameSession {
     Ok(GameStart {
       objects,
       player,
-      alife: Alife::new(settings, data),
+      alife: AlifeConfig { settings, data },
       clock,
       hooks,
       graph_level,
@@ -568,6 +579,8 @@ impl GameSession {
       gaits,
       death_motions,
       inventory,
+      items,
+      inventory_stores,
       controls,
       object_visuals,
     })

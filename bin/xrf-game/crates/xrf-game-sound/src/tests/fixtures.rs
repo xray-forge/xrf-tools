@@ -2,11 +2,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
-use xrf_game_world::RandomStreams;
+use xrf_game_world::{RandomStreams, Store};
 use xrf_math::glam::Vec3;
 
+use crate::tests::fixture_sounds::FixtureSounds;
 use crate::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
   MaterialSoundsContext, SoundCue, SoundHooks,
@@ -44,8 +45,12 @@ pub(crate) fn table() -> Arc<MaterialSoundTable> {
   ])))
 }
 
-pub(crate) fn sounds() -> MaterialSounds {
-  MaterialSounds::new(table(), MaterialSoundsConfig::default())
+pub(crate) fn sounds() -> FixtureSounds {
+  FixtureSounds {
+    table: table(),
+    config: MaterialSoundsConfig::default(),
+    last_steps: Store::default(),
+  }
 }
 
 pub(crate) fn actor() -> ObjectId {
@@ -62,43 +67,34 @@ pub(crate) fn contact(kind: MaterialContactKind, material: Option<u16>) -> Mater
 }
 
 /// Steps `sounds` once at `tick` with `contacts` through the default hooks and returns the cues.
-pub(crate) fn step(sounds: &mut MaterialSounds, tick: u64, contacts: &[MaterialContact]) -> Vec<SoundCue> {
-  let mut cues: Vec<SoundCue> = Vec::new();
-
-  sounds
-    .step(
-      &time(tick),
-      MaterialSoundsContext {
-        random: &mut RandomStreams::new(SEED),
-        contacts,
-        hooks: &SoundHooks::default(),
-        cues: &mut cues,
-      },
-    )
-    .expect("a sound step");
-
-  cues
+pub(crate) fn step(sounds: &mut FixtureSounds, tick: u64, contacts: &[MaterialContact]) -> Vec<SoundCue> {
+  step_through(sounds, (tick, contacts), &SoundHooks::default())
 }
 
 /// Steps `sounds` once at tick 1 with `contacts` through `hooks` and returns the cues.
-pub(crate) fn step_with(
-  sounds: &mut MaterialSounds,
-  contacts: &[MaterialContact],
+pub(crate) fn step_with(sounds: &mut FixtureSounds, contacts: &[MaterialContact], hooks: &SoundHooks) -> Vec<SoundCue> {
+  step_through(sounds, (1, contacts), hooks)
+}
+
+fn step_through(
+  sounds: &mut FixtureSounds,
+  (tick, contacts): (u64, &[MaterialContact]),
   hooks: &SoundHooks,
 ) -> Vec<SoundCue> {
   let mut cues: Vec<SoundCue> = Vec::new();
 
-  sounds
-    .step(
-      &time(1),
-      MaterialSoundsContext {
-        random: &mut RandomStreams::new(SEED),
-        contacts,
-        hooks,
-        cues: &mut cues,
-      },
-    )
-    .expect("a sound step");
+  MaterialSounds::step(
+    &time(tick),
+    MaterialSoundsContext {
+      table: &sounds.table,
+      config: &sounds.config,
+      last_steps: &mut sounds.last_steps,
+      random: &mut RandomStreams::new(SEED),
+      contacts,
+      hooks,
+      cues: &mut cues,
+    },
+  );
 
   cues
 }
