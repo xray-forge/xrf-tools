@@ -416,6 +416,7 @@ impl RenderThread {
       }
       Err(error) => {
         self.abandon_frame(running, encoder, frames, &recorders, copies, &error);
+        Self::present_abandoned(&running.gpu.context, windows);
 
         return false;
       }

@@ -6,6 +6,7 @@ use xrf_renderer_core::{ExecutedGraph, ExecutedGroup};
 
 use super::RenderThread;
 use crate::capture::sequence::sequence_shot::SequenceShot;
+use crate::context::gpu_context::GpuContext;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::timing::frame_phases::FramePhases;
@@ -96,6 +97,32 @@ impl RenderThread {
       {
         record.abandon(&shot);
       }
+    }
+  }
+
+  /// Presents the images an abandoned frame's `windows` took, each cleared to its page's colour, rather than dropping
+  /// them: Vulkan takes an image back only through a present, so one dropped unpresented stays the application's, its
+  /// acquire semaphore still signalled, and after a frame or two the swapchain gives the window none at all.
+  pub(super) fn present_abandoned(context: &GpuContext, windows: Vec<WindowFrame>) {
+    let images: Vec<WindowFrame> = windows.into_iter().filter(|window| window.image.is_some()).collect();
+
+    if images.is_empty() {
+      return;
+    }
+
+    let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+      label: Some("abandoned frame window clears"),
+    });
+
+    // Each pass ends as it drops, the clear its only work.
+    for window in &images {
+      window.begin_clear(&mut encoder);
+    }
+
+    context.queue.submit([encoder.finish()]);
+
+    for image in images.into_iter().filter_map(|window| window.image) {
+      context.queue.present(image);
     }
   }
 

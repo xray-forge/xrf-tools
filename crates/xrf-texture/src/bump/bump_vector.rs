@@ -17,11 +17,6 @@ impl BumpVector {
   /// How far a candidate's decoded length may sit from one before it is refused outright.
   const LENGTH_TOLERANCE: f32 = 0.03;
 
-  /// A direction in the range a byte covers, `[-1, 1]` mapped onto `0..=255`, `fpack`.
-  pub(crate) fn pack_component(value: f32) -> u8 {
-    (((value * 0.5 + 0.5) * 255.0 + 0.5).floor() as i32).clamp(0, 255) as u8
-  }
-
   /// Each byte's decoded component, `(byte / 255 - 0.5) * 2`, worked out once: the same arithmetic, so the same bits.
   const UNPACKED: [f32; 256] = {
     let mut components: [f32; 256] = [0.0; 256];
@@ -34,6 +29,11 @@ impl BumpVector {
 
     components
   };
+
+  /// A direction in the range a byte covers, `[-1, 1]` mapped onto `0..=255`, `fpack`.
+  pub(crate) fn pack_component(value: f32) -> u8 {
+    (((value * 0.5 + 0.5) * 255.0 + 0.5).floor() as i32).clamp(0, 255) as u8
+  }
 
   /// The direction a byte triple decodes to, before any normalization, `vunpack`; `pack` reads the components alone.
   #[cfg(test)]

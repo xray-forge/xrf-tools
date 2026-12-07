@@ -118,23 +118,9 @@ impl RenderThread {
   /// Records each acquired window: cleared, with its viewports' UI overlays drawn over it.
   fn record_ui_overlays(&self, starting: &StartingGpu, windows: &[WindowFrame], encoder: &mut FrameEncoder) {
     for window in windows {
-      let Some(image) = &window.image else {
+      let Some(mut pass) = window.begin_clear(encoder) else {
         continue;
       };
-      let view: wgpu::TextureView = image.texture.create_view(&Default::default());
-      let mut pass: wgpu::RenderPass<'_> = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-        label: Some("window ui_overlays"),
-        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-          view: &view,
-          depth_slice: None,
-          resolve_target: None,
-          ops: wgpu::Operations {
-            load: wgpu::LoadOp::Clear(window.clear),
-            store: wgpu::StoreOp::Store,
-          },
-        })],
-        ..Default::default()
-      });
       let ui_overlays = self
         .viewports
         .values()

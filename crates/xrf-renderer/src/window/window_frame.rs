@@ -70,6 +70,30 @@ impl WindowFrame {
     self.acquire = acquiring.elapsed();
   }
 
+  /// A pass over its image cleared to the page's colour, where it took one, for what is drawn without the frame graph:
+  /// UI overlays while passes build, or nothing at all for a frame given up.
+  pub(crate) fn begin_clear<'a>(&self, encoder: &'a mut wgpu::CommandEncoder) -> Option<wgpu::RenderPass<'a>> {
+    let view: wgpu::TextureView = self
+      .image
+      .as_ref()?
+      .texture
+      .create_view(&wgpu::TextureViewDescriptor::default());
+
+    Some(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+      label: Some("window clear"),
+      color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+        view: &view,
+        depth_slice: None,
+        resolve_target: None,
+        ops: wgpu::Operations {
+          load: wgpu::LoadOp::Clear(self.clear),
+          store: wgpu::StoreOp::Store,
+        },
+      })],
+      ..Default::default()
+    }))
+  }
+
   /// Declares the window composition into `target`: page backdrop, each viewport's picture or grid cropped to the
   /// window, overlays, viewport `ui_overlays` on top, then viewport `captures` copied out.
   #[expect(
