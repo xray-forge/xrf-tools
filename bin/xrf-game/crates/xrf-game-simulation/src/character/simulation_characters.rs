@@ -1,22 +1,19 @@
-use std::sync::Arc;
-
 use xrf_character::{CharacterProfile, CharacterRange, Characters, SpecificCharacter};
 use xrf_engine_target::XrayEngine;
-use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::{ObjectCharacter, ObjectId, ObjectRegistry, ObjectVisual};
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::character::character_hooks::{CharacterChooser, CharacterHooks};
 use crate::character::character_pick::CharacterPick;
 
-/// Assigns each new trader a specific character through the hook registry's chooser, as `STATE_Read` calls
+/// Assigns each new trader a specific character through its hooks' chooser, as `STATE_Read` calls
 /// `specific_character`, with rank and reputation from `set_specific_character`. Picks are stored in the registry, so
 /// each happens once. Draws come from the game seed at a named domain and the trader's id (profile ranges at the
 /// profile index), so picks are stable per seed; id-order picks see earlier picks' used characters, as X-Ray's creation
 /// order does.
 pub struct SimulationCharacters<'a> {
   pub characters: &'a Characters,
-  pub hooks: &'a HookRegistry,
+  pub hooks: &'a CharacterHooks,
   pub engine: XrayEngine,
   pub seed: u64,
 }
@@ -69,10 +66,7 @@ impl SimulationCharacters<'_> {
       .get_profiles()
       .get_index_of(profile.get_id())
       .unwrap_or_default() as u64;
-    let chooser: Arc<CharacterChooser> = self
-      .hooks
-      .get(&CharacterHooks::CHOOSE)
-      .map_err(|error| error.to_string())?;
+    let chooser: &CharacterChooser = self.hooks.choose_character.get();
     let pick: CharacterPick<'_> = CharacterPick {
       characters: self.characters,
       profile,

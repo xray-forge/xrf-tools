@@ -2,13 +2,15 @@ use xrf_game_ballistics::Bullet;
 use xrf_game_combat::ViewState;
 use xrf_game_health::HealthStores;
 use xrf_game_objects::{ObjectId, ObjectLifecycle};
+use xrf_game_script::ScriptStores;
 use xrf_game_weapons::{WeaponDifficulty, WeaponHolder, WeaponStores};
 use xrf_game_world::{StateArchive, Store, WorldStores};
 
 use crate::creature::attack_order::AttackOrder;
 
 /// The game's per-object stores beside the registry, grouped by domain: the firearms and their holders, the bullets in
-/// flight, creatures' condition, the views recoil turned, and the attack orders creatures' controllers follow.
+/// flight, creatures' condition, the views recoil turned, the attack orders creatures' controllers follow, and what
+/// scripts keep per object.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GameStores {
   pub weapons: WeaponStores,
@@ -19,6 +21,7 @@ pub struct GameStores {
   /// only the actor's camera takes `CWeaponShotEffector`.
   pub views: Store<ViewState>,
   pub attacks: Store<AttackOrder>,
+  pub scripts: ScriptStores,
 }
 
 impl GameStores {
@@ -45,6 +48,7 @@ impl GameStores {
     self.views.forget_offline(lifecycle);
     self.attacks.forget(lifecycle);
     self.attacks.forget_offline(lifecycle);
+    self.scripts.forget(lifecycle);
   }
 }
 
@@ -56,6 +60,7 @@ impl WorldStores for GameStores {
       health,
       views,
       attacks,
+      scripts,
     } = self;
 
     archive.save("stores.weapons", weapons);
@@ -63,5 +68,7 @@ impl WorldStores for GameStores {
     archive.save("stores.health", health);
     archive.save("stores.views", views);
     archive.save("stores.attacks", attacks);
+    // Read as they stand: a binder's `save` runs only at a real save, never for a digest.
+    archive.save("stores.scripts", scripts);
   }
 }

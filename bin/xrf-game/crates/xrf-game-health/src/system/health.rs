@@ -1,8 +1,6 @@
 use std::collections::BTreeMap;
-use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_error::XrfResult;
 use xrf_game_combat::Hit;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectRegistry};
@@ -14,7 +12,7 @@ use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_death::CreatureDeath;
 use crate::hit::creature_harm::CreatureHarm;
-use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
+use crate::hooks::health_hooks::HealthHitModifier;
 use crate::state::health_stores::HealthStores;
 use crate::system::health_context::HealthContext;
 use crate::wound::creature_wounds::CreatureWounds;
@@ -52,12 +50,9 @@ impl<'a> Health<'a> {
   /// Takes each hit's loss, in order, wearing the outfit and helmet it met before the next hit, opens its wound, adds
   /// what each online creature bleeds and regains over the tick's game time, applies the sums in id order and closes
   /// wounds by that time, then tells what each hit took and opened and the health its creature stands at, and each
-  /// creature it took from alive to dead. Spans that ended are forgotten.
-  ///
-  /// # Errors
-  ///
-  /// Returns a missing hook point, before anything is written.
-  pub fn step(time: &LoopTime, context: HealthContext<'_>) -> XrfResult<()> {
+  /// creature set to no health since the last step, then each the step took from alive to dead. Spans that ended are
+  /// forgotten.
+  pub fn step(time: &LoopTime, context: HealthContext<'_>) {
     let HealthContext {
       configs,
       visuals,
@@ -71,14 +66,13 @@ impl<'a> Health<'a> {
       random,
       game_step,
     } = context;
-    // Read before anything is written, so a missing hook faults the step whole.
-    let modify: Arc<HealthHitModifier> = hooks.get(&HealthHooks::HIT)?;
+    let modify: &HealthHitModifier = hooks.after_hit_calcs.get();
     let mut harms: Vec<(&Hit, CreatureHarm)> = Vec::with_capacity(hits.len());
     let mut losses: BTreeMap<ObjectId, f32> = BTreeMap::new();
     let mut last_hits: BTreeMap<ObjectId, &Hit> = BTreeMap::new();
 
     for hit in hits {
-      let Some(harm) = Health::new(configs, visuals, stores).take(hit, (objects, &*modify, equipment)) else {
+      let Some(harm) = Health::new(configs, visuals, stores).take(hit, (objects, modify, equipment)) else {
         continue;
       };
 
@@ -91,6 +85,8 @@ impl<'a> Health<'a> {
       last_hits.insert(hit.target, hit);
       harms.push((hit, harm));
     }
+
+    Self::tell_killed((&mut stores.killed, &*objects), (&last_hits, &mut *deaths));
 
     let opened: Vec<f32> = Self::open_wounds((&harms, &mut stores.wounds), (objects, random, time.tick));
 
@@ -138,8 +134,6 @@ impl<'a> Health<'a> {
       }
     }));
     Self::forget_ended(&mut stores.spared, time.tick);
-
-    Ok(())
   }
 
   pub(crate) fn get_configs(&self) -> &'a HealthConfigs {
@@ -171,6 +165,34 @@ impl<'a> Health<'a> {
           condition: (row.condition - wear).clamp(0.0, 1.0),
         },
       );
+    }
+  }
+
+  /// Tells the death of each creature in `killed` still without health, in id order, its killer the owner of the tick's
+  /// last hit on it as monolith takes who hit it last, and forgets them all. A creature with no health left at the
+  /// step's start takes no other death from its hits.
+  fn tell_killed(
+    (killed, objects): (&mut Store<u64>, &ObjectRegistry),
+    (last_hits, deaths): (&BTreeMap<ObjectId, &Hit>, &mut Vec<CreatureDeath>),
+  ) {
+    let ids: Vec<ObjectId> = killed.iter().map(|(id, _)| id).collect();
+
+    for id in ids {
+      killed.remove(id);
+
+      if objects
+        .get_creatures()
+        .get(id)
+        .is_some_and(|creature| creature.health <= 0.0)
+      {
+        let last: Option<&&Hit> = last_hits.get(&id);
+
+        deaths.push(CreatureDeath {
+          creature: id,
+          killer: last.map(|hit| hit.owner),
+          weapon: last.and_then(|hit| hit.weapon),
+        });
+      }
     }
   }
 

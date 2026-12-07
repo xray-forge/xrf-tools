@@ -42,6 +42,37 @@ fn tells_each_creature_a_tick_takes_from_alive_to_dead_once() {
 }
 
 #[test]
+fn tells_once_the_death_of_a_creature_set_to_no_health_and_none_for_one_set_back() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let revived: ObjectId = scene.add_stalker(50);
+  let shooter: ObjectId = scene.add_stalker(50);
+  let mut hit: Hit = bullet(stalker, None, (0.1, 0.5));
+
+  hit.owner = shooter;
+
+  for id in [stalker, revived] {
+    scene.set_health(id, 0.0);
+    scene.stores.killed.insert(id, 0, 0);
+  }
+
+  scene.set_health(revived, 0.5);
+  scene.step(std::slice::from_ref(&hit));
+  scene.step(std::slice::from_ref(&hit));
+
+  assert_eq!(
+    scene.deaths.len(),
+    1,
+    "the death is told once, the revived creature's not at all"
+  );
+  assert_eq!(
+    (scene.deaths[0].creature, scene.deaths[0].killer),
+    (stalker, Some(shooter))
+  );
+  assert!(scene.stores.killed.is_empty());
+}
+
+#[test]
 fn weighs_a_novice_more_and_a_head_four_times() {
   let mut scene: Scene = Scene::new();
   let novice: ObjectId = scene.add_stalker(0);

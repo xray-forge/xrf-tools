@@ -9169,6 +9169,7 @@ dependencies = [
  "xrf-game-navigation",
  "xrf-game-objects",
  "xrf-game-platform",
+ "xrf-game-script",
  "xrf-game-settings",
  "xrf-game-simulation",
  "xrf-game-sound",
@@ -9336,7 +9337,6 @@ dependencies = [
 name = "xrf-game-hooks"
 version = "0.1.0"
 dependencies = [
- "xrf-error",
  "xrf-game-objects",
 ]
 
@@ -9437,6 +9437,16 @@ dependencies = [
  "xrf-directories",
  "xrf-renderer",
  "xrf-renderer-host",
+]
+
+[[package]]
+name = "xrf-game-script"
+version = "0.1.0"
+dependencies = [
+ "xrf-game-objects",
+ "xrf-game-world",
+ "xrf-math",
+ "xrf-spawn",
 ]
 
 [[package]]

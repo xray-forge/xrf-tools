@@ -1,3 +1,4 @@
+mod combat_fixtures;
 mod fixtures;
 mod game_alife_panel;
 mod game_alife_read;
@@ -49,6 +50,7 @@ mod game_player_input;
 mod game_readout_lines;
 mod game_recording;
 mod game_screenshot;
+mod game_scripts;
 mod game_sound_cues;
 mod game_sound_read;
 mod game_sound_reading;

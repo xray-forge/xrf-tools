@@ -1,43 +1,38 @@
 use std::sync::Arc;
 
-use xrf_error::XrfResult;
 use xrf_game_combat::Hit;
-use xrf_game_hooks::{HookKind, HookPoint, HookRegistry};
+use xrf_game_hooks::{Hook, HookKind, HookListing};
 use xrf_game_objects::ObjectRegistry;
 
 /// Hit power modifier: given the registry, the hit and its power after armour and immunity, returns the power the
 /// creature takes it with, before its condition's share and the bone's scale.
 pub type HealthHitModifier = dyn Fn(&ObjectRegistry, &Hit, f32) -> f32 + Send + Sync;
 
-/// Hook points of health, registered with defaults that keep the game's own numbers.
-pub struct HealthHooks;
+/// Health's hooks, each holding a default that keeps the game's own numbers until a script replaces it.
+#[derive(Clone, Debug)]
+pub struct HealthHooks {
+  /// A hit's power once armour and immunity weakened it, as monolith hands `_G.CBeforeHitAfterCalcs` the hit.
+  pub after_hit_calcs: Hook<HealthHitModifier>,
+}
+
+impl Default for HealthHooks {
+  /// Keeps the power.
+  fn default() -> Self {
+    Self {
+      after_hit_calcs: Hook::new(
+        "health.hit",
+        HookKind::Modifier,
+        Arc::new(|_: &ObjectRegistry, _: &Hit, power: f32| power),
+      ),
+    }
+  }
+}
 
 impl HealthHooks {
-  /// A hit's power once armour and immunity weakened it, as monolith hands `_G.CBeforeHitAfterCalcs` the hit.
-  pub const HIT: HookPoint<HealthHitModifier> = HookPoint::new("health.hit", HookKind::Modifier);
+  /// Lists every hook with its kind and whether it holds its default.
+  pub fn list(&self) -> Vec<HookListing> {
+    let Self { after_hit_calcs } = self;
 
-  /// Registers the point with a default keeping the power.
-  ///
-  /// # Errors
-  ///
-  /// Returns an invalid error when the point is already registered.
-  pub fn register(hooks: &mut HookRegistry) -> XrfResult<()> {
-    hooks.register(
-      &Self::HIT,
-      Arc::new(|_: &ObjectRegistry, _: &Hit, power: f32| power) as Arc<HealthHitModifier>,
-    )
-  }
-
-  /// Creates a registry with only this point, for tests and tools.
-  ///
-  /// # Errors
-  ///
-  /// Returns an invalid error on a duplicate point, which a fresh registry never has.
-  pub fn of_defaults() -> XrfResult<HookRegistry> {
-    let mut hooks: HookRegistry = HookRegistry::default();
-
-    Self::register(&mut hooks)?;
-
-    Ok(hooks)
+    vec![after_hit_calcs.get_listing()]
   }
 }

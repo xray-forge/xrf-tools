@@ -118,21 +118,3 @@ fn digests_the_last_step_sound() {
 
   assert_ne!(StateHasher::hash_of(&walked), StateHasher::hash_of(&sounds()));
 }
-
-#[test]
-fn refuses_to_step_without_the_hooks() {
-  let mut cues: Vec<SoundCue> = Vec::new();
-  let result = xrf_game_loop::LoopSystem::step(
-    &mut sounds(),
-    &xrf_game_loop::LoopTime::new(std::time::Duration::from_millis(10)),
-    crate::MaterialSoundsContext {
-      random: &mut xrf_game_world::RandomStreams::new(0),
-      contacts: &[contact(WALK, Some(GRAVEL))],
-      hooks: &xrf_game_hooks::HookRegistry::default(),
-      cues: &mut cues,
-    },
-  );
-
-  assert!(result.is_err());
-  assert!(cues.is_empty());
-}

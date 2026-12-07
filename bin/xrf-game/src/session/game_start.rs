@@ -2,7 +2,6 @@ use xrf_game_alife::Alife;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGaits};
 use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_health::HealthConfigs;
-use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_navigation::LocomotionConfig;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -10,12 +9,13 @@ use xrf_game_sound::MaterialSoundsConfig;
 
 use crate::host::game_player_config::GamePlayerConfig;
 use crate::input::game_controls::GameControls;
+use crate::script::resolved_hooks::ResolvedHooks;
 use crate::session::game_ladders::GameLadders;
 use crate::time::game_clock::GameClock;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// New game start read from the tree spawn and the run's configs while the level opens: spawn objects and the player,
-/// A-Life, default hook registry, start graph level, every level's ladders, and player, sound, bullet and creature
+/// A-Life, resolved hooks, start graph level, every level's ladders, and player, sound, bullet and creature
 /// configs.
 pub(crate) struct GameStart {
   pub(crate) objects: ObjectRegistry,
@@ -23,7 +23,7 @@ pub(crate) struct GameStart {
   pub(crate) alife: Alife,
   /// Day clock from `[alife]`.
   pub(crate) clock: GameClock,
-  pub(crate) hooks: HookRegistry,
+  pub(crate) hooks: ResolvedHooks,
   pub(crate) graph_level: Option<u8>,
   pub(crate) ladders: GameLadders,
   pub(crate) player_config: GamePlayerConfig,

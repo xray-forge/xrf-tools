@@ -3,7 +3,6 @@ use std::convert::Infallible;
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_hooks::HookPoint;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
@@ -13,7 +12,7 @@ use crate::contact::material_contact::MaterialContact;
 use crate::contact::material_contact_kind::MaterialContactKind;
 use crate::cue::sound_cue::SoundCue;
 use crate::cue::sound_cue_kind::SoundCueKind;
-use crate::hooks::sound_hooks::{SoundCueModifier, SoundHooks};
+use crate::hooks::sound_hooks::SoundCueModifier;
 use crate::material::last_step_sound::LastStepSound;
 use crate::material::material_sound_set::MaterialSoundSet;
 use crate::material::material_sound_table::MaterialSoundTable;
@@ -137,15 +136,6 @@ impl MaterialSounds {
 
     Some(sound)
   }
-
-  /// Returns the hook point deciding `kind`'s cues.
-  const fn get_hook(kind: MaterialContactKind) -> HookPoint<SoundCueModifier> {
-    match kind {
-      MaterialContactKind::Step { .. } => SoundHooks::FOOTSTEP,
-      MaterialContactKind::Jump => SoundHooks::JUMP,
-      MaterialContactKind::Landing { .. } => SoundHooks::LANDING,
-    }
-  }
 }
 
 impl StateDigest for MaterialSounds {
@@ -173,8 +163,7 @@ impl LoopSystem for MaterialSounds {
     match command {}
   }
 
-  /// Chooses each contact's cues in order, passes them through the kind's hook and hands on what it returns; a hook
-  /// point never registered is a not found error, a game setup fault.
+  /// Chooses each contact's cues in order, passes them through the kind's hook and hands on what it returns.
   fn step(&mut self, time: &LoopTime, context: MaterialSoundsContext<'_>) -> XrfResult<()> {
     let MaterialSoundsContext {
       random,
@@ -184,7 +173,7 @@ impl LoopSystem for MaterialSounds {
     } = context;
 
     for contact in contacts {
-      let modify: Arc<SoundCueModifier> = hooks.get(&Self::get_hook(contact.kind))?;
+      let modify: &SoundCueModifier = hooks.get(contact.kind).get();
       let mut stream: RandomStream = random.next(Self::RANDOM_DOMAIN, contact.object, time.tick);
       let chosen: Vec<SoundCue> = self.choose(contact, &mut stream);
 

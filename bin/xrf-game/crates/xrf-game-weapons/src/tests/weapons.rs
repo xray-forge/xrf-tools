@@ -1,12 +1,7 @@
-use std::sync::Arc;
-
-use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::InventoryConfig;
-use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectAmmo, ObjectId};
 
-use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
-use crate::hooks::weapon_hooks::{WeaponHooks, WeaponListener};
 use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_state::WeaponState;
 use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE};
@@ -284,23 +279,4 @@ fn another_slot_taken_hides_the_drawn_weapon_before_its_own_shows() {
   assert_eq!(scene.get_hand().state, WeaponState::Showing);
   assert_eq!(scene.count_events(|kind| *kind == WeaponEventKind::Hide), 1);
   assert_eq!(scene.count_events(|kind| *kind == WeaponEventKind::Show), 2);
-}
-
-#[test]
-fn a_missing_misfire_hook_faults_the_step_before_it_fires() {
-  let (mut scene, rifle) = drawn_rifle(10);
-  let mut hooks: HookRegistry = HookRegistry::default();
-
-  hooks
-    .register(
-      &WeaponHooks::ON_EVENT,
-      Arc::new(|_: &ObjectRegistry, _: &WeaponEvent| {}) as Arc<WeaponListener>,
-    )
-    .expect("registered");
-  scene.set_hooks(hooks);
-  scene.command(WeaponCommand::Fire { is_down: true });
-
-  assert!(scene.try_step().is_err());
-  assert_eq!(scene.get_rounds(rifle).0, 10, "no round spent");
-  assert!(scene.take_shots().is_empty());
 }

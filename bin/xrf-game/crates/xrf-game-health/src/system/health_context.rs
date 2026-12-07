@@ -1,7 +1,6 @@
 use std::time::Duration;
 
 use xrf_game_combat::Hit;
-use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_world::RandomStreams;
 
@@ -10,6 +9,7 @@ use crate::config::health_configs::HealthConfigs;
 use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_death::CreatureDeath;
+use crate::hooks::health_hooks::HealthHooks;
 use crate::state::health_stores::HealthStores;
 
 /// What a health step reads and writes: the sections' and visuals' configs, the creatures' spans and wounds, the tick's
@@ -23,7 +23,7 @@ pub struct HealthContext<'a> {
   pub hits: &'a [Hit],
   pub objects: &'a mut ObjectRegistry,
   pub equipment: &'a dyn CreatureEquipment,
-  pub hooks: &'a HookRegistry,
+  pub hooks: &'a HealthHooks,
   pub damages: &'a mut Vec<CreatureDamage>,
   pub deaths: &'a mut Vec<CreatureDeath>,
   pub random: &'a mut RandomStreams,

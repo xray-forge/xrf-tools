@@ -1,22 +1,29 @@
 use std::sync::Arc;
 
 use xrf_game_config::Condlist;
-use xrf_game_hooks::{HookKind, HookRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::condlist::simulation_functions::{SimulationCondition, SimulationFunctions};
 use crate::condlist::simulation_info_portions::SimulationInfoPortions;
 
-fn pick_with(info_portions: &SimulationInfoPortions, hooks: &HookRegistry, condlist: &str) -> Option<String> {
+fn pick_with(
+  info_portions: &SimulationInfoPortions,
+  functions: &SimulationFunctions,
+  condlist: &str,
+) -> Option<String> {
   let condlist: Condlist = Condlist::parse(condlist).expect("parses");
 
   info_portions
-    .pick(&condlist, hooks, &mut RandomStream::new(1, RandomAddress::default()))
+    .pick(
+      &condlist,
+      functions,
+      &mut RandomStream::new(1, RandomAddress::default()),
+    )
     .map(String::from)
 }
 
 fn pick(info_portions: &SimulationInfoPortions, condlist: &str) -> Option<String> {
-  pick_with(info_portions, &HookRegistry::default(), condlist)
+  pick_with(info_portions, &SimulationFunctions::default(), condlist)
 }
 
 #[test]
@@ -52,16 +59,13 @@ fn answers_false_for_a_function_no_one_registered_and_none_where_nothing_holds()
 #[test]
 fn calls_the_condition_registered_by_its_name_with_its_parameters() {
   let info_portions: SimulationInfoPortions = SimulationInfoPortions::default();
-  let mut hooks: HookRegistry = HookRegistry::default();
+  let mut hooks: SimulationFunctions = SimulationFunctions::default();
 
-  hooks
-    .register_named(
-      &SimulationFunctions::get_condition_hook("is_faction"),
-      HookKind::Condition,
-      Arc::new(|_: &SimulationInfoPortions, parameters: &[String]| parameters == ["stalker"])
-        as Arc<SimulationCondition>,
-    )
-    .expect("a new condition");
+  hooks.set_condition(
+    "is_faction",
+    Arc::new(|_: &SimulationInfoPortions, parameters: &[String]| parameters == ["stalker"]) as Arc<SimulationCondition>,
+  );
+  assert_eq!(hooks.list()[0].name, "xr_conditions.is_faction");
 
   assert_eq!(
     pick_with(&info_portions, &hooks, "{=is_faction(stalker)} loner, other").as_deref(),
@@ -80,7 +84,7 @@ fn calls_the_condition_registered_by_its_name_with_its_parameters() {
 #[test]
 fn draws_one_number_for_every_probability_of_a_pick() {
   let info_portions: SimulationInfoPortions = SimulationInfoPortions::default();
-  let hooks: HookRegistry = HookRegistry::default();
+  let hooks: SimulationFunctions = SimulationFunctions::default();
   let condlist: Condlist = Condlist::parse("{~30} low, {~60} middle, high").expect("parses");
   let mut counts: [u32; 3] = [0; 3];
 

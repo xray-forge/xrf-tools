@@ -19,7 +19,8 @@ pub struct ResolvePhase {
 
 impl GameState {
   /// Steps resolve `system`: bullets fly, the tick's shots included, and meet faces and bodies; or the tick's hits,
-  /// bullets on bodies and the player's crash, take health, telling what each took and each death.
+  /// bullets on bodies and the player's crash, pass their targets' before-hit guards and take health, telling what
+  /// each took and each death, and firing the hit and death callbacks.
   pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime, events: &[GameEvent]) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
@@ -62,6 +63,7 @@ impl GameState {
           .iter()
           .filter_map(|hit| self.get_creature_hit(hit));
         let hits: Vec<Hit> = crashes.chain(bullets).collect();
+        let hits: Vec<Hit> = self.guard_hits(hits, time.tick);
 
         self.channels.hits.write(&phase).extend(hits);
         Health::step(
@@ -75,13 +77,14 @@ impl GameState {
             equipment: &GameCreatureEquipment {
               inventory: &self.inventory,
             },
-            hooks: &self.hooks,
+            hooks: &self.hooks.health,
             damages: self.channels.damages.write(&phase),
             deaths: self.channels.deaths.write(&phase),
             random: &mut self.world.random,
             game_step: time.step.mul_f32(self.progress.time.get_clock().factor),
           },
-        )?;
+        );
+        self.fire_health_callbacks(time.tick);
       }
     }
 

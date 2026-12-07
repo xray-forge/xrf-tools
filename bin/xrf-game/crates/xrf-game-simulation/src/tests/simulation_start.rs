@@ -1,12 +1,13 @@
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_game_graph::{GameGraph, GamePatrols};
-use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
+use crate::character::character_hooks::CharacterHooks;
 use crate::character::simulation_characters::SimulationCharacters;
+use crate::condlist::simulation_functions::SimulationFunctions;
 use crate::config::simulation_config::SimulationConfig;
 use crate::smart::smart_spawn::SmartSpawn;
 use crate::start::ring_formation::RingFormation;
@@ -62,7 +63,7 @@ fn config(start: &str) -> SimulationConfig {
 }
 
 /// Creates picks over a tree without characters, which start tests ignore.
-fn no_characters<'a>(characters: &'a Characters, hooks: &'a HookRegistry) -> SimulationCharacters<'a> {
+fn no_characters<'a>(characters: &'a Characters, hooks: &'a CharacterHooks) -> SimulationCharacters<'a> {
   SimulationCharacters {
     characters,
     hooks,
@@ -84,13 +85,13 @@ fn start(config: &SimulationConfig, seed: u64) -> Started {
   objects.create(smart("zat_base", 10.0), Some(1));
   objects.create(smart("zat_sim_1", 50.0), Some(1));
 
-  let hooks: HookRegistry = HookRegistry::default();
+  let hooks: CharacterHooks = CharacterHooks::default();
   let characters: Characters = Characters::default();
   let report: SimulationStartReport = SimulationStart {
     config,
     graph: &GameGraph::default(),
     patrols: &GamePatrols::default(),
-    hooks: &hooks,
+    functions: &SimulationFunctions::default(),
     characters: &no_characters(&characters, &hooks),
     seed,
   }
@@ -210,13 +211,13 @@ fn dresses_a_created_member_in_its_sections_visual() {
 fn reports_a_start_squad_whose_smart_the_spawn_lacks() {
   let config: SimulationConfig = config("[start_position_zaton]\nstalker_novice = zat_base\n");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let hooks: HookRegistry = HookRegistry::default();
+  let hooks: CharacterHooks = CharacterHooks::default();
   let characters: Characters = Characters::default();
   let report: SimulationStartReport = SimulationStart {
     config: &config,
     graph: &GameGraph::default(),
     patrols: &GamePatrols::default(),
-    hooks: &hooks,
+    functions: &SimulationFunctions::default(),
     characters: &no_characters(&characters, &hooks),
     seed: 0,
   }

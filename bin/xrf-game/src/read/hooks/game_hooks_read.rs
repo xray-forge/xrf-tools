@@ -5,8 +5,8 @@ use xrf_game_loop::LoopStepper;
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 
-/// Hooks read: every hook point in the registry, in name order, with its kind and whether it still holds the system
-/// default. It copies names and flags and calls no entry.
+/// Hooks read: every resolved hook, in name order, with its kind and whether it still holds the system default. It
+/// copies names and flags and calls no function.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameHooksRead;
 
@@ -21,7 +21,7 @@ impl GameRead for GameHooksRead {
   /// value.
   fn describe(report: Vec<HookListing>) -> ConsoleAnswer {
     if report.is_empty() {
-      return ConsoleAnswer::succeed(vec![String::from("No hook point is registered")]);
+      return ConsoleAnswer::succeed(vec![String::from("No hook is resolved")]);
     }
 
     let names: usize = report

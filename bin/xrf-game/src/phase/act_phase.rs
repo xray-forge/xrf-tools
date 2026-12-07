@@ -18,7 +18,8 @@ pub struct ActPhase {
 
 impl GameState {
   /// Steps act `system`: the player moves, the eye facing its heading turned by its view, or every holder's firearm
-  /// takes what its controller asked and fires, its events, shots and sounds handed on.
+  /// takes what its controller asked and fires, its events, shots and sounds handed on and its holder's fired and
+  /// jammed callbacks fired.
   pub(crate) fn step_act(&mut self, system: ActSystem, time: &LoopTime, events: &mut Vec<GameEvent>) -> XrfResult<()> {
     let phase: ActPhase = ActPhase { _private: () };
 
@@ -43,7 +44,7 @@ impl GameState {
             },
             stamina: &mut self.stamina,
             time_factor: self.progress.time.get_clock().factor,
-            hooks: &self.hooks,
+            hooks: &self.hooks.movement,
             events: &mut movement_events,
           },
         )?;
@@ -79,12 +80,13 @@ impl GameState {
             objects,
             random,
             inventory: &mut self.inventory,
-            hooks: &self.hooks,
+            hooks: &self.hooks.weapons,
             events: self.channels.weapon_events.write(&phase),
             cues: self.channels.cues.write(&phase),
             shots: self.channels.shots.write(&phase),
           },
-        )?;
+        );
+        self.fire_weapon_callbacks(time.tick);
       }
     }
 

@@ -2,7 +2,6 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::RandomStreams;
@@ -72,11 +71,11 @@ pub(crate) fn step(sounds: &mut MaterialSounds, tick: u64, contacts: &[MaterialC
       MaterialSoundsContext {
         random: &mut RandomStreams::new(SEED),
         contacts,
-        hooks: &hooks(),
+        hooks: &SoundHooks::default(),
         cues: &mut cues,
       },
     )
-    .expect("the sound hooks are registered");
+    .expect("a sound step");
 
   cues
 }
@@ -85,7 +84,7 @@ pub(crate) fn step(sounds: &mut MaterialSounds, tick: u64, contacts: &[MaterialC
 pub(crate) fn step_with(
   sounds: &mut MaterialSounds,
   contacts: &[MaterialContact],
-  hooks: &HookRegistry,
+  hooks: &SoundHooks,
 ) -> Vec<SoundCue> {
   let mut cues: Vec<SoundCue> = Vec::new();
 
@@ -99,13 +98,9 @@ pub(crate) fn step_with(
         cues: &mut cues,
       },
     )
-    .expect("the sound hooks are registered");
+    .expect("a sound step");
 
   cues
-}
-
-pub(crate) fn hooks() -> HookRegistry {
-  SoundHooks::of_defaults().expect("a fresh registry takes the sound hooks")
 }
 
 fn time(tick: u64) -> LoopTime {

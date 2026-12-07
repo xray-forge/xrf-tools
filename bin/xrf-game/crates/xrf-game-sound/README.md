@@ -19,6 +19,6 @@ landing, and chooses cues from the sounds of the owner material and the ground's
 Every cue plays 0.5 m above the feet, where X-Ray's step manager plays a third-person step. The draws use the game seed
 at the tick, and only each object's last step sound is digested.
 
-`SoundHooks` declares a modifier hook point for each contact kind: `sound.footstep`, `sound.jump` and `sound.landing`.
-Each gets the contact and the default cues and returns the cues to play, so a script may keep, swap, re-scale or
-silence them; an empty list is silence. The game registers the points with defaults that keep the cues.
+`SoundHooks` holds a modifier hook for each contact kind: `sound.footstep`, `sound.jump` and `sound.landing`. Each gets
+the contact and the default cues and returns the cues to play, so a script may keep, swap, re-scale or silence them; an
+empty list is silence. The defaults keep the cues.

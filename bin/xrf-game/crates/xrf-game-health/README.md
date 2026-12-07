@@ -24,7 +24,7 @@ takes it alike.
   between the hit fraction and whole; else the hit fraction), on a monster by its hide (a piercing past the armour
   keeps the share it passes by, never less than the hit fraction; else the hit fraction); by the outfit, then the
   helmet, its creature wears; by the immunity to its kind;
-  then by the `health.hit` hook (`HealthHooks`). The health it takes is that power by the condition's share and, for
+  then by `HealthHooks`' `after_hit_calcs` (`health.hit`, monolith's `CBeforeHitAfterCalcs`). The health it takes is that power by the condition's share and, for
   burns and wounds, the struck bone's hit scale; radiation takes none. A wound, cut or explosion also opens a wound of
   that power by the bone's wound scale.
 - **Armour** (`WornArmor`): the outfit and helmet a creature wears, which the caller names (`CreatureEquipment`), each
@@ -48,3 +48,6 @@ takes it alike.
   invulnerable time, and any other is taken whole; health is held between -0.01 and 1 in the creature's registry row.
   Each hit is told back as a `CreatureDamage` with the health it took, the wound it opened and the health its creature
   stands at. Hits on objects without a creature row or a creature section are dropped.
+- **Deaths** (`CreatureDeath`): each creature a step takes from alive to dead, with the owner and weapon of the tick's
+  last hit on it. A creature set to no health outside a hit (a script's setter) waits in `HealthStores`' `killed` and
+  dies at the next step, as monolith's update kills a creature no longer alive.

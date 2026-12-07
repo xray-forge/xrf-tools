@@ -7,12 +7,12 @@ use xrf_game_animation::CreatureMotionsContext;
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_combat::{Shot, ShotAim};
-use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_navigation::{MoveRequest, MoveStatus, MoveTarget, NavigationContext, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptValue};
 use xrf_game_sound::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
   MaterialSoundsContext,
@@ -39,7 +39,7 @@ use crate::time::game_time_command::GameTimeCommand;
 /// so two such games differ only in the ticks their reports carry.
 fn stepped_alife_at(tick: u64) -> GameState {
   let mut game: GameState = state();
-  let hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
+  let hooks: AlifeHooks = AlifeHooks::default();
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let mut events: Vec<AlifeEvent> = Vec::new();
 
@@ -66,7 +66,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "6013b7799e14ca96";
+const PINNED: &str = "20c3d8d5c7f133f6";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -189,6 +189,7 @@ fn moves_with_each_part_of_the_state() {
             health: _,
             views: _,
             attacks: _,
+            scripts: _,
           },
       },
     progress: GameProgress { time: _, alife: _ },
@@ -213,6 +214,7 @@ fn moves_with_each_part_of_the_state() {
     creature_motions: _,
     bodies: _,
     hooks: _,
+    script_callbacks: _,
   } = state();
   let GameClock {
     start_time: _,
@@ -245,7 +247,7 @@ fn moves_with_each_part_of_the_state() {
       .set_name(ObjectId::of_index(0), String::from("renamed"));
   });
   moves("A-Life", |game| {
-    let hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
+    let hooks: AlifeHooks = AlifeHooks::default();
 
     game
       .progress
@@ -308,6 +310,30 @@ fn moves_with_each_part_of_the_state() {
       0,
     );
   });
+  moves("script binders", |game| {
+    let player: ObjectId = game.world.player;
+
+    game.world.stores.scripts.binders.insert(
+      player,
+      ScriptBinder {
+        class: String::from("actor_binder"),
+        saved: vec![1],
+      },
+      0,
+    );
+  });
+  moves("script values", |game| {
+    let mut values: NamedStore = NamedStore::default();
+
+    values.set("visits", ScriptValue::Number(1.0));
+    game.world.stores.scripts.values.insert(game.world.player, values, 0);
+  });
+  moves("callback kinds set", |game| {
+    let mut set: CallbackSet = CallbackSet::default();
+
+    set.insert(CallbackKind::Hit);
+    game.world.stores.scripts.callbacks.insert(game.world.player, set, 0);
+  });
   moves("material sounds", |game| {
     let set: MaterialSoundSet = MaterialSoundSet {
       steps: vec![String::from("step")],
@@ -328,11 +354,11 @@ fn moves_with_each_part_of_the_state() {
         MaterialSoundsContext {
           random: &mut game.world.random,
           contacts: &[contact],
-          hooks: &game.hooks,
+          hooks: &game.hooks.sound,
           cues: &mut Vec::new(),
         },
       )
-      .expect("the sound hooks are registered");
+      .expect("sounds step");
     game.material_sounds = sounds;
   });
   moves("ballistics", |game| {
@@ -503,7 +529,8 @@ fn leaves_the_patrols_graph_and_settings_the_movement_layers_share_out_of_the_di
   );
 }
 
-/// Physics is compared through the player it moves and hooks hold functions, so neither is digested.
+/// Physics is compared through the player it moves, and hooks and script callbacks hold functions, so none is
+/// digested.
 #[test]
 fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
   let base: GameStateDigest = changed(|_| {});
@@ -518,7 +545,22 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
     }),
     base
   );
-  assert_eq!(changed(|game| game.hooks = HookRegistry::default()), base);
+  assert_eq!(
+    changed(|game| {
+      game.hooks.before_hit.actor.replace(Arc::new(|_, _| false));
+    }),
+    base
+  );
+  assert_eq!(
+    changed(|game| {
+      let player: ObjectId = game.world.player;
+
+      game
+        .script_callbacks
+        .set((player, CallbackKind::Hit), Some(Arc::new(|_, _, _| {})));
+    }),
+    base
+  );
 }
 
 /// The walk saves and digests share names every part one way or the other: a part added to the walk but not here, or
@@ -545,6 +587,7 @@ fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
       saved("stores.health"),
       saved("stores.views"),
       saved("stores.attacks"),
+      saved("stores.scripts"),
       saved("time"),
       saved("alife"),
       skipped("static_data", TransientKind::StaticData),
@@ -565,6 +608,7 @@ fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
       saved("creature_motions"),
       saved("bodies"),
       skipped("hooks", TransientKind::Hooks),
+      skipped("script_callbacks", TransientKind::Hooks),
     ]
   );
 }

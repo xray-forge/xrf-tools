@@ -46,7 +46,7 @@ impl GameState {
           MaterialSoundsContext {
             random: &mut self.world.random,
             contacts: &contacts,
-            hooks: &self.hooks,
+            hooks: &self.hooks.sound,
             cues: &mut cues,
           },
         )?;
@@ -121,7 +121,7 @@ impl GameState {
           time,
           AlifeContext {
             objects,
-            hooks: &self.hooks,
+            hooks: &self.hooks.alife,
             level: self.level.graph_level,
             actor,
             events: &mut alife_events,

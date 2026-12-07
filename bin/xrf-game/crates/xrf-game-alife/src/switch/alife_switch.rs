@@ -1,7 +1,4 @@
-use std::sync::Arc;
-
-use xrf_error::XrfResult;
-use xrf_game_hooks::{EventBuffer, HookRegistry};
+use xrf_game_hooks::EventBuffer;
 use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
@@ -20,21 +17,17 @@ pub struct AlifeSwitch;
 
 impl AlifeSwitch {
   /// Sweeps `level` once around the engine-space `actor` at `tick`, sending each switch to `events`.
-  ///
-  /// # Errors
-  ///
-  /// Returns a not found error when a switch guard is not registered.
   pub fn sweep(
     objects: &mut ObjectRegistry,
-    hooks: &HookRegistry,
+    hooks: &AlifeHooks,
     events: &mut EventBuffer<AlifeEvent>,
     level: u8,
     actor: Vec3,
     settings: &AlifeSettings,
     tick: u64,
-  ) -> XrfResult<AlifeSwitchReport> {
-    let can_switch_online: Arc<AlifeSwitchGuard> = hooks.get(&AlifeHooks::CAN_SWITCH_ONLINE)?;
-    let can_switch_offline: Arc<AlifeSwitchGuard> = hooks.get(&AlifeHooks::CAN_SWITCH_OFFLINE)?;
+  ) -> AlifeSwitchReport {
+    let can_switch_online: &AlifeSwitchGuard = hooks.can_switch_online.get();
+    let can_switch_offline: &AlifeSwitchGuard = hooks.can_switch_offline.get();
     let online_distance: f32 = settings.get_online_distance();
     let offline_distance: f32 = settings.get_offline_distance();
     let mut report: AlifeSwitchReport = AlifeSwitchReport {
@@ -110,7 +103,7 @@ impl AlifeSwitch {
       }
     }
 
-    Ok(report)
+    report
   }
 
   /// Decides an object's switch direction, if any, from its state, its guards and its distance

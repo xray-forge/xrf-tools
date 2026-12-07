@@ -386,8 +386,9 @@ Data lives for the run, the game or the level:
 
 - run: the app (`GameApp`: window and renderer) and `GameHost` (tree, configs read once, game materials, audio
   server);
-- game: `GameProgress` (seed, `GameTime`, object registry, A-Life, player object), player movement, and the hook
-  registry (`xrf-game-hooks`, each point holding its system default until a script replaces it);
+- game: `GameProgress` (seed, `GameTime`, object registry, A-Life, player object), player movement, and the hooks
+  resolved at start (`ResolvedHooks`, `src/script/`: each system's typed hooks holding its default, the before-hit
+  guards, callbacks and binders scripts bind by monolith's names) with the callbacks scripts set on objects;
 - level: `GameLevelState` (physics world, game graph level, navigation grid, levels entered before it) and the world
   view. `GameCommand::ReplaceLevel` hands the loop a level built beside it (`GameLevelLoader`); the player arrives
   where X-Ray's `jump_to_level` puts it: the level's game vertex nearest along the graph's edges from the vertex it
@@ -469,7 +470,7 @@ The context owns the settings store (`GameSettingsStore`) and lends it to the co
 applies changed settings once a frame by group: view groups to the renderer, input to the running game, which rebinds
 its keys, and audio volumes to the mixer (`GameRunning::set_volumes`). Changes are saved on quit.
 
-The loop chooses the sounds of steps, jumps and landings (`xrf-game-sound`, through its hook points); presentation
+The loop chooses the sounds of steps, jumps and landings (`xrf-game-sound`, through its hooks); presentation
 only places them: the viewed actor's own steps from the listener at the first-person step volume, the rest where the
 loop put them (`GameSoundCues`). They reach the level sound over a one-shot sound channel (`xrf-world`
 `WorldOneShotSounds`): the main thread reads a sound file on first use and queues the sound, and the world starts it
@@ -490,8 +491,8 @@ digest, so a crash loses at most a second.
 `GameStateDigest` hashes the state between two ticks: seed and time, every object registry table, A-Life state, the
 game graph level, player movement and the creatures' patrol routes, move requests, statuses and targets, fed to
 `xrf-game-objects` `StateHasher` (FNV-1a over value bytes) through `StateDigest`. Every state type names each field, so a new field does not build until it is digested or skipped with a
-reason. Physics is covered through the player it moves, hooks hold functions, and A-Life settings and reports are not
-step state. A test (`src/tests/game_state_digest.rs`) pins the digest of a fixed flight; when it moves, kept replays
+reason. Physics is covered through the player it moves, hooks and script callbacks hold functions (what scripts keep
+per object, `ScriptStores`, is digested), and A-Life settings and reports are not step state. A test (`src/tests/game_state_digest.rs`) pins the digest of a fixed flight; when it moves, kept replays
 are recorded again.
 
 `--replay <file>` opens what the header names on the `--root` tree (`GameReplay`), steps the recorded commands with

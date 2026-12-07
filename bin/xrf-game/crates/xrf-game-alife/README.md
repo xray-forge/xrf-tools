@@ -2,7 +2,7 @@
 
 A-Life, a game loop system (`xrf-game-loop`'s `LoopSystem`): which objects are online near the actor, and which
 offline objects get their turn to update. It lives for the whole game. Its `AlifeContext` provides the object registry
-(`xrf-game-objects`), the hook registry (`xrf-game-hooks`), the current graph level, the actor's position and the event
+(`xrf-game-objects`), its hooks (`AlifeHooks`, on `xrf-game-hooks`), the current graph level, the actor's position and the event
 destination, so a new level is swept from the next step. Read-only `AlifeData` (the game graph and patrols from
 `xrf-game-graph`, simulation configs from `xrf-game-simulation`) is read once at start and shared; the game owns the
 draw seed.
@@ -35,9 +35,9 @@ order:
   beyond the offline distance, members with them. Members are never weighed alone, and empty squads stay
   (`CSE_ALifeOnlineOfflineGroup`).
 
-Guards come from the hook registry: `AlifeHooks` registers `alife.can_switch_online` (defaulting to `ObjectSwitching`)
-and `alife.can_switch_offline` (`ObjectSwitching` and `ObjectRegistry::may_go_offline`), which scripts can replace or
-wrap by name. Each switch is an `AlifeEvent` held in an `EventBuffer` and sent after the update's writes, in id order,
+Guards are `AlifeHooks`' typed hooks: `alife.can_switch_online` (defaulting to `ObjectSwitching`) and
+`alife.can_switch_offline` (`ObjectSwitching` and `ObjectRegistry::may_go_offline`), which a script can replace or
+wrap. Each switch is an `AlifeEvent` held in an `EventBuffer` and sent after the update's writes, in id order,
 to `alife.on_switched` (no-op by default) and then to the game. The game keeps recent events with their ticks for
 presentation only (the A-Life panel's Events, the bridge's `events` read, `alife_events`).
 

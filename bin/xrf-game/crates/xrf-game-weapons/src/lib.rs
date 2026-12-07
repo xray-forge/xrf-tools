@@ -27,7 +27,7 @@ pub use crate::config::weapon_sound::WeaponSound;
 pub use crate::config::weapon_sound_variant::WeaponSoundVariant;
 pub use crate::event::weapon_event::WeaponEvent;
 pub use crate::event::weapon_event_kind::WeaponEventKind;
-pub use crate::hooks::weapon_hooks::{WeaponHooks, WeaponListener, WeaponMisfireModifier};
+pub use crate::hooks::weapon_hooks::{WeaponHooks, WeaponMisfireModifier};
 pub use crate::hud::hands_motion::HandsMotion;
 pub use crate::hud::hands_motions::HandsMotions;
 pub use crate::hud::hud_motion::HudMotion;

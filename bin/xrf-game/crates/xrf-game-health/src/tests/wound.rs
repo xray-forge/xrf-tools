@@ -1,5 +1,4 @@
 use xrf_game_combat::{Hit, HitKind};
-use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
 
@@ -159,15 +158,4 @@ fn a_bullet_the_hide_stops_opens_no_wound() {
 
   assert!(pierced.wound > 0.0);
   assert!(scene.get_wounds(boar).is_some());
-}
-
-#[test]
-fn a_missing_hit_hook_faults_the_step_before_it_harms() {
-  let mut scene: Scene = Scene::new();
-  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
-
-  scene.set_hooks(HookRegistry::default());
-
-  assert!(scene.try_step(&[bullet(boar, None, (1.0, 0.6))]).is_err());
-  assert_near(scene.get_health(boar), 1.0);
 }

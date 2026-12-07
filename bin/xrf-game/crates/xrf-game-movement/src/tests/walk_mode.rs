@@ -4,7 +4,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
 use xrf_game_vitals::{Stamina, StaminaConfig};
@@ -93,7 +92,7 @@ fn stepped(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) ->
 }
 
 /// Steps `movement` `ticks` ticks calling `hooks` with full stamina, returning the final player record and every event.
-fn stepped_with(movement: &mut Movement, physics: &mut PhysicsWorld, hooks: &HookRegistry, ticks: usize) -> Stepped {
+fn stepped_with(movement: &mut Movement, physics: &mut PhysicsWorld, hooks: &MovementHooks, ticks: usize) -> Stepped {
   stepped_in(
     movement,
     physics,
@@ -109,7 +108,7 @@ fn stepped_with(movement: &mut Movement, physics: &mut PhysicsWorld, hooks: &Hoo
 /// What a test's steps lend movement beyond physics: the hooks it calls, the stamina it spends and the ladders it
 /// climbs.
 struct StepWorld<'a> {
-  hooks: &'a HookRegistry,
+  hooks: &'a MovementHooks,
   stamina: &'a mut Stamina,
   ladders: &'a [MovementLadder],
 }
@@ -451,26 +450,21 @@ struct Heard {
 
 impl Heard {
   /// Replaces both hooks in `hooks` with listeners keeping what they hear in a shared `Heard`.
-  fn listen(hooks: &mut HookRegistry) -> Arc<Self> {
+  fn listen(hooks: &mut MovementHooks) -> Arc<Self> {
     let heard: Arc<Self> = Arc::new(Self::default());
     let jumps: Arc<Self> = Arc::clone(&heard);
     let landings: Arc<Self> = Arc::clone(&heard);
 
     hooks
-      .replace(
-        MovementHooks::ON_JUMP.name,
-        Arc::new(move |_: &ObjectRegistry, jump: &MovementJump| jumps.jumps.lock().expect("a lock").push(*jump))
-          as Arc<MovementJumpListener>,
-      )
-      .expect("replaces the jump hook");
+      .on_jump
+      .replace(Arc::new(move |_: &ObjectRegistry, jump: &MovementJump| {
+        jumps.jumps.lock().expect("a lock").push(*jump);
+      }) as Arc<MovementJumpListener>);
     hooks
-      .replace(
-        MovementHooks::ON_LAND.name,
-        Arc::new(move |_: &ObjectRegistry, landing: &MovementLanding| {
-          landings.landings.lock().expect("a lock").push(*landing);
-        }) as Arc<MovementLandingListener>,
-      )
-      .expect("replaces the landing hook");
+      .on_land
+      .replace(Arc::new(move |_: &ObjectRegistry, landing: &MovementLanding| {
+        landings.landings.lock().expect("a lock").push(*landing);
+      }) as Arc<MovementLandingListener>);
 
     heard
   }
@@ -480,7 +474,7 @@ impl Heard {
 fn tells_and_hooks_a_jump_and_its_landing_at_the_jumps_speed() {
   let mut physics: PhysicsWorld = floor();
   let mut movement: Movement = walking();
-  let mut hooks: HookRegistry = hooks();
+  let mut hooks: MovementHooks = hooks();
   let heard: Arc<Heard> = Heard::listen(&mut hooks);
 
   stepped_with(&mut movement, &mut physics, &hooks, 10);
@@ -659,7 +653,7 @@ fn a_landing_past_the_least_crash_speed_hurts_by_its_share_of_the_way_to_the_mos
 
 #[test]
 fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() {
-  let hooks: HookRegistry = hooks();
+  let hooks: MovementHooks = hooks();
   let speed_with = |stamina: f32, actions: &[MovementAction]| -> (f32, Stepped) {
     let mut physics: PhysicsWorld = floor();
     let mut movement: Movement = walking();

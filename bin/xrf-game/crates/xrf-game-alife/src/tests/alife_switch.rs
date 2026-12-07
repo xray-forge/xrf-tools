@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_hooks::{EventBuffer, HookRegistry};
+use xrf_game_hooks::EventBuffer;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
@@ -12,7 +12,7 @@ use crate::switch::alife_switch_direction::AlifeSwitchDirection;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 use crate::tests::fixtures::{LEVEL, OTHER_LEVEL, id, object, registry};
 
-fn sweep_with(objects: &mut ObjectRegistry, hooks: &HookRegistry, actor_x: f32) -> Vec<AlifeEvent> {
+fn sweep_with(objects: &mut ObjectRegistry, hooks: &AlifeHooks, actor_x: f32) -> Vec<AlifeEvent> {
   let mut events: EventBuffer<AlifeEvent> = EventBuffer::default();
 
   AlifeSwitch::sweep(
@@ -23,8 +23,7 @@ fn sweep_with(objects: &mut ObjectRegistry, hooks: &HookRegistry, actor_x: f32) 
     Vec3::new(actor_x, 0.0, 0.0),
     &AlifeSettings::default(),
     1,
-  )
-  .expect("the switch's hooks");
+  );
 
   events.drain().collect()
 }
@@ -32,14 +31,13 @@ fn sweep_with(objects: &mut ObjectRegistry, hooks: &HookRegistry, actor_x: f32) 
 fn sweep(objects: &mut ObjectRegistry, actor_x: f32) -> AlifeSwitchReport {
   AlifeSwitch::sweep(
     objects,
-    &AlifeHooks::of_defaults().expect("A-Life's hooks"),
+    &AlifeHooks::default(),
     &mut EventBuffer::default(),
     LEVEL,
     Vec3::new(actor_x, 0.0, 0.0),
     &AlifeSettings::default(),
     1,
   )
-  .expect("the switch's hooks")
 }
 
 fn switched(index: u32, direction: AlifeSwitchDirection) -> AlifeEvent {
@@ -170,7 +168,7 @@ fn tells_each_object_that_switches_in_id_order_with_what_goes_with_it() {
     object(20.0, ObjectSwitching::ByDistance),
     object(10.0, ObjectSwitching::ByDistance),
   ]);
-  let hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
+  let hooks: AlifeHooks = AlifeHooks::default();
 
   // Object 3 holds object 1, which comes online with it, told between 0 and 2.
   objects.set_parent(id(1), Some(id(3)));
@@ -194,22 +192,18 @@ fn asks_the_guards_a_script_put_in_place_of_the_defaults() {
     object(10.0, ObjectSwitching::ByDistance),
     object(20.0, ObjectSwitching::ByDistance),
   ]);
-  let mut hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
+  let mut hooks: AlifeHooks = AlifeHooks::default();
   let default: Arc<AlifeSwitchGuard> = hooks
-    .replace(
-      AlifeHooks::CAN_SWITCH_ONLINE.name,
-      Arc::new(|_: &ObjectRegistry, _: ObjectId| false) as Arc<AlifeSwitchGuard>,
-    )
-    .expect("the default to replace");
+    .can_switch_online
+    .replace(Arc::new(|_: &ObjectRegistry, _: ObjectId| false) as Arc<AlifeSwitchGuard>);
 
   // Object 1 may not go online, the rest as the default says.
   hooks
+    .can_switch_online
     .replace(
-      AlifeHooks::CAN_SWITCH_ONLINE.name,
       Arc::new(move |objects: &ObjectRegistry, object: ObjectId| object != id(1) && default(objects, object))
         as Arc<AlifeSwitchGuard>,
-    )
-    .expect("the override to wrap");
+    );
 
   assert_eq!(
     sweep_with(&mut objects, &hooks, 0.0),

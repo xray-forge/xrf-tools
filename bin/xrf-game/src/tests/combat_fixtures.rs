@@ -1,0 +1,214 @@
+//! An armed test game: a rifle, its ammo and a stalker section, the player a creature, and stalkers standing to shoot
+//! it, shared by the combat and script tests.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use xrf_game_body::HitBoxCache;
+use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
+use xrf_game_config::ConfigFile;
+use xrf_game_health::HealthConfigs;
+use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
+use xrf_game_loop::LoopStepper;
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon};
+use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
+use xrf_math::glam::Vec3;
+use xrf_spawn::ClsId;
+
+use crate::creature::attack_controller::AttackController;
+use crate::state::game_attack_command::GameAttackCommand;
+use crate::state::game_command::GameCommand;
+use crate::state::game_event::GameEvent;
+use crate::state::game_state::GameState;
+use crate::tests::fixtures::{LEVEL, STALKERS, player_id, record, state};
+
+/// A rifle drawn in half a second and fired at 600 rounds a minute, its ammo, and the stalker section every fixture
+/// creature names, whose immunity takes a bullet whole.
+const SYSTEM: &str = "\
+[wpn_ak74]
+class = WP_AK74
+hud = wpn_ak74_hud
+rpm = 600
+fire_modes = 1, -1
+ammo_class = ammo_5.45x39_fmj
+ammo_mag_size = 30
+fire_dispersion_base = 0.5
+hit_power = 0.6, 0.5, 0.4
+hit_impulse = 120
+fire_distance = 600
+bullet_speed = 900
+PDM_disp_base = 1
+cam_return = 0
+cam_relax_speed = 10
+cam_dispersion = 0.5
+cam_dispersion_frac = 1
+cam_dispersion_inc = 0.1
+cam_max_angle = 2
+cam_max_angle_horz = 50
+cam_step_angle_horz = 1
+
+[wpn_ak74_hud]
+anm_idle = hand_idle
+anm_shots = hand_shoot
+anm_show = hand_draw
+anm_hide = hand_hide
+anm_reload = hand_reload
+
+[ammo_5.45x39_fmj]
+impair = 1
+
+[creature_immunities]
+fire_wound_immunity = 1
+
+[stalker_condition]
+health_hit_part = 1
+
+[stalker]
+class = AI_STL_S
+immunities_sect = creature_immunities
+condition_sect = stalker_condition
+";
+
+/// Ticks to run an attack: a draw, then six pulls.
+pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackController::PERIOD;
+
+/// The fixture's game armed: the rifle's configs and items, the fixture's skeletons, the stalker section's health, and
+/// the player a creature at full health wearing the fixture's visual, standing unturned at the origin.
+pub(crate) fn armed_state() -> GameState {
+  let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
+  let motion = |length: f32, is_stopped_at_end: bool| HandsMotion {
+    length,
+    speed: 1.0,
+    is_stopped_at_end,
+    marks: Vec::new(),
+  };
+  let hands: HandsMotions = HandsMotions::new([
+    (String::from("hand_draw"), motion(0.5, true)),
+    (String::from("hand_hide"), motion(0.4, true)),
+    (String::from("hand_idle"), motion(2.0, false)),
+    (String::from("hand_shoot"), motion(0.1, true)),
+    (String::from("hand_reload"), motion(1.0, true)),
+  ]);
+  let rifle: ItemConfig = ItemConfig {
+    weight: 3.0,
+    slot: Some(InventoryConfig::RIFLE_SLOT),
+    is_ruck_default: false,
+    ammo_classes: vec![String::from("ammo_5.45x39_fmj")],
+    ..ItemConfig::default()
+  };
+  let ammo: ItemConfig = ItemConfig {
+    weight: 0.3,
+    box_size: Some(30),
+    ..ItemConfig::default()
+  };
+  let mut game: GameState = state();
+  let player: ObjectId = player_id();
+
+  game.static_data.weapons = Arc::new(WeaponConfigs::read(&system, &hands));
+  game.static_data.health = HealthConfigs::read(&system);
+  game.static_data.hit_boxes = HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new());
+  game.inventory = Inventory::new(
+    InventoryConfig::default(),
+    Arc::new(ItemConfigs::new([
+      (String::from("wpn_ak74"), ClsId::WpAk74, rifle),
+      (String::from("ammo_5.45x39_fmj"), ClsId::AmmoS, ammo),
+    ])),
+  );
+  game.world.objects.set_creature(player, ObjectCreature { health: 1.0 });
+  game.world.objects.set_visual(
+    player,
+    ObjectVisual::of_name(FixtureSkeletons::VISUAL).expect("a visual"),
+  );
+  game.world.objects.teleport_to(
+    player,
+    ObjectPlace {
+      position: Vec3::ZERO,
+      direction: Vec3::ZERO,
+      level: Some(LEVEL),
+      game_vertex: Some(0),
+      level_vertex: Some(0),
+    },
+  );
+  game.world.objects.bring_online(player, 0);
+
+  game
+}
+
+/// Gives `owner` the rifle loaded with `rounds` in its hands.
+pub(crate) fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
+  let rifle: ObjectId = game
+    .inventory
+    .give(&mut game.world.objects, (owner, "wpn_ak74"), 0)
+    .expect("given");
+
+  game.world.objects.set_weapon(
+    rifle,
+    ObjectWeapon {
+      rounds,
+      ammo_type: 0,
+      addon_flags: 0,
+    },
+  );
+
+  // The player takes what it is given in hand; a stalker must be told to.
+  if game.inventory.get_active_slot(owner) != InventoryConfig::RIFLE_SLOT {
+    game
+      .inventory
+      .activate(&game.world.objects, owner, InventoryConfig::RIFLE_SLOT)
+      .expect("the rifle in hand");
+  }
+}
+
+/// Steps `stepper` `count` ticks taking `commands` at the first, answering every event told.
+pub(crate) fn run(stepper: &mut LoopStepper<GameState>, commands: Vec<GameCommand>, count: u64) -> Vec<GameEvent> {
+  let mut events: Vec<GameEvent> = stepper.step(commands).expect("a step");
+
+  for _ in 1..count {
+    events.extend(stepper.step([]).expect("a step"));
+  }
+
+  events
+}
+
+/// Stands an online stalker at full health where its eye looks at the player's chest through the fixture's spine box,
+/// which stands 1 m up and 1 m ahead of the player's feet, from 4 m off; answers its id.
+pub(crate) fn add_shooter(game: &mut GameState) -> ObjectId {
+  add_shooter_at(game, 0.0)
+}
+
+/// Stands an online stalker at full health as [`add_shooter`] does, `aside` metres to the side; answers its id.
+pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
+  let stalker: ObjectId = game
+    .world
+    .objects
+    .create(
+      ObjectRecord {
+        direction: Vec3::ZERO,
+        ..record(
+          String::from("shooter"),
+          ClsId::AiStlS,
+          Vec3::new(aside, -1.5, 4.0),
+          STALKERS + 1,
+        )
+      },
+      Some(LEVEL),
+    )
+    .expect("a free id");
+
+  game.world.objects.set_creature(stalker, ObjectCreature { health: 1.0 });
+  game.world.objects.bring_online(stalker, 0);
+
+  stalker
+}
+
+/// Orders `stalker` to attack the player and runs the attack's ticks, answering its events.
+pub(crate) fn attack(stepper: &mut LoopStepper<GameState>, stalker: ObjectId) -> Vec<GameEvent> {
+  run(
+    stepper,
+    vec![GameCommand::Attack(GameAttackCommand {
+      attacker: stalker.get_raw(),
+      target: Some(player_id().get_raw()),
+    })],
+    ATTACK_TICKS,
+  )
+}

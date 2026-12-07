@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_alife::{AlifeEvent, AlifeHooks, AlifeListener};
+use xrf_game_alife::{AlifeEvent, AlifeListener};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_hooks::{HookKind, HookListing, HookRegistry};
+use xrf_game_hooks::{HookKind, HookListing};
 use xrf_game_loop::{GameLoop, LoopSession, LoopStepper};
 use xrf_game_objects::ObjectRegistry;
 
@@ -14,7 +14,7 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::{console, run_line, start_loop, state, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// Creates the test game with every hook point the game registers at start.
+/// Creates the test game with every hook the game resolves at start.
 fn hooked() -> GameState {
   GameState {
     hooks: GameSession::create_hooks().expect("the game's hooks"),
@@ -42,6 +42,9 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
   assert_eq!(
     split_lines(&answer),
     [
+      ["CAI_Stalker__BeforeHitCallback", "guard", "default"],
+      ["CActor__BeforeHitCallback", "guard", "default"],
+      ["CBaseMonster__BeforeHitCallback", "guard", "default"],
       ["actor.on_jump", "event", "default"],
       ["actor.on_land", "event", "default"],
       ["alife.can_switch_offline", "guard", "default"],
@@ -53,7 +56,6 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
       ["sound.jump", "modifier", "default"],
       ["sound.landing", "modifier", "default"],
       ["weapon.misfire", "modifier", "default"],
-      ["weapon.on_event", "event", "default"],
     ]
   );
   assert_eq!(answer.lines.len(), registered.len(), "a line a point");
@@ -67,15 +69,12 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
 #[test]
 fn says_a_point_a_script_replaced() {
   let mut state: GameState = hooked();
-  let wrapped: Arc<AlifeListener> = state
-    .hooks
-    .replace(
-      AlifeHooks::ON_SWITCHED.name,
-      Arc::new(|_: &ObjectRegistry, _: &AlifeEvent| {}) as Arc<AlifeListener>,
-    )
-    .expect("a point to replace");
 
-  drop(wrapped);
+  state
+    .hooks
+    .alife
+    .on_switched
+    .replace(Arc::new(|_: &ObjectRegistry, _: &AlifeEvent| {}) as Arc<AlifeListener>);
 
   let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
   let listed: Vec<HookListing> = GameHooksRead.read(&stepper);
@@ -87,7 +86,7 @@ fn says_a_point_a_script_replaced() {
 
   let switched: usize = listed
     .iter()
-    .position(|listing| listing.name == AlifeHooks::ON_SWITCHED.name)
+    .position(|listing| listing.name == "alife.on_switched")
     .expect("the switch point listed");
 
   assert_eq!(replaced, ["alife.on_switched"]);
@@ -96,10 +95,7 @@ fn says_a_point_a_script_replaced() {
     split_lines(&GameHooksRead::describe(listed))[switched],
     ["alife.on_switched", "event", "replaced"]
   );
-  assert_eq!(
-    GameHooksRead::describe(HookRegistry::default().list()).lines,
-    ["No hook point is registered"]
-  );
+  assert_eq!(GameHooksRead::describe(Vec::new()).lines, ["No hook is resolved"]);
 }
 
 #[test]

@@ -1,6 +1,5 @@
 use std::time::Duration;
 
-use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectRegistry, ObjectSwitching, StateHasher};
 use xrf_math::glam::Vec3;
@@ -21,7 +20,7 @@ fn alife() -> Alife {
 
 /// Steps A-Life once at `tick` over `objects`, with the actor at the test level's origin.
 fn stepped(mut alife: Alife, objects: &mut ObjectRegistry, tick: u64) -> Alife {
-  let hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
+  let hooks: AlifeHooks = AlifeHooks::default();
   let mut events: Vec<AlifeEvent> = Vec::new();
 
   alife

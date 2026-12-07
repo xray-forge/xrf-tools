@@ -11,7 +11,6 @@ use crate::camera::movement_heading::MovementHeading;
 use crate::collision::collision_materials::CollisionMaterials;
 use crate::event::movement_event::MovementEvent;
 use crate::event::movement_step::MovementStep;
-use crate::hooks::movement_hooks::MovementHooks;
 use crate::input::movement_input_state::MovementInputState;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
@@ -296,8 +295,8 @@ impl LoopSystem for Movement {
 
     for event in &walk_events {
       match event {
-        MovementEvent::Jump(jump) => hooks.get(&MovementHooks::ON_JUMP)?(objects, jump),
-        MovementEvent::Landing(landing) => hooks.get(&MovementHooks::ON_LAND)?(objects, landing),
+        MovementEvent::Jump(jump) => hooks.on_jump.get()(objects, jump),
+        MovementEvent::Landing(landing) => hooks.on_land.get()(objects, landing),
         MovementEvent::Step(_) => {}
       }
     }

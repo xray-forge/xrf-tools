@@ -23,6 +23,7 @@ pub(crate) mod record;
 pub(crate) mod render;
 pub(crate) mod run;
 pub(crate) mod screenshot;
+pub(crate) mod script;
 pub(crate) mod session;
 pub(crate) mod sound;
 pub(crate) mod state;

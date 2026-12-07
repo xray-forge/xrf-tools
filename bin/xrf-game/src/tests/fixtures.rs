@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use uuid::Uuid;
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
-use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
+use xrf_game_alife::{Alife, AlifeData, AlifeSettings};
 use xrf_game_animation::{CreatureGait, CreatureGaits, CreatureMotions};
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
@@ -19,19 +19,18 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
 use xrf_game_graph::{GameGraph, GamePatrols};
-use xrf_game_health::{CreatureVisualConfigs, HealthConfigs, HealthHooks};
-use xrf_game_hooks::HookRegistry;
+use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{Inventory, InventoryConfig};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, LoopSession, LoopStepper};
 use xrf_game_movement::{
-  Movement, MovementCamera, MovementHooks, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
+  Movement, MovementCamera, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
 };
 use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_game_sound::{MaterialSounds, MaterialSoundsConfig, SoundHooks};
+use xrf_game_sound::{MaterialSounds, MaterialSoundsConfig};
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{WeaponHand, WeaponHooks};
+use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
@@ -74,6 +73,8 @@ use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
+use crate::script::resolved_hooks::ResolvedHooks;
+use crate::script::script_callbacks::ScriptCallbacks;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
@@ -422,13 +423,6 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
 
   assert_eq!(player, Some(player_id()));
 
-  let mut hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
-
-  MovementHooks::register(&mut hooks).expect("movement's hooks");
-  SoundHooks::register(&mut hooks).expect("sound's hooks");
-  WeaponHooks::register(&mut hooks).expect("weapons' hooks");
-  HealthHooks::register(&mut hooks).expect("health's hooks");
-
   let mut state: GameState = GameState {
     world: GameWorld {
       objects,
@@ -467,7 +461,8 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     locomotion: Locomotion::default(),
     creature_motions: CreatureMotions::default(),
     bodies: CreatureBodies::default(),
-    hooks,
+    hooks: ResolvedHooks::default(),
+    script_callbacks: ScriptCallbacks::default(),
   };
 
   assert!(state.teleport_player(), "the player's record");

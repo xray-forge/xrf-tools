@@ -2,8 +2,7 @@ use std::sync::Arc;
 
 use xrf_character::CharacterRange;
 use xrf_engine_target::XrayEngine;
-use xrf_error::XrfResult;
-use xrf_game_hooks::{HookKind, HookPoint, HookRegistry};
+use xrf_game_hooks::{Hook, HookKind, HookListing};
 use xrf_game_objects::ObjectTrader;
 use xrf_random::RandomStream;
 
@@ -13,24 +12,35 @@ use crate::character::character_pick::CharacterPick;
 /// stream.
 pub type CharacterChooser = dyn Fn(&CharacterPick<'_>, &mut RandomStream) -> Option<String> + Send + Sync;
 
-/// Simulation hook points for NPC identity, registered with engine behaviour.
-pub struct CharacterHooks;
-
-impl CharacterHooks {
+/// Simulation hooks for NPC identity, holding the engine's behaviour until a script replaces it.
+#[derive(Clone, Debug)]
+pub struct CharacterHooks {
   /// Picks a trader's specific character (`CSE_ALifeTraderAbstract::specific_character`); defaults to X-Ray's rule for
   /// the tree's engine ([`CharacterHooks::choose`]).
-  pub const CHOOSE: HookPoint<CharacterChooser> = HookPoint::new("simulation.choose_character", HookKind::Modifier);
+  pub choose_character: Hook<CharacterChooser>,
+}
 
+impl Default for CharacterHooks {
+  fn default() -> Self {
+    Self {
+      choose_character: Hook::new(
+        "simulation.choose_character",
+        HookKind::Modifier,
+        Arc::new(Self::choose),
+      ),
+    }
+  }
+}
+
+impl CharacterHooks {
   /// Exclusive rank and reputation distance from a profile (`RANK_DELTA`, `REPUTATION_DELTA`).
   const DELTA: i32 = 10;
 
-  /// Registers the points with their defaults.
-  ///
-  /// # Errors
-  ///
-  /// Returns an invalid error when a point is already registered.
-  pub fn register(hooks: &mut HookRegistry) -> XrfResult<()> {
-    hooks.register(&Self::CHOOSE, Arc::new(Self::choose) as Arc<CharacterChooser>)
+  /// Lists every hook with its kind and whether it holds its default.
+  pub fn list(&self) -> Vec<HookListing> {
+    let Self { choose_character } = self;
+
+    vec![choose_character.get_listing()]
   }
 
   /// Picks as X-Ray does: a pinned character, else a random unused character of the profile's class within ten rank and

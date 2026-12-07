@@ -109,6 +109,7 @@ fn names_each_of_the_games_spans_at_its_own_index() {
       "alife",
       "animation",
       "body",
+      "script update",
       "publish"
     ]
   );

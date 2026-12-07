@@ -37,8 +37,8 @@ branch whose conditions all hold.
 
 - Info portions are checked against the actor's info portions, empty in a new game.
 - Probabilities (`~50`) share one draw per pick, as X-Ray draws `math.random(100)` once.
-- Condition functions are hook registry entries `xr_conditions.<name>` (`SimulationFunctions`, `xrf-game-hooks`),
-  called with their parameters. None are implemented yet, so unregistered ones return false where X-Ray aborts.
+- Condition functions are `SimulationFunctions` entries listed as `xr_conditions.<name>`, called with their
+  parameters. None are implemented yet, so unregistered ones return false where X-Ray aborts.
 - Branch effects are not run.
 
 ## Start
@@ -64,7 +64,7 @@ implemented: member names, communities and inventories (`spawn_supplies`), team 
 `CSE_ALifeTraderAbstract::specific_character` on new objects: first the new game's spawned traders in id order
 (`pick_all`), then each stalker member as the start creates it. Spawn-named characters are kept and not counted.
 
-The pick is hook point `simulation.choose_character` (`CharacterHooks::CHOOSE`), a modifier given a `CharacterPick`:
+The pick is hook `simulation.choose_character` (`CharacterHooks::choose_character`), a modifier given a `CharacterPick`:
 the tree's `Characters`, the profile with drawn rank and reputation, used characters and the engine. Its default,
 `CharacterHooks::choose`, follows X-Ray:
 

@@ -1,5 +1,4 @@
 use xrf_game_combat::{Shot, ViewState};
-use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_sound::SoundCue;
@@ -7,11 +6,12 @@ use xrf_game_world::{RandomStreams, Store};
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event::WeaponEvent;
+use crate::hooks::weapon_hooks::WeaponHooks;
 use crate::state::weapon_stores::WeaponStores;
 
 /// What a firearms step reads and writes: the configs, the firearms' stores, the views recoil turns, the registry's
-/// weapon, item and ammo rows, the game's random streams, the inventory placing the holders' boxes, the hook points,
-/// and the events, sounds and shots it hands on.
+/// weapon, item and ammo rows, the game's random streams, the inventory placing the holders' boxes, the hooks, and the
+/// events, sounds and shots it hands on.
 pub struct WeaponsContext<'a> {
   pub configs: &'a WeaponConfigs,
   pub stores: &'a mut WeaponStores,
@@ -19,7 +19,7 @@ pub struct WeaponsContext<'a> {
   pub objects: &'a mut ObjectRegistry,
   pub random: &'a mut RandomStreams,
   pub inventory: &'a mut Inventory,
-  pub hooks: &'a HookRegistry,
+  pub hooks: &'a WeaponHooks,
   pub events: &'a mut Vec<WeaponEvent>,
   pub cues: &'a mut Vec<SoundCue>,
   pub shots: &'a mut Vec<Shot>,

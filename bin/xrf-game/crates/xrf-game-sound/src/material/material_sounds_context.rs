@@ -1,8 +1,8 @@
-use xrf_game_hooks::HookRegistry;
 use xrf_game_world::RandomStreams;
 
 use crate::contact::material_contact::MaterialContact;
 use crate::cue::sound_cue::SoundCue;
+use crate::hooks::sound_hooks::SoundHooks;
 
 /// What a material sounds step reads and where its cues go.
 pub struct MaterialSoundsContext<'a> {
@@ -10,6 +10,6 @@ pub struct MaterialSoundsContext<'a> {
   pub random: &'a mut RandomStreams,
   /// Contacts this tick, in the order they happened.
   pub contacts: &'a [MaterialContact],
-  pub hooks: &'a HookRegistry,
+  pub hooks: &'a SoundHooks,
   pub cues: &'a mut Vec<SoundCue>,
 }

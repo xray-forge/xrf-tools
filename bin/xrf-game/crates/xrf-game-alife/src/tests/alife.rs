@@ -1,7 +1,6 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
@@ -38,9 +37,7 @@ impl Run {
 
 /// Steps A-Life over `run` in 10 ms ticks, returning the sweep ticks.
 fn run(alife: &mut Alife, objects: &mut ObjectRegistry, run: Run) -> Vec<u64> {
-  let hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
-
-  run_with(alife, objects, &hooks, run).swept
+  run_with(alife, objects, &AlifeHooks::default(), run).swept
 }
 
 /// Run output: sweep ticks and events in order.
@@ -50,7 +47,7 @@ struct Ran {
 }
 
 /// Steps A-Life over `run` with `hooks`.
-fn run_with(alife: &mut Alife, objects: &mut ObjectRegistry, hooks: &HookRegistry, run: Run) -> Ran {
+fn run_with(alife: &mut Alife, objects: &mut ObjectRegistry, hooks: &AlifeHooks, run: Run) -> Ran {
   let mut swept: Vec<u64> = Vec::new();
   let mut told: Vec<AlifeEvent> = Vec::new();
 
@@ -231,21 +228,18 @@ fn tells_its_event_hook_then_the_game_each_switch_once_the_update_is_done() {
     object(20.0, ObjectSwitching::ByDistance),
   ]);
   let mut alife: Alife = Alife::new(AlifeSettings::default(), AlifeData::default());
-  let mut hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
+  let mut hooks: AlifeHooks = AlifeHooks::default();
   let heard: Arc<Mutex<Vec<usize>>> = Arc::new(Mutex::new(Vec::new()));
   let listener: Arc<Mutex<Vec<usize>>> = Arc::clone(&heard);
 
   // The listener reads the registry as the update left it: both online by the first event it hears.
   hooks
-    .replace(
-      AlifeHooks::ON_SWITCHED.name,
-      Arc::new(move |objects: &ObjectRegistry, _: &AlifeEvent| {
-        if let Ok(mut heard) = listener.lock() {
-          heard.push(objects.get_online().len());
-        }
-      }) as Arc<AlifeListener>,
-    )
-    .expect("the default to replace");
+    .on_switched
+    .replace(Arc::new(move |objects: &ObjectRegistry, _: &AlifeEvent| {
+      if let Ok(mut heard) = listener.lock() {
+        heard.push(objects.get_online().len());
+      }
+    }) as Arc<AlifeListener>);
 
   let ran = run_with(&mut alife, &mut objects, &hooks, Run::on_level(0, 1, 0.0));
   let online = |index: u32| AlifeEvent::Switched {

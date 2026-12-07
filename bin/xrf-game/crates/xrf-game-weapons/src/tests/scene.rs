@@ -1,9 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_error::XrfResult;
 use xrf_game_combat::{Shot, ViewState};
-use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
@@ -35,7 +33,7 @@ pub(crate) struct Scene {
   pub(crate) objects: ObjectRegistry,
   pub(crate) inventory: Inventory,
   random: RandomStreams,
-  hooks: HookRegistry,
+  hooks: WeaponHooks,
   events: Vec<WeaponEvent>,
   cues: Vec<SoundCue>,
   shots: Vec<Shot>,
@@ -70,7 +68,7 @@ impl Scene {
       objects,
       inventory: Inventory::new(InventoryConfig::default(), Self::items()),
       random: RandomStreams::new(7),
-      hooks: WeaponHooks::of_defaults().expect("registered"),
+      hooks: WeaponHooks::default(),
       events: Vec::new(),
       cues: Vec::new(),
       shots: Vec::new(),
@@ -128,16 +126,8 @@ impl Scene {
   pub(crate) fn jam_every_shot(&mut self) {
     self
       .hooks
-      .replace(
-        WeaponHooks::MISFIRE.name,
-        Arc::new(|_: &ObjectRegistry, _: ObjectId, _: f32| -> f32 { 1.0 }) as Arc<WeaponMisfireModifier>,
-      )
-      .expect("replaced");
-  }
-
-  /// Calls `hooks` from the next step on in place of the defaults.
-  pub(crate) fn set_hooks(&mut self, hooks: HookRegistry) {
-    self.hooks = hooks;
+      .misfire
+      .replace(Arc::new(|_: &ObjectRegistry, _: ObjectId, _: f32| -> f32 { 1.0 }) as Arc<WeaponMisfireModifier>);
   }
 
   /// Asks the player's next step for `command`.
@@ -155,12 +145,12 @@ impl Scene {
     let steps: u32 = (seconds / Self::STEP.as_secs_f32()).round() as u32;
 
     for _ in 0..steps {
-      self.try_step().expect("stepped");
+      self.step();
     }
   }
 
-  /// Steps once, answering the step's error.
-  pub(crate) fn try_step(&mut self) -> XrfResult<()> {
+  /// Steps once.
+  pub(crate) fn step(&mut self) {
     let before: ViewState = self.get_view();
 
     let shooter: WeaponShooter = self.shooter;
@@ -180,7 +170,7 @@ impl Scene {
         cues: &mut self.cues,
         shots: &mut self.shots,
       },
-    )?;
+    );
     self.time.tick += 1;
 
     let after: ViewState = self.get_view();
@@ -191,8 +181,6 @@ impl Scene {
         yaw: after.yaw - before.yaw,
       });
     }
-
-    Ok(())
   }
 
   /// Returns `holder`'s row.

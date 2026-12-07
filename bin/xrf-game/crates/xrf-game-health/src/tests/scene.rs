@@ -1,9 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_error::XrfResult;
 use xrf_game_combat::{Hit, HitKind};
-use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader, ObjectVisual,
@@ -34,7 +32,7 @@ pub(crate) struct Scene {
   pub(crate) deaths: Vec<CreatureDeath>,
   pub(crate) objects: ObjectRegistry,
   equipment: SceneEquipment,
-  hooks: HookRegistry,
+  hooks: HealthHooks,
   /// The game's random streams sizing wounds.
   random: RandomStreams,
   time: LoopTime,
@@ -57,7 +55,7 @@ impl Scene {
       deaths: Vec::new(),
       objects: ObjectRegistry::default(),
       equipment: SceneEquipment::default(),
-      hooks: HealthHooks::of_defaults().expect("registered"),
+      hooks: HealthHooks::default(),
       random: RandomStreams::new(Self::SEED),
       time: LoopTime::new(Self::STEP),
       time_factor: 0.0,
@@ -182,25 +180,12 @@ impl Scene {
   pub(crate) fn set_hit_power(&mut self, power: f32) {
     self
       .hooks
-      .replace(
-        HealthHooks::HIT.name,
-        Arc::new(move |_: &ObjectRegistry, _: &Hit, _: f32| -> f32 { power }) as Arc<HealthHitModifier>,
-      )
-      .expect("replaced");
-  }
-
-  /// Calls `hooks` from the next step on in place of the defaults.
-  pub(crate) fn set_hooks(&mut self, hooks: HookRegistry) {
-    self.hooks = hooks;
+      .after_hit_calcs
+      .replace(Arc::new(move |_: &ObjectRegistry, _: &Hit, _: f32| -> f32 { power }) as Arc<HealthHitModifier>);
   }
 
   /// Steps a tick taking `hits`, returning what each took.
   pub(crate) fn step(&mut self, hits: &[Hit]) -> Vec<CreatureDamage> {
-    self.try_step(hits).expect("stepped")
-  }
-
-  /// Steps a tick taking `hits`, returning what each took or the step's error.
-  pub(crate) fn try_step(&mut self, hits: &[Hit]) -> XrfResult<Vec<CreatureDamage>> {
     let mut damages: Vec<CreatureDamage> = Vec::new();
 
     Health::step(
@@ -218,10 +203,10 @@ impl Scene {
         random: &mut self.random,
         game_step: Self::STEP.mul_f32(self.time_factor),
       },
-    )?;
+    );
     self.time.tick += 1;
 
-    Ok(damages)
+    damages
   }
 
   /// Steps `count` ticks taking no hits.

@@ -57,7 +57,7 @@ Each step first applies the heading, then moves.
 Up jumps from the ground once the jump key was released since the last jump or landing and `s_fJumpTime` has passed
 (`CanJump`). Off the ground for `s_fFallTime` the actor counts as falling; touching ground then is a landing, which
 latches the jump key and, faster than 4 m/s, holds a landing for `s_fLandingTime1`. Each jump and landing is a
-`MovementEvent` (`MovementJump`, `MovementLanding` with the impact speed), and `MovementHooks` registers the
+`MovementEvent` (`MovementJump`, `MovementLanding` with the impact speed), and `MovementHooks` holds the
 `actor.on_jump` and `actor.on_land` event hooks they call.
 
 A landing hurts as `CPHMovementControl::UpdateCollisionDamage` measures it: the ground counts its contact at the fall's

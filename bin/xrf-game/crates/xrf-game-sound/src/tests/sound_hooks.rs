@@ -1,38 +1,32 @@
 use std::sync::Arc;
 
-use xrf_game_hooks::{HookKind, HookRegistry};
+use xrf_game_hooks::HookKind;
 
-use crate::tests::fixtures::{GRAVEL, contact, hooks, sounds, step_with};
+use crate::tests::fixtures::{GRAVEL, contact, sounds, step_with};
 use crate::{MaterialContact, MaterialContactKind, SoundCue, SoundCueModifier, SoundHooks};
 
 const WALK: MaterialContactKind = MaterialContactKind::Step { power: 0.25 };
 
 #[test]
-fn registers_each_point_as_a_default_modifier() {
-  let hooks: HookRegistry = hooks();
+fn lists_each_hook_as_a_default_modifier() {
+  let listed: Vec<(String, HookKind, bool)> = SoundHooks::default()
+    .list()
+    .into_iter()
+    .map(|listing| (listing.name, listing.kind, listing.is_default))
+    .collect();
 
-  for name in ["sound.footstep", "sound.jump", "sound.landing"] {
-    assert_eq!(hooks.get_kind(name), Some(HookKind::Modifier), "{name}");
-  }
-
-  assert!(hooks.list().iter().all(|listing| listing.is_default));
-}
-
-#[test]
-fn refuses_to_register_twice() {
-  let mut hooks: HookRegistry = hooks();
-
-  assert!(SoundHooks::register(&mut hooks).is_err());
+  assert_eq!(
+    listed,
+    ["sound.footstep", "sound.jump", "sound.landing"].map(|name| (String::from(name), HookKind::Modifier, true))
+  );
 }
 
 #[test]
 fn lets_a_replaced_footstep_silence_steps_and_leave_jumps() {
-  let mut hooks: HookRegistry = hooks();
+  let mut hooks: SoundHooks = SoundHooks::default();
   let silence: Arc<SoundCueModifier> = Arc::new(|_: &MaterialContact, _: Vec<SoundCue>| Vec::new());
 
-  hooks
-    .replace(SoundHooks::FOOTSTEP.name, silence)
-    .expect("the footstep point is registered");
+  hooks.footstep.replace(silence);
 
   let contacts = [
     contact(WALK, Some(GRAVEL)),
@@ -46,10 +40,10 @@ fn lets_a_replaced_footstep_silence_steps_and_leave_jumps() {
 
 #[test]
 fn lets_a_wrapping_landing_rescale_the_default_cues() {
-  let mut hooks: HookRegistry = hooks();
+  let mut hooks: SoundHooks = SoundHooks::default();
   let previous: Arc<SoundCueModifier> = hooks
-    .get(&SoundHooks::LANDING)
-    .expect("the landing point is registered");
+    .landing
+    .replace(Arc::new(|_: &MaterialContact, cues: Vec<SoundCue>| cues));
   let quieter: Arc<SoundCueModifier> = Arc::new(move |contact: &MaterialContact, cues: Vec<SoundCue>| {
     previous(contact, cues)
       .into_iter()
@@ -60,9 +54,7 @@ fn lets_a_wrapping_landing_rescale_the_default_cues() {
       .collect()
   });
 
-  hooks
-    .replace(SoundHooks::LANDING.name, quieter)
-    .expect("the landing point is registered");
+  hooks.landing.replace(quieter);
 
   let landing = MaterialContactKind::Landing { speed: 1.0 };
   let cues: Vec<SoundCue> = step_with(&mut sounds(), &[contact(landing, Some(GRAVEL))], &hooks);

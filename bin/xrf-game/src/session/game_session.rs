@@ -5,24 +5,21 @@ use std::time::Instant;
 use rayon::ThreadPool;
 use xrf_character::Characters;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
+use xrf_game_alife::{Alife, AlifeData};
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureMotions};
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::{CreatureBodies, HitBoxCache};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
-use xrf_game_health::{CreatureVisualConfigs, HealthConfigs, HealthHooks};
-use xrf_game_hooks::HookRegistry;
+use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
 use xrf_game_loop::LoopSession;
-use xrf_game_movement::{CollisionMaterials, FlyMode, Movement, MovementHooks, MovementLadder, MovementModes};
+use xrf_game_movement::{CollisionMaterials, FlyMode, Movement, MovementLadder, MovementModes};
 use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
 use xrf_game_objects::ObjectRegistry;
-use xrf_game_simulation::{
-  CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
-};
-use xrf_game_sound::{MaterialSoundTable, MaterialSounds, MaterialSoundsConfig, SoundHooks};
+use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
+use xrf_game_sound::{MaterialSoundTable, MaterialSounds, MaterialSoundsConfig};
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{WeaponConfigs, WeaponHooks};
+use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::{LevelEnvironment, LevelRenderSource};
@@ -44,6 +41,9 @@ use crate::phase::game_channels::GameChannels;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
+use crate::script::resolved_hooks::ResolvedHooks;
+use crate::script::script_callbacks::ScriptCallbacks;
+use crate::script::script_module::ScriptModule;
 use crate::session::game_ladders::GameLadders;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_load_request::GameLoadRequest;
@@ -230,6 +230,7 @@ impl GameSession {
         entered: 0,
       },
       hooks: start.hooks,
+      script_callbacks: ScriptCallbacks::default(),
       movement: Movement::new(
         level.get_start_camera(),
         request.mode,
@@ -409,22 +410,14 @@ impl GameSession {
     death_motions
   }
 
-  /// Creates every hook point the game systems declare, each holding its system default until a script replaces it.
+  /// Resolves every hook the game calls from the scripts loaded, each system's default where no script replaces it.
+  /// No script runtime loads scripts yet, so every hook holds its default.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when two systems declare one point.
-  pub(crate) fn create_hooks() -> XrfResult<HookRegistry> {
-    let mut hooks: HookRegistry = HookRegistry::default();
-
-    AlifeHooks::register(&mut hooks)?;
-    CharacterHooks::register(&mut hooks)?;
-    HealthHooks::register(&mut hooks)?;
-    MovementHooks::register(&mut hooks)?;
-    SoundHooks::register(&mut hooks)?;
-    WeaponHooks::register(&mut hooks)?;
-
-    Ok(hooks)
+  /// Returns an invalid error for a script function no hook of its shape takes.
+  pub(crate) fn create_hooks() -> XrfResult<ResolvedHooks> {
+    ResolvedHooks::resolve(&ScriptModule::default())
   }
 
   /// Reads what a new game starts with besides player movement from `start` and the run's `configs` on `tree`: spawn
@@ -484,10 +477,10 @@ impl GameSession {
     let ladders: GameLadders = GameLadders::of_spawn(&spawn.placed);
     let custom_data: SpawnIdIndex<(u16, String)> = GameSupplies::index_custom_data(&spawn.placed);
     let data: AlifeData = Self::read_alife_data(configs, spawn);
-    let hooks: HookRegistry = Self::create_hooks()?;
+    let hooks: ResolvedHooks = Self::create_hooks()?;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
       characters: &characters,
-      hooks: &hooks,
+      hooks: &hooks.characters,
       engine: tree.get_engine().engine,
       seed,
     };
@@ -508,7 +501,7 @@ impl GameSession {
       config: &data.simulation,
       graph: &data.graph,
       patrols: &data.patrols,
-      hooks: &hooks,
+      functions: &hooks.functions,
       characters: &picker,
       seed,
     }

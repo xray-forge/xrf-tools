@@ -51,8 +51,8 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   `snd_shoot_actor`, then `snd_shoot`; misfire, empty, reload, draw, holster, mode switch and the shotgun's open, add and
   close alike), every layer of a layered line at once, one numbered variant drawn per layer; they leave as `SoundCue`s
   of kind `Weapon` at the holder's head. Delays, exclusive stops and silenced shots are not modelled.
-- **Hooks:** `weapon.misfire` modifies a shot's misfire chance; `weapon.on_event` hears each `WeaponEvent` after the
-  step.
+- **Hooks:** `WeaponHooks`' `weapon.misfire` modifies a shot's misfire chance. Scripts hear each `WeaponEvent` as the
+  game's callbacks after the step, not from inside it.
 - **Not modelled:** bullets and hits, NPCs' firearms, addons beyond the statuses read (and so their
   dispersion factors), the grenade launcher, knives, grenades and binoculars.
 

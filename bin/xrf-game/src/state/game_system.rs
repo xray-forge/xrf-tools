@@ -16,6 +16,8 @@ pub enum GameSystem {
   Resolve(ResolveSystem),
   /// The rest of the world runs on: sounds, creatures' movement layers, physics, time, A-Life, motions and bodies.
   Simulate(SimulateSystem),
+  /// Bound objects' binders update, on the loop thread in id order.
+  ScriptUpdate,
   /// Hands the tick's channels out as events.
   Publish,
 }

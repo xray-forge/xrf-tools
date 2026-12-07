@@ -6,7 +6,6 @@ use xrf_game_ballistics::{BulletHit, BulletTarget};
 use xrf_game_body::CreatureBodies;
 use xrf_game_combat::{Hit, HitKind, ShotAim, ViewState};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
-use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
@@ -25,6 +24,8 @@ use crate::phase::act_system::ActSystem;
 use crate::phase::game_channels::GameChannels;
 use crate::phase::resolve_system::ResolveSystem;
 use crate::phase::simulate_system::SimulateSystem;
+use crate::script::resolved_hooks::ResolvedHooks;
+use crate::script::script_callbacks::ScriptCallbacks;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
@@ -41,9 +42,10 @@ use crate::state::game_weapon_frame::GameWeaponFrame;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
 /// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,
-/// `progress`, `static_data`, `movement`, the movement layers, `hooks`), for the played level (`level`, replaced whole
-/// on a level change) or for one tick (`channels`). A new system adds its state, a command route, its hook points at
-/// game start, a system of its phase with its step, its line in `apply_deferred` and its line in `archive`.
+/// `progress`, `static_data`, `movement`, the movement layers, `hooks`, `script_callbacks`), for the played level
+/// (`level`, replaced whole on a level change) or for one tick (`channels`). A new system adds its state, a command
+/// route, its hooks' field in `ResolvedHooks`, a system of its phase with its step, its line in `apply_deferred` and
+/// its line in `archive`.
 #[derive(Debug)]
 pub struct GameState {
   /// The registry, the player, the random streams and the per-object stores, lent to systems by part.
@@ -72,7 +74,9 @@ pub struct GameState {
   pub creature_motions: CreatureMotions,
   /// Each online creature's body, the bone shapes bullets meet.
   pub bodies: CreatureBodies,
-  pub hooks: HookRegistry,
+  pub hooks: ResolvedHooks,
+  /// The functions scripts set on objects, beside what the world's script stores save of them.
+  pub script_callbacks: ScriptCallbacks,
 }
 
 impl GameState {
@@ -124,8 +128,11 @@ impl GameState {
   /// Creature bodies span.
   pub(crate) const BODY: LoopSpan = LoopSpan::new(15, "body");
 
+  /// Binder updates span.
+  pub(crate) const SCRIPT_UPDATE: LoopSpan = LoopSpan::new(16, "script update");
+
   /// Channel hand-out span.
-  pub(crate) const PUBLISH: LoopSpan = LoopSpan::new(16, "publish");
+  pub(crate) const PUBLISH: LoopSpan = LoopSpan::new(17, "publish");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
@@ -368,6 +375,7 @@ impl LoopState for GameState {
     (GameSystem::Simulate(SimulateSystem::Alife), Self::ALIFE),
     (GameSystem::Simulate(SimulateSystem::Animation), Self::ANIMATION),
     (GameSystem::Simulate(SimulateSystem::Body), Self::BODY),
+    (GameSystem::ScriptUpdate, Self::SCRIPT_UPDATE),
     (GameSystem::Publish, Self::PUBLISH),
   ];
 
@@ -431,6 +439,11 @@ impl LoopState for GameState {
       GameSystem::Act(system) => self.step_act(system, time, events)?,
       GameSystem::Resolve(system) => self.step_resolve(system, time, events)?,
       GameSystem::Simulate(system) => self.step_simulate(system, time, events)?,
+      GameSystem::ScriptUpdate => {
+        xrf_profiler::scope!("script update");
+
+        self.step_script_update(time.step, time.tick);
+      }
       GameSystem::Publish => self.step_publish(events),
     }
 
@@ -483,8 +496,9 @@ impl LoopState for GameState {
       locomotion,
       creature_motions,
       bodies,
-      // Functions by name, keyed by no object.
+      // Functions resolved at the start, keyed by no object.
       hooks: _,
+      script_callbacks,
     } = self;
 
     movement.apply_deferred(&lifecycle);
@@ -493,6 +507,7 @@ impl LoopState for GameState {
     inventory.forget(&lifecycle);
     inventory.place_online(objects, &lifecycle);
     stores.forget(&lifecycle, time.get_tick());
+    script_callbacks.forget(&lifecycle);
     material_sounds.apply_deferred(&lifecycle);
     patrol_routes.apply_deferred(&lifecycle);
     formation_slots.apply_deferred(&lifecycle);

@@ -1,6 +1,3 @@
-use std::sync::Arc;
-
-use xrf_error::XrfResult;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{RandomStreams, RowMut, Store};
@@ -10,7 +7,7 @@ use xrf_random::{RandomAddress, RandomStream};
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_difficulty::WeaponDifficulty;
-use crate::hooks::weapon_hooks::{WeaponHooks, WeaponListener, WeaponMisfireModifier};
+use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
@@ -58,12 +55,8 @@ impl<'a> Weapons<'a> {
 
   /// Moves the clock on, then steps each holder in id order: draws or puts away the weapon its hand asks for, takes
   /// its commands in order, then moves its motion, queue and recoil on. Each thing done goes to the events, then to
-  /// its sounds and the event hook; a recoil turns the holder's view where it has one.
-  ///
-  /// # Errors
-  ///
-  /// Returns a missing hook point, before anything is written.
-  pub fn step(time: &LoopTime, context: WeaponsContext<'_>) -> XrfResult<()> {
+  /// its sounds; a recoil turns the holder's view where it has one.
+  pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
     let WeaponsContext {
       configs,
       stores: WeaponStores { now, holders, items },
@@ -76,9 +69,7 @@ impl<'a> Weapons<'a> {
       cues,
       shots,
     } = context;
-    // Read before anything is written, so a missing hook faults the step whole.
-    let misfire: Arc<WeaponMisfireModifier> = hooks.get(&WeaponHooks::MISFIRE)?;
-    let listener: Arc<WeaponListener> = hooks.get(&WeaponHooks::ON_EVENT)?;
+    let misfire: &WeaponMisfireModifier = hooks.misfire.get();
     let first: usize = events.len();
     let seconds: f32 = time.step.as_secs_f32();
 
@@ -116,7 +107,7 @@ impl<'a> Weapons<'a> {
       }
 
       weapons.update_dispersion(&context, seconds);
-      weapons.update((seconds, &*misfire), &mut context);
+      weapons.update((seconds, misfire), &mut context);
       weapons.update_recoil(seconds, &mut context);
 
       holder.hand = weapons.hand;
@@ -126,12 +117,6 @@ impl<'a> Weapons<'a> {
     }
 
     Self::choose_sounds((configs, &events[first..]), (objects, random, time.tick), cues);
-
-    for event in &events[first..] {
-      listener(objects, event);
-    }
-
-    Ok(())
   }
 
   /// The configs, lent apart from the view so a step may hold one while it changes the hand.

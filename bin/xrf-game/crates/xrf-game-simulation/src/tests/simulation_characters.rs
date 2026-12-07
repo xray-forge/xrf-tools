@@ -7,7 +7,6 @@ use std::sync::Arc;
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
 use xrf_math::glam::Vec3;
 use xrf_random::RandomStream;
@@ -88,20 +87,16 @@ fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>)
   id
 }
 
-/// Creates a hook registry with the default pick.
-fn hooks() -> HookRegistry {
-  let mut hooks: HookRegistry = HookRegistry::default();
-
-  CharacterHooks::register(&mut hooks).expect("registers");
-
-  hooks
+/// Creates the hooks with the default pick.
+fn hooks() -> CharacterHooks {
+  CharacterHooks::default()
 }
 
 /// Returns the picks of `count` traders of `profile` created in order under `engine` and `seed`; `None` for none
 /// picked.
 fn pick(profile: &str, count: usize, engine: XrayEngine, seed: u64) -> Vec<Option<String>> {
   let characters: Characters = characters();
-  let hooks: HookRegistry = hooks();
+  let hooks: CharacterHooks = hooks();
   let picker: SimulationCharacters<'_> = SimulationCharacters {
     characters: &characters,
     hooks: &hooks,
@@ -130,7 +125,7 @@ fn some(id: &str) -> Option<String> {
 #[test]
 fn gives_a_pinned_profile_its_character_with_its_rank_and_counts_it_used() {
   let characters: Characters = characters();
-  let hooks: HookRegistry = hooks();
+  let hooks: CharacterHooks = hooks();
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let id: ObjectId = create_trader(&mut objects, "pinned", None);
   let picker: SimulationCharacters<'_> = SimulationCharacters {
@@ -198,14 +193,11 @@ fn matches_a_profiles_rank_only_on_vanilla() {
 #[test]
 fn draws_the_rank_from_the_characters_range_unless_the_spawn_gives_one() {
   let characters: Characters = characters();
-  let mut hooks: HookRegistry = hooks();
+  let mut hooks: CharacterHooks = hooks();
 
   hooks
-    .replace(
-      CharacterHooks::CHOOSE.name,
-      Arc::new(|_: &CharacterPick<'_>, _: &mut RandomStream| some("novice_a")) as Arc<CharacterChooser>,
-    )
-    .expect("replaces");
+    .choose_character
+    .replace(Arc::new(|_: &CharacterPick<'_>, _: &mut RandomStream| some("novice_a")) as Arc<CharacterChooser>);
 
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let drawn: Vec<ObjectId> = (0..20).map(|_| create_trader(&mut objects, "novice", None)).collect();
@@ -238,7 +230,7 @@ fn draws_the_rank_from_the_characters_range_unless_the_spawn_gives_one() {
 #[test]
 fn keeps_a_character_the_spawn_names_without_counting_it() {
   let characters: Characters = characters();
-  let hooks: HookRegistry = hooks();
+  let hooks: CharacterHooks = hooks();
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let id: ObjectId = create_trader(&mut objects, "novice", None);
 
@@ -273,7 +265,7 @@ fn keeps_a_character_the_spawn_names_without_counting_it() {
 #[test]
 fn says_why_a_trader_picks_nothing() {
   let characters: Characters = characters();
-  let hooks: HookRegistry = hooks();
+  let hooks: CharacterHooks = hooks();
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let id: ObjectId = create_trader(&mut objects, "nobody", None);
   let picker: SimulationCharacters<'_> = SimulationCharacters {
