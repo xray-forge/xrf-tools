@@ -19,6 +19,7 @@ use crate::contract::world_toggles::WorldToggles;
 use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
+use crate::host::object::world_object_frame::WorldObjectFrame;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_mobility::WorldObjectMobility;
 use crate::host::object::world_object_provider::WorldObjectProvider;
@@ -75,23 +76,24 @@ impl TestObjectProvider {
 }
 
 impl WorldObjectProvider for TestObjectProvider {
-  fn read(&self, _: Instant, known: Option<u64>, objects: &mut Vec<WorldHostObject>) -> WorldObjectRead {
+  fn read(&self, _: Instant, known: Option<u64>, frame: &mut WorldObjectFrame) -> WorldObjectRead {
     let state: MutexGuard<'_, TestProviderState> = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+    let Some(revision) = state.revision else {
+      return WorldObjectRead::Waiting;
+    };
 
-    match state.revision {
-      None => WorldObjectRead::Waiting,
-      Some(revision) if known == Some(revision) => WorldObjectRead::Unchanged,
-      Some(revision) => {
-        self.appended.fetch_add(1, Ordering::SeqCst);
-        objects.extend(state.objects.iter().cloned());
+    frame
+      .transforms
+      .append(&mut self.transforms.lock().unwrap_or_else(PoisonError::into_inner));
 
-        WorldObjectRead::Changed { revision }
-      }
+    if known == Some(revision) {
+      return WorldObjectRead::Unchanged;
     }
-  }
 
-  fn read_transforms(&self, _: Instant, transforms: &mut Vec<WorldHostTransform>) {
-    transforms.append(&mut self.transforms.lock().unwrap_or_else(PoisonError::into_inner));
+    self.appended.fetch_add(1, Ordering::SeqCst);
+    frame.objects.extend(state.objects.iter().cloned());
+
+    WorldObjectRead::Changed { revision }
   }
 }
 

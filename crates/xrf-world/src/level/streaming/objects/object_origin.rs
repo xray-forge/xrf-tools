@@ -2,13 +2,7 @@ use std::sync::Arc;
 
 use xrf_renderer::{LoaderReceiver, RenderLevelSpawn};
 
-use crate::host::object::world_host_cycle::WorldHostCycle;
-use crate::host::object::world_host_effect::WorldHostEffect;
-use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
-use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
-use crate::host::object::world_host_light::WorldHostLight;
-use crate::host::object::world_host_object::WorldHostObject;
-use crate::host::object::world_host_transform::WorldHostTransform;
+use crate::host::object::world_object_frame::WorldObjectFrame;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::level::streaming::objects::lighting::object_estimates::ObjectEstimates;
 
@@ -21,18 +15,8 @@ pub(crate) enum ObjectOrigin {
     provider: Arc<dyn WorldObjectProvider>,
     /// Last answered revision; `None` before the first.
     revision: Option<u64>,
-    /// Read buffer kept between reads, so reads stop allocating once grown.
-    read: Vec<WorldHostObject>,
-    /// Movable transform buffer kept between frames, like `read`.
-    transforms: Vec<WorldHostTransform>,
-    /// Animated objects' cycle buffer kept between frames, like `read`.
-    cycles: Vec<WorldHostCycle>,
-    /// The effects started and the lights standing this frame, kept between frames like `read`.
-    effects: Vec<WorldHostEffect>,
-    lights: Vec<WorldHostLight>,
-    /// The creatures bending the grass and the shots fired this frame, kept between frames like `read`.
-    grass_benders: Vec<WorldHostGrassBender>,
-    grass_shots: Vec<WorldHostGrassShot>,
+    /// This frame's read, kept between frames so reads stop allocating once grown.
+    frame: Box<WorldObjectFrame>,
     /// Lighting estimates of its objects, boxed so the host's state does not dwarf the spawn's.
     estimates: Box<ObjectEstimates>,
   },

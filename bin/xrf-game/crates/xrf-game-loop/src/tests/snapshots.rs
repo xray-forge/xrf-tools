@@ -64,56 +64,64 @@ fn reads_the_loops_time_at_its_latest_tick_while_held_stepping_or_not() {
   let snapshots: LoopSnapshots<TestFrame> = LoopSnapshots::new(Duration::from_millis(10));
   let now: Instant = Instant::now();
   let holds: Vec<LoopPauseReason> = vec![LoopPauseReason::new("developer")];
+  let read = || snapshots.read(now).expect("a frame was published");
 
   snapshots.set_pace(LoopPace::Paused {
     tick: 0,
     holds: holds.clone(),
   });
-
-  assert_eq!(snapshots.get_paused_at(), None, "nothing before the first frame");
-
   snapshots.publish(now, frame(250, 0.0));
 
-  assert_eq!(snapshots.get_paused_at(), Some(Duration::from_millis(2_500)));
+  assert_eq!(read().held_at, Some(Duration::from_millis(2_500)));
+  assert!(read().is_paused);
 
   snapshots.set_pace(LoopPace::Stepping { until: 252, holds });
   snapshots.publish(now, frame(251, 0.0));
 
-  assert_eq!(snapshots.get_paused_at(), Some(Duration::from_millis(2_510)));
+  // Stepping, the hold still stands, but nothing is held still.
+  assert_eq!(read().held_at, Some(Duration::from_millis(2_510)));
+  assert!(!read().is_paused);
 
   snapshots.set_pace(LoopPace::Running);
 
-  assert_eq!(snapshots.get_paused_at(), None, "nothing while it runs");
+  assert_eq!(read().held_at, None, "nothing while it runs");
 }
 
 #[test]
-fn draws_the_loops_time_between_its_frames_running_and_holds_it_paused() {
+fn draws_the_loops_time_between_its_frames_running_and_holds_it_and_its_frames_paused() {
   let snapshots: LoopSnapshots<TestFrame> = LoopSnapshots::new(Duration::from_millis(10));
   let at: Instant = Instant::now();
   let step: Duration = Duration::from_millis(10);
-
-  assert_eq!(snapshots.get_drawn_time(at), None, "nothing before the first frame");
 
   snapshots.publish(at, frame(100, 0.0));
   snapshots.publish(at + step, frame(101, 0.0));
 
   let halfway: Instant = at + step + Duration::from_millis(5);
-  let drawn: Duration = snapshots.get_drawn_time(halfway).expect("frames");
+  let running: LoopRead<TestFrame> = snapshots.read(halfway).expect("frames");
 
   assert!(
-    drawn.abs_diff(Duration::from_micros(1_005_000)) < Duration::from_micros(1),
-    "{drawn:?}"
+    running.drawn_time.abs_diff(Duration::from_micros(1_005_000)) < Duration::from_micros(1),
+    "{:?}",
+    running.drawn_time
   );
+  assert!(!running.is_paused);
 
   snapshots.set_pace(LoopPace::Paused {
     tick: 101,
     holds: vec![LoopPauseReason::new("developer")],
   });
 
-  // However long the hold stands, what fades by the loop's time holds with it.
+  // However long the hold stands, the latest tick is drawn whole, and what fades by the loop's time holds with it.
+  let paused: LoopRead<TestFrame> = snapshots.read(halfway).expect("frames");
+
+  assert_eq!(paused.alpha, 1.0);
+  assert_eq!(paused.drawn_time, Duration::from_millis(1_010));
   assert_eq!(
-    snapshots.get_drawn_time(halfway + Duration::from_secs(5)),
-    Some(Duration::from_millis(1_010))
+    snapshots
+      .read(halfway + Duration::from_secs(5))
+      .expect("frames")
+      .drawn_time,
+    Duration::from_millis(1_010)
   );
 }
 

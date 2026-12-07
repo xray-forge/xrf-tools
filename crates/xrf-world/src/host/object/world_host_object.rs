@@ -22,7 +22,7 @@ pub struct WorldHostObject {
   /// Cycle whose first frame poses the visual ([`crate::WorldLevelSource::read_spawn_models`]); `None` for `idle`. One
   /// visual in two poses is two models.
   pub pose: Option<Arc<str>>,
-  /// Whether it plays the cycles its provider names ([`crate::WorldObjectProvider::read_cycles`]), its skin kept for the
+  /// Whether it plays the cycles its provider names ([`crate::WorldObjectFrame::cycles`]), its skin kept for the
   /// renderer to pose, rather than standing in `pose`'s first frame.
   pub is_animated: bool,
   /// `XFORM` in renderer space: from the world, from the eye for a first-person object, or from its parent's bone when

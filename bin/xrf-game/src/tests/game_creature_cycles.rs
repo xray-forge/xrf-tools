@@ -12,7 +12,7 @@ use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkSt
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 use xrf_world::{
-  WorldHostCycle, WorldHostObject, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
+  WorldHostCycle, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
 };
 
 use crate::state::game_frame::GameFrame;
@@ -90,13 +90,14 @@ fn read_cycles(
 ) -> Vec<(String, f32, u64)> {
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(frames), visuals);
   let start: Instant = Instant::now();
-  let mut cycles: Vec<WorldHostCycle> = Vec::new();
+  let mut frame_read: WorldObjectFrame = WorldObjectFrame::default();
 
   frames.publish(start, frame(41, motion.clone()));
   frames.publish(start + TICK, frame(42, motion));
-  provider.read_cycles(start + TICK + TICK / 2, &mut cycles);
+  provider.read(start + TICK + TICK / 2, None, &mut frame_read);
 
-  cycles
+  frame_read
+    .cycles
     .into_iter()
     .map(|cycle| (cycle.motion.to_string(), cycle.rate, cycle.play))
     .collect()
@@ -117,7 +118,7 @@ fn cycles(expected: &[(&str, f32, u64)]) -> Vec<(String, f32, u64)> {
 fn places_a_creature_that_walks_animated() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), creature());
-  let mut objects: Vec<WorldHostObject> = Vec::new();
+  let mut read: WorldObjectFrame = WorldObjectFrame::default();
 
   frames.publish(
     Instant::now(),
@@ -125,10 +126,10 @@ fn places_a_creature_that_walks_animated() {
   );
 
   assert!(matches!(
-    provider.read(Instant::now(), None, &mut objects),
+    provider.read(Instant::now(), None, &mut read),
     WorldObjectRead::Changed { .. }
   ));
-  assert!(objects[0].is_animated);
+  assert!(read.objects[0].is_animated);
 }
 
 #[test]

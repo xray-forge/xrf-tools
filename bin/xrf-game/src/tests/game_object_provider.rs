@@ -14,7 +14,8 @@ use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_world::{
-  WorldHostObject, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
+  WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider,
+  WorldObjectRead,
 };
 
 use crate::state::game_frame::GameFrame;
@@ -131,10 +132,13 @@ impl ProviderRead {
 
 /// Reads `provider` with the `known` revision.
 fn read(provider: &GameObjectProvider, known: Option<u64>) -> ProviderRead {
-  let mut objects: Vec<WorldHostObject> = Vec::new();
-  let answer: WorldObjectRead = provider.read(Instant::now(), known, &mut objects);
+  let mut frame: WorldObjectFrame = WorldObjectFrame::default();
+  let answer: WorldObjectRead = provider.read(Instant::now(), known, &mut frame);
 
-  ProviderRead { answer, objects }
+  ProviderRead {
+    answer,
+    objects: frame.objects,
+  }
 }
 
 #[test]
@@ -351,11 +355,11 @@ fn publish_two(frames: &LoopSnapshots<GameFrame>, start: Instant, previous: Vec<
 
 /// Reads the movable transforms of `provider` at `now`.
 fn read_transforms(provider: &GameObjectProvider, now: Instant) -> Vec<WorldHostTransform> {
-  let mut transforms: Vec<WorldHostTransform> = Vec::new();
+  let mut frame: WorldObjectFrame = WorldObjectFrame::default();
 
-  provider.read_transforms(now, &mut transforms);
+  provider.read(now, None, &mut frame);
 
-  transforms
+  frame.transforms
 }
 
 /// Returns the instant `alpha` of the way from the latest of two frames published from `start` to the next tick.

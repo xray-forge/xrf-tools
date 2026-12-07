@@ -136,13 +136,7 @@ impl LevelObjects {
     self.origin = ObjectOrigin::Host {
       provider,
       revision: None,
-      read: Vec::new(),
-      transforms: Vec::new(),
-      cycles: Vec::new(),
-      effects: Vec::new(),
-      lights: Vec::new(),
-      grass_benders: Vec::new(),
-      grass_shots: Vec::new(),
+      frame: Box::default(),
       estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
     };
   }
@@ -159,26 +153,10 @@ impl LevelObjects {
     self.clear(updates, animation);
     self.origin = match std::mem::replace(&mut self.origin, ObjectOrigin::Spawn(None)) {
       ObjectOrigin::Spawn(_) => Self::read_spawn(&self.source, &self.workers),
-      ObjectOrigin::Host {
-        provider,
-        read,
-        transforms,
-        cycles,
-        effects,
-        lights,
-        grass_benders,
-        grass_shots,
-        ..
-      } => ObjectOrigin::Host {
+      ObjectOrigin::Host { provider, frame, .. } => ObjectOrigin::Host {
         provider,
         revision: None,
-        read,
-        transforms,
-        cycles,
-        effects,
-        lights,
-        grass_benders,
-        grass_shots,
+        frame,
         estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
       },
     };
@@ -307,8 +285,8 @@ impl LevelObjects {
     self.attach_objects(animation);
   }
 
-  /// Takes the spawn once read, or reads the provider and merges changes, then applies this frame's movable transforms.
-  /// All transform updates post in one batch.
+  /// Takes the spawn once read, or reads the provider's frame once, merging changed objects, then applies its movable
+  /// transforms and cues its cycles. All transform updates post in one batch.
   fn read_origin(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation, now: Instant) {
     let mut updated: Vec<StaticObjectTransform> = Vec::new();
 
@@ -321,20 +299,18 @@ impl LevelObjects {
       ObjectOrigin::Host {
         provider,
         revision,
-        read,
+        frame,
         ..
       } => {
-        read.clear();
+        frame.clear();
 
-        if let WorldObjectRead::Changed { revision: changed } = provider.read(now, *revision, read) {
+        if let WorldObjectRead::Changed { revision: changed } = provider.read(now, *revision, frame) {
           *revision = Some(changed);
           self.merge(updates, animation, &mut updated);
         }
 
-        self.read_transforms(now, &mut updated);
-        self.read_cycles(now, animation);
-        self.read_sockets(now);
-        self.read_grass(now);
+        self.apply_transforms(&mut updated);
+        self.cue_cycles(animation);
       }
     }
 
@@ -349,66 +325,23 @@ impl LevelObjects {
 
   /// Cues this frame's provider cycles on the animated objects standing; unknown keys and objects not standing are
   /// ignored.
-  fn read_cycles(&mut self, now: Instant, animation: &mut LevelAnimation) {
+  fn cue_cycles(&mut self, animation: &mut LevelAnimation) {
     let Self { origin, wanted, .. } = self;
-    let ObjectOrigin::Host { provider, cycles, .. } = origin else {
+    let ObjectOrigin::Host { frame, .. } = origin else {
       return;
     };
 
-    cycles.clear();
-    provider.read_cycles(now, cycles);
-
-    for cycle in cycles.drain(..) {
+    for cycle in frame.cycles.drain(..) {
       if let Some(handle) = Self::find_standing(wanted, cycle.key) {
         animation.cue(handle, cycle);
       }
     }
   }
 
-  /// Takes the effects the provider started since the last frame and reads the lights it stands this frame.
-  fn read_sockets(&mut self, now: Instant) {
-    let ObjectOrigin::Host {
-      provider,
-      effects,
-      lights,
-      ..
-    } = &mut self.origin
-    else {
-      return;
-    };
-
-    effects.clear();
-    provider.take_effects(effects);
-    lights.clear();
-    provider.read_lights(now, lights);
-  }
-
-  /// Reads the creatures the provider bends the grass by this frame and takes the shots it fired since the last.
-  fn read_grass(&mut self, now: Instant) {
-    let ObjectOrigin::Host {
-      provider,
-      grass_benders,
-      grass_shots,
-      ..
-    } = &mut self.origin
-    else {
-      return;
-    };
-
-    grass_benders.clear();
-    provider.read_grass_benders(now, grass_benders);
-    grass_shots.clear();
-    provider.take_grass_shots(grass_shots);
-  }
-
   /// The creatures bending the grass this frame and the shots fired; none from the level's spawn.
   pub(crate) fn list_grass(&self) -> (&[WorldHostGrassBender], &[WorldHostGrassShot]) {
     match &self.origin {
-      ObjectOrigin::Host {
-        grass_benders,
-        grass_shots,
-        ..
-      } => (grass_benders, grass_shots),
+      ObjectOrigin::Host { frame, .. } => (&frame.grass_benders, &frame.grass_shots),
       ObjectOrigin::Spawn(_) => (&[], &[]),
     }
   }
@@ -416,7 +349,7 @@ impl LevelObjects {
   /// The effects the provider started this frame and the lights it stands; none from the level's spawn.
   pub(crate) fn list_sockets(&self) -> (&[WorldHostEffect], &[WorldHostLight]) {
     match &self.origin {
-      ObjectOrigin::Host { effects, lights, .. } => (effects, lights),
+      ObjectOrigin::Host { frame, .. } => (&frame.effects, &frame.lights),
       ObjectOrigin::Spawn(_) => (&[], &[]),
     }
   }
@@ -454,28 +387,19 @@ impl LevelObjects {
 
   /// Applies this frame's provider transforms to movable objects, placed or not, and requests the lighting of those far
   /// from where it was estimated; static objects and unknown keys are ignored.
-  fn read_transforms(&mut self, now: Instant, updated: &mut Vec<StaticObjectTransform>) {
+  fn apply_transforms(&mut self, updated: &mut Vec<StaticObjectTransform>) {
     let Self {
       origin, wanted, models, ..
     } = self;
-    let ObjectOrigin::Host {
-      provider,
-      transforms,
-      estimates,
-      ..
-    } = origin
-    else {
+    let ObjectOrigin::Host { frame, estimates, .. } = origin else {
       return;
     };
-
-    transforms.clear();
-    provider.read_transforms(now, transforms);
 
     for WorldHostTransform {
       key,
       transform,
       is_teleport,
-    } in transforms.drain(..)
+    } in frame.transforms.drain(..)
     {
       let Ok(index) = wanted.binary_search_by_key(&key, |object| object.key) else {
         continue;
@@ -607,7 +531,7 @@ impl LevelObjects {
       is_unsettled,
       ..
     } = self;
-    let ObjectOrigin::Host { read, estimates, .. } = origin else {
+    let ObjectOrigin::Host { frame, estimates, .. } = origin else {
       return;
     };
     let mut release = |object: WantedObject, is_unsettled: &mut bool| {
@@ -621,7 +545,7 @@ impl LevelObjects {
 
     merged.clear();
 
-    for hosted in read.drain(..) {
+    for hosted in frame.objects.drain(..) {
       while let Some(gone) = before.next_if(|object| object.key < hosted.key) {
         release(gone, is_unsettled);
       }

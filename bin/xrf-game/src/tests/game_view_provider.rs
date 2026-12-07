@@ -63,7 +63,7 @@ fn starts_the_flight_where_the_actor_view_stands_and_flies_it_apart_from_the_act
   let read: LoopRead<GameFrame> = snapshots.read(at).expect("a frame");
   let before: MovementCamera = view.get_camera(&read, at);
 
-  assert!(camera_manager.follow_free(camera_manager.get_actor_camera(&snapshots, &read), at));
+  assert!(camera_manager.follow_free(camera_manager.get_actor_camera(&read), at));
 
   // Entered, the view stands where the actor's did: no cut.
   assert_eq!(view.get_camera(&read, at), before);
@@ -85,7 +85,7 @@ fn starts_the_flight_where_the_actor_view_stands_and_flies_it_apart_from_the_act
 
   assert_near(turned.position, Vec3::new(14.0, 5.0, 16.0));
   assert_near(turned.get_forward(), Vec3::X);
-  assert_eq!(camera_manager.get_actor_camera(&snapshots, &read), before);
+  assert_eq!(camera_manager.get_actor_camera(&read), before);
   assert_eq!(
     camera_manager.get_control_rotation().take_changed(),
     None,
@@ -214,9 +214,7 @@ fn draw_at(ticks: &[Vec3], start: Instant, now: Instant) -> Vec3 {
 
   let read: LoopRead<GameFrame> = snapshots.read(now).expect("a frame");
 
-  GameCameraManager::default()
-    .get_actor_camera(&snapshots, &read)
-    .position
+  GameCameraManager::default().get_actor_camera(&read).position
 }
 
 /// Returns the camera position at `then` between `ticks` from `start`.
@@ -264,7 +262,7 @@ fn draws_the_actor_view_between_the_two_latest_ticks_by_the_frames_instant_facin
   // rotation's turn, which no tick has taken, faced at once.
   let at: Instant = tick_at(start, 1) + TICK / 4;
   let read: LoopRead<GameFrame> = snapshots.read(at).expect("a frame");
-  let drawn: MovementCamera = camera_manager.get_actor_camera(&snapshots, &read);
+  let drawn: MovementCamera = camera_manager.get_actor_camera(&read);
 
   assert_near(drawn.position, Vec3::new(0.025, 0.005, 0.0));
   assert_near(
@@ -323,7 +321,7 @@ fn draws_a_camera_stood_far_off_there_at_once_without_sweeping_across_the_level(
   let draw = |at: Instant| -> Vec3 {
     let read: LoopRead<GameFrame> = snapshots.read(at).expect("a frame");
 
-    camera_manager.get_actor_camera(&snapshots, &read).position
+    camera_manager.get_actor_camera(&read).position
   };
 
   snapshots.publish(start, create_frame(1, walking));

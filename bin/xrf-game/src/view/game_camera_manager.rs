@@ -41,34 +41,24 @@ impl GameCameraManager {
     matches!(*self.lock(), GameViewTarget::FreeCamera(_))
   }
 
-  /// Returns the view camera at `now` from `read` of `snapshots`, by the view target.
-  pub fn get_camera(
-    &self,
-    snapshots: &LoopSnapshots<GameFrame>,
-    read: &LoopRead<GameFrame>,
-    now: Instant,
-  ) -> MovementCamera {
+  /// Returns the view camera at `now` from `read`, by the view target.
+  pub fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
     match self.get_view_target() {
-      GameViewTarget::Actor => self.get_actor_camera(snapshots, read),
+      GameViewTarget::Actor => self.get_actor_camera(read),
       GameViewTarget::FreeCamera(flight) => flight.get_camera(now),
     }
   }
 
-  /// Returns the view camera as drawn at `now` from `read` of `snapshots`: the view target's camera, with the camera
-  /// effects over the actor's. Only the view provider reads it, once a frame, since each read runs the effects on.
-  pub fn get_drawn_camera(
-    &self,
-    snapshots: &LoopSnapshots<GameFrame>,
-    read: &LoopRead<GameFrame>,
-    now: Instant,
-  ) -> MovementCamera {
+  /// Returns the view camera as drawn at `now` from `read`: the view target's camera, with the camera effects over the
+  /// actor's. Only the view provider reads it, once a frame, since each read runs the effects on.
+  pub fn get_drawn_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
     // One read of the target, so a target changed meanwhile never takes the actor's effects to a free camera.
     let view_target: GameViewTarget = self.get_view_target();
     let mut effects: MutexGuard<'_, GameCameraEffects> = self.effects.lock().unwrap_or_else(PoisonError::into_inner);
-    let seconds: f32 = effects.advance_to(now, snapshots.is_paused());
+    let seconds: f32 = effects.advance_to(now, read.is_paused);
 
     match view_target {
-      GameViewTarget::Actor => effects.apply(&self.get_actor_camera(snapshots, read), &read.latest, seconds),
+      GameViewTarget::Actor => effects.apply(&self.get_actor_camera(read), &read.latest, seconds),
       GameViewTarget::FreeCamera(flight) => flight.get_camera(now),
     }
   }
@@ -77,25 +67,23 @@ impl GameCameraManager {
   /// reader on another thread;
   /// `None` before the first loop frame.
   pub fn read_camera(&self, snapshots: &LoopSnapshots<GameFrame>, now: Instant) -> Option<MovementCamera> {
-    snapshots.read(now).map(|read| self.get_camera(snapshots, &read, now))
+    snapshots.read(now).map(|read| self.get_camera(&read, now))
   }
 
   /// Returns the actor eyes at `now` from `snapshots` as the view provider would draw them; `None` before the first
   /// loop frame.
   pub fn read_actor_camera(&self, snapshots: &LoopSnapshots<GameFrame>, now: Instant) -> Option<MovementCamera> {
-    snapshots.read(now).map(|read| self.get_actor_camera(snapshots, &read))
+    snapshots.read(now).map(|read| self.get_actor_camera(&read))
   }
 
-  /// Returns the actor eyes from `read` of `snapshots`, facing the current control rotation without delay turned by the
-  /// game's view (`GameFrame::view`), and leaning with the actor (`MovementCamera::leaned`). The position, the lean and
-  /// the view are interpolated a tick behind between the two latest ticks, so changes within a tick are drawn as they
-  /// happened. They hold at the latest tick when
-  /// the next is late, after a teleport between the two, and while the loop stands still.
-  pub fn get_actor_camera(&self, snapshots: &LoopSnapshots<GameFrame>, read: &LoopRead<GameFrame>) -> MovementCamera {
+  /// Returns the actor eyes from `read`, facing the current control rotation without delay turned by the game's view
+  /// (`GameFrame::view`), and leaning with the actor (`MovementCamera::leaned`). The position, the lean and the view are
+  /// interpolated a tick behind between the two latest ticks, so changes within a tick are drawn as they happened. They
+  /// hold at the latest tick when the next is late, after a teleport between the two, and while the loop is paused.
+  pub fn get_actor_camera(&self, read: &LoopRead<GameFrame>) -> MovementCamera {
     let previous: &GameFrame = &read.previous.state;
     let latest: &GameFrame = &read.latest.state;
-    let (position, lean, view): (Vec3, f32, ViewState) = if snapshots.is_paused() || !latest.is_moved_on_from(previous)
-    {
+    let (position, lean, view): (Vec3, f32, ViewState) = if read.is_paused || !latest.is_moved_on_from(previous) {
       (latest.camera.position, latest.lean, latest.view)
     } else {
       (

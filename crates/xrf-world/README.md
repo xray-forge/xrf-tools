@@ -60,10 +60,11 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
   lit them.
 - `set_object_provider(viewport, provider)` replaces the spawn with a host's `WorldObjectProvider`, as the game does for
   objects its simulation brings online. Current objects are removed and the spawn is not read again.
-- The provider is read on the render thread once per frame, under the world's lock. It appends every current object
-  (`WorldHostObject`: key, pick name, visual, transform and optional spawn group) in ascending key order with a
-  revision, or returns `Unchanged`, so the world merges only on new revisions. `Waiting` keeps the scene's objects
-  unloaded until the first answer.
+- The provider is read on the render thread once per frame, under the world's lock, through one `read` that fills a
+  `WorldObjectFrame`: the frame's transforms, animation cycles, effects, lights, grass benders and shots, all from one
+  sample of the host's state. It appends every current object (`WorldHostObject`: key, pick name, visual, transform and
+  optional spawn group) in ascending key order with a revision, or returns `Unchanged`, so the world merges only on new
+  revisions. `Waiting` fills nothing and keeps the scene's objects unloaded until the first answer.
 - Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
   spawn group, such as creatures, are always shown. A change of visual, transform, group, pick name or the bones it
   shows (`bone_visibility`) re-places the object. The scene keeps the provider across reopens and renderer restarts.

@@ -12,8 +12,8 @@ use xrf_math::glam::Mat4;
 use xrf_renderer::EngineSpace;
 use xrf_visual::VisualTransform;
 use xrf_world::{
-  WorldHostCycle, WorldHostEffect, WorldHostGrassBender, WorldHostGrassShot, WorldHostLight, WorldHostObject,
-  WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
+  WorldHostCycle, WorldHostGrassBender, WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey,
+  WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
 };
 
 use crate::state::game_frame::GameFrame;
@@ -148,22 +148,12 @@ impl GameObjectProvider {
       &VisualTransform::of_spawn(&Vector3d::from(pose.position), &Vector3d::from(pose.direction)).to_matrix(),
     )
   }
-}
 
-impl WorldObjectProvider for GameObjectProvider {
-  /// Reads nothing before the first loop frame. Objects stand where the latest tick left them.
-  fn read(&self, _: Instant, known: Option<u64>, objects: &mut Vec<WorldHostObject>) -> WorldObjectRead {
-    let Some(latest) = self.snapshots.get_latest() else {
-      return WorldObjectRead::Waiting;
-    };
-    let revision: u64 = self.get_revision(&latest);
-
-    if known == Some(revision) {
-      return WorldObjectRead::Unchanged;
-    }
-
-    objects.extend(latest.state.poses.iter().filter_map(|pose| {
-      let object_visual: Cow<'_, GameObjectVisual> = self.object_visuals.get_drawn(pose, latest.state.player)?;
+  /// Appends every unheld object of `latest` with an object visual, and the player hud's hands and weapon, keys
+  /// ascending.
+  fn append_objects(&self, latest: &GameFrame, objects: &mut Vec<WorldHostObject>) {
+    objects.extend(latest.poses.iter().filter_map(|pose| {
+      let object_visual: Cow<'_, GameObjectVisual> = self.object_visuals.get_drawn(pose, latest.player)?;
 
       Some(WorldHostObject {
         key: WorldObjectKey::new(pose.id.get_raw()),
@@ -180,23 +170,18 @@ impl WorldObjectProvider for GameObjectProvider {
     }));
 
     if let Some(hud) = &self.player_hud {
-      hud.append_objects(&latest.state, objects);
+      hud.append_objects(latest, objects);
     }
 
     // The poses are in id order, slot first; the world takes keys ascending by their raw value, generation first.
     objects.sort_unstable_by_key(|object| object.key);
-
-    WorldObjectRead::Changed { revision }
   }
 
-  /// Appends each drawn movable object's transform at `now` in one walk over both frames' poses: blended a tick behind
-  /// by the frames' factor, or the latest pose while the loop stands still. One teleported between the two frames, or
-  /// only in the latest, snaps there as a teleport.
-  fn read_transforms(&self, now: Instant, transforms: &mut Vec<WorldHostTransform>) {
-    let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
-      return;
-    };
-    let is_paused: bool = self.snapshots.is_paused();
+  /// Appends each drawn movable object's transform as `read` draws it at `now`, in one walk over both frames' poses:
+  /// blended a tick behind by the frames' factor, or the latest pose while the loop stands still. One teleported
+  /// between the two frames, or only in the latest, snaps there as a teleport.
+  fn append_transforms(&self, (read, now): (&LoopRead<GameFrame>, Instant), transforms: &mut Vec<WorldHostTransform>) {
+    let is_paused: bool = read.is_paused;
     let mut previous: Peekable<Iter<'_, GamePose>> = read.previous.state.poses.iter().peekable();
 
     for pose in &read.latest.state.poses {
@@ -234,13 +219,10 @@ impl WorldObjectProvider for GameObjectProvider {
     }
   }
 
-  /// Appends the cycles of each drawn creature that walks as the latest frame's motion names them, from the tick each
-  /// began on. Every rate is nothing while the game is paused.
-  fn read_cycles(&self, now: Instant, cycles: &mut Vec<WorldHostCycle>) {
-    let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
-      return;
-    };
-    let is_paused: bool = self.snapshots.is_paused();
+  /// Appends the cycles of each drawn creature that walks as `read`'s latest frame's motion names them, from the tick
+  /// each began on. Every rate is nothing while the game is paused.
+  fn append_cycles(&self, read: &LoopRead<GameFrame>, cycles: &mut Vec<WorldHostCycle>) {
+    let is_paused: bool = read.is_paused;
 
     for pose in &read.latest.state.poses {
       let Some(motion): Option<&CreatureMotion> = pose
@@ -261,50 +243,49 @@ impl WorldObjectProvider for GameObjectProvider {
     }
   }
 
-  /// Takes the effects the player's shots started at the muzzle.
-  fn take_effects(&self, effects: &mut Vec<WorldHostEffect>) {
-    if let Some(hud) = &self.player_hud {
-      hud.take_effects(effects);
-    }
-  }
-
-  /// Appends the flash of the player's last shot while it has not faded at the loop's time drawn at `now`, which a
-  /// held loop holds.
-  fn read_lights(&self, now: Instant, lights: &mut Vec<WorldHostLight>) {
-    if let (Some(hud), Some(latest), Some(drawn)) = (
-      &self.player_hud,
-      self.snapshots.get_latest(),
-      self.snapshots.get_drawn_time(now),
-    ) {
-      hud.append_lights((&latest.state, drawn), lights);
-    }
-  }
-
-  /// Appends each drawn creature that walks and has not died where the latest frame stands it, as each one moving
-  /// keeps a grass bender; the player bends the grass as the camera.
-  fn read_grass_benders(&self, now: Instant, benders: &mut Vec<WorldHostGrassBender>) {
-    let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
-      return;
-    };
-    let frame: &GameFrame = &read.latest.state;
-
+  /// Appends each drawn creature that walks and has not died where `latest` stands it, as each one moving keeps a grass
+  /// bender; the player bends the grass as the camera.
+  fn append_grass_benders(&self, latest: &GameFrame, benders: &mut Vec<WorldHostGrassBender>) {
     benders.extend(
-      frame
+      latest
         .poses
         .iter()
         .filter(|pose| pose.motion.as_ref().is_some_and(|motion| !motion.cycle.is_death()))
-        .filter(|pose| self.object_visuals.get_drawn(pose, frame.player).is_some())
+        .filter(|pose| self.object_visuals.get_drawn(pose, latest.player).is_some())
         .map(|pose| WorldHostGrassBender {
           key: pose.id.get_raw(),
           position: EngineSpace::mirror(pose.position),
         }),
     );
   }
+}
 
-  /// Takes the player's shots fired since the last take, pushing the grass ahead of the latest frame's eye.
-  fn take_grass_shots(&self, shots: &mut Vec<WorldHostGrassShot>) {
-    if let (Some(hud), Some(latest)) = (&self.player_hud, self.snapshots.get_latest()) {
-      hud.take_grass_shots(&latest.state, shots);
+impl WorldObjectProvider for GameObjectProvider {
+  /// Reads nothing before the first loop frame; else everything from one read of the loop at `now`, so the scene frame
+  /// draws one moment of it. Objects stand where the latest tick left them.
+  fn read(&self, now: Instant, known: Option<u64>, frame: &mut WorldObjectFrame) -> WorldObjectRead {
+    let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
+      return WorldObjectRead::Waiting;
+    };
+    let revision: u64 = self.get_revision(&read.latest);
+    let answer: WorldObjectRead = if known == Some(revision) {
+      WorldObjectRead::Unchanged
+    } else {
+      self.append_objects(&read.latest.state, &mut frame.objects);
+
+      WorldObjectRead::Changed { revision }
+    };
+
+    self.append_transforms((&read, now), &mut frame.transforms);
+    self.append_cycles(&read, &mut frame.cycles);
+    self.append_grass_benders(&read.latest.state, &mut frame.grass_benders);
+
+    if let Some(hud) = &self.player_hud {
+      hud.take_effects(&mut frame.effects);
+      hud.append_lights((&read.latest.state, read.drawn_time), &mut frame.lights);
+      hud.take_grass_shots(&read.latest.state, &mut frame.grass_shots);
     }
+
+    answer
   }
 }

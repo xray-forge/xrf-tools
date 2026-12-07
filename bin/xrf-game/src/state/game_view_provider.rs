@@ -48,13 +48,13 @@ impl GameViewProvider {
 
   /// Returns the view camera as drawn at `now` by the view target, with the actor view's camera effects.
   pub fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
-    self.camera_manager.get_drawn_camera(&self.snapshots, read, now)
+    self.camera_manager.get_drawn_camera(read, now)
   }
 
   /// Returns the world day at `read`: blended a tick behind at the latest factor, or held at the latest tick at zero
   /// rate while the loop stands still.
   pub fn get_clock(&self, read: &LoopRead<GameFrame>) -> WorldHostClock {
-    if self.snapshots.is_paused() {
+    if read.is_paused {
       return WorldHostClock {
         time: read.latest.state.time_of_day,
         rate: 0.0,
@@ -97,7 +97,7 @@ impl WorldViewProvider for GameViewProvider {
       clock: Some(self.get_clock(&read)),
       // As X-Ray's `Device.Pause` holds the timers and every emitter: a loop standing still holds the world it shows,
       // and each step moves it on by a tick.
-      pause: self.snapshots.get_paused_at().map(|at| WorldHostPause { at }),
+      pause: read.held_at.map(|at| WorldHostPause { at }),
     }
   }
 }

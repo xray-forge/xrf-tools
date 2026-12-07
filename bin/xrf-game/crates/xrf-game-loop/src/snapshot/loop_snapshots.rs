@@ -58,31 +58,42 @@ impl<F> LoopSnapshots<F> {
       .map(|published| Arc::clone(&published.frame))
   }
 
-  /// Returns what to draw at `now`, one tick behind the latest so it always falls between two frames. Late ticks hold
-  /// the latest frame, and a single frame is drawn as is.
+  /// Returns what to draw at `now`, one tick behind the latest so it always falls between two frames, with the pace
+  /// read under the frames' lock. Late ticks and a pause hold the latest frame, and a single frame is drawn as is.
   pub fn read(&self, now: Instant) -> Option<LoopRead<F>> {
-    let [previous, latest] = self.read_frames();
-    let latest: PublishedFrame<F> = latest?;
-    let Some(previous) = previous else {
-      return Some(LoopRead {
-        previous: Arc::clone(&latest.frame),
-        latest: latest.frame,
-        alpha: 1.0,
-        latest_at: latest.at,
-      });
+    let frames = self.lock_frames();
+    let (is_paused, is_running): (bool, bool) = {
+      let pace = self.pace.lock().unwrap_or_else(PoisonError::into_inner);
+
+      (pace.is_paused(), pace.is_running())
     };
+    let [previous, latest] = frames.clone();
+
+    drop(frames);
+
+    let latest: PublishedFrame<F> = latest?;
+    let previous: PublishedFrame<F> = previous.unwrap_or_else(|| latest.clone());
     let step: Duration = latest.at.saturating_duration_since(previous.at);
-    let alpha: f32 = if step.is_zero() {
+    let alpha: f32 = if is_paused || step.is_zero() {
       1.0
     } else {
       (now.saturating_duration_since(latest.at).as_secs_f32() / step.as_secs_f32()).min(1.0)
     };
+    let held_at: Option<Duration> = (!is_running).then(|| self.get_time_of(latest.frame.tick));
+    let drawn_time: Duration = held_at.unwrap_or_else(|| {
+      let from: Duration = self.get_time_of(previous.frame.tick);
+
+      from + self.get_time_of(latest.frame.tick).saturating_sub(from).mul_f32(alpha)
+    });
 
     Some(LoopRead {
       previous: previous.frame,
       latest: latest.frame,
       alpha,
       latest_at: latest.at,
+      is_paused,
+      held_at,
+      drawn_time,
     })
   }
 
@@ -96,22 +107,10 @@ impl<F> LoopSnapshots<F> {
     self.pace.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 
-  /// Returns whether the loop is held at a tick with no step running; the latest tick is then drawn without
-  /// interpolation.
+  /// Returns whether the loop is held at a tick with no step running, for a status read; what draws a frame reads
+  /// [`LoopRead::is_paused`] with its frames instead.
   pub fn is_paused(&self) -> bool {
     self.pace.lock().unwrap_or_else(PoisonError::into_inner).is_paused()
-  }
-
-  /// Returns the loop's own time while a hold stands, stepping or not: the latest tick's, so a step moves it on by
-  /// exactly its ticks. `None` while it runs or before its first frame.
-  pub fn get_paused_at(&self) -> Option<Duration> {
-    if self.get_pace().is_running() {
-      return None;
-    }
-
-    let tick: u64 = self.lock_frames()[1].as_ref()?.frame.tick;
-
-    Some(self.get_time_of(tick))
   }
 
   /// Returns the loop's own time at `tick`: that many steps from its start.
@@ -119,20 +118,6 @@ impl<F> LoopSnapshots<F> {
     let nanoseconds: u128 = self.step.as_nanos() * u128::from(tick);
 
     Duration::from_nanos(u64::try_from(nanoseconds).unwrap_or(u64::MAX))
-  }
-
-  /// Returns the loop's own time drawn at `now`: between the two frames `read` blends while it runs, the latest tick's
-  /// while a hold stands, so what fades by it holds with the loop. `None` before the first frame.
-  pub fn get_drawn_time(&self, now: Instant) -> Option<Duration> {
-    if let Some(paused_at) = self.get_paused_at() {
-      return Some(paused_at);
-    }
-
-    let read: LoopRead<F> = self.read(now)?;
-    let previous: Duration = self.get_time_of(read.previous.tick);
-    let latest: Duration = self.get_time_of(read.latest.tick);
-
-    Some(previous + latest.saturating_sub(previous).mul_f32(read.alpha))
   }
 
   /// Returns the last published tick costs: every span named from the start, latest times from the first tick, and

@@ -55,6 +55,7 @@ pub use crate::host::object::world_host_light::WorldHostLight;
 pub use crate::host::object::world_host_object::WorldHostObject;
 pub use crate::host::object::world_host_socket::WorldHostSocket;
 pub use crate::host::object::world_host_transform::WorldHostTransform;
+pub use crate::host::object::world_object_frame::WorldObjectFrame;
 pub use crate::host::object::world_object_key::WorldObjectKey;
 pub use crate::host::object::world_object_mobility::WorldObjectMobility;
 pub use crate::host::object::world_object_provider::WorldObjectProvider;
