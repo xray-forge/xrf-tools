@@ -17,9 +17,20 @@ xrf-fs = { workspace = true }
 xrf-lzhuf = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 serde_json = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-testing = { workspace = true }
+
+# Reading, writing, detecting and editing a texture descriptor, once per `.thm` a survey or build reads.
+[[bench]]
+name = "descriptor"
+harness = false
+
+# A preview's decode and encode, and the SDK's other thumbnails read.
+[[bench]]
+name = "thumbnails"
+harness = false
 
 [lints]
 workspace = true

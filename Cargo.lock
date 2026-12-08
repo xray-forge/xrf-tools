@@ -10401,6 +10401,7 @@ dependencies = [
 name = "xrf-thm"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "image",
  "serde",
  "serde_json",
