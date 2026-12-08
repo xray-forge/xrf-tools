@@ -10,12 +10,9 @@ pub(crate) struct DltxProvenance {
 }
 
 impl DltxProvenance {
-  pub(crate) fn record(&mut self, section: &Arc<str>, key: &Arc<str>, origin: DltxFieldOrigin) {
-    self
-      .origins
-      .entry(Arc::clone(section))
-      .or_default()
-      .insert(Arc::clone(key), origin);
+  /// Records where every field of one resolved section came from, replacing any earlier answer for it.
+  pub(crate) fn record_section(&mut self, section: Arc<str>, origins: BTreeMap<Arc<str>, DltxFieldOrigin>) {
+    self.origins.insert(section, origins);
   }
 
   /// Drops a whole section, for one deleted after everything resolved.
@@ -23,7 +20,13 @@ impl DltxProvenance {
     self.origins.remove(section);
   }
 
+  /// Every section's fields with where each came from, sections and keys in name order.
+  pub(crate) fn iter(&self) -> impl Iterator<Item = (&Arc<str>, &BTreeMap<Arc<str>, DltxFieldOrigin>)> {
+    self.origins.iter()
+  }
+
   /// Where one field came from.
+  #[cfg(test)]
   pub(crate) fn get(&self, section: &str, key: &str) -> Option<&DltxFieldOrigin> {
     self.origins.get(section).and_then(|fields| fields.get(key))
   }

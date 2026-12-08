@@ -93,6 +93,11 @@ impl Section {
     self.data.insert(Arc::from(key.as_ref()), Arc::from(value.as_ref()));
   }
 
+  /// Make room for `additional` more fields, for a caller that knows how many it is about to insert.
+  pub fn reserve(&mut self, additional: usize) {
+    self.data.reserve(additional);
+  }
+
   /// Insert a field whose text is already held, sharing that allocation rather than making another.
   pub fn insert_shared(&mut self, key: Arc<str>, value: Arc<str>) {
     self.data.insert(key, value);

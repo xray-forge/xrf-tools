@@ -35,8 +35,6 @@ pub(crate) struct DltxResolver<'a> {
   /// Keys an override's `!key` removed, which stops a later list operation creating them again where no parent gives
   /// them back.
   deleted_fields: HashMap<String, HashSet<Arc<str>>>,
-  /// Parents left as declared, after override edits, per section.
-  effective_parents: HashMap<String, Vec<String>>,
   diagnostics: Vec<DltxDiagnostic>,
   provenance: DltxProvenance,
   /// Whether to record where each field came from, which only a caller that will read it should pay for.
@@ -52,7 +50,6 @@ impl<'a> DltxResolver<'a> {
     Self {
       deleted_fields: HashMap::new(),
       diagnostics: Vec::new(),
-      effective_parents: HashMap::new(),
       empty: Arc::from(""),
       is_recording_provenance: false,
       text: LtxTextInterner::default(),
@@ -88,23 +85,22 @@ impl<'a> DltxResolver<'a> {
 
     self.report_orphan_overrides();
 
-    let mut sections: BTreeMap<Arc<str>, BTreeMap<Arc<str>, Arc<str>>> = BTreeMap::new();
-
     // Sorted by section name and by key, which is the order the engine's own container ends up in. Not the authored
-    // order: a resolved DLTX document is a lookup table, and reproducing its order is part of matching it.
-    for (section, fields) in &self.resolved {
-      if self.loaded.deleted_sections.contains(&**section) {
-        continue;
-      }
-
-      sections.insert(
-        Arc::clone(section),
-        fields
+    // order: a resolved DLTX document is a lookup table, and reproducing its order is part of matching it. Collected
+    // rather than inserted, so the sections are sorted once and the tree built in one pass.
+    let sections: BTreeMap<Arc<str>, BTreeMap<Arc<str>, Arc<str>>> = self
+      .resolved
+      .iter()
+      .filter(|(section, _)| !self.loaded.deleted_sections.contains(&***section))
+      .map(|(section, fields)| {
+        let values: BTreeMap<Arc<str>, Arc<str>> = fields
           .iter()
           .map(|(key, item)| (Arc::clone(key), item.to_resolved_value(&self.empty)))
-          .collect(),
-      );
-    }
+          .collect();
+
+        (Arc::clone(section), values)
+      })
+      .collect();
 
     for section in &self.loaded.deleted_sections {
       self.provenance.forget_section(section);
@@ -148,11 +144,15 @@ impl<'a> DltxResolver<'a> {
       self.prepare_parent(section, parent);
       self.resolve_section(parent)?;
 
-      // Folded left, so a later parent overrides an earlier one. By reference: cloning the parent's whole map built a
-      // second copy of every field it holds before a single one was folded in, on every edge of the tree.
+      // Folded left, so a later parent overrides an earlier one. The first parent is copied whole, which a tree map
+      // does node by node without comparing a key; each later one is folded in by reference.
       if let Some(resolved) = self.resolved.get(parent.as_str()) {
-        for (key, item) in resolved {
-          inherited.insert(Arc::clone(key), item.clone());
+        if inherited.is_empty() {
+          inherited = resolved.clone();
+        } else {
+          for (key, item) in resolved {
+            inherited.insert(Arc::clone(key), item.clone());
+          }
         }
       }
     }
@@ -175,24 +175,35 @@ impl<'a> DltxResolver<'a> {
       }
     }
 
-    let mut result: ResolvedSection = inherited;
+    // A section without parents is its own fields, kept as built rather than inserted again one by one.
+    let mut result: ResolvedSection = if inherited.is_empty() {
+      own.fields
+    } else {
+      let mut result: ResolvedSection = inherited;
 
-    for (key, item) in own.fields {
-      result.insert(key, item);
-    }
+      for (key, item) in own.fields {
+        result.insert(key, item);
+      }
+
+      result
+    };
 
     // The list pass rewrites the item it stores back, so it reports the authored statements separately: a merged list
     // holds a plain value, and reading the operation off it would say every append was an assignment.
     let appended: BTreeMap<Arc<str>, DltxFieldOrigin> = self.apply_list_operations(section, &mut result);
 
     if self.is_recording_provenance {
-      for (key, item) in &result {
-        self.provenance.record(
-          &handle,
-          key,
-          appended.get(key).cloned().unwrap_or_else(|| DltxFieldOrigin::of(item)),
-        );
-      }
+      self.provenance.record_section(
+        Arc::clone(&handle),
+        result
+          .iter()
+          .map(|(key, item)| {
+            let origin: DltxFieldOrigin = appended.get(key).cloned().unwrap_or_else(|| DltxFieldOrigin::of(item));
+
+            (Arc::clone(key), origin)
+          })
+          .collect(),
+      );
     }
 
     self.visiting.pop();
@@ -204,11 +215,8 @@ impl<'a> DltxResolver<'a> {
   /// The parents a section actually inherits, after the override headers have edited the list.
   ///
   /// Override-declared parents are appended, so they outrank every base-declared one, and a `!name` token removes.
-  fn resolve_parent_list(&mut self, section: &str) -> Vec<String> {
-    if let Some(cached) = self.effective_parents.get(section) {
-      return cached.clone();
-    }
-
+  /// Asked once per section, since a resolved section is never resolved again.
+  fn resolve_parent_list(&self, section: &str) -> Vec<String> {
     let mut tokens: Vec<String> = self.loaded.base_parents.get(section).cloned().unwrap_or_default();
 
     for token in self.loaded.override_parents.get(section).cloned().unwrap_or_default() {
@@ -224,14 +232,9 @@ impl<'a> DltxResolver<'a> {
       }
     }
 
-    let parents: Vec<String> = tokens
-      .into_iter()
-      .filter(|token| !token.starts_with('!'))
-      .collect::<Vec<String>>();
+    tokens.retain(|token| !token.starts_with('!'));
 
-    self.effective_parents.insert(String::from(section), parents.clone());
-
-    parents
+    tokens
   }
 
   /// Makes sure a named parent can be resolved, reporting it when the engine would have fabricated one.
@@ -263,31 +266,25 @@ impl<'a> DltxResolver<'a> {
 
   /// One section's own fields: its base contents with its overrides applied, and the keys a `!key` took out of them.
   fn merge_base_with_overrides(&mut self, section: &str) -> OwnFields {
-    let mut merged: ResolvedSection = ResolvedSection::new();
     let mut deleted: BTreeMap<Arc<str>, Arc<str>> = BTreeMap::new();
+    let mut fields: Vec<(Arc<str>, DltxItem)> = Vec::new();
 
+    // One winner per key, so a `!key` that wins in a plain section has nothing of the section's own to take: it records
+    // no deletion a later list operation honours, and it takes nothing from the parents either, since `MergeSections`
+    // keeps a parent's value over the marker (`Xr_ini.cpp`).
     for item in Self::rank(self.loaded.base.get(section)) {
       match item.operation {
-        // A `!key` in a plain section records no deletion, so a later list operation can still revive it, and it takes
-        // nothing from the parents: `MergeSections` keeps a parent's value over the marker (`Xr_ini.cpp`).
         LtxKeyOperation::Delete => {
-          merged.remove(&item.key);
           deleted.insert(Arc::clone(&item.key), Arc::clone(&item.filename));
         }
-        _ => {
-          merged.insert(Arc::clone(&item.key), item);
-        }
+        _ => fields.push((Arc::clone(&item.key), item.clone())),
       }
     }
 
-    let Some(overrides) = self.loaded.overrides.get(section) else {
-      return OwnFields {
-        fields: merged,
-        deleted,
-      };
-    };
+    // Ranked in key order, so the map is built in one pass rather than by an insert per field.
+    let mut merged: ResolvedSection = fields.into_iter().collect();
 
-    for item in Self::rank(Some(overrides)) {
+    for item in Self::rank(self.loaded.overrides.get(section)) {
       match item.operation {
         LtxKeyOperation::Delete => {
           merged.remove(&item.key);
@@ -300,7 +297,7 @@ impl<'a> DltxResolver<'a> {
             .insert(Arc::clone(&item.key));
         }
         _ => {
-          merged.insert(Arc::clone(&item.key), item);
+          merged.insert(Arc::clone(&item.key), item.clone());
         }
       }
     }
@@ -311,32 +308,22 @@ impl<'a> DltxResolver<'a> {
     }
   }
 
-  /// One winner per key: lowest depth, then the latest position within that file.
+  /// One winner per key, in key order: lowest depth, then the latest position within that file.
   ///
   /// The engine sorts by key, then depth ascending, then insertion index descending, and keeps the first of each key
   /// group (`Xr_ini.cpp`). The consequence worth knowing: a root file beats a file it includes for the same
   /// key regardless of which line came first.
-  fn rank(items: Option<&Vec<DltxItem>>) -> Vec<DltxItem> {
-    let mut winners: BTreeMap<Arc<str>, DltxItem> = BTreeMap::new();
+  fn rank(items: Option<&Vec<DltxItem>>) -> Vec<&DltxItem> {
+    let mut ranked: Vec<&DltxItem> = items.into_iter().flatten().collect();
 
-    for item in items.into_iter().flatten() {
-      let is_better: bool = match winners.get(&item.key) {
-        None => true,
-        Some(existing) => {
-          item.depth < existing.depth
-            || (item.depth == existing.depth && item.insertion_index > existing.insertion_index)
-        }
-      };
-
-      if is_better {
-        winners.insert(Arc::clone(&item.key), item.clone());
-      }
-    }
-
-    // Back into load order, so a caller reads them as written rather than alphabetically.
-    let mut ranked: Vec<DltxItem> = winners.into_values().collect();
-
-    ranked.sort_by_key(|item| (item.depth, item.insertion_index));
+    ranked.sort_unstable_by(|left, right| {
+      left
+        .key
+        .cmp(&right.key)
+        .then(left.depth.cmp(&right.depth))
+        .then(right.insertion_index.cmp(&left.insertion_index))
+    });
+    ranked.dedup_by(|later, first| later.key == first.key);
 
     ranked
   }

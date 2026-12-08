@@ -122,6 +122,8 @@ impl DltxDialect {
 
       // Shared rather than inserted as text: the loader interned every key and value once, and `insert` would
       // allocate a second copy of each - two per field, over half a million of them on an Anomaly root.
+      target.reserve(fields.len());
+
       for (key, value) in fields {
         target.insert_shared(Arc::clone(key), Arc::clone(value));
       }
@@ -152,20 +154,19 @@ impl DltxDialect {
     let mut provenance: LtxProvenance = LtxProvenance::default();
 
     // Every name here is already a handle the loader interned - the section, the key, and the winning file - so this
-    // fold copies nothing and only decides what belongs where.
-    for (section, fields) in &resolved.sections {
-      for key in fields.keys() {
-        if let Some(origin) = resolved.provenance.get(section, key) {
-          provenance.insert(
-            Arc::clone(section),
-            Arc::clone(key),
-            LtxFieldOrigin::Loaded {
-              depth: origin.depth,
-              file: Arc::clone(&origin.file),
-              operation: Box::from(origin.operation.as_prefix()),
-            },
-          );
-        }
+    // fold copies nothing and only decides what belongs where. The record holds exactly the resolved fields: a deleted
+    // section was forgotten, and a fabricated parent has no fields to explain.
+    for (section, origins) in resolved.provenance.iter() {
+      for (key, origin) in origins {
+        provenance.insert(
+          Arc::clone(section),
+          Arc::clone(key),
+          LtxFieldOrigin::Loaded {
+            depth: origin.depth,
+            file: Arc::clone(&origin.file),
+            operation: Box::from(origin.operation.as_prefix()),
+          },
+        );
       }
     }
 

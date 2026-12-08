@@ -346,6 +346,29 @@ fn a_later_line_in_one_file_wins_over_an_earlier_one() -> XrfResult {
 }
 
 #[test]
+fn a_field_after_an_include_stays_in_the_section_open_before_it() -> XrfResult {
+  let resolved: DltxResolveResult = resolve(
+    "system.ltx",
+    &[
+      (
+        "system.ltx",
+        "[s]\nkey = first\n#include \"included.ltx\"\nkey = second\nafter = 1\n",
+      ),
+      ("included.ltx", "![s]\ninside = 2\n\n[t]\nother = 3\n"),
+    ],
+  )?;
+
+  // The include opened sections of its own, yet the lines after it still belong to `[s]`, later than the line before.
+  assert_eq!(resolved.get("s", "key"), Some("second"));
+  assert_eq!(resolved.get("s", "after"), Some("1"));
+  assert_eq!(resolved.get("s", "inside"), Some("2"));
+  assert_eq!(resolved.get("t", "other"), Some("3"));
+  assert_eq!(resolved.get("t", "after"), None);
+
+  Ok(())
+}
+
+#[test]
 fn a_child_inherits_its_parent_and_overrides_what_it_declares() -> XrfResult {
   let resolved: DltxResolveResult = resolve(
     "system.ltx",
