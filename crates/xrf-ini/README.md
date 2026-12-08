@@ -47,7 +47,10 @@ A format is a plain struct, so a caller with other conventions can build its own
 `IniFormat::XRAY_SAVE_AS` matches the engine's and SDK's `CInifile::save_as` (`xrCore/xr_ini.cpp`); the Level Editor
 saves its scenes and text parts this way. A file `save_as` wrote reads as the engine reads it:
 
-- A value may be a double-quoted string spanning lines, as a spawn object's custom data is.
+- A value may be a double-quoted string spanning lines, as a spawn object's custom data is. Its lines are kept as
+  written, where `Load` reads them through `IReader::r_string`, which skips every line end in a row: the engine drops
+  blank lines straight after the key's line, keeps one of several blank lines in a row, and cuts the key's line at a
+  `;`, its closing quote being on a later line.
 - A key set twice in a section keeps its last value, which other tools' scenes need (bardak's converter writes a glow's
   `flags` twice). Each dropped value is listed in `IniFile::overridden()` and left out of a write.
 
