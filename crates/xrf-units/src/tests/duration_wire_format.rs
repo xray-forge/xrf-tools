@@ -11,7 +11,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// A field declaration of a duration type, which is what needs the attribute.
+/// A field declaration whose type holds a `Duration` anywhere, bare, optional or in a sequence, which is what needs
+/// the attribute.
 fn get_duration_field_name(line: &str) -> Option<&str> {
   let declaration: &str = line.trim();
   let declaration: &str = declaration.strip_prefix("pub ").unwrap_or(declaration);
@@ -21,7 +22,28 @@ fn get_duration_field_name(line: &str) -> Option<&str> {
     return None;
   }
 
-  matches!(rest, "Duration," | "Option<Duration>,").then_some(name)
+  // A struct literal's field, `took: Duration::ZERO,` or `took: Some(elapsed),`, is a value, not a declaration.
+  if rest.contains('(') || rest.contains("Duration::") {
+    return None;
+  }
+
+  rest
+    .split(|char: char| !(char.is_ascii_alphanumeric() || char == '_'))
+    .any(|token| token == "Duration")
+    .then_some(name)
+}
+
+#[test]
+fn test_finds_a_duration_in_any_field_type() {
+  assert_eq!(get_duration_field_name("  pub took: Duration,"), Some("took"));
+  assert_eq!(get_duration_field_name("  took: Option<Duration>,"), Some("took"));
+  assert_eq!(get_duration_field_name("  runs: Vec<Duration>,"), Some("runs"));
+  assert_eq!(get_duration_field_name("  parts: [Duration; 4],"), Some("parts"));
+  assert_eq!(get_duration_field_name("  took: std::time::Duration,"), Some("took"));
+  assert_eq!(get_duration_field_name("  stats: DurationStats,"), None);
+  assert_eq!(get_duration_field_name("  count: u64,"), None);
+  assert_eq!(get_duration_field_name("  took: Duration::ZERO,"), None);
+  assert_eq!(get_duration_field_name("  took: Some(Duration::from_millis(7)),"), None);
 }
 
 fn collect_sources(directory: &Path, sources: &mut Vec<PathBuf>) {
@@ -108,7 +130,8 @@ fn every_serialized_duration_is_a_millisecond_count() {
     unannotated.is_empty(),
     "these serialized durations would emit a `{{ secs, nanos }}` object instead of a millisecond \
      count. Add `#[serde(with = \"xrf_units::duration_ms\")]`, or \
-     `#[serde(with = \"xrf_units::optional_duration_ms\")]` for an `Option`:\n  {}",
+     `#[serde(with = \"xrf_units::optional_duration_ms\")]` for an `Option`; a sequence needs a helper in \
+     `xrf-units` first:\n  {}",
     unannotated.join("\n  ")
   );
 }

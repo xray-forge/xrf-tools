@@ -6,9 +6,9 @@ The workspace's units: durations as whole milliseconds on the wire, sizes as byt
 ## Durations
 
 Runtime durations are `Duration`. A serialized one is whole `u64` milliseconds, through
-`#[serde(with = "xrf_units::duration_ms")]`, `optional_duration_ms` (`null` when unmeasured) or `duration_ms_vec`.
-[A workspace scan](src/tests/duration_wire_format.rs) fails for a `Duration` or `Option<Duration>` field of a
-`Serialize` type without one of these.
+`#[serde(with = "xrf_units::duration_ms")]` or `optional_duration_ms` (`null` when unmeasured).
+[A workspace scan](src/tests/duration_wire_format.rs) fails for any field of a `Serialize` type that holds a
+`Duration` without one of these; a sequence of durations needs a helper here first.
 
 ```rust
 use std::time::Duration;
