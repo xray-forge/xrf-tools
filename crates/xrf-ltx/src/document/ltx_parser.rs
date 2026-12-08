@@ -453,6 +453,15 @@ impl LtxParser<'_> {
       Some((key, value)) => (key.trim(), Some(value.trim())),
     };
 
+    // `CInifile::Load` drops a field with no name without a word, so the line is a mistake the config means to fix.
+    if key.is_empty() && value.is_some() {
+      return Err(XrfError::syntax(
+        span.get_line(),
+        span.get_column(),
+        "Field has no name before '=', and the engine drops the line",
+      ));
+    }
+
     // The line is cut already, so its value's quotes are what the engine keeps.
     if self.is_in_section && value.is_some_and(|value| value.bytes().filter(|&byte| byte == b'"').count() % 2 == 1) {
       return Err(XrfError::syntax(

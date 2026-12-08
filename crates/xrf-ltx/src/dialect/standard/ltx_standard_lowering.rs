@@ -54,10 +54,6 @@ impl<'a> LtxStandardLowering<'a> {
       return Err(Self::new_patch_operation_error(item));
     }
 
-    if item.is_nameless_field() {
-      return Ok(());
-    }
-
     match &item.kind {
       // Carried for formatting and for an editor, and spent by nothing here.
       LtxItemKind::Comment { .. } => {}

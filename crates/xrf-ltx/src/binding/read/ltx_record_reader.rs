@@ -212,10 +212,6 @@ where
       return Err(LtxStandardLowering::new_patch_operation_error(item));
     }
 
-    if item.is_nameless_field() {
-      return Ok(());
-    }
-
     match &item.kind {
       LtxItemKind::Comment { .. } => {}
 

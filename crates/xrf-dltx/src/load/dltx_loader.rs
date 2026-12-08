@@ -81,10 +81,6 @@ impl<'a> DltxLoader<'a> {
     let mut current: Option<DltxTarget> = None;
 
     for item in document.get_items() {
-      if item.is_nameless_field() {
-        continue;
-      }
-
       match &item.kind {
         LtxItemKind::Comment { .. } => {}
 

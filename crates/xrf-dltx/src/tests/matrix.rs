@@ -626,17 +626,14 @@ fn a_tree_with_no_mod_files_resolves_the_same_as_its_base() -> XrfResult {
 }
 
 #[test]
-fn a_field_line_without_a_name_reaches_no_section() -> XrfResult {
-  let resolved: DltxResolveResult = resolve(
+fn a_field_line_without_a_name_is_an_error() {
+  let error = resolve(
     "system.ltx",
     &[
-      ("system.ltx", "[wpn_ak74]\n= 1\ncost = 4000\n"),
+      ("system.ltx", "[wpn_ak74]\ncost = 4000\n"),
       ("mod_system_a.ltx", "![wpn_ak74]\n= 2\n"),
     ],
-  )?;
+  );
 
-  assert_eq!(resolved.get("wpn_ak74", ""), None);
-  assert_eq!(resolved.get("wpn_ak74", "cost"), Some("4000"));
-
-  Ok(())
+  assert!(error.is_err());
 }
