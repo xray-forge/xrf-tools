@@ -410,6 +410,28 @@ fn refuses_a_section_that_inherits_itself() {
   assert!(error.contains("cannot inherit self"), "{error}");
 }
 
+// A cycle through other sections is refused as one through itself is, naming the chain, rather than recursing until
+// the stack runs out.
+#[test]
+fn refuses_sections_that_inherit_each_other() {
+  for (text, chain) in [
+    ("[a]:b\n[b]:a\n", "a -> b -> a"),
+    ("[a]:b\n[b]:c\n[c]:a\n", "a -> b -> c -> a"),
+    ("[leaf]:a\n[a]:b\n[b]:a\n", "a -> b -> a"),
+  ] {
+    let error: String = Ltx::read_from_str(text)
+      .expect("parsing records the parents")
+      .into_inherited()
+      .expect_err("a cycle to be refused")
+      .to_string();
+
+    assert!(
+      error.contains(&format!("Inheritance cycle: {chain};")),
+      "{text:?}: {error}"
+    );
+  }
+}
+
 #[test]
 fn a_later_parent_wins_over_an_earlier_one_and_own_keys_win_over_both() -> XrfResult {
   let ltx: Ltx = Ltx::read_from_str(

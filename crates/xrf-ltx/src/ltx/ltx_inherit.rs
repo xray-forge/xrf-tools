@@ -20,6 +20,8 @@ pub(crate) struct LtxInheritConvertor {
   /// Built alongside the fields rather than reconstructed afterwards, because after inheritance a copied field is
   /// indistinguishable from a written one - that is the whole point of the copy.
   attributions: Option<HashMap<String, SectionAttribution>>,
+  /// The sections whose parents are being resolved, outermost first, so a parent already among them is a cycle.
+  resolving: Vec<String>,
 }
 
 impl LtxInheritConvertor {
@@ -31,6 +33,7 @@ impl LtxInheritConvertor {
   fn new_recording() -> Self {
     Self {
       attributions: Some(Default::default()),
+      ..Self::default()
     }
   }
 
@@ -185,6 +188,8 @@ impl LtxInheritConvertor {
         .map(|parent| ltx.get_stored_name(parent).into_owned())
         .collect();
 
+      self.resolving.push(String::from(section_name));
+
       for inherited in &parents {
         if section_name == inherited {
           return Err(XrfError::invalid(format!(
@@ -192,8 +197,23 @@ impl LtxInheritConvertor {
           )));
         }
 
+        // The engine never meets a cycle: it resolves a parent when it reads the header, so one declared after its
+        // child fails to load first.
+        if let Some(start) = self.resolving.iter().position(|it| it == inherited) {
+          let mut chain: Vec<&str> = self.resolving[start..].iter().map(String::as_str).collect();
+
+          chain.push(inherited);
+
+          return Err(XrfError::invalid(format!(
+            "Inheritance cycle: {}; the engine refuses to load it",
+            chain.join(" -> ")
+          )));
+        }
+
         self.inherit_section(ltx, destination, inherited)?;
       }
+
+      self.resolving.pop();
 
       let mut new_props: Section = Default::default();
 
