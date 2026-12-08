@@ -76,9 +76,19 @@ impl ArchiveDescriptorTable {
   pub(crate) fn write_to(&self, writer: &mut impl Write) -> XrfResult<u64> {
     let (chunk_id, payload): (u32, Cow<'_, [u8]>) = self.to_chunk()?;
 
+    Self::write_chunk(writer, chunk_id, &payload)
+  }
+
+  /// Write the table as chunk 1 uncompressed, as a volume without metadata needs it: `CLocatorAPI::LoadArchive` takes a
+  /// compressed table there for an enciphered one and cannot read it.
+  pub(crate) fn write_plain_to(&self, writer: &mut impl Write) -> XrfResult<u64> {
+    Self::write_chunk(writer, CHUNK_ID_FILE_DESCRIPTORS, &self.rows)
+  }
+
+  fn write_chunk(writer: &mut impl Write, chunk_id: u32, payload: &[u8]) -> XrfResult<u64> {
     writer.write_all(&chunk_id.to_le_bytes())?;
     writer.write_all(&u32::narrow(payload.len(), "archive descriptor chunk")?.to_le_bytes())?;
-    writer.write_all(&payload)?;
+    writer.write_all(payload)?;
 
     Ok(CHUNK_HEADER_SIZE + payload.len() as u64)
   }

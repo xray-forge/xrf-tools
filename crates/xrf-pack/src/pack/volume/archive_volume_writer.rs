@@ -240,7 +240,11 @@ impl<'a> ArchiveVolumeWriter<'a> {
     // Everything past the opening is payload, since the descriptor chunk has yet to be written.
     let data_size: u64 = self.position - self.layout.get_opening_size();
 
-    self.position += self.descriptors.write_to(&mut file)?;
+    self.position += if self.layout.get_header().is_some() {
+      self.descriptors.write_to(&mut file)?
+    } else {
+      self.descriptors.write_plain_to(&mut file)?
+    };
 
     // Patch the data chunk's size now that the payloads are behind it. The cap keeps a volume well inside what the
     // field can declare, so this narrowing cannot lose a payload.

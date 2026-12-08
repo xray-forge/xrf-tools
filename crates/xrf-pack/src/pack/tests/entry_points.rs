@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use xrf_archive::ArchiveProject;
+use xrf_archive::{ArchiveProject, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_FILE_DESCRIPTORS};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{
   XrayArchiveSource, XrayMountMode, XrayOutsideEntries, XrayRoots, XraySearch, XraySearchPath, XraySearchPlan, XrayVfs,
@@ -277,4 +277,41 @@ fn an_installation_places_gamedata_where_its_fsgame_file_declares() {
 
   assert!(bare.find("configs\\gamedata.ltx").expect("lookup").is_some());
   assert!(bare.find("configs\\data.ltx").expect("lookup").is_none());
+}
+
+#[test]
+fn a_volume_without_a_header_keeps_its_name_table_plain() {
+  // With no metadata chunk, `CLocatorAPI::LoadArchive` takes a compressed name table for Shadow of Chornobyl's and
+  // deciphers it, which garbles one that was never enciphered and fails the load: only a plain table reads as written.
+  let names: Vec<String> = (0..32)
+    .map(|index| format!("configs\\misc\\entry_{index:02}.ltx"))
+    .collect();
+  let files: Vec<(&str, &[u8])> = names.iter().map(|name| (name.as_str(), CONFIGS)).collect();
+  let volume: PathBuf = pack_volume("entry_points/headerless", "headerless", &files, |config| {
+    config.volume_settings.header = None;
+  });
+  let bytes: Vec<u8> = fs::read(&volume).expect("the volume reads");
+  let mut position: usize = 0;
+  let mut table_id: Option<u32> = None;
+
+  while position + 8 <= bytes.len() {
+    let id: u32 = u32::from_le_bytes(bytes[position..position + 4].try_into().expect("four bytes"));
+    let size: usize = u32::from_le_bytes(bytes[position + 4..position + 8].try_into().expect("four bytes")) as usize;
+
+    if id & !CHUNK_ID_COMPRESSED_MASK == CHUNK_ID_FILE_DESCRIPTORS {
+      table_id = Some(id);
+    }
+
+    position += 8 + size;
+  }
+
+  assert_eq!(
+    table_id,
+    Some(CHUNK_ID_FILE_DESCRIPTORS),
+    "the name table is written plain"
+  );
+  assert_eq!(
+    read(&open(volume.parent().expect("a volume has a directory")), &names[0]),
+    CONFIGS
+  );
 }
