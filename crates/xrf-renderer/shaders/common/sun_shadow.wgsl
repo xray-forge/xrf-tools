@@ -1,13 +1,7 @@
 #import "generated/structs"
 
 // The sun's shadow as every pass lit by the sun reads it: its cascades' maps and what they were drawn with, passed in
-// so each pass binds them where it likes. The near cascades' maps are one array (`maps`), the far cascades' another
-// (`far_maps`), each at its own size. What moves every frame at a size other than a cascade's map is drawn into frame
-// layers of its own (`frame_maps`), one a cascade it reaches, flagged in `frame_layers` where drawn this frame.
-
-// Cascades in the near cascades' array (`RENDER_NEAR_SHADOW_CASCADES`); the rest are the far array's, from its first
-// layer.
-const NEAR_CASCADES: u32 = 2u;
+// so each pass binds them where it likes.
 
 // The share of a map's edge a point is kept off, so the filter never reads past it into the next cascade's edge.
 const EDGE: f32 = 0.02;
@@ -56,20 +50,35 @@ fn filter_weight(index: i32, last: i32, fraction: f32) -> f32 {
 // down, `cascade_slope`), so the filter's outer texels never read the surface a texel's rise away as its own shadow,
 // and the plane's rise over the half texel each of the four stands from the corner is given to the light: a steep
 // plane, a wall the sun grazes, otherwise shadowed itself across a recess.
-// What moves every frame at a size other than the map's (the grass's cards) is drawn into the cascade's frame layer
-// instead, filtered alone at its own size, shadowing what the map lets through.
-fn cascade_lit(maps: texture_depth_2d_array, frame_maps: texture_depth_2d_array, compare: sampler_comparison,
-  shadows: Shadows, view: u32, layer: u32, clip: vec4<f32>, uv: vec2<f32>, slope: vec2<f32>) -> f32 {
+fn cascade_lit(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, view: u32, clip: vec4<f32>,
+  uv: vec2<f32>, slope: vec2<f32>) -> f32 {
   let reach: i32 = sun_filter_reach(shadows);
-  let resolution: f32 = shadows.resolutions[view];
-  var lit: f32 = filter_compared(maps, layer, compare, reach, resolution, clip, uv, slope);
+  let at: vec2<f32> = uv * shadows.resolution - 0.5;
+  let first: vec2<f32> = floor(at) - f32(reach);
+  let fraction: vec2<f32> = at - floor(at);
+  let last: i32 = 2 * reach + 1;
+  // Reversed depth: towards the sun is up, and a reference raised is lit sooner.
+  let residual: f32 = 0.5 * (abs(slope.x) + abs(slope.y));
+  var total: f32 = 0.0;
 
-  if (shadows.frame_layers[view] > 0.0) {
-    // The plane's rise is counted in texels, which the layer's are of their own size.
-    let ratio: f32 = resolution / shadows.frame_resolution;
+  for (var y: i32 = 0; y < last; y += 2) {
+    for (var x: i32 = 0; x < last; x += 2) {
+      // The four texels about the corner between texels (x, y) and (x + 1, y + 1): `w` (x, y), `z` (x + 1, y), `x`
+      // (x, y + 1), `y` (x + 1, y + 1).
+      let cell: vec2<f32> = first + vec2<f32>(f32(x), f32(y));
+      let corner: vec2<f32> = (cell + 1.0) / shadows.resolution;
+      // The surface's plane at the corner between the four, in the texels `at` counts.
+      let reference: f32 = clip.z + dot(slope, cell + 0.5 - at) + residual;
+      let compared: vec4<f32> = textureGatherCompare(maps, compare, corner, view, reference);
+      let across: vec2<f32> = vec2<f32>(filter_weight(x, last, fraction.x), filter_weight(x + 1, last, fraction.x));
+      let down: vec2<f32> = vec2<f32>(filter_weight(y, last, fraction.y), filter_weight(y + 1, last, fraction.y));
 
-    lit *= filter_compared(frame_maps, view, compare, reach, shadows.frame_resolution, clip, uv, slope * ratio);
+      total += dot(compared, vec4<f32>(across.x * down.y, across.y * down.y, across.y * down.x, across.x * down.x));
+    }
   }
+
+  let side: f32 = f32(2 * reach + 1);
+  var lit: f32 = total / (side * side);
 
   if (shadows.count == view + 1u) {
     let ahead: vec4<f32> = shadows.matrices[view] * vec4<f32>(shadows.forward.xyz, 0.0);
@@ -85,64 +94,18 @@ fn cascade_lit(maps: texture_depth_2d_array, frame_maps: texture_depth_2d_array,
   return lit;
 }
 
-// `cascade_lit`'s filter over layer `layer` of `maps`, `resolution` texels across: each four compared and weighted.
-fn filter_compared(maps: texture_depth_2d_array, layer: u32, compare: sampler_comparison, reach: i32, resolution: f32,
-  clip: vec4<f32>, uv: vec2<f32>, slope: vec2<f32>) -> f32 {
-  let at: vec2<f32> = uv * resolution - 0.5;
-  let first: vec2<f32> = floor(at) - f32(reach);
-  let fraction: vec2<f32> = at - floor(at);
-  let last: i32 = 2 * reach + 1;
-  // Reversed depth: towards the sun is up, and a reference raised is lit sooner.
-  let residual: f32 = 0.5 * (abs(slope.x) + abs(slope.y));
-  var total: f32 = 0.0;
-
-  for (var y: i32 = 0; y < last; y += 2) {
-    for (var x: i32 = 0; x < last; x += 2) {
-      // The four texels about the corner between texels (x, y) and (x + 1, y + 1): `w` (x, y), `z` (x + 1, y), `x`
-      // (x, y + 1), `y` (x + 1, y + 1).
-      let cell: vec2<f32> = first + vec2<f32>(f32(x), f32(y));
-      let corner: vec2<f32> = (cell + 1.0) / resolution;
-      // The surface's plane at the corner between the four, in the texels `at` counts.
-      let reference: f32 = clip.z + dot(slope, cell + 0.5 - at) + residual;
-      let compared: vec4<f32> = textureGatherCompare(maps, compare, corner, layer, reference);
-      let across: vec2<f32> = vec2<f32>(filter_weight(x, last, fraction.x), filter_weight(x + 1, last, fraction.x));
-      let down: vec2<f32> = vec2<f32>(filter_weight(y, last, fraction.y), filter_weight(y + 1, last, fraction.y));
-
-      total += dot(compared, vec4<f32>(across.x * down.y, across.y * down.y, across.y * down.x, across.x * down.x));
-    }
-  }
-
-  let side: f32 = f32(2 * reach + 1);
-
-  return total / (side * side);
-}
-
 // Whether the sun reaches a point by one tap of the first cascade whose map holds it, as `accum_volumetric_sun`'s low
 // filter takes it; past every cascade it does.
-fn sun_shadow_tap(maps: texture_depth_2d_array, far_maps: texture_depth_2d_array,
-  frame_maps: texture_depth_2d_array, shadows: Shadows, position: vec3<f32>) -> f32 {
+fn sun_shadow_tap(maps: texture_depth_2d_array, shadows: Shadows, position: vec3<f32>) -> f32 {
   for (var view: u32 = 0u; view < min(shadows.count, 4u); view++) {
     let clip: vec4<f32> = shadows.matrices[view] * vec4<f32>(position, 1.0);
     let uv: vec2<f32> = vec2<f32>(clip.x * 0.5 + 0.5, clip.y * -0.5 + 0.5);
 
     if (all(uv > vec2<f32>(0.0)) && all(uv < vec2<f32>(1.0)) && clip.z > 0.0 && clip.z < 1.0) {
-      let texel: vec2<i32> = vec2<i32>(uv * shadows.resolutions[view]);
-      var depth: f32;
-
-      if (view < NEAR_CASCADES) {
-        depth = textureLoad(maps, texel, view, 0);
-      } else {
-        depth = textureLoad(far_maps, texel, view - NEAR_CASCADES, 0);
-      }
-
-      if (shadows.frame_layers[view] > 0.0) {
-        let frame_texel: vec2<i32> = vec2<i32>(uv * shadows.frame_resolution);
-
-        depth = max(depth, textureLoad(frame_maps, frame_texel, view, 0));
-      }
+      let texel: vec2<i32> = vec2<i32>(uv * shadows.resolution);
 
       // Depth is reversed: a texel nearer the sun holds the larger value.
-      return select(0.0, 1.0, clip.z >= depth);
+      return select(0.0, 1.0, clip.z >= textureLoad(maps, texel, view, 0));
     }
   }
 
@@ -177,20 +140,17 @@ fn sun_cascade(shadows: Shadows, position: vec3<f32>) -> u32 {
 // geometric normal, never a bumped one), so its outer taps do not read the surface a texel's rise away on a slope,
 // which striped a flat puddle on sloped ground. Moved only a texel or two, a fitting a few centimetres off a wall keeps
 // its shadow on it. A caller whose normal is the surface's own passes it as both.
-fn sun_shadow(maps: texture_depth_2d_array, far_maps: texture_depth_2d_array, frame_maps: texture_depth_2d_array,
-  compare: sampler_comparison, shadows: Shadows, position: vec3<f32>, normal: vec3<f32>, facing: f32,
-  plane: vec3<f32>) -> f32 {
-  return sun_shadow_by(maps, far_maps, frame_maps, compare, shadows, position, normal, facing, OFFSET_ANY, plane, true);
+fn sun_shadow(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
+  normal: vec3<f32>, facing: f32, plane: vec3<f32>) -> f32 {
+  return sun_shadow_by(maps, compare, shadows, position, normal, facing, OFFSET_ANY, plane, true);
 }
 
 // The sun on a plant: as `sun_shadow`, its point moved no further than `PLANT_OFFSET_MOST` in any cascade, and as much
 // again for each texel the filter reaches in place of following its plane, since a blade's or a leaf's normal is bent
 // for its shading and names no plane it lies in.
-fn plant_sun_shadow(maps: texture_depth_2d_array, far_maps: texture_depth_2d_array,
-  frame_maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
+fn plant_sun_shadow(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
   normal: vec3<f32>, facing: f32) -> f32 {
-  return sun_shadow_by(maps, far_maps, frame_maps, compare, shadows, position, normal, facing, PLANT_OFFSET_MOST,
-    normal, false);
+  return sun_shadow_by(maps, compare, shadows, position, normal, facing, PLANT_OFFSET_MOST, normal, false);
 }
 
 // A surface's plane as the sun sees it, the same in every cascade, whose maps share the light's turn: the unit normal
@@ -220,7 +180,7 @@ fn cascade_slope(shadows: Shadows, view: u32, lit_plane: vec3<f32>, followed: f3
   let up: f32 = length(vec3<f32>(to_map[0].y, to_map[1].y, to_map[2].y));
   let toward: f32 = length(vec3<f32>(to_map[0].z, to_map[1].z, to_map[2].z));
   // Clip space spans two across a map, its `y` up where the map's rows run down.
-  let per_texel: vec2<f32> = vec2<f32>(2.0, -2.0) / shadows.resolutions[view];
+  let per_texel: vec2<f32> = vec2<f32>(2.0, -2.0) / shadows.resolution;
 
   return -lit_plane.xy / lit_plane.z * vec2<f32>(toward / across, toward / up) * per_texel * followed;
 }
@@ -228,8 +188,7 @@ fn cascade_slope(shadows: Shadows, view: u32, lit_plane: vec3<f32>, followed: f3
 // `sun_shadow` with its point moved `most` metres at most, following the surface's `plane` where `is_planar`, the plane
 // faces the sun and agrees with the shading normal: moved as much again for each texel the filter reaches as far as
 // the plane is not followed, as where the light grazes or no plane is.
-fn sun_shadow_by(maps: texture_depth_2d_array, far_maps: texture_depth_2d_array,
-  frame_maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
+fn sun_shadow_by(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
   normal: vec3<f32>, facing: f32, most: f32, plane: vec3<f32>, is_planar: bool) -> f32 {
   let lean: f32 = 1.0 + sqrt(1.0 - saturate(facing) * saturate(facing));
   var lit_plane: vec3<f32> = vec3<f32>(0.0, 0.0, 1.0);
@@ -268,13 +227,7 @@ fn sun_shadow_by(maps: texture_depth_2d_array, far_maps: texture_depth_2d_array,
       slope = cascade_slope(shadows, view, lit_plane, followed);
     }
 
-    var view_lit: f32;
-
-    if (view < NEAR_CASCADES) {
-      view_lit = cascade_lit(maps, frame_maps, compare, shadows, view, view, clip, uv, slope);
-    } else {
-      view_lit = cascade_lit(far_maps, frame_maps, compare, shadows, view, view - NEAR_CASCADES, clip, uv, slope);
-    }
+    let view_lit: f32 = cascade_lit(maps, compare, shadows, view, clip, uv, slope);
 
     if (is_blending) {
       // At the edge the next cascade's, at the band's inner side the one that holds it.

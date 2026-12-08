@@ -170,7 +170,7 @@ const ENHANCED_PRESET: IRenderFeatureSettings = {
   },
   indirectLight: { ...BASE_PRESET.indirectLight, steps: 2 },
   // Grass planted to 300 m, casting its own shadows in the sun's three nearest cascades out to 75 m.
-  grass: { ...BASE_PRESET.grass, radius: 300, shadowCascades: 3, shadowResolution: 4096 },
+  grass: { ...BASE_PRESET.grass, radius: 300, shadowCascades: 3 },
   parallax: { ...BASE_PRESET.parallax, steps: 32 },
   // Drops bending the scene behind them, their landings ringing the water and the puddles.
   rain: { ...BASE_PRESET.rain, drops: ERenderRainDropsMode.REFRACTIVE_DROPS },
@@ -189,7 +189,6 @@ const ENHANCED_PRESET: IRenderFeatureSettings = {
   shadows: {
     ...BASE_PRESET.shadows,
     contact: { ...BASE_PRESET.shadows.contact, lights: RENDER_MAX_CONTACT_SHADOW_LIGHTS, steps: 32 },
-    farResolution: 4096,
     filter: RENDER_MAX_SHADOW_FILTER,
     resolution: 4096,
     swayCascades: DEFAULT_RENDER_SHADOW_SETTINGS.swayCascades,

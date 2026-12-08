@@ -5,9 +5,8 @@ use xrf_renderer_core::{
 
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
-use crate::feature::lighting::shadows::cascades::shadow_map_handles::ShadowMapHandles;
 use crate::feature::lighting::shadows::level_shadows::{
-  BAND_PASSES, FRAME_CLEAR_PASSES, KEPT_PASSES, LevelShadows, STATIC_PASSES, SWAY_PASSES, WHOLE_PASSES,
+  BAND_PASSES, KEPT_PASSES, LevelShadows, STATIC_PASSES, SWAY_PASSES, WHOLE_PASSES,
 };
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::lighting::shadows::shadow_tile_restore_parameters::ShadowTileRestoreParameters;
@@ -39,9 +38,9 @@ struct CutHandles<'a> {
 /// where they are made.
 #[derive(Clone, Copy)]
 struct CascadeTextures {
-  maps: ShadowMapHandles,
-  statics: Option<ShadowMapHandles>,
-  kept: Option<ShadowMapHandles>,
+  maps: GraphTexture,
+  statics: Option<GraphTexture>,
+  kept: Option<GraphTexture>,
 }
 
 impl LevelShadows {
@@ -62,25 +61,20 @@ impl LevelShadows {
       ..
     } = record;
 
-    self.add_frame_layers(&mut *graph, lit.sun_maps.frame, kinds);
-
-    let Some(maps) = lit
-      .sun_maps
-      .maps
-      .filter(|_| !self.due.is_empty() || !self.bands.is_empty())
-    else {
+    if self.due.is_empty() && self.bands.is_empty() {
       return;
-    };
+    }
+
     let textures: CascadeTextures = CascadeTextures {
-      maps,
+      maps: lit.sun_maps.cascades,
       statics: self
         .statics
         .as_ref()
-        .map(|statics| ShadowMapHandles::import(&mut *graph, &mut *bindings, "sun static shadow maps", statics)),
+        .map(|statics| bindings.import_view(&mut *graph, "sun static shadow maps", &statics.view)),
       kept: self
         .kept
         .as_ref()
-        .map(|kept| ShadowMapHandles::import(&mut *graph, &mut *bindings, "sun kept shadow maps", kept)),
+        .map(|kept| bindings.import_view(&mut *graph, "sun kept shadow maps", &kept.view)),
     };
     let mut import = |cut: &'a ShadowView| -> CutHandles<'a> {
       let args: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow draw arguments", &cut.args);
@@ -145,20 +139,15 @@ impl LevelShadows {
       );
     }
 
-    let Some(statics) = textures.statics else {
+    let (Some(statics), Some(resolution)) = (textures.statics, self.maps.as_ref().map(|maps| maps.resolution)) else {
       return;
     };
 
     for (index, band, layer, CutHandles { cut, args, layouts, .. }) in bands {
-      let Some(target) = statics.locate(layer) else {
-        continue;
-      };
-      let resolution: u32 = self.get_resolution(index);
-
       StaticDraws::declare_layouts(
         graph
           .add_raster_pass(BAND_PASSES[index][0])
-          .depth(GraphDepthAttachment::new(target.texture, wgpu::LoadOp::Load).with_array_layer(target.layer))
+          .depth(GraphDepthAttachment::new(statics, wgpu::LoadOp::Load).with_array_layer(layer))
           .buffer(args, GraphBufferAccess::Indirect),
         &layouts,
       )
@@ -177,50 +166,6 @@ impl LevelShadows {
     }
   }
 
-  /// Declares the frame layers due this frame in `maps`, each cleared and drawn with what of the drawable `kinds` moves
-  /// every frame and lands in its cascade; cleared alone where none of them draws, so no earlier frame's shows.
-  fn add_frame_layers<'a>(
-    &'a self,
-    graph: &mut FrameGraph<'a>,
-    maps: Option<GraphTexture>,
-    kinds: &[DrawableKindRef<'a>],
-  ) {
-    let Some(maps) = maps.filter(|_| !self.frame_due.is_empty()) else {
-      return;
-    };
-
-    for &index in &self.frame_due {
-      let mut load: wgpu::LoadOp<f32> = wgpu::LoadOp::Clear(0.0);
-
-      for landed in self
-        .dynamic
-        .iter()
-        .filter(|landed| landed.is_layered_into(index, self.get_resolution(index)))
-      {
-        for kind in kinds.iter().filter(|kind| kind.get_kind() == landed.casters.kind) {
-          kind.add_sun_pass(
-            graph,
-            CascadeTarget {
-              name: landed.casters.passes[index],
-              maps,
-              layer: index as u32,
-              load,
-              view: &self.cascades[index].frame_view,
-            },
-          );
-          load = wgpu::LoadOp::Load;
-        }
-      }
-
-      if matches!(load, wgpu::LoadOp::Clear(_)) {
-        graph
-          .add_raster_pass(FRAME_CLEAR_PASSES[index])
-          .depth(GraphDepthAttachment::new(maps, load).with_array_layer(index as u32))
-          .record(|_| {});
-      }
-    }
-  }
-
   /// Declares cascade `index` drawn as `draw` with its cut's `handles`: its layer of the maps copied from its kept
   /// layer, a band of its static layer restored, its static layer copied in under the trees, or drawn whole; then what
   /// of the drawable `kinds` moves and lands in it, over a static or kept layer's copy.
@@ -232,19 +177,16 @@ impl LevelShadows {
     CascadeTextures { maps, statics, kept }: CascadeTextures,
     (index, draw, CutHandles { cut, args, layouts, .. }): (usize, CascadeDraw, CutHandles<'a>),
   ) {
-    let Some(map) = maps.locate(index as u32) else {
-      return;
-    };
+    let layer: u32 = index as u32;
     let static_layer: u32 = self.cascades[index].static_layer;
-    let kept: Option<TextureLayer> = kept.and_then(|kept| kept.locate(index as u32));
     let draw_casters = |graph: &mut FrameGraph<'a>,
                         name: &'static str,
-                        (target, load): (TextureLayer, wgpu::LoadOp<f32>),
+                        (target, layer, load): (GraphTexture, u32, wgpu::LoadOp<f32>),
                         casters: ShadowCasters| {
       StaticDraws::declare_layouts(
         graph
           .add_raster_pass(name)
-          .depth(GraphDepthAttachment::new(target.texture, load).with_array_layer(target.layer))
+          .depth(GraphDepthAttachment::new(target, load).with_array_layer(layer))
           .buffer(args, GraphBufferAccess::Indirect),
         &layouts,
       )
@@ -261,19 +203,14 @@ impl LevelShadows {
     };
     // The dynamic casters landing in the cascade, drawn over its whole map by each kind as `view` sees it.
     let add_moving = |graph: &mut FrameGraph<'a>, view: &'a ViewBinding| {
-      for landed in self
-        .dynamic
-        .iter()
-        .filter(|landed| landed.is_composed_into(index, self.get_resolution(index)))
-      {
+      for landed in self.dynamic.iter().filter(|landed| landed.cascades[index]) {
         for kind in kinds.iter().filter(|kind| kind.get_kind() == landed.casters.kind) {
           kind.add_sun_pass(
             graph,
             CascadeTarget {
               name: landed.casters.passes[index],
-              maps: map.texture,
-              layer: map.layer,
-              load: wgpu::LoadOp::Load,
+              maps,
+              layer,
               view,
             },
           );
@@ -283,31 +220,35 @@ impl LevelShadows {
 
     match (draw, statics, kept) {
       (CascadeDraw::Cached, _, Some(kept)) => {
-        add_layer_copy(&mut *graph, KEPT_PASSES[index][0], kept, map);
+        add_layer_copy(
+          &mut *graph,
+          KEPT_PASSES[index][0],
+          TextureLayer { texture: kept, layer },
+          TextureLayer { texture: maps, layer },
+        );
         add_moving(&mut *graph, &cut.view);
       }
       (CascadeDraw::Banded(band), Some(_), kept) => {
-        let Some((static_maps, static_local)) = self.statics.as_ref().and_then(|statics| statics.locate(static_layer))
-        else {
+        let Some(static_views) = self.statics.as_ref() else {
           return;
         };
-        let region: [u32; 4] = Self::get_band_region(band, self.get_resolution(index));
+        let region: [u32; 4] = Self::get_band_region(band, self.maps.as_ref().map_or(1, |maps| maps.resolution));
         // Its static layer's rows restored by a draw, a depth target taking no partial copy, the trees over them: into
         // its kept layer where anything moving lands, which is then copied in under what moves.
         let restore: ShadowTileRestoreParameters = ShadowTileRestoreParameters {
           static_atlas: bindings.import_view(
             &mut *graph,
             "sun static shadow layer",
-            &static_maps.layers[static_local as usize],
+            &static_views.layers[static_layer as usize],
           ),
         };
-        let kept: Option<TextureLayer> = Self::get_kept_target(draw, kept, self.has_moving(index));
-        let target: TextureLayer = kept.unwrap_or(map);
+        let kept: Option<GraphTexture> = Self::get_kept_target(draw, kept, self.has_moving(index));
+        let target: GraphTexture = kept.unwrap_or(maps);
 
         StaticDraws::declare_layouts(
           graph
             .add_raster_pass(SWAY_PASSES[index][0])
-            .depth(GraphDepthAttachment::new(target.texture, wgpu::LoadOp::Load).with_array_layer(target.layer))
+            .depth(GraphDepthAttachment::new(target, wgpu::LoadOp::Load).with_array_layer(layer))
             .buffer(args, GraphBufferAccess::Indirect)
             .parameters(&restore),
           &layouts,
@@ -326,40 +267,55 @@ impl LevelShadows {
         });
 
         if let Some(kept) = kept {
-          add_layer_copy(&mut *graph, KEPT_PASSES[index][0], kept, map);
+          add_layer_copy(
+            &mut *graph,
+            KEPT_PASSES[index][0],
+            TextureLayer { texture: kept, layer },
+            TextureLayer { texture: maps, layer },
+          );
         }
 
         add_moving(&mut *graph, &self.cascades[index].dynamic_view);
       }
       (CascadeDraw::Static | CascadeDraw::Swaying, Some(statics), kept) => {
-        let Some(static_target) = statics.locate(static_layer) else {
-          return;
-        };
         let [static_pass, copy_pass, sway_pass] = STATIC_PASSES[index];
         // Where anything moving lands, the trees go into the kept layer, which later frames copy in under what moves
         // alone.
-        let kept: Option<TextureLayer> = Self::get_kept_target(draw, kept, self.has_moving(index));
-        let target: TextureLayer = kept.unwrap_or(map);
+        let kept: Option<GraphTexture> = Self::get_kept_target(draw, kept, self.has_moving(index));
+        let target: GraphTexture = kept.unwrap_or(maps);
 
         if draw == CascadeDraw::Static {
           draw_casters(
             &mut *graph,
             static_pass,
-            (static_target, wgpu::LoadOp::Clear(0.0)),
+            (statics, static_layer, wgpu::LoadOp::Clear(0.0)),
             ShadowCasters::Static,
           );
         }
 
-        add_layer_copy(&mut *graph, copy_pass, static_target, target);
+        add_layer_copy(
+          &mut *graph,
+          copy_pass,
+          TextureLayer {
+            texture: statics,
+            layer: static_layer,
+          },
+          TextureLayer { texture: target, layer },
+        );
         draw_casters(
           &mut *graph,
           sway_pass,
-          (target, wgpu::LoadOp::Load),
+          (target, layer, wgpu::LoadOp::Load),
           ShadowCasters::Swaying,
         );
 
         if let Some(kept) = kept {
-          add_layer_copy(&mut *graph, KEPT_PASSES[index][0], kept, map);
+          add_layer_copy(
+            &mut *graph,
+            KEPT_PASSES[index][0],
+            TextureLayer { texture: kept, layer },
+            TextureLayer { texture: maps, layer },
+          );
         }
 
         add_moving(&mut *graph, &cut.view);
@@ -367,7 +323,7 @@ impl LevelShadows {
       _ => draw_casters(
         &mut *graph,
         WHOLE_PASSES[index][0],
-        (map, wgpu::LoadOp::Clear(0.0)),
+        (maps, layer, wgpu::LoadOp::Clear(0.0)),
         ShadowCasters::All,
       ),
     }

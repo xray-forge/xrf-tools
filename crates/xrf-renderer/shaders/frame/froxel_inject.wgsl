@@ -60,7 +60,7 @@ fn cs_froxel_inject(@builtin(global_invocation_id) id: vec3<u32>) {
   var scattered: vec3<f32> = vec3<f32>(0.0);
 
   if (sun_density > 0.0 && shadows.count > 0u) {
-    let sunlit: f32 = sun_shadow_tap(sun_maps_near, sun_maps_far, sun_maps_frame, shadows, world);
+    let sunlit: f32 = sun_shadow_tap(sun_maps_cascades, shadows, world);
     let sun: vec3<f32> = select(lighting.sun.rgb * authored_amount(sun_density),
       lighting.summed_light.yzw * sun_density, is_display);
 

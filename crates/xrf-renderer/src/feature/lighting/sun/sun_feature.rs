@@ -44,7 +44,7 @@ impl SunFeature {
       brdf_table: lit.brdf_table,
       lut_sampler: lit.lut_sampler,
       lighting: lit.lighting,
-      sun_maps: lit.sun_maps.get_parameters(),
+      sun_maps: lit.sun_maps,
       shadows: lit.shadows,
       contact_shadows: contact.sun,
       contact: contact.uniform,

@@ -209,7 +209,7 @@ impl VolumetricFeature {
     let integrated: GraphTexture = bindings.import_view(graph, "froxels integrated", &volume.integrated);
     let inject: FroxelInjectParameters<'a> = FroxelInjectParameters {
       lighting: lit.lighting,
-      sun_maps: lit.sun_maps.get_parameters(),
+      sun_maps: lit.sun_maps,
       shadows: lit.shadows,
       records: StorageArray::new(bindings.import_buffer(graph, "light records", &lights.record_buffer)),
       counts: StorageArray::new(bindings.import_buffer(graph, "light cluster counts", &lights.counts)),

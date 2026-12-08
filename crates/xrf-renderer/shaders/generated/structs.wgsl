@@ -337,11 +337,9 @@ struct Shadows {
   forward: vec4<f32>,
   count: u32,
   filter_reach: u32,
+  resolution: f32,
   bias: f32,
-  frame_resolution: f32,
   blends: vec4<f32>,
-  resolutions: vec4<f32>,
-  frame_layers: vec4<f32>,
 }
 
 struct ContactShadows {

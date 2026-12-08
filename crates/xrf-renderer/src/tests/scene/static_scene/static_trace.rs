@@ -430,8 +430,6 @@ fn run_probes_through(
       wgpu::BindingResource::TextureView(&atlas),
       wgpu::BindingResource::Sampler(&compare),
       wgpu::BindingResource::TextureView(&sun_maps),
-      wgpu::BindingResource::TextureView(&sun_maps),
-      wgpu::BindingResource::TextureView(&sun_maps),
       sun_shadows.as_entire_binding(),
       empty.clone(),
       empty.clone(),

@@ -6,7 +6,7 @@ use crate::shader::ShaderDeclarations;
 /// A run of bindings that a pass's parameters take in as one field (`#[include]`), declared once as a struct
 /// (`#[derive(IncludedParameters)]`) for every pass binding the same resources together. Its bindings are numbered on
 /// one after another from the field's first, and each is named in WGSL as the field and its own name joined
-/// (`sun_maps_near`), so one struct may be taken in twice under two names.
+/// (`sun_maps_cascades`), so one struct may be taken in twice under two names.
 pub trait IncludedParameters {
   /// How many bindings it takes.
   const COUNT: u32;

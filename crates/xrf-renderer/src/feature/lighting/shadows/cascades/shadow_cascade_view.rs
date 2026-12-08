@@ -16,8 +16,6 @@ pub(crate) struct ShadowCascadeView {
   pub cut: ShadowView,
   /// The view its dynamic casters are drawn by over its whole map, where its cut draws one band of it.
   pub dynamic_view: ViewBinding,
-  /// The view its frame layer is drawn by, at the fit its map was drawn at.
-  pub frame_view: ViewBinding,
   /// The version and what the scene held when its map was last drawn, or none before it was drawn.
   pub drawn: Option<(u64, usize)>,
   /// The level's clock its map was last drawn at.
@@ -58,7 +56,6 @@ impl ShadowCascadeView {
       cascade: SunCascade::default(),
       cut: ShadowView::new(device, view_layout, "sun shadow"),
       dynamic_view: ViewBinding::new(device, view_layout),
-      frame_view: ViewBinding::new(device, view_layout),
       drawn: None,
       drawn_at: LevelTime::default(),
       drawn_fit: SunCascade::default(),

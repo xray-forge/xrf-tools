@@ -7,9 +7,6 @@ use crate::contract::feature::lighting::render_contact_shadow_settings::RenderCo
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const RENDER_MAX_SHADOW_CASCADES: usize = 4;
 
-/// Cascades nearest the eye, drawn at `resolution`; the rest are the far cascades, drawn at `far_resolution`.
-pub(crate) const RENDER_NEAR_SHADOW_CASCADES: usize = 2;
-
 /// Texels the sun's shadow filter reaches each way at most: the widest the sun's pass has a pipeline for.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_MAX_SHADOW_FILTER: u32 = 3;
@@ -31,12 +28,9 @@ pub struct RenderShadowSettings {
   /// Each cascade's width in metres, nearest first; as many cascades as widths, at most four.
   #[setting(widths, min = 1, max = 2000, most = RENDER_MAX_SHADOW_CASCADES)]
   pub cascades: Vec<f32>,
-  /// Texels each of the near cascades' maps is across.
+  /// Texels each cascade's map is across.
   #[setting(min = 256, max = 8192, recommended = [1024, 4096])]
   pub resolution: u32,
-  /// Texels each of the far cascades' maps is across (the third and fourth), which cover far more of the level a texel.
-  #[setting(min = 256, max = 8192, recommended = [1024, 4096])]
-  pub far_resolution: u32,
   /// Filter reach in texels each way: zero for the four around the point, one for a 3x3.
   #[setting(min = 0, max = RENDER_MAX_SHADOW_FILTER)]
   pub filter: u32,
@@ -70,7 +64,6 @@ impl Default for RenderShadowSettings {
       is_enabled: true,
       cascades: vec![20.0, 40.0, 160.0, 480.0],
       resolution: 2048,
-      far_resolution: 2048,
       filter: 2,
       bias: 1.5,
       blend: 0.25,

@@ -10,7 +10,6 @@ use xrf_visual::{DetailsDescription, DetailsModel, DetailsPackage, VisualSection
 use crate::camera::camera_view::CameraView;
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_requirements::can_trace;
-use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
 use crate::contract::feature::scene::render_grass_settings::RenderGrassSettings;
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
@@ -154,14 +153,7 @@ impl GrassFrames {
       textures,
       targets: ViewTargets::new(device, 64, 48),
       pyramid: DepthPyramid::new(device, 64, 48),
-      maps: SunShadowMaps::new(
-        device,
-        &RenderShadowSettings {
-          resolution: 64,
-          far_resolution: 64,
-          ..RenderShadowSettings::default()
-        },
-      ),
+      maps: SunShadowMaps::new(device, 64),
       puddles_view: puddles.create_view(&wgpu::TextureViewDescriptor::default()),
       _puddles: puddles,
       settings: RenderGrassSettings {
@@ -258,7 +250,7 @@ impl GrassFrames {
           cards,
         )
         .expect("the cards cast into the cascades");
-      let cascades: GraphTexture = bindings.import_view(&mut graph, "grass test cascades", &self.maps.near.view);
+      let cascades: GraphTexture = bindings.import_view(&mut graph, "grass test cascades", &self.maps.view);
 
       casters.add_pass(
         &mut graph,
@@ -266,7 +258,6 @@ impl GrassFrames {
           name: "grass test cascade",
           maps: cascades,
           layer: 0,
-          load: wgpu::LoadOp::Load,
           view: &self.view,
         },
       );

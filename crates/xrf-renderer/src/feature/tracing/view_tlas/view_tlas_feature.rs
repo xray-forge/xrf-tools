@@ -392,7 +392,7 @@ impl ViewTlasFeature {
             scene.lights.get_shadow_atlas().view,
           ),
           trace_shadow_sampler: scene.lights.get_shadow_atlas().sampler,
-          trace_sun_maps: lit.sun_maps.get_parameters(),
+          trace_sun_maps: lit.sun_maps,
           trace_sun_shadows: lit.shadows,
           trace_sun_compare: lit.shadow_compare,
           trace_grass_grid: StorageArray::new(grass.grid),

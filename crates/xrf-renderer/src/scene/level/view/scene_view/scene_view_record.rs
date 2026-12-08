@@ -8,7 +8,7 @@ use crate::feature::lighting::direct_light_recorded::DirectLightRecorded;
 use crate::feature::lighting::lights::draw::light_buffers::LightBuffers;
 use crate::feature::lighting::lights::draw::light_draw_inputs::LightDrawInputs;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
-use crate::feature::lighting::shadows::cascades::sun_shadow_handles::SunShadowHandles;
+use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::sun::direct_light_inputs::DirectLightInputs;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
 use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
@@ -104,7 +104,7 @@ impl SceneView {
       material_lut: bindings.import_view(&mut *graph, "material table", &passes.lighting.table.view),
       brdf_table: bindings.import_view(&mut *graph, "brdf table", &passes.lighting.brdf_table.view),
       lut_sampler: &passes.lighting.table.sampler,
-      sun_maps: SunShadowHandles::import(
+      sun_maps: SunShadowMapParameters::import(
         &mut *graph,
         &mut *bindings,
         &self.features.shadows,

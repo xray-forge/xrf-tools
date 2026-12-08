@@ -88,7 +88,7 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
     let world_normal: vec3<f32> = normalize((transpose(camera.view) * vec4<f32>(normal, 0.0)).xyz);
     let cascade: u32 = sun_cascade(shadows, world);
     let order: f32 = select(0.0, f32(cascade) + 1.0, cascade < shadows.count);
-    let seen: f32 = sun_shadow(sun_maps_near, sun_maps_far, sun_maps_frame, shadow_compare, shadows, world,
+    let seen: f32 = sun_shadow(sun_maps_cascades, shadow_compare, shadows, world,
       world_normal, dot(normal, lighting.to_sun.xyz), world_plane(texel, in.clip.xy, position));
 
     return SunSplitTargets(vec4<f32>(order, seen, 0.0, 0.0), vec4<f32>(0.0), vec4<f32>(0.0));
@@ -129,10 +129,10 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   if (is_traced) {
     seen = textureLoad(sun_traced, texel, 0).x;
   } else if (has_gbuffer_flag(material.a, GBUFFER_FLAG_PLANT)) {
-    seen = plant_sun_shadow(sun_maps_near, sun_maps_far, sun_maps_frame, shadow_compare, shadows, world,
+    seen = plant_sun_shadow(sun_maps_cascades, shadow_compare, shadows, world,
       world_normal, dot(normal, to_light));
   } else {
-    seen = sun_shadow(sun_maps_near, sun_maps_far, sun_maps_frame, shadow_compare, shadows, world, world_normal,
+    seen = sun_shadow(sun_maps_cascades, shadow_compare, shadows, world, world_normal,
       dot(normal, to_light), world_plane(texel, in.clip.xy, position));
   }
 

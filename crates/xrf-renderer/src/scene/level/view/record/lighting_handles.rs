@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphBuffer, GraphTexture, UniformBinding};
 
-use crate::feature::lighting::shadows::cascades::sun_shadow_handles::SunShadowHandles;
+use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
@@ -13,7 +13,7 @@ pub(crate) struct LightingHandles<'a> {
   pub material_lut: GraphTexture,
   pub brdf_table: GraphTexture,
   pub lut_sampler: &'a wgpu::Sampler,
-  pub sun_maps: SunShadowHandles,
+  pub sun_maps: SunShadowMapParameters,
   pub shadows: UniformBinding<ShadowUniform>,
   pub shadow_compare: &'a wgpu::Sampler,
 }

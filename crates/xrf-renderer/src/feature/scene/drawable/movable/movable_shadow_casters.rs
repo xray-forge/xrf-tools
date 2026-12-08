@@ -61,7 +61,7 @@ impl<'a> MovableShadowCasters<'a> {
   }
 
   /// Declares the movable rows' cull into sun cascade `target`, where its kept lists no longer hold, and their draw
-  /// into it, over what it holds or cleared first; nothing when no cut was readied.
+  /// over it; nothing when no cut was readied.
   pub(crate) fn add_pass(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -69,7 +69,6 @@ impl<'a> MovableShadowCasters<'a> {
       name,
       maps,
       layer,
-      load,
       view,
     }: CascadeTarget<'a>,
   ) {
@@ -104,7 +103,7 @@ impl<'a> MovableShadowCasters<'a> {
     StaticDraws::declare_layouts(
       graph
         .add_raster_pass(name)
-        .depth(GraphDepthAttachment::new(maps, load).with_array_layer(layer))
+        .depth(GraphDepthAttachment::new(maps, wgpu::LoadOp::Load).with_array_layer(layer))
         .buffer(args, GraphBufferAccess::Indirect),
       &layouts,
     )

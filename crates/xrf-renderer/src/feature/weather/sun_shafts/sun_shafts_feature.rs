@@ -81,7 +81,7 @@ impl SunShaftsFeature {
     });
     let march: SunShaftsParameters<'_> = SunShaftsParameters {
       depth_target: handles.depth,
-      sun_maps: lit.sun_maps.get_parameters(),
+      sun_maps: lit.sun_maps,
       shadows: lit.shadows,
       lighting: lit.lighting,
       exposure: StorageValue::new(lit.exposure),

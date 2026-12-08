@@ -10,8 +10,7 @@ use xrf_visual::SectorSurface;
 use crate::camera::camera_view::CameraView;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_rect::RenderRect;
-use crate::feature::lighting::shadows::cascades::sun_shadow_handles::SunShadowHandles;
-use crate::feature::lighting::shadows::level_shadows::LevelShadows;
+use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
@@ -148,7 +147,6 @@ fn draw_views(
     mapped_at_creation: false,
   });
   let mut runtime: GraphRuntime = GraphRuntime::new(device, queue);
-  let shadows: LevelShadows = LevelShadows::default();
 
   {
     let mut graph: FrameGraph<'_> = FrameGraph::new();
@@ -177,12 +175,9 @@ fn draw_views(
         material_lut: bindings.import_view(&mut graph, "material table", &passes.lighting.table.view),
         brdf_table: bindings.import_view(&mut graph, "brdf table", &passes.lighting.brdf_table.view),
         lut_sampler: &passes.lighting.table.sampler,
-        sun_maps: SunShadowHandles::import(
-          &mut graph,
-          &mut bindings,
-          &shadows,
-          passes.lighting.sun.get_unshadowed(),
-        ),
+        sun_maps: SunShadowMapParameters {
+          cascades: bindings.import_view(&mut graph, "sun shadow maps", passes.lighting.sun.get_unshadowed()),
+        },
         shadows: runtime.push_uniform(&bytemuck::Zeroable::zeroed()),
         shadow_compare: passes.lighting.sun.get_compare(),
       };

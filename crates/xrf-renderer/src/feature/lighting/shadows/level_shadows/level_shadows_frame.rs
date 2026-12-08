@@ -5,11 +5,9 @@ use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADO
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
-use crate::feature::lighting::shadows::cascades::shadow_map_array::ShadowMapArray;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{LandedCasters, LevelShadows, STATIC_LAYERS};
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
-use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -41,8 +39,6 @@ impl LevelShadows {
     self.band_offers.clear();
     self.due.clear();
     self.bands.clear();
-    self.frame_due.clear();
-    self.values.frame_layers = Vec4::ZERO;
 
     self.dynamic.clear();
     self.dynamic.extend(frame.casters.iter().map(|&casters| LandedCasters {
@@ -51,21 +47,13 @@ impl LevelShadows {
     }));
     self.values.blends = Self::get_cascade_blends(settings.blend);
 
-    // The static layers pay only while the trees sway or any dynamic casters drawn over the maps cast: still, a cascade
-    // draws again only where its static layer would.
-    let composed: Vec<usize> = frame
-      .casters
-      .iter()
-      .map(|casters| Self::get_reached_count(settings, casters.reach))
-      .zip(frame.casters)
-      .filter(|(reached, casters)| (0..*reached).any(|index| casters.update.is_composed_at(self.get_resolution(index))))
-      .map(|(reached, _)| reached)
-      .collect();
-    let is_moving: bool = frame.sway.amplitude * frame.sway.reach > 0.0 || !composed.is_empty();
+    // The static layers pay only while the trees sway or any dynamic casters cast: still, a cascade draws again only
+    // where its static layer would.
+    let is_moving: bool = frame.sway.amplitude * frame.sway.reach > 0.0 || !frame.casters.is_empty();
 
     match (&self.maps, is_moving && count > 0) {
-      (Some(_), true) if self.statics.is_none() => {
-        self.statics = Some(SunShadowMaps::new_static(device, settings, STATIC_LAYERS));
+      (Some(maps), true) if self.statics.is_none() => {
+        self.statics = Some(SunShadowMaps::new_static(device, maps.resolution, STATIC_LAYERS));
       }
       (_, false) if self.statics.is_some() => {
         self.statics = None;
@@ -77,16 +65,16 @@ impl LevelShadows {
       _ => {}
     }
 
-    let kept_count: usize = composed.into_iter().max().unwrap_or(0);
+    let kept_count: usize = frame
+      .casters
+      .iter()
+      .map(|casters| Self::get_reached_count(settings, casters.reach))
+      .max()
+      .unwrap_or(0);
 
     match (&self.maps, self.statics.is_some() && kept_count > 0) {
-      (Some(_), true)
-        if self
-          .kept
-          .as_ref()
-          .is_none_or(|kept| kept.get_layer_count() != kept_count) =>
-      {
-        self.kept = Some(SunShadowMaps::new_kept(device, settings, kept_count as u32));
+      (Some(maps), true) if self.kept.as_ref().is_none_or(|kept| kept.layers.len() != kept_count) => {
+        self.kept = Some(SunShadowMaps::new_kept(device, maps.resolution, kept_count as u32));
 
         for cascade in &mut self.cascades {
           cascade.is_kept = false;
@@ -102,8 +90,6 @@ impl LevelShadows {
       _ => {}
     }
 
-    self.prepare_frame_maps(device, frame, count);
-
     // A sun of no colour lights nothing its shadow could take away: no cascade is drawn, the maps keeping their last.
     if count > 0 && frame.is_sunlit {
       self.offer_cascades(device, view_layout, frame, count, scheduler);
@@ -113,83 +99,8 @@ impl LevelShadows {
 
     self.values.forward = look.extend(0.0);
     self.values.filter_reach = settings.get_filter();
-    self.values.resolutions = Vec4::from_array(std::array::from_fn(|index| self.get_resolution(index) as f32));
+    self.values.resolution = self.maps.as_ref().map_or(1, |maps| maps.resolution) as f32;
     self.values.bias = settings.bias;
-    self.values.frame_resolution = self.frame_maps.as_ref().map_or(1, |maps| maps.resolution) as f32;
-  }
-
-  /// Makes the frame layers the dynamic casters drawn every frame at a size other than a cascade's they reach ask for: a
-  /// layer for each of the `count` cascades the farthest of them reaches, at the largest size any asks for; again where
-  /// either changed, and let go while none cast.
-  fn prepare_frame_maps(&mut self, device: &wgpu::Device, frame: &ShadowFrame<'_>, count: usize) {
-    let (layers, resolution): (usize, u32) = frame
-      .casters
-      .iter()
-      .filter_map(|casters| {
-        let reached: usize = Self::get_reached_count(frame.settings, casters.reach).min(count);
-        let is_layered: bool = (0..reached).any(|index| !casters.update.is_composed_at(self.get_resolution(index)));
-
-        match casters.update {
-          ShadowUpdateMode::EveryFrame { resolution } if is_layered => Some((reached, resolution)),
-          _ => None,
-        }
-      })
-      .fold((0, 0), |(layers, most), (reached, resolution)| {
-        (layers.max(reached), most.max(resolution))
-      });
-
-    if self.maps.is_none() || layers == 0 {
-      self.frame_maps = None;
-
-      return;
-    }
-
-    if self
-      .frame_maps
-      .as_ref()
-      .is_none_or(|maps| maps.layers.len() != layers || !maps.is_sized(device, resolution))
-    {
-      self.frame_maps = Some(ShadowMapArray::new(
-        device,
-        resolution,
-        layers as u32,
-        "sun frame shadow maps",
-        wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
-      ));
-    }
-  }
-
-  /// Readies the frame layer of each cascade the dynamic casters drawn every frame land in, once its map is drawn: its
-  /// view at the fit the map was drawn at, so the layer's texels lie over the map's.
-  fn commit_frame_layers(&mut self, encoder: &mut FrameEncoder, frame: &ShadowFrame<'_>) {
-    let Some(resolution) = self.frame_maps.as_ref().map(|maps| maps.resolution) else {
-      return;
-    };
-    let layers: usize = self.frame_maps.as_ref().map_or(0, |maps| maps.layers.len());
-    let whole: RenderRect = RenderRect {
-      x: 0,
-      y: 0,
-      width: resolution,
-      height: resolution,
-    };
-
-    for (index, cascade) in self.cascades.iter().enumerate().take(layers) {
-      let map_resolution: u32 = self.get_resolution(index);
-      let is_layered: bool = self
-        .dynamic
-        .iter()
-        .any(|landed| landed.is_layered_into(index, map_resolution));
-
-      if !frame.is_sunlit || !is_layered || cascade.drawn.is_none() {
-        continue;
-      }
-
-      cascade
-        .frame_view
-        .write(encoder, &CameraUniform::new(&cascade.drawn_fit.view, whole, Vec4::ZERO));
-      self.frame_due.push(index);
-      self.values.frame_layers[index] = 1.0;
-    }
   }
 
   /// Readies the cascades and bands `scheduler` granted to be culled and drawn, marking each drawn; one not granted
@@ -202,13 +113,14 @@ impl LevelShadows {
     scheduler: &TimeSliceScheduler,
   ) {
     let scene = frame.scene;
+    let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
     let list_bytes: u64 = scene.cull.get_list_bytes();
     let ready = |cut: &mut ShadowView, encoder: &mut FrameEncoder, view: &CameraView, rect| {
       cut.reserve_lists(device, list_bytes);
       scene.cull.reset_args(encoder, &cut.args);
       cut.view.write(encoder, &CameraUniform::new(view, rect, Vec4::ZERO));
     };
-    let get_whole = |resolution: u32| RenderRect {
+    let whole: RenderRect = RenderRect {
       x: 0,
       y: 0,
       width: resolution,
@@ -216,8 +128,6 @@ impl LevelShadows {
     };
 
     for offer in std::mem::take(&mut self.offers) {
-      let resolution: u32 = self.get_resolution(offer.index);
-      let whole: RenderRect = get_whole(resolution);
       let has_moving: bool = self.has_moving(offer.index);
       let has_kept: bool = self.kept.is_some();
       let landed: Vec<DrawableKind> = self.list_landed(offer.index).map(|casters| casters.kind).collect();
@@ -286,7 +196,6 @@ impl LevelShadows {
     }
 
     for (index, ticket) in std::mem::take(&mut self.band_offers) {
-      let resolution: u32 = self.get_resolution(index);
       let cascade: &mut ShadowCascadeView = &mut self.cascades[index];
       let (Some(prefetch), Some(cut)) = (cascade.prefetch.as_mut(), cascade.band.as_mut()) else {
         continue;
@@ -320,7 +229,5 @@ impl LevelShadows {
       prefetch.bands += 1;
       prefetch.waited = 0;
     }
-
-    self.commit_frame_layers(encoder, frame);
   }
 }

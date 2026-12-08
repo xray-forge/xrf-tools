@@ -24,11 +24,9 @@ fn starts_the_high_preset_from_the_renderers_defaults() {
   let settings: GameSettings = high();
 
   assert_eq!(settings.view.antialiasing, RenderAntialiasing::Dlss);
-  // What the preset leaves alone stays the renderer's own: the sun's map sizes among it, which cost far less than at
-  // 4096 and look the same.
+  // What the preset leaves alone stays the renderer's own: the sun's map size among it, which costs far less than at
+  // 4096 and looks the same.
   assert_eq!(settings.view.shadows.resolution, 2048);
-  assert_eq!(settings.view.shadows.far_resolution, 2048);
-  assert_eq!(settings.view.grass.shadow_resolution, 2048);
   assert_eq!(settings.view.bloom, RenderViewFeatures::default().bloom);
   assert_eq!(settings.window.mode, GameWindowMode::Fullscreen);
 }

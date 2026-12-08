@@ -40,7 +40,7 @@ impl<'a> TranslucentDraw<'a> {
         exposure: StorageValue::new(lit.exposure),
         material_lut: lit.material_lut,
         lut_sampler: lit.lut_sampler,
-        sun_maps: lit.sun_maps.get_parameters(),
+        sun_maps: lit.sun_maps,
         shadows: lit.shadows,
         shadow_compare: lit.shadow_compare,
       },
