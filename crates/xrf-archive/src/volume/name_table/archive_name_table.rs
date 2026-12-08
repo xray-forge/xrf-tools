@@ -1,16 +1,15 @@
-use std::io::ErrorKind::UnexpectedEof;
-use std::io::{Cursor, Read};
 use std::path::Path;
 use std::sync::Arc;
 
-use xrf_chunk::XrayRead;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_lzhuf::LzhufDecoder;
 use xrf_text::XrayEncoding;
 
 use crate::volume::ArchiveFileDescriptor;
-use crate::volume::archive_constants::{DESCRIPTOR_ROW_FIELDS_SIZE, MAXIMUM_ENTRY_NAME_SIZE};
+use crate::volume::archive_constants::{
+  DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE, MAXIMUM_ENTRY_NAME_SIZE,
+};
 use crate::volume::name_table::archive_header_cipher::ArchiveHeaderCipher;
 use crate::volume::name_table::archive_name_table_coding::ArchiveNameTableCoding;
 
@@ -77,21 +76,19 @@ impl ArchiveNameTable {
   }
 
   /// The entries of a plain table, one per row.
+  ///
+  /// Read off the slice rather than through `io::Read`: every row's fields are a handful of bytes, and a table holds
+  /// thousands of rows.
   fn read_rows(table: &[u8]) -> XrfResult<Vec<ArchiveFileDescriptor>> {
-    let mut reader: Cursor<&[u8]> = Cursor::new(table);
+    let mut rest: &[u8] = table;
     let mut entries: Vec<ArchiveFileDescriptor> = Vec::new();
-    let mut name_buffer: [u8; MAXIMUM_ENTRY_NAME_SIZE] = [0u8; MAXIMUM_ENTRY_NAME_SIZE];
 
-    loop {
-      let header_size: u16 = match reader.read_u16() {
-        Ok(data) => data,
-        Err(error) if error.kind() == UnexpectedEof => break,
-        Err(error) => return Err(error.into()),
-      };
-
-      let size_real: u32 = reader.read_u32()?;
-      let size_compressed: u32 = reader.read_u32()?;
-      let crc: u32 = reader.read_u32()?;
+    // Fewer bytes than a row's size field end the table, as an end of file did for a reader of it.
+    while rest.len() >= usize::from(DESCRIPTOR_ROW_SIZE_FIELD_SIZE) {
+      let header_size: u16 = u16::from_le_bytes(Self::take(&mut rest)?);
+      let size_real: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
+      let size_compressed: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
+      let crc: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
 
       // Checked: a corrupt header smaller than its own fixed prefix must be an error, not an underflow.
       let name_size: u16 = header_size.checked_sub(DESCRIPTOR_ROW_FIELDS_SIZE).ok_or_else(|| {
@@ -108,12 +105,14 @@ impl ArchiveNameTable {
         )));
       }
 
-      let name_bytes: &mut [u8] = &mut name_buffer[..usize::from(name_size)];
+      let (name_bytes, tail): (&[u8], &[u8]) = rest
+        .split_at_checked(usize::from(name_size))
+        .ok_or_else(Self::new_truncated_error)?;
 
-      reader.read_exact(name_bytes)?;
+      rest = tail;
 
-      let offset: u32 = reader.read_u32()?;
-      let name: Arc<str> = Arc::from(XrayEncoding::WINDOWS_1251.decode_field(name_bytes)?);
+      let offset: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
+      let name: Arc<str> = Arc::from(XrayEncoding::WINDOWS_1251.decode_field_borrowed(name_bytes)?.as_ref());
 
       entries.push(ArchiveFileDescriptor::new(
         crc,
@@ -125,5 +124,18 @@ impl ArchiveNameTable {
     }
 
     Ok(entries)
+  }
+
+  /// The next `N` bytes of a row, moving `rest` past them.
+  fn take<const N: usize>(rest: &mut &[u8]) -> XrfResult<[u8; N]> {
+    let (field, tail): (&[u8; N], &[u8]) = rest.split_first_chunk::<N>().ok_or_else(Self::new_truncated_error)?;
+
+    *rest = tail;
+
+    Ok(*field)
+  }
+
+  fn new_truncated_error() -> XrfError {
+    XrfError::invalid("archive name table ends inside a row")
   }
 }

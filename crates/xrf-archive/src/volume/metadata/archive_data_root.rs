@@ -50,12 +50,19 @@ impl ArchiveDataRoot {
   /// Returns whether a lookup can spell `path`: no leading or doubled separator, no `.` or `..` component, and no `:`.
   /// One trailing separator is allowed for a directory.
   pub fn is_spelled(path: &str) -> bool {
-    let path: &str = path.strip_suffix(['\\', '/']).unwrap_or(path);
+    // By bytes: every character it judges is ASCII, which no byte of a longer UTF-8 sequence can equal. It runs for
+    // every entry a volume names, where a `str` split by two separators decodes each character on the way.
+    let path: &[u8] = path.as_bytes();
+    let path: &[u8] = path
+      .strip_suffix(b"\\")
+      .or_else(|| path.strip_suffix(b"/"))
+      .unwrap_or(path);
 
     !path.is_empty()
+      && !path.contains(&b':')
       && path
-        .split(['\\', '/'])
-        .all(|part| !matches!(part, "" | "." | "..") && !part.contains(':'))
+        .split(|byte| matches!(byte, b'\\' | b'/'))
+        .all(|part| !matches!(part, b"" | b"." | b".."))
   }
 
   /// Returns whether a volume with `mount_prefix` registers its entries at this root itself.

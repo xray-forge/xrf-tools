@@ -58,6 +58,19 @@ impl XrayEncoding {
     }
   }
 
+  /// Decodes a stored string as [`Self::decode_field`] does, borrowing `bytes` when they already are the text, as ASCII
+  /// is in every encoding this type names: for a caller that keeps the text in its own allocation, such as an
+  /// `Arc<str>`, so it is copied once.
+  pub fn decode_field_borrowed(self, bytes: &[u8]) -> io::Result<Cow<'_, str>> {
+    let (cow, had_errors) = self.0.decode_without_bom_handling(bytes);
+
+    if had_errors {
+      Err(self.new_decode_error(bytes.len()))
+    } else {
+      Ok(cow)
+    }
+  }
+
   /// Reads everything `reader` holds and decodes it as [`Self::decode`] does, keeping the buffer as the string when its
   /// bytes already are that text, as ASCII is in every code page.
   pub fn read_to_string<R: Read>(self, reader: &mut R) -> io::Result<String> {

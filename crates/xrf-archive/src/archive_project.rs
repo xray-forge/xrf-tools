@@ -87,6 +87,10 @@ impl ArchiveProject {
       // entry and which volume of the set it arrived from.
       // Rows merge in the volume's order too, so a name one volume lists twice answers with its later row, as
       // `CLocatorAPI::Register` overwrites it, and the earlier row is shadowed like any other displaced copy.
+      // Room for every row before the merge, so the table grows once per volume rather than doubling its way there;
+      // a patch volume's names that land on existing ones leave the reserve unused, which the next volume takes.
+      files.reserve(entries.len());
+
       for entry in entries {
         let entry: ArchiveFileDescriptor = entry.in_volume(index).named_by(&naming);
 

@@ -1,18 +1,24 @@
 use std::sync::Arc;
 
 use serde::Serialize;
-use xrf_collections::HashMap;
 
 use crate::volume::ArchiveFileDescriptor;
 
-/// The fields a reader locates and checks a payload by.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// The fields a reader locates and checks a payload by, ordered by where the payload sits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct PayloadLocation {
   volume: u32,
   offset: u32,
   size_compressed: u32,
   size_real: u32,
   crc: u32,
+}
+
+/// One file row's name at its payload's location, ordered by location and then name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct LocatedName<'a> {
+  location: PayloadLocation,
+  name: &'a Arc<str>,
 }
 
 /// Stored bytes that several file entries of one volume set locate at once.
@@ -37,23 +43,26 @@ pub struct ArchiveSharedPayload {
 
 impl ArchiveSharedPayload {
   /// The payloads more than one file entry locates, in volume and offset order.
+  ///
+  /// Every file row is sorted once by its location and name, so each payload is a run of equal locations whose names
+  /// already stand in order, and a payload one entry alone locates costs no allocation.
   pub fn derive<'a>(entries: impl IntoIterator<Item = &'a ArchiveFileDescriptor>) -> Vec<Self> {
-    let mut groups: HashMap<PayloadLocation, Vec<Arc<str>>> = HashMap::new();
-
-    for entry in entries {
-      if !entry.is_directory {
-        groups
-          .entry(Self::location_of(entry))
-          .or_default()
-          .push(Arc::clone(&entry.name));
-      }
-    }
-
-    let mut payloads: Vec<Self> = groups
+    let mut rows: Vec<LocatedName<'a>> = entries
       .into_iter()
-      .filter(|(_, names)| names.len() > 1)
-      .map(|(location, mut names)| {
-        names.sort_unstable();
+      .filter(|entry| !entry.is_directory)
+      .map(|entry| LocatedName {
+        location: Self::location_of(entry),
+        name: &entry.name,
+      })
+      .collect();
+
+    rows.sort_unstable();
+
+    rows
+      .chunk_by(|first, second| first.location == second.location)
+      .filter(|run| run.len() > 1)
+      .map(|run| {
+        let location: PayloadLocation = run[0].location;
 
         Self {
           volume: location.volume,
@@ -61,13 +70,10 @@ impl ArchiveSharedPayload {
           size_compressed: location.size_compressed,
           size_real: location.size_real,
           crc: location.crc,
-          names,
+          names: run.iter().map(|row| Arc::clone(row.name)).collect(),
         }
       })
-      .collect();
-
-    payloads.sort_unstable_by_key(|payload| (payload.volume, payload.offset));
-    payloads
+      .collect()
   }
 
   /// Whether `entry` is one of the rows located here.
