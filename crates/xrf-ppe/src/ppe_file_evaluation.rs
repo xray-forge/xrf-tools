@@ -96,7 +96,8 @@ impl PpeFile {
       .into_iter()
       .map(|time| PpeRefusedNoiseGranularity {
         time,
-        granularity: self.evaluate(time).noise_granularity,
+        // Keyed, as checked above, so it is the envelope's value, as `evaluate` plays it.
+        granularity: self.noise_granularity.evaluate(time),
       })
       .find(|refused| refused.granularity <= 0.0)
   }
