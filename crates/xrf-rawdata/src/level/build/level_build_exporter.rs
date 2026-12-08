@@ -12,6 +12,7 @@ use xrf_gamemtl::GameMtlFile;
 use xrf_job::{JobHandle, JobScope};
 use xrf_level::{BuildAimapFile, BuildPrjFile, BuildPrjGlow, BuildPrjParams, BuildPrjPortal};
 use xrf_math::{Aabb, Vector3d};
+use xrf_shaders::ShaderLibraryFile;
 use xrf_utils::{WrittenFiles, format_path};
 
 use crate::level::build::level_build_breakable_export::LevelBuildBreakableExport;
@@ -180,7 +181,7 @@ impl LevelBuildExporter {
     }
 
     // `ExportGame` exports the breakables before the ladders, so they open the spawn list.
-    let breakables: LevelBuildBreakableExport = breakables.into_export()?;
+    let breakables: LevelBuildBreakableExport = breakables.into_export(sources.shaders)?;
     let climbables: LevelBuildClimbableExport = climbables.into_export();
 
     let controls: HashMap<u32, String> = EditableLightObject::read_controls(&light_part.tool_data)?;
@@ -368,12 +369,14 @@ impl LevelBuildExporter {
   /// request names game materials ([`Self::export`]), then the game files ([`LevelSceneExporter::export`]).
   ///
   /// The compiler's files go first because the entities they cut out open the spawn list. A forced build removes the
-  /// files of its own ([`LevelBuildRequest::get_outputs`]) it did not write this time.
+  /// files of its own ([`LevelBuildRequest::get_outputs`]) it did not write this time. The breakables' engine shaders
+  /// are checked against `shaders.xr` ([`LevelBuildRequest::get_shaders_path`]) where it exists, and the report says
+  /// where it does not.
   ///
   /// # Errors
   ///
-  /// Returns an error when an unforced build finds a file it owns (before reading the scene), the scene or game
-  /// materials do not read, the scene places objects but no game materials are named, no objects root is found, the
+  /// Returns an error when an unforced build finds a file it owns (before reading the scene), the scene, game
+  /// materials or an existing `shaders.xr` do not read, the scene places objects but no game materials are named, no objects root is found, the
   /// export fails, the job is cancelled, or a file does not write or remove.
   pub fn build_to_directory(request: &LevelBuildRequest, job: &JobHandle) -> XrfResult<LevelBuildReport> {
     Self::build_to_directory_checked(request, job, |_| Ok(()))
@@ -423,16 +426,34 @@ impl LevelBuildExporter {
 
         let game_materials: GameMtlFile = GameMtlFile::read_from_path(game_materials)?;
         let textures: PathBuf = request.get_textures_root();
+        let shaders_path: PathBuf = request.get_shaders_path();
+        let shaders: Option<ShaderLibraryFile> = if shaders_path.is_file() {
+          Some(ShaderLibraryFile::read_from_path(&shaders_path)?)
+        } else {
+          None
+        };
         let mut export: LevelBuildExport = Self::export(
           &scene,
           &LevelBuildSources {
             objects: &objects,
             game_materials: &game_materials,
             textures: Some(&textures),
+            shaders: shaders.as_ref(),
             impostor_limit: request.impostor_limit,
             held: None,
           },
         )?;
+
+        if shaders.is_none() && !export.breakable_parts.is_empty() {
+          export.findings.push(LevelSceneFinding {
+            file: String::from(LevelBuildRequest::SHADERS_FILE_NAME),
+            object: format_path(&shaders_path).to_string(),
+            reason: String::from(
+              "not found, so the breakables' engine shaders are not checked: the level editor refuses a breakable \
+               surface of a shader it does not define or of a lightmapped one",
+            ),
+          });
+        }
 
         check(&export)?;
 

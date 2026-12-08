@@ -69,6 +69,7 @@ fn a_scene_object_stands_where_the_level_build_places_its_points() {
       objects: &[objects],
       game_materials: &GameMtlFile::new(vec![GameMtlMaterial::new(1, SCENE_GAME_MATERIAL)], Vec::new()),
       textures: None,
+      shaders: None,
       impostor_limit: LevelBuildImpostorLimit::default(),
       held: None,
     },

@@ -37,6 +37,7 @@ xrf-utils = { workspace = true }
 
 [dev-dependencies]
 uuid = { workspace = true }
+xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-test-utils = { workspace = true }
 
 [features]

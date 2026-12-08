@@ -35,6 +35,8 @@ pub struct LevelBuildRequest {
 impl LevelBuildRequest {
   /// The directory a rawdata tree keeps objects in, beside the `levels` directory holding its scenes.
   pub const OBJECTS_DIRECTORY: &'static str = "objects";
+  /// The engine shader library's file name in gamedata.
+  pub const SHADERS_FILE_NAME: &'static str = "shaders.xr";
 
   /// The files the build owns in its destination: the game files ([`LevelSceneExporter::FILE_NAMES`]), and where the
   /// game materials are named the level compiler's ([`LevelBuildExport::FILE_NAMES`]) and the breakable parts.
@@ -75,6 +77,12 @@ impl LevelBuildRequest {
         .join("gamedata")
         .join("textures")
     })
+  }
+
+  /// The engine shader library, `shaders.xr`, in the gamedata directory holding the textures root, as `fs.ltx` lays
+  /// them out (`$game_data$`).
+  pub fn get_shaders_path(&self) -> PathBuf {
+    self.get_textures_root().join("..").join(Self::SHADERS_FILE_NAME)
   }
 
   /// The rawdata directory holding the scene's `levels` directory, where the scene's path names one.

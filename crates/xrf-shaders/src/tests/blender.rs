@@ -4,7 +4,7 @@ use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 
 use crate::fixtures::ShaderBlenderFixture;
-use crate::library::{ShaderBlender, ShaderBlenderPropertyKind, ShaderBlenderPropertyValue};
+use crate::library::{ShaderBlender, ShaderBlenderClass, ShaderBlenderPropertyKind, ShaderBlenderPropertyValue};
 use crate::tests::fixtures;
 
 fn read(bytes: &[u8]) -> XrfResult<ShaderBlender> {
@@ -97,6 +97,33 @@ fn reads_the_base_texture_through_the_slot_its_spelling_names() {
     ShaderBlenderFixture::model("models\\model").blender.base_texture(&[]),
     None
   );
+}
+
+#[test]
+fn tells_the_lightmapped_classes_as_the_sdks_renderer_builds_them() {
+  let lightmapped: Vec<String> = [
+    ShaderBlenderClass::DEFAULT,
+    ShaderBlenderClass::DEFAULT_AREF,
+    ShaderBlenderClass::VERT,
+    ShaderBlenderClass::VERT_AREF,
+    ShaderBlenderClass::LM_BMM_D,
+    ShaderBlenderClass::LA_EM_B,
+    ShaderBlenderClass::LM_EB_B,
+    ShaderBlenderClass::BMM_D,
+    ShaderBlenderClass::BMM_D_OLD,
+    ShaderBlenderClass::MODEL,
+    ShaderBlenderClass::MODEL_EB_B,
+    ShaderBlenderClass::DETAIL,
+    ShaderBlenderClass::TREE,
+    ShaderBlenderClass::PARTICLE,
+  ]
+  .into_iter()
+  .filter(|class| class.can_be_lightmapped())
+  .map(ShaderBlenderClass::tag)
+  .collect();
+
+  // Neither `LmBmmD` nor `BmmD` is a class that renderer builds.
+  assert_eq!(lightmapped, ["LM", "LM_AREF", "LaEmB", "LmEbB", "BmmDold"]);
 }
 
 #[test]

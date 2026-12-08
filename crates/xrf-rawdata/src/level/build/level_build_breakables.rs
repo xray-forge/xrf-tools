@@ -9,6 +9,7 @@ use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_geometry::MeshVertexBone;
 use xrf_math::glam::{DVec3, Vec3};
 use xrf_math::{Aabb, Affine3d, Cylinder, Obb, Sphere, Vector3d};
+use xrf_shaders::ShaderLibraryFile;
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectBreakable, AlifeObjectDynamicVisual, AlifeObjectInherited, ClsId,
@@ -92,13 +93,16 @@ impl LevelBuildBreakables {
     self.parts.add_object(placed, object, game_materials)
   }
 
-  /// A breakable of each part, numbered by part. A part with a face sharing no edge with another, or with a shader and
-  /// texture whose faces all drop out of its skeleton, is refused, as the Build refuses it.
+  /// A breakable of each part, numbered by part. A part is refused, as the Build refuses it, with a face sharing no
+  /// edge with another, or with a shader and texture whose faces all drop out of its skeleton. It is refused too with
+  /// a surface whose engine shader `shaders` lacks or lightmaps, where the editor interrupts every breakable's export
+  /// instead, so that one wrong surface is named without dropping the level's other breakables. No library leaves the
+  /// engine shaders unchecked.
   ///
   /// # Errors
   ///
   /// Returns an error where a part's skeleton does not build.
-  pub(crate) fn into_export(mut self) -> XrfResult<LevelBuildBreakableExport> {
+  pub(crate) fn into_export(mut self, shaders: Option<&ShaderLibraryFile>) -> XrfResult<LevelBuildBreakableExport> {
     let mut export: LevelBuildBreakableExport = LevelBuildBreakableExport {
       parts: Vec::new(),
       entities: Vec::new(),
@@ -110,6 +114,12 @@ impl LevelBuildBreakables {
 
     for (index, part) in groups.parts.iter().enumerate() {
       let (name, path) = LevelBreakableConversion::get_part_names(index);
+
+      if let Some(reason) = shaders.and_then(|shaders| self.check_shaders(part, shaders)) {
+        export.findings.push((name, reason));
+        continue;
+      }
+
       let prepared: PreparedPart = match self.prepare(&groups, part) {
         Ok(prepared) => prepared,
         Err(reason) => {
@@ -129,6 +139,44 @@ impl LevelBuildBreakables {
     }
 
     Ok(export)
+  }
+
+  /// Why the editor's export refuses `part` over a surface's engine shader (`build_mesh`), naming the first surface whose
+  /// shader `shaders` does not define or draws from a lightmap, which a breakable, written as a model, never has.
+  fn check_shaders(&self, part: &[usize], shaders: &ShaderLibraryFile) -> Option<String> {
+    let mut checked: Vec<usize> = Vec::new();
+
+    for face in part {
+      let index: usize = self.parts.faces[*face].surface;
+
+      if checked.contains(&index) {
+        continue;
+      }
+
+      checked.push(index);
+
+      let (object, surface) = (&self.parts.surface_objects[index], &self.parts.surfaces[index]);
+      let (name, shader) = (&surface.name, &surface.shader);
+
+      match shaders.find_blender(shader) {
+        None => {
+          return Some(format!(
+            "surface '{name}' of object '{object}' takes engine shader '{shader}', which shaders.xr does not define \
+             (\"Can't find engine shader\")"
+          ));
+        }
+        Some(blender) if blender.class.can_be_lightmapped() => {
+          return Some(format!(
+            "surface '{name}' of object '{object}' takes engine shader '{shader}', which draws level geometry from a \
+             lightmap; a breakable is written as a moving model, which has none, so give the surface a model shader \
+             such as 'models\\model' (\"contain static engine shader\")"
+          ));
+        }
+        Some(_) => {}
+      }
+    }
+
+    None
   }
 
   /// `SBPart::prepare`: `part` in its box's frame, cut into fragments of random size.

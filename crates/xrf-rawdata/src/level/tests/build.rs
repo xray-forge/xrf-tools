@@ -10,9 +10,12 @@ use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level::LevelDynamicLight;
 use xrf_math::{Aabb, Affine3d, Vector2d, Vector3d};
 use xrf_ogf::{OgfFile, OgfModelType};
+use xrf_shaders::fixtures::{ShaderBlenderFixture, ShaderLibraryFixture};
+use xrf_shaders::{ShaderBlenderClass, ShaderLibraryFile};
 use xrf_spawn::{AlifeObjectInherited, Shape};
 use xrf_test_utils::GeneratedResources;
 
+use crate::level::build::level_build_breakable_export::LevelBuildBreakableExport;
 use crate::level::build::level_build_breakables::LevelBuildBreakables;
 use crate::level::build::level_build_climbables::LevelBuildClimbables;
 use crate::level::build::level_build_exporter::LevelBuildExporter;
@@ -566,7 +569,7 @@ fn makes_a_breakable_of_a_breakable_part_in_the_frame_of_its_box() -> XrfResult 
   breakables.add_object(&placed_at(10.0), &object_of(&pane, "materials\\glass", 0)?, &library)?;
   breakables.add_object(&placed_at(20.0), &quad("materials\\stone", 0)?, &library)?;
 
-  let export = breakables.into_export()?;
+  let export = breakables.into_export(None)?;
   let ([written], [entity]) = (export.parts.as_slice(), export.entities.as_slice()) else {
     panic!("one breakable of the pane alone: {:?}", export.entities);
   };
@@ -659,7 +662,7 @@ fn counts_the_duplicate_faces_a_breakables_skeleton_leaves_out() -> XrfResult {
   breakables.add_object(&placed_at(10.0), &pane, &library)?;
   breakables.add_object(&placed_at(10.0), &pane, &library)?;
 
-  let export = breakables.into_export()?;
+  let export = breakables.into_export(None)?;
 
   assert_eq!((export.parts.len(), export.findings.len()), (1, 0), "built");
   // A duplicate drops only where it falls in its original's fragment: in another, its corners follow another bone, so
@@ -712,7 +715,7 @@ fn refuses_a_breakable_part_whose_faces_of_one_texture_all_drop_out() -> XrfResu
     &library,
   )?;
 
-  let export = breakables.into_export()?;
+  let export = breakables.into_export(None)?;
   let [(name, reason)] = export.findings.as_slice() else {
     panic!("the one part refused: {:?}", export.findings);
   };
@@ -725,6 +728,78 @@ fn refuses_a_breakable_part_whose_faces_of_one_texture_all_drop_out() -> XrfResu
   assert!(export.parts.is_empty() && export.entities.is_empty());
 
   Ok(())
+}
+
+/// The glass pane built as a breakable, its surfaces taking engine shader `shader`, checked against a library of the
+/// level shader `default` and the model shader `models\model`.
+fn pane_of_shader(shader: &str) -> XrfResult<LevelBuildBreakableExport> {
+  let shaders: ShaderLibraryFile = ShaderLibraryFixture::read(&ShaderLibraryFixture::library(&[
+    ShaderBlenderFixture::of(ShaderBlenderClass::DEFAULT, "default"),
+    ShaderBlenderFixture::model("models\\model"),
+  ])?)?;
+  let mut pane: EditableObjectFile = object_of(&glass_pane(), "materials\\glass", 0)?;
+
+  for surface in pane.surfaces.iter_mut().flatten() {
+    surface.shader = shader.to_owned();
+  }
+
+  let mut breakables: LevelBuildBreakables = LevelBuildBreakables::default();
+
+  breakables.add_object(&placed_at(10.0), &pane, &glass_library())?;
+  breakables.into_export(Some(&shaders))
+}
+
+#[test]
+fn refuses_a_breakable_part_of_a_lightmapped_or_undefined_engine_shader_naming_its_surface() -> XrfResult {
+  let built: LevelBuildBreakableExport = pane_of_shader("models\\model")?;
+
+  assert_eq!(
+    (built.parts.len(), built.findings.len()),
+    (1, 0),
+    "a model shader builds"
+  );
+
+  for (shader, cited) in [
+    ("default", "contain static engine shader"),
+    ("models\\undefined", "Can't find engine shader"),
+  ] {
+    let refused: LevelBuildBreakableExport = pane_of_shader(shader)?;
+    let [(name, reason)] = refused.findings.as_slice() else {
+      panic!("the one part refused for '{shader}': {:?}", refused.findings);
+    };
+
+    assert_eq!(name, "meshes\\brkbl#0");
+    assert!(
+      reason.contains(&format!("engine shader '{shader}'"))
+        && reason.contains("object 'placed'")
+        && reason.contains(cited),
+      "names the object and shader and cites the editor: {reason}"
+    );
+    assert!(refused.parts.is_empty() && refused.entities.is_empty());
+  }
+
+  Ok(())
+}
+
+#[test]
+fn looks_for_the_engine_shaders_in_the_gamedata_holding_the_textures() {
+  let request: LevelBuildRequest = LevelBuildRequest {
+    source: PathBuf::from("sdk/rawdata/levels/test.level"),
+    ..LevelBuildRequest::default()
+  };
+  let named: LevelBuildRequest = LevelBuildRequest {
+    textures: Some(PathBuf::from("game/gamedata/textures")),
+    ..request.clone()
+  };
+
+  assert_eq!(
+    request.get_shaders_path(),
+    PathBuf::from("sdk/rawdata/../gamedata/textures/../shaders.xr")
+  );
+  assert_eq!(
+    named.get_shaders_path(),
+    PathBuf::from("game/gamedata/textures/../shaders.xr")
+  );
 }
 
 // An unforced rebuild refuses an earlier build's parts, a forced one replaces or removes them; a build of the game

@@ -24,6 +24,8 @@ pub(crate) struct LevelBuildParts {
   pub(crate) faces: Vec<LevelBuildPartFace>,
   /// Each surface a face names, once per object and surface name.
   pub(crate) surfaces: Vec<EditableSurface>,
+  /// Each surface's object reference, in the order of `surfaces`.
+  pub(crate) surface_objects: Vec<String>,
   surface_index: HashMap<(String, String), usize>,
   points: PointWelder,
 }
@@ -34,6 +36,7 @@ impl LevelBuildParts {
       flag,
       faces: Vec::new(),
       surfaces: Vec::new(),
+      surface_objects: Vec::new(),
       surface_index: HashMap::new(),
       points: PointWelder::default(),
     }
@@ -210,6 +213,7 @@ impl LevelBuildParts {
     }
 
     self.surfaces.push(surface.clone());
+    self.surface_objects.push(key.0.clone());
     self.surface_index.insert(key, self.surfaces.len() - 1);
     self.surfaces.len() - 1
   }

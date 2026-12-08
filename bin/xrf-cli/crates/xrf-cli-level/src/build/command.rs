@@ -60,7 +60,8 @@ impl GenericCommand for BuildCommand {
             "Textures root ($game_textures$) the detail objects' textures are merged from into build_details.dds, and \
              the multi-use objects' impostor strips (lod/lod_<object>.dds and _nm) into level_lods.dds and \
              level_lods_nm.dds; by default gamedata/textures beside the scene's rawdata directory, where level \
-             decompile writes them",
+             decompile writes them. The breakables' engine shaders are checked against shaders.xr in the gamedata \
+             holding it, where that exists",
           )
           .long("textures")
           .requires("game-materials")

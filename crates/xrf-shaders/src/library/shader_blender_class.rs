@@ -64,6 +64,21 @@ impl ShaderBlenderClass {
     self.0
   }
 
+  /// Whether the class draws static geometry lit from a lightmap, `IBlender::canBeLMAPped`, as the SDK's renderer
+  /// builds it (`FStaticRender_Blenders.cpp`): its level surface classes but the vertex-lit ones, and the terrain
+  /// class. The level editor refuses a breakable surface of such a shader, since a breakable is a model with no
+  /// lightmap.
+  pub fn can_be_lightmapped(self) -> bool {
+    [
+      Self::DEFAULT,
+      Self::DEFAULT_AREF,
+      Self::LA_EM_B,
+      Self::LM_EB_B,
+      Self::BMM_D_OLD,
+    ]
+    .contains(&self)
+  }
+
   /// The tag as it was authored, without the padding that fills it out to eight characters.
   pub fn tag(self) -> String {
     let bytes: [u8; Self::TAG_SIZE] = self.0.to_be_bytes();
