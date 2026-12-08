@@ -8017,6 +8017,7 @@ name = "xrf-archive"
 version = "0.1.0"
 dependencies = [
  "crc32fast",
+ "criterion 0.8.2",
  "log",
  "lzokay",
  "serde",
