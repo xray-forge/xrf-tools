@@ -1,7 +1,5 @@
 //! How the engine reads a field's text as a value: `CInifile::Load`'s comments and quotes, `r_bool` and `r_float`.
 
-use std::borrow::Cow;
-
 use xrf_error::XrfError;
 
 use crate::syntax::ltx_syntax::LTX_SYMBOL_COMMENT;
@@ -48,44 +46,16 @@ pub fn is_value_kept(value: &str) -> bool {
     && !leaves_quote_open(value)
 }
 
-/// `_parse`, which `CInifile::Load` stores every value through: each whitespace character outside quotes dropped, so
-/// `1, 0.5` is stored as `1,0.5`. Resolved values keep what was written (owner), so the engine's readers below read
-/// through this to answer as the game does.
-fn strip_engine_whitespace(value: &str) -> Cow<'_, str> {
-  // `isspace` in the C locale, which `\v` is too.
-  let is_space = |character: char| matches!(character, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r');
-
-  if !value.contains(is_space) {
-    return Cow::Borrowed(value);
-  }
-
-  let mut stored: String = String::with_capacity(value.len());
-  let mut is_quoted: bool = false;
-
-  for character in value.chars() {
-    if character == '"' {
-      is_quoted = !is_quoted;
-    }
-
-    if is_quoted || !is_space(character) {
-      stored.push(character);
-    }
-  }
-
-  Cow::Owned(stored)
-}
-
-/// `CInifile::r_bool`: the value as the engine stores it is one of the true words, in any case, or false.
+/// `CInifile::r_bool`: one of the true words, in any case and trimmed, or false.
 pub fn read_engine_bool(value: &str) -> bool {
-  let value: Cow<'_, str> = strip_engine_whitespace(value);
+  let value: &str = value.trim();
 
   TRUE_WORDS.iter().any(|it| value.eq_ignore_ascii_case(it))
 }
 
-/// `CInifile::r_float`, through `atof` of the value as the engine stores it: the longest leading decimal number, sign
-/// and exponent included, or zero.
+/// `CInifile::r_float`, through `atof`: the longest leading decimal number, sign and exponent included, or zero.
 pub fn read_engine_float(value: &str) -> f32 {
-  scan_engine_float(&strip_engine_whitespace(value)).map_or(0.0, |(number, _)| number)
+  scan_engine_float(value).map_or(0.0, |(number, _)| number)
 }
 
 /// `strtod` as `atof` and `sscanf`'s `%f` read a number: leading whitespace skipped, then the longest decimal number,
@@ -128,14 +98,12 @@ pub fn scan_engine_float(value: &str) -> Option<(f32, usize)> {
   Some((text[..end].parse().unwrap_or(0.0), skipped + end))
 }
 
-/// `sscanf(value, "%f,%f,...")` with `most` conversions of the value as the engine stores it, as `r_fvector2`,
-/// `r_fvector3` and `r_fvector4` read a vector: each number must be followed straight by a comma for the next to be
-/// read, and the scan stops at the first that is not. Answers the components it read, fewer than `most` where it stopped
-/// early; the engine keeps the rest at zero.
+/// `sscanf(value, "%f,%f,...")` with `most` conversions, as `r_fvector2`, `r_fvector3` and `r_fvector4` read a vector:
+/// each number must be followed straight by a comma for the next to be read, and the scan stops at the first that is
+/// not. Answers the components it read, fewer than `most` where it stopped early; the engine keeps the rest at zero.
 pub fn read_engine_floats(value: &str, most: usize) -> Vec<f32> {
-  let stored: Cow<'_, str> = strip_engine_whitespace(value);
   let mut components: Vec<f32> = Vec::with_capacity(most);
-  let mut rest: &str = &stored;
+  let mut rest: &str = value;
 
   while components.len() < most {
     let Some((number, used)) = scan_engine_float(rest) else {
@@ -185,8 +153,6 @@ mod tests {
     assert!(read_engine_bool(" 1 "));
     assert!(!read_engine_bool("no"));
     assert!(!read_engine_bool("truer"));
-    assert!(read_engine_bool("tr ue"), "read as the engine stored it, spaces gone");
-    assert!(!read_engine_bool("\"true\""));
   }
 
   #[test]
@@ -199,11 +165,6 @@ mod tests {
     assert_eq!(read_engine_float(".5"), 0.5);
     assert_eq!(read_engine_float("-."), 0.0);
     assert_eq!(read_engine_float("abc"), 0.0);
-    assert_eq!(
-      read_engine_float("- 1 2.5"),
-      -12.5,
-      "read as the engine stored it, spaces gone"
-    );
   }
 
   #[test]
@@ -211,9 +172,8 @@ mod tests {
     assert_eq!(read_engine_floats("0.1, 0.2, 0.3", 3), vec![0.1, 0.2, 0.3]);
     assert_eq!(read_engine_floats("1,2,3,4,5", 3), vec![1.0, 2.0, 3.0]);
     assert_eq!(read_engine_floats("1, 2", 3), vec![1.0, 2.0]);
-    // The engine stored the value with its spaces outside quotes gone, so a space before a comma stops nothing.
-    assert_eq!(read_engine_floats("1 ,2", 2), vec![1.0, 2.0]);
-    assert_eq!(read_engine_floats("1 2, 3", 2), vec![12.0, 3.0]);
+    // A space before the comma stops the scan: the format's comma has to match the very next character.
+    assert_eq!(read_engine_floats("1 ,2", 2), vec![1.0]);
     assert_eq!(read_engine_floats("1,x,3", 3), vec![1.0]);
     assert!(read_engine_floats("", 3).is_empty());
   }
