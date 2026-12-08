@@ -9690,6 +9690,7 @@ dependencies = [
 name = "xrf-ini"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "xrf-collections",
  "xrf-error",
  "xrf-fs",
