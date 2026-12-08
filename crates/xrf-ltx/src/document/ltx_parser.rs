@@ -24,6 +24,9 @@ pub(crate) struct LtxParser<'a> {
   reader: Chars<'a>,
   line: usize,
   column: usize,
+  /// Characters a sliced line moved the cursor past and the column has not counted yet: counted only when a position is
+  /// asked for, since a line break resets the column first on nearly every line.
+  uncounted: &'a str,
   /// Whitespace consumed since the last line break, kept only to rebuild an authored line verbatim.
   indent: String,
   is_preserving_source: bool,
@@ -49,6 +52,7 @@ impl Default for LtxParser<'_> {
       line: 0,
       column: 0,
       reader: "".chars(),
+      uncounted: "",
       skipped_checks: Vec::new(),
       source_lines: Vec::new(),
     }
@@ -167,37 +171,22 @@ impl<'a> LtxParser<'a> {
   /// No config in any reference tree begins a line with `!`, `@`, `>` or `<`, so reading those as operations cannot
   /// change how a standard file parses. Whether an operation is *allowed* is the resolver's call, not this one's.
   fn split_statement_operation(line: &str) -> StatementOperation<'_> {
-    if line.starts_with(LTX_SYMBOL_INCLUDE) {
-      return StatementOperation::Include;
-    }
+    // One look at the leading bytes, every marker being ASCII, in the order the operations are told apart: `!![` before
+    // `![`, and a header before a key operation, so `![a]` overrides a section while `!a` deletes a key.
+    const INCLUDE: u8 = LTX_SYMBOL_INCLUDE as u8;
+    const OPEN: u8 = LTX_SYMBOL_SECTION_OPEN as u8;
 
-    for (prefix, operation) in [
-      ("!!", LtxSectionOperation::Delete),
-      ("!", LtxSectionOperation::Override),
-      ("@", LtxSectionOperation::SafeOverride),
-    ] {
-      if let Some(rest) = line.strip_prefix(prefix)
-        && rest.starts_with(LTX_SYMBOL_SECTION_OPEN)
-      {
-        return StatementOperation::Section(operation, rest);
-      }
+    match line.as_bytes() {
+      [INCLUDE, ..] => StatementOperation::Include,
+      [b'!', b'!', OPEN, ..] => StatementOperation::Section(LtxSectionOperation::Delete, &line[2..]),
+      [b'!', OPEN, ..] => StatementOperation::Section(LtxSectionOperation::Override, &line[1..]),
+      [b'@', OPEN, ..] => StatementOperation::Section(LtxSectionOperation::SafeOverride, &line[1..]),
+      [OPEN, ..] => StatementOperation::Section(LtxSectionOperation::Declare, line),
+      [b'!', ..] => StatementOperation::Key(LtxKeyOperation::Delete, &line[1..]),
+      [b'>', ..] => StatementOperation::Key(LtxKeyOperation::ListAppend, &line[1..]),
+      [b'<', ..] => StatementOperation::Key(LtxKeyOperation::ListRemove, &line[1..]),
+      _ => StatementOperation::Key(LtxKeyOperation::Set, line),
     }
-
-    if line.starts_with(LTX_SYMBOL_SECTION_OPEN) {
-      return StatementOperation::Section(LtxSectionOperation::Declare, line);
-    }
-
-    for (prefix, operation) in [
-      ("!", LtxKeyOperation::Delete),
-      (">", LtxKeyOperation::ListAppend),
-      ("<", LtxKeyOperation::ListRemove),
-    ] {
-      if let Some(rest) = line.strip_prefix(prefix) {
-        return StatementOperation::Key(operation, rest);
-      }
-    }
-
-    StatementOperation::Key(LtxKeyOperation::Set, line)
   }
 
   fn parse_metadata_directive(&mut self, comment: &str, span: LtxSpan) -> XrfResult {
@@ -246,8 +235,13 @@ impl<'a> LtxParser<'a> {
   fn span_here(&self) -> LtxSpan {
     LtxSpan::new(
       u32::try_from(self.line + 1).unwrap_or(u32::MAX),
-      u32::try_from(self.column).unwrap_or(u32::MAX),
+      u32::try_from(self.get_column()).unwrap_or(u32::MAX),
     )
+  }
+
+  /// The column under the cursor, counting what a sliced line left uncounted.
+  fn get_column(&self) -> usize {
+    self.column + self.uncounted.chars().count()
   }
 
   fn bump(&mut self) {
@@ -258,6 +252,7 @@ impl<'a> LtxParser<'a> {
       Some('\n') => {
         self.line += 1;
         self.column = 0;
+        self.uncounted = "";
       }
       Some(..) => {
         self.column += 1;
@@ -268,7 +263,7 @@ impl<'a> LtxParser<'a> {
 
   /// Create parsing error.
   fn error<U, M: Into<String>>(&self, message: M) -> XrfResult<U> {
-    Err(XrfError::syntax(self.line + 1, self.column + 1, message))
+    Err(XrfError::syntax(self.line + 1, self.get_column() + 1, message))
   }
 
   /// Consume all the white space until the end of the line or a tab.
@@ -310,8 +305,10 @@ impl<'a> LtxParser<'a> {
       .unwrap_or(text.len());
     let line: &'a str = &text[..end];
 
-    // The line's first character is the one under the cursor, already counted.
-    self.column += line.chars().count() - 1;
+    // The line's first character is the one under the cursor, already counted; the rest waits until a position is asked
+    // for. A line that a lone `\r` ended leaves the last one standing, so it is counted before it is replaced.
+    self.column += self.uncounted.chars().count();
+    self.uncounted = &line[line.chars().next().map_or(0, char::len_utf8)..];
     self.reader = text[line.len()..].chars();
     self.bump();
 

@@ -520,7 +520,8 @@ fn section_names_fold_as_the_engine_folds_them() -> XrfResult {
 fn a_value_is_cut_at_a_comment_as_the_engine_cuts_it() -> XrfResult {
   let ltx: Ltx = Ltx::read_from_str(
     "[section]\nno_space = a;b\nspaced = value ; dropped\nquoted = \"a;b\"\nslashes = 1 // note\nslash = a/b\n\
-     quoted_slashes = \"http://x\"\nsemicolon_first = a ; b // c\nslashes_first = a // b ; c\n",
+     quoted_slashes = \"http://x\"\nsemicolon_first = a ; b // c\nslashes_first = a // b ; c\n\
+     slash_then_semicolon = a/b ; c\nslash_then_slashes = a/b // c\n",
   )?;
   let section: &Section = ltx.section("section").expect("section");
 
@@ -532,6 +533,9 @@ fn a_value_is_cut_at_a_comment_as_the_engine_cuts_it() -> XrfResult {
   assert_eq!(section.get("quoted_slashes"), Some("\"http://x\""));
   assert_eq!(section.get("semicolon_first"), Some("a"));
   assert_eq!(section.get("slashes_first"), Some("a"));
+  // Only the first `/` counts: past a lone one, a `;` still cuts and a `//` does not.
+  assert_eq!(section.get("slash_then_semicolon"), Some("a/b"));
+  assert_eq!(section.get("slash_then_slashes"), Some("a/b // c"));
 
   Ok(())
 }

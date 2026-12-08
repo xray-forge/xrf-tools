@@ -12,10 +12,20 @@ const TRUE_WORDS: [&str; 4] = ["on", "yes", "true", "1"];
 ///
 /// Only the first `/` counts, so `a/b // c` keeps its `// c`, as in the engine.
 pub(crate) fn strip_engine_comment(line: &str) -> &str {
-  let semicolon: Option<usize> = line.find(LTX_SYMBOL_COMMENT);
-  let slashes: Option<usize> = line.find('/').filter(|&slash| line[slash + 1..].starts_with('/'));
-  let Some(start) = semicolon.into_iter().chain(slashes).min() else {
+  let bytes: &[u8] = line.as_bytes();
+
+  // One scan to whichever marker comes first. Past a lone `/`, only a `;` can start the comment, since no later `/`
+  // counts.
+  let Some(first) = bytes.iter().position(|&byte| byte == b';' || byte == b'/') else {
     return line;
+  };
+  let start: usize = if bytes[first] == b';' || bytes.get(first + 1) == Some(&b'/') {
+    first
+  } else {
+    match line[first + 1..].find(LTX_SYMBOL_COMMENT) {
+      Some(semicolon) => first + 1 + semicolon,
+      None => return line,
+    }
   };
   let is_quoted: bool = line[..start]
     .find('"')
