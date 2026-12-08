@@ -25,7 +25,7 @@ fn motion(keys: usize) -> AnmFile {
   let written: AnmFile = AnmFile {
     name: String::from("camera"),
     frame_start: 0,
-    frame_end: keys as i32 - 1,
+    frame_end: i32::try_from(keys).expect("a frame range") - 1,
     fps: AnmFile::DEFAULT_FPS,
     version: AnmFile::CURRENT_VERSION,
     channels: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0].map(channel),
