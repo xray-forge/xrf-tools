@@ -146,7 +146,7 @@ mod tests {
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
 
-    use xrf_testing::GeneratedResources;
+    use xrf_testing::{GeneratedResources, TestSkip};
 
     use crate::archive_project::ArchiveProject;
 
@@ -171,7 +171,7 @@ mod tests {
         "an unreadable directory fails discovery instead of hiding the volume below it"
       );
     } else {
-      eprintln!("skipped: this process reads a 0o000 directory, so the mode enforces nothing");
+      TestSkip::report("this process reads a 0o000 directory, so the mode enforces nothing");
     }
 
     Ok(())
