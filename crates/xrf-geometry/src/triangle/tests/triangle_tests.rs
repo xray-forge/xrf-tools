@@ -97,6 +97,31 @@ fn overlaps_no_box_past_its_long_edge() {
   assert!(ground().overlaps_box(corner_off - Vec3::new(0.25, 0.0, 0.25), Vec3::splat(0.2)));
 }
 
+// Triangles grazing a box, where only rounding decides: xrCDB's `box_collider::_tri` refuses the first and keeps the
+// second, and so must a tracer's box query that answers as the engine's.
+#[test]
+fn overlaps_a_grazed_box_as_the_engine_rounds_it() {
+  let refused: Triangle = Triangle::new([
+    Vec3::new(3.1010706, -5.486152, 41.815014),
+    Vec3::new(-0.4450261, -4.517137, 43.997787),
+    Vec3::new(-0.31847876, -1.2271726, 47.513298),
+  ]);
+  let kept: Triangle = Triangle::new([
+    Vec3::new(68.37221, -0.07762164, -125.37987),
+    Vec3::new(69.87675, 1.6528258, -126.0183),
+    Vec3::new(70.10385, 4.287889, -127.42937),
+  ]);
+
+  assert!(!refused.overlaps_box(
+    Vec3::new(2.4771452, -2.2105532, 45.214195),
+    Vec3::new(1.3760517, 0.784668, 1.5881146)
+  ));
+  assert!(kept.overlaps_box(
+    Vec3::new(69.55406, 1.5826178, -128.34193),
+    Vec3::new(0.8567706, 2.5848043, 0.96912324)
+  ));
+}
+
 #[test]
 fn faces_its_normal_the_way_its_front_does() {
   assert_eq!(ground().get_normal(), Vec3::Y);

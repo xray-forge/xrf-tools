@@ -89,39 +89,86 @@ impl Triangle {
   }
 
   /// Whether the triangle overlaps the box centred at `center` reaching `half` along each axis, by the separating axis
-  /// test (Akenine-Möller), as `CDB::COLLIDER`'s box query runs it under `OPT_FULL_TEST`: the box's three axes, the
-  /// nine cross products of an axis with an edge, and the triangle's plane. Touching counts.
+  /// test (Akenine-Möller) as `CDB::COLLIDER`'s box query runs it under `OPT_FULL_TEST` (`box_collider::_tri`): the
+  /// box's three axes, the triangle's plane, then the nine cross products of an axis with an edge. Touching counts.
+  ///
+  /// Each test rounds as the engine's does, so a triangle grazing the box gets its answer: an edge axis projects the
+  /// two corners that differ on it (the third projects onto one of them), and the third edge is taken between the
+  /// corners as given, not as moved to the box's centre.
   pub(crate) fn overlaps_box(&self, center: Vec3, half: Vec3) -> bool {
-    let corners: [Vec3; 3] = self.corners.map(|corner| Vec3::from(corner) - center);
+    let given: [Vec3; 3] = self.corners.map(Vec3::from);
+    let [first, second, third] = given.map(|corner| corner - center);
 
     for axis in 0..3 {
-      let (low, high) = Self::get_extent(corners.map(|corner| corner[axis]));
+      let [low, high] = Self::get_extent([first[axis], second[axis], third[axis]]);
 
       if low > half[axis] || high < -half[axis] {
         return false;
       }
     }
 
-    let edges: [Vec3; 3] = [
-      corners[1] - corners[0],
-      corners[2] - corners[1],
-      corners[0] - corners[2],
-    ];
+    let edge0: Vec3 = second - first;
+    let edge1: Vec3 = third - second;
 
-    for edge in edges {
-      for axis in [Vec3::X.cross(edge), Vec3::Y.cross(edge), Vec3::Z.cross(edge)] {
-        let (low, high) = Self::get_extent(corners.map(|corner| corner.dot(axis)));
-        let radius: f32 = half.dot(axis.abs());
-
-        if low > radius || high < -radius {
-          return false;
-        }
-      }
+    if !Self::is_plane_reaching_box(edge0.cross(edge1), first, half) {
+      return false;
     }
 
-    let normal: Vec3 = edges[0].cross(edges[1]);
+    let edge2: Vec3 = given[0] - given[2];
 
-    normal.dot(corners[0]).abs() <= half.dot(normal.abs())
+    !(Self::separates_along_x(edge0, [first, third], half)
+      || Self::separates_along_y(edge0, [first, third], half)
+      || Self::separates_along_z(edge0, [second, third], half)
+      || Self::separates_along_x(edge1, [first, third], half)
+      || Self::separates_along_y(edge1, [first, third], half)
+      || Self::separates_along_z(edge1, [first, second], half)
+      || Self::separates_along_x(edge2, [first, second], half)
+      || Self::separates_along_y(edge2, [first, second], half)
+      || Self::separates_along_z(edge2, [second, third], half))
+  }
+
+  /// `planeBoxOverlap`: whether the plane through `corner` square to `normal` passes between the box's corners nearest
+  /// and furthest along it.
+  fn is_plane_reaching_box(normal: Vec3, corner: Vec3, half: Vec3) -> bool {
+    let offset: f32 = (-normal).dot(corner);
+    let toward: Vec3 = Vec3::select(normal.cmpgt(Vec3::ZERO), half, -half);
+
+    normal.dot(-toward) + offset <= 0.0 && normal.dot(toward) + offset >= 0.0
+  }
+
+  /// `AXISTEST_X*`: whether the cross product of the `x` axis with `edge` separates the two corners from the box.
+  fn separates_along_x(edge: Vec3, corners: [Vec3; 2], half: Vec3) -> bool {
+    Self::separates(
+      corners.map(|corner| edge.z * corner.y - edge.y * corner.z),
+      edge.z.abs() * half.y + edge.y.abs() * half.z,
+    )
+  }
+
+  /// `AXISTEST_Y*`, as [`Self::separates_along_x`] for the `y` axis.
+  fn separates_along_y(edge: Vec3, corners: [Vec3; 2], half: Vec3) -> bool {
+    Self::separates(
+      corners.map(|corner| edge.x * corner.z - edge.z * corner.x),
+      edge.z.abs() * half.x + edge.x.abs() * half.z,
+    )
+  }
+
+  /// `AXISTEST_Z*`, as [`Self::separates_along_x`] for the `z` axis.
+  fn separates_along_z(edge: Vec3, corners: [Vec3; 2], half: Vec3) -> bool {
+    Self::separates(
+      corners.map(|corner| edge.y * corner.x - edge.x * corner.y),
+      edge.y.abs() * half.x + edge.x.abs() * half.y,
+    )
+  }
+
+  /// Whether projections lie wholly beyond the box's `radius` either side of its centre.
+  fn separates([first, second]: [f32; 2], radius: f32) -> bool {
+    let (low, high) = if first > second {
+      (second, first)
+    } else {
+      (first, second)
+    };
+
+    low > radius || high < -radius
   }
 
   /// `Fvector::mknormal`: the unit normal of `(p1 - p0) x (p2 - p1)`, which points the way a front face's does, left as
@@ -144,11 +191,20 @@ impl Triangle {
     a.yzx() * b.zxy() - b.yzx() * a.zxy()
   }
 
-  /// The least and the greatest of three values.
-  fn get_extent(values: [f32; 3]) -> (f32, f32) {
-    (
-      values[0].min(values[1]).min(values[2]),
-      values[0].max(values[1]).max(values[2]),
-    )
+  /// The least and the greatest of three values, `FINDMINMAX`.
+  fn get_extent([first, second, third]: [f32; 3]) -> [f32; 2] {
+    let (mut low, mut high) = (first, first);
+
+    for value in [second, third] {
+      if value < low {
+        low = value;
+      }
+
+      if value > high {
+        high = value;
+      }
+    }
+
+    [low, high]
   }
 }
