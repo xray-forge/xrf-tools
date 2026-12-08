@@ -27,6 +27,13 @@ impl<S: AsRef<str>> LtxItem<S> {
   ///
   /// Standard resolution refuses these rather than treating a prefix as part of a name; no shipped config uses one as
   /// an ordinary key, so the reading is unambiguous.
+  /// Whether this is a field line with no name, `= value`, which `CInifile::Load` reads into no section: it inserts a
+  /// read-only config's field only when the field has a name. A document keeps the line for formatting; every lowering
+  /// drops it.
+  pub fn is_nameless_field(&self) -> bool {
+    matches!(&self.kind, LtxItemKind::Key { name, .. } if name.as_ref().is_empty())
+  }
+
   pub fn is_patch_operation(&self) -> bool {
     match &self.kind {
       LtxItemKind::Section { operation, .. } => operation.is_patch(),

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 
-use crate::binding::LtxSectionWrite;
+use crate::binding::{LtxSectionRead, LtxSectionWrite};
 use crate::ltx::{Ltx, Section};
 use crate::syntax::ROOT_SECTION;
 
@@ -657,6 +657,30 @@ fn a_root_field_creates_the_nameless_section() -> XrfResult {
 
   assert_eq!(ltx.sections().collect::<Vec<&str>>(), vec![ROOT_SECTION]);
   assert_eq!(ltx.get_from(ROOT_SECTION, "root_field"), Some("1"));
+
+  Ok(())
+}
+
+// `CInifile::Load` inserts a read-only field only when it has a name, so `= value` reaches no section.
+#[test]
+fn drops_a_field_line_without_a_name() -> XrfResult {
+  let text: &str = "[s]\n= 1\n  =  \nx = 2\n";
+  let ltx: Ltx = Ltx::read_from_str(text)?;
+  let section: &Section = ltx.section("s").expect("the section");
+
+  assert_eq!(section.len(), 1);
+  assert_eq!(section.get(""), None);
+  assert_eq!(section.get("x"), Some("2"));
+
+  let mut nameless: Vec<Option<String>> = Vec::new();
+
+  crate::binding::LtxRecordReader::read_str(text, |record| {
+    nameless.push(record.get("").map(String::from));
+
+    Ok(())
+  })?;
+
+  assert_eq!(nameless, vec![None], "the record reader to drop it as the config does");
 
   Ok(())
 }
