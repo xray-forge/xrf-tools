@@ -637,3 +637,18 @@ fn a_field_line_without_a_name_is_an_error() {
 
   assert!(error.is_err());
 }
+
+// `MergeSections` hands the parents' value back where a plain section's `!key` meets it: the marker takes away only a
+// key no parent holds, so the child keeps what it inherits.
+#[test]
+fn a_deletion_in_a_plain_section_keeps_the_inherited_key() -> XrfResult {
+  let resolved: DltxResolveResult = resolve(
+    "system.ltx",
+    &[("system.ltx", "[base]\nx = 1\n[child]:base\n!x\n!own\n")],
+  )?;
+
+  assert_eq!(resolved.get("child", "x"), Some("1"));
+  assert_eq!(resolved.get("child", "own"), None);
+
+  Ok(())
+}

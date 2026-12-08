@@ -249,8 +249,8 @@ impl<'a> DltxResolver<'a> {
 
     for item in Self::rank(self.loaded.base.get(section)) {
       match item.operation {
-        // A `!key` in a plain section suppresses what the parents offer without recording a deletion, so a later list
-        // operation can still revive it (`Xr_ini.cpp:987-990`).
+        // A `!key` in a plain section records no deletion, so a later list operation can still revive it, and it takes
+        // nothing from the parents: `MergeSections` keeps a parent's value over the marker (`Xr_ini.cpp`).
         LtxKeyOperation::Delete => {
           merged.remove(&item.key);
         }
