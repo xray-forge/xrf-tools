@@ -90,20 +90,31 @@ pub fn format_camel_case(value: &str) -> String {
 }
 
 /// `atoi`, as the engine's LTX and XML readers read integers: the longest leading integer, sign included, or zero.
+///
+/// Leading whitespace is what C's `isspace` skips, never a code page's no-break space. Past the `i32` range the value
+/// saturates, as MSVC's `atoi` documents, however many digits follow.
 pub fn read_engine_integer(value: &str) -> i32 {
-  let text: &str = value.trim_start();
-  let bytes: &[u8] = text.as_bytes();
-  let sign: usize = usize::from(matches!(bytes.first(), Some(b'+' | b'-')));
-  let digits: usize = bytes[sign..].iter().take_while(|it| it.is_ascii_digit()).count();
+  let bytes: &[u8] = value.as_bytes();
+  let start: usize = bytes
+    .iter()
+    .take_while(|byte| matches!(byte, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r'))
+    .count();
+  let is_negative: bool = bytes.get(start) == Some(&b'-');
+  let sign: usize = usize::from(matches!(bytes.get(start), Some(b'+' | b'-')));
+  // Accumulated toward the sign, so `i32::MIN`, which has no positive counterpart, is reached exactly.
+  let mut number: i32 = 0;
 
-  if digits == 0 {
-    return 0;
+  for byte in bytes[start + sign..].iter().take_while(|byte| byte.is_ascii_digit()) {
+    let digit: i32 = i32::from(byte - b'0');
+
+    number = if is_negative {
+      number.saturating_mul(10).saturating_sub(digit)
+    } else {
+      number.saturating_mul(10).saturating_add(digit)
+    };
   }
 
-  // `atoi` overflows as the platform does; saturating is the one reading that is never worse.
-  text[..sign + digits]
-    .parse::<i64>()
-    .map_or(0, |number| number.clamp(i32::MIN.into(), i32::MAX.into()) as i32)
+  number
 }
 
 #[cfg(test)]
@@ -115,6 +126,26 @@ mod tests {
     assert_eq!(read_engine_integer(" 25000"), 25000);
     assert_eq!(read_engine_integer("-3.7"), -3);
     assert_eq!(read_engine_integer("x1"), 0);
+    assert_eq!(read_engine_integer("+7"), 7);
+    assert_eq!(read_engine_integer("- 7"), 0);
+  }
+
+  /// MSVC's `atoi` returns `INT_MAX` or `INT_MIN` past the range, however many digits follow.
+  #[test]
+  fn saturates_a_number_past_the_range_however_long() {
+    assert_eq!(read_engine_integer("2147483648"), i32::MAX);
+    assert_eq!(read_engine_integer("-2147483649"), i32::MIN);
+    assert_eq!(read_engine_integer("99999999999999999999"), i32::MAX);
+    assert_eq!(read_engine_integer("-123456789012345678901234567890"), i32::MIN);
+    assert_eq!(read_engine_integer("00000000000000000000000000042"), 42);
+  }
+
+  /// `atoi` skips what C's `isspace` names, and nothing a code page adds, such as Windows-1251's no-break space.
+  #[test]
+  fn skips_only_the_whitespace_c_skips() {
+    assert_eq!(read_engine_integer("\t\n\u{b}\u{c}\r 5"), 5);
+    assert_eq!(read_engine_integer("\u{a0}5"), 0);
+    assert_eq!(read_engine_integer("\u{3000}5"), 0);
   }
 
   use super::{
