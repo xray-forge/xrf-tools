@@ -9,10 +9,7 @@ use xrf_fs::StagedFile;
 use xrf_text::XrayEncoding;
 
 use crate::binding::{LtxFieldIndex, LtxRecordSection, LtxWrite};
-use crate::syntax::{
-  DEFAULT_KV_SEPARATOR, EMPTY_VALUE_KV_SEPARATOR, LTX_LINE_SEPARATOR, ROOT_SECTION, find_value_change,
-  new_value_change_error,
-};
+use crate::syntax::{DEFAULT_KV_SEPARATOR, EMPTY_VALUE_KV_SEPARATOR, LTX_LINE_SEPARATOR, ROOT_SECTION};
 
 /// Writes a file of exported records as its text while they are exported, without building a config of them.
 #[derive(Default)]
@@ -30,8 +27,6 @@ pub struct LtxRecordWriter {
   reopened: Option<String>,
   /// Whether the root section was opened after another, where its headerless fields would read back as that one's.
   is_root_late: bool,
-  /// The refusal of the first value that would read back as another.
-  changed_value: Option<XrfError>,
 }
 
 /// A run of the writer's text.
@@ -52,11 +47,6 @@ struct FieldLine {
 impl TextSpan {
   fn of(self, text: &str) -> &str {
     &text[self.start..self.end]
-  }
-
-  /// Whether this is the root section's name, which takes no text as the root has no header.
-  fn is_root(self) -> bool {
-    self.start == self.end
   }
 }
 
@@ -81,14 +71,10 @@ impl LtxRecordWriter {
   ///
   /// # Errors
   ///
-  /// Returns an error when a section, the root included, was written to after another started, a value would read back
-  /// as another, as [`crate::Ltx::write_to_bytes`] refuses it, or a value has no Windows-1251 encoding.
+  /// Returns an error when a section, the root included, was written to after another started, or a value has no
+  /// Windows-1251 encoding. Values are written as given, as [`crate::Ltx::write_to_bytes`] writes them.
   pub fn into_bytes(mut self) -> XrfResult<Vec<u8>> {
     self.finish_section();
-
-    if let Some(changed_value) = self.changed_value {
-      return Err(changed_value);
-    }
 
     if let Some(section) = self.reopened {
       return Err(XrfError::invalid(format!(
@@ -174,20 +160,6 @@ impl LtxRecordWriter {
       return;
     };
     let text: &str = &self.text;
-
-    // Each field's value as it was last set, behind the separator `push_value` wrote; an empty value's separator
-    // holds no value at all.
-    if self.changed_value.is_none()
-      && let Some((field, change)) = self.fields.iter().find_map(|field| {
-        let value: &str = text[field.key.end..field.end]
-          .strip_prefix(DEFAULT_KV_SEPARATOR)
-          .unwrap_or_default();
-
-        find_value_change(value, !open.is_root()).map(|change| (field, change))
-      })
-    {
-      self.changed_value = Some(new_value_change_error(open.of(text), field.key.of(text), change));
-    }
 
     self
       .finished
@@ -421,57 +393,6 @@ mod test {
     writer.with_section(ROOT_SECTION).set("c", 3);
 
     assert!(writer.into_bytes().is_err());
-  }
-
-  #[test]
-  fn refuses_a_value_leaving_a_quote_open_naming_its_section_and_key() {
-    let mut writer: LtxRecordWriter = LtxRecordWriter::new();
-
-    writer.with_section(ROOT_SECTION).set("root", "\"open");
-    writer.with_section("box").set("closed", "\"a\"").set("x", "\"a");
-    writer.with_section("later").set("y", "\"b");
-
-    assert_eq!(
-      writer.into_bytes().expect_err("an open quote").to_string(),
-      "Invalid error: Value of 'x' in section 'box' leaves a quote open, which no reader takes back"
-    );
-
-    let mut replaced: LtxRecordWriter = LtxRecordWriter::new();
-
-    replaced.with_section("box").set("x", "\"a").set("x", "\"a\"");
-
-    assert!(
-      replaced.into_bytes().is_ok(),
-      "a value is judged as it was last set, as a config judges it"
-    );
-  }
-
-  fn write_one<W: LtxWrite>(writer: &mut W, section: &str, value: &str) {
-    writer.with_section(section).set("x", value);
-  }
-
-  // Written, each would read back as another value, or as more fields and sections than were written.
-  #[test]
-  fn refuses_a_value_a_reread_would_change_from_either_writer() {
-    for section in [ROOT_SECTION, "s"] {
-      for value in [" a", "a ", "a ; b", "a // b", "a\r\n[injected]", "a\nb = c"] {
-        let mut ltx: Ltx = Ltx::new();
-        let mut records: LtxRecordWriter = LtxRecordWriter::new();
-
-        write_one(&mut ltx, section, value);
-        write_one(&mut records, section, value);
-
-        assert!(ltx.write_to_bytes().is_err(), "{section:?} {value:?}");
-        assert!(records.into_bytes().is_err(), "{section:?} {value:?}");
-      }
-    }
-
-    // A comment marker inside the first quote pair is part of the value, as the engine keeps it.
-    let mut quoted: LtxRecordWriter = LtxRecordWriter::new();
-
-    write_one(&mut quoted, "s", "\"a;b\"");
-
-    assert!(quoted.into_bytes().is_ok());
   }
 
   #[test]

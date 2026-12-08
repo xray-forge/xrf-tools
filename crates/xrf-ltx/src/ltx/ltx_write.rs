@@ -8,10 +8,7 @@ use xrf_text::XrayEncoding;
 
 use crate::binding::LtxWrite;
 use crate::ltx::{Ltx, SectionSetter};
-use crate::syntax::{
-  DEFAULT_KV_SEPARATOR, EMPTY_VALUE_KV_SEPARATOR, LTX_LINE_SEPARATOR, ROOT_SECTION, find_value_change,
-  new_value_change_error,
-};
+use crate::syntax::{DEFAULT_KV_SEPARATOR, EMPTY_VALUE_KV_SEPARATOR, LTX_LINE_SEPARATOR, ROOT_SECTION};
 
 impl LtxWrite for Ltx {
   type SectionWriter<'a> = SectionSetter<'a>;
@@ -68,20 +65,9 @@ impl Ltx {
   ///
   /// # Errors
   ///
-  /// Returns an error naming the section and key of a value that would read back as another, as padded, broken over
-  /// lines, cut at a comment or, in a section, leaving a quote open; or when a value has no Windows-1251 encoding.
+  /// Returns an error when a value has no Windows-1251 encoding. Values are written as given: whether one reads back as
+  /// itself is [`crate::is_value_kept`]'s to answer, and the format and verify commands' to report.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
-    for (section, props) in &self.sections {
-      let is_in_section: bool = section.as_str() != ROOT_SECTION;
-
-      if let Some((key, change)) = props
-        .into_iter()
-        .find_map(|(key, value)| find_value_change(value, is_in_section).map(|change| (key, change)))
-      {
-        return Err(new_value_change_error(section, key, change));
-      }
-    }
-
     Ok(XrayEncoding::WINDOWS_1251.encode_owned(self.render())?)
   }
 
@@ -301,25 +287,6 @@ a3 = n3
 
     assert_eq!(output, XrayEncoding::WINDOWS_1251.encode(&input).unwrap());
     assert_eq!(XrayEncoding::WINDOWS_1251.decode(&output).unwrap(), input);
-  }
-
-  #[test]
-  fn refuses_a_value_leaving_a_quote_open_naming_its_section_and_key() {
-    let mut ltx: Ltx = Ltx::new();
-
-    ltx.with_root_section().set("root", "\"open");
-    ltx.with_section("box").set("closed", "\"a ; b\"").set("x", "\"a");
-
-    assert_eq!(
-      ltx.write_to_bytes().expect_err("an open quote").to_string(),
-      "Invalid error: Value of 'x' in section 'box' leaves a quote open, which no reader takes back"
-    );
-
-    ltx.with_section("box").set("x", "\"a\"");
-
-    let written: Vec<u8> = ltx.write_to_bytes().expect("a root field and closed quotes read back");
-
-    assert!(Ltx::read_from_str(&String::from_utf8(written).expect("ASCII text")).is_ok());
   }
 
   #[test]
