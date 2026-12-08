@@ -19,7 +19,20 @@ xrf-math = { workspace = true }
 fixtures = []
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-testing = { workspace = true }
+
+[[bench]]
+name = "motions"
+harness = false
+
+[[bench]]
+name = "parameters"
+harness = false
+
+[[bench]]
+name = "physics"
+harness = false
 
 [lints]
 workspace = true
