@@ -17,7 +17,13 @@ xrf-fs = { workspace = true }
 xrf-math = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Reading and writing a motion, once per `.anm` loaded, and playing one, once a frame per animated object.
+[[bench]]
+name = "motion"
+harness = false
 
 [lints]
 workspace = true

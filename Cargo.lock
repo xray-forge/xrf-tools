@@ -8001,6 +8001,7 @@ dependencies = [
 name = "xrf-anm"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "xrf-animation-envelope",
  "xrf-chunk",
