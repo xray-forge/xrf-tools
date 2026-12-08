@@ -4,7 +4,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayBytes, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::details::detail_model::DetailModel;
 use crate::details::level_details_slot::LevelDetailsSlot;

@@ -3,11 +3,11 @@ use std::path::PathBuf;
 use clap::{ArgMatches, Command};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_translation::{
   TranslationInitializeOptions, TranslationInitializeResult, TranslationInitializer, TranslationRunPrinter,
 };
-use xrf_utils::format_path;
 
 #[derive(Default)]
 pub(crate) struct InitializeCommand;

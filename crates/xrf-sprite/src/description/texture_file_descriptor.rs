@@ -3,7 +3,7 @@ use std::cmp::max;
 use xrf_dds::DdsEncoding;
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
-use xrf_utils::HostRelativePath;
+use xrf_fs::HostRelativePath;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::description::TextureSpriteDescriptor;

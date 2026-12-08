@@ -6,6 +6,7 @@ use xrf_cli_core::arguments::{InputArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::ShellArgument;
 use xrf_error::XrfError;
+use xrf_fs::format_path;
 use xrf_ltx::LtxDocumentSource;
 use xrf_ltx_inspect::{
   LtxDeclaration, LtxDeclarationQuery, LtxDeclarationReader, LtxDeclarationSearch, LtxDeclarationStatement,
@@ -13,7 +14,6 @@ use xrf_ltx_inspect::{
 };
 use xrf_ltx_project::LtxProject;
 use xrf_output::OutputOptions;
-use xrf_utils::format_path;
 
 use super::report::LtxFindReport;
 use crate::ltx_installation::LtxInstallation;

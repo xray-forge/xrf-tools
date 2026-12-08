@@ -3,8 +3,8 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{StagedFile, format_path};
 use xrf_text::LineEndings;
-use xrf_utils::{StagedFile, format_path};
 
 use crate::json::translation_json_canon::TranslationJsonCanon;
 use crate::text::translation_json::TranslationJson;

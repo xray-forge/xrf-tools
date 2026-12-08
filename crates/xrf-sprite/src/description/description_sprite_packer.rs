@@ -5,8 +5,8 @@ use image::{GenericImage, ImageBuffer, Rgba, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_fs::{HostDestination, HostRelativePath, format_path};
 use xrf_texture::ImageFileWriter;
-use xrf_utils::{HostDestination, HostRelativePath, format_path};
 
 use crate::description::{
   DescriptionSpriteOptions, DescriptionSpriteResult, TextureFileDescriptor, XmlDescriptionCollection,

@@ -4,7 +4,7 @@ use std::{fmt, fs};
 use serde::de::{Error as _, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::text::translation_entry::TranslationEntry;
 use crate::text::translation_json::TranslationJson;

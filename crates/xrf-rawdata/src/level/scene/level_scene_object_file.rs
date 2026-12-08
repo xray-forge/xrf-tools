@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
-use xrf_utils::HostRelativePath;
+use xrf_fs::HostRelativePath;
 
 use crate::provenance::object_provenance::ObjectProvenance;
 

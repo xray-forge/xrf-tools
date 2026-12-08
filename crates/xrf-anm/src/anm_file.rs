@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use xrf_animation_envelope::{AnimationEnvelope, AnimationPlayback};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_math::Vector3d;
-use xrf_utils::format_path;
 
 use crate::anm_channel::AnmChannel;
 

@@ -4,7 +4,7 @@ use std::io::ErrorKind;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::pack::config::ArchivePackConfig;
 

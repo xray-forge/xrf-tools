@@ -2,10 +2,10 @@ use std::path::{Path, PathBuf};
 
 use xrf_dds::{DdsEncoding, DdsMipChain, ImageFormat, Quality, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::WrittenFiles;
 use xrf_job::JobHandle;
 use xrf_level::{BuildCformFile, BuildPrjFile, LevelCformFile, LevelFile, LevelGeomFile, LevelLightsFile};
 use xrf_shaders::ShaderCompilerFile;
-use xrf_utils::WrittenFiles;
 
 use crate::compile::compiler_output::CompilerOutput;
 use crate::compile::level_compile_request::LevelCompileRequest;

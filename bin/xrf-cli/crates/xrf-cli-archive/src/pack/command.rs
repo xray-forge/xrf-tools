@@ -4,12 +4,12 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_pack::{
   ArchivePackConfig, ArchivePackDirectory, ArchivePackOptions, ArchivePackPrinter, ArchivePackResult, ArchivePacker,
   ArchiveVolumeExtension, ArchiveVolumeSettings,
 };
-use xrf_utils::format_path;
 
 use crate::{ArchiveVolumeArguments, ArchiveVolumeRequest};
 
@@ -107,7 +107,7 @@ impl GenericCommand for PackCommand {
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
-    let path: PathBuf = xrf_utils::resolve_absolute_path(InputArgument::of(matches))?;
+    let path: PathBuf = xrf_fs::resolve_absolute_path(InputArgument::of(matches))?;
     let volumes: ArchiveVolumeRequest = ArchiveVolumeArguments::of(matches)?;
     let destination: &PathBuf = &volumes.dest;
     let output: OutputOptions = context.get_output().clone();

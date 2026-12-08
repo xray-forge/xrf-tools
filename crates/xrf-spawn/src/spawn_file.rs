@@ -6,8 +6,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::StagedFile;
 use xrf_ltx::FileImportExport;
-use xrf_utils::StagedFile;
 
 use crate::chunks::spawn_alife_spawns_chunk::SpawnALifeSpawnsChunk;
 use crate::chunks::spawn_artefact_spawns_chunk::SpawnArtefactSpawnsChunk;
@@ -347,9 +347,9 @@ mod tests {
   use uuid::uuid;
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::XrfResult;
+  use xrf_fs::StagingFaults;
   use xrf_math::Vector3d;
   use xrf_test_utils::{GeneratedResources, RefusedPublication};
-  use xrf_utils::StagingFaults;
 
   use super::SpawnFile;
   use crate::chunks::spawn_graphs_chunk::SpawnGraphsChunk;

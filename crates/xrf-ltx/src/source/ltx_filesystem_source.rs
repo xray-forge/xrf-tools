@@ -5,7 +5,7 @@ use std::{fs, io};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::document::LtxDocument;
 use crate::ltx::Ltx;

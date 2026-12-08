@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
+use xrf_fs::format_path;
 use xrf_job::{JobOutcome, JobScope};
-use xrf_utils::format_path;
 
 use crate::json::translation_json_canon::TranslationJsonCanon;
 use crate::json::translation_json_reader::TranslationJsonReader;

@@ -7,10 +7,10 @@ use xrf_cli_core::arguments::{InputArgument, LinkPolicyArgument, LtxDialectArgum
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_dds::{DdsFile, DdsMetadata, ImageFormat};
+use xrf_fs::format_path;
 use xrf_ltx::Ltx;
 use xrf_output::OutputOptions;
 use xrf_sprite::{EquipmentSpriteUnpackOptions, EquipmentSpriteUnpacker, SpriteRunPrinter};
-use xrf_utils::format_path;
 
 use super::report::SpriteEquipmentUnpackReport;
 

@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_utils::format_portable_path;
+use xrf_fs::format_portable_path;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayRoots, XraySearch};
 
 use crate::json::translation_json_reader::TranslationJsonReader;

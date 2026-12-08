@@ -97,7 +97,7 @@ mod tests {
     assert_eq!(json["checks"][0]["findings"][0]["severity"], "warning");
     assert_eq!(
       json["checks"][0]["findings"][0]["subject"],
-      xrf_utils::format_portable_path(&translation_path)
+      xrf_fs::format_portable_path(&translation_path)
     );
     assert_eq!(json["checks"][1]["id"], "translations.engine");
     assert_eq!(json["checks"][1]["status"], "passed");

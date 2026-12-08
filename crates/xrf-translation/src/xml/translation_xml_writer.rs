@@ -5,8 +5,8 @@ use std::ops::Range;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{StagedFile, format_path};
 use xrf_text::XrayEncoding;
-use xrf_utils::{StagedFile, format_path};
 use xrf_xml::{XmlElementSpan, XmlEscape, XmlSourceDocument};
 
 use crate::language::translation_code_page::TranslationCodePage;

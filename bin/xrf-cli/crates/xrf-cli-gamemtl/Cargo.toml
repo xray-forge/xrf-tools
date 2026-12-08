@@ -12,9 +12,9 @@ clap = { workspace = true }
 serde = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-output = { workspace = true }
-xrf-utils = { workspace = true }
 
 [lints]
 workspace = true

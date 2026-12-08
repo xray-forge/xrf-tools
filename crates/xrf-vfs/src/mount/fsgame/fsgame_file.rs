@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveDataRoot;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_text::XrayEncoding;
-use xrf_utils::format_path;
 
 use crate::mount::fsgame::FsgameDeclaration;
 

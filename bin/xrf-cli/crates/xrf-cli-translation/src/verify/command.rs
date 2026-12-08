@@ -6,12 +6,12 @@ use xrf_cli_core::command::{CommandContext, CommandError, CommandInput, CommandR
 use xrf_cli_core::report::ReportVerdict;
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_report::Report;
 use xrf_translation::{
   TranslationLanguage, TranslationRunPrinter, TranslationVerifier, TranslationVerifyOptions, TranslationVerifyResult,
 };
-use xrf_utils::format_path;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
 use super::report::TranslationVerifyReport;

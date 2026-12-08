@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::command::{CommandContext, CommandError, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
+use xrf_fs::{StagedFile, format_path};
 use xrf_output::OutputOptions;
-use xrf_utils::{StagedFile, format_path};
 
 use super::group_reference::GroupReference;
 use super::markdown_renderer::{GENERATED_HEADER, ReferenceMarkdownRenderer};

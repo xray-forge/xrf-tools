@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use walkdir::{DirEntry, WalkDir};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayAssetType, XraySearch};
 
 use crate::ltx_installation::LtxInstallation;

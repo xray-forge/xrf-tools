@@ -5,9 +5,9 @@ use xrf_archive::ArchiveProject;
 use xrf_cli_core::arguments::{InputArgument, JobsArgument, LinkPolicyArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_pack::{ArchiveExtractOptions, ArchiveUnpackResult, ArchiveUnpacker};
-use xrf_utils::format_path;
 
 use super::report::ArchiveUnpackDryReport;
 
@@ -55,8 +55,8 @@ impl GenericCommand for UnpackCommand {
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
-    let path: PathBuf = xrf_utils::resolve_absolute_path(InputArgument::of(matches))?;
-    let destination: PathBuf = xrf_utils::resolve_absolute_path(
+    let path: PathBuf = xrf_fs::resolve_absolute_path(InputArgument::of(matches))?;
+    let destination: PathBuf = xrf_fs::resolve_absolute_path(
       matches
         .get_one::<PathBuf>("dest")
         .expect("Expected valid output path to be provided"),

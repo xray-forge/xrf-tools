@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
-use xrf_utils::format_portable_path;
+use xrf_fs::format_portable_path;
 use xrf_vfs::{XrayAsset, XrayDirectoryListing, XrayLogicalPath, XrayRoots, XraySearch};
 
 use crate::language::translation_language::TranslationLanguage;

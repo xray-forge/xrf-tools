@@ -7,9 +7,9 @@ use xrf_build_info::BuildInfo;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
+use xrf_fs::format_path;
 use xrf_job::{JobOutcome, JobProgress};
 use xrf_rawdata::{LevelDecompileRequest, LevelSceneDecompiler};
-use xrf_utils::format_path;
 
 use crate::ipc::levels::LEVELS_JOB_DECOMPILE;
 use crate::rawdata::level_decompile_result::LevelDecompileResult;

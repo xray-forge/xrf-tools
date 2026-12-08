@@ -4,9 +4,9 @@ use std::time::{Duration, Instant};
 
 use xrf_archive::ArchiveCompressor;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
-use xrf_utils::format_path;
 
 use crate::pack::config::ArchivePackConfig;
 use crate::pack::events::{ArchivePackEmitter, ArchivePackEvent};

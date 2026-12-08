@@ -4,7 +4,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{HostRelativePath, format_path};
+use xrf_fs::{HostRelativePath, format_path};
 
 /// Either separator a name or a rule may be spelled with.
 const SEPARATORS: [char; 2] = ['\\', '/'];

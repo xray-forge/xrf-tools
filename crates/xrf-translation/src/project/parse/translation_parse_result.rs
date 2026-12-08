@@ -2,8 +2,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use serde::Serialize;
+use xrf_fs::format_portable_path;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
-use xrf_utils::format_portable_path;
 
 use crate::project::parse::translation_parse_stats::TranslationParseStats;
 

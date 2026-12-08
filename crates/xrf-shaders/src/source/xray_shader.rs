@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::{XrayExtension, XrayExtensionOf};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::source::{
   ShaderRenderer, XrayShaderCompiler, XrayShaderImport, XrayShaderImportReference, XrayShaderLoadError,

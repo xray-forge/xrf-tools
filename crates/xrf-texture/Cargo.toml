@@ -15,9 +15,9 @@ specta = { workspace = true, optional = true }
 xrf-dds = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
-xrf-utils = { workspace = true }
 xrf-thm = { workspace = true }
 
 [dev-dependencies]

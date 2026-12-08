@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_ini::{IniFile, IniFormat};
-use xrf_utils::format_path;
 
 use crate::level::editable_build_params::EditableBuildParams;
 use crate::level::editable_level_camera::EditableLevelCamera;

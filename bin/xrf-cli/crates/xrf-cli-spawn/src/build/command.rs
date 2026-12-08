@@ -5,9 +5,9 @@ use xrf_cli_core::arguments::{InputArgument, JobsArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_spawn_builder::{GameSpawnGamedata, GameSpawnOptions, GameSpawnOutcome, GameSpawnRequest};
-use xrf_utils::format_path;
 
 /// Builds a game spawn from a gamedata root's levels, as SDK 0.7's `xrAI -s` does.
 #[derive(Default)]

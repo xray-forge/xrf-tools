@@ -5,8 +5,8 @@ use std::path::Path;
 
 use xrf_collections::FastSet;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_text::XrayEncoding;
-use xrf_utils::format_path;
 
 use crate::binding::{LtxImportExport, LtxRecord};
 use crate::dialect::LtxStandardLowering;

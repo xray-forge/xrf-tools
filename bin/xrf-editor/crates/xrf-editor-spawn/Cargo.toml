@@ -20,12 +20,12 @@ xrf-editor-core = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-spawn-builder = { workspace = true }
-xrf-utils = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

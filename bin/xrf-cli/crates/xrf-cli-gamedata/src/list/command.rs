@@ -2,8 +2,8 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::XrayRootsArguments;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::{MountDescription, SourceReachability};
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
-use xrf_utils::format_path;
 use xrf_vfs::XrayRoots;
 
 use crate::list::asset_lister::AssetLister;

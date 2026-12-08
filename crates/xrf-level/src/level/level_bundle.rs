@@ -2,7 +2,7 @@ use std::path::Path;
 
 use xrf_chunk::{ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::level::dynamic_lights::level_dynamic_light::LevelDynamicLight;
 use crate::level::dynamic_lights::level_dynamic_lights_chunk::LevelDynamicLightsChunk;

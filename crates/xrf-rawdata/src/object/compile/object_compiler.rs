@@ -2,7 +2,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, WrittenFiles, format_path};
+use xrf_fs::{StagedFile, WrittenFiles, format_path};
 
 use crate::object::compile::detail::detail_model_builder::DetailModelBuilder;
 use crate::object::compile::object_compile::ObjectCompile;

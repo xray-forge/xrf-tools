@@ -3,7 +3,7 @@ use std::path::Path;
 use std::process::Command;
 
 #[cfg(target_os = "windows")]
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// Showing a path in whatever file manager the desktop provides.
 pub(crate) struct PathReveal;

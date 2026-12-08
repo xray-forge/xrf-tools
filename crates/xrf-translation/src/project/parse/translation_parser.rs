@@ -5,7 +5,7 @@ use std::time::Instant;
 use xrf_collections::OrderedMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_utils::{HostDestination, HostFileName, HostRelativePath, format_path};
+use xrf_fs::{HostDestination, HostFileName, HostRelativePath, format_path};
 use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::json::translation_json_reader::TranslationJsonReader;

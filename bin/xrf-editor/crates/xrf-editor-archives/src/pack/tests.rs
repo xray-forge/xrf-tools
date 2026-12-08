@@ -4,9 +4,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_editor_core::TauriResult;
+use xrf_fs::StagingFaults;
 use xrf_pack::ArchivePackConfig;
 use xrf_test_utils::GeneratedResources;
-use xrf_utils::StagingFaults;
 
 use crate::pack::commands::export_pack_config::archives_export_pack_config;
 use crate::pack::commands::import_pack_config::archives_import_pack_config;

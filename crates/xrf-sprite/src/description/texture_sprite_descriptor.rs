@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
-use xrf_utils::HostFileName;
+use xrf_fs::HostFileName;
 use xrf_xml::XmlElement;
 
 use crate::description::{

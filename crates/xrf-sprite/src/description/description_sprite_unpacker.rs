@@ -5,9 +5,9 @@ use image::{GenericImageView, RgbaImage};
 use xrf_dds::{DdsFile, DdsMipmaps};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_fs::{HostDestination, HostRelativePath, WrittenFiles, format_path};
 use xrf_job::parallel::prelude::*;
 use xrf_texture::ImageFileWriter;
-use xrf_utils::{HostDestination, HostRelativePath, WrittenFiles, format_path};
 
 use crate::description::{
   DescriptionSpriteOptions, DescriptionSpriteResult, TextureFileDescriptor, XmlDescriptionCollection,

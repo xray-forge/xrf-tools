@@ -14,6 +14,7 @@ xrf-chunk = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
@@ -26,7 +27,6 @@ xrf-rawdata = { workspace = true }
 xrf-report = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-units = { workspace = true }
-xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]

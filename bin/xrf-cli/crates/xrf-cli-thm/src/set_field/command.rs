@@ -6,9 +6,9 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::host_walk::HostWalk;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_fs::{StagedFile, format_path, format_portable_path};
 use xrf_output::OutputOptions;
 use xrf_thm::{ThmKind, ThmTextureEdit};
-use xrf_utils::{StagedFile, format_path, format_portable_path};
 
 use super::report::ThmSetFieldReport;
 use crate::thm_field_arguments::ThmFieldArguments;

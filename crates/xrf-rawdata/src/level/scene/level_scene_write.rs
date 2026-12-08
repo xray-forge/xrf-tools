@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use xrf_utils::HostDestination;
+use xrf_fs::HostDestination;
 
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
 

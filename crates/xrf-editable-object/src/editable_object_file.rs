@@ -7,7 +7,7 @@ use xrf_chunk::{
   XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 
 use crate::bone::editable_bone::EditableBone;
 use crate::editable_chunks::EditableChunks;

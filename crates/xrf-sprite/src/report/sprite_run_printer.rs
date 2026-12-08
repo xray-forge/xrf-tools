@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use xrf_dds::ImageFormat;
+use xrf_fs::format_path;
 use xrf_job::JobOutcome;
 use xrf_output::{OutputKind, OutputOptions};
 use xrf_texture::ImageFileReshape;
-use xrf_utils::format_path;
 
 use crate::description::{DescriptionSpriteOptions, DescriptionSpriteResult};
 use crate::equipment::EquipmentSpritePackResult;

@@ -6,11 +6,11 @@ use xrf_cli_core::arguments::{InputArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::report::ReportVerdict;
 use xrf_error::XrfError;
+use xrf_fs::format_portable_path;
 use xrf_ltx::Ltx;
 use xrf_output::OutputOptions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_sprite::{EquipmentGridOverlap, EquipmentGridVerifier};
-use xrf_utils::format_portable_path;
 
 use crate::verify_equipment::SpriteVerifyEquipmentReport;
 

@@ -3,11 +3,11 @@ use std::path::PathBuf;
 use clap::{ArgMatches, Command};
 use xrf_cli_core::arguments::{InputArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_fs::format_path;
 use xrf_ltx::LtxDocumentSource;
 use xrf_ltx_inspect::{LtxInventory, LtxInventoryFile, LtxInventoryReader, LtxInventoryRole};
 use xrf_ltx_project::LtxProject;
 use xrf_output::OutputOptions;
-use xrf_utils::format_path;
 
 use crate::ltx_installation::LtxInstallation;
 use crate::ltx_project_opening::LtxProjectOpening;

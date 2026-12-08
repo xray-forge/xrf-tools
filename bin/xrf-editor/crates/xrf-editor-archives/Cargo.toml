@@ -27,6 +27,7 @@ xrf-chunk = { workspace = true }
 xrf-efd = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
@@ -43,15 +44,14 @@ xrf-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-thm = { workspace = true }
-xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
 # The mock runtime, which dispatches a command the way a webview would without one.
 tauri = { workspace = true, features = ["test"] }
 xrf-editor-core = { workspace = true, features = ["fixtures"] }
+xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-test-utils = { workspace = true }
-xrf-utils = { workspace = true, features = ["staging-faults"] }
 
 [features]
 # Emits TypeScript mirrors and command bindings. Nothing in a normal build turns this on.

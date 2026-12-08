@@ -5,7 +5,7 @@ use image::imageops::FilterType;
 use image::{RgbaImage, imageops};
 use xrf_dds::{DdsFile, DdsMipChain};
 use xrf_editor_core::TauriResult;
-use xrf_utils::StagedFile;
+use xrf_fs::StagedFile;
 
 use crate::viewer::export::map::annotations::AnnotationCanvas;
 use crate::viewer::export::map::{MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest};

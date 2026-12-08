@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_job::JobHandle;
 use xrf_level::{
   LevelCformFile, LevelFile, LevelGeomFile, LevelGeomSource, LevelHomFile, LevelSomFile, LevelWallmarksFile,
 };
 use xrf_ogf::OgfFile;
 use xrf_shaders::ShaderCompilerFile;
-use xrf_utils::format_path;
 
 use crate::level::details::level_detail_library::LevelDetailLibrary;
 use crate::level::entities::level_entity_conversion::LevelEntityConversion;

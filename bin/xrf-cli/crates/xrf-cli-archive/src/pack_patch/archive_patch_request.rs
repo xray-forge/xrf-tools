@@ -3,9 +3,9 @@ use std::path::PathBuf;
 use clap::ArgMatches;
 use xrf_cli_core::arguments::InputArgument;
 use xrf_error::XrfResult;
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_pack::{ArchivePatchConfig, ArchivePatchOptions, ArchivePatchPrinter};
-use xrf_utils::format_path;
 
 use crate::{ArchiveVolumeArguments, ArchiveVolumeRequest};
 
@@ -26,13 +26,13 @@ impl ArchivePatchRequest {
   pub(crate) fn of(matches: &ArgMatches, output: OutputOptions) -> XrfResult<Self> {
     let volumes: ArchiveVolumeRequest = ArchiveVolumeArguments::of(matches)?;
     let mut config: ArchivePatchConfig = ArchivePatchConfig::new(
-      xrf_utils::resolve_absolute_path(InputArgument::of(matches))?,
+      xrf_fs::resolve_absolute_path(InputArgument::of(matches))?,
       &volumes.dest,
       &volumes.name,
     );
 
     if let Some(target) = matches.get_one::<PathBuf>("target") {
-      config.target = Some(xrf_utils::resolve_absolute_path(target)?);
+      config.target = Some(xrf_fs::resolve_absolute_path(target)?);
     }
 
     // One selection source or the other, never both: clap refuses `--config` beside a selection option, so whichever

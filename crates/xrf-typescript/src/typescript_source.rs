@@ -10,7 +10,7 @@ use swc_ecma_parser::error::Error as SyntaxError;
 use swc_ecma_parser::lexer::Lexer;
 use swc_ecma_parser::{Parser, StringInput, Syntax};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// A parsed TypeScript file together with the metadata needed for diagnostics.
 pub struct TypeScriptSource {

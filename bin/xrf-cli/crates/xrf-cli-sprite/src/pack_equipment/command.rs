@@ -7,10 +7,10 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::terminal::CliJob;
 use xrf_dds::ImageFormat;
 use xrf_error::XrfError;
+use xrf_fs::format_path;
 use xrf_ltx::Ltx;
 use xrf_output::OutputOptions;
 use xrf_sprite::{EquipmentSpritePackOptions, EquipmentSpritePackResult, EquipmentSpritePacker, SpriteRunPrinter};
-use xrf_utils::format_path;
 
 #[derive(Default)]
 pub(crate) struct PackEquipmentCommand;

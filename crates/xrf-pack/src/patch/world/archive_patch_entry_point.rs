@@ -1,6 +1,6 @@
 use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 use xrf_vfs::XrayVfs;
 
 use crate::patch::world::ArchivePatchRole;

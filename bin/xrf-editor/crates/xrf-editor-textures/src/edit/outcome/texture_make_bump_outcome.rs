@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xrf_fs::format_portable_path;
 use xrf_job::JobOutcome;
 use xrf_texture::GenerateBumpResult;
-use xrf_utils::format_portable_path;
 
 /// What a generated pair came to.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

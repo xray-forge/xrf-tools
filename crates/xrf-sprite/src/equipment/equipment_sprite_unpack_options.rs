@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use image::RgbaImage;
 use xrf_dds::ImageFormat;
+use xrf_fs::HostLinkPolicy;
 use xrf_ltx::Ltx;
-use xrf_utils::HostLinkPolicy;
 
 use crate::report::SpriteListener;
 

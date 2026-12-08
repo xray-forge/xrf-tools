@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use walkdir::{DirEntry, WalkDir};
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_job::JobHandle;
-use xrf_utils::format_path;
 
 use crate::level::level_object_library_entry::LevelObjectLibraryEntry;
 use crate::provenance::level_scene_finding::LevelSceneFinding;

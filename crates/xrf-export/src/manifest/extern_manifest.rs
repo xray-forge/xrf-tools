@@ -4,8 +4,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
+use xrf_fs::{StagedFile, format_path};
 use xrf_text::LineEndings;
-use xrf_utils::{StagedFile, format_path};
 
 use crate::manifest::extern_export::ExternExport;
 use crate::render::ExternFormat;

@@ -10,12 +10,12 @@ use xrf_editable_level::{
   EditableToolObjects, EditableWallmarkTool, EditableWayObject,
 };
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{StagedFile, format_path};
 use xrf_level::{
   LevelEnvModFile, LevelFogVolFile, LevelGameFile, LevelPsStaticFile, LevelSndEnvFile, LevelSndStaticFile,
   LevelWallmarksFile,
 };
 use xrf_spawn::{AlifeObject, LevelSpawnFile, LevelSpawnObject};
-use xrf_utils::{StagedFile, format_path};
 
 use crate::level::build::level_exported_file::LevelExportedFile;
 use crate::level::build::level_exported_previous::LevelExportedPrevious;

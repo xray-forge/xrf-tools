@@ -5,8 +5,8 @@ use std::rc::Rc;
 use xrf_chunk::{ChunkReader, ContentGuid, InMemoryChunkDataSource};
 use xrf_editable_level::EditableLevelGuid;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_level::LevelFile;
-use xrf_utils::format_path;
 
 use crate::level::scene::level_bundle::LevelBundle;
 use crate::level::scene::level_scene_listing::LevelSceneListing;

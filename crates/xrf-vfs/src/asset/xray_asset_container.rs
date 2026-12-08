@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// The physical container of a located asset.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

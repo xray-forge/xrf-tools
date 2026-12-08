@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 
 use crate::change::disk::{XrayDiskJournal, XrayJournalEntry, XraySwappedFile};
 use crate::change::transaction::XrayWriteContent;

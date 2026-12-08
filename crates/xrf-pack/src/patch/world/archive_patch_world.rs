@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveFileDescriptor;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 use xrf_vfs::{XrayAsset, XrayMountMode, XraySearch, XraySearchPlan};
 
 use crate::patch::compare::{ArchivePatchOrigins, ArchivePatchSide};

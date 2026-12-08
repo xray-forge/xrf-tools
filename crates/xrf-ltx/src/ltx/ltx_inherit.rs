@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_collections::FastMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path_or;
+use xrf_fs::format_path_or;
 
 use crate::dialect::{LtxFieldOrigin, LtxProvenance};
 use crate::document::LtxCheck;

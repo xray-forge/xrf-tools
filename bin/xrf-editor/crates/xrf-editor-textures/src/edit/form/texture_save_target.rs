@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::FileStamp;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// One file a write addresses, and what was there when the editor read it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

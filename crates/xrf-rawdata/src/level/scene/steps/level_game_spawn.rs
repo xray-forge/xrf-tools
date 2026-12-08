@@ -2,8 +2,8 @@ use std::path::Path;
 
 use xrf_chunk::ChunkReader;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_spawn::{AlifeObject, SpawnFile, SpawnLevelObjects};
-use xrf_utils::format_path;
 
 use crate::provenance::level_scene_game_spawn::LevelSceneGameSpawn;
 use crate::provenance::sidecar::Sidecar;

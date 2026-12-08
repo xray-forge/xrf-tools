@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 
 use crate::ini_field::IniField;
 use crate::ini_format::IniFormat;

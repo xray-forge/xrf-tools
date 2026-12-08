@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath, XrayRootProbe};
 
 use crate::describe::TextureFiles;

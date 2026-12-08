@@ -7,7 +7,7 @@ use serde_json::Value;
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command_with_result;
 use xrf_error::XrfResult;
-use xrf_utils::StagingFaults;
+use xrf_fs::StagingFaults;
 
 use super::fixtures;
 use crate::fix::command::FixCommand;

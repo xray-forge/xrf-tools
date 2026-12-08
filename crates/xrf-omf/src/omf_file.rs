@@ -4,8 +4,8 @@ use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{StagedFile, format_path};
 use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk};
-use xrf_utils::{StagedFile, format_path};
 
 /// One motion bank, the two chunks `motions_value::load` reads for a skinned visual's `motions` reference
 /// (`xrCore/Animation/SkeletonMotions.cpp`).
@@ -145,11 +145,11 @@ mod tests {
 
   use xrf_chunk::ChunkReader;
   use xrf_error::XrfResult;
+  use xrf_fs::StagingFaults;
   use xrf_skeleton::{
     SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,
   };
   use xrf_test_utils::{FileSlice, GeneratedResources, RefusedPublication};
-  use xrf_utils::StagingFaults;
 
   use crate::omf_file::OmfFile;
 

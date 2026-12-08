@@ -3,7 +3,7 @@ use std::io::Result as IoResult;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use xrf_utils::StagedFile;
+use xrf_fs::StagedFile;
 
 /// One client's cache: a folder of entries, each written atomically. An entry's modification time is its last use, set
 /// on write and refreshed on read, so prunes need no shared index.

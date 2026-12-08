@@ -1,6 +1,6 @@
 use xrf_collections::indexmap::map::Entry;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path_or;
+use xrf_fs::format_path_or;
 
 use crate::dialect::{LtxDialect, LtxResolution, LtxResolveRequest, LtxStandardDialect};
 use crate::ltx::{Ltx, Section};

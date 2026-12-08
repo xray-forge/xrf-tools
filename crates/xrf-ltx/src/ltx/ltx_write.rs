@@ -3,8 +3,8 @@ use std::io::Write;
 use std::path::Path;
 
 use xrf_error::XrfResult;
+use xrf_fs::StagedFile;
 use xrf_text::XrayEncoding;
-use xrf_utils::StagedFile;
 
 use crate::binding::LtxWrite;
 use crate::ltx::{Ltx, SectionSetter};

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use xrf_animation_envelope::AnimationEnvelope;
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::ppe_color::PpeColor;
 use crate::ppe_color_map::PpeColorMap;

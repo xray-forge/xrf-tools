@@ -5,8 +5,8 @@ use serde::Serialize;
 use xrf_dds::DdsEncoding;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_fs::HostFileName;
 use xrf_ltx::{Ltx, Section};
-use xrf_utils::HostFileName;
 
 use crate::equipment::{
   EquipmentGridRect, EquipmentSlotClaim, INVENTORY_ICON_GRID_SQUARE_BASE, LTX_FIELD_INVENTORY_ICON_PATH,

@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{HostDestination, HostRelativePath, format_path};
+use xrf_fs::{HostDestination, HostRelativePath, format_path};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::path::{parse_host_relative, relative_to_prefix};

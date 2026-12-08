@@ -13,7 +13,7 @@ serde = { workspace = true }
 xrf-animation-envelope = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-fs = { workspace = true }
 
 [dev-dependencies]
 xrf-test-utils = { workspace = true }

@@ -7,7 +7,7 @@ use std::hint::black_box;
 use std::path::PathBuf;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
-use xrf_utils::{HostFileName, HostRelativePath, format_path, format_portable_path, resolve_absolute_path};
+use xrf_fs::{HostFileName, HostRelativePath, format_path, format_portable_path, resolve_absolute_path};
 
 /// Names per iteration, about an archive's entries in one directory tree.
 const ITEMS: usize = 4096;

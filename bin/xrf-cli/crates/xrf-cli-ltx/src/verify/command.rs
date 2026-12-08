@@ -5,10 +5,10 @@ use xrf_cli_core::arguments::{InputArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::report::ReportVerdict;
 use xrf_cli_core::terminal::CliJob;
+use xrf_fs::format_path;
 use xrf_job::JobHandle;
 use xrf_ltx_project::{LtxProject, LtxProjectVerifyResult, LtxRunPrinter, LtxVerifyOptions};
 use xrf_output::OutputOptions;
-use xrf_utils::format_path;
 
 use crate::ltx_installation::LtxInstallation;
 use crate::ltx_project_opening::LtxProjectOpening;

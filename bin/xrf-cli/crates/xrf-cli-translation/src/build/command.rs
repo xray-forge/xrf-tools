@@ -6,11 +6,11 @@ use xrf_cli_core::arguments::{LinkPolicyArgument, XrayRootsArguments};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::XrfError;
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_translation::{
   TranslationBuildOptions, TranslationBuildResult, TranslationBuilder, TranslationLanguage, TranslationRunPrinter,
 };
-use xrf_utils::format_path;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
 #[derive(Default)]

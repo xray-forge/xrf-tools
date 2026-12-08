@@ -4,9 +4,9 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_dds::{DdsMipmaps, ImageFormat};
+use xrf_fs::{WrittenFiles, format_path};
 use xrf_output::OutputOptions;
 use xrf_texture::{CropTextureOptions, CropTextureProcessor, CropTextureResult};
-use xrf_utils::{WrittenFiles, format_path};
 
 use super::report::DdsCropReport;
 

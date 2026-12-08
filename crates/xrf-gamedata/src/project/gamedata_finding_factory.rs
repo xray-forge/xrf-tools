@@ -1,8 +1,8 @@
 use std::cmp::Ordering;
 use std::path::Path;
 
+use xrf_fs::format_portable_path;
 use xrf_report::{Finding, RuleId};
-use xrf_utils::format_portable_path;
 
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 

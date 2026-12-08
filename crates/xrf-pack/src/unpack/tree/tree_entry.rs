@@ -1,4 +1,4 @@
-use xrf_utils::HostRelativePath;
+use xrf_fs::HostRelativePath;
 
 /// One entry a tree write lands: what it is read from, and where it goes below the destination root.
 pub(crate) struct TreeEntry<T> {

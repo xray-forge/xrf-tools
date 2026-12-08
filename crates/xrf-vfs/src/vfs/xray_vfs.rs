@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use xrf_archive::ArchiveDataRoot;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::asset::{XrayAsset, XrayAssetContainer, XrayAssetRules, XrayAssetType};
 use crate::input::{XrayRevision, XrayRevisions};

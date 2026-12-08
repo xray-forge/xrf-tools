@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use full_moon::ast::Ast;
 use full_moon::{LuaVersion, parse_fallible};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::lua_definition_collector::LuaDefinitionCollector;
 use crate::lua_method_call_collector::LuaMethodCallCollector;

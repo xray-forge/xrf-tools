@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 
 /// Where a packed-file command writes: refused while it is there unless the caller forced it, and replaced only once
 /// the new one is complete, so a source that cannot be read leaves the old output standing.

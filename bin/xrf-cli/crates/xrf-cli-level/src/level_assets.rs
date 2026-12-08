@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_level::{LevelFile, LevelFileSource};
-use xrf_utils::format_path;
 use xrf_vfs::XraySearch;
 
 /// The directory every installation keeps its levels under.

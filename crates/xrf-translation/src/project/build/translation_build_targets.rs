@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_utils::{HostFileName, HostRelativePath, format_path, format_portable_path, resolve_absolute_path};
+use xrf_fs::{HostFileName, HostRelativePath, format_path, format_portable_path, resolve_absolute_path};
 use xrf_vfs::XrayRoots;
 
 use crate::json::translation_source_name::TranslationSourceName;

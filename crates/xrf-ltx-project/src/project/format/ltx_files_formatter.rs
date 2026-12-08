@@ -2,9 +2,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
+use xrf_fs::format_path;
 use xrf_job::{JobOutcome, JobScope};
 use xrf_ltx::Ltx;
-use xrf_utils::format_path;
 
 use crate::project::{LtxFormatOptions, LtxProjectFormatResult};
 

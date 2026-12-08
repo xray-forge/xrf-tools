@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_utils::format_portable_path;
+use xrf_fs::format_portable_path;
 use xrf_vfs::{XrayMount, XraySourceKind};
 
 /// One mount a `gamedata list` searched, in search order.

@@ -6,9 +6,9 @@ use uuid::Uuid;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
+use xrf_fs::format_path;
 use xrf_job::JobProgress;
 use xrf_translation::{TranslationLanguage, TranslationParseOptions, TranslationParseResult, TranslationParser};
-use xrf_utils::format_path;
 
 use crate::ipc::translations::TRANSLATIONS_JOB_PARSE;
 use crate::request::TranslationsParseRequest;

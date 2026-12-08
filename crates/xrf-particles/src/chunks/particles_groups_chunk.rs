@@ -3,8 +3,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_ltx::{FileImportExport, Ltx, LtxImportExport, LtxRecordWriter, META_TYPE_FIELD};
-use xrf_utils::format_path;
 
 use crate::data::group::particle_group::ParticleGroup;
 

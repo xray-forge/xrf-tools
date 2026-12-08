@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 use xrf_cli_core::host_walk::HostWalk;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_fs::{StagedFile, format_path};
 use xrf_job::parallel::prelude::*;
 use xrf_ogf::OgfNormalization;
 use xrf_output::{OutputOptions, OutputSequence, OutputSlot};
-use xrf_utils::{StagedFile, format_path};
 
 use crate::fix::ogf_fix_file_report::OgfFixFileReport;
 use crate::fix::ogf_fix_finding_report::OgfFixFindingReport;

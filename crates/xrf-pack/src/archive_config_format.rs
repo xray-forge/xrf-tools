@@ -2,7 +2,7 @@ use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::{XrayExtension, XrayExtensionOf};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// How a configuration file of this crate is serialized.
 ///

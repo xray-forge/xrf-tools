@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 
 use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::ogf_file::OgfFile;

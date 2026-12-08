@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 
 use xrf_editable_level::{EditableLevelGuid, EditableLevelPart};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_job::{JobHandle, JobScope};
 use xrf_spawn::LevelSpawnFile;
-use xrf_utils::format_path;
 
 use crate::level::entities::level_entity_conversion::LevelEntityConversion;
 use crate::level::level_object_library::LevelObjectLibrary;

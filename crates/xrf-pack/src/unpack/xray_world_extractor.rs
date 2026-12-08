@@ -2,7 +2,7 @@ use std::io::Write;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{HostDestination, StagedFile, format_path};
+use xrf_fs::{HostDestination, StagedFile, format_path};
 use xrf_vfs::{XrayAsset, XrayMountedEntry, XraySearch};
 
 use crate::path::{parse_host_relative, relative_to_prefix};

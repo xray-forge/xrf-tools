@@ -17,9 +17,9 @@ impl ThmWriteReport {
   pub(crate) fn new(source: &Path, destination: &Path, descriptor: ThmFile, is_dry_run: bool) -> Self {
     Self {
       descriptor,
-      destination: xrf_utils::format_portable_path(destination),
+      destination: xrf_fs::format_portable_path(destination),
       is_dry_run,
-      source: xrf_utils::format_portable_path(source),
+      source: xrf_fs::format_portable_path(source),
     }
   }
 }

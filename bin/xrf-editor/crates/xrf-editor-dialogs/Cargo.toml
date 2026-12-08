@@ -17,7 +17,7 @@ tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 xrf-editor-core = { workspace = true }
 xrf-dialog = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]

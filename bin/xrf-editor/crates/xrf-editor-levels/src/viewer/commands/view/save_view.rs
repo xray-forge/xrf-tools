@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
-use xrf_utils::StagedFile;
+use xrf_fs::StagedFile;
 
 use crate::viewer::LevelViewerFolder;
 

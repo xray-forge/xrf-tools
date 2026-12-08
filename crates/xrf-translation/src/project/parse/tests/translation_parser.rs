@@ -2,8 +2,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::HostLinkPolicy;
 use xrf_test_utils::{GeneratedResources, HostFilesystem};
-use xrf_utils::HostLinkPolicy;
 
 use crate::language::translation_language::TranslationLanguage;
 use crate::project::parse::translation_parse_options::TranslationParseOptions;

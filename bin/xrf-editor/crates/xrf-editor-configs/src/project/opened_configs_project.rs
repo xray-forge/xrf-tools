@@ -4,10 +4,10 @@ use xrf_dltx::DltxDialect;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionDerived, SessionSnapshot};
+use xrf_fs::format_path;
 use xrf_ltx::LtxDocumentSource;
 use xrf_ltx_inspect::{LtxInventory, LtxInventoryReader};
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_utils::format_path;
 use xrf_vfs::{XrayInputRecord, XrayRoots, XraySearch};
 
 use crate::project::{ConfigsProject, ConfigsProjectDescriptor};

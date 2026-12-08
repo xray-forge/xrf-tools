@@ -17,6 +17,7 @@ walkdir = { workspace = true }
 xrf-archive = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-lzhuf = { workspace = true }
@@ -24,7 +25,6 @@ xrf-output = { workspace = true }
 xrf-units = { workspace = true }
 xrf-text = { workspace = true }
 xrf-chunk = { workspace = true }
-xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]

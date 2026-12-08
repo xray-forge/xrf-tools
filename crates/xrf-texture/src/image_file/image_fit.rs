@@ -3,7 +3,7 @@ use std::path::Path;
 use image::imageops::FilterType;
 use image::{DynamicImage, GenericImage, ImageBuffer, Rgba, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// Makes an image exactly the size something else needs it.
 pub struct ImageFit;

@@ -1,8 +1,8 @@
 use xrf_collections::OrderedMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_fs::format_portable_path;
 use xrf_translation::{TranslationGamedataReader, TranslationSourceReader};
-use xrf_utils::format_portable_path;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayRoots, XraySearch};
 use xrf_xml::XmlEngineSource;
 

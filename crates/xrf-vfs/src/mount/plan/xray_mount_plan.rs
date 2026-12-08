@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveProject};
 use xrf_error::XrfResult;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::mount::{FsgameFile, XrayPlannedMount, XrayRootProbe};
 use crate::path::{normalize, normalize_base};

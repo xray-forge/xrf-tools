@@ -10,6 +10,7 @@ use xrf_editable_level::{
 };
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
+use xrf_fs::HostLinkPolicy;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_job::{JobHandle, ProgressSink, RecordingSink};
 use xrf_level::{
@@ -19,7 +20,6 @@ use xrf_level::{
 use xrf_math::Vector3d;
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_test_utils::{GeneratedResources, HostFilesystem};
-use xrf_utils::HostLinkPolicy;
 
 use crate::level::build::level_exported_previous::LevelExportedPrevious;
 use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use xrf_dds::ImageFormat;
-use xrf_utils::HostLinkPolicy;
+use xrf_fs::HostLinkPolicy;
 
 use crate::report::SpriteListener;
 

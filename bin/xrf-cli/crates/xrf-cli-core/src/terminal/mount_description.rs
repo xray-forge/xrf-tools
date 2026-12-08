@@ -1,4 +1,4 @@
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 use xrf_vfs::XrayMount;
 
 /// How a mount reads at the terminal, the same for every command that names the sources it searched.

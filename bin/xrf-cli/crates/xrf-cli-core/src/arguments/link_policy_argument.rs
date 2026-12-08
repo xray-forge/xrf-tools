@@ -1,5 +1,5 @@
 use clap::{Arg, ArgAction, ArgMatches, Command};
-use xrf_utils::HostLinkPolicy;
+use xrf_fs::HostLinkPolicy;
 
 use crate::arguments::OptionalArgument;
 

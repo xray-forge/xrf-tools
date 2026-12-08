@@ -8,10 +8,10 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::report::ReportVerdict;
 use xrf_error::XrfError;
 use xrf_export::{ExternFormat, ExternManifestParser, ParsedExternManifest};
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_text::LineEndings;
-use xrf_utils::format_path;
 
 use super::externs_check_report::ExternsCheckReport;
 use super::report::ExternsExportReport;
@@ -155,7 +155,7 @@ impl ExportCommand {
   fn finding(rule: &'static str, subject: &Path, error: &XrfError) -> Finding {
     Finding::failure(
       RuleId::of_static(rule),
-      Some(xrf_utils::format_portable_path(subject)),
+      Some(xrf_fs::format_portable_path(subject)),
       error.to_string(),
     )
   }

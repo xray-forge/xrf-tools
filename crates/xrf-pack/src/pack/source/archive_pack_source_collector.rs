@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 use walkdir::{DirEntry, Error as WalkError, WalkDir};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_job::JobScope;
-use xrf_utils::format_path;
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
 use crate::pack::source::{ArchivePackEntry, ArchivePackNameTable, ArchivePackOmissions, ArchivePackSource};

@@ -106,7 +106,7 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
 - Every entry name is checked before the first write. A name with a `.` or `..` component or a colon fails the run.
 - `unpack` and `extract_directory` follow existing symlinks, junctions and reparse points under the destination. For an
   untrusted destination, `ArchiveExtractOptions::with_link_policy(HostLinkPolicy::Refuse)` refuses them
-  (`xrf_utils::HostLinkPolicy`).
+  (`xrf_fs::HostLinkPolicy`).
 - Extraction can leave completed files behind after a failure or cancellation.
 
 ## Build a patch

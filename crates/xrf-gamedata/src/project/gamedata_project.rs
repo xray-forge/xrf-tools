@@ -7,12 +7,12 @@ use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_dialog::DialogPartners;
 use xrf_engine_target::{XrayEngineDetector, XrayEngineResolution};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::JobHandle;
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_utils::format_path;
 use xrf_vfs::{
   XrayAsset, XrayAssetType, XrayCachePolicy, XrayCacheStats, XrayLogicalPath, XrayMountMode, XrayOutsideEntries,
   XrayPathCollision, XrayReadTraceSummary, XrayRoots, XraySearch, XraySearchPlan, XraySkippedMount, XrayVfs,

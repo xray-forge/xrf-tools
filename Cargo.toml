@@ -110,6 +110,7 @@ xrf-enum-derive = { path = "crates/xrf-enum-derive" }
 xrf-env-flags = { path = "crates/xrf-env-flags" }
 xrf-environment = { path = "crates/xrf-environment" }
 xrf-extension = { path = "crates/xrf-extension" }
+xrf-fs = { path = "crates/xrf-fs" }
 xrf-game-alife = { path = "bin/xrf-game/crates/xrf-game-alife" }
 xrf-game-animation = { path = "bin/xrf-game/crates/xrf-game-animation" }
 xrf-game-ballistics = { path = "bin/xrf-game/crates/xrf-game-ballistics" }
@@ -187,7 +188,6 @@ xrf-thm = { path = "crates/xrf-thm" }
 xrf-translation = { path = "crates/xrf-translation" }
 xrf-typescript = { path = "crates/xrf-typescript" }
 xrf-units = { path = "crates/xrf-units" }
-xrf-utils = { path = "crates/xrf-utils" }
 xrf-vfs = { path = "crates/xrf-vfs" }
 xrf-visual = { path = "crates/xrf-visual" }
 xrf-world = { path = "crates/xrf-world" }

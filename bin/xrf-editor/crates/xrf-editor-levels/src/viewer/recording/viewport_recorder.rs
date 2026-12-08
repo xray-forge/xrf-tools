@@ -10,8 +10,8 @@ use tauri::ipc::Channel;
 use xrf_audio::{AudioClockAnchor, AudioMixerMeter, AudioServer, AudioTap, AudioTapBlock};
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::Renderer;
+use xrf_fs::format_path;
 use xrf_renderer::{RecordEvent, RecordFrame, RenderViewportId};
-use xrf_utils::format_path;
 
 use crate::viewer::recording::writer::{RecordFormat, RecordSample, RecordSoundFormat, RecordSummary, RecordWriter};
 use crate::viewer::recording::{RecordingOutcome, RecordingProgress, SlotRecording};

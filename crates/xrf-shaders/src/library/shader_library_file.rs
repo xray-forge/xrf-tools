@@ -4,7 +4,7 @@ use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::library::ShaderBlender;
 

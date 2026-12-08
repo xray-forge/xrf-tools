@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_utils::format_portable_path;
+use xrf_fs::format_portable_path;
 use xrf_vfs::{XrayAssetContainer, XrayShadowingEntry};
 
 /// One engine path the set answers with more than one copy, as a report states it.

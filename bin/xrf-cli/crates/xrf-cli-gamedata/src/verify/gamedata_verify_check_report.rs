@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use serde::Serialize;
+use xrf_fs::format_portable_path;
 use xrf_gamedata::GamedataVerificationCheckReport;
 use xrf_report::{CheckReport, Finding};
-use xrf_utils::format_portable_path;
 
 /// One check of a `gamedata verify` run: the shared check shape, its findings naming assets relative to the verified
 /// root, and the check's own one-line summary.

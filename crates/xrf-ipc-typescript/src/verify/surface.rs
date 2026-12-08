@@ -3,11 +3,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_typescript::swc_common::SourceMap;
 use xrf_typescript::swc_common::sync::Lrc;
 use xrf_typescript::swc_ecma_ast::{Decl, ModuleDecl, ModuleItem, Pat, Program};
 use xrf_typescript::{TypeScriptItemRenderer, TypeScriptSource};
-use xrf_utils::format_path;
 
 use crate::typescript::normalization::normalize_module_item;
 use crate::verify::SurfaceDrift;

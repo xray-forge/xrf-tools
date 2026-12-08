@@ -3,9 +3,9 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use clap::{ArgMatches, Command};
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_units::format_duration;
-use xrf_utils::format_path;
 
 use crate::arguments::InputArgument;
 use crate::command::{CommandContext, CommandInput, CommandResult, GenericCommand};

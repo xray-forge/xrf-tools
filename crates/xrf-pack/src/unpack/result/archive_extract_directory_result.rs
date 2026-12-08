@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use serde::Serialize;
+use xrf_fs::format_path;
 use xrf_job::JobOutcome;
-use xrf_utils::format_path;
 
 use crate::unpack::TreeWriteSummary;
 

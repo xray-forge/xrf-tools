@@ -5,8 +5,8 @@ use serde::Serialize;
 use serde_json::Value;
 use xrf_build_info::BuildInfo;
 use xrf_error::XrfError;
+use xrf_fs::{StagedFile, format_path};
 use xrf_job::ExecutionPlan;
-use xrf_utils::{StagedFile, format_path};
 
 use crate::command::{CommandError, CommandResult};
 use crate::report::{CommandBuild, CommandExecution, ReportDestination};

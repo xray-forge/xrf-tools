@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
+use xrf_fs::{WrittenFiles, format_path};
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_thm::{ThmFile, ThmFormat};
-use xrf_utils::{WrittenFiles, format_path};
 use xrf_vfs::{XrayAsset, XraySearch, XrayTransaction};
 
 use crate::edit::{

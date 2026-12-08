@@ -2,7 +2,7 @@ use image::{DynamicImage, GenericImageView, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::crop::{CropTextureOptions, CropTextureResult};
 use crate::image_file::{ImageFileWriter, ImageFit};

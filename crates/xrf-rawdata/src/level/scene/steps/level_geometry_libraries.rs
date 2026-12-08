@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_gamemtl::GameMtlFile;
 use xrf_shaders::ShaderCompilerFile;
-use xrf_utils::format_path;
 
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::surfaces::level_surfaces::LevelSurfaces;

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 
 use crate::level::editable_level_guid::EditableLevelGuid;
 use crate::part::editable_binary_part::EditableBinaryPart;

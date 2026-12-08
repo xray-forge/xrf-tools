@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// An X-Ray logical path: lower case, backslash separated, with no empty, `.` or `..` component and no colon.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

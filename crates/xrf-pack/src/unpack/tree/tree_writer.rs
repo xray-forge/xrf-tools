@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{HostDestination, HostRelativePath, WrittenFiles};
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
-use xrf_utils::{HostDestination, HostRelativePath, WrittenFiles};
 
 use crate::unpack::{ArchiveExtractOptions, TreeEntry, TreeWriteSummary};
 

@@ -8,8 +8,8 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveProject;
+use xrf_fs::HostLinkPolicy;
 use xrf_test_utils::HostFilesystem;
-use xrf_utils::HostLinkPolicy;
 
 use super::fixtures::{Entry, create_project, create_temporary_directory, unpack_with};
 use crate::unpack::{ArchiveExtractOptions, ArchiveUnpacker};

@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
 use clap::{ArgMatches, Command};
+use xrf_fs::HostLinkPolicy;
 use xrf_job::{ExecutionOrigin, ExecutionRequest};
 use xrf_output::OutputVerbosity;
-use xrf_utils::HostLinkPolicy;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
 use crate::arguments::{InputArgument, JobsArgument, LinkPolicyArgument, ReportingArguments, XrayRootsArguments};

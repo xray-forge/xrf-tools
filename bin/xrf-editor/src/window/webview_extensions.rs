@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use tauri::webview::WebviewWindowBuilder;
 use tauri::{Manager, Runtime};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// Browser extensions a developer supplied locally, loaded into the application window.
 pub(super) struct WebviewExtensions;

@@ -4,7 +4,7 @@ use std::path::Path;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{HostDestination, HostRelativePath, format_path};
+use xrf_fs::{HostDestination, HostRelativePath, format_path};
 use xrf_vfs::{XrayAsset, XrayRoots, XraySearch};
 
 use crate::json::translation_json_reader::TranslationJsonReader;

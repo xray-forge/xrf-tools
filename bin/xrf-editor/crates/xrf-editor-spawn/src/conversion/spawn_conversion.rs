@@ -7,9 +7,9 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobKind, JobPhase, JobRegistry, JobResource, JobStart};
+use xrf_fs::WrittenFiles;
 use xrf_job::{JobHandle, JobOutcome, JobProgress};
 use xrf_spawn::SpawnFile;
-use xrf_utils::WrittenFiles;
 
 use crate::conversion::SpawnConversionResult;
 use crate::ipc::spawn::{SPAWN_JOB_PACK, SPAWN_JOB_UNPACK};

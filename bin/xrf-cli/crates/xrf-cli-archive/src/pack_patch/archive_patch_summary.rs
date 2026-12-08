@@ -1,6 +1,6 @@
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_pack::{ArchivePatchConfig, ArchivePatchPublication, ArchivePatchResult};
-use xrf_utils::format_path;
 
 /// What `archive pack-patch` tells a person about its run: what it compares, and what came of it.
 pub(crate) struct ArchivePatchSummary;

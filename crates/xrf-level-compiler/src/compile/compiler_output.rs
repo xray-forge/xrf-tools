@@ -2,7 +2,7 @@ use std::path::Path;
 
 use xrf_chunk::ChunkWriter;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 
 /// A file a compile step writes, staged so a failed write leaves the file as it was.
 pub(crate) struct CompilerOutput;

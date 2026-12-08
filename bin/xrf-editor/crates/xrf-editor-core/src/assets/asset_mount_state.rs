@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use tauri::ipc::Channel;
 use xrf_engine_target::{XrayEngineDetector, XrayEngineResolution};
 use xrf_error::XrfResult;
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 use xrf_vfs::{
   XrayAssetType, XrayCachePolicy, XrayCacheStats, XrayChangeSet, XrayInputRecord, XrayRevision, XrayRoots, XraySearch,
   XrayTransaction, XrayVfs, XrayVfsHost,

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// Resolves TypeScript modules using one project's compiler configuration.
 pub(super) struct TypeScriptProject {

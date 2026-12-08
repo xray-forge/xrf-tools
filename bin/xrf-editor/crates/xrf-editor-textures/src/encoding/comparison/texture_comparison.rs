@@ -5,9 +5,9 @@ use xrf_dds::{
 };
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::session::SessionId;
+use xrf_fs::format_path;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 use xrf_texture::TextureEncodingFormat;
-use xrf_utils::format_path;
 use xrf_vfs::XrayRoots;
 
 use crate::describe::{TextureFiles, TextureSource};

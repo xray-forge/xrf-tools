@@ -1,7 +1,7 @@
 use std::fmt::{Display, Formatter, Result as FormatResult};
 
 use xrf_error::XrfError;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::pack::config::ArchivePackConfig;
 

@@ -19,7 +19,7 @@ impl SkippedMountReport {
   pub fn new(skipped: &XraySkippedMount) -> Self {
     Self {
       origin: skipped.origin.clone(),
-      path: xrf_utils::format_portable_path(&skipped.path),
+      path: xrf_fs::format_portable_path(&skipped.path),
       reason: skipped.reason.clone(),
     }
   }

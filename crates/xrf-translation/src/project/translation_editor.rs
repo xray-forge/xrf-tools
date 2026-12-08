@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::{XrayExtension, XrayExtensionOf};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch, XrayTransaction};
 
 use crate::json::translation_json_writer::TranslationJsonWriter;

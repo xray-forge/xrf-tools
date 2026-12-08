@@ -6,7 +6,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_utils::WrittenFiles;
+use xrf_fs::WrittenFiles;
 
 use crate::file::{SpawnFiles, SpawnSession};
 

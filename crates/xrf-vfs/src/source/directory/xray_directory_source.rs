@@ -3,7 +3,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::asset::XrayAssetContainer;
 use crate::path::{XrayPathCollision, is_component_prefix, resolve_host_relative};

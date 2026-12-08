@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use xrf_utils::StagedFile;
+use xrf_fs::StagedFile;
 
 /// Content a transaction writes to a path: bytes, or a file already staged beside the target.
 #[derive(Clone, Debug)]

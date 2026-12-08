@@ -3,7 +3,7 @@ use std::io::{ErrorKind, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 use xrf_vfs::XrayInputRecord;
 
 use crate::assets::AssetMountState;

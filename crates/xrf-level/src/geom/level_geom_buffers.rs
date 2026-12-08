@@ -2,7 +2,7 @@ use std::path::Path;
 
 use xrf_chunk::{ChunkReader, ChunkWriter, FormatWidth, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
 use crate::geom::level_geom_file::LevelGeomFile;

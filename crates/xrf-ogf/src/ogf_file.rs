@@ -3,8 +3,8 @@ use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk};
-use xrf_utils::format_path;
 
 use crate::chunks::level::ogf_children_link_chunk::OgfChildrenLinkChunk;
 use crate::chunks::level::ogf_fastpath_chunk::OgfFastpathChunk;

@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_utils::HostRelativePath;
+use xrf_fs::HostRelativePath;
 
 /// One texture a decompiled scene's objects need for the Build, written under the game textures root
 /// (`$game_textures$`), such as a tree model's impostor strip.

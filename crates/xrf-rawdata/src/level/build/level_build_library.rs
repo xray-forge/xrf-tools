@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::level::scene::level_scene_object_file::LevelSceneObjectFile;
 

@@ -2,7 +2,7 @@ use std::fs;
 use std::io::{Error as IoError, ErrorKind, Result as IoResult};
 use std::path::{Path, PathBuf};
 
-use xrf_utils::StagedFile;
+use xrf_fs::StagedFile;
 
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_dds::{DdsFile, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::HostRelativePath;
+use xrf_fs::HostRelativePath;
 
 /// How the SDK's compilers name and find the textures `build.prj` names under the textures roots (`$game_textures$`).
 pub(crate) struct CompilerTextures;

@@ -15,12 +15,12 @@ xrf-collections = { workspace = true }
 xrf-enum-derive = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
 xrf-units = { workspace = true }
 xrf-text = { workspace = true }
-xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-xml = { workspace = true }
 

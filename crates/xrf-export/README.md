@@ -92,7 +92,7 @@ overrides the format's default.
 | `Xml`  | `<externs><exports>`, one `<export>` per name    | LF              |
 | `Html` | A reference page grouped by namespace            | LF              |
 
-- `ExternManifest::write` renders and writes through `xrf_utils::StagedFile::write_creating_directories`, so a failed
+- `ExternManifest::write` renders and writes through `xrf_fs::StagedFile::write_creating_directories`, so a failed
   write leaves the previous file whole.
 - `ExternManifest::verify_artifact` checks an existing file. A JSON file must read back as the same manifest; an XML or
   HTML file must match a fresh render, ignoring line endings.

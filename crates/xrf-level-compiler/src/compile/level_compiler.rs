@@ -2,10 +2,10 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{WrittenFiles, format_path};
 use xrf_job::{JobHandle, JobScope};
 use xrf_level::{BuildCformFile, BuildPrjFile, LevelLightsFile};
 use xrf_shaders::ShaderCompilerFile;
-use xrf_utils::{WrittenFiles, format_path};
 
 use crate::ai::ai_step::AiStep;
 use crate::compile::level_compile_report::LevelCompileReport;

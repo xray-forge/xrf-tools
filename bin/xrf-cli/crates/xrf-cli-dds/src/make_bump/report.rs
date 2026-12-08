@@ -28,9 +28,9 @@ pub(crate) struct DdsMakeBumpReport {
 impl DdsMakeBumpReport {
   pub(crate) fn new(source: &Path, format: GenerateBumpFormat, result: &GenerateBumpResult) -> Self {
     Self {
-      source: xrf_utils::format_portable_path(source),
-      bump: xrf_utils::format_portable_path(&result.bump),
-      companion: xrf_utils::format_portable_path(&result.companion),
+      source: xrf_fs::format_portable_path(source),
+      bump: xrf_fs::format_portable_path(&result.bump),
+      companion: xrf_fs::format_portable_path(&result.companion),
       format: format.to_candidate().label().to_owned(),
       compatibility: DdsCompatibilityReport::list_all(format.to_candidate()),
       gloss_power: result.gloss_power,

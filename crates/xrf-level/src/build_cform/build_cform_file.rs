@@ -4,10 +4,10 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_geometry::{BvhTracer, Triangle};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
-use xrf_utils::format_path;
 
 use crate::build_cform::build_cform_face::BuildCformFace;
 use crate::build_cform::build_cform_raycast_face::BuildCformRaycastFace;

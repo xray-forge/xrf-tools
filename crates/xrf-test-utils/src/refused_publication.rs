@@ -1,7 +1,7 @@
 use std::path::Path;
 
 /// What a format crate's `write_to_path` promises when its staged write fails: the file a caller had is still the file
-/// they have, and no hidden sibling is left for them to find. Pair it with `xrf_utils::StagingFaults`, which arms the
+/// they have, and no hidden sibling is left for them to find. Pair it with `xrf_fs::StagingFaults`, which arms the
 /// failure.
 pub struct RefusedPublication;
 

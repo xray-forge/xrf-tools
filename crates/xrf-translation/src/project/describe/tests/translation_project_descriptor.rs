@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
-use xrf_utils::format_portable_path;
+use xrf_fs::format_portable_path;
 
 use crate::project::describe::translation_file::TranslationFile;
 use crate::project::describe::translation_project_descriptor::TranslationProjectDescriptor;

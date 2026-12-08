@@ -4,8 +4,8 @@ use image::imageops::FilterType;
 use image::{RgbaImage, imageops};
 use xrf_dds::{DdsFile, DdsMipChain};
 use xrf_editor_core::TauriResult;
+use xrf_fs::StagedFile;
 use xrf_renderer::CubeAssembly;
-use xrf_utils::StagedFile;
 
 use crate::viewer::ViewerImage;
 use crate::viewer::export::cube::{CubeExportFormat, CubeExportRequest};

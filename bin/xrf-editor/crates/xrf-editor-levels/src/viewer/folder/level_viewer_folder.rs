@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::directories::EditorDirectories;
-use xrf_utils::HostFileName;
+use xrf_fs::HostFileName;
 
 /// A folder of the level viewer's files in the application's own data, `level-viewer/<folder>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

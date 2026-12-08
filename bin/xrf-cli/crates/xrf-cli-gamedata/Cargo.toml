@@ -13,11 +13,11 @@ serde = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-gamedata = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
 xrf-units = { workspace = true }
-xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]

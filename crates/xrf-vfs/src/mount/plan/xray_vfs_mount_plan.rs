@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::mount::{XrayMountId, XrayMountPlan, XrayPlannedMount, XraySkippedMount};
 use crate::source::{XrayArchiveSource, XrayDirectorySource, XraySourceKind};

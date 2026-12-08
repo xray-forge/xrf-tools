@@ -16,10 +16,10 @@ uuid = { workspace = true, features = ["v4", "serde"] }
 xrf-chunk = { workspace = true }
 xrf-enum-derive = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
 xrf-text = { workspace = true }
-xrf-utils = { workspace = true }
 
 [features]
 # The objects' `new_mock` constructors, for other crates' tests. Nothing in a normal build turns this on.
@@ -31,9 +31,9 @@ typescript-bindings = ["specta", "xrf-math/typescript-bindings"]
 serde_json = { workspace = true }
 # A mod's configs, read as the game reads them where a caller picks the patch dialect.
 xrf-dltx = { workspace = true }
+xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-math = { workspace = true, features = ["fixtures"] }
 xrf-test-utils = { workspace = true }
-xrf-utils = { workspace = true, features = ["staging-faults"] }
 
 [lints]
 workspace = true

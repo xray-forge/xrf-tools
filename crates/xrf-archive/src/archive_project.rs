@@ -5,7 +5,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use xrf_chunk::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::archive_read_policy::ArchiveReadPolicy;
 use crate::archive_read_result::ArchiveReadResult;

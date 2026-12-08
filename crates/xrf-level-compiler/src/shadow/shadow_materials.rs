@@ -2,11 +2,11 @@ use std::path::PathBuf;
 
 use xrf_dds::{DdsFile, GrayImage};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_geometry::TraceHit;
 use xrf_job::parallel::prelude::*;
 use xrf_math::Vector2d;
 use xrf_thm::{ThmFile, ThmTextureParamChunk};
-use xrf_utils::format_path;
 
 use crate::input::compiler_shaders::CompilerShaders;
 use crate::input::compiler_textures::CompilerTextures;

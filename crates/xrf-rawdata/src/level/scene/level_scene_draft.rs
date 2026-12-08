@@ -2,9 +2,9 @@ use xrf_editable_level::{
   EditableBuildParams, EditableLevelCamera, EditableLevelFile, EditableLevelGuid, EditableLevelOptions,
   EditableLevelScene, EditableSceneTool,
 };
+use xrf_fs::format_path;
 use xrf_job::JobHandle;
 use xrf_spawn::LevelSpawnFile;
-use xrf_utils::format_path;
 
 use crate::level::details::level_detail_library::LevelDetailLibrary;
 use crate::level::entities::level_entity_conversion::LevelEntityConversion;

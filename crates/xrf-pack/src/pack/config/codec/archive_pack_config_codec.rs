@@ -2,8 +2,8 @@ use std::fs;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{StagedFile, format_path};
 use xrf_ltx::Ltx;
-use xrf_utils::{StagedFile, format_path};
 
 use crate::archive_config_format::ArchiveConfigFormat;
 use crate::archive_config_ltx::ArchiveConfigLtx;

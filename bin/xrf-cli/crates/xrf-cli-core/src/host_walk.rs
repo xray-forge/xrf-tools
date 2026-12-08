@@ -3,7 +3,7 @@ use std::path::Path;
 use walkdir::WalkDir;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// The files of one kind below a host path, every directory a sweep could not walk kept as an error in its place: a
 /// sweep that skipped what it could not read would pass over files it never saw.

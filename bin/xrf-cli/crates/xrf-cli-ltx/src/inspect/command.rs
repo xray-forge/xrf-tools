@@ -5,6 +5,7 @@ use clap::{Arg, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::{InputArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_ltx::{LtxDocumentSource, LtxResolution, fold_section_name};
 use xrf_ltx_inspect::{
   LtxDeclarationQuery, LtxDeclarationReader, LtxInventory, LtxInventoryReader, LtxResolvedDiagnostic, LtxResolvedField,
@@ -12,7 +13,6 @@ use xrf_ltx_inspect::{
 };
 use xrf_ltx_project::LtxProject;
 use xrf_output::OutputOptions;
-use xrf_utils::format_path;
 use xrf_vfs::XrayLogicalPath;
 
 use super::report::LtxInspectReport;

@@ -6,8 +6,8 @@ use image::{Rgba, RgbaImage};
 use resvg::usvg::fontdb::Database;
 use resvg::{tiny_skia, usvg};
 use xrf_editor_core::TauriResult;
+use xrf_fs::StagedFile;
 use xrf_level_source::{LevelMapArea, LevelObjectKind, LevelObjectKindEntry};
-use xrf_utils::StagedFile;
 
 use crate::viewer::export::map::annotations::{
   AnnotationMarker, AnnotationOutline, AnnotationPatrol, AnnotationPoint, AnnotationVolume, LevelAnnotations,

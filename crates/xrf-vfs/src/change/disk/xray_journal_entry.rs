@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// One file as a commit's journal names it: its target, the staged content beside it and the kept file it replaced.
 pub(crate) struct XrayJournalEntry {

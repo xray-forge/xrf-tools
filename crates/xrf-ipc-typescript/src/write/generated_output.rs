@@ -3,7 +3,7 @@ use std::io::Error as IoError;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// The generated tree on disk: its layout, its header, and the writes every writer makes through it.
 pub(crate) struct GeneratedOutput;

@@ -3,8 +3,8 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_text::XrayEncoding;
-use xrf_utils::format_path;
 
 use crate::binding::LtxRead;
 use crate::dialect::{LtxDialect, LtxResolveRequest, LtxStandardDialect};

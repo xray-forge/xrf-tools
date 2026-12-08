@@ -5,12 +5,12 @@ use xrf_cli_core::arguments::{EngineTargetArgument, InputArgument, JobsArgument,
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::report::ReportVerdict;
 use xrf_cli_core::terminal::CliJob;
+use xrf_fs::format_path;
 use xrf_gamedata::{
   GamedataProject, GamedataProjectReadOptions, GamedataProjectVerifyOptions, GamedataRunPrinter,
   GamedataVerificationReport, GamedataVerificationType,
 };
 use xrf_output::{OutputKind, OutputOptions};
-use xrf_utils::format_path;
 
 use super::report::GamedataVerifyReport;
 

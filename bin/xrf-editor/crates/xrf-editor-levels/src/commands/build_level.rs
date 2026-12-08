@@ -6,10 +6,10 @@ use uuid::Uuid;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
+use xrf_fs::format_path;
 use xrf_job::JobProgress;
 use xrf_level_compiler::LevelCompileRequest;
 use xrf_rawdata::LevelBuildRequest;
-use xrf_utils::format_path;
 
 use crate::ipc::levels::LEVELS_JOB_BUILD;
 use crate::rawdata::level_build_result::LevelBuildResult;

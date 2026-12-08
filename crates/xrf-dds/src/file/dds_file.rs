@@ -6,7 +6,7 @@ use ddsfile::{Dds, DxgiFormat};
 use image::codecs::png::PngEncoder;
 use image::{ExtendedColorType, GrayImage, ImageEncoder, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
-use xrf_utils::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path};
 
 use crate::encode::dds_image_difference::DdsImageDifference;
 use crate::file::dds_block_decoder::DdsBlockDecoder;
@@ -358,8 +358,8 @@ mod tests {
   use ddsfile::{AlphaMode, D3D10ResourceDimension, Dds, DxgiFormat, NewDxgiParams};
   use image::RgbaImage;
   use image_dds::{ImageFormat, Quality};
+  use xrf_fs::StagingFaults;
   use xrf_test_utils::{GeneratedResources, RefusedPublication};
-  use xrf_utils::StagingFaults;
 
   use super::DdsFile;
   use crate::encode::dds_encoding::DdsEncoding;

@@ -6,9 +6,9 @@ use xrf_archive::ArchiveProject;
 use xrf_cli_core::arguments::{InputArgument, JobsArgument, LinkPolicyArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
+use xrf_fs::WrittenFiles;
 use xrf_output::OutputOptions;
 use xrf_pack::{ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveExtractResult, ArchiveUnpacker};
-use xrf_utils::WrittenFiles;
 
 #[derive(Default)]
 pub(crate) struct ExtractCommand;
@@ -123,8 +123,8 @@ impl GenericCommand for ExtractCommand {
 mod tests {
   use xrf_cli_core::arguments::{JobsArgument, LinkPolicyArgument};
   use xrf_cli_core::command::GenericCommand;
+  use xrf_fs::HostLinkPolicy;
   use xrf_job::ExecutionRequest;
-  use xrf_utils::HostLinkPolicy;
 
   use super::ExtractCommand;
 

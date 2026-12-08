@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use serde::Serialize;
 use xrf_collections::OrderedMap;
+use xrf_fs::format_portable_path;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId};
-use xrf_utils::format_portable_path;
 
 use crate::project::describe::translation_finding::TranslationFinding;
 use crate::project::verify::translation_verify_language_summary::TranslationVerifyLanguageSummary;

@@ -8005,9 +8005,9 @@ dependencies = [
  "xrf-animation-envelope",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-math",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8023,11 +8023,11 @@ dependencies = [
  "xrf-chunk",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-lzhuf",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8086,9 +8086,9 @@ dependencies = [
  "log",
  "serde",
  "specta",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8144,11 +8144,11 @@ dependencies = [
  "xrf-cli-translation",
  "xrf-env-flags",
  "xrf-error",
+ "xrf-fs",
  "xrf-job",
  "xrf-output",
  "xrf-profiler",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8161,13 +8161,13 @@ dependencies = [
  "xrf-archive",
  "xrf-cli-core",
  "xrf-error",
+ "xrf-fs",
  "xrf-job",
  "xrf-output",
  "xrf-pack",
  "xrf-report",
  "xrf-test-utils",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8188,13 +8188,13 @@ dependencies = [
  "xrf-env-flags",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-job",
  "xrf-ltx",
  "xrf-output",
  "xrf-report",
  "xrf-test-utils",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8208,12 +8208,12 @@ dependencies = [
  "xrf-cli-core",
  "xrf-dds",
  "xrf-error",
+ "xrf-fs",
  "xrf-job",
  "xrf-output",
  "xrf-test-utils",
  "xrf-texture",
  "xrf-units",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8246,11 +8246,11 @@ dependencies = [
  "xrf-cli-core",
  "xrf-error",
  "xrf-export",
+ "xrf-fs",
  "xrf-output",
  "xrf-report",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8263,11 +8263,11 @@ dependencies = [
  "xrf-cli-core",
  "xrf-engine-target",
  "xrf-error",
+ "xrf-fs",
  "xrf-gamedata",
  "xrf-output",
  "xrf-report",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8279,9 +8279,9 @@ dependencies = [
  "serde",
  "xrf-cli-core",
  "xrf-error",
+ "xrf-fs",
  "xrf-gamemtl",
  "xrf-output",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8296,6 +8296,7 @@ dependencies = [
  "xrf-dds",
  "xrf-editable-level",
  "xrf-error",
+ "xrf-fs",
  "xrf-gamemtl",
  "xrf-job",
  "xrf-level",
@@ -8309,7 +8310,6 @@ dependencies = [
  "xrf-test-utils",
  "xrf-texture",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8323,6 +8323,7 @@ dependencies = [
  "xrf-cli-core",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-job",
  "xrf-ltx",
  "xrf-ltx-inspect",
@@ -8331,7 +8332,6 @@ dependencies = [
  "xrf-report",
  "xrf-test-utils",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8345,6 +8345,7 @@ dependencies = [
  "xrf-cli-core",
  "xrf-editable-object",
  "xrf-error",
+ "xrf-fs",
  "xrf-level",
  "xrf-math",
  "xrf-ogf",
@@ -8352,7 +8353,6 @@ dependencies = [
  "xrf-rawdata",
  "xrf-report",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8367,6 +8367,7 @@ dependencies = [
  "xrf-dds",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-job",
  "xrf-math",
  "xrf-ogf",
@@ -8374,7 +8375,6 @@ dependencies = [
  "xrf-report",
  "xrf-test-utils",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
  "xrf-visual",
 ]
@@ -8389,11 +8389,11 @@ dependencies = [
  "xrf-cli-core",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-omf",
  "xrf-output",
  "xrf-report",
  "xrf-units",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8405,10 +8405,10 @@ dependencies = [
  "serde_json",
  "xrf-cli-core",
  "xrf-error",
+ "xrf-fs",
  "xrf-output",
  "xrf-particles",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8422,12 +8422,12 @@ dependencies = [
  "xrf-chunk",
  "xrf-cli-core",
  "xrf-error",
+ "xrf-fs",
  "xrf-math",
  "xrf-output",
  "xrf-spawn",
  "xrf-spawn-builder",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8439,12 +8439,12 @@ dependencies = [
  "xrf-cli-core",
  "xrf-dds",
  "xrf-error",
+ "xrf-fs",
  "xrf-ltx",
  "xrf-output",
  "xrf-report",
  "xrf-sprite",
  "xrf-units",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8458,13 +8458,13 @@ dependencies = [
  "xrf-dds",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-job",
  "xrf-material",
  "xrf-output",
  "xrf-test-utils",
  "xrf-texture",
  "xrf-thm",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8477,13 +8477,13 @@ dependencies = [
  "serde_json",
  "xrf-cli-core",
  "xrf-error",
+ "xrf-fs",
  "xrf-output",
  "xrf-report",
  "xrf-test-utils",
  "xrf-text",
  "xrf-translation",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8505,9 +8505,9 @@ dependencies = [
  "image",
  "image_dds",
  "xrf-error",
+ "xrf-fs",
  "xrf-job",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8521,11 +8521,11 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-ltx",
  "xrf-test-utils",
  "xrf-text",
  "xrf-translation",
- "xrf-utils",
  "xrf-vfs",
  "xrf-xml",
 ]
@@ -8572,10 +8572,10 @@ version = "0.1.0"
 dependencies = [
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-ini",
  "xrf-math",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8585,10 +8585,10 @@ dependencies = [
  "xrf-animation-envelope",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-math",
  "xrf-skeleton",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8624,13 +8624,13 @@ dependencies = [
  "xrf-editor-visuals",
  "xrf-env-flags",
  "xrf-error",
+ "xrf-fs",
  "xrf-ipc-typescript",
  "xrf-job",
  "xrf-logging",
  "xrf-profiler",
  "xrf-renderer",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8654,6 +8654,7 @@ dependencies = [
  "xrf-efd",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-gamemtl",
  "xrf-ipc",
  "xrf-job",
@@ -8671,7 +8672,6 @@ dependencies = [
  "xrf-test-utils",
  "xrf-texture",
  "xrf-thm",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8703,6 +8703,7 @@ dependencies = [
  "xrf-dltx",
  "xrf-editor-core",
  "xrf-error",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-job",
  "xrf-ltx",
@@ -8710,7 +8711,6 @@ dependencies = [
  "xrf-ltx-project",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8741,13 +8741,13 @@ dependencies = [
  "xrf-engine-target",
  "xrf-env-flags",
  "xrf-error",
+ "xrf-fs",
  "xrf-ipc-typescript",
  "xrf-job",
  "xrf-logging",
  "xrf-session",
  "xrf-test-utils",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8762,9 +8762,9 @@ dependencies = [
  "tauri-specta",
  "xrf-dialog",
  "xrf-editor-core",
+ "xrf-fs",
  "xrf-job",
  "xrf-test-utils",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8778,9 +8778,9 @@ dependencies = [
  "tauri-specta",
  "xrf-editor-core",
  "xrf-export",
+ "xrf-fs",
  "xrf-job",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8796,13 +8796,13 @@ dependencies = [
  "xrf-editor-core",
  "xrf-engine-target",
  "xrf-error",
+ "xrf-fs",
  "xrf-gamedata",
  "xrf-ipc",
  "xrf-job",
  "xrf-report",
  "xrf-test-utils",
  "xrf-units",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8834,6 +8834,7 @@ dependencies = [
  "xrf-environment",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-gamemtl",
  "xrf-geometry",
  "xrf-ini",
@@ -8861,7 +8862,6 @@ dependencies = [
  "xrf-texture",
  "xrf-thm",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
  "xrf-visual",
  "xrf-world",
@@ -8884,13 +8884,13 @@ dependencies = [
  "xrf-environment",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-job",
  "xrf-material",
  "xrf-profiler",
  "xrf-renderer",
  "xrf-renderer-host",
  "xrf-test-utils",
- "xrf-utils",
  "xrf-vfs",
  "xrf-visual",
  "xrf-world",
@@ -8911,13 +8911,13 @@ dependencies = [
  "xrf-dltx",
  "xrf-editor-core",
  "xrf-error",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-job",
  "xrf-ltx",
  "xrf-spawn",
  "xrf-spawn-builder",
  "xrf-test-utils",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8936,12 +8936,12 @@ dependencies = [
  "xrf-dltx",
  "xrf-editor-core",
  "xrf-error",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-job",
  "xrf-ltx",
  "xrf-ltx-project",
  "xrf-sprite",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -8964,12 +8964,12 @@ dependencies = [
  "xrf-editor-core",
  "xrf-editor-render",
  "xrf-env-flags",
+ "xrf-fs",
  "xrf-logging",
  "xrf-renderer",
  "xrf-renderer-host",
  "xrf-test-utils",
  "xrf-units",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8988,6 +8988,7 @@ dependencies = [
  "xrf-editor-render",
  "xrf-environment",
  "xrf-error",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-job",
  "xrf-material",
@@ -8997,7 +8998,6 @@ dependencies = [
  "xrf-texture",
  "xrf-thm",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
  "xrf-visual",
  "xrf-world",
@@ -9014,13 +9014,13 @@ dependencies = [
  "tauri-specta",
  "uuid",
  "xrf-editor-core",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-job",
  "xrf-output",
  "xrf-test-utils",
  "xrf-text",
  "xrf-translation",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -9061,8 +9061,8 @@ dependencies = [
  "serde",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9133,10 +9133,10 @@ dependencies = [
  "walkdir",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-test-utils",
  "xrf-text",
  "xrf-typescript",
- "xrf-utils",
  "xrf-xml",
 ]
 
@@ -9147,6 +9147,16 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
+ "xrf-test-utils",
+]
+
+[[package]]
+name = "xrf-fs"
+version = "0.1.0"
+dependencies = [
+ "criterion 0.8.2",
+ "log",
+ "xrf-error",
  "xrf-test-utils",
 ]
 
@@ -9175,6 +9185,7 @@ dependencies = [
  "xrf-engine-target",
  "xrf-environment",
  "xrf-error",
+ "xrf-fs",
  "xrf-game-alife",
  "xrf-game-animation",
  "xrf-game-ballistics",
@@ -9217,7 +9228,6 @@ dependencies = [
  "xrf-session",
  "xrf-spawn",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
  "xrf-visual",
  "xrf-world",
@@ -9593,6 +9603,7 @@ dependencies = [
  "xrf-environment",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-gamemtl",
  "xrf-job",
  "xrf-level",
@@ -9615,7 +9626,6 @@ dependencies = [
  "xrf-text",
  "xrf-thm",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
  "xrf-xml",
 ]
@@ -9627,7 +9637,7 @@ dependencies = [
  "serde",
  "xrf-chunk",
  "xrf-error",
- "xrf-utils",
+ "xrf-fs",
 ]
 
 [[package]]
@@ -9644,9 +9654,9 @@ name = "xrf-ini"
 version = "0.1.0"
 dependencies = [
  "xrf-error",
+ "xrf-fs",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9684,11 +9694,11 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "xrf-error",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-test-utils",
  "xrf-text",
  "xrf-typescript",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9716,6 +9726,7 @@ dependencies = [
  "uuid",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-geometry",
  "xrf-job",
  "xrf-math",
@@ -9723,7 +9734,6 @@ dependencies = [
  "xrf-report",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9739,6 +9749,7 @@ dependencies = [
  "xrf-chunk",
  "xrf-dds",
  "xrf-error",
+ "xrf-fs",
  "xrf-geometry",
  "xrf-job",
  "xrf-level",
@@ -9749,7 +9760,6 @@ dependencies = [
  "xrf-shaders",
  "xrf-test-utils",
  "xrf-thm",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9807,8 +9817,8 @@ dependencies = [
  "serde",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9833,9 +9843,9 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9858,6 +9868,7 @@ dependencies = [
  "specta",
  "xrf-collections",
  "xrf-error",
+ "xrf-fs",
  "xrf-job",
  "xrf-ltx",
  "xrf-output",
@@ -9865,7 +9876,6 @@ dependencies = [
  "xrf-test-utils",
  "xrf-text",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -9875,7 +9885,7 @@ version = "0.1.0"
 dependencies = [
  "full_moon",
  "xrf-error",
- "xrf-utils",
+ "xrf-fs",
 ]
 
 [[package]]
@@ -9939,11 +9949,11 @@ dependencies = [
  "serde",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-math",
  "xrf-skeleton",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9952,9 +9962,9 @@ version = "0.1.0"
 dependencies = [
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-skeleton",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9975,6 +9985,7 @@ dependencies = [
  "xrf-chunk",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-job",
  "xrf-ltx",
  "xrf-lzhuf",
@@ -9982,7 +9993,6 @@ dependencies = [
  "xrf-test-utils",
  "xrf-text",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
 ]
 
@@ -9997,11 +10007,11 @@ dependencies = [
  "xrf-engine-target",
  "xrf-enum-derive",
  "xrf-error",
+ "xrf-fs",
  "xrf-ltx",
  "xrf-math",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10024,8 +10034,8 @@ dependencies = [
  "xrf-animation-envelope",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10060,6 +10070,7 @@ dependencies = [
  "xrf-editable-object",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-gamemtl",
  "xrf-geometry",
  "xrf-ini",
@@ -10072,7 +10083,6 @@ dependencies = [
  "xrf-spawn",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10210,10 +10220,10 @@ dependencies = [
  "xrf-chunk",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-lua",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10236,7 +10246,7 @@ dependencies = [
  "symphonia",
  "xrf-chunk",
  "xrf-error",
- "xrf-utils",
+ "xrf-fs",
 ]
 
 [[package]]
@@ -10252,11 +10262,11 @@ dependencies = [
  "xrf-dltx",
  "xrf-enum-derive",
  "xrf-error",
+ "xrf-fs",
  "xrf-ltx",
  "xrf-math",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10268,6 +10278,7 @@ dependencies = [
  "uuid",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-geometry",
  "xrf-job",
  "xrf-level",
@@ -10276,7 +10287,6 @@ dependencies = [
  "xrf-report",
  "xrf-spawn",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10289,13 +10299,13 @@ dependencies = [
  "xrf-dds",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-job",
  "xrf-ltx",
  "xrf-output",
  "xrf-test-utils",
  "xrf-texture",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
  "xrf-xml",
 ]
@@ -10328,11 +10338,11 @@ dependencies = [
  "xrf-dds",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-job",
  "xrf-math",
  "xrf-test-utils",
  "xrf-thm",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10344,9 +10354,9 @@ dependencies = [
  "serde_json",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-lzhuf",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10362,13 +10372,13 @@ dependencies = [
  "xrf-enum-derive",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-job",
  "xrf-output",
  "xrf-report",
  "xrf-test-utils",
  "xrf-text",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
  "xrf-xml",
 ]
@@ -10385,8 +10395,8 @@ dependencies = [
  "swc_ecma_codegen",
  "swc_ecma_parser",
  "xrf-error",
+ "xrf-fs",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10396,16 +10406,6 @@ dependencies = [
  "criterion 0.8.2",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "xrf-utils"
-version = "0.1.0"
-dependencies = [
- "criterion 0.8.2",
- "log",
- "xrf-error",
- "xrf-test-utils",
 ]
 
 [[package]]
@@ -10421,10 +10421,10 @@ dependencies = [
  "xrf-archive",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-profiler",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]

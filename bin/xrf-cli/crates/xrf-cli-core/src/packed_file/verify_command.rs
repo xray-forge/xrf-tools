@@ -4,9 +4,9 @@ use std::time::Instant;
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{format_path, format_portable_path};
 use xrf_output::OutputOptions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
-use xrf_utils::{format_path, format_portable_path};
 
 use crate::arguments::InputArgument;
 use crate::command::{CommandContext, CommandInput, CommandResult, GenericCommand};

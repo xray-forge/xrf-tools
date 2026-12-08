@@ -3,7 +3,7 @@ use std::io::Result as IoResult;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use xrf_utils::StagedFile;
+use xrf_fs::StagedFile;
 
 use crate::app_cache_eviction::AppCacheEviction;
 use crate::app_cache_policy::AppCachePolicy;

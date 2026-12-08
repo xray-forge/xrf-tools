@@ -3,7 +3,7 @@ use std::fs::File;
 use std::io::Write;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{format_path, read_exact_at};
+use xrf_fs::{format_path, read_exact_at};
 
 use crate::archive_buffer::new_archive_buffer;
 use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor};

@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::jobs::JobResource;
+use xrf_fs::format_path;
 use xrf_texture::{BuildTextureNormalMap, BuildTextureRecipe, ImageFileReader, TextureEncodingQuality};
 use xrf_thm::ThmFile;
-use xrf_utils::format_path;
 
 use crate::describe::TextureFiles;
 use crate::edit::TextureDescriptorForm;

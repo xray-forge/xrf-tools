@@ -22,11 +22,11 @@ xrf-build-info = { workspace = true }
 xrf-cache = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-env-flags = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-units = { workspace = true }
-xrf-utils = { workspace = true }
 
 # Both already in the tree through wry, at the versions it resolves: the memory reading asks WebView2 for its processes.
 [target.'cfg(windows)'.dependencies]

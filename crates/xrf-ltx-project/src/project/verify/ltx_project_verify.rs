@@ -3,9 +3,9 @@ use std::sync::Arc;
 
 use xrf_collections::OrderedSet;
 use xrf_error::XrfResult;
+use xrf_fs::format_path;
 use xrf_job::{JobOutcome, JobScope};
 use xrf_ltx::{LTX_SCHEME_FIELD, LTX_SYMBOL_ANY, Ltx, LtxResolution};
-use xrf_utils::format_path;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::finding::LtxFinding;

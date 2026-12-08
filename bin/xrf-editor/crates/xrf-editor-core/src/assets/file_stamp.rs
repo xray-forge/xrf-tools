@@ -3,7 +3,7 @@ use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::tauri_result::TauriResult;
 

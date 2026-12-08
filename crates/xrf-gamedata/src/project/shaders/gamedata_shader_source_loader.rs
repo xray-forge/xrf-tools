@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_job::JobHandle;
 use xrf_shaders::XrayShaderSourceLoader;
-use xrf_utils::format_path;
 use xrf_vfs::XraySearch;
 
 /// Loads shader sources through mounted sources, so an installation's `db\shaders` volume reads like a loose tree.

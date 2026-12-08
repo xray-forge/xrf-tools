@@ -6,8 +6,8 @@ use xrf_chunk::{
   ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_math::{Aabb, Vector3d};
-use xrf_utils::format_path;
 
 use crate::cform::level_cform_cover::LevelCformCover;
 use crate::cform::level_cform_geometry::LevelCformGeometry;

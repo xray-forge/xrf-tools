@@ -6,8 +6,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{StagedFile, format_path};
 use xrf_ltx::FileImportExport;
-use xrf_utils::{StagedFile, format_path};
 
 use crate::chunks::particles_effects_chunk::ParticlesEffectsChunk;
 use crate::chunks::particles_firstgen_chunk::ParticlesFirstgenChunk;

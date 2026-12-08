@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 use xrf_xml::{XmlDocument, XmlElement, XmlParseOptions};
 
 use crate::description::{

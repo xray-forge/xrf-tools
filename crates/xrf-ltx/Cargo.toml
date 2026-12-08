@@ -13,13 +13,13 @@ path = "src/lib.rs"
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-text = { workspace = true }
-xrf-utils = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
+xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-test-utils = { workspace = true }
-xrf-utils = { workspace = true, features = ["staging-faults"] }
 
 # Throughput of the character-at-a-time parser, which the profile put at 614ms of an 11,965ms Anomaly sweep.
 [[bench]]

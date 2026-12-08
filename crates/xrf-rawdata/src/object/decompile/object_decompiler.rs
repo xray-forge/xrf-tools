@@ -4,9 +4,9 @@ use xrf_chunk::ChunkLayout;
 use xrf_editable_object::{EditableBone, EditableDescription, EditableMotion, EditableObjectFile, EditableTimeWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_fs::{StagedFile, format_path};
 use xrf_level::DetailModel;
 use xrf_ogf::{OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfFile, OgfModelType};
-use xrf_utils::{StagedFile, format_path};
 
 use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::object::compile::tangent_method::TangentMethod;

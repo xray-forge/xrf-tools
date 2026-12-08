@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use xrf_fs::format_path;
 use xrf_output::{OutputKind, OutputOptions};
 use xrf_units::format_duration;
-use xrf_utils::format_path;
 
 use crate::project::events::{GamedataEvent, GamedataListener};
 use crate::project::gamedata_verification_check_report::GamedataVerificationCheckReport;

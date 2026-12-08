@@ -3,7 +3,7 @@ use std::path::Path;
 
 use image::{DynamicImage, ImageFormat, ImageResult, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 /// Reads an image a caller names into the pixels every recipe here works in.
 pub struct ImageFileReader;

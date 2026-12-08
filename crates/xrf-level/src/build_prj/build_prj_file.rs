@@ -5,8 +5,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_math::Vector3d;
-use xrf_utils::format_path;
 
 use crate::build_prj::build_prj_params::BuildPrjParams;
 use crate::build_prj::geometry::build_prj_face::BuildPrjFace;

@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 use xrf_job::{JobHandle, JobOutcome};
-use xrf_utils::format_path;
 use xrf_vfs::{XraySearchPlan, XraySourceKind};
 
 use crate::pack::config::ArchivePackConfig;

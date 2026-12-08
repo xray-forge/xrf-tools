@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use xrf_utils::WrittenFiles;
+use xrf_fs::WrittenFiles;
 
 use crate::level::build::level_build_export::LevelBuildExport;
 use crate::level::build::level_build_impostor_limit::LevelBuildImpostorLimit;

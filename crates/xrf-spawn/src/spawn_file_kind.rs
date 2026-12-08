@@ -3,7 +3,7 @@ use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::chunks::spawn_header_chunk::SpawnHeaderChunk;
 use crate::level::level_spawn_file::LevelSpawnFile;

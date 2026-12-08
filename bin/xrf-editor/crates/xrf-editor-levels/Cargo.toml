@@ -35,6 +35,7 @@ xrf-engine-target = { workspace = true }
 xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
@@ -60,7 +61,6 @@ xrf-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-units = { workspace = true }
-xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 xrf-world = { workspace = true }

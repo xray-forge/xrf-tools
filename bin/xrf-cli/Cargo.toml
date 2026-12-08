@@ -33,10 +33,10 @@ xrf-cli-thm = { workspace = true }
 xrf-cli-translation = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-output = { workspace = true }
 xrf-profiler = { workspace = true }
-xrf-utils = { workspace = true }
 
 [dev-dependencies]
 xrf-test-utils = { workspace = true }

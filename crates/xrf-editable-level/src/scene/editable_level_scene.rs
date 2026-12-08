@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{HostFileName, format_path};
+use xrf_fs::{HostFileName, format_path};
 
 use crate::level::editable_level_file::EditableLevelFile;
 use crate::level::editable_level_guid::EditableLevelGuid;

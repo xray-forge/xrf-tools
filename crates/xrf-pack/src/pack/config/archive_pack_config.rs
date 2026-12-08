@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use xrf_error::XrfResult;
-use xrf_utils::HostFileName;
+use xrf_fs::HostFileName;
 
 use crate::pack::config::{ArchivePackDirectory, ArchiveVolumeSettings};
 

@@ -15,10 +15,10 @@ walkdir = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-lzhuf = { workspace = true }
 xrf-text = { workspace = true }
-xrf-utils = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.

@@ -12,6 +12,7 @@ uuid = { workspace = true, features = ["v4"] }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-enum-derive = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-dds = { workspace = true }
@@ -35,7 +36,6 @@ xrf-shaders = { workspace = true }
 xrf-sound = { workspace = true }
 xrf-units = { workspace = true }
 xrf-text = { workspace = true }
-xrf-utils = { workspace = true }
 xrf-xml = { workspace = true }
 xrf-omf = { workspace = true }
 xrf-thm = { workspace = true }

@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
+use xrf_fs::format_path;
 use xrf_test_utils::GeneratedResources;
-use xrf_utils::format_path;
 use xrf_vfs::{XrayAsset, XrayMountMode, XrayRoots, XraySearch, XraySearchPath, XrayVfs};
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};

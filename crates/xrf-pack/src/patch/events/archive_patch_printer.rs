@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use xrf_fs::format_path;
 use xrf_output::{OutputKind, OutputOptions};
 use xrf_units::format_bytes;
-use xrf_utils::format_path;
 
 use crate::pack::events::ArchivePackPrinter;
 use crate::patch::compare::ArchivePatchChange;

@@ -16,7 +16,7 @@ tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 xrf-editor-core = { workspace = true }
 xrf-export = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-fs = { workspace = true }
 
 [dev-dependencies]
 # The mock runtime, which dispatches a command the way a webview would without one.

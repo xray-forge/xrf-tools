@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use xrf_utils::HostLinkPolicy;
+use xrf_fs::HostLinkPolicy;
 
 use crate::language::translation_language::TranslationLanguage;
 use crate::project::events::translation_listener::TranslationListener;

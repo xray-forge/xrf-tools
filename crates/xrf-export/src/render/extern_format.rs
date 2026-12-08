@@ -3,8 +3,8 @@ use std::str::FromStr;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::{XrayExtension, XrayExtensionOf};
+use xrf_fs::format_path;
 use xrf_text::LineEndings;
-use xrf_utils::format_path;
 
 /// A format the manifest is published in, as `xrf-cli externs export --format` names it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

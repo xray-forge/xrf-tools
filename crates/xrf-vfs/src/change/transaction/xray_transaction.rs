@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::StagedFile;
+use xrf_fs::StagedFile;
 
 use crate::change::transaction::{XrayTransactionTarget, XrayTransactionWrite, XrayWriteContent};
 use crate::input::XrayInputRecord;

@@ -23,6 +23,7 @@ xrf-editable-level = { workspace = true }
 xrf-editable-object = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-ini = { workspace = true }
@@ -34,7 +35,6 @@ xrf-shaders = { workspace = true }
 xrf-skeleton = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-text = { workspace = true }
-xrf-utils = { workspace = true }
 
 [dev-dependencies]
 uuid = { workspace = true }

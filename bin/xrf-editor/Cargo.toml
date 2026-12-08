@@ -38,12 +38,12 @@ xrf-editor-translations = { workspace = true }
 xrf-editor-visuals = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-env-flags = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-ipc-typescript = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer = { workspace = true }
-xrf-utils = { workspace = true }
 
 # The message a release build shows when it cannot start.
 [target.'cfg(windows)'.dependencies]

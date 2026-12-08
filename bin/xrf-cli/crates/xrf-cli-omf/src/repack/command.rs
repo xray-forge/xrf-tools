@@ -10,11 +10,11 @@ use xrf_cli_core::report::ReportVerdict;
 use xrf_cli_core::reports::FileConversionReport;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_fs::{format_path, format_portable_path};
 use xrf_omf::OmfFile;
 use xrf_output::OutputOptions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_units::format_duration;
-use xrf_utils::{format_path, format_portable_path};
 
 use crate::repack::{OmfRepackOutcome, OmfRepackStatistics, OmfRepackVerifyReport};
 

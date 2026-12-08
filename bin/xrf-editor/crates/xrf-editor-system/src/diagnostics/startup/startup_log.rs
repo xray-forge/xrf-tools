@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use xrf_build_info::BuildInfo;
 use xrf_env_flags::{EnvFlagReading, EnvFlags};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::diagnostics::HostInfo;
 

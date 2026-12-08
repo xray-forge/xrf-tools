@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use xrf_cli_core::command::command_testing::run_command_for_result;
 use xrf_cli_core::terminal::ShellArgument;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::find::command::FindCommand;
 

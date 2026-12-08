@@ -6,8 +6,8 @@ use uuid::Uuid;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobStart};
+use xrf_fs::format_path;
 use xrf_job::JobProgress;
-use xrf_utils::format_path;
 
 use crate::ipc::gamedata::GAMEDATA_JOB_VERIFY;
 use crate::request::GamedataVerifyRequest;

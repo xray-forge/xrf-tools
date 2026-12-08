@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use xrf_editable_level::EditableLevelFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{HostLinkPolicy, WrittenFiles, format_path};
+use xrf_fs::{HostLinkPolicy, WrittenFiles, format_path};
 
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::surfaces::level_surface_inference::LevelSurfaceInference;

@@ -6,9 +6,9 @@ use uuid::Uuid;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
+use xrf_fs::format_path;
 use xrf_job::JobProgress;
 use xrf_pack::{ArchivePackOptions, ArchivePackResult, ArchivePacker};
-use xrf_utils::format_path;
 
 use crate::ipc::archives::ARCHIVES_JOB_PACK;
 use crate::lease::PUBLISH_ACTION_GROUP;

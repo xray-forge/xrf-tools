@@ -18,9 +18,9 @@ pub struct FileConversionReport {
 impl FileConversionReport {
   pub fn new(source: &Path, destination: &Path, read_duration: Duration, write_duration: Duration) -> Self {
     Self {
-      destination: xrf_utils::format_portable_path(destination),
+      destination: xrf_fs::format_portable_path(destination),
       read_duration,
-      source: xrf_utils::format_portable_path(source),
+      source: xrf_fs::format_portable_path(source),
       write_duration,
     }
   }

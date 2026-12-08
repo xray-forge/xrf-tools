@@ -1,10 +1,10 @@
 #![doc = include_str!("../README.md")]
 
+mod archive_buffer;
 mod archive_project;
 mod archive_read_policy;
 mod archive_read_result;
 mod archive_volume_discovery;
-mod archive_buffer;
 mod payload;
 mod volume;
 

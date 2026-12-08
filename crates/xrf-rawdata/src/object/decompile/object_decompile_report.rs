@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_editable_object::{EditableMesh, EditableSurface};
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::object::decompile::object_decompile::ObjectDecompile;
 use crate::object::decompile::object_decompile_request::ObjectDecompileRequest;

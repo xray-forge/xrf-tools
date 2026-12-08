@@ -3,8 +3,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::WorldState;
+use xrf_fs::format_path;
 use xrf_renderer::RenderViewportId;
-use xrf_utils::format_path;
 
 use crate::viewer::recording::{RecordingOutcome, SlotRecording};
 

@@ -5,8 +5,8 @@ use clap::{ArgMatches, Command};
 use xrf_archive::ArchiveProject;
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
-use xrf_utils::format_path;
 
 use super::report::ArchiveInfoReport;
 

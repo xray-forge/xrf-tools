@@ -1,6 +1,6 @@
 import { Nullable } from "@xrf/types";
 
-/** How every refusal of `xrf-utils`' `OutputFiles` ends: the files a run writes are there, and force replaces them. */
+/** How every refusal of `xrf-fs`' `WrittenFiles` ends: the files a run writes are there, and force replaces them. */
 const REPLACE_REFUSAL: string = "force it to replace them";
 
 /**

@@ -5,9 +5,9 @@ use xrf_cli_core::arguments::{InputArgument, LinkPolicyArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_dds::ImageFormat;
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_sprite::{DescriptionSpriteOptions, DescriptionSpritePacker, DescriptionSpriteResult, SpriteRunPrinter};
-use xrf_utils::format_path;
 
 use super::report::SpriteDescriptionReport;
 

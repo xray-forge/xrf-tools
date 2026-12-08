@@ -1,5 +1,5 @@
+use xrf_fs::HostLinkPolicy;
 use xrf_job::JobHandle;
-use xrf_utils::HostLinkPolicy;
 
 /// How one unpack or directory extraction should behave, beyond what it reads and where it writes.
 #[derive(Default)]

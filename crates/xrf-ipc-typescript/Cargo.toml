@@ -14,10 +14,10 @@ specta-util = "0.0.15"
 tauri = { workspace = true }
 tauri-specta = { workspace = true, features = ["typescript"] }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-ipc = { workspace = true }
 xrf-typescript = { workspace = true, features = ["codegen"] }
 xrf-text = { workspace = true }
-xrf-utils = { workspace = true }
 
 [dev-dependencies]
 serde = { workspace = true }

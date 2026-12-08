@@ -4,8 +4,8 @@ use std::fs::File;
 use std::hint::black_box;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_fs::read_exact_at;
 use xrf_test_utils::GeneratedResources;
-use xrf_utils::read_exact_at;
 
 /// Pages per iteration.
 const ITEMS: usize = 4096;

@@ -5,8 +5,8 @@ use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_dds::{DdsEncodeAttempt, DdsEncodeCandidate, DdsFile, DdsMipChain, DdsMipmaps, Quality, RgbaImage};
 use xrf_error::XrfResult;
+use xrf_fs::format_path;
 use xrf_output::OutputOptions;
-use xrf_utils::format_path;
 
 use super::report::DdsConvertReport;
 use crate::dds_encode_arguments::DdsEncodeArguments;

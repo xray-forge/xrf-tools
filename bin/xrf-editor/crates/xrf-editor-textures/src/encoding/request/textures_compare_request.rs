@@ -5,8 +5,8 @@ use xrf_dds::{DdsMipFilter, DdsMipmaps};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::SessionId;
+use xrf_fs::format_path;
 use xrf_texture::TextureEncodingQuality;
-use xrf_utils::format_path;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayRoots, XraySearch};
 
 use crate::describe::{TextureFiles, TextureSource};

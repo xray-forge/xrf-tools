@@ -15,9 +15,9 @@ pub(crate) struct SpriteDescriptionReport {
 impl SpriteDescriptionReport {
   pub(crate) fn new(options: &DescriptionSpriteOptions, result: &DescriptionSpriteResult) -> Self {
     Self {
-      base: xrf_utils::format_portable_path(&options.base),
-      description: xrf_utils::format_portable_path(&options.description),
-      destination: xrf_utils::format_portable_path(&options.output_path),
+      base: xrf_fs::format_portable_path(&options.base),
+      description: xrf_fs::format_portable_path(&options.description),
+      destination: xrf_fs::format_portable_path(&options.output_path),
       result: result.clone(),
     }
   }

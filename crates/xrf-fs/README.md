@@ -1,19 +1,17 @@
-# xrf-utils
+# xrf-fs
 
-Small primitives every XRF crate shares:
+The host filesystem as XRF crates touch it:
 
 - reads at an offset;
 - safe host paths for names taken from data;
-- staged file publication.
+- staged file publication;
+- the files a run writes, and the rule for replacing them.
 
-Durations and sizes are [xrf-units](../xrf-units/README.md)'; encodings, line endings and natural order are
-[xrf-text](../xrf-text/README.md)'; bounds for counts read from files and content GUIDs are
-[xrf-chunk](../xrf-chunk/README.md)'s; format checks are `XrfError::ensure*` in [xrf-error](../xrf-error/README.md).
+It depends only on `xrf-error` among XRF crates, so any crate can use it. Engine logical paths and mounted lookup are
+[xrf-vfs](../xrf-vfs/README.md)'s; file extensions are [xrf-extension](../xrf-extension/README.md)'s.
 
-It depends only on `xrf-error` among XRF crates, so any crate can use it. Domain rules live in the domain crates.
-
-Everything is exported flat from the crate root (`xrf_utils::StagedFile`, `xrf_utils::HostDestination`). The sources
-are grouped like the sections below: `binary/`, `host_path/`, `staging/` and `written/`.
+Everything is exported flat from the crate root (`xrf_fs::StagedFile`, `xrf_fs::HostDestination`). The sources are
+grouped like the sections below: `binary/`, `host_path/`, `staging/` and `written/`.
 
 ## Reading at an offset
 
@@ -40,7 +38,7 @@ through these types:
 ```rust
 use std::path::Path;
 
-use xrf_utils::{HostFileName, HostRelativePath};
+use xrf_fs::{HostFileName, HostRelativePath};
 
 fn main() -> xrf_error::XrfResult {
   let sheet: HostRelativePath = HostRelativePath::new("ui\\ui_icons", "Sprite sheet")?;
@@ -64,15 +62,12 @@ Display helpers are lossy and must never be used as addresses:
 - `resolve_absolute_path` resolves against the current directory lexically, without touching the filesystem or following
   links.
 
-Engine logical paths and mounted lookup belong to [xrf-vfs](../xrf-vfs/README.md); file extensions to
-[xrf-extension](../xrf-extension/README.md).
-
 ## Publish a file
 
 ```rust,no_run
 use std::path::Path;
 
-use xrf_utils::StagedFile;
+use xrf_fs::StagedFile;
 
 fn main() -> std::io::Result<()> {
   StagedFile::write_creating_directories(Path::new("output/report.txt"), b"Verification completed\n")
@@ -105,9 +100,20 @@ The `staging-faults` feature exposes, for a dependent crate's tests only:
 - `StagingFaults::fail_next_write()`: the next staged write on the current thread fails with `StorageFull`;
 - `StagingFaults::fail_publish_after(n)`: a publish fails once `n` more have succeeded.
 
+## The files a run writes
+
+`WrittenFiles::new(directory)` holds what a run writes there: files by name (`with_file`, `with_files`) and families it
+owns by name prefix (`with_family`, as a compile owns every `lmap#` page). Names compare without case, as the game and
+Windows read them.
+
+- `assert_free(is_forced)` refuses before any work, unless forced, when one of them is already there.
+- `remove_stale` removes, after a forced run, the files of an earlier larger output that this run no longer wrote.
+- `new_replace_refusal` gives the same refusal for a run whose outputs span several directories; the editor detects its
+  wording to ask before replacing.
+
 ## Checks
 
-Run `cargo test --locked -p xrf-utils` from the repository root. Functions return `std::io::Result` or `XrfResult` as
+Run `cargo test --locked -p xrf-fs` from the repository root. Functions return `std::io::Result` or `XrfResult` as
 their signatures say; callers add domain context.
 
 Sources: [host paths](src/host_path/mod.rs), [positional reads](src/binary/positional_read.rs),

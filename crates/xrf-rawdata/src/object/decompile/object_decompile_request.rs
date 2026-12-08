@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use xrf_utils::WrittenFiles;
+use xrf_fs::WrittenFiles;
 
 use crate::provenance::object_provenance::ObjectProvenance;
 

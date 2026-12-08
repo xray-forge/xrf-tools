@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use xrf_error::XrfResult;
-use xrf_utils::format_path;
+use xrf_fs::format_path;
 
 use crate::mount::{FsgameFile, XrayMountMode, XrayRoot};
 use crate::search::XraySearchPlan;
