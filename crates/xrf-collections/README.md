@@ -30,9 +30,9 @@ assert_eq!(fields.keys().copied().collect::<Vec<_>>(), ["visual", "class"]);
 - **Which one.** `HashMap` and `HashSet` unless the order is part of the result: a file written back, a list shown or
   reported in the order it was read. Then `OrderedMap` or `OrderedSet`, whose lookups cost about the same.
 - **One hasher.** Fx looks a key up 2.5 to 5.6 times faster than SipHash on names, indices and float-bit positions
-  (`benches/maps.rs`). It gives up resistance to keys chosen to collide, which nothing here needs: every key comes from a
-  file the user opened or a name the tools made. Iteration order is fixed from run to run, where `std`'s is random; code
-  must still not depend on it.
+  (`benches/maps.rs`). It gives up resistance to keys chosen to collide, which nothing here needs: every key comes from
+  a file the user opened or a name the tools made. Iteration order is fixed from run to run, where `std`'s is random;
+  code must still not depend on it.
 - **Building one.** As the standard ones: `new()`, `with_capacity(n)`, `from([..])`, `default()` or `collect()`.
   `HashMap` and `HashSet` wrap the standard map and set with `MapHasher` (`StdHashMap`, `StdHashSet`), so every other
   method is the standard one through `Deref`, the entry and iterator types are `std::collections::hash_map`'s, and
