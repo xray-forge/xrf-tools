@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 
-use crate::volume::ArchiveEntryNaming;
+use crate::volume::{ArchiveEntryNaming, ArchivePrecedence};
 
 /// One entry of a volume's name table: where its payload sits and how to verify it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -66,10 +66,12 @@ impl ArchiveFileDescriptor {
     self
   }
 
-  /// What decides between two copies of one engine path, the greater winning: the later volume, then the later
-  /// authored name, which settles two spellings one volume holds the same way every time.
-  pub fn get_precedence(&self) -> (u32, &str) {
-    (self.volume, &self.name)
+  /// What decides between this copy of an engine path and another, the greater winning.
+  pub fn get_precedence(&self) -> ArchivePrecedence<'_> {
+    ArchivePrecedence {
+      volume: self.volume,
+      name: &self.name,
+    }
   }
 
   /// Whether the payload is stored LZO-compressed. Equal sizes are how the format says "stored as is".

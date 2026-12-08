@@ -11,7 +11,9 @@ use crate::archive_read_policy::ArchiveReadPolicy;
 use crate::archive_read_result::ArchiveReadResult;
 use crate::archive_volume_discovery::ArchiveVolumeDiscovery;
 use crate::payload::{ArchiveOpenVolumes, ArchiveSharedPayload};
-use crate::volume::{ArchiveDescriptor, ArchiveEntryNaming, ArchiveFileDescriptor, ArchiveReader};
+use crate::volume::{
+  ArchiveDescriptor, ArchiveEntryNaming, ArchiveFileDescriptor, ArchiveReader, ArchiveVolumeContents,
+};
 
 /// One volume set at a caller-given path, merged into a single name table. Entries merge by their registered path, so
 /// the same authored name under two entry points stays two entries ([`ArchiveDescriptor::join_entry_name`]).
@@ -73,7 +75,10 @@ impl ArchiveProject {
       // A set of more than `u32::MAX` volumes cannot be described by the format, and a silent narrowing here would
       // attribute entries to the wrong file rather than refusing the set.
       let index: u32 = u32::narrow(index, "archive volume count")?;
-      let (archive, entries) = ArchiveReader::from_path(volume)?.read_archive()?;
+      let ArchiveVolumeContents {
+        descriptor: archive,
+        entries,
+      } = ArchiveReader::from_path(volume)?.read_archive()?;
       let naming: ArchiveEntryNaming = ArchiveEntryNaming::of(&archive);
 
       // Volumes merge in order, so a later one overwrites an entry an earlier one registers at the same place. The
@@ -127,7 +132,7 @@ impl ArchiveProject {
   /// # Errors
   ///
   /// Returns an error when a descendant of the path cannot be walked.
-  pub fn get_discover_volumes(path: impl AsRef<Path>) -> XrfResult<Vec<PathBuf>> {
+  pub fn discover_volumes(path: impl AsRef<Path>) -> XrfResult<Vec<PathBuf>> {
     ArchiveVolumeDiscovery::discover(path.as_ref(), usize::MAX)
   }
 

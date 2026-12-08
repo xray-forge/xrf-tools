@@ -26,11 +26,11 @@ fn main() -> xrf_error::XrfResult {
 Opening reads the volume headers and name tables. File payloads are read on demand, so a successful open does not prove
 that every file can be decompressed.
 
-| Method                                       | Input and discovery                                              |
-| -------------------------------------------- | ---------------------------------------------------------------- |
-| `ArchiveProject::new(path)`                  | One file, or archive volumes recursively beneath a directory     |
-| `ArchiveProject::new_shallow(path)`          | One file, or archive volumes directly inside a directory         |
-| `ArchiveProject::get_discover_volumes(path)` | The paths `new` would open, in merge order, without reading them |
+| Method                                   | Input and discovery                                              |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| `ArchiveProject::new(path)`              | One file, or archive volumes recursively beneath a directory     |
+| `ArchiveProject::new_shallow(path)`      | One file, or archive volumes directly inside a directory         |
+| `ArchiveProject::discover_volumes(path)` | The paths `new` would open, in merge order, without reading them |
 
 Directory discovery recognizes extensions beginning with `db` or `xdb`, ignoring case, including `.db0` and `.xdb1`. A
 directly named file is opened as a volume regardless of its extension. Opening fails when no volume is found, a volume

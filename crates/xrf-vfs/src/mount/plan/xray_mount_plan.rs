@@ -80,7 +80,7 @@ impl XrayMountPlan {
 
   /// Appends one archive mount per volume beneath `path`, highest priority first.
   fn with_volumes_beneath(self, path: &Path, origin: &str) -> XrfResult<Self> {
-    self.with_volumes(ArchiveProject::get_discover_volumes(path)?, origin)
+    self.with_volumes(ArchiveProject::discover_volumes(path)?, origin)
   }
 
   /// Appends one archive mount per volume, given in merge order, highest priority first.
@@ -148,7 +148,7 @@ impl XrayMountPlan {
           plan = plan.with_kind(path, "", &declaration.alias, XraySourceKind::Archive)?;
         }
         _ if declaration.is_recursive && (scan == VolumeScan::Present || !Self::is_inside_gamedata(fsgame, &path)) => {
-          plan = match ArchiveProject::get_discover_volumes(&path) {
+          plan = match ArchiveProject::discover_volumes(&path) {
             Ok(volumes) => plan.with_volumes(volumes, &declaration.alias)?,
             // Walked only for being recursive, holding no volume of its own: a subtree that cannot be walked is the
             // unreadable case one level down, planned the same way so it is recorded rather than failing the rest of

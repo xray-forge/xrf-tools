@@ -13,22 +13,30 @@ impl ArchiveHeaderCipher {
   /// Every key, in the order the engine tries them.
   pub(crate) const ALL: [Self; 2] = [Self::Worldwide, Self::Russian];
 
-  /// The key's table shuffle count, table seed and stream seed, `m_key_worldwide` and `m_key_russian`.
-  const fn get_key(self) -> (u32, u32, u32) {
+  /// The key, `m_key_worldwide` and `m_key_russian`.
+  const fn get_key(self) -> CipherKey {
     match self {
-      Self::Worldwide => (1024, 6_011_979, 24_031_979),
-      Self::Russian => (2048, 20_091_958, 20_031_955),
+      Self::Worldwide => CipherKey {
+        shuffle_count: 1024,
+        table_seed: 6_011_979,
+        stream_seed: 24_031_979,
+      },
+      Self::Russian => CipherKey {
+        shuffle_count: 2048,
+        table_seed: 20_091_958,
+        stream_seed: 20_031_955,
+      },
     }
   }
 
   /// The substitution table, `m_alphabet`: the identity shuffled by swapping two distinct random entries the key's
   /// number of times.
   fn get_alphabet(self) -> [u8; 256] {
-    let (iterations, table_seed, _) = self.get_key();
+    let key: CipherKey = self.get_key();
     let mut alphabet: [u8; 256] = std::array::from_fn(|index| index as u8);
-    let mut table: Random32 = Random32(table_seed);
+    let mut table: Random32 = Random32(key.table_seed);
 
-    for _ in 0..iterations {
+    for _ in 0..key.shuffle_count {
       let first: usize = table.next_byte_index();
       let mut second: usize = table.next_byte_index();
 
@@ -44,7 +52,7 @@ impl ArchiveHeaderCipher {
 
   /// The random stream each byte is masked with, from its start.
   fn get_stream(self) -> Random32 {
-    Random32(self.get_key().2)
+    Random32(self.get_key().stream_seed)
   }
 
   /// `bytes` deciphered, `trivial_encryptor::decode`.
@@ -77,6 +85,14 @@ impl ArchiveHeaderCipher {
       .map(|byte| alphabet[usize::from(*byte)] ^ stream.next_byte_index() as u8)
       .collect()
   }
+}
+
+/// One release's key: how many times its substitution table is shuffled, and the seeds of that shuffle and of the mask
+/// stream.
+struct CipherKey {
+  shuffle_count: u32,
+  table_seed: u32,
+  stream_seed: u32,
 }
 
 /// `CRandom32`: a linear congruential generator, its draw scaled into a range by the high half of a 64-bit product.

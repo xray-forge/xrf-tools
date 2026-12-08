@@ -1,13 +1,7 @@
-use std::path::PathBuf;
+use crate::volume::name_table::ArchiveNameTable;
 
-use crate::volume::ArchiveFileDescriptor;
-
-/// What a volume's header chunks declare: where its entries unpack and its name table.
+/// What a volume's header chunks declare: its `[header] entry_point`, if it carries metadata, and its name table.
 pub(crate) struct ArchiveHeader {
-  /// Root from `[header] entry_point` with its alias stripped, empty when the volume carries no metadata chunk.
-  pub(crate) output_root_path: PathBuf,
-  /// Prefix before every entry name under `$fs_root$` ([`crate::ArchiveDescriptor::mount_prefix`]).
-  pub(crate) mount_prefix: String,
-  /// The name table's rows, in the order the volume lists them.
-  pub(crate) files: Vec<ArchiveFileDescriptor>,
+  pub(crate) entry_point: Option<String>,
+  pub(crate) name_table: ArchiveNameTable,
 }
