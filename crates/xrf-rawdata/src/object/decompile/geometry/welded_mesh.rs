@@ -46,7 +46,7 @@ impl WeldedMesh {
             Some(existing) => existing,
             None => {
               let added: u32 = u32::try_from(points.len())
-                .map_err(|_| XrfError::new_invalid_error("A decompiled mesh has more points than a u32 indexes"))?;
+                .map_err(|_| XrfError::invalid("A decompiled mesh has more points than a u32 indexes"))?;
 
               points.push(corner.position);
               point_influences.push(corner.influences);

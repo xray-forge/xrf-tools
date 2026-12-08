@@ -62,7 +62,7 @@ impl OgfStaticVertex {
         .eq(format.texture_coordinate_sizes.iter().copied());
 
     if !is_laid_out {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A static vertex does not hold what vertex format {:#x} declares",
         format.raw
       )));

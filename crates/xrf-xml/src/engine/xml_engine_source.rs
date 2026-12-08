@@ -55,7 +55,7 @@ impl XmlEngineSource {
   /// would silently mangle, and for a declaration naming a code page there is no encoder for.
   pub fn find_encoding(data: &[u8]) -> XrfResult<XrayEncoding> {
     if Self::UTF16_BYTE_ORDER_MARKS.iter().any(|mark| data.starts_with(mark)) {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "XML is UTF-16, which gameplay configs cannot be written as",
       ));
     }
@@ -88,7 +88,7 @@ impl XmlEngineSource {
     // report them as an IO failure, which a caller reads as the file never having been read.
     encoding
       .decode_field(body)
-      .map_err(|error| XrfError::new_invalid_error(error.to_string()))
+      .map_err(|error| XrfError::invalid(error.to_string()))
   }
 }
 

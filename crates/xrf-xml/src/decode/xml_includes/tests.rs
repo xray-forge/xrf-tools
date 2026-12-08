@@ -11,7 +11,7 @@ fn expand(source: &str, files: &[(&str, &str)]) -> XrfResult<String> {
     files
       .get(name)
       .map(|content| content.as_bytes().to_vec())
-      .ok_or_else(|| XrfError::new_not_found_error(format!("No include '{name}'")))
+      .ok_or_else(|| XrfError::not_found(format!("No include '{name}'")))
   })?;
 
   Ok(String::from_utf8(expanded).unwrap())

@@ -36,7 +36,7 @@ impl EditableLevelPart {
   /// Returns an error when the file cannot be read, or is not a part [`Self::read_from_bytes`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P, class_id: Option<u32>) -> XrfResult<Self> {
     let bytes: Vec<u8> = std::fs::read(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level part was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))

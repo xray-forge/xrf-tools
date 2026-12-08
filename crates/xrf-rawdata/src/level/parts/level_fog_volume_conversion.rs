@@ -36,7 +36,7 @@ impl LevelFogVolumeConversion {
 
     for (index, (group, body)) in (1..).zip(&file.volumes).enumerate() {
       if body.terminator != Self::PROFILE_TERMINATOR {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Fog body {index} '{}' ends its profile with {:?}, not as the export writes a line",
           body.profile, body.terminator
         )));
@@ -45,7 +45,7 @@ impl LevelFogVolumeConversion {
       let volume = |kind: EditableFogVolumeKind, matrix: &Matrix4x4, context: &mut LevelDecompileContext| {
         let transform: EditableObjectTransform =
           EditableObjectTransform::from_matrix_as_saved(matrix).map_err(|error| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Fog body {index} '{}' holds a volume no object stands at: {error}",
               body.profile
             ))
@@ -92,7 +92,7 @@ impl LevelFogVolumeConversion {
       .into_iter()
       .map(|(group, mut volumes)| {
         let grouping_error = || {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Fog volume group {group} is not one emitter and its occlusion volumes"
           ))
         };

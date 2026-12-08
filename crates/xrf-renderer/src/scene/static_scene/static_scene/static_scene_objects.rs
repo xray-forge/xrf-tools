@@ -46,13 +46,13 @@ impl StaticScene {
     place: &StaticModelPlace,
   ) -> XrfResult {
     if self.objects.is_held(handle) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Object posted at {handle:?}, which holds one already"
       )));
     }
 
     let Some(proxy) = self.models.get(model) else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Spawned object {} stands as a model no longer in the scene",
         place.object
       )));

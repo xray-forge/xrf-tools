@@ -88,7 +88,7 @@ impl LtxFormatSelection {
 
           match error.into_io_error() {
             Some(io_error) => XrfError::from(io_error),
-            None => XrfError::new_invalid_error(message),
+            None => XrfError::invalid(message),
           }
         })?;
         let entry_path: &Path = entry.path();
@@ -102,7 +102,7 @@ impl LtxFormatSelection {
     }
 
     if !path.exists() {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "Failed to format ltx, provided path does not exist: {}",
         format_path(path)
       )));

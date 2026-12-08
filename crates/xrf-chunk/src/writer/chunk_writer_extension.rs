@@ -69,7 +69,7 @@ impl ChunkWriter {
   /// reader can find the end of.
   pub fn write_w1251_line(&mut self, data: &str, terminator: &str) -> XrfResult<usize> {
     if terminator.is_empty() || !terminator.bytes().all(ChunkLine::is_terminator) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Cannot write line '{data}' terminated by '{}', expected a run of CR and LF",
         terminator.escape_debug()
       )));
@@ -102,7 +102,7 @@ impl ChunkWriter {
     let size: usize = records
       .len()
       .checked_mul(SIZE)
-      .ok_or_else(|| XrfError::new_invalid_error("Records' bytes are over the platform limit"))?;
+      .ok_or_else(|| XrfError::invalid("Records' bytes are over the platform limit"))?;
 
     // Room made once and filled in place: appending each record's bytes checks capacity per record and keeps small
     // records from vectorising, ten times slower for `u16`s.

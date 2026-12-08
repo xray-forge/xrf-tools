@@ -79,7 +79,7 @@ impl EditableChunks {
 
   /// Fails with the SDK's own complaint when a chunk it requires is missing.
   pub(crate) fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
-    value.ok_or_else(|| XrfError::new_invalid_error(format!("Editable object carries no {what} chunk")))
+    value.ok_or_else(|| XrfError::invalid(format!("Editable object carries no {what} chunk")))
   }
 
   /// Refuses a version the SDK refuses to load.
@@ -87,7 +87,7 @@ impl EditableChunks {
     if version == expected {
       Ok(())
     } else {
-      Err(XrfError::new_unsupported_error(format!(
+      Err(XrfError::unsupported(format!(
         "Unexpected {what} version {version}, the SDK loads only version {expected}"
       )))
     }

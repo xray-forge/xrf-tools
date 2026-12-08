@@ -23,6 +23,6 @@ impl CollectedCommands {
     self
       .plugins
       .get(plugin)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("Plugin `{plugin}` exported no commands under its own name")))
+      .ok_or_else(|| XrfError::invalid(format!("Plugin `{plugin}` exported no commands under its own name")))
   }
 }

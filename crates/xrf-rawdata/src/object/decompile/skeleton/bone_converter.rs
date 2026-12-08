@@ -25,11 +25,11 @@ impl BoneConverter {
       .bones
       .as_ref()
       .map(|chunk| chunk.bones.as_slice())
-      .ok_or_else(|| XrfError::new_invalid_error("A skeleton OGF has no bones chunk"))?;
+      .ok_or_else(|| XrfError::invalid("A skeleton OGF has no bones chunk"))?;
     let records: &[OgfBoneIkData] = file.ik_data.as_ref().map_or(&[], |chunk| chunk.bones.as_slice());
 
     if records.len() != bones.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A skeleton OGF has {} bones and IK data for {}",
         bones.len(),
         records.len()

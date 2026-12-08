@@ -59,7 +59,7 @@ impl AnmFile {
   /// Returns an error when the file cannot be opened, or is not an animation this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Animation file was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -109,7 +109,7 @@ impl AnmFile {
     let version: u16 = reader.read_u16()?;
 
     if !Self::SUPPORTED_VERSIONS.contains(&version) {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Unexpected animation version {version} on read, only versions {:?} are implemented",
         Self::SUPPORTED_VERSIONS
       )));
@@ -157,7 +157,7 @@ impl AnmFile {
   /// Returns an error when the animation is a version this does not write.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if !Self::WRITABLE_VERSIONS.contains(&self.version) {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Unexpected animation version {} on write, only versions {:?} are implemented",
         self.version,
         Self::WRITABLE_VERSIONS

@@ -168,7 +168,7 @@ impl ArchivePatcher {
         // The likeliest mistake, which the generic empty-mount message would report as a missing root: a gamedata
         // folder named where the game was meant. Its files have nothing to override, so there is no patch to build.
         if archived.count_sources() == 0 {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "'{}' holds no archive volumes, so its loose files have nothing to override. Point at the game \
              installation instead, or name this tree as the target of one.",
             format_path(input)
@@ -250,7 +250,7 @@ impl ArchivePatcher {
         format!("the {} root '{}'", world.get_role(), format_path(world.get_root()))
       };
 
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Destination '{}' is inside {inside}. A patch written into a tree it compares becomes part of that tree, so \
          the next run would read this run's own output as a difference. Write it elsewhere and copy it in.",
         format_path(&config.destination),
@@ -275,14 +275,14 @@ impl ArchivePatcher {
       // A split input's empty half is not a mistyped path: it is an installation whose loose tree holds nothing,
       // which is a modder who has not changed anything yet. The generic message would send them looking for a typo.
       if config.is_splitting_input() && world.get_role() == ArchivePatchRole::Target {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "The loose tree of '{}' holds no file to compare, so there is nothing to publish. Put the files you \
            changed into its 'gamedata' directory, or name a target to build the patch from somewhere else.",
           world.describe_root()
         )));
       }
 
-      return Err(XrfError::new_invalid_error(if scope.is_narrowed() {
+      return Err(XrfError::invalid(if scope.is_narrowed() {
         format!(
           "The comparison scope matched no entry on the {} side ('{}'). A scope naming nothing on one side makes \
            every entry of the other a difference.",

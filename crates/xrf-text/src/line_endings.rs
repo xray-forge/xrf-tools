@@ -121,7 +121,7 @@ impl FromStr for LineEndings {
     match value {
       "lf" => Ok(Self::Lf),
       "crlf" => Ok(Self::Crlf),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Unsupported line endings '{value}'. Expected lf or crlf."
       ))),
     }

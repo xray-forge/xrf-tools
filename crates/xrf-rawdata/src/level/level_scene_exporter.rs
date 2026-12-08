@@ -152,16 +152,15 @@ impl LevelSceneExporter {
         Ok(_) => LevelExportedPrevious::Changed,
         Err(error) if error.kind() == ErrorKind::NotFound => LevelExportedPrevious::New,
         Err(error) => {
-          return Err(XrfError::new_io_error(
+          return Err(XrfError::io(
             format!("{} was not read: {error}", format_path(&path)),
             error.kind(),
           ));
         }
       };
 
-      StagedFile::write_creating_directories(&path, bytes).map_err(|error| {
-        XrfError::new_io_error(format!("{} was not written: {error}", format_path(&path)), error.kind())
-      })?;
+      StagedFile::write_creating_directories(&path, bytes)
+        .map_err(|error| XrfError::io(format!("{} was not written: {error}", format_path(&path)), error.kind()))?;
       written.push(LevelExportedFile {
         name: name.to_owned(),
         size: bytes.len(),

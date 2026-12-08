@@ -43,7 +43,7 @@ impl SoundStream {
           thread::sleep(Self::FULL_WAIT);
         }
       })
-      .map_err(|error| XrfError::new_internal_error(format!("Could not start a sound stream: {error}")))?;
+      .map_err(|error| XrfError::internal(format!("Could not start a sound stream: {error}")))?;
 
     Ok(reader)
   }

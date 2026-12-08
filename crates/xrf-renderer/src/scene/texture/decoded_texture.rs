@@ -90,7 +90,7 @@ impl DecodedTexture {
     let (width, height): (u32, u32) = (image.width(), image.height());
 
     if !width.is_power_of_two() || !height.is_power_of_two() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A bump of {width} by {height} texels has no height derived from it"
       )));
     }
@@ -296,7 +296,7 @@ impl DecodedTexture {
       Some(format) if metadata.is_cubemap => Self::from_cube_blocks(&file, &metadata, format, levels),
       None if metadata.is_cubemap => match Self::find_texel_cube_format(&metadata.format) {
         Some(format) => Self::from_cube_blocks(&file, &metadata, format, levels),
-        None => Err(XrfError::new_invalid_error(format!(
+        None => Err(XrfError::invalid(format!(
           "A {} cube cannot be expanded",
           metadata.get_format_label()
         ))),
@@ -316,7 +316,7 @@ impl DecodedTexture {
     let (block_width, block_height) = format.block_dimensions();
     let block_bytes: u32 = format
       .block_copy_size(None)
-      .ok_or_else(|| XrfError::new_invalid_error("A block format without a block size"))?;
+      .ok_or_else(|| XrfError::invalid("A block format without a block size"))?;
     let data: &[u8] = file.get_data();
     let mut offset: usize = 0;
     let mut chain: Vec<Vec<u8>> = Vec::with_capacity(levels as usize);
@@ -337,7 +337,7 @@ impl DecodedTexture {
     }
 
     if chain.is_empty() {
-      return Err(XrfError::new_invalid_error("The texture holds no whole mip level"));
+      return Err(XrfError::invalid("The texture holds no whole mip level"));
     }
 
     Ok(Self {
@@ -357,14 +357,14 @@ impl DecodedTexture {
     let (block_width, block_height) = format.block_dimensions();
     let block_bytes: u32 = format
       .block_copy_size(None)
-      .ok_or_else(|| XrfError::new_invalid_error("A block format without a block size"))?;
+      .ok_or_else(|| XrfError::invalid("A block format without a block size"))?;
     let slices: u32 = metadata.depth.unwrap_or(1).max(1);
     let slice: usize =
       (metadata.width.div_ceil(block_width) * metadata.height.div_ceil(block_height) * block_bytes) as usize;
     let bytes: &[u8] = file
       .get_data()
       .get(..slice * slices as usize)
-      .ok_or_else(|| XrfError::new_invalid_error("The volume stops before its last slice ends"))?;
+      .ok_or_else(|| XrfError::invalid("The volume stops before its last slice ends"))?;
 
     Ok(Self {
       format,
@@ -389,7 +389,7 @@ impl DecodedTexture {
     let (block_width, block_height) = format.block_dimensions();
     let block_bytes: u32 = format
       .block_copy_size(None)
-      .ok_or_else(|| XrfError::new_invalid_error("A block format without a block size"))?;
+      .ok_or_else(|| XrfError::invalid("A block format without a block size"))?;
     let lengths: Vec<usize> = (0..levels)
       .map(|level| {
         let width: u32 = (metadata.width >> level).max(1);
@@ -405,7 +405,7 @@ impl DecodedTexture {
       .checked_mul(Self::CUBE_FACES as usize)
       .is_none_or(|length| data.len() < length)
     {
-      return Err(XrfError::new_invalid_error("The cube stops before its sixth face ends"));
+      return Err(XrfError::invalid("The cube stops before its sixth face ends"));
     }
 
     let mut offset: usize = 0;
@@ -453,9 +453,7 @@ impl DecodedTexture {
     let metadata: DdsMetadata = file.metadata();
 
     if metadata.is_volume || metadata.is_cubemap {
-      return Err(XrfError::new_invalid_error(
-        "A cube or volume cannot be a sequence's frame",
-      ));
+      return Err(XrfError::invalid("A cube or volume cannot be a sequence's frame"));
     }
 
     let stored: u32 = metadata.mipmap_levels.max(1);
@@ -479,7 +477,7 @@ impl DecodedTexture {
     let base: RgbaImage = chain
       .first()
       .cloned()
-      .ok_or_else(|| XrfError::new_invalid_error("The texture holds no level that decodes"))?;
+      .ok_or_else(|| XrfError::invalid("The texture holds no level that decodes"))?;
 
     if chain.len() < levels {
       let reduced: DdsMipChain = DdsMipChain::build(base, DdsMipmaps::Filtered(DdsMipFilter::Kaiser))?;
@@ -505,7 +503,7 @@ impl DecodedTexture {
       .collect();
 
     if chain.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A {} texture cannot be expanded",
         metadata.get_format_label()
       )));

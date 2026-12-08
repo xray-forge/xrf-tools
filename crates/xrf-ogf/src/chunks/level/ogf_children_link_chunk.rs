@@ -24,7 +24,7 @@ impl ChunkReadWrite for OgfChildrenLinkChunk {
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let count: u32 = u32::try_from(self.children.len()).map_err(|_| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "A visual links {} children, more than a u32 counts",
         self.children.len()
       ))

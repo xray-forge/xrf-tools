@@ -309,13 +309,13 @@ impl<T: Real> FromStr for Vector3d<T> {
       part
         .trim()
         .parse::<T>()
-        .map_err(|_| XrfError::new_invalid_error(format!("Failed to parse vector {axis} value '{}'", part.trim())))
+        .map_err(|_| XrfError::invalid(format!("Failed to parse vector {axis} value '{}'", part.trim())))
     };
     let mut parts = string.split(',');
 
     match (parts.next(), parts.next(), parts.next(), parts.next()) {
       (Some(x), Some(y), Some(z), None) => Ok(Self::new(parse(x, "X")?, parse(y, "Y")?, parse(z, "Z")?)),
-      _ => Err(XrfError::new_invalid_error(
+      _ => Err(XrfError::invalid(
         "Failed to parse 3d vector from string, expected 3 numbers",
       )),
     }

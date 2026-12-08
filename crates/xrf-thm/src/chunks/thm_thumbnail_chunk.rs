@@ -40,7 +40,7 @@ impl ThmThumbnailChunk {
     let expected: usize = Self::SIZE as usize * Self::SIZE as usize * 4;
 
     if bytes.len() != expected {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Thumbnail preview holds {} bytes, not the {expected} of a {}x{} picture",
         bytes.len(),
         Self::SIZE,
@@ -63,7 +63,7 @@ impl ThmThumbnailChunk {
   /// Returns an error when the picture is not [`Self::SIZE`] square.
   pub fn encode(picture: &RgbaImage) -> XrfResult<Self> {
     if picture.dimensions() != (Self::SIZE, Self::SIZE) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Thumbnail preview is {}x{}, not the {}x{} the SDK draws",
         picture.width(),
         picture.height(),

@@ -68,12 +68,12 @@ impl LevelSpawnPart {
   ) -> XrfResult<(XrayLogicalPath, Vec<ChunkReader<InMemoryChunkDataSource>>)> {
     let path: XrayLogicalPath = XrayLogicalPath::new(Self::SPAWNS_DIRECTORY)
       .and_then(|directory| directory.join(Self::SPAWN_FILE))
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to name '{}': {error}", Self::SPAWN_FILE)))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to name '{}': {error}", Self::SPAWN_FILE)))?;
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = search
       .read(path.as_str())
       .and_then(ChunkReader::from_vec)
       .and_then(|mut it| it.read_children())
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read '{path}': {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to read '{path}': {error}")))?;
 
     Ok((path, chunks))
   }
@@ -83,7 +83,7 @@ impl LevelSpawnPart {
     let started: Instant = Instant::now();
     let (path, chunks): (XrayLogicalPath, Vec<ChunkReader<InMemoryChunkDataSource>>) = Self::read_chunks(search)?;
     let read: SpawnLevelObjects = SpawnFile::read_level_objects_from_chunks(&chunks, level)
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read '{path}': {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to read '{path}': {error}")))?;
 
     LevelReport::spawn(level, path.as_str(), &read, started);
 

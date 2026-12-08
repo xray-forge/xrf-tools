@@ -48,7 +48,7 @@ impl ThmGroupFile {
   /// Returns an error when the file cannot be opened, or is not a group thumbnail [`Self::read_from_chunk`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Group thumbnail was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -111,8 +111,8 @@ impl ThmGroupFile {
     ThmChunks::require_kind("a group", version, Self::VERSION, thumbnail_type, Self::THUMBNAIL_TYPE)?;
 
     Ok(Self {
-      thumbnail: thumbnail.ok_or_else(|| XrfError::new_invalid_error("Group thumbnail carries no preview"))?,
-      objects: objects.ok_or_else(|| XrfError::new_invalid_error("Group thumbnail carries no objects"))?,
+      thumbnail: thumbnail.ok_or_else(|| XrfError::invalid("Group thumbnail carries no preview"))?,
+      objects: objects.ok_or_else(|| XrfError::invalid("Group thumbnail carries no objects"))?,
       extra,
       trailing,
     })

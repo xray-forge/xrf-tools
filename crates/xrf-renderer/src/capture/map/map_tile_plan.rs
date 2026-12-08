@@ -40,25 +40,25 @@ impl MapTilePlan {
     } = capture;
 
     if min_x.partial_cmp(&max_x) != Some(Ordering::Less) || min_z.partial_cmp(&max_z) != Some(Ordering::Less) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A map's area must span some ground, not {min_x}, {min_z} to {max_x}, {max_z}"
       )));
     }
 
     if bottom.partial_cmp(&top) != Some(Ordering::Less) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A map's heights must span some height, not {bottom} to {top}"
       )));
     }
 
     if width == 0 || height == 0 || width > RENDER_MAP_MOST_PIXELS || height > RENDER_MAP_MOST_PIXELS {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A map must be 1 to {RENDER_MAP_MOST_PIXELS} pixels a side, not {width} by {height}"
       )));
     }
 
     if supersampling == 0 || supersampling > RENDER_MAP_MOST_SUPERSAMPLING {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A map is drawn 1 to {RENDER_MAP_MOST_SUPERSAMPLING} times over, not {supersampling}"
       )));
     }
@@ -66,7 +66,7 @@ impl MapTilePlan {
     let drawn: u32 = (RENDER_MAP_TILE.min(width.max(height)) + 2 * RENDER_MAP_TILE_MARGIN) * supersampling;
 
     if drawn > most_texture {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A tile drawn {supersampling} times over takes {drawn} pixels, past the {most_texture} the GPU draws"
       )));
     }

@@ -20,7 +20,7 @@ impl ChunkReadWrite for OgfHeaderChunk {
     let version: u8 = reader.read_u8()?;
 
     if version != 4 {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Unexpected version '{version}' of OGF file, only version 4 is supported"
       )));
     }

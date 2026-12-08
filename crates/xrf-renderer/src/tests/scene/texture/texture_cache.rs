@@ -39,7 +39,7 @@ impl RenderAssetSource for GatedSource {
     if reference == "slow" {
       let _ = self.gate.lock().unwrap().recv();
 
-      return Err(XrfError::new_not_found_error("too late"));
+      return Err(XrfError::not_found("too late"));
     }
 
     Ok(None)

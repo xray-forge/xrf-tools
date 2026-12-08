@@ -44,7 +44,7 @@ impl LevelSndEnvFile {
   /// Returns an error when the file cannot be opened, or is not a sound environment mesh this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level sound environment mesh was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -159,7 +159,7 @@ impl LevelSndEnvFile {
         .iter()
         .find(|index| **index as usize >= self.vertices.len())
       {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "A sound environment face names vertex {vertex} of {}",
           self.vertices.len()
         )));
@@ -169,7 +169,7 @@ impl LevelSndEnvFile {
         .into_iter()
         .find(|index| usize::from(*index) >= self.environments.len())
       {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "A sound environment face names environment {environment} of {}",
           self.environments.len()
         )));

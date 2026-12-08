@@ -224,6 +224,6 @@ impl ShaderLibrary {
       .flatten()
       .or_else(|| self.modules.get(name))
       .map(String::as_str)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("No shader module '{name}'")))
+      .ok_or_else(|| XrfError::not_found(format!("No shader module '{name}'")))
   }
 }

@@ -356,7 +356,7 @@ impl XrayVfs {
     logical_path: &'a str,
   ) -> XrfResult<(&XrayMount, &'a str)> {
     self.get_winner_in_scope(scope, logical_path).ok_or_else(|| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "no asset '{logical_path}' in scope across {} mount(s)",
         self.mounts_in(scope).count()
       ))
@@ -498,7 +498,7 @@ impl XrayVfs {
       });
 
     located.ok_or_else(|| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "cannot read '{logical_path}': no mount in this VFS holds it in {}",
         format_path(container_root)
       ))
@@ -772,9 +772,7 @@ impl XrayVfs {
     };
 
     if end.contains('*') {
-      return Err(XrfError::new_invalid_error(
-        "X-Ray asset mask must contain exactly one '*'",
-      ));
+      return Err(XrfError::invalid("X-Ray asset mask must contain exactly one '*'"));
     }
 
     Ok(
@@ -797,7 +795,7 @@ impl XrayVfs {
   /// Returns an error naming the kind when it has no single directory to resolve under.
   pub(crate) fn get_rules_of(asset_type: XrayAssetType) -> XrfResult<XrayAssetRules> {
     asset_type.get_rules().ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "asset kind {asset_type:?} has no single directory to resolve under"
       ))
     })

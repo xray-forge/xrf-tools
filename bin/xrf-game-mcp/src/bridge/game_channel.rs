@@ -73,11 +73,11 @@ impl GameChannel {
     self.next_id += 1;
 
     let line: String = serde_json::to_string(&GameRequest { id: id.clone(), kind })
-      .map_err(|error| XrfError::new_io_error(error.to_string(), ErrorKind::InvalidData))?;
+      .map_err(|error| XrfError::io(error.to_string(), ErrorKind::InvalidData))?;
     let input: &mut Box<dyn Write + Send> = self
       .input
       .as_mut()
-      .ok_or_else(|| XrfError::new_io_error("the game's input is closed", ErrorKind::BrokenPipe))?;
+      .ok_or_else(|| XrfError::io("the game's input is closed", ErrorKind::BrokenPipe))?;
 
     writeln!(input, "{line}").and_then(|()| input.flush())?;
 
@@ -108,11 +108,8 @@ impl GameChannel {
       .recv_timeout(deadline.saturating_duration_since(Instant::now()))
     {
       Ok(line) => Ok(line),
-      Err(RecvTimeoutError::Timeout) => Err(XrfError::new_io_error(
-        "the game did not answer in time",
-        ErrorKind::TimedOut,
-      )),
-      Err(RecvTimeoutError::Disconnected) => Err(XrfError::new_io_error(
+      Err(RecvTimeoutError::Timeout) => Err(XrfError::io("the game did not answer in time", ErrorKind::TimedOut)),
+      Err(RecvTimeoutError::Disconnected) => Err(XrfError::io(
         "the game is gone: its output closed",
         ErrorKind::BrokenPipe,
       )),

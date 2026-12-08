@@ -34,7 +34,7 @@ impl ArchiveEntryContainer for ArchiveChunksDescription {
     let chunks: Vec<ArchiveChunkNode> = ArchiveChunkNode::of_reader(reader);
 
     if chunks.is_empty() {
-      return Err(XrfError::new_invalid_error("The entry is not a chunked container"));
+      return Err(XrfError::invalid("The entry is not a chunked container"));
     }
 
     Ok(Self {

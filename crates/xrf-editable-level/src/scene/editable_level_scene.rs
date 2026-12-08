@@ -41,7 +41,7 @@ impl EditableLevelScene {
     let read: EditableSceneRead = Self::read_from_source(EditableLevelFile::read_from_path(level_path)?, &directory)?;
 
     if let Some(file) = read.get_findings().next() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level part {} does not read: {}",
         format_path(&directory.directory.join(&file.name)),
         file.finding.as_deref().unwrap_or_default()
@@ -110,7 +110,7 @@ impl EditableLevelScene {
         };
 
         if found != guid {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Level part {} carries GUID {}:{}, not its scene's {}:{}",
             file.name, found.g0, found.g1, guid.g0, guid.g1
           )));
@@ -187,7 +187,7 @@ impl EditableLevelScene {
         .unwrap_or_default();
 
       if !written.insert(name) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Level scene was not written: two of its tools write {}",
           format_path(&path)
         )));
@@ -198,7 +198,7 @@ impl EditableLevelScene {
       .into_iter()
       .find(|name| !written.contains(&name.to_lowercase()))
     {
-      Some(stale) => Err(XrfError::new_invalid_error(format!(
+      Some(stale) => Err(XrfError::invalid(format!(
         "Level scene was not written: {} holds {stale}, which the scene does not write and the editor would read",
         format_path(&directory)
       ))),

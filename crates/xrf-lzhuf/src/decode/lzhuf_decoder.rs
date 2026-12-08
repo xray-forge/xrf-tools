@@ -28,7 +28,7 @@ impl<'a> LzhufDecoder<'a> {
   /// declared size has been produced.
   pub fn decompress(source: &[u8]) -> XrfResult<Vec<u8>> {
     let Some((header, stream)) = source.split_at_checked(DECOMPRESSED_SIZE_HEADER_LENGTH) else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "LZHUF blob of {} byte(s) is too short to declare a decompressed size",
         source.len()
       )));
@@ -37,7 +37,7 @@ impl<'a> LzhufDecoder<'a> {
     let declared_size: usize = match header.try_into() {
       Ok(bytes) => u32::from_le_bytes(bytes) as usize,
       Err(error) => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "LZHUF blob has no readable decompressed size: {error}"
         )));
       }
@@ -45,7 +45,7 @@ impl<'a> LzhufDecoder<'a> {
 
     // `Decode` refuses a zero size rather than yielding nothing, because X-Ray never writes such a blob.
     if declared_size == 0 {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "LZHUF blob declares an empty decompressed size".to_string(),
       ));
     }
@@ -53,7 +53,7 @@ impl<'a> LzhufDecoder<'a> {
     let plausible_size: usize = stream.len().saturating_mul(Self::MAX_EXPANSION_RATIO);
 
     if declared_size > plausible_size {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "LZHUF blob declares {declared_size} byte(s) of output, more than {} byte(s) of stream can yield",
         stream.len()
       )));

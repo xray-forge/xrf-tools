@@ -272,7 +272,7 @@ impl RenderThread {
 
     if let Some(refusal) = refusal {
       let _ = events.send(RecordEvent::Stopped {
-        error: XrfError::new_invalid_error(refusal),
+        error: XrfError::invalid(refusal),
       });
 
       return;
@@ -296,7 +296,7 @@ impl RenderThread {
 
     if let Some(refusal) = refusal {
       let _ = events.send(SequenceEvent::Stopped {
-        error: XrfError::new_invalid_error(refusal),
+        error: XrfError::invalid(refusal),
       });
 
       return;
@@ -329,16 +329,13 @@ impl RenderThread {
     plan: impl FnOnce(&RenderViewport) -> XrfResult<CapturePlan>,
   ) {
     let planned: XrfResult<CapturePlan> = match self.viewports.get(&id) {
-      None => Err(XrfError::new_invalid_error(format!(
-        "Viewport {} is no longer drawn",
-        id.0
-      ))),
-      Some(viewport) if viewport.get_shown_scene().is_none() => Err(XrfError::new_invalid_error(format!(
+      None => Err(XrfError::invalid(format!("Viewport {} is no longer drawn", id.0))),
+      Some(viewport) if viewport.get_shown_scene().is_none() => Err(XrfError::invalid(format!(
         "Viewport {} shows no level to capture",
         id.0
       ))),
       Some(viewport) => match self.find_running_job() {
-        Some(running) => Err(XrfError::new_invalid_error(running)),
+        Some(running) => Err(XrfError::invalid(running)),
         None => plan(viewport),
       },
     };

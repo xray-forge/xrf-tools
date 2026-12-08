@@ -224,7 +224,7 @@ impl<'a> CompiledGraph<'a> {
     // A frame any group of which wgpu refused is dropped whole: what the others drew is of a frame never finished, and
     // the stamps it recorded are never submitted, so the timer takes none of them.
     if !errors.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The frame was dropped: {}",
         errors.join("; ")
       )));
@@ -419,9 +419,10 @@ impl<'a> CompiledGraph<'a> {
       }
 
       textures[index] = Some(if record.is_imported {
-        let bound: GraphResolvedTexture<'r> = *bindings.textures.get(&GraphTexture::new(index)).ok_or_else(|| {
-          XrfError::new_invalid_error(format!("Imported texture '{}' is not bound", record.descriptor.label))
-        })?;
+        let bound: GraphResolvedTexture<'r> = *bindings
+          .textures
+          .get(&GraphTexture::new(index))
+          .ok_or_else(|| XrfError::invalid(format!("Imported texture '{}' is not bound", record.descriptor.label)))?;
 
         Self::validate_texture_binding(record, bound.texture)?;
         bound
@@ -444,12 +445,14 @@ impl<'a> CompiledGraph<'a> {
       }
 
       buffers[index] = Some(if record.is_imported {
-        let bound: &'r wgpu::Buffer = bindings.buffers.get(&GraphBuffer::new(index)).copied().ok_or_else(|| {
-          XrfError::new_invalid_error(format!("Imported buffer '{}' is not bound", record.descriptor.label))
-        })?;
+        let bound: &'r wgpu::Buffer = bindings
+          .buffers
+          .get(&GraphBuffer::new(index))
+          .copied()
+          .ok_or_else(|| XrfError::invalid(format!("Imported buffer '{}' is not bound", record.descriptor.label)))?;
 
         if !bound.usage().contains(record.usage) || bound.size() < record.descriptor.size {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Imported buffer '{}' is bound to one of {} bytes with usage {:?}, where {} bytes with {:?} are declared",
             record.descriptor.label,
             bound.size(),
@@ -512,7 +515,7 @@ impl<'a> CompiledGraph<'a> {
       || texture.mip_level_count() != descriptor.mip_level_count
       || !texture.usage().contains(record.usage)
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Imported texture '{}' is bound to a {:?} {:?} texture of {} mips with usage {:?}, where {:?} {:?} of {} mips \
          with {:?} is declared",
         descriptor.label,

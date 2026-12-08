@@ -49,7 +49,7 @@ impl CompilerTextures {
   /// Returns an error when no root holds the texture, or its image does not read.
   pub(crate) fn read_implicit_image(roots: &[PathBuf], name: &str) -> XrfResult<RgbaImage> {
     let path: PathBuf = Self::find(roots, name, "dds")?.ok_or_else(|| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "The implicitly lit texture {name} has no .dds under the texture roots"
       ))
     })?;

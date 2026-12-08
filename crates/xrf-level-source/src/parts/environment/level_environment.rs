@@ -70,7 +70,7 @@ impl LevelEnvironment {
       .find_by_id(id)
       .map(|cycle| LevelWeatherCycle::of(cycle, &self.catalog))
       .ok_or_else(|| {
-        XrfError::new_not_found_error(format!(
+        XrfError::not_found(format!(
           "There is no {} '{}'",
           id.kind.get_subject().to_lowercase(),
           id.name

@@ -76,8 +76,8 @@ impl TranslationInitializer {
         let message: String = format!("Failed to walk translation directory '{}': {error}", format_path(dir));
 
         match error.io_error() {
-          Some(cause) => XrfError::new_io_error(message, cause.kind()),
-          None => XrfError::new_invalid_error(message),
+          Some(cause) => XrfError::io(message, cause.kind()),
+          None => XrfError::invalid(message),
         }
       })?;
 

@@ -100,7 +100,7 @@ impl ArchiveUnpacker {
       .collect::<XrfResult<Vec<TreeEntry<&ArchiveFileDescriptor>>>>()?;
 
     if selected.is_empty() {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "Cannot extract '{normalized}' - no files in the archive are under it."
       )));
     }
@@ -120,12 +120,13 @@ impl ArchiveUnpacker {
     name: &str,
     destination: P,
   ) -> XrfResult<ArchiveExtractResult> {
-    let descriptor: &ArchiveFileDescriptor = project.files.get(name).ok_or_else(|| {
-      XrfError::new_not_found_error(format!("Cannot extract '{name}' - no such file in the archive."))
-    })?;
+    let descriptor: &ArchiveFileDescriptor = project
+      .files
+      .get(name)
+      .ok_or_else(|| XrfError::not_found(format!("Cannot extract '{name}' - no such file in the archive.")))?;
 
     if descriptor.is_directory {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Cannot extract '{}' as a file - it is a directory record.",
         descriptor.name
       )));

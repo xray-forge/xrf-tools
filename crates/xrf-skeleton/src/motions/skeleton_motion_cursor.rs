@@ -87,7 +87,7 @@ impl<'a> SkeletonMotionCursor<'a> {
     let end: usize = self.offset + size;
 
     if end > self.bytes.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Motion keys end early: {size} more bytes wanted at offset {}, {} available",
         self.offset,
         self.remaining()

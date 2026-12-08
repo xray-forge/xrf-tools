@@ -206,7 +206,7 @@ impl DynamicHuffmanTree {
 
     loop {
       let Some(node) = self.nodes.get(index) else {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "LZHUF tree walk left the node array at index {index}"
         )));
       };
@@ -221,9 +221,9 @@ impl DynamicHuffmanTree {
           // A branch names its higher child, and a zero bit steps to the lower one.
           let bit: usize = usize::from(reader.read_bits(1)?);
 
-          index = (child_index as usize).checked_sub(bit).ok_or_else(|| {
-            XrfError::new_invalid_error(format!("LZHUF tree branch {child_index} has no lower child"))
-          })?;
+          index = (child_index as usize)
+            .checked_sub(bit)
+            .ok_or_else(|| XrfError::invalid(format!("LZHUF tree branch {child_index} has no lower child")))?;
         }
       }
     }
@@ -243,7 +243,7 @@ impl DynamicHuffmanTree {
       let parent_index: usize = self.node(node_index)?.parent as usize;
 
       let NodeType::Branch(child_index) = self.node(parent_index)?.entry.as_type() else {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "LZHUF tree node {parent_index} parents node {node_index} without being a branch"
         )));
       };
@@ -252,7 +252,7 @@ impl DynamicHuffmanTree {
       let bit: u32 = match usize::from(child_index).checked_sub(node_index) {
         Some(bit @ (0 | 1)) => bit as u32,
         _ => {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "LZHUF tree node {node_index} is not a child of branch {child_index}"
           )));
         }
@@ -296,7 +296,7 @@ impl DynamicHuffmanTree {
     }
 
     if leader_index > node_index {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "LZHUF group leader {leader_index} follows its member {node_index}"
       )));
     }
@@ -321,11 +321,11 @@ impl DynamicHuffmanTree {
         let higher: usize = child_index as usize;
         let lower: usize = higher
           .checked_sub(1)
-          .ok_or_else(|| XrfError::new_invalid_error(format!("LZHUF tree branch {child_index} has no lower child")))?;
+          .ok_or_else(|| XrfError::invalid(format!("LZHUF tree branch {child_index} has no lower child")))?;
 
         for child in [lower, higher] {
           let Some(node) = self.nodes.get_mut(child) else {
-            return Err(XrfError::new_invalid_error(format!(
+            return Err(XrfError::invalid(format!(
               "LZHUF tree child {child} is outside the node array"
             )));
           };
@@ -340,9 +340,11 @@ impl DynamicHuffmanTree {
 
   /// Add one to a node's frequency, moving it between frequency groups as needed, and return its parent.
   fn bump_frequency(&mut self, node_index: usize) -> XrfResult<usize> {
-    let previous: &TreeNode = self.node(node_index.checked_sub(1).ok_or_else(|| {
-      XrfError::new_invalid_error("LZHUF frequency update reached above the tree root".to_string())
-    })?)?;
+    let previous: &TreeNode = self.node(
+      node_index
+        .checked_sub(1)
+        .ok_or_else(|| XrfError::invalid("LZHUF frequency update reached above the tree root".to_string()))?,
+    )?;
 
     let previous_frequency: u16 = previous.frequency;
     let previous_group: u16 = previous.group;
@@ -391,7 +393,7 @@ impl DynamicHuffmanTree {
     // Leaves keep their current relative order, which the leaf index cannot supply.
     for node in self.nodes.iter().filter(|node| node.entry.is_leaf()) {
       let Some(slot) = leaves.get_mut(taken) else {
-        return Err(XrfError::new_invalid_error(
+        return Err(XrfError::invalid(
           "LZHUF tree holds more leaves than it has values".to_string(),
         ));
       };
@@ -401,7 +403,7 @@ impl DynamicHuffmanTree {
     }
 
     if taken != LEAF_COUNT {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "LZHUF tree holds {taken} leaves, expected {LEAF_COUNT}"
       )));
     }
@@ -419,7 +421,7 @@ impl DynamicHuffmanTree {
       if child_count < 2 {
         for node in nodes[..target_length].iter_mut().rev().take(2 - child_count) {
           let Some((entry, frequency)) = next_leaf else {
-            return Err(XrfError::new_invalid_error(
+            return Err(XrfError::invalid(
               "LZHUF tree rebuild ran out of leaves while filling children".to_string(),
             ));
           };
@@ -443,7 +445,7 @@ impl DynamicHuffmanTree {
         }
 
         let Some(node) = target.next() else {
-          return Err(XrfError::new_invalid_error(
+          return Err(XrfError::invalid(
             "LZHUF tree rebuild ran out of room for leaves".to_string(),
           ));
         };
@@ -455,7 +457,7 @@ impl DynamicHuffmanTree {
       }
 
       let Some(node) = target.next() else {
-        return Err(XrfError::new_invalid_error(
+        return Err(XrfError::invalid(
           "LZHUF tree rebuild ran out of room for branches".to_string(),
         ));
       };
@@ -502,14 +504,14 @@ impl DynamicHuffmanTree {
     self
       .nodes
       .get(index)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("LZHUF tree node {index} is outside the node array")))
+      .ok_or_else(|| XrfError::invalid(format!("LZHUF tree node {index} is outside the node array")))
   }
 
   fn node_mut(&mut self, index: usize) -> XrfResult<&mut TreeNode> {
     self
       .nodes
       .get_mut(index)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("LZHUF tree node {index} is outside the node array")))
+      .ok_or_else(|| XrfError::invalid(format!("LZHUF tree node {index} is outside the node array")))
   }
 }
 

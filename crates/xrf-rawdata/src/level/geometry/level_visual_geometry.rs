@@ -90,7 +90,7 @@ impl LevelVisualGeometry {
           reference.shader.clone(),
         ),
         _ => {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "A visual names shader row {} of {}, which is no shader reference",
             visual.header.shader_id,
             shaders.entries.len()

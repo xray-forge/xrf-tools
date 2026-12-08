@@ -78,7 +78,7 @@ impl LevelGeometryLibraries {
   fn read_inferred(options: &LevelDecompileOptions) -> XrfResult<Self> {
     let read = |path: Option<&PathBuf>, what: &str| -> XrfResult<(Vec<u8>, LevelSceneSource)> {
       Self::read_library(path.ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Inferring surfaces needs the {what}; name it, or dress surfaces with the editor's defaults"
         ))
       })?)
@@ -107,7 +107,7 @@ impl LevelGeometryLibraries {
   /// A library file's bytes and its record, named and hashed for the sidecar.
   fn read_library(path: &Path) -> XrfResult<(Vec<u8>, LevelSceneSource)> {
     let bytes: Vec<u8> = std::fs::read(path)
-      .map_err(|error| XrfError::new_io_error(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
+      .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
     let source: LevelSceneSource = LevelSceneSource {
       file: format_path(path).to_string(),
       sha256: Sidecar::get_sha256_hex(&bytes),

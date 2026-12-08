@@ -32,7 +32,7 @@ impl<C> LoopCommandLog<C> {
     if let Some(last) = self.commands.back()
       && tick < last.tick
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "a command log notes tick {tick} after tick {}",
         last.tick
       )));

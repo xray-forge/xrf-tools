@@ -68,7 +68,7 @@ mod tests {
 
     assert!(
       cache
-        .get_or_list("configs", || Err(XrfError::new_internal_error("unreadable")))
+        .get_or_list("configs", || Err(XrfError::internal("unreadable")))
         .is_err()
     );
     assert_eq!(

@@ -64,7 +64,7 @@ impl EditableWayObject {
     for (index, point) in self.points.iter().enumerate() {
       for link in &point.links {
         if index.max(link.to) >= UNKEYED {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Way '{}' point {index} links to point {}, past the {UNKEYED} points a link key's {} digits number",
             self.object.name,
             link.to,
@@ -73,14 +73,14 @@ impl EditableWayObject {
         }
 
         if link.to == index {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Way '{}' point {index} links to itself, a link the editor drops",
             self.object.name
           )));
         }
 
         if link.to >= self.points.len() {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Way '{}' point {index} links to point {} of {}",
             self.object.name,
             link.to,
@@ -107,7 +107,7 @@ impl EditableToolObject for EditableWayObject {
     let custom: EditableCustomObject = EditableCustomObject::read_from_section(section)?;
 
     if version != Self::VERSION || custom.name.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Way [{}] is of version {version} named '{}', not a named way of version {}",
         section.name,
         custom.name,
@@ -137,7 +137,7 @@ impl EditableToolObject for EditableWayObject {
     keys.sort_unstable();
 
     for key in keys {
-      let link_error = || XrfError::new_invalid_error(format!("Way [{}] link {key} is malformed", section.name));
+      let link_error = || XrfError::invalid(format!("Way [{}] link {key} is malformed", section.name));
       let (point, _) = Self::parse_link_key(key).ok_or_else(link_error)?;
       let target: Vector2d = EditableLevelValue::read_vector2(section, key)?;
       let to: usize = usize::try_from(target.x.floor() as i64).map_err(|_| link_error())?;

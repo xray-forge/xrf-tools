@@ -211,7 +211,7 @@ impl<'a> ShadersVerifier<'a> {
 
     let bytes: Vec<u8> = self.search.read(logical_path)?;
 
-    String::from_utf8(bytes).map_err(|error| XrfError::new_invalid_error(format!("not valid utf-8: {error}")))
+    String::from_utf8(bytes).map_err(|error| XrfError::invalid(format!("not valid utf-8: {error}")))
   }
 
   fn verify_shader_source(
@@ -390,7 +390,7 @@ mod tests {
   fn write_file(path: &Path, contents: &str) -> XrfResult {
     let parent: &Path = path
       .parent()
-      .ok_or_else(|| XrfError::new_internal_error(format!("Shader test path has no parent: {}", path.display())))?;
+      .ok_or_else(|| XrfError::internal(format!("Shader test path has no parent: {}", path.display())))?;
 
     fs::create_dir_all(parent)?;
     fs::write(path, contents)?;

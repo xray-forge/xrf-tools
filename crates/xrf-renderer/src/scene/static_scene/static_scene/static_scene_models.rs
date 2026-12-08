@@ -39,7 +39,7 @@ impl StaticScene {
     model: &StaticModel,
   ) -> XrfResult {
     if self.models.is_held(handle) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Model posted at {handle:?}, which holds one already"
       )));
     }

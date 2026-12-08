@@ -40,11 +40,7 @@ impl ChunkReadWriteList for ParticleGroupEffectOld {
       effects.push(Self::read(reader)?);
     }
 
-    XrfError::ensure_length(
-      &effects,
-      count as usize,
-      "Should read same count of effects as declared in chunk",
-    )?;
+    XrfError::ensure_length(&effects, count as usize, "Particle group effects")?;
     reader.assert_read("Expect particle effects list chunk to be ended")?;
 
     Ok(effects)
@@ -106,7 +102,7 @@ impl ParticleGroupEffectOld {
       }
 
       if effect_index >= Self::EFFECT_ACTIONS_LIMIT {
-        return Err(XrfError::new_invalid_error(
+        return Err(XrfError::invalid(
           "Failed to parse particle effects - reached maximum nested actions limit",
         ));
       }
@@ -118,7 +114,7 @@ impl ParticleGroupEffectOld {
   /// Import particles group effect data from provided path.
   pub fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Particle group effect old section '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -130,7 +126,7 @@ impl ParticleGroupEffectOld {
     XrfError::ensure_equal(
       meta_type.as_str(),
       Self::META_TYPE,
-      "Expected corrected meta type field for particle effect importing",
+      "Old particle group effect meta type",
     )?;
 
     Ok(Self {

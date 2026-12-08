@@ -88,7 +88,7 @@ impl OgfMotionRefsProcessor {
     }
 
     if patched_count != 1 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Expected exactly one ogf motion refs chunk to rewrite, got {patched_count}"
       )));
     }
@@ -109,7 +109,7 @@ impl OgfMotionRefsProcessor {
       OgfFile::read_motion_refs_from_chunk(&mut ChunkReader::from_shared(Arc::clone(patched))?)?;
 
     if read_back != motion_refs {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Patched {} reads back motion refs {:?} instead of {:?}",
         format_path(source),
         read_back,

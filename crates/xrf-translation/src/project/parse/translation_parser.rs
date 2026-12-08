@@ -76,7 +76,7 @@ impl TranslationParser {
     // all of them look identical to a clean import if the answer is exit 0 with empty stats — which
     // is the exact failure this command was reported for in the first place.
     if assets.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "No string tables to import at '{}'{}. Check the path, the language, and --prefix.",
         scope.describe(),
         options
@@ -244,9 +244,7 @@ impl TranslationParser {
       .as_path()
       .file_stem()
       .and_then(|stem| stem.to_str())
-      .ok_or_else(|| {
-        XrfError::new_invalid_error(format!("Translation source '{logical_path}' has no usable file name"))
-      })?;
+      .ok_or_else(|| XrfError::invalid(format!("Translation source '{logical_path}' has no usable file name")))?;
 
     let file: HostFileName = HostFileName::new(stem, "Translation table")?.with_extension(XrayExtension::Json.as_str());
 

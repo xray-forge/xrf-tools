@@ -211,7 +211,7 @@ impl LevelGeometryConversion {
     let shaders: &LevelShadersChunk = level
       .shaders
       .as_ref()
-      .ok_or_else(|| XrfError::new_invalid_error("The level holds visuals but no shader table"))?;
+      .ok_or_else(|| XrfError::invalid("The level holds visuals but no shader table"))?;
     // Each tree visual's `MT_LOD` parent, which names the placement it belongs to.
     let parents: HashMap<u32, u32> = visuals
       .visuals
@@ -501,14 +501,14 @@ impl LevelGeometryConversion {
       .map(|(index, portal)| {
         let sector = |sector: u16| -> XrfResult<String> {
           sector_names.get(usize::from(sector)).cloned().ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Portal {index} joins sector {sector}, past the level's {}",
               sector_names.len()
             ))
           })
         };
         let polygon: &[Vector3d] = portal.get_polygon().ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Portal {index} has {} corners, which is no polygon",
             portal.vertex_count
           ))
@@ -549,7 +549,7 @@ impl LevelGeometryConversion {
     };
 
     if let Some(unknown) = composition.unknown.first() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A sector's root {root} reaches visual {unknown}, past the level's {}",
         visuals.visuals.len()
       )));
@@ -564,7 +564,7 @@ impl LevelGeometryConversion {
       }
 
       let Some(geometry) = LevelVisualGeometry::read::<D>(visual, shaders, source)
-        .map_err(|error| XrfError::new_invalid_error(format!("Visual {index} was not read: {error}")))?
+        .map_err(|error| XrfError::invalid(format!("Visual {index} was not read: {error}")))?
       else {
         continue;
       };

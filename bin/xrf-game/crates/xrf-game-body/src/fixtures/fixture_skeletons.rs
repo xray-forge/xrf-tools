@@ -127,6 +127,6 @@ impl SkeletonSource for FixtureSkeletons {
       .skeletons
       .get(visual)
       .cloned()
-      .ok_or_else(|| XrfError::new_not_found_error(format!("no skeleton for '{visual}'")))
+      .ok_or_else(|| XrfError::not_found(format!("no skeleton for '{visual}'")))
   }
 }

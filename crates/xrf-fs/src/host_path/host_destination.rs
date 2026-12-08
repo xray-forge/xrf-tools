@@ -86,7 +86,7 @@ impl HostDestination {
   /// Returns an invalid error when `relative` names no file, or an existing component on the way down is refused.
   pub fn resolve_file(&self, relative: &HostRelativePath) -> XrfResult<PathBuf> {
     if relative.file_name().is_none() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Destination path '{relative}' names no file to write"
       )));
     }
@@ -127,7 +127,7 @@ impl HostDestination {
     });
 
     if !is_below_root {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Refusing to write into '{}': it is not below the destination root '{}'",
         format_path(parent),
         format_path(&self.root)
@@ -135,7 +135,7 @@ impl HostDestination {
     }
 
     if !name.to_str().is_some_and(HostFileName::is_one_component) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Refusing to write '{}': it is not one file name",
         format_path(name)
       )));
@@ -157,7 +157,7 @@ impl HostDestination {
 
   fn create_parent<'a>(&self, relative: &'a HostRelativePath) -> XrfResult<(PathBuf, &'a OsStr)> {
     let Some(name) = relative.file_name() else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Destination path '{relative}' names no file to write"
       )));
     };
@@ -171,7 +171,7 @@ impl HostDestination {
   fn descend<'a>(component: Component<'a>, relative: &Path) -> XrfResult<&'a Path> {
     match component {
       Component::Normal(name) => Ok(Path::new(name)),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Destination path '{}' contains a component that would leave its root",
         format_path(relative)
       ))),
@@ -223,7 +223,7 @@ impl HostDestination {
     if metadata.is_dir() {
       Ok(())
     } else {
-      Err(XrfError::new_invalid_error(format!(
+      Err(XrfError::invalid(format!(
         "Cannot write into '{}' - it already exists and is not a directory",
         format_path(path)
       )))
@@ -231,7 +231,7 @@ impl HostDestination {
   }
 
   fn new_link_error(path: &Path) -> XrfError {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Cannot write through '{}' - it is a link, and this run refuses links below its destination",
       format_path(path)
     ))

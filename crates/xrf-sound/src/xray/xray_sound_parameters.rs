@@ -100,7 +100,7 @@ impl XraySoundParameters {
   /// [`Self::MINIMUM_MAX_DISTANCE`], where `LoadWave` refuses the sound.
   pub fn validate(&self) -> XrfResult {
     match self.get_defect() {
-      Some(defect) => Err(XrfError::new_invalid_error(defect)),
+      Some(defect) => Err(XrfError::invalid(defect)),
       None => Ok(()),
     }
   }

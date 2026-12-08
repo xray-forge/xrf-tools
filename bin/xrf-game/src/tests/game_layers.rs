@@ -89,7 +89,7 @@ impl GameLayer<Told> for TellingLayer {
     told.push(format!("{} updated", self.name));
 
     if self.is_failing {
-      return Err(XrfError::new_internal_error("the layer cannot go on"));
+      return Err(XrfError::internal("the layer cannot go on"));
     }
 
     Ok(())

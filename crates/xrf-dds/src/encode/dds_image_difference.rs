@@ -33,7 +33,7 @@ impl DdsImageDifference {
   /// no pixels to compare.
   pub fn between(reference: &RgbaImage, candidate: &RgbaImage) -> XrfResult<Self> {
     if reference.dimensions() != candidate.dimensions() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Cannot compare images of different sizes: {}x{} against {}x{}",
         reference.width(),
         reference.height(),

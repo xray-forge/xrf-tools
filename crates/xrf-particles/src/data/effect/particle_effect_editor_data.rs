@@ -71,7 +71,7 @@ impl LtxImportExport for ParticleEffectEditorData {
   /// Import particle effect description data from provided path.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Particle effect editor data section '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -80,11 +80,7 @@ impl LtxImportExport for ParticleEffectEditorData {
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
 
-    XrfError::ensure_equal(
-      meta_type.as_str(),
-      Self::META_TYPE,
-      "Expected corrected meta type field for particle editor data importing",
-    )?;
+    XrfError::ensure_equal(meta_type.as_str(), Self::META_TYPE, "Particle editor data meta type")?;
 
     Ok(Self {
       value: UrlBase64::decode(&section.read_field::<String>("value")?)?,

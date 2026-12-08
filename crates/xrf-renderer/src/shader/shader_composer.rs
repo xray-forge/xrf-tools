@@ -63,7 +63,7 @@ impl ShaderComposer {
         is_run_started = false;
         Self::append_module(rest.trim().trim_matches('"'), read, imported, enables, output)?;
       } else if directive.starts_with('#') {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Unknown directive '{directive}' at '{name}' line {}",
           index + 1
         )));

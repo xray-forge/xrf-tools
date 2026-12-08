@@ -58,7 +58,7 @@ impl ArchivePatchScope {
       .iter()
       .map(|prefix| {
         XrayLogicalPath::normalize(prefix).map_err(|error| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Patch scope '{prefix}' is not a name the engine can address: {error}"
           ))
         })

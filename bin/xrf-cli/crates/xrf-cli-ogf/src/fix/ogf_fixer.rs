@@ -34,7 +34,7 @@ impl<'a> OgfFixer<'a> {
   /// directory holding no visuals, or a destination given for a directory.
   pub(crate) fn fix(&self, path: &Path, destination: Option<&Path>) -> XrfResult<OgfFixReport> {
     if destination.is_some() && path.is_dir() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Destination applies to a single ogf file, {} is a directory",
         format_path(path)
       )));
@@ -59,7 +59,7 @@ impl<'a> OgfFixer<'a> {
     }
 
     if !path.is_dir() {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "OGF path was not found: {}",
         format_path(path)
       )));
@@ -73,7 +73,7 @@ impl<'a> OgfFixer<'a> {
     // A directory holding no visuals is refused rather than swept successfully: a mistyped path would otherwise report
     // a clean run over nothing.
     if files.is_empty() {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "No ogf visuals found in {}",
         format_path(path)
       )));
@@ -200,7 +200,7 @@ impl<'a> OgfFixer<'a> {
     }
 
     StagedFile::write(destination, bytes)
-      .map_err(|error| XrfError::new_io_error(format!("File was not written: {error}"), error.kind()))
+      .map_err(|error| XrfError::io(format!("File was not written: {error}"), error.kind()))
   }
 
   fn fail(output: &OutputOptions, source: &Path, message: String) -> OgfFixOutcome {

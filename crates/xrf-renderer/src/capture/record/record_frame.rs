@@ -71,7 +71,7 @@ impl RecordFrame {
 
         pixels
       })
-      .unwrap_or_else(|| Err(XrfError::new_internal_error("A recorded frame was not back yet")))
+      .unwrap_or_else(|| Err(XrfError::internal("A recorded frame was not back yet")))
   }
 }
 

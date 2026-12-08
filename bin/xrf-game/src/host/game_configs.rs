@@ -251,10 +251,7 @@ impl ConfigSource for GameConfigs {
     let logical: XrayLogicalPath = self.project.config_path(path)?;
 
     if self.project.search().find(logical.as_str())?.is_none() {
-      return Err(XrfError::new_not_found_error(format!(
-        "the tree holds no {}",
-        logical.as_str()
-      )));
+      return Err(XrfError::not_found(format!("the tree holds no {}", logical.as_str())));
     }
 
     Ok(ConfigFile::of_resolution(path, self.project.read_resolution(&logical)?))

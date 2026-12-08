@@ -45,7 +45,7 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
   /// Returns an error when the bytes do not hold the Vorbis headers libvorbis opens, a page placing the stream's last
   /// sample, or a setup symphonia's Vorbis codec accepts.
   pub fn open(bytes: B) -> XrfResult<Self> {
-    Self::read(bytes).map_err(|error| XrfError::new_invalid_error(format!("Failed to open sound: {error}")))
+    Self::read(bytes).map_err(|error| XrfError::invalid(format!("Failed to open sound: {error}")))
   }
 
   pub fn get_channels(&self) -> u16 {
@@ -73,7 +73,7 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
     self
       .reader
       .seek_bytes(SeekFrom::Start(landing as u64))
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to seek in sound: {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to seek in sound: {error}")))?;
     self.decoder.reset();
     self.position = (landing == self.audio_start).then_some(0);
 
@@ -126,7 +126,7 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
           }
         }
         Err(SymphoniaError::DecodeError(_)) => self.position = page_granule,
-        Err(error) => return Err(XrfError::new_invalid_error(format!("Failed to decode sound: {error}"))),
+        Err(error) => return Err(XrfError::invalid(format!("Failed to decode sound: {error}"))),
       }
     }
   }
@@ -155,7 +155,7 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
       match self.reader.read_packet() {
         Ok(Some(packet)) if packet.stream_serial() != self.serial => continue,
         Ok(packet) => return Ok(packet),
-        Err(error) => return Err(XrfError::new_invalid_error(format!("Failed to read sound: {error}"))),
+        Err(error) => return Err(XrfError::invalid(format!("Failed to read sound: {error}"))),
       }
     }
   }

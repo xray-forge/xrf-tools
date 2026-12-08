@@ -176,7 +176,7 @@ impl GameFlow {
   /// cannot start.
   pub(crate) fn jump_to_level(&mut self, level: &str) -> XrfResult<()> {
     if self.get_stage() != GameFlowStage::Playing || self.travel.is_some() || self.arrival.is_some() {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "a level changes only in a game played, with no load running",
       ));
     }
@@ -197,7 +197,7 @@ impl GameFlow {
   /// it already, under a loading view of its own.
   fn begin_travel(&mut self, name: String, entered: Option<u32>) -> XrfResult<()> {
     let Some(running) = &self.running else {
-      return Err(XrfError::new_invalid_error("no game runs to change the level of"));
+      return Err(XrfError::invalid("no game runs to change the level of"));
     };
     let progress: Arc<GameLoadProgress> =
       Arc::new(GameLoadProgress::new(&GameLoadStage::list_travel(entered.is_none())));

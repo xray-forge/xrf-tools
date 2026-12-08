@@ -57,11 +57,7 @@ impl ChunkReadWrite for PatrolLink {
       vertices.push((to, weight));
     }
 
-    XrfError::ensure_length(
-      &vertices,
-      count as usize,
-      "Expected correct count of patrol links to be read",
-    )?;
+    XrfError::ensure_length(&vertices, count as usize, "Patrol link vertices")?;
 
     Ok(Self { index, links: vertices })
   }
@@ -84,7 +80,7 @@ impl LtxImportExport for PatrolLink {
   /// Import patrol point link from ltx config.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Patrol point link section '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -103,7 +99,7 @@ impl LtxImportExport for PatrolLink {
       ));
     }
 
-    XrfError::ensure_length(&links, count, "Expected to import exact count of patrol links")?;
+    XrfError::ensure_length(&links, count, "Imported patrol links")?;
 
     Ok(Self { index, links })
   }

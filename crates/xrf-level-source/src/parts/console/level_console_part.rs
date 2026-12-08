@@ -35,7 +35,7 @@ impl LevelConsolePart {
     current.parts.get_or_record::<Self>(search, |search| {
       LevelConsoleDefaults::read(search, &current.roots)
         .map(Arc::new)
-        .map_err(|error| XrfError::new_invalid_error(format!("Failed to read the game's console defaults: {error}")))
+        .map_err(|error| XrfError::invalid(format!("Failed to read the game's console defaults: {error}")))
     })
   }
 }

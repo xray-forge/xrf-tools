@@ -16,7 +16,7 @@ impl PackedFileDestination {
   /// Returns an already-exists error naming `--force`.
   pub(crate) fn require_free(dest: &Path, is_forced: bool) -> XrfResult {
     if dest.exists() && !is_forced {
-      return Err(XrfError::new_io_error(
+      return Err(XrfError::io(
         format!("{} already exists, use --force to replace it", format_path(dest)),
         std::io::ErrorKind::AlreadyExists,
       ));

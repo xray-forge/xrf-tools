@@ -73,7 +73,7 @@ impl DecodedTranslation {
     }
 
     if data.starts_with(&[0xFF, 0xFE]) || data.starts_with(&[0xFE, 0xFF]) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Translation '{subject}' is UTF-16, which string tables cannot be written as"
       )));
     }

@@ -38,7 +38,7 @@ impl GameRecorder {
   /// Returns an error when the file cannot be created or written.
   pub fn create(file: &Path, header: &GameRecordingHeader) -> XrfResult<Self> {
     let describe = |error: std::io::Error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("the recording '{}' cannot be written: {error}", file.display()),
         error.kind(),
       )

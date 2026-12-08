@@ -47,7 +47,7 @@ impl ArchivePreparedEntry {
   pub(crate) fn read(payloads: &ArchivePackPayloads<'_>, entry: &ArchivePackEntry) -> XrfResult<Self> {
     let contents: Vec<u8> = payloads.read(entry)?;
     let size_real: u32 = u32::try_from(contents.len()).map_err(|_| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "File '{}' is {} bytes, larger than an archive entry can describe",
         entry.name,
         contents.len()

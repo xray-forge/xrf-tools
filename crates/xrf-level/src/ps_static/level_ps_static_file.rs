@@ -30,7 +30,7 @@ impl LevelPsStaticFile {
   /// Returns an error when the file cannot be opened, or is not a placement list this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level static particles were not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -93,7 +93,7 @@ impl LevelPsStaticFile {
 
     for (index, placement) in self.placements.iter().enumerate() {
       if placement.game_types.is_some() != (self.version > 0) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Level static particle {index} {} a game type word its version {} does not",
           if placement.game_types.is_some() {
             "carries"

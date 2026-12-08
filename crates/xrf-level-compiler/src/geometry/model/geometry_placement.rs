@@ -36,7 +36,7 @@ impl GeometryPlacement {
     reference: &BuildPrjMuReference,
   ) -> XrfResult<&'a BuildPrjMuModel> {
     project.mu_models.get(reference.model as usize).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "build.prj multi-use reference {index} names model {} of {}",
         reference.model,
         project.mu_models.len()
@@ -58,7 +58,7 @@ impl GeometryPlacement {
   ) -> XrfResult<[Vector3d; 3]> {
     let corner = |index: u32| {
       model.vertices.get(index as usize).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Multi-use model {} face {number} names vertex {index} of {}",
           model.name,
           model.vertices.len()

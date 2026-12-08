@@ -60,9 +60,7 @@ impl ShaderCompilerShader {
   /// Returns an error when the field carries no terminator, or is not a Windows-1251 string.
   pub fn read_name(bytes: &[u8]) -> XrfResult<(String, Vec<u8>)> {
     let Some(end) = bytes.iter().position(|byte| *byte == 0) else {
-      return Err(XrfError::new_invalid_error(
-        "Compiler shader name is not null terminated",
-      ));
+      return Err(XrfError::invalid("Compiler shader name is not null terminated"));
     };
 
     Ok((
@@ -83,7 +81,7 @@ impl ShaderCompilerShader {
     bytes.extend_from_slice(&self.name_trailing);
 
     if bytes.len() != Self::NAME_SIZE {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Compiler shader name '{}' and its {} trailing bytes do not fill the {}-byte field holding it",
         self.name,
         self.name_trailing.len(),

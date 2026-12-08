@@ -32,7 +32,7 @@ impl ChunkReadWrite for BuildPrjLod {
     Ok(Self {
       faces: faces
         .try_into()
-        .map_err(|_| XrfError::new_invalid_error("An impostor was not read as its eight faces"))?,
+        .map_err(|_| XrfError::invalid("An impostor was not read as its eight faces"))?,
       material: reader.read_u32()?,
     })
   }

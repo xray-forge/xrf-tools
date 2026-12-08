@@ -28,7 +28,7 @@ impl ShaderBindings {
     let indices: Vec<u32> = P::list_binding_indices();
 
     if lines.len() != indices.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "'{}' declares {} WGSL bindings for {} bindings",
         P::LAYOUT_KEY,
         lines.len(),
@@ -40,7 +40,7 @@ impl ShaderBindings {
       if let Some(declared) = self.declarations.get(&(P::GROUP, *index))
         && declared != line
       {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "'{}' declares '{line}' where another pass declares '{declared}'",
           P::LAYOUT_KEY
         )));

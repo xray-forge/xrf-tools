@@ -31,7 +31,7 @@ impl LevelAiNodes {
     let size: u64 = u64::from(header.count) * version.get_node_size();
 
     if size != reader.read_bytes_remain() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level AI-map counts {} nodes of {} bytes, but {} bytes follow its header",
         header.count,
         version.get_node_size(),

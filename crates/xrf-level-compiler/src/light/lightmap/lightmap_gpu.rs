@@ -95,7 +95,7 @@ impl LightmapGpu<'_> {
           LitChartNext::Relit(..) => LightChartLighter::expand(
             seconds
               .next()
-              .ok_or_else(|| XrfError::new_internal_error("A chart lit again has no second layer"))?,
+              .ok_or_else(|| XrfError::internal("A chart lit again has no second layer"))?,
           ),
         });
       }

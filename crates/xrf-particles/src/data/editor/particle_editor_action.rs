@@ -80,10 +80,10 @@ impl ParticleEditorAction {
       .properties
       .iter_mut()
       .find(|property| property.name == name)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Particle editor action has no property '{name}'")))?;
+      .ok_or_else(|| XrfError::not_found(format!("Particle editor action has no property '{name}'")))?;
 
     if property.value.get_kind() != value.get_kind() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Particle editor property '{name}' holds a {:?}, not a {:?}",
         property.value.get_kind(),
         value.get_kind()
@@ -156,7 +156,7 @@ impl ParticleEditorAction {
 
   fn get_required(&self, name: &str) -> XrfResult<&ParticleEditorValue> {
     self.get(name).ok_or_else(|| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Particle editor action '{}' has no property '{name}'",
         self.name
       ))
@@ -164,7 +164,7 @@ impl ParticleEditorAction {
   }
 
   fn new_kind_error(name: &str, expected: ParticleEditorValueKind, found: &ParticleEditorValue) -> XrfError {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Particle editor property '{name}' holds a {:?}, not a {expected:?}",
       found.get_kind()
     ))

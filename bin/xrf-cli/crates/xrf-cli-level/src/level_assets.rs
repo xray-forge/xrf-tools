@@ -42,7 +42,7 @@ impl LevelAssets {
     if let Self::Asset { search, .. } = &assets
       && search.find(&bundle)?.is_none()
     {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "Level '{name}' was not found in the mounted roots, which hold no '{bundle}' for it"
       )));
     }
@@ -65,7 +65,7 @@ impl LevelAssets {
         }
 
         Ok(Some(fs::read(&path).map_err(|error| {
-          XrfError::new_io_error(
+          XrfError::io(
             format!("Level file was not read: {}, error: {error}", format_path(&path)),
             error.kind(),
           )

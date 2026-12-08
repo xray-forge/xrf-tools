@@ -54,7 +54,7 @@ impl GenericCommand for InspectCommand {
     let Some(dialog) = project.describe_dialog(file.get_logical_path(), id, DialogProjectOpening::language_of(matches))
     else {
       return Err(
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Dialog '{id}' is declared in '{}' but could not be read back",
           file.get_logical_path()
         ))
@@ -104,8 +104,8 @@ impl InspectCommand {
     };
 
     found.copied().ok_or_else(|| match requested {
-      Some(requested) => XrfError::new_not_found_error(format!("Dialog '{id}' is not declared in '{requested}'")),
-      None => XrfError::new_not_found_error(format!(
+      Some(requested) => XrfError::not_found(format!("Dialog '{id}' is not declared in '{requested}'")),
+      None => XrfError::not_found(format!(
         "No file under '{}' declares dialog '{id}'",
         project.get_dialogs_prefix()
       )),

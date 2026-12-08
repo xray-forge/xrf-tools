@@ -116,7 +116,7 @@ impl ListCommand {
     findings.extend_from_slice(partners.get_findings());
 
     let Some(profile) = partners.find_profile(profile) else {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "No profile '{profile}' under '{}' in {}{}",
         project.get_dialogs_prefix(),
         project.get_roots().describe(),
@@ -127,7 +127,7 @@ impl ListCommand {
     let characters: Vec<&SpecificCharacter> = partners.resolve_profile(profile);
 
     if characters.is_empty() {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "Profile '{}' resolves to no character{}",
         profile.get_id(),
         Self::describe_unread(&partners)
@@ -135,7 +135,7 @@ impl ListCommand {
     }
 
     if !partners.is_profile_resolvable(profile) {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "Profile '{}' picks by class '{}', which no team_default character has, so the engine cannot spawn one{}",
         profile.get_id(),
         profile.get_class().unwrap_or_default(),

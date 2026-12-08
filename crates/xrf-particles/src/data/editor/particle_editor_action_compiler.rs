@@ -272,7 +272,7 @@ impl ParticleEditorActionCompiler {
         offset: *action.get_vector("Movement")?,
       })),
       ParticleActionType::CallActionList | ParticleActionType::Unknown => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Particle editor action '{}' is of type {}, which nothing compiles",
           action.name, action.action_type
         )));

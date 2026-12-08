@@ -89,7 +89,7 @@ impl Default for TestLevelSource {
 impl TestLevelSource {
   /// What it answers for whatever it does not hold.
   pub(crate) fn none() -> XrfError {
-    XrfError::new_not_found_error("nothing")
+    XrfError::not_found("nothing")
   }
 
   /// Creates an empty visual `name` with one-metre spheres at the origin.

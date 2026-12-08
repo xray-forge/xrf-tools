@@ -13,13 +13,13 @@ impl DescriptorName {
   /// Encode a name as the windows-1251 the engine reads, refusing one no descriptor row can declare.
   pub(crate) fn encode(name: &str) -> XrfResult<Self> {
     let encoded: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(name).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "File name '{name}' cannot be written as windows-1251, which the engine requires: {error}"
       ))
     })?;
 
     let declared_size: u16 = u16::try_from(encoded.len() + usize::from(DESCRIPTOR_ROW_FIELDS_SIZE))
-      .map_err(|_| XrfError::new_invalid_error(format!("File name '{name}' is too long for a descriptor row")))?;
+      .map_err(|_| XrfError::invalid(format!("File name '{name}' is too long for a descriptor row")))?;
 
     Ok(Self { encoded, declared_size })
   }

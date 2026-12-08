@@ -42,7 +42,7 @@ impl RayQueryDevice {
     match d3d12 {
       Some(Ok(device)) => Ok(device),
       Some(Err(d3d12)) => Self::request_on(wgpu::Backends::VULKAN, None, descriptor.gpu)
-        .map_err(|vulkan| XrfError::new_internal_error(format!("{d3d12}; {vulkan}"))),
+        .map_err(|vulkan| XrfError::internal(format!("{d3d12}; {vulkan}"))),
       None => Self::request_on(wgpu::Backends::VULKAN, None, descriptor.gpu),
     }
   }
@@ -69,7 +69,7 @@ impl RayQueryDevice {
     }
 
     GpuAdapters::request_automatic(instance, false)
-      .map_err(|error| XrfError::new_internal_error(format!("No {label} GPU to trace rays on: {error}")))
+      .map_err(|error| XrfError::internal(format!("No {label} GPU to trace rays on: {error}")))
   }
 
   fn request_on(backends: wgpu::Backends, dxc: Option<&Path>, gpu: Option<RenderGpu>) -> XrfResult<Self> {
@@ -94,7 +94,7 @@ impl RayQueryDevice {
     let name: String = format!("{} ({label})", adapter.get_info().name);
 
     if !adapter.features().contains(Self::FEATURES) {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "The GPU '{name}' cannot trace rays in a shader"
       )));
     }
@@ -108,7 +108,7 @@ impl RayQueryDevice {
       experimental_features: unsafe { wgpu::ExperimentalFeatures::enabled() },
       ..Default::default()
     }))
-    .map_err(|error| XrfError::new_internal_error(format!("The GPU '{name}' did not start: {error}")))?;
+    .map_err(|error| XrfError::internal(format!("The GPU '{name}' did not start: {error}")))?;
 
     Ok(Self { device, queue, name })
   }

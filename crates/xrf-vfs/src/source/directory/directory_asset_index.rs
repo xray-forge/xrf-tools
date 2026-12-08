@@ -93,7 +93,7 @@ impl DirectoryAssetIndex {
         entry
           .path()
           .strip_prefix(root)
-          .map_err(|_| XrfError::new_internal_error("failed to strip directory asset root"))?
+          .map_err(|_| XrfError::internal("failed to strip directory asset root"))?
           .to_path_buf(),
       );
     }

@@ -86,7 +86,7 @@ impl RenderThread {
     }
 
     for copy in captures {
-      let _ = copy.reply.send(Err(XrfError::new_invalid_error(message.clone())));
+      let _ = copy.reply.send(Err(XrfError::invalid(message.clone())));
     }
 
     for RecordCopy { viewport, shot } in records {

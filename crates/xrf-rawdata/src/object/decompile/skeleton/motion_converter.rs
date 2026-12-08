@@ -32,7 +32,7 @@ impl MotionConverter {
     let parameters: &SkeletonMotionParametersChunk = file
       .motion_parameters
       .as_ref()
-      .ok_or_else(|| XrfError::new_invalid_error("An OGF keeps motions but no parameters saying how they play"))?;
+      .ok_or_else(|| XrfError::invalid("An OGF keeps motions but no parameters saying how they play"))?;
     let bone_of_run: Vec<usize> = Self::bone_of_run(parameters, bone_names)?;
     let mut is_lengthened: bool = false;
     let mut converted: Vec<EditableMotion> = Vec::with_capacity(motions.motions.len());
@@ -86,10 +86,10 @@ impl MotionConverter {
       let bone: usize = bone_names
         .iter()
         .position(|it| it.eq_ignore_ascii_case(name))
-        .ok_or_else(|| XrfError::new_invalid_error(format!("A bone part names bone '{name}', which has no bone")))?;
+        .ok_or_else(|| XrfError::invalid(format!("A bone part names bone '{name}', which has no bone")))?;
 
       if std::mem::replace(&mut is_named[bone], true) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "The bone parts name bone '{name}' twice, which each motion would key twice and another bone not at all"
         )));
       }
@@ -143,7 +143,7 @@ impl MotionConverter {
       .and_then(|count| count.checked_sub(1))
       .filter(|end| *end >= 0)
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Motion '{}' declares {} frames, where the editor keys one to {}",
           motion.label,
           frames,

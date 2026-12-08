@@ -213,7 +213,7 @@ impl GenerateCommand {
     }
 
     Err(
-      XrfError::new_io_error(
+      XrfError::io(
         format!(
           "{} holds Markdown pages this command did not generate ({}); force it to write beside them, replacing those \
            of a generated page's name",

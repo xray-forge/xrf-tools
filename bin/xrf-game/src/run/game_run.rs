@@ -191,7 +191,7 @@ impl GameRun {
     } else if arguments.listen {
       let directory: PathBuf = directories
         .get_attach_directory()
-        .ok_or_else(|| XrfError::new_not_found_error("the game has no folder to write how to attach to it"))?;
+        .ok_or_else(|| XrfError::not_found("the game has no folder to write how to attach to it"))?;
 
       GameEndpoint::listen(&directory, waker)?
     } else {

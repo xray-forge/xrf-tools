@@ -66,7 +66,7 @@ impl BuildPrjMuModel {
     if let Some(groups) = &self.smoothing_groups
       && groups.len() != self.faces.len()
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Multi-use model '{}' holds {} smoothing groups for {} faces",
         self.name,
         groups.len(),

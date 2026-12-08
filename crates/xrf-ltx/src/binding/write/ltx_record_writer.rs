@@ -91,13 +91,13 @@ impl LtxRecordWriter {
     }
 
     if let Some(section) = self.reopened {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Section '{section}' is written to again after another section started, which a record file cannot hold"
       )));
     }
 
     if self.is_root_late {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "The root section is written to after another section started; its fields would read back as that section's",
       ));
     }

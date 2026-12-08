@@ -30,7 +30,7 @@ impl CompilerShaders {
       }
 
       let Some(name) = project.compiler_shaders.get(usize::from(material.compiler_shader)) else {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "build.prj material {index} names compiler shader {} of {}, which it does not hold",
           material.compiler_shader,
           project.compiler_shaders.len()
@@ -51,7 +51,7 @@ impl CompilerShaders {
 
     match missing.as_slice() {
       [] => Ok(Self { by_material }),
-      names => Err(XrfError::new_not_found_error(format!(
+      names => Err(XrfError::not_found(format!(
         "build.prj names compiler shaders the library lacks: {}",
         names.join(", ")
       ))),
@@ -75,7 +75,7 @@ impl CompilerShaders {
     face: &BuildPrjFace,
   ) -> XrfResult<&ShaderCompilerShader> {
     self.get(face.material).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Multi-use model {} face {number} is of material {}, which has no compiler shader",
         model.name, face.material
       ))

@@ -94,7 +94,7 @@ impl InventorySpriteDescriptor {
     let (max_width, max_height) = Self::get_equipment_sprite_boundaries_from_ltx(ltx);
 
     if max_width > 32 * 1024 || max_height > 32 * 1024 {
-      Err(XrfError::new_invalid_error(format!(
+      Err(XrfError::invalid(format!(
         "Trying to create too large resulting dds file over 32k*32k ({max_width}x{max_height}), it is not supported",
       )))
     } else {

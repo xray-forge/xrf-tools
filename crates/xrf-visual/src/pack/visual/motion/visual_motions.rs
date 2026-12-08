@@ -177,7 +177,7 @@ impl VisualMotions {
       .find(|(definition, _)| definition.name == name)
     {
       return read(&self.bones, &self.binds, &self.embedded_parts, definition, motion)
-        .map_err(|error| XrfError::new_invalid_error(format!("Failed to {verb} embedded motion '{name}': {error}")));
+        .map_err(|error| XrfError::invalid(format!("Failed to {verb} embedded motion '{name}': {error}")));
     }
 
     let mut searched: usize = 0;
@@ -192,23 +192,23 @@ impl VisualMotions {
 
         if let Some((definition, motion)) = omf.get_motion_by_name(name) {
           return read(&self.bones, &self.binds, &omf.parameters.parts, definition, motion)
-            .map_err(|error| XrfError::new_invalid_error(format!("Failed to {verb} motion '{name}': {error}")));
+            .map_err(|error| XrfError::invalid(format!("Failed to {verb} motion '{name}': {error}")));
         }
       }
     }
 
-    Err(XrfError::new_not_found_error(format!(
+    Err(XrfError::not_found(format!(
       "Motion '{name}' is in none of the {searched} animation files this visual references"
     )))
   }
 
   /// One animation file a dependency located, read and parsed.
   fn read_omf(search: &XraySearch, asset: &XrayAsset) -> XrfResult<OmfFile> {
-    let bytes: Vec<u8> = search.read_asset(asset).map_err(|error| {
-      XrfError::new_invalid_error(format!("Failed to read '{}': {error}", asset.get_logical_path()))
-    })?;
+    let bytes: Vec<u8> = search
+      .read_asset(asset)
+      .map_err(|error| XrfError::invalid(format!("Failed to read '{}': {error}", asset.get_logical_path())))?;
 
     OmfFile::read_from_bytes(bytes)
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse '{}': {error}", asset.get_logical_path())))
+      .map_err(|error| XrfError::invalid(format!("Failed to parse '{}': {error}", asset.get_logical_path())))
   }
 }

@@ -13,8 +13,7 @@ pub trait FormatWidth: Sized + TryFrom<usize> {
 
   /// `value` as this field, or an invalid error naming `what` when it does not fit.
   fn narrow(value: usize, what: &str) -> XrfResult<Self> {
-    Self::try_from(value)
-      .map_err(|_| XrfError::new_invalid_error(format!("{what} exceeds the {} format limit", Self::LABEL)))
+    Self::try_from(value).map_err(|_| XrfError::invalid(format!("{what} exceeds the {} format limit", Self::LABEL)))
   }
 }
 

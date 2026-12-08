@@ -42,13 +42,13 @@ impl SkinCorner {
       match (entry.vmap.kind, entry.values) {
         (EditableVMapKind::Uv, [u, v, ..]) => texture_coordinate = Vector2d::new(*u, *v),
         (EditableVMapKind::Weight, [weight, ..]) => weights.push(MeshVertexBone {
-          bone: *bone_of_map.get(entry.vmap.name.as_str()).ok_or_else(|| {
-            XrfError::new_invalid_error(format!("Weight map '{}' belongs to no bone", entry.vmap.name))
-          })?,
+          bone: *bone_of_map
+            .get(entry.vmap.name.as_str())
+            .ok_or_else(|| XrfError::invalid(format!("Weight map '{}' belongs to no bone", entry.vmap.name)))?,
           weight: *weight,
         }),
         _ => {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Vertex map '{}' holds {} values an entry, too few for its kind",
             entry.vmap.name, entry.vmap.dimension
           )));
@@ -64,7 +64,7 @@ impl SkinCorner {
 
     // Weights summing to nothing follow no bone, and dividing by them would write weights that are not numbers.
     if !weights.is_empty() && !(sum.is_finite() && sum > 0.0) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A vertex at {:?} weighs {sum} in all across its bones, so it follows none",
         corner.position
       )));

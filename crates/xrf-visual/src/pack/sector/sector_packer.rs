@@ -502,7 +502,7 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
 
   /// Why a part of a visual the file carries, which the level was read regardless of, cannot be drawn.
   fn unreadable(part: &str, error: &XrfError) -> XrfError {
-    XrfError::new_invalid_error(format!("carries {part} that could not be read: {error}"))
+    XrfError::invalid(format!("carries {part} that could not be read: {error}"))
   }
 
   /// Grades a drawable that produced nothing by whether the geometry is stored in a form the reader handles.

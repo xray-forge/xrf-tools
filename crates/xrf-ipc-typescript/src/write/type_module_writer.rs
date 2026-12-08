@@ -41,7 +41,7 @@ impl TypeModuleWriter {
     let types: Types = TypeScriptFormat::default()
       .map_types(collected)
       .map_err(|error| {
-        XrfError::new_serialization_error(format!(
+        XrfError::serialization(format!(
           "Failed to apply the TypeScript format to the collected types: {error}"
         ))
       })?
@@ -119,9 +119,8 @@ impl TypeModuleWriter {
     declared: &NamedDataType,
     module: &str,
   ) -> XrfResult<String> {
-    let union: String = primitives::export(&exporter, types, iter::once(declared), "").map_err(|error| {
-      XrfError::new_serialization_error(format!("Failed to export {module} type {}: {error}", declared.name))
-    })?;
+    let union: String = primitives::export(&exporter, types, iter::once(declared), "")
+      .map_err(|error| XrfError::serialization(format!("Failed to export {module} type {}: {error}", declared.name)))?;
 
     Ok(GeneratedOutput::normalize_doc_indentation(
       &enumerations.render(declared, &union),
@@ -139,14 +138,14 @@ impl TypeModuleWriter {
   ) -> XrfResult<String> {
     // Another module's type of the name would be imported into this one, where it collides with the constant.
     if let Some(owner) = ownership.owner_of(constant.name) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Constant `{}` of {module} takes the name of a type {owner} declares",
         constant.name
       )));
     }
 
     let value: serde_json::Value = (constant.value)().map_err(|error| {
-      XrfError::new_serialization_error(format!(
+      XrfError::serialization(format!(
         "Constant `{}` of `{}` does not serialize: {error}",
         constant.name, constant.module_path
       ))
@@ -167,7 +166,7 @@ impl TypeModuleWriter {
         Self::render_type(constant, data_type, exporter, types)?
       }
       serde_json::Value::Null => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Constant `{}` of {module} serializes to null, which the bindings cannot type",
           constant.name
         )));
@@ -193,7 +192,7 @@ impl TypeModuleWriter {
           .or(number.as_u64())
           .is_some_and(|magnitude| magnitude > Self::MAX_SAFE_INTEGER) =>
       {
-        Err(XrfError::new_invalid_error(format!(
+        Err(XrfError::invalid(format!(
           "Constant `{}` of `{}` holds {number}, an integer a JavaScript number does not hold exactly",
           constant.name, constant.module_path
         )))
@@ -214,7 +213,7 @@ impl TypeModuleWriter {
       other => primitives::inline(&exporter, types, other),
     }
     .map_err(|error| {
-      XrfError::new_serialization_error(format!(
+      XrfError::serialization(format!(
         "Constant `{}` of `{}` has a type the bindings cannot name: {error}",
         constant.name, constant.module_path
       ))
@@ -273,7 +272,7 @@ mod tests {
     let data_type: DataType = (constant.data_type)(&mut collected);
     let types: Types = TypeScriptFormat::default()
       .map_types(&collected)
-      .map_err(|error| XrfError::new_serialization_error(error.to_string()))?
+      .map_err(|error| XrfError::serialization(error.to_string()))?
       .into_owned();
     let (ownership, _) = TypeOwnership::resolve(&types, &TypeModules::default(), &IMPORTS)?;
     let exporter: Exporter = CommandTypescript::configured().into();

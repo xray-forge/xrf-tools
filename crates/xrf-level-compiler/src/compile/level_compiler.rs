@@ -75,7 +75,7 @@ impl LevelCompiler {
         LevelCompileStep::Light => {
           let bake: LightBake = baked
             .take()
-            .ok_or_else(|| XrfError::new_internal_error("The light step ran with no light baked"))?;
+            .ok_or_else(|| XrfError::internal("The light step ran with no light baked"))?;
 
           (
             bake.duration,
@@ -159,7 +159,7 @@ impl LevelCompiler {
       .and_then(|name| name.to_str())
       .filter(|name| !name.is_empty())
       .map(|_| ())
-      .ok_or_else(|| XrfError::new_invalid_error(format!("{} names no level directory", format_path(level))))
+      .ok_or_else(|| XrfError::invalid(format!("{} names no level directory", format_path(level))))
   }
 
   /// Whether `steps` can run together, the level's directory is named, every input is there (those `written` first or
@@ -176,7 +176,7 @@ impl LevelCompiler {
         .get_companion()
         .is_some_and(|companion| !steps.contains(&companion))
     }) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The {} step runs only with the {} step, in the same compile",
         step.get_name(),
         step.get_companion().map_or("", LevelCompileStep::get_name)
@@ -197,7 +197,7 @@ impl LevelCompiler {
         }
 
         if owned.contains(input) {
-          return Err(XrfError::new_not_found_error(format!(
+          return Err(XrfError::not_found(format!(
             "The {} step needs {}, which the build does not write",
             step.get_name(),
             input
@@ -205,7 +205,7 @@ impl LevelCompiler {
         }
 
         if !request.level.join(input).is_file() {
-          return Err(XrfError::new_not_found_error(format!(
+          return Err(XrfError::not_found(format!(
             "The {} step needs {}, which {} does not hold",
             step.get_name(),
             input,
@@ -262,7 +262,7 @@ impl LevelCompiler {
 
     match missing.as_slice() {
       [] => Ok(()),
-      [first, ..] => Err(XrfError::new_not_found_error(format!(
+      [first, ..] => Err(XrfError::not_found(format!(
         "{} of the textures build.prj names have no .thm under {}, which the compilers need, such as {first}",
         missing.len(),
         Self::describe_roots(roots)
@@ -310,7 +310,7 @@ impl LevelCompiler {
       return Ok(());
     }
 
-    Err(XrfError::new_not_found_error(format!(
+    Err(XrfError::not_found(format!(
       "The {} step needs {}, which is not there",
       step.get_name(),
       format_path(&library)

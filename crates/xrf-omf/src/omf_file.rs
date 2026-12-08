@@ -18,7 +18,7 @@ pub struct OmfFile {
 impl OmfFile {
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "OMF file was not read: {}, error: {}",
         format_path(path.as_ref()),
         error
@@ -45,19 +45,19 @@ impl OmfFile {
   }
 
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
-    XrfError::ensure_equal(chunks.len(), 2, "Unexpected chunks count in omf file, expected 2")?;
+    XrfError::ensure_equal(chunks.len(), 2, "OMF chunks")?;
 
     let parameters: SkeletonMotionParametersChunk =
       ChunkReader::find_required_by_id(chunks, SkeletonMotionParametersChunk::CHUNK_ID)?
         .read_xr()
-        .map_err(|error| XrfError::new_invalid_error(format!("Failed to read OMF parameters: {error}")))?;
+        .map_err(|error| XrfError::invalid(format!("Failed to read OMF parameters: {error}")))?;
 
     let motions: SkeletonMotionsChunk = ChunkReader::find_required_by_id(chunks, SkeletonMotionsChunk::CHUNK_ID)?
       .read_xr()
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read OMF motions: {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to read OMF motions: {error}")))?;
 
     if parameters.motions.len() != motions.motions.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected data stored in OMF file, count of motions and motions definitions mismatch: {} got, {} expected",
         parameters.motions.len(),
         motions.motions.len()
@@ -81,7 +81,7 @@ impl OmfFile {
   /// Write omf file data into the writer.
   pub fn write_to(&self, writer: &mut dyn Write) -> XrfResult {
     if self.parameters.motions.len() != self.motions.motions.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Cannot write OMF file, count of motions and motions definitions mismatch: {} definitions, {} motions",
         self.parameters.motions.len(),
         self.motions.motions.len()

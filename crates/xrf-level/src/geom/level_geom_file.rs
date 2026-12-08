@@ -46,7 +46,7 @@ impl LevelGeomFile {
   /// Returns an error when the file cannot be opened, or is not render geometry this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level render geometry was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -137,9 +137,7 @@ impl LevelGeomFile {
       };
 
       let payload: u64 = buffer.get_payload_size().ok_or_else(|| {
-        XrfError::new_invalid_error(
-          "Unexpected level render geometry vertex declaration naming a type D3DDECLTYPE does not",
-        )
+        XrfError::invalid("Unexpected level render geometry vertex declaration naming a type D3DDECLTYPE does not")
       })?;
 
       Self::skip::<D>(reader, payload, "vertices")?;
@@ -162,7 +160,7 @@ impl LevelGeomFile {
       }
 
       if declaration.len() >= LevelGeomVertexElement::MAXIMUM_LENGTH {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Unexpected level render geometry vertex declaration of more than {} elements",
           LevelGeomVertexElement::MAXIMUM_LENGTH
         )));
@@ -231,7 +229,7 @@ impl LevelGeomFile {
   /// Steps over a buffer's payload, refusing one that reaches past the chunk holding it.
   fn skip<D: ChunkDataSource>(reader: &mut ChunkReader<D>, size: u64, what: &str) -> XrfResult {
     if size > reader.read_bytes_remain() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected level render geometry buffer claiming {size} bytes of {what}, past the end of its chunk"
       )));
     }

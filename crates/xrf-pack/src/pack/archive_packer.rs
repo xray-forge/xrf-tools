@@ -57,7 +57,7 @@ impl ArchivePacker {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "Destination '{}' is inside the source '{}'. Volumes written into the tree being packed become part of it, so the \
        next run would pack this run's own output. Write them beside the source instead, such as a 'db' directory next \
        to 'gamedata'.",
@@ -131,7 +131,7 @@ impl ArchivePacker {
     // xrCompress refuses an empty file list too. Saying so here beats leaving the caller to puzzle out
     // a complaint from the codec about an empty descriptor table.
     if source.names.get_files().is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Nothing to pack from '{}': {} file(s) matched, {} skipped by the configured rules",
         format_path(&config.source),
         source.names.get_files().len(),
@@ -320,7 +320,7 @@ impl ArchivePacker {
       })
       .collect();
 
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Destination '{}' already holds {} volume(s) of the archive set '{}': {}. Packing replaces them and cannot put \
        them back if it fails partway, so publishing over them has to be asked for.",
       format_path(&config.destination),

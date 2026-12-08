@@ -137,7 +137,7 @@ impl ArchiveVolumeArguments {
     // Asked here as well as in the configuration, so the refusal can name the flag that lifts it. The configuration
     // refuses the same size regardless; this is the surface's own wording, not its own rule.
     if size > ArchiveVolumeSettings::VOLUME_SIZE_MAX && !is_oversized_allowed {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Volume size {} is past the {} MB the engine mounts. Pass --oversized-volumes to publish volumes only a fork \
          that raised XRP_MAX_SIZE can open.",
         xrf_units::format_bytes(size),

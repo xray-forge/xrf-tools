@@ -80,7 +80,7 @@ pub struct OgfFile {
 impl OgfFile {
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "OGF file was not read: {}, error: {}",
         format_path(path.as_ref()),
         error

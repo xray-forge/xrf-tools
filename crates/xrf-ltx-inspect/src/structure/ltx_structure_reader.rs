@@ -30,7 +30,7 @@ impl LtxStructureReader {
     let document: Arc<LtxDocument> = match source.read_document(path) {
       Ok(Some(document)) => document,
       Ok(None) => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Failed to read ltx structure, '{path}' is not in scope"
         )));
       }

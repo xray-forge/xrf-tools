@@ -189,7 +189,7 @@ impl EditableMesh {
     if let Some(stored) = points.point_faces
       && stored != mesh.get_point_faces()?
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Mesh '{}' stores point face lists its faces do not give, which writing them back could not reproduce",
         mesh.name
       )));
@@ -311,7 +311,7 @@ impl EditableMesh {
         point_faces
           .get_mut(corner.point as usize)
           .ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Mesh '{}' face {index} names point {} of {}",
               self.name,
               corner.point,
@@ -365,7 +365,7 @@ impl EditableMesh {
       if let Some(count) = count
         && count != self.faces.len()
       {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Mesh '{}' holds {count} {label} for {} faces, one per face",
           self.name,
           self.faces.len()
@@ -383,7 +383,7 @@ impl EditableMesh {
     let size: u64 = chunk.read_bytes_remain();
 
     if !size.is_multiple_of(TRIPLE_SIZE) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected corner normals chunk of {size} bytes, which does not divide into {TRIPLE_SIZE} byte triples"
       )));
     }
@@ -403,7 +403,7 @@ impl EditableMesh {
     let size: u64 = chunk.read_bytes_remain();
 
     if !size.is_multiple_of(4) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected smoothing group chunk of {size} bytes, which does not divide into 4 byte masks"
       )));
     }

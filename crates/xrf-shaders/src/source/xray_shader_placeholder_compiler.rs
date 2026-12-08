@@ -7,7 +7,7 @@ pub struct XrayShaderPlaceholderCompiler;
 
 impl XrayShaderCompiler for XrayShaderPlaceholderCompiler {
   fn compile(&self, _shader: &XrayShader, renderer: ShaderRenderer) -> XrfResult {
-    Err(XrfError::new_unsupported_error(format!(
+    Err(XrfError::unsupported(format!(
       "{} shader compilation is not implemented",
       renderer.display_name()
     )))

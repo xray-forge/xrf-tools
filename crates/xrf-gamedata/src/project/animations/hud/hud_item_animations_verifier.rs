@@ -150,9 +150,7 @@ impl<'a> HudItemAnimationsVerifier<'a> {
       .ogf(visual)?
       .map(|location| location.get_logical_path().to_string())
     else {
-      return Err(XrfError::new_not_found_error(format!(
-        "Visual '{visual}' was not found"
-      )));
+      return Err(XrfError::not_found(format!("Visual '{visual}' was not found")));
     };
 
     GamedataVisualMotions::read_all(self.project, &visual_path, &self.options.job)

@@ -40,7 +40,7 @@ impl MotionKeys {
     let frames: usize = translations.len();
 
     if frames == 0 || rotations.len() != frames {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A bone's motion keys take a rotation and a translation each frame, not {} and {frames}",
         rotations.len()
       )));

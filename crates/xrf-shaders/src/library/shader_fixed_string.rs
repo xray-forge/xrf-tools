@@ -17,9 +17,7 @@ pub(crate) fn read_shader_fixed_string<D: ChunkDataSource>(
 ) -> XrfResult<String> {
   let bytes: Vec<u8> = reader.read_bytes(size)?;
   let Some(end) = bytes.iter().position(|byte| *byte == 0) else {
-    return Err(XrfError::new_invalid_error(format!(
-      "Shader {what} is not null terminated"
-    )));
+    return Err(XrfError::invalid(format!("Shader {what} is not null terminated")));
   };
 
   Ok(XrayEncoding::WINDOWS_1251.decode_field(&bytes[..end])?)
@@ -34,7 +32,7 @@ pub(crate) fn write_shader_fixed_string(writer: &mut ChunkWriter, value: &str, s
   let bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(value)?;
 
   if bytes.len() >= size {
-    return Err(XrfError::new_invalid_error(format!(
+    return Err(XrfError::invalid(format!(
       "Shader {what} '{value}' does not fit in {size} bytes"
     )));
   }

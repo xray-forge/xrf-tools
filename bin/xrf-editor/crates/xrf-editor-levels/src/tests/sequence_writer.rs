@@ -131,7 +131,7 @@ fn refuses_a_sample_out_of_order_and_a_sequence_that_stopped() {
 
   events
     .send(SequenceEvent::Stopped {
-      error: XrfError::new_invalid_error("gone"),
+      error: XrfError::invalid("gone"),
     })
     .expect("the writer to listen");
 
@@ -151,7 +151,7 @@ fn removes_the_folder_of_a_sequence_that_fails_after_writing_frames() {
   send_sample(&events, None, 40, SequenceGbufferFlags::MOVED);
   events
     .send(SequenceEvent::Stopped {
-      error: XrfError::new_invalid_error("gone"),
+      error: XrfError::invalid("gone"),
     })
     .expect("the writer to listen");
 
@@ -204,7 +204,7 @@ fn removes_the_folder_of_a_sequence_that_fails_while_writing_its_video() {
     .expect("the writer to listen");
   events
     .send(SequenceEvent::Stopped {
-      error: XrfError::new_invalid_error("gone"),
+      error: XrfError::invalid("gone"),
     })
     .expect("the writer to listen");
 

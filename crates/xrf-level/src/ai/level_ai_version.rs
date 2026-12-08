@@ -38,7 +38,7 @@ impl LevelAiVersion {
       11 => Ok(Self::Borsht),
       12 => Ok(Self::BorshtBig),
       13 => Ok(Self::Skyloader),
-      _ => Err(XrfError::new_unsupported_error(format!(
+      _ => Err(XrfError::unsupported(format!(
         "Unexpected level AI-map version {version}, the engine loads versions 8 to 13"
       ))),
     }

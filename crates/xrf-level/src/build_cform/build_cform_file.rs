@@ -46,7 +46,7 @@ impl BuildCformFile {
   /// Returns an error when the file cannot be opened, or is not a compiler collision form this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Build collision form was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -84,7 +84,7 @@ impl BuildCformFile {
       .iter()
       .find(|chunk| chunk.id != Self::GEOMETRY_CHUNK_ID && chunk.id != Self::RAYCAST_FACES_CHUNK_ID)
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Build collision form carries chunk {}, which the compilers never write",
         chunk.id
       )));
@@ -94,7 +94,7 @@ impl BuildCformFile {
     let header: LevelCformHeader = geometry.read_xr()?;
 
     if header.version != Self::CURRENT_VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Build collision form version {} is not {}, the one the compilers read",
         header.version,
         Self::CURRENT_VERSION
@@ -192,7 +192,7 @@ impl BuildCformFile {
       .iter()
       .find(|face| face.vertices.iter().any(|index| *index as usize >= self.vertices.len()))
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A build collision form face names vertex {:?} of {}",
         face.vertices,
         self.vertices.len()
@@ -200,7 +200,7 @@ impl BuildCformFile {
     }
 
     if self.raycast_faces.len() != self.faces.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Build collision form holds {} raycast records for {} faces",
         self.raycast_faces.len(),
         self.faces.len()

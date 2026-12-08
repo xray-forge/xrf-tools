@@ -41,7 +41,7 @@ impl LevelWayConversion {
         for link in &way.links {
           let (from, to) = (usize::from(link.from), usize::from(link.to));
           let point: &mut EditableWayPoint = points.get_mut(from).ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Patrol path '{}' links from point {from} of {}",
               way.name,
               way.points.len()
@@ -86,7 +86,7 @@ impl LevelWayConversion {
 
         let index = |index: usize| {
           u16::try_from(index).map_err(|_| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Way '{}' point {index} is past what a patrol path counts",
               way.object.name
             ))

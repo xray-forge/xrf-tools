@@ -33,7 +33,7 @@ impl ParticlesGroupsChunk {
   /// Returns an error when a group already has its name.
   pub fn insert(&mut self, group: ParticleGroup) -> XrfResult {
     match self.groups.binary_search_by(|it| it.name.cmp(&group.name)) {
-      Ok(_) => Err(XrfError::new_invalid_error(format!(
+      Ok(_) => Err(XrfError::invalid(format!(
         "Particle group '{}' is already defined",
         group.name
       ))),

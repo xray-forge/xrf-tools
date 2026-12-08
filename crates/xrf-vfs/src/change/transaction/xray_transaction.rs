@@ -117,7 +117,7 @@ impl XrayTransaction {
 
     match moved.iter().min() {
       None => Ok(()),
-      Some(first) => Err(XrfError::new_invalid_error(format!(
+      Some(first) => Err(XrfError::invalid(format!(
         "refusing a stale change: {} input(s) changed since they were read, {first} first",
         moved.len()
       ))),

@@ -117,7 +117,7 @@ impl GeometryHierarchy {
       for side in [portal.sector_front, portal.sector_back] {
         sectors
           .get_mut(usize::from(side))
-          .ok_or_else(|| XrfError::new_invalid_error(format!("Portal {index} faces sector {side} of {sector_count}")))?
+          .ok_or_else(|| XrfError::invalid(format!("Portal {index} faces sector {side} of {sector_count}")))?
           .portals
           .push(number);
       }
@@ -127,7 +127,7 @@ impl GeometryHierarchy {
       sector.portals.sort_unstable();
 
       if sector.portals.windows(2).any(|pair| pair[0] == pair[1]) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Sector {index} is on both sides of a portal"
         )));
       }
@@ -232,7 +232,7 @@ impl GeometryHierarchy {
       None => (0..nodes.len())
         .find(|index| nodes[*index].sector == sector && !is_connected[*index])
         .map(|index| index as u32)
-        .ok_or_else(|| XrfError::new_invalid_error(format!("Sector {sector} holds no visual"))),
+        .ok_or_else(|| XrfError::invalid(format!("Sector {sector} holds no visual"))),
     }
   }
 

@@ -36,7 +36,7 @@ impl LevelGraphPart {
 
       SpawnFile::read_level_graph_from_chunks(&chunks, &level)
         .map(Arc::new)
-        .map_err(|error| XrfError::new_invalid_error(format!("Failed to read the graph of '{path}': {error}")))
+        .map_err(|error| XrfError::invalid(format!("Failed to read the graph of '{path}': {error}")))
     })
   }
 }

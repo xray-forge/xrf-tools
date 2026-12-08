@@ -51,8 +51,8 @@ impl MeshAssembler {
       surface_faces[layout.get_surface(face.surface, face.is_two_sided)].push(face_number);
     }
 
-    let bounds: Aabb = Aabb::from_points(&welded.points)
-      .ok_or_else(|| XrfError::new_invalid_error("A decompiled mesh has no points"))?;
+    let bounds: Aabb =
+      Aabb::from_points(&welded.points).ok_or_else(|| XrfError::invalid("A decompiled mesh has no points"))?;
 
     Ok(AssembledMesh {
       mesh: EditableMesh {

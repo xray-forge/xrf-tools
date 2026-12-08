@@ -37,7 +37,7 @@ impl GeometryRayModel {
     shaders: &CompilerShaders,
   ) -> XrfResult<BuildCformFile> {
     if normals.faces.len() != mesh.faces.len() || coordinates.faces.len() != mesh.faces.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The smoothing split holds {} faces and the base coordinates {} of the mesh's {}",
         normals.faces.len(),
         coordinates.faces.len(),

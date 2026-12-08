@@ -332,13 +332,13 @@ impl XrayArchiveSource {
               Some(_) => {
                 return Self::skip(
                   descriptor,
-                  &XrfError::new_invalid_error(format!("it registers at the gamedata directory '{registered}' itself")),
+                  &XrfError::invalid(format!("it registers at the gamedata directory '{registered}' itself")),
                 );
               }
               None if !ArchiveDataRoot::is_spelled(&registered) => {
                 return Self::skip(
                   descriptor,
-                  &XrfError::new_invalid_error(format!("it registers at '{registered}', which no lookup spells")),
+                  &XrfError::invalid(format!("it registers at '{registered}', which no lookup spells")),
                 );
               }
               None => {
@@ -446,7 +446,7 @@ impl XrayAssetSource for XrayArchiveSource {
   fn read(&self, path: &str) -> XrfResult<Vec<u8>> {
     let Some(entry) = self.entries.get(path) else {
       // Absent, not unreadable: the distinction lets a caller fall back rather than fail.
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "no archive entry '{path}' in {}",
         self.label
       )));

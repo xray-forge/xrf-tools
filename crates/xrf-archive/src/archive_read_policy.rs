@@ -54,13 +54,13 @@ impl ArchiveReadPolicy {
   /// Returns an invalid error when the extension is not one this policy reads as text, or the file exceeds its limit.
   pub fn assert_can_read_as_text(&self, filename: &str, size: u32) -> XrfResult {
     if !self.is_text_file(filename) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "File '{filename}' cannot be read, file extension is not allowed to be read"
       )));
     }
 
     if size > self.maximum_text_size {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "File '{filename}' is too big to be read - {size}, {} is maximum allowed",
         self.maximum_text_size
       )));

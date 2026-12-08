@@ -51,7 +51,7 @@ impl EditableVMap {
     if is_consistent {
       Ok(())
     } else {
-      Err(XrfError::new_invalid_error(format!(
+      Err(XrfError::invalid(format!(
         "Vertex map '{}' holds {} values, {count} vertex indices and {:?} polygon indices, which no one count describes",
         self.name,
         self.values.len(),
@@ -73,7 +73,7 @@ impl ChunkReadWrite for EditableVMap {
       0 => false,
       1 => true,
       other => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Unexpected polygon map mark {other} on vertex map '{name}', the editor stores 0 or 1"
         )));
       }

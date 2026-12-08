@@ -67,7 +67,7 @@ impl ChunkReadWrite for OgfDescriptionChunk {
       }
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "Unexpected ogf description of {size} bytes, which neither 32-bit nor 64-bit times read whole"
     )))
   }
@@ -75,9 +75,10 @@ impl ChunkReadWrite for OgfDescriptionChunk {
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let time = |writer: &mut ChunkWriter, value: u64| -> XrfResult {
       match self.time_width {
-        OgfDescriptionTimeWidth::Narrow => writer.write_u32(u32::try_from(value).map_err(|_| {
-          XrfError::new_invalid_error(format!("Time {value} does not fit the description's 32-bit times"))
-        })?)?,
+        OgfDescriptionTimeWidth::Narrow => writer.write_u32(
+          u32::try_from(value)
+            .map_err(|_| XrfError::invalid(format!("Time {value} does not fit the description's 32-bit times")))?,
+        )?,
         OgfDescriptionTimeWidth::Wide => writer.write_u64(value)?,
       }
 

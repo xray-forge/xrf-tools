@@ -17,7 +17,7 @@ impl CropTextureProcessor {
     if options.x.saturating_add(options.width) > image.width()
       || options.y.saturating_add(options.height) > image.height()
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Region {}:{} {}x{} does not fit in source {} which is {}x{}",
         options.x,
         options.y,

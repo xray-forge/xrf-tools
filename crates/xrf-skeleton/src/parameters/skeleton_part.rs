@@ -34,17 +34,11 @@ impl ChunkReadWriteList for SkeletonPart {
     let mut parts: Vec<Self> = reader.reserve_declared(count.into(), Self::MIN_SERIALIZED_SIZE, "skeleton parts")?;
 
     for _ in 0..count {
-      parts.push(
-        Self::read(reader)
-          .map_err(|error| XrfError::new_invalid_error(format!("Failed to read skeleton part: {error}")))?,
-      );
+      parts
+        .push(Self::read(reader).map_err(|error| XrfError::invalid(format!("Failed to read skeleton part: {error}")))?);
     }
 
-    XrfError::ensure_length(
-      &parts,
-      count as usize,
-      "Expected correct count of skeleton parts to be read",
-    )?;
+    XrfError::ensure_length(&parts, count as usize, "Skeleton parts")?;
 
     Ok(parts)
   }
@@ -55,7 +49,7 @@ impl ChunkReadWriteList for SkeletonPart {
     for part in parts {
       part
         .write(writer)
-        .map_err(|error| XrfError::new_serialization_error(format!("Failed to write skeleton part: {error}")))?;
+        .map_err(|error| XrfError::serialization(format!("Failed to write skeleton part: {error}")))?;
     }
 
     Ok(())

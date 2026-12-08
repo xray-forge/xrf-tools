@@ -61,7 +61,7 @@ impl ObjectCompiler {
     };
 
     StagedFile::write_creating_directories(&request.destination, &compiled.bytes).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("{} was not written: {error}", format_path(&request.destination)),
         error.kind(),
       )

@@ -45,7 +45,7 @@ impl ExternManifest {
     let content: String = self.render(format, line_endings)?;
 
     StagedFile::write_creating_directories(path, content.as_bytes()).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!(
           "Failed to write the extern artifact to '{}': {error}",
           format_path(path)
@@ -67,7 +67,7 @@ impl ExternManifest {
     let is_current: bool = match format {
       ExternFormat::Json => {
         let written: Self = serde_json::from_str(&existing).map_err(|error| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Cannot parse '{}' as an extern JSON manifest: {error}",
             format_path(path)
           ))
@@ -83,7 +83,7 @@ impl ExternManifest {
     if is_current {
       Ok(())
     } else {
-      Err(XrfError::new_invalid_error(format!(
+      Err(XrfError::invalid(format!(
         "Extern {} artifact '{}' does not match the parsed declarations.",
         format.get_label(),
         format_path(path)

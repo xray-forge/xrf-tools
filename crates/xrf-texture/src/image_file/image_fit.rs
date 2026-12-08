@@ -50,7 +50,7 @@ impl ImageFit {
     let mut centered: ImageBuffer<Rgba<u8>, Vec<u8>> = RgbaImage::new(width, height);
 
     if rescaled_width > width || rescaled_height > height {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected size {rescaled_width}x{rescaled_height} over {width}x{height} when rescaling"
       )));
     }

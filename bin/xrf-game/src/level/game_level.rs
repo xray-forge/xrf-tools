@@ -33,7 +33,7 @@ impl GameLevel {
     let levels: Vec<String> = tree.list_levels()?;
 
     if !levels.iter().any(|level| level == name) {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "the tree has no level '{name}': it has {}",
         levels.join(", ")
       )));

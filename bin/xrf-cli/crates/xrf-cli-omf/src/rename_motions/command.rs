@@ -112,7 +112,7 @@ impl RenameMotionsCommand {
 
     if renamed_count == 0 {
       return Err(
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Refused to rename {}, no motion matched the provided map",
           format_path(path)
         ))
@@ -149,14 +149,14 @@ impl RenameMotionsCommand {
   /// Read the old name to new name map from provided JSON file.
   fn read_map(map_path: &Path) -> XrfResult<HashMap<String, String>> {
     let content: String = fs::read_to_string(map_path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Motions rename map was not read: {}, error: {error}",
         format_path(map_path)
       ))
     })?;
 
     serde_json::from_str(&content).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Motions rename map is not a valid JSON object of string to string: {}, error: {error}",
         format_path(map_path)
       ))
@@ -172,7 +172,7 @@ impl RenameMotionsCommand {
       .collect();
 
     if !uncovered.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Refused to rename {} in strict mode, {} motions are missing from the map: {}",
         format_path(path),
         uncovered.len(),

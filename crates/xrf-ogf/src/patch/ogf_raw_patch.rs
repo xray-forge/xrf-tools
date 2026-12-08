@@ -15,7 +15,7 @@ impl OgfRawPatch {
   /// The whole source, read once for every view a patch takes of it.
   pub(crate) fn read_source(source: &Path) -> XrfResult<Vec<u8>> {
     fs::read(source).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("OGF file was not read: {}, error: {error}", format_path(source)),
         error.kind(),
       )
@@ -32,7 +32,7 @@ impl OgfRawPatch {
     let expected: Vec<u8> = OgfNormalization::normalize_bytes(original)?;
 
     if reverted != expected {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Refused to patch {}, {} did not reproduce the source file, {} bytes original, {} bytes expected and {} bytes rewritten",
         format_path(source),
         identity,

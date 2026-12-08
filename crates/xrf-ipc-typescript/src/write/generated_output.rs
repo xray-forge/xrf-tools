@@ -45,7 +45,7 @@ impl GeneratedOutput {
 
   /// A failed filesystem step on the generated tree, naming the action and the path it was taken on.
   pub(crate) fn describe_io(action: &str, path: &Path, error: &IoError) -> XrfError {
-    XrfError::new_io_error(
+    XrfError::io(
       format!("Failed to {action} {}: {error}", format_path(path)),
       error.kind(),
     )

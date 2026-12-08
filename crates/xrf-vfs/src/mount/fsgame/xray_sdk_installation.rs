@@ -41,7 +41,7 @@ impl XraySdkInstallation {
   pub fn read(directory: impl AsRef<Path>) -> XrfResult<Self> {
     let directory: &Path = directory.as_ref();
     let path: PathBuf = Self::find(directory).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "{} holds no {}, the layout the SDK's editors read",
         format_path(directory),
         Self::FILE_NAME
@@ -86,7 +86,7 @@ impl XraySdkInstallation {
       .components()
       .map(|component| {
         component.as_os_str().to_str().ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "{alias} lies under rawdata at {}, a path that is not Unicode",
             format_path(&directory)
           ))
@@ -105,7 +105,7 @@ impl XraySdkInstallation {
   /// Returns an error when the layout declares no rawdata it can resolve.
   pub fn to_rawdata_search_plan(&self) -> XrfResult<XraySearchPlan> {
     let rawdata: PathBuf = self.get_rawdata_root().ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "SDK layout at {} declares no {} it can resolve",
         format_path(self.file.get_root()),
         Self::RAWDATA_ALIAS

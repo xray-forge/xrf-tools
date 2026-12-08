@@ -35,21 +35,21 @@ impl CubeAssembly {
     let (side, _): (u32, u32) = face.get_drawn_size();
 
     if face.size != self.size {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A cubemap of {} pixel faces was handed a face of {}",
         self.size, face.size
       )));
     }
 
     if (drawn.width, drawn.height) != (side, side) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A cubemap's face came back {} by {} pixels, not the {side} square it was drawn at",
         drawn.width, drawn.height
       )));
     }
 
     let drawn: RgbaImage = RgbaImage::from_raw(side, side, drawn.pixels)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("A cubemap's face's pixels do not fill {side} square")))?;
+      .ok_or_else(|| XrfError::invalid(format!("A cubemap's face's pixels do not fill {side} square")))?;
     let mut reduced: RgbaImage = if face.supersampling > 1 {
       imageops::resize(&drawn, face.size, face.size, FilterType::Lanczos3)
     } else {
@@ -86,7 +86,7 @@ impl CubeAssembly {
     let size: u32 = cross.width() / 4;
 
     if size == 0 || cross.width() != size * 4 || cross.height() != size * 3 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A cubemap's cross is four faces across and three down, not {} by {} pixels",
         cross.width(),
         cross.height()

@@ -119,15 +119,13 @@ impl IpcBindingsGenerator {
           CommandTypescript::collecting(Arc::clone(&collected)),
           Self::module_path(commands, surface.name),
         )
-        .map_err(|error| {
-          XrfError::new_serialization_error(format!("Failed to export {} commands: {error}", surface.name))
-        })?;
+        .map_err(|error| XrfError::serialization(format!("Failed to export {} commands: {error}", surface.name)))?;
     }
 
     // Each exporter is consumed by its export, so by now this is the one holder left.
     Arc::try_unwrap(collected)
       .map(|collected| collected.into_inner().unwrap_or_else(PoisonError::into_inner))
-      .map_err(|_| XrfError::new_internal_error("An exporter still holds the collected commands"))
+      .map_err(|_| XrfError::internal("An exporter still holds the collected commands"))
   }
 
   /// Fails when two surfaces carry one name: both would write one command module, and the commands exported second
@@ -137,7 +135,7 @@ impl IpcBindingsGenerator {
 
     for surface in surfaces {
       if !names.insert(surface.name) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Two command surfaces are named `{}`",
           surface.name
         )));

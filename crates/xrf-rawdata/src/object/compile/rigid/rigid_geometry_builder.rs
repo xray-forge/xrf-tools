@@ -43,7 +43,7 @@ impl RigidGeometryBuilder {
     let meshes: &[EditableMesh] = object.meshes.as_deref().unwrap_or_default();
     let surfaces: &[EditableSurface] = object.surfaces.as_deref().unwrap_or_default();
     let Some(bounds) = ObjectBounds::of(meshes) else {
-      return Err(XrfError::new_invalid_error("A static object holds no mesh to export"));
+      return Err(XrfError::invalid("A static object holds no mesh to export"));
     };
     let mut builder: Self = Self {
       splits: Vec::new(),

@@ -31,7 +31,7 @@ impl BuildPrjName {
     let length: usize = XrayEncoding::WINDOWS_1251.encode(value)?.len();
 
     if length >= size {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Name '{value}' leaves no room for its terminator in {size} bytes"
       )));
     }
@@ -51,7 +51,7 @@ impl BuildPrjName {
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, size: usize) -> XrfResult<Self> {
     let bytes: Vec<u8> = reader.read_bytes(size)?;
     let Some(end) = bytes.iter().position(|byte| *byte == 0) else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A {size}-byte build project name is not null terminated"
       )));
     };
@@ -74,7 +74,7 @@ impl BuildPrjName {
     bytes.extend_from_slice(&self.trailing);
 
     if bytes.len() != size || self.trailing.first() != Some(&0) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Name '{}' and its {} trailing bytes do not fill the {size}-byte field holding it",
         self.value,
         self.trailing.len()

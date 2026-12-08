@@ -37,9 +37,7 @@ impl ArchivePatchWorld {
   pub(crate) fn plan(root: &Path, role: ArchivePatchRole) -> XrfResult<XraySearchPlan> {
     XraySearchPlan::new()
       .with_root_mode(role.to_string(), root, XrayMountMode::Auto)
-      .map_err(|error| {
-        XrfError::new_invalid_error(format!("Cannot read the {role} root '{}': {error}", format_path(root)))
-      })
+      .map_err(|error| XrfError::invalid(format!("Cannot read the {role} root '{}': {error}", format_path(root))))
   }
 
   /// Mounts an already-planned set of sources, named after `root` in anything it has to say.
@@ -55,7 +53,7 @@ impl ArchivePatchWorld {
     };
 
     if world.search.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Nothing mounted from the {role} root '{}'. A comparison needs two worlds, and an empty one would report \
          every file of the other as a difference.",
         world.describe_root()

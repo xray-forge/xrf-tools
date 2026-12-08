@@ -86,7 +86,7 @@ impl MotionExport {
     placement: &Affine3d,
   ) -> XrfResult<SkeletonMotion> {
     if motion.flags & EditableMotion::ROOT_MOVER_FLAG != 0 {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Motion '{}' moves the object through its root, which is not compiled yet",
         motion.name
       )));
@@ -96,14 +96,14 @@ impl MotionExport {
       .ok()
       .filter(|count| (1..=Self::MAX_FRAMES).contains(count))
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Motion '{}' spans frames {} to {}, which no motion's frame count holds",
           motion.name, motion.frame_start, motion.frame_end
         ))
       })?;
 
     if !motion.fps.is_finite() || motion.fps <= 0.0 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Motion '{}' plays at {} frames a second, which times no frame",
         motion.name, motion.fps
       )));
@@ -112,7 +112,7 @@ impl MotionExport {
     let keys: u64 = u64::from(count) * bones.len() as u64;
 
     if keys > Self::MAX_KEYS {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Motion '{}' spans frames {} to {} over {} bones, {keys} keys, past the {} a motion compiles to",
         motion.name,
         motion.frame_start,
@@ -162,7 +162,7 @@ impl MotionExport {
         let mut keys: Vec<K> = Vec::new();
 
         keys.try_reserve_exact(frames as usize).map_err(|error| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Motion '{}' needs {frames} keys for each of {bones} bones, more than can be held: {error}",
             motion.name
           ))
@@ -286,7 +286,7 @@ impl MotionExport {
                   Some(index) if !std::mem::replace(&mut is_placed[index], true) => {
                     Ok((name.clone(), u32::narrow(index, "A bone index")?))
                   }
-                  _ => Err(XrfError::new_invalid_error(format!(
+                  _ => Err(XrfError::invalid(format!(
                     "Bone part '{}' names bone '{name}', which the skeleton lacks or another part holds",
                     part.alias
                   ))),
@@ -297,7 +297,7 @@ impl MotionExport {
           .collect::<XrfResult<_>>()?;
 
         if is_placed.contains(&false) {
-          return Err(XrfError::new_invalid_error(
+          return Err(XrfError::invalid(
             "The bone parts leave a bone in none of them, which the export refuses",
           ));
         }
@@ -312,7 +312,7 @@ impl MotionExport {
     let is_fx: bool = motion.flags & EditableMotion::FX_FLAG != 0;
 
     if !is_fx && motion.bone_or_part != Self::ALL_PARTS && usize::from(motion.bone_or_part) >= parts {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Motion '{}' plays on part {}, past the {parts} the object holds",
         motion.name, motion.bone_or_part
       )));
@@ -322,8 +322,7 @@ impl MotionExport {
       name: motion.name.clone(),
       flags: u32::from(motion.flags),
       bone_or_part: motion.bone_or_part,
-      motion: u16::try_from(index)
-        .map_err(|_| XrfError::new_invalid_error("An object holds more motions than a u16 numbers"))?,
+      motion: u16::try_from(index).map_err(|_| XrfError::invalid("An object holds more motions than a u16 numbers"))?,
       speed: motion.speed,
       power: motion.power,
       accrue: motion.accrue,

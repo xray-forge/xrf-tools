@@ -90,7 +90,7 @@ impl EditableDetailObject {
     let version: u32 = Self::require(version, "version")?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Detail object version {version} is not {}",
         Self::VERSION
       )));
@@ -111,7 +111,7 @@ impl EditableDetailObject {
   /// A chunk `EDetail::Load` asserts on, `what` naming it.
   fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
     value.ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Detail object has no {what} chunk, which the editor asserts on"
       ))
     })

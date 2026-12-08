@@ -22,14 +22,14 @@ impl SpawnCrossTable {
     let count: usize = map.get_node_count();
 
     if nodes.len() > usize::from(u16::MAX) + 1 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A level of {} graph points is past the 65,536 game vertices a cross table names",
         nodes.len()
       )));
     }
 
     if let Some(node) = nodes.iter().find(|node| **node as usize >= count) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A graph point stands on node {node} of a map of {count}"
       )));
     }

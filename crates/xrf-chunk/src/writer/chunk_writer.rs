@@ -78,7 +78,7 @@ impl ChunkWriter {
       .buffer
       .len()
       .checked_add(CHUNK_HEADER_SIZE as usize)
-      .ok_or_else(|| XrfError::new_invalid_error("Framed chunk size exceeds the platform limit"))?;
+      .ok_or_else(|| XrfError::invalid("Framed chunk size exceeds the platform limit"))?;
     let mut framed: Vec<u8> = Vec::with_capacity(capacity);
 
     self.flush_chunk_into(&mut framed, id)?;

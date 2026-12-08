@@ -121,7 +121,7 @@ impl FilterMotionsCommand {
 
     if retained_count == 0 {
       return Err(
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Refused to filter {}, no motion matched the provided filters, {original_count} motions available",
           format_path(path)
         ))

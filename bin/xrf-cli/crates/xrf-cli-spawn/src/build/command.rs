@@ -133,7 +133,7 @@ impl BuildCommand {
       .and_then(|stem| stem.to_str())
       .filter(|stem| !stem.is_empty());
     let Some(name) = name else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "{} names no .spawn file to write",
         format_path(dest)
       )));

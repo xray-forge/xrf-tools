@@ -80,7 +80,7 @@ impl From<IoError> for CommandError {
 
 impl From<serde_json::Error> for CommandError {
   fn from(value: serde_json::Error) -> Self {
-    Self::Execution(XrfError::new_serialization_error(value.to_string()))
+    Self::Execution(XrfError::serialization(value.to_string()))
   }
 }
 
@@ -88,7 +88,7 @@ impl From<serde_json::Error> for CommandError {
 // parsing exits through clap itself before a command runs.
 impl From<clap::Error> for CommandError {
   fn from(value: clap::Error) -> Self {
-    Self::Execution(XrfError::new_invalid_error(value.to_string()))
+    Self::Execution(XrfError::invalid(value.to_string()))
   }
 }
 
@@ -100,14 +100,14 @@ mod tests {
 
   #[test]
   fn classifies_exit_codes() {
-    assert_eq!(CommandError::from(XrfError::new_internal_error("boom")).exit_code(), 1);
+    assert_eq!(CommandError::from(XrfError::internal("boom")).exit_code(), 1);
     assert_eq!(CommandError::new_check_failed(3).exit_code(), 3);
   }
 
   #[test]
   fn renders_the_final_line_per_class() {
     assert_eq!(
-      CommandError::from(XrfError::new_internal_error("boom")).to_string(),
+      CommandError::from(XrfError::internal("boom")).to_string(),
       "Error: Internal error: boom"
     );
     assert_eq!(

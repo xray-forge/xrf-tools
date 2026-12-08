@@ -33,10 +33,10 @@ impl TypeScriptItemRenderer {
 
       emitter
         .emit_module(&module)
-        .map_err(|error| XrfError::new_invalid_error(format!("Failed to render a TypeScript declaration: {error}")))?;
+        .map_err(|error| XrfError::invalid(format!("Failed to render a TypeScript declaration: {error}")))?;
     }
 
     String::from_utf8(buffer)
-      .map_err(|error| XrfError::new_invalid_error(format!("Rendered TypeScript is not valid UTF-8: {error}")))
+      .map_err(|error| XrfError::invalid(format!("Rendered TypeScript is not valid UTF-8: {error}")))
   }
 }

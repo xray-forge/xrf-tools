@@ -38,7 +38,7 @@ impl GameSpawnStart {
       .and_then(|id| spawn.graph.get_levels().iter().find(|level| level.id == id))
       .cloned()
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "the actor of spawn '{name}' stands on no level of its game graph"
         ))
       })?;
@@ -81,7 +81,7 @@ impl GameSpawnStart {
       .find(|(_, record)| record.class == ClsId::SActor)
       .map(|(id, _)| id)
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "spawn '{name}' holds no actor, so the game has no level to start on"
         ))
       })

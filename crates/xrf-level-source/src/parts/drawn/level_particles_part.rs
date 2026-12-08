@@ -144,7 +144,7 @@ impl LevelParticlesPart {
       .read(ParticlesFile::FILE_NAME)
       .and_then(ParticlesFile::read_from_bytes)
       .map(ParticleLibrary::from)
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read '{}': {error}", ParticlesFile::FILE_NAME)))
+      .map_err(|error| XrfError::invalid(format!("Failed to read '{}': {error}", ParticlesFile::FILE_NAME)))
   }
 
   /// Reads the single-player systems the level plants, lifted a centimetre (`CLevel::Load_GameSpecific_After`).

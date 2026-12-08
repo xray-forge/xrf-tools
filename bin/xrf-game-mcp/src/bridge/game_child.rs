@@ -40,17 +40,15 @@ impl GameChild {
       .stdout(Stdio::piped())
       .stderr(Stdio::null())
       .spawn()
-      .map_err(|error| {
-        XrfError::new_io_error(format!("{} cannot start: {error}", executable.display()), error.kind())
-      })?;
+      .map_err(|error| XrfError::io(format!("{} cannot start: {error}", executable.display()), error.kind()))?;
     let output: ChildStdout = child
       .stdout
       .take()
-      .ok_or_else(|| XrfError::new_io_error("the game's output is not piped", ErrorKind::BrokenPipe))?;
+      .ok_or_else(|| XrfError::io("the game's output is not piped", ErrorKind::BrokenPipe))?;
     let input: ChildStdin = child
       .stdin
       .take()
-      .ok_or_else(|| XrfError::new_io_error("the game's input is not piped", ErrorKind::BrokenPipe))?;
+      .ok_or_else(|| XrfError::io("the game's input is not piped", ErrorKind::BrokenPipe))?;
 
     Ok(Self {
       child,

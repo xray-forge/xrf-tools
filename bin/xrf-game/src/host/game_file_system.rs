@@ -122,7 +122,7 @@ impl GameFileSystem {
   /// Returns an error when `name` is no spawn name, or the spawn is missing or its chunks or graph do not read.
   pub fn read_spawn(&self, name: &str) -> XrfResult<GameSpawn> {
     if let Some(reason) = Self::check_spawn_name(name) {
-      return Err(XrfError::new_invalid_error(reason));
+      return Err(XrfError::invalid(reason));
     }
 
     let bytes: Vec<u8> =

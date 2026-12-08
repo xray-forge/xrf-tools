@@ -12,7 +12,7 @@ fn compose(modules: &[(&'static str, &'static str)], entry: &str) -> XrfResult<S
     modules
       .get(name)
       .copied()
-      .ok_or_else(|| XrfError::new_not_found_error(format!("No shader module '{name}'")))
+      .ok_or_else(|| XrfError::not_found(format!("No shader module '{name}'")))
   })
 }
 

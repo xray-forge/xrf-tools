@@ -32,16 +32,14 @@ impl FsgameDeclaration {
   /// Returns an error when the line has no `=` or contains fewer than the three required fields.
   pub fn parse(line: &str) -> XrfResult<Self> {
     let Some((alias, value)) = line.split_once('=') else {
-      return Err(XrfError::new_invalid_error(format!(
-        "fsgame declaration has no '=': {line}"
-      )));
+      return Err(XrfError::invalid(format!("fsgame declaration has no '=': {line}")));
     };
 
     let alias: &str = alias.trim();
     let fields: Vec<&str> = value.split('|').map(str::trim).collect();
 
     if fields.len() < 3 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "fsgame declaration '{alias}' has {} field(s), expected at least 3",
         fields.len()
       )));

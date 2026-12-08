@@ -53,7 +53,7 @@ impl LevelBuildImpostors {
         held
       })
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Multi-use object '{reference}' has an impostor but no mesh to stand it in"
         ))
       })?;
@@ -74,7 +74,7 @@ impl LevelBuildImpostors {
     u16::try_from(self.lods.len() - 1)
       .ok()
       .filter(|index| *index != u16::MAX)
-      .ok_or_else(|| XrfError::new_invalid_error("A build holds more impostors than its u16 indices number"))
+      .ok_or_else(|| XrfError::invalid("A build holds more impostors than its u16 indices number"))
   }
 
   /// The project's `b_lod`s, their coordinates moved into the atlas of their strips, and that atlas encoded; `None`
@@ -100,7 +100,7 @@ impl LevelBuildImpostors {
     .ok_or_else(|| {
       let (width, height) = sizes.largest;
 
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "The {} impostors' strips do not fit an atlas {width} by {height}",
         self.strips.len()
       ))
@@ -130,7 +130,7 @@ impl LevelBuildImpostors {
     let image: RgbaImage = textures.read("Impostor strip", name)?;
 
     if image.dimensions() != (LevelLodStrip::WIDTH, LevelLodStrip::HEIGHT) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Impostor strip '{name}' is {:?}, not {} by {}",
         image.dimensions(),
         LevelLodStrip::WIDTH,

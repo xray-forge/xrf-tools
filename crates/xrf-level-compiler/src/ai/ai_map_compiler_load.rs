@@ -12,7 +12,7 @@ impl AiMapCompiler {
   /// decompressed and normalised again (`Fplane::build`), so both land where xrAI's do.
   pub(crate) fn load(aimap: &BuildAimapFile) -> XrfResult<Vec<AiVertex>> {
     if aimap.version != BuildAimapFile::NARROW_LINKS_VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Build AI map version {} is not the {} xrAI loads",
         aimap.version,
         BuildAimapFile::NARROW_LINKS_VERSION
@@ -20,7 +20,7 @@ impl AiMapCompiler {
     }
 
     if aimap.nodes.is_empty() {
-      return Err(XrfError::new_invalid_error("Build AI map holds no node to compile"));
+      return Err(XrfError::invalid("Build AI map holds no node to compile"));
     }
 
     let (bounds, size) = (&aimap.bounds, aimap.params.patch_size);
@@ -41,7 +41,7 @@ impl AiMapCompiler {
           .iter()
           .find(|link| **link != AiVertex::NO_LINK && **link as usize >= count)
         {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Build AI map node {index} links to node {link}, past the {count} it holds"
           )));
         }

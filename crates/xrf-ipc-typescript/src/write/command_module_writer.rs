@@ -42,7 +42,7 @@ impl CommandModuleWriter {
     let commands: &[SpectaCommand] = &exported.commands;
 
     if commands.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Plugin `{plugin}` exports no typed commands, so {} would declare none",
         format_path(path)
       )));
@@ -368,7 +368,7 @@ impl CommandModuleWriter {
 
     for name in names {
       if !members.insert(PluginSymbols::member(name)) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "{} declares `{name}` twice",
           format_path(path)
         )));

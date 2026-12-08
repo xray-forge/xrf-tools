@@ -41,7 +41,7 @@ impl LevelObjectMotionsPart {
   fn read_recorded(source: &LevelSource, search: &XraySearch, name: &str) -> XrfResult<AnmFile> {
     // todo: Read `.anms` files, several motions of which `Play(true)` plays the first; no shipped spawn names one.
     if !XrayExtension::Anm.matches(name) {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Object motion '{name}' is not an '.anm' file"
       )));
     }
@@ -52,6 +52,6 @@ impl LevelObjectMotionsPart {
     };
 
     AnmFile::read_from_bytes(bytes)
-      .map_err(|error| XrfError::new_invalid_error(format!("Object motion '{name}' cannot be read: {error}")))
+      .map_err(|error| XrfError::invalid(format!("Object motion '{name}' cannot be read: {error}")))
   }
 }

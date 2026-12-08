@@ -74,7 +74,7 @@ impl EditableMeshNormals {
   /// under the older group mask, every edge hard otherwise.
   fn get_face_flags(mesh: &EditableMesh) -> XrfResult<Vec<u32>> {
     match &mesh.smoothing_groups {
-      Some(groups) if groups.len() != mesh.faces.len() => Err(XrfError::new_invalid_error(format!(
+      Some(groups) if groups.len() != mesh.faces.len() => Err(XrfError::invalid(format!(
         "Mesh '{}' holds {} smoothing words for {} faces",
         mesh.name,
         groups.len(),

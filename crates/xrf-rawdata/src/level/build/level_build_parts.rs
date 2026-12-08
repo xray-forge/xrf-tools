@@ -64,7 +64,7 @@ impl LevelBuildParts {
         let material: &GameMtlMaterial = game_materials
           .find_material_by_name(&surface.game_material)
           .ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Object '{}', surface '{}' contain undefined game material.",
               placed.reference, surface.name
             ))
@@ -89,14 +89,15 @@ impl LevelBuildParts {
           let corners = mesh
             .faces
             .get(index)
-            .ok_or_else(|| XrfError::new_invalid_error(format!("Mesh '{}' names face {face}", mesh.name)))?
+            .ok_or_else(|| XrfError::invalid(format!("Mesh '{}' names face {face}", mesh.name)))?
             .corners;
           let mut placed_corners: [Vector3d; 3] = [Vector3d::ZERO; 3];
 
           for (target, corner) in placed_corners.iter_mut().zip(&corners) {
-            *target = matrix.transform_point(mesh.points.get(corner.point as usize).ok_or_else(|| {
-              XrfError::new_invalid_error(format!("Mesh '{}' face {face} names a point it lacks", mesh.name))
-            })?);
+            *target =
+              matrix.transform_point(mesh.points.get(corner.point as usize).ok_or_else(|| {
+                XrfError::invalid(format!("Mesh '{}' face {face} names a point it lacks", mesh.name))
+              })?);
           }
 
           let normals: [Vector3d; 3] = normals[index].map(|normal| {

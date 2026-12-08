@@ -41,6 +41,6 @@ impl fmt::Display for VisualIndexFault {
 
 impl From<VisualIndexFault> for XrfError {
   fn from(fault: VisualIndexFault) -> Self {
-    Self::new_invalid_error(fault.to_string())
+    Self::invalid(fault.to_string())
   }
 }

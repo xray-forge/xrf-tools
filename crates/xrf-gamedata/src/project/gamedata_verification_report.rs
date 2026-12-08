@@ -180,10 +180,7 @@ mod tests {
   fn records_checker_errors_as_findings() {
     let mut result = GamedataVerificationReport::default();
 
-    result.add_check::<TestCheckResult>(
-      GamedataVerificationType::Animations,
-      Err(XrfError::new_internal_error("boom")),
-    );
+    result.add_check::<TestCheckResult>(GamedataVerificationType::Animations, Err(XrfError::internal("boom")));
 
     assert_eq!(result.get_status(), GamedataVerificationStatus::Error);
     assert_eq!(

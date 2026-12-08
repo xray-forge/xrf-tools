@@ -30,7 +30,7 @@ impl LevelGeomSource<xrf_chunk::InMemoryChunkDataSource> {
   /// Returns an error when the file cannot be opened or is not render geometry this reads.
   pub fn open_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::open_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level render geometry was not opened: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -186,7 +186,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     let end: usize = start + usize::from(window.triangles) * 3;
 
     indices.get(start..end).map(|run| Some(run.to_vec())).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "A visual's full-detail window [{start}..{end}) reaches past its {} indices",
         indices.len()
       ))
@@ -202,7 +202,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     visit: impl FnOnce(&[u8]) -> R,
   ) -> XrfResult<R> {
     reader.data.read_at_with(offset, size, visit).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Level render geometry {what} were not read at offset {offset}: {error}"
       ))
     })
@@ -212,7 +212,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
   fn require_range(kind: &str, buffer: u32, base: u32, count: u32, declared: u32) -> XrfResult {
     match base.checked_add(count) {
       Some(end) if end <= declared => Ok(()),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Unexpected level render geometry range [{base}..{base}+{count}) in {kind} buffer {buffer}, \
          which declares {declared}"
       ))),
@@ -221,7 +221,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
 
   /// Refuses a buffer id no buffer answers to.
   fn unknown_buffer(kind: &str, buffer: u32, count: usize) -> XrfError {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Unexpected level render geometry {kind} buffer {buffer}, of {count} the geometry carries"
     ))
   }

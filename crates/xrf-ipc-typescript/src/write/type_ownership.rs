@@ -71,7 +71,7 @@ impl TypeOwnership {
   /// When another module declares the name already.
   pub(crate) fn declare(&mut self, name: String, module: &str) -> XrfResult {
     match self.owners.insert(name.clone(), module.to_string()) {
-      Some(previous) if previous != module => Err(XrfError::new_invalid_error(format!(
+      Some(previous) if previous != module => Err(XrfError::invalid(format!(
         "`{name}` is declared by both `{previous}` and `{module}`"
       ))),
       _ => Ok(()),
@@ -110,7 +110,7 @@ impl TypeOwnership {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "{context} references {:?}, declared outside the workspace. Give them a module before use.",
       referenced.keys().collect::<Vec<_>>()
     )))
@@ -183,7 +183,7 @@ impl TypeOwnership {
     }
 
     if path.iter().any(|visited| visited == module) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Type modules import each other: {} -> {module}",
         path.join(" -> ")
       )));

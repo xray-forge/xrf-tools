@@ -71,7 +71,7 @@ impl ChunkFieldWriter for ChunkWriter {
     let bytes: &mut [u8] = self
       .buffer
       .get_mut(at..at + size_of::<u16>())
-      .ok_or_else(|| XrfError::new_invalid_error(format!("Cannot patch a u16 at {at}, {written} bytes are written")))?;
+      .ok_or_else(|| XrfError::invalid(format!("Cannot patch a u16 at {at}, {written} bytes are written")))?;
 
     XrayBytes::write_u16(bytes, value);
 

@@ -84,7 +84,7 @@ impl RenderLevelSource for VisualRenderSource {
 
 impl WorldLevelSource for VisualRenderSource {
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
-    Err(XrfError::new_not_found_error(format!("A model has no sector {sector}")))
+    Err(XrfError::not_found(format!("A model has no sector {sector}")))
   }
 
   fn read_lights(&self) -> XrfResult<LightsDescription> {
@@ -96,9 +96,7 @@ impl WorldLevelSource for VisualRenderSource {
   }
 
   fn read_weather_cycle(&self, name: &str) -> XrfResult<Vec<WeatherDescriptor>> {
-    Err(XrfError::new_not_found_error(format!(
-      "A model plays no weather '{name}'"
-    )))
+    Err(XrfError::not_found(format!("A model plays no weather '{name}'")))
   }
 
   fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
@@ -157,15 +155,13 @@ impl WorldLevelSource for VisualRenderSource {
 
   fn read_animations(&self, _: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
     let Some(motions) = self.visual.motions.as_ref() else {
-      return Err(XrfError::new_not_found_error(
-        "The open visual carries no bind pose to animate",
-      ));
+      return Err(XrfError::not_found("The open visual carries no bind pose to animate"));
     };
     // Read inside the roots the open used, so the animation files are looked for where the model's own references were.
     let search = self
       .assets
       .search(&self.visual.description.roots)
-      .map_err(XrfError::new_invalid_error)?;
+      .map_err(XrfError::invalid)?;
 
     Ok(Arc::new(
       motions.read_skeleton(&search, &self.visual.description.dependencies)?,

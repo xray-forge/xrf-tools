@@ -21,7 +21,7 @@ impl SequenceSoundTee {
     let mut armed = self.lock();
 
     if armed.is_some() {
-      return Err(XrfError::new_invalid_error("Another sequence records its sound"));
+      return Err(XrfError::invalid("Another sequence records its sound"));
     }
 
     let (sender, frames) = mpsc::channel();

@@ -87,9 +87,9 @@ impl SpawnVisualReader {
     let skeleton: Arc<OgfSkeleton> = self
       .find_asset(name)
       .and_then(|asset| self.search.read_parsed(&asset, OgfSkeleton::read_from_bytes))
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read visual '{name}': {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to read visual '{name}': {error}")))?;
     let motions: VisualMotions = VisualMotions::of_skeleton(&skeleton)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Visual '{name}' carries no bind pose to animate")))?;
+      .ok_or_else(|| XrfError::not_found(format!("Visual '{name}' carries no bind pose to animate")))?;
     let dependencies: VisualDependencies = VisualDependencies::resolve_motions(&skeleton, &self.search);
 
     motions.read_skeleton(&self.search, &dependencies)
@@ -112,12 +112,12 @@ impl SpawnVisualReader {
     let search: &XraySearch = &self.search;
     let file: Arc<OgfFile> = self
       .read_file(name)
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read visual '{name}': {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to read visual '{name}': {error}")))?;
     let package: VisualPackage = VisualPacker::pack(&file);
 
     // Drawn as nothing, it would stand where its spawn point's icon is: a load failure says why instead.
     if package.description.computed_bounds.is_none() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Visual '{name}' packs no geometry: {}",
         Self::describe_skips(&package)
       )));
@@ -166,7 +166,7 @@ impl SpawnVisualReader {
         .search
         .resolve(XrayAssetType::Ogf, name)?
         .into_asset()
-        .ok_or_else(|| XrfError::new_invalid_error(format!("'{name}' resolves to no model in the mounted roots"))),
+        .ok_or_else(|| XrfError::invalid(format!("'{name}' resolves to no model in the mounted roots"))),
     }
   }
 

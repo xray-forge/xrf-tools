@@ -17,7 +17,7 @@ impl GeometryMesh {
     let smoothing: &[u32] = model.smoothing_groups.as_deref().unwrap_or_default();
 
     if smoothing.len() != model.faces.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Multi-use model {} has {} smoothing flags for {} faces",
         model.name,
         smoothing.len(),
@@ -31,7 +31,7 @@ impl GeometryMesh {
         .iter()
         .any(|vertex| *vertex as usize >= model.vertices.len())
     }) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Multi-use model {} face {number} names vertex {:?} of {}",
         model.name,
         face.vertices,
@@ -41,7 +41,7 @@ impl GeometryMesh {
 
     Ok(Self {
       bounds: Aabb::from_points(&model.vertices)
-        .ok_or_else(|| XrfError::new_invalid_error(format!("Multi-use model {} has no vertex", model.name)))?,
+        .ok_or_else(|| XrfError::invalid(format!("Multi-use model {} has no vertex", model.name)))?,
       vertices: model.vertices.clone(),
       faces: model
         .faces

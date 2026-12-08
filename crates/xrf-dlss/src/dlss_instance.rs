@@ -138,7 +138,7 @@ impl DlssInstance {
         })),
       )
     }
-    .map_err(|error| xrf_error::XrfError::new_internal_error(error.to_string()))?;
+    .map_err(|error| xrf_error::XrfError::internal(error.to_string()))?;
     let is_supported: bool = is_supported?;
 
     Ok(Self {
@@ -155,7 +155,7 @@ impl DlssInstance {
     adapter: &wgpu::Adapter,
     descriptor: &wgpu::DeviceDescriptor<'_>,
   ) -> xrf_error::XrfResult<(wgpu::Device, wgpu::Queue, bool)> {
-    let failed = |error: String| xrf_error::XrfError::new_internal_error(error);
+    let failed = |error: String| xrf_error::XrfError::internal(error);
     // SAFETY: the raw adapter is used only to open a device for wgpu to adopt below.
     let hal = unsafe { adapter.as_hal::<wgpu::hal::api::Vulkan>() }
       .ok_or_else(|| failed("the adapter is not a Vulkan one".to_string()))?;

@@ -56,7 +56,7 @@ impl GenericCommand for InspectCommand {
 
     if report.effect.is_none() && report.group.is_none() {
       return Err(
-        XrfError::new_not_found_error(format!(
+        XrfError::not_found(format!(
           "No effect or group '{name}' in {}{}",
           format_path(InputArgument::of(matches)),
           Self::describe_suggestions(&file, name)

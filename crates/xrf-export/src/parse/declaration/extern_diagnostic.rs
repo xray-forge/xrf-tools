@@ -41,7 +41,7 @@ impl<'a> ExternDiagnostic<'a> {
 
   /// A declaration that cannot be read, placed where it goes wrong.
   pub(crate) fn invalid_at(&self, position: BytePos, reason: &str) -> XrfError {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Invalid extern declaration at {}: {reason}.",
       self.location(position)
     ))

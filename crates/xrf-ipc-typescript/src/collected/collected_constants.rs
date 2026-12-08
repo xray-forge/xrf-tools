@@ -34,7 +34,7 @@ impl CollectedConstants {
 
     for constant in constants {
       let module: String = type_modules.module_of(constant.module_path).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Constant `{}` is declared in `{}`, outside the workspace, and has no module to live in",
           constant.name, constant.module_path
         ))
@@ -53,7 +53,7 @@ impl CollectedConstants {
         if let [(first, _), (second, _)] = pair
           && first.name == second.name
         {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Constant `{}` is exported twice into {module}, from `{}` and `{}`",
             first.name, first.module_path, second.module_path
           )));

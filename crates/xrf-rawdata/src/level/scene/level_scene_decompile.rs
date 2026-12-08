@@ -51,7 +51,7 @@ impl LevelSceneDecompile {
 
     for path in paths {
       let below: &Path = path.strip_prefix(root).map_err(|_| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "{} does not lie below {}",
           format_path(path),
           format_path(root)
@@ -319,7 +319,7 @@ impl LevelSceneDecompile {
 
     match relative {
       Some(relative) => HostRelativePath::new_file(relative, "Decompiled file"),
-      None => Err(XrfError::new_invalid_error(format!(
+      None => Err(XrfError::invalid(format!(
         "{} does not lie below {}",
         format_path(path),
         format_path(destination.get_root())
@@ -344,6 +344,6 @@ impl LevelSceneDecompile {
     let path: PathBuf = destination.prepare_file(&relative)?;
 
     StagedFile::write(&path, bytes)
-      .map_err(|error| XrfError::new_io_error(format!("{} was not written: {error}", format_path(&path)), error.kind()))
+      .map_err(|error| XrfError::io(format!("{} was not written: {error}", format_path(&path)), error.kind()))
   }
 }

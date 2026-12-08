@@ -105,7 +105,7 @@ impl<'a> ArchiveVolumeWriter<'a> {
     self.make_room_for(&entry.name, payload.len() as u64, name.get_row_size())?;
 
     let offset: u32 = u32::try_from(self.position).map_err(|_| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Volume grew past {} bytes, which an entry offset cannot address",
         u32::MAX
       ))
@@ -186,7 +186,7 @@ impl<'a> ArchiveVolumeWriter<'a> {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "File '{entry_name}' needs a volume of {} bytes to itself, past the configured maximum volume size of {} bytes",
       self.get_projected_size(payload_size, row_size),
       self.layout.get_maximum()

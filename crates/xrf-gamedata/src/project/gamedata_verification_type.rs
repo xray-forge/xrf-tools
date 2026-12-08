@@ -158,7 +158,7 @@ impl FromStr for GamedataVerificationType {
     Self::ALL
       .into_iter()
       .find(|verification_type| verification_type.to_string() == string)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("Unexpected verification type '{string}' provided")))
+      .ok_or_else(|| XrfError::invalid(format!("Unexpected verification type '{string}' provided")))
   }
 }
 

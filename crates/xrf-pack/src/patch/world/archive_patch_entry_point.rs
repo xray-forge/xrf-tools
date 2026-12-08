@@ -29,7 +29,7 @@ impl ArchivePatchEntryPoint {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "{} {role} volume(s) do not register at '{}\\{}\\': {}. A patch is one volume set declaring one entry point, so \
        entries registering elsewhere would be compared against the wrong file and overridden at the wrong path.",
       wrong.len(),

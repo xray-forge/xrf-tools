@@ -28,13 +28,13 @@ impl<'a> LzhufEncoder<'a> {
   /// header.
   pub fn compress(source: &[u8]) -> XrfResult<Vec<u8>> {
     if source.is_empty() {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "LZHUF cannot code an empty source, which no X-Ray decoder accepts".to_string(),
       ));
     }
 
     let Ok(declared_size) = u32::try_from(source.len()) else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "LZHUF source of {} byte(s) exceeds the size the header can declare",
         source.len()
       )));
@@ -97,14 +97,14 @@ impl<'a> LzhufEncoder<'a> {
       .and_then(|length| u16::try_from(length).ok())
       .map(|length| MATCH_CODE_BASE + length)
     else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "LZHUF match of {} byte(s) has no command code",
         found.length
       )));
     };
 
     let Ok(distance) = u16::try_from(found.distance) else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "LZHUF match distance {} does not fit the window",
         found.distance
       )));

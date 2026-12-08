@@ -34,6 +34,6 @@ impl XmlParseOptions {
         ..roxmltree::ParsingOptions::default()
       },
     )
-    .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse XML: {error}")))
+    .map_err(|error| XrfError::invalid(format!("Failed to parse XML: {error}")))
   }
 }

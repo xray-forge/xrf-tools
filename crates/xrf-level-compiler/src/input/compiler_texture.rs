@@ -68,7 +68,7 @@ impl CompilerTexture {
       let has_image: bool = (has_alpha || is_implicitly_lit) && !name.starts_with(Self::LOD_FOLDER);
       let [width, height] = if has_image {
         let image: PathBuf = CompilerTextures::find(roots, &name, "dds")?.ok_or_else(|| {
-          XrfError::new_not_found_error(format!(
+          XrfError::not_found(format!(
             "Texture {name}, whose image xrLC loads, has no image under the texture roots"
           ))
         })?;
@@ -91,7 +91,7 @@ impl CompilerTexture {
 
     match missing.as_slice() {
       [] => Ok(textures),
-      [first, ..] => Err(XrfError::new_not_found_error(format!(
+      [first, ..] => Err(XrfError::not_found(format!(
         "{} of the textures build.prj names have no .thm describing a texture under the texture roots, such as {first}",
         missing.len()
       ))),

@@ -25,7 +25,7 @@ impl GeometryMesh {
 
     let smoothing: &[u32] = project.smoothing_groups.as_deref().unwrap_or_default();
     let bounds: Aabb = Aabb::from_points(&project.vertices)
-      .ok_or_else(|| XrfError::new_invalid_error("The project holds no static geometry to compile"))?;
+      .ok_or_else(|| XrfError::invalid("The project holds no static geometry to compile"))?;
 
     Ok(Self {
       vertices: project.vertices.clone(),
@@ -129,7 +129,7 @@ impl GeometryMesh {
     if findings.is_empty() {
       Ok(())
     } else {
-      Err(XrfError::new_invalid_error(format!(
+      Err(XrfError::invalid(format!(
         "The project cannot be compiled: {}",
         findings.join("; ")
       )))

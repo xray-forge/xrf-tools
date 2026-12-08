@@ -83,9 +83,9 @@ impl LevelMapPart {
       max_z,
     };
 
-    area.require_ground().map_err(|error| {
-      XrfError::new_invalid_error(format!("[{}] {}: {error}", Self::SECTION, Self::BOUND_RECT_FIELD))
-    })?;
+    area
+      .require_ground()
+      .map_err(|error| XrfError::invalid(format!("[{}] {}: {error}", Self::SECTION, Self::BOUND_RECT_FIELD)))?;
 
     Ok(Some(LevelMapDescription {
       area,
@@ -96,10 +96,10 @@ impl LevelMapPart {
   fn read_bound_rect(section: &Section) -> XrfResult<[f32; 4]> {
     let value: &str = section
       .get(Self::BOUND_RECT_FIELD)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("[{}] names no {}", Self::SECTION, Self::BOUND_RECT_FIELD)))?;
+      .ok_or_else(|| XrfError::invalid(format!("[{}] names no {}", Self::SECTION, Self::BOUND_RECT_FIELD)))?;
 
     <[f32; 4]>::try_from(read_engine_floats(value, 4)).map_err(|numbers| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "[{}] {} '{value}' reads as {} numbers, not four",
         Self::SECTION,
         Self::BOUND_RECT_FIELD,

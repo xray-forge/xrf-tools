@@ -80,7 +80,7 @@ impl XrayAssetSource for FakeArchiveSource {
       .entries
       .get(path)
       .cloned()
-      .ok_or_else(|| XrfError::new_invalid_error(format!("no entry {path}")))
+      .ok_or_else(|| XrfError::invalid(format!("no entry {path}")))
   }
 
   fn list_entries<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = String> + 'a> {

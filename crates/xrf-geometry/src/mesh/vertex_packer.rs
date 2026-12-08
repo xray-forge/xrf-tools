@@ -144,7 +144,7 @@ impl VertexPacker {
     }
 
     let index: u32 = u32::try_from(self.vertices.len())
-      .map_err(|_| XrfError::new_invalid_error("A split holds more vertices than 32-bit indices reach"))?;
+      .map_err(|_| XrfError::invalid("A split holds more vertices than 32-bit indices reach"))?;
 
     let above: [usize; 3] = self.get_cell(&(&corner.position + &self.reach))?;
 
@@ -162,7 +162,7 @@ impl VertexPacker {
       if (0.0..=cells as f32).contains(&cell) {
         Ok(cell as usize)
       } else {
-        Err(XrfError::new_invalid_error(format!(
+        Err(XrfError::invalid(format!(
           "A corner at {position} stands outside the box the packing spans, an object's its meshes' stored bounds"
         )))
       }

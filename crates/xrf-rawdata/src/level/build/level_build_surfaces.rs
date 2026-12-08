@@ -30,7 +30,7 @@ impl<'a> LevelBuildSurfaces<'a> {
     let groups: Vec<(usize, &'m EditableSurfaceFaces)> = mesh
       .get_surface_faces_in_surface_order(self.surfaces)
       .map_err(|group| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Object '{}' mesh '{}' names surface '{}' it does not hold",
           self.reference, mesh.name, group.surface
         ))

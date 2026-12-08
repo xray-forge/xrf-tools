@@ -80,7 +80,7 @@ impl GeometryVisual {
 
         for (slot, index) in indices.iter_mut().zip(face) {
           *slot = u16::try_from(*index)
-            .map_err(|_| XrfError::new_invalid_error("A multi-use visual outgrows 16-bit indices once mended"))?;
+            .map_err(|_| XrfError::invalid("A multi-use visual outgrows 16-bit indices once mended"))?;
         }
 
         Ok(indices)

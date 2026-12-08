@@ -37,9 +37,8 @@ impl LevelWallmarkConversion {
                 v: vertex.v,
               })
               .collect();
-            let (bbox, _) = EditableWallmark::get_bounds(&vertices).ok_or_else(|| {
-              XrfError::new_invalid_error(format!("Wall mark {index} of slot {slot_index} has no vertex"))
-            })?;
+            let (bbox, _) = EditableWallmark::get_bounds(&vertices)
+              .ok_or_else(|| XrfError::invalid(format!("Wall mark {index} of slot {slot_index} has no vertex")))?;
 
             Ok(EditableWallmark {
               flags: 0,

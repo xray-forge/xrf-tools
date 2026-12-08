@@ -40,7 +40,7 @@ impl LevelTreeImpostorAtlas {
   /// Returns an error when the images differ in size.
   pub(crate) fn new(color: RgbaImage, normal: RgbaImage) -> XrfResult<Self> {
     if color.dimensions() != normal.dimensions() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The impostor atlas is {:?} and its normals {:?}",
         color.dimensions(),
         normal.dimensions()
@@ -62,7 +62,7 @@ impl LevelTreeImpostorAtlas {
       .filter_map(|is_rotated| self.fit(lod, is_rotated))
       .next()
       .ok_or_else(|| {
-        XrfError::new_invalid_error("The impostor's facets name no strip of eight frames placed whole in the atlas")
+        XrfError::invalid("The impostor's facets name no strip of eight frames placed whole in the atlas")
       })?;
     let (width, height) = self.color.dimensions();
     let (x, y) = (

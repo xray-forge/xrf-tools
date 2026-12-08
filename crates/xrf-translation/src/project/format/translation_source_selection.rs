@@ -38,7 +38,7 @@ impl TranslationSourceSelection {
     }
 
     if files.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "No translation sources to format at {}. Check the path.",
         Self::describe(paths)
       )));
@@ -59,7 +59,7 @@ impl TranslationSourceSelection {
 
           match error.into_io_error() {
             Some(io_error) => XrfError::from(io_error),
-            None => XrfError::new_invalid_error(message),
+            None => XrfError::invalid(message),
           }
         })?;
 
@@ -74,7 +74,7 @@ impl TranslationSourceSelection {
     }
 
     if !path.exists() {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "Failed to format translations, provided path does not exist: {}",
         format_path(path)
       )));

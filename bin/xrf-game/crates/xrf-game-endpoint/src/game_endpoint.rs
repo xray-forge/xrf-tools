@@ -74,7 +74,7 @@ impl GameEndpoint {
     fs::create_dir_all(directory)?;
     fs::write(
       &attach_file,
-      serde_json::to_vec_pretty(&attach).map_err(|error| XrfError::new_serialization_error(error.to_string()))?,
+      serde_json::to_vec_pretty(&attach).map_err(|error| XrfError::serialization(error.to_string()))?,
     )?;
 
     let (sender, messages) = mpsc::channel::<GameEndpointMessage>();

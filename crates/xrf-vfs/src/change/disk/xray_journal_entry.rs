@@ -25,7 +25,7 @@ impl XrayJournalEntry {
       let field: &str = match field {
         None => "-",
         Some(path) => path.to_str().ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "cannot commit '{}': its path is not Unicode",
             format_path(path)
           ))

@@ -177,7 +177,7 @@ impl MakeBumpCommand {
       .unwrap_or(GenerateBumpOptions::DEFAULT_GLOSS);
 
     if !(0.0..=1.0).contains(&level) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Gloss level {level} is outside the 0 to 1 range a gloss is measured in"
       )));
     }

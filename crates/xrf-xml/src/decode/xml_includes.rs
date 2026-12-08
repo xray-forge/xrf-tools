@@ -80,7 +80,7 @@ impl XmlIncludes {
     expanded: &mut Vec<u8>,
   ) -> XrfResult {
     if depth >= Self::MAX_DEPTH {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "XML includes nest deeper than {} levels",
         Self::MAX_DEPTH
       )));
@@ -116,7 +116,7 @@ impl XmlIncludes {
     };
 
     let Some(quoted) = Self::trim_blanks(rest).strip_prefix(b"\"") else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Invalid XML include directive '{}', the name must be quoted",
         String::from_utf8_lossy(line)
       )));
@@ -125,7 +125,7 @@ impl XmlIncludes {
     let name: &[u8] = quoted.split(|byte| *byte == b'"').next().unwrap_or_default();
 
     if name.is_empty() || name.len() > Self::MAX_NAME_LENGTH {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Invalid XML include directive '{}', the name must be 1 to {} bytes",
         String::from_utf8_lossy(line),
         Self::MAX_NAME_LENGTH
@@ -133,7 +133,7 @@ impl XmlIncludes {
     }
 
     encoding.decode_field(name).map(Some).map_err(|_| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Invalid XML include directive '{}', the name is not {}",
         String::from_utf8_lossy(line),
         encoding.name()

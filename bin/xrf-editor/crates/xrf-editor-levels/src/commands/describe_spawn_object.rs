@@ -31,7 +31,7 @@ pub(crate) async fn levels_describe_spawn_object(
         .objects
         .get(index as usize)
         .map(LevelSpawnObjectDetails::of)
-        .ok_or_else(|| XrfError::new_not_found_error(format!("The level spawns no object {index}")))
+        .ok_or_else(|| XrfError::not_found(format!("The level spawns no object {index}")))
     },
   )
   .await

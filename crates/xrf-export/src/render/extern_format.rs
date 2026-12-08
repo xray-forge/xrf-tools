@@ -57,7 +57,7 @@ impl ExternFormat {
       Some(XrayExtension::Json) => Ok(Self::Json),
       Some(XrayExtension::Xml) => Ok(Self::Xml),
       Some(XrayExtension::Html | XrayExtension::Htm) => Ok(Self::Html),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Cannot infer extern export format from '{}'; use --format.",
         format_path(path)
       ))),
@@ -74,7 +74,7 @@ impl FromStr for ExternFormat {
       Some(XrayExtension::Json) => Ok(Self::Json),
       Some(XrayExtension::Xml) => Ok(Self::Xml),
       Some(XrayExtension::Html) => Ok(Self::Html),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Unsupported extern export format '{value}'. Expected {}, {}, or {}.",
         Self::Json.as_str(),
         Self::Xml.as_str(),

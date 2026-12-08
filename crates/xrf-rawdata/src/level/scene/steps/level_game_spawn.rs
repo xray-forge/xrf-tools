@@ -24,12 +24,12 @@ impl LevelGameSpawn {
   /// level.
   pub(crate) fn read(path: &Path, directory: &Path) -> XrfResult<Self> {
     let bytes: Vec<u8> = std::fs::read(path)
-      .map_err(|error| XrfError::new_io_error(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
+      .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
     let sha256: String = Sidecar::get_sha256_hex(&bytes);
     let level: &str = directory
       .file_name()
       .and_then(|name| name.to_str())
-      .ok_or_else(|| XrfError::new_invalid_error(format!("{} names no level", format_path(directory))))?;
+      .ok_or_else(|| XrfError::invalid(format!("{} names no level", format_path(directory))))?;
     let chunks = ChunkReader::from_vec(bytes)?.read_children()?;
     let objects: SpawnLevelObjects = SpawnFile::read_level_objects_from_chunks(&chunks, level)?;
 

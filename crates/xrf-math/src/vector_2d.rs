@@ -73,13 +73,13 @@ impl<T: Real> FromStr for Vector2d<T> {
       part
         .trim()
         .parse::<T>()
-        .map_err(|_| XrfError::new_invalid_error(format!("Failed to parse vector {axis} value '{}'", part.trim())))
+        .map_err(|_| XrfError::invalid(format!("Failed to parse vector {axis} value '{}'", part.trim())))
     };
     let mut parts = string.split(',');
 
     match (parts.next(), parts.next(), parts.next()) {
       (Some(x), Some(y), None) => Ok(Self::new(parse(x, "X")?, parse(y, "Y")?)),
-      _ => Err(XrfError::new_invalid_error(
+      _ => Err(XrfError::invalid(
         "Failed to parse 2d vector from string, expected 2 numbers",
       )),
     }

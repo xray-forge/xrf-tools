@@ -40,7 +40,7 @@ impl LevelBuildRun {
   pub(crate) fn run(&self, job: &JobHandle) -> XrfResult<LevelBuildResult> {
     if let Some(compile) = &self.compile {
       if self.build.game_materials.is_none() {
-        return Err(XrfError::new_invalid_error(
+        return Err(XrfError::invalid(
           "A compile reads the build project, which the build writes only from the game materials; name them",
         ));
       }
@@ -71,7 +71,7 @@ impl LevelBuildRun {
       Ok(compiled) => compiled,
       Err(_) if job.is_cancelled() => return Ok(Self::cancelled(Some(report))),
       Err(error) => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "The level was built into {}, writing {}, then its compile stopped: {error}",
           report.destination,
           report

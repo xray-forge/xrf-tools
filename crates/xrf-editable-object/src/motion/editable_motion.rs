@@ -110,9 +110,10 @@ impl EditableMotion {
     writer.write_f32(self.accrue)?;
     writer.write_f32(self.falloff)?;
     writer.write_f32(self.power)?;
-    writer.write_u16(u16::try_from(self.bones.len()).map_err(|_| {
-      XrfError::new_invalid_error(format!("Motion '{}' moves more bones than a u16 counts", self.name))
-    })?)?;
+    writer.write_u16(
+      u16::try_from(self.bones.len())
+        .map_err(|_| XrfError::invalid(format!("Motion '{}' moves more bones than a u16 counts", self.name)))?,
+    )?;
 
     for bone in &self.bones {
       writer.write_w1251_string(&bone.name)?;
@@ -141,7 +142,7 @@ impl EditableMotion {
     let version: u16 = reader.read_u16()?;
 
     if !(Self::OLDEST_VERSION..=Self::CURRENT_VERSION).contains(&version) {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Motion '{name}' is of version {version}, where the SDK reads {} to {}",
         Self::OLDEST_VERSION,
         Self::CURRENT_VERSION

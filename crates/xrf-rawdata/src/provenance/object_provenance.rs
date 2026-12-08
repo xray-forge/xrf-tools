@@ -123,7 +123,7 @@ impl ObjectProvenance {
       Ok(text) => text,
       Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
       Err(error) => {
-        return Err(XrfError::new_io_error(
+        return Err(XrfError::io(
           format!("{} was not read: {error}", format_path(&sidecar)),
           error.kind(),
         ));
@@ -131,7 +131,7 @@ impl ObjectProvenance {
     };
 
     serde_json::from_str(&text).map(Some).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "{} is not a provenance sidecar: {error}",
         format_path(&sidecar)
       ))

@@ -57,7 +57,7 @@ impl RenderThread {
           let capture: XrfResult<FrameCapture> = if window.is_copyable {
             FrameCapture::new(device, window.target.format, *shown, viewport.get_frame())
           } else {
-            Err(XrfError::new_unsupported_error(
+            Err(XrfError::unsupported(
               "Capturing a window whose swapchain the platform allows no copy out of",
             ))
           };
@@ -217,10 +217,7 @@ impl RenderThread {
       match self.viewports.get_mut(&id) {
         Some(viewport) => viewport.return_capture(reply),
         None => {
-          let _ = reply.send(Err(XrfError::new_invalid_error(format!(
-            "Viewport {} is no longer drawn",
-            id.0
-          ))));
+          let _ = reply.send(Err(XrfError::invalid(format!("Viewport {} is no longer drawn", id.0))));
         }
       }
     }

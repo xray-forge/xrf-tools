@@ -50,7 +50,7 @@ impl ChunkReadWrite for LevelPortal {
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if self.vertices.len() != Self::MAXIMUM_VERTICES {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected level portal of {} vertices, where the record has room for exactly {}",
         self.vertices.len(),
         Self::MAXIMUM_VERTICES

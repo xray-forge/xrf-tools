@@ -24,7 +24,7 @@ fn reads_a_visual_once_a_motion_however_many_ask_and_apart_for_another_motion() 
       .get_or_read(key("monsters\\dog\\dog_red", motion), || {
         reads.fetch_add(1, Ordering::SeqCst);
 
-        Err(XrfError::new_not_found_error("no such visual in a test"))
+        Err(XrfError::not_found("no such visual in a test"))
       })
       .is_err()
   };

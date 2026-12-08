@@ -36,11 +36,7 @@ impl ChunkReadWriteList for PatrolPoint {
       let mut index_reader: ChunkReader<D> = point_reader.read_child_by_index(Self::INDEX_CHUNK_ID)?;
       let mut data_reader: ChunkReader<D> = point_reader.read_child_by_index(Self::DATA_CHUNK_ID)?;
 
-      XrfError::ensure_equal(
-        index,
-        index_reader.read_u32()? as usize,
-        "Expect correct patrol point index",
-      )?;
+      XrfError::ensure_equal(index_reader.read_u32()? as usize, index, "Patrol point index")?;
 
       points.push(Self::read(&mut data_reader)?);
 
@@ -119,7 +115,7 @@ impl PatrolPoint {
   /// The name `name_bytes` spells.
   fn read_name_bytes(section_name: &str, hex: &str) -> XrfResult<String> {
     let invalid = || {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Patrol point '{section_name}' has name bytes '{hex}' no hex spells"
       ))
     };
@@ -141,7 +137,7 @@ impl LtxImportExport for PatrolPoint {
   /// Import patrol point data from ltx config: its name from `name`, or from `name_bytes` where no value could carry it.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Patrol point section '{}' should be defined in ltx file ({})",
         section_name,
         file!()

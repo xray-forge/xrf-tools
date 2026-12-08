@@ -28,7 +28,7 @@ impl ChunkReadWrite for ParticlesHeaderChunk {
     log::info!("Read header chunk, {} bytes", reader.read_bytes_len());
 
     if header_chunk.version != 1 {
-      return Err(XrfError::new_unsupported_error(
+      return Err(XrfError::unsupported(
         "Unknown version in particles header chunk, expected v1 only",
       ));
     }
@@ -64,12 +64,8 @@ impl FileImportExport for ParticlesHeaderChunk {
       version: section.read_field("version")?,
     };
 
-    XrfError::ensure_equal(
-      meta_type.as_str(),
-      Self::META_TYPE,
-      "Expect type metadata to be set correctly",
-    )?;
-    XrfError::ensure_equal(header_chunk.version, 1, "Expect version chunk to be 1")?;
+    XrfError::ensure_equal(meta_type.as_str(), Self::META_TYPE, "Particles header meta type")?;
+    XrfError::ensure_equal(header_chunk.version, 1, "Particles header version")?;
 
     Ok(header_chunk)
   }

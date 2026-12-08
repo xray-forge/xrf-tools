@@ -199,7 +199,7 @@ impl ThmFieldArguments {
     let cleared_flags: Vec<ThmTextureFlag> = Self::flags_of(matches, Self::CLEAR_FLAG);
 
     if let Some(flag) = set_flags.iter().find(|flag| cleared_flags.contains(flag)) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Flag '{}' is both set and cleared",
         flag.label()
       )));

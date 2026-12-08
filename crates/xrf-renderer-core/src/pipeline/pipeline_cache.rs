@@ -378,7 +378,7 @@ impl PipelineCache {
       }
     })
     // An error names lines of the composed text: each is told back as the module and line it came from.
-    .map_err(|error| XrfError::new_invalid_error(ShaderLines::annotate(&code, &error.to_string())))?;
+    .map_err(|error| XrfError::invalid(ShaderLines::annotate(&code, &error.to_string())))?;
 
     self
       .modules
@@ -419,7 +419,7 @@ impl PipelineCache {
       found.join("; ")
     };
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "'{module}': {}",
       ShaderLines::annotate(code, &detail)
     )))
@@ -474,7 +474,7 @@ impl PipelineCache {
 
     match pollster::block_on(scope.pop()) {
       None => Ok(created),
-      Some(error) => Err(XrfError::new_invalid_error(format!("'{label}': {error}"))),
+      Some(error) => Err(XrfError::invalid(format!("'{label}': {error}"))),
     }
   }
 }

@@ -52,14 +52,14 @@ impl GameReplay {
     for line in lines {
       match line? {
         GameRecordingLine::Header(_) => {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "the recording '{}' holds a second header",
             file.display()
           )));
         }
         GameRecordingLine::Command { tick, command } => {
           if commands.last().is_some_and(|(last, _)| tick < *last) {
-            return Err(XrfError::new_invalid_error(format!(
+            return Err(XrfError::invalid(format!(
               "the recording '{}' holds a command at tick {tick} after one at a later tick",
               file.display()
             )));
@@ -143,9 +143,10 @@ impl GameReplay {
   /// Returns the recording lines in `file`, each read lazily.
   fn read_lines(file: &Path) -> XrfResult<impl Iterator<Item = XrfResult<GameRecordingLine>> + use<>> {
     let name: String = file.display().to_string();
-    let reader: BufReader<File> = BufReader::new(File::open(file).map_err(|error| {
-      XrfError::new_io_error(format!("the recording '{name}' cannot be read: {error}"), error.kind())
-    })?);
+    let reader: BufReader<File> = BufReader::new(
+      File::open(file)
+        .map_err(|error| XrfError::io(format!("the recording '{name}' cannot be read: {error}"), error.kind()))?,
+    );
 
     Ok(
       reader
@@ -153,12 +154,11 @@ impl GameReplay {
         .enumerate()
         .filter(|(_, line)| line.as_ref().map_or(true, |line| !line.trim().is_empty()))
         .map(move |(index, line)| {
-          let line: String = line.map_err(|error| {
-            XrfError::new_io_error(format!("the recording '{name}' does not read: {error}"), error.kind())
-          })?;
+          let line: String = line
+            .map_err(|error| XrfError::io(format!("the recording '{name}' does not read: {error}"), error.kind()))?;
 
           serde_json::from_str::<GameRecordingLine>(&line).map_err(|error| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "line {} of the recording '{name}' is not a recording's: {error}",
               index + 1
             ))
@@ -173,7 +173,7 @@ impl GameReplay {
     lines: &mut impl Iterator<Item = XrfResult<GameRecordingLine>>,
   ) -> XrfResult<GameRecordingHeader> {
     let Some(GameRecordingLine::Header(header)) = lines.next().transpose()? else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "the recording '{}' does not begin with a header",
         file.display()
       )));

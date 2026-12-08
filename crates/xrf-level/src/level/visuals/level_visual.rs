@@ -106,20 +106,20 @@ impl LevelVisual {
       (Some(swi), _) => {
         let swi: &OgfSwiDataChunk = swi
           .as_ref()
-          .map_err(|error| XrfError::new_invalid_error(format!("A visual's slide windows were not read: {error}")))?;
+          .map_err(|error| XrfError::invalid(format!("A visual's slide windows were not read: {error}")))?;
 
         Some(LevelVisualWindows::Own(&swi.windows))
       }
       (None, Some(container)) => {
-        let container: &OgfSwiContainerChunk = container.as_ref().map_err(|error| {
-          XrfError::new_invalid_error(format!("A visual's slide window table was not read: {error}"))
-        })?;
+        let container: &OgfSwiContainerChunk = container
+          .as_ref()
+          .map_err(|error| XrfError::invalid(format!("A visual's slide window table was not read: {error}")))?;
         // `CRender::getSWI` indexes the level's tables unchecked.
         let table: &LevelGeomSlideWindowItem = geometry
           .slide_windows
           .get(container.ext_swib_index as usize)
           .ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "A visual draws from slide window table {} of the {} the level holds",
               container.ext_swib_index,
               geometry.slide_windows.len()
@@ -133,7 +133,7 @@ impl LevelVisual {
     .filter(|windows| !windows.is_empty());
 
     if windows.is_none() && OgfModelType::from_raw(self.header.model_type).is_some_and(OgfModelType::is_progressive) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A visual is {} and carries no slide window, so its full detail is unknown",
         OgfModelType::label(self.header.model_type)
       )));

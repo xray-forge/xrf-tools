@@ -35,7 +35,7 @@ impl SpawnLevelChangerLinks {
         };
         let name: &str = &object.header.name;
         let Some(target) = levels.iter().position(|level| level.name == changer.dest_level_name) else {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Level changer {name} on level {} leads to level {}, which is not built",
             level.name, changer.dest_level_name
           )));
@@ -44,13 +44,13 @@ impl SpawnLevelChangerLinks {
           .iter()
           .find(|point| point.header.name == changer.dest_graph_point)
         else {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Level changer {name} on level {} names graph point {}, which level {} lacks",
             level.name, changer.dest_graph_point, changer.dest_level_name
           )));
         };
         let Some((vertex_id, vertex)) = Self::find_vertex(graph, levels[target].id, &point.header.position) else {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Level changer {name} on level {} leads to graph point {} of level {}, which has no game vertex",
             level.name, changer.dest_graph_point, changer.dest_level_name
           )));

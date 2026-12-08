@@ -29,7 +29,7 @@ impl TranslationTableCompiler {
   ) -> XrfResult<Vec<u8>> {
     for (id, text) in Self::entries(source, language) {
       if let Some((field, character)) = Self::find_unencodable(&id, &text, language) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Translation '{subject}' entry '{id}' {field} cannot be encoded as {}: {}",
           language.get_encoding_label(),
           TranslationCodePage::describe(character),
@@ -41,7 +41,7 @@ impl TranslationTableCompiler {
     let bytes: Vec<u8> = language.get_encoding().encode(&rendered)?;
 
     if let Some((number, line)) = TranslationLineLimit::find_overlong(&bytes).first() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Translation '{subject}' entry '{}' would not load in '{language}': {}",
         Self::id_at_line(&rendered, *number).unwrap_or_default(),
         TranslationLineLimit::describe(*number, line.len())

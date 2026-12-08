@@ -89,7 +89,7 @@ impl ThmSoundFile {
   /// Returns an error when the file cannot be opened, or is not a sound thumbnail [`Self::read_from_chunk`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Sound thumbnail was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -157,7 +157,7 @@ impl ThmSoundFile {
     ThmChunks::require_kind("a sound", version, Self::VERSION, thumbnail_type, Self::THUMBNAIL_TYPE)?;
 
     let (quality, min_distance, max_distance, game_type) =
-      parameters.ok_or_else(|| XrfError::new_invalid_error("Sound thumbnail carries no sound parameters"))?;
+      parameters.ok_or_else(|| XrfError::invalid("Sound thumbnail carries no sound parameters"))?;
 
     Ok(Self {
       quality,

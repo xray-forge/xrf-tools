@@ -47,7 +47,7 @@ impl EditableObjectTransform {
   /// its own axes before it turns, so no transform composes into a sheared matrix.
   pub fn from_matrix(matrix: &Matrix4x4) -> XrfResult<Self> {
     if matrix.get_fourth_column() != Matrix4x4::AFFINE_COLUMN {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Transform's fourth column {:?} is not an affine one",
         matrix.get_fourth_column()
       )));
@@ -66,7 +66,7 @@ impl EditableObjectTransform {
     );
 
     if scale.x == 0.0 || scale.y == 0.0 || scale.z == 0.0 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Transform collapses an axis, scale {scale:?}"
       )));
     }
@@ -88,7 +88,7 @@ impl EditableObjectTransform {
       .iter()
       .any(|cosine| cosine.abs() > Self::SHEAR_TOLERANCE)
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Transform shears its axes, cosines {cosines:?} between them; no scene object stands at it"
       )));
     }

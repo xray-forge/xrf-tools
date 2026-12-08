@@ -282,9 +282,9 @@ impl GeometryLevel {
             .trees
             .first()
             .and_then(|tree| tree_nodes.get(tree).copied())
-            .ok_or_else(|| XrfError::new_internal_error("A LOD stands over no tree node"))?;
+            .ok_or_else(|| XrfError::internal("A LOD stands over no tree node"))?;
           let material: u16 = u16::try_from(lod.material)
-            .map_err(|_| XrfError::new_invalid_error(format!("A LOD names material {}", lod.material)))?;
+            .map_err(|_| XrfError::invalid(format!("A LOD names material {}", lod.material)))?;
 
           LevelVisualRecord {
             header: header(
@@ -447,13 +447,14 @@ impl GeometryLevel {
     let entry = project
       .materials
       .get(material as usize)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("Material {material} is not in build.prj")))?;
-    let shader = project.render_shaders.get(usize::from(entry.shader)).ok_or_else(|| {
-      XrfError::new_invalid_error(format!("Material {material} names render shader {}", entry.shader))
-    })?;
+      .ok_or_else(|| XrfError::invalid(format!("Material {material} is not in build.prj")))?;
+    let shader = project
+      .render_shaders
+      .get(usize::from(entry.shader))
+      .ok_or_else(|| XrfError::invalid(format!("Material {material} names render shader {}", entry.shader)))?;
     let texture: &CompilerTexture = textures
       .get(usize::from(entry.texture))
-      .ok_or_else(|| XrfError::new_invalid_error(format!("Material {material} names texture {}", entry.texture)))?;
+      .ok_or_else(|| XrfError::invalid(format!("Material {material} names texture {}", entry.texture)))?;
 
     Ok(format!("{}/{}", shader.name.value, texture.name))
   }
@@ -495,7 +496,6 @@ impl GeometryLevel {
 
   /// `count` of `what` as the level's files write it, refused past their 32 bits.
   fn get_count(count: usize, what: &str) -> XrfResult<u32> {
-    u32::try_from(count)
-      .map_err(|_| XrfError::new_invalid_error(format!("{count} {what} pass a level's 32-bit counts")))
+    u32::try_from(count).map_err(|_| XrfError::invalid(format!("{count} {what} pass a level's 32-bit counts")))
   }
 }

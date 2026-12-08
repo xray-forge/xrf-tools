@@ -99,7 +99,7 @@ impl AlifeObject {
     let class: AlifeClass = AlifeClass::from_dialect_cls_id(&clsid, dialect);
 
     if class != self.inherited.get_class() || AlifeClass::from_dialect_cls_id(&self.clsid, dialect) != class {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "ALife object '{}' of section '{}' ({clsid:?}, {class}) carries {:?} and a {} payload",
         self.header.name,
         self.header.section,
@@ -166,7 +166,7 @@ impl AlifeObject {
     let clsid: ClsId = cls_id(&header.section, dialect)?;
     let class: AlifeClass = AlifeClass::from_dialect_cls_id(&clsid, dialect);
 
-    XrfError::ensure_not_equal(&class, &AlifeClass::Unknown, "Expect known ALife object clsid")?;
+    XrfError::ensure_not_equal(&class, &AlifeClass::Unknown, "ALife object class")?;
 
     let inherited: AlifeObjectInherited =
       header.read_state(spawn, |spawn| AlifeObjectInherited::read(spawn, update, &class, layout))?;
@@ -196,9 +196,9 @@ impl ChunkReadWrite for AlifeObject {
     let data_length: u16 = spawn_reader.read_u16()?;
 
     XrfError::ensure_equal(
-      u64::from(data_length) + 2,
       spawn_reader.size,
-      "Expect correct data size for ALife object",
+      u64::from(data_length) + 2,
+      "ALife object spawn data size",
     )?;
 
     let mut update_reader: ChunkReader<D> = reader.read_child_by_index(Self::DATA_UPDATE_CHUNK_ID)?;
@@ -206,15 +206,11 @@ impl ChunkReadWrite for AlifeObject {
     let update_action: u16 = update_reader.read_u16()?;
 
     XrfError::ensure_equal(
-      u64::from(update_data_length) + 2,
       update_reader.size,
-      "Expect correct size of ALife object update data",
+      u64::from(update_data_length) + 2,
+      "ALife object update data size",
     )?;
-    XrfError::ensure_equal(
-      update_action,
-      NET_ACTION_UPDATE,
-      "Expect only net_update actions in ALife object update data",
-    )?;
+    XrfError::ensure_equal(update_action, NET_ACTION_UPDATE, "ALife object update action")?;
 
     let object: Self = Self::read_packets(&mut spawn_reader, &mut update_reader, ClsId::from_dialect_section)?;
 

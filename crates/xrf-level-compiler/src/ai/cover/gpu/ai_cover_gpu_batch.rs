@@ -36,7 +36,7 @@ impl AiCoverGpuBatch {
       let rays: usize = list.len() * heights;
 
       if rays > RayGpuTracer::MOST_SINGLES {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "AI-map node {node} traces {rays} rays, more than one GPU dispatch takes"
         )));
       }

@@ -39,7 +39,7 @@ impl<'a> HudMotionCollisionsVerifier<'a> {
       .collect();
 
     let checked_huds_count: u32 = u32::try_from(hud_sections.len())
-      .map_err(|_| XrfError::new_invalid_error("Player HUD count exceeds the supported result range"))?;
+      .map_err(|_| XrfError::invalid("Player HUD count exceeds the supported result range"))?;
 
     let mut messages: Vec<String> = hud_sections
       .par_iter()
@@ -53,7 +53,7 @@ impl<'a> HudMotionCollisionsVerifier<'a> {
     messages.dedup();
 
     let collisions_count: u32 = u32::try_from(messages.len())
-      .map_err(|_| XrfError::new_invalid_error("Motion collision count exceeds the supported result range"))?;
+      .map_err(|_| XrfError::invalid("Motion collision count exceeds the supported result range"))?;
 
     let mut findings: Vec<Finding> = messages
       .into_iter()

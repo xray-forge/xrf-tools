@@ -38,7 +38,7 @@ impl EditableToolObject for EditableSceneObject {
     let reference: &str = section.get_required("reference_name")?;
 
     if reference.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Scene object [{}] references no library object",
         section.name
       )));

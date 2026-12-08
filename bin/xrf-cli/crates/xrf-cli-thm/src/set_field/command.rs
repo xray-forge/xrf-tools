@@ -81,9 +81,7 @@ impl GenericCommand for SetFieldCommand {
         ThmSetFieldOutcome::Unchanged => report.unchanged += 1,
         // A directory holds thumbnails of every kind, but a file named on its own was meant to be a descriptor.
         ThmSetFieldOutcome::Skipped if root.is_file() => {
-          return Err(
-            XrfError::new_invalid_error(format!("{} is not a texture descriptor", format_path(&path))).into(),
-          );
+          return Err(XrfError::invalid(format!("{} is not a texture descriptor", format_path(&path))).into());
         }
         ThmSetFieldOutcome::Skipped => report.skipped += 1,
       }
@@ -130,7 +128,7 @@ impl SetFieldCommand {
     }
 
     let bytes: Vec<u8> = edit.rewrite(&original)?.ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "{} would not be written back byte for byte, so its other fields could not be kept as they are",
         format_path(path)
       ))

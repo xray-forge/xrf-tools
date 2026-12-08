@@ -139,7 +139,7 @@ impl<'a> DltxLoader<'a> {
 
       LtxSectionOperation::Declare => {
         if let Some(previous) = self.records.section_files.get(&section) {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Duplicate section '[{section}]' declared in '{previous}' and '{path}' without being marked an override; \
              the engine refuses to start. Use '![{section}]' to patch it"
           )));

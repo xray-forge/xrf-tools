@@ -112,7 +112,7 @@ fn records_a_check_failure_by_its_result_and_exit_code() {
 #[test]
 fn records_an_execution_failure_without_a_result() {
   assert_eq!(
-    envelope(Err(CommandError::from(XrfError::new_internal_error("boom"))), None),
+    envelope(Err(CommandError::from(XrfError::internal("boom"))), None),
     json!({
       "command": ["archive", "info"],
       "duration": 1200,

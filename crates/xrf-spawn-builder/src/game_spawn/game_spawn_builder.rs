@@ -131,7 +131,7 @@ impl GameSpawnBuilder {
       .map(|point| format!("{}, {}", point.name, point.removal))
       .collect();
 
-    Err(XrfError::new_invalid_error(if removed.is_empty() {
+    Err(XrfError::invalid(if removed.is_empty() {
       format!(
         "Level {} has no graph point, so no game vertex its entities can stand on",
         level.merge.name
@@ -158,7 +158,7 @@ impl GameSpawnBuilder {
         let owner: String = format!("{} on level {}", object.header.name, level.name);
 
         if let Some(other) = owners.insert(story_id, owner.clone()) {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Story id {story_id} names both {other} and {owner}"
           )));
         }
@@ -171,7 +171,7 @@ impl GameSpawnBuilder {
   /// Refuses a build whose restrictors cut an AI map apart, where the options ask for it.
   fn assert_separators(cuts: &[SpawnSeparatorCut], options: &GameSpawnOptions) -> XrfResult {
     match cuts.first().filter(|_| options.is_separator_strict) {
-      Some(cut) => Err(XrfError::new_invalid_error(format!(
+      Some(cut) => Err(XrfError::invalid(format!(
         "Restrictors cut an AI map apart, {} in all; on level {}: {}",
         cuts.len(),
         cut.level,
@@ -192,7 +192,7 @@ impl GameSpawnBuilder {
         let mut fields: AlifeBuiltFields = object.get_built_fields();
 
         fields.spawn_id = u16::try_from(objects.len())
-          .map_err(|_| XrfError::new_invalid_error("The levels hold more objects than a spawn numbers"))?;
+          .map_err(|_| XrfError::invalid("The levels hold more objects than a spawn numbers"))?;
 
         if let Some(points) = points {
           fields.artefact_position_offset = Some(u32::narrow(artefacts.len(), "An artefact point offset")?);
@@ -220,10 +220,10 @@ impl GameSpawnBuilder {
       .filter(|object| SpawnLevelEntities::is_actor(object));
     let actor: &mut AlifeObject = actors
       .next()
-      .ok_or_else(|| XrfError::new_invalid_error("The levels hold no actor"))?;
+      .ok_or_else(|| XrfError::invalid("The levels hold no actor"))?;
 
     if let Some(other) = actors.next() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The levels hold more than one actor: {} and {}",
         actor.header.name, other.header.name
       )));
@@ -233,7 +233,7 @@ impl GameSpawnBuilder {
       return Ok(());
     };
     let Some(level) = graph.levels.iter().find(|level| level.name == start) else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The start level {start} is not a level of the build"
       )));
     };
@@ -247,9 +247,7 @@ impl GameSpawnBuilder {
     }
 
     let Some(to) = SpawnActorStart::find_vertex(graph, from, level.id) else {
-      return Err(XrfError::new_invalid_error(format!(
-        "The start level {start} has no game vertex"
-      )));
+      return Err(XrfError::invalid(format!("The start level {start} has no game vertex")));
     };
     let vertex = &graph.vertices[usize::from(to)];
 
@@ -269,10 +267,7 @@ impl GameSpawnBuilder {
     patrols.sort_by(|a, b| a.name.as_bytes().cmp(b.name.as_bytes()));
 
     match patrols.windows(2).find(|pair| pair[0].name == pair[1].name) {
-      Some(pair) => Err(XrfError::new_invalid_error(format!(
-        "Two patrols are named {}",
-        pair[0].name
-      ))),
+      Some(pair) => Err(XrfError::invalid(format!("Two patrols are named {}", pair[0].name))),
       None => Ok(()),
     }
   }

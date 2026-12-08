@@ -86,7 +86,7 @@ impl ClearSkyCrowKiller {
       .map(|crows| {
         crows
           .parse::<u8>()
-          .map_err(|_| XrfError::new_invalid_error(format!("Crows to kill '{crows}' is not a byte")))
+          .map_err(|_| XrfError::invalid(format!("Crows to kill '{crows}' is not a byte")))
       })
       .collect()
   }

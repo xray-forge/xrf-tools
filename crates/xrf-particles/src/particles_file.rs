@@ -73,7 +73,7 @@ impl ParticlesFile {
     )?;
 
     if let Some(unknown) = chunks.iter().find(|it| !Self::ROOT_CHUNK_IDS.contains(&it.id)) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected chunk {} in particles file root, only {:?} are read",
         unknown.id,
         Self::ROOT_CHUNK_IDS
@@ -163,7 +163,7 @@ impl ParticlesFile {
     let mut effect: ParticleEffect = self
       .effects
       .remove(from)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Particle effect '{from}' is not defined")))?;
+      .ok_or_else(|| XrfError::not_found(format!("Particle effect '{from}' is not defined")))?;
 
     effect.name = String::from(to);
     self.effects.insert(effect)?;
@@ -186,7 +186,7 @@ impl ParticlesFile {
     let mut group: ParticleGroup = self
       .groups
       .remove(from)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Particle group '{from}' is not defined")))?;
+      .ok_or_else(|| XrfError::not_found(format!("Particle group '{from}' is not defined")))?;
 
     group.name = String::from(to);
     self.groups.insert(group)
@@ -250,7 +250,7 @@ impl ParticlesFile {
 
   fn assert_name_free(&self, name: &str) -> XrfResult {
     if self.contains_name(name) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Particle effect or group '{name}' is already defined"
       )));
     }

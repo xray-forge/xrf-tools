@@ -15,7 +15,7 @@ impl CompilerOutput {
   /// Returns an error naming `path` when the file is not written.
   pub(crate) fn write(path: &Path, bytes: &[u8]) -> XrfResult {
     StagedFile::write(path, bytes)
-      .map_err(|error| XrfError::new_io_error(format!("{} was not written: {error}", format_path(path)), error.kind()))
+      .map_err(|error| XrfError::io(format!("{} was not written: {error}", format_path(path)), error.kind()))
   }
 
   /// Writes what `fill` puts in a chunk writer to `path`.

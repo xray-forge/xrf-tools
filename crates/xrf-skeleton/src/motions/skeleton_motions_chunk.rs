@@ -20,7 +20,7 @@ impl SkeletonMotionsChunk {
 
   fn assert_count_fits(count: usize) -> XrfResult {
     if count >= Self::MAXIMUM_MOTIONS {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Skeleton motions chunk holds {count} motions, a motion id addresses fewer than {}",
         Self::MAXIMUM_MOTIONS
       )));
@@ -43,11 +43,7 @@ impl ChunkReadWrite for SkeletonMotionsChunk {
 
     Self::assert_count_fits(count)?;
 
-    XrfError::ensure_equal(
-      count,
-      chunks.len().saturating_sub(1),
-      "Expect matching skeleton motions chunks count and count definition",
-    )?;
+    XrfError::ensure_equal(chunks.len().saturating_sub(1), count, "Skeleton motion chunks")?;
 
     let mut motions: Vec<SkeletonMotion> = Vec::with_capacity(count);
 

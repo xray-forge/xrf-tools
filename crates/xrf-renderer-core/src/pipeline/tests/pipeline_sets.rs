@@ -22,11 +22,7 @@ fn makes_a_set_again_once_a_generation_and_keeps_the_last_where_refused() {
 
   cache.invalidate_all();
 
-  assert!(
-    set
-      .refresh(&cache, || Err(XrfError::new_invalid_error("refused")))
-      .is_err()
-  );
+  assert!(set.refresh(&cache, || Err(XrfError::invalid("refused"))).is_err());
   assert_eq!(*set, 1, "a refused remake keeps the last made");
   assert!(set.refresh(&cache, || Ok(3)).is_ok());
   assert_eq!(*set, 1, "a refused remake is not tried again before the cache changes");
@@ -44,7 +40,7 @@ fn asks_for_a_set_once_a_generation_until_one_is_made() {
   let made: Cell<u32> = Cell::new(0);
   let refuse = || {
     made.set(made.get() + 1);
-    Err(XrfError::new_invalid_error("refused"))
+    Err(XrfError::invalid("refused"))
   };
 
   assert!(set.ask(&cache, refuse).is_err());
@@ -69,7 +65,7 @@ fn makes_a_refused_key_again_only_once_the_cache_changes() {
   let made: Cell<u32> = Cell::new(0);
   let refuse = |_| {
     made.set(made.get() + 1);
-    Err(XrfError::new_invalid_error("refused"))
+    Err(XrfError::invalid("refused"))
   };
 
   let first: XrfError = map.prepare(1, refuse).unwrap_err();
@@ -113,7 +109,7 @@ fn makes_every_key_again_and_keeps_all_where_one_is_refused() {
     map
       .refresh(&cache, |key| match key {
         1 => Ok(11),
-        _ => Err(XrfError::new_invalid_error("refused")),
+        _ => Err(XrfError::invalid("refused")),
       })
       .is_err()
   );

@@ -68,19 +68,19 @@ impl CapturePlan {
     } = capture;
 
     if size == 0 || size > RENDER_CUBE_MOST_PIXELS {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A cubemap's face must be 1 to {RENDER_CUBE_MOST_PIXELS} pixels a side, not {size}"
       )));
     }
 
     if supersampling == 0 || supersampling > RENDER_CUBE_MOST_SUPERSAMPLING {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A cubemap is drawn 1 to {RENDER_CUBE_MOST_SUPERSAMPLING} times over, not {supersampling}"
       )));
     }
 
     if size * supersampling > most_texture {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A face drawn {supersampling} times over takes {} pixels, past the {most_texture} the GPU draws",
         size * supersampling
       )));

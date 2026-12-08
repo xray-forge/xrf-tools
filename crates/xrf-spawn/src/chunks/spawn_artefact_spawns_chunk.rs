@@ -39,7 +39,7 @@ impl ChunkReadWrite for SpawnArtefactSpawnsChunk {
       nodes.push(ArtefactSpawnPoint::read(reader)?);
     }
 
-    XrfError::ensure_length(&nodes, count as usize, "Expected defined count of nodes to be read")?;
+    XrfError::ensure_length(&nodes, count as usize, "Artefact spawn nodes")?;
     reader.assert_read("Expect artefact spawns chunk to be ended")?;
 
     Ok(Self { nodes })

@@ -21,7 +21,7 @@ impl ShaderSource for TestSource {
       .0
       .get(module)
       .cloned()
-      .ok_or_else(|| XrfError::new_not_found_error(format!("No module '{module}'")))
+      .ok_or_else(|| XrfError::not_found(format!("No module '{module}'")))
   }
 }
 

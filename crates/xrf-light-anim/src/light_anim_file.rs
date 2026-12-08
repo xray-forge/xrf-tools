@@ -36,7 +36,7 @@ impl LightAnimFile {
   /// Returns an error when the file cannot be opened, or is not a colour animation library this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Light animation library was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -218,11 +218,11 @@ impl LightAnimFile {
   /// The engine looks an animation up by its exact name and takes the first, so a second of one name is unreachable.
   fn require_free_name(&self, name: &str) -> XrfResult {
     if name.is_empty() {
-      return Err(XrfError::new_invalid_error("A light animation needs a name"));
+      return Err(XrfError::invalid("A light animation needs a name"));
     }
 
     if self.find_item(name).is_some() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The light animation library already holds '{name}'"
       )));
     }
@@ -231,7 +231,7 @@ impl LightAnimFile {
   }
 
   fn new_missing_error(name: &str) -> XrfError {
-    XrfError::new_not_found_error(format!("The light animation library holds no '{name}'"))
+    XrfError::not_found(format!("The light animation library holds no '{name}'"))
   }
 
   /// Keys across every animation.

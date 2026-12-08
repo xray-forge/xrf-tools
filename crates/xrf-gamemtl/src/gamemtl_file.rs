@@ -58,7 +58,7 @@ impl GameMtlFile {
   /// Returns an error when the file cannot be opened, or is not a material library this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Game material library was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -94,7 +94,7 @@ impl GameMtlFile {
     let version: u16 = ChunkReader::find_required_by_id(&chunks, Self::VERSION_CHUNK_ID)?.read_u16_payload()?;
 
     if version != Self::CURRENT_VERSION {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Unexpected game material library version {version} on read, only version {} is implemented",
         Self::CURRENT_VERSION
       )));

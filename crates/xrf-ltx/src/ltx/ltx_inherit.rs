@@ -54,7 +54,7 @@ impl LtxInheritConvertor {
   /// Convert ltx file with inclusion of inherited sections.
   fn convert_ltx(mut self, mut ltx: Ltx) -> XrfResult<(Ltx, Option<LtxProvenance>)> {
     if !ltx.includes.is_empty() {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "Failed to inherit ltx sections, the config still carries include statements that were never merged",
       ));
     }
@@ -160,7 +160,7 @@ impl LtxInheritConvertor {
   fn inherit_section(&mut self, ltx: &Ltx, destination: &mut LtxSections, section_name: &str) -> XrfResult {
     let section: &Section = match ltx.sections.get(section_name) {
       None => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Failed to inherit unknown section [{section_name}] when reading ltx file ({})",
           format_path_or(ltx.path.as_deref(), VIRTUAL_LTX_PATH)
         )));
@@ -187,7 +187,7 @@ impl LtxInheritConvertor {
 
       for inherited in &parents {
         if section_name == inherited {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Failed to inherit section '{inherited}' in '{section_name}', cannot inherit self"
           )));
         }
@@ -201,7 +201,7 @@ impl LtxInheritConvertor {
       // same text stored dozens of times over.
       for inherited in &parents {
         let parent: &Section = destination.get(inherited).ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Failed to inherit section '{inherited}' in '{section_name}', it was not resolved before its child"
           ))
         })?;

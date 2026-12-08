@@ -68,8 +68,8 @@ impl ExecutionRequest {
 
   fn parse_workers(text: &str) -> XrfResult<Self> {
     match text.parse::<usize>() {
-      Ok(0) => Err(XrfError::new_invalid_error("worker count must be at least 1")),
-      Ok(workers) if workers > Self::MAX_WORKERS => Err(XrfError::new_invalid_error(format!(
+      Ok(0) => Err(XrfError::invalid("worker count must be at least 1")),
+      Ok(workers) if workers > Self::MAX_WORKERS => Err(XrfError::invalid(format!(
         "worker count must be at most {}, got {workers}",
         Self::MAX_WORKERS
       ))),
@@ -82,17 +82,15 @@ impl ExecutionRequest {
 
   fn parse_share(text: &str) -> XrfResult<Self> {
     match text.parse::<usize>() {
-      Ok(0) => Err(XrfError::new_invalid_error("share must be at least 1%")),
-      Ok(percent) if percent > 100 => Err(XrfError::new_invalid_error(format!(
-        "share must be at most 100%, got {percent}%"
-      ))),
+      Ok(0) => Err(XrfError::invalid("share must be at least 1%")),
+      Ok(percent) if percent > 100 => Err(XrfError::invalid(format!("share must be at most 100%, got {percent}%"))),
       Ok(percent) => Ok(Self::Share(NonZeroUsize::new(percent).expect("zero is rejected above"))),
       Err(_) => Err(Self::unreadable(text)),
     }
   }
 
   fn unreadable(text: &str) -> XrfError {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "expected `auto`, a worker count such as `4`, or a share such as `50%`, got `{text}`"
     ))
   }

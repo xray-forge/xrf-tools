@@ -68,7 +68,7 @@ impl SoundFile {
     let xray_comment: Vec<u8> = parameters.write()?;
 
     Self::rewrite_comment(bytes, xray_comment)
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to write sound parameters: {error}")))
+      .map_err(|error| XrfError::invalid(format!("Failed to write sound parameters: {error}")))
   }
 
   /// Seconds the sound plays for, `CSoundRender_Source::length_sec`.
@@ -91,7 +91,7 @@ impl SoundFile {
     File::open(path)
       .map_err(|error| format!("Could not open sound: {error}"))
       .and_then(|file| Self::read_from(file, is_strict))
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read sound {}: {error}", format_path(path))))
+      .map_err(|error| XrfError::invalid(format!("Failed to read sound {}: {error}", format_path(path))))
   }
 
   /// Shared by the path and in-memory readers so the two cannot disagree about what a sound file is.
@@ -124,6 +124,6 @@ impl SoundFile {
   }
 
   fn new_memory_error(error: String) -> XrfError {
-    XrfError::new_invalid_error(format!("Failed to read sound from memory: {error}"))
+    XrfError::invalid(format!("Failed to read sound from memory: {error}"))
   }
 }

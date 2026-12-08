@@ -54,7 +54,7 @@ impl LtxImportExport for ParticleEffectCollision {
   /// Import particle effect collision data from provided path.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Particle effect description section '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -66,7 +66,7 @@ impl LtxImportExport for ParticleEffectCollision {
     XrfError::ensure_equal(
       meta_type.as_str(),
       Self::META_TYPE,
-      "Expected corrected meta type field for particle effect collision importing",
+      "Particle effect collision meta type",
     )?;
 
     Ok(Self {

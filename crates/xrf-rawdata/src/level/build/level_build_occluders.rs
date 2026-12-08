@@ -46,7 +46,7 @@ impl LevelBuildOccluders {
               .find_material_by_name(&surface.game_material)
               .map(|material| material.sound_occlusion_factor)
               .ok_or_else(|| {
-                XrfError::new_invalid_error(format!(
+                XrfError::invalid(format!(
                   "{} Object '{}', surface '{}' contain undefined game material.",
                   mesh.name, placed.reference, surface.name
                 ))
@@ -66,14 +66,15 @@ impl LevelBuildOccluders {
           let corners = &mesh
             .faces
             .get(*face as usize)
-            .ok_or_else(|| XrfError::new_invalid_error(format!("Mesh '{}' names face {face}", mesh.name)))?
+            .ok_or_else(|| XrfError::invalid(format!("Mesh '{}' names face {face}", mesh.name)))?
             .corners;
           let mut vertices: [Vector3d; 3] = [Vector3d::ZERO; 3];
 
           for (vertex, corner) in vertices.iter_mut().zip(corners) {
-            *vertex = matrix.transform_point(mesh.points.get(corner.point as usize).ok_or_else(|| {
-              XrfError::new_invalid_error(format!("Mesh '{}' face {face} names a point it lacks", mesh.name))
-            })?);
+            *vertex =
+              matrix.transform_point(mesh.points.get(corner.point as usize).ok_or_else(|| {
+                XrfError::invalid(format!("Mesh '{}' face {face} names a point it lacks", mesh.name))
+              })?);
           }
 
           if is_occluder {

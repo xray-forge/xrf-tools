@@ -23,7 +23,7 @@ impl ArchivePackConfig {
       ArchiveConfigFormat::Ltx => Ok(self.with_ltx(&Ltx::read_from_file_standard(path)?)),
       ArchiveConfigFormat::Json => {
         let json: ArchivePackConfigJson = ArchivePackConfigJson::parse(&fs::read(path)?).map_err(|error| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Failed to parse packing configuration '{}': {error}",
             format_path(path)
           ))
@@ -49,7 +49,7 @@ impl ArchivePackConfig {
     };
 
     StagedFile::write(path, &rendered).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!(
           "Failed to write the packing configuration to '{}': {error}",
           format_path(path)

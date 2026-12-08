@@ -74,7 +74,7 @@ impl GameOpening {
           let is_answered: bool = opened.iter().any(|event| matches!(event, GameOpened::Session(_)));
 
           if !is_answered {
-            opened.push(GameOpened::Session(Box::new(Err(XrfError::new_internal_error(
+            opened.push(GameOpened::Session(Box::new(Err(XrfError::internal(
               "opening the game panicked",
             )))));
           }

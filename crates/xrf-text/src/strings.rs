@@ -34,7 +34,7 @@ pub fn vector_from_string<T: FromStr>(string: &str) -> XrfResult<Vec<T>> {
     .split(SEPARATOR)
     .map(|value| {
       T::from_str(value.trim())
-        .map_err(|_| XrfError::new_invalid_error(format!("Failed to parse vector from string value \"{value}\"")))
+        .map_err(|_| XrfError::invalid(format!("Failed to parse vector from string value \"{value}\"")))
     })
     .collect()
 }
@@ -46,7 +46,7 @@ pub fn vector_from_string_sized<T: FromStr>(string: &str, size: usize) -> XrfRes
   if vector.len() == size {
     Ok(vector)
   } else {
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "Failed to parse sized vector from string, not matching size ({} instead of {})",
       vector.len(),
       size

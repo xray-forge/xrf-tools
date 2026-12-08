@@ -630,7 +630,7 @@ impl RenderThread {
     }));
 
     for copy in undrawn {
-      let _ = copy.reply.send(Err(XrfError::new_invalid_error(format!(
+      let _ = copy.reply.send(Err(XrfError::invalid(format!(
         "Viewport {} draws no scene to take a screenshot of",
         copy.viewport.0
       ))));

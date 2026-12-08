@@ -39,7 +39,7 @@ impl LevelCformCover {
     let [a, b, c]: [&Vector3d<f32>; 3] = match face.vertices.map(|index| vertices.get(index as usize)) {
       [Some(a), Some(b), Some(c)] => [a, b, c],
       _ => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "A collision form face names vertex {:?} of {}",
           face.vertices,
           vertices.len()

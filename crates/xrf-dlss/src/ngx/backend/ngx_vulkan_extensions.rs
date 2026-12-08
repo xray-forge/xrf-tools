@@ -22,7 +22,7 @@ impl NgxVulkanExtensions {
   ) -> XrfResult<bool> {
     // SAFETY: the loader's entry wgpu hands the callback, asked only for the extensions it lists.
     let supported = unsafe { args.entry.enumerate_instance_extension_properties(None) }
-      .map_err(|error| XrfError::new_internal_error(format!("Vulkan lists no extensions: {error}")))?;
+      .map_err(|error| XrfError::internal(format!("Vulkan lists no extensions: {error}")))?;
     let has = |names: &[&'static CStr]| {
       names.iter().all(|name| {
         supported

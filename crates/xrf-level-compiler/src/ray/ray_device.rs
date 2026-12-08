@@ -56,7 +56,7 @@ impl RayDevice {
   fn start_gpu(tracing: &RayTracing<'_>, scene: RayScene<'_>, what: &str) -> XrfResult<Self> {
     let _ = (tracing, scene);
 
-    Err(xrf_error::XrfError::new_invalid_error(format!(
+    Err(xrf_error::XrfError::invalid(format!(
       "This build traces {what} on the CPU alone; its GPU backend is the `gpu` feature"
     )))
   }

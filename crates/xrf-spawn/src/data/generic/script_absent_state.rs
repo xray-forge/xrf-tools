@@ -41,7 +41,7 @@ impl ScriptAbsentState {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "{owner} holds {field} {value:?} where a spawn holds {absent:?}: simulation state that is not read"
     )))
   }

@@ -74,6 +74,6 @@ impl LevelBuildNames {
     u16::try_from(index)
       .ok()
       .filter(|index| *index != Self::NO_INDEX)
-      .ok_or_else(|| XrfError::new_invalid_error("A build's table holds more entries than its u16 indices number"))
+      .ok_or_else(|| XrfError::invalid("A build's table holds more entries than its u16 indices number"))
   }
 }

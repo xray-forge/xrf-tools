@@ -417,7 +417,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
   assert!(
     GameReplay::read(&file)
       .expect("the recording reads back")
-      .into_session(|_| Err(xrf_error::XrfError::new_not_found_error("no such level")), None)
+      .into_session(|_| Err(xrf_error::XrfError::not_found("no such level")), None)
       .is_err()
   );
 

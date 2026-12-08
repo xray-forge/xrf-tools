@@ -27,14 +27,14 @@ impl MapAssembly {
     let (width, height): (u32, u32) = tile.get_drawn_size();
 
     if (drawn.width, drawn.height) != (width, height) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A map tile came back {} by {} pixels, not the {width} by {height} it was drawn at",
         drawn.width, drawn.height
       )));
     }
 
     let drawn: RgbaImage = RgbaImage::from_raw(width, height, drawn.pixels)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("A map tile's pixels do not fill {width} by {height}")))?;
+      .ok_or_else(|| XrfError::invalid(format!("A map tile's pixels do not fill {width} by {height}")))?;
     let margin: u32 = tile.margin;
     let (across, down): (u32, u32) = (tile.placed.width + 2 * margin, tile.placed.height + 2 * margin);
     let reduced: RgbaImage = if tile.supersampling > 1 {

@@ -181,7 +181,7 @@ impl TextureRenderSource {
       None => self
         .assets
         .search(&self.roots)
-        .map_err(XrfError::new_invalid_error)?
+        .map_err(XrfError::invalid)?
         .read_asset(asset),
     }
   }
@@ -229,9 +229,7 @@ impl RenderLevelSource for TextureRenderSource {
 
 impl WorldLevelSource for TextureRenderSource {
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
-    Err(XrfError::new_not_found_error(format!(
-      "A texture has no sector {sector}"
-    )))
+    Err(XrfError::not_found(format!("A texture has no sector {sector}")))
   }
 
   fn read_lights(&self) -> XrfResult<LightsDescription> {
@@ -243,9 +241,7 @@ impl WorldLevelSource for TextureRenderSource {
   }
 
   fn read_weather_cycle(&self, name: &str) -> XrfResult<Vec<WeatherDescriptor>> {
-    Err(XrfError::new_not_found_error(format!(
-      "A texture plays no weather '{name}'"
-    )))
+    Err(XrfError::not_found(format!("A texture plays no weather '{name}'")))
   }
 
   fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {

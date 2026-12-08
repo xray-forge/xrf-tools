@@ -32,7 +32,7 @@ impl TextureSequence {
     let fps: u32 = Self::parse_rate(rate)
       .filter(|fps| (1..=1000).contains(fps))
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "A texture sequence's frame rate '{}' is not one from 1 to 1000",
           rate.trim()
         ))

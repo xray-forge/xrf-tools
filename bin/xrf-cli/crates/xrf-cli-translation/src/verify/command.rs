@@ -68,7 +68,7 @@ impl GenericCommand for VerifyCommand {
       job: CliJob::for_output(&output),
       is_strict,
       listener: TranslationRunPrinter::new_listener(&output),
-      language: TranslationLanguage::from_str(language).map_err(XrfError::new_invalid_error)?,
+      language: TranslationLanguage::from_str(language).map_err(XrfError::invalid)?,
       // The command reports every missing translation by name, which is what its report is for.
       is_detailed: true,
     };

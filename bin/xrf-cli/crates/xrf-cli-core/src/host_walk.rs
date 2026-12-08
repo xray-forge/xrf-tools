@@ -28,10 +28,7 @@ impl HostWalk {
           let path: String = format_path(error.path().unwrap_or(root)).to_string();
           let kind: std::io::ErrorKind = error.io_error().map_or(std::io::ErrorKind::Other, |error| error.kind());
 
-          Some(Err(XrfError::new_io_error(
-            format!("Failed to walk {path}: {error}"),
-            kind,
-          )))
+          Some(Err(XrfError::io(format!("Failed to walk {path}: {error}"), kind)))
         }
       })
       .collect()

@@ -96,7 +96,7 @@ impl<T: ChunkDataSource> Iterator for ChunkIterator<'_, T> {
     let remaining: u64 = self.reader.read_bytes_remain();
 
     if remaining < CHUNK_HEADER_SIZE {
-      return self.fail(XrfError::new_invalid_error(format!(
+      return self.fail(XrfError::invalid(format!(
         "Incomplete chunk header at position {}, expected {} bytes but only {} remain",
         self.reader.cursor_pos(),
         CHUNK_HEADER_SIZE,
@@ -120,7 +120,7 @@ impl<T: ChunkDataSource> Iterator for ChunkIterator<'_, T> {
     };
 
     if id & CHUNK_ID_COMPRESSED_MASK != 0 && !self.is_compression_accepted {
-      return self.fail(XrfError::new_unsupported_error(format!(
+      return self.fail(XrfError::unsupported(format!(
         "Compressed chunk {id:#010x} at position {position}"
       )));
     }
@@ -128,14 +128,14 @@ impl<T: ChunkDataSource> Iterator for ChunkIterator<'_, T> {
     let end_position: u64 = match position.checked_add(u64::from(size)) {
       Some(end_position) => end_position,
       None => {
-        return self.fail(XrfError::new_invalid_error(format!(
+        return self.fail(XrfError::invalid(format!(
           "Chunk {id:#010x} size {size} overflows its position {position}"
         )));
       }
     };
 
     if end_position > self.reader.end_pos() {
-      return self.fail(XrfError::new_invalid_error(format!(
+      return self.fail(XrfError::invalid(format!(
         "Chunk {id:#010x} at position {position} declares {size} bytes, {} remain before source end {}",
         self.reader.end_pos().saturating_sub(position),
         self.reader.end_pos()

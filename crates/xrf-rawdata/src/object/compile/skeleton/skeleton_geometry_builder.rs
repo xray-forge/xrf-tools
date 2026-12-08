@@ -50,11 +50,11 @@ impl SkeletonGeometryBuilder {
     let surfaces: &[EditableSurface] = object.surfaces.as_deref().unwrap_or_default();
 
     let Some(bounds) = ObjectBounds::of(meshes) else {
-      return Err(XrfError::new_invalid_error("A skeleton object holds no mesh to export"));
+      return Err(XrfError::invalid("A skeleton object holds no mesh to export"));
     };
 
     if bones.is_empty() || bones.len() > Self::MAX_BONES {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A skeleton object exports with 1 to {} bones, not {}",
         Self::MAX_BONES,
         bones.len()
@@ -110,7 +110,7 @@ impl SkeletonGeometryBuilder {
     let link_count: usize = corners.iter().map(|corner| corner.weights.len()).max().unwrap_or(0);
 
     if corners.iter().any(|corner| corner.weights.is_empty()) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A face of surface '{}' has a corner following no bone",
         surface.name
       )));
@@ -159,7 +159,7 @@ impl SkeletonGeometryBuilder {
     let part: u16 = self.parts[usize::from(bones[0])];
 
     if bones.iter().any(|bone| self.parts[usize::from(*bone)] != part) {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "A face spans two breakable parts, which the export cannot split",
       ));
     }

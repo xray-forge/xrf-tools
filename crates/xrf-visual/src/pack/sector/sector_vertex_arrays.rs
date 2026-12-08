@@ -80,7 +80,7 @@ impl SectorVertexArrays {
       && layout.get_texture_coordinate_offset().is_some()
       && Self::uv_components_of(layout) != self.uv_components
     {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "stores its base coordinate as {} shorts beside geometry storing {}, which one mesh cannot draw both of",
         Self::uv_components_of(layout),
         self.uv_components

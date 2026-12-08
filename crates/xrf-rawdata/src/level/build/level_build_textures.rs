@@ -42,20 +42,18 @@ impl<'a> LevelBuildTextures<'a> {
 
       return DdsFile::read_from_bytes(&held.bytes)
         .and_then(|file| file.decode_rgba(0))
-        .map_err(|error| {
-          XrfError::new_invalid_error(format!("{kind} '{name}' held in memory does not read: {error}"))
-        });
+        .map_err(|error| XrfError::invalid(format!("{kind} '{name}' held in memory does not read: {error}")));
     }
 
-    let root: &Path = self.root.ok_or_else(|| {
-      XrfError::new_invalid_error(format!("{kind} '{name}' is not held and no textures root is named"))
-    })?;
+    let root: &Path = self
+      .root
+      .ok_or_else(|| XrfError::invalid(format!("{kind} '{name}' is not held and no textures root is named")))?;
     let path: PathBuf = LevelSceneTextureFile::get_named_path(root, name)?;
 
     DdsFile::read_from_path(&path)
       .and_then(|file| file.decode_rgba(0))
       .map_err(|error| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "{kind} '{name}' was not read from {}: {error}",
           format_path(&path)
         ))

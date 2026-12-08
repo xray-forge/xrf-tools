@@ -183,7 +183,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyActor {
     layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
         section_name,
         file!()

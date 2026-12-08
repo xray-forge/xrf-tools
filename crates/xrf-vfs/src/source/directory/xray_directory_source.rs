@@ -55,7 +55,7 @@ impl XrayDirectorySource {
   fn require_file(&self, path: &str) -> XrfResult<PathBuf> {
     match self.index.find(path)? {
       Some(asset) => Ok(asset.absolute_path()),
-      None => Err(XrfError::new_not_found_error(format!(
+      None => Err(XrfError::not_found(format!(
         "no asset '{path}' under root {}",
         format_path(self.get_root_path())
       ))),
@@ -63,7 +63,7 @@ impl XrayDirectorySource {
   }
 
   fn new_read_error(absolute: &Path, error: &std::io::Error) -> XrfError {
-    XrfError::new_io_error(
+    XrfError::io(
       format!("failed to read '{}': {error}", format_path(absolute)),
       error.kind(),
     )

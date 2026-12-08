@@ -53,7 +53,7 @@ impl ChunkReader<FileSlice> {
   /// Returns an error when the file cannot be opened, or is empty; see [`Self::from_source`] for the rule.
   pub fn from_path(path: impl AsRef<Path>) -> XrfResult<Self> {
     Self::from_slice(FileSlice::new(File::open(path.as_ref()).map_err(|error| {
-      XrfError::new_not_found_error(format!("Failed to open chunked file {:?}: {error}", path.as_ref()))
+      XrfError::not_found(format!("Failed to open chunked file {:?}: {error}", path.as_ref()))
     })?))
   }
 }
@@ -178,7 +178,7 @@ impl<T: ChunkDataSource> ChunkReader<T> {
       }
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "No child at index {index} in chunk {}",
       self.id
     )))
@@ -231,7 +231,7 @@ impl<T: ChunkDataSource> ChunkReader<T> {
     if self.is_ended() {
       Ok(())
     } else {
-      Err(XrfError::new_invalid_error(format!(
+      Err(XrfError::invalid(format!(
         "Chunk is not ended, {} bytes remain: {message}",
         self.read_bytes_remain()
       )))
@@ -240,7 +240,7 @@ impl<T: ChunkDataSource> ChunkReader<T> {
 
   /// Every constructor refuses an empty source with this one error; see [`ChunkReader::from_source`] for why.
   fn empty_source_error() -> XrfError {
-    XrfError::new_invalid_error("Failed to create chunk from empty source")
+    XrfError::invalid("Failed to create chunk from empty source")
   }
 }
 

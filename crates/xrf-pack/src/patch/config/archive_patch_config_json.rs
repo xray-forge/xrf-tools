@@ -121,7 +121,7 @@ impl ArchivePatchConfig {
       ArchiveConfigFormat::Ltx => Ok(self.with_ltx(&Ltx::read_from_file_standard(path)?)),
       ArchiveConfigFormat::Json => {
         let json: ArchivePatchConfigJson = ArchivePatchConfigJson::parse(&fs::read(path)?).map_err(|error| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Failed to parse patching configuration '{}': {error}",
             format_path(path)
           ))
@@ -146,7 +146,7 @@ impl ArchivePatchConfig {
     };
 
     StagedFile::write(path, &rendered).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!(
           "Failed to write the patching configuration to '{}': {error}",
           format_path(path)

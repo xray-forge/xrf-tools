@@ -59,7 +59,7 @@ impl<T: ChunkDataSource> Iterator for ChunkSizePackedIterator<'_, T> {
     let remaining: u64 = self.reader.read_bytes_remain();
 
     if remaining < CHUNK_SIZE_FIELD_SIZE {
-      return self.fail(XrfError::new_invalid_error(format!(
+      return self.fail(XrfError::invalid(format!(
         "Incomplete packed chunk size at position {position}, expected {CHUNK_SIZE_FIELD_SIZE} bytes but only \
          {remaining} remain"
       )));
@@ -73,7 +73,7 @@ impl<T: ChunkDataSource> Iterator for ChunkSizePackedIterator<'_, T> {
     let id: u32 = self.index;
 
     if size < CHUNK_SIZE_FIELD_SIZE {
-      return self.fail(XrfError::new_invalid_error(format!(
+      return self.fail(XrfError::invalid(format!(
         "Packed chunk {id} at position {position} declares invalid size {size}; size includes the \
          {CHUNK_SIZE_FIELD_SIZE}-byte header"
       )));
@@ -82,14 +82,14 @@ impl<T: ChunkDataSource> Iterator for ChunkSizePackedIterator<'_, T> {
     let end_position: u64 = match position.checked_add(size) {
       Some(end_position) => end_position,
       None => {
-        return self.fail(XrfError::new_invalid_error(format!(
+        return self.fail(XrfError::invalid(format!(
           "Packed chunk {id} size {size} overflows its position {position}"
         )));
       }
     };
 
     if end_position > self.reader.end_pos() {
-      return self.fail(XrfError::new_invalid_error(format!(
+      return self.fail(XrfError::invalid(format!(
         "Packed chunk {id} at position {position} declares {size} bytes, beyond source end {}",
         self.reader.end_pos()
       )));

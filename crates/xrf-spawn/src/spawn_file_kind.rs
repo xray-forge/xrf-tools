@@ -45,7 +45,7 @@ impl SpawnFileKind {
   /// Returns an IO error when `path` is not a folder, and an invalid error when it holds both kinds' files or neither.
   pub fn of_folder(path: &Path) -> XrfResult<Self> {
     if !path.is_dir() {
-      return Err(XrfError::new_io_error(
+      return Err(XrfError::io(
         format!("Unpacked spawn folder {} is not a folder", format_path(path)),
         ErrorKind::NotFound,
       ));
@@ -58,7 +58,7 @@ impl SpawnFileKind {
       return Ok(if is_game_spawn { Self::Game } else { Self::Level });
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "Expected an unpacked spawn folder, a game spawn's holding {} beside its other chunks' files or a level spawn \
        list's holding {}: {} holds {}",
       SpawnHeaderChunk::UNPACKED_FILE_NAME,

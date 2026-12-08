@@ -47,7 +47,7 @@ impl LevelBuildModels {
           u16::MAX
         } else {
           if !textures.is_available() {
-            return Err(XrfError::new_invalid_error(format!(
+            return Err(XrfError::invalid(format!(
               "Multi-use object '{}' has an impostor, whose strips the Build merges into an atlas; name the textures \
                root",
               placed.reference
@@ -77,7 +77,7 @@ impl LevelBuildModels {
 
     self.references.push(BuildPrjMuReference {
       model: u32::try_from(model)
-        .map_err(|_| XrfError::new_invalid_error("A build holds more multi-use models than its u32 indices number"))?,
+        .map_err(|_| XrfError::invalid("A build holds more multi-use models than its u32 indices number"))?,
       transform: placed.object.transform.to_matrix(),
       flags: 0,
       sector,

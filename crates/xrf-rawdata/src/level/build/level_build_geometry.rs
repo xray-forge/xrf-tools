@@ -111,7 +111,7 @@ impl LevelBuildGeometry {
     for mesh in object.meshes.iter().flatten() {
       let sector: u16 = sector_of(mesh);
       let offset: u32 = u32::try_from(self.vertices.len())
-        .map_err(|_| XrfError::new_invalid_error("A build holds more vertices than its u32 indices number"))?;
+        .map_err(|_| XrfError::invalid("A build holds more vertices than its u32 indices number"))?;
       let uvs: Vec<[Vector2d; 3]> = MeshCorners::without_normals(mesh).read_faces(|corner| {
         Ok(
           corner
@@ -148,7 +148,7 @@ impl LevelBuildGeometry {
         let game_material: &GameMtlMaterial = game_materials
           .find_material_by_name(&surface.game_material)
           .ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Surface '{}' of '{}' contains undefined game material '{}'",
               surface.name, placed.reference, surface.game_material
             ))
@@ -160,14 +160,14 @@ impl LevelBuildGeometry {
         }
 
         if game_material.flags & GameMtlMaterial::FLAG_DYNAMIC != 0 {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Surface '{}' of '{}' contains non-static game material '{}'",
             surface.name, placed.reference, surface.game_material
           )));
         }
 
         if (surface.fvf & Self::TEXTURE_COUNT_MASK) >> Self::TEXTURE_COUNT_SHIFT != 1 {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Surface '{}' of '{}' contains more than 1 texture refs",
             surface.name, placed.reference
           )));
@@ -208,7 +208,7 @@ impl LevelBuildGeometry {
     let corners = &mesh
       .faces
       .get(face)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("Mesh '{}' names face {face}", mesh.name)))?
+      .ok_or_else(|| XrfError::invalid(format!("Mesh '{}' names face {face}", mesh.name)))?
       .corners;
     let points: [u32; 3] = corners.each_ref().map(|corner| corner.point);
 
@@ -283,7 +283,7 @@ impl LevelBuildGeometry {
           }
 
           let first: u32 = u32::try_from(self.vertices.len())
-            .map_err(|_| XrfError::new_invalid_error("A build holds more vertices than its u32 indices number"))?;
+            .map_err(|_| XrfError::invalid("A build holds more vertices than its u32 indices number"))?;
 
           self.vertices.extend(triangle.iter().map(|vertex| vertex.position));
           self.faces.push(BuildPrjFace {

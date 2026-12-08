@@ -59,7 +59,7 @@ impl SpawnPacketHeader {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(
+    Err(XrfError::invalid(
       if version == SpawnLayout::SHADOW_OF_CHERNOBYL_VERSION {
         format!(
           "Spawn packet '{name}' is of spawn version {version}, Shadow of Chernobyl's, whose layout is not supported"
@@ -107,7 +107,7 @@ impl SpawnPacketHeader {
     }
 
     if usize::from(size) < size_of::<u16>() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Spawn packet '{}' state size {size} is less than its own two-byte prefix",
         self.name
       )));
@@ -117,7 +117,7 @@ impl SpawnPacketHeader {
     let counted: usize = reader.get_position() - opened;
 
     if usize::from(size) != counted {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Spawn packet '{}' state counts {size} bytes with its size, its fields hold {counted}",
         self.name
       )));
@@ -134,7 +134,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
     let net_action: u16 = reader.read_u16()?;
 
     if net_action != NET_ACTION_SPAWN {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected net action {net_action} in a spawn packet, expected {NET_ACTION_SPAWN}"
       )));
     }
@@ -213,7 +213,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
 impl LtxImportExport for SpawnPacketHeader {
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Spawn packet '{section_name}' should be defined in ltx file ({})",
         file!()
       ))

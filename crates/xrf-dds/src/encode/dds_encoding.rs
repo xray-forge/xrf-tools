@@ -69,9 +69,9 @@ impl DdsEncoding {
       height: base.height(),
       depth: 1,
       layers: u32::try_from(levels.layers())
-        .map_err(|_| XrfError::new_invalid_error("Surface exceeds the supported layer count"))?,
+        .map_err(|_| XrfError::invalid("Surface exceeds the supported layer count"))?,
       mipmaps: u32::try_from(levels.mipmaps())
-        .map_err(|_| XrfError::new_invalid_error("Mip chain exceeds the supported level count"))?,
+        .map_err(|_| XrfError::invalid("Mip chain exceeds the supported level count"))?,
       image_format: self.format,
       data: self.encode_levels(levels.levels())?,
     };
@@ -146,7 +146,7 @@ impl DdsEncoding {
         let data: Vec<u8> = self.encode_stripe(stripe)?;
 
         if data.len() != piece.len() {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "The encoder wrote {} bytes for a {}x{} stripe of {:?}, not {}",
             data.len(),
             stripe.width,

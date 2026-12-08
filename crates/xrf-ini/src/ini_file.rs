@@ -43,7 +43,7 @@ impl IniFile {
   pub fn section_required(&self, name: &str) -> XrfResult<&IniSection> {
     self
       .section(name)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("File has no section [{name}]")))
+      .ok_or_else(|| XrfError::invalid(format!("File has no section [{name}]")))
   }
 
   /// The section of that name, added after the others when the file has none.
@@ -89,7 +89,7 @@ impl IniFile {
   /// Returns an error when the file cannot be read or does not read in `format`.
   pub fn read_from_path_as<P: AsRef<Path>>(path: &P, format: &IniFormat) -> XrfResult<Self> {
     let bytes: Vec<u8> = std::fs::read(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "INI file was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -272,7 +272,7 @@ impl IniFile {
       Self::check_section_name(&section.name)?;
 
       if !names.insert(&section.name) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Section [{}] is written twice",
           section.name
         )));
@@ -289,7 +289,7 @@ impl IniFile {
         Self::check_field(&section.name, field, format)?;
 
         if !keys.insert(&field.key) {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Key {} is written twice in section [{}]",
             field.key, section.name
           )));
@@ -330,7 +330,7 @@ impl IniFile {
 
   fn check_section_name(name: &str) -> XrfResult {
     if name.is_empty() || name.contains(['[', ']', '\r', '\n']) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Section name '{name}' would not read back as itself"
       )));
     }
@@ -342,13 +342,13 @@ impl IniFile {
     let key: &str = &field.key;
 
     if key.is_empty() || key != key.trim() || key.contains(['=', '\r', '\n']) || key.starts_with([';', '[']) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Key '{key}' in section [{section}] would not read back as itself"
       )));
     }
 
     if field.value != field.value.trim() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Value of [{section}] {key} starts or ends with whitespace, which a read trims"
       )));
     }
@@ -359,7 +359,7 @@ impl IniFile {
       match character {
         '"' => is_quoted = !is_quoted,
         '\r' | '\n' if !format.is_multiline_quoted || !is_quoted => {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Value of [{section}] {key} breaks a line outside a quoted string the format reads across lines"
           )));
         }
@@ -368,7 +368,7 @@ impl IniFile {
     }
 
     if is_quoted && format.is_multiline_quoted {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Value of [{section}] {key} has an unclosed quote, so a read would take the next lines into it"
       )));
     }
@@ -377,6 +377,6 @@ impl IniFile {
   }
 
   fn line_error(number: usize, message: &str) -> XrfError {
-    XrfError::new_invalid_error(format!("Line {number}: {message}"))
+    XrfError::invalid(format!("Line {number}: {message}"))
   }
 }

@@ -134,7 +134,7 @@ impl GenericCommand for FindCommand {
     // A config that does not parse may hold what was asked for, so the run fails rather than answer "not found".
     if !search.unreadable.is_empty() {
       return Err(
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "The search is incomplete: {} config(s) do not parse",
           search.unreadable.len()
         ))

@@ -42,7 +42,7 @@ impl XrayShaderImportReference {
         Some('<') => Some((&include[1..], '>')),
         _ => None,
       }) else {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Shader {} has malformed #include on line {line_number}: expected a quoted or angle-bracket import path",
           format_path(path)
         )));
@@ -64,7 +64,7 @@ impl XrayShaderImportReference {
       while let Some(include_offset) = remainder.find("#include") {
         let include: &str = &remainder[include_offset + "#include".len()..];
         let Some(include) = include.trim_start().strip_prefix('"') else {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "OpenGL shader {} has malformed #include on line {line_number}: expected a quoted import path",
             format_path(path)
           )));
@@ -87,7 +87,7 @@ impl XrayShaderImportReference {
     closing_delimiter: char,
   ) -> XrfResult<Self> {
     let Some(end) = include.find(closing_delimiter) else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Shader {} has malformed #include on line {line_number}: expected a closing {closing_delimiter}",
         format_path(shader_path)
       )));
@@ -96,7 +96,7 @@ impl XrayShaderImportReference {
     let import_path: &str = &include[..end];
 
     if import_path.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Shader {} has malformed #include on line {line_number}: import path is empty",
         format_path(shader_path)
       )));

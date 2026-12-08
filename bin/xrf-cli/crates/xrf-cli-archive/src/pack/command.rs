@@ -164,7 +164,7 @@ impl GenericCommand for PackCommand {
 
       if !published.is_empty() {
         return Err(
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Destination '{}' already holds {} volume(s) of '{}'. Packing replaces them and cannot put them back if it \
            fails partway: move them aside, or pass --force to overwrite them.",
             format_path(destination),

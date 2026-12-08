@@ -52,7 +52,7 @@ impl LevelBuildDetails {
       .collect();
 
     if planted.is_empty() {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "The detail tool plants nothing, so the Build has no texture to merge into its atlas",
       ));
     }
@@ -79,7 +79,7 @@ impl LevelBuildDetails {
     .ok_or_else(|| {
       let (width, height) = LevelBuildAtlas::DETAIL_SIZES.largest;
 
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "The detail objects' {} textures do not fit an atlas {width} by {height}",
         names.len()
       ))
@@ -91,7 +91,7 @@ impl LevelBuildDetails {
       .map(|model| {
         let index: usize = names
           .binary_search(&model.texture)
-          .map_err(|_| XrfError::new_invalid_error(format!("Detail texture '{}' was not merged", model.texture)))?;
+          .map_err(|_| XrfError::invalid(format!("Detail texture '{}' was not merged", model.texture)))?;
 
         Ok(Self::remap(model, &atlas.places[index]))
       })
@@ -157,7 +157,7 @@ impl LevelBuildDetails {
       for corner in 0..LevelDetailsSlot::CORNERS {
         if let Some(object) = LevelDetailsSlot::get_object(slot, corner) {
           *is_planted.get_mut(usize::from(object)).ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "A detail slot plants object {object}, past the tool's {}",
               tool.objects.len()
             ))
@@ -185,7 +185,7 @@ impl LevelBuildDetails {
   fn compile(object: &EditableDetailObject, library: &LevelBuildLibrary<'_>) -> XrfResult<DetailModel> {
     let file: &EditableObjectFile = library
       .get(&object.reference)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("Detail object '{}' was not read", object.reference)))?;
+      .ok_or_else(|| XrfError::invalid(format!("Detail object '{}' was not read", object.reference)))?;
     let parameters: DetailParameters = DetailParameters {
       flags: object.flags,
       min_scale: object.min_scale,
@@ -194,7 +194,7 @@ impl LevelBuildDetails {
 
     DetailModelBuilder::build_model(file, &parameters)
       .map(|(model, _)| model)
-      .map_err(|error| XrfError::new_invalid_error(format!("Detail object '{}': {error}", object.reference)))
+      .map_err(|error| XrfError::invalid(format!("Detail object '{}': {error}", object.reference)))
   }
 
   /// `model` drawing from its texture's `place` in the atlas, named [`Self::ATLAS_TEXTURE`].

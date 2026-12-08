@@ -60,7 +60,7 @@ impl ParticleEditorSchema {
       ParticleActionType::Vortex => "Vortex",
       ParticleActionType::Turbulence => "Turbulence",
       ParticleActionType::CallActionList | ParticleActionType::Unknown => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "No particle editor action is of type {action_type}"
         )));
       }
@@ -74,7 +74,7 @@ impl ParticleEditorSchema {
   /// Returns an error for a type no editor action is made of, or a version no SDK wrote.
   pub fn get_defaults(action_type: ParticleActionType, version: u32) -> XrfResult<Vec<ParticleEditorProperty>> {
     if version > Self::VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Particle editor action version {version} is newer than the {} the SDK writes",
         Self::VERSION
       )));

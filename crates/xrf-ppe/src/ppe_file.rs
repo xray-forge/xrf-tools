@@ -62,7 +62,7 @@ impl PpeFile {
   /// Returns an error when the file cannot be opened, or is not an effect this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Post process effect file was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -101,7 +101,7 @@ impl PpeFile {
     let version: u32 = reader.read_u32()?;
 
     if !Self::SUPPORTED_VERSIONS.contains(&version) {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Unexpected post process effect version {version} on read, only versions {:?} are implemented",
         Self::SUPPORTED_VERSIONS
       )));
@@ -121,7 +121,7 @@ impl PpeFile {
       color_map: if version >= Self::COLOR_MAP_VERSION {
         // Anomaly's `fade_in_out.ppe` is one: the engine reads its colour map from whatever memory follows the file.
         if reader.is_ended() {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Post process effect of version {version} ends before its colour map, which the engine then reads past \
              the end of the file"
           )));

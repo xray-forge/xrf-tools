@@ -29,7 +29,7 @@ impl LevelVertexStored {
   /// Returns an error when `bytes` is not one stride, or the vertex's elements are not exactly the layout's.
   pub fn write_into(&self, layout: &LevelVertexLayout, bytes: &mut [u8]) -> XrfResult {
     if bytes.len() != layout.get_stride() as usize {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A level vertex of stride {} was given {} bytes",
         layout.get_stride(),
         bytes.len()
@@ -89,7 +89,7 @@ impl LevelVertexStored {
   }
 
   fn mismatch(what: &str) -> XrfError {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "A level vertex's {what} and its layout disagree on whether it is stored"
     ))
   }

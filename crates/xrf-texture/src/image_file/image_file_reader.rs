@@ -20,9 +20,7 @@ impl ImageFileReader {
   pub fn read_rgba<P: AsRef<Path>>(path: P) -> XrfResult<RgbaImage> {
     Ok(
       Self::decode(path.as_ref())
-        .map_err(|error| {
-          XrfError::new_invalid_error(format!("Failed to read image {}: {error}", format_path(path.as_ref())))
-        })?
+        .map_err(|error| XrfError::invalid(format!("Failed to read image {}: {error}", format_path(path.as_ref()))))?
         .to_rgba8(),
     )
   }

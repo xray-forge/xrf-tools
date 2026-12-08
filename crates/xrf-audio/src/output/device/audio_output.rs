@@ -33,7 +33,7 @@ impl AudioOutput {
     let thread: JoinHandle<()> = thread::Builder::new()
       .name(String::from("xrf-audio-output"))
       .spawn(move || output_thread.run())
-      .map_err(|error| XrfError::new_internal_error(format!("Could not start the audio output: {error}")))?;
+      .map_err(|error| XrfError::internal(format!("Could not start the audio output: {error}")))?;
 
     Ok(Self {
       requests,

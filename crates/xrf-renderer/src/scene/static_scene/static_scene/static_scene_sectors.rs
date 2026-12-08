@@ -43,7 +43,7 @@ impl StaticScene {
     package: &SectorPackage,
   ) -> XrfResult {
     if self.sectors.is_held(handle) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Sector posted at {handle:?}, which holds one already"
       )));
     }

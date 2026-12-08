@@ -41,7 +41,7 @@ pub fn enum_from_str_derive(input: TokenStream) -> TokenStream {
                     return ::core::result::Result::Ok(Self::#names);
                 })*
 
-                ::core::result::Result::Err(::xrf_error::XrfError::new_invalid_error(::std::format!(#unknown, text)))
+                ::core::result::Result::Err(::xrf_error::XrfError::invalid(::std::format!(#unknown, text)))
             }
         }
     }

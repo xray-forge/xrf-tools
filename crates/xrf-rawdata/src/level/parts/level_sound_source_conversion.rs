@@ -30,7 +30,7 @@ impl LevelSoundSourceConversion {
       .map(|(index, sound)| {
         let window = |window: &LevelSndStaticWindow, field: &str| {
           Self::get_seconds(window).ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Static sound {index} '{}': no saved seconds export to its {field} window of {}..{} ms",
               sound.sound, window.from, window.to
             ))

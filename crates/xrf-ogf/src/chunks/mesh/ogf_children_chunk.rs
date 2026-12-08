@@ -27,7 +27,7 @@ impl OgfChildrenChunk {
       let mut object_reader: ChunkReader<D> = object_reader?;
 
       if object_reader.id != index {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Invalid data in OGF children chunk, expected index {}, got {}",
           index, object_reader.id
         )));
@@ -50,8 +50,8 @@ impl OgfChildrenChunk {
     let mut nested: ChunkWriter = ChunkWriter::new();
 
     for (index, child) in children.iter().enumerate() {
-      let id: u32 = u32::try_from(index)
-        .map_err(|_| XrfError::new_invalid_error("An OGF holds more children than a u32 numbers"))?;
+      let id: u32 =
+        u32::try_from(index).map_err(|_| XrfError::invalid("An OGF holds more children than a u32 numbers"))?;
 
       ChunkWriter::write_framed(&mut nested, id, child)?;
     }

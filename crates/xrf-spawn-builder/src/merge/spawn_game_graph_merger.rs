@@ -146,7 +146,7 @@ impl SpawnGameGraphMerger {
   /// Refuses levels sharing an id or a name, a level whose graph or cross table does not match its points or map, or
   /// more vertices in all than a game vertex id holds.
   fn assert_mergeable(ordered: &[&SpawnMergeLevel<'_>]) -> XrfResult {
-    let invalid = |message: String| Err(XrfError::new_invalid_error(message));
+    let invalid = |message: String| Err(XrfError::invalid(message));
 
     for (index, level) in ordered.iter().enumerate() {
       if let Some(other) = ordered[..index]
@@ -265,7 +265,7 @@ impl SpawnGameGraphMerger {
           .iter()
           .position(|target| target.name == point.connection_point_name)
           .ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Graph point {} of level {} connects to graph point {} of level {}, which that level lacks",
               point.name, level.name, point.connection_point_name, target_level.name
             ))

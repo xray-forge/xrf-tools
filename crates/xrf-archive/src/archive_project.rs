@@ -96,7 +96,7 @@ impl ArchiveProject {
     }
 
     if archives.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unable to read archives at location {}",
         format_path(path)
       )));
@@ -136,7 +136,7 @@ impl ArchiveProject {
   /// Returns an invalid error when the entry names a volume outside this project.
   pub fn get_volume_of(&self, descriptor: &ArchiveFileDescriptor) -> XrfResult<&ArchiveDescriptor> {
     self.archives.get(descriptor.volume as usize).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "entry '{}' names volume {}, and its project holds {}",
         descriptor.name,
         descriptor.volume,
@@ -231,7 +231,7 @@ impl ArchiveProject {
     self
       .files
       .get(name)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Cannot read '{name}' - no such file in the archive.")))
+      .ok_or_else(|| XrfError::not_found(format!("Cannot read '{name}' - no such file in the archive.")))
   }
 
   /// The payloads more than one entry of this project locates, in volume and offset order.

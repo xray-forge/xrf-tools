@@ -56,27 +56,27 @@ impl ResolvedHooks {
           hooks
             .before_hit
             .find_by_name(name)
-            .ok_or_else(|| XrfError::new_invalid_error(format!("No before-hit hook is named '{name}'")))?
+            .ok_or_else(|| XrfError::invalid(format!("No before-hit hook is named '{name}'")))?
             .replace(Arc::clone(guard));
         }
         ScriptFunction::Movement(listener) => {
           hooks
             .movement
             .find_by_name(name)
-            .ok_or_else(|| XrfError::new_invalid_error(format!("No movement listener is named '{name}'")))?
+            .ok_or_else(|| XrfError::invalid(format!("No movement listener is named '{name}'")))?
             .replace(Arc::clone(listener));
         }
         ScriptFunction::Binder(update) => {
           hooks.binders.insert(name.clone(), Arc::clone(update));
         }
         ScriptFunction::Callback(_) if hooks.before_hit.find_by_name(name).is_some() => {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Hook '{name}' takes a before-hit guard, not a {}",
             function.get_shape()
           )));
         }
         ScriptFunction::Callback(_) => {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "No hook named '{name}' takes a {}; register callbacks by kind",
             function.get_shape()
           )));
@@ -86,7 +86,7 @@ impl ResolvedHooks {
 
     for (kind, callback) in module.get_callbacks() {
       let kind: CallbackKind = CallbackKind::from_name(kind)
-        .ok_or_else(|| XrfError::new_invalid_error(format!("No callback kind is named '{kind}'")))?;
+        .ok_or_else(|| XrfError::invalid(format!("No callback kind is named '{kind}'")))?;
 
       hooks.callbacks.entry(kind).or_default().push(Arc::clone(callback));
     }

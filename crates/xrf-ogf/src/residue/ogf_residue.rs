@@ -54,7 +54,7 @@ impl OgfResidue {
       match OgfChunkAccess::of(id) {
         Some(OgfChunkAccess::Sized | OgfChunkAccess::Found) => chunk.id = id,
         Some(OgfChunkAccess::Opened) => {
-          return Err(XrfError::new_unsupported_error(format!(
+          return Err(XrfError::unsupported(format!(
             "Compressed ogf chunk {id} at position {}, which the engine decompresses as it opens it",
             chunk.position
           )));

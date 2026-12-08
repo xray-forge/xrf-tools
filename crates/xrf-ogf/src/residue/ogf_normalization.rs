@@ -66,7 +66,7 @@ impl OgfNormalization {
     let after: OgfFile = OgfFile::read_from_bytes(self.bytes.clone())?;
 
     if after.residue.is_some() {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "Normalized ogf bytes still carry residue the engine never reads",
       ));
     }
@@ -75,7 +75,7 @@ impl OgfNormalization {
     let after_refs: Option<&Vec<String>> = after.kinematics.as_ref().map(|it| &it.motion_refs);
 
     if before_refs != after_refs {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Normalized ogf bytes read back motion refs {after_refs:?} instead of {before_refs:?}"
       )));
     }

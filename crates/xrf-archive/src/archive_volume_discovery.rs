@@ -46,8 +46,8 @@ impl ArchiveVolumeDiscovery {
     let at: String = format_path_or(error.path(), "an unnamed entry").to_string();
 
     match error.io_error() {
-      Some(cause) => XrfError::new_io_error(format!("Unable to walk archive path {at}: {cause}"), cause.kind()),
-      None => XrfError::new_invalid_error(format!("Unable to walk archive path {at}: {error}")),
+      Some(cause) => XrfError::io(format!("Unable to walk archive path {at}: {cause}"), cause.kind()),
+      None => XrfError::invalid(format!("Unable to walk archive path {at}: {error}")),
     }
   }
 
@@ -101,7 +101,7 @@ mod tests {
   fn discovery_fails_on_an_entry_the_walk_cannot_reach() {
     let entries: [XrfResult<PathBuf>; 3] = [
       Ok(PathBuf::from("/game/db/configs.db0")),
-      Err(XrfError::new_io_error("locked", ErrorKind::PermissionDenied)),
+      Err(XrfError::io("locked", ErrorKind::PermissionDenied)),
       Ok(PathBuf::from("/game/db/textures.db0")),
     ];
 

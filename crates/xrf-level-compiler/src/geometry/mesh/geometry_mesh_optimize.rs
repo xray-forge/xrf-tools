@@ -66,7 +66,7 @@ impl GeometryMesh {
     });
 
     if refusals > 0 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "{refusals} faces xrLC refuses: {}",
         refused.join("; ")
       )));

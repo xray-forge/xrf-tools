@@ -139,7 +139,7 @@ impl GeometryStep {
   /// Writes a lightmap texture as BC3 with no mips, the DXT5 of `CLightmap::Save` and the implicit maps.
   fn write_texture(path: &Path, texels: &[[u8; 4]], width: u32, height: u32) -> XrfResult {
     let image: RgbaImage = RgbaImage::from_raw(width, height, texels.as_flattened().to_vec())
-      .ok_or_else(|| XrfError::new_internal_error("A lightmap texture holds as many texels as its size"))?;
+      .ok_or_else(|| XrfError::internal("A lightmap texture holds as many texels as its size"))?;
 
     DdsEncoding::new(ImageFormat::BC3RgbaUnorm, Quality::Normal)
       .encode(&DdsMipChain::from_levels(vec![image])?)?

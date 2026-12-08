@@ -82,7 +82,7 @@ impl ArchivePackNameTable {
   /// The name `Register` folds an authored one to.
   fn fold_engine_name(name: &str) -> XrfResult<String> {
     XrayLogicalPath::normalize(name).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Packing source entry '{name}' is not a name the engine can address: {error}"
       ))
     })

@@ -120,7 +120,7 @@ impl WrittenFiles {
       named.push(&more);
     }
 
-    XrfError::new_io_error(
+    XrfError::io(
       format!(
         "{holder} already holds what this run writes ({}); force it to replace them",
         named.join(", ")
@@ -238,7 +238,7 @@ impl WrittenFiles {
   /// A path below the directory, folded with one separator.
   fn fold_below(&self, path: &Path) -> XrfResult<String> {
     let below: &Path = path.strip_prefix(&self.directory).map_err(|_| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "{} is not below {}, the directory whose stale files a run removes",
         format_path(path),
         format_path(&self.directory)

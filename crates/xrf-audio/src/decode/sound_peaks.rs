@@ -33,7 +33,7 @@ impl SoundPeaks {
   /// or its audio fails to decode.
   pub fn read(bytes: Arc<[u8]>, count: usize) -> XrfResult<Self> {
     if count > Self::MAX_COUNT {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A waveform of {count} stretches was asked for, past the {} one is read in",
         Self::MAX_COUNT
       )));

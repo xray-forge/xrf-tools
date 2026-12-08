@@ -222,7 +222,7 @@ impl GeometryVisual {
       .ok()
       .filter(|index| *index < u16::MAX)
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "A visual of material {} ({}) welds more than 65,535 vertices, past what its 16-bit indices reach",
           self.material, self.shader
         ))

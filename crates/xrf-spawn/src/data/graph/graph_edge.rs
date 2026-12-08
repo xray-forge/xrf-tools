@@ -37,7 +37,7 @@ impl LtxImportExport for GraphEdge {
   /// Import graph edge from ltx file.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Graph section '{}' should be defined in ltx file ({})",
         section_name,
         file!()

@@ -179,9 +179,7 @@ impl GameLogs {
     if let Some(process) = driven {
       let path: PathBuf = self
         .find_newest(|name| Self::is_process_log(name, process))
-        .ok_or_else(|| {
-          XrfError::new_not_found_error(format!("the driven game (process {process}) has written no log yet"))
-        })?;
+        .ok_or_else(|| XrfError::not_found(format!("the driven game (process {process}) has written no log yet")))?;
 
       return Ok(GameLogOpened {
         file: GameLogFile::open(path)?,
@@ -198,7 +196,7 @@ impl GameLogs {
 
     let path: PathBuf = self
       .find_newest(|_| true)
-      .ok_or_else(|| XrfError::new_not_found_error("the game has written no log yet"))?;
+      .ok_or_else(|| XrfError::not_found("the game has written no log yet"))?;
 
     Ok(GameLogOpened {
       file: GameLogFile::open(path)?,

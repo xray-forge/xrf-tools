@@ -36,7 +36,7 @@ impl LogRun {
       }
     }
 
-    Err(XrfError::new_io_error(refusals.join("; "), ErrorKind::Other))
+    Err(XrfError::io(refusals.join("; "), ErrorKind::Other))
   }
 
   /// Creates a companion file beside the run's log, named with `suffix` such as `.ui.log`, pruned with the log.

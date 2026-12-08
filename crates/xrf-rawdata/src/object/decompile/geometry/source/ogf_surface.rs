@@ -42,9 +42,7 @@ impl OgfSurface {
         Some(OgfVertexData::Skinned(vertices)) => vertices.iter().map(OgfCorner::from).collect(),
         Some(OgfVertexData::Static(vertices)) => vertices.iter().map(OgfCorner::try_from).collect::<XrfResult<_>>()?,
         None => {
-          return Err(XrfError::new_unsupported_error(
-            "An OGF child's vertex layout is not decoded",
-          ));
+          return Err(XrfError::unsupported("An OGF child's vertex layout is not decoded"));
         }
       };
 
@@ -134,9 +132,10 @@ impl OgfSurface {
   /// The triangles `indices` make of `corners`, three a triangle.
   fn list_triangles(corners: &[OgfCorner], indices: &[u16]) -> XrfResult<Vec<[OgfCorner; 3]>> {
     let corner = |index: u16| -> XrfResult<OgfCorner> {
-      corners.get(usize::from(index)).copied().ok_or_else(|| {
-        XrfError::new_invalid_error(format!("Index {index} is past its visual's {} vertices", corners.len()))
-      })
+      corners
+        .get(usize::from(index))
+        .copied()
+        .ok_or_else(|| XrfError::invalid(format!("Index {index} is past its visual's {} vertices", corners.len())))
     };
 
     indices
@@ -155,11 +154,11 @@ impl OgfSurface {
     };
 
     let start: usize = usize::try_from(window.offset)
-      .map_err(|_| XrfError::new_invalid_error("A sliding window's offset is past the platform's range"))?;
+      .map_err(|_| XrfError::invalid("A sliding window's offset is past the platform's range"))?;
     let end: usize = start + usize::from(window.num_tris) * 3;
 
     indices.get(start..end).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "The full-detail sliding window reaches index {end}, past the child's {} indices",
         indices.len()
       ))

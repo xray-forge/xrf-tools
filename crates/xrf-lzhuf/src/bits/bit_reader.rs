@@ -43,7 +43,7 @@ impl<'a> BitReader<'a> {
     }
 
     if count > READ_BITS_MAX {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "LZHUF stream read of {count} bits exceeds the {READ_BITS_MAX} bit maximum"
       )));
     }
@@ -73,7 +73,7 @@ impl<'a> BitReader<'a> {
         self.phantom_bits += 8;
 
         if self.phantom_bits > PHANTOM_BIT_BUDGET {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "LZHUF stream of {} byte(s) ended while more data was still expected",
             self.source.len()
           )));

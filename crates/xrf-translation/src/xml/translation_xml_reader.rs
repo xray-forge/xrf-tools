@@ -62,7 +62,7 @@ impl TranslationXmlReader {
     let root: &XmlElementSpan = document.root();
 
     if root.name() != Self::STRING_TABLE_ELEMENT {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Expected a '{}' document, found '{}'",
         Self::STRING_TABLE_ELEMENT,
         root.name()

@@ -40,7 +40,7 @@ const PROFILES: &str = r#"<xml>
 /// Reads the characters and profiles above as tree files.
 fn characters() -> Characters {
   let mut characters: Characters = Characters::default();
-  let mut no_include = |path: &str| -> XrfResult<Vec<u8>> { Err(XrfError::new_not_found_error(path)) };
+  let mut no_include = |path: &str| -> XrfResult<Vec<u8>> { Err(XrfError::not_found(path)) };
   let findings: Vec<CharacterFinding> = [
     ("character_desc.xml", CHARACTERS, CharacterFileKind::Characters),
     ("npc_profile.xml", PROFILES, CharacterFileKind::Profiles),

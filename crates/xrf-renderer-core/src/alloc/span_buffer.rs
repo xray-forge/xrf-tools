@@ -120,7 +120,7 @@ impl SpanBuffer {
       let bytes: u64 = u64::from(capacity) * lane.lane.stride;
 
       if bytes > device.limits().max_buffer_size {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Span buffer '{}' would grow to {bytes} bytes, past the device's {}",
           lane.lane.label,
           device.limits().max_buffer_size
@@ -144,7 +144,7 @@ impl SpanBuffer {
     self.generation += 1;
 
     self.allocator.allocate(count).ok_or_else(|| {
-      XrfError::new_internal_error(format!(
+      XrfError::internal(format!(
         "Span buffer '{}' has no room for {count} after growing",
         self.lanes[0].lane.label
       ))

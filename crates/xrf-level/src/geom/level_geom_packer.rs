@@ -45,7 +45,7 @@ impl LevelGeomPacker {
     let count: usize = added.get_vertex_count()? as usize;
 
     if count == 0 {
-      return Err(XrfError::new_invalid_error("A visual of no vertex has nothing to pack"));
+      return Err(XrfError::invalid("A visual of no vertex has nothing to pack"));
     }
 
     for (buffer, held) in self.vertex_buffers.iter_mut().enumerate() {

@@ -47,6 +47,6 @@ impl Sidecar {
   /// Returns an error when the value does not serialise, which a provenance always does.
   pub(crate) fn format_json<T: Serialize>(value: &T) -> XrfResult<String> {
     serde_json::to_string_pretty(value)
-      .map_err(|error| XrfError::new_serialization_error(format!("Provenance did not serialise: {error}")))
+      .map_err(|error| XrfError::serialization(format!("Provenance did not serialise: {error}")))
   }
 }

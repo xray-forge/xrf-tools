@@ -20,9 +20,9 @@ impl ArchiveVolumeLayout {
       .header
       .as_ref()
       .map(|header| {
-        XrayEncoding::WINDOWS_1251.encode(&header.to_text()).map_err(|error| {
-          XrfError::new_invalid_error(format!("Failed to encode archive header as windows-1251: {error}"))
-        })
+        XrayEncoding::WINDOWS_1251
+          .encode(&header.to_text())
+          .map_err(|error| XrfError::invalid(format!("Failed to encode archive header as windows-1251: {error}")))
       })
       .transpose()?;
 
@@ -44,7 +44,7 @@ impl ArchiveVolumeLayout {
     );
 
     if smallest > layout.maximum {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A volume of this archive needs {smallest} bytes for its chunk headers, header text and directory rows before \
          it can hold even one entry, past the configured maximum volume size of {} bytes",
         layout.maximum

@@ -131,7 +131,7 @@ impl ChunkReadWrite for ParticleEffect {
       ParticleRecordChunks::read_required(&chunks, Self::VERSION_CHUNK_ID, "version", |it| it.read_u16_payload())?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Failed to read particle effect of version {version}, only version {} is read by the engine",
         Self::VERSION
       )));
@@ -262,7 +262,7 @@ impl LtxImportExport for ParticleEffect {
   /// Import particle effect data from provided path.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Particle effect section '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -271,11 +271,7 @@ impl LtxImportExport for ParticleEffect {
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
 
-    XrfError::ensure_equal(
-      meta_type.as_str(),
-      Self::META_TYPE,
-      "Expected corrected meta type field for particle effect importing",
-    )?;
+    XrfError::ensure_equal(meta_type.as_str(), Self::META_TYPE, "Particle effect meta type")?;
 
     let mut action_index: usize = 0;
     let mut actions: Vec<ParticleAction> = Vec::new();
@@ -291,7 +287,7 @@ impl LtxImportExport for ParticleEffect {
       }
 
       if action_index >= Self::EFFECT_ACTIONS_LIMIT {
-        return Err(XrfError::new_invalid_error(
+        return Err(XrfError::invalid(
           "Failed to parse particle effect - reached maximum nested actions limit",
         ));
       }

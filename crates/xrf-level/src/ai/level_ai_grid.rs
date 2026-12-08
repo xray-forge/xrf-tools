@@ -25,7 +25,7 @@ impl LevelAiGrid {
   /// the engine divides every packed cell by the row length.
   pub fn new(bounds: &Aabb, cell_size: f32) -> XrfResult<Self> {
     if !cell_size.is_finite() || cell_size <= 0.0 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "AI map cell size {cell_size} is not a positive size"
       )));
     }
@@ -33,7 +33,7 @@ impl LevelAiGrid {
     let grid: Self = Self::covering(bounds, cell_size);
 
     if grid.row_length == 0 || grid.column_length == 0 || !grid.min_x.is_finite() || !grid.min_z.is_finite() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "AI map box from {:?} to {:?} spans no {cell_size} metre cell",
         bounds.min, bounds.max
       )));
@@ -78,7 +78,7 @@ impl LevelAiGrid {
     let reciprocal: f32 = 1.0 / self.cell_size;
     let axis = |value: f32, minimum: f32| ((value - minimum) * reciprocal + EPS_L + 0.5).floor() as i64;
     let (column, row) = (axis(x, self.min_x), axis(z, self.min_z));
-    let outside = || XrfError::new_invalid_error(format!("AI map point at x {x}, z {z} falls outside the map's cells"));
+    let outside = || XrfError::invalid(format!("AI map point at x {x}, z {z} falls outside the map's cells"));
 
     if !(0..i64::from(self.column_length)).contains(&column) || !(0..i64::from(self.row_length)).contains(&row) {
       return Err(outside());

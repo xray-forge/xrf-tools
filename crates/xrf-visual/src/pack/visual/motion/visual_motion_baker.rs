@@ -90,7 +90,7 @@ impl VisualMotionBaker {
     motion: &SkeletonMotion,
   ) -> XrfResult<(Vec<SkeletonBoneMotion>, Vec<Option<usize>>)> {
     if binds.len() != bones.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Motion '{}' cannot be posed: {} bones carry {} bind records",
         definition.name,
         bones.len(),
@@ -100,7 +100,7 @@ impl VisualMotionBaker {
 
     let runs: Vec<SkeletonBoneMotion> = motion
       .decode_bone_motions(SkeletonPart::count_bones(parts))
-      .map_err(|error| XrfError::new_invalid_error(format!("Motion '{}' cannot be posed: {error}", definition.name)))?;
+      .map_err(|error| XrfError::invalid(format!("Motion '{}' cannot be posed: {error}", definition.name)))?;
 
     // Run index to bone index, by name: the payload is ordered by the motion's own indices, and the engine resolves each
     // through `find_bone_id` (`SkeletonMotions.cpp:106`). Positional pairing would animate the wrong bones whenever a

@@ -27,7 +27,7 @@ impl TypeScriptSource {
   pub fn parse_file(path: &Path) -> XrfResult<Self> {
     let source_map: Lrc<SourceMap> = Default::default();
     let source_file: Rc<SourceFile> = source_map.load_file(path).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("Failed to read TypeScript file {}: {error}.", format_path(path)),
         error.kind(),
       )
@@ -76,7 +76,7 @@ impl TypeScriptSource {
       })
       .collect();
 
-    XrfError::new_invalid_error(format!("Failed to parse TypeScript {}.", described.join("; ")))
+    XrfError::invalid(format!("Failed to parse TypeScript {}.", described.join("; ")))
   }
 }
 

@@ -94,7 +94,7 @@ impl XrayAsset {
 /// Returns an invalid error naming the file when `physical_path` is absent.
 pub fn require_writable_path(logical_path: &str, physical_path: Option<PathBuf>) -> XrfResult<PathBuf> {
   physical_path.ok_or_else(|| {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Cannot write '{logical_path}': it has no file on disk, being read out of an archive"
     ))
   })

@@ -211,7 +211,7 @@ impl AiCoverPass {
     job: &JobHandle,
   ) -> XrfResult<Vec<Option<AiNodeCovers>>> {
     let bounds: Aabb = Aabb::from_points(vertices.iter().map(|vertex| vertex.position))
-      .ok_or_else(|| XrfError::new_invalid_error("Level AI-map holds no node to cover"))?;
+      .ok_or_else(|| XrfError::invalid("Level AI-map holds no node to cover"))?;
     let mut tree: AiCoverTree = AiCoverTree::new(&bounds, cell_size * 0.5);
     let positions: Vec<Vector3d> = vertices.iter().map(|vertex| vertex.position).collect();
 

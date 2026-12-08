@@ -52,7 +52,7 @@ impl VertexMaps {
     weight_bones.dedup();
 
     if let Some(bone) = weight_bones.iter().find(|bone| usize::from(**bone) >= bone_names.len()) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A vertex is linked to bone {bone}, past the OGF's {} bones",
         bone_names.len()
       )));

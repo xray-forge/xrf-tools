@@ -37,7 +37,7 @@ impl ChunkFieldReadWriteOptional for Time {
     match reader.read_u8()? {
       0 => Ok(None),
       1 => Ok(Some(reader.read_xr()?)),
-      flag => Err(XrfError::new_invalid_error(format!(
+      flag => Err(XrfError::invalid(format!(
         "A time's flag is {flag}, where 0 stands for none and 1 for a time"
       ))),
     }
@@ -110,13 +110,13 @@ impl FromStr for Time {
     let parts: Vec<&str> = string.split(',').map(str::trim).collect();
 
     if parts.len() != 7 {
-      return Err(XrfError::new_invalid_error("Failed to parse time object from string"));
+      return Err(XrfError::invalid("Failed to parse time object from string"));
     }
 
     fn field<T: FromStr>(part: &str, what: &str) -> XrfResult<T> {
       part
         .parse()
-        .map_err(|_| XrfError::new_invalid_error(format!("Failed to parse {what} value '{part}'")))
+        .map_err(|_| XrfError::invalid(format!("Failed to parse {what} value '{part}'")))
     }
 
     Ok(Self {

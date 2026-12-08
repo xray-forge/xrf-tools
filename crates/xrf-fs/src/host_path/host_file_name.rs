@@ -20,7 +20,7 @@ impl HostFileName {
     if Self::is_one_component(name) {
       Ok(Self(name.to_string()))
     } else {
-      Err(XrfError::new_invalid_error(format!(
+      Err(XrfError::invalid(format!(
         "{what} '{name}' must be a single file name, without a separator, a drive, or a traversal"
       )))
     }

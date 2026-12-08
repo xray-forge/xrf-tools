@@ -107,7 +107,7 @@ impl TryFrom<&str> for XrayMountMode {
       .into_iter()
       .find(|mode| mode.as_str() == value)
       .ok_or_else(|| {
-        xrf_error::XrfError::new_invalid_error(format!(
+        xrf_error::XrfError::invalid(format!(
           "unknown source mode '{value}', expected {}",
           Self::NAMES.join(", ")
         ))

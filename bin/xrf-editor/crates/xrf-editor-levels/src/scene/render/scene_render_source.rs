@@ -78,18 +78,12 @@ impl SceneRenderSource {
 
   /// A search over the scene's objects roots, which its library objects are read through.
   fn search_objects(&self) -> XrfResult<XraySearch> {
-    self
-      .assets
-      .search(&self.scene.objects_roots)
-      .map_err(XrfError::new_invalid_error)
+    self.assets.search(&self.scene.objects_roots).map_err(XrfError::invalid)
   }
 
   /// A search over the scene's game data, which its textures, shaders and spawn points' visuals are read through.
   fn search_game(&self) -> XrfResult<XraySearch> {
-    self
-      .assets
-      .search(&self.scene.game.roots)
-      .map_err(XrfError::new_invalid_error)
+    self.assets.search(&self.scene.game.roots).map_err(XrfError::invalid)
   }
 
   /// The spawn points drawn as models, looked for on first use.
@@ -181,7 +175,7 @@ impl WorldLevelSource for SceneRenderSource {
   }
 
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
-    Err(XrfError::new_not_found_error(format!("A scene has no sector {sector}")))
+    Err(XrfError::not_found(format!("A scene has no sector {sector}")))
   }
 
   fn read_lights(&self) -> XrfResult<LightsDescription> {
@@ -193,9 +187,7 @@ impl WorldLevelSource for SceneRenderSource {
   }
 
   fn read_weather_cycle(&self, name: &str) -> XrfResult<Vec<WeatherDescriptor>> {
-    Err(XrfError::new_not_found_error(format!(
-      "A scene plays no weather '{name}'"
-    )))
+    Err(XrfError::not_found(format!("A scene plays no weather '{name}'")))
   }
 
   /// Every scene object in the props group, each other surface kind in a group of its own ([`SceneSurfaceKind`]), then

@@ -81,7 +81,7 @@ impl EditableAiMapTool {
   /// Returns an error when the part is another tool's, or its data is not a stream this reads.
   pub fn read_from_part(part: &EditableBinaryPart) -> XrfResult<Self> {
     if part.class_id != Self::CLASS_ID {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level part of class {} is not the AI map tool's {}",
         part.class_id,
         Self::CLASS_ID
@@ -176,7 +176,7 @@ impl EditableAiMapTool {
     let version: u16 = Self::require(version, "version")?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "AI map tool version {version} is not {}",
         Self::VERSION
       )));
@@ -204,9 +204,7 @@ impl EditableAiMapTool {
 
   /// A chunk `LoadStream` asserts on, `what` naming it.
   fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
-    value.ok_or_else(|| {
-      XrfError::new_invalid_error(format!("AI map tool has no {what} chunk, which the editor asserts on"))
-    })
+    value.ok_or_else(|| XrfError::invalid(format!("AI map tool has no {what} chunk, which the editor asserts on")))
   }
 
   /// The tool's stream as `ESceneAIMapTool::SaveStream` writes it, at [`Self::VERSION`], in [`Self::layout`]'s chunk
@@ -299,7 +297,7 @@ impl EditableAiMapTool {
   pub fn read_from_scene_tool(tool: &EditableSceneTool) -> XrfResult<Self> {
     match tool.parts.as_slice() {
       [EditableLevelPart::Binary(part)] if tool.name == Self::TOOL_NAME => Self::read_from_part(part),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Scene tool '{}' of {} parts is not the one binary part of tool '{}'",
         tool.name,
         tool.parts.len(),

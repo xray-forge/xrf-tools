@@ -129,7 +129,7 @@ impl ChunkFieldReadWrite for ActorPhysicsState {
         bones,
       } => {
         if *bone_count < 2 {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Actor dead body of {bone_count} bones writes the count of another state"
           )));
         }
@@ -137,7 +137,7 @@ impl ChunkFieldReadWrite for ActorPhysicsState {
         let bones_size: usize = Self::get_bones_size(*bone_count, *bone_data_size)?;
 
         if bones.len() != bones_size {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Actor dead body of {bone_count} bones of {bone_data_size} bytes holds {} bytes of bones rather than \
              {bones_size}",
             bones.len()
@@ -163,7 +163,7 @@ impl ActorPhysicsState {
     let bones_size: usize = usize::from(bone_data_size) * usize::from(bone_count);
 
     if Self::DEAD_BODY_CORNERS_SIZE + bones_size > Self::MAX_DEAD_BODY_SIZE {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Actor dead body of {bone_count} bones of {bone_data_size} bytes overruns the engine's {} byte buffer",
         Self::MAX_DEAD_BODY_SIZE
       )));
@@ -195,7 +195,7 @@ impl ActorPhysicsState {
         bones: UrlBase64::decode(&section.read_field::<String>(&key("bones"))?)?,
       },
       kind => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Unknown actor body '{kind}' in '{prefix}', expected {}, {} or {}",
           Self::ABSENT,
           Self::ALIVE,

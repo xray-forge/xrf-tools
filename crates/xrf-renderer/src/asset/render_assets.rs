@@ -21,6 +21,6 @@ impl RenderAssets {
       .iter()
       .find(|(name, _)| *name == path)
       .map(|(_, bytes)| *bytes)
-      .ok_or_else(|| XrfError::new_internal_error(format!("The renderer holds no asset '{path}'")))
+      .ok_or_else(|| XrfError::internal(format!("The renderer holds no asset '{path}'")))
   }
 }

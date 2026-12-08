@@ -96,15 +96,11 @@ impl ChunkReadWriteList for ParticleAction {
       actions.push(
         reader
           .read_xr()
-          .map_err(|error| XrfError::new_invalid_error(format!("Failed to read particle effect action: {error}")))?,
+          .map_err(|error| XrfError::invalid(format!("Failed to read particle effect action: {error}")))?,
       );
     }
 
-    XrfError::ensure_length(
-      &actions,
-      count as usize,
-      "Should read same count of action as declared in chunk",
-    )?;
+    XrfError::ensure_length(&actions, count as usize, "Particle actions")?;
     reader.assert_read("Expect particle actions list chunk to be ended")?;
 
     Ok(actions)
@@ -161,7 +157,7 @@ impl ChunkReadWrite for ParticleAction {
       ParticleActionType::Turbulence => Self::Turbulence(Box::new(reader.read_xr()?)),
       ParticleActionType::Scatter => Self::Scatter(Box::new(reader.read_xr()?)),
       ParticleActionType::Unknown | ParticleActionType::CallActionList => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Unexpected action type provided for reading: {action_type}"
         )));
       }
@@ -216,7 +212,7 @@ impl ChunkReadWrite for ParticleAction {
 impl LtxImportExport for ParticleAction {
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Particle action section '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -225,15 +221,11 @@ impl LtxImportExport for ParticleAction {
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
 
-    XrfError::ensure_equal(
-      meta_type.as_str(),
-      Self::META_TYPE,
-      "Expected corrected meta type field for particle action import",
-    )?;
+    XrfError::ensure_equal(meta_type.as_str(), Self::META_TYPE, "Particle action meta type")?;
 
     let action_type_name: String = section.read_field::<String>("action_type")?;
     let action_type: ParticleActionType = ParticleActionType::from_str(&action_type_name).map_err(|_| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Particle action type '{action_type_name}' is not one the engine knows"
       ))
     })?;
@@ -295,7 +287,7 @@ impl LtxImportExport for ParticleAction {
       }
       ParticleActionType::Scatter => Self::Scatter(Box::new(ParticleActionScatter::import(section_name, ltx)?)),
       ParticleActionType::Unknown | ParticleActionType::CallActionList => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Unexpected action type provided for reading: {action_type}"
         )));
       }

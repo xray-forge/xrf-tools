@@ -38,7 +38,7 @@ impl ExternManifestParser {
   /// Scan `declarations_root` and parse every eligible TypeScript declaration.
   pub fn parse_directory(&self, declarations_root: &Path) -> XrfResult<ParsedExternManifest> {
     if !declarations_root.is_dir() {
-      return Err(XrfError::new_io_error(
+      return Err(XrfError::io(
         format!(
           "Extern source root '{}' is not a directory.",
           format_path(declarations_root),
@@ -97,7 +97,7 @@ impl ExternManifestParser {
 
     for declaration in &parsed {
       if let Some(existing) = exports.insert(declaration.name.clone(), declaration.export.clone()) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Duplicate extern '{}' declared in '{}' and '{}'.",
           declaration.name,
           existing.source(),
@@ -132,7 +132,7 @@ impl ExternManifestParser {
           (later, earlier)
         };
 
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Extern '{}' at {} writes over extern '{}' at {}: each assigns its whole key, so the game keeps whichever \
            runs last, and a call into a value that is not a table fails.",
           inner.key, inner.location, outer.key, outer.location,
@@ -153,7 +153,7 @@ impl ExternManifestParser {
     {
       let path: PathBuf = entry
         .map_err(|error| {
-          XrfError::new_io_error(
+          XrfError::io(
             format!("Failed to walk extern sources: {error}"),
             error.io_error().map_or(ErrorKind::Other, std::io::Error::kind),
           )
@@ -172,7 +172,7 @@ impl ExternManifestParser {
 
   fn contains_extern_call(path: &Path) -> XrfResult<bool> {
     let source: String = fs::read_to_string(path).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("Failed to read extern source '{}': {error}", format_path(path)),
         error.kind(),
       )
@@ -196,7 +196,7 @@ impl ExternManifestParser {
 
   fn normalize_declaration_path(&self, path: &Path, declarations_root: &Path) -> XrfResult<String> {
     let relative: &Path = path.strip_prefix(declarations_root).map_err(|_| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Declaration '{}' is outside declarations root '{}'.",
         format_path(path),
         format_path(declarations_root),

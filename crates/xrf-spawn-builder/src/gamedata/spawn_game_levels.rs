@@ -32,7 +32,7 @@ impl SpawnGameLevels {
   pub(crate) fn read_from_path(path: &Path) -> XrfResult<Self> {
     Ltx::read_from_path(path)
       .and_then(|ltx| Self::from_ltx(&ltx))
-      .map_err(|error| XrfError::new_invalid_error(format!("The level list {}: {error}", path.display())))
+      .map_err(|error| XrfError::invalid(format!("The level list {}: {error}", path.display())))
   }
 
   /// The levels `[levels]` lists, each read from its own section, names lowercased as xrAI takes them.
@@ -41,9 +41,9 @@ impl SpawnGameLevels {
   ///
   /// Returns an error when `[levels]` is missing.
   pub(crate) fn from_ltx(ltx: &Ltx) -> XrfResult<Self> {
-    let list: &Section = ltx.section(Self::LEVELS_SECTION).ok_or_else(|| {
-      XrfError::new_invalid_error(format!("The level list has no [{}] section", Self::LEVELS_SECTION))
-    })?;
+    let list: &Section = ltx
+      .section(Self::LEVELS_SECTION)
+      .ok_or_else(|| XrfError::invalid(format!("The level list has no [{}] section", Self::LEVELS_SECTION)))?;
     let mut levels: Self = Self {
       levels: Vec::new(),
       skipped: Vec::new(),
@@ -84,7 +84,7 @@ impl SpawnGameLevels {
       return Ok(level);
     }
 
-    Err(XrfError::new_invalid_error(
+    Err(XrfError::invalid(
       match self.skipped.iter().find(|level| level.name.as_deref() == Some(&name)) {
         Some(skipped) => format!(
           "Level {name}'s section [{}] in {}: {}",

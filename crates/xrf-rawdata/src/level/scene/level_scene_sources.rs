@@ -36,7 +36,7 @@ impl LevelSceneSources {
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let read = |path: &Path| -> XrfResult<Vec<u8>> {
       std::fs::read(path)
-        .map_err(|error| XrfError::new_io_error(format!("{} was not read: {error}", format_path(path)), error.kind()))
+        .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind()))
     };
 
     for name in names {
@@ -48,7 +48,7 @@ impl LevelSceneSources {
     }
 
     if files.is_empty() {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "{} holds none of the level files a scene decompiles from",
         format_path(directory)
       )));
@@ -86,7 +86,7 @@ impl LevelSceneSources {
 
     let mut names: Vec<String> = Vec::new();
     let unlisted = |error: std::io::Error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("{} was not listed: {error}", format_path(directory)),
         error.kind(),
       )

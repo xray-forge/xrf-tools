@@ -324,7 +324,7 @@ impl RenderViewport {
   /// Stops its recording, sending `reason` to the recorder.
   pub(crate) fn stop_record(&mut self, reason: &str) {
     if let Some(mut record) = self.record.take() {
-      record.stop(XrfError::new_invalid_error(reason.to_string()));
+      record.stop(XrfError::invalid(reason.to_string()));
     }
   }
 
@@ -450,7 +450,7 @@ impl RenderViewport {
   /// Stops what it captures, telling its caller why.
   pub(crate) fn stop_capture(&mut self, reason: &str) {
     if let Some(mut capture) = self.capture.take() {
-      capture.stop(XrfError::new_invalid_error(reason.to_string()));
+      capture.stop(XrfError::invalid(reason.to_string()));
     }
   }
 
@@ -462,7 +462,7 @@ impl RenderViewport {
   /// Stops the sequence it draws, telling its caller why.
   pub(crate) fn stop_sequence(&mut self, reason: &str) {
     if let Some(mut sequence) = self.sequence.take() {
-      sequence.stop(XrfError::new_invalid_error(reason.to_string()));
+      sequence.stop(XrfError::invalid(reason.to_string()));
     }
   }
 
@@ -474,11 +474,11 @@ impl RenderViewport {
     self.stop_record("The GPU went while the viewport was recorded");
 
     for CaptureInFlight { capture, reply } in std::mem::take(&mut self.captures_in_flight) {
-      let _ = reply.send(capture.take().unwrap_or_else(|| {
-        Err(XrfError::new_internal_error(
-          "The GPU went before the capture was read back",
-        ))
-      }));
+      let _ = reply.send(
+        capture
+          .take()
+          .unwrap_or_else(|| Err(XrfError::internal("The GPU went before the capture was read back"))),
+      );
     }
   }
 

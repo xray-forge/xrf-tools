@@ -42,7 +42,7 @@ impl GenericCommand for AlbedoCommand {
     // roots hold.
     let LevelAssets::Asset { search, .. } = &assets else {
       return Err(
-        XrfError::new_invalid_error(
+        XrfError::invalid(
           "The albedo report finds a level's textures through mounted roots: name it with --root and --level",
         )
         .into(),
@@ -50,7 +50,7 @@ impl GenericCommand for AlbedoCommand {
     };
 
     let bundle: Vec<u8> = assets.read(LevelFile::FILE_NAME)?.ok_or_else(|| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level bundle was not found: {}",
         assets.describe_file(LevelFile::FILE_NAME)
       ))

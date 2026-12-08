@@ -90,7 +90,7 @@ impl ShadowMaterials {
         .copied()
         .flatten()
         .ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Ray model face {index} names material {}, which build.prj does not hold or gives no compiler shader",
             face.material
           ))
@@ -243,7 +243,7 @@ impl ShadowMaterials {
 
     match missing.as_slice() {
       [] => Ok(sizes),
-      [first, ..] => Err(XrfError::new_not_found_error(format!(
+      [first, ..] => Err(XrfError::not_found(format!(
         "{} of the textures build.prj names have no .thm describing a texture under the texture roots, such as {first}",
         missing.len()
       ))),
@@ -267,7 +267,7 @@ impl ShadowMaterials {
       };
       let texture: usize = usize::from(material.texture);
       let Some(alpha_size) = alpha_sizes.get(texture) else {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "build.prj material {index} names texture {texture}, which it does not hold"
         )));
       };
@@ -287,13 +287,12 @@ impl ShadowMaterials {
 
   /// An alpha texture's image, its alpha decoded as the compilers' image library decodes it.
   fn read_texture(name: &str, size: [u32; 2], roots: &[PathBuf]) -> XrfResult<ShadowTexture> {
-    let path: PathBuf = CompilerTextures::find(roots, name, "dds")?.ok_or_else(|| {
-      XrfError::new_not_found_error(format!("The alpha texture {name} has no .dds under the texture roots"))
-    })?;
+    let path: PathBuf = CompilerTextures::find(roots, name, "dds")?
+      .ok_or_else(|| XrfError::not_found(format!("The alpha texture {name} has no .dds under the texture roots")))?;
     let alpha: GrayImage = DdsFile::read_from_path(&path)?.decode_sdk_alpha()?;
 
     if alpha.dimensions() != (size[0], size[1]) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "{} is {} by {}, and its .thm says {} by {}",
         format_path(&path),
         alpha.width(),

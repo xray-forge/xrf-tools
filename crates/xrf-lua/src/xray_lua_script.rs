@@ -113,7 +113,7 @@ impl XrayLuaScript {
     parse_fallible(source, LuaVersion::luajit())
       .into_result()
       .map_err(|errors| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Failed to check LuaJIT script file: {}, errors: {}",
           format_path(path),
           errors.iter().map(|it| it.to_string()).collect::<Vec<_>>().join(", ")

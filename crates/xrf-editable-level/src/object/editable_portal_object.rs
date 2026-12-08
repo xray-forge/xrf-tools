@@ -43,7 +43,7 @@ impl EditableToolObject for EditablePortalObject {
     let version: u32 = section.get_parsed::<u32>("version")?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Portal [{}] is of version {version}, not {}",
         section.name,
         Self::VERSION
@@ -53,7 +53,7 @@ impl EditableToolObject for EditablePortalObject {
     let count: usize = EditableLevelValue::read_u32(section, "vert_count")? as usize;
 
     if count < Self::MIN_VERTICES {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Portal [{}] has {count} corners, fewer than {}",
         section.name,
         Self::MIN_VERTICES

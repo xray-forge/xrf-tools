@@ -36,7 +36,7 @@ impl HostRelativePath {
       }
 
       if !HostFileName::is_one_component(component) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "{what} '{name}' contains '{component}', which would leave its destination"
         )));
       }
@@ -61,7 +61,7 @@ impl HostRelativePath {
     let path: Self = Self::new(name, what)?;
 
     if path.is_empty() {
-      return Err(XrfError::new_invalid_error(format!("{what} '{name}' names no file")));
+      return Err(XrfError::invalid(format!("{what} '{name}' names no file")));
     }
 
     Ok(path)

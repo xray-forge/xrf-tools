@@ -79,9 +79,7 @@ impl LevelVertexLayout {
   /// Returns an error as [`Self::of`] does.
   pub fn of_declaration(declaration: &[LevelGeomVertexElement]) -> XrfResult<Self> {
     let stride: u32 = LevelGeomVertexElement::get_vertex_size(declaration, LevelGeomVertexBuffer::VERTEX_STREAM)
-      .ok_or_else(|| {
-        XrfError::new_invalid_error("Unexpected level vertex declaration naming a type D3DDECLTYPE does not")
-      })?;
+      .ok_or_else(|| XrfError::invalid("Unexpected level vertex declaration naming a type D3DDECLTYPE does not"))?;
 
     let mut layout: Self = Self {
       binormal: None,
@@ -117,7 +115,7 @@ impl LevelVertexLayout {
         }
         (Self::USAGE_TEXCOORD, 1, Self::KIND_SHORT2) => layout.lightmap_coordinate = Some(element.offset),
         (usage, index, kind) => {
-          return Err(XrfError::new_unsupported_error(format!(
+          return Err(XrfError::unsupported(format!(
             "Unexpected level vertex element, usage {usage} index {index} of type {kind}, which xrLC does not write"
           )));
         }
@@ -125,7 +123,7 @@ impl LevelVertexLayout {
     }
 
     if !has_position {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "Unexpected level vertex declaration carrying no position",
       ));
     }

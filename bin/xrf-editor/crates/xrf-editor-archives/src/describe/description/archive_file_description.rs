@@ -26,7 +26,7 @@ impl ArchiveFileDescription {
   pub fn of(source: &ArchiveDescribeSource<'_>, name: &str, policy: &ArchiveReadPolicy) -> XrfResult<Self> {
     let size: u64 = source
       .get_size_of(name)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("File '{name}' is not held by the open subject")))?;
+      .ok_or_else(|| XrfError::not_found(format!("File '{name}' is not held by the open subject")))?;
 
     // Narrowed rather than compared as a `u64`: an entry past `u32` is past every ceiling this policy sets anyway.
     let weighed: u32 = u32::try_from(size).unwrap_or(u32::MAX);

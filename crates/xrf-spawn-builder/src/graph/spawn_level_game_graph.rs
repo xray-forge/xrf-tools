@@ -43,7 +43,7 @@ impl SpawnLevelGameGraph {
       let neighbours: Vec<u16> = Self::find_neighbours(map, cells, &mut marks, vertex, point.node);
 
       if neighbours.len() > usize::from(u8::MAX) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Graph point {} borders {} others, past the 255 edges a game vertex holds",
           point.name,
           neighbours.len()

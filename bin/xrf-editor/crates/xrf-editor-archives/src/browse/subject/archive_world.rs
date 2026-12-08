@@ -80,7 +80,7 @@ impl ArchiveWorld {
   pub fn read_text(&self, name: &str, policy: &ArchiveReadPolicy) -> XrfResult<ArchiveReadResult> {
     let entry: &ArchiveWorldEntry = self
       .find(name)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("File '{name}' is not found in the opened game folder")))?;
+      .ok_or_else(|| XrfError::not_found(format!("File '{name}' is not found in the opened game folder")))?;
     let size: u32 = entry.size_real.try_into().unwrap_or(u32::MAX);
 
     policy.assert_can_read_as_text(name, size)?;
@@ -97,7 +97,7 @@ impl ArchiveWorld {
     self
       .search
       .find(name)?
-      .ok_or_else(|| XrfError::new_not_found_error(format!("'{name}' resolves to nothing in the mounted roots")))
+      .ok_or_else(|| XrfError::not_found(format!("'{name}' resolves to nothing in the mounted roots")))
   }
 }
 

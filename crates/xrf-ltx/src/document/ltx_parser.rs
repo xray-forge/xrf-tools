@@ -234,15 +234,11 @@ impl<'a> LtxParser<'a> {
     }
 
     let Some(directive) = parts.next() else {
-      return Err(XrfError::new_syntax_error(
-        line,
-        column,
-        "Expected an @xrf-ltx directive name",
-      ));
+      return Err(XrfError::syntax(line, column, "Expected an @xrf-ltx directive name"));
     };
 
     if parts.next().is_some() {
-      return Err(XrfError::new_syntax_error(
+      return Err(XrfError::syntax(
         line,
         column,
         "Expected exactly one @xrf-ltx directive",
@@ -250,7 +246,7 @@ impl<'a> LtxParser<'a> {
     }
 
     let Some(check) = LtxCheck::from_skip_directive(directive) else {
-      return Err(XrfError::new_syntax_error(
+      return Err(XrfError::syntax(
         line,
         column,
         format!("Unknown @xrf-ltx directive '{directive}'"),
@@ -296,7 +292,7 @@ impl<'a> LtxParser<'a> {
 
   /// Create parsing error.
   fn error<U, M: Into<String>>(&self, message: M) -> XrfResult<U> {
-    Err(XrfError::new_syntax_error(self.line + 1, self.column + 1, message))
+    Err(XrfError::syntax(self.line + 1, self.column + 1, message))
   }
 
   /// Consume all the white space until the end of the line or a tab.
@@ -452,7 +448,7 @@ impl LtxParser<'_> {
 
     // The line is cut already, so its value's quotes are what the engine keeps.
     if self.is_in_section && value.is_some_and(|value| value.bytes().filter(|&byte| byte == b'"').count() % 2 == 1) {
-      return Err(XrfError::new_syntax_error(
+      return Err(XrfError::syntax(
         span.get_line(),
         span.get_column(),
         format!(

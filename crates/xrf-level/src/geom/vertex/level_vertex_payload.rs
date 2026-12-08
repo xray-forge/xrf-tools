@@ -29,7 +29,7 @@ impl LevelVertexPayload {
   /// Returns an error when `bytes` are not whole vertices of the layout.
   pub fn of(layout: LevelVertexLayout, bytes: Vec<u8>) -> XrfResult<Self> {
     if !bytes.len().is_multiple_of(layout.get_stride() as usize) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "{} bytes are not whole level vertices of stride {}",
         bytes.len(),
         layout.get_stride()

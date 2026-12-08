@@ -51,9 +51,9 @@ impl<'a> LevelBuildLibrary<'a> {
         .iter()
         .find(|path| path.is_file())
         .or(candidates.first())
-        .ok_or_else(|| XrfError::new_invalid_error("A build names no objects root"))?;
+        .ok_or_else(|| XrfError::invalid("A build names no objects root"))?;
       let object: EditableObjectFile = EditableObjectFile::read_from_path(&path).map_err(|error| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Library object '{reference}' was not read from {}: {error}",
           format_path(&path)
         ))

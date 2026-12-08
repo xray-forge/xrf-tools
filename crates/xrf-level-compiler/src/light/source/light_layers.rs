@@ -23,7 +23,7 @@ impl LightLayers {
         .iter()
         .position(|control| control.name.value.eq_ignore_ascii_case(name))
         .and_then(|control| u32::try_from(control).ok())
-        .ok_or_else(|| XrfError::new_invalid_error(format!("build.prj has no {name} light layer")))?;
+        .ok_or_else(|| XrfError::invalid(format!("build.prj has no {name} light layer")))?;
       let lights: Vec<LevelDynamicLight> = project
         .static_lights
         .iter()
@@ -32,7 +32,7 @@ impl LightLayers {
         .collect();
 
       if lights.is_empty() {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "build.prj's {name} light layer holds no light"
         )));
       }

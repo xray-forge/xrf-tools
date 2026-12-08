@@ -283,7 +283,7 @@ impl RayGpuTracer {
         .map(|message| format!("{:?}: {}", message.location, message.message))
         .collect();
 
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The GPU '{}' refused the ray tracer: {error}{}",
         device.name,
         messages.join("; ")
@@ -324,7 +324,7 @@ impl RayGpuTracer {
     let singles: usize = batch.singles.len();
 
     if packets > Self::MOST_WORKGROUPS || singles > Self::MOST_SINGLES {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A ray batch of {packets} packets and {singles} single rays is more than one dispatch takes"
       )));
     }
@@ -339,7 +339,7 @@ impl RayGpuTracer {
     let mut buffers = self
       .batch
       .lock()
-      .map_err(|_| XrfError::new_internal_error("A ray batch failed while holding the GPU's buffers"))?;
+      .map_err(|_| XrfError::internal("A ray batch failed while holding the GPU's buffers"))?;
     let wanted: [usize; 4] = [packets, batch.origins.len(), singles, batch.ray_count];
 
     if buffers
@@ -392,10 +392,10 @@ impl RayGpuTracer {
     slice.map_async(wgpu::MapMode::Read, |_| {});
     device
       .poll(wgpu::PollType::wait_indefinitely())
-      .map_err(|error| XrfError::new_internal_error(format!("The GPU did not finish tracing: {error}")))?;
+      .map_err(|error| XrfError::internal(format!("The GPU did not finish tracing: {error}")))?;
 
     if let Some(error) = pollster::block_on(scope.pop()) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The GPU '{}' refused the shadow rays: {error}",
         self.device.name
       )));
@@ -404,7 +404,7 @@ impl RayGpuTracer {
     let transmittances: Vec<f32> = {
       let mapped: wgpu::BufferView = slice
         .get_mapped_range()
-        .map_err(|error| XrfError::new_internal_error(format!("The traced rays were not read back: {error}")))?;
+        .map_err(|error| XrfError::internal(format!("The traced rays were not read back: {error}")))?;
 
       bytemuck::cast_slice(&mapped).to_vec()
     };
@@ -492,7 +492,7 @@ impl RayGpuTracer {
 
     for (face, part) in parts.iter().enumerate() {
       let face: u32 = u32::try_from(face)
-        .map_err(|_| XrfError::new_invalid_error("The ray model holds more faces than a GPU structure takes"))?;
+        .map_err(|_| XrfError::invalid("The ray model holds more faces than a GPU structure takes"))?;
       let corners: [[f32; 3]; 3] = tracer.get_triangle(face).corners.map(|corner| corner.to_array());
 
       match *part {

@@ -31,7 +31,7 @@ impl LevelMapArea {
     if min_x < max_x && min_z < max_z {
       Ok(())
     } else {
-      Err(XrfError::new_invalid_error(format!(
+      Err(XrfError::invalid(format!(
         "A level map's area spans no ground: {min_x}, {min_z}, {max_x}, {max_z}"
       )))
     }

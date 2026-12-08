@@ -97,7 +97,7 @@ impl ChunkReadWrite for GraphCrossTable {
     let remaining: u64 = reader.read_bytes_remain();
 
     if remaining != u64::from(nodes_count) * GraphCrossTableCell::SIZE as u64 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Cross table of level {level_guid} declares {nodes_count} nodes but holds {remaining} bytes of cells"
       )));
     }
@@ -116,11 +116,7 @@ impl ChunkReadWrite for GraphCrossTable {
 
   /// Write a cross table, refusing one whose cells are not one a node.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    XrfError::ensure_length(
-      &self.cells,
-      self.nodes_count as usize,
-      "Expect a cross table cell for each node",
-    )?;
+    XrfError::ensure_length(&self.cells, self.nodes_count as usize, "Cross table cells")?;
 
     writer.write_u32(self.version)?;
     writer.write_u32(self.nodes_count)?;
@@ -240,7 +236,7 @@ mod tests {
       .to_string();
 
     assert!(
-      error.contains("cross table cell for each node"),
+      error.contains("Cross table cells: expected 5 items, found 4"),
       "Unexpected error: {error}"
     );
   }

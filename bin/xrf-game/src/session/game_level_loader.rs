@@ -53,7 +53,7 @@ impl GameLevelLoader {
         .map(|level| level.name.as_str())
         .collect();
 
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "the game graph has no level '{name}'; it has {}",
         levels.join(", ")
       ))

@@ -36,8 +36,7 @@ impl LevelVisualRecord {
   /// Returns an error for a chunk of it that was not read.
   pub fn of(visual: LevelVisual) -> XrfResult<Self> {
     let has_children: bool = !visual.children.is_empty();
-    let unread =
-      |what: &str, error: XrfError| XrfError::new_invalid_error(format!("A visual's {what} was not read: {error}"));
+    let unread = |what: &str, error: XrfError| XrfError::invalid(format!("A visual's {what} was not read: {error}"));
 
     Ok(Self {
       header: visual.header,

@@ -75,7 +75,7 @@ impl EditableWallmarkTool {
   /// Returns an error when the part is another tool's, or its data is not a stream this reads.
   pub fn read_from_part(part: &EditableBinaryPart) -> XrfResult<Self> {
     if part.class_id != Self::CLASS_ID {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level part of class {} is not the wall mark tool's {}",
         part.class_id,
         Self::CLASS_ID
@@ -127,7 +127,7 @@ impl EditableWallmarkTool {
     let version: u16 = Self::require(version, "version")?;
 
     if version != Self::VERSION && version != Self::OLD_VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Wall mark tool version {version} is neither {} nor {}",
         Self::OLD_VERSION,
         Self::VERSION
@@ -168,7 +168,7 @@ impl EditableWallmarkTool {
   /// A chunk `LoadStream` asserts on, `what` naming it.
   fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
     value.ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Wall mark tool has no {what} chunk, which the editor asserts on"
       ))
     })
@@ -245,7 +245,7 @@ impl EditableWallmarkTool {
   pub fn read_from_scene_tool(tool: &EditableSceneTool) -> XrfResult<Self> {
     match tool.parts.as_slice() {
       [EditableLevelPart::Binary(part)] if tool.name == Self::TOOL_NAME => Self::read_from_part(part),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Scene tool '{}' of {} parts is not the one binary part of tool '{}'",
         tool.name,
         tool.parts.len(),

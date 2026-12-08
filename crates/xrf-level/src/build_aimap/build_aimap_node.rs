@@ -71,7 +71,7 @@ impl BuildAimapNode {
       if has_wide_links {
         writer.write_u32(link)?;
       } else if link > Self::NARROW_LINK_MASK {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "AI map link {link} does not fit the three bytes a version-1 map gives it"
         )));
       } else {

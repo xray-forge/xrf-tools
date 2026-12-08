@@ -42,7 +42,7 @@ impl ScriptSaveMarker {
     let marker: u16 = reader.read_u16()?;
 
     if usize::from(marker) != counted {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "{owner} save marker counts {marker} bytes, its fields hold {counted}"
       )));
     }

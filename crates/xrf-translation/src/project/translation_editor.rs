@@ -30,7 +30,7 @@ impl TranslationEditor {
     match XrayExtensionOf::of_path(path).known() {
       Some(XrayExtension::Json) => TranslationJsonWriter::apply_edits(path, language, edits),
       Some(XrayExtension::Xml) => TranslationXmlWriter::apply_edits(path, edits),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Translation '{}' is not a file this can write",
         format_path(path)
       ))),
@@ -62,12 +62,12 @@ impl TranslationEditor {
 
     for (language, language_edits) in languages {
       let source: &TranslationSource = sources.get(language).ok_or_else(|| {
-        XrfError::new_not_found_error(format!(
+        XrfError::not_found(format!(
           "Translations file '{file}' has nothing on disk for '{language}'"
         ))
       })?;
       let asset: XrayAsset = search.find(&source.logical_path)?.ok_or_else(|| {
-        XrfError::new_not_found_error(format!(
+        XrfError::not_found(format!(
           "Translations file '{}' is no longer in the mounted roots",
           source.logical_path
         ))
@@ -118,7 +118,7 @@ impl TranslationEditor {
         TranslationJsonWriter::render_edits(logical_path.as_str(), existing, language, edits)
       }
       Some(XrayExtension::Xml) => TranslationXmlWriter::render_edits(&path, existing, edits),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Translation '{logical_path}' is not a file this can write"
       ))),
     }

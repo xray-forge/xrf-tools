@@ -50,7 +50,7 @@ impl<'a> LevelSpawnDataFields<'a> {
       if let ChunkField::String(value) = field
         && value.contains('"')
       {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Spawn data string '{value}' holds a double quote, which the editor cannot save"
         )));
       }
@@ -96,7 +96,7 @@ impl<'a> LevelSpawnDataFields<'a> {
     let key: String = Self::format_key(self.read + 1);
 
     if self.section.get(&key).is_some() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Spawn data [{}] holds field {key} past the packet's last",
         self.section.name
       )));

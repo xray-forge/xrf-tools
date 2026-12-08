@@ -52,7 +52,7 @@ impl RenderWindow {
       context
         .instance
         .create_surface_unsafe(host.get_surface_target())
-        .map_err(|error| XrfError::new_internal_error(format!("Cannot draw into the window: {error}")))?
+        .map_err(|error| XrfError::internal(format!("Cannot draw into the window: {error}")))?
     };
     let capabilities: wgpu::SurfaceCapabilities = surface.get_capabilities(&context.adapter);
     let format: wgpu::TextureFormat = Self::choose_format(&capabilities.formats)?;
@@ -91,7 +91,7 @@ impl RenderWindow {
       .into_iter()
       .find(|it| offered.contains(it))
       .ok_or_else(|| {
-        XrfError::new_unsupported_error(format!(
+        XrfError::unsupported(format!(
           "Cannot draw into the window: its surface offers {offered:?}, none of them Bgra8Unorm or Rgba8Unorm, the \
            formats the present writes for"
         ))

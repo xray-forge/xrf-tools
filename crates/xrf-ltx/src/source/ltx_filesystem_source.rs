@@ -24,7 +24,7 @@ impl LtxDocumentSource for LtxFilesystemSource {
       // A config generated from TypeScript is absent until the project is built, and a project that has not been built
       // must still parse.
       Err(error) if error.kind() == io::ErrorKind::NotFound && Self::is_raw_ts_variant_existing(&path) => Ok(None),
-      Err(error) => Err(XrfError::new_io_error(
+      Err(error) => Err(XrfError::io(
         format!("Failed to read included ltx file '{}': {error}", format_path(&path)),
         error.kind(),
       )),
@@ -38,7 +38,7 @@ impl LtxDocumentSource for LtxFilesystemSource {
       .into_iter()
       .map(|path| {
         path.into_os_string().into_string().map_err(|path| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Failed to include ltx file '{}', its name is not valid Unicode",
             format_path(Path::new(&path))
           ))
@@ -83,7 +83,7 @@ impl LtxFilesystemSource {
       included_path.parent(),
       included_path.file_name().map(OsStr::as_encoded_bytes),
     ) else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Failed to resolve the directory of wildcard include {statement}"
       )));
     };

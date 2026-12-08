@@ -120,7 +120,7 @@ impl LevelCollisionIndex {
     }
 
     u32::try_from(triangles.len())
-      .map_err(|_| XrfError::new_invalid_error("A sector holds more render triangles than a tracer indexes"))?;
+      .map_err(|_| XrfError::invalid("A sector holds more render triangles than a tracer indexes"))?;
 
     // The material each render triangle lies on, `NO_MATERIAL` where it lies on none.
     let materials: Vec<u16> = triangles

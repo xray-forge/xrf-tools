@@ -27,14 +27,14 @@ impl ArchivePackHeaderEntry {
   /// nothing addressed.
   pub fn parse(entry: &str) -> XrfResult<Self> {
     let (key, value) = entry.split_once('=').ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Header entry '{entry}' is not a <key>=<value> pair. Write it as auto_load=true."
       ))
     })?;
     let key: &str = key.trim();
 
     if key.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Header entry '{entry}' names no key. Write it as auto_load=true."
       )));
     }

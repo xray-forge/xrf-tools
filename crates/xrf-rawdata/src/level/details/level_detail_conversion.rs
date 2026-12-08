@@ -142,7 +142,7 @@ impl LevelDetailConversion {
         let cut: XrfResult<LevelSceneTextureFile> = object
           .place
           .ok_or_else(|| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "The coordinates of object '{}' span no area, so give no place in the atlas",
               object.reference
             ))

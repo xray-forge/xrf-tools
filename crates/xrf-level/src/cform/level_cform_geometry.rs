@@ -43,7 +43,7 @@ impl LevelCformGeometry {
       .iter()
       .find(|face| face.vertices.iter().any(|index| *index as usize >= vertices.len()))
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A collision form face names vertex {:?} of {}",
         face.vertices,
         vertices.len()

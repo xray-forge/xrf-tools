@@ -27,7 +27,7 @@ impl NavigationGrid {
     let grid: LevelAiGrid = header.get_grid()?;
 
     if nodes.get_count() != header.count as usize {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level AI map header counts {} nodes but holds {}",
         header.count,
         nodes.get_count()

@@ -110,16 +110,16 @@ impl OgfSkeleton {
   ) -> XrfResult {
     match (motions, motion_parameters) {
       (Some(motions), Some(parameters)) if motions.motions.len() != parameters.motions.len() => {
-        Err(XrfError::new_invalid_error(format!(
+        Err(XrfError::invalid(format!(
           "Unexpected data stored in OGF file, count of embedded motions and motions definitions mismatch: {} got, {} expected",
           parameters.motions.len(),
           motions.motions.len()
         )))
       }
-      (Some(_), None) => Err(XrfError::new_invalid_error(
+      (Some(_), None) => Err(XrfError::invalid(
         "Unexpected data stored in OGF file, embedded motions are stored without motion definitions",
       )),
-      (None, Some(_)) => Err(XrfError::new_invalid_error(
+      (None, Some(_)) => Err(XrfError::invalid(
         "Unexpected data stored in OGF file, motion definitions are stored without embedded motions",
       )),
       _ => Ok(()),

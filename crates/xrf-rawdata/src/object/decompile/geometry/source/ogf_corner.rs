@@ -115,11 +115,11 @@ impl TryFrom<&OgfStaticVertex> for OgfCorner {
   fn try_from(vertex: &OgfStaticVertex) -> XrfResult<Self> {
     let normal: Vector3d = vertex
       .normal
-      .ok_or_else(|| XrfError::new_unsupported_error("A static OGF child whose vertices store no normal"))?;
+      .ok_or_else(|| XrfError::unsupported("A static OGF child whose vertices store no normal"))?;
     let texture_coordinate: Vector2d = match vertex.texture_coordinates.first().map(Vec::as_slice) {
       Some([u, v]) => Vector2d::new(*u, *v),
       _ => {
-        return Err(XrfError::new_unsupported_error(
+        return Err(XrfError::unsupported(
           "A static OGF child whose vertices store no two-component texture coordinate",
         ));
       }

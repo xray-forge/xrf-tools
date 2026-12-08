@@ -52,7 +52,7 @@ impl LtxImportExport for ParticleEffectSprite {
   /// Import particle effect sprite data from provided path.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Particle sprite section '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -61,11 +61,7 @@ impl LtxImportExport for ParticleEffectSprite {
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
 
-    XrfError::ensure_equal(
-      meta_type.as_str(),
-      Self::META_TYPE,
-      "Expected corrected meta type field for particle effect sprite importing",
-    )?;
+    XrfError::ensure_equal(meta_type.as_str(), Self::META_TYPE, "Particle effect sprite meta type")?;
 
     Ok(Self {
       shader_name: section.read_field("shader_name")?,

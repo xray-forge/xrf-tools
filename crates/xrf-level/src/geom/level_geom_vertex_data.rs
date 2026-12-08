@@ -19,7 +19,7 @@ impl LevelGeomVertexData {
   /// Returns an error for a declaration naming a type `D3DDECLTYPE` does not.
   pub fn get_stride(&self) -> XrfResult<u32> {
     LevelGeomVertexElement::get_vertex_size(&self.declaration, LevelGeomVertexBuffer::VERTEX_STREAM)
-      .ok_or_else(|| XrfError::new_invalid_error("A level vertex declaration names a type D3DDECLTYPE does not"))
+      .ok_or_else(|| XrfError::invalid("A level vertex declaration names a type D3DDECLTYPE does not"))
   }
 
   /// Vertices the buffer holds.
@@ -31,13 +31,13 @@ impl LevelGeomVertexData {
     let stride: u32 = self.get_stride()?;
 
     if stride == 0 || !self.bytes.len().is_multiple_of(stride as usize) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A level vertex buffer of stride {stride} holds {} bytes, not whole vertices",
         self.bytes.len()
       )));
     }
 
     u32::try_from(self.bytes.len() / stride as usize)
-      .map_err(|_| XrfError::new_invalid_error("A level vertex buffer holds more vertices than 32 bits count"))
+      .map_err(|_| XrfError::invalid("A level vertex buffer holds more vertices than 32 bits count"))
   }
 }

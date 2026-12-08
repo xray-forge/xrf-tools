@@ -66,7 +66,7 @@ impl ObjectDecompiler {
     request.get_outputs().ensure_free(request.is_forced)?;
 
     let bytes: Vec<u8> = std::fs::read(&request.source).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("{} was not read: {error}", format_path(&request.source)),
         error.kind(),
       )
@@ -92,7 +92,7 @@ impl ObjectDecompiler {
     // The sidecar first: an object that failed to publish leaves a stray sidecar, never a decompile taken for an
     // authored file.
     StagedFile::write_creating_directories(&sidecar, provenance.to_json()?.as_bytes()).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("{} was not written: {error}", format_path(&sidecar)),
         error.kind(),
       )
@@ -112,7 +112,7 @@ impl ObjectDecompiler {
     match OgfModelType::from_raw(file.header.model_type) {
       Some(OgfModelType::SkeletonRigid | OgfModelType::SkeletonAnim) => Self::decompile_skeleton(file),
       Some(OgfModelType::Normal | OgfModelType::Progressive | OgfModelType::Hierarchy) => Self::decompile_static(file),
-      other => Err(XrfError::new_unsupported_error(format!(
+      other => Err(XrfError::unsupported(format!(
         "An OGF of model type {} is not decompiled; only skeletons and static visuals are",
         other.map_or_else(
           || OgfModelType::label(file.header.model_type),
@@ -131,7 +131,7 @@ impl ObjectDecompiler {
   /// Returns an error for an OGF that is no skeleton, or one whose vertex layouts or indices do not hold together.
   pub fn decompile_breakable(file: &OgfFile) -> XrfResult<ObjectDecompile> {
     if OgfModelType::from_raw(file.header.model_type) != Some(OgfModelType::SkeletonRigid) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A breakable part is a rigid skeleton, not a visual of model type {}",
         OgfModelType::label(file.header.model_type)
       )));

@@ -37,7 +37,7 @@ impl Enumerations {
       // Located by declaration site rather than by name: a rename leaves the two views agreeing on nothing else.
       let source: &NamedDataType = sources
         .get(&(named.module_path.as_ref(), named.location))
-        .ok_or_else(|| XrfError::new_invalid_error(format!("`{}` was mapped from no collected type", named.name)))?;
+        .ok_or_else(|| XrfError::invalid(format!("`{}` was mapped from no collected type", named.name)))?;
       let members: Vec<EnumerationMember> = EnumerationMember::pair(named, source, spellings)?;
 
       EnumerationMember::assert_distinct(&named.name, &members)?;
@@ -134,7 +134,7 @@ impl Enumerations {
           _ => None,
         })
         .ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "`{INVOKE}` at byte {call} opens a type argument that is never closed"
           ))
         })?;

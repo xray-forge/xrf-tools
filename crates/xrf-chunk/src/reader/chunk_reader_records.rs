@@ -19,7 +19,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
 
     // The bound above keeps the product within the chunk, so it fits.
     let size: usize = usize::try_from(count * SIZE as u64)
-      .map_err(|_| XrfError::new_invalid_error(format!("{what} of {count} records is over the platform limit")))?;
+      .map_err(|_| XrfError::invalid(format!("{what} of {count} records is over the platform limit")))?;
 
     self.read_with(size, |bytes| {
       bytes.as_chunks::<SIZE>().0.iter().map(R::decode).collect()
@@ -36,7 +36,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     let size: u64 = self.read_bytes_remain();
 
     if !size.is_multiple_of(SIZE as u64) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected {what} of {size} bytes, which does not divide into {SIZE} byte records"
       )));
     }

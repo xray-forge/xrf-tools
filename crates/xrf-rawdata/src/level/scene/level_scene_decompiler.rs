@@ -212,7 +212,7 @@ impl LevelSceneDecompiler {
     if !request.is_forced
       && let Some(existing) = existing.first()
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "{} already exists; overwrite to replace the scene's objects and textures",
         format_path(existing)
       )));

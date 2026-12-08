@@ -69,7 +69,7 @@ impl LevelFile {
   /// Read level file from provided path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level file was not read: {}, error: {}",
         format_path(path.as_ref()),
         error
@@ -103,7 +103,7 @@ impl LevelFile {
   /// Returns an error when the file cannot be opened or a visual cannot be read.
   pub fn read_visuals_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Option<LevelVisualsChunk>> {
     Self::read_visuals_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level file was not read: {}, error: {}",
         format_path(path.as_ref()),
         error

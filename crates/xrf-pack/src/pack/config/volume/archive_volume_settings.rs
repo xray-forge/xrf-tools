@@ -79,7 +79,7 @@ impl ArchiveVolumeSettings {
   /// or past what [`Self::check_volume_bounds`] refuses.
   fn check_volume_size(size: u64, is_oversized_allowed: bool) -> XrfResult {
     if size < Self::VOLUME_SIZE_MIN {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Archive volume size must be at least {} bytes, got {size}",
         Self::VOLUME_SIZE_MIN
       )));
@@ -92,13 +92,11 @@ impl ArchiveVolumeSettings {
   /// allowed, and past [`Self::VOLUME_SIZE_HARD_MAX`] ever.
   fn check_volume_bounds(size: u64, is_oversized_allowed: bool) -> XrfResult {
     if size == 0 {
-      return Err(XrfError::new_invalid_error(
-        "Archive volume size must be greater than zero",
-      ));
+      return Err(XrfError::invalid("Archive volume size must be greater than zero"));
     }
 
     if size > Self::VOLUME_SIZE_HARD_MAX {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Archive volume size must not exceed {} bytes, got {size}. Nothing lifts this bound; check the number for a \
          stray digit.",
         Self::VOLUME_SIZE_HARD_MAX
@@ -106,7 +104,7 @@ impl ArchiveVolumeSettings {
     }
 
     if size > Self::VOLUME_SIZE_MAX && !is_oversized_allowed {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Archive volume size must not exceed {} bytes, got {size}. No unmodified engine mounts a larger volume; allow \
          oversized volumes to pack one anyway.",
         Self::VOLUME_SIZE_MAX

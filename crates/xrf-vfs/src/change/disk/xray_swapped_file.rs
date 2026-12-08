@@ -38,7 +38,7 @@ impl XraySwappedFile {
     if let Some(backup) = &self.backup {
       Self::keep(&self.target, backup)?;
     } else if self.staged.is_none() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "cannot delete '{}': it is not on disk",
         format_path(&self.target)
       )));
@@ -48,7 +48,7 @@ impl XraySwappedFile {
       Some(staged) => staged.publish(),
       None => fs::remove_file(&self.target),
     }
-    .map_err(|error| XrfError::new_invalid_error(format!("failed to write '{}': {error}", format_path(&self.target))))
+    .map_err(|error| XrfError::invalid(format!("failed to write '{}': {error}", format_path(&self.target))))
   }
 
   /// A second name for the file at `target`, so it survives being replaced: a hard link where the volume takes one, else
@@ -60,6 +60,6 @@ impl XraySwappedFile {
 
     fs::copy(target, backup)
       .and_then(|_| File::open(backup)?.sync_all())
-      .map_err(|error| XrfError::new_invalid_error(format!("failed to keep '{}': {error}", format_path(target))))
+      .map_err(|error| XrfError::invalid(format!("failed to keep '{}': {error}", format_path(target))))
   }
 }

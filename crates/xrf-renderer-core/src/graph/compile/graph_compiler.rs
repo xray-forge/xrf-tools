@@ -116,7 +116,7 @@ impl GraphCompiler {
     };
 
     if colors.is_empty() && depth.is_none() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Raster pass '{}' has no attachment to draw into",
         pass.name
       )));
@@ -157,7 +157,7 @@ impl GraphCompiler {
       let descriptor = &record.descriptor;
 
       if *mip_level >= descriptor.mip_level_count || *array_layer >= descriptor.size.depth_or_array_layers {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Raster pass '{}' draws into mip {mip_level} layer {array_layer} of '{}', which has {} mips and {} layers",
           pass.name, descriptor.label, descriptor.mip_level_count, descriptor.size.depth_or_array_layers
         )));
@@ -170,7 +170,7 @@ impl GraphCompiler {
 
       match size {
         Some(expected) if expected != extent => {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Raster pass '{}' draws into attachments of different sizes: {}x{} and {}x{} ('{}')",
             pass.name, expected.0, expected.1, extent.0, extent.1, descriptor.label
           )));
@@ -180,14 +180,14 @@ impl GraphCompiler {
 
       for (_, access) in pass.textures.iter().filter(|(accessed, _)| accessed == texture) {
         if access.is_write() {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Raster pass '{}' writes its own attachment '{}' otherwise than by drawing",
             pass.name, descriptor.label
           )));
         }
 
         if !is_sampleable {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Raster pass '{}' reads its own attachment '{}', which it draws into",
             pass.name, descriptor.label
           )));
@@ -197,7 +197,7 @@ impl GraphCompiler {
 
     for (index, (texture, mip_level, array_layer)) in targets.iter().enumerate() {
       if targets[..index].contains(&(*texture, *mip_level, *array_layer)) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Raster pass '{}' names attachment '{}' twice",
           pass.name,
           textures[texture.get_index()].descriptor.label
@@ -264,7 +264,7 @@ impl GraphCompiler {
     };
 
     match unnamed {
-      Some(part) => Err(XrfError::new_invalid_error(format!(
+      Some(part) => Err(XrfError::invalid(format!(
         "Raster pass '{}' draws into '{}', of {} mips and {layers} layers, naming no {part}",
         pass.name, descriptor.label, descriptor.mip_level_count
       ))),
@@ -286,7 +286,7 @@ impl GraphCompiler {
         .list_texture_reads()
         .find(|texture| !written_textures[texture.get_index()])
       {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Pass '{}' reads transient texture '{}' before anything writes it",
           pass.name,
           textures[texture.get_index()].descriptor.label
@@ -297,7 +297,7 @@ impl GraphCompiler {
         .list_buffer_reads()
         .find(|buffer| !written_buffers[buffer.get_index()])
       {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Pass '{}' reads transient buffer '{}' before anything writes it",
           pass.name,
           buffers[buffer.get_index()].descriptor.label

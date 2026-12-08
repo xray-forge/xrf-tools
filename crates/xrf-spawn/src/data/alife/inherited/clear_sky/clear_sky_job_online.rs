@@ -43,7 +43,7 @@ impl ClearSkyJobOnline {
       Self::UNSET_TEXT => Self::Unset,
       Self::CONDLIST_TEXT => Self::Condlist(section.read_field(&format!("{prefix}.job_online_condlist"))?),
       other => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Job online '{other}' is none of online, offline, nil or condlist"
         )));
       }
@@ -76,7 +76,7 @@ impl ChunkFieldReadWrite for ClearSkyJobOnline {
       Self::UNSET => Self::Unset,
       Self::CONDLIST => Self::Condlist(reader.read_w1251_string()?),
       other => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Job online kind {other} is read as a condition list but written back as {}",
           Self::CONDLIST
         )));

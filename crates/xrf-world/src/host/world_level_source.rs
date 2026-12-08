@@ -148,9 +148,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   ///
   /// Returns an error for a visual without a skeleton to animate, or files that cannot be read.
   fn read_animations(&self, visual: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
-    Err(XrfError::new_not_found_error(format!(
-      "No motions for '{visual}' to play"
-    )))
+    Err(XrfError::not_found(format!("No motions for '{visual}' to play")))
   }
 
   /// An object motion a spawned object moves along (`CObjectAnimator::Load`), by the name its spawn gives, called from
@@ -160,9 +158,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   ///
   /// Returns an error for a motion that cannot be found or read.
   fn read_object_motion(&self, name: &str) -> XrfResult<AnmFile> {
-    Err(XrfError::new_not_found_error(format!(
-      "No object motion '{name}' to play"
-    )))
+    Err(XrfError::not_found(format!("No object motion '{name}' to play")))
   }
 
   /// The level's static sounds and music tracks, each sound's file read for what the engine reads of it, called from

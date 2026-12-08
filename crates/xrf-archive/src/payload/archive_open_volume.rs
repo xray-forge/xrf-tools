@@ -30,7 +30,7 @@ impl ArchiveOpenVolume {
     let end: u64 = offset + u64::from(descriptor.size_compressed);
 
     if end > self.size {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "entry '{}' declares bytes {}..{end}, beyond its volume's {}-byte end",
         descriptor.name, descriptor.offset, self.size
       )));

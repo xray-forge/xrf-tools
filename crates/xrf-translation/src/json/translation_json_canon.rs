@@ -27,9 +27,8 @@ impl TranslationJsonCanon {
     document: &TranslationJson,
     line_endings: LineEndings,
   ) -> XrfResult<Vec<u8>> {
-    let rendered: String = serde_json::to_string_pretty(document).map_err(|error| {
-      XrfError::new_serialization_error(format!("Failed to serialize translation JSON '{subject}': {error}"))
-    })?;
+    let rendered: String = serde_json::to_string_pretty(document)
+      .map_err(|error| XrfError::serialization(format!("Failed to serialize translation JSON '{subject}': {error}")))?;
 
     // Appended rather than preserved. Two of this crate's writers used to keep whatever a file already had and a third
     // silently dropped it, which is three answers to a question that has one.

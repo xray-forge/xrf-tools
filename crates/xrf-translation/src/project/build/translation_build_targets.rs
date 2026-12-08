@@ -32,9 +32,7 @@ impl TranslationBuildTargets {
     let stem: String = relative
       .file_name()
       .and_then(TranslationSourceName::parse_stem)
-      .ok_or_else(|| {
-        XrfError::new_invalid_error(format!("Translation source '{source}' is not a name this builds from"))
-      })?
+      .ok_or_else(|| XrfError::invalid(format!("Translation source '{source}' is not a name this builds from")))?
       .to_owned();
 
     let file: HostFileName =
@@ -50,7 +48,7 @@ impl TranslationBuildTargets {
   /// Returns an invalid error naming both sources and the target they collide on.
   pub(crate) fn validate(sources: &[String], options: &TranslationBuildOptions) -> XrfResult {
     match Self::find_collision(sources, options.language)? {
-      Some((existing, source, target)) => Err(XrfError::new_invalid_error(format!(
+      Some((existing, source, target)) => Err(XrfError::invalid(format!(
         "Translation sources '{existing}' and '{source}' both build to '{}', which the game loads by name alone",
         format_path(&options.output_dir.join(target.as_path())),
       ))),
@@ -130,7 +128,7 @@ impl TranslationBuildTargets {
     let output_resolved: PathBuf = fs::canonicalize(output).unwrap_or_else(|_| output_lexical.clone());
 
     if Self::is_within(&output_lexical, &source_lexical) || Self::is_within(&output_resolved, &source_resolved) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Translation output '{}' must be outside source directory '{}'",
         format_path(output),
         format_path(source),

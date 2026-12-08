@@ -55,11 +55,12 @@ impl GeometryVisuals {
         continue;
       };
       let material_index: u16 = mesh.faces[*first as usize].material;
-      let material = project.materials.get(usize::from(material_index)).ok_or_else(|| {
-        XrfError::new_invalid_error(format!("A face names material {material_index}, which build.prj lacks"))
-      })?;
+      let material = project
+        .materials
+        .get(usize::from(material_index))
+        .ok_or_else(|| XrfError::invalid(format!("A face names material {material_index}, which build.prj lacks")))?;
       let texture: &CompilerTexture = textures.get(usize::from(material.texture)).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "build.prj material {material_index} names texture {}, which it does not hold",
           material.texture
         ))
@@ -68,14 +69,14 @@ impl GeometryVisuals {
         .render_shaders
         .get(usize::from(material.shader))
         .ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "build.prj material {material_index} names render shader {}, which it does not hold",
             material.shader
           ))
         })?;
-      let shader = shaders.get(material_index).ok_or_else(|| {
-        XrfError::new_invalid_error(format!("build.prj material {material_index} has no compiler shader"))
-      })?;
+      let shader = shaders
+        .get(material_index)
+        .ok_or_else(|| XrfError::invalid(format!("build.prj material {material_index} has no compiler shader")))?;
       let light: GeometryVisualLight = if shader.is_vertex_lit() {
         GeometryVisualLight::Vertex
       } else {

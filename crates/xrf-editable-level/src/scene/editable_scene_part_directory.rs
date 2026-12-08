@@ -35,7 +35,7 @@ impl EditableScenePartSource for EditableScenePartDirectory {
     let path: PathBuf = self.directory.join(name);
 
     std::fs::read(&path).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("Level part {} was not read: {error}", format_path(&path)),
         error.kind(),
       )

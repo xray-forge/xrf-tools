@@ -55,7 +55,7 @@ impl ShaderBlenderPropertyKind {
       8 => Ok(Self::ClassId),
       9 => Ok(Self::Object),
       10 => Ok(Self::Text),
-      _ => Err(XrfError::new_unsupported_error(format!(
+      _ => Err(XrfError::unsupported(format!(
         "Shader blender property type {raw} is not supported"
       ))),
     }

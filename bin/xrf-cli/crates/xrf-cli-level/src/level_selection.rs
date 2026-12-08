@@ -98,9 +98,9 @@ impl LevelSelection {
   fn new_name_required_error(search: &XraySearch) -> XrfError {
     match LevelAssets::list_names(search) {
       Ok(names) if names.is_empty() => {
-        XrfError::new_not_found_error("The mounted roots hold no levels, so none can be named with --level")
+        XrfError::not_found("The mounted roots hold no levels, so none can be named with --level")
       }
-      Ok(names) => XrfError::new_invalid_error(format!(
+      Ok(names) => XrfError::invalid(format!(
         "Expected --level naming one of the {} the mounted roots hold: {}",
         names.len(),
         names.join(", ")

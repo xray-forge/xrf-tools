@@ -47,11 +47,11 @@ impl RigidCorner {
       .entries
       .iter()
       .find(|entry| entry.vmap.kind == EditableVMapKind::Uv)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("A face corner of mesh '{mesh_name}' refers to no UV map")))?;
+      .ok_or_else(|| XrfError::invalid(format!("A face corner of mesh '{mesh_name}' refers to no UV map")))?;
     let texture_coordinate: Vector2d = match entry.values {
       [u, v, ..] => Vector2d::new(*u, *v),
       _ => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Vertex map '{}' holds {} values an entry, too few for a UV map",
           entry.vmap.name, entry.vmap.dimension
         )));

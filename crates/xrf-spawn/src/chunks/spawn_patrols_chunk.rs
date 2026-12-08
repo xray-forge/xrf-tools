@@ -32,7 +32,7 @@ impl ChunkReadWrite for SpawnPatrolsChunk {
     let count: u32 = meta_reader.read_u32()?;
     let patrols: Vec<Patrol> = data_reader.read_xr_list()?;
 
-    XrfError::ensure_length(&patrols, count as usize, "Expect defined count of patrols to be read")?;
+    XrfError::ensure_length(&patrols, count as usize, "Patrols")?;
 
     meta_reader.assert_read("Expect patrol meta chunk to be ended")?;
     data_reader.assert_read("Expect patrol data chunk to be ended")?;

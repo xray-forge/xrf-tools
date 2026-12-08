@@ -17,7 +17,7 @@ impl ArchivePackNameCollision {
   pub(crate) fn describe_refusal(config: &ArchivePackConfig, collisions: &[Self]) -> XrfError {
     let described: Vec<String> = collisions.iter().map(ToString::to_string).collect();
 
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Refusing to pack '{}': {} engine name(s) are claimed by more than one file, so only one of each could ever be \
        read. Rename or drop the extra spellings: {}",
       format_path(&config.source),

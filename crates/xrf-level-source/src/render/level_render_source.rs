@@ -204,7 +204,7 @@ impl WorldLevelSource for LevelRenderSource {
     let sectors: &[LevelSector] = self.level.get_sectors();
     let root: u32 = sectors
       .get(sector as usize)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("The level has no sector {sector}")))?
+      .ok_or_else(|| XrfError::not_found(format!("The level has no sector {sector}")))?
       .root;
     let composition: LevelSectorComposition = LevelSectorComposition::of(&self.level.visuals, root);
     let geometry: Arc<LevelGeomSource<InMemoryChunkDataSource>> = LevelGeometryPart::get(&self.level, &self.search()?)?;
@@ -245,7 +245,7 @@ impl WorldLevelSource for LevelRenderSource {
     let cycle = environment
       .catalog
       .find_cycle(name)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("There is no weather cycle '{name}'")))?;
+      .ok_or_else(|| XrfError::not_found(format!("There is no weather cycle '{name}'")))?;
 
     Ok(cycle.list_descriptors(environment.catalog.engine))
   }

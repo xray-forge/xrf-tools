@@ -42,7 +42,7 @@ impl DialogSource {
       encoding,
       text: encoding
         .decode_field(body)
-        .map_err(|error| XrfError::new_invalid_error(error.to_string()))?,
+        .map_err(|error| XrfError::invalid(error.to_string()))?,
     })
   }
 }

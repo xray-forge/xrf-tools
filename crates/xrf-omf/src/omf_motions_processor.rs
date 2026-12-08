@@ -30,7 +30,7 @@ impl OmfMotionsProcessor {
     if renumber {
       for (ordinal, definition) in file.parameters.motions.iter_mut().enumerate() {
         definition.motion = u16::try_from(ordinal)
-          .map_err(|_| XrfError::new_invalid_error("Motions count exceeds the supported range after filtering"))?;
+          .map_err(|_| XrfError::invalid("Motions count exceeds the supported range after filtering"))?;
       }
     }
 
@@ -79,7 +79,7 @@ impl OmfMotionsProcessor {
       .motions
       .iter()
       .position(|it| it.name == from)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Motion '{from}' was not found in the omf file")))?;
+      .ok_or_else(|| XrfError::not_found(format!("Motion '{from}' was not found in the omf file")))?;
 
     Self::assert_introduced_names_are_unique(
       &file
@@ -108,7 +108,7 @@ impl OmfMotionsProcessor {
 
     if renumber {
       definition.motion = u16::try_from(file.parameters.motions.len())
-        .map_err(|_| XrfError::new_invalid_error("Motions count exceeds the supported range after duplication"))?;
+        .map_err(|_| XrfError::invalid("Motions count exceeds the supported range after duplication"))?;
     }
 
     file.parameters.motions.push(definition);
@@ -130,9 +130,9 @@ impl OmfMotionsProcessor {
   /// Guard that definitions and payloads can be treated as ordinal pairs.
   fn assert_motions_are_paired(file: &OmfFile, operation: &str) -> XrfResult {
     XrfError::ensure_equal(
-      file.parameters.motions.len(),
       file.motions.motions.len(),
-      &format!("Expect matching motions and motion definitions count before {operation}"),
+      file.parameters.motions.len(),
+      &format!("Motions defined before {operation}"),
     )
   }
 
@@ -150,7 +150,7 @@ impl OmfMotionsProcessor {
 
     for (name, is_introduced) in names {
       if *is_introduced && counts[&name.to_ascii_lowercase()] > 1 {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Motion name '{name}' is duplicated ignoring case, as the engine keys motions, names must be unique within a file"
         )));
       }

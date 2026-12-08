@@ -34,7 +34,7 @@ impl LevelSector {
     let size: u64 = portals_chunk.read_bytes_remain();
 
     if !size.is_multiple_of(Self::PORTAL_ID_SIZE) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected level sector portal list of {size} bytes, which does not divide into portal ids"
       )));
     }

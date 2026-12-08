@@ -66,7 +66,7 @@ impl RawFloat {
 
     floats
       .try_into()
-      .map_err(|_| XrfError::new_invalid_error(format!("Expected {N} floats in '{key}'")))
+      .map_err(|_| XrfError::invalid(format!("Expected {N} floats in '{key}'")))
   }
 
   /// Move three floats by `offset`, as the vector they hold.
@@ -106,13 +106,13 @@ impl FromStr for RawFloat {
     if let Some(hex) = string.strip_prefix("0x") {
       return u32::from_str_radix(hex, 16)
         .map(Self)
-        .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse float bits '{string}': {error}")));
+        .map_err(|error| XrfError::invalid(format!("Failed to parse float bits '{string}': {error}")));
     }
 
     string
       .parse::<f32>()
       .map(Self::from)
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse float '{string}': {error}")))
+      .map_err(|error| XrfError::invalid(format!("Failed to parse float '{string}': {error}")))
   }
 }
 

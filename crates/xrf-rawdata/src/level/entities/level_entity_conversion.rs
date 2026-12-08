@@ -260,11 +260,11 @@ impl LevelEntityConversion {
         &mut respawn
       };
       let id: u32 = u32::try_from(list.len())
-        .map_err(|_| XrfError::new_invalid_error("A spawn list holds more entities than its chunk ids number"))?;
+        .map_err(|_| XrfError::invalid("A spawn list holds more entities than its chunk ids number"))?;
 
       list.push(
         Self::export_entity(point, section, data, id)
-          .map_err(|error| XrfError::new_invalid_error(format!("Spawn point '{}': {error}", point.object.name)))?,
+          .map_err(|error| XrfError::invalid(format!("Spawn point '{}': {error}", point.object.name)))?,
       );
     }
 
@@ -332,7 +332,7 @@ impl LevelEntityConversion {
     let mut entity: AlifeObject = LevelSpawnDataFields::read_entity(data)?;
 
     if entity.header.section != section {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "its spawn data is of section '{}', the entity of '{section}'",
         entity.header.section
       )));
@@ -346,7 +346,7 @@ impl LevelEntityConversion {
       let attached: &EditableShapeObject = point
         .attached
         .as_ref()
-        .ok_or_else(|| XrfError::new_invalid_error("its entity has a volume, so it must hold a shape attached"))?;
+        .ok_or_else(|| XrfError::invalid("its entity has a volume, so it must hold a shape attached"))?;
 
       *shapes = attached
         .get_scaled_elements()

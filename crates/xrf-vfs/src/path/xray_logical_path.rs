@@ -176,9 +176,7 @@ fn validate_components(normalized: &str, original: &str) -> XrfResult<()> {
       .split('\\')
       .any(|part| part.is_empty() || matches!(part, "." | "..") || part.contains(':'))
   {
-    return Err(XrfError::new_invalid_error(format!(
-      "invalid X-Ray logical path: {original}"
-    )));
+    return Err(XrfError::invalid(format!("invalid X-Ray logical path: {original}")));
   }
 
   Ok(())
@@ -200,7 +198,7 @@ pub(crate) fn normalize_base(base: &str) -> XrfResult<String> {
 /// Converts a root-relative host path into the canonical X-Ray logical path used for indexing.
 pub(crate) fn normalize_host_relative(path: &Path) -> XrfResult<String> {
   let path: &str = path.to_str().ok_or_else(|| {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "directory asset path is not valid UTF-8: {}",
       format_path(path)
     ))

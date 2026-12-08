@@ -53,7 +53,7 @@ impl ClearSkyMinigame {
   }
 
   fn new_unknown_profile_error(profile: &str) -> XrfError {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Minigame profile '{profile}' is neither {} nor {}, the games Clear Sky's minigames manager loads",
       ClearSkyCrowKiller::PROFILE,
       ClearSkyShooting::PROFILE

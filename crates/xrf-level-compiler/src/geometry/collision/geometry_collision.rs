@@ -31,7 +31,7 @@ impl GeometryCollision {
     let collides = |material: u16| shaders.get(material).is_some_and(|shader| shader.is_collidable());
     let statics: Vec<&GeometryFace> = mesh.faces.iter().filter(|face| collides(face.material)).collect();
     let bounds: Aabb = Aabb::from_points(statics.iter().flat_map(|face| face.get_corners(&mesh.vertices)))
-      .ok_or_else(|| XrfError::new_invalid_error("The level has no static face to collide with"))?;
+      .ok_or_else(|| XrfError::invalid("The level has no static face to collide with"))?;
     let mut collector: GeometryCollector = GeometryCollector::new(&bounds);
     let mut faces: Vec<LevelCformFace> = Vec::with_capacity(statics.len());
     let sector_of = |material: u16| {

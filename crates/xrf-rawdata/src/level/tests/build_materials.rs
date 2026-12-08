@@ -97,7 +97,7 @@ fn hands_the_compilers_files_to_the_check_before_writing_any() -> XrfResult {
     |export| {
       checked = export.get_file_names();
 
-      Err(XrfError::new_invalid_error("refused by the check"))
+      Err(XrfError::invalid("refused by the check"))
     },
   )
   .expect_err("the check refuses the build")

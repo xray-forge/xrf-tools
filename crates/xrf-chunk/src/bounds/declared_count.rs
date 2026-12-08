@@ -33,7 +33,7 @@ impl<'a> DeclaredCount<'a> {
     let max_count: u64 = budget / min_record_size.max(1);
 
     if self.count > max_count {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "{} declares {} entries of at least {min_record_size} each, but only {budget} remain",
         self.what, self.count
       )));
@@ -47,7 +47,7 @@ impl<'a> DeclaredCount<'a> {
     self.ensure_fits(budget, min_record_size)?;
 
     let capacity: usize = usize::try_from(self.count).map_err(|_| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "{} declares {} entries, over the platform limit",
         self.what, self.count
       ))
@@ -55,7 +55,7 @@ impl<'a> DeclaredCount<'a> {
     let mut vector: Vec<T> = Vec::new();
 
     vector.try_reserve_exact(capacity).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Cannot reserve {} entries for {}: {error}",
         self.count, self.what
       ))

@@ -141,7 +141,7 @@ impl LevelAiNode {
   }
 
   fn new_overflow_error(field: &str, value: u32, bits: u32) -> XrfError {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Level AI-map node {field} {value} does not fit the {bits} bits its version gives it"
     ))
   }

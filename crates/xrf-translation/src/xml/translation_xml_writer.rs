@@ -111,7 +111,7 @@ impl TranslationXmlWriter {
 
     for pair in replacements.windows(2) {
       if pair[1].0.end > pair[0].0.start {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Translation edits for '{}' overlap in the same region",
           format_path(path)
         )));
@@ -139,7 +139,7 @@ impl TranslationXmlWriter {
       .into_iter()
       .find(|(_, line)| !before.contains(line))
     {
-      Some((number, line)) => Err(XrfError::new_invalid_error(format!(
+      Some((number, line)) => Err(XrfError::invalid(format!(
         "Translation '{}' would not load: {}",
         format_path(path),
         TranslationLineLimit::describe(number, line.len())
@@ -161,7 +161,7 @@ impl TranslationXmlWriter {
       .child_named(TranslationXmlReader::TEXT_ELEMENT)
       .and_then(|text| text.content_range().cloned())
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Translation '{}' entry '{id}' has no text element to edit",
           format_path(path)
         ))
@@ -170,7 +170,7 @@ impl TranslationXmlWriter {
 
   fn validate_encodable(path: &Path, encoding: XrayEncoding, id: &str, field: &str, value: &str) -> XrfResult {
     if let Some(character) = TranslationCodePage::find_unencodable(value, encoding) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Translation '{}' entry '{id}' {field} cannot be encoded as {}: {}",
         format_path(path),
         encoding.name(),

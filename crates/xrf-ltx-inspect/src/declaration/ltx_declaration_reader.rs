@@ -128,7 +128,7 @@ impl<'a> LtxDeclarationReader<'a> {
   fn read_document(&self, file: &LtxInventoryFile) -> XrfResult<Arc<LtxDocument>> {
     match self.source.read_document(&file.path)? {
       Some(document) => Ok(document),
-      None => Err(XrfError::new_invalid_error(format!(
+      None => Err(XrfError::invalid(format!(
         "Failed to read ltx declarations, '{}' is not in scope",
         file.path
       ))),

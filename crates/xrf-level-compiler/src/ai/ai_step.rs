@@ -57,7 +57,7 @@ impl AiStep {
     );
 
     if checked.report.status() == Status::Failed {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The compiled AI map fails its graph check, so {} is left as it was: {}",
         format_path(&output),
         checked

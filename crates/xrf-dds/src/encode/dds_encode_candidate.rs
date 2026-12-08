@@ -140,7 +140,7 @@ impl TryFrom<&str> for DdsEncodeCandidate {
       .into_iter()
       .find(|candidate| candidate.as_str() == value)
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Unexpected texture format '{value}', expected {}",
           Self::NAMES.join(", ")
         ))

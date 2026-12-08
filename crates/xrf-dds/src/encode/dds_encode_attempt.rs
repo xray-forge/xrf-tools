@@ -67,7 +67,7 @@ impl DdsEncodeAttempt {
   }
 
   fn refuse_empty() -> XrfError {
-    XrfError::new_invalid_error("Cannot measure a chain holding no levels")
+    XrfError::invalid("Cannot measure a chain holding no levels")
   }
 
   /// The attempt of an encoded `file`, its base level compared with `reference`.

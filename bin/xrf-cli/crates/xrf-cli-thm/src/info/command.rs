@@ -43,7 +43,7 @@ impl GenericCommand for InfoCommand {
       Some(ThmKind::Sound) => ThmInfoReport::Sound(ThmSoundFile::read_from_bytes(bytes)?),
       None => {
         return Err(
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "{} declares no version and type pair any SDK thumbnail reader accepts",
             format_path(path)
           ))

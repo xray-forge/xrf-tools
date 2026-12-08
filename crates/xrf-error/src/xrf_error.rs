@@ -4,6 +4,8 @@ use std::io::{Error as IoError, ErrorKind};
 
 use thiserror::Error as ThisError;
 
+use crate::xrf_result::XrfResult;
+
 /// Error produced by XRF tools and libraries.
 ///
 /// Internal to Rust: a boundary carries one as its message. What a surface reports about the data it judged is a
@@ -33,12 +35,14 @@ pub enum XrfError {
   /// An operation stopped at a safe boundary because it was asked to.
   #[error("Cancelled: {message}")]
   Cancelled { message: String },
+  /// Host I/O that failed, keeping the [`ErrorKind`] beside the message so a caller can tell a missing file from an
+  /// unreadable one.
   #[error("IO error: {message}")]
   Io { message: String, kind: ErrorKind },
 }
 
 impl XrfError {
-  pub fn new_unsupported_error<T>(message: T) -> Self
+  pub fn unsupported<T>(message: T) -> Self
   where
     T: Into<String>,
   {
@@ -47,7 +51,7 @@ impl XrfError {
     }
   }
 
-  pub fn new_internal_error<T>(message: T) -> Self
+  pub fn internal<T>(message: T) -> Self
   where
     T: Into<String>,
   {
@@ -56,7 +60,7 @@ impl XrfError {
     }
   }
 
-  pub fn new_not_found_error<T>(message: T) -> Self
+  pub fn not_found<T>(message: T) -> Self
   where
     T: Into<String>,
   {
@@ -65,7 +69,7 @@ impl XrfError {
     }
   }
 
-  pub fn new_invalid_error<T>(message: T) -> Self
+  pub fn invalid<T>(message: T) -> Self
   where
     T: Into<String>,
   {
@@ -74,7 +78,7 @@ impl XrfError {
     }
   }
 
-  pub fn new_serialization_error<T>(message: T) -> Self
+  pub fn serialization<T>(message: T) -> Self
   where
     T: Into<String>,
   {
@@ -83,7 +87,7 @@ impl XrfError {
     }
   }
 
-  pub fn new_syntax_error<T>(line: usize, col: usize, message: T) -> Self
+  pub fn syntax<T>(line: usize, col: usize, message: T) -> Self
   where
     T: Into<String>,
   {
@@ -94,7 +98,7 @@ impl XrfError {
     }
   }
 
-  pub fn new_cancelled_error<T>(message: T) -> Self
+  pub fn cancelled<T>(message: T) -> Self
   where
     T: Into<String>,
   {
@@ -103,7 +107,7 @@ impl XrfError {
     }
   }
 
-  pub fn new_io_error<T>(message: T, kind: ErrorKind) -> Self
+  pub fn io<T>(message: T, kind: ErrorKind) -> Self
   where
     T: Into<String>,
   {
@@ -115,49 +119,46 @@ impl XrfError {
 
   /// Refuses a format check that did not hold, with `message` as the invalid error.
   #[inline]
-  pub fn ensure(condition: bool, message: &str) -> Result<(), Self> {
-    if condition {
-      Ok(())
-    } else {
-      Err(Self::new_invalid_error(message))
-    }
+  pub fn ensure(condition: bool, message: &str) -> XrfResult {
+    if condition { Ok(()) } else { Err(Self::invalid(message)) }
   }
 
-  /// Refuses a container whose length is not the one its format declared.
+  /// Refuses a container whose length is not the one its format declared, as
+  /// "{subject}: expected {expected} items, found {actual}".
   #[inline]
-  pub fn ensure_length<T>(container: &[T], expected_len: usize, message: &str) -> Result<(), Self> {
-    if container.len() == expected_len {
+  pub fn ensure_length<T>(container: &[T], expected: usize, subject: &str) -> XrfResult {
+    if container.len() == expected {
       Ok(())
     } else {
-      Err(Self::new_invalid_error(format!(
-        "Expected container size to match value, actual size - {}, expected - {}. {}",
-        container.len(),
-        expected_len,
-        message
+      Err(Self::invalid(format!(
+        "{subject}: expected {expected} items, found {}",
+        container.len()
       )))
     }
   }
 
-  /// Refuses two values a format requires to be equal, naming both.
+  /// Refuses a value read from data that is not the one its format requires, as
+  /// "{subject}: expected {expected}, found {actual}".
   #[inline]
-  pub fn ensure_equal<T: PartialEq + Debug>(first: T, second: T, message: &str) -> Result<(), Self> {
-    if first == second {
+  pub fn ensure_equal<T: PartialEq + Debug>(actual: T, expected: T, subject: &str) -> XrfResult {
+    if actual == expected {
       Ok(())
     } else {
-      Err(Self::new_invalid_error(format!(
-        "Expected values to be equal, left - {first:?}, right - {second:?}. {message}"
+      Err(Self::invalid(format!(
+        "{subject}: expected {expected:?}, found {actual:?}"
       )))
     }
   }
 
-  /// Refuses two values a format requires to differ, naming both.
+  /// Refuses a value read from data that its format forbids, as
+  /// "{subject}: expected a value other than {unexpected}".
   #[inline]
-  pub fn ensure_not_equal<T: PartialEq + Debug>(first: T, second: T, message: &str) -> Result<(), Self> {
-    if first != second {
+  pub fn ensure_not_equal<T: PartialEq + Debug>(actual: T, unexpected: T, subject: &str) -> XrfResult {
+    if actual != unexpected {
       Ok(())
     } else {
-      Err(Self::new_invalid_error(format!(
-        "Expected values not to be equal, left - {first:?}, right - {second:?}. {message}"
+      Err(Self::invalid(format!(
+        "{subject}: expected a value other than {unexpected:?}"
       )))
     }
   }
@@ -196,7 +197,7 @@ mod tests {
   #[test]
   fn formats_a_syntax_error_by_its_position() {
     assert_eq!(
-      XrfError::new_syntax_error(3, 12, "unclosed header").to_string(),
+      XrfError::syntax(3, 12, "unclosed header").to_string(),
       "Syntax error: 3:12 unclosed header"
     );
   }
@@ -232,31 +233,31 @@ mod tests {
   }
 
   #[test]
-  fn ensure_length_names_both_lengths() {
+  fn ensure_length_leads_with_the_subject() {
     assert!(XrfError::ensure_length(&[1, 2, 3], 3, "unused").is_ok());
     assert_eq!(
       XrfError::ensure_length(&[1, 2], 3, "Vertices").unwrap_err().to_string(),
-      "Invalid error: Expected container size to match value, actual size - 2, expected - 3. Vertices"
+      "Invalid error: Vertices: expected 3 items, found 2"
     );
   }
 
   #[test]
-  fn ensure_equal_and_not_equal_name_both_values() {
+  fn ensure_equal_and_not_equal_lead_with_the_subject() {
     assert!(XrfError::ensure_equal(4, 4, "unused").is_ok());
     assert_eq!(
-      XrfError::ensure_equal(4, 5, "Version").unwrap_err().to_string(),
-      "Invalid error: Expected values to be equal, left - 4, right - 5. Version"
+      XrfError::ensure_equal(5, 4, "Version").unwrap_err().to_string(),
+      "Invalid error: Version: expected 4, found 5"
     );
-    assert!(XrfError::ensure_not_equal("a", "b", "unused").is_ok());
+    assert!(XrfError::ensure_not_equal("b", "a", "unused").is_ok());
     assert_eq!(
       XrfError::ensure_not_equal("a", "a", "Name").unwrap_err().to_string(),
-      "Invalid error: Expected values not to be equal, left - \"a\", right - \"a\". Name"
+      "Invalid error: Name: expected a value other than \"a\""
     );
   }
 
   #[test]
   fn a_message_boundary_takes_the_display_text() {
-    let message: String = XrfError::new_not_found_error("level").into();
+    let message: String = XrfError::not_found("level").into();
 
     assert_eq!(message, "Not found error: level");
   }

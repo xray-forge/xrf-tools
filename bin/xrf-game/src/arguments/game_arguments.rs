@@ -96,9 +96,7 @@ impl GameArguments {
 
     InstallLayout::locate_executable()
       .map(|layout| layout.get_root().to_path_buf())
-      .ok_or_else(|| {
-        XrfError::new_invalid_error("the executable's folder is unknown: name the game tree with --root <path>")
-      })
+      .ok_or_else(|| XrfError::invalid("the executable's folder is unknown: name the game tree with --root <path>"))
   }
 
   /// Returns the folder `--export-shaders` writes the game's shaders to, `None` when it is not given.
@@ -139,7 +137,7 @@ impl GameArguments {
     let tree: PathBuf = self.read_tree()?;
 
     if let Some(reason) = self.check() {
-      return Err(XrfError::new_invalid_error(reason));
+      return Err(XrfError::invalid(reason));
     }
 
     // A replay starts what its recording did.
@@ -166,7 +164,7 @@ impl GameArguments {
     };
 
     if let Some(reason) = GameFileSystem::check_spawn_name(&spawn) {
-      return Err(XrfError::new_invalid_error(reason));
+      return Err(XrfError::invalid(reason));
     }
 
     Ok(Some(GameLoadRequest {

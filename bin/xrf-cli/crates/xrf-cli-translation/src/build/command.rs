@@ -76,7 +76,7 @@ impl GenericCommand for BuildCommand {
       is_sorted,
       listener: TranslationRunPrinter::new_listener(&output),
       output_dir: output_dir.clone(),
-      language: TranslationLanguage::from_str(language).map_err(XrfError::new_invalid_error)?,
+      language: TranslationLanguage::from_str(language).map_err(XrfError::invalid)?,
       link_policy: LinkPolicyArgument::of(matches),
     };
 

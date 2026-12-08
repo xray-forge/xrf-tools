@@ -83,7 +83,7 @@ impl Ltx {
     // A source addresses configs by text, as `LtxFilesystemSource` refuses an include whose name is not valid Unicode:
     // a lossy name would read a different file or none, silently.
     let Some(root) = path.to_str() else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Failed to read ltx file '{}', its name is not valid Unicode",
         format_path(path)
       )));

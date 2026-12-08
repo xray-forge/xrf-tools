@@ -73,7 +73,7 @@ impl DialogProject {
     let assets: Vec<XrayAsset> = Self::list_dialog_assets(&dialogs);
 
     if assets.is_empty() {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "No dialog files under '{dialogs_prefix}' in {}",
         roots.describe()
       )));

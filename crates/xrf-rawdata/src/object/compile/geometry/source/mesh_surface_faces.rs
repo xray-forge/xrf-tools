@@ -22,7 +22,7 @@ impl<'a> MeshSurfaceFaces<'a> {
     mesh
       .get_surface_faces_in_surface_order(surfaces)
       .map_err(|surface_faces| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Mesh '{}' names surface '{}', which the object does not have",
           mesh.name, surface_faces.surface
         ))
@@ -32,7 +32,7 @@ impl<'a> MeshSurfaceFaces<'a> {
         let surface: &EditableSurface = &surfaces[index];
 
         if surface.get_fvf_texture_sets() != 1 {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Surface '{}' names other than one texture coordinate set, which the export requires",
             surface.name
           )));
@@ -43,7 +43,7 @@ impl<'a> MeshSurfaceFaces<'a> {
           .iter()
           .find(|face| **face as usize >= mesh.faces.len())
         {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Surface '{}' names face {face} of mesh '{}'",
             surface.name, mesh.name
           )));

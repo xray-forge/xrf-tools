@@ -30,7 +30,7 @@ impl SkeletonMotionParametersChunk {
   /// past the runs writes out of bounds, and a repeated one leaves another run with no bone.
   fn assert_parts(parts: &[SkeletonPart]) -> XrfResult {
     if parts.len() > Self::MAXIMUM_PARTS {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Skeleton motion parameters declare {} parts, the engine holds at most {}",
         parts.len(),
         Self::MAXIMUM_PARTS
@@ -42,13 +42,13 @@ impl SkeletonMotionParametersChunk {
 
     for (name, index) in parts.iter().flat_map(|part| &part.bones) {
       let Some(run) = usize::try_from(*index).ok().filter(|run| *run < runs) else {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Skeleton part bone '{name}' is keyed by run {index}, past the {runs} runs its partitions declare"
         )));
       };
 
       if std::mem::replace(&mut is_assigned[run], true) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Skeleton part bone '{name}' is keyed by run {index}, which another bone already is"
         )));
       }
@@ -59,7 +59,7 @@ impl SkeletonMotionParametersChunk {
 
   fn assert_version(version: u16, operation: &str) -> XrfResult {
     if version > Self::MAXIMUM_VERSION {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Unexpected parameters version {version} on {operation}, only versions up to {} are implemented",
         Self::MAXIMUM_VERSION
       )));
@@ -77,12 +77,12 @@ impl ChunkReadWrite for SkeletonMotionParametersChunk {
 
     let parts: Vec<SkeletonPart> = reader
       .read_xr_list()
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read skeleton parts: {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to read skeleton parts: {error}")))?;
 
     Self::assert_parts(&parts)?;
 
     let motions: Vec<SkeletonMotionDefinition> = SkeletonMotionDefinition::read_list(reader, version)
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read skeleton motion definitions: {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to read skeleton motion definitions: {error}")))?;
 
     reader.assert_read("Expect all data to be read from skeleton motion parameters chunk")?;
 
@@ -101,11 +101,10 @@ impl ChunkReadWrite for SkeletonMotionParametersChunk {
 
     writer
       .write_xr_list(&self.parts)
-      .map_err(|error| XrfError::new_serialization_error(format!("Failed to write skeleton parts: {error}")))?;
+      .map_err(|error| XrfError::serialization(format!("Failed to write skeleton parts: {error}")))?;
 
-    SkeletonMotionDefinition::write_list(writer, &self.motions, self.version).map_err(|error| {
-      XrfError::new_serialization_error(format!("Failed to write skeleton motion definitions: {error}"))
-    })?;
+    SkeletonMotionDefinition::write_list(writer, &self.motions, self.version)
+      .map_err(|error| XrfError::serialization(format!("Failed to write skeleton motion definitions: {error}")))?;
 
     Ok(())
   }

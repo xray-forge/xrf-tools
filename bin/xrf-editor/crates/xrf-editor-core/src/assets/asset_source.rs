@@ -58,10 +58,7 @@ impl AssetSource {
   pub fn read_in(&self, assets: &AssetMountState, roots: &XrayRoots) -> XrfResult<Vec<u8>> {
     match self {
       Self::File { path } => Ok(fs::read(path)?),
-      Self::Asset { logical_path } => assets
-        .search(roots)
-        .map_err(XrfError::new_invalid_error)?
-        .read(logical_path),
+      Self::Asset { logical_path } => assets.search(roots).map_err(XrfError::invalid)?.read(logical_path),
     }
   }
 }

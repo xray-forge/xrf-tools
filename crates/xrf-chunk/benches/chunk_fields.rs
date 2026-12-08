@@ -168,10 +168,7 @@ struct QueuedFields(VecDeque<ChunkField>);
 
 impl ChunkFieldSource for QueuedFields {
   fn read_field(&mut self, _: ChunkFieldKind) -> XrfResult<ChunkField> {
-    self
-      .0
-      .pop_front()
-      .ok_or_else(|| XrfError::new_invalid_error("No field left"))
+    self.0.pop_front().ok_or_else(|| XrfError::invalid("No field left"))
   }
 
   fn is_ended(&self) -> bool {

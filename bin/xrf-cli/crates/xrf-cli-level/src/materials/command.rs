@@ -39,9 +39,9 @@ impl GenericCommand for MaterialsCommand {
     let output: OutputOptions = context.get_output().clone();
     let assets: LevelAssets = selection.open()?;
     let require = |name: &str| {
-      assets.read(name)?.ok_or_else(|| {
-        XrfError::new_not_found_error(format!("Level file was not found: {}", assets.describe_file(name)))
-      })
+      assets
+        .read(name)?
+        .ok_or_else(|| XrfError::not_found(format!("Level file was not found: {}", assets.describe_file(name))))
     };
 
     xrf_output::info!(
@@ -54,9 +54,8 @@ impl GenericCommand for MaterialsCommand {
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> =
       ChunkReader::from_vec(require(LevelFile::FILE_NAME)?)?.read_children()?;
     let level: LevelFile = LevelFile::read_from_chunks(&chunks)?;
-    let visuals: LevelVisualsChunk = LevelFile::read_visuals_from_chunks(&chunks)?.ok_or_else(|| {
-      XrfError::new_not_found_error("The level carries no visuals, so it draws nothing to look under")
-    })?;
+    let visuals: LevelVisualsChunk = LevelFile::read_visuals_from_chunks(&chunks)?
+      .ok_or_else(|| XrfError::not_found("The level carries no visuals, so it draws nothing to look under"))?;
     let source: LevelGeomSource<InMemoryChunkDataSource> =
       LevelGeomSource::open_from_bytes(require(LevelGeomFile::FILE_NAME)?)?;
     let collision: LevelCformGeometry = LevelCformFile::read_geometry_from_bytes(require(LevelCformFile::FILE_NAME)?)?;

@@ -36,7 +36,7 @@ impl DetailModel {
   /// Returns an error when the file cannot be opened, or is not a detail model this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Detail model file was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -111,7 +111,7 @@ impl ChunkReadWrite for DetailModel {
     let indices_count: u32 = reader.read_u32()?;
 
     if !indices_count.is_multiple_of(3) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected detail model index count {indices_count}, expected whole triangles"
       )));
     }
@@ -144,7 +144,7 @@ impl ChunkReadWrite for DetailModel {
   /// triangles.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if !self.indices.len().is_multiple_of(3) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected detail model index count {} on write, expected whole triangles",
         self.indices.len()
       )));

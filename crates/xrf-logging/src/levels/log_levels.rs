@@ -83,7 +83,7 @@ impl LogLevels {
 
     if let Some(level) = level {
       if state.changes.len() >= Self::MOST_CHANGES {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "{} levels are set already: take one back first",
           Self::MOST_CHANGES
         )));

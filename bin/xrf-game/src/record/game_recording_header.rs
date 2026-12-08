@@ -51,7 +51,7 @@ impl GameRecordingHeader {
   /// Returns an invalid error for a different format version or tick rate.
   pub fn check(&self) -> XrfResult<()> {
     if self.version != Self::VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "the recording is of format {}, and this build replays format {}",
         self.version,
         Self::VERSION
@@ -59,7 +59,7 @@ impl GameRecordingHeader {
     }
 
     if self.tick_rate != LoopClock::DEFAULT_TICK_RATE {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "the recording stepped {} ticks a second, and this build steps {}",
         self.tick_rate,
         LoopClock::DEFAULT_TICK_RATE
@@ -76,7 +76,7 @@ impl GameRecordingHeader {
   /// Returns an invalid error for a recording of another spawn, which its states would part from at the first digest.
   pub fn check_spawn(&self, spawn_guid: Uuid) -> XrfResult<()> {
     if self.spawn_guid != spawn_guid {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "the recording was made from spawn '{}' of GUID {}, and this tree's is {spawn_guid}",
         self.spawn, self.spawn_guid
       )));

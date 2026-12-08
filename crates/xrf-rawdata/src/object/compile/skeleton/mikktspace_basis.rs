@@ -69,7 +69,7 @@ impl MikkTSpaceBasis {
   /// Returns an error when a face names a vertex the split lacks, or the split outgrows 32-bit indices.
   pub(crate) fn generate(Mesh { vertices, faces }: Mesh<u32>) -> XrfResult<Mesh<u32>> {
     if faces.iter().flatten().any(|index| *index as usize >= vertices.len()) {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "A skeleton split face names a vertex the split lacks",
       ));
     }
@@ -81,7 +81,7 @@ impl MikkTSpaceBasis {
     };
 
     generate_tangents(&mut geometry)
-      .map_err(|_| XrfError::new_invalid_error("MikkTSpace gives a skeleton split no tangent space"))?;
+      .map_err(|_| XrfError::invalid("MikkTSpace gives a skeleton split no tangent space"))?;
 
     let bases: Vec<[Option<(Vector3d, Vector3d)>; 3]> = geometry.bases;
     let mut ordered: Vec<MeshVertex> = Vec::with_capacity(vertices.len());
@@ -99,9 +99,8 @@ impl MikkTSpaceBasis {
         *slot = match index_of.get(&(*source, bits)) {
           Some(index) => *index,
           None => {
-            let index: u32 = u32::try_from(ordered.len()).map_err(|_| {
-              XrfError::new_invalid_error("A skeleton split outgrows 32-bit indices once its tangents split it")
-            })?;
+            let index: u32 = u32::try_from(ordered.len())
+              .map_err(|_| XrfError::invalid("A skeleton split outgrows 32-bit indices once its tangents split it"))?;
 
             ordered.push(MeshVertex {
               tangent,

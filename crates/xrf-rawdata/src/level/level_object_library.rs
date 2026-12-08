@@ -36,7 +36,7 @@ impl LevelObjectLibrary {
 
     for root in roots {
       if !root.is_dir() {
-        return Err(XrfError::new_not_found_error(format!(
+        return Err(XrfError::not_found(format!(
           "Object library {} is not a directory",
           format_path(root)
         )));
@@ -124,7 +124,7 @@ impl LevelObjectLibrary {
               continue;
             }
             _ => {
-              return Err(XrfError::new_invalid_error(format!(
+              return Err(XrfError::invalid(format!(
                 "Object library {} was not listed: {error}",
                 format_path(root)
               )));

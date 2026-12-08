@@ -61,7 +61,7 @@ impl GameSpawnGamedata {
     writer: &mut dyn SpawnFileWriter,
   ) -> XrfResult<GameSpawnOutcome> {
     if request.name.is_empty() || Path::new(&request.name).file_name() != Some(OsStr::new(&request.name)) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The spawn's name '{}' is not a file name",
         request.name
       )));
@@ -165,7 +165,7 @@ impl GameSpawnGamedata {
         .collect();
 
       return if complete.is_empty() {
-        Err(XrfError::new_invalid_error(
+        Err(XrfError::invalid(
           "No level the game lists holds level.ai, level.spawn and level.game",
         ))
       } else {
@@ -174,7 +174,7 @@ impl GameSpawnGamedata {
     };
 
     if names.is_empty() {
-      return Err(XrfError::new_invalid_error("No level is asked for"));
+      return Err(XrfError::invalid("No level is asked for"));
     }
 
     let mut selected: Vec<&SpawnGameLevel> = Vec::new();
@@ -183,7 +183,7 @@ impl GameSpawnGamedata {
       let level: &SpawnGameLevel = listed.find(name)?;
 
       if selected.iter().any(|it| it.name == level.name) {
-        return Err(XrfError::new_invalid_error(format!("Level {name} is asked for twice")));
+        return Err(XrfError::invalid(format!("Level {name} is asked for twice")));
       }
 
       selected.push(level);

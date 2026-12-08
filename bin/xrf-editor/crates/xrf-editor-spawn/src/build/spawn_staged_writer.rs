@@ -19,11 +19,7 @@ impl SpawnStagedWriter {
   ///
   /// As [`AssetWrites::publish`].
   pub(crate) fn publish(self, assets: &AssetMountState) -> XrfResult {
-    self
-      .writes
-      .publish(assets, None)
-      .map(drop)
-      .map_err(XrfError::new_invalid_error)
+    self.writes.publish(assets, None).map(drop).map_err(XrfError::invalid)
   }
 }
 
@@ -32,6 +28,6 @@ impl SpawnFileWriter for SpawnStagedWriter {
     self
       .writes
       .stage_written(path, |staging| file.write_to_path(&staging))
-      .map_err(XrfError::new_invalid_error)
+      .map_err(XrfError::invalid)
   }
 }

@@ -39,7 +39,7 @@ impl LevelBundle {
   /// Returns an error when the file cannot be read, or a chunk of it is not one this reads whole.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_bytes(std::fs::read(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level file was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))

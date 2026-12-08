@@ -61,13 +61,13 @@ impl DetailModelBuilder {
   ) -> XrfResult<(DetailModel, usize)> {
     let surfaces: &[EditableSurface] = object.surfaces.as_deref().unwrap_or_default();
     let [surface] = surfaces else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A detail object holds one surface, not {}",
         surfaces.len()
       )));
     };
     let Some(mesh) = object.meshes.as_deref().and_then(<[EditableMesh]>::first) else {
-      return Err(XrfError::new_invalid_error("A detail object holds no mesh"));
+      return Err(XrfError::invalid("A detail object holds no mesh"));
     };
     let mut builder: Self = Self {
       vertices: Vec::new(),
@@ -123,8 +123,7 @@ impl DetailModelBuilder {
       self.vertices.len() - 1
     });
 
-    u16::try_from(index)
-      .map_err(|_| XrfError::new_invalid_error("A detail object holds more vertices than 16-bit indices reach"))
+    u16::try_from(index).map_err(|_| XrfError::invalid("A detail object holds more vertices than 16-bit indices reach"))
   }
 
   /// `EVertexIn::similar`: every component of position and coordinate strictly within [`Self::SIMILAR`].
@@ -152,7 +151,7 @@ impl TryFrom<MeshCorner<'_>> for DetailVertex {
         u: *u,
         v: *v,
       }),
-      _ => Err(XrfError::new_invalid_error(
+      _ => Err(XrfError::invalid(
         "A detail object's face corner names no texture coordinate first",
       )),
     }

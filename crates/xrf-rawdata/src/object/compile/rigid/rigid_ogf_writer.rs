@@ -36,7 +36,7 @@ impl RigidOgfWriter {
 
     match geometry.splits.as_slice() {
       [] => {
-        return Err(XrfError::new_invalid_error(
+        return Err(XrfError::invalid(
           "A static object keeps no face to export once degenerate ones are dropped",
         ));
       }
@@ -116,7 +116,7 @@ impl RigidOgfWriter {
 
     for split in splits {
       let offset: u32 = u32::try_from(vertices.len())
-        .map_err(|_| XrfError::new_invalid_error("A static object holds more vertices than a u32 numbers"))?;
+        .map_err(|_| XrfError::invalid("A static object holds more vertices than a u32 numbers"))?;
 
       faces.extend(split.faces.iter().map(|face| OgfCollisionFace {
         vertices: face.map(|index| offset + u32::from(index)),

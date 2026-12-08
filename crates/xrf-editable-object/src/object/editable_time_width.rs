@@ -31,7 +31,7 @@ impl EditableTimeWidth {
 
     match fitting.as_slice() {
       [width] => Ok(*width),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Description of {} bytes after its creator is not two 32-bit or two 64-bit time stamps around a name",
         tail.len()
       ))),

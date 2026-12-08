@@ -32,7 +32,7 @@ impl LevelGlowConversion {
             (reference.shader.clone(), reference.textures[0].clone())
           }
           _ => {
-            return Err(XrfError::new_invalid_error(format!(
+            return Err(XrfError::invalid(format!(
               "Glow {index} draws with shader row {} of {}, which is no shader with a texture",
               glow.shader,
               shaders.len()

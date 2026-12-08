@@ -88,7 +88,7 @@ impl LevelAiFile {
   /// engine misreads.
   pub fn write(&self, nodes: &LevelAiNodes, writer: &mut ChunkWriter) -> XrfResult {
     if nodes.get_count() != self.header.count as usize || nodes.get_version() as u32 != self.header.version {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level AI-map header names {} nodes of version {}, but {} nodes of version {} are written",
         self.header.count,
         self.header.version,
@@ -103,7 +103,7 @@ impl LevelAiFile {
 
   fn open(path: &Path) -> XrfResult<File> {
     File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level AI-map file was not read: {}, error: {}",
         format_path(path),
         error

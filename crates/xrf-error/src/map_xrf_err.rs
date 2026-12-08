@@ -17,11 +17,11 @@ pub trait MapXrfErr<T> {
 
 impl<T, E: Display> MapXrfErr<T> for Result<T, E> {
   fn map_invalid_err(self) -> XrfResult<T> {
-    self.map_err(|error| XrfError::new_invalid_error(error.to_string()))
+    self.map_err(|error| XrfError::invalid(error.to_string()))
   }
 
   fn map_serialization_err(self) -> XrfResult<T> {
-    self.map_err(|error| XrfError::new_serialization_error(error.to_string()))
+    self.map_err(|error| XrfError::serialization(error.to_string()))
   }
 }
 

@@ -59,10 +59,7 @@ impl LevelDecompileRequest {
     let library = |named: &Option<PathBuf>, file: &str| -> XrfResult<Option<PathBuf>> {
       match named {
         Some(path) if path.is_file() => Ok(Some(path.clone())),
-        Some(path) => Err(XrfError::new_not_found_error(format!(
-          "{} does not exist",
-          format_path(path)
-        ))),
+        Some(path) => Err(XrfError::not_found(format!("{} does not exist", format_path(path)))),
         None => Ok(Some(gamedata.join(file)).filter(|path| path.is_file())),
       }
     };
@@ -146,7 +143,7 @@ impl LevelDecompileRequest {
       .filter(|stem| !stem.is_empty())
       .map(str::to_owned)
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "{} does not name a .{} file",
           format_path(&self.destination),
           EditableLevelFile::EXTENSION
@@ -172,10 +169,7 @@ impl LevelDecompileRequest {
     match (path.is_file(), name) {
       (true, _) => Ok(Some(path)),
       (false, None) => Ok(None),
-      (false, Some(_)) => Err(XrfError::new_not_found_error(format!(
-        "{} does not exist",
-        format_path(&path)
-      ))),
+      (false, Some(_)) => Err(XrfError::not_found(format!("{} does not exist", format_path(&path)))),
     }
   }
 

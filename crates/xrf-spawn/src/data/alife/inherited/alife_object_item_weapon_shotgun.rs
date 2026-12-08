@@ -51,7 +51,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponShotgun {
     layout: SpawnLayout,
   ) -> XrfResult {
     let count: u8 = u8::try_from(self.update_ammo_ids.len()).map_err(|_| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Shotgun loads {} shells, more than the byte counting them holds",
         self.update_ammo_ids.len()
       ))
@@ -67,7 +67,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponShotgun {
   /// Import ALife object data from ltx config section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
         section_name,
         file!()

@@ -67,7 +67,7 @@ impl GenerateBumpProcessor {
     writer: &mut dyn TextureFileWriter,
   ) -> XrfResult<GenerateBumpResult> {
     if options.height.width() == 0 || options.height.height() == 0 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A {} by {} height picture holds no texel to derive a bump from",
         options.height.width(),
         options.height.height()
@@ -177,7 +177,7 @@ impl GenerateBumpProcessor {
     };
 
     if normal_map.dimensions() != options.height.dimensions() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "External normal map is {}x{} and the height is {}x{}, which cannot be packed together",
         normal_map.width(),
         normal_map.height(),
@@ -194,7 +194,7 @@ impl GenerateBumpProcessor {
     match &options.gloss {
       GenerateBumpGloss::Mask(mask) => {
         if mask.dimensions() != options.height.dimensions() {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Gloss mask is {}x{} and the height is {}x{}, which cannot be packed together",
             mask.width(),
             mask.height(),

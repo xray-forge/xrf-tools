@@ -138,10 +138,10 @@ impl OgfGeometry {
   ) -> XrfResult<std::slice::ChunksExact<'a, u8>> {
     let expected_size: usize = (count as usize)
       .checked_mul(vertex_size)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("OGF {family} vertex data size overflows")))?;
+      .ok_or_else(|| XrfError::invalid(format!("OGF {family} vertex data size overflows")))?;
 
     if vertices.len() != expected_size {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Invalid OGF {family} vertex data size: expected {expected_size} bytes for {count} vertices, got {}",
         vertices.len()
       )));
@@ -160,7 +160,7 @@ impl OgfGeometry {
     let links: usize = vertices.first().map_or(1, |vertex| vertex.links.len());
 
     if vertices.iter().any(|vertex| vertex.links.len() != links) {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "A skinned child's vertices are written in one link layout, the child's widest",
       ));
     }

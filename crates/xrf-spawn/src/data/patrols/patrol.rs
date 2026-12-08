@@ -51,7 +51,7 @@ impl Patrol {
     for link in &self.links {
       for point in std::iter::once(link.index).chain(link.links.iter().map(|(to, _)| *to)) {
         if point as usize >= count {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Patrol '{}' links point {point}, it holds {count} points",
             self.name
           )));
@@ -105,21 +105,13 @@ impl ChunkReadWrite for Patrol {
 
     let name: String = meta_reader.read_w1251_string()?;
 
-    XrfError::ensure_equal(
-      name.len() + 1,
-      meta_reader.size as usize,
-      "Expect correct patrol name data to be read",
-    )?; // Count null termination char.
+    XrfError::ensure_equal(name.len() + 1, meta_reader.size as usize, "Patrol name bytes")?; // Count null termination char.
 
     let points_count: u32 = point_count_reader.read_u32()?;
     let points: Vec<PatrolPoint> = points_reader.read_xr_list()?;
     let links: Vec<PatrolLink> = links_reader.read_xr_list()?;
 
-    XrfError::ensure_length(
-      &points,
-      points_count as usize,
-      "Expected defined count of patrol points to be read",
-    )?;
+    XrfError::ensure_length(&points, points_count as usize, "Patrol points")?;
     reader.assert_read("Expect patrol chunk to be ended")?;
 
     let patrol: Self = Self { name, points, links };
@@ -168,7 +160,7 @@ impl Patrol {
     patrol_links_ltx: &Ltx,
   ) -> XrfResult<Self> {
     let section: &Section = patrols_ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Patrol section '{}' should be defined in ltx file ({})",
         section_name,
         file!()
@@ -193,7 +185,7 @@ impl Patrol {
       links.push(PatrolLink::import(&format!("{name}.{index}"), patrol_links_ltx)?);
     }
 
-    XrfError::ensure_length(&links, links_count, "Expect defined count of patrols to be imported")?;
+    XrfError::ensure_length(&links, links_count, "Imported patrol links")?;
 
     Ok(Self { name, points, links })
   }

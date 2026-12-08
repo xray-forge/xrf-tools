@@ -33,7 +33,7 @@ impl ParticlesEffectsChunk {
   /// Returns an error when an effect already has its name.
   pub fn insert(&mut self, effect: ParticleEffect) -> XrfResult {
     match self.effects.binary_search_by(|it| it.name.cmp(&effect.name)) {
-      Ok(_) => Err(XrfError::new_invalid_error(format!(
+      Ok(_) => Err(XrfError::invalid(format!(
         "Particle effect '{}' is already defined",
         effect.name
       ))),

@@ -78,7 +78,7 @@ impl EditableTextPart {
     // Every counted object needs a section of its own, so a count past the file's sections is refused before it sizes
     // anything.
     if count > self.ini.sections().len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Part counts {count} objects but holds only {} sections",
         self.ini.sections().len()
       )));
@@ -113,7 +113,7 @@ impl EditableTextPart {
       .enumerate()
       .map(|(index, (section, children))| {
         let section: &IniSection = section.ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Part counts {count} objects but has no section [{}]",
             EditablePartObject::get_section_name(index)
           ))

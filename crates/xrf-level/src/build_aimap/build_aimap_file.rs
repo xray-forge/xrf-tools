@@ -47,7 +47,7 @@ impl BuildAimapFile {
   /// Returns an error when the file cannot be opened, or is not an editor AI map this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Build AI map was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -84,7 +84,7 @@ impl BuildAimapFile {
       .iter()
       .find(|chunk| !(Self::VERSION_CHUNK_ID..=Self::NODES_CHUNK_ID).contains(&chunk.id))
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Build AI map carries chunk {}, which the editor never writes",
         chunk.id
       )));
@@ -177,7 +177,7 @@ impl BuildAimapFile {
     match version {
       Self::NARROW_LINKS_VERSION => Ok(false),
       Self::WIDE_LINKS_VERSION => Ok(true),
-      unknown => Err(XrfError::new_invalid_error(format!(
+      unknown => Err(XrfError::invalid(format!(
         "Build AI map version {unknown} is not one an editor writes"
       ))),
     }

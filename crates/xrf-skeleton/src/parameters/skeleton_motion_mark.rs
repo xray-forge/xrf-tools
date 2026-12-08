@@ -31,11 +31,7 @@ impl ChunkReadWrite for SkeletonMotionMark {
       intervals.push((reader.read_f32()?, reader.read_f32()?));
     }
 
-    XrfError::ensure_length(
-      &intervals,
-      count as usize,
-      "Expected correct count of skeleton mark intervals to be read",
-    )?;
+    XrfError::ensure_length(&intervals, count as usize, "Skeleton motion mark intervals")?;
 
     Ok(Self {
       name: name.value,

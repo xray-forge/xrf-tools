@@ -36,8 +36,7 @@ impl GraphTable {
   fn get_offset(&self, records: u64, what: &str) -> XrfResult<u32> {
     let offset: u64 = self.start + records * self.record;
 
-    u32::try_from(offset)
-      .map_err(|_| XrfError::new_invalid_error(format!("{what} {offset} exceeds the u32 format limit")))
+    u32::try_from(offset).map_err(|_| XrfError::invalid(format!("{what} {offset} exceeds the u32 format limit")))
   }
 }
 
@@ -84,7 +83,7 @@ impl SpawnGraphsChunk {
     }
 
     if edges != self.edges.len() as u64 || points != self.points.len() as u64 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The game graph's vertices count {edges} edges and {points} level points, but it holds {} and {}",
         self.edges.len(),
         self.points.len()
@@ -105,7 +104,7 @@ impl SpawnGraphsChunk {
   pub fn assert_engine_layout(&self) -> XrfResult {
     let vertices: u64 = self.vertices.len() as u64;
     let [edge_table, point_table] = self.get_tables();
-    let invalid = |message: String| Err(XrfError::new_invalid_error(message));
+    let invalid = |message: String| Err(XrfError::invalid(message));
 
     for (index, edge) in self.edges.iter().enumerate() {
       if u64::from(edge.game_vertex_id) >= vertices {
@@ -240,26 +239,10 @@ impl SpawnGraphsChunk {
 
   /// Refuse a header whose counts are not what the graph holds: `CGameGraph` finds each table by the counts before it.
   fn assert_header_counts(&self) -> XrfResult {
-    XrfError::ensure_length(
-      &self.levels,
-      self.header.levels_count as usize,
-      "Expect correct levels count to be read",
-    )?;
-    XrfError::ensure_length(
-      &self.vertices,
-      self.header.vertices_count as usize,
-      "Expect correct vertices count to be read",
-    )?;
-    XrfError::ensure_length(
-      &self.edges,
-      self.header.edges_count as usize,
-      "Expect correct edges count to be read",
-    )?;
-    XrfError::ensure_length(
-      &self.points,
-      self.header.points_count as usize,
-      "Expect correct points count to be read",
-    )
+    XrfError::ensure_length(&self.levels, self.header.levels_count as usize, "Graph levels")?;
+    XrfError::ensure_length(&self.vertices, self.header.vertices_count as usize, "Graph vertices")?;
+    XrfError::ensure_length(&self.edges, self.header.edges_count as usize, "Graph edges")?;
+    XrfError::ensure_length(&self.points, self.header.points_count as usize, "Graph points")
   }
 }
 

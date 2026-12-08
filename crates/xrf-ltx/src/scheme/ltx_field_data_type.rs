@@ -89,7 +89,7 @@ impl LtxFieldDataType {
 
     match value.split_once(':') {
       None => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Failed to read scheme enum type for field '{section_name}', expected ':' separated type and values"
         )));
       }
@@ -117,7 +117,7 @@ impl LtxFieldDataType {
 
   fn parse_const(field_name: &str, section_name: &str, value: &str) -> XrfResult<Self> {
     match value.split_once(':') {
-      None => Err(XrfError::new_invalid_error(format!(
+      None => Err(XrfError::invalid(format!(
         "Failed to read scheme const type for field '{section_name}', expected ':' prepended value"
       ))),
       Some((_, const_value)) => {
@@ -142,7 +142,7 @@ impl LtxFieldDataType {
 
     let (separator, allowed_values_string): (TupleSeparator, &str) = match value.split_once(':') {
       None => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Failed to read scheme tuple type for field '{section_name}', expected ':' separated types"
         )));
       }
@@ -161,7 +161,7 @@ impl LtxFieldDataType {
 
       match tuple_entry? {
         Self::TypeTuple(_, _, _) => {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Failed to read scheme for field '{section_name}', tuple cannot contain nested tuples"
           )));
         }
@@ -179,11 +179,7 @@ impl LtxFieldDataType {
         "Failed to parse tuple type, expected comma separated list of possible values after 'tuple:'",
       ))
     } else {
-      XrfError::ensure_equal(
-        types_raw.len(),
-        types.len(),
-        "Expected same count of raw and converted types for tuple type definition",
-      )?;
+      XrfError::ensure_equal(types.len(), types_raw.len(), "Converted tuple types")?;
 
       Ok(Self::TypeTuple(types, types_raw, separator))
     }

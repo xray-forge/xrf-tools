@@ -48,7 +48,7 @@ impl SequenceJob {
   /// `LATEST_SECONDS`.
   pub(crate) fn new(sequence: RenderSequenceCapture, events: Sender<SequenceEvent>) -> XrfResult<Self> {
     if !(1..=Self::MOST_FRAMES).contains(&sequence.frames) || sequence.warm_up_frames > Self::MOST_FRAMES {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A sequence reads back 1 to {} frames after a warm-up of at most as many, not {} after {}",
         Self::MOST_FRAMES,
         sequence.frames,
@@ -60,14 +60,14 @@ impl SequenceJob {
       .temporal_samples
       .is_some_and(|samples| !(1..=Self::MOST_SAMPLES).contains(&samples))
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A reference sequence draws each frame at 1 to {} samples",
         Self::MOST_SAMPLES
       )));
     }
 
     if !(sequence.step.is_finite() && sequence.step > 0.0 && sequence.at.is_finite() && sequence.at >= 0.0) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A sequence steps by a positive time from one of the scene's, not {} from {}",
         sequence.step, sequence.at
       )));
@@ -76,7 +76,7 @@ impl SequenceJob {
     let last: f64 = Self::get_seconds(&sequence, sequence.warm_up_frames + sequence.frames - 1);
 
     if last > Self::LATEST_SECONDS {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A sequence draws its frames within the scene's first {} s, not up to {last} s",
         Self::LATEST_SECONDS
       )));
@@ -156,7 +156,7 @@ impl SequenceJob {
           self.in_flight.push(shot);
         }
         None => {
-          return self.stop(XrfError::new_internal_error(format!(
+          return self.stop(XrfError::internal(format!(
             "Sequence frame {} was drawn but not copied out",
             frame - self.sequence.warm_up_frames
           )));

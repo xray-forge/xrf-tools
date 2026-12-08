@@ -30,7 +30,7 @@ impl ConfigSource for TextSource {
     let text: &String = self
       .files
       .get(path)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("no {path}")))?;
+      .ok_or_else(|| XrfError::invalid(format!("no {path}")))?;
 
     ConfigFile::parse(path, text)
   }

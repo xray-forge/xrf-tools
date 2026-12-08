@@ -41,7 +41,7 @@ impl SpawnLevelEntities {
     let mut entities: Self = Self::load(root.objects);
 
     if entities.objects.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level {} holds no entity a single player game loads",
         level.name
       )));

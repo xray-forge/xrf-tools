@@ -27,7 +27,7 @@ impl LevelBundle {
     let visuals: LevelVisualsChunk = LevelFile::read_visuals_from_chunks(&chunks)
       .map_err(|error| source.create_read_error(LevelFile::FILE_NAME, &error))?
       .ok_or_else(|| {
-        XrfError::new_not_found_error(format!(
+        XrfError::not_found(format!(
           "Level '{}' carries no visuals chunk, so it draws nothing",
           source.get_label()
         ))

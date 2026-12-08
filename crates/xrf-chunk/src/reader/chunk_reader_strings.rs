@@ -32,7 +32,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
       let bytes_read: usize = self.read(&mut buffer)?;
 
       if bytes_read == 0 {
-        return Err(XrfError::new_invalid_error(
+        return Err(XrfError::invalid(
           "Null terminator is not found in buffer, no data to be read",
         ));
       }
@@ -96,7 +96,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
       if bytes_read == 0 {
         // The run reaches the end of the data, so no byte is left after it to stop the skip at.
         let Some(start) = terminator_start else {
-          return Err(XrfError::new_invalid_error(
+          return Err(XrfError::invalid(
             "Line terminator is not found in buffer, no data to be read",
           ));
         };
@@ -158,8 +158,8 @@ impl<D: ChunkDataSource> ChunkReader<D> {
 
   /// Moves the cursor back over bytes read ahead past a terminator, so the next read starts right after it.
   fn give_back_read_ahead(&mut self, count: usize) -> XrfResult {
-    let count: i64 = i64::try_from(count)
-      .map_err(|_| XrfError::new_invalid_error("String read-ahead exceeds the supported seek range"))?;
+    let count: i64 =
+      i64::try_from(count).map_err(|_| XrfError::invalid("String read-ahead exceeds the supported seek range"))?;
 
     self.data.set_seek(SeekFrom::Current(-count))?;
 
@@ -167,7 +167,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   }
 
   fn string_over_limit_error() -> XrfError {
-    XrfError::new_invalid_error("Cannot parse string, reading data over buffer size limit")
+    XrfError::invalid("Cannot parse string, reading data over buffer size limit")
   }
 }
 

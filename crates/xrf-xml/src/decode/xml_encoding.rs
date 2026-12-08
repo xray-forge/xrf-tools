@@ -47,9 +47,7 @@ impl XmlEncoding {
       "cp1250" | "windows1250" => Ok(XrayEncoding::WINDOWS_1250),
       "cp1251" | "windows1251" => Ok(XrayEncoding::WINDOWS_1251),
       "cp1252" | "windows1252" => Ok(XrayEncoding::WINDOWS_1252),
-      _ => Err(XrfError::new_invalid_error(format!(
-        "Unsupported XML encoding '{label}'"
-      ))),
+      _ => Err(XrfError::invalid(format!("Unsupported XML encoding '{label}'"))),
     }
   }
 
@@ -63,7 +61,7 @@ impl XmlEncoding {
     // report them as an IO failure, which a caller reads as the file never having been read.
     (Self::find_declared(input)?.unwrap_or(XrayEncoding::UTF_8))
       .decode(input)
-      .map_err(|error| XrfError::new_invalid_error(error.to_string()))
+      .map_err(|error| XrfError::invalid(error.to_string()))
   }
 
   /// The body of the declaration that opens the document, between `<?xml` and `?>`.

@@ -21,7 +21,7 @@ impl GameSettings {
       .iter()
       .find(|file| file.is_file())
       .or_else(|| files.first())
-      .ok_or_else(|| XrfError::new_not_found_error("the game has no place for its settings file"))?;
+      .ok_or_else(|| XrfError::not_found("the game has no place for its settings file"))?;
     let file: GameSettingsFile = if path.is_file() {
       Self::read_settings_file(path)
     } else {

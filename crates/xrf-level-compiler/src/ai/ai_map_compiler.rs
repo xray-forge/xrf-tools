@@ -27,9 +27,9 @@ impl AiMapCompiler {
       // xrAI's draft leaves the covers as the allocator gave them, which on its fresh heap is zero.
       AiMapCovers::None => None,
       AiMapCovers::Full => {
-        let scene = request.scene.ok_or_else(|| {
-          XrfError::new_invalid_error("Full AI-map covers are traced against build.cform, and none was given")
-        })?;
+        let scene = request
+          .scene
+          .ok_or_else(|| XrfError::invalid("Full AI-map covers are traced against build.cform, and none was given"))?;
 
         AiCoverPass::compute(
           &mut vertices,

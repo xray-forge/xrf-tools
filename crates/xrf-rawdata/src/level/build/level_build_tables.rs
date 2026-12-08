@@ -48,7 +48,7 @@ impl LevelBuildTables {
     sector: u16,
   ) -> XrfResult<u16> {
     if texture.is_empty() {
-      return Err(XrfError::new_invalid_error("Invalid texture name found"));
+      return Err(XrfError::invalid("Invalid texture name found"));
     }
 
     let material: BuildPrjMaterial = BuildPrjMaterial {

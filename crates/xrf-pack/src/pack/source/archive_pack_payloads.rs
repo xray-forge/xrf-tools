@@ -26,7 +26,7 @@ impl ArchivePackPayloads<'_> {
     match (self, &entry.origin) {
       (Self::Host, ArchivePackOrigin::Host(path)) => Ok(fs::read(path)?),
       (Self::Mounted(search), ArchivePackOrigin::Mounted) => search.read(&entry.name),
-      _ => Err(xrf_error::XrfError::new_internal_error(format!(
+      _ => Err(xrf_error::XrfError::internal(format!(
         "Packing entry '{}' came from a source this run does not read from",
         entry.name
       ))),

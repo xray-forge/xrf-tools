@@ -114,7 +114,7 @@ impl EditableObjectFile {
   /// Returns an error when the file cannot be opened, or is not an editable object [`Self::read_from_chunk`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Editable object was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -151,7 +151,7 @@ impl EditableObjectFile {
 
     match chunks.as_mut_slice() {
       [body] if body.id == Self::BODY_CHUNK_ID => Self::read_from_body_chunk::<D>(body),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Editable object root holds chunks {:?}, expected the body chunk {} alone",
         chunks.iter().map(|chunk| chunk.id).collect::<Vec<u32>>(),
         Self::BODY_CHUNK_ID
@@ -188,7 +188,7 @@ impl EditableObjectFile {
           flags_size = Self::check_flags_size(chunk.read_bytes_remain())?;
           flags = Some(
             u32::try_from(XrayBytes::read_uint(&chunk.read_remaining()?, flags_size.into()))
-              .map_err(|_| XrfError::new_invalid_error("Object flags do not fit 32 bits"))?,
+              .map_err(|_| XrfError::invalid("Object flags do not fit 32 bits"))?,
           );
         }
         Self::CLASS_SCRIPT_CHUNK_ID if class_script.is_none() => {
@@ -319,7 +319,7 @@ impl EditableObjectFile {
       let size: usize = Self::check_flags_size(self.flags_size.into())?.into();
 
       if size < 4 && self.flags >> (size * 8) != 0 {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Object flags {:#x} do not fit the {size} bytes the flags chunk holds",
           self.flags
         )));
@@ -404,7 +404,7 @@ impl EditableObjectFile {
   fn check_flags_size(size: u64) -> XrfResult<u8> {
     match u8::try_from(size) {
       Ok(size @ 1..=Self::FLAGS_SIZE) => Ok(size),
-      _ => Err(XrfError::new_invalid_error(format!(
+      _ => Err(XrfError::invalid(format!(
         "Unexpected object flags chunk of {size} bytes, the editor reads 1 to {}",
         Self::FLAGS_SIZE
       ))),

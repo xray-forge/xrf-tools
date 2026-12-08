@@ -87,7 +87,7 @@ impl ArchivePackHeader {
     // Spelled exactly: `CInifile` lower-cases section names but finds keys with `strcmp`.
     for key in Self::REQUIRED_KEYS {
       if !self.0.iter().any(|entry| entry.key == key) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "The archive header names no '{key}'. 'CLocatorAPI' reads it without checking whether it is there, so a \
            volume without it stops the engine on load rather than mounting oddly. Add it, or drop the header \
            entirely to write a volume with no header chunk."
@@ -100,7 +100,7 @@ impl ArchivePackHeader {
     };
 
     if !ArchiveMetadata::is_mountable_entry_point(&entry_point.value) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Archive header entry point '{}' is neither 'gamedata' nor an alias followed by a path ending in a separator, \
          such as '$fs_root$\\gamedata\\'. 'CLocatorAPI::LoadArchive' asserts on the leading '$' and reads the path \
          after the alias's first '\\', so the engine stops on load or reads past the value, and it joins that path to \
@@ -122,7 +122,7 @@ impl ArchivePackHeader {
     let line: String = format!("{} = {}", entry.key, entry.value);
 
     if entry.value.matches('"').count() % 2 == 1 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Archive header entry '{line}' opens a quote it never closes, so the engine reads the lines after it into \
          the same value. Close the quote."
       )));
@@ -147,7 +147,7 @@ impl ArchivePackHeader {
         .join(" and "),
     };
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "Archive header entry '{line}' would reach the engine as {reading}. A header line keeps whitespace only inside \
        quotes and holds no line break or comment (';' or '//') outside them, so quote a value with spaces, as \
        \"My Mod\"."
@@ -166,12 +166,12 @@ impl ArchivePackHeader {
       };
 
       return Err(if earlier.key == entry.key {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "The archive header names '{}' twice, and the engine keeps only the later value. Keep one.",
           entry.key
         ))
       } else {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "The archive header names both '{}' and '{}', which differ only in case. The engine reads them as two keys \
            and finds a required key only as spelled; keep one, in the spelling it means.",
           earlier.key, entry.key

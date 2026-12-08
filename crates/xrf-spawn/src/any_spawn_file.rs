@@ -32,7 +32,7 @@ impl AnySpawnFile {
       SpawnFileKind::Level => LevelSpawnFile::read_from_chunks(chunks)
         .map(Self::Level)
         .map_err(|error| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Expected a game spawn opening with its header chunk, or a level's spawn list of spawn packets: {} is \
              neither, {error}",
             format_path(path.as_ref())

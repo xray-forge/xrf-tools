@@ -103,15 +103,11 @@ impl SkeletonMotionDefinition {
     for _ in 0..count {
       definitions.push(
         Self::read(reader, version)
-          .map_err(|error| XrfError::new_invalid_error(format!("Failed to read skeleton motion: {error}")))?,
+          .map_err(|error| XrfError::invalid(format!("Failed to read skeleton motion: {error}")))?,
       );
     }
 
-    XrfError::ensure_length(
-      &definitions,
-      count as usize,
-      "Expected correct count of skeleton motions to be read",
-    )?;
+    XrfError::ensure_length(&definitions, count as usize, "Skeleton motions")?;
 
     Ok(definitions)
   }
@@ -137,15 +133,11 @@ impl SkeletonMotionDefinition {
       for _ in 0..count {
         marks.push(
           SkeletonMotionMark::read(reader)
-            .map_err(|error| XrfError::new_invalid_error(format!("Failed to read skeleton motion mark: {error}")))?,
+            .map_err(|error| XrfError::invalid(format!("Failed to read skeleton motion mark: {error}")))?,
         );
       }
 
-      XrfError::ensure_length(
-        &marks,
-        count as usize,
-        "Expected correct count of skeleton motion marks to be read",
-      )?;
+      XrfError::ensure_length(&marks, count as usize, "Skeleton motion marks")?;
 
       marks
     } else {
@@ -173,7 +165,7 @@ impl SkeletonMotionDefinition {
     for definition in definitions {
       definition
         .write(writer, version)
-        .map_err(|error| XrfError::new_serialization_error(format!("Failed to write skeleton motion: {error}")))?;
+        .map_err(|error| XrfError::serialization(format!("Failed to write skeleton motion: {error}")))?;
     }
 
     Ok(())
@@ -193,12 +185,12 @@ impl SkeletonMotionDefinition {
       writer.write_u32(u32::narrow(self.marks.len(), "skeleton motion marks")?)?;
 
       for mark in &self.marks {
-        mark.write(writer).map_err(|error| {
-          XrfError::new_serialization_error(format!("Failed to write skeleton motion mark: {error}"))
-        })?;
+        mark
+          .write(writer)
+          .map_err(|error| XrfError::serialization(format!("Failed to write skeleton motion mark: {error}")))?;
       }
     } else if !self.marks.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Cannot write {} skeleton motion marks for '{}', marks are only supported from version {}, got {version}",
         self.marks.len(),
         self.name,

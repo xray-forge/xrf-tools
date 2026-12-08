@@ -372,7 +372,7 @@ impl XraySearch {
   fn require(&self, logical_path: &str) -> XrfResult<XrayAsset> {
     self
       .find(logical_path)?
-      .ok_or_else(|| XrfError::new_not_found_error(format!("no asset '{logical_path}' in the searched sources")))
+      .ok_or_else(|| XrfError::not_found(format!("no asset '{logical_path}' in the searched sources")))
   }
 
   /// The bytes of the copy an asset already located names, recorded as a read of its logical path, which follows the
@@ -466,7 +466,7 @@ impl XraySearch {
   pub fn open(&self, logical_path: &str) -> XrfResult<XrayReadHandle> {
     // todo: hand out a seekable handle over a loose file, so a large one streams; an archived entry still decompresses
     //  whole.
-    Err(XrfError::new_unsupported_error(format!(
+    Err(XrfError::unsupported(format!(
       "cannot open '{logical_path}' to read in pieces: reads are whole"
     )))
   }
@@ -480,7 +480,7 @@ impl XraySearch {
   /// Always returns an unsupported error.
   pub fn read_shared(&self, logical_path: &str) -> XrfResult<Arc<[u8]>> {
     // todo: answer shared or mapped bytes without a copy, once copies of large files are measured to cost.
-    Err(XrfError::new_unsupported_error(format!(
+    Err(XrfError::unsupported(format!(
       "cannot read '{logical_path}' as shared bytes: reads answer a copy"
     )))
   }

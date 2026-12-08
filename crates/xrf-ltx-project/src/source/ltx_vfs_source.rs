@@ -45,7 +45,7 @@ impl<'a> LtxVfsSource<'a> {
   pub(crate) fn read_document(&self, logical_path: &str) -> XrfResult<Arc<LtxDocument>> {
     let Some(asset) = self.search.find(logical_path)? else {
       // Absence is `NotFound`, as a VFS read answers it, so a caller can tell a missing config from a broken one.
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "no config '{logical_path}' in the searched sources"
       )));
     };

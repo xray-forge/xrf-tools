@@ -27,7 +27,7 @@ impl SpawnAiMap {
     let nodes: Vec<LevelAiNode> = nodes.iter_nodes().collect();
 
     if nodes.len() != header.count as usize {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level AI map header counts {} nodes but holds {}",
         header.count,
         nodes.len()

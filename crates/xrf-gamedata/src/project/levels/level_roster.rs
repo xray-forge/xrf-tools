@@ -40,9 +40,7 @@ impl LevelRoster {
         .read_bytes(path)
         .and_then(ChunkReader::from_vec)
         .and_then(|mut chunk| SpawnFile::read_graphs_from_chunk(&mut chunk))
-        .map_err(|error| {
-          XrfError::new_invalid_error(format!("Failed to read level roster from spawn file {source}: {error}"))
-        })?;
+        .map_err(|error| XrfError::invalid(format!("Failed to read level roster from spawn file {source}: {error}")))?;
 
       roster.sources_count += 1;
       roster.add_graph(source, &graphs);

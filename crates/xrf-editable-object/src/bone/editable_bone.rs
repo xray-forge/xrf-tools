@@ -117,7 +117,7 @@ impl EditableBone {
     let version: u16 = EditableChunks::require(version, "bone version")?;
 
     if !Self::SUPPORTED_VERSIONS.contains(&version) {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Unexpected bone version {version}, the SDK loads only versions {:?}",
         Self::SUPPORTED_VERSIONS
       )));

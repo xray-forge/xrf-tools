@@ -46,7 +46,7 @@ impl ThmObjectFile {
   /// Returns an error when the file cannot be opened, or is not an object thumbnail [`Self::read_from_chunk`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Object thumbnail was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -109,10 +109,10 @@ impl ThmObjectFile {
     )?;
 
     let (face_count, vertex_count) =
-      counts.ok_or_else(|| XrfError::new_invalid_error("Object thumbnail carries no face and vertex counts"))?;
+      counts.ok_or_else(|| XrfError::invalid("Object thumbnail carries no face and vertex counts"))?;
 
     Ok(Self {
-      thumbnail: thumbnail.ok_or_else(|| XrfError::new_invalid_error("Object thumbnail carries no preview"))?,
+      thumbnail: thumbnail.ok_or_else(|| XrfError::invalid("Object thumbnail carries no preview"))?,
       face_count,
       vertex_count,
       extra,

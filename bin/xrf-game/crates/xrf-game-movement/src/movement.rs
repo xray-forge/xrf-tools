@@ -128,7 +128,7 @@ impl Movement {
         position: mover.get_feet(),
         ..standing
       })
-      .ok_or_else(|| XrfError::new_internal_error(format!("the game holds no record of its mover {id}")))?;
+      .ok_or_else(|| XrfError::internal(format!("the game holds no record of its mover {id}")))?;
 
     // todo: write the creature's facing into its record, in the spawn's angles, once a save or a system reads it.
     if is_teleport {

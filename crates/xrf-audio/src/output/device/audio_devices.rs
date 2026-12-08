@@ -18,7 +18,7 @@ impl AudioDevices {
     let default_id: Option<String> = host.default_output_device().as_ref().and_then(Self::get_id);
     let devices = host
       .output_devices()
-      .map_err(|error| XrfError::new_invalid_error(format!("Could not list output devices: {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Could not list output devices: {error}")))?;
 
     Ok(
       devices

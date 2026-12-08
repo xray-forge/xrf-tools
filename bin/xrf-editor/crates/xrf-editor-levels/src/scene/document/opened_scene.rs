@@ -162,7 +162,7 @@ impl EditableScenePartSource for ScenePartFiles<'_> {
     let asset: &XrayAsset = self
       .files
       .get(name)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Part file '{name}' is not listed")))?;
+      .ok_or_else(|| XrfError::not_found(format!("Part file '{name}' is not listed")))?;
 
     self.search.read_asset(asset)
   }

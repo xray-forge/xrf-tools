@@ -12,7 +12,7 @@ fn parse(source: &[u8], files: &[(&str, &[u8])]) -> XrfResult<XmlSourceDocument>
     files
       .get(path)
       .map(|content| content.to_vec())
-      .ok_or_else(|| XrfError::new_not_found_error(format!("No file '{path}'")))
+      .ok_or_else(|| XrfError::not_found(format!("No file '{path}'")))
   })
 }
 

@@ -75,7 +75,7 @@ impl JobHandle {
   /// The same question as an error, for a loop that stops by returning one.
   pub fn check_cancelled(&self) -> XrfResult<()> {
     if self.is_cancelled() {
-      return Err(XrfError::new_cancelled_error("job was cancelled"));
+      return Err(XrfError::cancelled("job was cancelled"));
     }
 
     Ok(())

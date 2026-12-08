@@ -52,7 +52,7 @@ impl LevelSpawnPointConversion {
     for (index, modifier) in environment.modifiers.iter().enumerate() {
       let color = |color: &Vector3d, what: &str| {
         Self::get_packed_color(color).ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Environment modifier {index}'s {what} {color:?} is not one a packed colour exports to"
           ))
         })

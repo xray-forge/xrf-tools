@@ -452,7 +452,7 @@ fn tree(index: u32, placement: Matrix4x4) -> LevelVisual {
 
 fn lod(children: Vec<u32>) -> LevelVisual {
   LevelVisual {
-    lod: Some(Err(XrfError::new_invalid_error("no impostor"))),
+    lod: Some(Err(XrfError::invalid("no impostor"))),
     ..hierarchy(children)
   }
 }

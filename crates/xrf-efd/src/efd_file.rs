@@ -43,7 +43,7 @@ impl EfdFile {
   /// Returns an error when the file cannot be opened, or is not an evaluation function this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Evaluation function was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -79,7 +79,7 @@ impl EfdFile {
     let builder_version: u32 = reader.read_u32()?;
 
     if builder_version != Self::CURRENT_VERSION {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Unexpected evaluation function builder version {builder_version} on read, only version {} is implemented",
         Self::CURRENT_VERSION
       )));
@@ -150,7 +150,7 @@ impl EfdFile {
     let expected: u64 = Self::count_parameters(&self.patterns, &self.variables)?;
 
     if expected != self.parameters.len() as u64 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected evaluation function parameter count {} on write, its patterns claim {expected}",
         self.parameters.len()
       )));
@@ -193,7 +193,7 @@ impl EfdFile {
   /// weight block is not the size the patterns claim.
   pub fn evaluate(&self, values: &[u32]) -> XrfResult<f64> {
     if values.len() != self.variables.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Evaluation function takes {} input values, {} were given",
         self.variables.len(),
         values.len()
@@ -206,7 +206,7 @@ impl EfdFile {
       .enumerate()
       .find(|(_, (value, variable))| **value >= variable.range)
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Evaluation function input {index} is {value}, past its range of {}",
         variable.range
       )));
@@ -221,7 +221,7 @@ impl EfdFile {
         .and_then(|local| self.parameters.get(usize::try_from(offset + local).ok()?))
         .copied()
         .ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Evaluation function pattern {index} selects a weight its parameter block does not hold"
           ))
         })?;
@@ -273,7 +273,7 @@ impl EfdFile {
 
     for (index, pattern) in patterns.iter().enumerate() {
       let complexity: u64 = pattern.get_complexity(variables).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Evaluation function pattern {index} names a variable outside the {} it declares",
           variables.len()
         ))

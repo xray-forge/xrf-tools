@@ -36,9 +36,8 @@ impl GenericCommand for InfoCommand {
     xrf_output::info!(output, "Read ogf file {}", format_path(path));
 
     // Read once: the visual and the survey of the chunks it does not understand are two passes of one reader.
-    let bytes: Vec<u8> = fs::read(path).map_err(|error| {
-      XrfError::new_not_found_error(format!("OGF file was not read: {}, error: {error}", format_path(path)))
-    })?;
+    let bytes: Vec<u8> = fs::read(path)
+      .map_err(|error| XrfError::not_found(format!("OGF file was not read: {}, error: {error}", format_path(path))))?;
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_vec(bytes)?;
     let ogf_file: OgfFile = OgfFile::read_from_chunk(&mut reader)?;
     let header: &OgfHeaderChunk = &ogf_file.header;

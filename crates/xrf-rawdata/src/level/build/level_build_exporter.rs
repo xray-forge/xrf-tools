@@ -69,7 +69,7 @@ impl LevelBuildExporter {
     let params: EditableBuildParams = scene.level.get_build_params()?;
 
     if params.light_quality == Self::DRAFT_QUALITY {
-      return Err(XrfError::new_unsupported_error(
+      return Err(XrfError::unsupported(
         "A scene of draft quality is not exported: the build would swap its shaders",
       ));
     }
@@ -143,7 +143,7 @@ impl LevelBuildExporter {
     for object in &placed.objects {
       let file: &EditableObjectFile = library
         .get(&object.reference)
-        .ok_or_else(|| XrfError::new_invalid_error(format!("Library object '{}' was not read", object.reference)))?;
+        .ok_or_else(|| XrfError::invalid(format!("Library object '{}' was not read", object.reference)))?;
 
       occluders.add_object(object, file, game_materials)?;
 
@@ -208,7 +208,7 @@ impl LevelBuildExporter {
     let details: Option<LevelBuildDetails> = match scene.get_tool(EditableDetailObjectTool::TOOL_NAME) {
       Some(tool) => {
         if !textures.is_available() {
-          return Err(XrfError::new_invalid_error(
+          return Err(XrfError::invalid(
             "The scene holds details, whose textures the Build merges into an atlas; name the textures root",
           ));
         }
@@ -327,7 +327,7 @@ impl LevelBuildExporter {
   pub(crate) fn get_portal(portal: &EditablePortalObject, sectors: &LevelBuildSectors) -> XrfResult<BuildPrjPortal> {
     let sector = |name: &str| {
       sectors.get_number(name).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Portal '{}' joins sector '{name}', which the scene does not hold",
           portal.object.name
         ))
@@ -335,7 +335,7 @@ impl LevelBuildExporter {
     };
 
     if portal.vertices.len() < Self::MINIMUM_PORTAL_VERTICES {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Portal '{}' has {} corners, fewer than the {} of a polygon, which the editor holds invalid",
         portal.object.name,
         portal.vertices.len(),
@@ -344,7 +344,7 @@ impl LevelBuildExporter {
     }
 
     let vertices: Vec<Vector3d> = LevelBuildPortal::export(&portal.vertices).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Portal '{}' of {} corners simplifies to no polygon, which the editor holds invalid",
         portal.object.name,
         portal.vertices.len()
@@ -418,7 +418,7 @@ impl LevelBuildExporter {
         let objects: Vec<PathBuf> = request.get_objects_roots();
 
         if objects.is_empty() {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "The build project needs the objects roots the scene's objects are read from: none is named, and no {} \
              directory lies beside the scene's",
             LevelBuildRequest::OBJECTS_DIRECTORY
@@ -513,7 +513,7 @@ impl LevelBuildExporter {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "The scene places {} objects, whose ladders and breakables the spawn list needs; name the game materials to \
        build it",
       placed.objects.len()

@@ -27,7 +27,7 @@ impl DdsMipChain {
     let (width, height): (u32, u32) = base.dimensions();
 
     if width == 0 || height == 0 {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "Cannot build a mip chain from an image with no pixels",
       ));
     }
@@ -62,20 +62,18 @@ impl DdsMipChain {
   /// Returns an error when there is no base, the base has no pixels, or a level is not half the size of the one above.
   pub fn from_levels(levels: Vec<RgbaImage>) -> XrfResult<Self> {
     let Some(base) = levels.first() else {
-      return Err(XrfError::new_invalid_error(
-        "Cannot build a mip chain holding no levels",
-      ));
+      return Err(XrfError::invalid("Cannot build a mip chain holding no levels"));
     };
     let (width, height): (u32, u32) = base.dimensions();
 
     if width == 0 || height == 0 {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "Cannot build a mip chain from an image with no pixels",
       ));
     }
 
     if levels.len() > Self::level_count(width, height) as usize {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A {width}x{height} base carries at most {} levels, not {}",
         Self::level_count(width, height),
         levels.len()
@@ -86,7 +84,7 @@ impl DdsMipChain {
       let expected: (u32, u32) = Self::level_size(width, height, level);
 
       if image.dimensions() != expected {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Mip level {level} of a {width}x{height} base is {}x{}, not {}x{}",
           image.width(),
           image.height(),

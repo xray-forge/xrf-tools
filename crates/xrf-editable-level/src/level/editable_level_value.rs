@@ -76,7 +76,7 @@ impl EditableLevelValue {
       .map(i32::cast_unsigned)
       .or_else(|_| value.parse::<u32>())
       .map_err(|_| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Field [{}] {key} = '{value}' is not a 32-bit integer",
           section.name
         ))
@@ -137,7 +137,7 @@ impl EditableLevelValue {
       .and_then(|value| value.strip_suffix('"'))
       .filter(|value| !value.contains('"'))
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Field [{}] {key} = '{value}' is not one quoted string",
           section.name
         ))
@@ -153,8 +153,6 @@ impl EditableLevelValue {
       .map(|component| component.trim().parse::<f32>().ok())
       .collect::<Option<Vec<f32>>>()
       .and_then(|components| <[f32; N]>::try_from(components).ok())
-      .ok_or_else(|| {
-        XrfError::new_invalid_error(format!("Field [{}] {key} = '{value}' is not {N} floats", section.name))
-      })
+      .ok_or_else(|| XrfError::invalid(format!("Field [{}] {key} = '{value}' is not {N} floats", section.name)))
   }
 }

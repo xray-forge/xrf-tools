@@ -56,7 +56,7 @@ impl XrayAssetSource for CollidingSource {
   }
 
   fn read(&self, path: &str) -> XrfResult<Vec<u8>> {
-    Err(XrfError::new_not_found_error(format!("No entry '{path}'")))
+    Err(XrfError::not_found(format!("No entry '{path}'")))
   }
 
   fn list_entries<'a>(&'a self, _prefix: Option<&'a str>) -> Box<dyn Iterator<Item = String> + 'a> {

@@ -72,7 +72,7 @@ impl CommandEnvelope {
         let document: Vec<u8> = serde_json::to_vec(self)?;
 
         Self::write_to_stdout(&document).map_err(|error| {
-          CommandError::from(XrfError::new_io_error(
+          CommandError::from(XrfError::io(
             format!("Failed to write the report to stdout: {error}"),
             error.kind(),
           ))
@@ -85,7 +85,7 @@ impl CommandEnvelope {
         document.push(b'\n');
 
         StagedFile::write(path, &document).map_err(|error| {
-          CommandError::from(XrfError::new_io_error(
+          CommandError::from(XrfError::io(
             format!("Failed to write the report to '{}': {error}", format_path(path)),
             error.kind(),
           ))

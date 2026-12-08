@@ -18,7 +18,7 @@ impl<T: ChunkDataSource> ChunkReader<T> {
   /// Returns a not-found error when no sibling stores it.
   pub fn find_required_by_id(chunks: &[Self], id: u32) -> XrfResult<Self> {
     Self::find_optional_by_id(chunks, id)
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Chunk with ID {id} was not found")))
+      .ok_or_else(|| XrfError::not_found(format!("Chunk with ID {id} was not found")))
   }
 
   /// The chunk storing the first of `ids` any sibling stores, its `id` the one that matched, or `None` when none does.
@@ -35,7 +35,7 @@ impl<T: ChunkDataSource> ChunkReader<T> {
   /// Returns a not-found error when no sibling stores any of them.
   pub fn find_one_of_required_by_id(chunks: &[Self], ids: &[u32]) -> XrfResult<Self> {
     Self::find_one_of_optional_by_id(chunks, ids).ok_or_else(|| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Chunk with one of IDs {} was not found",
         ids.iter().map(u32::to_string).collect::<Vec<String>>().join(",")
       ))

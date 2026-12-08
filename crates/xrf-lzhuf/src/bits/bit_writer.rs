@@ -27,7 +27,7 @@ impl BitWriter {
     }
 
     if count > WRITE_BITS_MAX {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "LZHUF stream write of {count} bits exceeds the {WRITE_BITS_MAX} bit maximum"
       )));
     }

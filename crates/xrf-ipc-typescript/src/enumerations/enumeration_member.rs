@@ -24,7 +24,7 @@ impl EnumerationMember {
   /// When `source` is no longer an enum, or declares fewer or more variants than `named` serializes.
   pub(super) fn pair(named: &NamedDataType, source: &NamedDataType, spellings: Vec<&str>) -> XrfResult<Vec<Self>> {
     let Some(DataType::Enum(rust)) = source.ty.as_ref() else {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "`{}` renders as a list of identities but was collected as another shape",
         named.name
       )));
@@ -33,7 +33,7 @@ impl EnumerationMember {
       rust.variants.iter().filter(|(_, variant)| !variant.skip).collect();
 
     if variants.len() != spellings.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "`{}` declares {} variants in Rust and serializes {}; they can no longer be paired by position",
         named.name,
         variants.len(),
@@ -91,7 +91,7 @@ impl EnumerationMember {
 
     for member in members {
       if let Some(previous) = claimed.insert(&member.name, &member.variant) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "`{name}` variants `{previous}` and `{}` both name the member `{}`. Rename one of the Rust variants.",
           member.variant, member.name
         )));

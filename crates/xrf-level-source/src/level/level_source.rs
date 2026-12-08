@@ -73,9 +73,9 @@ impl LevelSource {
   ///
   /// Returns an error when the level has no engine identity.
   pub fn require_name(&self) -> XrfResult<String> {
-    self.get_name().ok_or_else(|| {
-      XrfError::new_not_found_error(format!("Level {} has no name the game knows it by", self.get_label()))
-    })
+    self
+      .get_name()
+      .ok_or_else(|| XrfError::not_found(format!("Level {} has no name the game knows it by", self.get_label())))
   }
 
   /// Reads a level file from disk or the mounted roots.
@@ -86,7 +86,7 @@ impl LevelSource {
   pub fn read_file(&self, search: &XraySearch, file: &str) -> XrfResult<Vec<u8>> {
     self
       .read_optional_file(search, file)?
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Level '{}' has no '{file}'", self.get_label())))
+      .ok_or_else(|| XrfError::not_found(format!("Level '{}' has no '{file}'", self.get_label())))
   }
 
   /// Reads a level file through `search`; `None` only when it is missing.
@@ -98,12 +98,12 @@ impl LevelSource {
     let logical_path: XrayLogicalPath = self.to_file_logical_path(file)?;
     let found: Option<XrayAsset> = search
       .find(logical_path.as_str())
-      .map_err(|error| XrfError::new_invalid_error(format!("Rejected level file '{logical_path}': {error}")))?;
+      .map_err(|error| XrfError::invalid(format!("Rejected level file '{logical_path}': {error}")))?;
 
     found
       .map(|asset| search.read_asset(&asset))
       .transpose()
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to read level file '{logical_path}': {error}")))
+      .map_err(|error| XrfError::invalid(format!("Failed to read level file '{logical_path}': {error}")))
   }
 
   /// Returns a level file's engine identity. A directory level uses its implied root's logical path, so its reads are
@@ -116,22 +116,22 @@ impl LevelSource {
   pub fn to_file_logical_path(&self, file: &str) -> XrfResult<XrayLogicalPath> {
     let directory: XrayLogicalPath = match self {
       Self::Asset { logical_path } => XrayLogicalPath::new(logical_path)
-        .map_err(|error| XrfError::new_invalid_error(format!("Rejected level '{logical_path}': {error}")))?,
+        .map_err(|error| XrfError::invalid(format!("Rejected level '{logical_path}': {error}")))?,
       Self::Directory { path } => XrayRootProbe::implied_logical_path(path).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Level directory '{path}' lies under no game data root, so no search of its roots reaches it"
         ))
       })?,
     };
 
     if file.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Rejected a level file of '{directory}' named by nothing"
       )));
     }
 
     directory.join(file).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Rejected level file '{file}' of '{directory}': it names no file inside the level: {error}"
       ))
     })
@@ -139,7 +139,7 @@ impl LevelSource {
 
   /// Creates the error for a level file that was read but could not be parsed.
   pub fn create_read_error(&self, file: &str, error: &impl Display) -> XrfError {
-    XrfError::new_invalid_error(format!(
+    XrfError::invalid(format!(
       "Failed to read '{file}' of level '{}': {error}",
       self.get_label()
     ))

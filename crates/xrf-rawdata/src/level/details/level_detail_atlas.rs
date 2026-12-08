@@ -38,7 +38,7 @@ impl LevelDetailAtlas {
     let (x, y) = Self::get_span(place.offset.x, place.scale.x, atlas_width)
       .zip(Self::get_span(place.offset.y, place.scale.y, atlas_height))
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Texture '{name}' stands at no whole pixels inside the {atlas_width} by {atlas_height} detail atlas"
         ))
       })?;

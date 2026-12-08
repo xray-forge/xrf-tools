@@ -92,7 +92,7 @@ impl LevelDetailsFile {
   /// Returns an error when the file cannot be opened, or is not a detail library this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level details file was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -130,7 +130,7 @@ impl LevelDetailsFile {
       ChunkReader::find_required_by_id(&chunks, Self::HEADER_CHUNK_ID)?.read_xr::<LevelDetailsHeader>()?;
 
     if header.version != Self::CURRENT_VERSION {
-      return Err(XrfError::new_unsupported_error(format!(
+      return Err(XrfError::unsupported(format!(
         "Unexpected level details version {} on read, only version {} is implemented",
         header.version,
         Self::CURRENT_VERSION
@@ -145,7 +145,7 @@ impl LevelDetailsFile {
     }
 
     if objects.len() as u64 != u64::from(header.object_count) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected level details object count {}, header declares {}",
         objects.len(),
         header.object_count
@@ -156,7 +156,7 @@ impl LevelDetailsFile {
     let expected: u64 = u64::from(header.size_x) * u64::from(header.size_z) * LevelDetailsSlot::SERIALIZED_SIZE as u64;
 
     if stored.len() as u64 != expected {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected level details grid of {} bytes, a {}x{} grid is {expected}",
         stored.len(),
         header.size_x,
@@ -182,7 +182,7 @@ impl LevelDetailsFile {
   /// can address.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if self.objects.len() as u64 != u64::from(self.header.object_count) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected level details object count {} on write, header declares {}",
         self.objects.len(),
         self.header.object_count
@@ -190,7 +190,7 @@ impl LevelDetailsFile {
     }
 
     if self.header.object_count > Self::MAXIMUM_OBJECTS {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected level details object count {} on write, the grid addresses at most {}",
         self.header.object_count,
         Self::MAXIMUM_OBJECTS

@@ -37,7 +37,7 @@ impl<'a> SpawnPathDistance<'a> {
     }
 
     let path: Vec<u32> = self.search.find(self.map, from.node, to.node).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "No path on the AI map joins graph point {} to graph point {}",
         from.name, to.name
       ))

@@ -71,7 +71,7 @@ impl ChunkFieldWriter for ChunkFieldRecorder {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "Cannot record {} raw bytes, which make no field",
       bytes.len()
     )))

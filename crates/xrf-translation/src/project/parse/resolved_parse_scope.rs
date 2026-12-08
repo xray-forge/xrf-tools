@@ -45,7 +45,7 @@ impl ResolvedParseScope {
     let foreign: Vec<String> = Self::foreign_language_directories(search, &prefix, &language_name);
 
     if !foreign.is_empty() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Translations at '{}' hold other languages ({}), so reading them all as '{language_name}' would file \
          them under the wrong language. Name one language's directory with --prefix, or run once per language.",
         Self::display_prefix(&prefix),

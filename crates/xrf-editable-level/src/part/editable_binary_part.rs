@@ -66,7 +66,7 @@ impl EditableBinaryPart {
       match chunk.id {
         Self::GUID_CHUNK_ID if guid.is_none() => {
           if chunk.read_bytes_remain() != Self::GUID_SIZE {
-            return Err(XrfError::new_invalid_error(format!(
+            return Err(XrfError::invalid(format!(
               "Level part GUID chunk holds {} bytes, expected {}",
               chunk.read_bytes_remain(),
               Self::GUID_SIZE
@@ -84,9 +84,9 @@ impl EditableBinaryPart {
 
       Ok(true)
     })?;
-    let guid: EditableLevelGuid = guid.ok_or_else(|| XrfError::new_invalid_error("Level part has no GUID chunk"))?;
+    let guid: EditableLevelGuid = guid.ok_or_else(|| XrfError::invalid("Level part has no GUID chunk"))?;
     let (Some(class_id), Some(data)) = (found_class, data) else {
-      return Err(XrfError::new_invalid_error("Level part has no tool data chunk"));
+      return Err(XrfError::invalid("Level part has no tool data chunk"));
     };
 
     Ok(Self {
@@ -103,9 +103,9 @@ impl EditableBinaryPart {
   ///
   /// Returns an error when the class id would overflow the data chunk's id or the data is larger than a chunk holds.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
-    let data_chunk_id: u32 = Self::DATA_CHUNK_ID.checked_add(self.class_id).ok_or_else(|| {
-      XrfError::new_invalid_error(format!("Level part class id {} overflows its chunk id", self.class_id))
-    })?;
+    let data_chunk_id: u32 = Self::DATA_CHUNK_ID
+      .checked_add(self.class_id)
+      .ok_or_else(|| XrfError::invalid(format!("Level part class id {} overflows its chunk id", self.class_id)))?;
     let mut sequence: ChunkSequence = ChunkSequence::new();
 
     sequence.push(Self::GUID_CHUNK_ID, |writer| self.guid.write(writer))?;

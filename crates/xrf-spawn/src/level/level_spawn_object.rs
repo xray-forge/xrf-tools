@@ -38,7 +38,7 @@ impl LevelSpawnObject {
     let net_action: u16 = reader.read_u16()?;
 
     if net_action != NET_ACTION_SPAWN {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected net action {net_action} in level spawn chunk {id}, expected a spawn packet"
       )));
     }
@@ -108,7 +108,7 @@ impl LevelSpawnObject {
     let object: AlifeObject = AlifeObject::read_spawn_packet_by(&mut reader, classes)?;
 
     if !reader.is_ended() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level spawn object '{}' holds {} bytes past what its class reads",
         self.name,
         reader.read_bytes_remain()

@@ -45,7 +45,7 @@ impl FrameCapture {
       format,
       wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Rgba8Unorm
     ) {
-      return Err(XrfError::new_unsupported_error(format!("Capturing a {format:?} frame")));
+      return Err(XrfError::unsupported(format!("Capturing a {format:?} frame")));
     }
 
     let row: u32 = (rect.width * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);

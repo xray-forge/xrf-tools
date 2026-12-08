@@ -56,7 +56,7 @@ impl EditableLevelFile {
   /// Returns an error when the file cannot be read, or is not a scene [`Self::read_from_bytes`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     let bytes: Vec<u8> = std::fs::read(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level scene was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -79,7 +79,7 @@ impl EditableLevelFile {
     let version: u32 = file.get_version()?;
 
     if version != Self::VERSION {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Level scene version {version} is not {}, the only one the Level Editor opens",
         Self::VERSION
       )));

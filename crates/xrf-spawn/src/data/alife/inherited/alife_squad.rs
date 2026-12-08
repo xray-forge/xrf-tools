@@ -70,7 +70,7 @@ impl LtxImportExport for AlifeSquad {
   /// Import the squad from ltx file section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
         section_name,
         file!()

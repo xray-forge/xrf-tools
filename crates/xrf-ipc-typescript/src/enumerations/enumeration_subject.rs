@@ -241,7 +241,7 @@ mod tests {
 
     let types: Types = TypeScriptFormat::default()
       .map_types(&collected)
-      .map_err(|error| XrfError::new_serialization_error(error.to_string()))?
+      .map_err(|error| XrfError::serialization(error.to_string()))?
       .into_owned();
     let named: &NamedDataType = types
       .into_sorted_iter()

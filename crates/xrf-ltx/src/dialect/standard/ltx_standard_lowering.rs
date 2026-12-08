@@ -111,7 +111,7 @@ impl<'a> LtxStandardLowering<'a> {
 
   /// The diagnostic for an include named twice.
   pub(crate) fn new_repeated_include_error<S: AsRef<str>>(item: &LtxItem<S>, path: &str) -> XrfError {
-    XrfError::new_syntax_error(
+    XrfError::syntax(
       item.span.get_line(),
       item.span.get_column(),
       format!("Failed to parse include statement in ltx file, including '{path}' more than once"),
@@ -120,7 +120,7 @@ impl<'a> LtxStandardLowering<'a> {
 
   /// The diagnostic for a section declared twice, at the second header.
   pub(crate) fn new_repeated_section_error<S: AsRef<str>>(item: &LtxItem<S>, name: &str) -> XrfError {
-    XrfError::new_syntax_error(
+    XrfError::syntax(
       item.span.get_line(),
       item.span.get_column(),
       format!("Duplicate sections are not allowed, looks like '{name}' is declared twice"),
@@ -139,7 +139,7 @@ impl<'a> LtxStandardLowering<'a> {
       _ => String::from("statement"),
     };
 
-    XrfError::new_syntax_error(
+    XrfError::syntax(
       item.span.get_line(),
       item.span.get_column(),
       format!("Found DLTX {statement}, which needs the dltx dialect; rerun with --dltx to evaluate patch files"),

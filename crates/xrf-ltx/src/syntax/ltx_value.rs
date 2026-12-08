@@ -32,7 +32,7 @@ pub fn leaves_quote_open(value: &str) -> bool {
 
 /// The error a writer returns instead of writing a value in a section that [`leaves_quote_open`].
 pub(crate) fn new_open_quote_error(section: &str, key: &str) -> XrfError {
-  XrfError::new_invalid_error(format!(
+  XrfError::invalid(format!(
     "Value of '{key}' in section '{section}' leaves a quote open, which no reader takes back"
   ))
 }

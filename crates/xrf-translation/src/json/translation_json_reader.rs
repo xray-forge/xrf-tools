@@ -39,7 +39,7 @@ impl TranslationJsonReader {
   pub(crate) fn parse(subject: &str, data: &[u8]) -> XrfResult<TranslationJson> {
     serde_json::from_slice::<UniqueTranslationJson>(data)
       .map(|json| json.0)
-      .map_err(|error| XrfError::new_invalid_error(format!("Failed to parse translation JSON '{subject}': {error}")))
+      .map_err(|error| XrfError::invalid(format!("Failed to parse translation JSON '{subject}': {error}")))
   }
 }
 

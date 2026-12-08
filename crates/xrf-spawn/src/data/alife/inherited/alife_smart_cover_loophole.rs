@@ -37,7 +37,7 @@ impl AlifeSmartCoverLoophole {
       let partial: Vec<&str> = it.split(':').map(|it| it.trim()).collect::<Vec<&str>>();
 
       let [name, enabled] = partial.as_slice() else {
-        return Err(XrfError::new_invalid_error(
+        return Err(XrfError::invalid(
           "Invalid value provided for loopholes parsing, ':' separated values expected",
         ));
       };
@@ -47,7 +47,7 @@ impl AlifeSmartCoverLoophole {
         enabled: match enabled.parse::<u8>() {
           Ok(parsed) => parsed,
           Err(_) => {
-            return Err(XrfError::new_invalid_error("Failed to parse loophole enabled status"));
+            return Err(XrfError::invalid("Failed to parse loophole enabled status"));
           }
         },
       });

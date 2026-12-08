@@ -66,7 +66,7 @@ impl XrayWorldExtractor {
       .collect::<XrfResult<Vec<TreeEntry<XrayMountedEntry>>>>()?;
 
     if selected.is_empty() {
-      return Err(XrfError::new_not_found_error(format!(
+      return Err(XrfError::not_found(format!(
         "Cannot extract '{normalized}' - nothing in this installation resolves under it."
       )));
     }
@@ -98,14 +98,14 @@ impl XrayWorldExtractor {
   ) -> XrfResult<ArchiveExtractResult> {
     let asset: XrayAsset = search
       .find(name)?
-      .ok_or_else(|| XrfError::new_not_found_error(format!("Cannot extract '{name}' - nothing here resolves it.")))?;
+      .ok_or_else(|| XrfError::not_found(format!("Cannot extract '{name}' - nothing here resolves it.")))?;
 
     let bytes: Vec<u8> = search.read_asset(&asset)?;
 
     // The caller named this path, so it is written where it points rather than through a rooted destination — the
     // same rule an archive extraction of one file follows. Staged, so a failed write leaves what was there.
     StagedFile::write_creating_directories(destination.as_ref(), &bytes).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("Failed to write '{}': {error}", format_path(destination.as_ref())),
         error.kind(),
       )

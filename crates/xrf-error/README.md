@@ -15,7 +15,7 @@ use xrf_error::{XrfError, XrfResult};
 
 fn require_section(name: &str) -> XrfResult<&str> {
   if name.is_empty() {
-    return Err(XrfError::new_invalid_error("Section name is empty"));
+    return Err(XrfError::invalid("Section name is empty"));
   }
 
   Ok(name)
@@ -29,20 +29,22 @@ fn main() -> XrfResult {
 }
 ```
 
-Each variant has a `new_<variant>_error` constructor: message-only variants take `impl Into<String>`, and the two
+Each variant has a `<variant>` constructor: message-only variants take `impl Into<String>`, and the two
 with structured context take that context beside the message:
 
-- `new_io_error(message, kind)`;
-- `new_syntax_error(line, col, message)`.
+- `io(message, kind)`;
+- `syntax(line, col, message)`.
 
 Keep that context rather than formatting it into a message.
 
-A format check that did not hold is `Invalid`, and four associated functions say so in one line each, naming what they
-compared:
+A format check that did not hold is `Invalid`, and four associated functions say so in one line each. The value read
+from the data comes first, the one the format requires second, and the last argument names what was checked, so the
+message leads with it:
 
-- `ensure(condition, message)`;
-- `ensure_equal(first, second, message)` and `ensure_not_equal(first, second, message)`, naming both values;
-- `ensure_length(container, expected_len, message)`, naming both lengths.
+- `ensure(condition, message)`, with `message` as the whole text;
+- `ensure_equal(actual, expected, subject)`: "Version: expected 4, found 5";
+- `ensure_not_equal(actual, unexpected, subject)`: "Class: expected a value other than Unknown";
+- `ensure_length(container, expected, subject)`: "Vertices: expected 3 items, found 2".
 
 ```rust
 use xrf_error::{XrfError, XrfResult};

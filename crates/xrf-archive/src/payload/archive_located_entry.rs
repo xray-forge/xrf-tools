@@ -97,14 +97,14 @@ impl ArchiveLocatedEntry<'_> {
     let volume = format_path(&self.volume.path);
 
     let written: usize = lzokay::decompress::decompress(stored, &mut decompressed).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Failed to decompress '{}' from '{volume}': {error}.",
         descriptor.name
       ))
     })?;
 
     if written != decompressed.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "'{}' from '{volume}' decompressed to {written} bytes, and its descriptor records {}.",
         descriptor.name, descriptor.size_real
       )));
@@ -113,7 +113,7 @@ impl ArchiveLocatedEntry<'_> {
     let crc: u32 = ArchiveFileDescriptor::crc_of(&decompressed);
 
     if crc != descriptor.crc {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "'{}' from '{volume}' decompressed with CRC {crc:#010x}, and its descriptor records {:#010x}.",
         descriptor.name, descriptor.crc
       )));

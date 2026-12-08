@@ -113,7 +113,7 @@ impl PhysicsLevel {
 
     for (material, faces) in by_material {
       let (mesh, lost): (Shape, DroppedTriangles) = Self::build_mesh(vertices, faces, remap).map_err(|error| {
-        XrfError::new_internal_error(format!(
+        XrfError::internal(format!(
           "the level's collision of material {material} does not build: {error}"
         ))
       })?;
@@ -134,7 +134,7 @@ impl PhysicsLevel {
       .collect();
 
     Shape::new_compound(&children)
-      .map_err(|error| XrfError::new_internal_error(format!("the level's collision does not build: {error}")))
+      .map_err(|error| XrfError::internal(format!("the level's collision does not build: {error}")))
   }
 
   /// Builds one material's mesh from `faces` with only the vertices they use. `remap` maps form vertices to mesh

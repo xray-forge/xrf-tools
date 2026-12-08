@@ -43,8 +43,7 @@ impl SpawnLevelFiles {
   /// Returns an error naming the level when a file does not read or its graph cannot be built, as when no AI map path
   /// reaches a graph point from its neighbours.
   pub fn read(directory: &Path, name: &str, classes: &SpawnSectionClasses) -> XrfResult<Self> {
-    Self::read_unnamed(directory, classes)
-      .map_err(|error| XrfError::new_invalid_error(format!("Level {name}: {error}")))
+    Self::read_unnamed(directory, classes).map_err(|error| XrfError::invalid(format!("Level {name}: {error}")))
   }
 
   /// The objects of a spawn list in order, each typed as the class `classes` gives its section.

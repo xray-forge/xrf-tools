@@ -40,7 +40,7 @@ impl EditableAiMapNode {
   pub(crate) fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     for link in self.links {
       if link > Self::NO_LINK {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "AI map link {link} does not fit the three bytes the tool gives it"
         )));
       }

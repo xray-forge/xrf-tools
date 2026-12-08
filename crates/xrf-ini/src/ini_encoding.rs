@@ -21,7 +21,7 @@ impl IniEncoding {
     match self {
       Self::Utf8 => XrayEncoding::UTF_8
         .decode(bytes)
-        .map_err(|error| XrfError::new_invalid_error(format!("INI text is not UTF-8: {error}"))),
+        .map_err(|error| XrfError::invalid(format!("INI text is not UTF-8: {error}"))),
       Self::Windows1251 => Ok(XrayEncoding::WINDOWS_1251.decode(bytes)?),
     }
   }

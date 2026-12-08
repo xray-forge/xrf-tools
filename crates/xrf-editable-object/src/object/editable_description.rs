@@ -29,7 +29,7 @@ impl EditableDescription {
   fn write_time(&self, writer: &mut ChunkWriter, value: u64) -> XrfResult {
     match self.time_width {
       EditableTimeWidth::Seconds32 => writer.write_u32(u32::try_from(value).map_err(|_| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Time stamp {value} does not fit the description's 32-bit width"
         ))
       })?)?,

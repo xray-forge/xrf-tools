@@ -140,7 +140,7 @@ impl GamedataProject {
         is_strict_check: false,
       },
     )
-    .map_err(|error| XrfError::new_invalid_error(format!("Failed to open gamedata project ltx configs: {error}")))?;
+    .map_err(|error| XrfError::invalid(format!("Failed to open gamedata project ltx configs: {error}")))?;
 
     Ok(Self {
       dialog_partners: OnceLock::new(),
@@ -230,7 +230,7 @@ impl GamedataProject {
     let asset: XrayAsset = self
       .search
       .find(logical_path)?
-      .ok_or_else(|| XrfError::new_not_found_error(format!("no asset '{logical_path}' in the project")))?;
+      .ok_or_else(|| XrfError::not_found(format!("no asset '{logical_path}' in the project")))?;
 
     self
       .search

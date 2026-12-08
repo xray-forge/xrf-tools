@@ -84,7 +84,7 @@ impl SpawnLayout {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "{owner} of script version {} is not read: Clear Sky's scripts write version {}",
       self.script_version,
       Self::CLEAR_SKY_SCRIPT_VERSION
@@ -137,7 +137,7 @@ impl SpawnLayout {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "Field '{field}' holds {value:?}, which spawn version {} and script version {} have no place for: the engine \
        reads {default:?} there",
       self.version, self.script_version

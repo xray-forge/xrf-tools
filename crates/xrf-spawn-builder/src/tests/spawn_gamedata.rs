@@ -166,7 +166,7 @@ fn reads_the_levels_where_the_configs_do_not_read() -> XrfResult {
     "Level labx8:",
   );
 
-  let unread: CheckReport = GameSpawnReport::get_configs(Some(&XrfError::new_invalid_error("weapons.ltx is missing")));
+  let unread: CheckReport = GameSpawnReport::get_configs(Some(&XrfError::invalid("weapons.ltx is missing")));
 
   assert!(GameSpawnReport::get_configs(None).findings().is_empty());
   assert_eq!(unread.findings().len(), 1);

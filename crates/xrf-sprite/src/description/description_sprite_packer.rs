@@ -78,16 +78,8 @@ impl DescriptionSpritePacker {
 
       match DdsFile::read_from_path(&texture_path).and_then(|dds| dds.decode_rgba(0)) {
         Ok(texture_dds) => {
-          XrfError::ensure_equal(
-            texture_dds.width(),
-            texture.w,
-            "XML file texture width and actual DDS size should match",
-          )?;
-          XrfError::ensure_equal(
-            texture_dds.height(),
-            texture.h,
-            "XML file texture height and actual DDS size should match",
-          )?;
+          XrfError::ensure_equal(texture_dds.width(), texture.w, "DDS texture width")?;
+          XrfError::ensure_equal(texture_dds.height(), texture.h, "DDS texture height")?;
 
           result.copy_from(&texture_dds, texture.x, texture.y).map_invalid_err()?;
 
@@ -95,7 +87,7 @@ impl DescriptionSpritePacker {
         }
         Err(error) => {
           if options.is_strict {
-            return Err(XrfError::new_invalid_error(format!(
+            return Err(XrfError::invalid(format!(
               "Failed to read texture dds {} for {} ({}): {}",
               texture.id,
               file.name,

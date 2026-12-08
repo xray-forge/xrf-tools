@@ -15,9 +15,7 @@ impl ScriptToString {
 
     match value.parse::<u32>() {
       Ok(id) if id.to_string() == value => Ok(Some(id)),
-      _ => Err(XrfError::new_invalid_error(format!(
-        "{what} '{value}' is neither nil nor an id"
-      ))),
+      _ => Err(XrfError::invalid(format!("{what} '{value}' is neither nil nor an id"))),
     }
   }
 

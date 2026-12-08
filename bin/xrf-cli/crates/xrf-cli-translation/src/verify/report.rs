@@ -127,9 +127,9 @@ mod tests {
   /// A malformed source is judged content, so it reaches the report as a finding rather than leaving none.
   #[test]
   fn reports_a_malformed_source_as_one_finding() {
-    let json: serde_json::Value = serde_json::to_value(TranslationVerifyReport::malformed(
-      &XrfError::new_invalid_error("Expected a JSON object"),
-    ))
+    let json: serde_json::Value = serde_json::to_value(TranslationVerifyReport::malformed(&XrfError::invalid(
+      "Expected a JSON object",
+    )))
     .unwrap();
 
     assert_eq!(json["status"], "failed");

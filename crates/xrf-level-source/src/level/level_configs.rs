@@ -38,6 +38,6 @@ impl LevelConfigs {
       Some(Self::DIRECTORY),
       LtxProjectOptions::default().with_dialect(Arc::clone(&self.dialect)),
     )
-    .map_err(|error| XrfError::new_invalid_error(format!("Failed to open the game's configs: {error}")))
+    .map_err(|error| XrfError::invalid(format!("Failed to open the game's configs: {error}")))
   }
 }

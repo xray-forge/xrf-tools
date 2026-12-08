@@ -61,14 +61,14 @@ impl GenericCommand for PatchBumpCommand {
     let is_dry_run: bool = matches.get_flag("dry-run");
     let output: OutputOptions = context.get_output().clone();
     let original: Vec<u8> = std::fs::read(path).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("THM file was not read: {}, error: {error}", format_path(path)),
         error.kind(),
       )
     })?;
     let previous: ThmBumpChunk = Self::read_bump(path, &original)?;
     let patched: Vec<u8> = Self::edit_of(to).rewrite(&original)?.ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Refused to patch {}, which would not be written back byte for byte, so its other chunks could not be kept",
         format_path(path)
       ))
@@ -119,7 +119,7 @@ impl PatchBumpCommand {
   fn read_bump(path: &Path, original: &[u8]) -> XrfResult<ThmBumpChunk> {
     ThmFile::read_from_bytes(original.to_vec())?
       .bump
-      .ok_or_else(|| XrfError::new_not_found_error(format!("THM file declares no bump chunk: {}", format_path(path))))
+      .ok_or_else(|| XrfError::not_found(format!("THM file declares no bump chunk: {}", format_path(path))))
   }
 
   /// The edit `--to` or `--off` asks for.

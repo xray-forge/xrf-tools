@@ -27,7 +27,7 @@ impl SoundEnvironmentFile {
   /// Returns an error when the file cannot be opened, or is not a sound environment library this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Sound environment library was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -70,7 +70,7 @@ impl SoundEnvironmentFile {
 
     for (expected, mut chunk) in (0u32..).zip(chunks) {
       if chunk.id != expected {
-        return Err(XrfError::new_invalid_error(if chunk.id < expected {
+        return Err(XrfError::invalid(if chunk.id < expected {
           format!(
             "Sound environment library repeats chunk {}, which the engine never loads",
             chunk.id
@@ -214,7 +214,7 @@ impl SoundEnvironmentFile {
   /// The SDK names a preset before adding it, and a level reaching an unnamed one would match nothing it writes.
   fn require_name(name: &str) -> XrfResult {
     if name.is_empty() {
-      return Err(XrfError::new_invalid_error("A sound environment needs a name"));
+      return Err(XrfError::invalid("A sound environment needs a name"));
     }
 
     Ok(())
@@ -223,10 +223,10 @@ impl SoundEnvironmentFile {
   /// The engine looks a preset up by its name ignoring case and takes the first, so a second of one name is
   /// unreachable.
   fn new_taken_error(name: &str) -> XrfError {
-    XrfError::new_invalid_error(format!("The sound environment library already holds '{name}'"))
+    XrfError::invalid(format!("The sound environment library already holds '{name}'"))
   }
 
   fn new_missing_error(name: &str) -> XrfError {
-    XrfError::new_not_found_error(format!("The sound environment library holds no '{name}'"))
+    XrfError::not_found(format!("The sound environment library holds no '{name}'"))
   }
 }

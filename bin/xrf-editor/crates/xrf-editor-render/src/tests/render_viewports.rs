@@ -81,27 +81,27 @@ impl RenderLevelSource for EmptyLevel {
 
 impl WorldLevelSource for EmptyLevel {
   fn pack_sector(&self, _: u32) -> XrfResult<SectorPackage> {
-    Err(XrfError::new_not_found_error("sector"))
+    Err(XrfError::not_found("sector"))
   }
 
   fn read_lights(&self) -> XrfResult<LightsDescription> {
-    Err(XrfError::new_not_found_error("lights"))
+    Err(XrfError::not_found("lights"))
   }
 
   fn read_weather(&self) -> XrfResult<WorldLevelWeather> {
-    Err(XrfError::new_not_found_error("weather"))
+    Err(XrfError::not_found("weather"))
   }
 
   fn read_weather_cycle(&self, _: &str) -> XrfResult<Vec<WeatherDescriptor>> {
-    Err(XrfError::new_not_found_error("cycle"))
+    Err(XrfError::not_found("cycle"))
   }
 
   fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
-    Err(XrfError::new_not_found_error("spawn"))
+    Err(XrfError::not_found("spawn"))
   }
 
   fn read_spawn_models(&self, _: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
-    Err(XrfError::new_not_found_error("models"))
+    Err(XrfError::not_found("models"))
   }
 
   fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {

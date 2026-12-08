@@ -30,7 +30,7 @@ impl<'a> MeshCorners<'a> {
     let normals: Cow<'a, [[Vector3d; 3]]> = match &mesh.corner_normals {
       Some(stored) if stored.len() == mesh.faces.len() => Cow::Borrowed(stored),
       Some(stored) => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Mesh '{}' stores {} corner normal triples for {} faces",
           mesh.name,
           stored.len(),
@@ -89,12 +89,12 @@ impl<'a> MeshCorners<'a> {
     let position: Vector3d = *mesh
       .points
       .get(corner.point as usize)
-      .ok_or_else(|| XrfError::new_invalid_error(format!("Mesh '{}' names point {}", mesh.name, corner.point)))?;
+      .ok_or_else(|| XrfError::invalid(format!("Mesh '{}' names point {}", mesh.name, corner.point)))?;
     let reference = mesh
       .vmap_references
       .get(corner.vmap_reference as usize)
       .ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Mesh '{}' names vertex map reference {}",
           mesh.name, corner.vmap_reference
         ))
@@ -103,11 +103,12 @@ impl<'a> MeshCorners<'a> {
       .points
       .iter()
       .map(|entry| {
-        let vmap: &'a EditableVMap = self.vmaps.get(entry.vmap as usize).ok_or_else(|| {
-          XrfError::new_invalid_error(format!("Mesh '{}' names vertex map {}", mesh.name, entry.vmap))
-        })?;
+        let vmap: &'a EditableVMap = self
+          .vmaps
+          .get(entry.vmap as usize)
+          .ok_or_else(|| XrfError::invalid(format!("Mesh '{}' names vertex map {}", mesh.name, entry.vmap)))?;
         let values: &'a [f32] = vmap.get_entry(entry.index as usize).ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "Mesh '{}' names entry {} of vertex map '{}'",
             mesh.name, entry.index, vmap.name
           ))

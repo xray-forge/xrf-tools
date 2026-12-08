@@ -139,7 +139,7 @@ impl TypeScriptConfig {
   /// that cannot be read is an `XrfError::Io`, and one whose content is malformed an `XrfError::Invalid`.
   fn read(path: &Path) -> XrfResult<Self> {
     let source: String = fs::read_to_string(path).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!(
           "Failed to read TypeScript configuration '{}': {error}",
           format_path(path),
@@ -151,7 +151,7 @@ impl TypeScriptConfig {
     // A tsconfig is JSONC: TypeScript accepts comments and trailing commas, so strict JSON would
     // reject configurations the compiler itself reads.
     jsonc_parser::parse_to_serde_value(&source, &Default::default()).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Failed to parse TypeScript configuration '{}': {error}",
         format_path(path),
       ))

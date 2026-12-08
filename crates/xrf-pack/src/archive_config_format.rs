@@ -51,7 +51,7 @@ impl ArchiveConfigFormat {
     match XrayExtensionOf::of_path(path) {
       XrayExtensionOf::Known(XrayExtension::Ltx) => Ok(Self::Ltx),
       XrayExtensionOf::Known(XrayExtension::Json) => Ok(Self::Json),
-      XrayExtensionOf::None => Err(XrfError::new_invalid_error(format!(
+      XrayExtensionOf::None => Err(XrfError::invalid(format!(
         "Cannot read '{}' as a {subject} configuration: it has no extension, and the format is taken from one. Name \
          it '.{}' or '.{}'.",
         format_path(path),
@@ -59,7 +59,7 @@ impl ArchiveConfigFormat {
         XrayExtension::Json
       ))),
       // Every other spelling, whether or not the workspace models it: this serializes two of them.
-      other => Err(XrfError::new_invalid_error(format!(
+      other => Err(XrfError::invalid(format!(
         "Cannot read '{}' as a {subject} configuration: '.{}' is not a supported format. Name it '.{}' or '.{}'.",
         format_path(path),
         other.as_str().unwrap_or_default().to_ascii_lowercase(),

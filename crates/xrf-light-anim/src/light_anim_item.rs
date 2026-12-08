@@ -259,7 +259,7 @@ impl LightAnimItem {
   /// Returns an error for a frame count of zero, which the engine refuses.
   pub fn resize(&mut self, frame_count: u32) -> XrfResult {
     if frame_count == 0 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Light animation '{}' cannot have no frames",
         self.name
       )));
@@ -331,7 +331,7 @@ impl LightAnimItem {
 
   fn require_frame(&self, frame: i32) -> XrfResult {
     if i64::from(frame) > i64::from(self.frame_count) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Frame {frame} is past the {} frames of light animation '{}'",
         self.frame_count, self.name
       )));

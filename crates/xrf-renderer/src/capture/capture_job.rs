@@ -151,7 +151,7 @@ impl CaptureJob {
         Some(Ok(capture)) => match self.plan.shots.get(index).copied() {
           Some(shot) => self.send(CaptureEvent::Shot { shot, capture }),
           None => {
-            return self.stop(XrfError::new_internal_error(format!(
+            return self.stop(XrfError::internal(format!(
               "A capture read back shot {index} it never planned"
             )));
           }

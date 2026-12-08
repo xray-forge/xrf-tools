@@ -134,7 +134,7 @@ impl TranslationBuilder {
       // The file name alone names the target: the rest of a host path says where the source was, not where its
       // string table goes, and a parent component in it would carry the write out of the output directory.
       let name: &str = path.as_ref().file_name().and_then(OsStr::to_str).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Translation source '{}' has no file name to build to",
           format_path(path.as_ref())
         ))

@@ -102,7 +102,7 @@ impl AudioServer {
     let thread: JoinHandle<()> = thread::Builder::new()
       .name(String::from("xrf-audio-control"))
       .spawn(move || Self::run(control, &received))
-      .map_err(|error| XrfError::new_internal_error(format!("Could not start the audio control: {error}")))?;
+      .map_err(|error| XrfError::internal(format!("Could not start the audio control: {error}")))?;
 
     Ok(Self {
       shared: Arc::new(ServerShared {
@@ -157,7 +157,7 @@ impl AudioServer {
   pub fn describe_transport(&self, id: AudioTransportId) -> XrfResult<AudioTransportState> {
     self
       .ask(|answer| ControlRequest::DescribeTransport { id, answer })?
-      .ok_or_else(|| XrfError::new_internal_error(format!("No transport {id:?} is open")))
+      .ok_or_else(|| XrfError::internal(format!("No transport {id:?} is open")))
   }
 
   /// Sends the transport's state on the next tick whether or not it changed, for a watcher that has just come.
@@ -256,7 +256,7 @@ impl AudioServer {
   pub fn open_tap(&self, length: Duration) -> XrfResult<AudioTap> {
     self
       .ask(|answer| ControlRequest::OpenTap { length, answer })?
-      .map_err(|refusal| XrfError::new_internal_error(format!("The mix cannot be tapped: {refusal}")))
+      .map_err(|refusal| XrfError::internal(format!("The mix cannot be tapped: {refusal}")))
   }
 
   /// Closes every transport and ends the control thread, waiting for it; later requests are refused or dropped.
@@ -303,13 +303,13 @@ impl AudioServer {
     }
 
     answered.recv_timeout(Self::ANSWER_WAIT).map_err(|error| match error {
-      RecvTimeoutError::Timeout => XrfError::new_internal_error("The audio control did not answer in time"),
+      RecvTimeoutError::Timeout => XrfError::internal("The audio control did not answer in time"),
       RecvTimeoutError::Disconnected => Self::new_ended(),
     })
   }
 
   fn new_ended() -> XrfError {
-    XrfError::new_internal_error("The audio control has ended")
+    XrfError::internal("The audio control has ended")
   }
 }
 

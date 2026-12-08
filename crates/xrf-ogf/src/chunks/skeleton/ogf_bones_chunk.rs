@@ -26,7 +26,7 @@ impl ChunkReadWrite for OgfBonesChunk {
     }
 
     reader.assert_read("Expect all data to be read from ogf bones chunk")?;
-    XrfError::ensure_length(&bones, count as usize, "Expected correct count of bones to be read")?;
+    XrfError::ensure_length(&bones, count as usize, "Bones")?;
 
     Ok(Self { bones })
   }

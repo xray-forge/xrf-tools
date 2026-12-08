@@ -80,7 +80,7 @@ impl StartingGpu {
 
         state
       })
-      .map_err(|error| XrfError::new_internal_error(format!("The renderer's passes cannot be built: {error}")))?;
+      .map_err(|error| XrfError::internal(format!("The renderer's passes cannot be built: {error}")))?;
 
     Ok(Self {
       context,
@@ -119,11 +119,9 @@ impl StartingGpu {
       build,
       ..
     } = self;
-    let gpu: GpuState = build.join().unwrap_or_else(|_| {
-      Err(XrfError::new_internal_error(
-        "The renderer's passes panicked while built",
-      ))
-    })?;
+    let gpu: GpuState = build
+      .join()
+      .unwrap_or_else(|_| Err(XrfError::internal("The renderer's passes panicked while built")))?;
 
     Ok(RunningGpu {
       frame_span: FrameSpanTimer::new(&gpu.context.device, &gpu.context.queue),

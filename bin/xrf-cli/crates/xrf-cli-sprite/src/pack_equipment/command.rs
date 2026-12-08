@@ -77,7 +77,7 @@ impl GenericCommand for PackEquipmentCommand {
 
     if !source.is_dir() {
       return Err(
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Expected valid source folder containing DDS icons, got: {}",
           format_path(source)
         ))

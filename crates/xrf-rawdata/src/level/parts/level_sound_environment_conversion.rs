@@ -58,7 +58,7 @@ impl LevelSoundEnvironmentConversion {
     if !file.faces.len().is_multiple_of(Self::BOX_FACES.len())
       || file.vertices.len() != file.faces.len() / Self::BOX_FACES.len() * corner_count
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Sound environment mesh of {} vertices and {} faces is not whole boxes",
         file.vertices.len(),
         file.faces.len()
@@ -84,13 +84,13 @@ impl LevelSoundEnvironmentConversion {
         });
 
         if !in_layout {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Sound environment box {index} is not one the editor's export lays out"
           )));
         }
 
         let (Some(inner), Some(outer)) = (file.get_back_environment(first), file.get_front_environment(first)) else {
-          return Err(XrfError::new_invalid_error(format!(
+          return Err(XrfError::invalid(format!(
             "Sound environment box {index} names environments {} and {}, past the {} the file holds",
             first.back,
             first.front,
@@ -127,9 +127,9 @@ impl LevelSoundEnvironmentConversion {
     let mut bounds: Option<Aabb> = None;
 
     for volume in &part.objects {
-      let volume_bounds: Aabb = volume.get_bounds().ok_or_else(|| {
-        XrfError::new_invalid_error(format!("Sound environment '{}' has no shape", volume.object.name))
-      })?;
+      let volume_bounds: Aabb = volume
+        .get_bounds()
+        .ok_or_else(|| XrfError::invalid(format!("Sound environment '{}' has no shape", volume.object.name)))?;
 
       match &mut bounds {
         Some(bounds) => bounds.include_box(&volume_bounds),
@@ -141,7 +141,7 @@ impl LevelSoundEnvironmentConversion {
       }
 
       let matrix: Matrix4x4 = volume.get_box().ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Sound environment '{}' has no box to export",
           volume.object.name
         ))
@@ -285,7 +285,6 @@ impl LevelSoundEnvironmentConversion {
       environments.len() - 1
     });
 
-    u16::try_from(index)
-      .map_err(|_| XrfError::new_invalid_error(format!("Sound environments past {} cannot be named", u16::MAX)))
+    u16::try_from(index).map_err(|_| XrfError::invalid(format!("Sound environments past {} cannot be named", u16::MAX)))
   }
 }

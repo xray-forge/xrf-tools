@@ -91,13 +91,13 @@ impl ArchivePatchConfig {
   /// Rejects a missing input, a named but empty target, invalid logical prefixes, and invalid packing settings.
   pub(crate) fn validate_for_patching(&self) -> XrfResult<()> {
     if self.input.as_os_str().is_empty() {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "A patch is built against something and no input was given",
       ));
     }
 
     if self.target.as_ref().is_some_and(|target| target.as_os_str().is_empty()) {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "A target was named but is empty. Leave it out to compare the input against its own loose tree.",
       ));
     }

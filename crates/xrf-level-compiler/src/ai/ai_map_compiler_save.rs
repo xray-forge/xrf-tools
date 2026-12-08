@@ -25,11 +25,11 @@ impl AiMapCompiler {
   /// packed cell with their links renumbered (`CNodeRenumberer`).
   pub(crate) fn save(cell_size: f32, vertices: &[AiVertex], replaced: Option<&AiMap>) -> XrfResult<AiMapCompilation> {
     let bounds: Aabb = Aabb::from_points(vertices.iter().map(|vertex| vertex.position))
-      .ok_or_else(|| XrfError::new_invalid_error("Level AI-map holds no node to save"))?;
+      .ok_or_else(|| XrfError::invalid("Level AI-map holds no node to save"))?;
     let size_y: f32 = bounds.max.y - bounds.min.y + EPS_L;
     let grid: LevelAiGrid = LevelAiGrid::new(&bounds, cell_size)?;
     let count: u32 = u32::try_from(vertices.len())
-      .map_err(|_| XrfError::new_invalid_error("Level AI-map holds more nodes than a header counts"))?;
+      .map_err(|_| XrfError::invalid("Level AI-map holds more nodes than a header counts"))?;
     let compressed: Vec<LevelAiNode> = vertices
       .iter()
       .map(|vertex| {

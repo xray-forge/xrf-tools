@@ -42,7 +42,7 @@ impl LevelCformHeader {
   pub fn of(geometry: &LevelCformGeometry) -> XrfResult<Self> {
     let count = |count: usize, what: &str| -> XrfResult<u32> {
       u32::try_from(count)
-        .map_err(|_| XrfError::new_invalid_error(format!("A collision form holds {count} {what}, past 32-bit counts")))
+        .map_err(|_| XrfError::invalid(format!("A collision form holds {count} {what}, past 32-bit counts")))
     };
 
     Ok(Self {
@@ -50,7 +50,7 @@ impl LevelCformHeader {
       vertex_count: count(geometry.get_vertices().len(), "vertices")?,
       face_count: count(geometry.get_faces().len(), "faces")?,
       bounds: Aabb::from_points(geometry.get_vertices())
-        .ok_or_else(|| XrfError::new_invalid_error("A collision form of no vertex has no box"))?,
+        .ok_or_else(|| XrfError::invalid("A collision form of no vertex has no box"))?,
     })
   }
 }
@@ -91,7 +91,7 @@ impl LevelCformFile {
   /// Read level collision form file from provided path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level collision form file was not read: {}, error: {}",
         format_path(path.as_ref()),
         error
@@ -160,7 +160,7 @@ impl LevelCformFile {
     let counts: (usize, usize) = (geometry.get_vertices().len(), geometry.get_faces().len());
 
     if (self.header.vertex_count as usize, self.header.face_count as usize) != counts {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A collision form's header counts {} vertices and {} faces where it holds {} and {}",
         self.header.vertex_count, self.header.face_count, counts.0, counts.1
       )));

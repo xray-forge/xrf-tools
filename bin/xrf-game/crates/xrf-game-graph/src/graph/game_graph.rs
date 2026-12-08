@@ -31,7 +31,7 @@ impl GameGraph {
   /// allow.
   pub fn of_spawn(graphs: &SpawnGraphsChunk) -> XrfResult<Self> {
     if graphs.vertices.len() > usize::from(u16::MAX) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The game graph holds {} vertices, past the sixteen-bit ids that name them",
         graphs.vertices.len()
       )));
@@ -43,9 +43,9 @@ impl GameGraph {
     for (index, vertex) in graphs.vertices.iter().enumerate() {
       let vertex_edges: &[GraphEdge] = graphs
         .get_edges(vertex)
-        .ok_or_else(|| XrfError::new_invalid_error(format!("Game vertex {index}'s edges lie off the edge table")))?;
+        .ok_or_else(|| XrfError::invalid(format!("Game vertex {index}'s edges lie off the edge table")))?;
       let first_edge: u32 = u32::try_from(edges.len())
-        .map_err(|_| XrfError::new_invalid_error(String::from("The game graph holds more edges than a u32 counts")))?;
+        .map_err(|_| XrfError::invalid(String::from("The game graph holds more edges than a u32 counts")))?;
 
       edges.extend(vertex_edges.iter().map(|edge| GameEdge {
         to: GameVertexId(edge.game_vertex_id),

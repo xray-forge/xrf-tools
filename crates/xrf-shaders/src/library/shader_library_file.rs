@@ -19,7 +19,7 @@ impl ShaderLibraryFile {
 
   pub fn read_from_path<P: AsRef<Path>>(path: P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path.as_ref()).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Shader library was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -73,7 +73,7 @@ impl ShaderLibraryFile {
 
     for (expected, mut chunk) in (0u32..).zip(chunks) {
       if chunk.id != expected {
-        return Err(XrfError::new_invalid_error(if chunk.id < expected {
+        return Err(XrfError::invalid(if chunk.id < expected {
           format!(
             "Shader library repeats blender chunk {}, which the engine never loads",
             chunk.id
@@ -91,7 +91,7 @@ impl ShaderLibraryFile {
       chunk.assert_read("Expect all data to be read from shader blender")?;
 
       if library.contains_key(&blender.name) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Shader library contains duplicate blender '{}'",
           blender.name
         )));

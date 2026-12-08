@@ -87,7 +87,7 @@ impl XrayShader {
     L: XrayShaderSourceLoader,
   {
     let Some(source) = loader.load_source(path).map_err(XrayShaderLoadError::Read)? else {
-      return Err(XrayShaderLoadError::Missing(XrfError::new_not_found_error(format!(
+      return Err(XrayShaderLoadError::Missing(XrfError::not_found(format!(
         "Shader source was not found: {}",
         format_path(path)
       ))));
@@ -108,7 +108,7 @@ impl XrayShader {
     L: XrayShaderSourceLoader,
   {
     if active_paths.iter().any(|active_path| active_path == path) {
-      return Err(XrayShaderLoadError::Cycle(XrfError::new_invalid_error(format!(
+      return Err(XrayShaderLoadError::Cycle(XrfError::invalid(format!(
         "Shader include cycle reaches {}",
         format_path(path)
       ))));
@@ -152,7 +152,7 @@ impl XrayShader {
       }
     }
 
-    Err(XrayShaderLoadError::Missing(XrfError::new_not_found_error(format!(
+    Err(XrayShaderLoadError::Missing(XrfError::not_found(format!(
       "Shader {} includes missing file '{}' on line {}",
       format_path(source_path),
       import.path(),

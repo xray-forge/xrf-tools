@@ -76,20 +76,20 @@ impl LevelBuildLights {
     let name: &str = &light.object.name;
 
     if light.flags & (EditableLightObject::AFFECT_STATIC | EditableLightObject::AFFECT_DYNAMIC) == 0 {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Light '{name}' lights neither static nor dynamic geometry"
       )));
     }
 
     if light.kind != EditableLightObject::POINT {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Light '{name}' is of kind {}, and the build takes point lights alone",
         light.kind
       )));
     }
 
     let control: &str = controls.get(&light.control).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Invalid light control name: light '{name}' names control {}",
         light.control
       ))
@@ -149,7 +149,7 @@ impl LevelBuildLights {
       let reached: Vec<u16> = sectors.get_light_sectors(&base.position, base.range);
 
       if reached.is_empty() {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Light '{name}' is dynamic and reaches no sector"
         )));
       }

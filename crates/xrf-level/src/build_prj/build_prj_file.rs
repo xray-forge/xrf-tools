@@ -85,7 +85,7 @@ impl BuildPrjFile {
   /// Returns an error when the file cannot be opened, or is not a build project this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Build project was not read: {}, error: {error}",
         format_path(path.as_ref())
       ))
@@ -122,14 +122,14 @@ impl BuildPrjFile {
 
     for chunk in &chunks {
       if chunk.id > Self::SMOOTHING_GROUPS_CHUNK_ID {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Build project carries chunk {}, which no editor writes",
           chunk.id
         )));
       }
 
       if !ids.insert(chunk.id) {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Build project carries chunk {} twice, and a rewrite would keep only the first",
           chunk.id
         )));
@@ -139,7 +139,7 @@ impl BuildPrjFile {
     let version: u32 = ChunkReader::find_required_by_id(&chunks, Self::VERSION_CHUNK_ID)?.read_u32_payload()?;
 
     if !(Self::SOC_VERSION..=Self::CURRENT_VERSION).contains(&version) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Build project version {version} is not one an editor writes"
       )));
     }
@@ -247,7 +247,7 @@ impl BuildPrjFile {
       .iter()
       .find(|model| model.smoothing_groups.is_some() != Self::has_smoothing_groups(self.version))
     {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Multi-use model '{}' {} smoothing groups, which a version {} project {}",
         model.name,
         if model.smoothing_groups.is_some() {
@@ -329,7 +329,7 @@ impl BuildPrjFile {
     let size: u64 = chunk.read_bytes_remain();
 
     if !size.is_multiple_of(4) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Build project smoothing groups chunk of {size} bytes does not divide into words"
       )));
     }

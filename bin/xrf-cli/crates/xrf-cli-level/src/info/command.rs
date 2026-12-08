@@ -35,7 +35,7 @@ impl GenericCommand for InfoCommand {
     xrf_output::info!(output, "Read compiled level {}", assets.describe());
 
     let bundle: Vec<u8> = assets.read(LevelFile::FILE_NAME)?.ok_or_else(|| {
-      xrf_error::XrfError::new_not_found_error(format!(
+      xrf_error::XrfError::not_found(format!(
         "Level bundle was not found: {}",
         assets.describe_file(LevelFile::FILE_NAME)
       ))

@@ -66,7 +66,7 @@ impl PhysicsNetState {
     let packed: u8 = self.pack()?;
 
     if packed == 0 {
-      return Err(XrfError::new_invalid_error(
+      return Err(XrfError::invalid(
         "Physics state with no items, disabled and with both velocities packs into the byte of an absent state",
       ));
     }
@@ -77,7 +77,7 @@ impl PhysicsNetState {
   /// The count and mask packed into the opening byte, whatever they come to.
   pub(crate) fn pack(&self) -> XrfResult<u8> {
     if self.item_count > Self::MAX_ITEM_COUNT {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Physics state item count {} does not fit its five bits",
         self.item_count
       )));

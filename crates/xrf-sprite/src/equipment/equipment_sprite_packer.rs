@@ -166,7 +166,7 @@ impl EquipmentSpritePacker {
       return Ok(());
     }
 
-    Err(XrfError::new_invalid_error(format!(
+    Err(XrfError::invalid(format!(
       "Expected an icon to exist for each of the {} sections declaring inv_grid_* fields, found none for: {}",
       skipped_sections.len(),
       skipped_sections.join(", ")
@@ -268,7 +268,7 @@ impl EquipmentSpritePacker {
   /// The path a marker leads, which must follow the marker's separator.
   fn strip_marker<'a>(custom_path: &'a str, prefix: &str) -> XrfResult<&'a str> {
     custom_path.strip_prefix(prefix).ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Icon path '{custom_path}' names its root without the '{prefix}' that has to start it"
       ))
     })
@@ -277,7 +277,7 @@ impl EquipmentSpritePacker {
   /// The directory the config was read from, which an icon path without a gamedata root resolves against.
   fn get_config_directory<'a>(options: &'a EquipmentSpritePackOptions, custom_path: &str) -> XrfResult<&'a Path> {
     options.ltx.directory.as_deref().ok_or_else(|| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "Icon path '{custom_path}' is relative to the config, which was not read from a directory"
       ))
     })

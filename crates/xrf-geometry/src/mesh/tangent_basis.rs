@@ -403,7 +403,7 @@ impl TangentBasis {
           Some(number) => number,
           None => {
             let number: u32 = u32::try_from(ordered.len())
-              .map_err(|_| XrfError::new_invalid_error("A split outgrows 32-bit indices once its tangents split it"))?;
+              .map_err(|_| XrfError::invalid("A split outgrows 32-bit indices once its tangents split it"))?;
 
             renumbered[index] = Some(number);
             ordered.push(mesh.vertices[index].clone());

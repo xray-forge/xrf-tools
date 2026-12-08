@@ -85,7 +85,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     let size: u64 = self.read_bytes_remain();
 
     if !size.is_multiple_of(record_size) {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Unexpected {what} of {size} bytes, which does not divide into {record_size} byte records"
       )));
     }
@@ -159,7 +159,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   /// Refuse a read of more bytes than the chunk has left.
   fn assert_bytes_remain(&self, count: usize) -> XrfResult {
     if count as u64 > self.read_bytes_remain() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "Requested {count} bytes, but only {} remain in the chunk",
         self.read_bytes_remain()
       )));
@@ -171,7 +171,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   /// Hand the rest of the chunk to `visit` and move past it, as [`Self::read_with`] does.
   pub fn read_remaining_with<R>(&mut self, visit: impl FnOnce(&[u8]) -> R) -> XrfResult<R> {
     let count: usize = usize::try_from(self.read_bytes_remain())
-      .map_err(|_| XrfError::new_invalid_error("Chunk remainder is over the platform limit"))?;
+      .map_err(|_| XrfError::invalid("Chunk remainder is over the platform limit"))?;
 
     Ok(self.data.read_with(count, visit)?)
   }
@@ -215,7 +215,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
 
     for (index, mut child) in children.into_iter().enumerate() {
       if u64::from(child.id) != index as u64 {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Unexpected {what} chunk {} at position {index}, the editor numbers them from 0 without gaps",
           child.id
         )));

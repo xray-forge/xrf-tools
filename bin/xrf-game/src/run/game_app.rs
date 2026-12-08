@@ -90,6 +90,6 @@ impl GameApp {
   }
 
   fn create_platform_error(message: String) -> XrfError {
-    XrfError::new_io_error(message, ErrorKind::Other)
+    XrfError::io(message, ErrorKind::Other)
   }
 }

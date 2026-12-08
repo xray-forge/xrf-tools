@@ -99,7 +99,7 @@ impl OgfVertex {
     let links: &[OgfVertexLink] = &self.links;
 
     if links.is_empty() || links.len() > OgfVertexLinks::CAPACITY {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "A skinned vertex carries one to {} links, not {}",
         OgfVertexLinks::CAPACITY,
         links.len()

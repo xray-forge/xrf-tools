@@ -366,11 +366,11 @@ impl PhysicsWorld {
       .characters
       .get(&controller.0.to_raw())
       .copied()
-      .ok_or_else(|| XrfError::new_not_found_error("the world holds no such character"))
+      .ok_or_else(|| XrfError::not_found("the world holds no such character"))
   }
 
   fn create_error(error: impl fmt::Display) -> XrfError {
-    XrfError::new_internal_error(format!("physics: {error}"))
+    XrfError::internal(format!("physics: {error}"))
   }
 }
 

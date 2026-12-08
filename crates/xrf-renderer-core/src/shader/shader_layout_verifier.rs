@@ -23,7 +23,7 @@ impl ShaderLayoutVerifier {
       space.get_wgsl()
     );
     let module: naga::Module = naga::front::wgsl::parse_str(&source).map_err(|error| {
-      XrfError::new_invalid_error(format!(
+      XrfError::invalid(format!(
         "naga cannot parse `{name}`'s declaration: {}",
         error.emit_to_string(&source)
       ))
@@ -32,7 +32,7 @@ impl ShaderLayoutVerifier {
     naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all())
       .validate(&module)
       .map_err(|error| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "naga refuses `{name}` bound as {space:?}: {}",
           error.as_inner()
         ))
@@ -47,10 +47,10 @@ impl ShaderLayoutVerifier {
         }
         _ => None,
       })
-      .ok_or_else(|| XrfError::new_internal_error(format!("naga parsed no struct `{name}`")))?;
+      .ok_or_else(|| XrfError::internal(format!("naga parsed no struct `{name}`")))?;
 
     if members.len() != T::MEMBERS.len() {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "naga reads {} members of `{name}` where the derive has {}",
         members.len(),
         T::MEMBERS.len()
@@ -59,7 +59,7 @@ impl ShaderLayoutVerifier {
 
     for (parsed, member) in members.iter().zip(T::MEMBERS) {
       if parsed.name.as_deref() != Some(member.name) || u64::from(parsed.offset) != member.offset {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "naga places `{name}.{}` at {} where the derive places `{}` at {}",
           parsed.name.as_deref().unwrap_or("?"),
           parsed.offset,
@@ -70,7 +70,7 @@ impl ShaderLayoutVerifier {
     }
 
     if u64::from(span) != T::SIZE {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "naga makes `{name}` {span} bytes where the derive makes it {}",
         T::SIZE
       )));

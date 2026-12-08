@@ -32,7 +32,7 @@ impl LevelEnvModFile {
   /// Returns an error when the file cannot be opened, or is not a modifier list this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::new_not_found_error(format!(
+      XrfError::not_found(format!(
         "Level environment modifiers were not read: {}, error: {error}",
         format_path(path.as_ref())
       ))

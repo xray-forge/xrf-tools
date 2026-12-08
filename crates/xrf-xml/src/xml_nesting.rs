@@ -54,7 +54,7 @@ impl XmlNesting {
           depth += 1;
 
           if depth > limit {
-            return Err(XrfError::new_invalid_error(format!(
+            return Err(XrfError::invalid(format!(
               "Failed to parse XML: elements nest deeper than {limit} levels at line {}",
               bytes[..start].iter().filter(|byte| **byte == b'\n').count() + 1
             )));

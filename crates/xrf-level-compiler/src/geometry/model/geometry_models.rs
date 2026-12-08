@@ -93,7 +93,7 @@ impl GeometryModels {
       }
 
       let lod: &BuildPrjLod = project.lods.get(usize::from(model.lod)).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "Multi-use model {} names LOD {} of {}",
           model.name,
           model.lod,
@@ -222,12 +222,12 @@ impl GeometryModels {
       }
 
       let material = project.materials.get(usize::from(material_index)).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "A multi-use face names material {material_index}, which build.prj lacks"
         ))
       })?;
       let texture: &CompilerTexture = textures.get(usize::from(material.texture)).ok_or_else(|| {
-        XrfError::new_invalid_error(format!(
+        XrfError::invalid(format!(
           "build.prj material {material_index} names texture {}, which it does not hold",
           material.texture
         ))
@@ -236,7 +236,7 @@ impl GeometryModels {
         .render_shaders
         .get(usize::from(material.shader))
         .ok_or_else(|| {
-          XrfError::new_invalid_error(format!(
+          XrfError::invalid(format!(
             "build.prj material {material_index} names render shader {}, which it does not hold",
             material.shader
           ))
@@ -266,7 +266,7 @@ impl GeometryModels {
 
         visual
           .add_face(corners, &texel, GeometryFastPath::Left)
-          .map_err(|error| XrfError::new_invalid_error(format!("Multi-use model '{}': {error}", model.name)))?;
+          .map_err(|error| XrfError::invalid(format!("Multi-use model '{}': {error}", model.name)))?;
       }
 
       if shader.optimizes_uv() {

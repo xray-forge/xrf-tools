@@ -25,9 +25,7 @@ impl LtxProjectOpening {
   /// assembled.
   pub(crate) fn open(path: &Path, matches: &ArgMatches, output: &OutputOptions) -> XrfResult<LtxProject> {
     if !path.is_dir() {
-      return Err(XrfError::new_invalid_error(
-        "Expected the input to be a configs root directory",
-      ));
+      return Err(XrfError::invalid("Expected the input to be a configs root directory"));
     }
 
     let options: LtxProjectOptions = LtxProjectOptions {

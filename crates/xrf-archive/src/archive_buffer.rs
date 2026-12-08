@@ -8,7 +8,7 @@ pub(crate) fn new_archive_buffer(size: usize, what: &str) -> XrfResult<Vec<u8>> 
 
   buffer
     .try_reserve_exact(size)
-    .map_err(|error| XrfError::new_invalid_error(format!("cannot allocate {size} bytes for {what}: {error}")))?;
+    .map_err(|error| XrfError::invalid(format!("cannot allocate {size} bytes for {what}: {error}")))?;
   buffer.resize(size, 0u8);
 
   Ok(buffer)

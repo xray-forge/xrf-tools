@@ -35,7 +35,7 @@ impl GeneratedShaderFile {
       Ok(_) => {}
       Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
       Err(error) => {
-        return Err(XrfError::new_io_error(
+        return Err(XrfError::io(
           format!("Cannot read generated shader '{}': {error}", self.path.display()),
           error.kind(),
         ));
@@ -43,13 +43,12 @@ impl GeneratedShaderFile {
     }
 
     if let Some(parent) = self.path.parent() {
-      std::fs::create_dir_all(parent).map_err(|error| {
-        XrfError::new_io_error(format!("Cannot create '{}': {error}", parent.display()), error.kind())
-      })?;
+      std::fs::create_dir_all(parent)
+        .map_err(|error| XrfError::io(format!("Cannot create '{}': {error}", parent.display()), error.kind()))?;
     }
 
     std::fs::write(&self.path, contents).map_err(|error| {
-      XrfError::new_io_error(
+      XrfError::io(
         format!("Cannot write generated shader '{}': {error}", self.path.display()),
         error.kind(),
       )

@@ -28,7 +28,7 @@ impl LevelParticleConversion {
       .map(|(index, placement)| {
         let transform: EditableObjectTransform = EditableObjectTransform::from_matrix_as_saved(&placement.transform)
           .map_err(|error| {
-            XrfError::new_invalid_error(format!(
+            XrfError::invalid(format!(
               "Static particle {index} '{}' does not stand as an object: {error}",
               placement.effect
             ))

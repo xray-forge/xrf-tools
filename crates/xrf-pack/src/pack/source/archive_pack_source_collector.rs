@@ -200,7 +200,7 @@ impl ArchivePackSourceCollector {
     match fs::metadata(root) {
       Ok(_) => Ok(true),
       Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
-      Err(error) => Err(XrfError::new_io_error(
+      Err(error) => Err(XrfError::io(
         format!(
           "Failed to read packing source directory '{}': {error}",
           format_path(root)
@@ -218,8 +218,8 @@ impl ArchivePackSourceCollector {
 
     // The wrapper repeats the path it already named, so the failure itself is what carries here.
     match error.io_error() {
-      Some(cause) => XrfError::new_io_error(format!("Failed to read packing source '{path}': {cause}"), cause.kind()),
-      None => XrfError::new_invalid_error(format!("Failed to read packing source '{path}': {error}")),
+      Some(cause) => XrfError::io(format!("Failed to read packing source '{path}': {cause}"), cause.kind()),
+      None => XrfError::invalid(format!("Failed to read packing source '{path}': {error}")),
     }
   }
 

@@ -61,7 +61,7 @@ impl SpawnFile {
 
   /// Read spawn file from chunks.
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
-    XrfError::ensure_length(chunks, 5, "Unexpected chunks count in spawn file root, expected 5")?;
+    XrfError::ensure_length(chunks, 5, "Spawn file root chunks")?;
 
     let spawn_file: Self = Self {
       header: ChunkReader::find_required_by_id(chunks, SpawnHeaderChunk::CHUNK_ID)?.read_xr()?,
@@ -82,12 +82,12 @@ impl SpawnFile {
     XrfError::ensure_length(
       &self.alife_spawn.objects,
       self.header.objects_count as usize,
-      "Expected correct objects count",
+      "Spawn file objects",
     )?;
     XrfError::ensure_equal(
       self.header.levels_count,
       u32::from(self.graphs.header.levels_count),
-      "Expected correct levels count",
+      "Spawn header level count",
     )
   }
 
@@ -99,7 +99,7 @@ impl SpawnFile {
   /// Returns an error naming the first disagreement.
   pub fn assert_engine_agreement(&self) -> XrfResult {
     if self.header.graph_guid != self.graphs.header.guid {
-      return Err(XrfError::new_invalid_error(format!(
+      return Err(XrfError::invalid(format!(
         "The spawn names game graph {}, but holds graph {}",
         self.header.graph_guid, self.graphs.header.guid
       )));
@@ -429,7 +429,7 @@ mod tests {
       .expect_err("a header counting an object the file lacks")
       .to_string();
 
-    assert!(error.contains("Expected correct objects count"), "{error}");
+    assert!(error.contains("Spawn file objects: expected 1 items, found 0"), "{error}");
     assert!(bytes.is_empty());
   }
 

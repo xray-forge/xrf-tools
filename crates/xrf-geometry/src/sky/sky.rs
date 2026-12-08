@@ -42,7 +42,7 @@ impl Sky {
       2 => 4,
       3 => 7,
       _ => {
-        return Err(XrfError::new_invalid_error(format!(
+        return Err(XrfError::invalid(format!(
           "Sun quality {quality} is not one the build knows"
         )));
       }
