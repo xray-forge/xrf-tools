@@ -65,8 +65,8 @@ impl LightAnimFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when an animation cannot be read. A file carrying no version chunk reads as version 0, which
-  /// is what `ELightAnimLibrary::Load` does with one.
+  /// Returns an error when an animation cannot be read. A file carrying no version chunk reads as version 0, and one
+  /// carrying no animation list as holding none, which is what `ELightAnimLibrary::Load` does with either.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
@@ -75,7 +75,10 @@ impl LightAnimFile {
         Some(mut chunk) => chunk.read_u16()?,
         None => Self::BGR_VERSION,
       },
-      items: Self::read_items::<D>(&mut ChunkReader::find_required_by_id(&chunks, Self::ITEMS_CHUNK_ID)?)?,
+      items: match ChunkReader::find_optional_by_id(&chunks, Self::ITEMS_CHUNK_ID) {
+        Some(mut chunk) => Self::read_items::<D>(&mut chunk)?,
+        None => Vec::new(),
+      },
     })
   }
 

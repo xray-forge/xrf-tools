@@ -132,6 +132,19 @@ fn a_library_without_a_version_chunk_reads_as_the_oldest_one() -> XrfResult {
 }
 
 #[test]
+fn a_library_without_an_animation_list_reads_as_holding_none() -> XrfResult {
+  let file: LightAnimFile = LightAnimFile::read_from_bytes(chunk(
+    LightAnimFile::VERSION_CHUNK_ID,
+    &LightAnimFile::VERSION.to_le_bytes(),
+  )?)?;
+
+  assert_eq!(file.version, LightAnimFile::VERSION);
+  assert!(file.items.is_empty());
+
+  Ok(())
+}
+
+#[test]
 fn reads_a_key_before_frame_zero_as_the_engine_does() -> XrfResult {
   // `svet_01` in every shipped library keys frame -1, which an unsigned reading turns into the last frame there is.
   let original: Vec<u8> = library(
