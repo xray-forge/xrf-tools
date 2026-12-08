@@ -21,9 +21,30 @@ criterion = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-testing = { workspace = true }
 
-# Throughput of the character-at-a-time parser, which the profile put at 614ms of an 11,965ms Anomaly sweep.
+# One bench file per module area. `ltx` reads real configs beside the generated ones when `XRF_BENCH_CORPUS` names a
+# directory of them.
 [[bench]]
-name = "ltx_parsing"
+name = "binding"
+harness = false
+
+[[bench]]
+name = "condlist"
+harness = false
+
+[[bench]]
+name = "document"
+harness = false
+
+[[bench]]
+name = "ltx"
+harness = false
+
+[[bench]]
+name = "scheme"
+harness = false
+
+[[bench]]
+name = "syntax"
 harness = false
 
 [lints]

@@ -17,9 +17,15 @@ xrf-ltx = { workspace = true }
 xrf-profiler = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-testing = { workspace = true }
 xrf-vfs = { workspace = true }
+
+# Resolving a patched root in memory, so the figure is the dialect's walk and not the filesystem.
+[[bench]]
+name = "resolve"
+harness = false
 
 [lints]
 workspace = true
