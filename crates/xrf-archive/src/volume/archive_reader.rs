@@ -491,4 +491,26 @@ mod tests {
 
     assert_eq!(&*contents.entries[0].name, "configs\\system.ltx");
   }
+
+  #[test]
+  fn a_byte_left_after_the_last_row_is_an_error() {
+    // `CLocatorAPI::LoadArchive` reads rows until the table is empty, so a lone byte is the start of a row its two-byte
+    // size field runs past, and the load fails there.
+    let mut bytes: Vec<u8> = Vec::new();
+
+    name_table_chunk(&mut bytes, b"configs\\system.ltx");
+    bytes.push(0);
+
+    let size: u32 = u32::from_le_bytes(bytes[4..8].try_into().expect("four bytes")) + 1;
+
+    bytes[4..8].copy_from_slice(&size.to_le_bytes());
+
+    let path: PathBuf = volume("trailing_byte.db0", &bytes);
+    let error = ArchiveReader::from_path(&path)
+      .expect("reader opens")
+      .read_archive()
+      .expect_err("a byte past the last row");
+
+    assert!(error.to_string().contains("ends inside a row"), "got: {error}");
+  }
 }

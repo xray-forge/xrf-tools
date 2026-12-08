@@ -7,9 +7,7 @@ use xrf_lzhuf::LzhufDecoder;
 use xrf_text::XrayEncoding;
 
 use crate::volume::ArchiveFileDescriptor;
-use crate::volume::archive_constants::{
-  DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE, MAXIMUM_ENTRY_NAME_SIZE,
-};
+use crate::volume::archive_constants::{DESCRIPTOR_ROW_FIELDS_SIZE, MAXIMUM_ENTRY_NAME_SIZE};
 use crate::volume::name_table::archive_header_cipher::ArchiveHeaderCipher;
 use crate::volume::name_table::archive_name_table_coding::ArchiveNameTableCoding;
 
@@ -83,8 +81,9 @@ impl ArchiveNameTable {
     let mut rest: &[u8] = table;
     let mut entries: Vec<ArchiveFileDescriptor> = Vec::new();
 
-    // Fewer bytes than a row's size field end the table, as an end of file did for a reader of it.
-    while rest.len() >= usize::from(DESCRIPTOR_ROW_SIZE_FIELD_SIZE) {
+    // Rows until nothing is left, as `CLocatorAPI::LoadArchive` reads them: a byte or more short of a whole row is a row
+    // cut off, refused rather than taken for the table's end.
+    while !rest.is_empty() {
       let header_size: u16 = u16::from_le_bytes(Self::take(&mut rest)?);
       let size_real: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
       let size_compressed: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
