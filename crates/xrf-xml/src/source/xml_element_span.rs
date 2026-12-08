@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::ops::Range;
 
 use xrf_error::XrfResult;
@@ -59,8 +60,8 @@ impl XmlElementSpan {
         .filter(roxmltree::Node::is_text)
         .map(
           |child| match Self::find_changed_source(input, parsable, child.range()) {
-            Some(raw) => XmlUnescape::text(raw),
-            None => child.text().unwrap_or_default().to_owned(),
+            Some(raw) => Cow::Owned(XmlUnescape::text(raw)),
+            None => Cow::Borrowed(child.text().unwrap_or_default()),
           },
         )
         .collect(),
@@ -135,6 +136,11 @@ impl XmlElementSpan {
   /// `None` for every node of a document that parsed as written, and for every node of a repaired one the repair left
   /// alone, so those keep exactly the values the parser resolved.
   fn find_changed_source<'a>(input: &'a str, parsable: &str, range: Range<usize>) -> Option<&'a str> {
+    // A document that parsed as written is its own parsable copy, so nothing in it changed.
+    if std::ptr::eq(input, parsable) {
+      return None;
+    }
+
     let raw: &'a str = input.get(range.clone())?;
 
     (parsable.get(range) != Some(raw)).then_some(raw)

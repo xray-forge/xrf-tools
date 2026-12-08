@@ -2,16 +2,13 @@
 /// share.
 ///
 /// The scanners read undecoded or not-yet-parsable bytes (the declaration deciding the encoding, the include lines, the
-/// nesting bound, the repaired copy), so they match these by hand rather than through the parser.
+/// repaired copy), so they match these by hand rather than through the parser.
 pub(crate) struct XmlMarkup;
 
 impl XmlMarkup {
   pub(crate) const UTF8_BYTE_ORDER_MARK: &'static [u8] = &[0xEF, 0xBB, 0xBF];
   pub(crate) const COMMENT_START: &'static [u8] = b"<!--";
   pub(crate) const COMMENT_END: &'static [u8] = b"-->";
-  pub(crate) const CDATA_START: &'static [u8] = b"<![CDATA[";
-  pub(crate) const CDATA_END: &'static [u8] = b"]]>";
-  pub(crate) const INSTRUCTION_START: &'static [u8] = b"<?";
   /// The end of a processing instruction, the XML declaration's too.
   pub(crate) const INSTRUCTION_END: &'static [u8] = b"?>";
   pub(crate) const DECLARATION_START: &'static [u8] = b"<?xml";

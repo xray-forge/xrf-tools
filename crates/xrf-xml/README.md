@@ -20,8 +20,9 @@ Both:
 - are not complete enough to re-serialize an existing document;
 - refuse elements nested deeper than `XmlParseOptions::MAX_DEPTH` (32; shipped game data nests eight at most).
 
-The depth is measured on the text before parsing, because the parser and both trees recurse once per level; a deeper
-document would otherwise overflow the stack and abort the process instead of failing to parse.
+The depth is measured on the parser's own tree, which it builds without recursing, before either tree is built: both
+trees recurse once per level, so a deeper document would otherwise overflow the stack and abort the process instead of
+failing to parse.
 
 ## Read XML
 
@@ -48,8 +49,8 @@ Navigation:
 - On an element of either tree, `children_named` visits direct children; `descendants` and `descendants_named` exclude
   the element itself.
 
-DTDs are disabled by default; `XmlParseOptions::allow_dtd` enables them. The nesting limit does not apply inside an
-entity a DTD declares: its elements nest as the parser expands them.
+DTDs are disabled by default; `XmlParseOptions::allow_dtd` enables them. The nesting limit counts the elements a DTD's
+entities expand as well.
 
 ### Encodings
 
