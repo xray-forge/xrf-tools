@@ -22,8 +22,25 @@ typescript-bindings = ["specta"]
 fixtures = []
 
 [dev-dependencies]
+criterion = { workspace = true }
 serde_json = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Normalising, the AI node's compressed normal and packed height, and the LTX text form: per-vertex and per-node math
+# of the level compiler and the AI map readers.
+[[bench]]
+name = "vectors"
+harness = false
+
+# Matrix and affine products, inverses and rotations, and boxes grown, merged and placed.
+[[bench]]
+name = "transforms"
+harness = false
+
+# The stored types read and written through a chunk, one at a time and as a record array.
+[[bench]]
+name = "stored"
+harness = false
 
 [lints]
 workspace = true
