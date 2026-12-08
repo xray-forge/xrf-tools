@@ -9,6 +9,7 @@ use xrf_visual::{LightAnimatorDescription, LightDescription, LightSource, LightV
 use crate::camera::camera_frustum::CameraFrustum;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::host::render_asset_source::RenderAssetSource;
@@ -384,16 +385,16 @@ impl LevelLights {
     self.shadows.finish(scheduler);
   }
 
-  /// Readies the faces `scheduler` granted, which `add_shadow_passes` then draws before the lights read them; then
-  /// opens the next frame's asking.
+  /// Readies the faces `scheduler` granted, each a view of `culls`, the recording view's shadow culls, which
+  /// `add_shadow_passes` then draws before the lights read them; then opens the next frame's asking.
   pub(crate) fn commit_shadows(
     &mut self,
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &TimeSliceScheduler,
+    granted: (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
-    self.shadows.prepare(device, encoder, frame, scheduler);
+    self.shadows.prepare(device, encoder, frame, granted);
     self.shadows.begin();
   }
 

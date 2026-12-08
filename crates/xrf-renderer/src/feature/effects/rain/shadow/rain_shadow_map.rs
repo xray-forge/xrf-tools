@@ -6,6 +6,7 @@ use crate::feature::effects::rain::shadow::rain_shadow_textures::RainShadowTextu
 use crate::feature::scene::pyramid::cover_pyramid::CoverPyramid;
 use crate::feature::scene::pyramid::cover_pyramid_depth_parameters::CoverPyramidDepthParameters;
 use crate::feature::scene::pyramid::cover_pyramid_level_parameters::CoverPyramidLevelParameters;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
@@ -44,15 +45,14 @@ impl RainShadowMap {
     self.map.offer(frame, scheduler);
   }
 
-  /// Readies the draw `scheduler` granted; `encoder` takes what readying it writes.
+  /// Readies the draw `scheduler` granted, its regions views of `culls`; `encoder` takes what readying it writes.
   pub(crate) fn commit(
     &mut self,
-    device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &TimeSliceScheduler,
+    granted: (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
-    self.map.commit(device, encoder, frame, scheduler);
+    self.map.commit(encoder, frame, granted);
   }
 
   /// Forgets that this frame drew it, where its frame was not submitted.

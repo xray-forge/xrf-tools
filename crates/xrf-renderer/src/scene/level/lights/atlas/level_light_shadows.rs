@@ -5,7 +5,6 @@ use xrf_visual::LightDescription;
 use crate::contract::report::frame::render_pool_use::RenderPoolUse;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
-use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_MIN_SIZE;
@@ -22,11 +21,12 @@ mod level_light_shadows_asks;
 mod level_light_shadows_faces;
 mod level_light_shadows_record;
 
-/// Shadow faces offered at most in one frame, each a view of its own of their one cull.
+/// Shadow faces offered at most in one frame, each a view of its own of the recording view's shadow culls.
 const FACE_BUDGET: usize = SHADOW_CULL_VIEWS;
 
-/// The passes that draw a frame's faces, as the timer names them.
-static FACE_PASSES: [&str; 3] = ["light shadow cull", "light shadows", "light shadow static"];
+/// The passes that draw a frame's faces, as the timer names them; the view's shadow cull culls them with its other
+/// views.
+static FACE_PASSES: [&str; 2] = ["light shadows", "light shadow static"];
 
 /// Which of a light's two sets a face is of: the one it lights with, or the one drawn at another size to take its place.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -67,10 +67,12 @@ struct FaceOffer {
   ticket: TimeSliceTicket,
 }
 
-/// A face this frame draws: its slot, its square, how it is drawn and the drawable kinds whose casters go over it.
+/// A face this frame draws: its camera of `views`, its slot of the view's shadow culls, its square, how it is drawn and
+/// the drawable kinds whose casters go over it.
 #[derive(Clone, Copy, Debug)]
 struct FaceDue {
-  slot: usize,
+  view: usize,
+  slot: u32,
   tile: ShadowTile,
   draw: FaceDraw,
   casting: DrawableKinds,
@@ -143,10 +145,8 @@ pub(crate) struct LevelLightShadows {
   due: Vec<FaceDue>,
   /// The lights whose faces this frame draws, by their light and square.
   drawn: Vec<FaceDrawn>,
-  /// A face's camera, a slot each.
+  /// A face's camera, one for each face this frame draws.
   views: Vec<ViewBinding>,
-  /// Every face's cull this frame, by its slot.
-  culls: ShadowCulls,
 }
 
 impl LevelLightShadows {
@@ -177,7 +177,6 @@ impl LevelLightShadows {
       views: (0..FACE_BUDGET)
         .map(|_| ViewBinding::new(device, view_layout))
         .collect(),
-      culls: ShadowCulls::new(device, ["light shadow lists", "light shadow draw arguments"]),
     }
   }
 

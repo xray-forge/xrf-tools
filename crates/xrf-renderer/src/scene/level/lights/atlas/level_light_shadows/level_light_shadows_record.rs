@@ -4,7 +4,6 @@ use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::lighting::shadows::shadow_tile_restore_parameters::ShadowTileRestoreParameters;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
-use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
 use crate::frame::static_scene_handles::StaticSceneHandles;
@@ -15,21 +14,17 @@ use crate::scene::level::lights::atlas::level_light_shadows::{
 use crate::scene::level::view::record::view_record::ViewRecord;
 
 impl LevelLightShadows {
-  /// Declares the faces this frame's `prepare` readied: every face culled into its slot in one compute pass, then every
+  /// Declares the faces this frame's `prepare` readied, each from its slot of the recording view's shadow culls: every
   /// face drawn into its square in one render pass, what the drawable `kinds` cast over those whose light casts from
   /// them.
   pub(crate) fn add_passes<'a>(
     &'a self,
-    GraphDeclaration {
-      graph,
-      bindings,
-      runtime,
-    }: GraphDeclaration<'_, 'a>,
+    GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
     ViewRecord {
       passes,
       textures,
       statics,
-      cull: params,
+      shadow_culls: culled,
       ..
     }: ViewRecord<'a>,
     kinds: &[DrawableKindRef<'a>],
@@ -40,14 +35,8 @@ impl LevelLightShadows {
 
     let scene: &StaticSceneHandles = &statics;
     let atlas: GraphTexture = bindings.import_view(&mut *graph, "light shadow atlas", atlas);
-    // todo: cast the movable objects into the faces, which this cull leaves out since a face is kept until what it
-    // casts from changes; a lamp's shadow misses them until they are its casters too.
-    let culled: ShadowCullHandles = self.culls.add_cull_pass(
-      GraphDeclaration::new(&mut *graph, &mut *bindings, runtime),
-      scene,
-      (&passes.scene.cull, params),
-      FACE_PASSES[0],
-    );
+    // todo: cast the movable objects into the faces, which the shadow cull leaves out since a face is kept until what
+    // it casts from changes; a lamp's shadow misses them until they are its casters too.
     let args: GraphBuffer = culled.args;
     // The kinds this frame's record brought, which a face draws only those of.
     let present: DrawableKinds = kinds.iter().map(DrawableKindRef::get_kind).collect();
@@ -60,7 +49,7 @@ impl LevelLightShadows {
           casting: due.casting.intersect(present),
           ..*due
         },
-        layouts: self.culls.get_layout_draws(scene, culled, due.slot as u32),
+        layouts: culled.get_layout_draws(scene, due.slot),
       })
       .collect();
     // What stands still of the faces whose static tiles are stale, into those tiles, before any tile is restored.
@@ -79,7 +68,7 @@ impl LevelLightShadows {
         .iter()
         .fold(
           graph
-            .add_raster_pass(FACE_PASSES[2])
+            .add_raster_pass(FACE_PASSES[1])
             .depth(GraphDepthAttachment::new(restore.static_atlas, wgpu::LoadOp::Load))
             .buffer(args, GraphBufferAccess::Indirect),
           |builder, slot| StaticDraws::declare_layouts(builder, &slot.layouts),
@@ -92,10 +81,10 @@ impl LevelLightShadows {
               context,
               due.tile.get_region(),
               None,
-              StaticLayoutBindings::new(&self.views[due.slot], layouts, textures),
+              StaticLayoutBindings::new(&self.views[due.view], layouts, textures),
               IndirectArgs {
                 buffer: args,
-                offset: self.culls.get_args_offset(due.slot as u32),
+                offset: culled.get_args_offset(due.slot),
               },
               ShadowCasters::Static,
             );
@@ -115,7 +104,7 @@ impl LevelLightShadows {
       .collect();
     let builder = slots.iter().fold(
       graph
-        .add_raster_pass(FACE_PASSES[1])
+        .add_raster_pass(FACE_PASSES[0])
         .depth(GraphDepthAttachment::new(atlas, wgpu::LoadOp::Load))
         .buffer(args, GraphBufferAccess::Indirect),
       |builder, slot| StaticDraws::declare_layouts(builder, &slot.layouts),
@@ -140,16 +129,16 @@ impl LevelLightShadows {
           context,
           due.tile.get_region(),
           restored,
-          StaticLayoutBindings::new(&self.views[due.slot], layouts, textures),
+          StaticLayoutBindings::new(&self.views[due.view], layouts, textures),
           IndirectArgs {
             buffer: args,
-            offset: self.culls.get_args_offset(due.slot as u32),
+            offset: culled.get_args_offset(due.slot),
           },
           casters,
         );
 
         for kind in drawing.iter().filter(|kind| due.casting.has(kind.get_kind())) {
-          kind.record_shadow(context, &self.views[due.slot]);
+          kind.record_shadow(context, &self.views[due.view]);
         }
       }
     });

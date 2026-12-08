@@ -12,6 +12,7 @@ use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
+use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
@@ -148,6 +149,9 @@ fn draw_views(
   });
   let mut runtime: GraphRuntime = GraphRuntime::new(device, queue);
 
+  // No shadow view is culled: the camera's passes alone.
+  let shadow_culls: ShadowCulls = ShadowCulls::new(device);
+
   {
     let mut graph: FrameGraph<'_> = FrameGraph::new();
     let mut bindings: GraphBindings<'_> = GraphBindings::new();
@@ -169,6 +173,7 @@ fn draw_views(
         &view.targets.light,
       );
       let none = bindings.import_view(&mut graph, "static culls test none", &view.targets.light);
+      let shadow_handles: ShadowCullHandles = shadow_culls.import(&mut graph, &mut bindings);
       let lit: LightingHandles<'_> = LightingHandles {
         lighting: runtime.push_uniform(&bytemuck::Zeroable::zeroed()),
         exposure: bindings.import_buffer(&mut graph, "static culls test exposure", &exposure),
@@ -191,6 +196,7 @@ fn draw_views(
           handles,
           statics,
           cull: view.statics.get_cull(),
+          shadow_culls: shadow_handles,
           lit,
           unlit: none,
           untraced: none,
@@ -259,10 +265,7 @@ fn cull_shadows(
   scene.prepare_draws(device, queue, &mut encoder);
 
   let scene: &StaticScene = scene;
-  let mut culls: ShadowCulls = ShadowCulls::new(
-    device,
-    ["static culls test shadow lists", "static culls test shadow arguments"],
-  );
+  let mut culls: ShadowCulls = ShadowCulls::new(device);
   let rect: RenderRect = RenderRect {
     x: 0,
     y: 0,
@@ -300,12 +303,13 @@ fn cull_shadows(
       )
       .expect("the view's pyramid is made");
     let params: &StaticCullUniform = first.statics.get_cull();
+    let handles: ShadowCullHandles = culls.import(&mut graph, &mut bindings);
 
     culls.add_cull_pass(
       GraphDeclaration::new(&mut graph, &mut bindings, &mut runtime),
       &statics,
+      handles,
       (&passes.scene.cull, params),
-      "static culls test shadow cull",
     );
 
     let commands: Vec<wgpu::CommandBuffer> = graph

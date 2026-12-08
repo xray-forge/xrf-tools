@@ -329,6 +329,7 @@ impl SceneView {
       handles,
       statics,
       cull: self.features.statics.get_cull(),
+      shadow_culls: self.features.shadow_culls.import(&mut *graph, &mut *bindings),
       lit: self.import_lighting(GraphDeclaration::new(graph, bindings, runtime), passes),
       unlit: bindings.import_view(&mut *graph, "indirect light none", passes.lighting.vbao.get_dark()),
       untraced: bindings.import_view(

@@ -8,7 +8,7 @@ use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 /// Shared starting state for every cull of a static scene: each draw list's region of the visible list, and the
 /// templates a cull's draw and late arguments are reset from.
 ///
-/// Each cull (`StaticViewCull`, an owner's `ShadowCulls`) writes its own lists and arguments.
+/// Each cull (`StaticViewCull`, a view's `ShadowCulls`) writes its own lists and arguments.
 pub(crate) struct StaticCullScratch {
   pub regions: wgpu::Buffer,
   /// Initial draw arguments of every batch, copied into a cull's own before it runs.

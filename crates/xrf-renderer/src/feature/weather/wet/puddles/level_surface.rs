@@ -1,6 +1,7 @@
 use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_core::{GraphDeclaration, GraphTexture, UniformBinding};
 
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 use crate::feature::weather::wet::puddles::lowest_heights_parameters::LowestHeightsParameters;
@@ -93,16 +94,15 @@ impl LevelSurface {
     }
   }
 
-  /// Readies the draws `scheduler` granted; `encoder` takes what readying them writes.
+  /// Readies the draws `scheduler` granted, their regions views of `culls`; `encoder` takes what readying them writes.
   pub(crate) fn commit(
     &mut self,
-    device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &TimeSliceScheduler,
+    (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
-    self.map.commit(device, encoder, frame, scheduler);
-    self.water.commit(device, encoder, frame, scheduler);
+    self.map.commit(encoder, frame, (scheduler, &mut *culls));
+    self.water.commit(encoder, frame, (scheduler, culls));
   }
 
   /// Forgets what this frame drew, where its frame was not submitted: drawn again, and the sites placed again.

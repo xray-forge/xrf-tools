@@ -13,6 +13,7 @@ use crate::feature::page::overlays_feature::OverlaysFeature;
 use crate::feature::page::pick_feature::PickFeature;
 use crate::feature::scene::drawable::movable::movable_view::MovableView;
 use crate::feature::scene::grass::grass_view::GrassView;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::scene::wind::wind_feature::WindFeature;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
@@ -31,6 +32,8 @@ use crate::feature::weather::wet::wet_feature::WetFeature;
 /// its own: the sun's shadows, the rain shadow map and the level's surface seen from overhead, and the level around the
 /// camera as a cube. The units drawing in one part alone are its stages' (`ViewStages`).
 pub(crate) struct SceneFeatures {
+  /// Every view its shadows and kept maps cull the static scene for this frame, culled in one pass.
+  pub shadow_culls: ShadowCulls,
   pub shadows: LevelShadows,
   /// The rain shadow map, while it rains or the surfaces are wet.
   pub rain_shadow_map: Option<RainShadowMap>,
@@ -74,6 +77,7 @@ impl SceneFeatures {
   /// The units of a view whose views bind by `view_layout`.
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
+      shadow_culls: ShadowCulls::new(device),
       shadows: LevelShadows::default(),
       rain_shadow_map: None,
       level_surface: None,
@@ -126,4 +130,5 @@ view_units!(SceneFeatures {
   present,
   shadows,
   reflection_probe,
+  shadow_culls,
 });

@@ -10,7 +10,6 @@ use crate::feature::lighting::shadows::level_shadows::{
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::lighting::shadows::shadow_tile_restore_parameters::ShadowTileRestoreParameters;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
-use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
@@ -41,35 +40,25 @@ struct CascadeTextures {
 }
 
 impl LevelShadows {
-  /// Declares the cascades due this frame and the bands drawn ahead: every one culled into its range of the shared lists
-  /// in one dispatch a phase, then each cascade drawn into its layer of the maps, whole or over its static layer's copy
-  /// with what of the drawable `kinds` moves over those it lands in, and each band into its cascade's hidden static
-  /// layer.
+  /// Declares the cascades due this frame and the bands drawn ahead, each from its slot of the view's shadow culls: each
+  /// cascade drawn into its layer of the maps, whole or over its static layer's copy with what of the drawable `kinds`
+  /// moves over those it lands in, and each band into its cascade's hidden static layer.
   pub(crate) fn add_passes<'a>(
     &'a self,
-    GraphDeclaration {
-      graph,
-      bindings,
-      runtime,
-    }: GraphDeclaration<'_, 'a>,
+    GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
     kinds: &[DrawableKindRef<'a>],
   ) {
     let ViewRecord {
-      passes,
       statics: scene,
-      cull: params,
+      shadow_culls: culled,
       lit,
       ..
     } = record;
 
-    let Some(culls) = self
-      .culls
-      .as_ref()
-      .filter(|_| !self.due.is_empty() || !self.bands.is_empty())
-    else {
+    if self.due.is_empty() && self.bands.is_empty() {
       return;
-    };
+    }
 
     let textures: CascadeTextures = CascadeTextures {
       maps: lit.sun_maps.cascades,
@@ -82,21 +71,16 @@ impl LevelShadows {
         .as_ref()
         .map(|kept| bindings.import_view(&mut *graph, "sun kept shadow maps", &kept.view)),
     };
-    let culled: ShadowCullHandles = culls.add_cull_pass(
-      GraphDeclaration::new(&mut *graph, &mut *bindings, runtime),
-      &scene,
-      (&passes.scene.cull, params),
-      "sun shadow cull",
-    );
-    // A kept layer's copy draws nothing, so the first slot's ranges it is given are never read.
+    // A kept layer's copy draws nothing, so it is given the camera's lists, never read.
     let handles = |view: &'a ViewBinding, slot: Option<u32>| -> CutHandles<'a> {
-      let slot: u32 = slot.unwrap_or(0);
-
       CutHandles {
         view,
         args: culled.args,
-        args_offset: culls.get_args_offset(slot),
-        layouts: culls.get_layout_draws(&scene, culled, slot),
+        args_offset: slot.map_or(0, |slot| culled.get_args_offset(slot)),
+        layouts: slot.map_or_else(
+          || scene.get_camera_draws().layouts,
+          |slot| culled.get_layout_draws(&scene, slot),
+        ),
       }
     };
     let due: Vec<(usize, CascadeDraw, CutHandles<'a>)> = self
@@ -153,7 +137,7 @@ impl LevelShadows {
       .record(move |context| {
         let args: &wgpu::Buffer = context.get_buffer(args);
 
-        passes.lighting.shadow.record_tile(
+        record.passes.lighting.shadow.record_tile(
           context,
           Self::get_slices_region((band, band + 1), BANDS, resolution),
           None,

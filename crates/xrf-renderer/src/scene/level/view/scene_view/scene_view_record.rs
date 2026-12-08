@@ -202,9 +202,9 @@ impl SceneView {
     kinds
   }
 
-  /// The shadows' group: the sun's cascades with what the drawable `kinds` cast, the rain shadow map while it rains or
-  /// the surfaces are wet, the level's surface the puddled wetting places its puddles by, and the lamps' faces where
-  /// this view draws the scene's first (as `frame` notes).
+  /// The shadows' group: the cull of every shadow view, then the sun's cascades with what the drawable `kinds` cast, the
+  /// rain shadow map while it rains or the surfaces are wet, the level's surface the puddled wetting places its puddles
+  /// by, and the lamps' faces where this view draws the scene's first (as `frame` notes).
   pub(super) fn record_shadows<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -217,6 +217,14 @@ impl SceneView {
     kinds: &[DrawableKindReadied<'a>],
     frame: &ReadiedFrame,
   ) -> ShadowsRecorded {
+    // Every shadow view's cull, before any of them draws.
+    self.features.shadow_culls.add_cull_pass(
+      GraphDeclaration::new(graph, bindings, runtime),
+      &record.statics,
+      record.shadow_culls,
+      (&record.passes.scene.cull, record.cull),
+    );
+
     let casters: Vec<DrawableKindRef<'a>> = kinds
       .iter()
       .filter_map(|kind| kind.get_shadow_casters(GraphDeclaration::new(graph, bindings, runtime), record))

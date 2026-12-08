@@ -11,7 +11,6 @@ use crate::contract::feature::tracing::render_reflection_probe_resolution::Rende
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::static_shadow_pass::StaticShadowPass;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
-use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindings;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
@@ -42,8 +41,8 @@ pub(crate) struct ReflectionProbeCube {
   /// The camera a face is drawn whole and lit by, and the one a band is drawn by.
   face_view: ViewBinding,
   band_view: ViewBinding,
-  /// The cull of this frame's draw, a face whole or a band, its one view.
-  culls: ShadowCulls,
+  /// The slot of the view's shadow culls this frame's draw is culled into, a face whole or a band, where one is.
+  slot: Option<u32>,
   /// The faces' G-buffers, while the cube is in use.
   faces: Option<ReflectionProbeFaces>,
   /// The face this frame lights, or last lit, and the sun's direction for it.
@@ -69,13 +68,10 @@ pub(crate) struct ReflectionProbeCube {
   offer: Option<(TimeSliceTicket, CubeOffer)>,
 }
 
-/// The passes that draw a face whole, a band of one, and that light one again, as the timer names them.
-static DRAW_PASSES: [&str; 3] = [
-  ReflectionProbePass::CULL_PASS,
-  ReflectionProbePass::DRAW_PASS,
-  ReflectionProbePass::RESOLVE_PASS,
-];
-static BAND_PASSES: [&str; 2] = ["reflection_probe band cull", "reflection_probe band"];
+/// The passes that draw a face whole, a band of one, and that light one again, as the timer names them; the view's
+/// shadow cull culls them with its other views.
+static DRAW_PASSES: [&str; 2] = [ReflectionProbePass::DRAW_PASS, ReflectionProbePass::RESOLVE_PASS];
+static BAND_PASSES: [&str; 1] = ["reflection_probe band"];
 static LIGHT_PASSES: [&str; 1] = [ReflectionProbePass::RESOLVE_PASS];
 
 /// Where a face was drawn from: the camera, what the scene held and its size; and the sun's direction and the frame it
@@ -136,7 +132,7 @@ impl ReflectionProbeCube {
     Self {
       face_view: ViewBinding::new(device, view_layout),
       band_view: ViewBinding::new(device, view_layout),
-      culls: ShadowCulls::new(device, ["reflection_probe lists", "reflection_probe draw arguments"]),
+      slot: None,
       faces: None,
       face: 5,
       to_sun: Vec3::Y,
@@ -162,18 +158,18 @@ impl ReflectionProbeCube {
     (size * Self::DRAWN_OVER).min(Self::DRAWN_MOST).max(size)
   }
 
-  /// Draws no face this frame: nothing reads the cube. Its faces, their G-buffers and its cull's lists go, since the
-  /// prefilter fills their mip with the sky meanwhile.
+  /// Draws no face this frame: nothing reads the cube. Its faces and their G-buffers go, since the prefilter fills their
+  /// mip with the sky meanwhile.
   pub(crate) fn rest(&mut self) {
     self.is_due = false;
     self.band_due = None;
+    self.slot = None;
     self.offer = None;
     self.is_redrawn = false;
     self.is_active = false;
     self.drawn = [None; 6];
     self.redraw = None;
     self.faces = None;
-    self.culls.release();
   }
 
   /// Offers `scheduler` this frame's face, if one is due: a face drawn again band by band and now whole first, lit from
@@ -323,15 +319,14 @@ impl ReflectionProbeCube {
   /// more. `encoder` takes what readying it writes.
   pub(crate) fn commit(
     &mut self,
-    device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
     probe: RenderReflectionProbeResolution,
-    scheduler: &TimeSliceScheduler,
+    (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
     let scene = frame.scene;
 
-    self.culls.begin(scene.cull.get_list_bytes());
+    self.slot = None;
 
     let Some((ticket, offer)) = self.offer.take() else {
       return;
@@ -370,10 +365,7 @@ impl ReflectionProbeCube {
           frame.switches,
         );
 
-        self
-          .culls
-          .add(encoder, &scene.cull, &camera.planes, ShadowCull::Cascade);
-        self.culls.reserve(device);
+        self.slot = Some(culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::Cascade));
         self.band_view.write(encoder, &camera);
         self.band_due = Some(redraw.bands);
         redraw.bands += 1;
@@ -402,10 +394,7 @@ impl ReflectionProbeCube {
         );
 
         if is_redrawn {
-          self
-            .culls
-            .add(encoder, &scene.cull, &camera.planes, ShadowCull::Cascade);
-          self.culls.reserve(device);
+          self.slot = Some(culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::Cascade));
         }
 
         self.face_view.write(encoder, &camera);
@@ -509,7 +498,7 @@ impl ReflectionProbeCube {
         GraphDeclaration::new(graph, bindings, runtime),
         record,
         &self.band_view,
-        &BAND_PASSES,
+        BAND_PASSES[0],
         (Some(band), kept.get_spare_layer()),
         targets,
       );
@@ -526,7 +515,7 @@ impl ReflectionProbeCube {
         GraphDeclaration::new(graph, bindings, runtime),
         record,
         &self.face_view,
-        &DRAW_PASSES,
+        DRAW_PASSES[0],
         (None, layer),
         targets,
       );
@@ -570,41 +559,33 @@ impl ReflectionProbeCube {
       });
   }
 
-  /// Declares this frame's cull and its draw by `view` into `layer` of the faces' G-buffer `targets`: the whole face,
-  /// cleared, or one `band` of it, the first band clearing the rest.
+  /// Declares this frame's draw by `view` into `layer` of the faces' G-buffer `targets`, from its slot of the view's
+  /// shadow culls: the whole face, cleared, or one `band` of it, the first band clearing the rest.
   fn add_draw_passes<'a>(
     &'a self,
-    GraphDeclaration {
-      graph,
-      bindings,
-      runtime,
-    }: GraphDeclaration<'_, 'a>,
+    GraphDeclaration { graph, .. }: GraphDeclaration<'_, 'a>,
     ViewRecord {
       passes,
       textures,
       statics,
-      cull: params,
+      shadow_culls: culled,
       ..
     }: ViewRecord<'a>,
     view: &'a ViewBinding,
-    names: &'static [&'static str],
+    draw_pass: &'static str,
     (band, layer): (Option<u32>, u32),
     [albedo, normal, material, depth]: [GraphTexture; 4],
   ) {
+    let Some(slot) = self.slot else {
+      return;
+    };
     let scene: &StaticSceneHandles = &statics;
-    let (cull_pass, draw_pass): (&'static str, &'static str) = (names[0], names[1]);
-    // The shadow's cull: every tree row as a mesh whatever its level of detail, no water, nothing hidden early.
+    // Culled as a shadow is: every tree row as a mesh whatever its level of detail, no water, nothing hidden early.
     // todo: draw the movable objects into the faces, which the shadow's cull leaves out since a face is kept until what
     // it holds changes; an untraced reflection off the screen misses them until then.
-    let culled: ShadowCullHandles = self.culls.add_cull_pass(
-      GraphDeclaration::new(&mut *graph, &mut *bindings, runtime),
-      scene,
-      (&passes.scene.cull, params),
-      cull_pass,
-    );
     let args: GraphBuffer = culled.args;
-    let offset: u64 = self.culls.get_args_offset(0);
-    let layouts: [StaticDrawParameters; StaticLayout::COUNT] = self.culls.get_layout_draws(scene, culled, 0);
+    let offset: u64 = culled.get_args_offset(slot);
+    let layouts: [StaticDrawParameters; StaticLayout::COUNT] = culled.get_layout_draws(scene, slot);
     let draws: StaticDraws = StaticDraws {
       layouts,
       impostors: scene.get_camera_draws().impostors,

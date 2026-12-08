@@ -8,6 +8,7 @@ use crate::camera::camera_view::CameraView;
 use crate::context::gpu_context::GpuContext;
 use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::feature::scene::drawable::movable::movable_view::MovableView;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
@@ -46,11 +47,12 @@ fn params(scene: &StaticScene, origin: Vec3) -> StaticCullUniform {
   }
 }
 
-/// A view's movable objects over a scene standing one, framed one frame at a time.
+/// A view's movable objects over a scene standing one, with the view's shadow culls, framed one frame at a time.
 struct Frames {
   context: GpuContext,
   scene: Scene,
   movable: MovableView,
+  culls: ShadowCulls,
 }
 
 impl Frames {
@@ -59,6 +61,7 @@ impl Frames {
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
     let scene: Scene = stand(device, &context.queue, &mut encoder);
     let movable: MovableView = MovableView::default();
+    let culls: ShadowCulls = ShadowCulls::new(device);
 
     context.queue.submit([encoder.finish().0]);
 
@@ -66,11 +69,12 @@ impl Frames {
       context,
       scene,
       movable,
+      culls,
     }
   }
 
-  /// Prepares and commits a frame drawing the cascades `drawn` with `settings` and `params`; answers which cuts it
-  /// culls.
+  /// Prepares and commits a frame drawing the cascades `drawn` with `settings` and `params`, the movable slots the
+  /// culls' only views, as a frame commits them; answers which cuts it culls.
   fn commit(
     &mut self,
     settings: &RenderShadowSettings,
@@ -79,11 +83,15 @@ impl Frames {
   ) -> [bool; RENDER_MAX_SHADOW_CASCADES] {
     let device: &wgpu::Device = &self.context.device;
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+    let statics: &StaticScene = &self.scene.scene;
 
-    self.movable.prepare(&self.scene.scene, Some(settings));
+    self.movable.prepare(statics, Some(settings));
+    self.culls.begin(statics.cull.get_list_bytes());
+    self.movable.add_slots(&mut self.culls, settings);
+    self.culls.reserve(device);
     self
       .movable
-      .commit(device, &mut encoder, (&self.scene.scene, params), settings, drawn);
+      .commit(&mut encoder, &mut self.culls, (statics, params), drawn);
     self.context.queue.submit([encoder.finish().0]);
 
     std::array::from_fn(|cascade| self.movable.is_culled(cascade))

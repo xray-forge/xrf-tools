@@ -7,6 +7,7 @@ use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::lamp::light_basis::LightBasis;
@@ -113,6 +114,8 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
   let statics: StaticScene = StaticScene::new(device, queue);
+  // The recording view's shadow culls, which each granted face takes a slot of.
+  let mut culls: ShadowCulls = ShadowCulls::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let camera: CameraView = CameraView::new(
     Vec3::ZERO,
@@ -183,6 +186,7 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
     scheduler.begin(1000.0, &[], &[]);
     shadows.finish(&mut scheduler);
     scheduler.grant();
+    culls.begin(statics.cull.get_list_bytes());
     shadows.prepare(
       device,
       &mut encoder,
@@ -196,7 +200,7 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
         sway,
         casters: &[],
       },
-      &scheduler,
+      (&scheduler, &mut culls),
     );
 
     if random.next(4) == 0 {

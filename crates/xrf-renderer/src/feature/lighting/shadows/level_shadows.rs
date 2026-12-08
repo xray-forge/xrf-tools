@@ -12,7 +12,6 @@ use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
-use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
@@ -158,12 +157,10 @@ pub(crate) struct LevelShadows {
   /// The cascades' draws offered this frame, and their bands drawn ahead, by cascade.
   offers: Vec<CascadeOffer>,
   band_offers: Vec<(usize, TimeSliceTicket)>,
-  /// The cascades this frame draws, as `commit_cascades` took them, how, and their cut's slot of `culls` where they are
-  /// culled; and the bands, by cascade, band, layer and slot.
+  /// The cascades this frame draws, as `commit_cascades` took them, how, and their cut's slot of the view's shadow culls
+  /// where they are culled; and the bands, by cascade, band, layer and slot.
   due: Vec<(usize, CascadeDraw, Option<u32>)>,
   bands: Vec<(usize, u32, u32, u32)>,
-  /// The cuts this frame culls, once any cascade was culled.
-  culls: Option<ShadowCulls>,
   /// The dynamic casters this frame, by kind, and the cascades they land in: by reach, each the sun's pass samples
   /// somewhere in their reach the camera sees, so their shadows end where they end (the grass's where the cards fade
   /// out) and not at the edge of a cascade the view turns; by bounds, each whose map can show any of them.
@@ -304,7 +301,6 @@ impl ViewFeature for LevelShadows {
     self.maps = None;
     self.statics = None;
     self.kept = None;
-    self.culls = None;
 
     for (index, cascade) in self.cascades.iter_mut().enumerate() {
       cascade.release(index);

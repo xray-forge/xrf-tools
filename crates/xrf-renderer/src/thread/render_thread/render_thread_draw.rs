@@ -472,21 +472,39 @@ impl RenderThread {
         continue;
       };
 
-      view.commit_time_sliced(scene, &gpu.context.device, encoder, &self.time_slicer);
+      view.commit_time_sliced(scene, encoder, &self.time_slicer);
     }
 
     for recorder in recorders {
-      let (Some(scene), Some((_, view, _))) = (
+      let (Some(scene), Some(view)) = (
         self.scenes.get_mut(&recorder.scene),
         self
           .viewports
-          .get(&recorder.viewport)
-          .and_then(RenderViewport::get_drawn_view),
+          .get_mut(&recorder.viewport)
+          .and_then(RenderViewport::get_drawn_view_mut),
       ) else {
         continue;
       };
 
       view.commit_scene_shadows(scene, &gpu.context.device, encoder, &self.time_slicer);
+    }
+
+    // Each view's shadow culls hold every view of the frame now, the scene's light faces included.
+    for frame in frames {
+      let Some(viewport) = self.viewports.get_mut(&frame.viewport) else {
+        continue;
+      };
+      let Some(scene) = viewport
+        .get_shown_scene()
+        .and_then(|scene_id| self.scenes.get(&scene_id))
+      else {
+        continue;
+      };
+      let Some(view) = viewport.get_drawn_view_mut() else {
+        continue;
+      };
+
+      view.finish_shadow_culls(scene, &gpu.context.device, encoder);
     }
   }
 

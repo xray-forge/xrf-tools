@@ -4,6 +4,7 @@ use xrf_math::glam::Vec4;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -56,22 +57,21 @@ impl LevelLightShadows {
     }
   }
 
-  /// Readies the faces `scheduler` granted this frame to be culled into their slots and drawn into their squares of the
-  /// atlas, one not granted waiting a frame more, and lets a light's new faces take the place of its old once all are
-  /// drawn; `encoder` takes the copies a list growing makes.
+  /// Readies the faces `scheduler` granted this frame to be culled, each a view of `culls`, and drawn into their squares
+  /// of the atlas, one not granted waiting a frame more, and lets a light's new faces take the place of its old once
+  /// all are drawn; `encoder` takes what readying them writes.
   pub(crate) fn prepare(
     &mut self,
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &TimeSliceScheduler,
+    (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
     let scene = frame.scene;
     let contents: usize = scene.get_contents();
 
     self.due.clear();
     self.drawn.clear();
-    self.culls.begin(scene.cull.get_list_bytes());
     self.hold_atlas(device);
     self.hold_statics(device);
 
@@ -114,11 +114,10 @@ impl LevelLightShadows {
         },
         Vec4::ZERO,
       );
-      let slot: usize = self
-        .culls
-        .add(encoder, &scene.cull, &camera.planes, ShadowCull::LightFace) as usize;
+      let view: usize = self.due.len();
+      let slot: u32 = culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::LightFace);
 
-      self.views[slot].write(encoder, &camera);
+      self.views[view].write(encoder, &camera);
       let draw: FaceDraw = match (is_split, state.drawn_static) {
         (false, _) => FaceDraw::Whole,
         (true, None) => FaceDraw::Static,
@@ -134,6 +133,7 @@ impl LevelLightShadows {
       }
 
       self.due.push(FaceDue {
+        view,
         slot,
         tile: state.tile,
         draw,
@@ -144,8 +144,6 @@ impl LevelLightShadows {
         tile: state.tile,
       });
     }
-
-    self.culls.reserve(device);
 
     // A light's new faces, all drawn, take the place of its old.
     for entry in self.entries.values_mut() {

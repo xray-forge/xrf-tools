@@ -11,7 +11,6 @@ use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::lighting::shadows::static_shadow_pass::StaticShadowPass;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
-use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
@@ -42,9 +41,10 @@ use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 pub(crate) struct TopDownMap {
   /// Reversed: one at the height it is seen from, nought where nothing stands.
   pub depth: wgpu::TextureView,
-  /// The views of the regions it draws this frame, the whole map or its strips, each a view of `culls` by its slot.
+  /// The views of the regions it draws this frame, the whole map or its strips, and the slots of the view's shadow
+  /// culls each is culled into, in the order `get_regions` lists them.
   views: [ViewBinding; 2],
-  culls: ShadowCulls,
+  slots: [u32; 2],
   /// Where it was drawn, centred and seen from, and what the scene held then, or none before it was.
   drawn: Option<(Vec3, usize)>,
   /// Whether this frame draws it, as `commit` took it, and how.
@@ -120,7 +120,7 @@ impl TopDownMap {
         })
         .create_view(&Default::default()),
       views: [view(), view()],
-      culls: ShadowCulls::new(device, [shape.cull_pass, shape.draw_pass]),
+      slots: [0; 2],
       drawn: None,
       is_due: false,
       draw: TopDownDraw::Whole,
@@ -260,14 +260,13 @@ impl TopDownMap {
     self.offer = Some((scheduler.offer(job), state, draw));
   }
 
-  /// Readies the draw `offer` offered, where `scheduler` granted it; one not granted waits a frame more. `encoder`
-  /// takes what readying it writes.
+  /// Readies the draw `offer` offered, where `scheduler` granted it, each region it draws a view of `culls`; one not
+  /// granted waits a frame more. `encoder` takes what readying it writes.
   pub(crate) fn commit(
     &mut self,
-    device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &TimeSliceScheduler,
+    (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
     let Some((ticket, (center, contents), draw)) = self.offer.take() else {
       return;
@@ -286,9 +285,12 @@ impl TopDownMap {
       ShadowCull::Cascade
     };
 
-    self.culls.begin(scene.cull.get_list_bytes());
-
-    for region in draw.get_regions(self.shape.resolution).into_iter().flatten() {
+    for (index, region) in draw
+      .get_regions(self.shape.resolution)
+      .into_iter()
+      .flatten()
+      .enumerate()
+    {
       let [x, y, width, height] = region;
       let camera: CameraUniform = CameraUniform::new(
         &Self::create_view(self.shape, center, region),
@@ -300,12 +302,9 @@ impl TopDownMap {
         },
         Vec4::ZERO,
       );
-      let slot: u32 = self.culls.add(encoder, &scene.cull, &camera.planes, kind);
-
-      self.views[slot as usize].write(encoder, &camera);
+      self.slots[index] = culls.add(encoder, &scene.cull, &camera.planes, kind);
+      self.views[index].write(encoder, &camera);
     }
-
-    self.culls.reserve(device);
 
     self.is_due = true;
     self.draw = draw;
@@ -322,21 +321,17 @@ impl TopDownMap {
     }
   }
 
-  /// Declares its draw into `depth`, where this frame's `commit` took it: whole, culled and drawn; or shifted from a
-  /// copy of itself, its strips culled and drawn over. Drawn of the level's shadow casters, or of its water, its waves
-  /// lifted by `water`, where it is a map of the water.
+  /// Declares its draw into `depth`, where this frame's `commit` took it: whole; or shifted from a copy of itself, its
+  /// strips drawn over; each region from its slot of the view's shadow culls. Drawn of the level's shadow casters, or
+  /// of its water, its waves lifted by `water`, where it is a map of the water.
   pub(crate) fn add_passes<'a>(
     &'a self,
-    GraphDeclaration {
-      graph,
-      bindings,
-      runtime,
-    }: GraphDeclaration<'_, 'a>,
+    GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
     ViewRecord {
       passes,
       textures,
       statics,
-      cull: params,
+      shadow_culls: culled,
       ..
     }: ViewRecord<'a>,
     depth: GraphTexture,
@@ -355,29 +350,25 @@ impl TopDownMap {
       TopDownDraw::Whole => None,
       TopDownDraw::Shifted { offset, .. } => Some(offset),
     };
-    let (cull_pass, draw_pass): (&'static str, &'static str) = match shift {
-      Some(_) => (shape.shift_passes[1], shape.shift_passes[2]),
-      None => (shape.cull_pass, shape.draw_pass),
+    let draw_pass: &'static str = match shift {
+      Some(_) => shape.shift_passes[1],
+      None => shape.draw_pass,
     };
     // todo: let the movable objects cover the top-down maps (the rain shadow map, the level's surface), which a shadow's
     // cull leaves out since a map is kept until what it holds changes.
-    let culled: ShadowCullHandles = self.culls.add_cull_pass(
-      GraphDeclaration::new(&mut *graph, &mut *bindings, runtime),
-      scene,
-      (&passes.scene.cull, params),
-      cull_pass,
-    );
-    // Each region with the view it is drawn by, its slot of the culls the order `commit` added them in.
+    // Each region with the view it is drawn by and its slot of the culls, in the order `commit` added them.
     let cuts: Vec<TopDownRegion<'a>> = regions
       .into_iter()
       .flatten()
-      .zip(0_u32..)
-      .map(|(region, slot)| {
+      .enumerate()
+      .map(|(index, region)| {
+        let slot: u32 = self.slots[index];
+
         (
-          &self.views[slot as usize],
+          &self.views[index],
           region,
-          self.culls.get_args_offset(slot),
-          self.culls.get_layout_draws(scene, culled, slot),
+          culled.get_args_offset(slot),
+          culled.get_layout_draws(scene, slot),
         )
       })
       .collect();

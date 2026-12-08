@@ -107,22 +107,16 @@ impl LevelShadows {
     self.values.bias = settings.bias;
   }
 
-  /// Readies the cascades and bands `scheduler` granted to be culled and drawn, marking each drawn; one not granted
-  /// waits a frame more. `encoder` takes what readying them writes.
+  /// Readies the cascades and bands `scheduler` granted to be culled and drawn, each a view of the view's shadow
+  /// `culls`, marking each drawn; one not granted waits a frame more. `encoder` takes what readying them writes.
   pub(crate) fn commit_cascades(
     &mut self,
-    device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &TimeSliceScheduler,
+    (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
     let scene = frame.scene;
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
-    // Taken out while the cascades are readied, which reads the rest of the shadow.
-    let mut culls: ShadowCulls = self
-      .culls
-      .take()
-      .unwrap_or_else(|| ShadowCulls::new(device, ["sun shadow lists", "sun shadow draw arguments"]));
     // A cut readied to be culled and drawn by `view`, culled with the frame's others: answers its slot.
     let ready =
       |culls: &mut ShadowCulls, binding: &ViewBinding, encoder: &mut FrameEncoder, view: &CameraView, rect| {
@@ -132,8 +126,6 @@ impl LevelShadows {
 
         culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::Cascade)
       };
-
-    culls.begin(scene.cull.get_list_bytes());
     let whole: RenderRect = RenderRect {
       x: 0,
       y: 0,
@@ -175,7 +167,7 @@ impl LevelShadows {
         CascadeDraw::Banded(first, last) => {
           let [x, y, width, height] = Self::get_slices_region((first, last), SWEEP_SLICES, resolution);
           let slot: u32 = ready(
-            &mut culls,
+            culls,
             &cascade.view,
             encoder,
             &fit.get_rows_view((y, y + height), resolution),
@@ -195,7 +187,7 @@ impl LevelShadows {
 
           Some(slot)
         }
-        _ => Some(ready(&mut culls, &cascade.view, encoder, &fit.view, whole)),
+        _ => Some(ready(culls, &cascade.view, encoder, &fit.view, whole)),
       };
 
       self.due.push((offer.index, draw, slot));
@@ -232,7 +224,7 @@ impl LevelShadows {
 
       let [x, y, width, height] = Self::get_slices_region((prefetch.bands, prefetch.bands + 1), BANDS, resolution);
       let slot: u32 = ready(
-        &mut culls,
+        culls,
         band,
         encoder,
         &prefetch.fit.get_rows_view((y, y + height), resolution),
@@ -253,8 +245,5 @@ impl LevelShadows {
       prefetch.bands += 1;
       prefetch.waited = 0;
     }
-
-    culls.reserve(device);
-    self.culls = Some(culls);
   }
 }

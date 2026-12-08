@@ -2,7 +2,6 @@ use xrf_error::XrfResult;
 use xrf_renderer_core::{ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet};
 
 use crate::feature::scene::statics::cull::shadow_cull_parameters::ShadowCullParameters;
-use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::pass::build::compute_grid::ComputeGrid;
@@ -29,7 +28,7 @@ const SHADOW_ENTRIES: [&str; 3] = ["cs_cull_shadow_singles", "cs_cull_shadow_row
 
 /// Decides each frame which clusters are drawn, into every batch's run of the visible list: for the camera an early
 /// phase before the first draw, and a late one testing what the early phase set aside against the depth that draw left;
-/// for shadow views one phase, all of an owner's views at once.
+/// for shadow views one phase, a group of a view's shadow views at once.
 pub(crate) struct StaticCullPass {
   layout: wgpu::BindGroupLayout,
   shadow_layout: wgpu::BindGroupLayout,
@@ -98,22 +97,22 @@ impl StaticCullPass {
     }
   }
 
-  /// Culls every cluster and row into each shadow view `culls` holds at once, each view's range of the lists and
-  /// arguments `parameters` bind (`ShadowCulls::add_cull_pass`), then clamps each view's batch counts to their runs.
-  /// The single draws are static, so where every view keeps the movable rows alone the rows are walked alone.
+  /// Culls every cluster and row into each shadow view of a group at once (`ShadowCulls::add_cull_pass`), each view's
+  /// range of the lists and arguments `parameters` bind, then clamps each view's batch counts to their runs. The single
+  /// draws are static, so where no view keeps what is static (`has_static`) the rows are walked alone.
   pub(crate) fn record_shadows(
     &self,
     context: &mut ComputeContext<'_>,
     parameters: &StaticCullParameters,
     views: &ShadowCullParameters,
     params: &StaticCullUniform,
-    culls: &ShadowCulls,
+    has_static: bool,
   ) {
     context.bind(parameters);
     context.bind(views);
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
-    let singles: u32 = if culls.has_static() { params.cluster_count } else { 0 };
+    let singles: u32 = if has_static { params.cluster_count } else { 0 };
 
     for (pipeline, count) in [
       (&self.pipelines.shadows[0], singles),

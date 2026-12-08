@@ -102,9 +102,7 @@ impl<'a> DrawableKindReadied<'a> {
       } => view
         .get_shadow_casters(declaration, source, record.textures, cards)
         .map(DrawableKindRef::Grass),
-      Self::Movable { view } => view
-        .get_shadow_casters(declaration, record)
-        .map(DrawableKindRef::Movable),
+      Self::Movable { view } => view.get_shadow_casters(record).map(DrawableKindRef::Movable),
     }
   }
 }

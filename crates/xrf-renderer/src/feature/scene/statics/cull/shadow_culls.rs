@@ -1,35 +1,32 @@
-use xrf_math::glam::{UVec4, Vec4};
-use xrf_renderer_core::{GraphBuffer, GraphDeclaration, StorageArray, StorageArrayMut};
+use xrf_math::glam::Vec4;
+use xrf_renderer_core::{FrameGraph, GraphBindings, GraphBuffer, GraphDeclaration, StorageArrayMut};
 
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
+use crate::feature::scene::statics::cull::shadow_cull_group::ShadowCullGroup;
 use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::cull::shadow_cull_parameters::ShadowCullParameters;
-use crate::feature::scene::statics::cull::shadow_cull_uniform::{SHADOW_CULL_VIEWS, ShadowCullUniform};
+use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
 use crate::feature::scene::statics::cull::static_cull_pass::StaticCullPass;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
-use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
+use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
-/// The shadow views an owner culls in a frame, culled together in one dispatch a phase
-/// (`StaticCullPass::record_shadows`): every slot's visible list and draw arguments a range of one buffer each, and
-/// what the cull is told of each view culled into a slot this frame.
+/// Every shadow view a view culls the static scene for in a frame, culled together in one compute pass
+/// (`StaticCullPass::record_shadows`): the sun's cascades and bands, the movable rows cast into them, the reflection
+/// probe's face or band, the top-down maps' regions, and the scene's light faces where the view records them. Each view
+/// culls into a slot, a range of its group's visible lists and of the draw arguments; a group's views are culled in one
+/// dispatch a phase, a cluster read once for all of them.
 ///
-/// Every shadow view is culled this way, a cluster read once for all of an owner's views, so the rules a shadow keeps
-/// casters by live once, in `static/cull`'s `cs_cull_shadow_*`, and a view's kind is data (`ShadowCull`), not a
-/// variant of the shader. A slot no view culls into this frame keeps what an earlier frame's cull left in it.
+/// Every shadow view is culled this way, so the rules a shadow keeps casters by live once, in `static/cull`'s
+/// `cs_cull_shadow_*`, and a view's kind is data (`ShadowCull`), not a variant of the shader. A slot no view culls into
+/// this frame keeps what an earlier frame's cull left in it while its group's lists stand (`is_kept`).
 pub(crate) struct ShadowCulls {
-  /// What the lists and the draw arguments are named by, to the GPU and in a frame's graph.
-  labels: [&'static str; 2],
-  /// Every slot's visible list, `region` bytes apart: made by the first `reserve`, as large as the slots take, and let
-  /// go of by `release` while the owner rests.
-  lists: Option<wgpu::Buffer>,
+  groups: [ShadowCullGroup; Self::GROUPS],
+  /// Bytes a slot's visible list takes: the scene's visible list, aligned.
   region: u64,
-  /// The `region` the lists were last laid out by, none while they hold nothing.
-  laid_out: Option<u64>,
   /// Slots this frame added.
   slots: u32,
   /// Every slot's draw arguments, `args_stride` bytes apart.
@@ -37,27 +34,35 @@ pub(crate) struct ShadowCulls {
   args_stride: u64,
   /// What a slot's range of a buffer starts at a multiple of.
   alignment: u64,
-  uniform: ShadowCullUniform,
 }
 
 impl ShadowCulls {
-  /// Bytes the lists are made at least, so an owner whose views take few grows them seldom.
-  const LISTS_LEAST: u64 = 64 * 1024;
+  /// Groups a frame fills at most, each a dispatch of the cull.
+  pub(crate) const GROUPS: usize = 4;
 
-  /// Culls for views whose lists and draw arguments are named by `labels`.
-  pub(crate) fn new(device: &wgpu::Device, labels: [&'static str; 2]) -> Self {
+  /// Slots a frame adds at most.
+  pub(crate) const MOST_SLOTS: usize = Self::GROUPS * SHADOW_CULL_VIEWS;
+
+  /// What the cull pass is timed by.
+  pub(crate) const PASS: &str = "shadow cull";
+
+  /// What each group's lists are named by, to the GPU and in a frame's graph.
+  const LISTS_LABELS: [&str; Self::GROUPS] = ["shadow lists 0", "shadow lists 1", "shadow lists 2", "shadow lists 3"];
+
+  /// What the draw arguments are named by.
+  const ARGS_LABEL: &str = "shadow draw arguments";
+
+  pub(crate) fn new(device: &wgpu::Device) -> Self {
     let alignment: u64 = u64::from(device.limits().min_storage_buffer_offset_alignment);
     let args_stride: u64 = StaticCullScratch::ARGS_SIZE.next_multiple_of(alignment);
 
     Self {
-      labels,
-      lists: None,
+      groups: Default::default(),
       region: 0,
-      laid_out: None,
       slots: 0,
       args: device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some(labels[1]),
-        size: args_stride * SHADOW_CULL_VIEWS as u64,
+        label: Some(Self::ARGS_LABEL),
+        size: args_stride * Self::MOST_SLOTS as u64,
         usage: wgpu::BufferUsages::STORAGE
           | wgpu::BufferUsages::INDIRECT
           | wgpu::BufferUsages::COPY_DST
@@ -66,7 +71,6 @@ impl ShadowCulls {
       }),
       args_stride,
       alignment,
-      uniform: bytemuck::Zeroable::zeroed(),
     }
   }
 
@@ -75,21 +79,25 @@ impl ShadowCulls {
   pub(crate) fn begin(&mut self, list_bytes: u64) {
     self.region = list_bytes.next_multiple_of(self.alignment);
     self.slots = 0;
-    self.uniform.count = UVec4::ZERO;
+
+    for group in &mut self.groups {
+      group.begin();
+    }
   }
 
-  /// Adds a slot no view culls into unless `cull` is asked to, keeping what the last frame's cull of the same slot left
-  /// in it while `reserve` lays the lists out as they were; answers it.
+  /// Adds a slot no view culls into unless `cull` is asked to; answers it. The first slots of a frame keep their place
+  /// from frame to frame, so an owner adding its slots first finds what its last cull left in them (`is_kept`).
   ///
   /// # Panics
   ///
-  /// Past `SHADOW_CULL_VIEWS` slots a frame: one binding of the lists holds no more.
+  /// Past `MOST_SLOTS` slots a frame.
   pub(crate) fn add_slot(&mut self) -> u32 {
     let slot: u32 = self.slots;
 
     assert!(
-      (slot as usize) < SHADOW_CULL_VIEWS,
-      "a shadow cull takes at most {SHADOW_CULL_VIEWS} views"
+      (slot as usize) < Self::MOST_SLOTS,
+      "a view culls at most {} shadow views a frame",
+      Self::MOST_SLOTS
     );
     self.slots += 1;
 
@@ -106,17 +114,11 @@ impl ShadowCulls {
     planes: &[Vec4; 6],
     kind: ShadowCull,
   ) {
-    let view: usize = self.uniform.count.x as usize;
+    let list: u32 = ((slot as usize % SHADOW_CULL_VIEWS) as u64 * self.region / StaticCullScratch::ENTRY_BYTES) as u32;
+    let args: u64 = self.get_args_offset(slot);
 
-    self.uniform.planes[view * 6..view * 6 + 6].copy_from_slice(planes);
-    self.uniform.ranges[view] = UVec4::new(
-      (self.get_list_offset(slot) / StaticCullScratch::ENTRY_BYTES) as u32,
-      (self.get_args_offset(slot) / 4) as u32,
-      kind.get_flags(),
-      0,
-    );
-    self.uniform.count.x += 1;
-    scratch.reset_args_at(encoder, &self.args, self.get_args_offset(slot));
+    self.groups[slot as usize / SHADOW_CULL_VIEWS].add_view(planes, (list, (args / 4) as u32), kind);
+    scratch.reset_args_at(encoder, &self.args, args);
   }
 
   /// Adds a slot and culls a view by the frustum `planes` into it (`add_slot`, `cull`); answers the slot.
@@ -138,69 +140,36 @@ impl ShadowCulls {
   /// every tree.
   pub(crate) fn set_received(&mut self, slot: u32, is_received: bool) {
     let args: u32 = (self.get_args_offset(slot) / 4) as u32;
-    let count: usize = self.get_count() as usize;
-    let Some(range) = self.uniform.ranges[..count].iter_mut().find(|range| range.y == args) else {
-      return;
-    };
 
-    range.z = if is_received {
-      range.z | ShadowCull::RECEIVED
-    } else {
-      range.z & !ShadowCull::RECEIVED
-    };
+    self.groups[slot as usize / SHADOW_CULL_VIEWS].set_received(args, is_received);
   }
 
-  /// Makes the lists hold every slot added this frame, doubling them where they are too small. Answers whether they
-  /// were made or laid out anew, so no slot keeps what an earlier frame's cull left in it.
-  pub(crate) fn reserve(&mut self, device: &wgpu::Device) -> bool {
-    let size: u64 = self.get_lists_size().max(Self::LISTS_LEAST);
-    let held: u64 = self.lists.as_ref().map_or(0, wgpu::Buffer::size);
-    let is_laid_out: bool = self.laid_out == Some(self.region);
+  /// Makes each group's lists hold the slots added this frame, once every owner added its own.
+  pub(crate) fn reserve(&mut self, device: &wgpu::Device) {
+    let slots: [u32; Self::GROUPS] = std::array::from_fn(|index| self.get_group_slots(index));
 
-    self.laid_out = Some(self.region);
-
-    if size <= held {
-      return !is_laid_out;
+    for ((group, label), slots) in self.groups.iter_mut().zip(Self::LISTS_LABELS).zip(slots) {
+      if slots > 0 {
+        group.reserve(device, label, self.region, slots);
+      }
     }
-
-    self.lists = Some(device.create_buffer(&wgpu::BufferDescriptor {
-      label: Some(self.labels[0]),
-      size: size.max(held * 2).next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT * 64),
-      usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
-      mapped_at_creation: false,
-    }));
-
-    true
   }
 
-  /// Lets go of the lists while the owner culls nothing, made again by the next `reserve`.
-  pub(crate) fn release(&mut self) {
-    self.lists = None;
-    self.laid_out = None;
+  /// Whether `slot` still holds what an earlier frame's cull into it left: its group's lists stood as they were through
+  /// this frame's `reserve`.
+  pub(crate) fn is_kept(&self, slot: u32) -> bool {
+    self.groups[slot as usize / SHADOW_CULL_VIEWS].is_kept()
   }
 
-  /// Views culled this frame.
+  /// Views culled this frame, which a test reads the slots of back.
+  #[cfg(test)]
   pub(crate) fn get_count(&self) -> u32 {
-    self.uniform.count.x
+    self.groups.iter().map(ShadowCullGroup::get_count).sum()
   }
 
-  /// Whether any view keeps what is static, which the single draws all are.
-  pub(crate) fn has_static(&self) -> bool {
-    self.uniform.ranges[..self.get_count() as usize]
-      .iter()
-      .any(|range| range.z & ShadowCull::MOVABLE == 0)
-  }
-
-  /// The lists this frame's `reserve` made hold its slots.
-  ///
-  /// # Panics
-  ///
-  /// When nothing reserved them since they were made or last released.
-  pub(crate) fn get_lists(&self) -> &wgpu::Buffer {
-    self
-      .lists
-      .as_ref()
-      .expect("a shadow cull's lists are reserved before its views are culled")
+  /// Where a slot's draw arguments start in the draw arguments.
+  pub(crate) fn get_args_offset(&self, slot: u32) -> u64 {
+    u64::from(slot) * self.args_stride
   }
 
   /// Every slot's draw arguments, which a test reads back.
@@ -209,68 +178,94 @@ impl ShadowCulls {
     &self.args
   }
 
-  /// Where a slot's draw arguments start in `get_args`.
-  pub(crate) fn get_args_offset(&self, slot: u32) -> u64 {
-    u64::from(slot) * self.args_stride
+  /// Imports the lists this frame reserved and the draw arguments into the graph: what the cull pass writes and the
+  /// slots' draws read.
+  pub(crate) fn import<'a>(
+    &'a self,
+    graph: &mut FrameGraph<'a>,
+    bindings: &mut GraphBindings<'a>,
+  ) -> ShadowCullHandles {
+    let mut lists: [Option<GraphBuffer>; Self::GROUPS] = [None; Self::GROUPS];
+
+    for ((handle, group), label) in lists.iter_mut().zip(&self.groups).zip(Self::LISTS_LABELS) {
+      *handle = group
+        .get_lists()
+        .map(|buffer| bindings.import_buffer(&mut *graph, label, buffer));
+    }
+
+    ShadowCullHandles {
+      lists,
+      args: bindings.import_buffer(&mut *graph, Self::ARGS_LABEL, &self.args),
+      region: self.region,
+      args_stride: self.args_stride,
+    }
   }
 
-  /// Imports the lists and draw arguments into the graph, and declares the cull of every view culled this frame over
-  /// `scene` as one compute pass `name` where any is, by the static `cull` and its uniform: answers what the slots'
-  /// draws read.
+  /// Declares the cull of every view culled this frame over `scene` as one compute pass where any is, a dispatch a
+  /// group, by the static `cull` and its uniform, into the lists and arguments `handles` imported.
   pub(crate) fn add_cull_pass<'a>(
     &'a self,
     GraphDeclaration {
       graph,
-      bindings,
+      bindings: _,
       runtime,
     }: GraphDeclaration<'_, 'a>,
     scene: &StaticSceneHandles,
+    handles: ShadowCullHandles,
     (cull, params): (&'a StaticCullPass, &'a StaticCullUniform),
-    name: &'static str,
-  ) -> ShadowCullHandles {
-    let [lists_label, args_label] = self.labels;
-    let lists: GraphBuffer = bindings.import_buffer(&mut *graph, lists_label, self.get_lists());
-    let args: GraphBuffer = bindings.import_buffer(&mut *graph, args_label, &self.args);
+  ) {
+    let culled: Vec<(StaticCullParameters, ShadowCullParameters, bool)> = self
+      .groups
+      .iter()
+      .zip(handles.lists)
+      .enumerate()
+      .filter(|(_, (group, _))| group.get_count() > 0)
+      .filter_map(|(index, (group, lists))| {
+        let lists: GraphBuffer = lists?;
+        let size: u64 = self.region * u64::from(self.get_group_slots(index));
 
-    if self.get_count() > 0 {
-      let parameters: StaticCullParameters = scene.get_cull_parameters(
-        StorageArrayMut::new_range(lists, 0, self.get_lists_size()),
-        StorageArrayMut::new(args),
-      );
-      let views: ShadowCullParameters = ShadowCullParameters {
-        shadow_views: runtime.push_uniform(&self.uniform),
-      };
+        Some((
+          scene.get_cull_parameters(
+            StorageArrayMut::new_range(lists, 0, size),
+            StorageArrayMut::new(handles.args),
+          ),
+          ShadowCullParameters {
+            shadow_views: runtime.push_uniform(group.get_uniform()),
+          },
+          group.has_static(),
+        ))
+      })
+      .collect();
 
-      graph
-        .add_compute_pass(name)
-        .parameters(&parameters)
-        .parameters(&views)
-        .record(move |context| cull.record_shadows(context, &parameters, &views, params, self));
+    if culled.is_empty() {
+      return;
     }
 
-    ShadowCullHandles { lists, args }
+    culled
+      .iter()
+      .fold(graph.add_compute_pass(Self::PASS), |builder, (parameters, views, _)| {
+        builder.parameters(parameters).parameters(views)
+      })
+      .record(move |context| {
+        for (parameters, views, has_static) in &culled {
+          cull.record_shadows(context, parameters, views, params, *has_static);
+        }
+      });
   }
 
-  /// Each layout's draws of a slot's range of the lists, as the graph imported them (`add_cull_pass`).
-  pub(crate) fn get_layout_draws(
-    &self,
-    scene: &StaticSceneHandles,
-    handles: ShadowCullHandles,
-    slot: u32,
-  ) -> [StaticDrawParameters; StaticLayout::COUNT] {
-    scene.get_layout_draws(StorageArray::new_range(
-      handles.lists,
-      self.get_list_offset(slot),
-      self.region,
-    ))
+  /// Slots of the group at `index` this frame added.
+  fn get_group_slots(&self, index: usize) -> u32 {
+    self
+      .slots
+      .saturating_sub((index * SHADOW_CULL_VIEWS) as u32)
+      .min(SHADOW_CULL_VIEWS as u32)
   }
+}
 
-  /// Bytes of the lists this frame's slots take.
-  fn get_lists_size(&self) -> u64 {
-    self.region * u64::from(self.slots)
-  }
-
-  fn get_list_offset(&self, slot: u32) -> u64 {
-    u64::from(slot) * self.region
+impl ViewFeature for ShadowCulls {
+  fn release(&mut self) {
+    for group in &mut self.groups {
+      group.release();
+    }
   }
 }

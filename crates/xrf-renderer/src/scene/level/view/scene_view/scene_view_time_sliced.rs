@@ -79,18 +79,20 @@ impl SceneView {
     sky.offer_refill(scheduler);
   }
 
-  /// Readies what `scheduler` granted of the time-slice offers and writes the top-down map positions. `encoder` records
-  /// the readying and the movable objects' per-frame cascade culls.
+  /// Readies what `scheduler` granted of the time-slice offers, each view it culls added to the view's shadow culls,
+  /// and writes the top-down map positions. `encoder` records the readying. The movable objects take the culls' first
+  /// slots, so the lists their last cull left stand where they were; `finish_shadow_culls` culls them once every view of
+  /// the frame is added.
   pub(crate) fn commit_time_sliced(
     &mut self,
     scene: &LevelScene,
-    device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     scheduler: &TimeSliceScheduler,
   ) {
     let casters: Vec<DynamicCasters> = Self::list_sun_casters(&self.features);
     let Self { shared, features, .. } = self;
     let SceneFeatures {
+      shadow_culls,
       shadows,
       rain_shadow_map,
       level_surface,
@@ -112,25 +114,25 @@ impl SceneView {
       casters: &casters,
     };
 
-    shadows.commit_cascades(device, encoder, &frame, scheduler);
-    movable.commit(
-      device,
-      encoder,
-      (statics, features.statics.get_cull()),
-      &shared.shadow_settings,
-      &shadows.get_drawn_cascades(DrawableKind::Movable),
-    );
+    shadow_culls.begin(statics.cull.get_list_bytes());
+    movable.add_slots(shadow_culls, &shared.shadow_settings);
+    shadows.commit_cascades(encoder, &frame, (scheduler, shadow_culls));
 
     if reflections.get_settings().is_drawn() {
-      reflection_probe.commit(device, encoder, &frame, reflections.get_settings().probe, scheduler);
+      reflection_probe.commit(
+        encoder,
+        &frame,
+        reflections.get_settings().probe,
+        (scheduler, shadow_culls),
+      );
     }
 
     if let Some(rain_shadow_map) = rain_shadow_map {
-      rain_shadow_map.commit(device, encoder, &frame, scheduler);
+      rain_shadow_map.commit(encoder, &frame, (scheduler, shadow_culls));
     }
 
     if let Some(level_surface) = level_surface {
-      level_surface.commit(device, encoder, &frame, scheduler);
+      level_surface.commit(encoder, &frame, (scheduler, shadow_culls));
     }
 
     sky.commit_refill(scheduler);
@@ -138,9 +140,9 @@ impl SceneView {
   }
 
   /// Readies the scene's light shadow faces `scheduler` granted of those every view of it asked for this frame, from
-  /// this view's culling; `encoder` takes the copies a list growing makes.
+  /// this view's culling, each face a view of this view's shadow culls; `encoder` takes what readying them writes.
   pub(crate) fn commit_scene_shadows(
-    &self,
+    &mut self,
     scene: &mut LevelScene,
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
@@ -160,7 +162,27 @@ impl SceneView {
       casters: &casters,
     };
 
-    lights.commit_shadows(device, encoder, &frame, scheduler);
+    lights.commit_shadows(device, encoder, &frame, (scheduler, &mut self.features.shadow_culls));
+  }
+
+  /// Makes the shadow culls' lists hold every view this frame added, then culls the movable objects into the slots
+  /// whose kept lists no longer hold; `encoder` takes their draw arguments' resets.
+  pub(crate) fn finish_shadow_culls(&mut self, scene: &LevelScene, device: &wgpu::Device, encoder: &mut FrameEncoder) {
+    let SceneFeatures {
+      shadow_culls,
+      shadows,
+      movable,
+      statics,
+      ..
+    } = &mut self.features;
+
+    shadow_culls.reserve(device);
+    movable.commit(
+      encoder,
+      shadow_culls,
+      (&scene.statics, statics.get_cull()),
+      &shadows.get_drawn_cascades(DrawableKind::Movable),
+    );
   }
 
   /// Lists what drawable kinds cast into the sun cascades as they move: grass cards and movable objects.

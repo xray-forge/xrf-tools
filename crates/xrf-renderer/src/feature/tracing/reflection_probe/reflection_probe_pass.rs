@@ -17,7 +17,6 @@ impl ReflectionProbePass {
   /// Invocations a workgroup runs a side, as `shaders/frame/reflection_probe.wgsl` declares them.
   pub(crate) const WORKGROUP: u32 = 8;
 
-  pub(crate) const CULL_PASS: &'static str = "reflection_probe cull";
   pub(crate) const DRAW_PASS: &'static str = "reflection_probe g-buffer";
   pub(crate) const RESOLVE_PASS: &'static str = "reflection_probe resolve";
 
