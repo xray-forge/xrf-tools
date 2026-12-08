@@ -1,7 +1,11 @@
 use std::fs::File;
 use std::io::Result as IoResult;
 
-/// Reads exactly `buffer.len()` bytes from `offset` without moving the file's own cursor.
+/// Reads exactly `buffer.len()` bytes from `offset`, whatever the file's cursor says, so threads sharing one handle each
+/// read their own range.
+///
+/// Unix leaves the cursor where it was; Windows moves it to the end of the read. Do not mix these reads with cursor
+/// reads on one handle.
 ///
 /// # Errors
 ///

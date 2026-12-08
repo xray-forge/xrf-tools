@@ -15,7 +15,8 @@ grouped like the sections below: `binary/`, `host_path/`, `staging/` and `writte
 
 ## Reading at an offset
 
-`read_exact_at` reads at an offset without moving the file's cursor, so one handle can serve several threads.
+`read_exact_at` reads at an offset whatever the file's cursor says, so one handle can serve several threads. Unix
+leaves the cursor alone and Windows moves it, so never mix these reads with cursor reads on one handle.
 
 ## Host paths for names taken from data
 

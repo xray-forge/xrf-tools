@@ -169,7 +169,7 @@ impl StagedFile {
       return;
     }
 
-    if let Some(parent) = path.parent()
+    if let Some(parent) = Self::find_parent_directory(path)
       && let Err(error) = File::open(parent).and_then(|directory| directory.sync_all())
     {
       log::debug!(
@@ -177,6 +177,18 @@ impl StagedFile {
         format_path(parent)
       );
     }
+  }
+
+  /// The directory holding `path`, as a path that opens: a bare file name's parent is empty, which names the current
+  /// directory though `File::open` finds nothing there. `None` for a root, which has no parent.
+  fn find_parent_directory(path: &Path) -> Option<&Path> {
+    path.parent().map(|parent| {
+      if parent.as_os_str().is_empty() {
+        Path::new(".")
+      } else {
+        parent
+      }
+    })
   }
 
   pub fn get_target(&self) -> &Path {
@@ -216,5 +228,24 @@ impl Drop for StagedFile {
     if !self.is_published {
       let _ = fs::remove_file(&self.staged);
     }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::path::Path;
+
+  use super::StagedFile;
+
+  #[test]
+  fn finds_the_current_directory_above_a_bare_file_name() {
+    assert_eq!(
+      StagedFile::find_parent_directory(Path::new("report.txt")),
+      Some(Path::new("."))
+    );
+    assert_eq!(
+      StagedFile::find_parent_directory(&Path::new("output").join("report.txt")),
+      Some(Path::new("output"))
+    );
   }
 }
