@@ -10342,6 +10342,7 @@ name = "xrf-utils"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
+ "criterion 0.8.2",
  "encoding_rs",
  "log",
  "serde",
