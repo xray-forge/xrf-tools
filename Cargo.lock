@@ -10075,6 +10075,7 @@ dependencies = [
 name = "xrf-ppe"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "xrf-animation-envelope",
  "xrf-chunk",
