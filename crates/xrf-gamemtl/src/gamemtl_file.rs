@@ -204,8 +204,14 @@ impl GameMtlFile {
   }
 
   /// The pair two materials make in either order, or `None` where they have none, as happens for two static materials.
+  /// Of two pairs of the same materials, the later: `CGameMtlLibrary::Load` files every pair under its materials in
+  /// order, so the game plays the last one listed.
   pub fn find_pair(&self, material_a: u32, material_b: u32) -> Option<&GameMtlPair> {
-    self.pairs.iter().find(|pair| pair.is_pair(material_a, material_b))
+    self
+      .pairs
+      .iter()
+      .rev()
+      .find(|pair| pair.is_pair(material_a, material_b))
   }
 
   /// A pair by its materials' names, `a - b` as `SGameMtlPair::dbg_Name` gives it, a number standing in for a material

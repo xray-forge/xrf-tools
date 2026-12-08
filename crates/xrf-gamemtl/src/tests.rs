@@ -290,6 +290,16 @@ fn finds_a_pair_whichever_way_round_its_materials_are_named() -> XrfResult {
 }
 
 #[test]
+fn finds_the_later_of_two_pairs_of_the_same_materials_as_the_game_plays_it() {
+  let file: GameMtlFile = GameMtlFile::new(
+    vec![GameMtlMaterial::new(0, "a"), GameMtlMaterial::new(1, "b")],
+    vec![GameMtlPair::new(5, 0, 1), GameMtlPair::new(6, 1, 0)],
+  );
+
+  assert_eq!(file.find_pair(0, 1).map(|it| it.id), Some(6));
+}
+
+#[test]
 fn splits_a_list_as_the_engine_counts_and_trims_it() {
   assert_eq!(GameMtlPair::split_list(""), Vec::<&str>::new());
   assert_eq!(GameMtlPair::split_list("a, b ,c"), ["a", "b", "c"]);
