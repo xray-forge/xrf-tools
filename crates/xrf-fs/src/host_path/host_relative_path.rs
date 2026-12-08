@@ -1,6 +1,6 @@
 use std::ffi::OsStr;
 use std::fmt::{Display, Formatter, Result as FmtResult};
-use std::path::{Path, PathBuf};
+use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 
@@ -17,19 +17,38 @@ impl HostRelativePath {
   ///
   /// Returns an invalid error naming the first component that is `.`, `..`, or holds a colon.
   pub fn new(name: &str, what: &str) -> XrfResult<Self> {
-    let mut path: PathBuf = PathBuf::new();
+    // One string with the host separator, as `PathBuf::push` would join them, never longer than the name. The name is
+    // cut at separator bytes, which are ASCII and so character boundaries: a two-character pattern loops per character.
+    let mut path: String = String::with_capacity(name.len());
+    let mut rest: &str = name;
 
-    for component in name.split(['\\', '/']).filter(|part| !part.is_empty()) {
+    while !rest.is_empty() {
+      let end: usize = rest
+        .bytes()
+        .position(|byte| matches!(byte, b'\\' | b'/'))
+        .unwrap_or(rest.len());
+      let component: &str = &rest[..end];
+
+      rest = rest.get(end + 1..).unwrap_or_default();
+
+      if component.is_empty() {
+        continue;
+      }
+
       if !HostFileName::is_one_component(component) {
         return Err(XrfError::new_invalid_error(format!(
           "{what} '{name}' contains '{component}', which would leave its destination"
         )));
       }
 
-      path.push(component);
+      if !path.is_empty() {
+        path.push(MAIN_SEPARATOR);
+      }
+
+      path.push_str(component);
     }
 
-    Ok(Self(path))
+    Ok(Self(PathBuf::from(path)))
   }
 
   /// As [`Self::new`], for a name that must name a file: one with no component left names the root itself, which a

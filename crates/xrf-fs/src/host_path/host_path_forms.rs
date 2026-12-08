@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::fmt::{Display, Formatter, Result as FmtResult};
 use std::path::{Component, Path, PathBuf};
 
@@ -39,7 +40,14 @@ pub fn format_path_or<'a, P: AsRef<Path> + ?Sized>(path: Option<&'a P>, fallback
 /// Render a host path with forward slashes, for a wire contract or a report key.
 #[inline]
 pub fn format_portable_path<T: AsRef<Path>>(path: T) -> String {
-  path.as_ref().to_string_lossy().replace('\\', "/")
+  let text: Cow<'_, str> = path.as_ref().to_string_lossy();
+
+  // A Unix path rarely holds a backslash, and then the text is already portable.
+  if text.contains('\\') {
+    text.replace('\\', "/")
+  } else {
+    text.into_owned()
+  }
 }
 
 /// Resolve a host path to an absolute one, against the current directory and without consulting the filesystem.
@@ -49,14 +57,14 @@ pub fn format_portable_path<T: AsRef<Path>>(path: T) -> String {
 /// Returns an IO error when the path is relative and the current directory cannot be read.
 pub fn resolve_absolute_path<T: AsRef<Path>>(path: T) -> XrfResult<PathBuf> {
   let path: &Path = path.as_ref();
-  let absolute: PathBuf = if path.is_absolute() {
-    path.to_path_buf()
+  // The current directory is already absolute and holds no `.` or `..`, so only the relative part is folded onto it.
+  let mut normalized: PathBuf = if path.is_absolute() {
+    PathBuf::with_capacity(path.as_os_str().len())
   } else {
-    std::env::current_dir()?.join(path)
+    std::env::current_dir()?
   };
-  let mut normalized: PathBuf = PathBuf::new();
 
-  for component in absolute.components() {
+  for component in path.components() {
     match component {
       Component::CurDir => {}
       // A root has no parent, so `pop` leaves it alone rather than climbing past it.

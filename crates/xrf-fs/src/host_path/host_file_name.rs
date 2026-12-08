@@ -1,6 +1,5 @@
-use std::ffi::OsStr;
 use std::fmt::{Display, Formatter, Result as FmtResult};
-use std::path::{Component, Path};
+use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
 
@@ -46,12 +45,10 @@ impl HostFileName {
   /// Whether `name` is one ordinary component on every host: what [`Self::new`] accepts, for a caller checking a name
   /// it does not keep.
   pub(crate) fn is_one_component(name: &str) -> bool {
-    // With neither separator nor colon left, a name is one component or it is empty, `.`, or `..`.
-    !name.contains(['\\', '/', ':'])
-      && matches!(
-        Path::new(name).components().next(),
-        Some(Component::Normal(component)) if component == OsStr::new(name)
-      )
+    // With neither separator nor colon, a name is one component on every host unless it is empty, `.` or `..`: no
+    // prefix, root or second component is left to parse. One byte scan, as a three-character `contains` loops per
+    // character.
+    !matches!(name, "" | "." | "..") && !name.bytes().any(|byte| matches!(byte, b'\\' | b'/' | b':'))
   }
 }
 
