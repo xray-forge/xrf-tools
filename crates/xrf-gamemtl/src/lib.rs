@@ -8,8 +8,8 @@ pub(crate) mod gamemtl_version;
 #[cfg(test)]
 mod tests;
 
-pub use crate::gamemtl_acoustics::*;
-pub use crate::gamemtl_file::*;
-pub use crate::gamemtl_material::*;
-pub use crate::gamemtl_pair::*;
-pub use crate::gamemtl_version::*;
+pub use crate::gamemtl_acoustics::GameMtlAcoustics;
+pub use crate::gamemtl_file::GameMtlFile;
+pub use crate::gamemtl_material::GameMtlMaterial;
+pub use crate::gamemtl_pair::GameMtlPair;
+pub use crate::gamemtl_version::GameMtlVersion;
