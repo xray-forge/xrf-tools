@@ -355,11 +355,13 @@ impl LtxParser<'_> {
     };
 
     let section: &str = &line[1..section_ends_at];
-    let remainder: &str = line[section_ends_at + 1..].trim();
+    let after_header: &str = &line[section_ends_at + 1..];
+    let remainder: &str = after_header.trim();
 
     if remainder.is_empty() {
       Ok((section, None, None))
-    } else if let Some(remainder) = remainder.strip_prefix(LTX_SYMBOL_INHERIT) {
+    } else if let Some(remainder) = after_header.strip_prefix(LTX_SYMBOL_INHERIT) {
+      // Only straight after the bracket, as `CInifile::Load` looks for `]:`: `[child] : base` declares no parent.
       // Cut as a field's value is, at `;` or `//`, so a comment never reads as a parent's name.
       let inherited: &str = strip_engine_comment(remainder);
       let comment: Option<&str> = Self::strip_comment_marker(&remainder[inherited.len()..]);
@@ -528,7 +530,7 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[section] : a,   b, c").unwrap(),
+      parser.parse_section_from_line("[section]: a,   b, c").unwrap(),
       ("section", Some(vec!("a", "b", "c",)), None)
     );
   }
@@ -538,7 +540,7 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[section] :  ").unwrap(),
+      parser.parse_section_from_line("[section]:  ").unwrap(),
       ("section", None, None)
     );
   }
@@ -548,7 +550,7 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[section] :  ;;;; test").unwrap(),
+      parser.parse_section_from_line("[section]:  ;;;; test").unwrap(),
       ("section", None, Some(";;; test"))
     );
   }
@@ -559,7 +561,7 @@ mod test {
 
     assert_eq!(
       parser
-        .parse_section_from_line("[section] : a,  b    ;   commented phrase ")
+        .parse_section_from_line("[section]: a,  b    ;   commented phrase ")
         .unwrap(),
       ("section", Some(vec!("a", "b")), Some("commented phrase"))
     );
@@ -572,10 +574,30 @@ mod test {
 
     assert_eq!(
       parser
-        .parse_section_from_line("[section] : a, b // the base sections")
+        .parse_section_from_line("[section]: a, b // the base sections")
         .unwrap(),
       ("section", Some(vec!("a", "b")), Some("the base sections"))
     );
+  }
+
+  // `CInifile::Load` finds parents only at `]:`, so a header spacing them apart declares none, and the engine reads
+  // past the rest as it does a caption.
+  #[test]
+  fn reads_parents_only_where_the_colon_follows_the_bracket() {
+    let parser: LtxParser<'_> = Default::default();
+
+    assert_eq!(
+      parser.parse_section_from_line("[section] : a, b").unwrap(),
+      ("section", None, Some(": a, b"))
+    );
+    assert_eq!(
+      parser.parse_section_from_line("[section]: a, b").unwrap(),
+      ("section", Some(vec!["a", "b"]), None)
+    );
+
+    let ltx: Ltx = Ltx::read_from_str("[base]\nx = 1\n[child] : base\n").unwrap();
+
+    assert!(!ltx.section("child").unwrap().inherits_section("base"));
   }
 
   #[test]
