@@ -9,8 +9,8 @@ use xrf_text::XrayEncoding;
 use crate::binding::LtxWrite;
 use crate::ltx::{Ltx, SectionSetter};
 use crate::syntax::{
-  DEFAULT_KV_SEPARATOR, EMPTY_VALUE_KV_SEPARATOR, LTX_LINE_SEPARATOR, ROOT_SECTION, leaves_quote_open,
-  new_open_quote_error,
+  DEFAULT_KV_SEPARATOR, EMPTY_VALUE_KV_SEPARATOR, LTX_LINE_SEPARATOR, ROOT_SECTION, find_value_change,
+  new_value_change_error,
 };
 
 impl LtxWrite for Ltx {
@@ -68,16 +68,17 @@ impl Ltx {
   ///
   /// # Errors
   ///
-  /// Returns an error naming the section and key of a value that leaves a quote open, which the read path refuses, or
-  /// when a value has no Windows-1251 encoding.
+  /// Returns an error naming the section and key of a value that would read back as another, as padded, broken over
+  /// lines, cut at a comment or, in a section, leaving a quote open; or when a value has no Windows-1251 encoding.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
-    for (section, props) in self
-      .sections
-      .iter()
-      .filter(|(section, _)| section.as_str() != ROOT_SECTION)
-    {
-      if let Some((key, _)) = props.into_iter().find(|(_, value)| leaves_quote_open(value)) {
-        return Err(new_open_quote_error(section, key));
+    for (section, props) in &self.sections {
+      let is_in_section: bool = section.as_str() != ROOT_SECTION;
+
+      if let Some((key, change)) = props
+        .into_iter()
+        .find_map(|(key, value)| find_value_change(value, is_in_section).map(|change| (key, change)))
+      {
+        return Err(new_value_change_error(section, key, change));
       }
     }
 
@@ -253,21 +254,14 @@ a3 = n3
     let mut ltx: Ltx = Ltx::new();
 
     ltx.with_section(ROOT_SECTION).set("EmptyRoot", "");
-    ltx
-      .with_section("Section")
-      .set("Empty", "")
-      .set("Value", "text")
-      .set("Whitespace", " \t ");
+    ltx.with_section("Section").set("Empty", "").set("Value", "text");
 
     let mut output: Vec<u8> = Vec::new();
     ltx.write_to(&mut output).unwrap();
 
     let rendered: String = String::from_utf8(output).unwrap();
 
-    assert_eq!(
-      rendered,
-      "EmptyRoot =\r\n\r\n[Section]\r\nEmpty =\r\nValue = text\r\nWhitespace =  \t \r\n"
-    );
+    assert_eq!(rendered, "EmptyRoot =\r\n\r\n[Section]\r\nEmpty =\r\nValue = text\r\n");
 
     let round_tripped: Ltx = Ltx::read_from_str(&rendered).unwrap();
 
@@ -314,7 +308,7 @@ a3 = n3
     let mut ltx: Ltx = Ltx::new();
 
     ltx.with_root_section().set("root", "\"open");
-    ltx.with_section("box").set("closed", "\"a\" ; \"b").set("x", "\"a");
+    ltx.with_section("box").set("closed", "\"a ; b\"").set("x", "\"a");
 
     assert_eq!(
       ltx.write_to_bytes().expect_err("an open quote").to_string(),

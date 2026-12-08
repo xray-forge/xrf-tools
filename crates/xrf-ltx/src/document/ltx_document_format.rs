@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 
 use crate::document::{LtxDocument, LtxItemKind, LtxStatementWriter};
-use crate::syntax::{LTX_LINE_SEPARATOR, leaves_quote_open, new_open_quote_error};
+use crate::syntax::{LTX_LINE_SEPARATOR, ROOT_SECTION, find_value_change, new_value_change_error};
 
 impl LtxDocument {
   /// Render this document in canonical form.
@@ -46,10 +46,10 @@ impl LtxDocument {
           operation,
           value,
         } => {
-          if let (Some(section), Some(value)) = (section, value.as_deref())
-            && leaves_quote_open(value)
+          if let Some(value) = value.as_deref()
+            && let Some(change) = find_value_change(value, section.is_some())
           {
-            return Err(new_open_quote_error(section, name));
+            return Err(new_value_change_error(section.unwrap_or(ROOT_SECTION), name, change));
           }
 
           LtxStatementWriter::write_key_value(

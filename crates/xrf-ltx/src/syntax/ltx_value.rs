@@ -30,20 +30,33 @@ pub fn leaves_quote_open(value: &str) -> bool {
   strip_engine_comment(value).bytes().filter(|&byte| byte == b'"').count() % 2 == 1
 }
 
-/// The error a writer returns instead of writing a value in a section that [`leaves_quote_open`].
-pub(crate) fn new_open_quote_error(section: &str, key: &str) -> XrfError {
-  XrfError::invalid(format!(
-    "Value of '{key}' in section '{section}' leaves a quote open, which no reader takes back"
-  ))
+/// Why `value`, written as a field's value, would read back as something else; none where it reads back as itself.
+///
+/// Padding is trimmed, a line break starts a new statement and a comment is cut; an open quote matters only in a
+/// section, where the reader refuses it, as before every header a reader takes it as one line.
+pub(crate) fn find_value_change(value: &str, is_in_section: bool) -> Option<&'static str> {
+  if value != value.trim() {
+    Some("has padding the reader trims")
+  } else if value.contains(['\r', '\n']) {
+    Some("breaks the line, and the reader reads what follows as further statements")
+  } else if strip_engine_comment(value) != value {
+    Some("holds a comment the reader cuts")
+  } else if is_in_section && leaves_quote_open(value) {
+    Some("leaves a quote open, which no reader takes back")
+  } else {
+    None
+  }
+}
+
+/// The error a writer returns instead of writing a value [`find_value_change`] finds changing.
+pub(crate) fn new_value_change_error(section: &str, key: &str, change: &str) -> XrfError {
+  XrfError::invalid(format!("Value of '{key}' in section '{section}' {change}"))
 }
 
 /// Whether `value`, written as a field's value, reads back as itself: no padding the reader trims, no line break, no
 /// comment the reader cuts and no quote left open.
 pub fn is_value_kept(value: &str) -> bool {
-  value == value.trim()
-    && !value.contains(['\r', '\n'])
-    && strip_engine_comment(value) == value
-    && !leaves_quote_open(value)
+  find_value_change(value, true).is_none()
 }
 
 /// `CInifile::r_bool`: one of the true words, in any case and trimmed, or false.
