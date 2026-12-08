@@ -79,45 +79,36 @@ impl LtxFieldScheme {
   /// `Err` carries why the value breaks the scheme. A violation is a finding about the config being judged rather than
   /// a failure of the check, so the caller decides where it belongs and what to name it by.
   pub fn validate_value(&self, ltx: &Ltx, field_data: &str) -> Result<(), String> {
-    // Ltx-specific validation of section type.
-    if self.data_type == LtxFieldDataType::TypeSection {
-      if !self.is_array {
-        return self.validate_section_type_defined(ltx, field_data);
-      }
-
-      // todo: Probably merge with generic array check.
-      for entry in field_data.split(',') {
-        let entry: &str = entry.trim();
-
-        if !entry.is_empty() {
-          self.validate_section_type_defined(ltx, entry)?;
-        }
-      }
-
-      return Ok(());
+    if !self.is_array {
+      return self.validate_entry(ltx, field_data);
     }
 
-    if self.is_array {
-      let array_values: Vec<&str> = field_data
-        .split(',')
-        .map(|it| it.trim())
-        .filter(|it| !it.is_empty())
-        .collect::<Vec<&str>>();
+    let entries: Vec<&str> = field_data
+      .split(',')
+      .map(str::trim)
+      .filter(|entry| !entry.is_empty())
+      .collect();
 
-      if array_values.is_empty() && !self.is_optional {
-        return Err(format!(
-          "Invalid value - expected non optional array of {}",
-          self.data_type,
-        ));
-      }
+    if entries.is_empty() && !self.is_optional {
+      return Err(format!(
+        "Invalid value - expected non optional array of {}",
+        self.data_type,
+      ));
+    }
 
-      for entry in array_values {
-        self.validate_data_entry_by_type(&self.data_type, entry)?;
-      }
+    for entry in entries {
+      self.validate_entry(ltx, entry)?;
+    }
 
-      Ok(())
+    Ok(())
+  }
+
+  /// Validate one value, or one entry of a list: a section has to be defined in the config judged.
+  fn validate_entry(&self, ltx: &Ltx, value: &str) -> Result<(), String> {
+    if self.data_type == LtxFieldDataType::TypeSection {
+      self.validate_section_type_defined(ltx, value)
     } else {
-      self.validate_data_entry_by_type(&self.data_type, field_data)
+      self.validate_data_entry_by_type(&self.data_type, value)
     }
   }
 
@@ -385,6 +376,8 @@ impl LtxFieldScheme {
 
 #[cfg(test)]
 mod tests {
+  use xrf_error::XrfResult;
+
   use super::LtxFieldScheme;
   use crate::ltx::Ltx;
   use crate::scheme::{LtxFieldDataType, TupleSeparator};
@@ -586,6 +579,24 @@ mod tests {
     assert!(scheme.validate_value(&ltx, ",,,,,,,,,").is_err());
     assert!(scheme.validate_value(&ltx, ",,,   , ,     ,").is_err());
     assert!(scheme.validate_value(&ltx, "").is_err());
+  }
+
+  // A list of sections is a list as any other: a required one has to name at least one, each defined.
+  #[test]
+  fn judges_a_section_list_as_any_list() -> XrfResult {
+    let ltx: Ltx = Ltx::read_from_str("[ammo_a]\n[ammo_b]\n")?;
+    let required: LtxFieldScheme =
+      LtxFieldScheme::new_with_array_type("test_section", "test_field", LtxFieldDataType::TypeSection);
+    let optional: LtxFieldScheme =
+      LtxFieldScheme::new_with_array_optional_type("test_section", "test_field", LtxFieldDataType::TypeSection);
+
+    assert!(required.validate_value(&ltx, "ammo_a, ammo_b").is_ok());
+    assert!(required.validate_value(&ltx, "ammo_a, ammo_c").is_err());
+    assert!(required.validate_value(&ltx, "").is_err());
+    assert!(required.validate_value(&ltx, " , ").is_err());
+    assert!(optional.validate_value(&ltx, "").is_ok());
+
+    Ok(())
   }
 
   #[test]
