@@ -5,6 +5,7 @@ use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead
 use xrf_error::{XrfError, XrfResult};
 
 use crate::light_anim_key::LightAnimKey;
+use crate::light_anim_sample::LightAnimSample;
 
 /// One colour animation, `CLAItem` (`xrEngine/LightAnimLibrary.cpp`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -169,18 +170,21 @@ impl LightAnimItem {
   ///
   /// The frame is `floor((seconds mod length) * fps)`, a negative time giving a negative frame as the engine's `fmodf`
   /// does. `None` for a rate that is not positive, and wherever [`Self::interpolate_rgb`] answers nothing.
-  pub fn calculate_rgb(&self, seconds: f32) -> Option<(i32, u32)> {
+  pub fn calculate_rgb(&self, seconds: f32) -> Option<LightAnimSample> {
     let length: f32 = self.get_duration_seconds()?;
     let frame: i32 = ((seconds % length) * self.fps).floor() as i32;
 
-    self.interpolate_rgb(frame).map(|color| (frame, color))
+    self
+      .interpolate_rgb(frame)
+      .map(|color| LightAnimSample { frame, color })
   }
 
   /// `CLAItem::CalculateBGR`: [`Self::calculate_rgb`] with red and blue exchanged.
-  pub fn calculate_bgr(&self, seconds: f32) -> Option<(i32, u32)> {
-    self
-      .calculate_rgb(seconds)
-      .map(|(frame, color)| (frame, LightAnimKey::swap_red_blue(color)))
+  pub fn calculate_bgr(&self, seconds: f32) -> Option<LightAnimSample> {
+    self.calculate_rgb(seconds).map(|sample| LightAnimSample {
+      color: LightAnimKey::swap_red_blue(sample.color),
+      ..sample
+    })
   }
 
   /// `CLAItem::InsertKey`: keys `color` at `frame`, replacing a key already there.

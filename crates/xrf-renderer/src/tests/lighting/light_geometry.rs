@@ -429,7 +429,7 @@ fn light_animation_draws_what_the_engines_light_animation_computes() {
 
     for step in 0..120 {
       let seconds: f32 = step as f32 * 0.037;
-      let (_, color) = item.calculate_rgb(seconds).expect("the animation advances");
+      let color: u32 = item.calculate_rgb(seconds).expect("the animation advances").color;
 
       assert_matches_the_engine(
         get_animated_color(&animator, at(f64::from(seconds))),

@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
@@ -86,7 +86,7 @@ impl LightAnimFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer refuses the bytes, or the list is too long to number its chunks.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version: ChunkWriter = ChunkWriter::new();
 
@@ -99,7 +99,7 @@ impl LightAnimFile {
       let mut chunk: ChunkWriter = ChunkWriter::new();
 
       item.write(&mut chunk)?;
-      chunk.flush_chunk_into(&mut items.buffer, index as u32)?;
+      chunk.flush_chunk_into(&mut items.buffer, u32::narrow(index, "light animation chunk")?)?;
     }
 
     items.flush_chunk_into(&mut writer.buffer, Self::ITEMS_CHUNK_ID)?;

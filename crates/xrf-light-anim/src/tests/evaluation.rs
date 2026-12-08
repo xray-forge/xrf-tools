@@ -1,5 +1,6 @@
 use crate::light_anim_item::LightAnimItem;
 use crate::light_anim_key::LightAnimKey;
+use crate::light_anim_sample::LightAnimSample;
 
 /// An animation of the given rate and length keyed at the given frames.
 fn animation(fps: f32, frame_count: u32, keys: &[(i32, u32)]) -> LightAnimItem {
@@ -72,7 +73,13 @@ fn exchanges_red_and_blue_for_the_bgr_reading() {
   let item: LightAnimItem = animation(15.0, 1, &[(0, 0x80_102030)]);
 
   assert_eq!(item.interpolate_bgr(0), Some(0x80_302010));
-  assert_eq!(item.calculate_bgr(0.0), Some((0, 0x80_302010)));
+  assert_eq!(
+    item.calculate_bgr(0.0),
+    Some(LightAnimSample {
+      frame: 0,
+      color: 0x80_302010
+    })
+  );
 }
 
 #[test]
@@ -80,8 +87,8 @@ fn takes_a_time_to_the_frame_it_falls_on_and_loops() {
   // Two seconds at fifteen frames: 2.5 s wraps to 0.5 s, which is frame 7.5, floored.
   let item: LightAnimItem = animation(15.0, 30, &[(0, 0x0000_0000), (30, 0x0000_001E)]);
 
-  assert_eq!(item.calculate_rgb(0.0), Some((0, 0)));
-  assert_eq!(item.calculate_rgb(2.5).map(|(frame, _)| frame), Some(7));
+  assert_eq!(item.calculate_rgb(0.0), Some(LightAnimSample { frame: 0, color: 0 }));
+  assert_eq!(item.calculate_rgb(2.5).map(|sample| sample.frame), Some(7));
   assert_eq!(item.calculate_rgb(0.5), item.calculate_rgb(2.5));
 }
 
@@ -89,7 +96,7 @@ fn takes_a_time_to_the_frame_it_falls_on_and_loops() {
 fn takes_a_negative_time_to_a_negative_frame_as_fmodf_does() {
   let item: LightAnimItem = animation(15.0, 30, &[(-10, 0x0000_0000), (0, 0x0000_0000)]);
 
-  assert_eq!(item.calculate_rgb(-0.5).map(|(frame, _)| frame), Some(-8));
+  assert_eq!(item.calculate_rgb(-0.5).map(|sample| sample.frame), Some(-8));
 }
 
 #[test]

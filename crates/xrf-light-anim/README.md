@@ -92,7 +92,8 @@ item.insert_key(10, 0xFF_FFFFFF).expect("the last frame is keyed");
 
 // Halfway from transparent black to opaque white, every channel floored as the engine does.
 assert_eq!(item.interpolate_rgb(5), Some(0x7F_7F7F7F));
-assert_eq!(item.calculate_rgb(0.5), Some((7, item.interpolate_rgb(7).unwrap())));
+assert_eq!(item.calculate_rgb(0.5).map(|sample| sample.frame), Some(7));
+assert_eq!(item.calculate_rgb(0.5).map(|sample| sample.color), item.interpolate_rgb(7));
 assert_eq!(item.get_length_ms(), Some(666));
 ```
 
