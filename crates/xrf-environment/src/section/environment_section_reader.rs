@@ -1,6 +1,6 @@
 use xrf_engine_target::XrayEngine;
 use xrf_ltx::{LtxProvenance, Section, read_engine_bool, read_engine_floats, scan_engine_float};
-use xrf_utils::read_engine_integer;
+use xrf_text::read_engine_integer;
 
 use crate::section::environment_origin::EnvironmentOrigin;
 use crate::section::environment_section::EnvironmentSection;

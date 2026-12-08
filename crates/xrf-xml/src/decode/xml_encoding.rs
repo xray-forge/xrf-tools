@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::bytes::find_bytes;
 
@@ -116,7 +116,7 @@ impl XmlEncoding {
 
 #[cfg(test)]
 mod tests {
-  use xrf_utils::XrayEncoding;
+  use xrf_text::XrayEncoding;
 
   use crate::decode::XmlEncoding;
 

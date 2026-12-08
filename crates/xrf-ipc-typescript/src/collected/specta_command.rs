@@ -1,5 +1,5 @@
 use specta::datatype::Function;
-use xrf_utils::format_camel_case;
+use xrf_text::format_camel_case;
 
 /// One typed command as Tauri Specta exports it: its wire name, and its arguments named as the wrapper names them.
 #[derive(Clone, Debug)]

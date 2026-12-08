@@ -1,4 +1,4 @@
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 /// What a code page can hold, asked by the build, both writers and edit validation of a language's own.
 pub(crate) struct TranslationCodePage;

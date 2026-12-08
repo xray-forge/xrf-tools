@@ -1,6 +1,6 @@
 use xrf_archive::{CHUNK_HEADER_SIZE, CHUNK_SIZE_FIELD_SIZE};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::pack::config::ArchiveVolumeSettings;
 use crate::pack::volume::ArchiveDescriptorTable;

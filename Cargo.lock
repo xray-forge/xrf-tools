@@ -8027,6 +8027,7 @@ dependencies = [
  "xrf-ipc",
  "xrf-lzhuf",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -8100,7 +8101,7 @@ dependencies = [
  "xrf-extension",
  "xrf-ltx",
  "xrf-test-utils",
- "xrf-utils",
+ "xrf-text",
  "xrf-vfs",
  "xrf-xml",
 ]
@@ -8113,6 +8114,7 @@ dependencies = [
  "fileslice",
  "xrf-error",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -8248,6 +8250,7 @@ dependencies = [
  "xrf-output",
  "xrf-report",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -8478,6 +8481,7 @@ dependencies = [
  "xrf-output",
  "xrf-report",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-translation",
  "xrf-units",
  "xrf-utils",
@@ -8520,6 +8524,7 @@ dependencies = [
  "xrf-extension",
  "xrf-ltx",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-translation",
  "xrf-utils",
  "xrf-vfs",
@@ -8705,6 +8710,7 @@ dependencies = [
  "xrf-ltx-inspect",
  "xrf-ltx-project",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
  "xrf-vfs",
 ]
@@ -9013,6 +9019,7 @@ dependencies = [
  "xrf-job",
  "xrf-output",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-translation",
  "xrf-utils",
  "xrf-vfs",
@@ -9106,7 +9113,7 @@ dependencies = [
  "xrf-ltx-project",
  "xrf-math",
  "xrf-test-utils",
- "xrf-utils",
+ "xrf-text",
  "xrf-vfs",
 ]
 
@@ -9128,6 +9135,7 @@ dependencies = [
  "xrf-error",
  "xrf-extension",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-typescript",
  "xrf-utils",
  "xrf-xml",
@@ -9605,6 +9613,7 @@ dependencies = [
  "xrf-sound",
  "xrf-spawn",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-thm",
  "xrf-units",
  "xrf-utils",
@@ -9637,6 +9646,7 @@ version = "0.1.0"
 dependencies = [
  "xrf-error",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -9677,6 +9687,7 @@ dependencies = [
  "xrf-error",
  "xrf-ipc",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-typescript",
  "xrf-utils",
 ]
@@ -9712,6 +9723,7 @@ dependencies = [
  "xrf-ogf",
  "xrf-report",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -9781,9 +9793,9 @@ dependencies = [
  "xrf-sound",
  "xrf-spawn",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-thm",
  "xrf-units",
- "xrf-utils",
  "xrf-vfs",
  "xrf-visual",
  "xrf-world",
@@ -9823,6 +9835,7 @@ dependencies = [
  "xrf-error",
  "xrf-extension",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -9851,6 +9864,7 @@ dependencies = [
  "xrf-output",
  "xrf-profiler",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-units",
  "xrf-utils",
  "xrf-vfs",
@@ -9929,6 +9943,7 @@ dependencies = [
  "xrf-math",
  "xrf-skeleton",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -9965,6 +9980,7 @@ dependencies = [
  "xrf-lzhuf",
  "xrf-output",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-units",
  "xrf-utils",
  "xrf-vfs",
@@ -9984,6 +10000,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-math",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -10054,6 +10071,7 @@ dependencies = [
  "xrf-skeleton",
  "xrf-spawn",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -10194,6 +10212,7 @@ dependencies = [
  "xrf-extension",
  "xrf-lua",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -10237,6 +10256,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-math",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -10289,6 +10309,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-text"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "criterion 0.8.2",
+ "encoding_rs",
+ "xrf-error",
+]
+
+[[package]]
 name = "xrf-texture"
 version = "0.1.0"
 dependencies = [
@@ -10337,6 +10367,7 @@ dependencies = [
  "xrf-output",
  "xrf-report",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-units",
  "xrf-utils",
  "xrf-vfs",
@@ -10372,9 +10403,7 @@ dependencies = [
 name = "xrf-utils"
 version = "0.1.0"
 dependencies = [
- "base64 0.23.1",
  "criterion 0.8.2",
- "encoding_rs",
  "log",
  "sha2",
  "xrf-error",
@@ -10396,6 +10425,7 @@ dependencies = [
  "xrf-extension",
  "xrf-profiler",
  "xrf-test-utils",
+ "xrf-text",
  "xrf-utils",
 ]
 
@@ -10453,7 +10483,7 @@ version = "0.1.0"
 dependencies = [
  "roxmltree",
  "xrf-error",
- "xrf-utils",
+ "xrf-text",
 ]
 
 [[package]]

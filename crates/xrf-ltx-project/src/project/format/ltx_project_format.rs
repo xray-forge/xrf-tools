@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use xrf_error::XrfResult;
 use xrf_job::{JobOutcome, JobScope};
 use xrf_ltx::Ltx;
-use xrf_utils::{XrayEncoding, format_path};
+use xrf_text::XrayEncoding;
+use xrf_utils::format_path;
 use xrf_vfs::{XrayTransaction, require_writable_path};
 
 use crate::project::{LtxFormatOptions, LtxProject, LtxProjectFormatResult};

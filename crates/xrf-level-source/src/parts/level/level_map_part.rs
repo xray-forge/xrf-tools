@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, Section, read_engine_floats};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 use xrf_vfs::{XrayInputRecord, XraySearch};
 
 use crate::level::{LevelSource, SelectedLevel};

@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 xrf-error = { workspace = true }
+xrf-text = { workspace = true }
 xrf-utils = { workspace = true }
 
 [dev-dependencies]

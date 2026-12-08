@@ -1,7 +1,8 @@
 use std::io::Write;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{XrayEncoding, narrow_format_size};
+use xrf_text::XrayEncoding;
+use xrf_utils::narrow_format_size;
 
 use crate::bytes::xray_write::XrayWrite;
 use crate::read_write::chunk_read_write::ChunkReadWrite;

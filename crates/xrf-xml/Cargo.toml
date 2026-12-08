@@ -8,7 +8,7 @@ rust-version.workspace = true
 [dependencies]
 roxmltree = "0.21.1"
 xrf-error = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-text = { workspace = true }
 
 [lints]
 workspace = true

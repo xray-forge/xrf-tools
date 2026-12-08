@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::conversation::dialog_parse_issue::DialogParseIssue;
 use crate::conversation::dialog_parse_issue_kind::DialogParseIssueKind;

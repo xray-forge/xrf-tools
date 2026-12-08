@@ -3,7 +3,7 @@ use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
-use xrf_utils::{UrlBase64, vector_to_string};
+use xrf_text::{UrlBase64, vector_to_string};
 
 use crate::data::physics::raw_float::RawFloat;
 

@@ -21,6 +21,7 @@ xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-output = { workspace = true }
 xrf-translation = { workspace = true }
+xrf-text = { workspace = true }
 xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 

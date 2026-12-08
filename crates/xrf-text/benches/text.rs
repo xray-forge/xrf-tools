@@ -3,7 +3,7 @@
 use std::hint::black_box;
 
 use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
-use xrf_utils::{
+use xrf_text::{
   LineEndings, UrlBase64, XrayEncoding, format_camel_case, natural_cmp, read_engine_integer, vector_from_string,
   vector_to_string,
 };

@@ -3,7 +3,7 @@ use std::path::Path;
 
 use xrf_error::XrfResult;
 use xrf_test_utils::GeneratedResources;
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::text::translation_edit::TranslationEdit;
 use crate::text::translation_variant::TranslationVariant;

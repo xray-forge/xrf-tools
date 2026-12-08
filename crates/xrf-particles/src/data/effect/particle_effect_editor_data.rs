@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, META_TYPE_FIELD};
-use xrf_utils::{UrlBase64, assert_equal};
+use xrf_text::UrlBase64;
+use xrf_utils::assert_equal;
 
 use crate::data::editor::particle_editor_action::ParticleEditorAction;
 

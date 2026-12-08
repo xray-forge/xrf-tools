@@ -7,7 +7,7 @@ use xrf_job::JobHandle;
 use xrf_job::parallel::prelude::*;
 use xrf_lua::XrayLuaScript;
 use xrf_report::Finding;
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 use xrf_vfs::{XrayAsset, XrayAssetType};
 
 use crate::project::gamedata_asset_sweep::GamedataAssetSweep;

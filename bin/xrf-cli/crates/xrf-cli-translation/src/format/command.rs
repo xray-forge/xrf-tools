@@ -6,8 +6,8 @@ use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandError, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_output::OutputOptions;
+use xrf_text::LineEndings;
 use xrf_translation::{TranslationFormatOptions, TranslationFormatResult, TranslationFormatter, TranslationRunPrinter};
-use xrf_utils::LineEndings;
 
 #[derive(Default)]
 pub(crate) struct FormatCommand;

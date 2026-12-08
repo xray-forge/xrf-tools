@@ -10,7 +10,7 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-ltx = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-xml = { workspace = true }
 

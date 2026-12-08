@@ -6,8 +6,6 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-base64 = "0.23.1"
-encoding_rs = "0.8.41"
 log = { workspace = true }
 sha2 = { workspace = true }
 xrf-error = { workspace = true }
@@ -24,11 +22,6 @@ harness = false
 # Names taken from data, checked and rendered once per entry of a tree.
 [[bench]]
 name = "host_path"
-harness = false
-
-# Code pages, line endings and natural order, on every config, translation and binary string.
-[[bench]]
-name = "text"
 harness = false
 
 [features]

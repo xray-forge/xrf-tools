@@ -42,7 +42,7 @@ xrf-shaders = { workspace = true }
 xrf-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-units = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 xrf-world = { workspace = true }

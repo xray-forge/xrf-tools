@@ -3,7 +3,7 @@ use std::io::Write;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 /// A name in one of the editor's fixed buffers, `string128` or `string64`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

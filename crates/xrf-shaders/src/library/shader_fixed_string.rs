@@ -2,7 +2,7 @@ use std::io::Write;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 /// Reads a fixed width, null terminated windows-1251 field.
 ///

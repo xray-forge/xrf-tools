@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 use xrf_vfs::XrayRoots;
 use xrf_xml::{XmlEncoding, XmlEscape};
 

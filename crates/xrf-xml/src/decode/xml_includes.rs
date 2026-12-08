@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::bytes::find_bytes;
 use crate::decode::XmlEncoding;

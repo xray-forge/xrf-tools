@@ -10,7 +10,8 @@ use xrf_error::XrfError;
 use xrf_export::{ExternFormat, ExternManifestParser, ParsedExternManifest};
 use xrf_output::OutputOptions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
-use xrf_utils::{LineEndings, format_path};
+use xrf_text::LineEndings;
+use xrf_utils::format_path;
 
 use super::externs_check_report::ExternsCheckReport;
 use super::report::ExternsExportReport;

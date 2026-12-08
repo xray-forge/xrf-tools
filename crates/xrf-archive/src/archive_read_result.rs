@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_error::XrfResult;
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 /// One text file read for display: its name, decoded content, and unpacked size.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

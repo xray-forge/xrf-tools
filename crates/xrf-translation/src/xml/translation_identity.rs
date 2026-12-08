@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use xrf_error::XrfResult;
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 use xrf_xml::XmlEncoding;
 
 use crate::language::translation_language::TranslationLanguage;

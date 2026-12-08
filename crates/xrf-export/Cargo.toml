@@ -12,6 +12,7 @@ specta = { workspace = true, optional = true }
 walkdir = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-text = { workspace = true }
 xrf-utils = { workspace = true }
 xrf-typescript = { workspace = true }
 xrf-xml = { workspace = true }

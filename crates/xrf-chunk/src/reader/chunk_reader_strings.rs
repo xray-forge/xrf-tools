@@ -1,7 +1,7 @@
 use std::io::{Read, SeekFrom};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::reader::chunk_line::ChunkLine;
 use crate::reader::chunk_reader::ChunkReader;

@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
-use xrf_utils::UrlBase64;
+use xrf_text::UrlBase64;
 
 use crate::constants::NET_ACTION_SPAWN;
 use crate::data::alife::alife_object::AlifeObject;

@@ -1,6 +1,6 @@
 use xrf_archive::{DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 /// A validated Windows-1251 name and its descriptor row size.
 pub(crate) struct DescriptorName {

@@ -3,7 +3,8 @@ use std::io::Write;
 use std::path::Path;
 
 use xrf_error::XrfResult;
-use xrf_utils::{StagedFile, XrayEncoding};
+use xrf_text::XrayEncoding;
+use xrf_utils::StagedFile;
 
 use crate::binding::LtxWrite;
 use crate::ltx::{Ltx, SectionSetter};
@@ -157,7 +158,7 @@ impl Ltx {
 #[cfg(test)]
 mod test {
 
-  use xrf_utils::XrayEncoding;
+  use xrf_text::XrayEncoding;
 
   use crate::binding::LtxSectionWrite;
   use crate::ltx::Ltx;

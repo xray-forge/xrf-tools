@@ -17,6 +17,7 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-lzhuf = { workspace = true }
+xrf-text = { workspace = true }
 xrf-utils = { workspace = true }
 
 [features]

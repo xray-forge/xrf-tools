@@ -3,7 +3,7 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use xrf_enum_derive::EnumDisplay;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 /// A language a translation is written in, spelled on the wire as its code; `all` stands for every one at once.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

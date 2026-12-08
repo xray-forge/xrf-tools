@@ -1,4 +1,4 @@
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::language::translation_code_page::TranslationCodePage;
 

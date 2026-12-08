@@ -34,6 +34,7 @@ xrf-vfs = { workspace = true }
 xrf-shaders = { workspace = true }
 xrf-sound = { workspace = true }
 xrf-units = { workspace = true }
+xrf-text = { workspace = true }
 xrf-utils = { workspace = true }
 xrf-xml = { workspace = true }
 xrf-omf = { workspace = true }

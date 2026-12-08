@@ -5,7 +5,8 @@ use std::path::Path;
 use xrf_collections::FastBuildHasher;
 use xrf_collections::hashbrown::HashTable;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, XrayEncoding};
+use xrf_text::XrayEncoding;
+use xrf_utils::StagedFile;
 
 use crate::binding::{LtxFieldIndex, LtxRecordSection, LtxWrite};
 use crate::syntax::{

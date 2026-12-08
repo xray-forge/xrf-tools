@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{LineEndings, natural_cmp};
+use xrf_text::{LineEndings, natural_cmp};
 
 use crate::text::translation_json::TranslationJson;
 

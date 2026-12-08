@@ -63,7 +63,7 @@ impl SpecificCharacter {
   fn is_flag_set(element: &XmlElementSpan, attribute: &str) -> bool {
     element
       .attribute(attribute)
-      .is_some_and(|value| xrf_utils::read_engine_integer(value) == 1)
+      .is_some_and(|value| xrf_text::read_engine_integer(value) == 1)
   }
 
   /// Returns the id `specific_character()` reports for an NPC of this character.

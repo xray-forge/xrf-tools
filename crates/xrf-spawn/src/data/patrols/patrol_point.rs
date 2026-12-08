@@ -5,7 +5,8 @@ use xrf_chunk::{
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, is_value_kept};
 use xrf_math::Vector3d;
-use xrf_utils::{XrayEncoding, assert_equal, narrow_format_size};
+use xrf_text::XrayEncoding;
+use xrf_utils::{assert_equal, narrow_format_size};
 
 /// `CPatrolPoint::load_raw`, `CPatrolPoint::load` in xray codebase.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -1,4 +1,4 @@
-use xrf_utils::format_camel_case;
+use xrf_text::format_camel_case;
 
 /// The names a plugin's generated modules declare, spelled in one place so a module and the merged signatures that
 /// import it cannot disagree.

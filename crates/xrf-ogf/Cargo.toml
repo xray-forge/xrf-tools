@@ -15,6 +15,7 @@ xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 xrf-math = { workspace = true }
 xrf-skeleton = { workspace = true }
+xrf-text = { workspace = true }
 xrf-utils = { workspace = true }
 
 [features]

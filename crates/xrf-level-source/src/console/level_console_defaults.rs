@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 use xrf_error::XrfResult;
 use xrf_math::EPS;
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 use xrf_vfs::{FsgameFile, XrayRoots, XraySearch};
 
 use crate::report::LevelReport;

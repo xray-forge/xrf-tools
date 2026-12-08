@@ -4,7 +4,7 @@ use xrf_editable_level::{
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Affine3d, Vector3d};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::level::parts::level_map_settings::LevelMapSettings;

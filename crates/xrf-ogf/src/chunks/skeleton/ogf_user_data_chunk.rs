@@ -2,7 +2,7 @@ use std::io::Write;
 
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 /// Free-form ini text attached to a skeleton, `OGF_S_USERDATA` in the engine.
 #[derive(Debug)]

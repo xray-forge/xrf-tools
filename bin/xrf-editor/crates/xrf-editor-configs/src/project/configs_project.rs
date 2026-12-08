@@ -7,7 +7,7 @@ use xrf_ltx_inspect::{
   LtxResolvedIndex, LtxRootReader, LtxTextReader,
 };
 use xrf_ltx_project::{LtxEntryVerification, LtxProject};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::project::{ConfigsDeclarationSearch, ConfigsDocument, ConfigsProjectDescriptor, ConfigsResolvedRoot};

@@ -1,4 +1,4 @@
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::document::{XmlDocument, XmlElement};
 use crate::xml_parse_options::XmlParseOptions;

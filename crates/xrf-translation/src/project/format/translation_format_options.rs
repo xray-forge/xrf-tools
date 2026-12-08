@@ -1,4 +1,4 @@
-use xrf_utils::LineEndings;
+use xrf_text::LineEndings;
 
 use crate::project::events::translation_listener::TranslationListener;
 

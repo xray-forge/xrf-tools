@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 /// One compiler shader, `Shader_xrLC` (`utils/Shader_xrLC.h`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

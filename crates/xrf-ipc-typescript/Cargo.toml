@@ -16,6 +16,7 @@ tauri-specta = { workspace = true, features = ["typescript"] }
 xrf-error = { workspace = true }
 xrf-ipc = { workspace = true }
 xrf-typescript = { workspace = true, features = ["codegen"] }
+xrf-text = { workspace = true }
 xrf-utils = { workspace = true }
 
 [dev-dependencies]

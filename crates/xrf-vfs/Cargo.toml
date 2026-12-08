@@ -14,6 +14,7 @@ xrf-archive = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-profiler = { workspace = true }
+xrf-text = { workspace = true }
 xrf-utils = { workspace = true }
 
 [features]

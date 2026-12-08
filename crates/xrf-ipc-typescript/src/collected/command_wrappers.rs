@@ -5,7 +5,7 @@ use specta::Types;
 use specta::datatype::{DataType, Field, Function, NamedReference, NamedReferenceType, Reference, Struct};
 use specta_typescript::{Error, Exporter, FrameworkExporter, define};
 use tauri_specta::{BuilderConfiguration, ErrorHandlingMode};
-use xrf_utils::format_camel_case;
+use xrf_text::format_camel_case;
 
 use crate::collected::{CommandTypescript, PluginCommands, SpectaCommand};
 use crate::typescript::format::TypeScriptFormat;

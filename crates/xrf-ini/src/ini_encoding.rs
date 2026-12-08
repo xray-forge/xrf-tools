@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 /// How a file's text is stored as bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

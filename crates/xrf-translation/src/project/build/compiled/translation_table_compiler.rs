@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::natural_cmp;
+use xrf_text::natural_cmp;
 use xrf_xml::XmlEscape;
 
 use crate::language::translation_code_page::TranslationCodePage;

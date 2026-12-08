@@ -17,8 +17,8 @@ impl CharacterRange {
   /// as one value. `None` when absent or empty.
   pub(crate) fn read(element: &XmlElementSpan, name: &str) -> Option<Self> {
     let child: &XmlElementSpan = element.child_named(name)?;
-    let min: Option<i32> = child.attribute(Self::MIN_ATTRIBUTE).map(xrf_utils::read_engine_integer);
-    let max: Option<i32> = child.attribute(Self::MAX_ATTRIBUTE).map(xrf_utils::read_engine_integer);
+    let min: Option<i32> = child.attribute(Self::MIN_ATTRIBUTE).map(xrf_text::read_engine_integer);
+    let max: Option<i32> = child.attribute(Self::MAX_ATTRIBUTE).map(xrf_text::read_engine_integer);
 
     if let (Some(min), Some(max)) = (min, max) {
       return Some(Self {
@@ -30,7 +30,7 @@ impl CharacterRange {
     let text: &str = child.text().trim();
 
     (!text.is_empty()).then(|| {
-      let value: i32 = xrf_utils::read_engine_integer(text);
+      let value: i32 = xrf_text::read_engine_integer(text);
 
       Self { min: value, max: value }
     })

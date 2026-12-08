@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 
 use crate::field::chunk_field_kind::ChunkFieldKind;
 

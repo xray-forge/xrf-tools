@@ -19,6 +19,7 @@ xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-report = { workspace = true }
+xrf-text = { workspace = true }
 xrf-utils = { workspace = true }
 
 [features]

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxDocument, LtxDocumentSource, LtxIncludeMask};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::project::LtxReadCounters;

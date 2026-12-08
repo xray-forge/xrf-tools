@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::XrayEncoding;
+use xrf_text::XrayEncoding;
 use xrf_xml::XmlEngineSource;
 
 /// A dialog file's bytes, decoded, with what is needed to write them back.

@@ -3,7 +3,6 @@
 mod binary;
 mod host_path;
 mod staging;
-mod text;
 mod written;
 
 pub use crate::binary::{
@@ -17,8 +16,4 @@ pub use crate::host_path::{
 pub use crate::staging::StagedFile;
 #[cfg(feature = "staging-faults")]
 pub use crate::staging::StagingFaults;
-pub use crate::text::{
-  LineEndings, UrlBase64, XrayEncoding, format_camel_case, natural_cmp, read_engine_integer, vector_from_string,
-  vector_from_string_sized, vector_to_string,
-};
 pub use crate::written::WrittenFiles;

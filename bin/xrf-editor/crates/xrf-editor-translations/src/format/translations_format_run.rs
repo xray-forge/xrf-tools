@@ -3,8 +3,8 @@ use std::str::FromStr;
 
 use xrf_editor_core::TauriResult;
 use xrf_job::JobHandle;
+use xrf_text::LineEndings;
 use xrf_translation::{TranslationFormatOptions, TranslationFormatResult, TranslationFormatter};
-use xrf_utils::LineEndings;
 
 /// Normalizing the JSON translation sources under a directory, or checking that they are.
 pub struct TranslationsFormatRun;

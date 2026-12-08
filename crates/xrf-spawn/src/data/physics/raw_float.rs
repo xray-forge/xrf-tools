@@ -7,7 +7,7 @@ use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::LtxSectionRead;
 use xrf_math::Vector3d;
-use xrf_utils::vector_from_string_sized;
+use xrf_text::vector_from_string_sized;
 
 /// A float kept as the bits it is stored in, for state the SDK writes without initialising: a vanilla spawn's
 /// physics states hold NaNs with payloads, and whole states of `0xffffffff`, which no decimal brings back.

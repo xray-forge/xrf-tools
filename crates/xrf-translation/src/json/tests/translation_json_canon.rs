@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_utils::LineEndings;
+use xrf_text::LineEndings;
 
 use crate::json::translation_json_canon::TranslationJsonCanon;
 use crate::text::translation_json::TranslationJson;

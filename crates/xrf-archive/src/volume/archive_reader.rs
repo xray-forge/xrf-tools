@@ -9,7 +9,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 use xrf_lzhuf::LzhufDecoder;
-use xrf_utils::{XrayEncoding, format_path, new_declared_vec};
+use xrf_text::XrayEncoding;
+use xrf_utils::{format_path, new_declared_vec};
 
 use crate::volume::archive_constants::{
   CHUNK_ID_FILE_DESCRIPTORS_READ, CHUNK_ID_METADATA_READ, DESCRIPTOR_ROW_FIELDS_SIZE, MAXIMUM_ENTRY_NAME_SIZE,
