@@ -1,6 +1,6 @@
-use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};

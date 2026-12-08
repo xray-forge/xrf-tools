@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::f32::consts::TAU;
 use std::sync::Arc;
 
 use xrf_audio_scene::AudioBus;
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 
 use crate::control::audio_play::AudioPlay;

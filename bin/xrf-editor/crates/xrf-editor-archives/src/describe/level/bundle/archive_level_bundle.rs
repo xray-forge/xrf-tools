@@ -1,6 +1,5 @@
-use std::collections::HashSet;
-
 use serde::Serialize;
+use xrf_collections::HashSet;
 
 use crate::describe::description::{ArchiveReference, ArchiveReferenceStatus};
 use crate::describe::level::bundle::{ArchiveLevelEntry, ArchiveLevelSurface};

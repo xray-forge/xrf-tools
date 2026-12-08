@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_collections::FastSet;
+use xrf_collections::HashSet;
 
 /// One allocation per distinct piece of text, for the span of resolving one root.
 ///
@@ -10,7 +10,7 @@ use xrf_collections::FastSet;
 /// resolved fields carrying 10,583 distinct key names.
 #[derive(Debug, Default)]
 pub struct LtxTextInterner {
-  held: FastSet<Arc<str>>,
+  held: HashSet<Arc<str>>,
 }
 
 impl LtxTextInterner {

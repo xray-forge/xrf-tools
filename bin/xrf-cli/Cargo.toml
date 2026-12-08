@@ -31,6 +31,7 @@ xrf-cli-spawn = { workspace = true }
 xrf-cli-sprite = { workspace = true }
 xrf-cli-thm = { workspace = true }
 xrf-cli-translation = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }

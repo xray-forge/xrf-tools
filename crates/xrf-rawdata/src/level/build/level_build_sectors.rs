@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_editable_level::EditableSectorObject;
 use xrf_math::{Aabb, Sphere, Vector3d};
 

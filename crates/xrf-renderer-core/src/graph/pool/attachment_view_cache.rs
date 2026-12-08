@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 /// Views of one mip and layer of the textures render passes draw into, kept across frames by the texture they view: a
 /// view no frame asked for in longer than the cache's patience is dropped, and its hold on the texture with it.

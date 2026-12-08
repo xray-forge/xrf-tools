@@ -12,6 +12,7 @@ path = "src/lib.rs"
 log = { workspace = true }
 serde = { workspace = true }
 xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-enum-derive = { workspace = true }
 xrf-error = { workspace = true }

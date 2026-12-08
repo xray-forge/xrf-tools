@@ -1,6 +1,7 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
+
+use xrf_collections::HashMap;
 
 use crate::host::render_asset_source::{RenderAssetSource, get_texture_name};
 use crate::lighting::weather::render_sky::RenderSky;

@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_level::{
   LevelDynamicLight, LevelEnvModFile, LevelEnvModifier, LevelFogVolFile, LevelFogVolume, LevelGameFile,
   LevelGameRPoint, LevelPsStaticFile, LevelPsStaticPlacement, LevelSndEnvFace, LevelSndEnvFile, LevelSndStaticFile,

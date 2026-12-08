@@ -1,9 +1,9 @@
-use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 
 use hyper::header::HeaderValue;
 use serde::Deserialize;
+use xrf_collections::HashMap;
 
 use crate::tauri_result::TauriResult;
 use crate::transport::{

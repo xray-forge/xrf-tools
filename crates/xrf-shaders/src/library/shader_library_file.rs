@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::fs::File;
 use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader};
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 

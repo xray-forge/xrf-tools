@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use xrf_collections::HashSet;
 
 use crate::project::events::{GamedataEvent, GamedataListener};
 use crate::project::gamedata_verification_type::GamedataVerificationType;

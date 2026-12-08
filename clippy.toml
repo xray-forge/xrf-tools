@@ -1,2 +1,8 @@
 allow-unwrap-in-tests = true
 avoid-breaking-exported-api = false
+
+# The workspace's hash map and set are `xrf_collections::{HashMap, HashSet}`, built with its hasher.
+disallowed-types = [
+  { path = "std::collections::HashMap", reason = "use `xrf_collections::HashMap`, built with the workspace's hasher" },
+  { path = "std::collections::HashSet", reason = "use `xrf_collections::HashSet`, built with the workspace's hasher" },
+]

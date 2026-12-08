@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
 use xrf_spawn::{AlifeObject, SpawnFile, SpawnLevelObjects};

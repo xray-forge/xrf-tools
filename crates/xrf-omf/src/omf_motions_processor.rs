@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::mem;
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_skeleton::SkeletonMotionFlag;
 
@@ -162,8 +162,7 @@ impl OmfMotionsProcessor {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::HashMap;
-
+  use xrf_collections::HashMap;
   use xrf_error::XrfResult;
   use xrf_skeleton::{
     SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,

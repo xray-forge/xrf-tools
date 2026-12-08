@@ -1,6 +1,6 @@
 use std::borrow::Cow;
-use std::collections::HashMap;
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 /// One name table of a build: each name kept once, in the order first named, its index found by a hash of its key.

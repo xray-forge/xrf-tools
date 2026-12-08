@@ -15,6 +15,7 @@ serde = { workspace = true }
 specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
+xrf-collections = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-chunk = { workspace = true }
@@ -45,6 +46,7 @@ xrf-testing = { workspace = true }
 typescript-bindings = [
   "specta",
   "tauri-specta",
+  "xrf-collections/typescript-bindings",
   "xrf-editor-core/typescript-bindings",
   "xrf-editor-render/typescript-bindings",
   "xrf-environment/typescript-bindings",

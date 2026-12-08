@@ -25,6 +25,7 @@ tauri-specta = { workspace = true, optional = true }
 tokio = { version = "1.53.1", features = ["net", "rt"] }
 uuid = { workspace = true, features = ["serde", "v4"] }
 xrf-cache = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-engine-target = { workspace = true }

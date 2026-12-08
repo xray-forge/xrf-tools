@@ -1,9 +1,9 @@
-use std::collections::HashSet;
 use std::path::PathBuf;
 
 use clap::{Arg, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::{InputArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_ltx::{LtxDocumentSource, LtxResolution, fold_section_name};

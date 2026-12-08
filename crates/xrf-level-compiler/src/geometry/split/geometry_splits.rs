@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_math::{EPS_S, Vector3d};
 
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;

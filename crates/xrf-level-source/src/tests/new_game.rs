@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::fs;
 
+use xrf_collections::HashMap;
 use xrf_dltx::DltxDialect;
 use xrf_error::XrfResult;
 use xrf_ltx::Ltx;

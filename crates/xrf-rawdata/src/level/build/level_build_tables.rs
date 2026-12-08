@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{BuildPrjMaterial, BuildPrjName, BuildPrjShader, BuildPrjTexture};
 

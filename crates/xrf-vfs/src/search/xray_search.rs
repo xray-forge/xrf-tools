@@ -1,8 +1,8 @@
-use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
 use xrf_archive::ArchiveDescriptor;
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::asset::{XrayAsset, XrayAssetRules, XrayAssetType};

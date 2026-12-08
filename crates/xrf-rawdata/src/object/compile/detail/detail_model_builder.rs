@@ -1,6 +1,5 @@
-use std::collections::HashSet;
-
 use xrf_chunk::{ChunkReadWrite, ChunkWriter};
+use xrf_collections::HashSet;
 use xrf_editable_object::{EditableMesh, EditableObjectFile, EditableSurface};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{DetailModel, DetailVertex};

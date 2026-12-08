@@ -48,11 +48,10 @@ impl CommandRegistry {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::HashSet;
-
   use clap::{Arg, Command};
   use xrf_cli_core::arguments::InputArgument;
   use xrf_cli_core::command::CommandInput;
+  use xrf_collections::HashSet;
 
   use crate::command_registry::CommandRegistry;
 

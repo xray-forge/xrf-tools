@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 use crate::host::weather::flares::render_lens_flare::RenderLensFlare;
 use crate::host::weather::render_rain::RenderRain;

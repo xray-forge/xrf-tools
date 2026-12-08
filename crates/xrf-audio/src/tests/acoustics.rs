@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -6,6 +5,7 @@ use std::time::Duration;
 use xrf_audio_scene::{
   AudioBus, AudioEngineProfile, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer,
 };
+use xrf_collections::HashMap;
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 use crate::control::engine::audio_engine_settings::AudioEngineSettings;
@@ -107,13 +107,13 @@ fn plays_dry_and_says_why_where_steam_audio_is_absent() {
 
 #[cfg(feature = "steam-audio")]
 mod steam {
-  use std::collections::HashMap;
   use std::path::PathBuf;
   use std::sync::Arc;
   use std::time::{Duration, Instant};
 
   use assert_no_alloc::{assert_no_alloc, reset_violation_count, violation_count};
   use xrf_audio_scene::{AudioBus, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer};
+  use xrf_collections::HashMap;
   use xrf_error::XrfResult;
 
   use super::{emitter, frame, play, report};

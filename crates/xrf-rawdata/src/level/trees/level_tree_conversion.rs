@@ -1,5 +1,6 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
+use xrf_collections::HashMap;
 use xrf_editable_level::EditableObjectTransform;
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;

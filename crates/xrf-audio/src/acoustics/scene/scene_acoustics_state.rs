@@ -1,5 +1,6 @@
-use std::collections::HashMap;
 use std::time::Duration;
+
+use xrf_collections::HashMap;
 
 use crate::acoustics::scene::scene_geometry_state::SceneGeometryState;
 use crate::acoustics::scene::source_acoustics::SourceAcoustics;

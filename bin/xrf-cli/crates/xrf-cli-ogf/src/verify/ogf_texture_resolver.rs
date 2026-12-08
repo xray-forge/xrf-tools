@@ -8,9 +8,9 @@
 //! textures they still share with the base game: swept alone, such a tree reports most of its references missing,
 //! though every one of them sits in the base tree it is meant to be layered over.
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::HashMap;
 use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_error::XrfResult;
 use xrf_fs::format_path;

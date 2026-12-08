@@ -1,7 +1,8 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
+
+use xrf_collections::HashMap;
 
 use crate::decode::decoded_sound::DecodedSound;
 use crate::decode::sound_decoder::SoundDecoder;

@@ -3,10 +3,10 @@
   reason = "restores the driver's pipeline cache from bytes wgpu cannot fully validate"
 )]
 
-use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::pipeline::compute_pipeline_description::ComputePipelineDescription;

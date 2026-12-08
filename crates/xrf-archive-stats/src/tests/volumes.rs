@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
+use xrf_collections::HashMap;
 
 use crate::report::archive_compression::ArchiveCompression;
 use crate::report::archive_extension_usage::ArchiveExtensionUsage;

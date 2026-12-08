@@ -4,13 +4,19 @@
 //! the claim rather than restating it, on the three kinds of key the workspace hashes: names, indices and positions
 //! welded by their bits.
 
-use std::collections::HashMap;
 use std::hash::Hash;
 use std::hint::black_box;
 
 use criterion::measurement::WallTime;
 use criterion::{BenchmarkGroup, Criterion, Throughput, criterion_group, criterion_main};
-use xrf_collections::{FastBuildHasher, FastMap, OrderedMap};
+use xrf_collections::{HashMap, OrderedMap};
+
+/// The standard library's map, hashed with SipHash: what the workspace's map is measured against.
+#[expect(
+  clippy::disallowed_types,
+  reason = "the baseline the workspace's hasher is measured against"
+)]
+type SipHashMap<K, V> = std::collections::HashMap<K, V>;
 
 /// Keys per group, each one inserted and then looked up.
 const COUNT: usize = 4_096;
@@ -42,18 +48,7 @@ fn positions() -> Vec<[u32; 3]> {
 
 /// Builds a map of every key with `insert`, then finds every key in it.
 fn bench_kind<K: Clone + Eq + Hash>(group: &mut BenchmarkGroup<'_, WallTime>, keys: &[K]) {
-  group.bench_function("fast/build", |bencher| {
-    bencher.iter(|| {
-      let mut map: FastMap<K, usize> = FastMap::with_capacity_and_hasher(keys.len(), FastBuildHasher);
-
-      for (index, key) in black_box(keys).iter().enumerate() {
-        map.insert(key.clone(), index);
-      }
-
-      map
-    });
-  });
-  group.bench_function("std/build", |bencher| {
+  group.bench_function("fx/build", |bencher| {
     bencher.iter(|| {
       let mut map: HashMap<K, usize> = HashMap::with_capacity(keys.len());
 
@@ -64,21 +59,32 @@ fn bench_kind<K: Clone + Eq + Hash>(group: &mut BenchmarkGroup<'_, WallTime>, ke
       map
     });
   });
+  group.bench_function("sip/build", |bencher| {
+    bencher.iter(|| {
+      let mut map: SipHashMap<K, usize> = SipHashMap::with_capacity(keys.len());
 
-  let fast: FastMap<K, usize> = keys.iter().cloned().zip(0..).collect();
-  let std: HashMap<K, usize> = keys.iter().cloned().zip(0..).collect();
+      for (index, key) in black_box(keys).iter().enumerate() {
+        map.insert(key.clone(), index);
+      }
 
-  group.bench_function("fast/get", |bencher| {
+      map
+    });
+  });
+
+  let fx: HashMap<K, usize> = keys.iter().cloned().zip(0..).collect();
+  let sip: SipHashMap<K, usize> = keys.iter().cloned().zip(0..).collect();
+
+  group.bench_function("fx/get", |bencher| {
     bencher.iter(|| {
       for key in black_box(keys) {
-        black_box(fast.get(key));
+        black_box(fx.get(key));
       }
     });
   });
-  group.bench_function("std/get", |bencher| {
+  group.bench_function("sip/get", |bencher| {
     bencher.iter(|| {
       for key in black_box(keys) {
-        black_box(std.get(key));
+        black_box(sip.get(key));
       }
     });
   });

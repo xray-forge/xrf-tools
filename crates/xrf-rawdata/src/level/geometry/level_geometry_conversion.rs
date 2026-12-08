@@ -1,6 +1,7 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use xrf_chunk::ChunkDataSource;
+use xrf_collections::HashMap;
 use xrf_editable_level::{
   EditableCustomObject, EditableObjectPart, EditableObjectTransform, EditablePortalObject, EditableSceneObject,
   EditableSectorItem, EditableSectorObject,

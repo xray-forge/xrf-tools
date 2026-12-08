@@ -28,7 +28,7 @@ xrf-testing = { workspace = true }
 # Acoustics through Steam Audio, linked as `.cargo/config.toml` sets it up and loaded when the audio starts; without it,
 # or where the library does not load, sound plays dry.
 steam-audio = ["dep:audionimbus"]
-typescript-bindings = ["specta", "xrf-audio-scene/typescript-bindings"]
+typescript-bindings = ["specta", "xrf-audio-scene/typescript-bindings", "xrf-collections/typescript-bindings"]
 
 [lints]
 workspace = true

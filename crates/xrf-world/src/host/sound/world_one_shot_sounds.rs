@@ -1,6 +1,7 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
+
+use xrf_collections::HashMap;
 
 use crate::host::sound::world_one_shot_sound::WorldOneShotSound;
 use crate::host::sound::world_sound::WorldSound;

@@ -1,9 +1,9 @@
-use std::collections::HashMap;
 use std::iter::Peekable;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use std::vec::Drain;
 
+use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec4};
 use xrf_renderer::{
   LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModelFailure, RenderSceneUpdate, RenderSpawnLighting,

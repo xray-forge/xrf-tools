@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LockResult, Mutex, MutexGuard, RwLock};
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::change::{XrayChange, XrayChangeSet, XrayTransaction};

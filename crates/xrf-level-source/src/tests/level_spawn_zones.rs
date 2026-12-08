@@ -1,8 +1,8 @@
 //! The zones a level's spawn slows while the camera stands far, against `CCustomZone::net_Spawn`.
 
-use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
 
+use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
 use xrf_math::{Sphere, Vector3d};
 use xrf_spawn::{

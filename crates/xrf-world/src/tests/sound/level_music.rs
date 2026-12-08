@@ -1,8 +1,8 @@
 // A level's music against `CLevelSoundManager::Update`.
 
-use std::collections::HashSet;
 use std::time::Duration;
 
+use xrf_collections::HashSet;
 use xrf_engine_target::XrayEngine;
 
 use crate::contract::sound::report::world_sound_music_report::WorldSoundMusicReport;

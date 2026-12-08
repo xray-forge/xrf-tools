@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_editable_object::{EditableMesh, EditableObjectFile, EditableSurface};
 
 use crate::object::compile::tangent_method::TangentMethod;

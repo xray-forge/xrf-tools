@@ -515,7 +515,7 @@ impl DynamicHuffmanTree {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::{HashMap, HashSet};
+  use xrf_collections::{HashMap, HashSet};
 
   use super::{DynamicHuffmanTree, TreeNode};
   use crate::bits::BitReader;

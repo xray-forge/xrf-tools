@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-ini = { workspace = true }

@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_renderer::{
   LevelPart, LevelParts, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
   RenderModelFailure, RenderSceneUpdate, RenderSectorFailure, RenderStreamingProgress, RenderWorkers,

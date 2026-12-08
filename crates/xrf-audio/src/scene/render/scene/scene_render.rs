@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_audio_scene::{AudioBus, AudioEngineProfile, AudioListener, AudioSceneEmitter, AudioSceneFrame};
+use xrf_collections::HashMap;
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 use crate::acoustics::audio_spatialization::AudioSpatialization;

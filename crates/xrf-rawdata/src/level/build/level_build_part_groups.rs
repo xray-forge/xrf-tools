@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 use crate::level::build::level_build_part_face::LevelBuildPartFace;
 

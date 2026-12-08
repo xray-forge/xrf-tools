@@ -1,9 +1,9 @@
-use std::collections::HashSet;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::TEST_WORKER_NAME;
 

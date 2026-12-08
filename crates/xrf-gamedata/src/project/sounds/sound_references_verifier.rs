@@ -1,6 +1,6 @@
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::HashSet;
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_gamemtl::GameMtlFile;
@@ -298,8 +298,7 @@ impl<'a> SoundReferencesVerifier<'a> {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::HashSet;
-
+  use xrf_collections::HashSet;
   use xrf_vfs::XrayAssetType;
 
   use super::SoundReferencesVerifier;

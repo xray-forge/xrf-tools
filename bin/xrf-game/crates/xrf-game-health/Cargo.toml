@@ -12,6 +12,7 @@ path = "src/lib.rs"
 
 [dependencies]
 log = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-combat = { workspace = true }
 xrf-game-config = { workspace = true }

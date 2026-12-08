@@ -1,9 +1,8 @@
 use std::borrow::Cow;
-use std::collections::HashSet;
 use std::fs::File;
 use std::path::Path;
 
-use xrf_collections::FastSet;
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_text::XrayEncoding;
@@ -33,7 +32,7 @@ struct LtxRecordReading<'t, V> {
   /// Whether a header opened the open section, rather than fields before any header.
   is_declared: bool,
   /// Every section handed over so far, lowercased, to refuse a repeat in any case.
-  read: FastSet<Cow<'t, str>>,
+  read: HashSet<Cow<'t, str>>,
   includes: Vec<&'t str>,
   visit: V,
   /// The visit's first error, after which it is not asked again.

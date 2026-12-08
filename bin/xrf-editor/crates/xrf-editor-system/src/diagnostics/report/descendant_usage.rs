@@ -55,9 +55,8 @@ impl DescendantUsage {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::HashMap;
-
   use sysinfo::Pid;
+  use xrf_collections::HashMap;
 
   use super::DescendantUsage;
 

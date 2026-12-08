@@ -1,8 +1,8 @@
 // A level's zones' sounds against `CCustomZone` and `CZoneCampfire`.
 
-use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 

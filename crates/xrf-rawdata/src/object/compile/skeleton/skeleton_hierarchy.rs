@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_editable_object::EditableBone;
 use xrf_math::Affine3d;
 

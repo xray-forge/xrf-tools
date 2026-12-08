@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use xrf_collections::HashMap;
 use xrf_sound::{SoundFile, XraySoundParameters};
 use xrf_vfs::{XrayInputAnswer, XraySearch};
 use xrf_world::{WorldSound, WorldSoundInfo};

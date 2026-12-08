@@ -1,8 +1,8 @@
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_collections::HashSet;
 use xrf_error::XrfResult;
 use xrf_gamemtl::GameMtlFile;
 use xrf_ltx::Ltx;

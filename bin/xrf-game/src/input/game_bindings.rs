@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_game_movement::{MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 use xrf_game_settings::{GameBindingSettings, GameInputSettings};

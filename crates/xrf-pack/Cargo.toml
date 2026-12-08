@@ -15,6 +15,7 @@ serde_json = { workspace = true }
 specta = { workspace = true, optional = true }
 walkdir = { workspace = true }
 xrf-archive = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
@@ -40,6 +41,7 @@ harness = false
 typescript-bindings = [
   "specta",
   "xrf-archive/typescript-bindings",
+  "xrf-collections/typescript-bindings",
   "xrf-job/typescript-bindings",
   "xrf-vfs/typescript-bindings",
 ]

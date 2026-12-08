@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde::Serialize;
+use xrf_collections::HashMap;
 
 use crate::volume::ArchiveFileDescriptor;
 

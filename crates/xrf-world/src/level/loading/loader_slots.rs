@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 use crate::level::loading::loader_slot::LoaderSlot;
 

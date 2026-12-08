@@ -1,6 +1,5 @@
-use std::collections::HashSet;
-
 use serde::Serialize;
+use xrf_collections::HashSet;
 
 /// An effect a group names, and whether this library is where it is defined.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

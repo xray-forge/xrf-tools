@@ -1,5 +1,4 @@
-use std::collections::{HashMap, HashSet};
-
+use xrf_collections::{HashMap, HashSet};
 use xrf_math::Vector3d;
 use xrf_ogf::{OgfFile, OgfVertexData};
 

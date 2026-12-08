@@ -1,6 +1,6 @@
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet};
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{BuildCformFace, BuildCformFile, BuildCformRaycastFace, BuildPrjFile, BuildPrjMuModel};
 use xrf_math::{Vector2d, Vector3d};

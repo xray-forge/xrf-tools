@@ -1,6 +1,7 @@
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::prelude::*;
 

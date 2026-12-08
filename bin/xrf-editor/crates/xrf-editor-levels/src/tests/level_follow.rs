@@ -1,12 +1,12 @@
 //! An open level through commits: one to a file the level itself was read from reads it again off the commit and its
 //! scene streams afresh; one to a file only a part read, a render read's or the start's, names that part stale.
 
-use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_dltx::DltxDialect;
 use xrf_editor_core::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetMountState};
 use xrf_editor_core::session::{

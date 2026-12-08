@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::ops::RangeInclusive;
 
+use xrf_collections::HashMap;
 use xrf_level::{
   DETAIL_SLOT_METERS, DetailModel, LevelCformFace, LevelCformGeometry, LevelDetailsFile, LevelDetailsHeader,
   LevelDetailsSlot,

@@ -15,6 +15,8 @@ hashbrown = { version = "0.17.1", default-features = false }
 indexmap = { version = "2.14.2", features = ["serde"] }
 rtrb = "0.4.1"
 rustc-hash = "2.1.3"
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
@@ -22,6 +24,10 @@ criterion = { workspace = true }
 [[bench]]
 name = "maps"
 harness = false
+
+[features]
+# Describes the hash map and set to Specta as the standard ones, so they cross to TypeScript as records and arrays.
+typescript-bindings = ["specta"]
 
 [lints]
 workspace = true

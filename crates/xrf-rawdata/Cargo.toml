@@ -18,6 +18,7 @@ specta = { workspace = true, optional = true }
 walkdir = { workspace = true }
 xrf-animation-envelope = { workspace = true }
 xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-editable-level = { workspace = true }
 xrf-editable-object = { workspace = true }
@@ -42,7 +43,7 @@ xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [features]
-typescript-bindings = ["specta"]
+typescript-bindings = ["specta", "xrf-collections/typescript-bindings"]
 
 [lints]
 workspace = true

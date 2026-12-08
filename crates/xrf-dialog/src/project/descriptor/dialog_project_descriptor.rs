@@ -28,7 +28,7 @@ pub struct DialogProjectDescriptor {
   /// Distinct translation keys the text tree defines.
   pub text_keys: usize,
   /// Files keyed by their logical path, in logical-path order.
-  #[cfg_attr(feature = "typescript-bindings", specta(type = std::collections::HashMap<String, DialogFileDescriptor>))]
+  #[cfg_attr(feature = "typescript-bindings", specta(type = xrf_collections::HashMap<String, DialogFileDescriptor>))]
   pub files: OrderedMap<String, DialogFileDescriptor>,
   pub findings: Vec<DialogFinding>,
 }

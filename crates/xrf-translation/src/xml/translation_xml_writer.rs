@@ -1,9 +1,9 @@
 use std::cmp::Reverse;
-use std::collections::HashSet;
 use std::fs;
 use std::ops::Range;
 use std::path::Path;
 
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 use xrf_text::XrayEncoding;

@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::fs::{File, Metadata};
 use std::io::ErrorKind::UnexpectedEof;
 use std::io::{Cursor, Read, Seek, SeekFrom};
@@ -7,6 +6,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead};
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_lzhuf::LzhufDecoder;

@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_geometry::{PointWelder, TraceHit, Triangle, XrlcTracer};
 use xrf_job::parallel::prelude::*;

@@ -1,5 +1,4 @@
-use std::collections::{HashMap, HashSet};
-
+use xrf_collections::{HashMap, HashSet};
 use xrf_level::LevelWallmarksFile;
 use xrf_math::Vector3d;
 

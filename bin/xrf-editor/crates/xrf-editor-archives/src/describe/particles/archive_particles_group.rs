@@ -1,6 +1,5 @@
-use std::collections::HashSet;
-
 use serde::Serialize;
+use xrf_collections::HashSet;
 use xrf_particles::ParticleGroup;
 
 use crate::describe::particles::archive_particles_group_effect::ArchiveParticlesGroupEffect;
@@ -36,8 +35,7 @@ impl ArchiveParticlesGroup {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::HashSet;
-
+  use xrf_collections::HashSet;
   use xrf_particles::{ParticleGroup, ParticleGroupEffect};
 
   use super::ArchiveParticlesGroup;

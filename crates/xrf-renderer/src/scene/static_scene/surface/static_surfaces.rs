@@ -1,6 +1,7 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_visual::SectorSurface;
 
 use crate::host::render_asset_source::RenderAssetSource;

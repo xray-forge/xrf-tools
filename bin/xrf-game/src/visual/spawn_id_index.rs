@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_game_objects::ObjectRecord;
 
 /// Spawn values indexed by spawn id. [`ObjectRecord::NO_SPAWN_ID`], carried by objects created during play, is never a

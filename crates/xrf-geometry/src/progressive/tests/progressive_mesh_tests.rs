@@ -1,5 +1,4 @@
-use std::collections::HashSet;
-
+use xrf_collections::HashSet;
 use xrf_math::{Vector2d, Vector3d};
 
 use crate::progressive::progressive_mesh::ProgressiveMesh;

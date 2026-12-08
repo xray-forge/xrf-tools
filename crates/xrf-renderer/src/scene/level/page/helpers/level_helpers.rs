@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::f32::consts::TAU;
 
+use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 
 use crate::host::level::helpers::render_helper_object::RenderHelperObject;

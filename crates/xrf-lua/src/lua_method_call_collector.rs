@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::ptr;
 
 use full_moon::ast::{
@@ -7,6 +6,7 @@ use full_moon::ast::{
 };
 use full_moon::tokenizer::TokenReference;
 use full_moon::visitors::Visitor;
+use xrf_collections::HashSet;
 
 use crate::lua_scope::LuaScope;
 use crate::xray_lua_binding::XrayLuaBinding;

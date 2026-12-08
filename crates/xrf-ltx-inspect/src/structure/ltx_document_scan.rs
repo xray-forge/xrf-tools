@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_ltx::{LtxDocument, LtxItem, LtxItemKind};
 
 /// Where a statement sits inside one document.

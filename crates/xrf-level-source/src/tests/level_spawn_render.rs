@@ -1,7 +1,6 @@
 //! Groups of drawn spawn objects: category, release, and detector-hidden artefacts.
 
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_ltx::Ltx;
 use xrf_renderer::{RenderLevelSpawn, RenderSpawnCategory, RenderSpawnGroup};
 use xrf_spawn::{AlifeObject, AlifeObjectInherited, ClsId};

@@ -1,6 +1,5 @@
-use std::collections::HashMap;
-
 use xrf_archive::{ArchiveFileDescriptor, ArchiveSharedPayload};
+use xrf_collections::HashMap;
 
 /// The shared payloads of a project, addressed by the entries located in them.
 ///

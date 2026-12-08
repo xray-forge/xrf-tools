@@ -1,5 +1,6 @@
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use xrf_collections::HashMap;
 
 use crate::input::{XrayInput, XrayInputAnswer};
 use crate::vfs::XrayVfs;

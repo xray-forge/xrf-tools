@@ -1,6 +1,7 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxKeyOperation, LtxTextInterner};
 

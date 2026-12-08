@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
+use xrf_collections::HashMap;
 use xrf_math::glam::DVec3;
 
 /// The convex hull of a point set, by quickhull, in double precision: its faces as triangles over the points' indices,

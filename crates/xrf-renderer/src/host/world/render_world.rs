@@ -1,5 +1,6 @@
-use std::collections::HashMap;
 use std::time::Instant;
+
+use xrf_collections::HashMap;
 
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;

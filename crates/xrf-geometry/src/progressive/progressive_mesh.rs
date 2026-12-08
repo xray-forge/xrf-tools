@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use xrf_collections::HashSet;
 
 use crate::mesh::vertex_cache_order::VertexCacheOrder;
 use crate::progressive::progressive_collapse::ProgressiveCollapse;

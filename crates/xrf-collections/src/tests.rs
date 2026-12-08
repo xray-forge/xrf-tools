@@ -1,5 +1,5 @@
-use crate::fast_build_hasher::FastBuildHasher;
-use crate::fast_map::FastMap;
+use crate::hash_map::HashMap;
+use crate::map_hasher::MapHasher;
 use crate::ordered_map::OrderedMap;
 use crate::ordered_set::OrderedSet;
 
@@ -20,9 +20,9 @@ fn keeps_keys_in_the_order_they_were_first_inserted() {
 
 #[test]
 fn builds_with_room_for_what_it_is_told() {
-  let map: OrderedMap<u32, u32> = OrderedMap::with_capacity_and_hasher(64, FastBuildHasher);
-  let fast: FastMap<u32, u32> = FastMap::with_capacity_and_hasher(64, FastBuildHasher);
+  let map: OrderedMap<u32, u32> = OrderedMap::with_capacity_and_hasher(64, MapHasher);
+  let hashed: HashMap<u32, u32> = HashMap::with_capacity(64);
 
   assert!(map.capacity() >= 64);
-  assert!(fast.capacity() >= 64);
+  assert!(hashed.capacity() >= 64);
 }

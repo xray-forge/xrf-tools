@@ -1,9 +1,9 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
 use xrf_audio_scene::{AudioEngineProfile, AudioListener, AudioSceneFrame};
+use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderViewSequenceCapture, RenderWorkers};

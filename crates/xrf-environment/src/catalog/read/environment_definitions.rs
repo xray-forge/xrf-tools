@@ -1,5 +1,4 @@
-use std::collections::HashSet;
-
+use xrf_collections::HashSet;
 use xrf_engine_target::XrayEngine;
 
 use crate::catalog::read::environment_named::EnvironmentNamed;

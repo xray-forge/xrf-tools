@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 use crate::inventory::inventory_config::InventoryConfig;

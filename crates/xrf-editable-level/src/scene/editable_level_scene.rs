@@ -1,6 +1,6 @@
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{HostFileName, format_path};
 

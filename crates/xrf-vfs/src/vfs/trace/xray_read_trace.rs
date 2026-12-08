@@ -1,5 +1,6 @@
-use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
+
+use xrf_collections::HashMap;
 
 use crate::vfs::trace::{XrayReadTraceEntry, XrayReadTraceHotPath, XrayReadTraceSummary};
 

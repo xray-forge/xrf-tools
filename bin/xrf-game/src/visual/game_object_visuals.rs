@@ -1,7 +1,7 @@
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};

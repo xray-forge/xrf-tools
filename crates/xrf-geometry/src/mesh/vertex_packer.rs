@@ -1,5 +1,4 @@
-use std::collections::HashSet;
-
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
 

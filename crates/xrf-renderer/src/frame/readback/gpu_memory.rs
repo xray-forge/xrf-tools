@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
 use crate::contract::report::frame::render_memory_section::RenderMemorySection;

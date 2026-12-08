@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use xrf_character::{CharacterListedFiles, Characters};
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_ballistics::BallisticsConfig;

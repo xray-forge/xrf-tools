@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use xrf_collections::{HashMap, HashSet};
 
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::info_portions::info_portion_place::InfoPortionPlace;

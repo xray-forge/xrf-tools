@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_testing::GeneratedResources;
 

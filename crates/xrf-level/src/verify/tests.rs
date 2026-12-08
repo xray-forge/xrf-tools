@@ -1,7 +1,6 @@
-use std::collections::HashMap;
-
 use uuid::Uuid;
 use xrf_chunk::ChunkWriter;
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Vector3d};
 use xrf_report::{CheckReport, Status};

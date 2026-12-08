@@ -1,8 +1,8 @@
 //! Reading every cycle, effect and definitions config of an environment read, each as its engine reads it.
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
+use xrf_collections::HashSet;
 use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
 use xrf_ltx::Section;

@@ -16,12 +16,12 @@ pub struct TranslationFile {
   /// serve one language from a `.db` volume and the next from disk.
   #[cfg_attr(
     feature = "typescript-bindings",
-    specta(type = std::collections::HashMap<String, TranslationSource>)
+    specta(type = xrf_collections::HashMap<String, TranslationSource>)
   )]
   pub sources: OrderedMap<String, TranslationSource>,
   #[cfg_attr(
     feature = "typescript-bindings",
-    specta(type = std::collections::HashMap<String, std::collections::HashMap<String, Option<crate::text::translation_variant::TranslationVariant>>>)
+    specta(type = xrf_collections::HashMap<String, xrf_collections::HashMap<String, Option<crate::text::translation_variant::TranslationVariant>>>)
   )]
   pub entries: OrderedMap<String, TranslationEntry>,
 }

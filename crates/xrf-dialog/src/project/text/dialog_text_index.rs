@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_translation::{TranslationEntry, TranslationProjectDescriptor, TranslationVariant};
 
 use crate::project::text::dialog_text_language::DialogTextLanguage;

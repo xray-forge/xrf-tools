@@ -8021,6 +8021,7 @@ dependencies = [
  "specta",
  "walkdir",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
@@ -8037,6 +8038,7 @@ dependencies = [
  "serde",
  "specta",
  "xrf-archive",
+ "xrf-collections",
  "xrf-extension",
  "xrf-vfs",
 ]
@@ -8142,6 +8144,7 @@ dependencies = [
  "xrf-cli-sprite",
  "xrf-cli-thm",
  "xrf-cli-translation",
+ "xrf-collections",
  "xrf-env-flags",
  "xrf-error",
  "xrf-fs",
@@ -8160,6 +8163,7 @@ dependencies = [
  "serde_json",
  "xrf-archive",
  "xrf-cli-core",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-job",
@@ -8321,6 +8325,7 @@ dependencies = [
  "serde",
  "walkdir",
  "xrf-cli-core",
+ "xrf-collections",
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
@@ -8364,6 +8369,7 @@ dependencies = [
  "serde_json",
  "xrf-chunk",
  "xrf-cli-core",
+ "xrf-collections",
  "xrf-dds",
  "xrf-error",
  "xrf-extension",
@@ -8387,6 +8393,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-cli-core",
+ "xrf-collections",
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
@@ -8496,6 +8503,8 @@ dependencies = [
  "indexmap 2.14.2",
  "rtrb",
  "rustc-hash 2.1.4",
+ "serde",
+ "specta",
 ]
 
 [[package]]
@@ -8558,6 +8567,7 @@ dependencies = [
 name = "xrf-dltx"
 version = "0.1.0"
 dependencies = [
+ "xrf-collections",
  "xrf-error",
  "xrf-extension",
  "xrf-ltx",
@@ -8572,6 +8582,7 @@ name = "xrf-editable-level"
 version = "0.1.0"
 dependencies = [
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-ini",
@@ -8585,6 +8596,7 @@ version = "0.1.0"
 dependencies = [
  "xrf-animation-envelope",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-math",
@@ -8650,6 +8662,7 @@ dependencies = [
  "xrf-archive-stats",
  "xrf-audio",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-editor-audio",
  "xrf-editor-core",
  "xrf-efd",
@@ -8687,6 +8700,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "xrf-audio",
+ "xrf-collections",
  "xrf-directories",
  "xrf-editor-core",
 ]
@@ -8737,6 +8751,7 @@ dependencies = [
  "uuid",
  "windows",
  "xrf-cache",
+ "xrf-collections",
  "xrf-dds",
  "xrf-directories",
  "xrf-engine-target",
@@ -8824,6 +8839,7 @@ dependencies = [
  "xrf-audio",
  "xrf-build-info",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-dds",
  "xrf-directories",
  "xrf-dltx",
@@ -8880,6 +8896,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "xrf-cache",
+ "xrf-collections",
  "xrf-directories",
  "xrf-editor-core",
  "xrf-environment",
@@ -8961,6 +8978,7 @@ dependencies = [
  "windows",
  "xrf-build-info",
  "xrf-cache",
+ "xrf-collections",
  "xrf-directories",
  "xrf-editor-core",
  "xrf-editor-render",
@@ -8984,6 +9002,7 @@ dependencies = [
  "tauri-specta",
  "uuid",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-dds",
  "xrf-editor-core",
  "xrf-editor-render",
@@ -9014,6 +9033,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "uuid",
+ "xrf-collections",
  "xrf-editor-core",
  "xrf-fs",
  "xrf-ipc",
@@ -9035,6 +9055,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-editable-object",
  "xrf-editor-core",
  "xrf-editor-render",
@@ -9095,6 +9116,7 @@ dependencies = [
  "log",
  "serde",
  "specta",
+ "xrf-collections",
 ]
 
 [[package]]
@@ -9103,6 +9125,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "specta",
+ "xrf-collections",
  "xrf-dltx",
  "xrf-engine-target",
  "xrf-error",
@@ -9148,6 +9171,7 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
+ "xrf-collections",
  "xrf-testing",
 ]
 
@@ -9157,6 +9181,7 @@ version = "0.1.0"
 dependencies = [
  "criterion 0.8.2",
  "log",
+ "xrf-collections",
  "xrf-error",
  "xrf-testing",
 ]
@@ -9180,6 +9205,7 @@ dependencies = [
  "xrf-cache",
  "xrf-character",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-dds",
  "xrf-directories",
  "xrf-dltx",
@@ -9359,6 +9385,7 @@ name = "xrf-game-health"
 version = "0.1.0"
 dependencies = [
  "log",
+ "xrf-collections",
  "xrf-error",
  "xrf-game-combat",
  "xrf-game-config",
@@ -9383,6 +9410,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
+ "xrf-collections",
  "xrf-game-config",
  "xrf-game-objects",
  "xrf-game-world",
@@ -9411,6 +9439,7 @@ dependencies = [
  "serde_json",
  "uuid",
  "windows",
+ "xrf-collections",
  "xrf-directories",
  "xrf-error",
  "xrf-game-endpoint",
@@ -9473,6 +9502,7 @@ dependencies = [
  "log",
  "sdl3",
  "windows",
+ "xrf-collections",
  "xrf-directories",
  "xrf-renderer",
  "xrf-renderer-host",
@@ -9550,6 +9580,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
+ "xrf-collections",
  "xrf-error",
  "xrf-game-combat",
  "xrf-game-config",
@@ -9646,6 +9677,7 @@ name = "xrf-geometry"
 version = "0.1.0"
 dependencies = [
  "obvhs",
+ "xrf-collections",
  "xrf-error",
  "xrf-math",
 ]
@@ -9654,6 +9686,7 @@ dependencies = [
 name = "xrf-ini"
 version = "0.1.0"
 dependencies = [
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-testing",
@@ -9726,6 +9759,7 @@ dependencies = [
  "specta",
  "uuid",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-geometry",
@@ -9748,6 +9782,7 @@ dependencies = [
  "specta",
  "uuid",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-dds",
  "xrf-error",
  "xrf-fs",
@@ -9776,6 +9811,7 @@ dependencies = [
  "xrf-anm",
  "xrf-audio",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-dds",
  "xrf-dltx",
  "xrf-engine-target",
@@ -9855,6 +9891,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "specta",
+ "xrf-collections",
  "xrf-error",
  "xrf-ltx",
  "xrf-ltx-project",
@@ -9885,6 +9922,7 @@ name = "xrf-lua"
 version = "0.1.0"
 dependencies = [
  "full_moon",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
 ]
@@ -9893,6 +9931,7 @@ dependencies = [
 name = "xrf-lzhuf"
 version = "0.1.0"
 dependencies = [
+ "xrf-collections",
  "xrf-error",
  "xrf-testing",
 ]
@@ -9963,6 +10002,7 @@ name = "xrf-omf"
 version = "0.1.0"
 dependencies = [
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-skeleton",
@@ -9985,6 +10025,7 @@ dependencies = [
  "walkdir",
  "xrf-archive",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
@@ -10006,6 +10047,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-engine-target",
  "xrf-enum-derive",
  "xrf-error",
@@ -10067,6 +10109,7 @@ dependencies = [
  "walkdir",
  "xrf-animation-envelope",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-dds",
  "xrf-editable-level",
  "xrf-editable-object",
@@ -10117,6 +10160,7 @@ dependencies = [
  "specta",
  "wgpu",
  "windows",
+ "xrf-collections",
  "xrf-dds",
  "xrf-dlss",
  "xrf-engine-target",
@@ -10152,6 +10196,7 @@ dependencies = [
  "serde_json",
  "specta",
  "wgpu",
+ "xrf-collections",
  "xrf-error",
  "xrf-job",
  "xrf-math",
@@ -10184,6 +10229,7 @@ dependencies = [
  "objc2-quartz-core",
  "windows",
  "xrf-cache",
+ "xrf-collections",
  "xrf-directories",
  "xrf-error",
  "xrf-material",
@@ -10210,6 +10256,7 @@ dependencies = [
  "serde",
  "specta",
  "uuid",
+ "xrf-collections",
  "xrf-job",
  "xrf-vfs",
 ]
@@ -10220,6 +10267,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
@@ -10261,6 +10309,7 @@ dependencies = [
  "specta",
  "uuid",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-dltx",
  "xrf-enum-derive",
  "xrf-error",
@@ -10298,6 +10347,7 @@ dependencies = [
  "image",
  "serde",
  "specta",
+ "xrf-collections",
  "xrf-dds",
  "xrf-error",
  "xrf-extension",
@@ -10421,6 +10471,7 @@ dependencies = [
  "specta",
  "walkdir",
  "xrf-archive",
+ "xrf-collections",
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
@@ -10437,6 +10488,7 @@ dependencies = [
  "serde",
  "specta",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-geometry",
  "xrf-level",
@@ -10462,6 +10514,7 @@ dependencies = [
  "xrf-animation-envelope",
  "xrf-anm",
  "xrf-audio-scene",
+ "xrf-collections",
  "xrf-engine-target",
  "xrf-environment",
  "xrf-error",
@@ -10482,6 +10535,7 @@ name = "xrf-xml"
 version = "0.1.0"
 dependencies = [
  "roxmltree",
+ "xrf-collections",
  "xrf-error",
  "xrf-text",
 ]

@@ -1,10 +1,10 @@
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use xrf_collections::HashSet;
 use xrf_extension::XrayExtension;
 use xrf_renderer::{RenderCommand, RenderQueue, get_texture_name};
 use xrf_vfs::XrayRoots;

@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_geometry::BvhTracer;
 use xrf_job::parallel::prelude::*;

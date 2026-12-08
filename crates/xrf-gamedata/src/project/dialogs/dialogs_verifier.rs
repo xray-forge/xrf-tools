@@ -1,9 +1,9 @@
-use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_character::CharacterProfile;
+use xrf_collections::{HashMap, HashSet};
 use xrf_dialog::{
   Dialog, DialogPartners, DialogPhrase, DialogProject, DialogProjectLayout, DialogProjectMode, DialogTextIndex,
 };

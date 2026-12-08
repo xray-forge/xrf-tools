@@ -1,10 +1,10 @@
-use std::collections::HashMap;
 use std::time::Duration;
 
 use sdl3::event::Event;
 use sdl3::gamepad::Gamepad;
 use sdl3::video::Window;
 use sdl3::{EventPump, EventSubsystem, GamepadSubsystem, Sdl, VideoSubsystem};
+use xrf_collections::HashMap;
 
 use crate::clipboard::platform_clipboard::PlatformClipboard;
 use crate::clipboard::platform_sdl_clipboard::PlatformSdlClipboard;

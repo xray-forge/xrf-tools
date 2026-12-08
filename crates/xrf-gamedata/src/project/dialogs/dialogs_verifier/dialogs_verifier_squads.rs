@@ -1,5 +1,4 @@
-use std::collections::HashSet;
-
+use xrf_collections::HashSet;
 use xrf_dialog::DialogPartners;
 use xrf_ltx::Ltx;
 

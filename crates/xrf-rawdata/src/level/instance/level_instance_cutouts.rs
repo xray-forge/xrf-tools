@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::path::PathBuf;
 
+use xrf_collections::HashMap;
 use xrf_editable_level::{EditableCustomObject, EditableSceneObject};
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;

@@ -1,7 +1,7 @@
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_shaders::{ShaderRenderer, XrayShader, XrayShaderLoadError, XrayShaderScript};

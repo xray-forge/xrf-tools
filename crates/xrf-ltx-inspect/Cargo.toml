@@ -11,6 +11,7 @@ path = "src/lib.rs"
 [dependencies]
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
@@ -18,7 +19,12 @@ xrf-vfs = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
-typescript-bindings = ["specta", "xrf-ltx-project/typescript-bindings", "xrf-vfs/typescript-bindings"]
+typescript-bindings = [
+  "specta",
+  "xrf-collections/typescript-bindings",
+  "xrf-ltx-project/typescript-bindings",
+  "xrf-vfs/typescript-bindings",
+]
 
 [lints]
 workspace = true

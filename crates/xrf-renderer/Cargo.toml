@@ -19,6 +19,7 @@ raw-window-handle = "0.6.2"
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 wgpu = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-dlss = { workspace = true }
 xrf-engine-target = { workspace = true }

@@ -1,8 +1,8 @@
-use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::PoisonError;
 use std::time::Instant;
 
+use xrf_collections::HashSet;
 use xrf_dlss::Dlss;
 use xrf_error::{XrfError, XrfResult};
 

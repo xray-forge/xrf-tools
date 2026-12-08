@@ -1,6 +1,7 @@
 use std::any::Any;
-use std::collections::HashMap;
 use std::sync::Arc;
+
+use xrf_collections::HashMap;
 
 use crate::source::XrayFileStamp;
 use crate::vfs::cache::XrayCacheKey;

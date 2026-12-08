@@ -1,8 +1,8 @@
 // The weather ambient's sound channels against `CGamePersistent::WeathersUpdate`.
 
-use std::collections::HashMap;
 use std::time::Duration;
 
+use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
 
 use crate::host::sound::world_sound_channel::WorldSoundChannel;

@@ -1,6 +1,5 @@
-use std::collections::HashMap;
-
 use log::Level;
+use xrf_collections::HashMap;
 use xrf_logging::{LogPanic, LogRecord};
 
 use crate::bridge::log::game_error_group::GameErrorGroup;

@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use xrf_collections::HashMap;
 use xrf_renderer::{RenderSceneId, RenderViewportId};
 use xrf_world::WorldLevelSource;
 

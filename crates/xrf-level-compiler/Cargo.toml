@@ -16,6 +16,7 @@ serde = { workspace = true }
 specta = { workspace = true, optional = true }
 uuid = { workspace = true }
 xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
@@ -41,6 +42,7 @@ gpu = ["dep:bytemuck", "dep:pollster", "dep:xrf-renderer-core"]
 # this on.
 typescript-bindings = [
   "specta",
+  "xrf-collections/typescript-bindings",
   "xrf-job/typescript-bindings",
   "xrf-level/typescript-bindings",
   "xrf-report/typescript-bindings",

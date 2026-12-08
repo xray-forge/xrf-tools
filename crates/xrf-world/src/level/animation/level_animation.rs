@@ -1,8 +1,8 @@
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{RenderSceneUpdate, RenderWorkers, StaticObjectProxy, StaticObjectTransform};
 use xrf_renderer_core::ProxyHandle;

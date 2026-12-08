@@ -3,8 +3,6 @@
   reason = "reads Steam Audio's simulation outputs through the raw pointer it answers"
 )]
 
-use std::collections::HashMap;
-
 use audionimbus::{
   CoordinateSystem, DefaultRayTracer, Direct, DirectSimulationParameters, DirectSimulationSettings, Material,
   Occlusion, OcclusionAlgorithm, Parametric, ParametricParameters, ParametricSettings, Point, Reflections,
@@ -12,6 +10,7 @@ use audionimbus::{
   Simulator, Source, StaticMesh, StaticMeshSettings, Transmission, TransmissionParameters, Triangle,
 };
 use xrf_audio_scene::AudioListener;
+use xrf_collections::HashMap;
 
 use crate::acoustics::scene::simulated_source::SimulatedSource;
 use crate::acoustics::scene::source_acoustics::SourceAcoustics;

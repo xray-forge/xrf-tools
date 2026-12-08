@@ -12,6 +12,7 @@ clap = { workspace = true }
 serde = { workspace = true }
 walkdir = { workspace = true }
 xrf-cli-core = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }

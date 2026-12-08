@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::ops::ControlFlow;
 use std::time::{Duration, Instant};
 
 use xrf_audio_scene::AudioBus;
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::acoustics::audio_spatialization::AudioSpatialization;

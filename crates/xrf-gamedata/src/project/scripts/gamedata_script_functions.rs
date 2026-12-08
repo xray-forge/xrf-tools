@@ -1,5 +1,4 @@
-use std::collections::{HashMap, HashSet};
-
+use xrf_collections::{HashMap, HashSet};
 use xrf_job::JobHandle;
 
 use crate::project::gamedata_project::GamedataProject;

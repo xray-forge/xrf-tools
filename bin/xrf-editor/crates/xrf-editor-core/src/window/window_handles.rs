@@ -1,9 +1,9 @@
-use std::collections::HashMap;
 use std::num::NonZeroIsize;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use tauri::Runtime;
 use tauri::webview::WebviewWindow;
+use xrf_collections::HashMap;
 
 /// The native handle of every window that can host a native viewport, by its label, recorded as each is built: its HWND
 /// on Windows, its `NSWindow` on macOS, which the render plugin's window hosts draw through.

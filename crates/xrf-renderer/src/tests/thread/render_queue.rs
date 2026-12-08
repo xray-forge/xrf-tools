@@ -3,11 +3,12 @@
   reason = "implements the renderer's unsafe window-host contract for a hidden test window"
 )]
 
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
+
+use xrf_collections::HashMap;
 
 use crate::contract::viewport::render_retain_id::RenderRetainId;
 use crate::contract::viewport::render_viewport_event::RenderViewportEvent;

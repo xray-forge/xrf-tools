@@ -1,4 +1,6 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+
+use xrf_collections::HashMap;
 
 use crate::contract::ui_overlay::render_ui_overlay::RenderUiOverlay;
 use crate::contract::ui_overlay::render_ui_overlay_texture::RenderUiOverlayTexture;

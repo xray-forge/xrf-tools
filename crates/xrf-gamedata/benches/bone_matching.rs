@@ -12,10 +12,10 @@
 //! Names are generated rather than read from a corpus. The shape that matters here is the count and the shared prefix
 //! that forces comparisons past the first byte, and both are parameters.
 
-use std::collections::HashSet;
 use std::hint::black_box;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
+use xrf_collections::HashSet;
 
 /// Bone counts spanning what X-Ray skeletons actually carry.
 const BONE_COUNTS: [usize; 4] = [32, 64, 128, 256];

@@ -1,5 +1,6 @@
-use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
+
+use xrf_collections::{HashMap, HashSet};
 
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::scene::level::level_scene::LevelScene;

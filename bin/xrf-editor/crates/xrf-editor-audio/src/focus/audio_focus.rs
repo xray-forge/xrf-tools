@@ -1,7 +1,7 @@
-use std::collections::HashSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use xrf_audio::AudioServer;
+use xrf_collections::HashSet;
 
 use crate::settings::AudioSettingsStore;
 

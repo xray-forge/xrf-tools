@@ -1,6 +1,5 @@
 //! Synthetic archive projects the unpack tests are written against.
 
-use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::num::NonZeroUsize;
@@ -8,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use xrf_archive::{ArchiveCompressor, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_job::ExecutionRequest;
 use xrf_testing::GeneratedResources;

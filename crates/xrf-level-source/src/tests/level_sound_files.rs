@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use xrf_collections::HashMap;
 use xrf_vfs::{XrayInputAnswer, XrayRevision, XraySearch, XrayVfs};
 use xrf_world::{WorldSound, WorldSoundInfo};
 

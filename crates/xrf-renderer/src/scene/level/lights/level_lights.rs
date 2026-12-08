@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_math::{EPS_L, Vector3d};
 use xrf_renderer_core::{GraphDeclaration, ProxyHandle, ProxyStore};

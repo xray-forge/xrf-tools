@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_math::glam::{DVec2, DVec3};
 
 use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;

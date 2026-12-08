@@ -1,6 +1,7 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::hash::Hash;
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::graph::access::{GraphColorAttachment, GraphDepthAttachment};

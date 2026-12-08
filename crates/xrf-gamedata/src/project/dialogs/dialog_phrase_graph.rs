@@ -1,5 +1,4 @@
-use std::collections::HashSet;
-
+use xrf_collections::HashSet;
 use xrf_dialog::{Dialog, DialogElementKind, DialogPhrase};
 
 /// One dialog's phrases as `CPhraseDialog::load_shared` builds its graph from them.

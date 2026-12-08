@@ -1,7 +1,8 @@
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::XrfResult;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_core::ProxyHandle;

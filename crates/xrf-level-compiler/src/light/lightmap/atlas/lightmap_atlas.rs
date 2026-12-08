@@ -1,6 +1,6 @@
 use std::cmp::Reverse;
-use std::collections::HashMap;
 
+use xrf_collections::HashMap;
 use xrf_job::parallel::prelude::*;
 use xrf_math::Vector2d;
 

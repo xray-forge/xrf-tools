@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::LightDescription;
 

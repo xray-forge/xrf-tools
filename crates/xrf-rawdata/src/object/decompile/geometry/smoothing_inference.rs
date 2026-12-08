@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_editable_object::EditableMesh;
 
 use crate::object::decompile::geometry::welded_face::WeldedFace;

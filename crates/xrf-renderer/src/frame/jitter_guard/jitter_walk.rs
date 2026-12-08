@@ -1,5 +1,4 @@
-use std::collections::{HashMap, HashSet};
-
+use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_core::{GraphOwner, GraphPassKind, GraphPassReport, GraphReport};
 
 use crate::frame::jitter_guard::JitterGuard;

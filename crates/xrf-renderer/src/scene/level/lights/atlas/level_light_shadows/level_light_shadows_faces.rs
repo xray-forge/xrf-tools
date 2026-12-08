@@ -1,5 +1,4 @@
-use std::collections::HashSet;
-
+use xrf_collections::HashSet;
 use xrf_math::glam::Vec4;
 
 use crate::contract::viewport::render_rect::RenderRect;

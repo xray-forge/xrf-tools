@@ -1,6 +1,5 @@
-use std::collections::HashMap;
-
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
+use xrf_collections::HashMap;
 use xrf_vfs::XrayAssetContainer;
 
 use crate::collect::archive_statistics_entry::ArchiveStatisticsEntry;

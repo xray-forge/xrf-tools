@@ -1,9 +1,9 @@
 //! How lit the camera stands comes with the level, not with its particles.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
 use xrf_renderer::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 use xrf_visual::HemiEstimator;

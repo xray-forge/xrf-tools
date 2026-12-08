@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 use crate::contract::ui_overlay::render_ui_overlay_texture_id::RenderUiOverlayTextureId;
 use crate::viewport::ui_overlay::ui_overlay_draw::UiOverlayDraw;

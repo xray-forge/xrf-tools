@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use xrf_collections::{HashMap, HashSet};
 
 /// Names for a decompiled scene's objects, which the compiled level does not keep: each a prefix and a four-digit
 /// number, `<prefix>_0000` upwards, as the Level Editor generates a new object's name (`EScene::GenObjectName`). One

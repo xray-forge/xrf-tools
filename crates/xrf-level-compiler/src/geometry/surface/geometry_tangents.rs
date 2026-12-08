@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_geometry::{Mesh, MeshVertex, TangentBasis};
 use xrf_math::Vector3d;
 

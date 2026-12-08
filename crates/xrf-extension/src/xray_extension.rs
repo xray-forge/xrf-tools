@@ -199,9 +199,9 @@ impl Display for XrayExtension {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::HashSet;
   use std::path::{Path, PathBuf};
 
+  use xrf_collections::HashSet;
   use xrf_testing::HostFilesystem;
 
   use super::XrayExtension;

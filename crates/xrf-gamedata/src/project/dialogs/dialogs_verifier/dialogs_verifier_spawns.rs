@@ -1,6 +1,6 @@
-use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_dialog::{Dialog, DialogPartners};
 use xrf_ltx::Ltx;
 use xrf_spawn::{AlifeObject, AlifeObjectTraderAbstract, SpawnFile};

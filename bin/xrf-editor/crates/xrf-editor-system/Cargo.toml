@@ -16,6 +16,7 @@ specta = { workspace = true, optional = true }
 sysinfo = "0.40.4"
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
+xrf-collections = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-build-info = { workspace = true }
@@ -45,10 +46,11 @@ xrf-testing = { workspace = true }
 typescript-bindings = [
   "specta",
   "tauri-specta",
-  "xrf-editor-core/typescript-bindings",
-  "xrf-editor-render/typescript-bindings",
   "xrf-build-info/typescript-bindings",
   "xrf-cache/typescript-bindings",
+  "xrf-collections/typescript-bindings",
+  "xrf-editor-core/typescript-bindings",
+  "xrf-editor-render/typescript-bindings",
   "xrf-env-flags/typescript-bindings",
   "xrf-renderer/typescript-bindings",
 ]

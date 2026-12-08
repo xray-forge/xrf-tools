@@ -1,6 +1,7 @@
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Vector2d, Vector3d};
 

@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 
+use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::WorldState;
 use xrf_fs::format_path;

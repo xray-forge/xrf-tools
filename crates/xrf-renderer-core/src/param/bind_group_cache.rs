@@ -1,6 +1,7 @@
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{PoisonError, RwLock};
+
+use xrf_collections::HashMap;
 
 use crate::param::bind_group_key::BindGroupKey;
 use crate::param::pass_binding::PassBinding;

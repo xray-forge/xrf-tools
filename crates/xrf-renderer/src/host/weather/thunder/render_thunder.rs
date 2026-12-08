@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_visual::LightAnimatorDescription;
 
 use crate::host::weather::thunder::render_thunder_settings::RenderThunderSettings;

@@ -1,10 +1,10 @@
-use std::collections::HashSet;
 use std::ptr;
 
 use full_moon::ast::{
   Ast, BinOp, Call, Expression, Field, FunctionArgs, FunctionCall, Index, Prefix, Suffix, TableConstructor,
 };
 use full_moon::visitors::Visitor;
+use xrf_collections::HashSet;
 
 use crate::lua_scope::LuaScope;
 use crate::xray_lua_string_call::XrayLuaStringCall;

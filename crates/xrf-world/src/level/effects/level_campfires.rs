@@ -1,5 +1,6 @@
-use std::collections::HashMap;
 use std::time::Duration;
+
+use xrf_collections::HashMap;
 
 use crate::level::effects::campfire::Campfire;
 use crate::level::effects::campfire_state::CampfireState;

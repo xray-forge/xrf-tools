@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_game_config::ConfigReader;
 
 use crate::config::bone_hit_scale::BoneHitScale;

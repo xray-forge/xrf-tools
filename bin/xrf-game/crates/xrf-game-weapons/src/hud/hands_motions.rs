@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 use crate::hud::hands_motion::HandsMotion;
 use crate::hud::hud_motion::HudMotion;

@@ -1,6 +1,5 @@
-use std::collections::HashMap;
-
 use xrf_character::Characters;
+use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_inventory::{InventoryMut, SupplyList, SupplyRoll};

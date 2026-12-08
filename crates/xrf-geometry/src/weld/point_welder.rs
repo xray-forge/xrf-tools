@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_math::{EPS_L, Vector3d};
 
 /// Points welded within [`EPS_L`] on every axis, as the editor's `VCPacked::add_vert` welds a part's points: a point

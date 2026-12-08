@@ -1,7 +1,7 @@
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use xrf_collections::HashSet;
 use xrf_collections::indexmap::{IndexMap, IndexSet};
 use xrf_dialog::{
   DialogElementKind, DialogListedFiles, DialogPartners, DialogProject, DialogProjectLayout, DialogProjectMode,

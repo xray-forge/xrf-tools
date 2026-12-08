@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -7,6 +6,7 @@ use xrf_audio::{
   AudioBus, AudioEvent, AudioEventSink, AudioServer, AudioTransportCommand, AudioTransportId, AudioTransportState,
   SoundPeaks,
 };
+use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 
 /// The open previews: sounds a domain opened for a window's page to play on the Previews bus, as a media element

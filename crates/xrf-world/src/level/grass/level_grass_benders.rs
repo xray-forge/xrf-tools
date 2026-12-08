@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::time::Duration;
 
+use xrf_collections::HashMap;
 use xrf_math::glam::{Vec2, Vec3Swizzles};
 use xrf_renderer::{CameraFrame, RenderGrassBender};
 

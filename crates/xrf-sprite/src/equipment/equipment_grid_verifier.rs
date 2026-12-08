@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_ltx::Ltx;
 
 use crate::equipment::{EquipmentGridOverlap, InventorySpriteDescriptor};

@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_editable_object::{EditableObjectFile, EditableSurface};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_vfs::XraySearch;

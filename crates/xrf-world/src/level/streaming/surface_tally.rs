@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_level::LevelVertexLayout;
 use xrf_renderer::get_section_bytes;
 use xrf_visual::{SectorGeometry, SectorPackage};

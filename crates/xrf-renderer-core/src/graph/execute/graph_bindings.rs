@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 use crate::graph::execute::graph_resolved_texture::GraphResolvedTexture;
 use crate::graph::frame_graph::FrameGraph;

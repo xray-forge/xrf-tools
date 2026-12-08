@@ -13,6 +13,7 @@ path = "src/lib.rs"
 [dependencies]
 log = { workspace = true }
 sdl3 = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-host = { workspace = true }
 

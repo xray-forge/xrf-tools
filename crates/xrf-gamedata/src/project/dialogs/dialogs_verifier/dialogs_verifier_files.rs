@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::path::PathBuf;
 
+use xrf_collections::HashMap;
 use xrf_dialog::{Dialog, DialogListedFiles, DialogPartners, DialogProject, DialogProjectMode};
 use xrf_error::XrfResult;
 use xrf_vfs::XraySearch;

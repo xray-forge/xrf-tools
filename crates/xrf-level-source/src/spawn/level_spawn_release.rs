@@ -1,6 +1,5 @@
-use std::collections::HashMap;
-
 use serde::Serialize;
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::LtxProject;

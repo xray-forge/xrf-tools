@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_editable_object::EditableObjectFile;
 
 /// How often an object library's surfaces pair each engine shader with each compiler shader, which breaks ties between

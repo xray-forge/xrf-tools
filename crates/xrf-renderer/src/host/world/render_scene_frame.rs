@@ -1,7 +1,7 @@
-use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_math::glam::Vec3;
 
 use crate::contract::viewport::render_viewport_id::RenderViewportId;

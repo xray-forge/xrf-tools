@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::window::ui_overlay_pass::UiOverlayPass;

@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_level::{LevelSndStaticFile, LevelSndStaticSound, LevelSndStaticWindow};
 use xrf_ltx::{Ltx, Section};
 use xrf_math::glam::{Mat4, Vec3};

@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use xrf_audio::{AudioMaterial, AudioSceneGeometry, AudioSceneMesh};
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_gamemtl::{GameMtlAcoustics, GameMtlFile, GameMtlMaterial};
 use xrf_level::{LevelCformFace, LevelCformGeometry};

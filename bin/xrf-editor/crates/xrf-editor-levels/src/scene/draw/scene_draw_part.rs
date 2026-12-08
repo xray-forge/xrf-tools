@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_editable_object::EditableObjectFile;
 use xrf_editor_core::session::{SessionPart, SessionSnapshot};
 use xrf_error::XrfResult;

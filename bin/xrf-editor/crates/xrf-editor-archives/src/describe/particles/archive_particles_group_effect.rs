@@ -1,6 +1,5 @@
-use std::collections::HashSet;
-
 use serde::Serialize;
+use xrf_collections::HashSet;
 use xrf_particles::ParticleGroupEffect;
 
 use crate::describe::particles::archive_particles_effect_name::ArchiveParticlesEffectName;

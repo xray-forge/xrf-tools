@@ -1,7 +1,6 @@
-use std::collections::HashSet;
 use std::path::PathBuf;
 
-use xrf_collections::OrderedMap;
+use xrf_collections::{HashSet, OrderedMap};
 use xrf_job::JobHandle;
 use xrf_ltx::{Condlist, CondlistCondition, Ltx, Section};
 use xrf_spawn::{ClsId, GraphLevel, SpawnFile};

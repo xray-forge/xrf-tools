@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 obvhs = { version = "0.4.0", features = ["parallel"] }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-math = { workspace = true }
 

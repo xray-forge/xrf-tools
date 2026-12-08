@@ -4,11 +4,11 @@
 )]
 
 use std::cell::Cell;
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 use audionimbus::{AirAbsorptionModel, AudioSettings, Context, ContextSettings, Hrtf, HrtfSettings};
+use xrf_collections::HashMap;
 
 use crate::acoustics::steam::mixer_reverb::MixerReverb;
 use crate::acoustics::steam::steam_allocator::SteamAllocator;

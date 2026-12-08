@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_error::XrfError;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_core::{ExecutedGroup, GraphOwner, GraphPassTime};

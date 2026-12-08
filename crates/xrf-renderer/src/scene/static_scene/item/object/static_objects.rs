@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
 
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;

@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_extension::XrayExtension;
 
 use crate::collect::archive_statistics_entry::ArchiveStatisticsEntry;

@@ -1,9 +1,9 @@
 //! A scene moved onto a next source of its level: it keeps its id and viewers, and reads again only what it is told.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_renderer::{
   LevelPart, LevelParts, RenderLevelPart, RenderLevelSource, RenderSceneFrame, RenderSceneId, RenderSceneUpdate,
   RenderStreamingProgress, RenderViewportId, RenderWorld,

@@ -1,8 +1,8 @@
 use std::any::{Any, TypeId};
-use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
+use xrf_collections::HashMap;
 use xrf_job::PoolOnceLock;
 use xrf_vfs::{XrayInputRecord, XraySearch, XrayVfs};
 

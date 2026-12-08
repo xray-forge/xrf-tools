@@ -1,10 +1,10 @@
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgGroup, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::{InputArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::ShellArgument;
+use xrf_collections::HashSet;
 use xrf_error::XrfError;
 use xrf_fs::format_path;
 use xrf_ltx::LtxDocumentSource;

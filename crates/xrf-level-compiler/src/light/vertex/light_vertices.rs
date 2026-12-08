@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_geometry::{PointWelder, XrlcTracer};
 use xrf_job::parallel::prelude::*;
 use xrf_level::LevelLightRole;

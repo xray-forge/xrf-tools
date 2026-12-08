@@ -1,5 +1,5 @@
+use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
-use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::fmt::{Debug, Formatter};
 use std::ops::Bound;
@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
@@ -515,11 +516,11 @@ impl XrayAssetSource for XrayArchiveSource {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::HashMap;
   use std::path::{Path, PathBuf};
   use std::sync::Arc;
 
   use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
+  use xrf_collections::HashMap;
 
   use super::XrayArchiveSource;
   use crate::asset::XrayAssetContainer;

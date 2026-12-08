@@ -28,6 +28,7 @@ embed-resource = "3.0.11"
 log = { workspace = true }
 serde_json = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
+xrf-collections = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-wire = { workspace = true }

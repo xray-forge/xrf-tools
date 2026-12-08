@@ -1,9 +1,9 @@
 //! Pins what a save commits back, when the project it began in is no longer the open one, when what it writes moved
 //! underneath it, and what an open project refuses to let a formatting run rewrite underneath it.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
 
+use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionDerived, SessionId, SessionScopes};

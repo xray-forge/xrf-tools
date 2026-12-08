@@ -27,7 +27,7 @@ pub struct TranslationProjectDescriptor {
   /// The code page each language is written in, which is what limits the characters it can hold.
   ///
   /// The one the game draws a language XRF builds with; for one it does not, what that language's own files declare.
-  #[cfg_attr(feature = "typescript-bindings", specta(type = std::collections::HashMap<String, String>))]
+  #[cfg_attr(feature = "typescript-bindings", specta(type = xrf_collections::HashMap<String, String>))]
   pub encodings: OrderedMap<String, String>,
   /// Whether every file this project holds is loose, so an editing session could save all of it.
   ///
@@ -36,7 +36,7 @@ pub struct TranslationProjectDescriptor {
   /// physical path.
   pub is_editable: bool,
   /// Files keyed by the logical name the layout groups them under.
-  #[cfg_attr(feature = "typescript-bindings", specta(type = std::collections::HashMap<String, TranslationFile>))]
+  #[cfg_attr(feature = "typescript-bindings", specta(type = xrf_collections::HashMap<String, TranslationFile>))]
   pub files: OrderedMap<String, TranslationFile>,
   pub findings: Vec<TranslationFinding>,
 }

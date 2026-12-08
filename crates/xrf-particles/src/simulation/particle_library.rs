@@ -1,5 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
+
+use xrf_collections::HashMap;
 
 use crate::data::effect::particle_effect::ParticleEffect;
 use crate::data::group::particle_group::ParticleGroup;

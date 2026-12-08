@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::path::PathBuf;
 
+use xrf_collections::HashMap;
 use xrf_dialog::{Dialog, DialogElement, DialogElementKind, DialogProject};
 
 use crate::project::dialogs::dialog_phrase_graph::DialogPhraseGraph;

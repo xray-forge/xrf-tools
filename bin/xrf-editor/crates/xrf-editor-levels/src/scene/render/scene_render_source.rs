@@ -1,6 +1,6 @@
-use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_editable_object::EditableObjectFile;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;

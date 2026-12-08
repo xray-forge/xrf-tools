@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_environment::{WeatherDescriptor, WeatherMix, WeatherMixPoint, WeatherMixer, WeatherSunSource};
 use xrf_material::XraySurfaceDraw;
 use xrf_math::glam::Vec3;

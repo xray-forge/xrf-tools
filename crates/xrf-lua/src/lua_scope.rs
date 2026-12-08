@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use xrf_collections::HashSet;
 
 use crate::xray_lua_binding::XrayLuaBinding;
 

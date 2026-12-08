@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use wgpu::util::DeviceExt;
+use xrf_collections::HashMap;
 use xrf_job::parallel::prelude::*;
 use xrf_material::{XraySurfaceDraw, XraySurfaceSampler};
 use xrf_math::glam::{Mat4, Vec3};

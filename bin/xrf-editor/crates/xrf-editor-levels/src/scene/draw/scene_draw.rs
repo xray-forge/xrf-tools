@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_math::Sphere;
 
 use crate::scene::SceneDrawDescription;

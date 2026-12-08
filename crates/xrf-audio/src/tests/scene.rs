@@ -1,10 +1,10 @@
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use xrf_audio_scene::{
   AudioBus, AudioEngineProfile, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer,
 };
+use xrf_collections::HashMap;
 
 use crate::acoustics::distance_curve::DistanceCurve;
 use crate::acoustics::listener_space::ListenerSpace;

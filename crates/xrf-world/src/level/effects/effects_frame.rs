@@ -1,5 +1,4 @@
-use std::collections::{HashMap, HashSet};
-
+use xrf_collections::{HashMap, HashSet};
 use xrf_renderer::{AmbientGust, RenderMotionPose};
 
 use crate::level::ambient::started_effect::StartedEffect;

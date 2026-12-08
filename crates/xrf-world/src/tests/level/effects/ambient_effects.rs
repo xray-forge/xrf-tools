@@ -1,8 +1,8 @@
 //! The weather's ambient effects: which ambient a frame plays, and when its effects start, stop and go.
 
-use std::collections::HashMap;
 use std::time::Duration;
 
+use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::{

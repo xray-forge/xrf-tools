@@ -1,11 +1,11 @@
 //! Scene object placement by key: the level spawn once its models are read, or a host provider merged only on revision
 //! changes, each object lit before placement, a movable one lit again as it moves, and removed when unwanted or hidden.
 
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{

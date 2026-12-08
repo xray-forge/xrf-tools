@@ -1,5 +1,4 @@
-use std::collections::{HashMap, HashSet};
-
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, LtxDocument, LtxDocumentSource};
 use xrf_ltx_project::LtxProject;

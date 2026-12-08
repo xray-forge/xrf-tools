@@ -1,8 +1,8 @@
-use std::collections::HashSet;
 use std::num::NonZeroUsize;
 use std::sync::Mutex;
 use std::thread;
 
+use xrf_collections::HashSet;
 use xrf_job::{ExecutionOrigin, ExecutionRequest, parallel};
 
 use crate::execution::execution_state::ExecutionState;

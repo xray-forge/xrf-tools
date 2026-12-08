@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use xrf_collections::{HashMap, HashSet};
 
 /// What the world lets of a level's lights show this frame, whatever a view sees of them: how much of each campfire's
 /// idle light, which zones run slow, and whether the lights of artefacts a detector must reveal are lit.

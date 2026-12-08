@@ -11,6 +11,7 @@ path = "src/lib.rs"
 [dependencies]
 xrf-animation-envelope = { workspace = true }
 xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-math = { workspace = true }

@@ -1,9 +1,9 @@
 //! How a level streams into its scene: what failed is counted once, and a level let go mid-load leaves nothing behind.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_renderer::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 
 use crate::tests::fixtures::{SilentSink, TestLevelSource};

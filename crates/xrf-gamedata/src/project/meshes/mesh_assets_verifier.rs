@@ -1,5 +1,4 @@
-use std::collections::{HashMap, HashSet};
-
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::XrfResult;
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::JobHandle;

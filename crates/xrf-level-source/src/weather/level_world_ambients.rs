@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::time::Duration;
 
+use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{
   AmbientEffect, AmbientEffectKey, AmbientKey, EnvironmentCatalog, EnvironmentValue, SoundChannel, SoundChannelKey,

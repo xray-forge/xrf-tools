@@ -12,6 +12,7 @@ path = "src/lib.rs"
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 xrf-archive = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-vfs = { workspace = true }
 
@@ -19,6 +20,7 @@ xrf-vfs = { workspace = true }
 typescript-bindings = [
   "specta",
   "xrf-archive/typescript-bindings",
+  "xrf-collections/typescript-bindings",
   "xrf-extension/typescript-bindings",
   "xrf-vfs/typescript-bindings",
 ]

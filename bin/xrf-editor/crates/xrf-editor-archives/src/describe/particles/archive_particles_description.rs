@@ -1,6 +1,5 @@
-use std::collections::HashSet;
-
 use serde::Serialize;
+use xrf_collections::HashSet;
 use xrf_error::XrfResult;
 use xrf_particles::ParticlesFile;
 

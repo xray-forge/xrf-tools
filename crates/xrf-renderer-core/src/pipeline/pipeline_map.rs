@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::hash::Hash;
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::pipeline::pipeline_cache::PipelineCache;

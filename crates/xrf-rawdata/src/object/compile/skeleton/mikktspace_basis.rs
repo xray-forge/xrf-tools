@@ -1,6 +1,5 @@
-use std::collections::HashMap;
-
 use bevy_mikktspace::{Geometry, TangentSpace, generate_tangents};
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{Mesh, MeshVertex, TangentBasis};
 use xrf_math::Vector3d;

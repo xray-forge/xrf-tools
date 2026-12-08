@@ -10,6 +10,9 @@ log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 
+[dev-dependencies]
+xrf-collections = { workspace = true }
+
 [features]
 # Mirrors the readings into the frontend types, for the surface that lists them.
 typescript-bindings = ["specta"]

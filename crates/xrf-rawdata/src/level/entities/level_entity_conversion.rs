@@ -1,6 +1,5 @@
-use std::collections::HashMap;
-
 use xrf_chunk::{ChunkFieldRecorder, ChunkWriter};
+use xrf_collections::HashMap;
 use xrf_editable_level::{
   EditableCustomObject, EditableObjectPart, EditableObjectTransform, EditableShape, EditableShapeElement,
   EditableShapeObject, EditableSpawnPointKind, EditableSpawnPointObject,

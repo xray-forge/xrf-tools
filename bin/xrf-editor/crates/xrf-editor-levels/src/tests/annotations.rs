@@ -1,9 +1,9 @@
-use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use image::RgbaImage;
 use uuid::Uuid;
+use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_level_source::{
   LEVEL_OBJECT_KINDS, LevelMapArea, LevelObject, LevelObjectId, LevelObjectKind, LevelObjectPlacement,

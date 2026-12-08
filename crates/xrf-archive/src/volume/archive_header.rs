@@ -1,6 +1,7 @@
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
+
+use xrf_collections::HashMap;
 
 use crate::volume::ArchiveFileDescriptor;
 

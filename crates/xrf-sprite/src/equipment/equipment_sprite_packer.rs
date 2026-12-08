@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use image::{DynamicImage, GenericImage, ImageBuffer, Rgba};
+use xrf_collections::HashMap;
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;

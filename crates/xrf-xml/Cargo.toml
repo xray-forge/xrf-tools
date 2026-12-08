@@ -10,5 +10,8 @@ roxmltree = "0.21.1"
 xrf-error = { workspace = true }
 xrf-text = { workspace = true }
 
+[dev-dependencies]
+xrf-collections = { workspace = true }
+
 [lints]
 workspace = true

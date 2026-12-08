@@ -43,6 +43,7 @@ xrf-audio = { workspace = true, features = ["steam-audio"] }
 xrf-cache = { workspace = true }
 xrf-character = { workspace = true }
 xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-dltx = { workspace = true }

@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_level::LevelDynamicLight;
 use xrf_light_anim::LightAnimFile;
 use xrf_ltx::{Ltx, Section, read_engine_floats};

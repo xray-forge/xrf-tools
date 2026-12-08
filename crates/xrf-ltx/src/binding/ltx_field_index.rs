@@ -1,6 +1,6 @@
 use std::hash::BuildHasher;
 
-use xrf_collections::FastBuildHasher;
+use xrf_collections::MapHasher;
 use xrf_collections::hashbrown::HashTable;
 
 /// Finds a section's field by key among fields its owner keeps in written order and names by position.
@@ -62,7 +62,7 @@ impl LtxFieldIndex {
   }
 
   fn hash(text: &str) -> u64 {
-    FastBuildHasher.hash_one(text)
+    MapHasher.hash_one(text)
   }
 }
 

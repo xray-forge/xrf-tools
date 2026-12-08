@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_math::glam::Mat4;
 use xrf_renderer::RenderModelSkeleton;
 use xrf_visual::{AnimationMixer, BoneVisibility};

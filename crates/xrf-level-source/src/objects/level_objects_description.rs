@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
 use serde::Serialize;
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 use xrf_session::SessionSnapshot;

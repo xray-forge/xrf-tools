@@ -20,6 +20,7 @@ tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
 xrf-anm = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-audio = { workspace = true }

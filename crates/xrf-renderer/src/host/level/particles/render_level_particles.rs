@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile, ParticleLibrary};
 

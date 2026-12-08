@@ -1,10 +1,10 @@
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
 use tauri::Runtime;
 use tauri::webview::WebviewWindow;
+use xrf_collections::HashMap;
 
 use crate::window::held_window::HeldWindow;
 

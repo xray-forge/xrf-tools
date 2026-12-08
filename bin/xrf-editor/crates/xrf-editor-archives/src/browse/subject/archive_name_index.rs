@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
+use xrf_collections::HashMap;
 use xrf_vfs::XrayLogicalPath;
 
 /// A volume set's files by engine identity, built on the first lookup that misses the authored name: a reference

@@ -1,8 +1,8 @@
-use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use tauri::ipc::Channel;
+use xrf_collections::HashSet;
 use xrf_editor_core::TauriResult;
 use xrf_renderer::{RenderRetainId, RenderViewportId, RenderWait, RenderWindowHost};
 

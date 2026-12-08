@@ -57,11 +57,11 @@ impl ArchiveResolution {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::HashMap;
   use std::path::PathBuf;
   use std::sync::Arc;
 
   use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
+  use xrf_collections::HashMap;
   use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots, XraySourceKind};
 
   use super::ArchiveResolution;

@@ -2,7 +2,7 @@ use std::fmt::{Display, Write};
 use std::hash::BuildHasher;
 use std::path::Path;
 
-use xrf_collections::FastBuildHasher;
+use xrf_collections::MapHasher;
 use xrf_collections::hashbrown::HashTable;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::StagedFile;
@@ -262,7 +262,7 @@ impl LtxRecordWriter {
   }
 
   fn hash(text: &str) -> u64 {
-    FastBuildHasher.hash_one(text)
+    MapHasher.hash_one(text)
   }
 }
 

@@ -1,9 +1,9 @@
 //! A level's zones run fast or slow by the driving camera, as `CCustomZone::shedule_Update` switches them.
 
-use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorkers, RenderWorld};

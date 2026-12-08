@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_omf::OmfFile;
 use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonPart};

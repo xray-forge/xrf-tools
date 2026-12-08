@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_math::{EPS_S, Vector2d, Vector3d};
 
 use crate::light::lightmap::atlas::lightmap_placement::LightmapPlacement;

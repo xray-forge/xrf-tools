@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use std::fs;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XrayTextureScope;
 use xrf_renderer::get_texture_name;

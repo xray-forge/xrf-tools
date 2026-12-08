@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::format_path;

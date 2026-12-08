@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::path::PathBuf;
 
+use xrf_collections::HashMap;
 use xrf_editable_object::{EditableFaceCorner, EditableMesh, EditableObjectFile, EditableSurface, EditableVMapKind};
 use xrf_math::glam::{DVec2, DVec3};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};

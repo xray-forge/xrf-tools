@@ -4,9 +4,9 @@
 //! must answer for an archived config, while *rewriting* one has nothing to write to and must refuse. Before this, both
 //! went through the same physical-path check and a single archived config aborted the whole check.
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::{XrayAssetContainer, XrayAssetSource, XrayLookupScope, XraySearch, XraySourceKind, XrayVfs};
 

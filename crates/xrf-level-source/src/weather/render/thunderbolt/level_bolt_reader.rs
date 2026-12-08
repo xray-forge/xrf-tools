@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_environment::{Thunderbolt, ThunderboltKey};
 use xrf_light_anim::LightAnimFile;
 use xrf_material::{XraySurfaceDraw, XraySurfaceResolver};

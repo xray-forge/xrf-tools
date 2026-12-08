@@ -1,7 +1,5 @@
-use std::collections::HashMap;
-
-use xrf_collections::OrderedMap;
 use xrf_collections::indexmap::map::Entry;
+use xrf_collections::{HashMap, OrderedMap};
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::XraySearch;
 use xrf_xml::{XmlElementSpan, XmlEngineSource, XmlSourceDocument};

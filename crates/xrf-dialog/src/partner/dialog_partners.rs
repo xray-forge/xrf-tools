@@ -1,11 +1,9 @@
-use std::collections::HashSet;
-
 use xrf_character::{
   CharacterFileKind, CharacterFinding, CharacterFindingKind, CharacterListedFiles, CharacterProfile, Characters,
   SpecificCharacter,
 };
-use xrf_collections::OrderedMap;
 use xrf_collections::indexmap::map::Entry;
+use xrf_collections::{HashSet, OrderedMap};
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_vfs::{XrayLogicalPath, XraySearch};

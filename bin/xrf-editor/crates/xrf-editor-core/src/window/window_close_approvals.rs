@@ -1,5 +1,6 @@
-use std::collections::HashSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use xrf_collections::HashSet;
 
 /// The windows whose page agreed to let them close, by label: what prepares a window for going acts only on these.
 #[derive(Default)]

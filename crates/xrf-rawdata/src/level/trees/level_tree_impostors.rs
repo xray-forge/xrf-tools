@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use xrf_collections::HashMap;
 use xrf_ogf::OgfLodDefinitionChunk;
 
 use crate::level::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;

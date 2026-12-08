@@ -1,7 +1,7 @@
-use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
 

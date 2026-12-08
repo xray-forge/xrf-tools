@@ -1,8 +1,8 @@
 #![doc = include_str!("../README.md")]
 
-pub(crate) mod fast_build_hasher;
-pub(crate) mod fast_map;
-pub(crate) mod fast_set;
+pub(crate) mod hash_map;
+pub(crate) mod hash_set;
+pub(crate) mod map_hasher;
 pub(crate) mod ordered_map;
 pub(crate) mod ordered_set;
 
@@ -16,8 +16,8 @@ pub use indexmap;
 /// A lock-free ring of one writer and one reader, for handing values to a real-time thread without a lock.
 pub use rtrb;
 
-pub use crate::fast_build_hasher::FastBuildHasher;
-pub use crate::fast_map::FastMap;
-pub use crate::fast_set::FastSet;
+pub use crate::hash_map::{HashMap, StdHashMap};
+pub use crate::hash_set::{HashSet, StdHashSet};
+pub use crate::map_hasher::MapHasher;
 pub use crate::ordered_map::OrderedMap;
 pub use crate::ordered_set::OrderedSet;

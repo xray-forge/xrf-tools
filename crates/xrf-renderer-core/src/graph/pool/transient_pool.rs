@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use xrf_collections::HashMap;
 
 use crate::graph::pool::pooled_buffer::PooledBuffer;
 use crate::graph::pool::pooled_texture::PooledTexture;

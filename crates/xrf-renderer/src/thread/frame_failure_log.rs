@@ -1,5 +1,6 @@
-use std::collections::HashMap;
 use std::fmt::Display;
+
+use xrf_collections::HashMap;
 
 /// Failures a frame meets again every frame until something changes, logged when one starts or changes and once when
 /// it ends, rather than at every frame's rate.

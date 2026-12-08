@@ -1,6 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_environment::{EnvironmentCatalog, ThunderboltKey, WeatherModifier};
 use xrf_level::LevelEnvModifier;
 use xrf_math::Vector3d;
