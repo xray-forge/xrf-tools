@@ -10208,6 +10208,7 @@ dependencies = [
  "specta",
  "wgpu",
  "xrf-collections",
+ "xrf-env-flags",
  "xrf-error",
  "xrf-job",
  "xrf-math",

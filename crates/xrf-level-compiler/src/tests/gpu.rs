@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Ray};
 use xrf_math::glam::Vec3;
-use xrf_renderer_core::{RayQueryDevice, RayQueryDeviceDescriptor};
+use xrf_renderer_core::{GpuInstanceFlags, RayQueryDevice, RayQueryDeviceDescriptor};
 use xrf_testing::TestSkip;
 
 use crate::ai::cover::ai_node_covers::AiNodeCovers;
@@ -35,6 +35,7 @@ fn device(dxc: Option<&PathBuf>) -> Option<RayQueryDevice> {
   RayQueryDevice::request(RayQueryDeviceDescriptor {
     dxc: dxc.map(PathBuf::as_path),
     gpu: None,
+    flags: GpuInstanceFlags::read_for_tests(),
   })
   .inspect_err(|error| TestSkip::report(format!("no GPU traces rays: {error}")))
   .ok()

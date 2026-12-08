@@ -37,13 +37,13 @@ impl RayQueryDevice {
   pub fn request(descriptor: RayQueryDeviceDescriptor<'_>) -> XrfResult<Self> {
     let d3d12: Option<XrfResult<Self>> = descriptor
       .dxc
-      .map(|dxc| Self::request_on(wgpu::Backends::DX12, Some(dxc), descriptor.gpu));
+      .map(|dxc| Self::request_on(wgpu::Backends::DX12, Some(dxc), descriptor));
 
     match d3d12 {
       Some(Ok(device)) => Ok(device),
-      Some(Err(d3d12)) => Self::request_on(wgpu::Backends::VULKAN, None, descriptor.gpu)
+      Some(Err(d3d12)) => Self::request_on(wgpu::Backends::VULKAN, None, descriptor)
         .map_err(|vulkan| XrfError::internal(format!("{d3d12}; {vulkan}"))),
-      None => Self::request_on(wgpu::Backends::VULKAN, None, descriptor.gpu),
+      None => Self::request_on(wgpu::Backends::VULKAN, None, descriptor),
     }
   }
 
@@ -72,7 +72,8 @@ impl RayQueryDevice {
       .map_err(|error| XrfError::internal(format!("No {label} GPU to trace rays on: {error}")))
   }
 
-  fn request_on(backends: wgpu::Backends, dxc: Option<&Path>, gpu: Option<RenderGpu>) -> XrfResult<Self> {
+  /// Starts a device on `backends`, compiling with `dxc` where given, as `asked` names its GPU and instance flags.
+  fn request_on(backends: wgpu::Backends, dxc: Option<&Path>, asked: RayQueryDeviceDescriptor<'_>) -> XrfResult<Self> {
     let label: &str = if backends == wgpu::Backends::DX12 {
       "D3D12"
     } else {
@@ -81,7 +82,7 @@ impl RayQueryDevice {
     let mut descriptor: wgpu::InstanceDescriptor = wgpu::InstanceDescriptor::new_without_display_handle();
 
     descriptor.backends = backends;
-    descriptor.flags = wgpu::InstanceFlags::from_build_config().with_env();
+    descriptor.flags = asked.flags;
 
     if let Some(dxc) = dxc {
       descriptor.backend_options.dx12.shader_compiler = wgpu::Dx12Compiler::DynamicDxc {
@@ -90,7 +91,7 @@ impl RayQueryDevice {
     }
 
     let instance: wgpu::Instance = wgpu::Instance::new(descriptor);
-    let adapter: wgpu::Adapter = Self::request_adapter(&instance, backends, label, gpu)?;
+    let adapter: wgpu::Adapter = Self::request_adapter(&instance, backends, label, asked.gpu)?;
     let name: String = format!("{} ({label})", adapter.get_info().name);
 
     if !adapter.features().contains(Self::FEATURES) {

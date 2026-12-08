@@ -18,7 +18,7 @@ impl EnvFlags {
     kind: EnvFlagKind::Runtime,
     value: EnvFlagValue::Choice(&["d3d12", "vulkan", "metal"]),
     default: "the API chosen in the settings",
-    readers: &["xrf-editor"],
+    readers: &["xrf-editor", "xrf-game"],
     condition: None,
     description: "Starts the renderer on this graphics API instead of the one chosen in the settings. If it cannot \
                   start, the renderer falls back to the other APIs of the platform: D3D12 and Vulkan on Windows, Metal \
@@ -30,7 +30,7 @@ impl EnvFlags {
     kind: EnvFlagKind::Runtime,
     value: EnvFlagValue::Switch,
     default: "on when the GPU supports ray queries",
-    readers: &["xrf-editor"],
+    readers: &["xrf-editor", "xrf-game"],
     condition: None,
     description: "Set it off to stop the renderer using hardware ray queries. Traced effects then use their untraced \
                   versions.",
@@ -59,13 +59,14 @@ impl EnvFlags {
 
   pub const WGPU_VALIDATION: SwitchFlag = Self::wgpu_switch(
     "WGPU_VALIDATION",
-    "on in debug builds, off otherwise",
-    "Turns wgpu's API validation on or off.",
+    "off",
+    "Turns the graphics API's validation layer on or off: the D3D12 debug layer, Vulkan's validation layers. It slows \
+     every submit; wgpu's own API checks run either way.",
   );
 
   pub const WGPU_DEBUG: SwitchFlag = Self::wgpu_switch(
     "WGPU_DEBUG",
-    "on in debug builds, off otherwise",
+    "off",
     "Turns wgpu's debug labels and markers on GPU objects on or off, for graphics debuggers.",
   );
 
@@ -288,15 +289,15 @@ impl EnvFlags {
     document
   }
 
-  /// One of wgpu's instance flags, read as any switch and applied when the renderer creates its instance; `default` is
-  /// what wgpu's build configuration sets.
+  /// One of wgpu's instance flags, read as any switch and applied when a GPU user creates its instance; `default` is
+  /// what wgpu sets in a release build, which every build starts from.
   const fn wgpu_switch(name: &'static str, default: &'static str, description: &'static str) -> SwitchFlag {
     SwitchFlag::new(EnvFlag {
       name,
       kind: EnvFlagKind::Runtime,
       value: EnvFlagValue::Switch,
       default,
-      readers: &["xrf-editor"],
+      readers: &["xrf-editor", "xrf-game", "xrf-cli"],
       condition: None,
       description,
     })

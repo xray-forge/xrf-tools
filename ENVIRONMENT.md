@@ -14,7 +14,7 @@ Starts the renderer on this graphics API instead of the one chosen in the settin
 
 - Takes: `d3d12`, `vulkan` or `metal`.
 - Default: the API chosen in the settings.
-- Read by: `xrf-editor`.
+- Read by: `xrf-editor`, `xrf-game`.
 
 ### `XRF_RENDER_RAY_QUERY`
 
@@ -22,7 +22,7 @@ Set it off to stop the renderer using hardware ray queries. Traced effects then 
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: on when the GPU supports ray queries.
-- Read by: `xrf-editor`.
+- Read by: `xrf-editor`, `xrf-game`.
 
 ### `XRF_EDITOR_EXTENSIONS_DIR`
 
@@ -35,19 +35,19 @@ Directory to load unpacked browser extensions into the webview from. Each entry 
 
 ### `WGPU_VALIDATION`
 
-Turns wgpu's API validation on or off.
+Turns the graphics API's validation layer on or off: the D3D12 debug layer, Vulkan's validation layers. It slows every submit; wgpu's own API checks run either way.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
-- Default: on in debug builds, off otherwise.
-- Read by: `xrf-editor`.
+- Default: off.
+- Read by: `xrf-editor`, `xrf-game`, `xrf-cli`.
 
 ### `WGPU_DEBUG`
 
 Turns wgpu's debug labels and markers on GPU objects on or off, for graphics debuggers.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
-- Default: on in debug builds, off otherwise.
-- Read by: `xrf-editor`.
+- Default: off.
+- Read by: `xrf-editor`, `xrf-game`, `xrf-cli`.
 
 ### `WGPU_GPU_BASED_VALIDATION`
 
@@ -55,7 +55,7 @@ Turns on the driver's GPU-based validation. It is much slower and needs `WGPU_VA
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: off.
-- Read by: `xrf-editor`.
+- Read by: `xrf-editor`, `xrf-game`, `xrf-cli`.
 
 ### `WGPU_VALIDATION_INDIRECT_CALL`
 
@@ -63,7 +63,7 @@ Turns wgpu's validation of indirect draw and dispatch arguments on or off.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: on.
-- Read by: `xrf-editor`.
+- Read by: `xrf-editor`, `xrf-game`, `xrf-cli`.
 
 ### `WGPU_DISCARD_HAL_LABELS`
 
@@ -71,7 +71,7 @@ When on, wgpu does not pass labels down to the graphics API's objects.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: off.
-- Read by: `xrf-editor`.
+- Read by: `xrf-editor`, `xrf-game`, `xrf-cli`.
 
 ### `WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER`
 
@@ -79,7 +79,7 @@ When on, wgpu also offers adapters it does not consider compliant.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: off.
-- Read by: `xrf-editor`.
+- Read by: `xrf-editor`, `xrf-game`, `xrf-cli`.
 
 ### `WGPU_STRICT_WEBGPU_COMPLIANCE`
 
@@ -87,7 +87,7 @@ When on, wgpu enforces WebGPU's limits strictly.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
 - Default: off.
-- Read by: `xrf-editor`.
+- Read by: `xrf-editor`, `xrf-game`, `xrf-cli`.
 
 ## Passed through
 

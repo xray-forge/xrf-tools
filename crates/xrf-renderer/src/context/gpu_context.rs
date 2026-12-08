@@ -8,9 +8,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use xrf_dlss::{Dlss, DlssInstance, DlssTask};
-use xrf_env_flags::{EnvFlags, SwitchFlag};
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_core::{GpuAdapters, RenderGpu};
+use xrf_renderer_core::{GpuAdapters, GpuInstanceFlags, RenderGpu};
 
 use crate::context::gpu_instance_use::GpuInstanceUse;
 use crate::context::gpu_libraries::GpuLibraries;
@@ -178,53 +177,13 @@ impl GpuContext {
       },
       None => wgpu::Dx12Compiler::Fxc,
     };
-    // Validation in debug builds only, so a release frame pays nothing for it; `WGPU_VALIDATION`, `WGPU_DEBUG` and the
-    // rest of wgpu's switches override it either way.
-    descriptor.flags = Self::read_instance_flags();
+    descriptor.flags = if cfg!(test) {
+      GpuInstanceFlags::read_for_tests()
+    } else {
+      GpuInstanceFlags::read()
+    };
 
     DlssInstance::new(descriptor, instance_use.is_upscaled(), dlss)
-  }
-
-  /// The build's instance flags with each of wgpu's switches set in the environment applied, read as any xrf switch.
-  fn read_instance_flags() -> wgpu::InstanceFlags {
-    Self::apply_instance_switches(wgpu::InstanceFlags::from_build_config(), SwitchFlag::read_switch)
-  }
-
-  /// `flags` with each wgpu switch `read` answers for turned on or off as it answers.
-  pub(crate) fn apply_instance_switches(
-    mut flags: wgpu::InstanceFlags,
-    read: impl Fn(&SwitchFlag) -> Option<bool>,
-  ) -> wgpu::InstanceFlags {
-    for (switch, flag) in [
-      (EnvFlags::WGPU_VALIDATION, wgpu::InstanceFlags::VALIDATION),
-      (EnvFlags::WGPU_DEBUG, wgpu::InstanceFlags::DEBUG),
-      (
-        EnvFlags::WGPU_DISCARD_HAL_LABELS,
-        wgpu::InstanceFlags::DISCARD_HAL_LABELS,
-      ),
-      (
-        EnvFlags::WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER,
-        wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER,
-      ),
-      (
-        EnvFlags::WGPU_GPU_BASED_VALIDATION,
-        wgpu::InstanceFlags::GPU_BASED_VALIDATION,
-      ),
-      (
-        EnvFlags::WGPU_VALIDATION_INDIRECT_CALL,
-        wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL,
-      ),
-      (
-        EnvFlags::WGPU_STRICT_WEBGPU_COMPLIANCE,
-        wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
-      ),
-    ] {
-      if let Some(is_on) = read(&switch) {
-        flags.set(flag, is_on);
-      }
-    }
-
-    flags
   }
 
   /// The adapter the backend picks automatically: its high-performance one, or a software one for a software

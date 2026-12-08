@@ -37,13 +37,18 @@ impl RayDevice {
   /// The GPU `tracing` names, the high-performance one without it, with `scene` on it.
   #[cfg(feature = "gpu")]
   fn start_gpu(tracing: &RayTracing<'_>, scene: RayScene<'_>, _what: &str) -> XrfResult<Self> {
-    use xrf_renderer_core::{RayQueryDevice, RayQueryDeviceDescriptor, RenderGpu};
+    use xrf_renderer_core::{GpuInstanceFlags, RayQueryDevice, RayQueryDeviceDescriptor, RenderGpu};
 
     use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 
     let device: RayQueryDevice = RayQueryDevice::request(RayQueryDeviceDescriptor {
       dxc: tracing.dxc,
       gpu: tracing.gpu.map(RenderGpu::from),
+      flags: if cfg!(test) {
+        GpuInstanceFlags::read_for_tests()
+      } else {
+        GpuInstanceFlags::read()
+      },
     })?;
 
     Ok(Self {

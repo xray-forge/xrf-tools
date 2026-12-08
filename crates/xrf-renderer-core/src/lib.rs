@@ -18,7 +18,7 @@ pub use wgpu;
 pub use xrf_renderer_derive::{IncludedParameters, PassParameters, ShaderPermutation, ShaderStruct};
 
 pub use crate::alloc::{Span, SpanAllocator, SpanBuffer, SpanLane, SpanWrites, UploadRing, UploadSlice};
-pub use crate::device::{GpuAdapters, RayQueryDevice, RayQueryDeviceDescriptor, RenderGpu};
+pub use crate::device::{GpuAdapters, GpuInstanceFlags, RayQueryDevice, RayQueryDeviceDescriptor, RenderGpu};
 pub use crate::graph::{
   CompiledGraph, ComputeContext, ComputePassBuilder, EncodeGroup, EncoderContext, EncoderPassBuilder, ExecutedGraph,
   ExecutedGroup, FrameGraph, GraphBindings, GraphBuffer, GraphBufferAccess, GraphBufferDescriptor,

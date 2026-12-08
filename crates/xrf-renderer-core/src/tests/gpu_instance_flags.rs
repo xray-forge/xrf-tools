@@ -1,6 +1,6 @@
 use wgpu::InstanceFlags;
 
-use crate::context::gpu_context::GpuContext;
+use crate::device::GpuInstanceFlags;
 
 /// Each wgpu switch, spelled apart from the table it is read through, and the flag it turns.
 const SWITCHES: [(&str, InstanceFlags); 7] = [
@@ -20,9 +20,9 @@ const SWITCHES: [(&str, InstanceFlags); 7] = [
 fn turns_each_wgpu_switch_s_own_flag_on_and_off() {
   for (name, flag) in SWITCHES {
     let on: InstanceFlags =
-      GpuContext::apply_instance_switches(InstanceFlags::empty(), |switch| (switch.name == name).then_some(true));
+      GpuInstanceFlags::apply_switches(InstanceFlags::empty(), |switch| (switch.name == name).then_some(true));
     let off: InstanceFlags =
-      GpuContext::apply_instance_switches(InstanceFlags::all(), |switch| (switch.name == name).then_some(false));
+      GpuInstanceFlags::apply_switches(InstanceFlags::all(), |switch| (switch.name == name).then_some(false));
 
     assert_eq!(on, flag, "{name}");
     assert_eq!(off, InstanceFlags::all().difference(flag), "{name}");
@@ -30,8 +30,9 @@ fn turns_each_wgpu_switch_s_own_flag_on_and_off() {
 }
 
 #[test]
-fn keeps_the_build_s_flags_where_no_switch_is_set() {
-  let build: InstanceFlags = InstanceFlags::from_build_config();
+fn leaves_validation_and_debug_off_where_no_switch_is_set() {
+  let flags: InstanceFlags = GpuInstanceFlags::apply_switches(GpuInstanceFlags::DEFAULT, |_| None);
 
-  assert_eq!(GpuContext::apply_instance_switches(build, |_| None), build);
+  assert_eq!(flags, GpuInstanceFlags::DEFAULT);
+  assert!(!flags.intersects(InstanceFlags::VALIDATION | InstanceFlags::DEBUG));
 }

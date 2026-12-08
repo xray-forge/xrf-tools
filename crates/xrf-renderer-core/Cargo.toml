@@ -16,6 +16,7 @@ serde = { workspace = true }
 specta = { workspace = true, optional = true }
 wgpu = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
