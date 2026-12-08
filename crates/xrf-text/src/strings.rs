@@ -65,6 +65,11 @@ pub fn format_camel_case(value: &str) -> String {
   for character in value.chars() {
     match character {
       '_' | '-' => capitalize_next = true,
+      // An ASCII letter's case maps to one character; only the rest needs the full mapping's iterator.
+      _ if capitalize_next && character.is_ascii() => {
+        camel.push(character.to_ascii_uppercase());
+        capitalize_next = false;
+      }
       _ if capitalize_next => {
         camel.extend(character.to_uppercase());
         capitalize_next = false;

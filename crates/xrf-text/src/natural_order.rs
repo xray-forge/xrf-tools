@@ -1,22 +1,24 @@
 use std::cmp::Ordering;
 
 /// Compare two strings the way rustfmt orders identifiers under `style_edition = "2024"`.
+///
+/// Compares bytes, not characters: UTF-8 orders as the code points it spells, and `_` and the digits are single ASCII
+/// bytes no multi-byte character contains, so the order is the one a character walk gives without decoding one.
 pub fn natural_cmp(left: &str, right: &str) -> Ordering {
+  let left: &[u8] = left.as_bytes();
+  let right: &[u8] = right.as_bytes();
   let mut left_at: usize = 0;
   let mut right_at: usize = 0;
 
   loop {
-    let left_char: Option<char> = left[left_at..].chars().next();
-    let right_char: Option<char> = right[right_at..].chars().next();
-
-    let (left_char, right_char): (char, char) = match (left_char, right_char) {
+    let (left_byte, right_byte): (u8, u8) = match (left.get(left_at), right.get(right_at)) {
       (None, None) => return Ordering::Equal,
       (None, Some(_)) => return Ordering::Less,
       (Some(_), None) => return Ordering::Greater,
-      (Some(left_char), Some(right_char)) => (left_char, right_char),
+      (Some(left_byte), Some(right_byte)) => (*left_byte, *right_byte),
     };
 
-    if left_char.is_ascii_digit() && right_char.is_ascii_digit() {
+    if left_byte.is_ascii_digit() && right_byte.is_ascii_digit() {
       let left_end: usize = digit_run_end(left, left_at);
       let right_end: usize = digit_run_end(right, right_at);
 
@@ -31,10 +33,10 @@ pub fn natural_cmp(left: &str, right: &str) -> Ordering {
       continue;
     }
 
-    match compare_chars(left_char, right_char) {
+    match compare_bytes(left_byte, right_byte) {
       Ordering::Equal => {
-        left_at += left_char.len_utf8();
-        right_at += right_char.len_utf8();
+        left_at += 1;
+        right_at += 1;
       }
       ordering => return ordering,
     }
@@ -42,9 +44,10 @@ pub fn natural_cmp(left: &str, right: &str) -> Ordering {
 }
 
 /// Where the run of digits starting at `at` ends.
-fn digit_run_end(value: &str, at: usize) -> usize {
+fn digit_run_end(value: &[u8], at: usize) -> usize {
   at + value[at..]
-    .find(|character: char| !character.is_ascii_digit())
+    .iter()
+    .position(|byte| !byte.is_ascii_digit())
     .unwrap_or(value.len() - at)
 }
 
@@ -52,9 +55,9 @@ fn digit_run_end(value: &str, at: usize) -> usize {
 ///
 /// Leading zeros are stripped before the comparison rather than parsed away, so an id carrying a number longer than any
 /// integer type still orders correctly instead of saturating or refusing.
-fn compare_digit_runs(left: &str, right: &str) -> Ordering {
-  let left_digits: &str = left.trim_start_matches('0');
-  let right_digits: &str = right.trim_start_matches('0');
+fn compare_digit_runs(left: &[u8], right: &[u8]) -> Ordering {
+  let left_digits: &[u8] = trim_leading_zeros(left);
+  let right_digits: &[u8] = trim_leading_zeros(right);
 
   left_digits
     .len()
@@ -65,9 +68,15 @@ fn compare_digit_runs(left: &str, right: &str) -> Ordering {
     .then_with(|| right.len().cmp(&left.len()))
 }
 
-/// Compare two characters, with `_` ahead of everything else.
-fn compare_chars(left: char, right: char) -> Ordering {
-  match (left == '_', right == '_') {
+fn trim_leading_zeros(digits: &[u8]) -> &[u8] {
+  let zeros: usize = digits.iter().take_while(|byte| **byte == b'0').count();
+
+  &digits[zeros..]
+}
+
+/// Compare two bytes, with `_` ahead of everything else.
+fn compare_bytes(left: u8, right: u8) -> Ordering {
+  match (left == b'_', right == b'_') {
     (true, true) => Ordering::Equal,
     (true, false) => Ordering::Less,
     (false, true) => Ordering::Greater,
@@ -156,6 +165,13 @@ mod tests {
   fn non_ascii_text_compares_without_panicking_on_a_char_boundary() {
     assert_eq!(sorted(&["ыb", "ыa"]), ["ыa", "ыb"]);
     assert_eq!(sorted(&["ы2", "ы10"]), ["ы2", "ы10"]);
+  }
+
+  #[test]
+  fn multi_byte_characters_order_by_code_point() {
+    // `ё` (U+0451) sorts after `я` (U+044F) by code point, and both after every ASCII letter and before `€` (U+20AC).
+    assert_eq!(sorted(&["€", "ё", "я", "z", "_"]), ["_", "z", "я", "ё", "€"]);
+    assert_eq!(sorted(&["aё1", "aя2", "a_"]), ["a_", "aя2", "aё1"]);
   }
 
   #[test]

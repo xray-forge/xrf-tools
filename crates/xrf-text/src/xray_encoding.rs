@@ -44,6 +44,11 @@ impl XrayEncoding {
   /// No byte order mark is looked for: such a string is never a document, so in Windows-1251 `EF BB BF` is «п»ї» and
   /// `FF FE` is «яю», and reading either as a mark would lose bytes a writer cannot put back.
   pub fn decode_field(self, bytes: &[u8]) -> io::Result<String> {
+    // ASCII is the same text in every encoding this type names, and most fields are ASCII names.
+    if bytes.is_ascii() {
+      return String::from_utf8(bytes.to_vec()).map_err(|error| io::Error::new(ErrorKind::InvalidData, error));
+    }
+
     let (cow, had_errors) = self.0.decode_without_bom_handling(bytes);
 
     if had_errors {
