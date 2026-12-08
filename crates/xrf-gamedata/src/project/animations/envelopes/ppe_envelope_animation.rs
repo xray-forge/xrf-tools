@@ -1,7 +1,7 @@
 use xrf_animation_envelope::AnimationEnvelope;
 use xrf_chunk::ChunkWriter;
 use xrf_error::XrfResult;
-use xrf_ppe::PpeFile;
+use xrf_ppe::{PpeFile, PpeRefusedNoiseGranularity};
 use xrf_vfs::XrayAssetType;
 
 use crate::project::animations::envelopes::envelope_animation::EnvelopeAnimation;
@@ -40,7 +40,7 @@ impl EnvelopeAnimation for PpeFile {
   fn find_playback_refusals(&self) -> Vec<(GamedataVerificationRule, String)> {
     self
       .find_refused_noise_granularity()
-      .map(|(time, granularity)| {
+      .map(|PpeRefusedNoiseGranularity { time, granularity }| {
         (
           GamedataVerificationRule::AnimationsPostProcessNoiseGranularity,
           format!(

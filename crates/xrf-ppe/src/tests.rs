@@ -10,6 +10,7 @@ use crate::ppe_color_channel::PpeColorChannel;
 use crate::ppe_color_map::PpeColorMap;
 use crate::ppe_file::PpeFile;
 use crate::ppe_parameter::PpeParameter;
+use crate::ppe_refused_noise_granularity::PpeRefusedNoiseGranularity;
 use crate::ppe_screen::PpeScreen;
 
 /// One interpolating key, as `st_Key::Load_2` lays it out: value, time, shape, then seven quantised parameters.
@@ -388,7 +389,13 @@ fn a_noise_granularity_reaching_zero_is_found_where_the_engine_refuses_it() {
     ..PpeFile::default()
   };
 
-  assert_eq!(falling.find_refused_noise_granularity(), Some((1.0, 0.0)));
+  assert_eq!(
+    falling.find_refused_noise_granularity(),
+    Some(PpeRefusedNoiseGranularity {
+      time: 1.0,
+      granularity: 0.0,
+    })
+  );
 }
 
 #[test]

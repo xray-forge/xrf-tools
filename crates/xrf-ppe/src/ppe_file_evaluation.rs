@@ -6,6 +6,7 @@ use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationPlayback}
 
 use crate::ppe_color::PpeColor;
 use crate::ppe_file::PpeFile;
+use crate::ppe_refused_noise_granularity::PpeRefusedNoiseGranularity;
 use crate::ppe_screen::PpeScreen;
 
 /// What a keyed noise fps is multiplied by: the file stores the rate in hundredths.
@@ -68,12 +69,12 @@ impl PpeFile {
     }
   }
 
-  /// The first time the effect plays at, and the noise granularity there, at which that granularity is zero or below.
+  /// The first time the effect plays at where its noise granularity is zero or below, and the granularity there.
   /// `CPostprocessAnimator::Process` stops the game with `R_ASSERT3` on such a granularity at any effector factor:
   /// `SPPInfo::lerp` copies the noise rather than fading it. Sampled over the times the effect plays at, from zero to
   /// its length: at each key there, the middle of each span, and both ends. An unkeyed granularity keeps the identity's
   /// and is never refused.
-  pub fn find_refused_noise_granularity(&self) -> Option<(f32, f32)> {
+  pub fn find_refused_noise_granularity(&self) -> Option<PpeRefusedNoiseGranularity> {
     let keys: &[AnimationKey] = &self.noise_granularity.keys;
 
     if keys.is_empty() {
@@ -93,7 +94,10 @@ impl PpeFile {
 
     times
       .into_iter()
-      .map(|time| (time, self.evaluate(time).noise_granularity))
-      .find(|(_, granularity)| *granularity <= 0.0)
+      .map(|time| PpeRefusedNoiseGranularity {
+        time,
+        granularity: self.evaluate(time).noise_granularity,
+      })
+      .find(|refused| refused.granularity <= 0.0)
   }
 }
