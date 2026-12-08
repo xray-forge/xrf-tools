@@ -118,19 +118,19 @@ impl SoundEnvironmentFile {
 
   /// `SoundEnvironment_LIB::Get`: the first preset a name resolves to, ignoring ASCII case as `xr_stricmp` does.
   pub fn find_environment(&self, name: &str) -> Option<&SoundEnvironment> {
-    self.get_environment_index(name).map(|index| &self.environments[index])
+    self.find_environment_index(name).map(|index| &self.environments[index])
   }
 
   /// [`Self::find_environment`], for changing the preset it finds.
   pub fn find_environment_mut(&mut self, name: &str) -> Option<&mut SoundEnvironment> {
     self
-      .get_environment_index(name)
+      .find_environment_index(name)
       .map(|index| &mut self.environments[index])
   }
 
   /// `SoundEnvironment_LIB::GetID`: the number of the first preset a name resolves to, which is what a compiled level
   /// stores in its sound geometry.
-  pub fn get_environment_index(&self, name: &str) -> Option<usize> {
+  pub fn find_environment_index(&self, name: &str) -> Option<usize> {
     self
       .environments
       .iter()
@@ -169,10 +169,10 @@ impl SoundEnvironmentFile {
   /// Returns an error when the library holds no `from`, or `to` is empty or names another preset.
   pub fn rename_environment(&mut self, from: &str, to: &str) -> XrfResult {
     let index: usize = self
-      .get_environment_index(from)
+      .find_environment_index(from)
       .ok_or_else(|| Self::new_missing_error(from))?;
 
-    if self.get_environment_index(to).is_some_and(|other| other != index) {
+    if self.find_environment_index(to).is_some_and(|other| other != index) {
       return Err(Self::new_taken_error(to));
     }
 
@@ -193,7 +193,7 @@ impl SoundEnvironmentFile {
   /// Returns an error when the library holds no such preset.
   pub fn remove_environment(&mut self, name: &str) -> XrfResult<SoundEnvironment> {
     let index: usize = self
-      .get_environment_index(name)
+      .find_environment_index(name)
       .ok_or_else(|| Self::new_missing_error(name))?;
 
     Ok(self.environments.remove(index))

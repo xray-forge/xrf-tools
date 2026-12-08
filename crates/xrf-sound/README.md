@@ -181,7 +181,7 @@ Engine operations on a preset:
 ### The library
 
 - A level finds a preset by name, ignoring ASCII case as the engine does (`find_environment`); its compiled sound
-  geometry finds one by number (`get_environment_index`).
+  geometry finds one by number (`find_environment_index`).
 - The SDK's library operations are `append_environment`, `clone_environment`, `rename_environment` and
   `remove_environment`.
 - Names must be non-empty and unique ignoring case, since the engine takes the first match.

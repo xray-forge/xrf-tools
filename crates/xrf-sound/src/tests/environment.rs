@@ -85,7 +85,7 @@ fn finds_a_preset_the_way_the_engine_matches_a_name() -> XrfResult {
   let file: SoundEnvironmentFile = read(&[environment(4, "room"), environment(4, "cave")])?;
 
   assert!(file.find_environment("CAVE").is_some());
-  assert_eq!(file.get_environment_index("Cave"), Some(1));
+  assert_eq!(file.find_environment_index("Cave"), Some(1));
   assert!(file.find_environment("hangar").is_none());
 
   Ok(())
@@ -97,8 +97,8 @@ fn reads_presets_by_chunk_id_whatever_order_the_file_holds_them_in() -> XrfResul
   let bytes: Vec<u8> = [chunk(1, &environment(4, "cave"))?, chunk(0, &environment(4, "room"))?].concat();
   let file: SoundEnvironmentFile = SoundEnvironmentFile::read_from_bytes(bytes)?;
 
-  assert_eq!(file.get_environment_index("room"), Some(0));
-  assert_eq!(file.get_environment_index("cave"), Some(1));
+  assert_eq!(file.find_environment_index("room"), Some(0));
+  assert_eq!(file.find_environment_index("cave"), Some(1));
 
   Ok(())
 }
