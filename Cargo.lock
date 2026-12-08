@@ -10543,6 +10543,7 @@ dependencies = [
 name = "xrf-xml"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "roxmltree",
  "xrf-collections",
  "xrf-error",

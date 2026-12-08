@@ -11,7 +11,14 @@ xrf-error = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-collections = { workspace = true }
+
+# Reading a dialog file, string table, character description or texture description, once per file a tool loads,
+# and escaping a value, once per value a writer saves.
+[[bench]]
+name = "document"
+harness = false
 
 [lints]
 workspace = true
