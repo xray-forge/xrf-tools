@@ -18,6 +18,9 @@ const FIELDS_PER_SECTION: usize = 12;
 /// Mod files patching the root, each its own share of the sections.
 const MOD_COUNT: usize = 8;
 
+/// Shared parents in the inherited tree, each the base of its share of the sections, as weapon classes are.
+const PARENT_COUNT: usize = 64;
+
 /// Configs held in memory, every one in the root directory, as a mod's loose files beside `system.ltx`.
 struct MemorySource {
   documents: HashMap<String, Arc<LtxDocument>>,
@@ -107,6 +110,40 @@ fn patched_tree() -> Vec<NamedText> {
   files
 }
 
+/// A root whose sections inherit through two levels, the shape of a weapon tree: one common base, a parent per class
+/// over it, and each section over one class, writing a few fields of its own and replacing one it inherits.
+fn inherited_tree() -> Vec<NamedText> {
+  let mut text: String = String::from("[weapon_base]\n");
+
+  for field in 0..FIELDS_PER_SECTION * 2 {
+    text.push_str(&format!("common_{field:02} = common_value_{field:02}\n"));
+  }
+
+  for parent in 0..PARENT_COUNT {
+    text.push_str(&format!("[class_{parent:02}]:weapon_base\n"));
+
+    for field in 0..FIELDS_PER_SECTION / 2 {
+      text.push_str(&format!("class_{field:02} = class_value_{parent:02}_{field:02}\n"));
+    }
+  }
+
+  for section in 0..SECTION_COUNT {
+    text.push_str(&format!(
+      "[wpn_{section:05}]:class_{:02}\ncommon_00 = own_{section:05}\n",
+      section % PARENT_COUNT
+    ));
+
+    for field in 0..FIELDS_PER_SECTION / 2 {
+      text.push_str(&format!("field_{field:02} = value_{section:05}_{field:02}\n"));
+    }
+  }
+
+  vec![NamedText {
+    name: String::from("system.ltx"),
+    text,
+  }]
+}
+
 fn bench_resolve(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("dltx/resolve");
   let source: MemorySource = MemorySource::new(&patched_tree());
@@ -129,6 +166,23 @@ fn bench_resolve(criterion: &mut Criterion) {
   group.bench_function(BenchmarkId::new("with_provenance", SECTION_COUNT), |bencher| {
     bencher
       .iter(|| black_box(DltxDialect.resolve(black_box("system.ltx"), &source, LtxResolveRequest::with_provenance())));
+  });
+
+  // What inheritance costs: every section folds in its parents' fields, which the patched tree never asks for.
+  let inherited: MemorySource = MemorySource::new(&inherited_tree());
+  let resolved: LtxResolution = DltxDialect
+    .resolve("system.ltx", &inherited, LtxResolveRequest::plain())
+    .expect("the inherited tree to resolve");
+  let section = resolved.ltx.section("wpn_00065").expect("an inheriting section");
+
+  assert_eq!(resolved.ltx.len(), SECTION_COUNT + PARENT_COUNT + 1);
+  assert_eq!(section.get("common_00"), Some("own_00065"));
+  assert_eq!(section.get("common_01"), Some("common_value_01"));
+  assert_eq!(section.get("class_00"), Some("class_value_01_00"));
+  assert_eq!(section.len(), FIELDS_PER_SECTION * 2 + FIELDS_PER_SECTION / 2 * 2);
+
+  group.bench_function(BenchmarkId::new("inherited", SECTION_COUNT), |bencher| {
+    bencher.iter(|| black_box(DltxDialect.resolve(black_box("system.ltx"), &inherited, LtxResolveRequest::plain())));
   });
 
   group.finish();
