@@ -110,11 +110,14 @@ impl LightAnimItem {
   /// listed twice keeping the colour read last, and, for a library whose colours are stored as BGR (`is_bgr`), every
   /// colour with red and blue exchanged.
   pub fn to_loaded_keys(&self, is_bgr: bool) -> Vec<LightAnimKey> {
-    let loaded: BTreeMap<i32, LightAnimKey> = self
-      .keys
-      .iter()
-      .map(|key| (key.frame, if is_bgr { key.to_swapped_red_blue() } else { *key }))
-      .collect();
+    let load = |key: &LightAnimKey| if is_bgr { key.to_swapped_red_blue() } else { *key };
+
+    // Keys already by frame, each once, as every shipped animation and `CLAItem::Save` store them, load as they stand.
+    if self.keys.is_sorted_by(|before, after| before.frame < after.frame) {
+      return self.keys.iter().map(load).collect();
+    }
+
+    let loaded: BTreeMap<i32, LightAnimKey> = self.keys.iter().map(|key| (key.frame, load(key))).collect();
 
     loaded.into_values().collect()
   }
