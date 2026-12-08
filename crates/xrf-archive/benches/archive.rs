@@ -46,18 +46,15 @@ enum TableLayout {
   Stored,
   /// LZH-compressed rows behind a metadata chunk, as xrCompress writes a volume.
   Compressed,
-  /// LZH-compressed rows with no metadata chunk, which the reader first tries under each release's cipher.
-  CompressedWithoutMetadata,
 }
 
 impl TableLayout {
-  const ALL: [Self; 3] = [Self::Stored, Self::Compressed, Self::CompressedWithoutMetadata];
+  const ALL: [Self; 2] = [Self::Stored, Self::Compressed];
 
   fn label(self) -> &'static str {
     match self {
       Self::Stored => "table_stored",
       Self::Compressed => "table_compressed",
-      Self::CompressedWithoutMetadata => "table_compressed_no_metadata",
     }
   }
 }
@@ -152,18 +149,16 @@ fn source_entries(first: usize, count: usize) -> Vec<SourceEntry> {
   entries
 }
 
-/// Writes one volume: the metadata chunk the layout calls for, the payloads, then the name table.
+/// Writes one volume: its metadata chunk, the payloads, then the name table.
 fn write_volume(path: &Path, entries: &[SourceEntry], layout: TableLayout) {
   let mut compressor: ArchiveCompressor = ArchiveCompressor::new();
   let mut volume: Vec<u8> = Vec::new();
 
-  if !matches!(layout, TableLayout::CompressedWithoutMetadata) {
-    let metadata: &[u8] = b"[header]\r\nauto_load = true\r\nentry_point = gamedata\r\n";
+  let metadata: &[u8] = b"[header]\r\nauto_load = true\r\nentry_point = gamedata\r\n";
 
-    volume.write_u32(CHUNK_ID_METADATA).expect("chunk id");
-    volume.write_u32(metadata.len() as u32).expect("chunk size");
-    volume.extend_from_slice(metadata);
-  }
+  volume.write_u32(CHUNK_ID_METADATA).expect("chunk id");
+  volume.write_u32(metadata.len() as u32).expect("chunk size");
+  volume.extend_from_slice(metadata);
 
   let data_header: usize = volume.len();
 
@@ -217,7 +212,7 @@ fn write_volume(path: &Path, entries: &[SourceEntry], layout: TableLayout) {
       volume.write_u32(table.len() as u32).expect("chunk size");
       volume.extend_from_slice(&table);
     }
-    TableLayout::Compressed | TableLayout::CompressedWithoutMetadata => {
+    TableLayout::Compressed => {
       let compressed: Vec<u8> = LzhufEncoder::compress(&table).expect("a name table compresses");
 
       volume

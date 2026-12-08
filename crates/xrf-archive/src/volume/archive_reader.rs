@@ -58,7 +58,8 @@ impl ArchiveReader {
   /// # Errors
   ///
   /// Returns an error when the volume cannot be read, declares chunk or entry sizes its bytes cannot hold, or contains
-  /// no file descriptors chunk, or a second one or a second metadata chunk. Malformed volumes are errors, never panics: a corrupt `.db` must become a skipped or
+  /// no file descriptors chunk, or a second one or a second metadata chunk, or holds a compressed name table without
+  /// metadata that neither release's key opens. Malformed volumes are errors, never panics: a corrupt `.db` must become a skipped or
   /// reported mount rather than aborting the tool.
   pub(crate) fn read_archive(&mut self) -> XrfResult<(ArchiveDescriptor, Vec<ArchiveFileDescriptor>)> {
     let metadata: Metadata = self.file.metadata()?;
@@ -199,7 +200,8 @@ impl ArchiveReader {
   /// The entries a stored name table lists, in the order its rows stand.
   ///
   /// A compressed one in a volume with no metadata, other than an `.xdb`, is taken as Shadow of Chornobyl's and
-  /// enciphered, as `CLocatorAPI::LoadArchive` assumes: the first key whose table decompresses and reads whole wins.
+  /// enciphered, as `CLocatorAPI::LoadArchive` assumes: the first key whose table decompresses and reads whole wins, and
+  /// one neither key opens is refused, as the engine refuses it.
   fn read_name_table(
     &self,
     stored: &[u8],
@@ -235,8 +237,14 @@ impl ArchiveReader {
       }
     }
 
-    // A volume no key opens may still be a plain one some packer wrote without metadata.
-    read(stored).map_err(|error| first_error.unwrap_or(error))
+    // No plain read after the keys: a table neither of them opens fails `CLocatorAPI::LoadArchive`, so the volume is
+    // not one the game reads, whatever a plain read would make of it.
+    Err(XrfError::invalid(format!(
+      "archive {} has no metadata, so its compressed name table is taken as enciphered, and neither release's key \
+       opens it{}",
+      format_path(&self.path),
+      first_error.map(|error| format!(": {error}")).unwrap_or_default()
+    )))
   }
 
   fn read_file_descriptors<T: Read>(reader: &mut T) -> XrfResult<Vec<ArchiveFileDescriptor>> {
@@ -534,5 +542,51 @@ mod tests {
       .expect_err("two metadata chunks");
 
     assert!(error.to_string().contains("second metadata chunk"), "got: {error}");
+  }
+
+  #[test]
+  fn a_compressed_table_no_key_opens_is_an_error() {
+    // The engine deciphers such a table with each release's key and fails the load when neither opens it, so a plain
+    // one written without metadata is not a volume the game reads.
+    let mut descriptors: Vec<u8> = Vec::new();
+
+    name_table_chunk(&mut descriptors, b"configs\\system.ltx");
+
+    let stored: Vec<u8> = LzhufEncoder::compress(&descriptors[8..]).expect("table compresses");
+    let mut bytes: Vec<u8> = Vec::new();
+
+    bytes.write_u32(CHUNK_ID_COMPRESSED_MASK | 1).expect("chunk id");
+    bytes.write_u32(stored.len() as u32).expect("chunk size");
+    bytes.extend_from_slice(&stored);
+
+    let path: PathBuf = volume("plain_compressed.db0", &bytes);
+    let error = ArchiveReader::from_path(&path)
+      .expect("reader opens")
+      .read_archive()
+      .expect_err("a compressed table neither key opens");
+
+    assert!(error.to_string().contains("neither"), "got: {error}");
+  }
+
+  #[test]
+  fn an_xdb_volume_reads_a_compressed_table_as_it_stands() {
+    let mut descriptors: Vec<u8> = Vec::new();
+
+    name_table_chunk(&mut descriptors, b"configs\\system.ltx");
+
+    let stored: Vec<u8> = LzhufEncoder::compress(&descriptors[8..]).expect("table compresses");
+    let mut bytes: Vec<u8> = Vec::new();
+
+    bytes.write_u32(CHUNK_ID_COMPRESSED_MASK | 1).expect("chunk id");
+    bytes.write_u32(stored.len() as u32).expect("chunk size");
+    bytes.extend_from_slice(&stored);
+
+    let path: PathBuf = volume("plain_compressed.xdb0", &bytes);
+    let (_, files) = ArchiveReader::from_path(&path)
+      .expect("reader opens")
+      .read_archive()
+      .expect("an .xdb table is never enciphered");
+
+    assert_eq!(&*files[0].name, "configs\\system.ltx");
   }
 }
