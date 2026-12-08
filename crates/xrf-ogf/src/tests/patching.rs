@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use xrf_chunk::ChunkReader;
 use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 
@@ -10,6 +11,7 @@ use crate::ogf_file::OgfFile;
 use crate::patch::ogf_motion_refs_processor::OgfMotionRefsProcessor;
 use crate::patch::ogf_refs_patch_report::OgfRefsPatchReport;
 use crate::patch::ogf_texture_refs_processor::OgfTextureRefsProcessor;
+use crate::patch::ogf_texture_rename::OgfTextureRename;
 use crate::residue::OgfNormalization;
 use crate::tests::fixtures;
 
@@ -26,7 +28,8 @@ fn rewriting_existing_refs_lands_on_the_normalized_source() -> XrfResult {
   let path: PathBuf = write_fixture("unchanged_rewrite.ogf", source.clone())?;
   let existing: Vec<String> = fixtures::DECLARED_REFS.map(String::from).to_vec();
 
-  let rewritten: Vec<u8> = OgfMotionRefsProcessor::write_motion_refs_to_buffer(fs::read(&path)?, &existing)?;
+  let rewritten: Vec<u8> =
+    OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(fs::read(&path)?)?, &existing)?;
 
   assert_ne!(
     rewritten, source,
@@ -75,7 +78,8 @@ fn patching_a_well_formed_visual_still_reproduces_it_exactly() -> XrfResult {
   let path: PathBuf = write_fixture("patch_well_formed.ogf", source.clone())?;
   let existing: Vec<String> = fixtures::DECLARED_REFS.map(String::from).to_vec();
 
-  let rewritten: Vec<u8> = OgfMotionRefsProcessor::write_motion_refs_to_buffer(fs::read(&path)?, &existing)?;
+  let rewritten: Vec<u8> =
+    OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(fs::read(&path)?)?, &existing)?;
 
   assert_eq!(rewritten, source, "Expect an unchanged rewrite to reproduce the source");
 
@@ -111,12 +115,15 @@ fn renaming_a_texture_also_normalizes_the_motion_refs_chunk() -> XrfResult {
   let source: Vec<u8> = fixtures::split_motion_ref()?;
   let path: PathBuf = write_fixture("texture_rename.ogf", source.clone())?;
 
-  let (rewritten, patched_count) =
-    OgfTextureRefsProcessor::write_texture_refs_to_buffer(fs::read(&path)?, "any", "any")?;
+  let rewritten: OgfTextureRename =
+    OgfTextureRefsProcessor::write_texture_refs(ChunkReader::from_vec(fs::read(&path)?)?, "any", "any")?;
 
-  assert_eq!(patched_count, 0, "Expect no texture reference in this fixture");
   assert_eq!(
-    rewritten,
+    rewritten.patched_count, 0,
+    "Expect no texture reference in this fixture"
+  );
+  assert_eq!(
+    rewritten.bytes,
     OgfNormalization::normalize_bytes(&source)?,
     "Expect both raw patchers to produce the same normalized bytes for the same source"
   );

@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 
 use crate::chunks::level::ogf_geometry_container_chunk::OgfGeometryContainerChunk;
@@ -15,14 +15,16 @@ pub struct OgfFastpathChunk {
 impl OgfFastpathChunk {
   /// `OGF_FASTPATH` (`xray-16/src/xrCore/FMesh.hpp`).
   pub const CHUNK_ID: u32 = 22;
+}
 
+impl ChunkReadWrite for OgfFastpathChunk {
   /// Reads the fast path from a reader positioned at its chunk.
   ///
   /// # Errors
   ///
   /// Returns an error when the chunk holds no geometry container, which the engine opens unconditionally, or a chunk
   /// it holds does not read whole.
-  pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
     Ok(Self {
@@ -40,7 +42,7 @@ impl OgfFastpathChunk {
   /// # Errors
   ///
   /// Returns an error when the writer fails.
-  pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut geometry: ChunkWriter = ChunkWriter::new();
 
     geometry.write_xr(&self.geometry)?;

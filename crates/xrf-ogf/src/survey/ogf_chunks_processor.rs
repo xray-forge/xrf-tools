@@ -21,7 +21,7 @@ use crate::chunks::visual::ogf_description_chunk::OgfDescriptionChunk;
 use crate::chunks::visual::ogf_header_chunk::OgfHeaderChunk;
 use crate::chunks::visual::ogf_texture_chunk::OgfTextureChunk;
 use crate::data::geometry::ogf_geometry::OgfGeometry;
-use crate::residue::OgfResidue;
+use crate::residue::ogf_root_chunks::OgfRootChunks;
 use crate::survey::ogf_chunk_entry::OgfChunkEntry;
 use crate::survey::ogf_chunk_survey::OgfChunkSurvey;
 
@@ -63,7 +63,7 @@ impl OgfChunksProcessor {
   pub fn collect_chunks<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<OgfChunkSurvey> {
     reader.reset_pos()?;
 
-    let (mut chunks, residue) = OgfResidue::read_root_chunks(reader)?;
+    let OgfRootChunks { mut chunks, residue } = OgfRootChunks::read(reader)?;
     let mut entries: Vec<OgfChunkEntry> = Vec::new();
 
     Self::walk(&mut chunks, 0, &mut entries)?;

@@ -21,7 +21,7 @@ pub struct OgfJointIkData {
 impl OgfJointIkData {
   /// Reads the joint of a record stored at `version`. Friction follows when the version's low half is above zero, as
   /// the engine narrows it to a `u16` before asking.
-  pub fn read_versioned<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u32) -> XrfResult<Self> {
+  pub(crate) fn read_versioned<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u32) -> XrfResult<Self> {
     let is_friction_stored: bool = version & 0xffff > 0;
 
     Ok(Self {
@@ -40,7 +40,7 @@ impl OgfJointIkData {
     })
   }
 
-  pub fn write_versioned(&self, writer: &mut ChunkWriter) -> XrfResult {
+  pub(crate) fn write_versioned(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u32(u32::from(self.kind))?;
 
     for limit in &self.limits {

@@ -1,9 +1,11 @@
 use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_error::{XrfError, XrfResult};
 
+use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::ogf_file::OgfFile;
 use crate::patch::ogf_raw_patch::OgfRawPatch;
 use crate::residue::ogf_residue::OgfResidue;
+use crate::residue::ogf_root_chunks::OgfRootChunks;
 
 /// A visual rewritten into bytes the engine loads identically, beside what the rewrite took out.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -22,11 +24,11 @@ impl OgfNormalization {
   /// Returns the strict walk's error for a visual whose departures cannot be accounted for.
   pub fn normalize(original: &[u8]) -> XrfResult<Self> {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(original)?;
-    let (chunks, residue) = OgfResidue::read_root_chunks(&mut reader)?;
+    let OgfRootChunks { chunks, residue } = OgfRootChunks::read(&mut reader)?;
     let mut bytes: Vec<u8> = Vec::with_capacity(original.len());
 
     for chunk in &chunks {
-      let payload: Vec<u8> = match OgfRawPatch::is_kinematics_chunk(chunk.id) {
+      let payload: Vec<u8> = match OgfKinematicsChunk::is_chunk_id(chunk.id) {
         true => OgfRawPatch::read_normalized_kinematics_payload(chunk)?,
         false => OgfRawPatch::read_payload(chunk)?,
       };
@@ -42,7 +44,7 @@ impl OgfNormalization {
   /// # Errors
   ///
   /// As [`Self::normalize`].
-  pub fn normalize_bytes(original: &[u8]) -> XrfResult<Vec<u8>> {
+  pub(crate) fn normalize_bytes(original: &[u8]) -> XrfResult<Vec<u8>> {
     Self::normalize(original).map(|normalization| normalization.bytes)
   }
 

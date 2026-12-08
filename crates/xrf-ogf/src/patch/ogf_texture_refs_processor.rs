@@ -6,14 +6,17 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 
 use crate::chunks::mesh::ogf_children_chunk::OgfChildrenChunk;
+use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::chunks::visual::ogf_texture_chunk::OgfTextureChunk;
 use crate::ogf_file::OgfFile;
 use crate::patch::ogf_raw_patch::OgfRawPatch;
 use crate::patch::ogf_refs_patch_report::OgfRefsPatchReport;
-use crate::residue::{OgfNormalization, OgfResidue};
+use crate::patch::ogf_texture_rename::OgfTextureRename;
+use crate::residue::OgfNormalization;
+use crate::residue::ogf_root_chunks::OgfRootChunks;
 
 /// Editing operations over the texture refs of an ogf file.
-pub struct OgfTextureRefsProcessor {}
+pub struct OgfTextureRefsProcessor;
 
 impl OgfTextureRefsProcessor {
   /// Rename a texture reference of an ogf file, verifying the result before letting it survive.
@@ -25,14 +28,13 @@ impl OgfTextureRefsProcessor {
     is_dry_run: bool,
   ) -> XrfResult<OgfRefsPatchReport> {
     let original: Arc<Vec<u8>> = Arc::new(OgfRawPatch::read_source(source)?);
-    let existing: Vec<String> =
-      OgfFile::read_texture_refs_from_chunk(&mut ChunkReader::from_shared(Arc::clone(&original))?)?;
+    let existing: Vec<String> = Self::read_texture_refs(&original)?;
 
     Self::assert_chunk_copy_is_lossless(source, &original, from)?;
 
-    let (patched, patched_count) =
+    let OgfTextureRename { bytes, patched_count } =
       Self::write_texture_refs(ChunkReader::from_shared(Arc::clone(&original))?, from, to)?;
-    let patched: Arc<Vec<u8>> = Arc::new(patched);
+    let patched: Arc<Vec<u8>> = Arc::new(bytes);
 
     if patched_count == 0 {
       return Err(XrfError::invalid(format!(
@@ -63,34 +65,29 @@ impl OgfTextureRefsProcessor {
     Ok(report)
   }
 
-  /// Rename texture references of the ogf file `bytes` hold, copying every other chunk verbatim.
-  pub fn write_texture_refs_to_buffer(bytes: Vec<u8>, from: &str, to: &str) -> XrfResult<(Vec<u8>, u32)> {
-    Self::write_texture_refs(ChunkReader::from_vec(bytes)?, from, to)
-  }
-
   /// Rename texture references of the ogf file `reader` opens, copying every other chunk verbatim.
-  fn write_texture_refs(
+  pub(crate) fn write_texture_refs(
     mut reader: ChunkReader<InMemoryChunkDataSource>,
     from: &str,
     to: &str,
-  ) -> XrfResult<(Vec<u8>, u32)> {
-    let (mut chunks, _) = OgfResidue::read_root_chunks(&mut reader)?;
-    let mut buffer: Vec<u8> = Vec::new();
+  ) -> XrfResult<OgfTextureRename> {
+    let mut chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = OgfRootChunks::read(&mut reader)?.chunks;
+    let mut bytes: Vec<u8> = Vec::new();
     let mut patched_count: u32 = 0;
 
     for chunk in &mut chunks {
       let payload: Vec<u8> = if chunk.id == OgfChildrenChunk::CHUNK_ID {
         Self::rename_children_texture_refs(chunk, from, to, &mut patched_count)?
-      } else if OgfRawPatch::is_kinematics_chunk(chunk.id) {
+      } else if OgfKinematicsChunk::is_chunk_id(chunk.id) {
         OgfRawPatch::read_normalized_kinematics_payload(chunk)?
       } else {
         OgfRawPatch::read_payload(chunk)?
       };
 
-      OgfRawPatch::write_chunk(&mut buffer, chunk.id, &payload)?;
+      OgfRawPatch::write_chunk(&mut bytes, chunk.id, &payload)?;
     }
 
-    Ok((buffer, patched_count))
+    Ok(OgfTextureRename { bytes, patched_count })
   }
 
   /// Rebuild a children container payload, renaming texture references inside each nested object.
@@ -142,15 +139,20 @@ impl OgfTextureRefsProcessor {
 
   /// Guard that a rename which changes nothing reproduces the source file, normalized.
   fn assert_chunk_copy_is_lossless(source: &Path, original: &Arc<Vec<u8>>, from: &str) -> XrfResult {
-    let (reverted, _) = Self::write_texture_refs(ChunkReader::from_shared(Arc::clone(original))?, from, from)?;
+    let reverted: OgfTextureRename =
+      Self::write_texture_refs(ChunkReader::from_shared(Arc::clone(original))?, from, from)?;
 
-    OgfRawPatch::assert_chunk_copy_is_lossless(source, original, &reverted, "renaming a texture reference to itself")
+    OgfRawPatch::assert_chunk_copy_is_lossless(
+      source,
+      original,
+      &reverted.bytes,
+      "renaming a texture reference to itself",
+    )
   }
 
   /// Verify the patched bytes name the new reference and no longer name the old one.
   fn assert_patched_refs_match(source: &Path, patched: &Arc<Vec<u8>>, from: &str, to: &str) -> XrfResult {
-    let patched_refs: Vec<String> =
-      OgfFile::read_texture_refs_from_chunk(&mut ChunkReader::from_shared(Arc::clone(patched))?)?;
+    let patched_refs: Vec<String> = Self::read_texture_refs(patched)?;
 
     if patched_refs.iter().any(|it| it == from) {
       return Err(XrfError::invalid(format!(
@@ -171,5 +173,24 @@ impl OgfTextureRefsProcessor {
     }
 
     Ok(())
+  }
+
+  /// The texture of every nested child of the visual `bytes` hold, read whole so a visual that does not read is never
+  /// patched or left behind.
+  fn read_texture_refs(bytes: &Arc<Vec<u8>>) -> XrfResult<Vec<String>> {
+    let file: OgfFile = OgfFile::read_from_chunk(&mut ChunkReader::from_shared(Arc::clone(bytes))?)?;
+
+    Ok(
+      file
+        .children
+        .map(|children| {
+          children
+            .nested
+            .into_iter()
+            .filter_map(|child| child.texture.map(|texture| texture.texture_name))
+            .collect()
+        })
+        .unwrap_or_default(),
+    )
   }
 }

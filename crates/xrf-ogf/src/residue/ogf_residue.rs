@@ -1,8 +1,5 @@
-use xrf_chunk::{
-  CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, ChunkChildren, ChunkDataSource, ChunkReader,
-  ChunkTrailing, XrayBytes,
-};
-use xrf_error::{XrfError, XrfResult};
+use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_MASK, ChunkDataSource, ChunkReader, ChunkTrailing, XrayBytes};
+use xrf_error::XrfResult;
 use xrf_text::XrayEncoding;
 
 use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
@@ -21,54 +18,8 @@ pub struct OgfResidue {
 }
 
 impl OgfResidue {
-  /// Walks the root chunks of a visual as the engine reaches them, accounting for whatever a strict walk would refuse.
-  ///
-  /// # Errors
-  ///
-  /// Returns the strict walk's error for bytes this cannot account for, and an unsupported error for a compressed
-  /// chunk the engine would decompress.
-  pub fn read_root_chunks<D: ChunkDataSource>(
-    reader: &mut ChunkReader<D>,
-  ) -> XrfResult<(Vec<ChunkReader<D>>, Option<Self>)> {
-    let ChunkChildren { mut chunks, trailing } = reader.read_children_with_trailing_including_compressed()?;
-
-    Self::unmark_found_chunks(&mut chunks)?;
-
-    let Some(trailing) = trailing else {
-      return Ok((chunks, None));
-    };
-
-    let residue: Self = Self::account_for(reader, &mut chunks, trailing)?;
-
-    Ok((chunks, Some(residue)))
-  }
-
-  /// Drops the compression mark from every chunk the engine finds, which ignores it.
-  fn unmark_found_chunks<D: ChunkDataSource>(chunks: &mut [ChunkReader<D>]) -> XrfResult {
-    for chunk in chunks
-      .iter_mut()
-      .filter(|chunk| chunk.id & CHUNK_ID_COMPRESSED_MASK != 0)
-    {
-      let id: u32 = chunk.id & CHUNK_ID_MASK;
-
-      match OgfChunkAccess::of(id) {
-        Some(OgfChunkAccess::Sized | OgfChunkAccess::Found) => chunk.id = id,
-        Some(OgfChunkAccess::Opened) => {
-          return Err(XrfError::unsupported(format!(
-            "Compressed ogf chunk {id} at position {}, which the engine decompresses as it opens it",
-            chunk.position
-          )));
-        }
-        // No loader reads it, so the mark changes nothing.
-        None => {}
-      }
-    }
-
-    Ok(())
-  }
-
   /// Explains trailing bytes, or returns the error a strict walk would have raised on them.
-  fn account_for<D: ChunkDataSource>(
+  pub(super) fn account_for<D: ChunkDataSource>(
     reader: &ChunkReader<D>,
     chunks: &mut Vec<ChunkReader<D>>,
     trailing: ChunkTrailing<D>,
@@ -117,7 +68,7 @@ impl OgfResidue {
   fn read_split_motion_ref<D: ChunkDataSource>(chunks: &[ChunkReader<D>], bytes: &[u8]) -> Option<String> {
     let last: &ChunkReader<D> = chunks.last()?;
 
-    if !Self::is_kinematics(last.id) {
+    if !OgfKinematicsChunk::is_chunk_id(last.id) {
       return None;
     }
 
@@ -154,7 +105,7 @@ impl OgfResidue {
   ) -> Option<Self> {
     let last: &mut ChunkReader<D> = chunks.last_mut()?;
 
-    if !Self::is_kinematics(last.id) || OgfKinematicsChunk::read(&mut last.clone(), last.id).is_ok() {
+    if !OgfKinematicsChunk::is_chunk_id(last.id) || OgfKinematicsChunk::read(&mut last.clone(), last.id).is_ok() {
       return None;
     }
 
@@ -214,7 +165,7 @@ impl OgfResidue {
       position: start,
       data: reader.data.slice(start..start + payload),
     };
-    let cause: OgfResidueCause = if Self::is_kinematics(chunk_id) {
+    let cause: OgfResidueCause = if OgfKinematicsChunk::is_chunk_id(chunk_id) {
       OgfKinematicsChunk::read(&mut clipped.clone(), chunk_id)
         .ok()?
         .trailing
@@ -247,9 +198,5 @@ impl OgfResidue {
       bytes,
       cause: OgfResidueCause::UnreadTrailingChunk { id },
     })
-  }
-
-  const fn is_kinematics(chunk_id: u32) -> bool {
-    chunk_id == OgfKinematicsChunk::CHUNK_ID || chunk_id == OgfKinematicsChunk::CHUNK_ID_OLD
   }
 }

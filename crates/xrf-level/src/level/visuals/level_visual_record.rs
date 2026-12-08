@@ -70,12 +70,7 @@ impl LevelVisualRecord {
       Self::put(writer, OgfGeometryContainerChunk::CHUNK_ID, self.geometry.as_ref())?;
       Self::put(writer, OgfSwiDataChunk::CHUNK_ID, self.swi.as_ref())?;
 
-      if let Some(fastpath) = &self.fastpath {
-        let mut chunk: ChunkWriter = ChunkWriter::new();
-
-        fastpath.write(&mut chunk)?;
-        chunk.flush_chunk_into(&mut writer.buffer, OgfFastpathChunk::CHUNK_ID)?;
-      }
+      Self::put(writer, OgfFastpathChunk::CHUNK_ID, self.fastpath.as_ref())?;
 
       Self::put(writer, OgfHeaderChunk::CHUNK_ID, Some(&self.header))?;
       Self::put(writer, OgfTextureChunk::CHUNK_ID, self.texture.as_ref())?;

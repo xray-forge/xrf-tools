@@ -28,6 +28,7 @@ use crate::data::geometry::ogf_geometry::OgfGeometry;
 use crate::data::ogf_model_type::OgfModelType;
 use crate::ogf_skeleton::OgfSkeleton;
 use crate::residue::OgfResidue;
+use crate::residue::ogf_root_chunks::OgfRootChunks;
 
 /// One visual, `FMesh` in the engine: every chunk the engine's visual kinds read, each an `Option`, and which of them a
 /// visual carries follows from `header.model_type`.
@@ -97,7 +98,7 @@ impl OgfFile {
   }
 
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
-    let (chunks, residue) = OgfResidue::read_root_chunks(reader)?;
+    let OgfRootChunks { chunks, residue } = OgfRootChunks::read(reader)?;
 
     Ok(Self {
       residue,
@@ -122,16 +123,12 @@ impl OgfFile {
       description: ChunkReader::find_optional_by_id(chunks, OgfDescriptionChunk::CHUNK_ID).map(|mut it| it.read_xr()),
       geometry: OgfGeometry::read_from_chunks(chunks, OgfModelType::from_raw(header.model_type))?,
       geometry_container: Self::read_optional(chunks, OgfGeometryContainerChunk::CHUNK_ID)?,
-      fastpath: match ChunkReader::find_optional_by_id(chunks, OgfFastpathChunk::CHUNK_ID) {
-        Some(mut it) => Some(OgfFastpathChunk::read_from_chunk(&mut it)?),
-        None => None,
-      },
+      fastpath: Self::read_optional(chunks, OgfFastpathChunk::CHUNK_ID)?,
       swi_data: Self::read_optional(chunks, OgfSwiDataChunk::CHUNK_ID)?,
       swi_container: Self::read_optional(chunks, OgfSwiContainerChunk::CHUNK_ID)?,
-      children: match ChunkReader::find_optional_by_id(chunks, OgfChildrenChunk::CHUNK_ID) {
-        Some(mut it) => Some(OgfChildrenChunk::read(&mut it)?),
-        None => None,
-      },
+      children: ChunkReader::find_optional_by_id(chunks, OgfChildrenChunk::CHUNK_ID)
+        .map(|mut it| OgfChildrenChunk::read(&mut it))
+        .transpose()?,
       children_links: Self::read_optional(chunks, OgfChildrenLinkChunk::CHUNK_ID)?,
       tree_definition: Self::read_optional(chunks, OgfTreeDefinitionChunk::CHUNK_ID)?,
       lod_definition: Self::read_optional(chunks, OgfLodDefinitionChunk::CHUNK_ID)?,
@@ -153,32 +150,14 @@ impl OgfFile {
     Self::read_motion_refs_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Lists motion references from a chunk reader over any data source.
+  /// The motion refs of the visual `reader` opens, skipping its other data.
   pub fn read_motion_refs_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<String>> {
-    let (chunks, _) = OgfResidue::read_root_chunks(reader)?;
-
-    log::info!(
-      "Reading ogf file motion refs, {} chunks, {} bytes",
-      chunks.len(),
-      reader.read_bytes_len(),
-    );
-
+    let chunks: Vec<ChunkReader<D>> = OgfRootChunks::read(reader)?.chunks;
     let mut chunk: ChunkReader<D> =
       ChunkReader::find_one_of_required_by_id(&chunks, &OgfKinematicsChunk::CHUNK_IDS_BY_PRECEDENCE)?;
-
     let chunk_id: u32 = chunk.id;
 
     Ok(OgfKinematicsChunk::read(&mut chunk, chunk_id)?.motion_refs)
-  }
-
-  /// The texture reference of every nested child visual the visual `bytes` hold.
-  pub fn read_texture_refs_from_bytes(bytes: Vec<u8>) -> XrfResult<Vec<String>> {
-    Ok(Self::read_from_bytes(bytes)?.list_texture_refs())
-  }
-
-  /// Lists texture references from a chunk reader over any data source.
-  pub fn read_texture_refs_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<String>> {
-    Ok(Self::read_from_chunk(reader)?.list_texture_refs())
   }
 
   /// The chunk of `id` read as `C`, when the visual carries one.
@@ -189,21 +168,6 @@ impl OgfFile {
     }
   }
 
-  fn list_texture_refs(self) -> Vec<String> {
-    self
-      .children
-      .map(|children| {
-        children
-          .nested
-          .iter()
-          .filter_map(|it| it.texture.as_ref().map(|it| it.texture_name.clone()))
-          .collect()
-      })
-      .unwrap_or_default()
-  }
-}
-
-impl OgfFile {
   /// The description, when the visual carries one that reads.
   pub fn get_description(&self) -> Option<&OgfDescriptionChunk> {
     self

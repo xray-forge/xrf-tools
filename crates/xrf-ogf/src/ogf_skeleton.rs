@@ -6,7 +6,7 @@ use crate::chunks::skeleton::ogf_bones_chunk::OgfBonesChunk;
 use crate::chunks::skeleton::ogf_ik_data_chunk::OgfIkDataChunk;
 use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::chunks::skeleton::ogf_user_data_chunk::OgfUserDataChunk;
-use crate::residue::OgfResidue;
+use crate::residue::ogf_root_chunks::OgfRootChunks;
 
 /// A visual's skeleton chunks alone, what `CKinematics` and `CKinematicsAnimated` load: its bones, their physics
 /// records, its user data, the animation files it names and the motions it embeds. Reading it skips the meshes, so it is what a
@@ -29,9 +29,7 @@ impl OgfSkeleton {
   ///
   /// Returns an error when the root chunks or a skeleton chunk do not read, or embedded motions come unpaired.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
-    let (chunks, _) = OgfResidue::read_root_chunks(&mut ChunkReader::from_vec(bytes)?)?;
-
-    Self::read_from_chunks(&chunks)
+    Self::read_from_chunks(&OgfRootChunks::read(&mut ChunkReader::from_vec(bytes)?)?.chunks)
   }
 
   /// Reads the skeleton chunks among a visual's root `chunks`.

@@ -19,14 +19,14 @@ pub struct OgfVertex {
 
 impl OgfVertex {
   /// Bytes of geometry every format shares: four vectors and a uv pair.
-  pub const GEOMETRY_SIZE: usize = 3 * 4 * 4 + 2 * 4;
+  const GEOMETRY_SIZE: usize = 3 * 4 * 4 + 2 * 4;
 
   /// Bytes of the four vectors alone, which every format stores contiguously.
   const VECTORS_SIZE: usize = 4 * 3 * 4;
   const UV_SIZE: usize = 2 * 4;
 
   /// Read one vertex out of an already sized slice.
-  pub fn read_from_slice(vertex: &[u8], links_count: usize) -> Self {
+  pub(crate) fn read_from_slice(vertex: &[u8], links_count: usize) -> Self {
     debug_assert!(
       (1..=OgfVertexLinks::CAPACITY).contains(&links_count),
       "a vertex is linked to one to four bones"

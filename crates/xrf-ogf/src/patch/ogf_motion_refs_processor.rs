@@ -9,10 +9,11 @@ use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::ogf_file::OgfFile;
 use crate::patch::ogf_raw_patch::OgfRawPatch;
 use crate::patch::ogf_refs_patch_report::OgfRefsPatchReport;
-use crate::residue::{OgfNormalization, OgfResidue};
+use crate::residue::OgfNormalization;
+use crate::residue::ogf_root_chunks::OgfRootChunks;
 
 /// Editing operations over the motion refs of an ogf file.
-pub struct OgfMotionRefsProcessor {}
+pub struct OgfMotionRefsProcessor;
 
 impl OgfMotionRefsProcessor {
   /// Rewrite motion refs of an ogf file, verifying the result before letting it survive.
@@ -54,19 +55,17 @@ impl OgfMotionRefsProcessor {
     Ok(report)
   }
 
-  /// Rewrite motion refs of the ogf file `bytes` hold, copying every other chunk verbatim.
-  pub fn write_motion_refs_to_buffer(bytes: Vec<u8>, motion_refs: &[String]) -> XrfResult<Vec<u8>> {
-    Self::write_motion_refs(ChunkReader::from_vec(bytes)?, motion_refs)
-  }
-
   /// Rewrite motion refs of the ogf file `reader` opens, copying every other chunk verbatim.
-  fn write_motion_refs(mut reader: ChunkReader<InMemoryChunkDataSource>, motion_refs: &[String]) -> XrfResult<Vec<u8>> {
-    let (chunks, _) = OgfResidue::read_root_chunks(&mut reader)?;
+  pub(crate) fn write_motion_refs(
+    mut reader: ChunkReader<InMemoryChunkDataSource>,
+    motion_refs: &[String],
+  ) -> XrfResult<Vec<u8>> {
+    let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = OgfRootChunks::read(&mut reader)?.chunks;
     let mut buffer: Vec<u8> = Vec::new();
     let mut patched_count: u32 = 0;
 
     for chunk in &chunks {
-      let payload: Vec<u8> = if OgfRawPatch::is_kinematics_chunk(chunk.id) {
+      let payload: Vec<u8> = if OgfKinematicsChunk::is_chunk_id(chunk.id) {
         patched_count += 1;
 
         let mut kinematics_writer: ChunkWriter = ChunkWriter::new();
@@ -128,7 +127,7 @@ mod tests {
   use std::io::Write;
   use std::path::PathBuf;
 
-  use xrf_chunk::ChunkWriter;
+  use xrf_chunk::{ChunkReader, ChunkWriter};
   use xrf_error::XrfResult;
   use xrf_testing::GeneratedResources;
 
@@ -165,7 +164,8 @@ mod tests {
     let refs: Vec<String> = vec![String::from("dynamics\\weapons\\wpn_ak74\\anim")];
     let path: PathBuf = write_sample(&filename, OgfKinematicsChunk::CHUNK_ID, &refs)?;
 
-    let rewritten: Vec<u8> = OgfMotionRefsProcessor::write_motion_refs_to_buffer(fs::read(&path)?, &refs)?;
+    let rewritten: Vec<u8> =
+      OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(fs::read(&path)?)?, &refs)?;
 
     assert_eq!(
       rewritten,
@@ -181,8 +181,8 @@ mod tests {
     let filename: String = GeneratedResources::sample_name(file!(), "preserves_chunks.ogf");
     let path: PathBuf = write_sample(&filename, OgfKinematicsChunk::CHUNK_ID, &[String::from("old\\ref")])?;
 
-    let patched: Vec<u8> = OgfMotionRefsProcessor::write_motion_refs_to_buffer(
-      fs::read(&path)?,
+    let patched: Vec<u8> = OgfMotionRefsProcessor::write_motion_refs(
+      ChunkReader::from_vec(fs::read(&path)?)?,
       &[String::from("new\\much\\longer\\ref"), String::from("second")],
     )?;
 
@@ -212,8 +212,10 @@ mod tests {
     let filename: String = GeneratedResources::sample_name(file!(), "old_chunk_id.ogf");
     let path: PathBuf = write_sample(&filename, OgfKinematicsChunk::CHUNK_ID_OLD, &[String::from("old\\ref")])?;
 
-    let patched: Vec<u8> =
-      OgfMotionRefsProcessor::write_motion_refs_to_buffer(fs::read(&path)?, &[String::from("replacement")])?;
+    let patched: Vec<u8> = OgfMotionRefsProcessor::write_motion_refs(
+      ChunkReader::from_vec(fs::read(&path)?)?,
+      &[String::from("replacement")],
+    )?;
 
     fs::write(&path, &patched)?;
 
@@ -248,7 +250,8 @@ mod tests {
     let path: PathBuf = GeneratedResources::path(&filename);
 
     assert!(
-      OgfMotionRefsProcessor::write_motion_refs_to_buffer(fs::read(&path)?, &[String::from("any")]).is_err(),
+      OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(fs::read(&path)?)?, &[String::from("any")])
+        .is_err(),
       "Expect rewrite to be refused when file has no motion refs chunk"
     );
 

@@ -61,7 +61,7 @@ impl LevelVisual {
         None => None,
       },
       fastpath: match ChunkReader::find_optional_by_id(&chunks, OgfFastpathChunk::CHUNK_ID) {
-        Some(mut chunk) => Some(OgfFastpathChunk::read_from_chunk(&mut chunk)?),
+        Some(mut chunk) => Some(chunk.read_xr()?),
         None => None,
       },
       tree: match ChunkReader::find_optional_by_id(&chunks, OgfTreeDefinitionChunk::CHUNK_ID) {

@@ -1,5 +1,5 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 
 use crate::data::skeleton::ogf_bone::OgfBone;
 
@@ -10,10 +10,6 @@ pub struct OgfBonesChunk {
 
 impl OgfBonesChunk {
   pub const CHUNK_ID: u32 = 13;
-
-  pub fn get_bone_names(&self) -> Vec<&str> {
-    self.bones.iter().map(|it| it.name.as_str()).collect::<Vec<_>>()
-  }
 }
 
 impl ChunkReadWrite for OgfBonesChunk {
@@ -26,7 +22,6 @@ impl ChunkReadWrite for OgfBonesChunk {
     }
 
     reader.assert_read("Expect all data to be read from ogf bones chunk")?;
-    XrfError::ensure_length(&bones, count as usize, "Bones")?;
 
     Ok(Self { bones })
   }

@@ -18,6 +18,11 @@ impl OgfKinematicsChunk {
   /// Both ids in the order `CKinematicsAnimated::Load` looks for them: the legacy chunk first, so a visual carrying
   /// both plays the legacy one's references.
   pub const CHUNK_IDS_BY_PRECEDENCE: [u32; 2] = [Self::CHUNK_ID_OLD, Self::CHUNK_ID];
+
+  /// Whether a chunk of `chunk_id` holds motion references, in either layout.
+  pub const fn is_chunk_id(chunk_id: u32) -> bool {
+    chunk_id == Self::CHUNK_ID || chunk_id == Self::CHUNK_ID_OLD
+  }
 }
 
 impl OgfKinematicsChunk {

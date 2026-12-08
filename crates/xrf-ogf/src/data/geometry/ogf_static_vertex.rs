@@ -19,7 +19,7 @@ pub struct OgfStaticVertex {
 
 impl OgfStaticVertex {
   /// Read one vertex out of a slice exactly [`OgfFvf::get_stride`] long.
-  pub fn read_from_slice(vertex: &[u8], format: &OgfFvf) -> Self {
+  pub(crate) fn read_from_slice(vertex: &[u8], format: &OgfFvf) -> Self {
     let mut cursor: &[u8] = vertex;
 
     Self {

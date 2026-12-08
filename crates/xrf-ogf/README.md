@@ -82,7 +82,7 @@ motion bank), leaving the meshes unparsed: what animating a visual needs, at a f
   else is lost; no loader depends on it.
 - `read_motion_refs_from_bytes` and `read_motion_refs_from_chunk` read the kinematics chunk's motion references and
   skip the rest. As `CKinematicsAnimated::Load` does, the legacy chunk (19) wins over the current one (24), and its one
-  string is split at commas into references, each trimmed; `read_texture_refs_from_bytes` and `read_texture_refs_from_chunk` list each nested child's texture.
+  string is split at commas into references, each trimmed.
 
 ## Embedded motions
 

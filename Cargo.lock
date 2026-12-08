@@ -9994,7 +9994,6 @@ name = "xrf-ogf"
 version = "0.1.0"
 dependencies = [
  "criterion 0.8.2",
- "log",
  "serde",
  "xrf-chunk",
  "xrf-error",

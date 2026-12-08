@@ -1,5 +1,5 @@
 //! What reading a visual costs: whole, as the gamedata verifier, the editor and the decompiler read one per mesh; its
-//! skeleton alone, as a level's spawns read theirs; its motion and texture references; and normalizing it, as
+//! skeleton alone, as a level's spawns read theirs; its motion references; and normalizing it, as
 //! `ogf fix` does per file.
 
 use std::hint::black_box;
@@ -283,9 +283,6 @@ fn bench_visual(criterion: &mut Criterion) {
 
       black_box(OgfFile::read_motion_refs_from_chunk(&mut reader).expect("reads"))
     });
-  });
-  group.bench_function("read_texture_refs_from_bytes", |bencher| {
-    bencher.iter(|| black_box(OgfFile::read_texture_refs_from_bytes(black_box(bytes.clone())).expect("reads")));
   });
   group.bench_function("normalize", |bencher| {
     bencher.iter(|| black_box(OgfNormalization::normalize(black_box(&bytes)).expect("normalizes")));

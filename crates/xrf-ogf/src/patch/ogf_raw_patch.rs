@@ -9,7 +9,7 @@ use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::residue::OgfNormalization;
 
 /// Machinery both raw ogf patchers need, held once so they cannot drift apart.
-pub(crate) struct OgfRawPatch {}
+pub(crate) struct OgfRawPatch;
 
 impl OgfRawPatch {
   /// The whole source, read once for every view a patch takes of it.
@@ -68,9 +68,5 @@ impl OgfRawPatch {
     ChunkWriter::write_framed(buffer, id, payload)?;
 
     Ok(())
-  }
-
-  pub(crate) fn is_kinematics_chunk(id: u32) -> bool {
-    id == OgfKinematicsChunk::CHUNK_ID || id == OgfKinematicsChunk::CHUNK_ID_OLD
   }
 }
