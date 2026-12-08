@@ -17,6 +17,7 @@ xrf-ltx = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
 xrf-sprite = { workspace = true }
+xrf-units = { workspace = true }
 xrf-utils = { workspace = true }
 
 [lints]

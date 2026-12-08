@@ -44,19 +44,19 @@ pub struct ArchivePackResult {
   /// Bytes of every closed volume, headers and descriptor tables included.
   pub size_written: u64,
   /// Everything the run took, which the three phase durations below divide between them.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   /// The share of `duration` spent walking the source tree, before anything was created.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub collect_duration: Duration,
   /// The share of `duration` spent reading, compressing, and placing the selected entries.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub write_duration: Duration,
   /// The share of `duration` spent closing the last volume and naming the set.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub finalize_duration: Duration,
   /// Source bytes per second over the whole run, so a reader compares two runs without dividing.
@@ -67,9 +67,6 @@ pub struct ArchivePackResult {
 
 impl ArchivePackResult {
   /// Count one entry under the heading the volume would put it in.
-  ///
-  /// The one place the counts are decided, so `files_stored` means the same thing to a reader of the summary and to a
-  /// reader of the transcript: a reverted or an empty entry is stored, whatever the line about it says it is.
   pub(crate) fn record_outcome(&mut self, outcome: ArchivePackEntryOutcome<'_>) {
     match outcome {
       ArchivePackEntryOutcome::Compressed => self.files_compressed += 1,
@@ -81,9 +78,6 @@ impl ArchivePackResult {
   }
 
   /// Close the clock on a run that reached the end of its work.
-  ///
-  /// The marks are elapsed times taken as their phase ended, not instants, so what divides the run is measured where
-  /// the run divided rather than read back afterwards.
   pub(crate) fn measure(&mut self, started_at: Instant, collected_at: Duration, written_at: Duration) {
     self.record(started_at.elapsed(), collected_at, Some(written_at));
   }

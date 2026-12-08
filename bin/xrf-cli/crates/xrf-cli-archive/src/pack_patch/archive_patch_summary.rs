@@ -27,8 +27,8 @@ impl ArchivePatchSummary {
     xrf_output::info!(
       output,
       "Phases: {} comparing, {} packing",
-      xrf_utils::format_duration(result.compare_duration),
-      xrf_utils::format_duration(result.pack_duration),
+      xrf_units::format_duration(result.compare_duration),
+      xrf_units::format_duration(result.pack_duration),
     );
 
     xrf_output::info!(
@@ -46,14 +46,14 @@ impl ArchivePatchSummary {
     match result.publication.get_published() {
       Some(published) => {
         let (size_carried, size_written): (String, String) =
-          xrf_utils::format_bytes_pair(result.size_carried, published.size_written);
+          xrf_units::format_bytes_pair(result.size_carried, published.size_written);
 
         xrf_output::info!(output, "Size: {size_carried} carried, {size_written} written");
       }
       None => xrf_output::info!(
         output,
         "Size: {} to carry",
-        xrf_utils::format_bytes(result.size_carried)
+        xrf_units::format_bytes(result.size_carried)
       ),
     }
   }
@@ -63,7 +63,7 @@ impl ArchivePatchSummary {
       ArchivePatchPublication::Compared => xrf_output::success!(
         output,
         "Compared in {}: {} to add, {} to modify, {} unchanged. Nothing written.",
-        xrf_utils::format_duration(result.duration),
+        xrf_units::format_duration(result.duration),
         result.added.len(),
         result.modified.len(),
         result.unchanged,
@@ -71,7 +71,7 @@ impl ArchivePatchSummary {
       ArchivePatchPublication::Unnecessary => xrf_output::success!(
         output,
         "Compared in {}: nothing differs, so no patch was written. {} entry(s) match.",
-        xrf_utils::format_duration(result.duration),
+        xrf_units::format_duration(result.duration),
         result.unchanged,
       ),
       ArchivePatchPublication::Published(published) => {
@@ -84,7 +84,7 @@ impl ArchivePatchSummary {
           "Patched {} file(s) into {} volume(s) in {}",
           result.get_carried_count(),
           published.volumes.len(),
-          xrf_utils::format_duration(result.duration),
+          xrf_units::format_duration(result.duration),
         );
       }
     }

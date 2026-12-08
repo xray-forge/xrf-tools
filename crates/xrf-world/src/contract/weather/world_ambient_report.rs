@@ -14,7 +14,7 @@ pub struct WorldAmbientReport {
   /// Whether the camera stands indoors, where none starts.
   pub is_indoors: bool,
   /// Real time until the next may start, zero once it may.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub wait: Duration,
   /// How many have started since the level opened.

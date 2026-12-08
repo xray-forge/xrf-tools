@@ -13,7 +13,7 @@ pub(crate) struct GameAmbientEffectReading<'a> {
   /// The `particles.xr` effect or group it plays.
   pub particles: &'a str,
   /// Real milliseconds its life has left, zero while what it emitted dies out.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   pub remaining_ms: Duration,
 }
 

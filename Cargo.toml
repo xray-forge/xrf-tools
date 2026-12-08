@@ -185,6 +185,7 @@ xrf-texture = { path = "crates/xrf-texture" }
 xrf-thm = { path = "crates/xrf-thm" }
 xrf-translation = { path = "crates/xrf-translation" }
 xrf-typescript = { path = "crates/xrf-typescript" }
+xrf-units = { path = "crates/xrf-units" }
 xrf-utils = { path = "crates/xrf-utils" }
 xrf-vfs = { path = "crates/xrf-vfs" }
 xrf-visual = { path = "crates/xrf-visual" }

@@ -9,7 +9,7 @@ rust-version.workspace = true
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 xrf-error = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-units = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

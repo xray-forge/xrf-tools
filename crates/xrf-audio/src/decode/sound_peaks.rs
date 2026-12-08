@@ -14,7 +14,7 @@ use crate::decode::sound_decoder::SoundDecoder;
 pub struct SoundPeaks {
   /// Each stretch's largest absolute sample, from 0 to 1.
   pub peaks: Vec<f32>,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
 }

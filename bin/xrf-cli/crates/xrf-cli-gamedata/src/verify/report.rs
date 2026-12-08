@@ -17,7 +17,7 @@ pub(crate) struct GamedataVerifyReport {
   /// What retention held and how it served the sweep, which no timing can show.
   cache: XrayCacheStats,
   checks: Vec<GamedataVerifyCheckReport>,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   duration: Duration,
   /// The engine the configs were read as, and what decided it.
   engine: XrayEngineResolution,

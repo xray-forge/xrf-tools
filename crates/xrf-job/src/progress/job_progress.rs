@@ -19,7 +19,7 @@ pub struct JobProgress {
   /// The active stack, outermost first. Never empty while a job is reporting.
   pub scopes: Vec<ProgressScope>,
   /// How long the job has been running, preparation included.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   /// What the job is on right now, where saying so is meaningful.

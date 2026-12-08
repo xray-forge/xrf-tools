@@ -112,7 +112,7 @@ impl GenericCommand for UnpackDescriptionCommand {
       "Unpacked {} sprite(s) from {} sheet(s) in {}",
       result.sprites,
       result.files,
-      xrf_utils::format_duration(result.duration)
+      xrf_units::format_duration(result.duration)
     );
 
     context.set_result(|| SpriteDescriptionReport::new(&options, &result))

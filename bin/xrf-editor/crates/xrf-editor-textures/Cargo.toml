@@ -28,6 +28,7 @@ xrf-material = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-thm = { workspace = true }
+xrf-units = { workspace = true }
 xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }

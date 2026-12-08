@@ -9,27 +9,27 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct RenderLoadDurations {
   /// Every sector taken in or failed.
-  #[serde(with = "xrf_utils::optional_duration_ms")]
+  #[serde(with = "xrf_units::optional_duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<u64>))]
   pub sectors: Option<Duration>,
   /// Every spawned object's model in the scene.
-  #[serde(with = "xrf_utils::optional_duration_ms")]
+  #[serde(with = "xrf_units::optional_duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<u64>))]
   pub spawn: Option<Duration>,
   /// The grass read.
-  #[serde(with = "xrf_utils::optional_duration_ms")]
+  #[serde(with = "xrf_units::optional_duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<u64>))]
   pub grass: Option<Duration>,
   /// The local lights read.
-  #[serde(with = "xrf_utils::optional_duration_ms")]
+  #[serde(with = "xrf_units::optional_duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<u64>))]
   pub lights: Option<Duration>,
   /// The particle systems read.
-  #[serde(with = "xrf_utils::optional_duration_ms")]
+  #[serde(with = "xrf_units::optional_duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<u64>))]
   pub particles: Option<Duration>,
   /// Everything resident, every texture settled last: the whole load.
-  #[serde(with = "xrf_utils::optional_duration_ms")]
+  #[serde(with = "xrf_units::optional_duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<u64>))]
   pub ready: Option<Duration>,
 }

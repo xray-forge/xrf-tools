@@ -126,7 +126,7 @@ impl GenericCommand for VerifyCommand {
     xrf_output::info!(
       output,
       "Verified translation files in {}, {} checked, {} missing, {} the game would refuse or mangle",
-      xrf_utils::format_duration(result.duration),
+      xrf_units::format_duration(result.duration),
       result.checked_translations_count,
       result.missing_translations_count,
       result.engine_findings.len()

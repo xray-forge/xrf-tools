@@ -8,10 +8,10 @@ use serde::Serialize;
 #[serde(rename_all = "camelCase")]
 pub struct FileConversionReport {
   destination: String,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   read_duration: Duration,
   source: String,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   write_duration: Duration,
 }
 

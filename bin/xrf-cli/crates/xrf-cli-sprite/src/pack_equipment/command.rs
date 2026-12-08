@@ -118,7 +118,7 @@ impl GenericCommand for PackEquipmentCommand {
       output_options,
       "Saved the packed equipment sprite {} in {}",
       format_path(output),
-      xrf_utils::format_duration(started_at.elapsed())
+      xrf_units::format_duration(started_at.elapsed())
     );
 
     Ok(())

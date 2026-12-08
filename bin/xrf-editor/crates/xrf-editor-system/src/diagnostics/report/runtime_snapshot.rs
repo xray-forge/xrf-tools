@@ -3,7 +3,7 @@
 use serde::Serialize;
 use sysinfo::{Pid, System};
 use xrf_logging::ProcessStart;
-use xrf_utils::duration_to_millis;
+use xrf_units::duration_to_millis;
 
 use crate::diagnostics::report::{DescendantUsage, MachineUsage, ProcessUsage};
 

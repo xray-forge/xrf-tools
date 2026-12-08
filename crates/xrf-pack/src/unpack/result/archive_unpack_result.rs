@@ -17,7 +17,7 @@ use xrf_job::JobOutcome;
 pub struct ArchiveUnpackResult {
   /// Volume files that were read, rendered for display.
   pub archives: Vec<String>,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   /// Root the files were written under, rendered for display.
@@ -31,12 +31,12 @@ pub struct ArchiveUnpackResult {
   pub files_total: usize,
   /// Files actually written.
   pub files_unpacked: usize,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub prepare_duration: Duration,
   /// Bytes written, summed from the entries that were written rather than from the project.
   pub unpacked_size: u64,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub unpack_duration: Duration,
 }

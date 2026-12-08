@@ -17,26 +17,16 @@ use crate::project::parse::translation_parse_stats::TranslationParseStats;
 #[serde(rename_all = "camelCase")]
 pub struct TranslationParseResult {
   /// Whether the run read every table or was stopped between them.
-  ///
-  /// Each source is written whole through a staged replace, so a stopped import leaves the ones already written
-  /// complete and the rest untouched.
   pub outcome: xrf_job::JobOutcome,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   /// The language this run filed every entry under.
   pub language: String,
   /// Whether the run computed its answer without writing it.
-  ///
-  /// A dry run's whole result is what it would have written, so the counts below mean "would" rather
-  /// than "did" whenever this is set.
   pub is_dry_run: bool,
   pub stats: TranslationParseStats,
   /// The findings, in the shape every other XRF command reports them in.
-  ///
-  /// Sealed by `finalize` once the run is over, so the crate's own result is
-  /// what both the CLI and the editor deposit — neither has to restate the shape, and they
-  /// cannot drift apart by restating it differently.
   pub report: Report,
   #[serde(skip_serializing)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]

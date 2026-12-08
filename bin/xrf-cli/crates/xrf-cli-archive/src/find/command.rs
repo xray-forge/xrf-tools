@@ -70,11 +70,11 @@ impl GenericCommand for FindCommand {
     let shared: ArchiveSharedPayloadIndex<'_> = ArchiveSharedPayloadIndex::new(&shared);
 
     for entry in &entries {
-      let size: String = xrf_utils::format_bytes(u64::from(entry.size_real));
+      let size: String = xrf_units::format_bytes(u64::from(entry.size_real));
 
       if context.is_verbose() {
         let (compressed, unpacked): (String, String) =
-          xrf_utils::format_bytes_pair(u64::from(entry.size_compressed), u64::from(entry.size_real));
+          xrf_units::format_bytes_pair(u64::from(entry.size_compressed), u64::from(entry.size_real));
 
         xrf_output::info!(
           output,
@@ -93,7 +93,7 @@ impl GenericCommand for FindCommand {
       "Found {} match{} in {}",
       entries.len(),
       if entries.len() == 1 { "" } else { "es" },
-      xrf_utils::format_duration(started_at.elapsed())
+      xrf_units::format_duration(started_at.elapsed())
     );
 
     context.set_result(|| ArchiveFindReport::new(&project, query, &entries, &shared))?;

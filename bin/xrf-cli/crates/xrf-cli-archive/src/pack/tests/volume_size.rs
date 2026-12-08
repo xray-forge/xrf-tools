@@ -54,7 +54,7 @@ fn pack(source: &Path, destination: &Path, megabytes: u64, is_oversized_allowed:
 
 /// Megabytes just past a byte bound, which is the unit the flag is entered in.
 fn megabytes_past(bytes: u64) -> u64 {
-  bytes / xrf_utils::BYTES_PER_MEGABYTE + 1
+  bytes / xrf_units::BYTES_PER_MEGABYTE + 1
 }
 
 #[test]

@@ -76,7 +76,7 @@ impl GenericCommand for UnpackCommand {
     let archive_project: ArchiveProject = ArchiveProject::new(&path)?;
 
     let (compressed_size, real_size): (String, String) =
-      xrf_utils::format_bytes_pair(archive_project.sum_compressed_size(), archive_project.get_real_size());
+      xrf_units::format_bytes_pair(archive_project.sum_compressed_size(), archive_project.get_real_size());
 
     xrf_output::info!(
       output,
@@ -110,9 +110,9 @@ impl GenericCommand for UnpackCommand {
       xrf_output::success!(
         output,
         "Unpacked archive in {} (preparation {}, unpack {})",
-        xrf_utils::format_duration(result.duration),
-        xrf_utils::format_duration(result.prepare_duration),
-        xrf_utils::format_duration(result.unpack_duration),
+        xrf_units::format_duration(result.duration),
+        xrf_units::format_duration(result.prepare_duration),
+        xrf_units::format_duration(result.unpack_duration),
       );
 
       context.set_result(|| &result)?;

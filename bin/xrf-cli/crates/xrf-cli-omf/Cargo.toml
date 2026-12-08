@@ -17,6 +17,7 @@ xrf-extension = { workspace = true }
 xrf-omf = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
+xrf-units = { workspace = true }
 xrf-utils = { workspace = true }
 
 [lints]

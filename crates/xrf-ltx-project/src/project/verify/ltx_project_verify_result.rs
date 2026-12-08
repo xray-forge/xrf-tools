@@ -18,15 +18,11 @@ pub struct LtxProjectVerifyResult {
   pub checked_fields: usize,
   pub checked_sections: usize,
   /// Everything the run took, measured from when its caller created the job handle.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   /// How much of `duration` had already passed when the per-file work began.
-  ///
-  /// Mounting the roots, indexing the virtual filesystem, assembling the project and resolving its includes all happen
-  /// before a single file is read, and on a cold filesystem they dominate: a run reporting only its own loop told the
-  /// user one second where they had waited fifteen. Named rather than folded away, so the split stays readable.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub startup_duration: Duration,
   /// Everything wrong with the project, every one of which fails the verification.

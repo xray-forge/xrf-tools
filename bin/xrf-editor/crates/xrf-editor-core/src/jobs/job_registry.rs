@@ -11,7 +11,7 @@ use serde_json::Value;
 use tauri::ipc::Channel;
 use uuid::Uuid;
 use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
-use xrf_utils::{format_duration, wall_clock_millis};
+use xrf_units::{format_duration, wall_clock_millis};
 
 use crate::execution::ExecutionState;
 use crate::jobs::job_description::JobDescription;

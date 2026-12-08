@@ -15,7 +15,7 @@ pub(crate) struct LtxVerifyReport {
   invalid_sections: usize,
   skipped_sections: usize,
   /// How much of the run had passed when the per-file work began: mounting, indexing and assembling the project.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   startup_duration: Duration,
   total_files: usize,
   total_sections: usize,

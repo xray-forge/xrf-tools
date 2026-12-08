@@ -1,7 +1,7 @@
 //! Every serialized duration in the workspace is a millisecond count.
 //!
 //! `serde` has no way to say "encode all `Duration` fields like this", so each one carries
-//! `#[serde(with = "xrf_utils::duration_ms")]` itself - and forgetting it fails silently, by falling
+//! `#[serde(with = "xrf_units::duration_ms")]` itself - and forgetting it fails silently, by falling
 //! back to serde's own `{ secs, nanos }` object beside fields that emit a number, so one report would
 //! answer the same question two ways.
 //!
@@ -51,7 +51,7 @@ fn every_serialized_duration_is_a_millisecond_count() {
   let workspace: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .parent()
     .and_then(Path::parent)
-    .expect("the utility crate to sit inside the workspace")
+    .expect("the units crate to sit inside the workspace")
     .to_path_buf();
 
   let mut sources: Vec<PathBuf> = Vec::new();
@@ -107,8 +107,8 @@ fn every_serialized_duration_is_a_millisecond_count() {
   assert!(
     unannotated.is_empty(),
     "these serialized durations would emit a `{{ secs, nanos }}` object instead of a millisecond \
-     count. Add `#[serde(with = \"xrf_utils::duration_ms\")]`, or \
-     `#[serde(with = \"xrf_utils::optional_duration_ms\")]` for an `Option`:\n  {}",
+     count. Add `#[serde(with = \"xrf_units::duration_ms\")]`, or \
+     `#[serde(with = \"xrf_units::optional_duration_ms\")]` for an `Option`:\n  {}",
     unannotated.join("\n  ")
   );
 }

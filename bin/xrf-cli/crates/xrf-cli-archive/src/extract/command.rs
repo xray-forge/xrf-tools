@@ -83,8 +83,8 @@ impl GenericCommand for ExtractCommand {
         output,
         "Extracted {} ({}) in {}",
         result.name,
-        xrf_utils::format_bytes(result.size),
-        xrf_utils::format_duration(started_at.elapsed())
+        xrf_units::format_bytes(result.size),
+        xrf_units::format_duration(started_at.elapsed())
       );
 
       context.set_result(|| &result)?;
@@ -108,8 +108,8 @@ impl GenericCommand for ExtractCommand {
         "Extracted {} file(s) from {} ({} total) in {}",
         result.extracted_count,
         result.prefix,
-        xrf_utils::format_bytes(result.size),
-        xrf_utils::format_duration(started_at.elapsed()),
+        xrf_units::format_bytes(result.size),
+        xrf_units::format_duration(started_at.elapsed()),
       );
 
       context.set_result(|| &result)?;

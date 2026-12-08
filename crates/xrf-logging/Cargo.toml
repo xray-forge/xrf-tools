@@ -15,7 +15,7 @@ jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 log = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-units = { workspace = true }
 
 [dev-dependencies]
 xrf-test-utils = { workspace = true }

@@ -25,6 +25,7 @@ xrf-output = { workspace = true }
 xrf-rawdata = { workspace = true }
 xrf-report = { workspace = true }
 xrf-texture = { workspace = true }
+xrf-units = { workspace = true }
 xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 

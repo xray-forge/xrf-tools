@@ -114,7 +114,7 @@ impl TranslationBuilder {
       "Built {} string table(s) from {} source(s) in {}",
       result.files,
       result.sources,
-      xrf_utils::format_duration(result.duration)
+      xrf_units::format_duration(result.duration)
     );
 
     Ok(result)

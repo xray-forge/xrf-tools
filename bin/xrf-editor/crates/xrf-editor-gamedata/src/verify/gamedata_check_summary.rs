@@ -16,7 +16,7 @@ pub struct GamedataCheckSummary {
   pub summary: String,
   pub findings: usize,
   /// How long this check took, where it measured itself.
-  #[serde(with = "xrf_utils::optional_duration_ms")]
+  #[serde(with = "xrf_units::optional_duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<u64>))]
   pub duration: Option<Duration>,
 }

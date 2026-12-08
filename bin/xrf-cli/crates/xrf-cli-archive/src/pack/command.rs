@@ -140,8 +140,8 @@ impl GenericCommand for PackCommand {
         output,
         "Volumes are capped at {}, past the {} MB no unmodified engine mounts. These volumes load only in \
          a fork that raised XRP_MAX_SIZE.",
-        xrf_utils::format_bytes(settings.max_volume_size),
-        ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_utils::BYTES_PER_MEGABYTE
+        xrf_units::format_bytes(settings.max_volume_size),
+        ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_units::BYTES_PER_MEGABYTE
       );
     }
 
@@ -194,15 +194,15 @@ impl GenericCommand for PackCommand {
       "Packed {} file(s) into {} volume(s) in {}",
       result.files_total,
       result.volumes.len(),
-      xrf_utils::format_duration(result.duration),
+      xrf_units::format_duration(result.duration),
     );
 
     xrf_output::info!(
       output,
       "Phases: {} collecting, {} writing, {} finalizing",
-      xrf_utils::format_duration(result.collect_duration),
-      xrf_utils::format_duration(result.write_duration),
-      xrf_utils::format_duration(result.finalize_duration),
+      xrf_units::format_duration(result.collect_duration),
+      xrf_units::format_duration(result.write_duration),
+      xrf_units::format_duration(result.finalize_duration),
     );
 
     xrf_output::info!(
@@ -215,12 +215,12 @@ impl GenericCommand for PackCommand {
     );
 
     let (size_source, size_written): (String, String) =
-      xrf_utils::format_bytes_pair(result.size_source, result.size_written);
+      xrf_units::format_bytes_pair(result.size_source, result.size_written);
 
     xrf_output::info!(output, "Size: {size_source} source, {size_written} written");
 
     // Read off the result rather than divided here, so the terminal and the report cannot disagree on it.
-    xrf_output::info!(output, "Speed: {}/s", xrf_utils::format_bytes(result.speed));
+    xrf_output::info!(output, "Speed: {}/s", xrf_units::format_bytes(result.speed));
 
     context.set_result(|| &result)?;
 

@@ -30,7 +30,7 @@ impl LevelReport {
     log::info!(
       "Listed {} levels in {}, {} of them with render geometry",
       entries.len(),
-      xrf_utils::format_duration(started.elapsed()),
+      xrf_units::format_duration(started.elapsed()),
       entries.iter().filter(|entry| entry.has_geometry).count()
     );
   }
@@ -63,7 +63,7 @@ impl LevelReport {
     log::info!(
       "Opened level {} in {}: {} sectors, {} visuals, {} drawable, {} textures, {} surfaces, {} inputs read",
       source.get_label(),
-      xrf_utils::format_duration(started.elapsed()),
+      xrf_units::format_duration(started.elapsed()),
       selected.outlines.len(),
       selected.visuals.visuals.len(),
       selected.visuals.count_drawable(),
@@ -199,13 +199,13 @@ impl LevelReport {
     log::debug!(
       "Packed sector {} in {}: {} vertices, {} indices, {} draws, {} instanced meshes standing {} times, {}",
       description.sector,
-      xrf_utils::format_duration(started.elapsed()),
+      xrf_units::format_duration(started.elapsed()),
       description.geometry.vertex_count,
       description.geometry.index_count,
       description.sections.len(),
       description.instances.len(),
       instances,
-      xrf_utils::format_bytes(package.buffer.len() as u64)
+      xrf_units::format_bytes(package.buffer.len() as u64)
     );
 
     if !description.skipped.is_empty() {
@@ -221,7 +221,7 @@ impl LevelReport {
       log::warn!(
         "Sector {} packed to {}, which is past what a viewer should hold several of: this level's sectors are not a streaming unit",
         description.sector,
-        xrf_utils::format_bytes(package.buffer.len() as u64)
+        xrf_units::format_bytes(package.buffer.len() as u64)
       );
     }
   }
@@ -230,7 +230,7 @@ impl LevelReport {
   pub(crate) fn spawn(level: &str, file: &str, read: &SpawnLevelObjects, started: Instant) {
     log::info!(
       "Read the spawn of {level} in {}: {} of {} objects, {} arrivals",
-      xrf_utils::format_duration(started.elapsed()),
+      xrf_units::format_duration(started.elapsed()),
       read.objects.len(),
       read.total,
       read.arrivals.len()
@@ -264,7 +264,7 @@ impl LevelReport {
     log::info!(
       "Read the configs of {} in {}: kept {kept} of {resolved} sections",
       source.get_label(),
-      xrf_utils::format_duration(read_in)
+      xrf_units::format_duration(read_in)
     );
   }
 
@@ -302,7 +302,7 @@ impl LevelReport {
     log::info!(
       "Collected lights of {} in {}: {} lights ({} of artefacts a detector reveals), {} animators, {} projectors",
       source.get_label(),
-      xrf_utils::format_duration(started.elapsed()),
+      xrf_units::format_duration(started.elapsed()),
       lights.lights.len(),
       lights
         .lights
@@ -349,7 +349,7 @@ impl LevelReport {
     log::info!(
       "Described the objects of {} in {}: {} objects, {} visuals",
       source.get_label(),
-      xrf_utils::format_duration(started.elapsed()),
+      xrf_units::format_duration(started.elapsed()),
       objects.objects.len(),
       objects.visuals.len()
     );
@@ -360,7 +360,7 @@ impl LevelReport {
     log::info!(
       "Built the spawned objects' lighting of {} in {}: {lights} compiled point lights",
       source.get_label(),
-      xrf_utils::format_duration(started.elapsed())
+      xrf_units::format_duration(started.elapsed())
     );
   }
 
@@ -369,8 +369,8 @@ impl LevelReport {
     log::info!(
       "Built the collision form of {} in {} ({} reading it): {triangles} triangles",
       source.get_label(),
-      xrf_utils::format_duration(started.elapsed()),
-      xrf_utils::format_duration(read)
+      xrf_units::format_duration(started.elapsed()),
+      xrf_units::format_duration(read)
     );
   }
 
@@ -421,7 +421,7 @@ impl LevelReport {
     log::info!(
       "Placed the particle systems of {} in {}: {placements} placed, {effects} effects described of {} effects and {} groups",
       source.get_label(),
-      xrf_utils::format_duration(started.elapsed()),
+      xrf_units::format_duration(started.elapsed()),
       library.get_effect_count(),
       library.get_group_count()
     );

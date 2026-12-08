@@ -131,7 +131,7 @@ impl ParseCommand {
       stats.files_read,
       stats.entries_read,
       result.language,
-      xrf_utils::format_duration(result.duration)
+      xrf_units::format_duration(result.duration)
     );
 
     xrf_output::info!(

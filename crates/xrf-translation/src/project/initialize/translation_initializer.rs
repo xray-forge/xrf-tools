@@ -57,7 +57,7 @@ impl TranslationInitializer {
       result.files_initialized,
       result.files_read,
       format_path(path),
-      xrf_utils::format_duration(result.duration),
+      xrf_units::format_duration(result.duration),
       result.keys_added
     );
 

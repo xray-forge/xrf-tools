@@ -15,7 +15,7 @@ pub(crate) struct GameAmbientReading<'a> {
   /// Whether the camera stands indoors, where none starts.
   pub is_indoors: bool,
   /// Real milliseconds until the next may start, zero once it may.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   pub wait_ms: Duration,
   /// How many have started since the level opened.
   pub played: u32,

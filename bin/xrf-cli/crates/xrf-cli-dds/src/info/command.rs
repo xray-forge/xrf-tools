@@ -38,14 +38,14 @@ impl GenericCommand for InfoCommand {
       output,
       "File size: {} ({})",
       metadata.file_size,
-      xrf_utils::format_bytes(metadata.file_size)
+      xrf_units::format_bytes(metadata.file_size)
     );
     xrf_output::info!(output, "Metadata size: {} ", metadata.metadata_size);
     xrf_output::info!(
       output,
       "Data size: {} ({})",
       metadata.data_size,
-      xrf_utils::format_bytes(metadata.data_size as u64)
+      xrf_units::format_bytes(metadata.data_size as u64)
     );
     xrf_output::info!(output, "Size: {} x {}", metadata.width, metadata.height);
     xrf_output::info!(

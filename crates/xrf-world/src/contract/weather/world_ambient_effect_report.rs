@@ -12,7 +12,7 @@ pub struct WorldAmbientEffectReport {
   /// The `particles.xr` effect or group it plays.
   pub particles: String,
   /// Real time its life has left, zero while what it emitted dies out.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub remaining: Duration,
 }

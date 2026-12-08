@@ -132,7 +132,7 @@ impl GenericCommand for VerifyCommand {
     xrf_output::info!(
       output,
       "Gamedata project checked in {}",
-      xrf_utils::format_duration(result.get_duration())
+      xrf_units::format_duration(result.get_duration())
     );
 
     ReportVerdict::conclude(&output, &report, "Gamedata project")

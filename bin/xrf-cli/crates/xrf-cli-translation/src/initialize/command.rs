@@ -44,7 +44,7 @@ impl GenericCommand for InitializeCommand {
       "Initialized {}/{} translation source(s) in {}, {} key(s) added",
       result.files_initialized,
       result.files_read,
-      xrf_utils::format_duration(result.duration),
+      xrf_units::format_duration(result.duration),
       result.keys_added
     );
 

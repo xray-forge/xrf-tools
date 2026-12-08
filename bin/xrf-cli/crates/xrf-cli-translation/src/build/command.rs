@@ -111,7 +111,7 @@ impl GenericCommand for BuildCommand {
     xrf_output::success!(
       output,
       "Built translation files in {}",
-      xrf_utils::format_duration(result.duration)
+      xrf_units::format_duration(result.duration)
     );
 
     context.set_result(|| &result)?;

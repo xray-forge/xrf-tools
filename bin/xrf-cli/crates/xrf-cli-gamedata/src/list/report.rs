@@ -14,7 +14,7 @@ use crate::list::gamedata_mount_report::GamedataMountReport;
 pub(crate) struct GamedataListReport {
   /// Reported as the VFS records it, since one shape answers this wherever it is asked.
   collisions: Vec<XrayPathCollision>,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   duration: Duration,
   entries: Vec<GamedataAssetReport>,
   /// Whether shadowed entries were asked for, since an empty list otherwise cannot say which it means.

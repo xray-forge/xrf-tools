@@ -22,7 +22,7 @@ xrf-game-world = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-units = { workspace = true }
 
 [dev-dependencies]
 xrf-level = { workspace = true }

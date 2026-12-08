@@ -10,7 +10,7 @@ pub struct WorldSoundChannelReport {
   /// The `sound_channels.ltx` section.
   pub channel: String,
   /// Level time until its next sound.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub wait: Duration,
 }

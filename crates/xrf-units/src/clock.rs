@@ -1,6 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::units::duration_to_millis;
+use crate::duration::duration_to_millis;
 
 /// Read the wall clock, as milliseconds since the Unix epoch.
 pub fn wall_clock_millis() -> u64 {

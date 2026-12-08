@@ -32,15 +32,15 @@ pub struct ArchivePatchResult {
   pub size_carried: u64,
   /// What was done with the difference.
   pub publication: ArchivePatchPublication,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   /// The share of `duration` spent mounting both sides and deciding what differs.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub compare_duration: Duration,
   /// The share of `duration` spent writing the difference into volumes, zero where none was written.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub pack_duration: Duration,
 }

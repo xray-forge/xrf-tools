@@ -105,7 +105,7 @@ impl GenericCommand for UnpackEquipmentCommand {
     xrf_output::success!(
       output_options,
       "Unpacked the equipment sprite into icons named by its LTX sections in {}",
-      xrf_utils::format_duration(started_at.elapsed())
+      xrf_units::format_duration(started_at.elapsed())
     );
 
     Ok(())

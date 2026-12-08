@@ -11,7 +11,7 @@ pub(crate) struct GameSoundChannelReading<'a> {
   /// The `sound_channels.ltx` section.
   pub channel: &'a str,
   /// Level milliseconds until its next sound.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   pub wait_ms: Duration,
 }
 

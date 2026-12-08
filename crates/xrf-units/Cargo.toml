@@ -1,0 +1,21 @@
+[package]
+name = "xrf-units"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+serde_json = { workspace = true }
+
+# Sizes and durations, rendered on every report line.
+[[bench]]
+name = "units"
+harness = false
+
+[lints]
+workspace = true

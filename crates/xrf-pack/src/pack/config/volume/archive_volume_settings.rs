@@ -27,13 +27,13 @@ pub struct ArchiveVolumeSettings {
 
 impl ArchiveVolumeSettings {
   /// Largest volume the engine will open, and the default (`XRP_MAX_SIZE` in `xrCompress.h`).
-  pub const VOLUME_SIZE_MAX: u64 = 1900 * xrf_utils::BYTES_PER_MEGABYTE;
+  pub const VOLUME_SIZE_MAX: u64 = 1900 * xrf_units::BYTES_PER_MEGABYTE;
 
   /// Smallest volume size a caller may ask for.
-  pub const VOLUME_SIZE_MIN: u64 = xrf_utils::BYTES_PER_MEGABYTE;
+  pub const VOLUME_SIZE_MIN: u64 = xrf_units::BYTES_PER_MEGABYTE;
 
   /// Ceiling no configuration may pass, whatever it allows.
-  pub const VOLUME_SIZE_HARD_MAX: u64 = 32 * xrf_utils::BYTES_PER_GIGABYTE;
+  pub const VOLUME_SIZE_HARD_MAX: u64 = 32 * xrf_units::BYTES_PER_GIGABYTE;
 
   /// Take an explicit volume size, refusing one outside the range the engine can mount.
   ///

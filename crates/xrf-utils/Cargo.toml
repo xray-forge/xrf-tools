@@ -9,13 +9,11 @@ rust-version.workspace = true
 base64 = "0.23.1"
 encoding_rs = "0.8.41"
 log = { workspace = true }
-serde = { workspace = true }
 sha2 = { workspace = true }
 xrf-error = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
-serde_json = { workspace = true }
 xrf-test-utils = { workspace = true }
 
 # The bounds every format reader checks, content GUIDs and positional reads.
@@ -31,11 +29,6 @@ harness = false
 # Code pages, line endings and natural order, on every config, translation and binary string.
 [[bench]]
 name = "text"
-harness = false
-
-# Sizes and durations, rendered on every report line.
-[[bench]]
-name = "units"
 harness = false
 
 [features]

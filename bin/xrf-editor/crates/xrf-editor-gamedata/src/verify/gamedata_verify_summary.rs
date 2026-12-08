@@ -24,7 +24,7 @@ pub struct GamedataVerifySummary {
   /// The aggregate verdict over the checks that ran.
   pub status: Status,
   pub checks: Vec<GamedataCheckSummary>,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
 }

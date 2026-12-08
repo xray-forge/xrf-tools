@@ -74,7 +74,7 @@ impl VerifyCommand {
       "AI map of {} nodes and {} links in {}: {} one-way to {} nodes, {} to themselves; {} parts, the largest {} nodes",
       stats.nodes,
       stats.links,
-      xrf_utils::format_duration(result.duration),
+      xrf_units::format_duration(result.duration),
       stats.one_way_links,
       stats.one_way_nodes,
       stats.self_links,
@@ -88,7 +88,7 @@ impl VerifyCommand {
       output,
       "Read {} visuals in {}, {} drawable and {} with a fast path",
       result.stats.visuals,
-      xrf_utils::format_duration(result.duration),
+      xrf_units::format_duration(result.duration),
       result.stats.drawable_visuals,
       result.stats.fastpath_visuals
     );

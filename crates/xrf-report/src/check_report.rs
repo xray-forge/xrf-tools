@@ -14,7 +14,7 @@ pub struct CheckReport {
   /// `null` when the check did not measure itself; a millisecond count otherwise, like every other
   /// duration on the wire. Never omitted, because the IPC bindings cannot type a conditionally skipped
   /// field.
-  #[serde(with = "xrf_utils::optional_duration_ms")]
+  #[serde(with = "xrf_units::optional_duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<u64>))]
   duration: Option<Duration>,
   findings: Vec<Finding>,
@@ -24,9 +24,6 @@ pub struct CheckReport {
 
 impl CheckReport {
   /// A check's report, its findings in their report order ([`Finding`]'s `Ord`) whatever order they were found in.
-  ///
-  /// A passed check holds warnings at most: a failure is what fails a check, so a producer reporting one beside a pass
-  /// has its verdict and its findings disagreeing, which a reader trusting either would be misled by.
   pub fn new(id: CheckId, status: Status, duration: Option<Duration>, findings: Vec<Finding>) -> Self {
     debug_assert!(
       status != Status::Passed || !findings.iter().any(Finding::is_failure),

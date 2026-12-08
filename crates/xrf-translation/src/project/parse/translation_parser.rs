@@ -115,7 +115,7 @@ impl TranslationParser {
     log::info!(
       "Parsed {} translation file(s) as '{language}' in {}",
       result.stats.files_read,
-      xrf_utils::format_duration(result.duration)
+      xrf_units::format_duration(result.duration)
     );
 
     Ok(result)

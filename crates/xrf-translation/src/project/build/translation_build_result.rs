@@ -11,11 +11,8 @@ use crate::project::build::translation_build_language_summary::TranslationBuildL
 #[serde(rename_all = "camelCase")]
 pub struct TranslationBuildResult {
   /// Whether the run compiled every source or was stopped between them.
-  ///
-  /// A stopped build leaves the string tables it had already written valid and the rest simply absent, which is a
-  /// state running it again resolves.
   pub outcome: xrf_job::JobOutcome,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   /// Sources read, whatever they built into.

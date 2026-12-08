@@ -11,13 +11,13 @@ pub(crate) struct GameSoundMusicReading<'a> {
   /// The track playing, by its entry's name; null between tracks.
   pub track: Option<&'a str>,
   /// Milliseconds it has played.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   pub position_ms: Duration,
   /// Milliseconds it plays, nought between tracks.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   pub length_ms: Duration,
   /// Level milliseconds until the next pick, zero while a track plays.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   pub wait_ms: Duration,
   /// The track played by hand in place of the schedule; null while the schedule picks.
   pub chosen: Option<&'a str>,

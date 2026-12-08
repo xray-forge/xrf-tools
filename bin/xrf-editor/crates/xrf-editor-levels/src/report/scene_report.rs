@@ -21,7 +21,7 @@ impl SceneReport {
     log::info!(
       "Opened scene {} in {}: {} tools, {} loaded, {} inputs read",
       scene.source.path,
-      xrf_utils::format_duration(started.elapsed()),
+      xrf_units::format_duration(started.elapsed()),
       scene.tools.len(),
       scene.scene.tools.len(),
       opened.inputs.len()

@@ -4,7 +4,7 @@ use std::hint::black_box;
 use std::time::Duration;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
-use xrf_utils::{format_bytes, format_bytes_pair, format_duration};
+use xrf_units::{format_bytes, format_bytes_pair, format_duration};
 
 /// Values per iteration, about one listing's lines.
 const ITEMS: u64 = 4096;

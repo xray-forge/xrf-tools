@@ -5,13 +5,14 @@ Small primitives every XRF crate shares:
 - bounds for counts read from files;
 - safe host paths for names taken from data;
 - staged file publication;
-- line endings, text encodings and natural ordering;
-- the workspace's units for durations and sizes.
+- line endings, text encodings and natural ordering.
+
+Durations and sizes are [xrf-units](../xrf-units/README.md)'.
 
 It depends only on `xrf-error` among XRF crates, so any crate can use it. Domain rules live in the domain crates.
 
-Everything is exported flat from the crate root (`xrf_utils::format_bytes`, `xrf_utils::HostDestination`). The sources
-are grouped like the sections below: `binary/`, `host_path/`, `staging/`, `text/` and `units/`.
+Everything is exported flat from the crate root (`xrf_utils::XrayEncoding`, `xrf_utils::HostDestination`). The sources
+are grouped like the sections below: `binary/`, `host_path/`, `staging/` and `text/`.
 
 ## Counts and sizes in binary formats
 
@@ -192,17 +193,6 @@ assert_eq!(XrayEncoding::WINDOWS_1251.decode(&bytes).unwrap(), "мова");
   `i32`.
 - `vector_from_string(_sep)(_sized)` parse separated lists.
 - `format_camel_case` turns a snake or kebab name into a JavaScript identifier.
-
-## Durations, sizes and time
-
-- Runtime durations are `Duration`. A serialized one is whole `u64` milliseconds, through
-  `#[serde(with = "xrf_utils::duration_ms")]`, `optional_duration_ms` (`null` when unmeasured) or `duration_ms_vec`.
-  [A workspace scan](src/units/tests/duration_wire_format.rs) fails for a `Duration` or `Option<Duration>` field of a
-  `Serialize` type without one of these.
-- Sizes are `u64` bytes. `BYTES_PER_KILOBYTE` and its siblings are binary (1024); `megabytes_to_bytes` saturates.
-- `format_duration` renders `742 ms`, `3.2 s` or `1 m 12 s`; `format_bytes` renders `512 B`, `1.5 KB` or `1.17 GB`.
-  Both match the UI's `@xrf/format`. `format_bytes_pair` renders two sizes for comparison in the larger one's unit.
-- `wall_clock_millis` is the wall clock in milliseconds since the Unix epoch, or zero for a clock set before it.
 
 ## Checks
 

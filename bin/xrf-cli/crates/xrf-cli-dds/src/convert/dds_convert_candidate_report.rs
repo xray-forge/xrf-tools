@@ -14,7 +14,7 @@ pub(crate) struct DdsConvertCandidateReport {
   file_bytes: u64,
   /// Bytes once uploaded, which is the whole mip chain without the header.
   gpu_bytes: u64,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   encode_duration: Duration,
   /// Peak signal-to-noise ratio against the source's own pixels, absent where nothing was lost.
   psnr: Option<f64>,

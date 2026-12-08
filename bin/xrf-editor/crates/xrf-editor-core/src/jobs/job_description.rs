@@ -37,7 +37,7 @@ pub struct JobDescription {
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<OpaqueJson>))]
   pub result: Option<serde_json::Value>,
   /// How long the job ran, measured by the registry rather than by the operation.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   /// When the registry took it on, as milliseconds since the epoch.

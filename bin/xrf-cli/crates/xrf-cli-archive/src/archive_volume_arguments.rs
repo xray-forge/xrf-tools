@@ -57,8 +57,8 @@ impl ArchiveVolumeArguments {
         Arg::new(Self::MAX_SIZE)
           .help(format!(
             "Maximum volume size in megabytes, from {} to {}",
-            ArchiveVolumeSettings::VOLUME_SIZE_MIN / xrf_utils::BYTES_PER_MEGABYTE,
-            ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_utils::BYTES_PER_MEGABYTE
+            ArchiveVolumeSettings::VOLUME_SIZE_MIN / xrf_units::BYTES_PER_MEGABYTE,
+            ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_units::BYTES_PER_MEGABYTE
           ))
           .long(Self::MAX_SIZE)
           .value_parser(value_parser!(u64).range(1..)),
@@ -67,7 +67,7 @@ impl ArchiveVolumeArguments {
         Arg::new(Self::OVERSIZED)
           .help(format!(
             "Let --max-size exceed {} MB, which only an engine fork that raised XRP_MAX_SIZE can mount",
-            ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_utils::BYTES_PER_MEGABYTE
+            ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_units::BYTES_PER_MEGABYTE
           ))
           .long(Self::OVERSIZED)
           .action(ArgAction::SetTrue),
@@ -132,7 +132,7 @@ impl ArchiveVolumeArguments {
     };
 
     // In megabytes, matching the `-max_size` unit of xrCompress.
-    let size: u64 = xrf_utils::megabytes_to_bytes(*megabytes);
+    let size: u64 = xrf_units::megabytes_to_bytes(*megabytes);
 
     // Asked here as well as in the configuration, so the refusal can name the flag that lifts it. The configuration
     // refuses the same size regardless; this is the surface's own wording, not its own rule.
@@ -140,8 +140,8 @@ impl ArchiveVolumeArguments {
       return Err(XrfError::new_invalid_error(format!(
         "Volume size {} is past the {} MB the engine mounts. Pass --oversized-volumes to publish volumes only a fork \
          that raised XRP_MAX_SIZE can open.",
-        xrf_utils::format_bytes(size),
-        ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_utils::BYTES_PER_MEGABYTE
+        xrf_units::format_bytes(size),
+        ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_units::BYTES_PER_MEGABYTE
       )));
     }
 

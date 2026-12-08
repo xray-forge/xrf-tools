@@ -34,6 +34,7 @@ xrf-ipc-typescript = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-session = { workspace = true }
+xrf-units = { workspace = true }
 xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 

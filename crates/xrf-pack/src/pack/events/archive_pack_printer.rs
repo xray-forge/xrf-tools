@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use xrf_output::{OutputKind, OutputOptions};
-use xrf_utils::{format_bytes, format_bytes_pair};
+use xrf_units::{format_bytes, format_bytes_pair};
 
 use crate::pack::ArchivePackEntryOutcome;
 use crate::pack::config::ArchivePackMode;
@@ -10,9 +10,6 @@ use crate::pack::events::{ArchivePackEvent, ArchivePackListener};
 
 /// What a person reads of a packing run: one verbose line per setting block, directory, omission, placed entry and
 /// volume, in the words xrCompress used for the same outcomes.
-///
-/// The run itself prints nothing and hands out [`ArchivePackEvent`]s; this says them, so a transcript reads as one
-/// account whichever phase made the decision.
 pub struct ArchivePackPrinter;
 
 impl ArchivePackPrinter {

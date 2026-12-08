@@ -33,7 +33,7 @@ impl GenericCommand for InfoCommand {
 
     let project: ArchiveProject = ArchiveProject::new(path)?;
     let (compressed, unpacked): (String, String) =
-      xrf_utils::format_bytes_pair(project.sum_compressed_size(), project.get_real_size());
+      xrf_units::format_bytes_pair(project.sum_compressed_size(), project.get_real_size());
 
     xrf_output::info!(output, "Archive root: {}", format_path(&project.root));
     xrf_output::info!(output, "Volumes: {}", project.archives.len());
@@ -47,7 +47,7 @@ impl GenericCommand for InfoCommand {
 
     for archive in &project.archives {
       let (compressed, unpacked): (String, String) =
-        xrf_utils::format_bytes_pair(archive.get_compressed_size(), archive.get_real_size());
+        xrf_units::format_bytes_pair(archive.get_compressed_size(), archive.get_real_size());
 
       xrf_output::verbose!(
         output,
@@ -61,7 +61,7 @@ impl GenericCommand for InfoCommand {
     xrf_output::success!(
       output,
       "Read archive information in {}",
-      xrf_utils::format_duration(started_at.elapsed())
+      xrf_units::format_duration(started_at.elapsed())
     );
 
     context.set_result(|| ArchiveInfoReport::new(&project))?;

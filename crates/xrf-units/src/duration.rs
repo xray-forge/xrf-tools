@@ -91,7 +91,7 @@ mod tests {
 
   use serde::{Deserialize, Serialize};
 
-  use crate::units::{duration_to_millis, format_duration};
+  use crate::duration::{duration_to_millis, format_duration};
 
   #[test]
   fn test_duration_to_millis() {
@@ -105,9 +105,9 @@ mod tests {
   fn test_serializes_durations_as_millisecond_counts() {
     #[derive(Serialize)]
     struct Measured {
-      #[serde(with = "crate::duration_ms")]
+      #[serde(with = "crate::duration::duration_ms")]
       duration: Duration,
-      #[serde(with = "crate::optional_duration_ms")]
+      #[serde(with = "crate::duration::optional_duration_ms")]
       optional: Option<Duration>,
     }
 
@@ -134,9 +134,9 @@ mod tests {
   fn test_reads_back_a_millisecond_count() {
     #[derive(Debug, Deserialize, PartialEq)]
     struct Measured {
-      #[serde(with = "crate::duration_ms")]
+      #[serde(with = "crate::duration::duration_ms")]
       duration: Duration,
-      #[serde(with = "crate::optional_duration_ms")]
+      #[serde(with = "crate::duration::optional_duration_ms")]
       optional: Option<Duration>,
     }
 
@@ -154,7 +154,7 @@ mod tests {
   fn test_writes_a_sequence_of_millisecond_counts() {
     #[derive(Debug, Deserialize, PartialEq, Serialize)]
     struct Measured {
-      #[serde(with = "crate::duration_ms_vec")]
+      #[serde(with = "crate::duration::duration_ms_vec")]
       runs: Vec<Duration>,
     }
 
@@ -173,7 +173,7 @@ mod tests {
   fn test_writes_an_empty_sequence_of_durations() {
     #[derive(Debug, Serialize)]
     struct Measured {
-      #[serde(with = "crate::duration_ms_vec")]
+      #[serde(with = "crate::duration::duration_ms_vec")]
       runs: Vec<Duration>,
     }
 

@@ -90,7 +90,7 @@ impl GenericCommand for ListCommand {
       "{} asset(s) across {} mount(s) in {}",
       listing.entries.len(),
       listing.mounts.len(),
-      xrf_utils::format_duration(listing.duration)
+      xrf_units::format_duration(listing.duration)
     );
 
     // Every entry is reported, not the printed first [`PRINT_LIMIT`]: a machine consumer has no screen

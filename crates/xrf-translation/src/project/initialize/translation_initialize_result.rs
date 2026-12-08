@@ -6,7 +6,7 @@ use serde::Serialize;
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TranslationInitializeResult {
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   pub duration: Duration,
   /// Sources read, whether or not they needed anything.
   pub files_read: u32,

@@ -78,7 +78,7 @@ impl InfoCommand {
       output,
       "Swept {} files in {}, {} unreadable, {} archived",
       stats.files,
-      xrf_utils::format_duration(result.duration),
+      xrf_units::format_duration(result.duration),
       stats.unreadable_files,
       stats.archived_files
     );

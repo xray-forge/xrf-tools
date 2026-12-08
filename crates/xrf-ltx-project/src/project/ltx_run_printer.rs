@@ -2,14 +2,13 @@ use std::path::Path;
 use std::sync::Arc;
 
 use xrf_output::{OutputKind, OutputOptions};
-use xrf_utils::{format_duration, format_path};
+use xrf_units::format_duration;
+use xrf_utils::format_path;
 
 use crate::project::{LtxProject, LtxProjectFormatResult, LtxProjectVerifyResult, LtxVerifyEvent, LtxVerifyListener};
 
 /// What a person reads of a verification or formatting run: the lines every surface running one prints, kept in one
 /// place so `ltx verify`, `ltx format` and the gamedata LTX check say the same thing about the same run.
-///
-/// The runs themselves print nothing and answer results; this renders those results.
 pub struct LtxRunPrinter;
 
 impl LtxRunPrinter {

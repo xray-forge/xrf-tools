@@ -1,7 +1,7 @@
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
-use xrf_utils::wall_clock_millis;
+use xrf_units::wall_clock_millis;
 
 /// Wall clock at the moment the process began, in milliseconds since the epoch.
 static STARTED_AT_EPOCH_MILLIS: LazyLock<u64> = LazyLock::new(wall_clock_millis);

@@ -103,7 +103,7 @@ impl GenericCommand for PackDescriptionCommand {
       "Packed {} sheet(s) with {} sprite(s) in {}",
       result.files,
       result.sprites,
-      xrf_utils::format_duration(result.duration)
+      xrf_units::format_duration(result.duration)
     );
 
     context.set_result(|| SpriteDescriptionReport::new(&options, &result))

@@ -18,7 +18,7 @@ pub struct TextureEncodingReport {
   pub file_bytes: u64,
   /// Bytes once uploaded, which is the whole mip chain without the header.
   pub gpu_bytes: u64,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub encode_duration: Duration,
   /// Peak signal-to-noise ratio, absent where nothing was lost.

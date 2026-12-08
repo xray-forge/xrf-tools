@@ -17,7 +17,7 @@ use crate::project::verify::translation_verify_language_summary::TranslationVeri
 pub struct TranslationVerifyResult {
   /// Whether the run checked every source or was stopped between them.
   pub outcome: xrf_job::JobOutcome,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   pub checked_translations_count: u32,
@@ -26,10 +26,6 @@ pub struct TranslationVerifyResult {
   pub languages: Vec<TranslationVerifyLanguageSummary>,
   /// What the game would refuse or mangle: a character a language's code page cannot hold, a line past what its XML
   /// reader takes, an id two sources define, two sources building to one table.
-  ///
-  /// Listed in full however the run was asked to report, because there are few of them and each one is a table the
-  /// game shows wrong or will not load. Unlike a missing translation, which the game shows as its id, every one fails
-  /// the run.
   pub engine_findings: Vec<TranslationFinding>,
   #[serde(skip_serializing)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]

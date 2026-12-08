@@ -33,7 +33,7 @@ xrf-profiler = { workspace = true }
 xrf-reflex = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-renderer-derive = { workspace = true }
-xrf-utils = { workspace = true }
+xrf-units = { workspace = true }
 xrf-visual = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]

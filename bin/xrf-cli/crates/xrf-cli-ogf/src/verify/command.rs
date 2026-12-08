@@ -75,7 +75,7 @@ impl VerifyCommand {
       output,
       "Swept {} visuals in {}",
       stats.files,
-      xrf_utils::format_duration(result.duration)
+      xrf_units::format_duration(result.duration)
     );
     xrf_output::info!(
       output,

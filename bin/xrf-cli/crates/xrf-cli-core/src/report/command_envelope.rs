@@ -21,7 +21,7 @@ pub struct CommandEnvelope {
   build: CommandBuild,
   /// The command path as it was dispatched, so a consumer never splits a string to learn it.
   command: Vec<String>,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   duration: Duration,
   /// Why the run could not finish; absent from a run that finished, whatever its verdict, since a check's failure is
   /// told by the result it deposited.

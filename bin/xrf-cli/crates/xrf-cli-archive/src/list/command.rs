@@ -58,7 +58,7 @@ impl GenericCommand for ListCommand {
     for entry in &entries {
       if context.is_verbose() {
         let (compressed, unpacked): (String, String) =
-          xrf_utils::format_bytes_pair(u64::from(entry.size_compressed), u64::from(entry.size_real));
+          xrf_units::format_bytes_pair(u64::from(entry.size_compressed), u64::from(entry.size_real));
 
         xrf_output::info!(
           output,
@@ -77,7 +77,7 @@ impl GenericCommand for ListCommand {
       "Listed {} entr{} in {}",
       entries.len(),
       if entries.len() == 1 { "y" } else { "ies" },
-      xrf_utils::format_duration(started_at.elapsed())
+      xrf_units::format_duration(started_at.elapsed())
     );
 
     context.set_result(|| ArchiveListReport::new(&project, &entries, &shared))?;

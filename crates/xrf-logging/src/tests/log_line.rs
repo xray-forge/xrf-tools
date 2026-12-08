@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use env_logger::{Builder, Logger, Target};
 use log::{Level, LevelFilter, Log, Record};
-use xrf_utils::wall_clock_millis;
+use xrf_units::wall_clock_millis;
 
 use crate::line::log_layout::LogLayout;
 use crate::line::log_timestamp::LogTimestamp;

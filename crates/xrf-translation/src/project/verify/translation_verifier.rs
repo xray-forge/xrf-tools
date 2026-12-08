@@ -106,16 +106,13 @@ impl TranslationVerifier {
     log::info!(
       "Verified {} translation source(s) in {}",
       assets.len(),
-      xrf_utils::format_duration(result.duration)
+      xrf_units::format_duration(result.duration)
     );
 
     Ok(result)
   }
 
   /// Verify one file, skipping any path that is not a multi-language JSON source.
-  ///
-  /// For a caller holding one file and no mounted roots, such as `translation verify <one file>`: a VFS mounts a directory, never
-  /// a file.
   ///
   /// # Errors
   ///

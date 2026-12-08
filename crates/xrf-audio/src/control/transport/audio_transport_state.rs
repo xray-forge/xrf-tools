@@ -11,10 +11,10 @@ use crate::control::transport::audio_transport_playback::AudioTransportPlayback;
 pub struct AudioTransportState {
   pub playback: AudioTransportPlayback,
   /// How far into the sound it plays or holds.
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub position: Duration,
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   pub is_looped: bool,

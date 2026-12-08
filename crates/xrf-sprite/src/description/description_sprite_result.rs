@@ -9,7 +9,7 @@ use serde::Serialize;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DescriptionSpriteResult {
-  #[serde(with = "xrf_utils::duration_ms")]
+  #[serde(with = "xrf_units::duration_ms")]
   pub duration: Duration,
   /// Described files written: a packed sheet, or an unpacked sheet's folder of sprites.
   pub files: u32,
