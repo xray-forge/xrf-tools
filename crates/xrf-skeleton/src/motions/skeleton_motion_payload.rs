@@ -8,7 +8,7 @@ use crate::motions::{SkeletonBoneMotion, SkeletonMotionCursor};
 
 /// One motion's payload in the motions chunk, as `motions_value::load` reads chunk `n + 1`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SkeletonMotion {
+pub struct SkeletonMotionPayload {
   /// Prefix the payload stores ahead of its keys, preserved verbatim and never an identity.
   pub label: String,
   /// Frames the motion declares, which every keyed stream stores one key for.
@@ -17,7 +17,7 @@ pub struct SkeletonMotion {
   pub keys: Vec<u8>,
 }
 
-impl SkeletonMotion {
+impl SkeletonMotionPayload {
   /// Frames a second a motion samples at, `SAMPLE_FPS` (`SkeletonMotionDefs.hpp:8`).
   pub const SAMPLE_FPS: f32 = 30.0;
 
@@ -27,11 +27,6 @@ impl SkeletonMotion {
   const ROTATION_KEYS_ABSENT: u8 = 1 << 1;
   /// A run's flag: translation keys are 16 bit rather than 8, `flTKey16IsBit`.
   const TRANSLATION_KEYS_16_BIT: u8 = 1 << 2;
-
-  /// Whether the preserved payload label still matches the name of the definition it pairs with.
-  pub fn has_label_matching(&self, name: &str) -> bool {
-    self.label.eq_ignore_ascii_case(name)
-  }
 
   /// How many seconds the motion's frames span at the format's fixed sample rate.
   pub fn get_duration_seconds(&self) -> f32 {
@@ -148,13 +143,13 @@ impl SkeletonMotion {
   }
 }
 
-impl ChunkReadWrite for SkeletonMotion {
+impl ChunkReadWrite for SkeletonMotionPayload {
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let label: String = reader.read_w1251_string()?;
     let count: u32 = reader.read_u32()?;
     let keys: Vec<u8> = reader.read_remaining()?;
 
-    reader.assert_read("Chunk data should be read for SkeletonMotion")?;
+    reader.assert_read("Chunk data should be read for SkeletonMotionPayload")?;
 
     Ok(Self { label, count, keys })
   }
@@ -174,7 +169,7 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_testing::{FileSlice, GeneratedResources};
 
-  use crate::motions::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionCursor};
+  use crate::motions::{SkeletonBoneMotion, SkeletonMotionCursor, SkeletonMotionPayload};
 
   /// Builds one bone's key run the way the format lays it out, so a test states bytes rather than trusting the reader.
   struct BoneRun {
@@ -184,7 +179,8 @@ mod tests {
   impl BoneRun {
     /// A bone animated over `count` frames, with 16 bit translation keys.
     fn animated(count: usize) -> Self {
-      let mut bytes: Vec<u8> = vec![SkeletonMotion::TRANSLATION_KEYS_PRESENT | SkeletonMotion::TRANSLATION_KEYS_16_BIT];
+      let mut bytes: Vec<u8> =
+        vec![SkeletonMotionPayload::TRANSLATION_KEYS_PRESENT | SkeletonMotionPayload::TRANSLATION_KEYS_16_BIT];
 
       // Rotation: a checksum the engine caches by, then one key per frame.
       bytes.write_u32(0xDEAD_BEEF).unwrap();
@@ -215,7 +211,7 @@ mod tests {
 
     /// A bone the motion holds still: one rotation key, no checksum, and only an offset.
     fn held() -> Self {
-      let mut bytes: Vec<u8> = vec![SkeletonMotion::ROTATION_KEYS_ABSENT];
+      let mut bytes: Vec<u8> = vec![SkeletonMotionPayload::ROTATION_KEYS_ABSENT];
 
       for component in 0..4 {
         bytes.write_i16(component + 1).unwrap();
@@ -229,8 +225,8 @@ mod tests {
     }
   }
 
-  fn mock_motion(count: u32, runs: Vec<BoneRun>) -> SkeletonMotion {
-    SkeletonMotion {
+  fn mock_motion(count: u32, runs: Vec<BoneRun>) -> SkeletonMotionPayload {
+    SkeletonMotionPayload {
       label: String::from("test_motion"),
       count,
       keys: runs.into_iter().flat_map(|run| run.bytes).collect(),
@@ -242,7 +238,7 @@ mod tests {
     let mut writer: ChunkWriter = ChunkWriter::new();
     let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
 
-    let original: SkeletonMotion = SkeletonMotion {
+    let original: SkeletonMotionPayload = SkeletonMotionPayload {
       label: String::from("ak74_draw"),
       count: 32,
       keys: vec![1, 2, 3, 4, 5, 6, 7, 8, 9],
@@ -258,14 +254,14 @@ mod tests {
     let file: FileSlice = GeneratedResources::open_slice(&filename)?;
     let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
 
-    assert_eq!(SkeletonMotion::read(&mut reader)?, original);
+    assert_eq!(SkeletonMotionPayload::read(&mut reader)?, original);
 
     Ok(())
   }
 
   #[test]
   fn decodes_a_rotation_stream_by_dequantising_every_component() {
-    let motion: SkeletonMotion = mock_motion(2, vec![BoneRun::animated(2)]);
+    let motion: SkeletonMotionPayload = mock_motion(2, vec![BoneRun::animated(2)]);
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(1).expect("one bone decodes");
 
     assert_eq!(bones[0].rotations.len(), 2);
@@ -278,7 +274,7 @@ mod tests {
   #[test]
   fn scales_and_offsets_every_translation_key() {
     // `T = key * size + init`, with scale and offset read after the stream they apply to.
-    let motion: SkeletonMotion = mock_motion(2, vec![BoneRun::animated(2)]);
+    let motion: SkeletonMotionPayload = mock_motion(2, vec![BoneRun::animated(2)]);
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(1).expect("one bone decodes");
 
     assert_eq!(bones[0].translations.len(), 2);
@@ -304,7 +300,7 @@ mod tests {
   fn a_held_bone_carries_one_key_and_its_offset() {
     // No checksum precedes a held rotation, and no stream precedes the offset. Reading either would misalign the
     // bones that follow, which is what the exhaustion check catches.
-    let motion: SkeletonMotion = mock_motion(4, vec![BoneRun::held()]);
+    let motion: SkeletonMotionPayload = mock_motion(4, vec![BoneRun::held()]);
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(1).expect("one bone decodes");
 
     assert_eq!(bones[0].rotations.len(), 1);
@@ -322,7 +318,8 @@ mod tests {
   #[test]
   fn reads_each_bones_flags_ahead_of_its_run() {
     // Every run, the first included, leads with its own flags. Getting this wrong shifts every stream after it.
-    let motion: SkeletonMotion = mock_motion(2, vec![BoneRun::animated(2), BoneRun::held(), BoneRun::animated(2)]);
+    let motion: SkeletonMotionPayload =
+      mock_motion(2, vec![BoneRun::animated(2), BoneRun::held(), BoneRun::animated(2)]);
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(3).expect("three bones decode");
 
     assert_eq!(bones[0].rotations.len(), 2);
@@ -333,7 +330,7 @@ mod tests {
   #[test]
   fn decodes_no_bones_from_an_empty_payload() {
     // `motions_value::load` reads one run per bone and nothing else, so a skeleton of none stores no keys.
-    let motion: SkeletonMotion = mock_motion(1, vec![]);
+    let motion: SkeletonMotionPayload = mock_motion(1, vec![]);
 
     assert_eq!(motion.decode_bone_motions(0).expect("no bones decode"), vec![]);
   }
@@ -342,7 +339,7 @@ mod tests {
   fn refuses_a_bone_count_the_payload_does_not_match() {
     // The payload carries no bone count of its own, so a wrong one is only detectable as bytes left over. Accepting
     // it would hand back keys assigned to the wrong bones.
-    let motion: SkeletonMotion = mock_motion(2, vec![BoneRun::animated(2), BoneRun::held()]);
+    let motion: SkeletonMotionPayload = mock_motion(2, vec![BoneRun::animated(2), BoneRun::held()]);
 
     let error: String = motion
       .decode_bone_motions(1)
@@ -357,7 +354,7 @@ mod tests {
 
   #[test]
   fn refuses_a_payload_that_ends_early() {
-    let mut motion: SkeletonMotion = mock_motion(2, vec![BoneRun::animated(2)]);
+    let mut motion: SkeletonMotionPayload = mock_motion(2, vec![BoneRun::animated(2)]);
 
     motion.keys.truncate(5);
 
@@ -372,7 +369,7 @@ mod tests {
 
   #[test]
   fn rejects_a_bone_count_larger_than_the_payload_before_reserving_it() {
-    let motion: SkeletonMotion = mock_motion(1, vec![BoneRun::held()]);
+    let motion: SkeletonMotionPayload = mock_motion(1, vec![BoneRun::held()]);
 
     let error: String = motion
       .decode_bone_motions(10_000)
@@ -389,7 +386,7 @@ mod tests {
   fn rejects_a_keyed_rotation_stream_on_a_motion_declaring_no_frames() {
     // Zero frames consume the whole run, leaving empty streams that the clamping accessors would index anyway. The
     // payload is structurally complete, so nothing later in the decode notices.
-    let motion: SkeletonMotion = mock_motion(0, vec![BoneRun::animated(0)]);
+    let motion: SkeletonMotionPayload = mock_motion(0, vec![BoneRun::animated(0)]);
 
     let error: String = motion
       .decode_bone_motions(1)
@@ -405,11 +402,12 @@ mod tests {
   #[test]
   fn rejects_a_keyed_translation_stream_on_a_motion_declaring_no_frames() {
     // A held rotation passes the first guard, so the translation stream carries its own.
-    let mut keys: Vec<u8> = vec![SkeletonMotion::ROTATION_KEYS_ABSENT | SkeletonMotion::TRANSLATION_KEYS_PRESENT];
+    let mut keys: Vec<u8> =
+      vec![SkeletonMotionPayload::ROTATION_KEYS_ABSENT | SkeletonMotionPayload::TRANSLATION_KEYS_PRESENT];
 
     keys.extend([0; 8 + 4 + 12 + 12]);
 
-    let motion: SkeletonMotion = SkeletonMotion {
+    let motion: SkeletonMotionPayload = SkeletonMotionPayload {
       label: String::from("test_motion"),
       count: 0,
       keys,
@@ -429,7 +427,7 @@ mod tests {
   #[test]
   fn accepts_a_held_bone_on_a_motion_declaring_no_frames() {
     // A held stream stores one key however many frames the motion declares, so the zero frame guard must not reach it.
-    let motion: SkeletonMotion = mock_motion(0, vec![BoneRun::held()]);
+    let motion: SkeletonMotionPayload = mock_motion(0, vec![BoneRun::held()]);
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(1).expect("one bone decodes");
 
     assert_eq!(bones[0].rotations.len(), 1);
@@ -442,7 +440,7 @@ mod tests {
   #[test]
   fn rejects_a_rotation_frame_count_larger_than_the_payload_before_reserving_it() {
     // Collecting the frame range reserves its whole length up front, so a held payload must not declare one.
-    let motion: SkeletonMotion = SkeletonMotion {
+    let motion: SkeletonMotionPayload = SkeletonMotionPayload {
       label: String::from("test_motion"),
       count: u32::MAX,
       keys: vec![0; 9],
@@ -461,11 +459,12 @@ mod tests {
 
   #[test]
   fn rejects_a_translation_frame_count_larger_than_the_payload_before_reserving_it() {
-    let mut keys: Vec<u8> = vec![SkeletonMotion::ROTATION_KEYS_ABSENT | SkeletonMotion::TRANSLATION_KEYS_PRESENT];
+    let mut keys: Vec<u8> =
+      vec![SkeletonMotionPayload::ROTATION_KEYS_ABSENT | SkeletonMotionPayload::TRANSLATION_KEYS_PRESENT];
 
     keys.extend([0; 12]);
 
-    let motion: SkeletonMotion = SkeletonMotion {
+    let motion: SkeletonMotionPayload = SkeletonMotionPayload {
       label: String::from("test_motion"),
       count: u32::MAX,
       keys,

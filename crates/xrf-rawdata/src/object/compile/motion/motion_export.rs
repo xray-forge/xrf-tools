@@ -3,9 +3,7 @@ use xrf_chunk::FormatWidth;
 use xrf_editable_object::{EditableBone, EditableBoneMotion, EditableMotion, EditableObjectFile};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Affine3d, Vector3d};
-use xrf_skeleton::{
-  SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,
-};
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
 
 use crate::object::compile::motion::motion_keys::MotionKeys;
 use crate::object::compile::skeleton::skeleton_hierarchy::SkeletonHierarchy;
@@ -13,10 +11,7 @@ use crate::object::compile::skeleton::skeleton_hierarchy::SkeletonHierarchy;
 /// The motions an object keeps itself, as `CExportSkeleton::ExportMotions` writes them into its OGF: every bone's
 /// pose sampled at each frame and quantised (`ExportMotionKeys`), then how each motion plays and the bone parts it
 /// plays on (`ExportMotionDefs`).
-pub(crate) struct MotionExport {
-  pub(crate) motions: SkeletonMotionsChunk,
-  pub(crate) parameters: SkeletonMotionParametersChunk,
-}
+pub(crate) struct MotionExport;
 
 impl MotionExport {
   /// `xrOGF_SMParamsVersion`, the version the export writes: with marks.
@@ -39,7 +34,7 @@ impl MotionExport {
   ///
   /// Returns an error for a motion moving the object through its root, which is not compiled yet, bone parts that do
   /// not hold every bone once, a motion on a part past them, or stored motions that do not read.
-  pub(crate) fn of(object: &EditableObjectFile) -> XrfResult<Option<Self>> {
+  pub(crate) fn of(object: &EditableObjectFile) -> XrfResult<Option<SkeletonMotionBank>> {
     if object.motion_references.as_ref().is_some_and(|it| !it.is_empty()) {
       return Ok(None);
     }
@@ -59,22 +54,19 @@ impl MotionExport {
     });
     let parts: Vec<SkeletonPart> = Self::parts(object, bones)?;
 
-    Ok(Some(Self {
-      motions: SkeletonMotionsChunk {
-        motions: motions
-          .iter()
-          .map(|motion| Self::sample(motion, bones, &hierarchy, &placement))
-          .collect::<XrfResult<_>>()?,
-      },
-      parameters: SkeletonMotionParametersChunk {
-        version: Self::PARAMETERS_VERSION,
-        motions: motions
-          .iter()
-          .enumerate()
-          .map(|(index, motion)| Self::definition(motion, index, parts.len()))
-          .collect::<XrfResult<_>>()?,
-        parts,
-      },
+    Ok(Some(SkeletonMotionBank {
+      version: Self::PARAMETERS_VERSION,
+      motions: motions
+        .iter()
+        .enumerate()
+        .map(|(index, motion)| {
+          Ok(SkeletonMotion {
+            definition: Self::definition(motion, index, parts.len())?,
+            payload: Self::sample(motion, bones, &hierarchy, &placement)?,
+          })
+        })
+        .collect::<XrfResult<_>>()?,
+      parts,
     }))
   }
 
@@ -84,7 +76,7 @@ impl MotionExport {
     bones: &[EditableBone],
     hierarchy: &SkeletonHierarchy,
     placement: &Affine3d,
-  ) -> XrfResult<SkeletonMotion> {
+  ) -> XrfResult<SkeletonMotionPayload> {
     if motion.flags & EditableMotion::ROOT_MOVER_FLAG != 0 {
       return Err(XrfError::unsupported(format!(
         "Motion '{}' moves the object through its root, which is not compiled yet",
@@ -147,7 +139,7 @@ impl MotionExport {
       MotionKeys::write(&mut keys, rotations, translations)?;
     }
 
-    Ok(SkeletonMotion {
+    Ok(SkeletonMotionPayload {
       label: motion.name.clone(),
       count,
       keys,

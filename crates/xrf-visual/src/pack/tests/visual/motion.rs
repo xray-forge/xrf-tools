@@ -2,7 +2,7 @@
 
 use xrf_error::XrfResult;
 use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonPart};
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
 
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::tests::fixtures::{bind, bones, vector};
@@ -29,8 +29,8 @@ fn keyed_run(count: u32) -> (u8, Vec<u8>) {
 }
 
 /// Assembles bone runs into a motion, each led by its flags.
-fn motion(count: u32, runs: &[(u8, Vec<u8>)]) -> SkeletonMotion {
-  SkeletonMotion {
+fn motion(count: u32, runs: &[(u8, Vec<u8>)]) -> SkeletonMotionPayload {
+  SkeletonMotionPayload {
     label: String::from("stale_label"),
     count,
     keys: runs
@@ -79,10 +79,14 @@ fn flat_skeleton(names: &[&str]) -> (Vec<OgfBone>, Vec<OgfBoneIkData>, Vec<Skele
 }
 
 /// Poses a motion onto a flat skeleton of the named bones.
-fn try_bake(motion: &SkeletonMotion, names: &[&str], speed: f32) -> XrfResult<VisualMotionPose> {
+fn try_bake(payload: &SkeletonMotionPayload, names: &[&str], speed: f32) -> XrfResult<VisualMotionPose> {
   let (skeleton, binds, parts) = flat_skeleton(names);
+  let motion: SkeletonMotion = SkeletonMotion {
+    definition: definition("s98b_reload", speed),
+    payload: payload.clone(),
+  };
 
-  VisualMotionBaker::bake(&skeleton, &binds, &parts, &definition("s98b_reload", speed), motion)
+  VisualMotionBaker::bake(&skeleton, &binds, &parts, &motion)
 }
 
 fn bake_keyed(count: u32, speed: f32) -> VisualMotionPose {
@@ -101,7 +105,7 @@ fn reports_the_frame_span_when_the_motion_plays_at_the_sample_rate() {
   assert_eq!(posed.description.speed, 1.0);
   assert_eq!(
     posed.description.duration,
-    RELOAD_FRAMES as f32 / (SkeletonMotion::SAMPLE_FPS * played(1.0))
+    RELOAD_FRAMES as f32 / (SkeletonMotionPayload::SAMPLE_FPS * played(1.0))
   );
 }
 
@@ -118,7 +122,7 @@ fn reports_a_faster_motion_as_taking_less_time_than_its_frames_span() {
   assert_eq!(posed.description.speed, RELOAD_SPEED);
   assert_eq!(
     posed.description.duration,
-    RELOAD_FRAMES as f32 / (SkeletonMotion::SAMPLE_FPS * played(RELOAD_SPEED))
+    RELOAD_FRAMES as f32 / (SkeletonMotionPayload::SAMPLE_FPS * played(RELOAD_SPEED))
   );
   assert!(
     (posed.description.duration - 7.476).abs() < 0.001,
@@ -136,7 +140,7 @@ fn reports_a_speed_that_cannot_scale_playback_as_the_frame_span() {
   assert_eq!(posed.description.speed, 0.0);
   assert_eq!(
     posed.description.duration,
-    RELOAD_FRAMES as f32 / SkeletonMotion::SAMPLE_FPS
+    RELOAD_FRAMES as f32 / SkeletonMotionPayload::SAMPLE_FPS
   );
 }
 
@@ -149,7 +153,7 @@ fn reports_an_empty_motion_as_the_one_frame_it_poses() {
   assert_eq!(posed.description.frame_count, 1);
   assert_eq!(
     posed.description.duration,
-    1.0 / (SkeletonMotion::SAMPLE_FPS * played(RELOAD_SPEED))
+    1.0 / (SkeletonMotionPayload::SAMPLE_FPS * played(RELOAD_SPEED))
   );
 }
 
@@ -177,7 +181,7 @@ fn poses_one_frame_for_a_motion_of_nothing_but_held_bones() {
   assert_eq!(posed.description.frame_count, 1);
   assert_eq!(
     posed.description.duration,
-    1.0 / (SkeletonMotion::SAMPLE_FPS * played(RELOAD_SPEED))
+    1.0 / (SkeletonMotionPayload::SAMPLE_FPS * played(RELOAD_SPEED))
   );
   assert_eq!(
     posed.transforms.len(),
@@ -217,8 +221,10 @@ fn drives_a_bone_its_bank_names_in_another_case() {
     &skeleton,
     &binds,
     &parts,
-    &definition("idle", 1.0),
-    &motion(RELOAD_FRAMES, &[keyed_run(RELOAD_FRAMES)]),
+    &SkeletonMotion {
+      definition: definition("idle", 1.0),
+      payload: motion(RELOAD_FRAMES, &[keyed_run(RELOAD_FRAMES)]),
+    },
   )
   .expect("expect the motion to describe");
 
@@ -228,12 +234,14 @@ fn drives_a_bone_its_bank_names_in_another_case() {
 #[test]
 fn describes_a_motion_as_its_bake_does_without_posing_it() {
   let (skeleton, binds, parts) = flat_skeleton(&["wpn_body", "wpn_hand"]);
-  let motion: SkeletonMotion = motion(RELOAD_FRAMES, &[keyed_run(RELOAD_FRAMES), held_run()]);
-  let definition: SkeletonMotionDefinition = definition("s98b_reload", RELOAD_SPEED);
+  let motion: SkeletonMotion = SkeletonMotion {
+    definition: definition("s98b_reload", RELOAD_SPEED),
+    payload: motion(RELOAD_FRAMES, &[keyed_run(RELOAD_FRAMES), held_run()]),
+  };
   let baked: VisualMotionPose =
-    VisualMotionBaker::bake(&skeleton, &binds, &parts, &definition, &motion).expect("expect the motion to bake");
-  let described: VisualMotionBake = VisualMotionBaker::describe(&skeleton, &binds, &parts, &definition, &motion)
-    .expect("expect the motion to describe");
+    VisualMotionBaker::bake(&skeleton, &binds, &parts, &motion).expect("expect the motion to bake");
+  let described: VisualMotionBake =
+    VisualMotionBaker::describe(&skeleton, &binds, &parts, &motion).expect("expect the motion to describe");
 
   assert_eq!(described, baked.description);
 }

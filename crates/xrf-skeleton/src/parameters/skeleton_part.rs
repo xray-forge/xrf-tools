@@ -10,6 +10,12 @@ pub struct SkeletonPart {
 }
 
 impl SkeletonPart {
+  /// The terminator of an empty name and the bone count.
+  const MIN_SERIALIZED_SIZE: u64 = 1 + 2;
+
+  /// One bone is a terminated name and its index.
+  const MIN_BONE_SIZE: u64 = 1 + 4;
+
   pub fn get_bones(&self) -> Vec<&str> {
     self.bones.iter().map(|it| it.0.as_str()).collect::<Vec<_>>()
   }
@@ -18,14 +24,6 @@ impl SkeletonPart {
   pub fn count_bones(parts: &[Self]) -> usize {
     parts.iter().map(|it| it.bones.len()).sum()
   }
-}
-
-impl SkeletonPart {
-  /// The terminator of an empty name and the bone count.
-  pub const MIN_SERIALIZED_SIZE: u64 = 1 + 2;
-
-  /// One bone is a terminated name and its index.
-  pub const MIN_BONE_SIZE: u64 = 1 + 4;
 }
 
 impl ChunkReadWriteList for SkeletonPart {
@@ -37,8 +35,6 @@ impl ChunkReadWriteList for SkeletonPart {
       parts
         .push(Self::read(reader).map_err(|error| XrfError::invalid(format!("Failed to read skeleton part: {error}")))?);
     }
-
-    XrfError::ensure_length(&parts, count as usize, "Skeleton parts")?;
 
     Ok(parts)
   }

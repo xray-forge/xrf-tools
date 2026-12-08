@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonPart};
+use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
 
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
@@ -23,17 +23,16 @@ impl VisualMotionBaker {
     bones: &[OgfBone],
     binds: &[OgfBoneIkData],
     parts: &[SkeletonPart],
-    definition: &SkeletonMotionDefinition,
     motion: &SkeletonMotion,
   ) -> XrfResult<VisualMotionPose> {
-    let (runs, animated) = Self::decode_runs(bones, binds, parts, definition, motion)?;
+    let (runs, animated) = Self::decode_runs(bones, binds, parts, motion)?;
     let parents: Vec<Option<usize>> = VisualSkeleton::resolve_parents(bones);
     let bind_locals: Vec<BindTransform> = binds
       .iter()
       .map(|it| BindTransform::from_bind(&it.bind_rotation, &it.bind_position))
       .collect();
 
-    let description: VisualMotionBake = Self::describe_runs(bones.len(), definition, &runs, &animated);
+    let description: VisualMotionBake = Self::describe_runs(bones.len(), &motion.definition, &runs, &animated);
     let frame_count: usize = description.frame_count as usize;
     let mut transforms: Vec<f32> = Vec::with_capacity(frame_count * bones.len() * VisualTransform::FLOATS);
 
@@ -73,12 +72,11 @@ impl VisualMotionBaker {
     bones: &[OgfBone],
     binds: &[OgfBoneIkData],
     parts: &[SkeletonPart],
-    definition: &SkeletonMotionDefinition,
     motion: &SkeletonMotion,
   ) -> XrfResult<VisualMotionBake> {
-    let (runs, animated) = Self::decode_runs(bones, binds, parts, definition, motion)?;
+    let (runs, animated) = Self::decode_runs(bones, binds, parts, motion)?;
 
-    Ok(Self::describe_runs(bones.len(), definition, &runs, &animated))
+    Ok(Self::describe_runs(bones.len(), &motion.definition, &runs, &animated))
   }
 
   /// A motion's key runs, and the run each bone is driven by.
@@ -86,21 +84,21 @@ impl VisualMotionBaker {
     bones: &[OgfBone],
     binds: &[OgfBoneIkData],
     parts: &[SkeletonPart],
-    definition: &SkeletonMotionDefinition,
     motion: &SkeletonMotion,
   ) -> XrfResult<(Vec<SkeletonBoneMotion>, Vec<Option<usize>>)> {
     if binds.len() != bones.len() {
       return Err(XrfError::invalid(format!(
         "Motion '{}' cannot be posed: {} bones carry {} bind records",
-        definition.name,
+        motion.get_name(),
         bones.len(),
         binds.len()
       )));
     }
 
     let runs: Vec<SkeletonBoneMotion> = motion
+      .payload
       .decode_bone_motions(SkeletonPart::count_bones(parts))
-      .map_err(|error| XrfError::invalid(format!("Motion '{}' cannot be posed: {error}", definition.name)))?;
+      .map_err(|error| XrfError::invalid(format!("Motion '{}' cannot be posed: {error}", motion.get_name())))?;
 
     // Run index to bone index, by name: the payload is ordered by the motion's own indices, and the engine resolves each
     // through `find_bone_id` (`SkeletonMotions.cpp:106`). Positional pairing would animate the wrong bones whenever a
@@ -123,7 +121,7 @@ impl VisualMotionBaker {
       name: definition.name.clone(),
       frame_count: frame_count as u32,
       bone_count: bones as u32,
-      duration: frame_count as f32 / (SkeletonMotion::SAMPLE_FPS * definition.get_playback_speed()),
+      duration: frame_count as f32 / (SkeletonMotionPayload::SAMPLE_FPS * definition.get_playback_speed()),
       speed: definition.speed,
       animated_bone_count: animated.iter().filter(|it| it.is_some()).count() as u32,
       floats_per_bone: VisualTransform::FLOATS as u32,

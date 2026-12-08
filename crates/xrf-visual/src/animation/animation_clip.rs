@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionFlag};
+use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonMotionPayload};
 
 use crate::animation::bone_key::BoneKey;
 
@@ -24,7 +24,7 @@ pub struct AnimationClip {
 
 impl AnimationClip {
   /// Seconds between two keys, `SAMPLE_SPF`.
-  const SECONDS_PER_FRAME: f32 = 1.0 / SkeletonMotion::SAMPLE_FPS;
+  const SECONDS_PER_FRAME: f32 = 1.0 / SkeletonMotionPayload::SAMPLE_FPS;
 
   /// How far before its end a motion wraps or stops, `SAMPLE_SPF + EPS`: a loop never plays the stretch from its last
   /// key back to its first.
@@ -124,7 +124,7 @@ impl AnimationClip {
   /// `None` for a bone it does not drive.
   pub(crate) fn sample(&self, bone: usize, time: f32) -> Option<BoneKey> {
     let run: &SkeletonBoneMotion = self.runs.get((*self.bones.get(bone)?)?)?;
-    let position: f32 = time.max(0.0) * SkeletonMotion::SAMPLE_FPS;
+    let position: f32 = time.max(0.0) * SkeletonMotionPayload::SAMPLE_FPS;
     let frame: usize = position.floor() as usize;
     let share: f32 = (position - frame as f32).clamp(0.0, 1.0);
     let (rotation, next_rotation) = Self::get_pair(&run.rotations, frame)?;

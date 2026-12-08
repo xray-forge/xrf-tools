@@ -106,7 +106,7 @@ impl FilterMotionsCommand {
     let output: OutputOptions = context.get_output().clone();
 
     let mut omf_file: OmfFile = OmfFile::read_from_path(&path)?;
-    let original_count: usize = omf_file.motions.motions.len();
+    let original_count: usize = omf_file.bank.motions.len();
 
     let removed_count: usize = OmfMotionsProcessor::retain_motions(&mut omf_file, |name| {
       names.iter().any(|it| it == name) || prefixes.iter().any(|it| name.starts_with(it))
@@ -135,7 +135,11 @@ impl FilterMotionsCommand {
       format_path(path)
     );
 
-    xrf_output::verbose!(output, "Kept motions: {}", omf_file.get_motion_names().join(","));
+    xrf_output::verbose!(
+      output,
+      "Kept motions: {}",
+      omf_file.bank.list_motion_names().collect::<Vec<_>>().join(",")
+    );
 
     if is_dry_run {
       xrf_output::info!(

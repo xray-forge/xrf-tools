@@ -3,7 +3,7 @@ use xrf_editable_object::{EditableBoneMotion, EditableMotion, EditableObjectFile
 use xrf_error::XrfResult;
 use xrf_math::{Quaternion, Vector3d};
 use xrf_ogf::{OgfFile, OgfModelType};
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionParametersChunk};
+use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionBank, SkeletonMotionPayload};
 
 use crate::object::compile::motion::motion_keys::MotionKeys;
 use crate::object::compile::tests::ogf::{authored, compile};
@@ -17,7 +17,7 @@ fn run(rotations: &[[i16; 4]], translations: &[Vector3d]) -> XrfResult<(u8, Skel
   MotionKeys::write(&mut keys, rotations, translations)?;
 
   let flags: u8 = keys[0];
-  let motion: SkeletonMotion = SkeletonMotion {
+  let motion: SkeletonMotionPayload = SkeletonMotionPayload {
     label: String::from("test"),
     count: translations.len() as u32,
     keys,
@@ -114,9 +114,9 @@ fn opening(flags: u8) -> EditableMotion {
 #[test]
 fn samples_each_frame_of_the_objects_own_motion() -> XrfResult {
   let file: OgfFile = compile(&animated(EditableMotion::STOP_AT_END_FLAG)?)?;
-  let motions: &[SkeletonMotion] = &file.motions.as_ref().expect("Expect the object's motions").motions;
-  let parameters: &SkeletonMotionParametersChunk = file.motion_parameters.as_ref().expect("Expect their parameters");
-  let bones: Vec<SkeletonBoneMotion> = motions[0].decode_bone_motions(3)?;
+  let bank: &SkeletonMotionBank = file.motions.as_ref().expect("Expect the object's motions");
+  let payload: &SkeletonMotionPayload = &bank.motions[0].payload;
+  let bones: Vec<SkeletonBoneMotion> = payload.decode_bone_motions(3)?;
 
   assert_eq!(file.header.model_type, OgfModelType::SkeletonAnim.to_raw());
   assert!(
@@ -124,18 +124,21 @@ fn samples_each_frame_of_the_objects_own_motion() -> XrfResult {
     "expect no motion references beside the motions"
   );
   assert_eq!(
-    (motions.len(), motions[0].label.as_str(), motions[0].count),
+    (bank.motions.len(), payload.label.as_str(), payload.count),
     (1, "open", 31)
   );
   // `lid` rises by its name in any case; the bones the motion leaves out hold still.
   assert!((bones[1].get_translation(15).y - 0.5).abs() < 1e-3);
   assert!((bones[1].get_translation(30).y - 1.0).abs() < 1e-3);
   assert_eq!((bones[0].translations.len(), bones[2].translations.len()), (1, 1));
-  assert_eq!(parameters.parts.len(), 1);
-  assert_eq!(parameters.parts[0].name, "default");
-  assert_eq!(parameters.get_bones_count(), 3);
+  assert_eq!(bank.parts.len(), 1);
+  assert_eq!(bank.parts[0].name, "default");
+  assert_eq!(bank.get_bones_count(), 3);
   assert_eq!(
-    (parameters.motions[0].name.as_str(), parameters.motions[0].flags),
+    (
+      bank.motions[0].definition.name.as_str(),
+      bank.motions[0].definition.flags
+    ),
     ("open", u32::from(EditableMotion::STOP_AT_END_FLAG))
   );
 
@@ -147,17 +150,20 @@ fn decompiles_its_motions_into_keys_that_compile_alike() -> XrfResult {
   let first: OgfFile = compile(&animated(EditableMotion::STOP_AT_END_FLAG)?)?;
   let decompile: ObjectDecompile = ObjectDecompiler::decompile(&first)?;
   let second: OgfFile = compile(&decompile.object)?;
-  let motions = |file: &OgfFile| file.motions.as_ref().expect("Expect motions").motions.clone();
-  let parameters = |file: &OgfFile| {
-    let chunk: &SkeletonMotionParametersChunk = file.motion_parameters.as_ref().expect("Expect parameters");
-
-    (chunk.parts.clone(), chunk.motions.clone())
-  };
+  let bank = |file: &OgfFile| file.motions.clone().expect("Expect motions");
+  let (bank, first_bank): (SkeletonMotionBank, SkeletonMotionBank) = (bank(&second), bank(&first));
+  let definitions = |bank: &SkeletonMotionBank| bank.motions.iter().map(|it| it.definition.clone()).collect::<Vec<_>>();
 
   assert!(decompile.inferred.contains(&ObjectInference::MotionCurves));
-  assert_eq!(parameters(&second), parameters(&first));
+  assert_eq!(bank.parts, first_bank.parts);
+  assert_eq!(definitions(&bank), definitions(&first_bank));
 
-  for (motion, other) in motions(&second).iter().zip(&motions(&first)) {
+  for (motion, other) in bank
+    .motions
+    .iter()
+    .map(|it| &it.payload)
+    .zip(first_bank.motions.iter().map(|it| &it.payload))
+  {
     assert_eq!((&motion.label, motion.count), (&other.label, other.count));
 
     let runs: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(3)?;
@@ -197,7 +203,7 @@ fn reads_a_motion_declaring_one_frame_fewer_than_its_keys_at_their_length() -> X
   let declaring = |count: u32| -> XrfResult<OgfFile> {
     let mut file: OgfFile = compile(&animated(EditableMotion::STOP_AT_END_FLAG)?)?;
 
-    file.motions.as_mut().expect("Expect motions").motions[0].count = count;
+    file.motions.as_mut().expect("Expect motions").motions[0].payload.count = count;
 
     Ok(file)
   };
@@ -205,7 +211,7 @@ fn reads_a_motion_declaring_one_frame_fewer_than_its_keys_at_their_length() -> X
   let compiled: OgfFile = compile(&decompile.object)?;
 
   assert!(decompile.inferred.contains(&ObjectInference::MotionLengths));
-  assert_eq!(compiled.motions.expect("Expect motions").motions[0].count, 31);
+  assert_eq!(compiled.motions.expect("Expect motions").motions[0].payload.count, 31);
   assert!(
     ObjectDecompiler::decompile(&declaring(29)?).is_err(),
     "expect keys two frames longer than declared refused"

@@ -51,16 +51,6 @@ impl SkeletonMotionDefinition {
     Self::dequantize(u16::MAX)
   }
 
-  /// The speed the engine plays, `CMotionDef::Speed`.
-  pub fn get_engine_speed(&self) -> f32 {
-    Self::dequantize(Self::quantize(self.speed))
-  }
-
-  /// The power the engine blends with, `CMotionDef::Power`.
-  pub fn get_engine_power(&self) -> f32 {
-    Self::dequantize(Self::quantize(self.power))
-  }
-
   /// What the engine blends in over, `CMotionDef::Accrue`.
   pub fn get_engine_accrue(&self) -> f32 {
     Self::BLEND_RANGE_EXTENSION * Self::dequantize(Self::quantize(self.accrue))
@@ -86,8 +76,8 @@ impl SkeletonMotionDefinition {
 
   /// The rate playback runs at, as a multiplier of the format's sample rate.
   ///
-  /// This is the speed the engine plays ([`Self::get_engine_speed`]) rather than the one stored. A speed that comes to
-  /// zero would never advance the motion, so it plays at [`Self::DEFAULT_SPEED`] instead.
+  /// This is the speed the engine plays, the stored one quantised and back, rather than the one stored. A speed that
+  /// comes to zero would never advance the motion, so it plays at [`Self::DEFAULT_SPEED`] instead.
   pub fn get_playback_speed(&self) -> f32 {
     match Self::quantize(self.speed) {
       0 => Self::DEFAULT_SPEED,
@@ -95,7 +85,7 @@ impl SkeletonMotionDefinition {
     }
   }
 
-  pub fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u16) -> XrfResult<Vec<Self>> {
+  pub(crate) fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u16) -> XrfResult<Vec<Self>> {
     let count: u16 = reader.read_u16()?;
     let mut definitions: Vec<Self> =
       reader.reserve_declared(count.into(), Self::MIN_SERIALIZED_SIZE, "skeleton motion definitions")?;
@@ -107,12 +97,10 @@ impl SkeletonMotionDefinition {
       );
     }
 
-    XrfError::ensure_length(&definitions, count as usize, "Skeleton motions")?;
-
     Ok(definitions)
   }
 
-  pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u16) -> XrfResult<Self> {
+  pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u16) -> XrfResult<Self> {
     let name: String = reader.read_w1251_string()?;
     let flags: u32 = reader.read_u32()?;
     let bone_or_part: u16 = reader.read_u16()?;
@@ -137,8 +125,6 @@ impl SkeletonMotionDefinition {
         );
       }
 
-      XrfError::ensure_length(&marks, count as usize, "Skeleton motion marks")?;
-
       marks
     } else {
       Vec::new()
@@ -159,7 +145,11 @@ impl SkeletonMotionDefinition {
     Ok(motion)
   }
 
-  pub fn write_list(writer: &mut ChunkWriter, definitions: &[Self], version: u16) -> XrfResult {
+  pub(crate) fn write_list<'a>(
+    writer: &mut ChunkWriter,
+    definitions: impl ExactSizeIterator<Item = &'a Self>,
+    version: u16,
+  ) -> XrfResult {
     writer.write_u16(u16::narrow(definitions.len(), "skeleton motion definitions")?)?;
 
     for definition in definitions {
@@ -171,7 +161,7 @@ impl SkeletonMotionDefinition {
     Ok(())
   }
 
-  pub fn write(&self, writer: &mut ChunkWriter, version: u16) -> XrfResult {
+  pub(crate) fn write(&self, writer: &mut ChunkWriter, version: u16) -> XrfResult {
     writer.write_w1251_string(&self.name)?;
     writer.write_u32(self.flags)?;
     writer.write_u16(self.bone_or_part)?;
@@ -235,7 +225,7 @@ mod tests {
   ) -> XrfResult<Vec<SkeletonMotionDefinition>> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    SkeletonMotionDefinition::write_list(&mut writer, definitions, version)?;
+    SkeletonMotionDefinition::write_list(&mut writer, definitions.iter(), version)?;
 
     writer.flush_chunk_into(&mut GeneratedResources::overwrite(filename)?, 0)?;
 
@@ -331,7 +321,7 @@ mod tests {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
     assert_eq!(
-      SkeletonMotionDefinition::write_list(&mut writer, &definitions, 4)
+      SkeletonMotionDefinition::write_list(&mut writer, definitions.iter(), 4)
         .expect_err("expect the definition count to exceed its format field")
         .to_string(),
       "Invalid error: skeleton motion definitions exceeds the u16 format limit"

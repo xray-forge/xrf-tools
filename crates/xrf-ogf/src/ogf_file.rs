@@ -4,7 +4,7 @@ use std::path::Path;
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk};
+use xrf_skeleton::SkeletonMotionBank;
 
 use crate::chunks::level::ogf_children_link_chunk::OgfChildrenLinkChunk;
 use crate::chunks::level::ogf_fastpath_chunk::OgfFastpathChunk;
@@ -69,8 +69,7 @@ pub struct OgfFile {
   pub user_data: Option<OgfUserDataChunk>,
   pub lods: Option<OgfLodsChunk>,
   /// Motions stored inside the visual itself rather than referenced from an omf file.
-  pub motions: Option<SkeletonMotionsChunk>,
-  pub motion_parameters: Option<SkeletonMotionParametersChunk>,
+  pub motions: Option<SkeletonMotionBank>,
   pub collision_vertices: Option<OgfCollisionVerticesChunk>,
   pub collision_indices: Option<OgfCollisionIndicesChunk>,
   /// Where the root chunks depart from a well-formed tree in a way the engine's loader does not notice.
@@ -113,7 +112,6 @@ impl OgfFile {
       kinematics,
       user_data,
       motions,
-      motion_parameters,
     } = OgfSkeleton::read_from_chunks(chunks)?;
     let header: OgfHeaderChunk = ChunkReader::find_required_by_id(chunks, OgfHeaderChunk::CHUNK_ID)?.read_xr()?;
 
@@ -144,7 +142,6 @@ impl OgfFile {
       user_data,
       lods: Self::read_optional(chunks, OgfLodsChunk::CHUNK_ID)?,
       motions,
-      motion_parameters,
       // Root residue is a property of the byte stream, not of a chunk list, so a caller handed chunks directly cannot
       // be told about it. `read_from_chunk` fills this in.
       residue: None,
@@ -216,37 +213,6 @@ impl OgfFile {
       .as_ref()
       .and_then(|description| description.as_ref().ok())
   }
-
-  /// Motions the visual embeds, each definition with the key payload at its own ordinal.
-  pub fn get_motions(&self) -> impl Iterator<Item = (&SkeletonMotionDefinition, &SkeletonMotion)> {
-    self
-      .motion_parameters
-      .as_ref()
-      .zip(self.motions.as_ref())
-      .into_iter()
-      .flat_map(|(parameters, motions)| parameters.motions.iter().zip(motions.motions.iter()))
-  }
-
-  /// Names of the motions the visual embeds, as used for engine lookups.
-  pub fn get_motion_names(&self) -> Vec<&str> {
-    self
-      .get_motions()
-      .map(|(definition, _)| definition.name.as_str())
-      .collect()
-  }
-
-  /// The embedded motion a name resolves to, with the payload at its ordinal.
-  pub fn get_motion_by_name(&self, name: &str) -> Option<(&SkeletonMotionDefinition, &SkeletonMotion)> {
-    self.get_motions().find(|(definition, _)| definition.name == name)
-  }
-
-  /// Count of embedded payloads whose preserved label no longer matches the name of the motion it carries.
-  pub fn get_diverging_labels_count(&self) -> usize {
-    self
-      .get_motions()
-      .filter(|(definition, motion)| !motion.has_label_matching(&definition.name))
-      .count()
-  }
 }
 
 #[cfg(test)]
@@ -255,7 +221,7 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_math::{Aabb, Sphere, Vector3d};
   use xrf_skeleton::{
-    SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,
+    SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart,
   };
 
   use crate::chunks::visual::ogf_header_chunk::OgfHeaderChunk;
@@ -288,50 +254,64 @@ mod tests {
     )
   }
 
-  fn new_motions_bytes(count: usize) -> XrfResult<Vec<u8>> {
-    new_chunk_bytes(
-      SkeletonMotionsChunk::CHUNK_ID,
-      &SkeletonMotionsChunk {
-        motions: (0..count)
-          .map(|ordinal| SkeletonMotion {
+  /// A bank of motions named `names`, each payload labelled by its ordinal rather than its name.
+  fn new_bank_bytes(names: &[&str]) -> XrfResult<Vec<u8>> {
+    let mut bytes: Vec<u8> = Vec::new();
+
+    SkeletonMotionBank {
+      version: 4,
+      parts: vec![SkeletonPart {
+        name: String::from("default"),
+        bones: vec![(String::from("bip01"), 0)],
+      }],
+      motions: names
+        .iter()
+        .enumerate()
+        .map(|(ordinal, name)| SkeletonMotion {
+          definition: SkeletonMotionDefinition {
+            name: String::from(*name),
+            motion: ordinal as u16,
+            ..SkeletonMotionDefinition::new_mock(Vec::new())
+          },
+          payload: SkeletonMotionPayload {
             label: format!("embedded_{ordinal}"),
             count: 2,
             keys: vec![0, 1, 2, 3],
-          })
-          .collect(),
-      },
-    )
-  }
+          },
+        })
+        .collect(),
+    }
+    .write_to(&mut bytes)?;
 
-  fn new_parameters_bytes(names: &[&str]) -> XrfResult<Vec<u8>> {
-    new_chunk_bytes(
-      SkeletonMotionParametersChunk::CHUNK_ID,
-      &SkeletonMotionParametersChunk {
-        version: 4,
-        parts: vec![SkeletonPart {
-          name: String::from("default"),
-          bones: vec![(String::from("bip01"), 0)],
-        }],
-        motions: names
-          .iter()
-          .enumerate()
-          .map(|(ordinal, name)| {
-            let mut definition: SkeletonMotionDefinition = SkeletonMotionDefinition::new_mock(Vec::new());
-
-            definition.name = String::from(*name);
-            definition.motion = ordinal as u16;
-            definition
-          })
-          .collect(),
-      },
-    )
+    Ok(bytes)
   }
 
   #[test]
-  fn test_read_rejects_embedded_motions_without_definitions() -> XrfResult {
+  fn reads_the_bank_a_visual_embeds() -> XrfResult {
     let mut bytes: Vec<u8> = new_header_bytes()?;
 
-    bytes.extend(new_motions_bytes(1)?);
+    bytes.extend(new_bank_bytes(&["embedded_idle", "embedded_draw"])?);
+
+    let file: OgfFile = OgfFile::read_from_bytes(bytes)?;
+    let bank: &SkeletonMotionBank = file.motions.as_ref().expect("Expect the embedded bank");
+
+    assert_eq!(
+      bank.list_motion_names().collect::<Vec<&str>>(),
+      ["embedded_idle", "embedded_draw"]
+    );
+    assert_eq!(bank.count_diverging_labels(), 2);
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_half_an_embedded_bank() -> XrfResult {
+    let mut bytes: Vec<u8> = new_header_bytes()?;
+    let bank: Vec<u8> = new_bank_bytes(&["embedded_idle"])?;
+    // The payloads chunk alone: its 8 byte header and the size it declares.
+    let payloads: usize = 8 + u32::from_le_bytes(bank[4..8].try_into().expect("a size")) as usize;
+
+    bytes.extend(&bank[..payloads]);
 
     assert!(
       OgfFile::read_from_bytes(bytes).is_err(),
@@ -342,66 +322,8 @@ mod tests {
   }
 
   #[test]
-  fn test_read_rejects_definitions_without_embedded_motions() -> XrfResult {
-    let mut bytes: Vec<u8> = new_header_bytes()?;
-
-    bytes.extend(new_parameters_bytes(&["embedded_idle"])?);
-
-    assert!(
-      OgfFile::read_from_bytes(bytes).is_err(),
-      "Expect definitions without payloads to be rejected rather than read as a nameless motion set"
-    );
-
-    Ok(())
-  }
-
-  #[test]
-  fn test_read_rejects_mismatched_embedded_motion_counts() -> XrfResult {
-    let mut bytes: Vec<u8> = new_header_bytes()?;
-
-    bytes.extend(new_motions_bytes(2)?);
-    bytes.extend(new_parameters_bytes(&["embedded_idle"])?);
-
-    assert!(
-      OgfFile::read_from_bytes(bytes).is_err(),
-      "Expect unequal counts to be rejected rather than silently truncating the ordinal pairs"
-    );
-
-    Ok(())
-  }
-
-  #[test]
-  fn test_read_pairs_embedded_motions_by_ordinal() -> XrfResult {
-    let mut bytes: Vec<u8> = new_header_bytes()?;
-
-    bytes.extend(new_motions_bytes(2)?);
-    bytes.extend(new_parameters_bytes(&["embedded_idle", "embedded_draw"])?);
-
-    let file: OgfFile = OgfFile::read_from_bytes(bytes)?;
-
-    assert_eq!(file.get_motion_names(), vec!["embedded_idle", "embedded_draw"]);
-    assert_eq!(
-      file
-        .get_motion_by_name("embedded_draw")
-        .map(|(_, motion)| motion.label.as_str()),
-      Some("embedded_1"),
-      "Expect the payload at the definition's own ordinal, whatever its label says"
-    );
-    assert_eq!(
-      file.get_diverging_labels_count(),
-      2,
-      "Expect both labels to be reported as diverging from the names they pair with"
-    );
-
-    Ok(())
-  }
-
-  #[test]
-  fn test_read_accepts_a_visual_without_embedded_motions() -> XrfResult {
-    let file: OgfFile = OgfFile::read_from_bytes(new_header_bytes()?)?;
-
-    assert!(file.get_motion_names().is_empty());
-    assert_eq!(file.get_diverging_labels_count(), 0);
+  fn reads_a_visual_without_embedded_motions() -> XrfResult {
+    assert!(OgfFile::read_from_bytes(new_header_bytes()?)?.motions.is_none());
 
     Ok(())
   }

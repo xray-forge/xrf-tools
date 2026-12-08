@@ -1,39 +1,28 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
+use crate::bank::SkeletonMotionBank;
 use crate::parameters::{SkeletonMotionDefinition, SkeletonPart};
 
+/// The motion parameters chunk, `OGF_S_SMPARAMS`, as read: its version, the bone partitions and one definition per
+/// motion. It is written from the bank its definitions pair into.
 #[derive(Debug)]
-pub struct SkeletonMotionParametersChunk {
-  pub version: u16,
-  pub parts: Vec<SkeletonPart>,
-  pub motions: Vec<SkeletonMotionDefinition>,
+pub(crate) struct SkeletonMotionParametersChunk {
+  pub(crate) version: u16,
+  pub(crate) parts: Vec<SkeletonPart>,
+  pub(crate) definitions: Vec<SkeletonMotionDefinition>,
 }
 
 impl SkeletonMotionParametersChunk {
-  pub const CHUNK_ID: u32 = 15; // 0x14, 0xF
-
-  /// The newest version of this chunk's own `version` field, `xrOGF_SMParamsVersion`. `motions_value::load` reads every
-  /// version up to it with one layout, which only marks extend ([`SkeletonMotionDefinition::MARKS_VERSION`]).
-  pub const MAXIMUM_VERSION: u16 = 4;
-
-  /// Partitions a bank may declare, `MAX_PARTS` (`SkeletonMotionDefs.hpp:6`): `CPartition` holds a fixed array of four,
-  /// which `motions_value::load` would write past for a fifth.
-  pub const MAXIMUM_PARTS: usize = 4;
-
-  pub fn get_bones_count(&self) -> usize {
-    SkeletonPart::count_bones(&self.parts)
-  }
-
-  /// Refuses partitions the engine cannot load: more than [`Self::MAXIMUM_PARTS`], or bone indices that are not each
-  /// key run exactly once. `motions_value::load` hands run `i` to the bone stored with index `i` (`rm_bones`), so an index
-  /// past the runs writes out of bounds, and a repeated one leaves another run with no bone.
+  /// Refuses partitions the engine cannot load: more than [`SkeletonMotionBank::MAXIMUM_PARTS`], or bone indices that
+  /// are not each key run exactly once. `motions_value::load` hands run `i` to the bone stored with index `i`
+  /// (`rm_bones`), so an index past the runs writes out of bounds, and a repeated one leaves another run with no bone.
   fn assert_parts(parts: &[SkeletonPart]) -> XrfResult {
-    if parts.len() > Self::MAXIMUM_PARTS {
+    if parts.len() > SkeletonMotionBank::MAXIMUM_PARTS {
       return Err(XrfError::invalid(format!(
         "Skeleton motion parameters declare {} parts, the engine holds at most {}",
         parts.len(),
-        Self::MAXIMUM_PARTS
+        SkeletonMotionBank::MAXIMUM_PARTS
       )));
     }
 
@@ -58,19 +47,17 @@ impl SkeletonMotionParametersChunk {
   }
 
   fn assert_version(version: u16, operation: &str) -> XrfResult {
-    if version > Self::MAXIMUM_VERSION {
+    if version > SkeletonMotionBank::MAXIMUM_VERSION {
       return Err(XrfError::unsupported(format!(
         "Unexpected parameters version {version} on {operation}, only versions up to {} are implemented",
-        Self::MAXIMUM_VERSION
+        SkeletonMotionBank::MAXIMUM_VERSION
       )));
     }
 
     Ok(())
   }
-}
 
-impl ChunkReadWrite for SkeletonMotionParametersChunk {
-  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+  pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let version: u16 = reader.read_u16()?;
 
     Self::assert_version(version, "read")?;
@@ -81,7 +68,7 @@ impl ChunkReadWrite for SkeletonMotionParametersChunk {
 
     Self::assert_parts(&parts)?;
 
-    let motions: Vec<SkeletonMotionDefinition> = SkeletonMotionDefinition::read_list(reader, version)
+    let definitions: Vec<SkeletonMotionDefinition> = SkeletonMotionDefinition::read_list(reader, version)
       .map_err(|error| XrfError::invalid(format!("Failed to read skeleton motion definitions: {error}")))?;
 
     reader.assert_read("Expect all data to be read from skeleton motion parameters chunk")?;
@@ -89,22 +76,26 @@ impl ChunkReadWrite for SkeletonMotionParametersChunk {
     Ok(Self {
       version,
       parts,
-      motions,
+      definitions,
     })
   }
 
-  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    Self::assert_version(self.version, "write")?;
-    Self::assert_parts(&self.parts)?;
+  pub(crate) fn write(writer: &mut ChunkWriter, bank: &SkeletonMotionBank) -> XrfResult {
+    Self::assert_version(bank.version, "write")?;
+    Self::assert_parts(&bank.parts)?;
 
-    writer.write_u16(self.version)?;
+    writer.write_u16(bank.version)?;
 
     writer
-      .write_xr_list(&self.parts)
+      .write_xr_list(&bank.parts)
       .map_err(|error| XrfError::serialization(format!("Failed to write skeleton parts: {error}")))?;
 
-    SkeletonMotionDefinition::write_list(writer, &self.motions, self.version)
-      .map_err(|error| XrfError::serialization(format!("Failed to write skeleton motion definitions: {error}")))?;
+    SkeletonMotionDefinition::write_list(
+      writer,
+      bank.motions.iter().map(|motion| &motion.definition),
+      bank.version,
+    )
+    .map_err(|error| XrfError::serialization(format!("Failed to write skeleton motion definitions: {error}")))?;
 
     Ok(())
   }
@@ -112,9 +103,11 @@ impl ChunkReadWrite for SkeletonMotionParametersChunk {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayWrite};
+  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayWrite};
   use xrf_error::XrfResult;
 
+  use crate::bank::{SkeletonMotion, SkeletonMotionBank};
+  use crate::motions::SkeletonMotionPayload;
   use crate::parameters::{SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonPart};
 
   fn part(name: &str, bones: &[(&str, u32)]) -> SkeletonPart {
@@ -127,18 +120,25 @@ mod tests {
     }
   }
 
-  fn chunk(parts: Vec<SkeletonPart>) -> SkeletonMotionParametersChunk {
-    SkeletonMotionParametersChunk {
-      version: SkeletonMotionParametersChunk::MAXIMUM_VERSION,
+  fn bank(parts: Vec<SkeletonPart>) -> SkeletonMotionBank {
+    SkeletonMotionBank {
+      version: SkeletonMotionBank::MAXIMUM_VERSION,
       parts,
-      motions: vec![SkeletonMotionDefinition::new_mock(Vec::new())],
+      motions: vec![SkeletonMotion {
+        definition: SkeletonMotionDefinition::new_mock(Vec::new()),
+        payload: SkeletonMotionPayload {
+          label: String::from("ak74_draw"),
+          count: 1,
+          keys: Vec::new(),
+        },
+      }],
     }
   }
 
-  fn write(chunk: &SkeletonMotionParametersChunk) -> XrfResult<Vec<u8>> {
+  fn write(bank: &SkeletonMotionBank) -> XrfResult<Vec<u8>> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    chunk.write(&mut writer)?;
+    SkeletonMotionParametersChunk::write(&mut writer, bank)?;
 
     Ok(writer.into_bytes())
   }
@@ -147,9 +147,9 @@ mod tests {
   fn write_unchecked(parts: &[SkeletonPart]) -> XrfResult<Vec<u8>> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    writer.write_u16(SkeletonMotionParametersChunk::MAXIMUM_VERSION)?;
+    writer.write_u16(SkeletonMotionBank::MAXIMUM_VERSION)?;
     writer.write_xr_list(parts)?;
-    SkeletonMotionDefinition::write_list(&mut writer, &[], 4)?;
+    SkeletonMotionDefinition::write_list(&mut writer, [].iter(), 4)?;
 
     Ok(writer.into_bytes())
   }
@@ -161,7 +161,7 @@ mod tests {
   #[test]
   fn reads_back_partitions_whose_bones_are_keyed_out_of_partition_order() -> XrfResult {
     // The shape a three part human bank takes: each part lists its bones, and their runs interleave across parts.
-    let original: SkeletonMotionParametersChunk = chunk(vec![
+    let original: SkeletonMotionBank = bank(vec![
       part("legs", &[("bip01", 0), ("bip01_l_thigh", 3)]),
       part("torso", &[("bip01_spine", 1)]),
       part("head", &[("bip01_head", 2)]),
@@ -169,8 +169,8 @@ mod tests {
     let read: SkeletonMotionParametersChunk = read(&write(&original)?)?;
 
     assert_eq!(read.parts, original.parts);
-    assert_eq!(read.motions, original.motions);
-    assert_eq!(read.get_bones_count(), 4);
+    assert_eq!(read.definitions, [original.motions[0].definition.clone()]);
+    assert_eq!(SkeletonPart::count_bones(&read.parts), 4);
 
     Ok(())
   }
@@ -181,7 +181,7 @@ mod tests {
     let expected: &str = "Invalid error: Skeleton motion parameters declare 5 parts, the engine holds at most 4";
 
     assert_eq!(read(&write_unchecked(&parts)?).unwrap_err().to_string(), expected);
-    assert_eq!(write(&chunk(parts)).unwrap_err().to_string(), expected);
+    assert_eq!(write(&bank(parts)).unwrap_err().to_string(), expected);
 
     Ok(())
   }
@@ -203,7 +203,7 @@ mod tests {
     let parts: Vec<SkeletonPart> = vec![part("legs", &[("bip01", 0)]), part("torso", &[("bip01_spine", 0)])];
 
     assert_eq!(
-      write(&chunk(parts)).unwrap_err().to_string(),
+      write(&bank(parts)).unwrap_err().to_string(),
       "Invalid error: Skeleton part bone 'bip01_spine' is keyed by run 0, which another bone already is"
     );
 

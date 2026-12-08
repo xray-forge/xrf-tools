@@ -1,4 +1,4 @@
-use xrf_skeleton::{SkeletonMotionParametersChunk, SkeletonMotionsChunk};
+use xrf_skeleton::SkeletonMotionBank;
 
 use crate::chunks::level::ogf_children_link_chunk::OgfChildrenLinkChunk;
 use crate::chunks::level::ogf_fastpath_chunk::OgfFastpathChunk;
@@ -52,8 +52,8 @@ impl OgfChunkAccess {
       | OgfUserDataChunk::CHUNK_ID
       | OgfFastpathChunk::CHUNK_ID
       | OgfLodsChunk::CHUNK_ID
-      | SkeletonMotionsChunk::CHUNK_ID
-      | SkeletonMotionParametersChunk::CHUNK_ID => Some(Self::Opened),
+      | SkeletonMotionBank::MOTIONS_CHUNK_ID
+      | SkeletonMotionBank::PARAMETERS_CHUNK_ID => Some(Self::Opened),
       _ => None,
     }
   }

@@ -9,7 +9,6 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-log = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 xrf-math = { workspace = true }
@@ -23,11 +22,11 @@ criterion = { workspace = true }
 xrf-testing = { workspace = true }
 
 [[bench]]
-name = "motions"
+name = "bank"
 harness = false
 
 [[bench]]
-name = "parameters"
+name = "motions"
 harness = false
 
 [[bench]]

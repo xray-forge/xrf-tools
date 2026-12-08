@@ -1,5 +1,6 @@
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::{OgfFile, OgfGeometry, OgfModelType, OgfSlideWindow, OgfVertex, OgfVertexData, OgfVertexLinks};
+use xrf_skeleton::SkeletonMotionBank;
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
 use crate::data::visual::geometry::visual_clusters::VisualClusters;
@@ -64,7 +65,12 @@ impl VisualPacker {
         .map(|it| it.motion_refs.clone())
         .unwrap_or_default(),
       // Names come from the motion definitions; a payload's own label is not what the engine resolves.
-      embedded_motions: file.get_motion_names().into_iter().map(String::from).collect(),
+      embedded_motions: file
+        .motions
+        .iter()
+        .flat_map(SkeletonMotionBank::list_motion_names)
+        .map(String::from)
+        .collect(),
       buffer_length: builder.length(),
     };
 

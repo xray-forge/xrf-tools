@@ -124,10 +124,14 @@ impl RenameMotionsCommand {
       output,
       "Renamed omf motions {}, {renamed_count}/{} renamed",
       format_path(path),
-      omf_file.motions.motions.len()
+      omf_file.bank.motions.len()
     );
 
-    xrf_output::verbose!(output, "Resulting motions: {}", omf_file.get_motion_names().join(","));
+    xrf_output::verbose!(
+      output,
+      "Resulting motions: {}",
+      omf_file.bank.list_motion_names().collect::<Vec<_>>().join(",")
+    );
 
     if is_dry_run {
       xrf_output::info!(
@@ -166,8 +170,8 @@ impl RenameMotionsCommand {
   /// Guard that every motion in the file has an entry in the map.
   fn assert_map_covers_all_motions(path: &Path, omf_file: &OmfFile, renames: &HashMap<String, String>) -> XrfResult {
     let uncovered: Vec<&str> = omf_file
-      .get_motion_names()
-      .into_iter()
+      .bank
+      .list_motion_names()
       .filter(|it| !renames.contains_key(*it))
       .collect();
 

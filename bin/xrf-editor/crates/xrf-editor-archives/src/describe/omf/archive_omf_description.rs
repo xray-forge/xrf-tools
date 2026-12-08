@@ -1,6 +1,7 @@
 use serde::Serialize;
 use xrf_error::XrfResult;
 use xrf_omf::OmfFile;
+use xrf_skeleton::SkeletonMotionBank;
 
 use crate::describe::omf::archive_omf_bank::ArchiveOmfBank;
 use crate::describe::omf::archive_omf_motion::ArchiveOmfMotion;
@@ -26,16 +27,17 @@ impl ArchiveOmfDescription {
   /// Returns an error when the entry's bytes cannot be read, or when they are not a bank this reader can walk - a
   /// version it does not implement, or two lists that disagree about how many motions there are.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
-    let file: OmfFile = OmfFile::read_from_bytes(source.read_bytes(name)?)?;
+    let bank: SkeletonMotionBank = OmfFile::read_from_bytes(source.read_bytes(name)?)?.bank;
 
-    let motions: Vec<ArchiveOmfMotion> = file
-      .get_motions()
-      .map(|(definition, motion)| ArchiveOmfMotion::of(definition, motion, &file.parameters.parts))
+    let motions: Vec<ArchiveOmfMotion> = bank
+      .motions
+      .iter()
+      .map(|motion| ArchiveOmfMotion::of(motion, &bank.parts))
       .collect();
 
     Ok(Self {
-      bank: ArchiveOmfBank::of(&file, &motions),
-      parts: ArchiveOmfPart::of_all(&file.parameters.parts, &file.parameters.motions),
+      bank: ArchiveOmfBank::of(&bank, &motions),
+      parts: ArchiveOmfPart::of_all(&bank),
       motions,
     })
   }

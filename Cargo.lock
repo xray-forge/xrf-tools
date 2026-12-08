@@ -10289,7 +10289,6 @@ name = "xrf-skeleton"
 version = "0.1.0"
 dependencies = [
  "criterion 0.8.2",
- "log",
  "xrf-chunk",
  "xrf-error",
  "xrf-math",

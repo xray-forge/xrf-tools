@@ -1,6 +1,6 @@
 use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::XrfResult;
-use xrf_skeleton::{SkeletonMotionParametersChunk, SkeletonMotionsChunk};
+use xrf_skeleton::SkeletonMotionBank;
 
 use crate::chunks::level::ogf_children_link_chunk::OgfChildrenLinkChunk;
 use crate::chunks::level::ogf_fastpath_chunk::OgfFastpathChunk;
@@ -44,8 +44,8 @@ impl OgfChunksProcessor {
     OgfLodsChunk::CHUNK_ID,
     OgfIkDataChunk::CHUNK_ID,
     OgfSwiDataChunk::CHUNK_ID,
-    SkeletonMotionsChunk::CHUNK_ID,
-    SkeletonMotionParametersChunk::CHUNK_ID,
+    SkeletonMotionBank::MOTIONS_CHUNK_ID,
+    SkeletonMotionBank::PARAMETERS_CHUNK_ID,
     OgfChildrenLinkChunk::CHUNK_ID,
     OgfLodDefinitionChunk::CHUNK_ID,
     OgfTreeDefinitionChunk::CHUNK_ID,

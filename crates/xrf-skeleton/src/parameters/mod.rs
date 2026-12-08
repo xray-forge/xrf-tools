@@ -10,5 +10,5 @@ mod skeleton_part;
 pub use skeleton_motion_definition::SkeletonMotionDefinition;
 pub use skeleton_motion_flag::SkeletonMotionFlag;
 pub use skeleton_motion_mark::SkeletonMotionMark;
-pub use skeleton_motion_parameters_chunk::SkeletonMotionParametersChunk;
+pub(crate) use skeleton_motion_parameters_chunk::SkeletonMotionParametersChunk;
 pub use skeleton_part::SkeletonPart;

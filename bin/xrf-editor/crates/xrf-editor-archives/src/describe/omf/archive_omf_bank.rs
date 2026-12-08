@@ -1,6 +1,5 @@
 use serde::Serialize;
-use xrf_omf::OmfFile;
-use xrf_skeleton::{SkeletonMotionDefinition, SkeletonMotionFlag};
+use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionFlag};
 
 use crate::describe::omf::archive_omf_motion::ArchiveOmfMotion;
 
@@ -29,22 +28,21 @@ pub struct ArchiveOmfBank {
 
 impl ArchiveOmfBank {
   /// The totals of a bank, taken off the motions already described so the two cannot disagree.
-  pub fn of(file: &OmfFile, motions: &[ArchiveOmfMotion]) -> Self {
+  pub fn of(bank: &SkeletonMotionBank, motions: &[ArchiveOmfMotion]) -> Self {
     let frames: u32 = motions.iter().map(|motion| motion.frames).sum();
 
     Self {
-      version: file.parameters.version,
-      carries_marks: file.parameters.version >= SkeletonMotionDefinition::MARKS_VERSION,
+      version: bank.version,
+      carries_marks: bank.version >= SkeletonMotionDefinition::MARKS_VERSION,
       motions: motions.len(),
       // Off the flag word rather than off the described target, which reads `BI_NONE` as naming nothing and so
       // cannot tell the twelve vanilla effects that target no bone from a cycle that targets no part.
-      effects: file
-        .parameters
+      effects: bank
         .motions
         .iter()
-        .filter(|definition| SkeletonMotionFlag::Fx.is_set_in(definition.flags))
+        .filter(|motion| SkeletonMotionFlag::Fx.is_set_in(motion.definition.flags))
         .count(),
-      bones: file.get_bones_count(),
+      bones: bank.get_bones_count(),
       frames,
       duration_seconds: ArchiveOmfMotion::get_duration_seconds(frames),
       diverging_labels: motions.iter().filter(|motion| motion.has_diverging_label).count(),

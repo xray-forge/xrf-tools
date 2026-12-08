@@ -1,20 +1,15 @@
-//! What a motion costs to decode, once per motion a viewer plays, a visual bakes or an object decompiles, and what a
-//! bank of them costs to read and write, once per `.omf` or skinned OGF loaded or saved.
+//! What a motion costs to decode, once per motion a viewer plays, a visual bakes or an object decompiles.
 
 use std::hint::black_box;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
-use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionsChunk};
+use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionPayload};
 
 /// Bones of the bench skeleton, a stalker's.
 const BONES: usize = 45;
 
 /// Frames of the bench motion, about the shipped banks' mean (77).
 const FRAMES: u32 = 80;
-
-/// Motions of the bench bank, between a weapon's few and `stalker_animation.omf`'s 979.
-const MOTIONS: usize = 200;
 
 /// A run's flags, as `SkeletonMotions.hpp` names them.
 const TRANSLATION_KEYS_PRESENT: u8 = 1 << 0;
@@ -33,7 +28,7 @@ fn flags(bone: usize) -> u8 {
 }
 
 /// A motion of `BONES` runs over `FRAMES` frames, its keys wandering as a recorded one's do.
-fn motion(index: usize) -> SkeletonMotion {
+fn motion() -> SkeletonMotionPayload {
   let mut keys: Vec<u8> = Vec::new();
 
   for bone in 0..BONES {
@@ -76,8 +71,8 @@ fn motion(index: usize) -> SkeletonMotion {
       .for_each(|value| keys.extend_from_slice(&value.to_le_bytes()));
   }
 
-  SkeletonMotion {
-    label: format!("motion_{index:03}"),
+  SkeletonMotionPayload {
+    label: String::from("motion"),
     count: FRAMES,
     keys,
   }
@@ -85,7 +80,7 @@ fn motion(index: usize) -> SkeletonMotion {
 
 fn bench_motion(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("motion");
-  let motion: SkeletonMotion = motion(0);
+  let motion: SkeletonMotionPayload = motion();
   let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(BONES).expect("decodes");
 
   assert_eq!(bones.len(), BONES);
@@ -100,42 +95,9 @@ fn bench_motion(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn bench_motions_chunk(criterion: &mut Criterion) {
-  let mut group = criterion.benchmark_group("motions_chunk");
-  let chunk: SkeletonMotionsChunk = SkeletonMotionsChunk {
-    motions: (0..MOTIONS).map(motion).collect(),
-  };
-  let mut writer: ChunkWriter = ChunkWriter::new();
-
-  chunk.write(&mut writer).expect("writes");
-
-  let bytes: Vec<u8> = writer.into_bytes();
-  let read = || {
-    SkeletonMotionsChunk::read(&mut ChunkReader::<InMemoryChunkDataSource>::from_bytes(&bytes).expect("opens"))
-      .expect("reads")
-  };
-
-  assert_eq!(read().motions, chunk.motions);
-
-  group.throughput(Throughput::Bytes(bytes.len() as u64));
-  group.bench_function("read", |bencher| {
-    bencher.iter(|| black_box(read()));
-  });
-  group.bench_function("write", |bencher| {
-    bencher.iter(|| {
-      let mut writer: ChunkWriter = ChunkWriter::new();
-
-      black_box(&chunk).write(&mut writer).expect("writes");
-      black_box(writer.into_bytes())
-    });
-  });
-
-  group.finish();
-}
-
 criterion_group! {
   name = benches;
   config = Criterion::default().sample_size(20);
-  targets = bench_motion, bench_motions_chunk
+  targets = bench_motion
 }
 criterion_main!(benches);

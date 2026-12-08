@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::{XrfError, XrfResult};
 use xrf_ogf::{OgfBone, OgfBoneIkData, OgfBonesChunk, OgfFile, OgfIkDataChunk, OgfSkeleton, OgfUserDataChunk};
 use xrf_omf::OmfFile;
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonPart};
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonPart};
 use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::animation::animated_skeleton::AnimatedSkeleton;
@@ -13,20 +13,16 @@ use crate::pack::visual::motion::visual_motion_baker::VisualMotionBaker;
 use crate::pack::visual::motion::visual_motion_pose::VisualMotionPose;
 use crate::resolve::visual_dependencies::VisualDependencies;
 
-/// What reads one motion onto a skeleton, given its bones and their binds, and the motion's partition, definition and
-/// keys.
-type MotionReader<T> =
-  fn(&[OgfBone], &[OgfBoneIkData], &[SkeletonPart], &SkeletonMotionDefinition, &SkeletonMotion) -> XrfResult<T>;
+/// What reads one motion onto a skeleton, given its bones and their binds, and the motion with its bank's partitions.
+type MotionReader<T> = fn(&[OgfBone], &[OgfBoneIkData], &[SkeletonPart], &SkeletonMotion) -> XrfResult<T>;
 
 /// What posing a visual needs from its file, read once so a motion costs no re-read: its bones with their binds, and the
 /// motions it carries itself. Motions it references are read from the animation files its dependencies located.
 pub struct VisualMotions {
   pub bones: Vec<OgfBone>,
   pub binds: Vec<OgfBoneIkData>,
-  /// Partitions of the motions this file embeds, empty when it animates only from referenced omf files.
-  pub embedded_parts: Vec<SkeletonPart>,
-  /// Motions the file carries itself, each definition with the key payload at its own ordinal.
-  pub embedded_motions: Vec<(SkeletonMotionDefinition, SkeletonMotion)>,
+  /// The motions the file carries itself, none when it animates only from referenced omf files.
+  pub embedded: Option<SkeletonMotionBank>,
   /// Ini text the visual carries for its owner (`LL_UserData`).
   pub user_data: Option<String>,
 }
@@ -34,30 +30,22 @@ pub struct VisualMotions {
 impl VisualMotions {
   /// What a visual offers for posing, or nothing when it carries no bind pose to pose from.
   pub fn of(file: &OgfFile) -> Option<Self> {
-    Self::assemble(
-      (file.bones.as_ref()?, file.ik_data.as_ref()?),
-      (file.get_motions(), file.motion_parameters.as_ref()),
-    )
-    .map(|motions| motions.with_user_data(file.user_data.as_ref()))
+    Self::assemble(file.bones.as_ref()?, file.ik_data.as_ref()?, file.motions.as_ref())
+      .map(|motions| motions.with_user_data(file.user_data.as_ref()))
   }
 
   /// What a visual's skeleton chunks offer for posing, read without its meshes; nothing without a bind pose.
   pub fn of_skeleton(skeleton: &OgfSkeleton) -> Option<Self> {
     Self::assemble(
-      (skeleton.bones.as_ref()?, skeleton.ik_data.as_ref()?),
-      (skeleton.get_motions(), skeleton.motion_parameters.as_ref()),
+      skeleton.bones.as_ref()?,
+      skeleton.ik_data.as_ref()?,
+      skeleton.motions.as_ref(),
     )
     .map(|motions| motions.with_user_data(skeleton.user_data.as_ref()))
   }
 
-  /// Bones paired with their binds, and the embedded motions with their partitions; nothing when they do not pair.
-  fn assemble<'a>(
-    (bones, binds): (&OgfBonesChunk, &OgfIkDataChunk),
-    (motions, parameters): (
-      impl Iterator<Item = (&'a SkeletonMotionDefinition, &'a SkeletonMotion)>,
-      Option<&SkeletonMotionParametersChunk>,
-    ),
-  ) -> Option<Self> {
+  /// Bones paired with their binds, and the embedded motions; nothing when the bones and binds do not pair.
+  fn assemble(bones: &OgfBonesChunk, binds: &OgfIkDataChunk, embedded: Option<&SkeletonMotionBank>) -> Option<Self> {
     if bones.bones.len() != binds.bones.len() {
       return None;
     }
@@ -65,10 +53,7 @@ impl VisualMotions {
     Some(Self {
       bones: bones.bones.clone(),
       binds: binds.bones.clone(),
-      embedded_motions: motions
-        .map(|(definition, motion)| (definition.clone(), motion.clone()))
-        .collect(),
-      embedded_parts: parameters.map(|it| it.parts.clone()).unwrap_or_default(),
+      embedded: embedded.cloned(),
       user_data: None,
     })
   }
@@ -116,11 +101,11 @@ impl VisualMotions {
   ///
   /// Returns an error when the bind records do not pair with the bones.
   pub fn read_skeleton(&self, search: &XraySearch, dependencies: &VisualDependencies) -> XrfResult<AnimatedSkeleton> {
-    let embedded: Option<AnimationLibrary> = (!self.embedded_motions.is_empty()).then(|| {
-      let (definitions, motions) = self.embedded_motions.iter().cloned().unzip();
-
-      AnimationLibrary::new(self.embedded_parts.clone(), definitions, motions)
-    });
+    let embedded: Option<AnimationLibrary> = self
+      .embedded
+      .as_ref()
+      .filter(|bank| !bank.motions.is_empty())
+      .map(|bank| AnimationLibrary::new(bank.clone()));
     let referenced = dependencies
       .motions
       .iter()
@@ -140,9 +125,10 @@ impl VisualMotions {
   /// Every motion name the visual can play, embedded ones first then each referenced file's.
   pub fn list_names(&self, search: &XraySearch, dependencies: &VisualDependencies) -> Vec<String> {
     let mut names: Vec<String> = self
-      .embedded_motions
+      .embedded
       .iter()
-      .map(|(definition, _)| definition.name.clone())
+      .flat_map(SkeletonMotionBank::list_motion_names)
+      .map(String::from)
       .collect();
 
     for dependency in &dependencies.motions {
@@ -151,7 +137,7 @@ impl VisualMotions {
           continue;
         };
 
-        for name in omf.get_motion_names() {
+        for name in omf.bank.list_motion_names() {
           if !names.iter().any(|it| it == name) {
             names.push(String::from(name));
           }
@@ -171,12 +157,10 @@ impl VisualMotions {
     (name, verb): (&str, &str),
     read: MotionReader<T>,
   ) -> XrfResult<T> {
-    if let Some((definition, motion)) = self
-      .embedded_motions
-      .iter()
-      .find(|(definition, _)| definition.name == name)
+    if let Some(bank) = &self.embedded
+      && let Some(motion) = bank.find_motion(name)
     {
-      return read(&self.bones, &self.binds, &self.embedded_parts, definition, motion)
+      return read(&self.bones, &self.binds, &bank.parts, motion)
         .map_err(|error| XrfError::invalid(format!("Failed to {verb} embedded motion '{name}': {error}")));
     }
 
@@ -190,8 +174,8 @@ impl VisualMotions {
           continue;
         };
 
-        if let Some((definition, motion)) = omf.get_motion_by_name(name) {
-          return read(&self.bones, &self.binds, &omf.parameters.parts, definition, motion)
+        if let Some(motion) = omf.bank.find_motion(name) {
+          return read(&self.bones, &self.binds, &omf.bank.parts, motion)
             .map_err(|error| XrfError::invalid(format!("Failed to {verb} motion '{name}': {error}")));
         }
       }

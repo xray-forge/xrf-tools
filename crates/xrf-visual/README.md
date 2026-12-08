@@ -93,11 +93,11 @@ fn main() -> xrf_error::XrfResult {
 
 ## Animation
 
-`VisualMotionBaker::bake` takes the skeleton's bones, their bind data, its partitions, and a paired motion definition
-and payload. It returns every frame as model-space bone transforms in renderer space, `VisualTransform::FLOATS` floats
+`VisualMotionBaker::bake` takes the skeleton's bones, their bind data, its partitions, and one `SkeletonMotion`, a
+definition paired with its payload. It returns every frame as model-space bone transforms in renderer space, `VisualTransform::FLOATS` floats
 each. `VisualMotionBaker::describe` reports the frame count, duration and animated bones without posing a frame.
 
-- Pair motions through the OGF and OMF `get_motions` and `get_motion_by_name` APIs, not their payload labels.
+- Find motions through a `SkeletonMotionBank` (`find_motion`), which pairs them by ordinal, not by payload label.
 - Each key run is matched to a bone by name, as the engine does. Bones no motion drives keep their bind transforms.
 - The frame count is what the decoded keys hold, not the motion's declared count.
 - Baking fails when the bind records do not match the bones, or the key payload does not match the partitions.

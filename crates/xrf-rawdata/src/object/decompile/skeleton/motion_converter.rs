@@ -3,7 +3,7 @@ use xrf_editable_object::{EditableBoneMotion, EditableBonePart, EditableMotion};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Quaternion, Vector3d};
 use xrf_ogf::OgfFile;
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk};
+use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
 
 use crate::object::decompile::skeleton::converted_motions::ConvertedMotions;
 
@@ -16,7 +16,7 @@ pub(crate) struct MotionConverter;
 
 impl MotionConverter {
   /// `SAMPLE_FPS`, the rate every OGF motion is sampled at.
-  const FPS: f32 = SkeletonMotion::SAMPLE_FPS;
+  const FPS: f32 = SkeletonMotionPayload::SAMPLE_FPS;
 
   /// The OGF's own motions, none where it stores none.
   ///
@@ -26,27 +26,24 @@ impl MotionConverter {
   /// skeleton lacks or two parts name one bone, or a motion's keys do not decode for the skeleton's bones at its
   /// declared length or one key more.
   pub(crate) fn convert(file: &OgfFile, bone_names: &[String]) -> XrfResult<Option<ConvertedMotions>> {
-    let Some(motions) = file.motions.as_ref().filter(|chunk| !chunk.motions.is_empty()) else {
+    let Some(bank) = file.motions.as_ref().filter(|bank| !bank.motions.is_empty()) else {
       return Ok(None);
     };
-    let parameters: &SkeletonMotionParametersChunk = file
-      .motion_parameters
-      .as_ref()
-      .ok_or_else(|| XrfError::invalid("An OGF keeps motions but no parameters saying how they play"))?;
-    let bone_of_run: Vec<usize> = Self::bone_of_run(parameters, bone_names)?;
+    let bone_of_run: Vec<usize> = Self::bone_of_run(&bank.parts, bone_names)?;
     let mut is_lengthened: bool = false;
-    let mut converted: Vec<EditableMotion> = Vec::with_capacity(motions.motions.len());
+    let mut converted: Vec<EditableMotion> = Vec::with_capacity(bank.motions.len());
 
-    for (index, motion) in motions.motions.iter().enumerate() {
-      let definition: Option<&SkeletonMotionDefinition> = parameters
+    for (index, motion) in bank.motions.iter().enumerate() {
+      let definition: Option<&SkeletonMotionDefinition> = bank
         .motions
         .iter()
+        .map(|motion| &motion.definition)
         .find(|definition| usize::from(definition.motion) == index);
-      let (runs, frames): (Vec<SkeletonBoneMotion>, u32) = Self::decode_runs(motion, bone_names.len())?;
+      let (runs, frames): (Vec<SkeletonBoneMotion>, u32) = Self::decode_runs(&motion.payload, bone_names.len())?;
 
-      is_lengthened |= frames != motion.count;
+      is_lengthened |= frames != motion.payload.count;
       converted.push(Self::convert_motion(
-        motion,
+        &motion.payload,
         &runs,
         frames,
         definition,
@@ -57,7 +54,7 @@ impl MotionConverter {
 
     Ok(Some(ConvertedMotions {
       motions: converted,
-      parts: parameters
+      parts: bank
         .parts
         .iter()
         .map(|part| EditableBonePart {
@@ -75,14 +72,11 @@ impl MotionConverter {
   ///
   /// Returns an error when a part names a bone the skeleton lacks, or the parts name one bone twice, whose second run
   /// would overwrite the first and leave a bone unanimated, as `MotionExport::parts` refuses on export.
-  pub(crate) fn bone_of_run(
-    parameters: &SkeletonMotionParametersChunk,
-    bone_names: &[String],
-  ) -> XrfResult<Vec<usize>> {
+  pub(crate) fn bone_of_run(parts: &[SkeletonPart], bone_names: &[String]) -> XrfResult<Vec<usize>> {
     let mut bone_of_run: Vec<usize> = (0..bone_names.len()).collect();
     let mut is_named: Vec<bool> = vec![false; bone_names.len()];
 
-    for (name, run) in parameters.parts.iter().flat_map(|part| &part.bones) {
+    for (name, run) in parts.iter().flat_map(|part| &part.bones) {
       let bone: usize = bone_names
         .iter()
         .position(|it| it.eq_ignore_ascii_case(name))
@@ -111,7 +105,7 @@ impl MotionConverter {
   /// # Errors
   ///
   /// Returns the declared length's error when the keys decode at neither length.
-  fn decode_runs(motion: &SkeletonMotion, bones: usize) -> XrfResult<(Vec<SkeletonBoneMotion>, u32)> {
+  fn decode_runs(motion: &SkeletonMotionPayload, bones: usize) -> XrfResult<(Vec<SkeletonBoneMotion>, u32)> {
     let error: XrfError = match motion.decode_bone_motions(bones) {
       Ok(runs) => return Ok((runs, motion.count)),
       Err(error) => error,
@@ -119,7 +113,7 @@ impl MotionConverter {
     let Some(frames) = motion.count.checked_add(1) else {
       return Err(error);
     };
-    let lengthened: SkeletonMotion = SkeletonMotion {
+    let lengthened: SkeletonMotionPayload = SkeletonMotionPayload {
       count: frames,
       ..motion.clone()
     };
@@ -131,7 +125,7 @@ impl MotionConverter {
   }
 
   fn convert_motion(
-    motion: &SkeletonMotion,
+    motion: &SkeletonMotionPayload,
     runs: &[SkeletonBoneMotion],
     frames: u32,
     definition: Option<&SkeletonMotionDefinition>,

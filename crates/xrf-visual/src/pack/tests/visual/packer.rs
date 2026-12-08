@@ -359,13 +359,10 @@ fn labels_a_model_type_the_engine_has_no_name_for() {
 
 #[test]
 fn reports_bones_motion_refs_and_embedded_motions() {
-  let (motions, motion_parameters) = embedded_motions(&["idle", "reload"]);
-
   let file: OgfFile = OgfFile {
     bones: Some(bones(&[("wpn_body", ""), ("magazin", "wpn_body")])),
     kinematics: Some(kinematics(&["dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud_animation"])),
-    motions: Some(motions),
-    motion_parameters: Some(motion_parameters),
+    motions: Some(embedded_motions(&["idle", "reload"])),
     description: Some(Ok(description("x:\\rawdata\\objects\\wpn_ak74.object"))),
     ..skeleton(vec![static_triangle_child()])
   };

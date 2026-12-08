@@ -19,16 +19,18 @@ impl OmfMotionReport {
   /// Every motion the container holds, in its order.
   pub(crate) fn list(file: &OmfFile) -> Vec<Self> {
     file
-      .get_motions()
-      .map(|(definition, motion)| Self {
-        accrue: definition.accrue,
-        falloff: definition.falloff,
-        flags: definition.flags,
-        keyframes: motion.count,
-        label_diverges: !motion.has_label_matching(&definition.name),
-        name: definition.name.clone(),
-        power: definition.power,
-        speed: definition.speed,
+      .bank
+      .motions
+      .iter()
+      .map(|motion| Self {
+        accrue: motion.definition.accrue,
+        falloff: motion.definition.falloff,
+        flags: motion.definition.flags,
+        keyframes: motion.payload.count,
+        label_diverges: motion.has_diverging_label(),
+        name: motion.definition.name.clone(),
+        power: motion.definition.power,
+        speed: motion.definition.speed,
       })
       .collect()
   }

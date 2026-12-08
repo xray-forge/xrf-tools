@@ -3,14 +3,12 @@ use std::sync::{Arc, OnceLock};
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_omf::OmfFile;
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonPart};
+use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonPart};
 
 /// One set of motions, an animation file's or those a visual embeds, parsed once and shared by every skeleton playing
 /// them: its partitions, each motion's definition and key payload, and each payload decoded the first time it plays.
 pub struct AnimationLibrary {
-  parts: Vec<SkeletonPart>,
-  definitions: Vec<SkeletonMotionDefinition>,
-  motions: Vec<SkeletonMotion>,
+  bank: SkeletonMotionBank,
   /// Each motion's name as written, shared by every clip of it.
   labels: Vec<Arc<str>>,
   /// Each motion by its name lowercased, the first of a key winning, as `motions_value::load` keys them.
@@ -20,36 +18,25 @@ pub struct AnimationLibrary {
 }
 
 impl AnimationLibrary {
-  /// A library of `parts`, and each definition with the payload at its own ordinal, as the engine pairs them.
-  pub fn new(
-    parts: Vec<SkeletonPart>,
-    definitions: Vec<SkeletonMotionDefinition>,
-    motions: Vec<SkeletonMotion>,
-  ) -> Self {
-    let count: usize = definitions.len().min(motions.len());
-    let mut names: HashMap<String, usize> = HashMap::with_capacity(count);
+  /// A library of a bank's motions.
+  pub fn new(bank: SkeletonMotionBank) -> Self {
+    let mut names: HashMap<String, usize> = HashMap::with_capacity(bank.motions.len());
 
-    for (index, definition) in definitions.iter().take(count).enumerate() {
-      names.entry(definition.name.to_lowercase()).or_insert(index);
+    for (index, name) in bank.list_motion_names().enumerate() {
+      names.entry(name.to_lowercase()).or_insert(index);
     }
 
     Self {
-      parts,
-      labels: definitions
-        .iter()
-        .take(count)
-        .map(|definition| Arc::from(definition.name.as_str()))
-        .collect(),
-      definitions,
-      motions,
+      labels: bank.list_motion_names().map(Arc::from).collect(),
+      decoded: bank.motions.iter().map(|_| OnceLock::new()).collect(),
       names,
-      decoded: (0..count).map(|_| OnceLock::new()).collect(),
+      bank,
     }
   }
 
   /// An animation file's motions.
   pub fn of_omf(file: OmfFile) -> Self {
-    Self::new(file.parameters.parts, file.parameters.motions, file.motions.motions)
+    Self::new(file.bank)
   }
 
   /// Parses an animation file's bytes into its motions.
@@ -63,7 +50,7 @@ impl AnimationLibrary {
 
   /// The partitions its motions play on.
   pub fn get_parts(&self) -> &[SkeletonPart] {
-    &self.parts
+    &self.bank.parts
   }
 
   /// How many motions it holds.
@@ -84,12 +71,12 @@ impl AnimationLibrary {
 
   /// The name and definition of the motion at `index`.
   pub(crate) fn get_definition(&self, index: usize) -> (&Arc<str>, &SkeletonMotionDefinition) {
-    (&self.labels[index], &self.definitions[index])
+    (&self.labels[index], &self.bank.motions[index].definition)
   }
 
   /// The frames the motion at `index` declares.
   pub(crate) fn get_frames(&self, index: usize) -> u32 {
-    self.motions[index].count
+    self.bank.motions[index].payload.count
   }
 
   /// The motion at `index` decoded, one run per partition bone, decoded once; `None`, logged once, where its payload
@@ -97,10 +84,11 @@ impl AnimationLibrary {
   pub(crate) fn decode(&self, index: usize) -> Option<Arc<[SkeletonBoneMotion]>> {
     self.decoded[index]
       .get_or_init(|| {
-        self.motions[index]
-          .decode_bone_motions(SkeletonPart::count_bones(&self.parts))
+        self.bank.motions[index]
+          .payload
+          .decode_bone_motions(self.bank.get_bones_count())
           .inspect_err(|error| {
-            log::warn!("Motion '{}' cannot be played: {error}", self.definitions[index].name);
+            log::warn!("Motion '{}' cannot be played: {error}", self.labels[index]);
           })
           .ok()
           .map(Arc::from)

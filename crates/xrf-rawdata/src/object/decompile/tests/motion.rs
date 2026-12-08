@@ -1,5 +1,5 @@
 use xrf_math::{Affine3d, Quaternion};
-use xrf_skeleton::{SkeletonMotionParametersChunk, SkeletonPart};
+use xrf_skeleton::SkeletonPart;
 
 use crate::object::decompile::skeleton::motion_converter::MotionConverter;
 
@@ -53,17 +53,13 @@ fn refuses_two_parts_naming_one_bone() {
     name: String::from(name),
     bones: bones.iter().map(|(bone, run)| (String::from(*bone), *run)).collect(),
   };
-  let parameters = SkeletonMotionParametersChunk {
-    version: SkeletonMotionParametersChunk::MAXIMUM_VERSION,
-    parts: vec![
-      part("torso", &[("root", 0), ("spine", 1)]),
-      part("legs", &[("Spine", 2)]),
-    ],
-    motions: Vec::new(),
-  };
+  let parts: Vec<SkeletonPart> = vec![
+    part("torso", &[("root", 0), ("spine", 1)]),
+    part("legs", &[("Spine", 2)]),
+  ];
   let bone_names: Vec<String> = ["root", "spine", "leg"].map(String::from).to_vec();
 
-  let error = MotionConverter::bone_of_run(&parameters, &bone_names).expect_err("a bone named twice");
+  let error = MotionConverter::bone_of_run(&parts, &bone_names).expect_err("a bone named twice");
 
   assert!(error.to_string().contains("'Spine'"), "{error}");
 }

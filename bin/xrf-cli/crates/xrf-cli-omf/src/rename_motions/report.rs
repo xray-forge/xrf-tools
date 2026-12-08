@@ -19,7 +19,7 @@ impl OmfRenameMotionsReport {
     Self {
       destination: xrf_fs::format_portable_path(destination),
       is_dry_run,
-      motions: file.get_motion_names().into_iter().map(String::from).collect(),
+      motions: file.bank.list_motion_names().map(String::from).collect(),
       renamed,
       source: xrf_fs::format_portable_path(source),
     }

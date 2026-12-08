@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonPart};
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionFlag, SkeletonMotionPayload, SkeletonPart};
 
 use crate::describe::omf::archive_omf_blend::ArchiveOmfBlend;
 use crate::describe::omf::archive_omf_mark::ArchiveOmfMark;
@@ -33,14 +33,15 @@ pub struct ArchiveOmfMotion {
 
 impl ArchiveOmfMotion {
   /// One motion, read against the partition of the bank it belongs to.
-  pub fn of(definition: &SkeletonMotionDefinition, motion: &SkeletonMotion, parts: &[SkeletonPart]) -> Self {
+  pub fn of(motion: &SkeletonMotion, parts: &[SkeletonPart]) -> Self {
+    let definition = &motion.definition;
     let is_fx: bool = SkeletonMotionFlag::Fx.is_set_in(definition.flags);
     let speed: ArchiveOmfQuantized = ArchiveOmfQuantized::of(definition.speed);
-    let duration_seconds: f32 = motion.get_duration_seconds();
+    let duration_seconds: f32 = motion.payload.get_duration_seconds();
 
     Self {
       name: definition.name.clone(),
-      frames: motion.count,
+      frames: motion.payload.count,
       duration_seconds,
       // `CKinematicsAnimated::LL_MotionTime` divides the span by the speed it reads, so a bank declaring zero has no
       // playback time rather than an infinite one.
@@ -52,19 +53,19 @@ impl ArchiveOmfMotion {
       flags: SkeletonMotionFlag::set_in(definition.flags),
       unnamed_flags: SkeletonMotionFlag::unnamed_in(definition.flags),
       marks: definition.marks.iter().map(ArchiveOmfMark::of).collect(),
-      has_diverging_label: !motion.has_label_matching(&definition.name),
+      has_diverging_label: motion.has_diverging_label(),
     }
   }
 
   /// The seconds a motion's frames span, for a caller totalling a bank without joining its two lists again.
   pub fn get_duration_seconds(frames: u32) -> f32 {
-    frames as f32 / SkeletonMotion::SAMPLE_FPS
+    frames as f32 / SkeletonMotionPayload::SAMPLE_FPS
   }
 }
 
 #[cfg(test)]
 mod tests {
-  use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionMark};
+  use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionMark, SkeletonMotionPayload};
 
   use super::ArchiveOmfMotion;
   use crate::describe::omf::archive_omf_mark_interval::ArchiveOmfMarkInterval;
@@ -84,17 +85,20 @@ mod tests {
     }
   }
 
-  fn payload(label: &str, count: u32) -> SkeletonMotion {
+  fn skeleton_motion(definition: SkeletonMotionDefinition, label: &str, count: u32) -> SkeletonMotion {
     SkeletonMotion {
-      label: String::from(label),
-      count,
-      keys: Vec::new(),
+      definition,
+      payload: SkeletonMotionPayload {
+        label: String::from(label),
+        count,
+        keys: Vec::new(),
+      },
     }
   }
 
   #[test]
   fn a_motion_takes_its_frames_from_the_payload_and_its_name_from_the_definition() {
-    let motion: ArchiveOmfMotion = ArchiveOmfMotion::of(&definition(0, 1.0), &payload("stale", 45), &[]);
+    let motion: ArchiveOmfMotion = ArchiveOmfMotion::of(&skeleton_motion(definition(0, 1.0), "stale", 45), &[]);
 
     assert_eq!(motion.name, "idle");
     assert_eq!(motion.frames, 45);
@@ -104,7 +108,7 @@ mod tests {
 
   #[test]
   fn playback_time_is_the_span_divided_by_the_speed_the_engine_reads() {
-    let motion: ArchiveOmfMotion = ArchiveOmfMotion::of(&definition(0, 2.0), &payload("idle", 60), &[]);
+    let motion: ArchiveOmfMotion = ArchiveOmfMotion::of(&skeleton_motion(definition(0, 2.0), "idle", 60), &[]);
 
     assert_eq!(motion.duration_seconds, 2.0);
     assert!(
@@ -116,7 +120,7 @@ mod tests {
 
   #[test]
   fn a_motion_the_engine_reads_no_speed_for_has_no_playback_time() {
-    let motion: ArchiveOmfMotion = ArchiveOmfMotion::of(&definition(0, 0.0), &payload("idle", 60), &[]);
+    let motion: ArchiveOmfMotion = ArchiveOmfMotion::of(&skeleton_motion(definition(0, 0.0), "idle", 60), &[]);
 
     assert_eq!(motion.playback_seconds, None);
   }
@@ -128,7 +132,7 @@ mod tests {
     fx.bone_or_part = 0;
 
     assert_eq!(
-      ArchiveOmfMotion::of(&fx, &payload("idle", 1), &[]).target,
+      ArchiveOmfMotion::of(&skeleton_motion(fx, "idle", 1), &[]).target,
       ArchiveOmfTarget::Bone { index: 0, name: None }
     );
 
@@ -137,14 +141,15 @@ mod tests {
     cycle.bone_or_part = 0;
 
     assert_eq!(
-      ArchiveOmfMotion::of(&cycle, &payload("idle", 1), &[]).target,
+      ArchiveOmfMotion::of(&skeleton_motion(cycle, "idle", 1), &[]).target,
       ArchiveOmfTarget::Part { index: 0, name: None }
     );
   }
 
   #[test]
   fn only_the_bits_a_definition_carries_are_named() {
-    let motion: ArchiveOmfMotion = ArchiveOmfMotion::of(&definition(0b1_0000_0010, 1.0), &payload("idle", 1), &[]);
+    let motion: ArchiveOmfMotion =
+      ArchiveOmfMotion::of(&skeleton_motion(definition(0b1_0000_0010, 1.0), "idle", 1), &[]);
 
     assert_eq!(motion.flags, vec![String::from("esmStopAtEnd")]);
     assert_eq!(motion.unnamed_flags, 0b1_0000_0000);
@@ -160,7 +165,7 @@ mod tests {
       intervals: vec![(0.1, 0.2)],
     }];
 
-    let motion: ArchiveOmfMotion = ArchiveOmfMotion::of(&definition, &payload("idle", 1), &[]);
+    let motion: ArchiveOmfMotion = ArchiveOmfMotion::of(&skeleton_motion(definition, "idle", 1), &[]);
 
     assert_eq!(motion.marks.len(), 1);
     assert_eq!(motion.marks[0].name, "Left foot");

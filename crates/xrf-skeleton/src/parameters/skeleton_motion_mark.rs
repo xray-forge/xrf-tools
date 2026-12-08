@@ -1,7 +1,7 @@
 use xrf_chunk::{
   ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite,
 };
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SkeletonMotionMark {
@@ -16,7 +16,7 @@ impl SkeletonMotionMark {
   pub const MIN_SERIALIZED_SIZE: u64 = 1 + 4;
 
   /// One interval is a pair of floats.
-  pub const MIN_INTERVAL_SIZE: u64 = 4 + 4;
+  const MIN_INTERVAL_SIZE: u64 = 4 + 4;
 }
 
 impl ChunkReadWrite for SkeletonMotionMark {
@@ -30,8 +30,6 @@ impl ChunkReadWrite for SkeletonMotionMark {
     for _ in 0..count {
       intervals.push((reader.read_f32()?, reader.read_f32()?));
     }
-
-    XrfError::ensure_length(&intervals, count as usize, "Skeleton motion mark intervals")?;
 
     Ok(Self {
       name: name.value,

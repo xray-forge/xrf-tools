@@ -2,17 +2,16 @@ use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
+use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk};
+use xrf_skeleton::SkeletonMotionBank;
 
-/// One motion bank, the two chunks `motions_value::load` reads for a skinned visual's `motions` reference
-/// (`xrCore/Animation/SkeletonMotions.cpp`).
+/// One motion bank on disk, the `.omf` file `motions_value::load` reads for a skinned visual's `motions` reference
+/// (`xrCore/Animation/SkeletonMotions.cpp`): the bank's two chunks and nothing else.
 #[derive(Debug)]
 pub struct OmfFile {
-  pub parameters: SkeletonMotionParametersChunk,
-  pub motions: SkeletonMotionsChunk,
+  pub bank: SkeletonMotionBank,
 }
 
 impl OmfFile {
@@ -47,28 +46,12 @@ impl OmfFile {
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
     XrfError::ensure_equal(chunks.len(), 2, "OMF chunks")?;
 
-    let parameters: SkeletonMotionParametersChunk =
-      ChunkReader::find_required_by_id(chunks, SkeletonMotionParametersChunk::CHUNK_ID)?
-        .read_xr()
-        .map_err(|error| XrfError::invalid(format!("Failed to read OMF parameters: {error}")))?;
-
-    let motions: SkeletonMotionsChunk = ChunkReader::find_required_by_id(chunks, SkeletonMotionsChunk::CHUNK_ID)?
-      .read_xr()
-      .map_err(|error| XrfError::invalid(format!("Failed to read OMF motions: {error}")))?;
-
-    if parameters.motions.len() != motions.motions.len() {
-      return Err(XrfError::invalid(format!(
-        "Unexpected data stored in OMF file, count of motions and motions definitions mismatch: {} got, {} expected",
-        parameters.motions.len(),
-        motions.motions.len()
-      )));
-    }
-
-    Ok(Self { parameters, motions })
+    Ok(Self {
+      bank: SkeletonMotionBank::read_from_chunks(chunks)
+        .map_err(|error| XrfError::invalid(format!("Failed to read OMF motions: {error}")))?,
+    })
   }
-}
 
-impl OmfFile {
   /// Write omf file data into provided path.
   pub fn write_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
     let mut bytes: Vec<u8> = Vec::new();
@@ -80,61 +63,7 @@ impl OmfFile {
 
   /// Write omf file data into the writer.
   pub fn write_to(&self, writer: &mut dyn Write) -> XrfResult {
-    if self.parameters.motions.len() != self.motions.motions.len() {
-      return Err(XrfError::invalid(format!(
-        "Cannot write OMF file, count of motions and motions definitions mismatch: {} definitions, {} motions",
-        self.parameters.motions.len(),
-        self.motions.motions.len()
-      )));
-    }
-
-    let mut motions_writer: ChunkWriter = ChunkWriter::new();
-    motions_writer.write_xr(&self.motions)?;
-    motions_writer.flush_chunk_into(writer, SkeletonMotionsChunk::CHUNK_ID)?;
-
-    let mut parameters_writer: ChunkWriter = ChunkWriter::new();
-    parameters_writer.write_xr(&self.parameters)?;
-    parameters_writer.flush_chunk_into(writer, SkeletonMotionParametersChunk::CHUNK_ID)?;
-
-    Ok(())
-  }
-}
-
-impl OmfFile {
-  /// List names of motions stored in the file, as used for engine lookups.
-  pub fn get_motion_names(&self) -> Vec<&str> {
-    self.parameters.motions.iter().map(|it| it.name.as_str()).collect()
-  }
-
-  /// Motions as the engine resolves them: each definition with the key payload at its own ordinal.
-  pub fn get_motions(&self) -> impl Iterator<Item = (&SkeletonMotionDefinition, &SkeletonMotion)> {
-    self.parameters.motions.iter().zip(self.motions.motions.iter())
-  }
-
-  /// The motion a name resolves to, with the payload at its ordinal.
-  pub fn get_motion_by_name(&self, name: &str) -> Option<(&SkeletonMotionDefinition, &SkeletonMotion)> {
-    self.get_motions().find(|(definition, _)| definition.name == name)
-  }
-
-  /// Count of payloads whose preserved label no longer matches the name of the motion it carries.
-  pub fn get_diverging_labels_count(&self) -> usize {
-    self
-      .get_motions()
-      .filter(|(definition, motion)| !motion.has_label_matching(&definition.name))
-      .count()
-  }
-
-  pub fn get_bones(&self) -> Vec<&str> {
-    self
-      .parameters
-      .parts
-      .iter()
-      .flat_map(|it| it.get_bones())
-      .collect::<Vec<_>>()
-  }
-
-  pub fn get_bones_count(&self) -> usize {
-    self.parameters.get_bones_count()
+    self.bank.write_to(writer)
   }
 }
 
@@ -147,37 +76,32 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_fs::StagingFaults;
   use xrf_skeleton::{
-    SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,
+    SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart,
   };
   use xrf_testing::{FileSlice, GeneratedResources, RefusedPublication};
 
   use crate::omf_file::OmfFile;
 
   fn new_mock(version: u16) -> OmfFile {
+    let motion = |label: &str, count: u32, keys: Vec<u8>| SkeletonMotion {
+      definition: SkeletonMotionDefinition::new_mock(Vec::new()),
+      payload: SkeletonMotionPayload {
+        label: String::from(label),
+        count,
+        keys,
+      },
+    };
+
     OmfFile {
-      parameters: SkeletonMotionParametersChunk {
+      bank: SkeletonMotionBank {
         version,
         parts: vec![SkeletonPart {
           name: String::from("default"),
           bones: vec![(String::from("bip01"), 0)],
         }],
         motions: vec![
-          SkeletonMotionDefinition::new_mock(Vec::new()),
-          SkeletonMotionDefinition::new_mock(Vec::new()),
-        ],
-      },
-      motions: SkeletonMotionsChunk {
-        motions: vec![
-          SkeletonMotion {
-            label: String::from("ak74_draw"),
-            count: 2,
-            keys: vec![1, 9, 8, 7],
-          },
-          SkeletonMotion {
-            label: String::from("ak74_idle"),
-            count: 4,
-            keys: vec![0, 1, 2],
-          },
+          motion("ak74_draw", 2, vec![1, 9, 8, 7]),
+          motion("ak74_idle", 4, vec![0, 1, 2]),
         ],
       },
     }
@@ -192,12 +116,8 @@ mod tests {
 
     let file: FileSlice = GeneratedResources::open_slice(&filename)?;
     let chunks: Vec<ChunkReader> = ChunkReader::from_slice(file)?.read_children()?;
-    let read: OmfFile = OmfFile::read_from_chunks(&chunks)?;
 
-    assert_eq!(read.parameters.version, original.parameters.version);
-    assert_eq!(read.parameters.parts, original.parameters.parts);
-    assert_eq!(read.parameters.motions, original.parameters.motions);
-    assert_eq!(read.motions.motions, original.motions.motions);
+    assert_eq!(OmfFile::read_from_chunks(&chunks)?.bank, original.bank);
 
     Ok(())
   }
@@ -217,18 +137,6 @@ mod tests {
   }
 
   #[test]
-  fn test_write_rejects_motions_count_mismatch() {
-    let mut file: OmfFile = new_mock(4);
-
-    file.motions.motions.pop();
-
-    assert!(
-      file.write_to(&mut Vec::new()).is_err(),
-      "Expect write to reject mismatched motions and definitions counts"
-    );
-  }
-
-  #[test]
   fn test_read_rejects_unexpected_chunks_count() {
     let chunks: Vec<ChunkReader> = Vec::new();
 
@@ -240,7 +148,7 @@ mod tests {
 
   #[test]
   fn test_write_rejects_unsupported_version() {
-    let file: OmfFile = new_mock(SkeletonMotionParametersChunk::MAXIMUM_VERSION + 1);
+    let file: OmfFile = new_mock(SkeletonMotionBank::MAXIMUM_VERSION + 1);
 
     assert!(
       file.write_to(&mut Vec::new()).is_err(),
@@ -255,72 +163,7 @@ mod tests {
 
     new_mock(2).write_to(&mut bytes)?;
 
-    let read: OmfFile = OmfFile::read_from_bytes(bytes)?;
-
-    assert_eq!(read.parameters.version, 2);
-    assert_eq!(read.parameters.motions, new_mock(2).parameters.motions);
-
-    Ok(())
-  }
-
-  #[test]
-  fn test_get_motion_names_reads_the_definitions() -> XrfResult {
-    let mut file: OmfFile = new_mock(4);
-
-    file.parameters.motions[0].name = String::from("ak74_draw");
-    file.parameters.motions[1].name = String::from("ak74_idle");
-    file.motions.motions[0].label = String::from("\u{2019}<\u{0427}");
-
-    assert_eq!(
-      file.get_motion_names(),
-      vec!["ak74_draw", "ak74_idle"],
-      "Expect names to come from the parameters chunk, whatever the payload labels hold"
-    );
-
-    Ok(())
-  }
-
-  #[test]
-  fn test_get_motions_pairs_by_ordinal_not_by_motion_id() -> XrfResult {
-    let mut file: OmfFile = new_mock(4);
-
-    file.parameters.motions[0].name = String::from("ak74_draw");
-    file.parameters.motions[1].name = String::from("ak74_idle");
-    // Ids a third-party bank actually carries: neither of these addresses a payload.
-    file.parameters.motions[0].motion = 50_992;
-    file.parameters.motions[1].motion = 57_565;
-
-    let paired: Vec<(&str, u32)> = file
-      .get_motions()
-      .map(|(definition, motion)| (definition.name.as_str(), motion.count))
-      .collect();
-
-    assert_eq!(
-      paired,
-      vec![("ak74_draw", 2), ("ak74_idle", 4)],
-      "Expect each definition to carry the payload at its own ordinal"
-    );
-
-    assert_eq!(
-      file.get_motion_by_name("ak74_idle").map(|(_, motion)| motion.count),
-      Some(4)
-    );
-    assert!(file.get_motion_by_name("ak74_missing").is_none());
-
-    Ok(())
-  }
-
-  #[test]
-  fn test_get_diverging_labels_count_ignores_case() -> XrfResult {
-    let mut file: OmfFile = new_mock(4);
-
-    file.parameters.motions[0].name = String::from("ak74_draw");
-    file.parameters.motions[1].name = String::from("ak74_idle");
-    // The engine lower-cases both sides before comparing, so this one agrees.
-    file.motions.motions[0].label = String::from("AK74_Draw");
-    file.motions.motions[1].label = String::from("ak74_idle_old");
-
-    assert_eq!(file.get_diverging_labels_count(), 1);
+    assert_eq!(OmfFile::read_from_bytes(bytes)?.bank, new_mock(2).bank);
 
     Ok(())
   }
@@ -331,17 +174,15 @@ mod tests {
     let mut original: OmfFile = new_mock(4);
 
     // Windows-1251 round-trips every byte, which is why repacking a scrambled bank is byte identical.
-    original.motions.motions[0].label = String::from("\u{2019}<\u{0427}\u{2019}\u{201A}m");
-    original.parameters.motions[0].motion = 50_992;
+    original.bank.motions[0].payload.label = String::from("\u{2019}<\u{0427}\u{2019}\u{201A}m");
+    original.bank.motions[0].definition.motion = 50_992;
 
     original.write_to_path(&GeneratedResources::path(&filename))?;
 
     let file: FileSlice = GeneratedResources::open_slice(&filename)?;
     let chunks: Vec<ChunkReader> = ChunkReader::from_slice(file)?.read_children()?;
-    let read: OmfFile = OmfFile::read_from_chunks(&chunks)?;
 
-    assert_eq!(read.motions.motions, original.motions.motions);
-    assert_eq!(read.parameters.motions[0].motion, 50_992);
+    assert_eq!(OmfFile::read_from_chunks(&chunks)?.bank, original.bank);
 
     Ok(())
   }

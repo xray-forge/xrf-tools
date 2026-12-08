@@ -13,7 +13,7 @@ impl OmfPartReport {
   /// Every part the container's parameters declare, in their order.
   pub(crate) fn list(file: &OmfFile) -> Vec<Self> {
     file
-      .parameters
+      .bank
       .parts
       .iter()
       .map(|part| Self {

@@ -19,7 +19,7 @@ impl OmfFilterMotionsReport {
     Self {
       destination: xrf_fs::format_portable_path(destination),
       is_dry_run,
-      kept: file.get_motion_names().into_iter().map(String::from).collect(),
+      kept: file.bank.list_motion_names().map(String::from).collect(),
       source: xrf_fs::format_portable_path(source),
       total,
     }

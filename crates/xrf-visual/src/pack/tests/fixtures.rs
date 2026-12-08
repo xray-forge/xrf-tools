@@ -7,8 +7,8 @@ use xrf_ogf::{
   OgfVertexData, OgfVertexLink, OgfVertexLinks,
 };
 use xrf_skeleton::{
-  SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit, SkeletonMotion,
-  SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,
+  SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit, SkeletonMotion, SkeletonMotionBank,
+  SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart,
 };
 
 pub(crate) const MODEL_TYPE_SKELETON_ANIM: u8 = 3;
@@ -105,7 +105,6 @@ pub(crate) fn visual(model_type: u8) -> OgfFile {
     user_data: None,
     lods: None,
     motions: None,
-    motion_parameters: None,
     collision_vertices: None,
     collision_indices: None,
     residue: None,
@@ -259,30 +258,19 @@ pub(crate) fn kinematics(motion_refs: &[&str]) -> OgfKinematicsChunk {
   }
 }
 
-/// The two chunks a self-animated visual embeds, which a visual carries together or not at all.
-pub(crate) fn embedded_motions(names: &[&str]) -> (SkeletonMotionsChunk, SkeletonMotionParametersChunk) {
-  (
-    SkeletonMotionsChunk {
-      motions: names
-        .iter()
-        .enumerate()
-        .map(|(ordinal, _)| SkeletonMotion {
-          label: format!("stale_label_{ordinal}"),
-          count: 0,
-          keys: vec![0],
-        })
-        .collect(),
-    },
-    SkeletonMotionParametersChunk {
-      version: 4,
-      parts: vec![SkeletonPart {
-        name: String::from("default"),
-        bones: vec![(String::from("wpn_body"), 0)],
-      }],
-      motions: names
-        .iter()
-        .enumerate()
-        .map(|(ordinal, name)| SkeletonMotionDefinition {
+/// The bank a self-animated visual embeds, its payload labels gone stale.
+pub(crate) fn embedded_motions(names: &[&str]) -> SkeletonMotionBank {
+  SkeletonMotionBank {
+    version: 4,
+    parts: vec![SkeletonPart {
+      name: String::from("default"),
+      bones: vec![(String::from("wpn_body"), 0)],
+    }],
+    motions: names
+      .iter()
+      .enumerate()
+      .map(|(ordinal, name)| SkeletonMotion {
+        definition: SkeletonMotionDefinition {
           name: String::from(*name),
           flags: 0,
           bone_or_part: 0,
@@ -292,10 +280,15 @@ pub(crate) fn embedded_motions(names: &[&str]) -> (SkeletonMotionsChunk, Skeleto
           accrue: 2.0,
           falloff: 2.0,
           marks: Vec::new(),
-        })
-        .collect(),
-    },
-  )
+        },
+        payload: SkeletonMotionPayload {
+          label: format!("stale_label_{ordinal}"),
+          count: 0,
+          keys: vec![0],
+        },
+      })
+      .collect(),
+  }
 }
 
 pub(crate) fn description(source_file: &str) -> OgfDescriptionChunk {

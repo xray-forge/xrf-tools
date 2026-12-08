@@ -43,7 +43,7 @@ let bytes: Vec<u8> = writer.flush_chunk_into_buffer(OgfHeaderChunk::CHUNK_ID)?;
 let visual: OgfFile = OgfFile::read_from_bytes(bytes)?;
 
 assert_eq!(OgfModelType::from_raw(visual.header.model_type), Some(OgfModelType::Normal));
-assert!(visual.geometry.is_none() && visual.get_motion_names().is_empty());
+assert!(visual.geometry.is_none() && visual.motions.is_none());
 # Ok(())
 # }
 ```
@@ -62,8 +62,8 @@ Only header version 4 is read; any other is `Unsupported`.
 - a skeleton's bones, physics, user data, LOD and motions;
 - the collision mesh the SDK's exporter adds, which no loader reads.
 
-`OgfSkeleton` reads only the skeleton's chunks (bones, bind records, kinematics, user data, motions and their
-parameters), leaving the meshes unparsed: what animating a visual needs, at a fraction of a whole read's cost.
+`OgfSkeleton` reads only the skeleton's chunks (bones, bind records, kinematics, user data and the embedded
+motion bank), leaving the meshes unparsed: what animating a visual needs, at a fraction of a whole read's cost.
 
 ### Kinds and geometry
 
@@ -85,13 +85,9 @@ parameters), leaving the meshes unparsed: what animating a visual needs, at a fr
 
 ## Embedded motions
 
-A self-animated visual embeds motion definitions (chunk 15) and their key payloads (chunk 14), paired by position: the
-definition at index `n` plays the payload at `n`.
-
-- Use `get_motions`, `get_motion_by_name` and `get_motion_names`. The `label` a payload carries is an authoring
-  leftover that may not match its definition's name.
-- `get_diverging_labels_count` reports how many labels disagree.
-- Payloads without definitions, definitions without payloads, or unequal counts are refused.
+A self-animated visual embeds a motion bank, its definitions (chunk 15) and key payloads (chunk 14), read into
+`motions` as one [`SkeletonMotionBank`](../xrf-skeleton/README.md#the-motion-bank) that pairs them. A visual holding
+one chunk without the other, or unequal counts, is refused.
 
 ## Patch in place
 

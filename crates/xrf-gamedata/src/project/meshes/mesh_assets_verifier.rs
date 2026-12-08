@@ -112,8 +112,8 @@ impl<'a> MeshAssetsVerifier<'a> {
     findings.extend(self.verify_mesh_material_findings(ogf, mesh_path));
     findings.extend(self.verify_mesh_geometry_findings(ogf, mesh_path, bones_count));
     findings.extend(Self::verify_motion_label_findings(
-      ogf.get_diverging_labels_count(),
-      ogf.get_motions().count(),
+      ogf.motions.as_ref().map_or(0, |bank| bank.count_diverging_labels()),
+      ogf.motions.as_ref().map_or(0, |bank| bank.motions.len()),
       mesh_path,
     ));
     findings.extend(Self::verify_mesh_residue_findings(ogf, mesh_path));
@@ -448,7 +448,7 @@ impl<'a> MeshAssetsVerifier<'a> {
     let mut findings: Vec<Finding> = Vec::new();
 
     if let Some(bones) = &ogf.bones {
-      let omf_bones: Vec<&str> = omf.get_bones();
+      let omf_bones: Vec<&str> = omf.bank.list_bone_names().collect();
 
       if bones.bones.len() != omf_bones.len() {
         findings.push(Self::new_motion_finding(
@@ -476,8 +476,8 @@ impl<'a> MeshAssetsVerifier<'a> {
     }
 
     findings.extend(Self::verify_motion_label_findings(
-      omf.get_diverging_labels_count(),
-      omf.get_motions().count(),
+      omf.bank.count_diverging_labels(),
+      omf.bank.motions.len(),
       motion_path,
     ));
 

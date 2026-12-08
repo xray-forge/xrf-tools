@@ -17,10 +17,10 @@ pub(crate) struct OmfInfoReport {
 impl OmfInfoReport {
   pub(crate) fn new(file: &OmfFile) -> Self {
     Self {
-      bones: file.parameters.get_bones_count(),
+      bones: file.bank.get_bones_count(),
       motions: OmfMotionReport::list(file),
       parts: OmfPartReport::list(file),
-      version: file.parameters.version,
+      version: file.bank.version,
     }
   }
 }

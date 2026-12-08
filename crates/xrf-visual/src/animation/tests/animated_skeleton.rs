@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonPart};
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
 
 use crate::animation::animated_skeleton::AnimatedSkeleton;
 use crate::animation::animation_clip::AnimationClip;
@@ -34,23 +34,25 @@ fn library(motions: &[(&str, u16)]) -> AnimationLibrary {
       bones: vec![(String::from("spine"), 1)],
     },
   ];
-  let definitions: Vec<SkeletonMotionDefinition> = motions
-    .iter()
-    .map(|(name, part)| SkeletonMotionDefinition {
-      bone_or_part: *part,
-      ..definition(name, 0)
-    })
-    .collect();
-  let keys: Vec<SkeletonMotion> = motions
-    .iter()
-    .map(|(name, _)| SkeletonMotion {
-      label: String::from(*name),
-      count: 1,
-      keys: [held_run(), held_run()].concat(),
-    })
-    .collect();
 
-  AnimationLibrary::new(parts, definitions, keys)
+  AnimationLibrary::new(SkeletonMotionBank {
+    version: SkeletonMotionBank::MAXIMUM_VERSION,
+    parts,
+    motions: motions
+      .iter()
+      .map(|(name, part)| SkeletonMotion {
+        definition: SkeletonMotionDefinition {
+          bone_or_part: *part,
+          ..definition(name, 0)
+        },
+        payload: SkeletonMotionPayload {
+          label: String::from(*name),
+          count: 1,
+          keys: [held_run(), held_run()].concat(),
+        },
+      })
+      .collect(),
+  })
 }
 
 fn skeleton(libraries: Vec<Arc<AnimationLibrary>>) -> AnimatedSkeleton {

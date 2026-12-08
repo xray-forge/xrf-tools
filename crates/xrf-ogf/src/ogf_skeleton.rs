@@ -1,6 +1,6 @@
 use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk};
+use xrf_skeleton::SkeletonMotionBank;
 
 use crate::chunks::skeleton::ogf_bones_chunk::OgfBonesChunk;
 use crate::chunks::skeleton::ogf_ik_data_chunk::OgfIkDataChunk;
@@ -19,8 +19,7 @@ pub struct OgfSkeleton {
   /// Ini text the visual carries for its owner (`LL_UserData`).
   pub user_data: Option<OgfUserDataChunk>,
   /// Motions stored inside the visual itself rather than referenced from an omf file.
-  pub motions: Option<SkeletonMotionsChunk>,
-  pub motion_parameters: Option<SkeletonMotionParametersChunk>,
+  pub motions: Option<SkeletonMotionBank>,
 }
 
 impl OgfSkeleton {
@@ -54,18 +53,8 @@ impl OgfSkeleton {
       (Some(bones), Some(mut it)) => Some(OgfIkDataChunk::read(&mut it, bones.bones.len())?),
       _ => None,
     };
-    let motions: Option<SkeletonMotionsChunk> =
-      match ChunkReader::find_optional_by_id(chunks, SkeletonMotionsChunk::CHUNK_ID) {
-        Some(mut it) => Some(it.read_xr()?),
-        None => None,
-      };
-    let motion_parameters: Option<SkeletonMotionParametersChunk> =
-      match ChunkReader::find_optional_by_id(chunks, SkeletonMotionParametersChunk::CHUNK_ID) {
-        Some(mut it) => Some(it.read_xr()?),
-        None => None,
-      };
-
-    Self::assert_motions_are_paired(motions.as_ref(), motion_parameters.as_ref())?;
+    let motions: Option<SkeletonMotionBank> = SkeletonMotionBank::read_embedded_from_chunks(chunks)
+      .map_err(|error| XrfError::invalid(format!("Failed to read OGF embedded motions: {error}")))?;
 
     let user_data: Option<OgfUserDataChunk> = match ChunkReader::find_optional_by_id(chunks, OgfUserDataChunk::CHUNK_ID)
     {
@@ -89,40 +78,6 @@ impl OgfSkeleton {
       },
       user_data,
       motions,
-      motion_parameters,
     })
-  }
-
-  /// Every motion the visual embeds: each definition with the payload at its ordinal.
-  pub fn get_motions(&self) -> impl Iterator<Item = (&SkeletonMotionDefinition, &SkeletonMotion)> {
-    self
-      .motion_parameters
-      .as_ref()
-      .zip(self.motions.as_ref())
-      .into_iter()
-      .flat_map(|(parameters, motions)| parameters.motions.iter().zip(motions.motions.iter()))
-  }
-
-  /// Rejects embedded motion chunks that cannot be paired by ordinal.
-  fn assert_motions_are_paired(
-    motions: Option<&SkeletonMotionsChunk>,
-    motion_parameters: Option<&SkeletonMotionParametersChunk>,
-  ) -> XrfResult {
-    match (motions, motion_parameters) {
-      (Some(motions), Some(parameters)) if motions.motions.len() != parameters.motions.len() => {
-        Err(XrfError::invalid(format!(
-          "Unexpected data stored in OGF file, count of embedded motions and motions definitions mismatch: {} got, {} expected",
-          parameters.motions.len(),
-          motions.motions.len()
-        )))
-      }
-      (Some(_), None) => Err(XrfError::invalid(
-        "Unexpected data stored in OGF file, embedded motions are stored without motion definitions",
-      )),
-      (None, Some(_)) => Err(XrfError::invalid(
-        "Unexpected data stored in OGF file, motion definitions are stored without embedded motions",
-      )),
-      _ => Ok(()),
-    }
   }
 }

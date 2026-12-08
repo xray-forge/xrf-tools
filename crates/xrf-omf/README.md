@@ -3,7 +3,7 @@
 Reads, edits and writes `.omf` motion libraries: the shared animation banks a skinned visual references by name, such
 as a weapon's hand animations or a stalker's walk cycles.
 
-`OmfFile` holds one bank as the two chunks [xrf-skeleton](../xrf-skeleton/README.md) owns, which a self-animated OGF
+`OmfFile` holds one `SkeletonMotionBank`, which [xrf-skeleton](../xrf-skeleton/README.md) owns and a self-animated OGF
 also embeds. The CLI's `omf` commands, the weapon, HUD animation and mesh verifiers, and the editor's model viewer
 and archive describer read banks through it.
 
@@ -11,56 +11,50 @@ and archive describer read banks through it.
 
 ```rust
 use xrf_omf::{OmfFile, OmfMotionsProcessor};
-use xrf_skeleton::{
-  SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,
-};
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
 
 fn main() -> xrf_error::XrfResult {
-  let mut bank = OmfFile {
-    parameters: SkeletonMotionParametersChunk {
+  let mut file = OmfFile {
+    bank: SkeletonMotionBank {
       version: 4,
       parts: vec![SkeletonPart {
         name: "default".into(),
         bones: vec![("bip01".into(), 0)],
       }],
-      motions: vec![SkeletonMotionDefinition {
-        name: "pm_idle".into(),
-        flags: 0,
-        bone_or_part: 0,
-        motion: 0,
-        speed: 1.0,
-        power: 1.0,
-        accrue: 2.0,
-        falloff: 2.0,
-        marks: Vec::new(),
-      }],
-    },
-    motions: SkeletonMotionsChunk {
       motions: vec![SkeletonMotion {
-        label: "pm_idle".into(),
-        count: 1,
-        keys: vec![0; 5],
+        definition: SkeletonMotionDefinition {
+          name: "pm_idle".into(),
+          flags: 0,
+          bone_or_part: 0,
+          motion: 0,
+          speed: 1.0,
+          power: 1.0,
+          accrue: 2.0,
+          falloff: 2.0,
+          marks: Vec::new(),
+        },
+        payload: SkeletonMotionPayload {
+          label: "pm_idle".into(),
+          count: 1,
+          keys: vec![0; 5],
+        },
       }],
     },
   };
 
-  OmfMotionsProcessor::duplicate_motion(&mut bank, "pm_idle", "pm_idle_bore", true)?;
+  OmfMotionsProcessor::duplicate_motion(&mut file, "pm_idle", "pm_idle_bore", true)?;
 
   let mut bytes: Vec<u8> = Vec::new();
-  bank.write_to(&mut bytes)?;
+  file.write_to(&mut bytes)?;
 
   let restored = OmfFile::read_from_bytes(bytes)?;
 
-  assert_eq!(restored.get_motion_names(), ["pm_idle", "pm_idle_bore"]);
-  assert!(
-    restored
-      .get_motion_by_name("pm_idle_bore")
-      .is_some_and(|(definition, motion)| {
-        let plays_once: bool = definition.flags & OmfMotionsProcessor::FLAG_PLAY_ONCE != 0;
+  assert_eq!(restored.bank.list_motion_names().collect::<Vec<_>>(), ["pm_idle", "pm_idle_bore"]);
+  assert!(restored.bank.find_motion("pm_idle_bore").is_some_and(|motion| {
+    let plays_once: bool = motion.definition.flags & OmfMotionsProcessor::FLAG_PLAY_ONCE != 0;
 
-        definition.motion == 1 && plays_once && motion.label == "pm_idle_bore"
-      })
-  );
+    motion.definition.motion == 1 && plays_once && motion.payload.label == "pm_idle_bore"
+  }));
 
   Ok(())
 }
@@ -70,22 +64,13 @@ fn main() -> xrf_error::XrfResult {
   `read_from_chunks` over children already read.
 - Write with `write_to_path`, which creates missing parent directories, or `write_to` for any writer.
 
-A bank is exactly two top-level chunks: the motion payloads (`SkeletonMotionsChunk`, ID 14) and the parameters
-(`SkeletonMotionParametersChunk`, ID 15). The writer emits them in that order; the reader finds them by ID.
-
-## Motion identity
-
-A motion is its definition paired with the key payload at the same position, as the engine resolves it.
-
-- Use `get_motions`, `get_motion_by_name` and `get_motion_names`, which take names from the definitions.
-- The payload's `label` and the definition's `motion` field are kept as stored, but are not identities. Third-party
-  banks carry labels that no longer name their motion and `motion` values that point nowhere; both survive a rewrite.
-- `get_diverging_labels_count` counts payloads whose label no longer matches its motion's name, ignoring case.
-- `get_bones` and `get_bones_count` list the bones the partitions name.
+An `.omf` is exactly the bank's two top-level chunks, the motion payloads (ID 14) then the parameters (ID 15), and
+nothing else. How a bank pairs them, names its motions and lists its bones is
+[xrf-skeleton's](../xrf-skeleton/README.md#the-motion-bank).
 
 ## Edit motions
 
-`OmfMotionsProcessor` edits the motion set while keeping definitions and payloads paired:
+`OmfMotionsProcessor` edits a bank's motions, each definition and payload together:
 
 - `retain_motions` keeps the motions whose name a predicate accepts and returns how many it removed.
 - `rename_motions` renames by an old-to-new map and returns how many it renamed.
@@ -97,7 +82,6 @@ Rules:
 - A payload label follows a rename or copy only if it matched the old name; otherwise it stays as stored.
 - If every `motion` field equals its position, filtering and copying renumber them to keep it so; otherwise they are
   left alone.
-- Every operation fails when definitions and payloads are unpaired.
 - Renaming and copying fail when a new name would equal another motion's name ignoring case. The engine maps motions by
   lowercased name and keeps the first, so the other would be unreachable. A collision already in the bank does not
   block an edit.
@@ -116,7 +100,7 @@ Reads reject:
 Like the engine, reads accept every older version (marks are read from version 4 on) and find each payload by its chunk
 id, one more than its index, rather than by position.
 
-Writes reject unequal counts, too many motions, and versions newer than 4.
+Writes reject too many motions and versions newer than 4.
 
 Two shipped Anomaly HUD banks are truncated and refuse to read.
 

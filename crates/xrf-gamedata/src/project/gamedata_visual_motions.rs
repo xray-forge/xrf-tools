@@ -56,7 +56,7 @@ impl GamedataVisualMotions {
   pub(crate) fn read_names(project: &GamedataProject, bank_path: &str) -> XrfResult<Vec<String>> {
     let bank: Arc<OmfFile> = project.read_parsed(bank_path, OmfFile::read_from_chunk)?;
 
-    Ok(bank.get_motion_names().into_iter().map(str::to_owned).collect())
+    Ok(bank.bank.list_motion_names().map(str::to_owned).collect())
   }
 
   /// Every motion a visual plays, or `None` for a static visual.

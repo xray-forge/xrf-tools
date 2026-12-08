@@ -31,7 +31,7 @@ impl OmfDuplicateMotionReport {
       from: String::from(from),
       is_dry_run,
       is_play_once,
-      motions: file.parameters.motions.len(),
+      motions: file.bank.motions.len(),
       source: xrf_fs::format_portable_path(source),
       to: String::from(to),
     }

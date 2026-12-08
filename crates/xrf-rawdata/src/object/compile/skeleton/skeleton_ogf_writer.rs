@@ -8,7 +8,7 @@ use xrf_ogf::{
   OgfIkDataChunk, OgfJointIkData, OgfKinematicsChunk, OgfLodsChunk, OgfModelType, OgfTextureChunk, OgfUserDataChunk,
   OgfVertex, OgfVertexLink, OgfVertexLinks,
 };
-use xrf_skeleton::{SkeletonMotionParametersChunk, SkeletonMotionsChunk};
+use xrf_skeleton::SkeletonMotionBank;
 
 use crate::object::compile::bounds::bone_boxes::BoneBoxes;
 use crate::object::compile::motion::motion_export::MotionExport;
@@ -43,7 +43,7 @@ impl SkeletonOgfWriter {
   ) -> XrfResult<Vec<u8>> {
     let bones: &[EditableBone] = object.bones.as_deref().unwrap_or_default();
     let motion_references: &[String] = object.motion_references.as_deref().unwrap_or_default();
-    let motions: Option<MotionExport> = MotionExport::of(object)?;
+    let motions: Option<SkeletonMotionBank> = MotionExport::of(object)?;
     let mut file: ChunkWriter = ChunkWriter::new();
 
     OgfExportChunks::write_chunk(
@@ -119,8 +119,7 @@ impl SkeletonOgfWriter {
 
     // An object referencing motion files plays those and writes none of its own (`ExportMotionKeys`).
     if let Some(motions) = &motions {
-      OgfExportChunks::write_chunk(&mut file, SkeletonMotionsChunk::CHUNK_ID, &motions.motions)?;
-      OgfExportChunks::write_chunk(&mut file, SkeletonMotionParametersChunk::CHUNK_ID, &motions.parameters)?;
+      motions.write_to(&mut file)?;
     } else if !motion_references.is_empty() {
       let mut kinematics: ChunkWriter = ChunkWriter::new();
 

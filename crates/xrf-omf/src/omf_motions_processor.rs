@@ -1,8 +1,6 @@
-use std::mem;
-
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_skeleton::SkeletonMotionFlag;
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionFlag};
 
 use crate::omf_file::OmfFile;
 
@@ -15,55 +13,46 @@ impl OmfMotionsProcessor {
 
   /// Keep only motions whose definition name is accepted by the predicate.
   pub fn retain_motions(file: &mut OmfFile, predicate: impl Fn(&str) -> bool) -> XrfResult<usize> {
-    Self::assert_motions_are_paired(file, "filtering")?;
-
     let renumber: bool = Self::has_ordinal_motion_ids(file);
-    let count: usize = file.parameters.motions.len();
+    let count: usize = file.bank.motions.len();
 
-    // Taken as pairs so a definition and its payload are kept or dropped together.
-    (file.parameters.motions, file.motions.motions) = mem::take(&mut file.parameters.motions)
-      .into_iter()
-      .zip(mem::take(&mut file.motions.motions))
-      .filter(|(definition, _)| predicate(&definition.name))
-      .unzip();
+    file.bank.motions.retain(|motion| predicate(motion.get_name()));
 
     if renumber {
-      for (ordinal, definition) in file.parameters.motions.iter_mut().enumerate() {
-        definition.motion = u16::try_from(ordinal)
+      for (ordinal, motion) in file.bank.motions.iter_mut().enumerate() {
+        motion.definition.motion = u16::try_from(ordinal)
           .map_err(|_| XrfError::invalid("Motions count exceeds the supported range after filtering"))?;
       }
     }
 
-    Ok(count - file.parameters.motions.len())
+    Ok(count - file.bank.motions.len())
   }
 
   /// Rename motions using the provided old name to new name map.
   pub fn rename_motions(file: &mut OmfFile, renames: &HashMap<String, String>) -> XrfResult<usize> {
-    Self::assert_motions_are_paired(file, "renaming")?;
     Self::assert_introduced_names_are_unique(
       &file
-        .parameters
-        .motions
-        .iter()
-        .map(|it| match renames.get(&it.name) {
+        .bank
+        .list_motion_names()
+        .map(|name| match renames.get(name) {
           Some(renamed) => (renamed.as_str(), true),
-          None => (it.name.as_str(), false),
+          None => (name, false),
         })
         .collect::<Vec<_>>(),
     )?;
 
     let mut renamed_count: usize = 0;
 
-    for (definition, motion) in file.parameters.motions.iter_mut().zip(file.motions.motions.iter_mut()) {
-      let Some(renamed) = renames.get(&definition.name) else {
+    for motion in &mut file.bank.motions {
+      let Some(renamed) = renames.get(motion.get_name()) else {
         continue;
       };
 
-      if motion.has_label_matching(&definition.name) {
-        motion.label.clone_from(renamed);
+      if !motion.has_diverging_label() {
+        motion.payload.label.clone_from(renamed);
       }
 
-      definition.name.clone_from(renamed);
+      motion.definition.name.clone_from(renamed);
       renamed_count += 1;
     }
 
@@ -72,47 +61,38 @@ impl OmfMotionsProcessor {
 
   /// Copy an existing motion under a new name, optionally forcing it to play once.
   pub fn duplicate_motion(file: &mut OmfFile, from: &str, to: &str, play_once: bool) -> XrfResult {
-    Self::assert_motions_are_paired(file, "duplicating")?;
-
-    let index: usize = file
-      .parameters
-      .motions
-      .iter()
-      .position(|it| it.name == from)
+    let mut motion: SkeletonMotion = file
+      .bank
+      .find_motion(from)
+      .cloned()
       .ok_or_else(|| XrfError::not_found(format!("Motion '{from}' was not found in the omf file")))?;
 
     Self::assert_introduced_names_are_unique(
       &file
-        .get_motion_names()
-        .into_iter()
+        .bank
+        .list_motion_names()
         .map(|name| (name, false))
         .chain([(to, true)])
         .collect::<Vec<_>>(),
     )?;
 
-    let renumber: bool = Self::has_ordinal_motion_ids(file);
-
-    let mut definition = file.parameters.motions[index].clone();
-    let mut motion = file.motions.motions[index].clone();
-
     // The label follows the new name only where it still described the motion it was copied from.
-    if motion.has_label_matching(&definition.name) {
-      motion.label = String::from(to);
+    if !motion.has_diverging_label() {
+      motion.payload.label = String::from(to);
     }
 
-    definition.name = String::from(to);
+    motion.definition.name = String::from(to);
 
     if play_once {
-      definition.flags |= Self::FLAG_PLAY_ONCE;
+      motion.definition.flags |= Self::FLAG_PLAY_ONCE;
     }
 
-    if renumber {
-      definition.motion = u16::try_from(file.parameters.motions.len())
+    if Self::has_ordinal_motion_ids(file) {
+      motion.definition.motion = u16::try_from(file.bank.motions.len())
         .map_err(|_| XrfError::invalid("Motions count exceeds the supported range after duplication"))?;
     }
 
-    file.parameters.motions.push(definition);
-    file.motions.motions.push(motion);
+    file.bank.motions.push(motion);
 
     Ok(())
   }
@@ -120,20 +100,11 @@ impl OmfMotionsProcessor {
   /// Whether every definition's `motion` id already equals its own ordinal.
   fn has_ordinal_motion_ids(file: &OmfFile) -> bool {
     file
-      .parameters
+      .bank
       .motions
       .iter()
       .enumerate()
-      .all(|(ordinal, definition)| usize::from(definition.motion) == ordinal)
-  }
-
-  /// Guard that definitions and payloads can be treated as ordinal pairs.
-  fn assert_motions_are_paired(file: &OmfFile, operation: &str) -> XrfResult {
-    XrfError::ensure_equal(
-      file.motions.motions.len(),
-      file.parameters.motions.len(),
-      &format!("Motions defined before {operation}"),
-    )
+      .all(|(ordinal, motion)| usize::from(motion.definition.motion) == ordinal)
   }
 
   /// Guard, ahead of any change, that every name an edit introduces is unique among the names it would leave, as the
@@ -165,7 +136,7 @@ mod tests {
   use xrf_collections::HashMap;
   use xrf_error::XrfResult;
   use xrf_skeleton::{
-    SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,
+    SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart,
   };
 
   use crate::omf_file::OmfFile;
@@ -174,7 +145,7 @@ mod tests {
   /// Build a file whose motions are named after the provided list.
   fn new_named_mock(names: &[&str]) -> OmfFile {
     OmfFile {
-      parameters: SkeletonMotionParametersChunk {
+      bank: SkeletonMotionBank {
         version: 4,
         parts: vec![SkeletonPart {
           name: String::from("default"),
@@ -183,22 +154,17 @@ mod tests {
         motions: names
           .iter()
           .enumerate()
-          .map(|(ordinal, name)| {
-            let mut definition: SkeletonMotionDefinition = SkeletonMotionDefinition::new_mock(Vec::new());
-
-            definition.name = String::from(*name);
-            definition.motion = ordinal as u16;
-            definition
-          })
-          .collect(),
-      },
-      motions: SkeletonMotionsChunk {
-        motions: names
-          .iter()
-          .map(|name| SkeletonMotion {
-            label: String::from(*name),
-            count: 1,
-            keys: vec![0, 1, 2, 3],
+          .map(|(ordinal, name)| SkeletonMotion {
+            definition: SkeletonMotionDefinition {
+              name: String::from(*name),
+              motion: ordinal as u16,
+              ..SkeletonMotionDefinition::new_mock(Vec::new())
+            },
+            payload: SkeletonMotionPayload {
+              label: String::from(*name),
+              count: 1,
+              keys: vec![0, 1, 2, 3],
+            },
           })
           .collect(),
       },
@@ -213,15 +179,9 @@ mod tests {
   fn new_divergent_mock(names: &[&str]) -> OmfFile {
     let mut file: OmfFile = new_named_mock(names);
 
-    for (ordinal, (definition, motion)) in file
-      .parameters
-      .motions
-      .iter_mut()
-      .zip(file.motions.motions.iter_mut())
-      .enumerate()
-    {
-      definition.motion = 50_000 + ordinal as u16;
-      motion.label = String::from(SCRAMBLED_LABEL);
+    for (ordinal, motion) in file.bank.motions.iter_mut().enumerate() {
+      motion.definition.motion = 50_000 + ordinal as u16;
+      motion.payload.label = String::from(SCRAMBLED_LABEL);
     }
 
     file
@@ -236,19 +196,27 @@ mod tests {
       2
     );
 
-    assert_eq!(file.get_motion_names(), vec!["ak_74_draw", "ak_74_idle"]);
+    assert_eq!(
+      file.bank.list_motion_names().collect::<Vec<&str>>(),
+      vec!["ak_74_draw", "ak_74_idle"]
+    );
     assert_eq!(
       file
-        .motions
+        .bank
         .motions
         .iter()
-        .map(|it| it.label.as_str())
+        .map(|it| it.payload.label.as_str())
         .collect::<Vec<_>>(),
       vec!["ak_74_draw", "ak_74_idle"],
       "Expect motion payloads to be filtered alongside definitions"
     );
     assert_eq!(
-      file.parameters.motions.iter().map(|it| it.motion).collect::<Vec<_>>(),
+      file
+        .bank
+        .motions
+        .iter()
+        .map(|it| it.definition.motion)
+        .collect::<Vec<_>>(),
       vec![0, 1],
       "Expect surviving definitions to be renumbered to their new ordinal"
     );
@@ -260,12 +228,12 @@ mod tests {
   fn test_retain_motions_keeps_payload_paired_with_definition() -> XrfResult {
     let mut file: OmfFile = new_named_mock(&["first", "second", "third"]);
 
-    file.motions.motions[1].keys = vec![42];
+    file.bank.motions[1].payload.keys = vec![42];
 
     OmfMotionsProcessor::retain_motions(&mut file, |name| name == "second")?;
 
     assert_eq!(
-      file.motions.motions.first().expect("Retained motion").keys,
+      file.bank.motions.first().expect("Retained motion").payload.keys,
       vec![42],
       "Expect the payload of the retained motion to survive, not the payload at index zero"
     );
@@ -284,13 +252,16 @@ mod tests {
 
     assert_eq!(OmfMotionsProcessor::rename_motions(&mut file, &renames)?, 2);
 
-    assert_eq!(file.get_motion_names(), vec!["ak74_draw", "ak74_idle_moving"]);
+    assert_eq!(
+      file.bank.list_motion_names().collect::<Vec<&str>>(),
+      vec!["ak74_draw", "ak74_idle_moving"]
+    );
     assert_eq!(
       file
-        .motions
+        .bank
         .motions
         .iter()
-        .map(|it| it.label.as_str())
+        .map(|it| it.payload.label.as_str())
         .collect::<Vec<_>>(),
       vec!["ak74_draw", "ak74_idle_moving"],
       "Expect a payload label that matched its motion name to follow the rename, which _DEBUG playback asserts"
@@ -306,7 +277,10 @@ mod tests {
     let renames: HashMap<String, String> = HashMap::from([(String::from("ak_74_draw"), String::from("ak74_draw"))]);
 
     assert_eq!(OmfMotionsProcessor::rename_motions(&mut file, &renames)?, 1);
-    assert_eq!(file.get_motion_names(), vec!["ak74_draw", "ak_74_idle"]);
+    assert_eq!(
+      file.bank.list_motion_names().collect::<Vec<&str>>(),
+      vec!["ak74_draw", "ak_74_idle"]
+    );
 
     Ok(())
   }
@@ -329,12 +303,11 @@ mod tests {
 
     OmfMotionsProcessor::duplicate_motion(&mut file, "pm_idle", "pm_idle_bore", false)?;
 
-    assert_eq!(file.parameters.motions.len(), 3);
-    assert_eq!(file.motions.motions.len(), 3);
-    assert_eq!(file.parameters.motions[2].name, "pm_idle_bore");
-    assert_eq!(file.motions.motions[2].label, "pm_idle_bore");
+    assert_eq!(file.bank.motions.len(), 3);
+    assert_eq!(file.bank.motions[2].definition.name, "pm_idle_bore");
+    assert_eq!(file.bank.motions[2].payload.label, "pm_idle_bore");
     // The copy must address its own new slot, not the ordinal it was cloned from.
-    assert_eq!(file.parameters.motions[2].motion, 2);
+    assert_eq!(file.bank.motions[2].definition.motion, 2);
 
     Ok(())
   }
@@ -344,18 +317,18 @@ mod tests {
     let mut file: OmfFile = new_named_mock(&["pm_idle"]);
 
     // Start from a looping motion, which is what a real idle is.
-    file.parameters.motions[0].flags = 0;
+    file.bank.motions[0].definition.flags = 0;
 
     OmfMotionsProcessor::duplicate_motion(&mut file, "pm_idle", "pm_idle_bore", true)?;
 
     // Without this the engine never leaves the bore state, since it exits only on animation end.
     assert_ne!(
-      file.parameters.motions[1].flags & OmfMotionsProcessor::FLAG_PLAY_ONCE,
+      file.bank.motions[1].definition.flags & OmfMotionsProcessor::FLAG_PLAY_ONCE,
       0
     );
     // The source keeps looping.
     assert_eq!(
-      file.parameters.motions[0].flags & OmfMotionsProcessor::FLAG_PLAY_ONCE,
+      file.bank.motions[0].definition.flags & OmfMotionsProcessor::FLAG_PLAY_ONCE,
       0
     );
 
@@ -390,8 +363,11 @@ mod tests {
       error.contains("'PM_Shoot' is duplicated ignoring case"),
       "Unexpected error: {error}"
     );
-    assert_eq!(file.get_motion_names(), vec!["pm_idle", "pm_shoot"]);
-    assert_eq!(file.motions.motions[0].label, "pm_idle");
+    assert_eq!(
+      file.bank.list_motion_names().collect::<Vec<&str>>(),
+      vec!["pm_idle", "pm_shoot"]
+    );
+    assert_eq!(file.bank.motions[0].payload.label, "pm_idle");
   }
 
   #[test]
@@ -399,8 +375,11 @@ mod tests {
     let mut file: OmfFile = new_named_mock(&["pm_idle", "pm_shoot"]);
 
     assert!(OmfMotionsProcessor::duplicate_motion(&mut file, "pm_idle", "PM_SHOOT", true).is_err());
-    assert_eq!(file.get_motion_names(), vec!["pm_idle", "pm_shoot"]);
-    assert_eq!(file.motions.motions.len(), 2);
+    assert_eq!(
+      file.bank.list_motion_names().collect::<Vec<&str>>(),
+      vec!["pm_idle", "pm_shoot"]
+    );
+    assert_eq!(file.bank.motions.len(), 2);
   }
 
   #[test]
@@ -414,7 +393,7 @@ mod tests {
     OmfMotionsProcessor::duplicate_motion(&mut file, "pm_fire", "pm_fire_once", true)?;
 
     assert_eq!(
-      file.get_motion_names(),
+      file.bank.list_motion_names().collect::<Vec<&str>>(),
       vec!["pm_idle", "PM_Idle", "pm_fire", "pm_fire_once"]
     );
 
@@ -428,7 +407,12 @@ mod tests {
     OmfMotionsProcessor::retain_motions(&mut file, |name| name != "second")?;
 
     assert_eq!(
-      file.parameters.motions.iter().map(|it| it.motion).collect::<Vec<_>>(),
+      file
+        .bank
+        .motions
+        .iter()
+        .map(|it| it.definition.motion)
+        .collect::<Vec<_>>(),
       vec![50_000, 50_002],
       "Expect ids that were never ordinals to survive filtering untouched"
     );
@@ -444,9 +428,12 @@ mod tests {
 
     assert_eq!(OmfMotionsProcessor::rename_motions(&mut file, &renames)?, 1);
 
-    assert_eq!(file.get_motion_names(), vec!["primary", "second"]);
     assert_eq!(
-      file.motions.motions[0].label, SCRAMBLED_LABEL,
+      file.bank.list_motion_names().collect::<Vec<&str>>(),
+      vec!["primary", "second"]
+    );
+    assert_eq!(
+      file.bank.motions[0].payload.label, SCRAMBLED_LABEL,
       "Expect a label that never named its motion to stay exactly as the file stored it"
     );
 
@@ -458,14 +445,14 @@ mod tests {
     let mut file: OmfFile = new_named_mock(&["first", "second"]);
 
     // A stale label on a motion nobody asked to rename: an unrelated rename must not touch it.
-    file.motions.motions[1].label = String::from("second_old");
+    file.bank.motions[1].payload.label = String::from("second_old");
 
     let renames: HashMap<String, String> = HashMap::from([(String::from("first"), String::from("primary"))]);
 
     OmfMotionsProcessor::rename_motions(&mut file, &renames)?;
 
-    assert_eq!(file.motions.motions[0].label, "primary");
-    assert_eq!(file.motions.motions[1].label, "second_old");
+    assert_eq!(file.bank.motions[0].payload.label, "primary");
+    assert_eq!(file.bank.motions[1].payload.label, "second_old");
 
     Ok(())
   }
@@ -476,13 +463,13 @@ mod tests {
 
     OmfMotionsProcessor::duplicate_motion(&mut file, "pm_idle", "pm_idle_bore", false)?;
 
-    assert_eq!(file.parameters.motions[2].name, "pm_idle_bore");
+    assert_eq!(file.bank.motions[2].definition.name, "pm_idle_bore");
     assert_eq!(
-      file.motions.motions[2].label, SCRAMBLED_LABEL,
+      file.bank.motions[2].payload.label, SCRAMBLED_LABEL,
       "Expect the copy to carry the label it was cloned from, not a name we invented"
     );
     assert_eq!(
-      file.parameters.motions[2].motion, 50_000,
+      file.bank.motions[2].definition.motion, 50_000,
       "Expect the cloned id to be preserved when the file never used ordinal ids"
     );
 

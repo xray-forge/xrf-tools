@@ -36,14 +36,14 @@ impl GenericCommand for InfoCommand {
 
     xrf_output::info!(output, "Omf file information");
 
-    xrf_output::info!(output, "Version: {}", omf_file.parameters.version);
+    xrf_output::info!(output, "Version: {}", omf_file.bank.version);
 
-    let motion_names: Vec<&str> = omf_file.get_motion_names();
+    let motion_names: Vec<&str> = omf_file.bank.list_motion_names().collect();
 
     // Names come from the motion definitions; a payload's leading label is not what the engine resolves.
     xrf_output::info!(output, "Motions: {} {}", motion_names.len(), motion_names.join(","));
 
-    let diverging_labels_count: usize = omf_file.get_diverging_labels_count();
+    let diverging_labels_count: usize = omf_file.bank.count_diverging_labels();
 
     // Worth saying and not worth printing: release playback ignores the label, and on the banks that have this the
     // stored bytes are not text at all.
@@ -57,31 +57,31 @@ impl GenericCommand for InfoCommand {
     }
 
     // Keyframe count and playback speed together give effective duration.
-    for (definition, motion) in omf_file.get_motions() {
+    for motion in &omf_file.bank.motions {
       xrf_output::verbose!(
         output,
         "Motion '{}': keyframes {}, flags {:#04b}, speed {}, power {}, accrue {}, falloff {}{}",
-        definition.name,
-        motion.count,
-        definition.flags,
-        definition.speed,
-        definition.power,
-        definition.accrue,
-        definition.falloff,
-        if motion.has_label_matching(&definition.name) {
-          ""
-        } else {
+        motion.definition.name,
+        motion.payload.count,
+        motion.definition.flags,
+        motion.definition.speed,
+        motion.definition.power,
+        motion.definition.accrue,
+        motion.definition.falloff,
+        if motion.has_diverging_label() {
           ", payload label differs"
+        } else {
+          ""
         }
       );
     }
 
-    xrf_output::info!(output, "Bones total: {}", omf_file.parameters.get_bones_count());
+    xrf_output::info!(output, "Bones total: {}", omf_file.bank.get_bones_count());
     xrf_output::info!(
       output,
       "Parts: {}",
       omf_file
-        .parameters
+        .bank
         .parts
         .iter()
         .map(|it| it.name.as_str())
@@ -89,7 +89,7 @@ impl GenericCommand for InfoCommand {
         .join(",")
     );
 
-    for part in &omf_file.parameters.parts {
+    for part in &omf_file.bank.parts {
       xrf_output::info!(output, "Part '{}' bones: {}", part.name, part.get_bones().join(","));
     }
 

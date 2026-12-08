@@ -5,6 +5,7 @@ use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 use xrf_ogf::{OgfBoneIkData, OgfFile, OgfJointIkData, OgfModelType};
+use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionDefinition};
 
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::object_compiler::ObjectCompiler;
@@ -226,9 +227,14 @@ impl ObjectVerifier {
     file
       .motions
       .iter()
-      .flat_map(|chunk| &chunk.motions)
-      .map(|motion| (motion.label.as_str(), motion.count))
+      .flat_map(|bank| &bank.motions)
+      .map(|motion| (motion.payload.label.as_str(), motion.payload.count))
       .collect()
+  }
+
+  /// A bank's motion definitions, in the order stored.
+  fn definitions(bank: &SkeletonMotionBank) -> Vec<&SkeletonMotionDefinition> {
+    bank.motions.iter().map(|motion| &motion.definition).collect()
   }
 
   fn compare_motions(compiled: &OgfFile, reference: &OgfFile, differences: &mut Vec<String>) {
@@ -253,14 +259,14 @@ impl ObjectVerifier {
     Self::note(
       differences,
       "motion parts",
-      compiled.motion_parameters.as_ref().map(|it| &it.parts),
-      reference.motion_parameters.as_ref().map(|it| &it.parts),
+      compiled.motions.as_ref().map(|it| &it.parts),
+      reference.motions.as_ref().map(|it| &it.parts),
     );
     Self::note(
       differences,
       "motion definitions",
-      compiled.motion_parameters.as_ref().map(|it| &it.motions),
-      reference.motion_parameters.as_ref().map(|it| &it.motions),
+      compiled.motions.as_ref().map(Self::definitions),
+      reference.motions.as_ref().map(Self::definitions),
     );
   }
 
