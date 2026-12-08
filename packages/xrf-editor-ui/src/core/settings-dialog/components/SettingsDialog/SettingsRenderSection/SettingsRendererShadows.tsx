@@ -57,6 +57,14 @@ export function SettingsRendererShadows(): ReactElement {
           onChange={(resolution: string) => onSet({ resolution: Number(resolution) })}
         />
 
+        <ChoiceFormRow
+          label={RENDER_SHADOW_SETTINGS.farResolution.label}
+          description={RENDER_SHADOW_SETTINGS.farResolution.description as string}
+          options={RENDER_SHADOW_RESOLUTION_OPTIONS}
+          value={String(shadows.farResolution)}
+          onChange={(resolution: string) => onSet({ farResolution: Number(resolution) })}
+        />
+
         <RenderSettingRows
           settings={RENDER_SHADOW_SETTINGS}
           names={["filter", "bias", "blend", "isStaggered", "swayRate", "swayCascades"]}

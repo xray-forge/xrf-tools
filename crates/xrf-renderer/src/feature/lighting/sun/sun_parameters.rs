@@ -28,6 +28,10 @@ pub(crate) struct SunParameters<'a> {
   pub lighting: UniformBinding<LightingUniform>,
   #[texture(d2_array, depth)]
   pub shadow_maps: GraphTexture,
+  #[texture(d2_array, depth)]
+  pub far_shadow_maps: GraphTexture,
+  #[texture(d2_array, depth)]
+  pub frame_shadow_maps: GraphTexture,
   #[uniform]
   pub shadows: UniformBinding<ShadowUniform>,
   #[texture(d2, unfilterable)]

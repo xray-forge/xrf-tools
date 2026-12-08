@@ -92,6 +92,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     radius: 49.0,
     shadowCascades: 0,
     shadowRadius: 50.0,
+    shadowResolution: 2048,
     slopeLimit: 90.0,
   },
   hemiStrength: 1.0,
@@ -179,6 +180,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
       steps: 16,
       thickness: 0.1,
     },
+    farResolution: 2048,
     filter: 2,
     isEnabled: true,
     isStaggered: true,
@@ -339,6 +341,14 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     radius: { isInteger: true, kind: "number", max: 450.0, min: 49.0, recommended: null, wastedAbove: 300.0 },
     shadowCascades: { isInteger: true, kind: "number", max: 4.0, min: 0.0, recommended: [0.0, 3.0], wastedAbove: 3.0 },
     shadowRadius: { isInteger: false, kind: "number", max: 150.0, min: 5.0, recommended: null, wastedAbove: null },
+    shadowResolution: {
+      isInteger: true,
+      kind: "number",
+      max: 8192.0,
+      min: 256.0,
+      recommended: [1024.0, 4096.0],
+      wastedAbove: null,
+    },
     slopeLimit: { isInteger: false, kind: "number", max: 90.0, min: 10.0, recommended: null, wastedAbove: null },
   },
   indirectLight: {
@@ -442,6 +452,14 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
       mode: { kind: "choice", values: ["cascadesOnly", "screenSpace"] },
       steps: { isInteger: true, kind: "number", max: 64.0, min: 4.0, recommended: [8.0, 32.0], wastedAbove: 32.0 },
       thickness: { isInteger: false, kind: "number", max: 1.0, min: 0.01, recommended: null, wastedAbove: null },
+    },
+    farResolution: {
+      isInteger: true,
+      kind: "number",
+      max: 8192.0,
+      min: 256.0,
+      recommended: [1024.0, 4096.0],
+      wastedAbove: null,
     },
     filter: { isInteger: true, kind: "number", max: 3.0, min: 0.0, recommended: null, wastedAbove: null },
     isEnabled: { kind: "flag" },
@@ -1633,6 +1651,11 @@ export type RenderGrassSettings = {
   shadowRadius: number | null;
   /** How many of the sun's nearest cascades the cards are drawn into: none for the contact shadows alone. */
   shadowCascades: number;
+  /**
+   * Texels across the cards are drawn at in each cascade: into a cascade's map where it is that size, else into a
+   * layer of their own beside it, which costs the sun's pass a second filter; smaller to draw them for less.
+   */
+  shadowResolution: number;
 };
 
 /**
@@ -2693,8 +2716,10 @@ export type RenderShadowSettings = {
   isEnabled: boolean;
   /** Each cascade's width in metres, nearest first; as many cascades as widths, at most four. */
   cascades: Array<number | null>;
-  /** Texels each cascade's map is across. */
+  /** Texels each of the near cascades' maps is across. */
   resolution: number;
+  /** Texels each of the far cascades' maps is across (the third and fourth), which cover far more of the level a texel. */
+  farResolution: number;
   /** Filter reach in texels each way: zero for the four around the point, one for a 3x3. */
   filter: number;
   /** How far a point is moved along its normal before it is compared, in texels of its cascade. */

@@ -31,7 +31,7 @@ impl LevelShadows {
     scheduler: &mut TimeSliceScheduler,
   ) {
     let scene = frame.scene;
-    let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
+    let resolutions: [u32; RENDER_MAX_SHADOW_CASCADES] = std::array::from_fn(|index| self.get_resolution(index));
     let is_split: bool = self.statics.is_some();
     let blends: Vec4 = self.values.blends;
     let mut rays: SunViewRays = SunViewRays::new(frame.camera);
@@ -66,17 +66,14 @@ impl LevelShadows {
     for (index, cascade) in self.cascades.iter_mut().take(count).enumerate() {
       let width: f32 = frame.settings.get_cascade_width(index);
 
-      cascade
-        .cascade
-        .fit(frame.camera, &mut rays, frame.sun_direction, width, resolution, span);
-
-      if !is_split {
-        self.offers.extend(Self::offer_whole(index, cascade, frame, scheduler));
-
-        continue;
-      }
-
-      Self::swap_prefetched(index, cascade);
+      cascade.cascade.fit(
+        frame.camera,
+        &mut rays,
+        frame.sun_direction,
+        width,
+        resolutions[index],
+        span,
+      );
 
       let projection: Mat4 = cascade.cascade.view.get_view_projection();
       let has_next: bool = index + 1 < count;
@@ -117,7 +114,34 @@ impl LevelShadows {
         }
       }
 
-      let has_moving: bool = self.dynamic.iter().any(|landed| landed.cascades[index]);
+      // What moves every frame is drawn into the cascade's frame layer every frame it lands, once its map is drawn: a
+      // job a kind.
+      if cascade.drawn.is_some() {
+        for landed in self
+          .dynamic
+          .iter()
+          .filter(|landed| landed.is_layered_into(index, resolutions[index]))
+        {
+          scheduler.offer(TimeSliceJob::new_now(
+            std::slice::from_ref(&landed.casters.passes[index]),
+            landed.casters.seed,
+            1.0,
+          ));
+        }
+      }
+
+      if !is_split {
+        self.offers.extend(Self::offer_whole(index, cascade, frame, scheduler));
+
+        continue;
+      }
+
+      Self::swap_prefetched(index, cascade);
+
+      let has_moving: bool = self
+        .dynamic
+        .iter()
+        .any(|landed| landed.is_composed_into(index, resolutions[index]));
       // Its last draw of what lands in it still stands where nothing it drew changed within the box it drew at.
       let drawn: CameraFrustum = cascade.drawn_fit.view.get_frustum();
       let is_dynamic_current: bool = Self::is_dynamic_current(
@@ -125,7 +149,7 @@ impl LevelShadows {
         self
           .dynamic
           .iter()
-          .filter(|landed| landed.cascades[index])
+          .filter(|landed| landed.is_composed_into(index, resolutions[index]))
           .map(|landed| landed.casters),
         |since| scene.is_movable_changed_since(since, |sphere| drawn.reaches(sphere)),
       );
@@ -140,10 +164,14 @@ impl LevelShadows {
         scheduler,
       );
 
-      // The dynamic casters are drawn with the cascade wherever they land and it draws: offered for what they cost, a
-      // job a kind.
+      // The dynamic casters drawn over its map are drawn with the cascade wherever they land and it draws: offered for
+      // what they cost, a job a kind.
       if offer.is_some() {
-        for landed in self.dynamic.iter().filter(|landed| landed.cascades[index]) {
+        for landed in self
+          .dynamic
+          .iter()
+          .filter(|landed| landed.is_composed_into(index, resolutions[index]))
+        {
           scheduler.offer(TimeSliceJob::new_now(
             std::slice::from_ref(&landed.casters.passes[index]),
             landed.casters.seed,

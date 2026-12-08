@@ -1,9 +1,11 @@
 import { useInjection } from "@wirestate/react";
+import { ChoiceFormRow } from "@xrf/ui/form/choice-row";
 import { SliderFormRow } from "@xrf/ui/form/slider-row";
 import { DetailSection } from "@xrf/ui/layout/detail-section";
 import { ReactElement } from "react";
 
 import { RenderSettingRows } from "@/core/render/components/settings/RenderSettingRows";
+import { RENDER_SHADOW_RESOLUTION_OPTIONS } from "@/core/render/lib/features/lighting/render-shadow-choices";
 import {
   formatGrassDensity,
   fromGrassDensityScale,
@@ -54,6 +56,15 @@ export function SettingsRendererGrass(): ReactElement {
           group={grass}
           features={features}
           onSet={onSet}
+        />
+
+        <ChoiceFormRow
+          label={RENDER_GRASS_SETTINGS.shadowResolution.label}
+          description={RENDER_GRASS_SETTINGS.shadowResolution.description as string}
+          options={RENDER_SHADOW_RESOLUTION_OPTIONS}
+          value={String(grass.shadowResolution)}
+          isDisabled={!grass.isShadowed}
+          onChange={(resolution: string) => onSet({ shadowResolution: Number(resolution) })}
         />
       </div>
     </DetailSection>

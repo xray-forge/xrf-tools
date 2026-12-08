@@ -81,6 +81,8 @@ pub(crate) struct GrassView {
   /// Metres from the eye the sun cascades draw the cards to this frame, none where they draw none; traced cards may
   /// stand further out.
   card_cascade_reach: Option<f32>,
+  /// Texels across the layers the sun's cascades draw the cards into.
+  card_shadow_resolution: u32,
   /// The planting as a traced hit reads it, no models while none is drawn.
   trace: TraceGrassUniform,
   /// The cull's total, read back without waiting on the GPU.
@@ -109,6 +111,7 @@ impl GrassView {
       is_card_traced: false,
       card_mask: 0,
       card_cascade_reach: None,
+      card_shadow_resolution: 1,
       trace: TraceGrassUniform::default(),
       stats: StatsReadback::new(device),
       card_demand: StatsReadback::new(device),
@@ -173,6 +176,7 @@ impl GrassView {
 
     self.is_card_traced = is_shadow_traced || is_reflected;
     self.card_cascade_reach = cascade_reach.filter(|_| settings.is_shadowed);
+    self.card_shadow_resolution = settings.shadow_resolution;
     self.card_mask = GrassCards::REFLECTION_MASK | if is_shadow_traced { GrassCards::SHADOW_MASK } else { 0 };
 
     // Made again where the radius or what their tufts ask wants them to hold another number of triangles; held for the
@@ -377,7 +381,9 @@ impl GrassView {
   /// What the grass casts into the sun's cascades every frame: its cards, out to their reach; none where it casts none
   /// there.
   pub(crate) fn get_sun_casters(&self) -> Option<DynamicCasters> {
-    self.get_cascade_reach().map(GrassShadowCasters::get_sun_casters)
+    self
+      .get_cascade_reach()
+      .map(|reach| GrassShadowCasters::get_sun_casters(reach, self.card_shadow_resolution))
   }
 
   /// What the grass casts into the local lights' faces: its cards, where they stand for the sun's cascades; none where

@@ -2,11 +2,14 @@ use xrf_math::glam::{Vec3, Vec4};
 
 use crate::camera::camera_frustum::CameraFrustum;
 use crate::camera::camera_view::CameraView;
-use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
+use crate::contract::feature::lighting::render_shadow_settings::{
+  RENDER_MAX_SHADOW_CASCADES, RENDER_NEAR_SHADOW_CASCADES, RenderShadowSettings,
+};
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::contract::report::applied::render_applied_shadows::RenderAppliedShadows;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
+use crate::feature::lighting::shadows::cascades::shadow_map_array::ShadowMapArray;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
@@ -49,6 +52,13 @@ static BAND_PASSES: [[&str; 1]; RENDER_MAX_SHADOW_CASCADES] = [
   ["sun shadow band 2"],
   ["sun shadow band 3"],
 ];
+/// Each cascade's frame layer cleared alone, where nothing moving every frame drew into it.
+static FRAME_CLEAR_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [
+  "sun shadow frame clear 0",
+  "sun shadow frame clear 1",
+  "sun shadow frame clear 2",
+  "sun shadow frame clear 3",
+];
 
 /// Milliseconds each cascade's whole draw costs before the timer measured one, the farther covering more; and its
 /// trees over its static layer's copy.
@@ -75,8 +85,8 @@ const NEAR_BLEND: f32 = 0.2;
 const NEAR_BLENDED: usize = 2;
 
 /// The first cascade that keeps a second static layer, which its next is drawn into ahead of the turn that would stale
-/// the one shown: the far ones, whose static draws cost the most.
-pub(super) const BANDED_FROM: usize = 2;
+/// the one shown: the far ones, whose static draws cost the most, and whose layers share their own arrays.
+pub(super) const BANDED_FROM: usize = RENDER_NEAR_SHADOW_CASCADES;
 /// Bands a static layer drawn ahead, or a sweep of the trees' sway, is drawn in, one a frame at most: four frames at
 /// 120 Hz keep the sway's 30 Hz. Then the most frames a band drawn ahead waits.
 pub(crate) const BANDS: u32 = 4;
@@ -119,6 +129,20 @@ struct LandedCasters {
   cascades: [bool; RENDER_MAX_SHADOW_CASCADES],
 }
 
+impl LandedCasters {
+  /// Whether they land in cascade `index`, whose map is `resolution` texels across, and are drawn over its map
+  /// ([`ShadowUpdateMode::is_composed_at`]).
+  fn is_composed_into(&self, index: usize, resolution: u32) -> bool {
+    self.cascades[index] && self.casters.update.is_composed_at(resolution)
+  }
+
+  /// Whether they land in cascade `index`, whose map is `resolution` texels across, and are drawn every frame into its
+  /// frame layer, being of a size of their own.
+  fn is_layered_into(&self, index: usize, resolution: u32) -> bool {
+    self.cascades[index] && !self.casters.update.is_composed_at(resolution)
+  }
+}
+
 /// A point of a kind's reach the camera sees: the cascade it is shaded by so far, as the sun's pass chooses one, and
 /// whether it blends into the next there.
 struct SeenPoint {
@@ -130,8 +154,8 @@ struct SeenPoint {
 /// A level's sun shadow: its cascades fitted along the camera's view every frame, each culled and drawn into its map
 /// only when its box moved, the scene changed under it, its trees' sway shows or what moves in it changed.
 /// Its casters go by how often they move: what stands still into a cascade's static layer, the trees swaying over its
-/// copy at the sway's interval, and the drawable kinds' dynamic casters (the grass's cards, movable objects) over a
-/// kept layer whenever they change.
+/// copy at the sway's interval, and the drawable kinds' dynamic casters (movable objects, the grass's cards) over a kept
+/// layer whenever they change; those drawn every frame at a size of their own go into frame layers instead.
 #[derive(Default)]
 pub(crate) struct LevelShadows {
   /// The maps, while any cascade is drawn.
@@ -141,6 +165,10 @@ pub(crate) struct LevelShadows {
   /// The kept layers of the cascades dynamic casters reach, while they cast: each its static layer with the trees over
   /// it as last drawn, which they are drawn over whenever they change while the trees redraw at their interval.
   kept: Option<SunShadowMaps>,
+  /// The frame layers, while dynamic casters drawn every frame at a size other than a cascade's they reach cast (the
+  /// grass's cards at a size of their own): a layer for each cascade they reach, cleared and drawn each frame at the
+  /// fit its cascade's map was drawn at, which the sun's pass filters beside that map.
+  frame_maps: Option<ShadowMapArray>,
   values: ShadowUniform,
   cascades: Vec<ShadowCascadeView>,
   /// The cascades' draws offered this frame, and their bands drawn ahead, by cascade.
@@ -153,20 +181,30 @@ pub(crate) struct LevelShadows {
   /// somewhere in their reach the camera sees, so their shadows end where they end (the grass's where the cards fade
   /// out) and not at the edge of a cascade the view turns; by bounds, each whose map can show any of them.
   dynamic: Vec<LandedCasters>,
+  /// The cascades whose frame layers this frame draws.
+  frame_due: Vec<usize>,
 }
 
 impl LevelShadows {
-  /// Whether any dynamic casters land in a cascade this frame.
+  /// Whether any dynamic casters drawn over a cascade's map land in it this frame.
   fn has_moving(&self, index: usize) -> bool {
-    self.dynamic.iter().any(|landed| landed.cascades[index])
-  }
+    let resolution: u32 = self.get_resolution(index);
 
-  /// The kinds whose dynamic casters land in a cascade this frame, in the order the frame offered them.
-  fn list_landed(&self, index: usize) -> impl Iterator<Item = DynamicCasters> + Clone + '_ {
     self
       .dynamic
       .iter()
-      .filter(move |landed| landed.cascades[index])
+      .any(|landed| landed.is_composed_into(index, resolution))
+  }
+
+  /// The kinds whose dynamic casters land in a cascade this frame and are drawn over its map, in the order the frame
+  /// offered them.
+  fn list_landed(&self, index: usize) -> impl Iterator<Item = DynamicCasters> + Clone + '_ {
+    let resolution: u32 = self.get_resolution(index);
+
+    self
+      .dynamic
+      .iter()
+      .filter(move |landed| landed.is_composed_into(index, resolution))
       .map(|landed| landed.casters)
   }
 
@@ -233,15 +271,29 @@ impl LevelShadows {
     self.maps.as_ref()
   }
 
+  /// The frame layers, while dynamic casters drawn every frame cast.
+  pub(crate) fn get_frame_maps(&self) -> Option<&ShadowMapArray> {
+    self.frame_maps.as_ref()
+  }
+
   /// Writes into `applied` the cascades `settings` ask for this frame and the maps' resolution, none without a cascade.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport, settings: &RenderShadowSettings) {
     let cascades: usize = settings.get_cascade_count();
 
     applied.shadows = (cascades > 0).then(|| RenderAppliedShadows {
       cascades: settings.cascades[..cascades].to_vec(),
-      resolution: self.maps.as_ref().map_or(0, |maps| maps.resolution),
+      resolution: self.maps.as_ref().map_or(0, |maps| maps.near.resolution),
       filter: settings.filter,
     });
+  }
+
+  /// Texels cascade `index`'s map is across, as made; one before any is.
+  pub(crate) fn get_resolution(&self, index: usize) -> u32 {
+    self
+      .maps
+      .as_ref()
+      .and_then(|maps| maps.locate(index as u32))
+      .map_or(1, |(maps, _)| maps.resolution)
   }
 
   /// What the passes lit by the sun sample its cascades by, as this frame fitted them.
@@ -249,18 +301,21 @@ impl LevelShadows {
     &self.values
   }
 
-  /// Makes the maps at the `resolution` the settings ask for while any cascade is drawn, again where it changed, so the
-  /// sun binds them before the frame draws; lets them go while none is (no `resolution`).
-  pub(crate) fn prepare(&mut self, device: &wgpu::Device, resolution: Option<u32>) {
-    let Some(resolution) = resolution else {
+  /// Makes the maps at the sizes `settings` ask for while any cascade is drawn, again where they changed, so the sun
+  /// binds them before the frame draws; lets them go while none is (no `settings`).
+  pub(crate) fn prepare(&mut self, device: &wgpu::Device, settings: Option<&RenderShadowSettings>) {
+    let Some(settings) = settings else {
       self.release();
 
       return;
     };
-    let resolution: u32 = resolution.clamp(1, device.limits().max_texture_dimension_2d);
 
-    if self.maps.as_ref().is_none_or(|maps| maps.resolution != resolution) {
-      self.maps = Some(SunShadowMaps::new(device, resolution));
+    if self
+      .maps
+      .as_ref()
+      .is_none_or(|maps| !maps.is_sized_for(device, settings))
+    {
+      self.maps = Some(SunShadowMaps::new(device, settings));
       self.statics = None;
       self.kept = None;
 
@@ -289,6 +344,7 @@ impl ViewFeature for LevelShadows {
     self.maps = None;
     self.statics = None;
     self.kept = None;
+    self.frame_maps = None;
 
     for (index, cascade) in self.cascades.iter_mut().enumerate() {
       cascade.release(index);

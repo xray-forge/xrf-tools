@@ -4,6 +4,7 @@ use xrf_material::XraySurfaceEmission;
 use xrf_renderer_core::{ShaderAddressSpace, ShaderLayoutVerifier};
 
 use crate::contract::feature::lighting::render_contact_shadow_settings::RENDER_MAX_CONTACT_SHADOW_LIGHTS;
+use crate::contract::feature::lighting::render_shadow_settings::RENDER_NEAR_SHADOW_CASCADES;
 use crate::contract::view::output::render_debug_view::RenderDebugView;
 use crate::feature::effects::flares::draw::flare_pass::FlarePass;
 use crate::feature::effects::rain::draw::rain_pass::RainPass;
@@ -80,6 +81,17 @@ fn the_inverse_square_lamps_give_the_engines_light_within_their_reach() {
   assert!(
     (inverse_square / engine - 1.0).abs() < 1e-3,
     "{inverse_square} against {engine}"
+  );
+}
+
+/// The sun's readers find a cascade's map in the near or far array as Rust splits the cascades between them.
+#[test]
+fn the_sun_shadow_splits_its_cascades_as_rust_does() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "common/sun_shadow", "NEAR_CASCADES"),
+    RENDER_NEAR_SHADOW_CASCADES as u32
   );
 }
 

@@ -24,8 +24,11 @@ fn starts_the_high_preset_from_the_renderers_defaults() {
   let settings: GameSettings = high();
 
   assert_eq!(settings.view.antialiasing, RenderAntialiasing::Dlss);
-  assert_eq!(settings.view.shadows.resolution, 4096);
-  // What the preset leaves alone stays the renderer's own.
+  // What the preset leaves alone stays the renderer's own: the sun's map sizes among it, which cost far less than at
+  // 4096 and look the same.
+  assert_eq!(settings.view.shadows.resolution, 2048);
+  assert_eq!(settings.view.shadows.far_resolution, 2048);
+  assert_eq!(settings.view.grass.shadow_resolution, 2048);
   assert_eq!(settings.view.bloom, RenderViewFeatures::default().bloom);
   assert_eq!(settings.window.mode, GameWindowMode::Fullscreen);
 }
@@ -55,14 +58,14 @@ fn draws_at_the_most_frames_a_second_the_game_allows_a_lower_limit_beneath_it() 
 #[test]
 fn changes_a_number_a_flag_and_a_variant_over_the_preset() {
   let settings: GameSettings = high().merge(&[
-    over("view.shadows.resolution", "2048"),
+    over("view.shadows.resolution", "1024"),
     over("view.grass.is_shadowed", "off"),
     over("view.display_transform", "pbr_neutral"),
     over("view.grass.radius", "120"),
     over("window.mode", "windowed"),
   ]);
 
-  assert_eq!(settings.view.shadows.resolution, 2048);
+  assert_eq!(settings.view.shadows.resolution, 1024);
   assert!(!settings.view.grass.is_shadowed);
   assert_eq!(settings.view.display_transform, RenderDisplayTransform::PbrNeutral);
   assert!((settings.view.grass.radius - 120.0).abs() < 1e-6);

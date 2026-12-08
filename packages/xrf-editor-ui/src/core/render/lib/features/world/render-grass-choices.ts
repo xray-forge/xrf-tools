@@ -173,6 +173,14 @@ export const RENDER_GRASS_SETTINGS: TRenderSettings<TRenderGrassSettings> = {
     label: "Shadow radius",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.shadowRadius, 1),
   },
+  shadowResolution: {
+    control: ERenderSettingControl.CUSTOM,
+    description:
+      "Texels per map the grass casts into, apart from the sun's own; at the near cascades' size its shadows are " +
+      "exactly as fine as theirs.",
+    entryLabel: "Map resolution",
+    label: "Shadow map resolution (texels)",
+  },
   slopeLimit: {
     control: ERenderSettingControl.SLIDER,
     description: "Degrees of slope past which no grass grows, thinning out over the last fifth; 90 for none.",

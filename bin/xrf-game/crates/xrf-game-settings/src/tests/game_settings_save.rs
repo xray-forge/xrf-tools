@@ -27,7 +27,7 @@ fn change(path: &str, value: &str) -> GameSettingEntry {
 fn writes_the_preset_and_only_what_differs_from_it() {
   let preset: GameSettings = GamePreset::High.get_settings();
   let changed: GameSettings = preset
-    .with_setting("view.shadows.resolution", "2048")
+    .with_setting("view.shadows.resolution", "1024")
     .and_then(|settings| settings.with_setting("view.grass.is_shadowed", "false"))
     .expect("two changes");
   let ltx: Ltx = changed.create_settings_ltx(GamePreset::High);
@@ -37,7 +37,7 @@ fn writes_the_preset_and_only_what_differs_from_it() {
     vec!["settings", "view.grass", "view.shadows"]
   );
   assert_eq!(ltx.get_from("settings", "preset"), Some("high"));
-  assert_eq!(ltx.get_from("view.shadows", "resolution"), Some("2048"));
+  assert_eq!(ltx.get_from("view.shadows", "resolution"), Some("1024"));
   assert_eq!(ltx.get_from("view.grass", "is_shadowed"), Some("false"));
   assert_eq!(preset.create_settings_ltx(GamePreset::High).sections().count(), 1);
 }
@@ -49,7 +49,7 @@ fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
   // A first save makes the file.
   GameSettings::save_changes(
     std::slice::from_ref(&file),
-    &[change("view.shadows.resolution", "2048")],
+    &[change("view.shadows.resolution", "1024")],
   )
   .expect("saved");
   // A run's own arguments are not saved: only the changes given are.
@@ -59,7 +59,7 @@ fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
     &[String::from("view.grass.radius=100")],
   );
 
-  assert_eq!(run.view.shadows.resolution, 2048);
+  assert_eq!(run.view.shadows.resolution, 1024);
   assert!((run.view.grass.radius - 100.0).abs() < 1e-6);
 
   let written: PathBuf = GameSettings::save_changes(
@@ -70,7 +70,7 @@ fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
   let read: GameSettings = GameSettings::load(std::slice::from_ref(&file), None, &[]);
   let expected: GameSettings = GamePreset::High
     .get_settings()
-    .with_setting("view.shadows.resolution", "2048")
+    .with_setting("view.shadows.resolution", "1024")
     .and_then(|settings| settings.with_setting("view.grass.is_shadowed", "false"))
     .expect("two changes");
 

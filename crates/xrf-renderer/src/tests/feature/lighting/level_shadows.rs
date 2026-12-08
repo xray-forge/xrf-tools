@@ -691,7 +691,7 @@ fn movable() -> DynamicCasters {
 fn grass() -> DynamicCasters {
   casters(
     DrawableKind::Grass,
-    ShadowUpdateMode::EveryFrame,
+    ShadowUpdateMode::EveryFrame { resolution: 64 },
     ShadowCasterCulling::Reach,
   )
 }
@@ -930,4 +930,11 @@ fn reads_the_cascades_and_the_filter_within_their_bounds() {
   );
   assert_eq!(settings.get_filter(), RENDER_MAX_SHADOW_FILTER);
   assert_eq!(settings.get_reach(2), Some(1.0));
+}
+
+#[test]
+fn draws_every_frame_casters_over_a_map_only_at_its_size() {
+  assert!(ShadowUpdateMode::EveryFrame { resolution: 2048 }.is_composed_at(2048));
+  assert!(!ShadowUpdateMode::EveryFrame { resolution: 1024 }.is_composed_at(2048));
+  assert!(ShadowUpdateMode::OnChange.is_composed_at(1024));
 }

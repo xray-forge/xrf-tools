@@ -17,6 +17,10 @@ pub(crate) struct SunShaftsParameters<'a> {
   pub depth_target: GraphTexture,
   #[texture(d2_array, depth)]
   pub shadow_maps: GraphTexture,
+  #[texture(d2_array, depth)]
+  pub far_shadow_maps: GraphTexture,
+  #[texture(d2_array, depth)]
+  pub frame_shadow_maps: GraphTexture,
   #[uniform]
   pub shadows: UniformBinding<ShadowUniform>,
   #[uniform]

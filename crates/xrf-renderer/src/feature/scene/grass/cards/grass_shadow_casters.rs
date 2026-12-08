@@ -44,11 +44,12 @@ impl<'a> GrassShadowCasters<'a> {
   /// tree is.
   const LEAN: f32 = 0.3;
 
-  /// The cards as the sun's cascades draw them every frame, standing out to `reach` metres from the eye.
-  pub(crate) fn get_sun_casters(reach: f32) -> DynamicCasters {
+  /// The cards as the sun's cascades draw them every frame, standing out to `reach` metres from the eye, into layers
+  /// `resolution` texels across.
+  pub(crate) fn get_sun_casters(reach: f32, resolution: u32) -> DynamicCasters {
     DynamicCasters {
       kind: DrawableKind::Grass,
-      update: ShadowUpdateMode::EveryFrame,
+      update: ShadowUpdateMode::EveryFrame { resolution },
       culling: ShadowCasterCulling::Reach,
       reach,
       standing: Self::STANDING,
@@ -84,7 +85,7 @@ impl<'a> GrassShadowCasters<'a> {
       .record_card_shadow(context, view, &self.parameters, self.textures, draw);
   }
 
-  /// Declares the cards' draw into a cascade of the sun's maps (`target`), over what it holds.
+  /// Declares the cards' draw into a cascade of the sun's maps (`target`), over what it holds or cleared first.
   pub(crate) fn add_pass(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -92,6 +93,7 @@ impl<'a> GrassShadowCasters<'a> {
       name,
       maps,
       layer,
+      load,
       view,
     }: CascadeTarget<'a>,
   ) {
@@ -101,7 +103,7 @@ impl<'a> GrassShadowCasters<'a> {
       .declare(
         graph
           .add_raster_pass(name)
-          .depth(GraphDepthAttachment::new(maps, wgpu::LoadOp::Load).with_array_layer(layer)),
+          .depth(GraphDepthAttachment::new(maps, load).with_array_layer(layer)),
       )
       .record(move |context| casters.record(context, view));
   }

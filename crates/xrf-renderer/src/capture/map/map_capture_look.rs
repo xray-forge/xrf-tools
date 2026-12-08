@@ -38,6 +38,7 @@ impl MapCaptureLook {
     features.mip_chain_bloom.mode = RenderBloomMode::Separable;
     features.camera = features.camera.without_effects();
     features.shadows.resolution = SUN_CASCADE_RESOLUTION;
+    features.shadows.far_resolution = SUN_CASCADE_RESOLUTION;
 
     look.output.upscaling.scale = RenderScale::Native;
     look.output.output_height = None;

@@ -7,5 +7,7 @@
 @group(3) @binding(2) var material_lut: texture_3d<f32>;
 @group(3) @binding(3) var lut_sampler: sampler;
 @group(3) @binding(4) var shadow_maps: texture_depth_2d_array;
-@group(3) @binding(5) var<uniform> shadows: Shadows;
-@group(3) @binding(6) var shadow_compare: sampler_comparison;
+@group(3) @binding(5) var far_shadow_maps: texture_depth_2d_array;
+@group(3) @binding(6) var frame_shadow_maps: texture_depth_2d_array;
+@group(3) @binding(7) var<uniform> shadows: Shadows;
+@group(3) @binding(8) var shadow_compare: sampler_comparison;

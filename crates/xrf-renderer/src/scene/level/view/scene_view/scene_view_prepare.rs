@@ -58,7 +58,7 @@ impl SceneView {
 
     self.features.shadows.prepare(
       device,
-      (options.features.shadows.get_cascade_count() > 0).then_some(options.features.shadows.resolution),
+      Some(&options.features.shadows).filter(|shadows| shadows.get_cascade_count() > 0),
     );
 
     let sun_sprite: Option<SunSprite> = self.stages.effects.prepare(frame, level, now);

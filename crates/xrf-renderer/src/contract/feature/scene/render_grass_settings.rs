@@ -50,6 +50,10 @@ pub struct RenderGrassSettings {
   // buys nothing.
   #[setting(min = 0, max = 4, recommended = [0, 3], wasted_above = 3)]
   pub shadow_cascades: u32,
+  /// Texels across the cards are drawn at in each cascade: into a cascade's map where it is that size, else into a
+  /// layer of their own beside it, which costs the sun's pass a second filter; smaller to draw them for less.
+  #[setting(min = 256, max = 8192, recommended = [1024, 4096])]
+  pub shadow_resolution: u32,
 }
 
 impl Default for RenderGrassSettings {
@@ -67,6 +71,7 @@ impl Default for RenderGrassSettings {
       is_shadowed: false,
       shadow_radius: 50.0,
       shadow_cascades: 0,
+      shadow_resolution: 2048,
     }
   }
 }

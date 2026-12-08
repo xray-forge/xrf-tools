@@ -15,10 +15,16 @@ pub(crate) struct ShadowUniform {
   pub forward: Vec4,
   pub count: u32,
   pub filter_reach: u32,
-  pub resolution: f32,
   pub bias: f32,
+  /// Texels the frame layers are across.
+  pub frame_resolution: f32,
   /// The share of each cascade's map from its edge over which it blends into the next.
   pub blends: Vec4,
+  /// Texels each cascade's map is across.
+  pub resolutions: Vec4,
+  /// Whether each cascade's frame layer was drawn this frame, one where it was: what moves every frame, which shadows
+  /// a point as its map does.
+  pub frame_layers: Vec4,
 }
 
 impl Default for ShadowUniform {
@@ -29,9 +35,11 @@ impl Default for ShadowUniform {
       forward: Vec4::ZERO,
       count: 0,
       filter_reach: 0,
-      resolution: 1.0,
       bias: 0.0,
+      frame_resolution: 1.0,
       blends: Vec4::ZERO,
+      resolutions: Vec4::ONE,
+      frame_layers: Vec4::ZERO,
     }
   }
 }

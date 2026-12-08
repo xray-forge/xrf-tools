@@ -46,6 +46,10 @@ pub(crate) struct TraceParameters<'a> {
   pub trace_shadow_sampler: &'a wgpu::Sampler,
   #[texture(d2_array, depth)]
   pub trace_sun_maps: GraphTexture,
+  #[texture(d2_array, depth)]
+  pub trace_far_sun_maps: GraphTexture,
+  #[texture(d2_array, depth)]
+  pub trace_frame_sun_maps: GraphTexture,
   #[uniform]
   pub trace_sun_shadows: UniformBinding<ShadowUniform>,
   #[storage]

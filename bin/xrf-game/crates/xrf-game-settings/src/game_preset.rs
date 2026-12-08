@@ -111,7 +111,6 @@ impl GamePreset {
     view.shadows.contact.lights = RENDER_MAX_CONTACT_SHADOW_LIGHTS;
     view.shadows.contact.steps = 32;
     view.shadows.filter = RENDER_MAX_SHADOW_FILTER;
-    view.shadows.resolution = 4096;
     // The terrain's details hex tiled, so no repeat of the ground lines up with the next.
     view.terrain.tiling = RenderTerrainTiling::HexTiling;
     // The physical light levels' sun in the atmosphere's colour alone.

@@ -83,6 +83,12 @@ export const RENDER_SHADOW_SETTINGS: TRenderSettings<TRenderShadowSettings> = {
     label: "Cascades",
   },
   contact: { control: ERenderSettingControl.CUSTOM, label: "Contact shadows" },
+  farResolution: {
+    control: ERenderSettingControl.CUSTOM,
+    description: "Texels per map of the third and fourth cascades, which cover far more ground per texel.",
+    entryLabel: "Far resolution",
+    label: "Far map resolution (texels)",
+  },
   filter: {
     control: ERenderSettingControl.SLIDER,
     description: "PCF kernel radius in texels. 0 gives hard edges.",
@@ -103,7 +109,7 @@ export const RENDER_SHADOW_SETTINGS: TRenderSettings<TRenderShadowSettings> = {
   },
   resolution: {
     control: ERenderSettingControl.CUSTOM,
-    description: "Texels per cascade map. Higher is sharper and uses more memory.",
+    description: "Texels per map of the two nearest cascades. Higher is sharper and uses more memory.",
     entryLabel: "Resolution",
     label: "Map resolution (texels)",
   },
