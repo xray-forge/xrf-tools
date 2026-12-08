@@ -86,28 +86,24 @@ impl ChunkDataSource for InMemoryChunkDataSource {
     self.length()
   }
 
-  /// Seeks within this window, as `Cursor` did: past the end is allowed, before the start is not.
+  /// Seeks within this window, as `Cursor` does: past the end is allowed, before the start or past `u64` is not.
   fn set_seek(&mut self, pos: SeekFrom) -> IoResult<u64> {
-    let target: i64 = match pos {
-      SeekFrom::Start(offset) => {
-        self.position = offset;
-
-        return Ok(offset);
-      }
-      SeekFrom::End(offset) => self.length().cast_signed() + offset,
-      SeekFrom::Current(offset) => self.position.cast_signed() + offset,
+    let target: Option<u64> = match pos {
+      SeekFrom::Start(offset) => Some(offset),
+      SeekFrom::End(offset) => self.length().checked_add_signed(offset),
+      SeekFrom::Current(offset) => self.position.checked_add_signed(offset),
     };
 
-    if target < 0 {
+    let Some(target) = target else {
       return Err(IoError::new(
         ErrorKind::InvalidInput,
-        "invalid seek to a negative position",
+        "invalid seek to a negative or overflowing position",
       ));
-    }
+    };
 
-    self.position = target.cast_unsigned();
+    self.position = target;
 
-    Ok(self.position)
+    Ok(target)
   }
 
   fn get_seek(&mut self) -> IoResult<u64> {
@@ -283,6 +279,21 @@ mod tests {
     assert_eq!(source.set_seek(SeekFrom::Start(64)).unwrap(), 64);
     assert_eq!(source.read(&mut [0; 4]).unwrap(), 0);
     assert!(source.set_seek(SeekFrom::Current(-128)).is_err());
+  }
+
+  /// A position above `i64::MAX` once read as negative, and an offset past `u64` overflowed.
+  #[test]
+  fn seeks_across_the_whole_u64_range_and_refuses_past_it() {
+    let mut source: InMemoryChunkDataSource = source();
+
+    assert_eq!(source.set_seek(SeekFrom::Start(u64::MAX)).unwrap(), u64::MAX);
+    assert!(source.set_seek(SeekFrom::Current(1)).is_err());
+    assert_eq!(source.cursor_pos(), u64::MAX, "a refused seek leaves the cursor");
+    assert_eq!(source.set_seek(SeekFrom::Current(-1)).unwrap(), u64::MAX - 1);
+    assert_eq!(
+      source.set_seek(SeekFrom::End(i64::MAX)).unwrap(),
+      32 + i64::MAX.cast_unsigned()
+    );
   }
 
   #[test]
