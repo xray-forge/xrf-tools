@@ -2,9 +2,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_animation_envelope::AnimationPlayback;
-use xrf_anm::AnmFile;
+use xrf_anm::{AnmFile, AnmPose};
 use xrf_game_movement::MovementCamera;
-use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 
 use crate::view::camera_effects::game_camera_shake::GameCameraShake;
@@ -45,7 +44,7 @@ impl GameCameraAnimation {
     let time: f32 = self
       .animation
       .get_played_time(Duration::from_secs_f32(self.played.max(0.0)), AnimationPlayback::Once);
-    let (position, rotation): (Vector3d, Vector3d) = self.animation.evaluate(time);
+    let AnmPose { position, rotation } = self.animation.evaluate(time);
 
     GameCameraShake {
       position: Vec3::new(position.x, position.y, position.z),

@@ -85,8 +85,9 @@ when `fps > 0` is false, and `get_duration_seconds` divides the frame count by i
 first-to-last-key span is separate from the motion's frame-based duration. `get_keys_count` and `is_keyed` count keys
 across all six channels; a motion with none is still a well-formed file.
 
-`evaluate(time)` takes seconds and is `COMotion::_Evaluate`: the position from the three position channels and the
-rotation as an object animator hands it to `setXYZi`, the pitch in `x`, the heading in `y` and the bank in `z`.
+`evaluate(time)` takes seconds and is `COMotion::_Evaluate`. It gives an `AnmPose`: the `position` from the three
+position channels, and the `rotation` as an object animator hands it to `setXYZi`, the pitch in `x`, the heading in `y`
+and the bank in `z`. `evaluate_position` gives the position alone, for a caller measuring how far the object moved.
 Envelopes and their encoding constraints belong to [xrf-animation-envelope](../xrf-animation-envelope/README.md).
 
 ## Play a motion

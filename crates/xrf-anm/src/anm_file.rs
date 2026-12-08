@@ -10,6 +10,7 @@ use xrf_fs::format_path;
 use xrf_math::Vector3d;
 
 use crate::anm_channel::AnmChannel;
+use crate::anm_pose::AnmPose;
 
 /// The object motion file the engine plays a camera or an animated object from, `.anm` and `.anm1`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -258,22 +259,29 @@ impl AnmFile {
     }
   }
 
-  /// Where it has an object at a time, `COMotion::_Evaluate`: the position, and the rotation as the object animator
-  /// hands it to `setXYZi`, the pitch in `x`, the heading in `y` and the bank in `z`.
-  pub fn evaluate(&self, time: f32) -> (Vector3d, Vector3d) {
+  /// Where it has an object at a time, `COMotion::_Evaluate`; see [`AnmPose`].
+  pub fn evaluate(&self, time: f32) -> AnmPose {
     let channel = |channel: AnmChannel| self.get_channel(channel).evaluate(time);
 
-    (
-      Vector3d::new(
-        channel(AnmChannel::PositionX),
-        channel(AnmChannel::PositionY),
-        channel(AnmChannel::PositionZ),
-      ),
-      Vector3d::new(
+    AnmPose {
+      position: self.evaluate_position(time),
+      rotation: Vector3d::new(
         channel(AnmChannel::RotationPitch),
         channel(AnmChannel::RotationHeading),
         channel(AnmChannel::RotationBank),
       ),
+    }
+  }
+
+  /// Where it has an object at a time, without its rotation: the three position channels alone, for a caller that
+  /// measures how the object moved.
+  pub fn evaluate_position(&self, time: f32) -> Vector3d {
+    let channel = |channel: AnmChannel| self.get_channel(channel).evaluate(time);
+
+    Vector3d::new(
+      channel(AnmChannel::PositionX),
+      channel(AnmChannel::PositionY),
+      channel(AnmChannel::PositionZ),
     )
   }
 

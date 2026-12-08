@@ -75,6 +75,9 @@ fn bench_playing(criterion: &mut Criterion) {
     group.bench_function(format!("evaluate/{keys}_keys"), |bencher| {
       bencher.iter(|| black_box(black_box(&file).evaluate(black_box(time))));
     });
+    group.bench_function(format!("evaluate_position/{keys}_keys"), |bencher| {
+      bencher.iter(|| black_box(black_box(&file).evaluate_position(black_box(time))));
+    });
   }
 
   let file: AnmFile = motion(128);

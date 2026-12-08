@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_animation_envelope::AnimationPlayback;
-use xrf_anm::AnmFile;
+use xrf_anm::{AnmFile, AnmPose};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{LevelPart, LevelParts, RenderMotionPose, RenderWorkers};
 use xrf_visual::VisualTransform;
@@ -59,16 +59,16 @@ impl LevelObjectMotions {
       motion.get_played_time(now, AnimationPlayback::Looped),
       motion.get_played_time(previous, AnimationPlayback::Looped),
     );
-    let (position, rotation) = motion.evaluate(looped);
+    let AnmPose { position, rotation } = motion.evaluate(looped);
     let transform: Mat4 =
       Mat4::from_cols_array(&VisualTransform::of_motion(&position, &rotation).mirrored().to_matrix());
     let elapsed: f32 = now.saturating_sub(previous).as_secs_f32();
     // Across the loop's seam the two times lie at its two ends: the motion is measured over this frame's stretch
     // ahead instead, rather than over the whole path back to its start.
     let (from, to) = if looped_before > looped {
-      (position, motion.evaluate(looped + elapsed).0)
+      (position, motion.evaluate_position(looped + elapsed))
     } else {
-      (motion.evaluate(looped_before).0, position)
+      (motion.evaluate_position(looped_before), position)
     };
     let velocity: Vec3 = if elapsed > 0.0 {
       (Vec3::from(to) - Vec3::from(from)) / elapsed

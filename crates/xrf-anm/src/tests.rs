@@ -10,6 +10,7 @@ use xrf_math::Vector3d;
 
 use crate::anm_channel::AnmChannel;
 use crate::anm_file::AnmFile;
+use crate::anm_pose::AnmPose;
 
 /// One interpolating key, as version 5 lays it out: value, time, shape, then seven quantised parameters.
 fn new_curved_key_bytes(value: f32, time: f32, quantised: u16) -> Vec<u8> {
@@ -131,8 +132,8 @@ fn a_version_four_motion_stores_its_pitch_before_its_heading() -> XrfResult {
   assert!(current.get_channel(AnmChannel::RotationPitch).keys.is_empty());
 
   // `_Evaluate` puts the pitch in `x` and the heading in `y`.
-  assert_eq!(pitch_first.evaluate(1.0).1, Vector3d::new(-0.25, 0.0, 0.0));
-  assert_eq!(current.evaluate(1.0).1, Vector3d::new(0.0, -0.25, 0.0));
+  assert_eq!(pitch_first.evaluate(1.0).rotation, Vector3d::new(-0.25, 0.0, 0.0));
+  assert_eq!(current.evaluate(1.0).rotation, Vector3d::new(0.0, -0.25, 0.0));
 
   Ok(())
 }
@@ -395,7 +396,7 @@ fn a_motion_played_once_holds_its_last_frame() {
   assert_eq!(once(Duration::from_millis(5500)), 2.0);
   assert_eq!(once(Duration::from_secs(24 * 60 * 60)), 2.0);
   assert_eq!(
-    motion.evaluate(once(Duration::from_secs(9))).0,
+    motion.evaluate_position(once(Duration::from_secs(9))),
     Vector3d::new(6.0, 0.0, 0.0)
   );
 }
@@ -422,7 +423,10 @@ fn a_motion_plays_from_its_first_frame_either_way() {
 
 #[test]
 fn a_motion_places_its_heading_in_y_and_its_pitch_in_x() {
-  let (position, rotation) = new_moving_motion().evaluate(1.0);
+  let motion: AnmFile = new_moving_motion();
+  let AnmPose { position, rotation } = motion.evaluate(1.0);
+
+  assert_eq!(motion.evaluate_position(1.0), position);
 
   assert!((position.x - 3.0).abs() < 1e-5);
   // `_Evaluate` puts `ctRotationH` in `y` and `ctRotationP` in `x`.
