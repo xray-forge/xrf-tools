@@ -2,10 +2,9 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::bits::BitReader;
 use crate::lzhuf_constants::{
-  DECOMPRESSED_SIZE_HEADER_LENGTH, MATCH_CODE_BASE, MATCH_LENGTH_MAX, MATCH_LENGTH_THRESHOLD,
+  DECOMPRESSED_SIZE_HEADER_LENGTH, MATCH_CODE_BASE, MATCH_LENGTH_MAX, MATCH_LENGTH_THRESHOLD, RING_BUFFER_FILLER,
 };
 use crate::match_distance::MatchDistance;
-use crate::ring_buffer::RingBuffer;
 use crate::tree::DynamicHuffmanTree;
 
 /// Decodes X-Ray LZHUF, the exact byte layout `_decompressLZ` accepts.
@@ -13,7 +12,6 @@ pub struct LzhufDecoder<'a> {
   reader: BitReader<'a>,
   /// Boxed to keep several kilobytes of coder state off the stack of every caller.
   tree: Box<DynamicHuffmanTree>,
-  history: Box<RingBuffer>,
 }
 
 impl<'a> LzhufDecoder<'a> {
@@ -70,7 +68,7 @@ impl<'a> LzhufDecoder<'a> {
   ///
   /// # Errors
   ///
-  /// Fails when the stream ends before `target` is full, or when it decodes to a malformed coder state.
+  /// Fails when the stream ends before `target` is full.
   pub fn decompress_into(stream: &[u8], target: &mut [u8]) -> XrfResult<()> {
     LzhufDecoder::new(stream).decode_into(target)
   }
@@ -79,11 +77,14 @@ impl<'a> LzhufDecoder<'a> {
     Self {
       reader: BitReader::new(stream),
       tree: Box::new(DynamicHuffmanTree::new()),
-      history: Box::default(),
     }
   }
 
   /// Decode exactly `target.len()` bytes.
+  ///
+  /// The output is the history a match copies from: the window's byte `distance` back is the one produced
+  /// `distance + 1` bytes before. Before the first byte the engine's window holds [`RING_BUFFER_FILLER`], which a
+  /// stream may legally reach into, as the engine's own encoder does.
   fn decode_into(&mut self, target: &mut [u8]) -> XrfResult<()> {
     let length: usize = target.len();
     let mut position: usize = 0;
@@ -92,10 +93,7 @@ impl<'a> LzhufDecoder<'a> {
       let code: u16 = self.tree.read_code(&mut self.reader)?;
 
       if code < MATCH_CODE_BASE {
-        let byte: u8 = code as u8;
-
-        self.history.push(byte);
-        target[position] = byte;
+        target[position] = code as u8;
         position += 1;
 
         continue;
@@ -104,21 +102,17 @@ impl<'a> LzhufDecoder<'a> {
       // Codes above the literal range carry a match length; the shortest match encoded is one longer
       // than the threshold, since anything at or below it is cheaper to emit as literals.
       let match_length: usize = usize::from(code - MATCH_CODE_BASE) + MATCH_LENGTH_THRESHOLD + 1;
-      let distance: usize = usize::from(MatchDistance::read(&mut self.reader)?);
+      let back: usize = usize::from(MatchDistance::read(&mut self.reader)?) + 1;
+      let end: usize = length.min(position + match_length);
 
-      for _ in 0..match_length {
-        if position == length {
-          break;
-        }
-
-        // Reading and pushing one byte at a time is what makes an overlapping match - a run that
-        // reaches into bytes this same match produced - decode the way the encoder intended.
-        let byte: u8 = self.history.byte_at_distance(distance);
-
-        self.history.push(byte);
-        target[position] = byte;
-        position += 1;
+      // One byte at a time, so a match overlapping the bytes it produces - a run - copies what it just wrote.
+      for index in position..end {
+        target[index] = index
+          .checked_sub(back)
+          .map_or(RING_BUFFER_FILLER, |source| target[source]);
       }
+
+      position = end;
     }
 
     Ok(())

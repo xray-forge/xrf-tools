@@ -62,6 +62,22 @@ impl<'a> BitReader<'a> {
     Ok(value as u16)
   }
 
+  /// Read the next single bit, the tree walk's one read per branch.
+  pub(crate) fn read_bit(&mut self) -> XrfResult<u16> {
+    if self.count == 0 {
+      self.buffer = u32::from(self.next_byte()?);
+      self.count = 8;
+    }
+
+    self.count -= 1;
+
+    let bit: u32 = (self.buffer >> self.count) & 1;
+
+    self.buffer &= (1u32 << self.count) - 1;
+
+    Ok(bit as u16)
+  }
+
   fn next_byte(&mut self) -> XrfResult<u8> {
     match self.source.get(self.position) {
       Some(&byte) => {
@@ -106,6 +122,19 @@ mod tests {
     assert_eq!(reader.read_bits(6).expect("bits"), 0b111100);
     // Two bits left in the first byte, then the whole second byte, taken most significant first.
     assert_eq!(reader.read_bits(9).expect("bits"), 0b0_0101_0101);
+  }
+
+  #[test]
+  fn reads_single_bits_in_step_with_runs() {
+    let mut reader: BitReader<'_> = BitReader::new(&[0b1011_0010, 0b0100_0001]);
+
+    assert_eq!(reader.read_bit().expect("bit"), 1);
+    assert_eq!(reader.read_bits(3).expect("bits"), 0b011);
+    assert_eq!(reader.read_bit().expect("bit"), 0);
+    // The first byte's last three bits, then six of the second.
+    assert_eq!(reader.read_bits(9).expect("bits"), 0b0_1001_0000);
+    assert_eq!(reader.read_bit().expect("bit"), 0);
+    assert_eq!(reader.read_bit().expect("bit"), 1);
   }
 
   #[test]

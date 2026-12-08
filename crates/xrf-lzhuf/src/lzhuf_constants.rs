@@ -26,7 +26,8 @@ pub(crate) const NODE_COUNT: usize = LEAF_COUNT * 2 - 1;
 /// garbage. This single constant is the whole reason XRF cannot use an off-the-shelf LZH library.
 pub(crate) const REBUILD_FREQUENCY_LIMIT: u16 = 0x4000;
 
-/// Byte the history window is pre-filled with, so back-references into never-written history are defined.
+/// Byte the history window is pre-filled with, so back-references into never-written history are defined, as
+/// `Encode` and `Decode` fill `text_buf` before the first byte.
 pub(crate) const RING_BUFFER_FILLER: u8 = b' ';
 
 /// Length of the little-endian `u32` decompressed-size header that precedes an X-Ray LZHUF stream.

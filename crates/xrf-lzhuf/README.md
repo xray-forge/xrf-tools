@@ -51,8 +51,8 @@ Compression rejects:
 - input too large for the `u32` size header.
 
 `decompress` rejects, before allocating, a blob too short for its header, a declared size of zero, and a declared size
-larger than the stream could yield. Both decoders reject a stream that ends before the output is full or reaches a
-malformed coder state.
+larger than the stream could yield. Both decoders reject a stream that ends before the output is full; any other bit sequence
+decodes, since every walk of the adaptive tree ends at a value.
 
 A successful decode only proves the output was produced; there is no checksum. Archive entries carry a CRC of their
 unpacked payload, which `xrf-archive` checks.

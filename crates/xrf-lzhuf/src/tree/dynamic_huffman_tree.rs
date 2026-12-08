@@ -1,4 +1,4 @@
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 
 use crate::bits::{BitReader, BitWriter};
 use crate::lzhuf_constants::{LEAF_COUNT, NODE_COUNT, REBUILD_FREQUENCY_LIMIT};
@@ -201,32 +201,23 @@ impl DynamicHuffmanTree {
   }
 
   /// Walk from the root to a leaf, one stream bit per branch, and account for the value read.
+  ///
+  /// Every bit sequence walks to a leaf, so only a stream that runs out fails: the tree's shape never depends on what
+  /// the stream holds, which is why the walk and the update below index the node array without refusing anything.
   pub(crate) fn read_code(&mut self, reader: &mut BitReader<'_>) -> XrfResult<u16> {
     let mut index: usize = 0;
 
-    loop {
-      let Some(node) = self.nodes.get(index) else {
-        return Err(XrfError::invalid(format!(
-          "LZHUF tree walk left the node array at index {index}"
-        )));
-      };
-
-      match node.entry.as_type() {
-        NodeType::Leaf(value) => {
-          self.increment_frequency_for(value)?;
-
-          return Ok(value);
-        }
-        NodeType::Branch(child_index) => {
-          // A branch names its higher child, and a zero bit steps to the lower one.
-          let bit: usize = usize::from(reader.read_bits(1)?);
-
-          index = (child_index as usize)
-            .checked_sub(bit)
-            .ok_or_else(|| XrfError::invalid(format!("LZHUF tree branch {child_index} has no lower child")))?;
-        }
+    let value: u16 = loop {
+      match self.nodes[index].entry.as_type() {
+        NodeType::Leaf(value) => break value,
+        // A branch names its higher child, and a one bit steps to the lower one.
+        NodeType::Branch(child_index) => index = usize::from(child_index) - usize::from(reader.read_bit()?),
       }
-    }
+    };
+
+    self.increment_frequency_for(value);
+
+    Ok(value)
   }
 
   /// Write the path from the root down to `value`'s leaf, then account for the value written.
@@ -240,38 +231,23 @@ impl DynamicHuffmanTree {
     let mut length: u32 = 0;
 
     while node_index != 0 {
-      let parent_index: usize = self.node(node_index)?.parent as usize;
-
-      let NodeType::Branch(child_index) = self.node(parent_index)?.entry.as_type() else {
-        return Err(XrfError::invalid(format!(
-          "LZHUF tree node {parent_index} parents node {node_index} without being a branch"
-        )));
-      };
-
-      // Reading a bit steps from the named child down by that bit, so this node's bit is the distance.
-      let bit: u32 = match usize::from(child_index).checked_sub(node_index) {
-        Some(bit @ (0 | 1)) => bit as u32,
-        _ => {
-          return Err(XrfError::invalid(format!(
-            "LZHUF tree node {node_index} is not a child of branch {child_index}"
-          )));
-        }
-      };
-
-      code |= bit << length;
+      // Children pair as an odd lower and an even higher index, so a node's own index is its bit, as `EncodeChar`
+      // takes it.
+      code |= ((node_index & 1) as u32) << length;
       length += 1;
-      node_index = parent_index;
+      node_index = usize::from(self.nodes[node_index].parent);
     }
 
     writer.write_bits(code, length)?;
+    self.increment_frequency_for(value);
 
-    self.increment_frequency_for(value)
+    Ok(())
   }
 
   /// Account for one occurrence of `value`, re-ordering the tree so frequencies stay descending.
-  fn increment_frequency_for(&mut self, value: u16) -> XrfResult<()> {
+  fn increment_frequency_for(&mut self, value: u16) {
     if self.nodes[0].frequency >= REBUILD_FREQUENCY_LIMIT {
-      self.rebuild()?;
+      self.rebuild();
     }
 
     self.nodes[0].frequency += 1;
@@ -279,83 +255,56 @@ impl DynamicHuffmanTree {
     let mut node_index: usize = self.leaf_index.node_index_of(value);
 
     while node_index != 0 {
-      node_index = self.promote_to_leader(node_index)?;
-      node_index = self.bump_frequency(node_index)?;
+      node_index = self.promote_to_leader(node_index);
+      node_index = self.bump_frequency(node_index);
     }
-
-    Ok(())
   }
 
   /// Swap a node with the first node of its frequency group, so incrementing it keeps the array ordered.
-  fn promote_to_leader(&mut self, node_index: usize) -> XrfResult<usize> {
-    let group: u16 = self.node(node_index)?.group;
-    let leader_index: usize = self.groups.leader_of(group);
+  fn promote_to_leader(&mut self, node_index: usize) -> usize {
+    let leader_index: usize = self.groups.leader_of(self.nodes[node_index].group);
 
-    if leader_index == node_index {
-      return Ok(node_index);
+    debug_assert!(leader_index <= node_index, "a group leads at its first node");
+
+    if leader_index != node_index {
+      let node_entry: TreeEntry = self.nodes[node_index].entry;
+      let leader_entry: TreeEntry = self.nodes[leader_index].entry;
+
+      self.nodes[node_index].entry = leader_entry;
+      self.nodes[leader_index].entry = node_entry;
+      self.relink(leader_entry, node_index);
+      self.relink(node_entry, leader_index);
     }
 
-    if leader_index > node_index {
-      return Err(XrfError::invalid(format!(
-        "LZHUF group leader {leader_index} follows its member {node_index}"
-      )));
-    }
-
-    let node_entry: TreeEntry = self.node(node_index)?.entry;
-    let leader_entry: TreeEntry = self.node(leader_index)?.entry;
-
-    self.nodes[node_index].entry = leader_entry;
-    self.nodes[leader_index].entry = node_entry;
-
-    self.relink(leader_entry, node_index)?;
-    self.relink(node_entry, leader_index)?;
-
-    Ok(leader_index)
+    leader_index
   }
 
   /// Point whatever an entry owns - a coded value or a pair of children - at the entry's new node index.
-  fn relink(&mut self, entry: TreeEntry, node_index: usize) -> XrfResult<()> {
+  fn relink(&mut self, entry: TreeEntry, node_index: usize) {
     match entry.as_type() {
       NodeType::Leaf(value) => self.leaf_index.set(value, node_index),
       NodeType::Branch(child_index) => {
-        let higher: usize = child_index as usize;
-        let lower: usize = higher
-          .checked_sub(1)
-          .ok_or_else(|| XrfError::invalid(format!("LZHUF tree branch {child_index} has no lower child")))?;
+        let higher: usize = usize::from(child_index);
 
-        for child in [lower, higher] {
-          let Some(node) = self.nodes.get_mut(child) else {
-            return Err(XrfError::invalid(format!(
-              "LZHUF tree child {child} is outside the node array"
-            )));
-          };
-
-          node.parent = node_index as u16;
-        }
+        self.nodes[higher - 1].parent = node_index as u16;
+        self.nodes[higher].parent = node_index as u16;
       }
     }
-
-    Ok(())
   }
 
   /// Add one to a node's frequency, moving it between frequency groups as needed, and return its parent.
-  fn bump_frequency(&mut self, node_index: usize) -> XrfResult<usize> {
-    let previous: &TreeNode = self.node(
-      node_index
-        .checked_sub(1)
-        .ok_or_else(|| XrfError::invalid("LZHUF frequency update reached above the tree root".to_string()))?,
-    )?;
-
-    let previous_frequency: u16 = previous.frequency;
-    let previous_group: u16 = previous.group;
-
-    let node: &mut TreeNode = self.node_mut(node_index)?;
+  ///
+  /// Never the root: a child is always rarer than its parent, so no group it leads reaches index 0.
+  fn bump_frequency(&mut self, node_index: usize) -> usize {
+    let previous_frequency: u16 = self.nodes[node_index - 1].frequency;
+    let previous_group: u16 = self.nodes[node_index - 1].group;
+    let node: &mut TreeNode = &mut self.nodes[node_index];
 
     node.frequency += 1;
 
     let frequency: u16 = node.frequency;
     let group: u16 = node.group;
-    let parent: usize = node.parent as usize;
+    let parent: usize = usize::from(node.parent);
 
     // The node still shares its group with the nodes after it, so the next one takes over the group.
     if self.nodes.get(node_index + 1).is_some_and(|next| next.group == group) {
@@ -370,7 +319,7 @@ impl DynamicHuffmanTree {
         self.groups.set_leader(allocated, node_index);
       }
 
-      return Ok(parent);
+      return parent;
     }
 
     // The node was alone in its group, so that group is spent once the node joins the previous one.
@@ -379,108 +328,72 @@ impl DynamicHuffmanTree {
       self.nodes[node_index].group = previous_group;
     }
 
-    Ok(parent)
+    parent
   }
 
-  /// Halve every frequency and rebuild the tree bottom-up once the root frequency saturates.
+  /// Halve every frequency and rebuild the tree bottom-up once the root frequency saturates, as `reconst` does.
   ///
   /// Both sides rebuild at the same point from the same state, so the rebuilt trees match. Frequencies
   /// round up while halving, which keeps every leaf non-zero and so keeps every value codable.
-  fn rebuild(&mut self) -> XrfResult<()> {
-    // Each leaf's entry and halved frequency; its links are set where it lands.
+  fn rebuild(&mut self) {
+    // Every leaf, in its current order and so most frequent first, which the leaf index cannot supply.
     let mut leaves: [TreeNode; LEAF_COUNT] = [TreeNode::default(); LEAF_COUNT];
-    let mut taken: usize = 0;
 
-    // Leaves keep their current relative order, which the leaf index cannot supply.
-    for node in self.nodes.iter().filter(|node| node.entry.is_leaf()) {
-      let Some(slot) = leaves.get_mut(taken) else {
-        return Err(XrfError::invalid(
-          "LZHUF tree holds more leaves than it has values".to_string(),
-        ));
-      };
-
+    for (slot, node) in leaves
+      .iter_mut()
+      .zip(self.nodes.iter().filter(|node| node.entry.is_leaf()))
+    {
       *slot = TreeNode {
         entry: node.entry,
         frequency: node.frequency.div_ceil(2),
         ..TreeNode::default()
       };
-      taken += 1;
     }
 
-    if taken != LEAF_COUNT {
-      return Err(XrfError::invalid(format!(
-        "LZHUF tree holds {taken} leaves, expected {LEAF_COUNT}"
-      )));
-    }
+    // Leaves still to place, taken least frequent first from the end of `leaves`.
+    let mut remaining: usize = LEAF_COUNT;
+    // Nodes from `filled` on are placed; the next pair of children to join ends at `higher`.
+    let mut filled: usize = NODE_COUNT;
+    let mut higher: usize = NODE_COUNT - 1;
 
-    let mut remaining_leaves = leaves.into_iter().rev();
-    let mut next_leaf: Option<TreeNode> = remaining_leaves.next();
-    let mut target_length: usize = NODE_COUNT;
-    let mut nodes: &mut [TreeNode] = &mut self.nodes[..];
-
-    while nodes.len() > 2 {
-      let child_index: usize = nodes.len() - 1;
-      let child_count: usize = child_index + 1 - target_length;
-
+    while higher > 1 {
       // A branch needs two children, so pull down the least frequent leaves until it has them.
-      if child_count < 2 {
-        for node in nodes[..target_length].iter_mut().rev().take(2 - child_count) {
-          let Some(leaf) = next_leaf else {
-            return Err(XrfError::invalid(
-              "LZHUF tree rebuild ran out of leaves while filling children".to_string(),
-            ));
-          };
-
-          target_length -= 1;
-          self.leaf_index.set(leaf.entry.as_value(), target_length);
-          node.entry = leaf.entry;
-          node.frequency = leaf.frequency;
-          next_leaf = remaining_leaves.next();
-        }
+      while filled >= higher {
+        remaining -= 1;
+        filled -= 1;
+        self.place_leaf(filled, leaves[remaining]);
       }
 
-      let (head, children) = nodes.split_at_mut(target_length);
-      let branch_frequency: u16 = children.iter().rev().take(2).map(|node| node.frequency).sum();
-      let mut target = head.iter_mut().rev();
+      let frequency: u16 = self.nodes[higher].frequency + self.nodes[higher - 1].frequency;
 
-      // Any leaf at least as frequent as the new branch sorts ahead of it.
-      while let Some(leaf) = next_leaf {
-        if branch_frequency < leaf.frequency {
-          break;
-        }
-
-        let Some(node) = target.next() else {
-          return Err(XrfError::invalid(
-            "LZHUF tree rebuild ran out of room for leaves".to_string(),
-          ));
-        };
-
-        self.leaf_index.set(leaf.entry.as_value(), target.len());
-        node.entry = leaf.entry;
-        node.frequency = leaf.frequency;
-        next_leaf = remaining_leaves.next();
+      // A leaf no more frequent than the new branch sorts after it.
+      while remaining > 0 && leaves[remaining - 1].frequency <= frequency {
+        remaining -= 1;
+        filled -= 1;
+        self.place_leaf(filled, leaves[remaining]);
       }
 
-      let Some(node) = target.next() else {
-        return Err(XrfError::invalid(
-          "LZHUF tree rebuild ran out of room for branches".to_string(),
-        ));
-      };
-
-      node.entry.set_as_branch(child_index as u16);
-      node.frequency = branch_frequency;
-      target_length = target.len();
-
-      for child in children.iter_mut().rev().take(2) {
-        child.parent = target_length as u16;
-      }
-
-      nodes = &mut nodes[..child_index - 1];
+      filled -= 1;
+      self.nodes[filled].entry.set_as_branch(higher as u16);
+      self.nodes[filled].frequency = frequency;
+      self.nodes[higher - 1].parent = filled as u16;
+      self.nodes[higher].parent = filled as u16;
+      higher -= 2;
     }
+
+    debug_assert!(
+      remaining == 0 && filled == 0,
+      "the rebuild places every leaf and ends at the root"
+    );
 
     self.rebuild_groups();
+  }
 
-    Ok(())
+  /// Put a leaf at `index`, where its parent will find it once placed.
+  fn place_leaf(&mut self, index: usize, leaf: TreeNode) {
+    self.leaf_index.set(leaf.entry.as_value(), index);
+    self.nodes[index].entry = leaf.entry;
+    self.nodes[index].frequency = leaf.frequency;
   }
 
   /// Re-derive the equal-frequency runs after a rebuild has reordered every node.
@@ -503,20 +416,6 @@ impl DynamicHuffmanTree {
         self.groups.set_leader(group, offset + 1);
       }
     }
-  }
-
-  fn node(&self, index: usize) -> XrfResult<&TreeNode> {
-    self
-      .nodes
-      .get(index)
-      .ok_or_else(|| XrfError::invalid(format!("LZHUF tree node {index} is outside the node array")))
-  }
-
-  fn node_mut(&mut self, index: usize) -> XrfResult<&mut TreeNode> {
-    self
-      .nodes
-      .get_mut(index)
-      .ok_or_else(|| XrfError::invalid(format!("LZHUF tree node {index} is outside the node array")))
   }
 }
 
@@ -595,7 +494,7 @@ mod tests {
 
     for value in 0..LEAF_COUNT as u16 {
       for _ in 0..value {
-        tree.increment_frequency_for(value).expect("frequency update");
+        tree.increment_frequency_for(value);
       }
     }
 
@@ -608,7 +507,7 @@ mod tests {
 
     // Push the root past the rebuild limit, which is the X-Ray specific behaviour worth pinning.
     for _ in 0..REBUILD_FREQUENCY_LIMIT as usize * 2 {
-      tree.increment_frequency_for(7).expect("frequency update");
+      tree.increment_frequency_for(7);
     }
 
     assert!(
