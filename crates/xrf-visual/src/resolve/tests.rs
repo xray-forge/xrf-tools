@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayLookupScope, XrayMountId, XrayResolution, XraySearch, XrayVfs};
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;

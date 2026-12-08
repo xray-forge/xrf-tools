@@ -10,7 +10,7 @@ use xrf_level::{
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector2d, Vector3d};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_thm::{ThmFile, ThmFormat, ThmTextureParamChunk};
 
 use crate::compile::level_compile_report::LevelCompileReport;

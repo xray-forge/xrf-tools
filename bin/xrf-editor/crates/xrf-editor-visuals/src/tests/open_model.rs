@@ -11,7 +11,7 @@ use xrf_editor_core::assets::{AssetMountState, AssetSource};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
 use xrf_job::ExecutionRequest;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::XrayRoots;
 
 use crate::commands::open_model::visuals_open_model;

@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use xrf_engine_target::XrayEngineChoice;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use super::environment_verifier::EnvironmentVerifier;
 use super::verify_environment_result::GamedataEnvironmentVerificationResult;

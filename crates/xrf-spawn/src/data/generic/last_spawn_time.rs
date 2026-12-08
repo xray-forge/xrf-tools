@@ -73,7 +73,7 @@ impl ChunkFieldReadWrite for LastSpawnTime {
 mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::XrfResult;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::generic::last_spawn_time::LastSpawnTime;
   use crate::data::generic::time::Time;

@@ -170,7 +170,7 @@ mod tests {
   use xrf_error::{MapXrfErr, XrfResult};
   use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Sphere, Vector3d};
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::generic::shape::Shape;
 

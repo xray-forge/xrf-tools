@@ -22,7 +22,7 @@ xrf-profiler = { workspace = true }
 xrf-renderer-derive = { workspace = true }
 
 [dev-dependencies]
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 serde_json = { workspace = true }
 
 [features]

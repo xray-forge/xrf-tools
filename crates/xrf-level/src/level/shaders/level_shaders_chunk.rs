@@ -68,7 +68,7 @@ impl ChunkReadWrite for LevelShadersChunk {
 mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::XrfResult;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::level::shaders::level_shader_entry::LevelShaderEntry;
   use crate::level::shaders::level_shader_reference::LevelShaderReference;

@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::project::describe::translation_project_mode::TranslationProjectMode;
 use crate::project::tests::fixtures::roots;

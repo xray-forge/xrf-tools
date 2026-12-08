@@ -74,7 +74,7 @@ mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::XrfResult;
   use xrf_math::{Aabb, Vector2d, Vector3d};
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::chunks::level::ogf_lod_definition_chunk::OgfLodDefinitionChunk;
   use crate::data::lod::ogf_lod_facet::OgfLodFacet;

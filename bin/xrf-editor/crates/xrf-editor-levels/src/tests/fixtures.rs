@@ -19,7 +19,7 @@ use xrf_level::LevelVertex;
 use xrf_math::{Vector2d, Vector3d};
 use xrf_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayRevision, XrayRoots, XraySearch};
 
 use crate::scene::{OpenedScene, SceneGameData, SceneSource, SelectedScene, SelectedScenes};

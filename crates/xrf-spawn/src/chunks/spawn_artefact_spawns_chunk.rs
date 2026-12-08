@@ -102,7 +102,7 @@ mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::XrfResult;
   use xrf_math::Vector3d;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::chunks::spawn_artefact_spawns_chunk::SpawnArtefactSpawnsChunk;
   use crate::data::artefact_spawn::artefact_spawn_point::ArtefactSpawnPoint;

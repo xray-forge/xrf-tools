@@ -7,7 +7,7 @@ use serde_json::Value;
 use xrf_cli_core::command::command_testing::run_command_for_result;
 use xrf_cli_core::command::{CommandResult, GenericCommand};
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 const DIALOGS: &str = r#"<?xml version="1.0" encoding="windows-1251"?>
 <game_dialogs>

@@ -4,7 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_ltx_project::LtxReadCountersSnapshot;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_read_options::GamedataProjectReadOptions;

@@ -9,7 +9,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::JobRegistry;
 use xrf_job::{ExecutionRequest, JobHandle, JobOutcome};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::conversion::SpawnConversion;
 use crate::request::SpawnConvertRequest;

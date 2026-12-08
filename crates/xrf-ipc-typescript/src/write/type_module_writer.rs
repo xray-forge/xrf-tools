@@ -258,7 +258,7 @@ mod tests {
   use specta_typescript::Exporter;
   use xrf_error::{XrfError, XrfResult};
   use xrf_ipc::IpcConstant;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use crate::collected::{CollectedConstants, CommandTypescript};
   use crate::input::{MirrorImports, TypeModules};

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_test_utils::{GeneratedResources, HostFilesystem};
+use xrf_testing::{GeneratedResources, HostFilesystem};
 
 use crate::mount::{FsgameFile, XrayMountMode, XrayMountPlan, XrayRoots};
 use crate::search::{XraySearch, XraySearchPath, XraySearchPlan};

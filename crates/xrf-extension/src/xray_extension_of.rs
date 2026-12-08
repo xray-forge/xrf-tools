@@ -57,7 +57,7 @@ impl<'a> XrayExtensionOf<'a> {
 mod tests {
   use std::path::{Path, PathBuf};
 
-  use xrf_test_utils::HostFilesystem;
+  use xrf_testing::HostFilesystem;
 
   use super::{XrayExtension, XrayExtensionOf};
 

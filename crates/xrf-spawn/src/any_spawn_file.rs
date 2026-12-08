@@ -61,7 +61,7 @@ mod tests {
 
   use xrf_error::{XrfError, XrfResult};
   use xrf_math::Vector3d;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::AnySpawnFile;
   use crate::constants::NET_ACTION_SPAWN;

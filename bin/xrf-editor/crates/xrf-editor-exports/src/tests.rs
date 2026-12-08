@@ -10,7 +10,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
 use xrf_export::ExportsProject;
 use xrf_job::ExecutionRequest;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::commands::open_project::exports_open_project;
 use crate::plugin::ExportsPlugin;

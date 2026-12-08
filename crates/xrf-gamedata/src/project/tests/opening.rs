@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::XrayMountMode;
 
 use crate::project::gamedata_project::GamedataProject;

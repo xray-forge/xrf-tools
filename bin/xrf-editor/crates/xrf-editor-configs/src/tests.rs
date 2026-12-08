@@ -7,7 +7,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionDerived, SessionId, SessionScopes, Sessions};
 use xrf_ltx_inspect::LtxDeclarationQuery;
 use xrf_ltx_project::{LtxFormatOptions, LtxProjectFormatResult};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayAsset, XrayInputRecord, XrayMountMode, XrayRevision, XrayRoots, XraySearch, XrayTransaction};
 
 use crate::format::ConfigsFormat;

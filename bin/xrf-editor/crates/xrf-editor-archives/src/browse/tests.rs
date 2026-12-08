@@ -15,7 +15,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::JobRegistry;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes, SessionSnapshot};
 use xrf_job::ExecutionRequest;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 
 use crate::browse::commands::close_subject::archives_close_subject;

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::manifest::ExternManifest;
 use crate::project::{

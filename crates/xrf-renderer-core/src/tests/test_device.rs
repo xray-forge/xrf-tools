@@ -1,4 +1,4 @@
-use xrf_test_utils::GpuRequirement;
+use xrf_testing::GpuRequirement;
 
 /// A device to execute graphs on: hardware where there is one, the software adapter (WARP under D3D12) otherwise, or
 /// `None`, said aloud, on a machine with neither.

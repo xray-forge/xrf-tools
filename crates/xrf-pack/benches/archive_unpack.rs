@@ -21,7 +21,7 @@ use xrf_pack::{
   ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchivePackConfig, ArchivePacker, ArchiveUnpackResult,
   ArchiveUnpacker,
 };
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 /// Entries per archive, held constant so depth is the only thing that varies.
 const ENTRY_COUNT: usize = 512;

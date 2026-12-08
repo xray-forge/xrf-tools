@@ -16,7 +16,7 @@ typescript-bindings = ["specta"]
 
 [dev-dependencies]
 serde_json = { workspace = true }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

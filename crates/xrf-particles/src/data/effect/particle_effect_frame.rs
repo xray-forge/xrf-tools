@@ -100,7 +100,7 @@ mod tests {
   use xrf_error::{MapXrfErr, XrfResult};
   use xrf_ltx::{Ltx, LtxImportExport, LtxSectionWrite, META_TYPE_FIELD};
   use xrf_math::Vector2d;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::effect::particle_effect_frame::ParticleEffectFrame;
 

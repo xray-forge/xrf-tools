@@ -1,4 +1,4 @@
-# xrf-test-utils
+# xrf-testing
 
 Shared support for XRF Rust tests. Add it as a dev-dependency.
 
@@ -12,7 +12,7 @@ Shared support for XRF Rust tests. Add it as a dev-dependency.
 ```rust
 use std::path::PathBuf;
 
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 fn main() -> std::io::Result<()> {
   let path: PathBuf = GeneratedResources::write("readme/example.ltx", "[actor]\nhealth = 100\n")?;
@@ -98,7 +98,7 @@ directory; operations ending in `path` or `root` answer absolute paths.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-test-utils` from the repository root.
+Run `cargo test --locked -p xrf-testing` from the repository root.
 
 Sources: the [generated resources](src/generated_resources.rs), [host filesystem](src/host_filesystem.rs),
 [refused publication](src/refused_publication.rs), [GPU requirement](src/gpu_requirement.rs) and

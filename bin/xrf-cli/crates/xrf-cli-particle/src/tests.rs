@@ -7,7 +7,7 @@ use xrf_cli_core::command::{CommandResult, GenericCommand};
 use xrf_cli_core::packed_file::{PackCommand, UnpackCommand, VerifyCommand};
 use xrf_error::XrfResult;
 use xrf_particles::ParticlesFile;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::fixtures::create_library;
 use crate::particles_file_format::ParticlesFileFormat;

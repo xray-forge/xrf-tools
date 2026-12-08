@@ -8,7 +8,7 @@ use std::{fs, thread};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::parallel::prelude::*;
 use xrf_job::testing::create_test_pool;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{
   XrayAsset, XrayInputKind, XrayInputRecord, XrayLookupScope, XrayMountMode, XrayRevision, XrayRoots, XraySearch,
   XrayTransaction, XrayVfs,

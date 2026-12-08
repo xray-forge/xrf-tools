@@ -28,4 +28,4 @@ typescript-bindings = ["specta", "xrf-ipc", "xrf-extension/typescript-bindings"]
 workspace = true
 
 [dev-dependencies]
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }

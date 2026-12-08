@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use xrf_shaders::fixtures::{ShaderBlenderFixture, ShaderLibraryFixture};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::fixtures::thm_fixture::ThmFixture;
 use crate::surface::{XraySurfaceResolver, XraySurfaceScript};

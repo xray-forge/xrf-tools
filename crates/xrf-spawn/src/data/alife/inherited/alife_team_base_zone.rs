@@ -67,7 +67,7 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_ltx::{Ltx, LtxImportExport};
   use xrf_math::{Affine3d, Vector3d};
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;

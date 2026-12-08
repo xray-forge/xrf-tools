@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Ray};
 use xrf_math::glam::Vec3;
 use xrf_renderer_core::{RayQueryDevice, RayQueryDeviceDescriptor};
-use xrf_test_utils::TestSkip;
+use xrf_testing::TestSkip;
 
 use crate::ai::cover::ai_node_covers::AiNodeCovers;
 use crate::detail::detail_lighting::DetailLighting;

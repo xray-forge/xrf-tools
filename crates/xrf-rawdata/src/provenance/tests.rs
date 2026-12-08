@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::tangent_method::TangentMethod;

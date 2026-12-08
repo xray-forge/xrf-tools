@@ -4,7 +4,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, GraphTexture, PipelineCache,
 };
-use xrf_test_utils::TestSkip;
+use xrf_testing::TestSkip;
 use xrf_visual::{DetailsDescription, DetailsModel, DetailsPackage, VisualSection};
 
 use crate::camera::camera_view::CameraView;

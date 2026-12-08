@@ -12,7 +12,7 @@ path = "src/lib.rs"
 dirs = "7.0.0"
 
 [dev-dependencies]
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

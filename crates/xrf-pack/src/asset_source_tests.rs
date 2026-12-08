@@ -7,7 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{
   XrayArchiveSource, XrayAsset, XrayAssetContainer, XrayAssetSource, XrayAssetType, XrayLookupScope, XrayMountMode,
   XrayRootProbe, XraySearch, XraySearchPath, XraySearchPlan, XrayShadowedCopy, XrayShadowingEntry, XraySourceKind,

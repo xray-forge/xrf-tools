@@ -3,7 +3,7 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
 use xrf_job::{ExecutionRequest, JobOutcome};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XraySearch, XraySearchPath, XraySearchPlan, XrayVfs};
 
 use crate::unpack::xray_world_extractor::XrayWorldExtractor;

@@ -238,7 +238,7 @@ mod tests {
   use std::path::PathBuf;
 
   use swc_ecma_ast::{Decl, ModuleDecl, ModuleItem, Program, TsType};
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::TypeScriptTypeRenderer;
   use crate::typescript_source::TypeScriptSource;

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveProject;
 use xrf_job::ExecutionRequest;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::pack::config::ArchivePackMode;
 use crate::pack::tests::fixtures::{empty_destination, pack_volume, read_mounted};

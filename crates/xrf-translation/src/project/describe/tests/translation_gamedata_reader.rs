@@ -1,4 +1,4 @@
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::project::describe::translation_gamedata_reader::TranslationGamedataReader;
 use crate::project::tests::fixtures::{roots, table};

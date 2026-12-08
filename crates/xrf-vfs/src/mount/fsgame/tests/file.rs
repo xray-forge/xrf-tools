@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive::ArchiveDataRoot;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::mount::FsgameFile;
 

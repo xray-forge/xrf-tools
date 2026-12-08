@@ -14,18 +14,18 @@ specta = { workspace = true, optional = true }
 xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
-xrf-test-utils = { workspace = true, optional = true }
+xrf-testing = { workspace = true, optional = true }
 xrf-vfs = { workspace = true }
 xrf-thm = { workspace = true }
 xrf-shaders = { workspace = true }
 
 [dev-dependencies]
 xrf-shaders = { workspace = true, features = ["fixtures"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 typescript-bindings = ["specta", "xrf-vfs/typescript-bindings"]
-fixtures = ["xrf-test-utils", "xrf-shaders/fixtures"]
+fixtures = ["xrf-testing", "xrf-shaders/fixtures"]
 
 [lints]
 workspace = true

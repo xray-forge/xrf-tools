@@ -1,4 +1,4 @@
-use xrf_test_utils::GpuRequirement;
+use xrf_testing::GpuRequirement;
 
 use crate::context::gpu_context::GpuContext;
 use crate::contract::settings::gpu::render_backend::RenderBackend;

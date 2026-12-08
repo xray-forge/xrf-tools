@@ -57,7 +57,7 @@ serde_json = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 # The engine's own light animation arithmetic, which the renderer's is held to.
 xrf-light-anim = { workspace = true }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [features]

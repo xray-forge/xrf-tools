@@ -442,7 +442,7 @@ mod test {
       "ltx_record_reader/indexed_{}.ltx",
       CALLS.fetch_add(1, Ordering::Relaxed)
     );
-    let path = xrf_test_utils::GeneratedResources::write(&name, text.as_bytes())?;
+    let path = xrf_testing::GeneratedResources::write(&name, text.as_bytes())?;
     let imported: XrfResult<Vec<Point>> = LtxRecordReader::import_indexed(&path, count);
 
     std::fs::remove_file(path)?;
@@ -470,7 +470,7 @@ mod test {
       "[a]\nvalue = 1\n[a]\nvalue = 2\n",
       "",
     ] {
-      let path = xrf_test_utils::GeneratedResources::write("ltx_record_reader/all.ltx", text.as_bytes())?;
+      let path = xrf_testing::GeneratedResources::write("ltx_record_reader/all.ltx", text.as_bytes())?;
       let read: XrfResult<Vec<Point>> = LtxRecordReader::import_all(&path);
       let lowered: XrfResult<Vec<Point>> =
         Ltx::read_from_str(text).and_then(|ltx| ltx.iter().map(|(name, _)| Point::import(name, &ltx)).collect());

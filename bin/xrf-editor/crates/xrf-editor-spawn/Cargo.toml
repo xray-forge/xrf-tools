@@ -32,7 +32,7 @@ serde_json = { workspace = true }
 # The mock runtime, which dispatches a command the way a webview would without one.
 tauri = { workspace = true, features = ["test"] }
 xrf-editor-core = { workspace = true, features = ["fixtures"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [features]

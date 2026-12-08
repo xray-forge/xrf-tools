@@ -39,7 +39,7 @@ impl ChunkReadWrite for OgfChildrenLinkChunk {
 mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::XrfResult;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::chunks::level::ogf_children_link_chunk::OgfChildrenLinkChunk;
 

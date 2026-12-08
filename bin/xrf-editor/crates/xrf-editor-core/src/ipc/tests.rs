@@ -117,7 +117,7 @@ mod bindings {
 
   use xrf_error::XrfResult;
   use xrf_ipc_typescript::{IpcBindingsGenerator, IpcCommandSurface, MirrorImports, TypeModules};
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use crate::ipc::tests::fixture;
 

@@ -276,7 +276,7 @@ mod tests {
 
   use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, XrayWrite};
   use xrf_lzhuf::LzhufEncoder;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::ArchiveReader;
   use crate::volume::archive_header_cipher::ArchiveHeaderCipher;

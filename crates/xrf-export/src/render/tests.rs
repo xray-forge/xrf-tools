@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfError;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_text::LineEndings;
 use xrf_xml::{XmlDocument, XmlParseOptions};
 

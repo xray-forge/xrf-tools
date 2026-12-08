@@ -10,7 +10,7 @@ use xrf_spawn::{
   GraphLevel, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk,
   SpawnPacketHeader, SpawnPatrolsChunk,
 };
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use super::dialogs_verifier::DialogsVerifier;
 use super::verify_dialogs_result::GamedataDialogsVerificationResult;

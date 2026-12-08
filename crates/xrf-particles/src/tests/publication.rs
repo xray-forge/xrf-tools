@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use xrf_error::XrfResult;
 use xrf_fs::StagingFaults;
-use xrf_test_utils::{GeneratedResources, RefusedPublication};
+use xrf_testing::{GeneratedResources, RefusedPublication};
 
 use crate::chunks::particles_effects_chunk::ParticlesEffectsChunk;
 use crate::chunks::particles_groups_chunk::ParticlesGroupsChunk;

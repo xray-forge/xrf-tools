@@ -17,7 +17,7 @@ xrf-profiler = { workspace = true }
 
 [dev-dependencies]
 xrf-ltx-project = { workspace = true }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [lints]

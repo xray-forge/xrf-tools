@@ -386,7 +386,7 @@ mod tests {
 
   use specta::Types;
   use xrf_error::XrfResult;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use crate::collected::{PluginCommands, SpectaCommand};
   use crate::enumerations::Enumerations;

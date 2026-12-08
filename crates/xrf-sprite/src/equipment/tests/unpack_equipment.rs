@@ -8,7 +8,7 @@ use image::{Rgba, RgbaImage};
 use xrf_dds::ImageFormat;
 use xrf_error::XrfError;
 use xrf_ltx::{Ltx, LtxSectionWrite};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::equipment::{EquipmentSpriteUnpackOptions, EquipmentSpriteUnpacker};
 use crate::report::{SpriteNotice, SpriteNoticeRecorder};

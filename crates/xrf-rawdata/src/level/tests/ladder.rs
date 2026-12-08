@@ -9,7 +9,7 @@ use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectBreakable, AlifeObjectClimable, AlifeObjectDynamicVisual,
   AlifeObjectInherited, AlifeObjectShape, ClsId, Shape, SpawnPacketHeader,
 };
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::instance::level_instance_cutouts::LevelInstanceCutouts;

@@ -258,7 +258,7 @@ mod tests {
   use clap::ArgMatches;
   use xrf_cli_core::command::command_testing::run_command;
   use xrf_cli_core::command::{CommandResult, GenericCommand};
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::{GENERATED_HEADER, GenerateCommand};
 

@@ -15,7 +15,7 @@ use xrf_level::{
 use xrf_math::{Aabb, Matrix4x4, Sphere, Vector3d};
 use xrf_ogf::{OgfGeometryContainerChunk, OgfHeaderChunk, OgfLodDefinitionChunk, OgfTreeColor, OgfTreeDefinitionChunk};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::level::build::level_build_atlas::LevelBuildAtlas;
 use crate::level::build::level_build_textures::LevelBuildTextures;

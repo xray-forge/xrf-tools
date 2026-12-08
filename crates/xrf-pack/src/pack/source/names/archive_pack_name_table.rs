@@ -165,7 +165,7 @@ mod tests {
   use std::path::{Path, PathBuf};
 
   use xrf_error::XrfResult;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::ArchivePackNameTable;
   use crate::pack::config::ArchivePackConfig;

@@ -13,7 +13,7 @@ use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::OgfHeaderChunk;
 use xrf_rawdata::{ObjectVerification, ObjectVerificationDurations};
 use xrf_report::{Report, Status};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::verify::command::VerifyCommand;
 

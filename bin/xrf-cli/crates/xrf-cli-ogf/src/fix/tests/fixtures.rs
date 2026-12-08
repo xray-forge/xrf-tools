@@ -6,7 +6,7 @@ use xrf_chunk::ChunkWriter;
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::{OgfHeaderChunk, OgfKinematicsChunk};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 /// The four references shipped Anomaly zombied faces declare.
 pub(super) const DECLARED_REFS: [&str; 4] = [

@@ -1,6 +1,6 @@
 use xrf_chunk::ChunkPayload;
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::editable_object_file::EditableObjectFile;
 use crate::object::editable_occluder::EditableOccluder;

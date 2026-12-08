@@ -47,7 +47,7 @@ tauri = { workspace = true, features = ["test"] }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 xrf-session = { workspace = true, features = ["fixtures"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors and command bindings. Nothing in a normal build turns this on.

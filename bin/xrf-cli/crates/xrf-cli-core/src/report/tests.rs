@@ -8,7 +8,7 @@ use xrf_build_info::{BuildInfo, BuildKind};
 use xrf_error::XrfError;
 use xrf_fs::StagingFaults;
 use xrf_job::{ExecutionPlan, ExecutionRequest};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::command::{CommandError, CommandResult};
 use crate::report::{CommandEnvelope, ReportDestination};

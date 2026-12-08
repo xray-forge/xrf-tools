@@ -2,7 +2,7 @@ use std::fs::{self, File};
 use std::io::Result as IoResult;
 use std::path::{Path, PathBuf};
 
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::staging::StagedFile;
 

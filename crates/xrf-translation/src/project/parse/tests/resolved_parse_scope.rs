@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::language::translation_language::TranslationLanguage;
 use crate::project::parse::resolved_parse_scope::ResolvedParseScope;

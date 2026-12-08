@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use xrf_renderer_core::RenderGpu;
-use xrf_test_utils::TestSkip;
+use xrf_testing::TestSkip;
 
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_libraries::GpuLibraries;

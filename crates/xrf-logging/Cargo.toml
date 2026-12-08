@@ -18,7 +18,7 @@ xrf-error = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 # Log filters spelled as `RUST_LOG` spells them, for a dependent crate's tests. Nothing in a normal build turns this on.

@@ -5,7 +5,7 @@ use std::hint::black_box;
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use fileslice::FileSlice;
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkSizePackedIterator, InMemoryChunkDataSource};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 /// Payload sizes for the bytes-dominated shape.
 const PAYLOAD_SIZES: [usize; 3] = [4 * 1024, 256 * 1024, 4 * 1024 * 1024];

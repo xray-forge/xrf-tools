@@ -12,7 +12,7 @@ use xrf_job::{ExecutionRequest, JobHandle, JobOutcome};
 use xrf_ltx::LtxStandardDialect;
 use xrf_spawn::SpawnFile;
 use xrf_spawn_builder::{GameSpawnOptions, GameSpawnRequest, SpawnFileWriter};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRevision, XrayRoots};
 
 use crate::build::SpawnBuild;

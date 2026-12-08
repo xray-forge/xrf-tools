@@ -30,7 +30,7 @@ xrf-shaders = { workspace = true }
 xrf-thm = { workspace = true }
 
 [dev-dependencies]
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 # The GPU backend of the ray layer (`src/ray/gpu/`): the light baker's lightmap and implicit map shadow rays, the

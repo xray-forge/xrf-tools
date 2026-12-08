@@ -85,7 +85,7 @@ mod tests {
   use xrf_error::{MapXrfErr, XrfResult};
   use xrf_ltx::{Ltx, LtxImportExport};
   use xrf_math::Vector3d;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::actions::particle_action_orbit_point::ParticleActionOrbitPoint;
   use crate::data::actions::particle_action_type::ParticleActionType;

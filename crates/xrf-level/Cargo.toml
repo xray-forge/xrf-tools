@@ -28,7 +28,7 @@ typescript-bindings = ["specta", "xrf-math/typescript-bindings"]
 
 [dev-dependencies]
 criterion = { workspace = true }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 # The collision form is the largest array a level open decodes; `XRF_BENCH_CORPUS` adds real `level.cform` files.
 [[bench]]

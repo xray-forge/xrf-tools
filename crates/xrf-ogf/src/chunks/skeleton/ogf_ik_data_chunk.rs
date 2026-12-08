@@ -45,7 +45,7 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
   use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use super::OgfIkDataChunk;
   use crate::data::skeleton::ogf_bone_ik_data::OgfBoneIkData;

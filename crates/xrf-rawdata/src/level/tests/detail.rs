@@ -5,7 +5,7 @@ use xrf_editable_level::EditableDetailObjectTool;
 use xrf_error::XrfResult;
 use xrf_level::{DetailModel, DetailVertex, LevelDetailsFile, LevelDetailsHeader, LevelDetailsSlot};
 use xrf_math::{Vector2d, Vector3d};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::level::build::level_build_atlas::LevelBuildAtlas;
 use crate::level::build::level_build_atlas_place::LevelBuildAtlasPlace;

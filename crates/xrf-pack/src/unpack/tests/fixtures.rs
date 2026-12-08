@@ -10,7 +10,7 @@ use std::sync::Arc;
 use xrf_archive::{ArchiveCompressor, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
 use xrf_error::XrfResult;
 use xrf_job::ExecutionRequest;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::unpack::{ArchiveExtractOptions, ArchiveUnpackResult, ArchiveUnpacker};
 

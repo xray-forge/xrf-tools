@@ -8,7 +8,7 @@ use xrf_level::{
 };
 use xrf_math::Vector2d;
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_thm::{ThmFile, ThmFormat, ThmTextureParamChunk};
 
 use crate::ray::ray_rules::RayRules;

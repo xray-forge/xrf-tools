@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayRoots, XraySearch, XraySearchPath, XrayVfs};
 
 use crate::browse::ArchiveWorld;

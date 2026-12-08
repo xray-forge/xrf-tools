@@ -141,7 +141,7 @@ mod tests {
   use uuid::{Uuid, uuid};
   use xrf_chunk::{ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkRecord, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::graph::graph_cross_table::GraphCrossTable;
   use crate::data::graph::graph_cross_table_cell::GraphCrossTableCell;

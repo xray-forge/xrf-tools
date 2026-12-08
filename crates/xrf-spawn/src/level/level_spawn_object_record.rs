@@ -140,7 +140,7 @@ mod tests {
 
   use xrf_error::XrfResult;
   use xrf_ltx::{LtxRecordWriter, LtxSectionWrite, LtxWrite};
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use crate::fixtures::LevelSpawnObjects;
   use crate::level::level_spawn_file::LevelSpawnFile;

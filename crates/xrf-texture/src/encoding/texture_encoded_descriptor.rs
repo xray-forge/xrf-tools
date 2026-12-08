@@ -95,7 +95,7 @@ mod tests {
     DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage,
   };
   use xrf_error::XrfResult;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
   use xrf_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
 
   use super::TextureEncodedDescriptor;

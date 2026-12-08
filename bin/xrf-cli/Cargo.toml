@@ -39,7 +39,7 @@ xrf-output = { workspace = true }
 xrf-profiler = { workspace = true }
 
 [dev-dependencies]
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 default = ["gpu"]

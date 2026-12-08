@@ -202,7 +202,7 @@ mod tests {
   use std::collections::HashSet;
   use std::path::{Path, PathBuf};
 
-  use xrf_test_utils::HostFilesystem;
+  use xrf_testing::HostFilesystem;
 
   use super::XrayExtension;
 

@@ -6,7 +6,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_material::fixtures::FixtureTree;
 use xrf_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_thm::ThmFile;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 

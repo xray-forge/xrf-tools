@@ -48,7 +48,7 @@ mod tests {
   use std::path::PathBuf;
 
   use image::{DynamicImage, ImageFormat, RgbImage};
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::ImageFileReader;
 

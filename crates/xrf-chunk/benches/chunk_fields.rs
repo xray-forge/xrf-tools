@@ -11,7 +11,7 @@ use xrf_chunk::{
   InMemoryChunkDataSource, XrayBytes, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 /// Vertices in the in-memory number groups: about 2.4 MB, a large OGF's vertex chunk.
 const VERTEX_COUNT: usize = 65_536;

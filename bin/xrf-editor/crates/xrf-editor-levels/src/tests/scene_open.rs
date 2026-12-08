@@ -8,7 +8,7 @@ use xrf_editable_level::{
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionScope, SessionSnapshot};
 use xrf_math::{Aabb, AiNodePosition, Vector3d};
-use xrf_test_utils::HostFilesystem;
+use xrf_testing::HostFilesystem;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 
 use crate::scene::{

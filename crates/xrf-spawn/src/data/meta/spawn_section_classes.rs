@@ -87,7 +87,7 @@ mod tests {
   use xrf_dltx::DltxDialect;
   use xrf_error::XrfResult;
   use xrf_ltx::{Ltx, LtxStandardDialect};
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use crate::data::alife::script_dialect::ScriptDialect;
   use crate::data::meta::cls_id::ClsId;

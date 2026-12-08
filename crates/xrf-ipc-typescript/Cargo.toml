@@ -21,7 +21,7 @@ xrf-text = { workspace = true }
 
 [dev-dependencies]
 serde = { workspace = true }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

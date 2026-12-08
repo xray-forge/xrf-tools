@@ -7,7 +7,7 @@ use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
 use xrf_anm::{AnmChannel, AnmFile};
 use xrf_chunk::ChunkWriter;
 use xrf_ppe::PpeFile;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::project::animations::animations_verifier::AnimationsVerifier;
 use crate::project::gamedata_check::GamedataCheck;

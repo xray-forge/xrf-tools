@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::dialect::{LtxDialect, LtxFieldOrigin, LtxResolution, LtxResolveRequest, LtxStandardDialect};
 use crate::source::LtxFilesystemSource;

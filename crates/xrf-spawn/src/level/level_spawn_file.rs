@@ -172,7 +172,7 @@ mod tests {
 
   use xrf_chunk::ChunkWriter;
   use xrf_error::XrfResult;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
   use xrf_text::UrlBase64;
 
   use crate::fixtures::LevelSpawnObjects;

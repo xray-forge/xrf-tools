@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::mount::{FsgameFile, XraySdkInstallation};
 use crate::search::XraySearch;

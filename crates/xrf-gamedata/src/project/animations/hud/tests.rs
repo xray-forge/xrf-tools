@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_engine_target::XrayEngine;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::project::animations::hud::player_hud_animations_verification_result::GamedataPlayerHudAnimationsVerificationResult;
 use crate::project::animations::hud::player_hud_animations_verifier::PlayerHudAnimationsVerifier;

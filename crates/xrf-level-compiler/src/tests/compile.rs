@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 use xrf_job::JobHandle;
 use xrf_level::BuildPrjFile;
 use xrf_shaders::ShaderCompilerFile;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_thm::{ThmFile, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk};
 
 use crate::ai::ai_map_covers::AiMapCovers;

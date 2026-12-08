@@ -47,7 +47,7 @@ mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::XrfResult;
   use xrf_math::{Matrix4x4, Vector3d};
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::chunks::level::ogf_tree_color::OgfTreeColor;
   use crate::chunks::level::ogf_tree_definition_chunk::OgfTreeDefinitionChunk;

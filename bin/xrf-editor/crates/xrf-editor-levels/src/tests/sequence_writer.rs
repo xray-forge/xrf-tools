@@ -5,7 +5,7 @@ use std::sync::mpsc::{Sender, channel};
 use image::RgbaImage;
 use xrf_error::XrfError;
 use xrf_renderer::{RenderCapture, RenderSequenceCapture, SequenceEvent, SequenceGbufferFlags};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::viewer::LevelViewerFolder;
 #[cfg(windows)]

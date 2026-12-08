@@ -16,7 +16,7 @@ xrf-ini = { workspace = true }
 xrf-math = { workspace = true }
 
 [dev-dependencies]
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

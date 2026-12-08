@@ -118,7 +118,7 @@ README is also its crate's rustdoc page.
 | [xrf-output](xrf-output/README.md)           | Route live messages and ordered worker output                          |
 | [xrf-profiler](xrf-profiler/README.md)       | Start the Tracy client a profiling build streams its zones to          |
 | [xrf-report](xrf-report/README.md)           | Finalize checks and findings into deterministic reports                |
-| [xrf-test-utils](xrf-test-utils/README.md)   | Share test resources and assertions                                    |
+| [xrf-testing](xrf-testing/README.md)   | Share test resources and assertions                                    |
 
 ## Develop
 

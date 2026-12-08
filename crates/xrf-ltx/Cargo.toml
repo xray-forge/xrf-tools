@@ -19,7 +19,7 @@ xrf-text = { workspace = true }
 [dev-dependencies]
 criterion = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 # Throughput of the character-at-a-time parser, which the profile put at 614ms of an 11,965ms Anomaly sweep.
 [[bench]]

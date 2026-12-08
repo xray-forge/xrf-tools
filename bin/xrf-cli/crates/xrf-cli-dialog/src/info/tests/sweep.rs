@@ -8,7 +8,7 @@ use xrf_cli_core::command::command_testing::run_command_for_result;
 use xrf_cli_core::command::{CommandError, CommandResult};
 use xrf_error::XrfResult;
 use xrf_report::{Severity, Status};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
 use crate::info::command::InfoCommand;

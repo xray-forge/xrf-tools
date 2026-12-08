@@ -3,7 +3,7 @@ use xrf_editable_level::{
   EditableSectorObject, EditableShape, EditableShapeObject,
 };
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::level::parts::level_map_conversion::LevelMapConversion;

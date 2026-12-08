@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::asset::XrayAssetType;
 use crate::search::{XrayResolution, XraySearch, XraySearchPath, XraySearchPlan};

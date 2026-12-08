@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use xrf_report::Finding;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use super::info_portions_verifier::InfoPortionsVerifier;
 use super::verify_info_portions_result::GamedataInfoPortionsVerificationResult;

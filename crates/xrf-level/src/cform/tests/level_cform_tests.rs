@@ -3,7 +3,7 @@ use std::io::Write;
 use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Vector3d};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::cform::level_cform_face::LevelCformFace;
 use crate::cform::level_cform_file::{LevelCformFile, LevelCformHeader};

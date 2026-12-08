@@ -359,7 +359,7 @@ mod tests {
   use image::RgbaImage;
   use image_dds::{ImageFormat, Quality};
   use xrf_fs::StagingFaults;
-  use xrf_test_utils::{GeneratedResources, RefusedPublication};
+  use xrf_testing::{GeneratedResources, RefusedPublication};
 
   use super::DdsFile;
   use crate::encode::dds_encoding::DdsEncoding;

@@ -7,7 +7,7 @@ use serde_json::Value;
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::{run_command, run_command_with_result};
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::format::command::FormatCommand;
 

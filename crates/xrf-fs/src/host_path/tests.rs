@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfError;
-use xrf_test_utils::{GeneratedResources, HostFilesystem};
+use xrf_testing::{GeneratedResources, HostFilesystem};
 
 use crate::host_path::{HostDestination, HostLinkPolicy, HostRelativePath};
 

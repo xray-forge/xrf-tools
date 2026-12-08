@@ -204,7 +204,7 @@ mod tests {
   use std::path::PathBuf;
 
   use xrf_dds::ImageFormat;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::XmlDescriptionCollection;
   use crate::description::DescriptionSpriteOptions;

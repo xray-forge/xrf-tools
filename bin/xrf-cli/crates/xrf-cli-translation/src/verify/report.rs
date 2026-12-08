@@ -58,7 +58,7 @@ mod tests {
   use std::path::PathBuf;
 
   use xrf_error::XrfError;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
   use xrf_translation::{TranslationLanguage, TranslationVerifier, TranslationVerifyOptions};
 
   use super::TranslationVerifyReport;

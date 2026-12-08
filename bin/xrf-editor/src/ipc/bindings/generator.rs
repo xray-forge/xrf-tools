@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use xrf_error::XrfResult;
 use xrf_ipc_typescript::{IpcBindingsGenerator, MirrorImports, SurfaceDrift, TypeModules};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::ipc::bindings::command_surfaces::command_surfaces;
 

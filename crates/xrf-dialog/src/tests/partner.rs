@@ -5,7 +5,7 @@ use xrf_character::{CharacterProfile, SpecificCharacter};
 use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch};
 
 use crate::dialog_listed_files::DialogListedFiles;

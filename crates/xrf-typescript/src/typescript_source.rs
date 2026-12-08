@@ -88,7 +88,7 @@ mod tests {
 
   use swc_ecma_ast::Program;
   use xrf_error::XrfError;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::TypeScriptSource;
 

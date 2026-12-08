@@ -90,7 +90,7 @@ fn refuses_what_a_uniform_buffer_cannot_hold() {
 #[test]
 fn rewrites_a_stale_generated_file_once() {
   let file: crate::shader::GeneratedShaderFile = crate::shader::GeneratedShaderFile::new(
-    xrf_test_utils::GeneratedResources::path("generated_shader_file/frame.wgsl"),
+    xrf_testing::GeneratedResources::path("generated_shader_file/frame.wgsl"),
   );
   let wgsl: String = ShaderDeclarations::new().declare::<Frame>().to_wgsl();
 

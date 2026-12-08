@@ -1,4 +1,4 @@
-use xrf_test_utils::HostFilesystem;
+use xrf_testing::HostFilesystem;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::level::LevelSource;

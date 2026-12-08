@@ -181,7 +181,7 @@ xrf-sound = { path = "crates/xrf-sound" }
 xrf-spawn = { path = "crates/xrf-spawn" }
 xrf-spawn-builder = { path = "crates/xrf-spawn-builder" }
 xrf-sprite = { path = "crates/xrf-sprite" }
-xrf-test-utils = { path = "crates/xrf-test-utils" }
+xrf-testing = { path = "crates/xrf-testing" }
 xrf-text = { path = "crates/xrf-text" }
 xrf-texture = { path = "crates/xrf-texture" }
 xrf-thm = { path = "crates/xrf-thm" }

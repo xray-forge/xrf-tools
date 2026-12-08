@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::level::editable_level_guid::EditableLevelGuid;
 use crate::part::editable_level_part::EditableLevelPart;

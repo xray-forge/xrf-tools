@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use xrf_dltx::DltxDialect;
 use xrf_engine_target::XrayEngine;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::catalog::{EnvironmentCatalog, EnvironmentReadOptions, EnvironmentReader};
 use crate::section::finding::{EnvironmentFinding, EnvironmentRule};

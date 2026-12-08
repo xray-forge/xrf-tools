@@ -9,7 +9,7 @@ use xrf_cli_core::command::command_testing::run_command_for_result;
 use xrf_cli_core::command::{CommandResult, GenericCommand};
 use xrf_error::XrfResult;
 use xrf_particles::ParticlesFile;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 const HEADER: &str = r"[header]
 $type = particles_header

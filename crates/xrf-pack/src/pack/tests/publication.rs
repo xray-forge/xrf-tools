@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use xrf_error::XrfError;
 use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
 use crate::pack::tests::fixtures::{CONFIG, borrow_files, create_source, distinct_files, open, pack, read};

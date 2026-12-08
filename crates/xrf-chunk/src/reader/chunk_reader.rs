@@ -271,7 +271,7 @@ impl<T: ChunkDataSource> fmt::Debug for ChunkReader<T> {
 mod tests {
   use fileslice::FileSlice;
   use xrf_error::XrfResult;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use crate::reader::chunk_children::ChunkChildren;
   use crate::reader::chunk_reader::ChunkReader;

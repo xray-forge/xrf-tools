@@ -9,7 +9,7 @@ use xrf_error::{MapXrfErr, XrfResult};
 use xrf_level::{LevelEnvModFile, LevelEnvModifier};
 use xrf_math::Vector3d;
 use xrf_rawdata::{LevelDecompileRequest, LevelSceneProvenance};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::decompile::command::DecompileCommand;
 

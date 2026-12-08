@@ -293,7 +293,7 @@ mod tests {
   use xrf_error::{MapXrfErr, XrfError, XrfResult};
   use xrf_ltx::{Ltx, LtxImportExport};
   use xrf_math::Vector3d;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::constants::NET_ACTION_UPDATE;
   use crate::data::alife::alife_built_fields::AlifeBuiltFields;

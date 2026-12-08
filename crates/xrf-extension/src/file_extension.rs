@@ -38,7 +38,7 @@ pub(crate) fn has_extension(name: &str, extension: &str) -> bool {
 mod tests {
   use std::path::{Path, PathBuf};
 
-  use xrf_test_utils::HostFilesystem;
+  use xrf_testing::HostFilesystem;
 
   use super::{get_file_extension, get_path_extension, has_extension};
 

@@ -100,7 +100,7 @@ mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
   use xrf_error::{MapXrfErr, XrfError, XrfResult};
   use xrf_ltx::{Ltx, LtxImportExport, LtxSectionWrite};
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
 

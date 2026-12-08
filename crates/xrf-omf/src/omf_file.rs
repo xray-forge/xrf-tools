@@ -149,7 +149,7 @@ mod tests {
   use xrf_skeleton::{
     SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,
   };
-  use xrf_test_utils::{FileSlice, GeneratedResources, RefusedPublication};
+  use xrf_testing::{FileSlice, GeneratedResources, RefusedPublication};
 
   use crate::omf_file::OmfFile;
 

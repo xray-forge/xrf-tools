@@ -19,7 +19,7 @@ use xrf_level::{
 };
 use xrf_math::Vector3d;
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
-use xrf_test_utils::{GeneratedResources, HostFilesystem};
+use xrf_testing::{GeneratedResources, HostFilesystem};
 
 use crate::level::build::level_exported_previous::LevelExportedPrevious;
 use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;

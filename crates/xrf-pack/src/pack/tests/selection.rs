@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use xrf_archive::ArchiveProject;
 use xrf_error::XrfError;
 use xrf_ltx::Ltx;
-use xrf_test_utils::HostFilesystem;
+use xrf_testing::HostFilesystem;
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
 use crate::pack::tests::fixtures::{BINARY, CONFIG, create_config, open, pack, read};

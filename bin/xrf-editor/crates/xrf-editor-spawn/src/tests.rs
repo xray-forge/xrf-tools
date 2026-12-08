@@ -7,7 +7,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
 use xrf_job::ExecutionRequest;
 use xrf_spawn::SpawnFile;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::file::{SpawnChunk, SpawnChunkKind, SpawnFiles, SpawnSession};
 

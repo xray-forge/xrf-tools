@@ -343,7 +343,7 @@ mod tests {
   use serde_json::to_string_pretty;
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkRecord, ChunkWriter};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::vector_3d::Vector3d;
 

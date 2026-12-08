@@ -172,7 +172,7 @@ impl ChunkReadWrite for SkeletonMotion {
 mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
   use xrf_error::XrfResult;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::motions::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionCursor};
 

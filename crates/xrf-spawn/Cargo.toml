@@ -33,7 +33,7 @@ serde_json = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-math = { workspace = true, features = ["fixtures"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

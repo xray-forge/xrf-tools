@@ -5,7 +5,7 @@ use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
 use xrf_math::Vector3d;
-use xrf_test_utils::{GeneratedResources, HostFilesystem};
+use xrf_testing::{GeneratedResources, HostFilesystem};
 
 use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::level_object_library::LevelObjectLibrary;

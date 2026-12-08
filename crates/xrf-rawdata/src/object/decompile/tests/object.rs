@@ -9,7 +9,7 @@ use xrf_ogf::{
   OgfFile, OgfFvf, OgfGeometry, OgfHeaderChunk, OgfModelType, OgfSlideWindow, OgfStaticVertex, OgfSwiDataChunk,
   OgfTextureChunk,
 };
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::object::decompile::geometry::source::ogf_corner::OgfCorner;
 use crate::object::decompile::mesh::assembled_mesh::AssembledMesh;

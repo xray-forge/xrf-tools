@@ -1,5 +1,5 @@
 [package]
-name = "xrf-test-utils"
+name = "xrf-testing"
 version = "0.1.0"
 publish = false
 edition.workspace = true

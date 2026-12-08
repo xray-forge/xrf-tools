@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use env_filter::Filter;
 use log::{Level, Metadata};
 use xrf_logging::LogFilter;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::logging::ui::ui_log_filter::UiLogFilter;
 use crate::logging::{UiLog, UiLogEntry};

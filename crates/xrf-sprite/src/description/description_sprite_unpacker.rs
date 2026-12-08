@@ -171,7 +171,7 @@ mod tests {
   use image::RgbaImage;
   use xrf_dds::{DdsMipmaps, ImageFormat};
   use xrf_error::XrfError;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
   use xrf_texture::ImageFileWriter;
 
   use super::DescriptionSpriteUnpacker;

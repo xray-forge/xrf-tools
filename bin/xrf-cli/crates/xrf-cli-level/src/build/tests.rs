@@ -8,7 +8,7 @@ use xrf_editable_level::EditableSpawnPointObject;
 use xrf_error::XrfResult;
 use xrf_level::{BuildPrjFile, LevelEnvModFile, LevelEnvModifier, LevelPsStaticFile};
 use xrf_math::Vector3d;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::build::command::BuildCommand;
 use crate::decompile::command::DecompileCommand;

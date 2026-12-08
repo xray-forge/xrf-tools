@@ -272,7 +272,7 @@ mod tests {
   use std::path::{Path, PathBuf};
 
   use xrf_error::{XrfError, XrfResult};
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
   use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
 
   use super::{SHADERS_DIRECTORY, ShadersVerifier};

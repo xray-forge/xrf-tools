@@ -31,7 +31,7 @@ xrf-vfs = { workspace = true }
 
 [dev-dependencies]
 xrf-fs = { workspace = true, features = ["staging-faults"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 # Publication tests arm a staged write to fail; the feature reaches no normal build.
 
 [features]

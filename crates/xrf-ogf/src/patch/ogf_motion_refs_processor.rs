@@ -130,7 +130,7 @@ mod tests {
 
   use xrf_chunk::ChunkWriter;
   use xrf_error::XrfResult;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
   use crate::ogf_file::OgfFile;

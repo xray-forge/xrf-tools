@@ -104,7 +104,7 @@ mod tests {
   use xrf_gamedata::GamedataVerificationType;
   use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
   use xrf_report::Status;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use crate::request::GamedataVerifyRequest;
   use crate::verify::GamedataVerifySummary;

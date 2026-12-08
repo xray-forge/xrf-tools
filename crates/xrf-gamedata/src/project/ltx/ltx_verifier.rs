@@ -121,7 +121,7 @@ mod tests {
 
   use xrf_ltx_project::{LtxFinding, LtxProject, LtxProjectFormatResult, LtxProjectVerifyResult};
   use xrf_report::Finding;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::LtxVerifier;
   use crate::project::gamedata_finding_factory::GamedataFindingFactory;

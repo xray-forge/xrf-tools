@@ -205,7 +205,7 @@ mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayWrite};
   use xrf_error::XrfResult;
   use xrf_math::Vector3d;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::chunks::spawn_alife_spawns_chunk::SpawnALifeSpawnsChunk;
   use crate::data::alife::alife_object::AlifeObject;

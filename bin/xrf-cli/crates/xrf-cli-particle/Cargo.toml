@@ -18,7 +18,7 @@ xrf-particles = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 xrf-cli-core = { workspace = true, features = ["testing"] }
 
 [lints]

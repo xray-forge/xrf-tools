@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::{PassParameters, ProxyAllocator, ProxyHandle};
-use xrf_test_utils::TestSkip;
+use xrf_testing::TestSkip;
 use xrf_visual::SectorSurface;
 
 use crate::context::gpu_context::GpuContext;

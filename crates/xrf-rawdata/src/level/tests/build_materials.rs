@@ -8,7 +8,7 @@ use xrf_editable_level::{
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::JobHandle;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::level::build::level_build_exporter::LevelBuildExporter;
 use crate::level::build::level_build_request::LevelBuildRequest;

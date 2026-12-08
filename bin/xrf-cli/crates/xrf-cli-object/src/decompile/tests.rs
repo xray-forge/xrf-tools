@@ -7,7 +7,7 @@ use xrf_cli_core::command::command_testing::run_command;
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::OgfHeaderChunk;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::decompile::command::DecompileCommand;
 

@@ -9,7 +9,7 @@ use std::{env, fs};
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use xrf_extension::XrayExtension;
 use xrf_ltx::Ltx;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 /// Environment variable naming a directory of real `.ltx` files to parse instead of generated ones.
 const CORPUS_VARIABLE: &str = "XRF_BENCH_CORPUS";

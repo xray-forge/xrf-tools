@@ -17,7 +17,7 @@ xrf-skeleton = { workspace = true }
 [dev-dependencies]
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-skeleton = { workspace = true, features = ["fixtures"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

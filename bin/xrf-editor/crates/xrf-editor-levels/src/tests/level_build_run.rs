@@ -6,7 +6,7 @@ use xrf_level::{BuildCformFile, LevelDetailsFile, LevelLightsFile};
 use xrf_level_compiler::{LevelCompileRequest, LevelCompileStep};
 use xrf_rawdata::LevelBuildRequest;
 use xrf_shaders::ShaderCompilerFile;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::rawdata::level_build_run::LevelBuildRun;
 

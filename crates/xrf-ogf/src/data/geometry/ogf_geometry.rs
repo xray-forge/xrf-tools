@@ -233,7 +233,7 @@ mod tests {
   use xrf_chunk::{ChunkReader, ChunkWriter, XrayWrite};
   use xrf_error::XrfResult;
   use xrf_math::Vector3d;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use super::OgfGeometry;
   use crate::data::geometry::ogf_fvf::OgfFvf;

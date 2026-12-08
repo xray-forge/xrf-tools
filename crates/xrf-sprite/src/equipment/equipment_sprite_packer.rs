@@ -294,7 +294,7 @@ mod tests {
   use std::path::PathBuf;
 
   use image::{DynamicImage, RgbaImage};
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::EquipmentSpritePacker;
 

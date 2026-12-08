@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::project::coverage::coverage_verifier::CoverageVerifier;
 use crate::project::coverage::verify_coverage_result::GamedataCoverageVerificationResult;

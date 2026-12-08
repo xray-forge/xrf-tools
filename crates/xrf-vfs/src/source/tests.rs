@@ -2,7 +2,7 @@ use std::fs::{self, File, Metadata};
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::source::XrayFileStamp;
 

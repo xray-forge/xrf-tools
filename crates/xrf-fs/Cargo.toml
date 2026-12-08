@@ -11,7 +11,7 @@ xrf-error = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 # Positional reads, as workers read an archive's entries through one handle.
 [[bench]]

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use log::Level;
 use xrf_editor_core::logging::UiLog;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::ui_log::{UiLogBatch, UiLogLevel, UiLogRecord};
 

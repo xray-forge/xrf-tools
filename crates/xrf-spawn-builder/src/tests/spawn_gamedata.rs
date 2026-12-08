@@ -5,7 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_job::JobHandle;
 use xrf_ltx::LtxStandardDialect;
 use xrf_report::CheckReport;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::game_spawn::game_spawn_options::GameSpawnOptions;
 use crate::game_spawn::game_spawn_report::GameSpawnReport;

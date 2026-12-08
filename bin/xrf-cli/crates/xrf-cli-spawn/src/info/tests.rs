@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use xrf_cli_core::command::command_testing::run_command_for_result;
 use xrf_cli_core::command::{CommandError, CommandResult, GenericCommand};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::fixtures::{new_game_spawn, new_level_object, write_level_spawn_list};
 use crate::info::InfoCommand;

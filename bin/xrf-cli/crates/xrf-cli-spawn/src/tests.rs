@@ -7,7 +7,7 @@ use xrf_cli_core::command::{CommandError, CommandResult, GenericCommand};
 use xrf_cli_core::packed_file::{PackCommand, ReUnpackCommand, RepackCommand, UnpackCommand, VerifyCommand};
 use xrf_error::XrfResult;
 use xrf_spawn::LevelSpawnFile;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::fixtures::{new_game_spawn, new_level_object, new_typed_level_object, write_level_spawn_list};
 use crate::spawn_file_format::SpawnFileFormat;

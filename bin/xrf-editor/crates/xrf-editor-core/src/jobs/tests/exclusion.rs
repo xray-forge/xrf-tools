@@ -3,7 +3,7 @@ use std::thread;
 
 use uuid::Uuid;
 use xrf_job::{JobHandle, JobOutcome};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::jobs::job_registration::JobRegistration;
 use crate::jobs::tests::kinds;

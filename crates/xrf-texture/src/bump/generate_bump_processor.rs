@@ -345,7 +345,7 @@ mod tests {
   use xrf_dds::{DdsFile, DdsMipFilter, DxgiFormat, Quality};
   use xrf_error::XrfResult;
   use xrf_job::JobHandle;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::GenerateBumpProcessor;
   use crate::bump::generate_bump_format::GenerateBumpFormat;

@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use xrf_test_utils::TestSkip;
+use xrf_testing::TestSkip;
 
 use crate::graph::tests::fixtures::{COLOR, color_texture, load};
 use crate::graph::{

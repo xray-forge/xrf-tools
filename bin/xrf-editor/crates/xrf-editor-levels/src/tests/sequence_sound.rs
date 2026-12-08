@@ -12,7 +12,7 @@ use xrf_audio::{
 use xrf_error::XrfResult;
 use xrf_level_source::{SequenceSoundFrame, SequenceSoundTee};
 use xrf_renderer::RenderSequenceCapture;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::viewer::sequence::{SequenceSound, SequenceSoundChunk, SequenceSoundOutcome};
 

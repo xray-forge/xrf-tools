@@ -1,4 +1,4 @@
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::project::describe::translation_source_reader::TranslationSourceReader;
 use crate::project::tests::fixtures::roots;

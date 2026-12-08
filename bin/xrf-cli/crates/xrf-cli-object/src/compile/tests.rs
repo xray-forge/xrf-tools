@@ -8,7 +8,7 @@ use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_level::{DetailModel, DetailVertex};
 use xrf_math::Vector3d;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::compile::command::CompileCommand;
 use crate::decompile::command::DecompileCommand;

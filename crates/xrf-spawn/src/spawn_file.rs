@@ -349,7 +349,7 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_fs::StagingFaults;
   use xrf_math::Vector3d;
-  use xrf_test_utils::{GeneratedResources, RefusedPublication};
+  use xrf_testing::{GeneratedResources, RefusedPublication};
 
   use super::SpawnFile;
   use crate::chunks::spawn_graphs_chunk::SpawnGraphsChunk;

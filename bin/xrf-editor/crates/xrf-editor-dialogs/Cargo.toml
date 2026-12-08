@@ -25,7 +25,7 @@ xrf-vfs = { workspace = true }
 tauri = { workspace = true, features = ["test"] }
 xrf-editor-core = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors and command bindings. Nothing in a normal build turns this on.

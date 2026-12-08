@@ -39,7 +39,7 @@ xrf-text = { workspace = true }
 [dev-dependencies]
 uuid = { workspace = true }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 typescript-bindings = ["specta"]

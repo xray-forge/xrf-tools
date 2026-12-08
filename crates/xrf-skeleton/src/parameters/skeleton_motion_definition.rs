@@ -232,7 +232,7 @@ impl SkeletonMotionDefinition {
 mod tests {
   use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::XrfResult;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::parameters::{SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonMotionMark};
 

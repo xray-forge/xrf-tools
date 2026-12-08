@@ -25,7 +25,7 @@ xrf-spawn = { workspace = true }
 
 [dev-dependencies]
 xrf-spawn = { workspace = true, features = ["mocks"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors of the build's request, its outcome and the levels it lists. Nothing in a normal build turns

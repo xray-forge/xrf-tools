@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use uuid::Uuid;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::jobs::tests::kinds;
 use crate::jobs::{JobRegistry, JobResource, JobStart};

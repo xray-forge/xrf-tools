@@ -7,7 +7,7 @@ use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level::BuildPrjMaterial;
 use xrf_math::{Aabb, Matrix4x4, Vector2d, Vector3d};
 use xrf_ogf::{OgfLodDefinitionChunk, OgfLodFacet, OgfLodVertex};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::level::build::level_build_atlas::LevelBuildAtlas;
 use crate::level::build::level_build_atlas_place::LevelBuildAtlasPlace;

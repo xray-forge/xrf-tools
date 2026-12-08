@@ -4,7 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_gamemtl::GameMtlFile;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::project::gamedata_check::GamedataCheck;
 use crate::project::gamedata_check_result::GamedataCheckResult;

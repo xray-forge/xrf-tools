@@ -1,7 +1,7 @@
 use std::fs::{self, File};
 use std::path::PathBuf;
 
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::paths::description::PathKind;
 use crate::paths::{EditorStorageKind, EditorStorageUsage, PathDescription};

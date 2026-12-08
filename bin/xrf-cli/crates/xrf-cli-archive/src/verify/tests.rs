@@ -6,7 +6,7 @@ use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command;
 use xrf_output::OutputOptions;
 use xrf_report::{Finding, Status};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::list::ArchiveEntrySelection;
 use crate::pack::command::PackCommand;

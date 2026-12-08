@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use xrf_material::XrayTextureScope;
 use xrf_renderer::get_texture_name;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayTransaction, XrayVfsHost};
 
 use crate::texture::texture_resolver::TextureResolver;

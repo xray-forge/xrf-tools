@@ -56,7 +56,7 @@ xrf-job = { workspace = true, features = ["testing"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-session = { workspace = true, features = ["fixtures"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 xrf-thm = { workspace = true }
 
 [features]

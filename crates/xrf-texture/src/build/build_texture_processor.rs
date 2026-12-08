@@ -137,7 +137,7 @@ mod tests {
   use image::{Rgba, RgbaImage};
   use xrf_dds::{DdsFile, Quality};
   use xrf_error::XrfResult;
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
   use xrf_thm::{
     ThmFile, ThmFormat, ThmMipFilter, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk, ThmTextureType,
   };

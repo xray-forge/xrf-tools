@@ -16,7 +16,7 @@ use windows::Win32::Media::MediaFoundation::{
 };
 use windows::core::{HSTRING, PCWSTR};
 use xrf_renderer::RenderSequenceCapture;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::viewer::recording::writer::{
   MediaProbe, MediaSession, RecordFormat, RecordSample, RecordSoundFormat, RecordSummary, RecordWriter,

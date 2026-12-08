@@ -148,7 +148,7 @@ mod tests {
   use xrf_error::{MapXrfErr, XrfResult};
   use xrf_ltx::{Ltx, LtxImportExport};
   use xrf_math::{Affine3d, Sphere, Vector3d};
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::alife::inherited::alife_level_changer::AlifeLevelChanger;
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;

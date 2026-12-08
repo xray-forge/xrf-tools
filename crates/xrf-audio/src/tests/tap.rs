@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 use xrf_audio_scene::AudioBus;
-use xrf_test_utils::TestSkip;
+use xrf_testing::TestSkip;
 
 use crate::control::audio_error::AudioError;
 use crate::control::audio_play::AudioPlay;

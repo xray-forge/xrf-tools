@@ -21,7 +21,7 @@ xrf-text = { workspace = true }
 [dev-dependencies]
 serde_json = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 xrf-cli-core = { workspace = true, features = ["testing"] }
 # Publication tests arm a staged write to fail; the feature reaches no normal build.
 

@@ -7,7 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_gamemtl::GameMtlFile;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use super::sounds_verification_result::GamedataSoundsVerificationResult;
 use super::sounds_verifier::SoundsVerifier;

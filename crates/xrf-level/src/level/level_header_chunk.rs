@@ -36,7 +36,7 @@ impl ChunkReadWrite for LevelHeaderChunk {
 mod tests {
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::XrfResult;
-  use xrf_test_utils::{FileSlice, GeneratedResources};
+  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::level::level_header_chunk::LevelHeaderChunk;
 

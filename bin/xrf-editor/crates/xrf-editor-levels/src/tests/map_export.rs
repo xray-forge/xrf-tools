@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use image::{ImageFormat, Rgba, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_editor_core::TauriResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 
 use crate::viewer::export::map::{

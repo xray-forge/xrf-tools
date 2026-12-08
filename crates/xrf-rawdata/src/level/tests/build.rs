@@ -13,7 +13,7 @@ use xrf_ogf::{OgfFile, OgfModelType};
 use xrf_shaders::fixtures::{ShaderBlenderFixture, ShaderLibraryFixture};
 use xrf_shaders::{ShaderBlenderClass, ShaderLibraryFile};
 use xrf_spawn::{AlifeObjectInherited, Shape};
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::level::build::level_build_breakable_export::LevelBuildBreakableExport;
 use crate::level::build::level_build_breakables::LevelBuildBreakables;

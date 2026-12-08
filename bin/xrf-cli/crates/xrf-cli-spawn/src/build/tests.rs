@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command;
 use xrf_error::XrfResult;
-use xrf_test_utils::GeneratedResources;
+use xrf_testing::GeneratedResources;
 
 use crate::build::command::BuildCommand;
 

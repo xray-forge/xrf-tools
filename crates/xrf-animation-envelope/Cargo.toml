@@ -15,7 +15,7 @@ xrf-error = { workspace = true }
 
 
 [dev-dependencies]
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

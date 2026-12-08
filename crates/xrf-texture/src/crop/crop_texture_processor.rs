@@ -63,7 +63,7 @@ mod tests {
 
   use image::RgbaImage;
   use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
-  use xrf_test_utils::GeneratedResources;
+  use xrf_testing::GeneratedResources;
 
   use super::CropTextureProcessor;
   use crate::crop::CropTextureOptions;
@@ -133,7 +133,7 @@ mod tests {
   #[test]
   #[cfg(target_os = "linux")]
   fn writes_a_png_under_a_parent_directory_that_is_not_valid_text() {
-    use xrf_test_utils::{GeneratedResources, HostFilesystem};
+    use xrf_testing::{GeneratedResources, HostFilesystem};
 
     let mut options: CropTextureOptions = options_for("non-unicode-parent");
     let directory: PathBuf = GeneratedResources::path("xrf-texture/crop").join(HostFilesystem::non_unicode_file_name());

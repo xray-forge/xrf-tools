@@ -23,7 +23,7 @@ xrf-report = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-level = { workspace = true }
 xrf-math = { workspace = true }
-xrf-test-utils = { workspace = true }
+xrf-testing = { workspace = true }
 xrf-cli-core = { workspace = true, features = ["testing"] }
 
 [lints]
