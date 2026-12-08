@@ -13,10 +13,10 @@ fn parses_elements_attributes_and_text() {
 
   let entries: Vec<&XmlElement> = document.elements_named("entry").collect();
 
-  assert_eq!(document.root().name(), "root");
+  assert_eq!(document.get_root().get_name(), "root");
   assert_eq!(entries.len(), 2);
-  assert_eq!(entries[0].attribute("id"), Some("first"));
-  assert_eq!(entries[0].text(), "value");
+  assert_eq!(entries[0].find_attribute("id"), Some("first"));
+  assert_eq!(entries[0].get_text(), "value");
 }
 
 #[test]
@@ -26,7 +26,7 @@ fn parses_declared_windows_1251_encoding() {
 
   let document: XmlDocument = XmlDocument::parse_bytes(&encoded, XmlParseOptions::default()).unwrap();
 
-  assert_eq!(document.elements_named("text").next().unwrap().text(), "Привет");
+  assert_eq!(document.elements_named("text").next().unwrap().get_text(), "Привет");
 }
 
 /// Bytes the declared encoding cannot decode are a defect of the document, never an IO failure.
@@ -84,7 +84,7 @@ fn finds_nested_elements_at_any_depth() {
   .unwrap();
 
   assert_eq!(
-    document.elements_named("target").next().unwrap().attribute("id"),
+    document.elements_named("target").next().unwrap().find_attribute("id"),
     Some("deep")
   );
 }
@@ -95,7 +95,7 @@ fn keeps_attributes_in_document_order() {
     XmlDocument::parse("<root a=\"1\" b=\"2\" c=\"3\"/>", XmlParseOptions::default()).unwrap();
 
   assert_eq!(
-    document.root().attributes().collect::<Vec<_>>(),
+    document.get_root().get_attributes().collect::<Vec<_>>(),
     vec![("a", "1"), ("b", "2"), ("c", "3")]
   );
 }
@@ -108,6 +108,6 @@ fn separates_direct_children_from_all_descendants() {
   )
   .unwrap();
 
-  assert_eq!(document.root().children_named("item").count(), 1);
-  assert_eq!(document.root().descendants_named("item").count(), 2);
+  assert_eq!(document.get_root().children_named("item").count(), 1);
+  assert_eq!(document.get_root().descendants_named("item").count(), 2);
 }

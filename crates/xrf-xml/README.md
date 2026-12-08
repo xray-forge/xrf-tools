@@ -15,7 +15,7 @@ writes belong to the crates that use it. The public API is exported from `xrf_xm
 Both:
 
 - expose case-sensitive local names and attributes in source order; namespace identities are discarded;
-- return from `text()` the direct text children concatenated, including CDATA and resolved entities, but not text inside
+- return from `get_text()` the direct text children concatenated, including CDATA and resolved entities, but not text inside
   child elements;
 - are not complete enough to re-serialize an existing document;
 - refuse elements nested deeper than `XmlParseOptions::MAX_DEPTH` (32; shipped game data nests eight at most).
@@ -34,7 +34,7 @@ fn main() -> xrf_error::XrfResult {
     XmlParseOptions::default(),
   )?;
 
-  let references: Vec<&str> = document.elements_named("sound").map(|element| element.text()).collect();
+  let references: Vec<&str> = document.elements_named("sound").map(|element| element.get_text()).collect();
 
   assert_eq!(references, ["weapons\\shot", "ambient\\wind"]);
 
@@ -73,11 +73,11 @@ fn main() -> xrf_error::XrfResult {
   let document: XmlSourceDocument =
     XmlSourceDocument::parse("<root><!-- keep this --><text>old &amp; new</text></root>".to_owned())?;
 
-  let text = document.root().child_named("text").expect("text element");
-  assert_eq!(text.text(), "old & new");
+  let text = document.get_root().find_child("text").expect("text element");
+  assert_eq!(text.get_text(), "old & new");
 
-  let range = text.content_range().expect("paired tags").clone();
-  assert_eq!(&document.source()[range.clone()], "old &amp; new");
+  let range = text.get_content_range().expect("paired tags").clone();
+  assert_eq!(&document.get_source()[range.clone()], "old &amp; new");
 
   let mut edited: String = document.into_source();
   edited.replace_range(range, &XmlEscape::text("replacement & text"));
@@ -89,8 +89,8 @@ fn main() -> xrf_error::XrfResult {
 
 Ranges are byte offsets into the owned UTF-8 string, not into a legacy-encoded file.
 
-- `element_range()` includes both tags.
-- `content_range()` includes everything between them, comments and child markup included. An empty paired element has
+- `get_element_range()` includes both tags.
+- `get_content_range()` includes everything between them, comments and child markup included. An empty paired element has
   an empty content range; a self-closing element has none.
 - The start tag's end skips a `>` inside a quoted attribute value, and a closing tag may carry a prefix or blanks before
   its `>`.
@@ -106,7 +106,7 @@ Ranges are byte offsets into the owned UTF-8 string, not into a legacy-encoded f
 - It tries strict parsing first. If that fails, it retries on a same-length copy that neutralizes comment banners (`--`
   inside a comment), bare ampersands, and an XML declaration that does not open the document, all of which shipped mods
   write.
-- No byte moves, so ranges stay valid, and `source()` and `into_source()` always return the original text.
+- No byte moves, so ranges stay valid, and `get_source()` and `into_source()` always return the original text.
 - A value whose source the repair changed is read again from the original, so a bare `&` reads as written and CDATA
   keeps its dashes. Every other value is the parser's own.
 

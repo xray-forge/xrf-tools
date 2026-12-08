@@ -103,17 +103,17 @@ impl DialogFile {
     let document: XmlSourceDocument = XmlSourceDocument::parse(source.text)?;
     let mut issues: Vec<DialogParseIssue> = Vec::new();
 
-    let root: &XmlElementSpan = document.root();
+    let root: &XmlElementSpan = document.get_root();
 
     // The engine reads `game_dialogs`, but a differently named root is worth reporting rather than
     // refusing: a file assembled by a tool that got it wrong still holds readable dialogs.
-    if root.name() != Self::ROOT_ELEMENT {
+    if root.get_name() != Self::ROOT_ELEMENT {
       issues.push(DialogParseIssue::new(
         DialogParseIssueKind::UnknownElement,
         None,
         None,
-        root.name().to_owned(),
-        root.element_range().clone(),
+        root.get_name().to_owned(),
+        root.get_element_range().clone(),
       ));
     }
 

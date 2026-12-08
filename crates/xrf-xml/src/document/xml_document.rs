@@ -2,6 +2,7 @@ use xrf_error::XrfResult;
 
 use crate::decode::XmlEncoding;
 use crate::document::XmlElement;
+use crate::xml_descendants::XmlDescendants;
 use crate::xml_parse_options::XmlParseOptions;
 
 /// A parsed XML document detached from its input buffer.
@@ -33,7 +34,7 @@ impl XmlDocument {
   }
 
   /// Returns the document element.
-  pub fn root(&self) -> &XmlElement {
+  pub fn get_root(&self) -> &XmlElement {
     &self.root
   }
 
@@ -41,9 +42,7 @@ impl XmlDocument {
   ///
   /// Matching is case-sensitive and follows document order.
   pub fn elements_named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a XmlElement> + 'a {
-    std::iter::once(&self.root)
-      .chain(self.root.descendants())
-      .filter(move |element| element.name() == name)
+    XmlDescendants::including(&self.root).filter(move |element| element.get_name() == name)
   }
 }
 

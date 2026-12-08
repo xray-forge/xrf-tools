@@ -294,7 +294,7 @@ impl DialogPartners {
     };
 
     for portion in document
-      .root()
+      .get_root()
       .children_named(DialogInfoPortion::ELEMENT)
       .filter_map(|element| DialogInfoPortion::read(element, logical_path))
     {

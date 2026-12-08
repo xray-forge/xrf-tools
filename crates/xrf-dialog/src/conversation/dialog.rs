@@ -112,13 +112,13 @@ impl Dialog {
   ///
   /// Answers `None` only for a dialog with no id, which nothing can address.
   pub(crate) fn read(element: &XmlElementSpan, issues: &mut Vec<DialogParseIssue>) -> Option<Self> {
-    let Some(id) = element.attribute(Self::ID_ATTRIBUTE) else {
+    let Some(id) = element.find_attribute(Self::ID_ATTRIBUTE) else {
       issues.push(DialogParseIssue::new(
         DialogParseIssueKind::MissingId,
         None,
         None,
         String::from(Self::ELEMENT),
-        element.element_range().clone(),
+        element.get_element_range().clone(),
       ));
 
       return None;
@@ -130,8 +130,8 @@ impl Dialog {
     let mut elements: Vec<DialogElement> = Vec::new();
     let mut phrases: Vec<DialogPhrase> = Vec::new();
 
-    for child in element.children() {
-      match child.name() {
+    for child in element.get_children() {
+      match child.get_name() {
         // Both shapes occur: 499 dialogs wrap their phrases and one writes a bare `<phrase id="0"/>`
         // straight under the dialog. Each phrase remembers which, so an insertion matches the file.
         DialogPhrase::LIST_ELEMENT => phrases.extend(
@@ -147,7 +147,7 @@ impl Dialog {
               Some(id.to_owned()),
               None,
               name.to_owned(),
-              child.element_range().clone(),
+              child.get_element_range().clone(),
             ));
           }
 
@@ -161,13 +161,13 @@ impl Dialog {
       priority,
       elements,
       phrases,
-      element.element_range().clone(),
+      element.get_element_range().clone(),
     ))
   }
 
   /// Read `priority`, reporting a value that is not an integer rather than failing the file.
   fn read_priority(element: &XmlElementSpan, id: &str, issues: &mut Vec<DialogParseIssue>) -> Option<i32> {
-    let raw: &str = element.attribute(Self::PRIORITY_ATTRIBUTE)?;
+    let raw: &str = element.find_attribute(Self::PRIORITY_ATTRIBUTE)?;
 
     match raw.trim().parse::<i32>() {
       Ok(priority) => Some(priority),
@@ -177,7 +177,7 @@ impl Dialog {
           Some(id.to_owned()),
           None,
           raw.to_owned(),
-          element.element_range().clone(),
+          element.get_element_range().clone(),
         ));
 
         None

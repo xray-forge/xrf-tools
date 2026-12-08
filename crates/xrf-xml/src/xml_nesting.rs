@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bytes::find_bytes;
+use crate::markup::XmlMarkup;
 
 /// How deep a document's elements nest, measured from its text before any parser reads it.
 ///
@@ -9,13 +9,8 @@ use crate::bytes::find_bytes;
 pub(crate) struct XmlNesting;
 
 impl XmlNesting {
-  const COMMENT_START: &'static [u8] = b"<!--";
-  const COMMENT_END: &'static [u8] = b"-->";
-  const CDATA_START: &'static [u8] = b"<![CDATA[";
-  const CDATA_END: &'static [u8] = b"]]>";
-  const INSTRUCTION_START: &'static [u8] = b"<?";
-  const INSTRUCTION_END: &'static [u8] = b"?>";
-  const DECLARATION_START: &'static [u8] = b"<!";
+  /// A markup declaration, `<!DOCTYPE` and those inside its internal subset.
+  const MARKUP_DECLARATION_START: &'static [u8] = b"<!";
   const CLOSING_START: &'static [u8] = b"</";
 
   /// Fails when `input` opens more than `limit` elements without closing them.
@@ -35,14 +30,18 @@ impl XmlNesting {
       let start: usize = index + offset;
       let markup: &[u8] = &bytes[start..];
 
-      index = if markup.starts_with(Self::COMMENT_START) {
-        Self::skip_past(bytes, start + Self::COMMENT_START.len(), Self::COMMENT_END)
-      } else if markup.starts_with(Self::CDATA_START) {
-        Self::skip_past(bytes, start + Self::CDATA_START.len(), Self::CDATA_END)
-      } else if markup.starts_with(Self::INSTRUCTION_START) {
-        Self::skip_past(bytes, start + Self::INSTRUCTION_START.len(), Self::INSTRUCTION_END)
-      } else if markup.starts_with(Self::DECLARATION_START) {
-        Self::skip_tag(bytes, start + Self::DECLARATION_START.len())
+      index = if markup.starts_with(XmlMarkup::COMMENT_START) {
+        Self::skip_past(bytes, start + XmlMarkup::COMMENT_START.len(), XmlMarkup::COMMENT_END)
+      } else if markup.starts_with(XmlMarkup::CDATA_START) {
+        Self::skip_past(bytes, start + XmlMarkup::CDATA_START.len(), XmlMarkup::CDATA_END)
+      } else if markup.starts_with(XmlMarkup::INSTRUCTION_START) {
+        Self::skip_past(
+          bytes,
+          start + XmlMarkup::INSTRUCTION_START.len(),
+          XmlMarkup::INSTRUCTION_END,
+        )
+      } else if markup.starts_with(Self::MARKUP_DECLARATION_START) {
+        Self::skip_tag(bytes, start + Self::MARKUP_DECLARATION_START.len())
       } else if markup.starts_with(Self::CLOSING_START) {
         depth = depth.saturating_sub(1);
 
@@ -70,10 +69,7 @@ impl XmlNesting {
 
   /// The offset just past the first `terminator` at or after `from`, or the end of the input.
   fn skip_past(bytes: &[u8], from: usize, terminator: &[u8]) -> usize {
-    bytes
-      .get(from..)
-      .and_then(|rest| find_bytes(rest, terminator))
-      .map_or(bytes.len(), |offset| from + offset + terminator.len())
+    XmlMarkup::find_from(bytes, from, terminator).map_or(bytes.len(), |end| end + terminator.len())
   }
 
   /// The offset just past the `>` closing the tag that runs from `from`, or the end of the input.

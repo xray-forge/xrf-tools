@@ -94,13 +94,13 @@ fn renders_well_formed_xml_with_escaped_values() {
   let document: XmlDocument = XmlDocument::parse(&rendered, XmlParseOptions::default()).unwrap();
   let export = document.elements_named("export").next().unwrap();
 
-  assert_eq!(export.attribute("name"), Some("test.<run>&\"'"));
+  assert_eq!(export.find_attribute("name"), Some("test.<run>&\"'"));
   assert_eq!(
-    document.elements_named("source").next().unwrap().text(),
+    document.elements_named("source").next().unwrap().get_text(),
     "src/<test>&\"'.ts"
   );
   assert_eq!(
-    document.elements_named("type").next().unwrap().text(),
+    document.elements_named("type").next().unwrap().get_text(),
     "Record<A, B> & C"
   );
 }

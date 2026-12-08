@@ -21,7 +21,7 @@ impl DialogInfoPortion {
 
   /// Read one `info_portion` of the file at a logical path, or `None` for one with no id.
   pub(crate) fn read(element: &XmlElementSpan, logical_path: &str) -> Option<Self> {
-    let id: &str = element.attribute(Self::ID_ATTRIBUTE)?;
+    let id: &str = element.find_attribute(Self::ID_ATTRIBUTE)?;
 
     Some(Self {
       id: id.to_owned(),

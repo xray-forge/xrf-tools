@@ -28,7 +28,7 @@ fn reads_a_document_through_its_parts_past_a_comment_banner() -> XrfResult {
     )],
   )?;
 
-  let sounds: Vec<&str> = document.elements_named("sound").map(|sound| sound.text()).collect();
+  let sounds: Vec<&str> = document.elements_named("sound").map(|sound| sound.get_text()).collect();
 
   assert_eq!(sounds, ["weapons\\shot", "ambient\\wind"]);
 

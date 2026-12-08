@@ -1,18 +1,12 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
-use crate::bytes::find_bytes;
+use crate::markup::XmlMarkup;
 
 /// The encoding an XML document's bytes are written in, read from its declaration before the bytes are text.
 pub struct XmlEncoding;
 
 impl XmlEncoding {
-  const UTF8_BYTE_ORDER_MARK: &'static [u8] = &[0xEF, 0xBB, 0xBF];
-  const COMMENT_START: &'static [u8] = b"<!--";
-  const COMMENT_END: &'static [u8] = b"-->";
-  const DECLARATION_START: &'static [u8] = b"<?xml";
-  const DECLARATION_END: &'static [u8] = b"?>";
-
   /// The encoding a document's XML declaration names, if it has one.
   ///
   /// The declaration is looked for where it may stand: after an optional UTF-8 byte order mark, blanks and the comment
@@ -69,27 +63,27 @@ impl XmlEncoding {
   /// Read by hand rather than parsed, because the declaration has to be read before the document can be decoded, and
   /// decoding is what the declaration decides.
   fn find_declaration(input: &[u8]) -> Option<&[u8]> {
-    let mut rest: &[u8] = input.strip_prefix(Self::UTF8_BYTE_ORDER_MARK).unwrap_or(input);
+    let mut rest: &[u8] = input.strip_prefix(XmlMarkup::UTF8_BYTE_ORDER_MARK).unwrap_or(input);
 
     loop {
       rest = rest.trim_ascii_start();
 
-      let Some(comment) = rest.strip_prefix(Self::COMMENT_START) else {
+      let Some(comment) = rest.strip_prefix(XmlMarkup::COMMENT_START) else {
         break;
       };
 
-      rest = &comment[find_bytes(comment, Self::COMMENT_END)? + Self::COMMENT_END.len()..];
+      rest = &comment[XmlMarkup::find(comment, XmlMarkup::COMMENT_END)? + XmlMarkup::COMMENT_END.len()..];
     }
 
     // Matched in any case: this scan only decides the encoding, and judging the declaration is the parser's job.
-    let start: &[u8] = rest.get(..Self::DECLARATION_START.len())?;
-    let body: &[u8] = &rest[Self::DECLARATION_START.len()..];
+    let start: &[u8] = rest.get(..XmlMarkup::DECLARATION_START.len())?;
+    let body: &[u8] = &rest[XmlMarkup::DECLARATION_START.len()..];
 
-    if !start.eq_ignore_ascii_case(Self::DECLARATION_START) || !body.first().is_some_and(u8::is_ascii_whitespace) {
+    if !start.eq_ignore_ascii_case(XmlMarkup::DECLARATION_START) || !body.first().is_some_and(u8::is_ascii_whitespace) {
       return None;
     }
 
-    Some(&body[..find_bytes(body, Self::DECLARATION_END)?])
+    Some(&body[..XmlMarkup::find(body, XmlMarkup::INSTRUCTION_END)?])
   }
 
   /// The value of a declaration's `encoding` pseudo-attribute, without judging whether it is supported.

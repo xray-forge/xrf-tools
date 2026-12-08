@@ -2,6 +2,7 @@ use xrf_error::XrfResult;
 
 use crate::source::XmlElementSpan;
 use crate::source::xml_repair::XmlRepair;
+use crate::xml_descendants::XmlDescendants;
 
 /// A parsed document together with the text it was parsed from.
 ///
@@ -40,19 +41,17 @@ impl XmlSourceDocument {
   }
 
   /// The text every range in this document addresses.
-  pub fn source(&self) -> &str {
+  pub fn get_source(&self) -> &str {
     &self.source
   }
 
-  pub fn root(&self) -> &XmlElementSpan {
+  pub fn get_root(&self) -> &XmlElementSpan {
     &self.root
   }
 
   /// Iterates over the root and all descendants whose tag name equals `name`, case-sensitive and in document order.
   pub fn elements_named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a XmlElementSpan> + 'a {
-    std::iter::once(&self.root)
-      .chain(self.root.descendants())
-      .filter(move |element| element.name() == name)
+    XmlDescendants::including(&self.root).filter(move |element| element.get_name() == name)
   }
 
   /// Take the source back, for a caller that is about to splice it.

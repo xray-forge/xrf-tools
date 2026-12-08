@@ -2,6 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
 use crate::decode::{XmlEncoding, XmlIncludes};
+use crate::markup::XmlMarkup;
 use crate::source::XmlSourceDocument;
 
 /// A game tree's XML read the way the engine's loader reads it (`xrCore/XML/XMLDocument.cpp`): includes spliced in,
@@ -12,7 +13,6 @@ impl XmlEngineSource {
   /// The logical directory the engine opens an include under, `$game_config$`.
   const INCLUDES_DIRECTORY: &'static str = "configs";
 
-  const UTF8_BYTE_ORDER_MARK: &'static [u8] = &[0xEF, 0xBB, 0xBF];
   const UTF16_BYTE_ORDER_MARKS: [&'static [u8]; 2] = [&[0xFF, 0xFE], &[0xFE, 0xFF]];
 
   /// The logical path the engine opens an include name at: `gameplay\x.xml` is `configs\gameplay\x.xml`.
@@ -67,7 +67,7 @@ impl XmlEngineSource {
       ));
     }
 
-    if data.starts_with(Self::UTF8_BYTE_ORDER_MARK) {
+    if data.starts_with(XmlMarkup::UTF8_BYTE_ORDER_MARK) {
       return Ok(XrayEncoding::UTF_8);
     }
 
@@ -76,7 +76,7 @@ impl XmlEngineSource {
 
   /// Split a leading UTF-8 byte order mark off a config's bytes, so a rewrite can put it back as it was.
   pub fn split_byte_order_mark(data: &[u8]) -> (&[u8], &[u8]) {
-    match data.strip_prefix(Self::UTF8_BYTE_ORDER_MARK) {
+    match data.strip_prefix(XmlMarkup::UTF8_BYTE_ORDER_MARK) {
       Some(body) => data.split_at(data.len() - body.len()),
       None => (&[], data),
     }

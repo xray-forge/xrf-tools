@@ -38,7 +38,7 @@ impl SpecificCharacter {
 
   /// Reads one `specific_character` element; `None` for a missing or empty id, which the engine skips.
   pub(crate) fn read(element: &XmlElementSpan, logical_path: &str) -> Option<Self> {
-    let id: &str = element.attribute(Self::ID_ATTRIBUTE).filter(|id| !id.is_empty())?;
+    let id: &str = element.find_attribute(Self::ID_ATTRIBUTE).filter(|id| !id.is_empty())?;
 
     Some(Self {
       id: id.to_owned(),
@@ -62,7 +62,7 @@ impl SpecificCharacter {
   /// Returns whether a flag attribute is `1`, the only value the engine treats as set.
   fn is_flag_set(element: &XmlElementSpan, attribute: &str) -> bool {
     element
-      .attribute(attribute)
+      .find_attribute(attribute)
       .is_some_and(|value| xrf_text::read_engine_integer(value) == 1)
   }
 

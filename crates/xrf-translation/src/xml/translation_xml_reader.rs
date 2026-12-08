@@ -59,13 +59,13 @@ impl TranslationXmlReader {
   pub(crate) fn parse_required(identity: TranslationIdentity<'_>, data: &[u8]) -> XrfResult<Vec<(String, String)>> {
     let decoded: DecodedTranslation = DecodedTranslation::decode(identity, data)?;
     let document: XmlSourceDocument = XmlSourceDocument::parse(decoded.text)?;
-    let root: &XmlElementSpan = document.root();
+    let root: &XmlElementSpan = document.get_root();
 
-    if root.name() != Self::STRING_TABLE_ELEMENT {
+    if root.get_name() != Self::STRING_TABLE_ELEMENT {
       return Err(XrfError::invalid(format!(
         "Expected a '{}' document, found '{}'",
         Self::STRING_TABLE_ELEMENT,
-        root.name()
+        root.get_name()
       )));
     }
 
@@ -76,18 +76,18 @@ impl TranslationXmlReader {
   fn parse_decoded(decoded: DecodedTranslation) -> XrfResult<Vec<(String, String)>> {
     let document: XmlSourceDocument = XmlSourceDocument::parse(decoded.text)?;
 
-    Ok(Self::collect_entries(document.root()))
+    Ok(Self::collect_entries(document.get_root()))
   }
 
   fn collect_entries(root: &XmlElementSpan) -> Vec<(String, String)> {
     root
       .children_named(Self::STRING_ELEMENT)
       .filter_map(|element| {
-        let id: &str = element.attribute("id")?;
+        let id: &str = element.find_attribute("id")?;
         // An entry with no text element is skipped by the engine too, with a message.
-        let text: &XmlElementSpan = element.child_named(Self::TEXT_ELEMENT)?;
+        let text: &XmlElementSpan = element.find_child(Self::TEXT_ELEMENT)?;
 
-        Some((id.to_owned(), text.text().to_owned()))
+        Some((id.to_owned(), text.get_text().to_owned()))
       })
       .collect()
   }

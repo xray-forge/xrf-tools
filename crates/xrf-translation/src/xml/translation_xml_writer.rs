@@ -66,8 +66,8 @@ impl TranslationXmlWriter {
     encoding: XrayEncoding,
   ) -> XrfResult<String> {
     let document: XmlSourceDocument = XmlSourceDocument::parse(source)?;
-    let source: &str = document.source();
-    let root: &XmlElementSpan = document.root();
+    let source: &str = document.get_source();
+    let root: &XmlElementSpan = document.get_root();
     let strings: Vec<&XmlElementSpan> = root.children_named(TranslationXmlReader::STRING_ELEMENT).collect();
     let layout: XmlLayout = XmlLayout::detect(source, &strings);
 
@@ -94,7 +94,10 @@ impl TranslationXmlWriter {
           // Every occurrence, not only the winner: leaving a shadowed duplicate behind would quietly promote an older
           // value to being the one the engine uses.
           for element in Self::occurrences(&strings, id) {
-            replacements.push((XmlLayout::removal_range(source, element.element_range()), String::new()));
+            replacements.push((
+              XmlLayout::removal_range(source, element.get_element_range()),
+              String::new(),
+            ));
           }
         }
       }
@@ -151,15 +154,15 @@ impl TranslationXmlWriter {
   fn occurrences<'a>(strings: &[&'a XmlElementSpan], id: &str) -> Vec<&'a XmlElementSpan> {
     strings
       .iter()
-      .filter(|element| element.attribute("id") == Some(id))
+      .filter(|element| element.find_attribute("id") == Some(id))
       .copied()
       .collect()
   }
 
   fn text_content_range(path: &Path, element: &XmlElementSpan, id: &str) -> XrfResult<Range<usize>> {
     element
-      .child_named(TranslationXmlReader::TEXT_ELEMENT)
-      .and_then(|text| text.content_range().cloned())
+      .find_child(TranslationXmlReader::TEXT_ELEMENT)
+      .and_then(|text| text.get_content_range().cloned())
       .ok_or_else(|| {
         XrfError::invalid(format!(
           "Translation '{}' entry '{id}' has no text element to edit",

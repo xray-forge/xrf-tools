@@ -16,9 +16,13 @@ impl CharacterRange {
   /// Reads the first child `name` as the engine does: ordered `min` and `max` attributes when both exist, else its text
   /// as one value. `None` when absent or empty.
   pub(crate) fn read(element: &XmlElementSpan, name: &str) -> Option<Self> {
-    let child: &XmlElementSpan = element.child_named(name)?;
-    let min: Option<i32> = child.attribute(Self::MIN_ATTRIBUTE).map(xrf_text::read_engine_integer);
-    let max: Option<i32> = child.attribute(Self::MAX_ATTRIBUTE).map(xrf_text::read_engine_integer);
+    let child: &XmlElementSpan = element.find_child(name)?;
+    let min: Option<i32> = child
+      .find_attribute(Self::MIN_ATTRIBUTE)
+      .map(xrf_text::read_engine_integer);
+    let max: Option<i32> = child
+      .find_attribute(Self::MAX_ATTRIBUTE)
+      .map(xrf_text::read_engine_integer);
 
     if let (Some(min), Some(max)) = (min, max) {
       return Some(Self {
@@ -27,7 +31,7 @@ impl CharacterRange {
       });
     }
 
-    let text: &str = child.text().trim();
+    let text: &str = child.get_text().trim();
 
     (!text.is_empty()).then(|| {
       let value: i32 = xrf_text::read_engine_integer(text);

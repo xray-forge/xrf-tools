@@ -52,9 +52,9 @@ impl DialogElement {
 impl From<&XmlElementSpan> for DialogElement {
   fn from(element: &XmlElementSpan) -> Self {
     Self::new(
-      element.name().to_owned(),
-      element.text().to_owned(),
-      element.element_range().clone(),
+      element.get_name().to_owned(),
+      element.get_text().to_owned(),
+      element.get_element_range().clone(),
     )
   }
 }

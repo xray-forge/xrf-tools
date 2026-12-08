@@ -1,4 +1,4 @@
-use crate::bytes::find_bytes;
+use crate::markup::XmlMarkup;
 
 /// Rewrites the constructs X-Ray accepts and XML does not, without moving a single byte.
 ///
@@ -8,11 +8,6 @@ use crate::bytes::find_bytes;
 pub(crate) struct XmlRepair;
 
 impl XmlRepair {
-  const COMMENT_START: &'static [u8] = b"<!--";
-  const COMMENT_END: &'static [u8] = b"-->";
-  const DECLARATION_START: &'static [u8] = b"<?xml";
-  const DECLARATION_END: &'static [u8] = b"?>";
-
   /// A same-length copy of `input` with comment banners, bare ampersands and a misplaced declaration neutralized.
   pub(crate) fn repair(input: &str) -> String {
     let bytes: &[u8] = input.as_bytes();
@@ -20,9 +15,9 @@ impl XmlRepair {
     let mut index: usize = 0;
 
     while index < bytes.len() {
-      if bytes[index..].starts_with(Self::COMMENT_START) {
-        let body: usize = index + Self::COMMENT_START.len();
-        let end: usize = Self::find_from(bytes, body, Self::COMMENT_END).unwrap_or(bytes.len());
+      if bytes[index..].starts_with(XmlMarkup::COMMENT_START) {
+        let body: usize = index + XmlMarkup::COMMENT_START.len();
+        let end: usize = XmlMarkup::find_from(bytes, body, XmlMarkup::COMMENT_END).unwrap_or(bytes.len());
 
         // A comment body may not contain `--`, and shipped banners are made of little else. Blanking
         // every dash in the body is same-length and cannot break the terminator, which sits outside it.
@@ -32,7 +27,7 @@ impl XmlRepair {
           }
         }
 
-        index = end.saturating_add(Self::COMMENT_END.len()).min(bytes.len());
+        index = end.saturating_add(XmlMarkup::COMMENT_END.len()).min(bytes.len());
 
         continue;
       }
@@ -40,8 +35,8 @@ impl XmlRepair {
       // A declaration has to open the document, and the engine's reader skips one anywhere else: shipped mods write
       // banners above it. Blanking it with spaces keeps its line breaks, so positions still read the same.
       if index > 0 && Self::is_declaration_at(bytes, index) {
-        let end: usize = Self::find_from(bytes, index, Self::DECLARATION_END)
-          .map_or(bytes.len(), |end| end + Self::DECLARATION_END.len());
+        let end: usize = XmlMarkup::find_from(bytes, index, XmlMarkup::INSTRUCTION_END)
+          .map_or(bytes.len(), |end| end + XmlMarkup::INSTRUCTION_END.len());
 
         for byte in &mut repaired[index..end] {
           if !byte.is_ascii_whitespace() {
@@ -68,9 +63,9 @@ impl XmlRepair {
 
   /// Whether an XML declaration starts at `start`, rather than a processing instruction such as `<?xml-stylesheet`.
   fn is_declaration_at(bytes: &[u8], start: usize) -> bool {
-    bytes[start..].starts_with(Self::DECLARATION_START)
+    bytes[start..].starts_with(XmlMarkup::DECLARATION_START)
       && bytes
-        .get(start + Self::DECLARATION_START.len())
+        .get(start + XmlMarkup::DECLARATION_START.len())
         .is_some_and(u8::is_ascii_whitespace)
   }
 
@@ -93,10 +88,6 @@ impl XmlRepair {
     }
 
     false
-  }
-
-  fn find_from(bytes: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
-    find_bytes(bytes.get(from..)?, needle).map(|offset| from + offset)
   }
 }
 

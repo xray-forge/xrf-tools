@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
-use crate::bytes::find_bytes;
+use crate::markup::XmlMarkup;
 
 /// The engine's `#include "<name>"` lines, which splice other files into a document before it is parsed.
 pub struct XmlIncludes;
@@ -15,10 +15,6 @@ impl XmlIncludes {
 
   /// The longest include name the engine accepts.
   const MAX_NAME_LENGTH: usize = 1024;
-
-  const UTF8_BYTE_ORDER_MARK: &'static [u8] = &[0xEF, 0xBB, 0xBF];
-  const DECLARATION_START: &'static [u8] = b"<?xml";
-  const DECLARATION_END: &'static [u8] = b"?>";
 
   /// Splice every `#include "<name>"` line into a document, the way the engine's XML loader does before parsing it.
   ///
@@ -44,7 +40,7 @@ impl XmlIncludes {
     read: &mut dyn FnMut(&str) -> XrfResult<Vec<u8>>,
   ) -> XrfResult<Vec<u8>> {
     // Nearly every document has no include at all, and it is then returned as written.
-    if find_bytes(source, Self::DIRECTIVE).is_none() {
+    if XmlMarkup::find(source, Self::DIRECTIVE).is_none() {
       return Ok(source.to_vec());
     }
 
@@ -60,7 +56,7 @@ impl XmlIncludes {
   /// A malformed directive, or a name `encoding` does not decode, is left out, since [`Self::expand`] reports it when
   /// the document is read.
   pub fn list(source: &[u8], encoding: XrayEncoding) -> Vec<String> {
-    if find_bytes(source, Self::DIRECTIVE).is_none() {
+    if XmlMarkup::find(source, Self::DIRECTIVE).is_none() {
       return Vec::new();
     }
 
@@ -144,15 +140,15 @@ impl XmlIncludes {
   /// The engine splices both in mid-document, where its parser skips a declaration and a strict one refuses it, so
   /// dropping them reads the document the engine reads. Anomaly's character parts carry declarations of their own.
   fn strip_prolog(content: &[u8]) -> &[u8] {
-    let content: &[u8] = content.strip_prefix(Self::UTF8_BYTE_ORDER_MARK).unwrap_or(content);
+    let content: &[u8] = content.strip_prefix(XmlMarkup::UTF8_BYTE_ORDER_MARK).unwrap_or(content);
     let declaration: &[u8] = content.trim_ascii_start();
 
-    if !declaration.starts_with(Self::DECLARATION_START) {
+    if !declaration.starts_with(XmlMarkup::DECLARATION_START) {
       return content;
     }
 
-    match find_bytes(declaration, Self::DECLARATION_END) {
-      Some(end) => &declaration[end + Self::DECLARATION_END.len()..],
+    match XmlMarkup::find(declaration, XmlMarkup::INSTRUCTION_END) {
+      Some(end) => &declaration[end + XmlMarkup::INSTRUCTION_END.len()..],
       None => content,
     }
   }

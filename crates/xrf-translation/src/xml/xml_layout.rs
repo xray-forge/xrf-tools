@@ -22,12 +22,12 @@ impl XmlLayout {
     Self {
       line_ending: if source.contains("\r\n") { "\r\n" } else { "\n" },
       string_indent: last
-        .map(|element| Self::line_indent(source, element.element_range().start))
+        .map(|element| Self::line_indent(source, element.get_element_range().start))
         .filter(|indent| !indent.is_empty())
         .unwrap_or_else(|| Self::DEFAULT_STRING_INDENT.to_owned()),
       text_indent: last
-        .and_then(|element| element.child_named(TranslationXmlReader::TEXT_ELEMENT))
-        .map(|text| Self::line_indent(source, text.element_range().start))
+        .and_then(|element| element.find_child(TranslationXmlReader::TEXT_ELEMENT))
+        .map(|text| Self::line_indent(source, text.get_element_range().start))
         .filter(|indent| !indent.is_empty())
         .unwrap_or_else(|| Self::DEFAULT_TEXT_INDENT.to_owned()),
     }
@@ -52,10 +52,10 @@ impl XmlLayout {
     strings.last().map_or_else(
       || {
         root
-          .content_range()
-          .map_or(root.element_range().end, |range| range.start)
+          .get_content_range()
+          .map_or(root.get_element_range().end, |range| range.start)
       },
-      |element| element.element_range().end,
+      |element| element.get_element_range().end,
     )
   }
 

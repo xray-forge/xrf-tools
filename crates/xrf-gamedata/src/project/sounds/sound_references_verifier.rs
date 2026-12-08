@@ -172,7 +172,7 @@ impl<'a> SoundReferencesVerifier<'a> {
         break;
       }
 
-      let reference: &str = sound.text();
+      let reference: &str = sound.get_text();
 
       if Self::is_direct_sound_reference(sound_roots, reference) {
         self.verify_reference(sound_names, reference, &path, "<sound>", &mut found);

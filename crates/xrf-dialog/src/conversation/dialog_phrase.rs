@@ -117,13 +117,13 @@ impl DialogPhrase {
     is_in_phrase_list: bool,
     issues: &mut Vec<DialogParseIssue>,
   ) -> Option<Self> {
-    let Some(id) = element.attribute(Self::ID_ATTRIBUTE) else {
+    let Some(id) = element.find_attribute(Self::ID_ATTRIBUTE) else {
       issues.push(DialogParseIssue::new(
         DialogParseIssueKind::MissingId,
         Some(dialog_id.to_owned()),
         None,
         String::from(Self::ELEMENT),
-        element.element_range().clone(),
+        element.get_element_range().clone(),
       ));
 
       return None;
@@ -133,14 +133,14 @@ impl DialogPhrase {
 
     let mut elements: Vec<DialogElement> = Vec::new();
 
-    for child in element.children() {
-      if !DialogElementKind::from_name(child.name()).is_valid_for_phrase() {
+    for child in element.get_children() {
+      if !DialogElementKind::from_name(child.get_name()).is_valid_for_phrase() {
         issues.push(DialogParseIssue::new(
           DialogParseIssueKind::UnknownElement,
           Some(dialog_id.to_owned()),
           Some(id.to_owned()),
-          child.name().to_owned(),
-          child.element_range().clone(),
+          child.get_name().to_owned(),
+          child.get_element_range().clone(),
         ));
       }
 
@@ -150,7 +150,7 @@ impl DialogPhrase {
     Some(Self::new(
       id.to_owned(),
       elements,
-      element.element_range().clone(),
+      element.get_element_range().clone(),
       is_in_phrase_list,
     ))
   }

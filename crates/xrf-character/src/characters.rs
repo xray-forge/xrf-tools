@@ -106,7 +106,7 @@ impl Characters {
     let document: XrfResult<XmlSourceDocument> = XmlEngineSource::parse(source, read_include);
 
     match document {
-      Ok(document) => self.read_root(document.root(), logical_path, kind),
+      Ok(document) => self.read_root(document.get_root(), logical_path, kind),
       Err(error) => vec![Self::find_unreadable(logical_path, &error)],
     }
   }

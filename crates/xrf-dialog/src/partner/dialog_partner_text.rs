@@ -8,7 +8,7 @@ impl DialogPartnerText {
   pub(crate) fn all(element: &XmlElementSpan, name: &str) -> Vec<String> {
     element
       .children_named(name)
-      .map(|child| child.text().trim().to_owned())
+      .map(|child| child.get_text().trim().to_owned())
       .filter(|value| !value.is_empty())
       .collect()
   }

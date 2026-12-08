@@ -148,11 +148,11 @@ impl XmlDescriptionCollection {
       }
     };
 
-    let window: Option<&XmlElement> = (document.root().name() == XML_TAG_WINDOW).then_some(document.root());
+    let window: Option<&XmlElement> = (document.get_root().get_name() == XML_TAG_WINDOW).then_some(document.get_root());
 
     if let Some(window) = window {
       for file in window.children_named(XML_TAG_FILE) {
-        let file_name: Option<&str> = file.attribute(XML_ATTRIBUTE_NAME);
+        let file_name: Option<&str> = file.find_attribute(XML_ATTRIBUTE_NAME);
 
         if let Some(file_name) = file_name {
           let mut file_description: TextureFileDescriptor = TextureFileDescriptor::new(file_name);
@@ -162,9 +162,9 @@ impl XmlDescriptionCollection {
               file_description.add_sprite(sprite);
             } else {
               on_notice(SpriteNotice::TextureNodeIncomplete {
-                id: node.attribute(XML_ATTRIBUTE_ID).map(String::from),
+                id: node.find_attribute(XML_ATTRIBUTE_ID).map(String::from),
                 attributes: node
-                  .attributes()
+                  .get_attributes()
                   .map(|(name, value)| (String::from(name), String::from(value)))
                   .collect(),
               });

@@ -7,8 +7,8 @@ impl CharacterText {
   /// Returns the first child `name`'s value, the one the engine reads for single-valued fields.
   pub(crate) fn first(element: &XmlElementSpan, name: &str) -> Option<String> {
     element
-      .child_named(name)
-      .map(|child| child.text().trim().to_owned())
+      .find_child(name)
+      .map(|child| child.get_text().trim().to_owned())
       .filter(|value| !value.is_empty())
   }
 
@@ -16,7 +16,7 @@ impl CharacterText {
   pub(crate) fn all(element: &XmlElementSpan, name: &str) -> Vec<String> {
     element
       .children_named(name)
-      .map(|child| child.text().trim().to_owned())
+      .map(|child| child.get_text().trim().to_owned())
       .filter(|value| !value.is_empty())
       .collect()
   }

@@ -56,8 +56,8 @@ mod tests {
     assert_eq!(
       XmlDocument::parse(&format!("<root>{escaped}</root>"), XmlParseOptions::default())
         .unwrap()
-        .root()
-        .text(),
+        .get_root()
+        .get_text(),
       "a ]]> b ]] > c"
     );
   }
@@ -82,7 +82,7 @@ mod tests {
     )
     .unwrap();
 
-    assert_eq!(document.root().attribute("value"), Some(value));
+    assert_eq!(document.get_root().find_attribute("value"), Some(value));
   }
 
   #[test]

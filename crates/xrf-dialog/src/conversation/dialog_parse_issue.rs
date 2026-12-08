@@ -63,14 +63,14 @@ impl DialogParseIssue {
     phrase_id: Option<&str>,
     issues: &mut Vec<Self>,
   ) {
-    for (name, _) in element.attributes() {
+    for (name, _) in element.get_attributes() {
       if !known.contains(&name) {
         issues.push(Self::new(
           DialogParseIssueKind::UnknownAttribute,
           dialog_id.map(str::to_owned),
           phrase_id.map(str::to_owned),
           name.to_owned(),
-          element.element_range().clone(),
+          element.get_element_range().clone(),
         ));
       }
     }

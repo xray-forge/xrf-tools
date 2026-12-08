@@ -34,11 +34,11 @@ impl TextureSpriteDescriptor {
   }
 
   pub fn new_optional_from_node(node: &XmlElement) -> Option<Self> {
-    let id: Option<&str> = node.attribute(XML_ATTRIBUTE_ID);
-    let x: Option<&str> = node.attribute(XML_ATTRIBUTE_X);
-    let y: Option<&str> = node.attribute(XML_ATTRIBUTE_Y);
-    let w: Option<&str> = node.attribute(XML_ATTRIBUTE_WIDTH);
-    let h: Option<&str> = node.attribute(XML_ATTRIBUTE_HEIGHT);
+    let id: Option<&str> = node.find_attribute(XML_ATTRIBUTE_ID);
+    let x: Option<&str> = node.find_attribute(XML_ATTRIBUTE_X);
+    let y: Option<&str> = node.find_attribute(XML_ATTRIBUTE_Y);
+    let w: Option<&str> = node.find_attribute(XML_ATTRIBUTE_WIDTH);
+    let h: Option<&str> = node.find_attribute(XML_ATTRIBUTE_HEIGHT);
 
     if id.is_none() || x.is_none() || y.is_none() || w.is_none() || h.is_none() {
       None

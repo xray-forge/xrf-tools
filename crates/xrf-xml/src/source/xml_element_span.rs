@@ -3,6 +3,7 @@ use std::ops::Range;
 use xrf_error::XrfResult;
 
 use crate::source::xml_unescape::XmlUnescape;
+use crate::xml_descendants::{XmlBranch, XmlDescendants};
 use crate::xml_parse_options::XmlParseOptions;
 
 /// An element together with where it sits in the text it was parsed from.
@@ -68,11 +69,11 @@ impl XmlElementSpan {
     }
   }
 
-  pub fn name(&self) -> &str {
+  pub fn get_name(&self) -> &str {
     &self.name
   }
 
-  pub fn attribute(&self, name: &str) -> Option<&str> {
+  pub fn find_attribute(&self, name: &str) -> Option<&str> {
     self
       .attributes
       .iter()
@@ -84,7 +85,7 @@ impl XmlElementSpan {
   ///
   /// Asking by name answers what a reader wants; enumerating answers what a validator wants, which is
   /// whether the element carries an attribute nobody expected.
-  pub fn attributes(&self) -> impl Iterator<Item = (&str, &str)> {
+  pub fn get_attributes(&self) -> impl Iterator<Item = (&str, &str)> {
     self
       .attributes
       .iter()
@@ -92,26 +93,26 @@ impl XmlElementSpan {
   }
 
   /// Byte range of the whole element, both tags included.
-  pub fn element_range(&self) -> &Range<usize> {
+  pub fn get_element_range(&self) -> &Range<usize> {
     &self.element
   }
 
   /// Byte range of everything between the tags. `None` for a self-closing element, which has no
   /// content to replace and has to be rewritten whole instead.
-  pub fn content_range(&self) -> Option<&Range<usize>> {
+  pub fn get_content_range(&self) -> Option<&Range<usize>> {
     self.content.as_ref()
   }
 
   /// Text content with entities resolved, which is not what the content range holds.
-  pub fn text(&self) -> &str {
+  pub fn get_text(&self) -> &str {
     &self.text
   }
 
-  pub fn children(&self) -> impl Iterator<Item = &Self> {
+  pub fn get_children(&self) -> impl Iterator<Item = &Self> {
     self.children.iter()
   }
 
-  pub fn child_named<'a>(&'a self, name: &'a str) -> Option<&'a Self> {
+  pub fn find_child<'a>(&'a self, name: &'a str) -> Option<&'a Self> {
     self.children.iter().find(move |child| child.name == name)
   }
 
@@ -121,15 +122,7 @@ impl XmlElementSpan {
 
   /// Iterates over descendants in document order, excluding this element.
   pub fn descendants(&self) -> impl Iterator<Item = &Self> {
-    let mut stack: Vec<&Self> = self.children.iter().rev().collect();
-
-    std::iter::from_fn(move || {
-      let element: &Self = stack.pop()?;
-
-      stack.extend(element.children.iter().rev());
-
-      Some(element)
-    })
+    XmlDescendants::excluding(self)
   }
 
   /// Iterates over descendants with the exact tag name, excluding this element.
@@ -182,6 +175,12 @@ impl XmlElementSpan {
     }
 
     None
+  }
+}
+
+impl XmlBranch for XmlElementSpan {
+  fn get_child_elements(&self) -> &[Self] {
+    &self.children
   }
 }
 

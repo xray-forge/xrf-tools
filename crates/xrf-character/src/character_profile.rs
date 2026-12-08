@@ -26,7 +26,7 @@ impl CharacterProfile {
 
   /// Reads one profile `character` element; `None` for a missing or empty id, which the engine skips.
   pub(crate) fn read(element: &XmlElementSpan, logical_path: &str) -> Option<Self> {
-    let id: &str = element.attribute(Self::ID_ATTRIBUTE).filter(|id| !id.is_empty())?;
+    let id: &str = element.find_attribute(Self::ID_ATTRIBUTE).filter(|id| !id.is_empty())?;
 
     Some(Self {
       id: id.to_owned(),
