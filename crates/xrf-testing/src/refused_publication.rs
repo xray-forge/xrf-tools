@@ -21,12 +21,12 @@ impl RefusedPublication {
     let names: Vec<String> = std::fs::read_dir(path.parent().expect("Parent directory"))
       .expect("Expected the directory to be readable")
       .filter_map(Result::ok)
-      .map(|entry| entry.file_name().to_string_lossy().to_string())
+      .map(|entry| entry.file_name().to_string_lossy().into_owned())
       .collect();
 
     assert_eq!(
       names,
-      vec![path.file_name().expect("File name").to_string_lossy().to_string()],
+      vec![path.file_name().expect("File name").to_string_lossy().into_owned()],
       "a refused publication must clean up what it staged"
     );
   }

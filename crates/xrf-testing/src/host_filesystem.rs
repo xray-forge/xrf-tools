@@ -141,9 +141,9 @@ impl HostFilesystem {
   fn link_junction(target: &Path, link: &Path) -> IoResult<()> {
     use std::io::Error as IoError;
     use std::os::windows::process::CommandExt;
-    use std::process::{Command, Stdio};
+    use std::process::{Command, ExitStatus, Stdio};
 
-    let status = Command::new("cmd")
+    let status: ExitStatus = Command::new("cmd")
       .raw_arg(format!("/C mklink /J \"{}\" \"{}\"", link.display(), target.display()))
       .stdout(Stdio::null())
       .stderr(Stdio::null())

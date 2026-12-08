@@ -1,6 +1,7 @@
 use std::fs::{File, OpenOptions};
 use std::io::{Error as IoError, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
+use std::str::RSplitN;
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -166,7 +167,7 @@ impl GeneratedResources {
 
     for entry in entries.flatten() {
       let name: String = entry.file_name().to_string_lossy().into_owned();
-      let mut parts = name.rsplitn(3, '-');
+      let mut parts: RSplitN<'_, char> = name.rsplitn(3, '-');
 
       let started_at: Option<u128> = parts.next().and_then(|part| part.parse().ok());
       let process: Option<u32> = parts.next().and_then(|part| part.parse().ok());
