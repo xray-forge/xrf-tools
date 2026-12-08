@@ -77,10 +77,10 @@ impl StaticShadowPass {
     &self,
     context: &mut RasterContext<'_>,
     draw: StaticLayoutBindings<'_>,
-    args: &wgpu::Buffer,
+    args: IndirectArgs<'_>,
     casters: ShadowCasters,
   ) {
-    self.record_casters(context, draw, IndirectArgs::of(args), casters);
+    self.record_casters(context, draw, args, casters);
   }
 
   /// Clears one region of the map the pass draws into (a light face's tile, a band of a cascade), or restores it from

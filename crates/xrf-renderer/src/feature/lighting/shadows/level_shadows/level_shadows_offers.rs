@@ -13,13 +13,13 @@ use crate::feature::lighting::shadows::level_shadows::{
   SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SWEEP_MOST, SWEEP_SLICES, SWEEP_TURNS,
   SeenPoint, WHOLE_PASSES, WHOLE_SEEDS,
 };
-use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
+use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 
@@ -159,7 +159,7 @@ impl LevelShadows {
       if index >= BANDED_FROM {
         cascade
           .band
-          .get_or_insert_with(|| ShadowView::new(device, view_layout, "sun shadow band"));
+          .get_or_insert_with(|| ViewBinding::new(device, view_layout));
 
         let ticket: Option<TimeSliceTicket> = Self::offer_band(index, cascade, frame, scheduler);
 

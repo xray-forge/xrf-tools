@@ -5,6 +5,7 @@ use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::contract::report::applied::render_applied_shadows::RenderAppliedShadows;
+use crate::feature::lighting::shadows::cascades::cascade_culls::CascadeCulls;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
@@ -157,9 +158,12 @@ pub(crate) struct LevelShadows {
   /// The cascades' draws offered this frame, and their bands drawn ahead, by cascade.
   offers: Vec<CascadeOffer>,
   band_offers: Vec<(usize, TimeSliceTicket)>,
-  /// The cascades this frame draws, as `commit_cascades` took them, and how; and the bands, by cascade, band and layer.
-  due: Vec<(usize, CascadeDraw)>,
-  bands: Vec<(usize, u32, u32)>,
+  /// The cascades this frame draws, as `commit_cascades` took them, how, and their cut's slot of `culls` where they are
+  /// culled; and the bands, by cascade, band, layer and slot.
+  due: Vec<(usize, CascadeDraw, Option<u32>)>,
+  bands: Vec<(usize, u32, u32, u32)>,
+  /// The cuts this frame culls, once any cascade was culled.
+  culls: Option<CascadeCulls>,
   /// The dynamic casters this frame, by kind, and the cascades they land in: by reach, each the sun's pass samples
   /// somewhere in their reach the camera sees, so their shadows end where they end (the grass's where the cards fade
   /// out) and not at the edge of a cascade the view turns; by bounds, each whose map can show any of them.
@@ -186,7 +190,7 @@ impl LevelShadows {
   pub(crate) fn get_drawn_cascades(&self, kind: DrawableKind) -> [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] {
     let mut drawn: [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
 
-    for (index, draw) in &self.due {
+    for (index, draw, _) in &self.due {
       if *draw != CascadeDraw::Full && self.list_landed(*index).any(|casters| casters.kind == kind) {
         drawn[*index] = Some(self.cascades[*index].drawn_fit.view);
       }
@@ -285,7 +289,7 @@ impl LevelShadows {
   /// Forgets that the cascades this frame drew were drawn, where its frame was not submitted: each draws again, and a
   /// static layer drawn ahead starts again.
   pub(crate) fn abandon_frame(&mut self) {
-    for (index, _) in std::mem::take(&mut self.due) {
+    for (index, ..) in std::mem::take(&mut self.due) {
       self.cascades[index].abandon();
     }
 
@@ -300,6 +304,7 @@ impl ViewFeature for LevelShadows {
     self.maps = None;
     self.statics = None;
     self.kept = None;
+    self.culls = None;
 
     for (index, cascade) in self.cascades.iter_mut().enumerate() {
       cascade.release(index);

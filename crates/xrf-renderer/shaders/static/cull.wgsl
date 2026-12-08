@@ -24,10 +24,6 @@ override IS_FINEST: bool = false;
 // Whether the shadow is a top-down map of the level's water, which keeps its water alone.
 override IS_WATER: bool = false;
 
-// Whether a sun cascade's trees are kept only where their shadows can fall in the camera's view (`params.receivers`):
-// for trees redrawn often enough to follow the camera, never for a layer kept across its turns.
-override IS_RECEIVED: bool = false;
-
 // Whether a shadow keeps the movable rows alone, drawn every frame over what a cascade keeps; every other shadow, kept
 // across frames while nothing it holds changes, leaves them out, since a transform update is no change it hears of.
 override IS_MOVABLE: bool = false;
@@ -37,15 +33,23 @@ const RANGE_EPSILON: f32 = 1e-6;
 // Workgroups a row of the late phase's dispatch holds: the most one dimension may.
 const LATE_ROW: u32 = 65535u;
 
+// Where the view appended to starts in the visible list and the draw arguments: nought for a view culled alone into its
+// own, a cut's range of the buffers every sun cascade's cut shares while they are culled together (`cascades`).
+var<private> list_base: u32 = 0u;
+var<private> args_base: u32 = 0u;
+
+// Whether a sphere stands wholly outside a plane pointing inward.
+fn is_outside(sphere: vec4<f32>, p: vec4<f32>) -> bool {
+  return dot(p.xyz, sphere.xyz) + p.w < -sphere.w;
+}
+
 fn is_in_frustum(sphere: vec4<f32>) -> bool {
   if (sphere.w < 0.0) {
     return false;
   }
 
   for (var plane: u32 = 0u; plane < 6u; plane++) {
-    let p: vec4<f32> = camera.planes[plane];
-
-    if (dot(p.xyz, sphere.xyz) + p.w < -sphere.w) {
+    if (is_outside(sphere, camera.planes[plane])) {
       return false;
     }
   }
@@ -53,11 +57,24 @@ fn is_in_frustum(sphere: vec4<f32>) -> bool {
   return true;
 }
 
-// `r / d²`, the engine's screen area of a sphere from the camera, without the screen it is compared against.
+// Whether a sphere stands in the frustum of a sun cascade's cut culled with the others (`cascades`).
+fn is_in_cut(sphere: vec4<f32>, cut: u32) -> bool {
+  if (sphere.w < 0.0) {
+    return false;
+  }
+
+  for (var plane: u32 = 0u; plane < 6u; plane++) {
+    if (is_outside(sphere, cascades.planes[cut * 6u + plane])) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 // Whether a sun cascade's caster can shade what the camera sees: its sphere drawn out along the light to the cascade's
-// far plane stands inside every plane of the camera's frustum, widened for a turn (`params.receivers`).
-fn casts_into_view(sphere: vec4<f32>) -> bool {
-  let far: vec4<f32> = camera.planes[4];
+// `far` plane stands inside every plane of the camera's frustum, widened for a turn (`params.receivers`).
+fn casts_into_view(sphere: vec4<f32>, far: vec4<f32>) -> bool {
   let end: vec3<f32> = sphere.xyz - far.xyz * max(dot(far.xyz, sphere.xyz) + far.w, 0.0);
 
   for (var plane: u32 = 0u; plane < 6u; plane++) {
@@ -71,9 +88,10 @@ fn casts_into_view(sphere: vec4<f32>) -> bool {
   return true;
 }
 
-// Whether a sun cascade keeping only what the camera sees drops a slot's caster at `sphere`: a tree's alone.
-fn is_unreceived(slot: Slot, sphere: vec4<f32>) -> bool {
-  return IS_RECEIVED && slot.batch / CLASS_COUNT == TREE_LAYOUT && !casts_into_view(sphere);
+// Whether a sun cascade keeping only what the camera sees, its far plane `far`, drops a slot's caster at `sphere`: a
+// tree's alone. Only trees redrawn often enough to follow the camera are kept so, never a layer kept across its turns.
+fn is_tree_unreceived(slot: Slot, sphere: vec4<f32>, far: vec4<f32>) -> bool {
+  return slot.batch / CLASS_COUNT == TREE_LAYOUT && !casts_into_view(sphere, far);
 }
 
 // The share of the screen a sphere takes, as the engine weighs it, `r / d²`; past every threshold for a view of parallel
@@ -114,21 +132,23 @@ fn put(list: u32, index: u32, cluster: u32, place: u32) {
   let region: Region = regions[list];
 
   if (index < region.capacity) {
-    lists[region.base + index] = vec2<u32>(cluster, place);
+    lists[list_base + region.base + index] = vec2<u32>(cluster, place);
 
     if (list < params.batch_count) {
-      atomicAdd(&args[stats_at(0u)], 1u);
-      atomicAdd(&args[stats_at(1u)], clusters[cluster].triangles);
+      atomicAdd(&args[args_base + stats_at(0u)], 1u);
+      atomicAdd(&args[args_base + stats_at(1u)], clusters[cluster].triangles);
     }
   }
 }
 
 // Appends a cluster to a draw list's run: the early phase from its start, the late one after where the early ended.
 fn append(list: u32, cluster: u32, place: u32, is_late: bool) {
+  let count: u32 = args_base + list * 4u + 1u;
+
   if (is_late) {
-    put(list, atomicLoad(&args[list * 4u + 1u]) + atomicAdd(&late[list * 4u + 1u], 1u), cluster, place);
+    put(list, atomicLoad(&args[count]) + atomicAdd(&late[list * 4u + 1u], 1u), cluster, place);
   } else {
-    put(list, atomicAdd(&args[list * 4u + 1u], 1u), cluster, place);
+    put(list, atomicAdd(&args[count], 1u), cluster, place);
   }
 }
 
@@ -203,7 +223,7 @@ fn cs_cull_singles(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wo
 
   let sphere: vec4<f32> = placed_sphere(spheres[index], places[slot.place]);
 
-  if (is_in_frustum(sphere) && !is_unreceived(slot, sphere)) {
+  if (is_in_frustum(sphere)) {
     keep(slot, index, slot.place, sphere);
   }
 }
@@ -338,11 +358,6 @@ fn cs_cull_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workg
   }
 
   let slot: Slot = slots[row.slot];
-
-  if (is_unreceived(slot, row.sphere)) {
-    return;
-  }
-
   let place: Place = places[row.place];
 
   for (var offset: u32 = 0u; offset < slot.cluster_count; offset++) {
@@ -391,6 +406,122 @@ fn cs_clamp_counts(@builtin(global_invocation_id) id: vec3<u32>) {
 
   atomicStore(&args[list * 4u + 1u], count);
   atomicStore(&late[list * 4u + 3u], region.base + count);
+}
+
+// Every sun cascade's cut a frame culls is culled in one dispatch a phase (`cascades`), with what a sun cascade's
+// variant leaves out: a cluster is read once and tested against each cut's frustum, and appended to the lists of each it
+// stands in.
+
+// Appends into a cut's range of the shared visible list and draw arguments.
+fn use_cut(cut: u32) {
+  list_base = cascades.cuts[cut].x;
+  args_base = cascades.cuts[cut].y;
+}
+
+// Whether a cut keeps a slot's caster at `sphere`: in its frustum, and for a cut keeping only what the camera sees, a
+// tree's shadow falling in view.
+fn is_kept_by_cut(slot: Slot, sphere: vec4<f32>, cut: u32) -> bool {
+  let is_received: bool = cascades.cuts[cut].z != 0u;
+
+  return is_in_cut(sphere, cut) && !(is_received && is_tree_unreceived(slot, sphere, cascades.planes[cut * 6u + 4u]));
+}
+
+@compute @workgroup_size(64)
+fn cs_cull_cascade_singles(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
+  let index: u32 = compute_index(id, groups, 64u);
+
+  if (index >= params.cluster_count) {
+    return;
+  }
+
+  let cluster: Cluster = clusters[index];
+  let slot: Slot = slots[cluster.slot];
+
+  if (cluster.triangles == 0u || slot.kind != SLOT_SINGLE) {
+    return;
+  }
+
+  let sphere: vec4<f32> = placed_sphere(spheres[index], places[slot.place]);
+
+  for (var cut: u32 = 0u; cut < cascades.count.x; cut++) {
+    if (is_kept_by_cut(slot, sphere, cut)) {
+      use_cut(cut);
+      keep(slot, index, slot.place, sphere);
+    }
+  }
+}
+
+// `cs_cull_rows` for every cut: a row's band and size are the camera's, so only its frustum tests are a cut's.
+@compute @workgroup_size(64)
+fn cs_cull_cascade_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
+  let index: u32 = compute_index(id, groups, 64u);
+
+  if (index >= params.row_count) {
+    return;
+  }
+
+  let row: Row = rows[index];
+
+  // A first-person place casts no shadow, and a movable one is culled apart, drawn over the cascades each frame.
+  if (is_row_first_person(row.band) || is_row_movable(row.band)) {
+    return;
+  }
+
+  let area: f32 = screen_area(row.sphere);
+
+  if (area <= params.discard_below || !is_band_drawn(row.band, area)) {
+    return;
+  }
+
+  let slot: Slot = slots[row.slot];
+  var seen: u32 = 0u;
+
+  for (var cut: u32 = 0u; cut < cascades.count.x; cut++) {
+    if (is_kept_by_cut(slot, row.sphere, cut)) {
+      seen |= 1u << cut;
+    }
+  }
+
+  if (seen == 0u) {
+    return;
+  }
+
+  let place: Place = places[row.place];
+
+  for (var offset: u32 = 0u; offset < slot.cluster_count; offset++) {
+    let cluster: u32 = slot.first_cluster + offset;
+
+    if (clusters[cluster].triangles == 0u) {
+      continue;
+    }
+
+    let sphere: vec4<f32> = placed_sphere(spheres[cluster], place);
+
+    for (var cut: u32 = 0u; cut < cascades.count.x; cut++) {
+      if ((seen & (1u << cut)) != 0u && is_in_cut(sphere, cut)) {
+        use_cut(cut);
+        keep(slot, cluster, row.place, sphere);
+      }
+    }
+  }
+}
+
+// `cs_clamp_counts` for every cut.
+@compute @workgroup_size(64)
+fn cs_clamp_cascades(@builtin(global_invocation_id) id: vec3<u32>) {
+  let list: u32 = id.x;
+
+  if (list >= list_count()) {
+    return;
+  }
+
+  let capacity: u32 = regions[list].capacity;
+
+  for (var cut: u32 = 0u; cut < cascades.count.x; cut++) {
+    let count: u32 = cascades.cuts[cut].y + list * 4u + 1u;
+
+    atomicStore(&args[count], min(atomicLoad(&args[count]), capacity));
+  }
 }
 
 // Tests each candidate again against this frame's pyramid, through this frame's view.

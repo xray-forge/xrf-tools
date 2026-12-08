@@ -3,18 +3,17 @@ use xrf_math::glam::Vec3;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::SWEEP_SLICES;
-use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 
-/// One cascade of a level's sun shadow: its fit, the cut it is culled and drawn by, and what its map was last drawn at;
-/// and, while it keeps a static layer, which layer that is, what it was drawn at, and the next one drawn ahead.
+/// One cascade of a level's sun shadow: its fit, the view it is culled and drawn by, and what its map was last drawn
+/// at; and, while it keeps a static layer, which layer that is, what it was drawn at, and the next one drawn ahead.
 pub(crate) struct ShadowCascadeView {
   pub cascade: SunCascade,
-  pub cut: ShadowView,
-  /// The view its dynamic casters are drawn by over its whole map, where its cut draws one band of it.
+  pub view: ViewBinding,
+  /// The view its dynamic casters are drawn by over its whole map, where its view draws one band of it.
   pub dynamic_view: ViewBinding,
   /// The version and what the scene held when its map was last drawn, or none before it was drawn.
   pub drawn: Option<(u64, usize)>,
@@ -43,9 +42,9 @@ pub(crate) struct ShadowCascadeView {
   pub static_layer: u32,
   pub drawn_static: Option<usize>,
   pub static_fit: SunCascade,
-  /// Its next static layer, while one is drawn ahead, and the cut its bands are culled and drawn by.
+  /// Its next static layer, while one is drawn ahead, and the view its bands are culled and drawn by.
   pub prefetch: Option<ShadowPrefetch>,
-  pub band: Option<ShadowView>,
+  pub band: Option<ViewBinding>,
   /// Whether its static layer was just replaced by the one drawn ahead, which its map has yet to show.
   pub is_swapped: bool,
 }
@@ -54,7 +53,7 @@ impl ShadowCascadeView {
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout, index: usize) -> Self {
     Self {
       cascade: SunCascade::default(),
-      cut: ShadowView::new(device, view_layout, "sun shadow"),
+      view: ViewBinding::new(device, view_layout),
       dynamic_view: ViewBinding::new(device, view_layout),
       drawn: None,
       drawn_at: LevelTime::default(),
@@ -118,10 +117,9 @@ impl ShadowCascadeView {
     }
   }
 
-  /// Lets go of what it holds, its cut's lists and its band, and of what its map was drawn at: drawn afresh once it is
-  /// asked for again.
+  /// Lets go of what it holds, its band's view, and of what its map was drawn at: drawn afresh once it is asked for
+  /// again.
   pub(crate) fn release(&mut self, index: usize) {
-    self.cut.release_lists();
     self.band = None;
     self.drawn = None;
     self.forget_static(index);

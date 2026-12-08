@@ -295,6 +295,12 @@ struct Impostor {
   surface: u32,
 }
 
+struct CascadeCull {
+  planes: array<vec4<f32>, 48>,
+  cuts: array<vec4<u32>, 8>,
+  count: vec4<u32>,
+}
+
 struct TerrainSlots {
   details: vec4<u32>,
   bumps: vec4<u32>,

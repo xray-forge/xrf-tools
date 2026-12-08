@@ -102,6 +102,7 @@ impl ScenePasses {
     use crate::feature::scene::pyramid::cover_pyramid_level_parameters::CoverPyramidLevelParameters;
     use crate::feature::scene::pyramid::pyramid_depth_parameters::PyramidDepthParameters;
     use crate::feature::scene::pyramid::pyramid_level_parameters::PyramidLevelParameters;
+    use crate::feature::scene::statics::cull::cascade_cull_parameters::CascadeCullParameters;
     use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
     use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
     use crate::feature::scene::statics::draw::static_impostor_parameters::StaticImpostorParameters;
@@ -115,6 +116,7 @@ impl ScenePasses {
       .declare::<AiMapUniform>()
       .declare::<CalibrationUniform>()
       .declare_held::<StaticCullParameters>()
+      .declare_held::<CascadeCullParameters>()
       .declare_held::<StaticDrawParameters>()
       .declare_held::<StaticImpostorParameters>();
     modules
@@ -134,6 +136,7 @@ impl ScenePasses {
       .add::<CoverPyramidDepthParameters>("generated/frame/pyramid")?
       .add::<CoverPyramidLevelParameters>("generated/frame/pyramid")?
       .add::<StaticCullParameters>("generated/static/cull")?
+      .add::<CascadeCullParameters>("generated/static/cull")?
       .add::<StaticDrawParameters>("generated/static/draw")?
       .add::<StaticImpostorParameters>("generated/static/impostor")?;
 

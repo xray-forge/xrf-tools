@@ -10,9 +10,8 @@ use crate::feature::lighting::shadows::level_shadows::{
 };
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::lighting::shadows::shadow_tile_restore_parameters::ShadowTileRestoreParameters;
-use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
-use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
+use crate::feature::scene::statics::cull::cascade_cull_parameters::CascadeCullParameters;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
@@ -24,13 +23,13 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
-/// A cut's cull and draw as a frame's graph knows them: its draws' arguments, its cull's parameters and what it draws,
-/// layout by layout.
+/// A cut's draw as a frame's graph knows it: the view it is drawn by, the buffer its draws' arguments stand in and where
+/// they start, and what it draws, layout by layout, from its range of the lists.
 #[derive(Clone, Copy)]
 struct CutHandles<'a> {
-  cut: &'a ShadowView,
+  view: &'a ViewBinding,
   args: GraphBuffer,
-  cull: StaticCullParameters,
+  args_offset: u64,
   layouts: [StaticDrawParameters; StaticLayout::COUNT],
 }
 
@@ -44,12 +43,17 @@ struct CascadeTextures {
 }
 
 impl LevelShadows {
-  /// Declares the cascades due this frame and the bands drawn ahead: every one culled into its own lists in one compute
-  /// pass, then each cascade drawn into its layer of the maps, whole or over its static layer's copy with what of the
-  /// drawable `kinds` moves over those it lands in, and each band into its cascade's hidden static layer.
+  /// Declares the cascades due this frame and the bands drawn ahead: every one culled into its range of the shared lists
+  /// in one dispatch a phase, then each cascade drawn into its layer of the maps, whole or over its static layer's copy
+  /// with what of the drawable `kinds` moves over those it lands in, and each band into its cascade's hidden static
+  /// layer.
   pub(crate) fn add_passes<'a>(
     &'a self,
-    GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
+    GraphDeclaration {
+      graph,
+      bindings,
+      runtime,
+    }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
     kinds: &[DrawableKindRef<'a>],
   ) {
@@ -61,9 +65,13 @@ impl LevelShadows {
       ..
     } = record;
 
-    if self.due.is_empty() && self.bands.is_empty() {
+    let Some(culls) = self
+      .culls
+      .as_ref()
+      .filter(|_| !self.due.is_empty() || !self.bands.is_empty())
+    else {
       return;
-    }
+    };
 
     let textures: CascadeTextures = CascadeTextures {
       maps: lit.sun_maps.cascades,
@@ -76,58 +84,53 @@ impl LevelShadows {
         .as_ref()
         .map(|kept| bindings.import_view(&mut *graph, "sun kept shadow maps", &kept.view)),
     };
-    let mut import = |cut: &'a ShadowView| -> CutHandles<'a> {
-      let args: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow draw arguments", &cut.args);
-      let lists: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow lists", cut.get_lists());
+    let args: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow draw arguments", culls.get_args());
+    let lists: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow lists", culls.get_lists());
+    // A kept layer's copy draws nothing, so the first slot's ranges it is given are never read.
+    let handles = |view: &'a ViewBinding, slot: Option<u32>| -> CutHandles<'a> {
+      let slot: u32 = slot.unwrap_or(0);
+      let (offset, size): (u64, u64) = culls.get_list_range(slot);
 
       CutHandles {
-        cut,
+        view,
         args,
-        cull: scene.get_cull_parameters(StorageArrayMut::new(lists), StorageArrayMut::new(args)),
-        layouts: scene.get_layout_draws(StorageArray::new(lists)),
+        args_offset: culls.get_args_offset(slot),
+        layouts: scene.get_layout_draws(StorageArray::new_range(lists, offset, size)),
       }
     };
     let due: Vec<(usize, CascadeDraw, CutHandles<'a>)> = self
       .due
       .iter()
-      .map(|&(index, draw)| (index, draw, import(&self.cascades[index].cut)))
+      .map(|&(index, draw, slot)| (index, draw, handles(&self.cascades[index].view, slot)))
       .collect();
     let bands: Vec<(usize, u32, u32, CutHandles<'a>)> = self
       .bands
       .iter()
-      .filter_map(|&(index, band, layer)| Some((index, band, layer, import(self.cascades[index].band.as_ref()?))))
-      .collect();
-    // A kept layer's copy draws no caster, so its cascade needs no lists; one drawn for the camera (`received_at`)
-    // keeps only the trees whose shadows can fall in its view.
-    let culls: Vec<(&'a ViewBinding, StaticCullParameters, ShadowCull)> = due
-      .iter()
-      .filter(|(_, draw, _)| *draw != CascadeDraw::Cached)
-      .map(|(index, _, handles)| {
-        let kind: ShadowCull = if self.cascades[*index].received_at.is_some() {
-          ShadowCull::CascadeReceived
-        } else {
-          ShadowCull::Cascade
-        };
-
-        (&handles.cut.view, handles.cull, kind)
+      .filter_map(|&(index, band, layer, slot)| {
+        Some((
+          index,
+          band,
+          layer,
+          handles(self.cascades[index].band.as_ref()?, Some(slot)),
+        ))
       })
-      .chain(
-        bands
-          .iter()
-          .map(|(.., handles)| (&handles.cut.view, handles.cull, ShadowCull::Cascade)),
-      )
       .collect();
 
-    culls
-      .iter()
-      .fold(graph.add_compute_pass("sun shadow cull"), |builder, (_, cull, _)| {
-        builder.parameters(cull)
-      })
-      .record(move |context| {
-        for (view, cull, kind) in &culls {
-          passes.scene.cull.record_shadow(context, view, cull, params, *kind);
-        }
-      });
+    if culls.get_count() > 0 {
+      let cull: StaticCullParameters = scene.get_cull_parameters(
+        StorageArrayMut::new_range(lists, 0, culls.get_lists_size()),
+        StorageArrayMut::new(args),
+      );
+      let cascades: CascadeCullParameters = CascadeCullParameters {
+        cascades: runtime.push_uniform(culls.get_uniform()),
+      };
+
+      graph
+        .add_compute_pass("sun shadow cull")
+        .parameters(&cull)
+        .parameters(&cascades)
+        .record(move |context| passes.scene.cull.record_cascades(context, &cull, &cascades, params));
+    }
 
     for (index, draw, handles) in due {
       self.add_cascade(
@@ -143,7 +146,18 @@ impl LevelShadows {
       return;
     };
 
-    for (index, band, layer, CutHandles { cut, args, layouts, .. }) in bands {
+    for (
+      index,
+      band,
+      layer,
+      CutHandles {
+        view,
+        args,
+        args_offset,
+        layouts,
+      },
+    ) in bands
+    {
       StaticDraws::declare_layouts(
         graph
           .add_raster_pass(BAND_PASSES[index][0])
@@ -158,8 +172,11 @@ impl LevelShadows {
           context,
           Self::get_slices_region((band, band + 1), BANDS, resolution),
           None,
-          StaticLayoutBindings::new(&cut.view, &layouts, record.textures),
-          IndirectArgs::of(args),
+          StaticLayoutBindings::new(view, &layouts, record.textures),
+          IndirectArgs {
+            buffer: args,
+            offset: args_offset,
+          },
           ShadowCasters::Static,
         );
       });
@@ -175,7 +192,16 @@ impl LevelShadows {
     ViewRecord { passes, textures, .. }: ViewRecord<'a>,
     kinds: &[DrawableKindRef<'a>],
     CascadeTextures { maps, statics, kept }: CascadeTextures,
-    (index, draw, CutHandles { cut, args, layouts, .. }): (usize, CascadeDraw, CutHandles<'a>),
+    (
+      index,
+      draw,
+      CutHandles {
+        view,
+        args,
+        args_offset,
+        layouts,
+      },
+    ): (usize, CascadeDraw, CutHandles<'a>),
   ) {
     let layer: u32 = index as u32;
     let static_layer: u32 = self.cascades[index].static_layer;
@@ -195,8 +221,11 @@ impl LevelShadows {
 
         passes.lighting.shadow.record_some(
           context,
-          StaticLayoutBindings::new(&cut.view, &layouts, textures),
-          args,
+          StaticLayoutBindings::new(view, &layouts, textures),
+          IndirectArgs {
+            buffer: args,
+            offset: args_offset,
+          },
           casters,
         );
       });
@@ -226,7 +255,7 @@ impl LevelShadows {
           TextureLayer { texture: kept, layer },
           TextureLayer { texture: maps, layer },
         );
-        add_moving(&mut *graph, &cut.view);
+        add_moving(&mut *graph, view);
       }
       (CascadeDraw::Banded(first, last), Some(_), kept) => {
         let Some(static_views) = self.statics.as_ref() else {
@@ -264,8 +293,11 @@ impl LevelShadows {
             context,
             region,
             Some(&restore),
-            StaticLayoutBindings::new(&cut.view, &layouts, textures),
-            IndirectArgs::of(args),
+            StaticLayoutBindings::new(view, &layouts, textures),
+            IndirectArgs {
+              buffer: args,
+              offset: args_offset,
+            },
             ShadowCasters::Swaying,
           );
         });
@@ -322,7 +354,7 @@ impl LevelShadows {
           );
         }
 
-        add_moving(&mut *graph, &cut.view);
+        add_moving(&mut *graph, view);
       }
       _ => draw_casters(
         &mut *graph,

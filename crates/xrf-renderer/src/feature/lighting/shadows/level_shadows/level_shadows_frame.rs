@@ -3,18 +3,19 @@ use xrf_math::glam::{Vec3, Vec4};
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADOW_CASCADES;
 use crate::contract::viewport::render_rect::RenderRect;
+use crate::feature::lighting::shadows::cascades::cascade_culls::CascadeCulls;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{
   BANDS, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
 };
-use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::camera_uniform::CameraUniform;
+use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 
 impl LevelShadows {
@@ -116,12 +117,19 @@ impl LevelShadows {
   ) {
     let scene = frame.scene;
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
-    let list_bytes: u64 = scene.cull.get_list_bytes();
-    let ready = |cut: &mut ShadowView, encoder: &mut FrameEncoder, view: &CameraView, rect| {
-      cut.reserve_lists(device, list_bytes);
-      scene.cull.reset_args(encoder, &cut.args);
-      cut.view.write(encoder, &CameraUniform::new(view, rect, Vec4::ZERO));
-    };
+    // Taken out while the cascades are readied, which reads the rest of the shadow.
+    let mut culls: CascadeCulls = self.culls.take().unwrap_or_else(|| CascadeCulls::new(device));
+    // A cut readied to be culled and drawn by `view`, culled with the frame's others: answers its slot.
+    let ready =
+      |culls: &mut CascadeCulls, binding: &ViewBinding, encoder: &mut FrameEncoder, view: &CameraView, rect| {
+        let camera: CameraUniform = CameraUniform::new(view, rect, Vec4::ZERO);
+
+        binding.write(encoder, &camera);
+
+        culls.add(encoder, &scene.cull, &camera)
+      };
+
+    culls.begin(scene.cull.get_list_bytes());
     let whole: RenderRect = RenderRect {
       x: 0,
       y: 0,
@@ -150,18 +158,21 @@ impl LevelShadows {
         }
       };
 
-      match draw {
-        // A kept layer's copy culls nothing, so its cut takes no lists or arguments; its view stays the fit's.
-        CascadeDraw::Cached => cascade
-          .cut
-          .view
-          .write(encoder, &CameraUniform::new(&fit.view, whole, Vec4::ZERO)),
-        // A band's cut sees its rows alone, so the dynamic casters drawn over the whole map take a view of their own.
+      let slot: Option<u32> = match draw {
+        // A kept layer's copy culls nothing, so it takes no slot; its view stays the fit's.
+        CascadeDraw::Cached => {
+          cascade
+            .view
+            .write(encoder, &CameraUniform::new(&fit.view, whole, Vec4::ZERO));
+
+          None
+        }
+        // A band's view sees its rows alone, so the dynamic casters drawn over the whole map take a view of their own.
         CascadeDraw::Banded(first, last) => {
           let [x, y, width, height] = Self::get_slices_region((first, last), SWEEP_SLICES, resolution);
-
-          ready(
-            &mut cascade.cut,
+          let slot: u32 = ready(
+            &mut culls,
+            &cascade.view,
             encoder,
             &fit.get_rows_view((y, y + height), resolution),
             RenderRect {
@@ -177,11 +188,13 @@ impl LevelShadows {
               .dynamic_view
               .write(encoder, &CameraUniform::new(&fit.view, whole, Vec4::ZERO));
           }
-        }
-        _ => ready(&mut cascade.cut, encoder, &fit.view, whole),
-      }
 
-      self.due.push((offer.index, draw));
+          Some(slot)
+        }
+        _ => Some(ready(&mut culls, &cascade.view, encoder, &fit.view, whole)),
+      };
+
+      self.due.push((offer.index, draw, slot));
       cascade.note_drawn(draw, fit, offer.contents, frame.sway.time, (has_moving, has_kept));
       cascade.drawn_dynamic = cascade.has_drawn_moving.then(|| (scene.get_movable_contents(), landed));
 
@@ -193,13 +206,17 @@ impl LevelShadows {
         cascade.received_at = None;
       }
 
+      if let Some(slot) = slot {
+        culls.set_received(slot, cascade.received_at.is_some());
+      }
+
       self.values.matrices[offer.index] = fit.view.get_view_projection();
       self.values.texels[offer.index] = fit.texel;
     }
 
     for (index, ticket) in std::mem::take(&mut self.band_offers) {
       let cascade: &mut ShadowCascadeView = &mut self.cascades[index];
-      let (Some(prefetch), Some(cut)) = (cascade.prefetch.as_mut(), cascade.band.as_mut()) else {
+      let (Some(prefetch), Some(band)) = (cascade.prefetch.as_mut(), cascade.band.as_ref()) else {
         continue;
       };
 
@@ -210,9 +227,9 @@ impl LevelShadows {
       }
 
       let [x, y, width, height] = Self::get_slices_region((prefetch.bands, prefetch.bands + 1), BANDS, resolution);
-
-      ready(
-        cut,
+      let slot: u32 = ready(
+        &mut culls,
+        band,
         encoder,
         &prefetch.fit.get_rows_view((y, y + height), resolution),
         RenderRect {
@@ -227,9 +244,13 @@ impl LevelShadows {
         index,
         prefetch.bands,
         Self::get_hidden_layer(index, cascade.static_layer),
+        slot,
       ));
       prefetch.bands += 1;
       prefetch.waited = 0;
     }
+
+    culls.reserve(device, encoder);
+    self.culls = Some(culls);
   }
 }

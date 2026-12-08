@@ -1,6 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet};
 
+use crate::feature::scene::statics::cull::cascade_cull_parameters::CascadeCullParameters;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
 use crate::feature::scene::statics::cull::static_cull_permutation::StaticCullPermutation;
@@ -21,10 +22,14 @@ const ENTRIES: [&str; 6] = [
   "cs_clamp_late",
 ];
 
+/// The entry points culling every sun cascade's cut in one dispatch a phase, in the order its pipelines are held.
+const CASCADE_ENTRIES: [&str; 3] = ["cs_cull_cascade_singles", "cs_cull_cascade_rows", "cs_clamp_cascades"];
+
 /// Decides each frame which clusters are drawn, into every batch's run of the visible list: an early phase before the
 /// first draw, and a late one testing what the early phase set aside against the depth that draw left.
 pub(crate) struct StaticCullPass {
   layout: wgpu::BindGroupLayout,
+  cascade_layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   pipelines: PipelineSet<StaticCullPipelines>,
   grid: ComputeGrid,
@@ -38,12 +43,17 @@ impl StaticCullPass {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = StaticCullParameters::create_layout(device);
+    let cascade_layout: wgpu::BindGroupLayout = CascadeCullParameters::create_layout(device);
 
     Ok(Self {
-      pipelines: PipelineSet::new(source.cache, Self::create_pipelines(source, view_layout, &layout)?),
+      pipelines: PipelineSet::new(
+        source.cache,
+        Self::create_pipelines(source, [view_layout, &layout, &cascade_layout])?,
+      ),
       grid: ComputeGrid::new(device),
       view_layout: view_layout.clone(),
       layout,
+      cascade_layout,
     })
   }
 
@@ -51,7 +61,7 @@ impl StaticCullPass {
   /// the last ones where a reload is refused.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
-      Self::create_pipelines(source, &self.view_layout, &self.layout)
+      Self::create_pipelines(source, [&self.view_layout, &self.layout, &self.cascade_layout])
     }) {
       log::error!("Static cull rejected, culling with the last one: {error}");
     }
@@ -121,6 +131,32 @@ impl StaticCullPass {
     }
   }
 
+  /// Culls every cluster and row into each sun cascade's cut `cascades` holds at once, each cut's range of the lists
+  /// and arguments `parameters` bind, then clamps each cut's batch counts to their runs.
+  pub(crate) fn record_cascades(
+    &self,
+    context: &mut ComputeContext<'_>,
+    parameters: &StaticCullParameters,
+    cascades: &CascadeCullParameters,
+    params: &StaticCullUniform,
+  ) {
+    context.bind(parameters);
+    context.bind(cascades);
+
+    let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
+
+    for (pipeline, count) in [
+      (&self.pipelines.cascades[0], params.cluster_count),
+      (&self.pipelines.cascades[1], params.row_count),
+      (&self.pipelines.cascades[2], StaticBatch::LIST_COUNT as u32),
+    ] {
+      if count > 0 {
+        pass.set_pipeline(pipeline);
+        self.grid.dispatch(pass, count.div_ceil(Self::WORKGROUP));
+      }
+    }
+  }
+
   /// Copies how many workgroups the late phase takes, as many as the early phase set aside, where its dispatch reads
   /// them.
   pub(crate) fn record_late_dispatch(
@@ -157,16 +193,24 @@ impl StaticCullPass {
     pass.dispatch_workgroups((StaticBatch::LIST_COUNT as u32).div_ceil(Self::WORKGROUP), 1, 1);
   }
 
+  /// Makes the pipelines over the view's, the cull's and the cascade cuts' layouts.
   fn create_pipelines(
     source: PipelineSource<'_>,
-    view_layout: &wgpu::BindGroupLayout,
-    layout: &wgpu::BindGroupLayout,
+    [view_layout, layout, cascade_layout]: [&wgpu::BindGroupLayout; 3],
   ) -> XrfResult<StaticCullPipelines> {
     let create = |entry: &'static str, permutation: StaticCullPermutation| -> XrfResult<wgpu::ComputePipeline> {
       source.get_compute_pipeline(
         &ComputePipelineDescription::new(entry, StaticCullPermutation::MODULE, entry)
           .with_permutation(&permutation)
           .with_bind_group_layouts(&[Some(view_layout), Some(layout)]),
+      )
+    };
+    // The cuts' frusta stand in for the view's, so their cull binds no view.
+    let create_cascade = |entry: &'static str| -> XrfResult<wgpu::ComputePipeline> {
+      source.get_compute_pipeline(
+        &ComputePipelineDescription::new(entry, StaticCullPermutation::MODULE, entry)
+          .with_permutation(&ShadowCull::Cascade.get_permutation())
+          .with_bind_group_layouts(&[None, Some(layout), Some(cascade_layout)]),
       )
     };
 
@@ -195,16 +239,22 @@ impl StaticCullPass {
         create_shadow(ShadowCull::Cascade)?,
         create_shadow(ShadowCull::LightFace)?,
         create_shadow(ShadowCull::Water)?,
-        create_shadow(ShadowCull::CascadeReceived)?,
         create_shadow(ShadowCull::Movable)?,
+      ],
+      cascades: [
+        create_cascade(CASCADE_ENTRIES[0])?,
+        create_cascade(CASCADE_ENTRIES[1])?,
+        create_cascade(CASCADE_ENTRIES[2])?,
       ],
     })
   }
 }
 
-/// The cull's pipelines: the camera's phases, then the singles, the rows and the clamp again for each shadow view's kind.
+/// The cull's pipelines: the camera's phases, then the singles, the rows and the clamp again for each shadow view's
+/// kind, and for every sun cascade's cut at once.
 struct StaticCullPipelines {
   camera: [wgpu::ComputePipeline; 6],
-  /// Pipelines for sun cascade, light face, water, received cascade and movable row views.
+  /// Pipelines for sun cascade, light face, water and movable row views.
   shadows: [[wgpu::ComputePipeline; 3]; ShadowCull::COUNT],
+  cascades: [wgpu::ComputePipeline; 3],
 }

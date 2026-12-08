@@ -117,7 +117,12 @@ impl StaticCullScratch {
 
   /// Resets a cull's draw arguments empty, as every draw list's start a frame.
   pub(crate) fn reset_args(&self, encoder: &mut wgpu::CommandEncoder, args: &wgpu::Buffer) {
-    encoder.copy_buffer_to_buffer(&self.args_template, 0, args, 0, Self::ARGS_SIZE);
+    self.reset_args_at(encoder, args, 0);
+  }
+
+  /// Resets the draw arguments starting at `offset` of a buffer holding several culls' arguments.
+  pub(crate) fn reset_args_at(&self, encoder: &mut wgpu::CommandEncoder, args: &wgpu::Buffer, offset: u64) {
+    encoder.copy_buffer_to_buffer(&self.args_template, 0, args, offset, Self::ARGS_SIZE);
   }
 
   /// Entries the visible list holds, and the candidates as many.

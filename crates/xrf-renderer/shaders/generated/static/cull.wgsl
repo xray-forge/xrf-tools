@@ -18,3 +18,4 @@
 @group(1) @binding(13) var<storage, read> impostors: array<Impostor>;
 @group(1) @binding(14) var<storage, read_write> terms: array<vec4<u32>>;
 @group(1) @binding(15) var<storage, read_write> impostor_list: array<u32>;
+@group(2) @binding(0) var<uniform> cascades: CascadeCull;

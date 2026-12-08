@@ -12,6 +12,7 @@ use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
+use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::level_passes::LevelPasses;
 
 /// Timing names of the movable objects' cull and draw per sun cascade.
@@ -113,7 +114,7 @@ impl<'a> MovableShadowCasters<'a> {
       passes.lighting.shadow.record_some(
         context,
         StaticLayoutBindings::new(view, &layouts, textures),
-        args,
+        IndirectArgs::of(args),
         ShadowCasters::Movable,
       );
     });
