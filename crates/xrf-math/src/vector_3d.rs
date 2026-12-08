@@ -6,6 +6,10 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter, ChunkRecord, XrayBytes};
 use xrf_error::{XrfError, XrfResult};
 
+use crate::real::Real;
+
+/// Three named components, the engine's `Fvector`, in `f32` (the default) or `f64`. The stored form and the engine's
+/// bit-exact routines are `f32`'s alone.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,18 +26,18 @@ impl<T: Display> Display for Vector3d<T> {
   }
 }
 
-impl Vector3d<f32> {
-  pub const ZERO: Self = Self::new(0.0, 0.0, 0.0);
-  pub const X: Self = Self::new(1.0, 0.0, 0.0);
-  pub const Y: Self = Self::new(0.0, 1.0, 0.0);
-  pub const Z: Self = Self::new(0.0, 0.0, 1.0);
-  pub const ONE: Self = Self::new(1.0, 1.0, 1.0);
+impl<T: Real> Vector3d<T> {
+  pub const ZERO: Self = Self::new(T::ZERO, T::ZERO, T::ZERO);
+  pub const X: Self = Self::new(T::ONE, T::ZERO, T::ZERO);
+  pub const Y: Self = Self::new(T::ZERO, T::ONE, T::ZERO);
+  pub const Z: Self = Self::new(T::ZERO, T::ZERO, T::ONE);
+  pub const ONE: Self = Self::new(T::ONE, T::ONE, T::ONE);
 
-  pub const fn new(x: f32, y: f32, z: f32) -> Self {
+  pub const fn new(x: T, y: T, z: T) -> Self {
     Self { x, y, z }
   }
 
-  pub fn dot(&self, other: &Self) -> f32 {
+  pub fn dot(&self, other: &Self) -> T {
     self.x * other.x + self.y * other.y + self.z * other.z
   }
 
@@ -45,52 +49,74 @@ impl Vector3d<f32> {
     )
   }
 
-  pub fn length_squared(&self) -> f32 {
+  pub fn length_squared(&self) -> T {
     self.dot(self)
   }
 
-  pub fn length(&self) -> f32 {
+  pub fn length(&self) -> T {
     self.length_squared().sqrt()
   }
 
-  pub fn distance_squared(&self, other: &Self) -> f32 {
+  pub fn distance_squared(&self, other: &Self) -> T {
     (self - other).length_squared()
   }
 
   /// `Fvector::distance_to`, the differences squared and summed in the engine's order.
-  pub fn distance(&self, other: &Self) -> f32 {
+  pub fn distance(&self, other: &Self) -> T {
     self.distance_squared(other).sqrt()
   }
 
   /// The same direction at unit length, or zero for a vector with none.
   pub fn normalize_or_zero(&self) -> Self {
-    let length: f32 = self.length();
+    let length: T = self.length();
 
-    if length > 0.0 { self / length } else { Self::ZERO }
+    if length > T::ZERO { self / length } else { Self::ZERO }
   }
 
   /// `Fvector::similar`: every component strictly within `epsilon` of `other`'s.
-  pub fn similar(&self, other: &Self, epsilon: f32) -> bool {
+  pub fn similar(&self, other: &Self, epsilon: T) -> bool {
     (self.x - other.x).abs() < epsilon && (self.y - other.y).abs() < epsilon && (self.z - other.z).abs() < epsilon
   }
 
   /// `Fvector::normalize`, in the engine's order: each component times `sqrt(1 / (x * x + y * y + z * z))`. A zero
   /// vector comes out of it NaN, as the engine's does.
   pub fn normalize(&self) -> Self {
-    let scale: f32 = (1.0 / self.length_squared()).sqrt();
+    let scale: T = (T::ONE / self.length_squared()).sqrt();
 
     Self::new(self.x * scale, self.y * scale, self.z * scale)
   }
 
   /// `Fvector::normalize_safe`: [`Self::normalize`] where the square length is a normal float, else as it is.
   pub fn normalize_safe(&self) -> Self {
-    if self.length_squared() > f32::MIN_POSITIVE {
+    if self.length_squared() > T::MIN_POSITIVE {
       self.normalize()
     } else {
       *self
     }
   }
 
+  /// The smaller of each pair of components, which is how a box's lower corner grows to take in a point.
+  pub fn min(&self, other: &Self) -> Self {
+    Self::new(self.x.min(other.x), self.y.min(other.y), self.z.min(other.z))
+  }
+
+  /// The larger of each pair of components, which is how a box's upper corner grows to take in a point.
+  pub fn max(&self, other: &Self) -> Self {
+    Self::new(self.x.max(other.x), self.y.max(other.y), self.z.max(other.z))
+  }
+
+  /// The point halfway to `other`.
+  pub fn midpoint(&self, other: &Self) -> Self {
+    &(self + other) * T::HALF
+  }
+
+  pub fn to_array(self) -> [T; 3] {
+    [self.x, self.y, self.z]
+  }
+}
+
+/// The engine's bit-exact routines, single precision as it computes them.
+impl Vector3d<f32> {
   /// The engine's `exact_normalize`, in double precision. A very short vector is first divided by its largest
   /// component; a zero one comes out straight up.
   pub fn exact_normalize(&self) -> Self {
@@ -127,25 +153,6 @@ impl Vector3d<f32> {
     } else {
       Self::new(0.0, 1.0, 0.0)
     }
-  }
-
-  /// The smaller of each pair of components, which is how a box's lower corner grows to take in a point.
-  pub fn min(&self, other: &Self) -> Self {
-    Self::new(self.x.min(other.x), self.y.min(other.y), self.z.min(other.z))
-  }
-
-  /// The larger of each pair of components, which is how a box's upper corner grows to take in a point.
-  pub fn max(&self, other: &Self) -> Self {
-    Self::new(self.x.max(other.x), self.y.max(other.y), self.z.max(other.z))
-  }
-
-  /// The point halfway to `other`.
-  pub fn midpoint(&self, other: &Self) -> Self {
-    &(self + other) * 0.5
-  }
-
-  pub fn to_array(self) -> [f32; 3] {
-    [self.x, self.y, self.z]
   }
 
   /// The unit direction a 16-bit compressed normal names, `pvDecompress`, as a level AI node packs its plane normal.
@@ -199,56 +206,60 @@ impl Vector3d<f32> {
   }
 }
 
-impl From<[f32; 3]> for Vector3d<f32> {
-  fn from([x, y, z]: [f32; 3]) -> Self {
+impl<T: Real> From<[T; 3]> for Vector3d<T> {
+  fn from([x, y, z]: [T; 3]) -> Self {
     Self::new(x, y, z)
   }
 }
 
-impl Add for &Vector3d<f32> {
-  type Output = Vector3d<f32>;
+impl<T: Real> From<(T, T, T)> for Vector3d<T> {
+  fn from((x, y, z): (T, T, T)) -> Self {
+    Self::new(x, y, z)
+  }
+}
 
-  fn add(self, other: Self) -> Vector3d<f32> {
+impl<T: Real> Add for &Vector3d<T> {
+  type Output = Vector3d<T>;
+
+  fn add(self, other: Self) -> Vector3d<T> {
     Vector3d::new(self.x + other.x, self.y + other.y, self.z + other.z)
   }
 }
 
-impl AddAssign<&Self> for Vector3d<f32> {
+impl<T: Real> AddAssign<&Self> for Vector3d<T> {
   fn add_assign(&mut self, other: &Self) {
-    self.x += other.x;
-    self.y += other.y;
-    self.z += other.z;
+    *self = &*self + other;
   }
 }
 
-impl Sub for &Vector3d<f32> {
-  type Output = Vector3d<f32>;
+impl<T: Real> Sub for &Vector3d<T> {
+  type Output = Vector3d<T>;
 
-  fn sub(self, other: Self) -> Vector3d<f32> {
+  fn sub(self, other: Self) -> Vector3d<T> {
     Vector3d::new(self.x - other.x, self.y - other.y, self.z - other.z)
   }
 }
 
-impl Mul<f32> for &Vector3d<f32> {
-  type Output = Vector3d<f32>;
+impl<T: Real> Mul<T> for &Vector3d<T> {
+  type Output = Vector3d<T>;
 
-  fn mul(self, scale: f32) -> Vector3d<f32> {
+  fn mul(self, scale: T) -> Vector3d<T> {
     Vector3d::new(self.x * scale, self.y * scale, self.z * scale)
   }
 }
 
-impl Div<f32> for &Vector3d<f32> {
-  type Output = Vector3d<f32>;
+impl<T: Real> Div<T> for &Vector3d<T> {
+  type Output = Vector3d<T>;
 
-  fn div(self, divisor: f32) -> Vector3d<f32> {
+  fn div(self, divisor: T) -> Vector3d<T> {
     Vector3d::new(self.x / divisor, self.y / divisor, self.z / divisor)
   }
 }
 
-impl Neg for &Vector3d<f32> {
-  type Output = Vector3d<f32>;
+impl<T: Real> Neg for &Vector3d<T> {
+  type Output = Vector3d<T>;
 
-  fn neg(self) -> Vector3d<f32> {
+  fn neg(self) -> Vector3d<T> {
     Vector3d::new(-self.x, -self.y, -self.z)
   }
 }
@@ -289,36 +300,25 @@ impl ChunkRecord<12> for Vector3d<f32> {
   }
 }
 
-impl From<(f32, f32, f32)> for Vector3d<f32> {
-  fn from(value: (f32, f32, f32)) -> Self {
-    Self::new(value.0, value.1, value.2)
-  }
-}
-
-impl FromStr for Vector3d<f32> {
+impl<T: Real> FromStr for Vector3d<T> {
   type Err = XrfError;
 
+  /// Reads `x,y,z`, whitespace around each number allowed, as [`Display`] writes it.
   fn from_str(string: &str) -> Result<Self, Self::Err> {
-    let parts: Vec<&str> = string.split(',').collect();
-
-    if parts.len() != 3 {
-      return Err(XrfError::new_invalid_error(
-        "Failed to parse 3d vector from string, expected 3 numbers",
-      ));
-    }
-
     let parse = |part: &str, axis: &str| {
       part
         .trim()
-        .parse::<f32>()
+        .parse::<T>()
         .map_err(|_| XrfError::new_invalid_error(format!("Failed to parse vector {axis} value '{}'", part.trim())))
     };
+    let mut parts = string.split(',');
 
-    Ok(Self {
-      x: parse(parts[0], "X")?,
-      y: parse(parts[1], "Y")?,
-      z: parse(parts[2], "Z")?,
-    })
+    match (parts.next(), parts.next(), parts.next(), parts.next()) {
+      (Some(x), Some(y), Some(z), None) => Ok(Self::new(parse(x, "X")?, parse(y, "Y")?, parse(z, "Z")?)),
+      _ => Err(XrfError::new_invalid_error(
+        "Failed to parse 3d vector from string, expected 3 numbers",
+      )),
+    }
   }
 }
 
@@ -408,7 +408,7 @@ mod tests {
       Vector3d::new(0.0, 3.0, 4.0).normalize_or_zero(),
       Vector3d::new(0.0, 0.6, 0.8)
     );
-    assert_eq!(Vector3d::ZERO.normalize_or_zero(), Vector3d::ZERO);
+    assert_eq!(Vector3d::<f32>::ZERO.normalize_or_zero(), Vector3d::ZERO);
     assert_eq!(a.distance_squared(&Vector3d::new(1.0, 5.0, 7.0)), 25.0);
     assert_eq!(a.distance(&Vector3d::new(1.0, 5.0, 7.0)), 5.0);
 
@@ -418,7 +418,7 @@ mod tests {
     sum += &b;
 
     assert_eq!(sum, &a + &b);
-    assert_eq!(Vector3d::Y.cross(&Vector3d::Z), Vector3d::X);
+    assert_eq!(Vector3d::<f32>::Y.cross(&Vector3d::Z), Vector3d::X);
   }
 
   #[test]

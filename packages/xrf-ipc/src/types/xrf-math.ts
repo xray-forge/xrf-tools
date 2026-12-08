@@ -27,12 +27,19 @@ export type Sphere = {
   radius: number | null;
 };
 
-/** Two named components, the engine's `Fvector2`: a texture coordinate, a sprite's size on its sheet. */
-export type Vector2d = {
-  x: number | null;
-  y: number | null;
+/**
+ * Two named components, the engine's `Fvector2`: a texture coordinate, a sprite's size on its sheet. In `f32` (the
+ * default) or `f64`; the stored form is `f32`'s alone.
+ */
+export type Vector2d<T = number | null> = {
+  x: T;
+  y: T;
 };
 
+/**
+ * Three named components, the engine's `Fvector`, in `f32` (the default) or `f64`. The stored form and the engine's
+ * bit-exact routines are `f32`'s alone.
+ */
 export type Vector3d<T = number | null> = {
   x: T;
   y: T;

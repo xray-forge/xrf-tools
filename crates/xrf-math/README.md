@@ -57,11 +57,16 @@ fn main() -> xrf_error::XrfResult {
 
 ## Vectors
 
-`Vector3d<T = f32>` has three named components; the math is defined for `f32`.
+`Vector3d<T = f32>` has three named components of any `Real`: `f32`, as the engine stores and computes them, or `f64`.
+`Real` is sealed to those two. The stored forms (`ChunkFieldReadWrite`, `ChunkRecord`) and the engine's bit-exact
+routines (`exact_normalize`, the compressed normals) are `f32`'s alone.
 
-- Constructors and constants: `new`, `ZERO`, `X`, `Y`, `Z`.
-- Math: `dot`, `cross`, `length`, `distance` and their squared forms, `normalize_or_zero` (zero for a zero vector),
-  component-wise `min` and `max`, `midpoint`, `to_array`.
+A default type parameter takes no part in inference: where nothing else fixes the type, as in
+`Vector3d::ZERO.normalize_or_zero()`, name it (`Vector3d::<f32>::ZERO`); the compiler asks rather than choosing.
+
+- Constructors and constants: `new`, `ZERO`, `X`, `Y`, `Z`, `ONE`.
+- Math: `dot`, `cross`, `length`, `distance` and their squared forms, `normalize` and `normalize_safe` (the engine's),
+  `normalize_or_zero` (zero for a zero vector), `similar`, component-wise `min` and `max`, `midpoint`, `to_array`.
 - Operators on references: `&a + &b`, `&a - &b`, `&a * 2.0`, `&a / 2.0`, `-&a`, `sum += &a`.
 - Converts from `[f32; 3]` and `(f32, f32, f32)`.
 - Displays as `x,y,z` and parses that back with `FromStr` (whitespace around numbers allowed), failing with
@@ -72,7 +77,7 @@ stores its plane in. They compute as SDK 0.7's xrCore does: the table at x87 ext
 precision, the sum `(z + y) + x`, a sign bit forced on rather than negated. All 65,536 values round trip through
 decompression, normalisation and compression as SDK 0.7's xrAI saves them.
 
-`Vector2d` is the same for two `f32` components: `new`, `ZERO`, `to_array`, and `x,y` through `Display` and `FromStr`.
+`Vector2d<T = f32>` is the same for two components: `new`, `ZERO`, `to_array`, and `x,y` through `Display` and `FromStr`.
 It holds a texture coordinate or a sprite's size on its sheet.
 
 ## Matrices
@@ -162,8 +167,9 @@ measure, so the measure agrees with what the renderer draws.
 - `fixtures` exports `Vector3d::new_mock()`, the vector this crate's tests use, for dependants' tests.
 - `xrf_math::glam` is the math every runtime crate computes with (`Vec3`, `Mat4`, `Quat` and the rest): this crate is the
   only one that depends on `glam`, so the version, its features and the conversions have one owner. `Vector3d` and
-  `Vector2d` convert to and from `glam`'s `Vec3` and `Vec2` with `From`; the copy is component-wise and changes no space,
-  so any change of space stays visible where it is written. Convert through it rather than by components.
+  `Vector2d` convert to and from `glam`'s `Vec3` and `Vec2` with `From`, and their `f64` forms to and from `DVec3` and
+  `DVec2`; the copy is component-wise and changes no space, so any change of space stays visible where it is written.
+  Convert through it rather than by components.
 
 ## Checks
 

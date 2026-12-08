@@ -159,7 +159,7 @@ impl Affine3d {
   /// The rotation as a quaternion, `Fquaternion::set(const Fmatrix&)`, trying the trace and diagonal elements in the
   /// engine's order. A matrix where no root clears `TRACE_QZERO_TOLERANCE` gives the identity.
   pub fn get_rotation(&self) -> Quaternion {
-    const TRACE_ZERO_TOLERANCE: f32 = 0.1;
+    const TRACE_QZERO_TOLERANCE: f32 = 0.1;
 
     let [m11, m12, m13]: [f32; 3] = self.x_axis.to_array();
     let [m21, m22, m23]: [f32; 3] = self.y_axis.to_array();
@@ -182,7 +182,7 @@ impl Affine3d {
       let root: f32 = (m11 - (m22 + m33) + 1.0).sqrt();
       let scale: f32 = 0.5 / root;
 
-      (root > TRACE_ZERO_TOLERANCE).then_some(Quaternion {
+      (root > TRACE_QZERO_TOLERANCE).then_some(Quaternion {
         x: root * 0.5,
         y: (m12 + m21) * scale,
         z: (m13 + m31) * scale,
@@ -193,7 +193,7 @@ impl Affine3d {
       let root: f32 = (m22 - (m33 + m11) + 1.0).sqrt();
       let scale: f32 = 0.5 / root;
 
-      (root > TRACE_ZERO_TOLERANCE).then_some(Quaternion {
+      (root > TRACE_QZERO_TOLERANCE).then_some(Quaternion {
         x: (m21 + m12) * scale,
         y: root * 0.5,
         z: (m23 + m32) * scale,
@@ -204,7 +204,7 @@ impl Affine3d {
       let root: f32 = (m33 - (m11 + m22) + 1.0).sqrt();
       let scale: f32 = 0.5 / root;
 
-      (root > TRACE_ZERO_TOLERANCE).then_some(Quaternion {
+      (root > TRACE_QZERO_TOLERANCE).then_some(Quaternion {
         x: (m31 + m13) * scale,
         y: (m32 + m23) * scale,
         z: root * 0.5,
@@ -222,19 +222,17 @@ impl Affine3d {
 
   /// The inverse of a rotation and translation, its axes transposed: valid only while the axes stay orthonormal.
   pub fn inverse_rigid(&self) -> Self {
-    let axes: [Vector3d; 3] = [self.x_axis, self.y_axis, self.z_axis];
-    let column = |index: usize| {
-      Vector3d::new(
-        axes[0].to_array()[index],
-        axes[1].to_array()[index],
-        axes[2].to_array()[index],
-      )
-    };
+    let Self {
+      x_axis: i,
+      y_axis: j,
+      z_axis: k,
+      ..
+    } = self;
 
     Self {
-      x_axis: column(0),
-      y_axis: column(1),
-      z_axis: column(2),
+      x_axis: Vector3d::new(i.x, j.x, k.x),
+      y_axis: Vector3d::new(i.y, j.y, k.y),
+      z_axis: Vector3d::new(i.z, j.z, k.z),
       translation: Vector3d::new(
         -self.translation.dot(&self.x_axis),
         -self.translation.dot(&self.y_axis),

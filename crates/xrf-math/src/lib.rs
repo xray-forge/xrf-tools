@@ -8,6 +8,7 @@ pub(crate) mod glam_conversions;
 pub(crate) mod math_constants;
 pub(crate) mod matrix_4x4;
 pub(crate) mod quaternion;
+pub(crate) mod real;
 pub(crate) mod shape;
 pub(crate) mod vector_2d;
 pub(crate) mod vector_3d;
@@ -23,6 +24,7 @@ pub use crate::display_colour::{LUMINANCE_WEIGHTS, SRGB_DISPLAY_POWER, luminance
 pub use crate::math_constants::{EPS, EPS_L, EPS_S};
 pub use crate::matrix_4x4::Matrix4x4;
 pub use crate::quaternion::Quaternion;
+pub use crate::real::Real;
 pub use crate::shape::aabb::Aabb;
 pub use crate::shape::cylinder::Cylinder;
 pub use crate::shape::obb::Obb;

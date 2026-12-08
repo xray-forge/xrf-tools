@@ -112,7 +112,7 @@ impl Matrix4x4 {
   }
 
   /// Where the fourth row points, which is the translation the engine reads as `Fmatrix::c`.
-  pub const fn get_translation(&self) -> Vector3d<f32> {
+  pub const fn get_translation(&self) -> Vector3d {
     Vector3d {
       x: self.values[12],
       y: self.values[13],
@@ -121,8 +121,8 @@ impl Matrix4x4 {
   }
 
   /// Places a point, translation included.
-  pub fn transform_point(&self, point: &Vector3d<f32>) -> Vector3d<f32> {
-    let rotated: Vector3d<f32> = self.transform_direction(point);
+  pub fn transform_point(&self, point: &Vector3d) -> Vector3d {
+    let rotated: Vector3d = self.transform_direction(point);
 
     Vector3d {
       x: rotated.x + self.values[12],
@@ -169,7 +169,7 @@ impl Matrix4x4 {
   }
 
   /// Turns a direction by the upper three rows, leaving the translation out of it.
-  pub fn transform_direction(&self, direction: &Vector3d<f32>) -> Vector3d<f32> {
+  pub fn transform_direction(&self, direction: &Vector3d) -> Vector3d {
     Vector3d {
       x: direction.x * self.values[0] + direction.y * self.values[4] + direction.z * self.values[8],
       y: direction.x * self.values[1] + direction.y * self.values[5] + direction.z * self.values[9],

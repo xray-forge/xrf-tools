@@ -46,20 +46,7 @@ impl Aabb {
   /// Grows to hold a point, `Fbox::modify`: a side moves only where the point lies strictly beyond it, so a zero of
   /// the other sign leaves it as it was.
   pub fn include_point(&mut self, point: &Vector3d) {
-    let [mut min, mut max, point] = [self.min, self.max, *point].map(Vector3d::to_array);
-
-    for axis in 0..3 {
-      if point[axis] < min[axis] {
-        min[axis] = point[axis];
-      }
-
-      if max[axis] < point[axis] {
-        max[axis] = point[axis];
-      }
-    }
-
-    self.min = Vector3d::from(min);
-    self.max = Vector3d::from(max);
+    self.include_box(&Self::of_point(point));
   }
 
   /// Grows to hold another box, [`Self::merge`].
