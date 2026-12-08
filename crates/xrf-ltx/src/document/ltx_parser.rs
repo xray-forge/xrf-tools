@@ -377,6 +377,11 @@ impl LtxParser<'_> {
         if inherited.is_empty() { None } else { Some(inherited) },
         comment.filter(|it| !it.is_empty()),
       ))
+    } else if remainder.starts_with(LTX_SYMBOL_INHERIT) {
+      // `CInifile::Load` looks for `]:` only, so the engine would load `[child] : base` with no parent at all.
+      self.error(format!(
+        "Failed to parse section statement '{line}': parents follow ']' directly, as in '[{section}]:base'"
+      ))
     } else {
       // Anything else after the brackets is no part of the header, and the engine reads past it: shipped configs write
       // column captions there (`[m_dog_step_params]   fwdleftleg ...`). Kept whole as the header's comment, so a
@@ -583,21 +588,15 @@ mod test {
   // `CInifile::Load` finds parents only at `]:`, so a header spacing them apart declares none, and the engine reads
   // past the rest as it does a caption.
   #[test]
-  fn reads_parents_only_where_the_colon_follows_the_bracket() {
+  fn refuses_parents_apart_from_the_bracket() {
     let parser: LtxParser<'_> = Default::default();
 
-    assert_eq!(
-      parser.parse_section_from_line("[section] : a, b").unwrap(),
-      ("section", None, Some(": a, b"))
-    );
     assert_eq!(
       parser.parse_section_from_line("[section]: a, b").unwrap(),
       ("section", Some(vec!["a", "b"]), None)
     );
-
-    let ltx: Ltx = Ltx::read_from_str("[base]\nx = 1\n[child] : base\n").unwrap();
-
-    assert!(!ltx.section("child").unwrap().inherits_section("base"));
+    assert!(parser.parse_section_from_line("[section] : a, b").is_err());
+    assert!(Ltx::read_from_str("[base]\nx = 1\n[child] : base\n").is_err());
   }
 
   #[test]
