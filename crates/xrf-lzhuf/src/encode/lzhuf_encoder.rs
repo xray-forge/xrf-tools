@@ -112,12 +112,7 @@ impl<'a> LzhufEncoder<'a> {
 
     self.tree.write_code(coded_length, &mut self.writer)?;
 
-    let (leading, remaining_bits, remaining) = MatchDistance::join(distance);
-
-    self
-      .writer
-      .write_bits(u32::from(leading), MatchDistance::LEADING_BIT_COUNT)?;
-    self.writer.write_bits(u32::from(remaining), remaining_bits)
+    MatchDistance::write(distance, &mut self.writer)
   }
 }
 

@@ -104,7 +104,7 @@ impl<'a> LzhufDecoder<'a> {
       // Codes above the literal range carry a match length; the shortest match encoded is one longer
       // than the threshold, since anything at or below it is cheaper to emit as literals.
       let match_length: usize = usize::from(code - MATCH_CODE_BASE) + MATCH_LENGTH_THRESHOLD + 1;
-      let distance: usize = usize::from(self.read_match_distance()?);
+      let distance: usize = usize::from(MatchDistance::read(&mut self.reader)?);
 
       for _ in 0..match_length {
         if position == length {
@@ -122,14 +122,6 @@ impl<'a> LzhufDecoder<'a> {
     }
 
     Ok(())
-  }
-
-  /// Read a match distance: nine leading bits select a bucket, which names the remaining bits to read.
-  fn read_match_distance(&mut self) -> XrfResult<u16> {
-    let leading: u16 = self.reader.read_bits(MatchDistance::LEADING_BIT_COUNT)?;
-    let (distance, remaining_bits) = MatchDistance::split(leading);
-
-    Ok(distance | self.reader.read_bits(remaining_bits)?)
   }
 }
 

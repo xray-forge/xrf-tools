@@ -387,7 +387,8 @@ impl DynamicHuffmanTree {
   /// Both sides rebuild at the same point from the same state, so the rebuilt trees match. Frequencies
   /// round up while halving, which keeps every leaf non-zero and so keeps every value codable.
   fn rebuild(&mut self) -> XrfResult<()> {
-    let mut leaves: [(TreeEntry, u16); LEAF_COUNT] = [(TreeEntry::leaf(0), 0); LEAF_COUNT];
+    // Each leaf's entry and halved frequency; its links are set where it lands.
+    let mut leaves: [TreeNode; LEAF_COUNT] = [TreeNode::default(); LEAF_COUNT];
     let mut taken: usize = 0;
 
     // Leaves keep their current relative order, which the leaf index cannot supply.
@@ -398,7 +399,11 @@ impl DynamicHuffmanTree {
         ));
       };
 
-      *slot = (node.entry, node.frequency.div_ceil(2));
+      *slot = TreeNode {
+        entry: node.entry,
+        frequency: node.frequency.div_ceil(2),
+        ..TreeNode::default()
+      };
       taken += 1;
     }
 
@@ -409,7 +414,7 @@ impl DynamicHuffmanTree {
     }
 
     let mut remaining_leaves = leaves.into_iter().rev();
-    let mut next_leaf: Option<(TreeEntry, u16)> = remaining_leaves.next();
+    let mut next_leaf: Option<TreeNode> = remaining_leaves.next();
     let mut target_length: usize = NODE_COUNT;
     let mut nodes: &mut [TreeNode] = &mut self.nodes[..];
 
@@ -420,16 +425,16 @@ impl DynamicHuffmanTree {
       // A branch needs two children, so pull down the least frequent leaves until it has them.
       if child_count < 2 {
         for node in nodes[..target_length].iter_mut().rev().take(2 - child_count) {
-          let Some((entry, frequency)) = next_leaf else {
+          let Some(leaf) = next_leaf else {
             return Err(XrfError::invalid(
               "LZHUF tree rebuild ran out of leaves while filling children".to_string(),
             ));
           };
 
           target_length -= 1;
-          self.leaf_index.set(entry.as_value(), target_length);
-          node.entry = entry;
-          node.frequency = frequency;
+          self.leaf_index.set(leaf.entry.as_value(), target_length);
+          node.entry = leaf.entry;
+          node.frequency = leaf.frequency;
           next_leaf = remaining_leaves.next();
         }
       }
@@ -439,8 +444,8 @@ impl DynamicHuffmanTree {
       let mut target = head.iter_mut().rev();
 
       // Any leaf at least as frequent as the new branch sorts ahead of it.
-      while let Some((entry, frequency)) = next_leaf {
-        if branch_frequency < frequency {
+      while let Some(leaf) = next_leaf {
+        if branch_frequency < leaf.frequency {
           break;
         }
 
@@ -450,9 +455,9 @@ impl DynamicHuffmanTree {
           ));
         };
 
-        self.leaf_index.set(entry.as_value(), target.len());
-        node.entry = entry;
-        node.frequency = frequency;
+        self.leaf_index.set(leaf.entry.as_value(), target.len());
+        node.entry = leaf.entry;
+        node.frequency = leaf.frequency;
         next_leaf = remaining_leaves.next();
       }
 
