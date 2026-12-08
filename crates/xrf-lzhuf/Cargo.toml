@@ -12,8 +12,14 @@ path = "src/lib.rs"
 xrf-error = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Compressing and decompressing a descriptor table, once per volume, and a preview, once per thumbnail shown.
+[[bench]]
+name = "codec"
+harness = false
 
 [lints]
 workspace = true
