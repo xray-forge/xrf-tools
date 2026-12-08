@@ -15,6 +15,13 @@ use crate::resolve::dltx_resolve_result::DltxResolveResult;
 /// One section resolved to its fields, in the order the engine emits them.
 type ResolvedSection = BTreeMap<Arc<str>, DltxItem>;
 
+/// A section's own fields, its base with its overrides applied, before its parents fold in.
+struct OwnFields {
+  fields: ResolvedSection,
+  /// Keys a `!key` took out, plain or override, each with the file of the last deletion; a parent may give them back.
+  deleted: BTreeMap<Arc<str>, Arc<str>>,
+}
+
 /// Turns a load pass into resolved sections.
 ///
 /// A depth-first walk with a memo, matching `EvaluateSection`: parents first, then the section's own base merged with
@@ -25,7 +32,8 @@ pub(crate) struct DltxResolver<'a> {
   resolved: HashMap<Arc<str>, ResolvedSection>,
   /// Sections currently being resolved, which is how a cycle is caught.
   visiting: Vec<String>,
-  /// Keys a `!key` removed while merging a base with its overrides, which stops a later list operation reviving them.
+  /// Keys an override's `!key` removed, which stops a later list operation creating them again where no parent gives
+  /// them back.
   deleted_fields: HashMap<String, HashSet<Arc<str>>>,
   /// Parents left as declared, after override edits, per section.
   effective_parents: HashMap<String, Vec<String>>,
@@ -149,18 +157,28 @@ impl<'a> DltxResolver<'a> {
       }
     }
 
-    let own: ResolvedSection = self.merge_base_with_overrides(section);
-    let mut result: ResolvedSection = inherited;
+    let own: OwnFields = self.merge_base_with_overrides(section);
 
-    for (key, item) in own {
-      result.insert(key, item);
+    // `MergeSections` folds the parents in after a section's own `!key` without asking what it deleted, so a parent's
+    // value comes back where the section sets none of its own; the game loads it, and a modder who wrote the deletion
+    // cannot see that it did nothing.
+    for (key, file) in &own.deleted {
+      if inherited.contains_key(key) && !own.fields.contains_key(key) {
+        self.diagnostics.push(
+          DltxDiagnostic::new(
+            section,
+            format!("'!{key}' takes nothing away: the value the section inherits from its parents stays"),
+          )
+          .with_file(&**file)
+          .with_engine_behaviour("the parents' value is kept, as the deletion only removes the section's own value"),
+        );
+      }
     }
 
-    // A `!key` in an override removes the inherited value too, which is why deletions apply after the parents fold in.
-    if let Some(deleted) = self.deleted_fields.get(section) {
-      for key in deleted {
-        result.remove(&**key);
-      }
+    let mut result: ResolvedSection = inherited;
+
+    for (key, item) in own.fields {
+      result.insert(key, item);
     }
 
     // The list pass rewrites the item it stores back, so it reports the authored statements separately: a merged list
@@ -243,9 +261,10 @@ impl<'a> DltxResolver<'a> {
     self.resolved.insert(handle, ResolvedSection::new());
   }
 
-  /// One section's own fields: its base contents with its overrides applied.
-  fn merge_base_with_overrides(&mut self, section: &str) -> ResolvedSection {
+  /// One section's own fields: its base contents with its overrides applied, and the keys a `!key` took out of them.
+  fn merge_base_with_overrides(&mut self, section: &str) -> OwnFields {
     let mut merged: ResolvedSection = ResolvedSection::new();
+    let mut deleted: BTreeMap<Arc<str>, Arc<str>> = BTreeMap::new();
 
     for item in Self::rank(self.loaded.base.get(section)) {
       match item.operation {
@@ -253,6 +272,7 @@ impl<'a> DltxResolver<'a> {
         // nothing from the parents: `MergeSections` keeps a parent's value over the marker (`Xr_ini.cpp`).
         LtxKeyOperation::Delete => {
           merged.remove(&item.key);
+          deleted.insert(Arc::clone(&item.key), Arc::clone(&item.filename));
         }
         _ => {
           merged.insert(Arc::clone(&item.key), item);
@@ -261,13 +281,17 @@ impl<'a> DltxResolver<'a> {
     }
 
     let Some(overrides) = self.loaded.overrides.get(section) else {
-      return merged;
+      return OwnFields {
+        fields: merged,
+        deleted,
+      };
     };
 
     for item in Self::rank(Some(overrides)) {
       match item.operation {
         LtxKeyOperation::Delete => {
           merged.remove(&item.key);
+          deleted.insert(Arc::clone(&item.key), Arc::clone(&item.filename));
 
           self
             .deleted_fields
@@ -281,7 +305,10 @@ impl<'a> DltxResolver<'a> {
       }
     }
 
-    merged
+    OwnFields {
+      fields: merged,
+      deleted,
+    }
   }
 
   /// One winner per key: lowest depth, then the latest position within that file.
@@ -339,12 +366,14 @@ impl<'a> DltxResolver<'a> {
         continue;
       };
 
-      if self
-        .deleted_fields
-        .get(section)
-        .is_some_and(|deleted| deleted.contains(&operation.key))
+      // The deletion record stops only the creation of a key the section lacks; a key it holds, inherited after the
+      // deletion included, is edited (`Xr_ini.cpp`, the list pass).
+      if !result.contains_key(&operation.key)
+        && self
+          .deleted_fields
+          .get(section)
+          .is_some_and(|deleted| deleted.contains(&operation.key))
       {
-        // An override deleted this key, so the operation is consumed and emits nothing.
         continue;
       }
 

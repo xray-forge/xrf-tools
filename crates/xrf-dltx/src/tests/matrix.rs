@@ -588,10 +588,17 @@ fn a_composite_install_resolves_every_rule_together() -> XrfResult {
   )?;
 
   assert_eq!(resolved.get("wpn_ak74", "cost"), Some("9000"), "the last mod file wins");
+  // `ammo_class` is inherited, so the deletion takes nothing away: the parent's list comes back, the append edits it,
+  // and the deletion is reported.
   assert_eq!(
     resolved.get("wpn_ak74", "ammo_class"),
-    None,
-    "the deletion in the last file beats the append in the first"
+    Some("ammo_a,ammo_b,ammo_c"),
+    "the inherited list kept and appended to"
+  );
+  assert!(
+    warnings(&resolved)
+      .iter()
+      .any(|warning| warning.contains("'!ammo_class' takes nothing away"))
   );
   assert_eq!(resolved.get("wpn_base", "cost"), Some("100"), "the parent is untouched");
   assert_eq!(resolved.get("wpn_new", "cost"), Some("1"), "safe override created it");
@@ -649,6 +656,76 @@ fn a_deletion_in_a_plain_section_keeps_the_inherited_key() -> XrfResult {
 
   assert_eq!(resolved.get("child", "x"), Some("1"));
   assert_eq!(resolved.get("child", "own"), None);
+  assert_eq!(
+    warnings(&resolved),
+    vec![String::from(
+      "'!x' takes nothing away: the value the section inherits from its parents stays"
+    )]
+  );
+
+  Ok(())
+}
+
+// `MergeSections` takes an override's `!key` out of the section's own fields, then folds the parents in after it
+// without asking what was deleted, so the parent's value comes back; a deletion that changes nothing is reported.
+#[test]
+fn an_override_deletion_gives_back_the_inherited_key_and_says_so() -> XrfResult {
+  let resolved: DltxResolveResult = resolve(
+    "system.ltx",
+    &[
+      ("system.ltx", "[base]\nx = 1\n[child]:base\nx = 2\n!x\nown = 3\n"),
+      ("mod_system_a.ltx", "![child]\n!x\n!own\n"),
+    ],
+  )?;
+
+  assert_eq!(resolved.get("child", "x"), Some("1"));
+  assert_eq!(resolved.get("child", "own"), None);
+  assert_eq!(
+    resolved
+      .diagnostics
+      .iter()
+      .map(|diagnostic| (diagnostic.file.as_deref(), diagnostic.message.as_str()))
+      .collect::<Vec<_>>(),
+    vec![(
+      Some("mod_system_a.ltx"),
+      "'!x' takes nothing away: the value the section inherits from its parents stays"
+    )],
+    "named once, by the file that wrote the deletion"
+  );
+
+  Ok(())
+}
+
+// A deletion a later override sets again leaves the section's own value, not the parents', so nothing is reported.
+#[test]
+fn a_deletion_set_again_by_an_override_is_not_reported() -> XrfResult {
+  let resolved: DltxResolveResult = resolve(
+    "system.ltx",
+    &[
+      ("system.ltx", "[base]\nx = 1\n[child]:base\n!x\n"),
+      ("mod_system_a.ltx", "![child]\nx = 5\n"),
+    ],
+  )?;
+
+  assert_eq!(resolved.get("child", "x"), Some("5"));
+  assert!(warnings(&resolved).is_empty(), "{:?}", warnings(&resolved));
+
+  Ok(())
+}
+
+// The deletion record stops a list operation only from creating a key the section lacks: on a key it holds, here the
+// inherited one, the operation edits it (`EvaluateSection`'s list pass).
+#[test]
+fn a_list_operation_edits_an_inherited_key_an_override_deleted() -> XrfResult {
+  let resolved: DltxResolveResult = resolve(
+    "system.ltx",
+    &[
+      ("system.ltx", "[base]\nammo = a\n[child]:base\nammo = b\n"),
+      ("mod_system_a.ltx", "![child]\n!ammo\n>ammo = c\n"),
+    ],
+  )?;
+
+  assert_eq!(resolved.get("child", "ammo"), Some("a,c"));
 
   Ok(())
 }
