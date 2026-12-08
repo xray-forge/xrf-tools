@@ -7,6 +7,7 @@ use xrf_math::{Vector2d, Vector3d};
 
 use crate::mesh::mesh::Mesh;
 use crate::mesh::mesh_vertex::MeshVertex;
+use crate::mesh::tangent_directions::TangentDirections;
 
 /// Gives a split's vertices tangents and binormals as both exports' tangent pass does, splitting a vertex where the
 /// faces around it disagree, then orders and shifts the vertices as the export leaves them.
@@ -24,12 +25,11 @@ pub struct TangentBasis {
   triangles: Vec<MendedFace>,
 }
 
-/// One face being mended: its vertices, which splitting renumbers, its own tangent and binormal, and where the grouping
-/// at the current position has put it.
+/// One face being mended: its vertices, which splitting renumbers, its own directions, and where the grouping at the
+/// current position has put it.
 struct MendedFace {
   indices: [usize; 3],
-  tangent: Vector3d,
-  binormal: Vector3d,
+  directions: TangentDirections,
   group: Option<usize>,
   is_handled: bool,
 }
@@ -125,12 +125,10 @@ impl TangentBasis {
         .iter()
         .map(|face| {
           let indices: [usize; 3] = face.map(|index| index as usize);
-          let (tangent, binormal) = Self::get_gradients(indices.map(|index| &vertices[index]));
 
           MendedFace {
             indices,
-            tangent,
-            binormal,
+            directions: Self::get_gradients(indices.map(|index| &vertices[index])),
             group: None,
             is_handled: false,
           }
@@ -159,7 +157,7 @@ impl TangentBasis {
   }
 
   /// `GetGradients`: the directions `s` and `t` run in across a face, solved from its edges and their texture deltas.
-  fn get_gradients([first, second, third]: [&MeshVertex; 3]) -> (Vector3d, Vector3d) {
+  fn get_gradients([first, second, third]: [&MeshVertex; 3]) -> TangentDirections {
     let along: Vector3d = &second.position - &first.position;
     let across: Vector3d = &third.position - &first.position;
     let (s1, t1): (f32, f32) = (
@@ -187,7 +185,10 @@ impl TangentBasis {
       s1 * across.z - s2 * along.z,
     );
 
-    (&tangent * scale, &binormal * scale)
+    TangentDirections {
+      tangent: &tangent * scale,
+      binormal: &binormal * scale,
+    }
   }
 
   /// `ProcessTangents` and `ProcessBinormals`: groups the faces `around` a position by `direction`, then gives each
@@ -332,8 +333,8 @@ impl TangentBasis {
 
   fn get_direction(&self, triangle: usize, direction: Direction) -> Vector3d {
     match direction {
-      Direction::Tangent => self.triangles[triangle].tangent,
-      Direction::Binormal => self.triangles[triangle].binormal,
+      Direction::Tangent => self.triangles[triangle].directions.tangent,
+      Direction::Binormal => self.triangles[triangle].directions.binormal,
     }
   }
 
@@ -364,25 +365,15 @@ impl TangentBasis {
         } else if binormal_length > 0.5 {
           vertex.tangent = vertex.binormal.cross(&normal);
         } else {
-          (vertex.tangent, vertex.binormal) = Self::get_basis_from_normal(&normal);
+          let TangentDirections { tangent, binormal } = TangentDirections::of_normal(&normal);
+
+          vertex.tangent = tangent;
+          vertex.binormal = binormal;
         }
       } else if vertex.binormal.dot(&vertex.tangent) > 0.999 {
         vertex.binormal = normal.cross(&vertex.tangent);
       }
     }
-  }
-
-  /// A tangent and binormal built from `normal` alone, for a vertex whose texture mapping gives it none: the axis
-  /// further from the normal starts the basis.
-  pub fn get_basis_from_normal(normal: &Vector3d) -> (Vector3d, Vector3d) {
-    let start: Vector3d = if Vector3d::X.dot(normal) < Vector3d::Y.dot(normal) {
-      Vector3d::X
-    } else {
-      Vector3d::Y
-    };
-    let tangent: Vector3d = normal.cross(&start);
-
-    (tangent, normal.cross(&tangent))
   }
 
   /// `t_remove_isolated_verts`: the vertices the faces use, in the order the faces first reach them.

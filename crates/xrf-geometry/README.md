@@ -18,6 +18,7 @@ the object compile and the level compilers use it alike.
 | `MeshVertex`, `Mesh` | A split's vertex (position, basis, coordinate, bones) and its faces, 32-bit packed or 16-bit cut   |
 | `VertexPacker`       | Corners packed into vertices over a grid of the object's box, as the exports' `VPack`              |
 | `TangentBasis`       | The exports' MeshMender tangent pass: splits, orders and shifts a split's vertices                 |
+| `TangentDirections`  | A vertex's or a face's tangent and binormal, or those the mender builds from a normal alone        |
 | `SplitPartition`     | A split cut into children 16-bit indices reach                                                     |
 | `VertexCacheOrder`   | A child's faces ordered for the vertex cache (Forsyth), its vertices by first use                  |
 | `PackGrid`           | The grid `VPack` files packed vertices in, shared by the exports' and xrLC's packers               |
@@ -27,8 +28,9 @@ the object compile and the level compilers use it alike.
 | `ProgressiveWindow`  | One level of detail: its run of the index buffer and the vertices it reaches                       |
 | `FaceArea`           | `CalcArea`, Heron's formula in single precision, and the `EPS` a face must reach                   |
 | `Sky`, `SkyLight`    | The editor's generated sky (`xrHemisphereBuild`) and sun by quality, each light a `SkyLight`       |
+| `HeadingPitch`       | A direction as a heading and a pitch, `Fvector::setHP`, as the sun and a light's rotation hold one |
 | `SymmetricEigen`     | A symmetric 3x3 matrix's axes by Jacobi rotations, double precision, as the SDK's fits take them   |
-| `ConvexHull2d`      | The convex hull of points in a plane, counter-clockwise, no collinear corner (monotone chain)      |
+| `ConvexHull2d`       | The convex hull of points in a plane, counter-clockwise, no collinear corner (monotone chain)      |
 
 ```rust
 use xrf_math::glam::Vec3;

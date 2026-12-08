@@ -28,10 +28,10 @@ impl BvhTracer {
     }
 
     let slabs: Vec<SlabRay> = rays.iter().map(|ray| SlabRay::new(ray.origin, ray.direction)).collect();
-    let (low, high) = slabs
+    let [low, high] = slabs
       .iter()
-      .fold((Vec3A::INFINITY, Vec3A::NEG_INFINITY), |(low, high), slab| {
-        (low.min(slab.origin), high.max(slab.origin))
+      .fold([Vec3A::INFINITY, Vec3A::NEG_INFINITY], |[low, high], slab| {
+        [low.min(slab.origin), high.max(slab.origin)]
       });
     let spread: Vec3A = (high - low) * 0.5;
     let is_shared: bool = rays.iter().all(|ray| ray.direction == rays[0].direction);

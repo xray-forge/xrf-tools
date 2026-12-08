@@ -1,7 +1,7 @@
 use xrf_collections::HashMap;
 use xrf_editable_level::EditableLightObject;
 use xrf_error::{XrfError, XrfResult};
-use xrf_geometry::{Sky, SkyLight};
+use xrf_geometry::{HeadingPitch, Sky, SkyLight};
 use xrf_level::{BuildPrjDynamicLight, BuildPrjLightControl, BuildPrjName, LevelDynamicLight};
 use xrf_math::{Color, Matrix4x4, Vector2d, Vector3d};
 
@@ -40,7 +40,11 @@ impl LevelBuildLights {
   ///
   /// Returns an error for a quality above 3, which the Build throws on.
   pub(crate) fn add_sun(&mut self, quality: u8, direction: &Vector2d) -> XrfResult {
-    let lights: Vec<SkyLight> = Sky::get_sun(quality, direction.x, direction.y)?;
+    let angles: HeadingPitch = HeadingPitch {
+      heading: direction.y,
+      pitch: direction.x,
+    };
+    let lights: Vec<SkyLight> = Sky::get_sun(quality, &angles)?;
     let controller: u32 = self.get_control(Self::SUN_CONTROL);
 
     for light in &lights {
@@ -48,11 +52,7 @@ impl LevelBuildLights {
     }
 
     self.dynamic_lights.push(BuildPrjDynamicLight {
-      light: LevelDynamicLight::new_directional(
-        controller,
-        Color::new(1.0, 1.0, 1.0, 1.0),
-        Sky::get_direction(direction.y, direction.x),
-      ),
+      light: LevelDynamicLight::new_directional(controller, Color::new(1.0, 1.0, 1.0, 1.0), angles.get_direction()),
       sector_slots: [0; BuildPrjDynamicLight::MAXIMUM_SECTORS],
       sector_count: 0,
     });
@@ -109,7 +109,11 @@ impl LevelBuildLights {
       specular: Color::new(0.0, 0.0, 0.0, 0.0),
       ambient: Color::new(0.0, 0.0, 0.0, 0.0),
       position: light.object.transform.position,
-      direction: Sky::get_direction(rotation.y, rotation.x),
+      direction: HeadingPitch {
+        heading: rotation.y,
+        pitch: rotation.x,
+      }
+      .get_direction(),
       range: light.range,
       falloff: 0.0,
       attenuation_0: light.attenuation[0],

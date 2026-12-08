@@ -25,7 +25,7 @@ impl PackGrid {
   }
 
   /// Cells along each axis past the first.
-  pub fn get_counts(&self) -> [usize; 3] {
+  pub(crate) fn get_counts(&self) -> [usize; 3] {
     self.counts
   }
 

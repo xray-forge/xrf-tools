@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_geometry::{Sky, SkyLight};
+use xrf_geometry::{HeadingPitch, Sky, SkyLight};
 use xrf_level::{BuildPrjFile, LevelDynamicLight, LevelLight, LevelLightsChunk, LevelLightsFile};
 use xrf_math::{Color, Vector3d};
 
@@ -44,9 +44,9 @@ impl LightLayers {
     let (sun_control, mut sun) = layer("$sun")?;
 
     if let Some(sun_quality) = quality.get_sun_quality() {
-      let (pitch, heading) = Sky::get_pitch_heading(&Self::get_sun_direction(project, sun_control, &sun));
+      let angles: HeadingPitch = HeadingPitch::of_direction(&Self::get_sun_direction(project, sun_control, &sun));
 
-      sun = Self::get_sun_layer(sun, sun_control, Sky::get_sun(sun_quality, pitch, heading)?);
+      sun = Self::get_sun_layer(sun, sun_control, Sky::get_sun(sun_quality, &angles)?);
     }
 
     let chunk = |id: u32, lights: &[LevelDynamicLight]| LevelLightsChunk::Lights {

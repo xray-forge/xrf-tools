@@ -1,4 +1,4 @@
-/// How an export packs a split's corners into vertices (see [`super::vertex_packer::VertexPacker`]): the grid of
+/// How an export packs a split's corners into vertices (see [`crate::VertexPacker`]): the grid of
 /// candidates it lays over the object's box, and whether a face packing onto the vertices of one already added is
 /// dropped.
 #[derive(Clone, Copy, Debug, PartialEq)]

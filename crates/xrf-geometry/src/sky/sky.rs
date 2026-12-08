@@ -1,6 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_math::{Affine3d, Vector3d};
+use xrf_math::Vector3d;
 
+use crate::sky::heading_pitch::HeadingPitch;
 use crate::sky::hemisphere::Hemisphere;
 use crate::sky::sky_light::SkyLight;
 
@@ -29,13 +30,13 @@ impl Sky {
     Hemisphere::get_lights(quality, Self::HEMI_ENERGY)
   }
 
-  /// The sun of `quality` along `pitch` and `heading`: a square of 1, 3, 4 or 7 lights a side sharing an energy of 1.
+  /// The sun of `quality` along `angles`: a square of 1, 3, 4 or 7 lights a side sharing an energy of 1.
   /// As in the shipped editor, the samples meant to spread over `Self::SUN_DISPERSION_DEGREES` close on one direction.
   ///
   /// # Errors
   ///
   /// Returns an error for a quality above 3, which the Build throws on.
-  pub fn get_sun(quality: u8, pitch: f32, heading: f32) -> XrfResult<Vec<SkyLight>> {
+  pub fn get_sun(quality: u8, angles: &HeadingPitch) -> XrfResult<Vec<SkyLight>> {
     let samples: u16 = match quality {
       0 => 1,
       1 => 3,
@@ -50,7 +51,7 @@ impl Sky {
     let energy: f32 = 1.0 / f32::from(samples * samples);
     let dispersion: f32 = Self::SUN_DISPERSION_DEGREES.to_radians();
     let step: f32 = dispersion / f32::from(samples);
-    let (pitch_from, heading_from) = (pitch - dispersion / 2.0, heading - dispersion / 2.0);
+    let (pitch_from, heading_from) = (angles.pitch - dispersion / 2.0, angles.heading - dispersion / 2.0);
     // The source's `float x = mn_x+x*da;` reads the variable it declares, so each sample starts from the one before,
     // from zero, the heading carried across rows. `l01_test`'s `build.prj` holds exactly these.
     let (mut sample_pitch, mut sample_heading): (f32, f32) = (0.0, 0.0);
@@ -62,27 +63,16 @@ impl Sky {
       for _ in 0..samples {
         sample_heading = heading_from + sample_heading * step;
         lights.push(SkyLight {
-          direction: Self::get_direction(sample_heading, sample_pitch),
+          direction: HeadingPitch {
+            heading: sample_heading,
+            pitch: sample_pitch,
+          }
+          .get_direction(),
           energy,
         });
       }
     }
 
     Ok(lights)
-  }
-
-  /// `Fvector::setHP(heading, pitch)`: the direction a rotation of that heading and pitch looks along.
-  pub fn get_direction(heading: f32, pitch: f32) -> Vector3d {
-    Affine3d::from_heading_pitch_bank(heading, pitch, 0.0).z_axis
-  }
-
-  /// The pitch and heading of a unit `direction`, [`Self::get_direction`] undone, the heading in `[0, 2π)` as the
-  /// level options hold it: [`Self::get_sun`] takes each sample from the heading's value, not its direction alone, so
-  /// a heading a turn apart gives another sun.
-  pub fn get_pitch_heading(direction: &Vector3d) -> (f32, f32) {
-    (
-      direction.y.clamp(-1.0, 1.0).asin(),
-      (-direction.x).atan2(direction.z).rem_euclid(std::f32::consts::TAU),
-    )
   }
 }

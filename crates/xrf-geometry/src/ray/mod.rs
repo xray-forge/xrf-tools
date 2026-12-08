@@ -1,3 +1,5 @@
+//! Rays as the engine's collision queries take them, and the line test a straight walk across the ground makes.
+
 pub(crate) mod box2_pick;
 pub(crate) mod facing;
 pub(crate) mod ray;

@@ -4,11 +4,11 @@
 pub(crate) mod mesh;
 pub(crate) mod mesh_vertex;
 pub(crate) mod mesh_vertex_bone;
+pub(crate) mod packing;
 pub(crate) mod split_partition;
 pub(crate) mod tangent_basis;
+pub(crate) mod tangent_directions;
 pub(crate) mod vertex_cache_order;
-pub(crate) mod vertex_packer;
-pub(crate) mod vertex_packing;
 
 #[cfg(test)]
 mod tests;

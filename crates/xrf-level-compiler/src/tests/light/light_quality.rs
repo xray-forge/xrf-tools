@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_geometry::{Sky, SkyLight};
+use xrf_geometry::{HeadingPitch, Sky, SkyLight};
 use xrf_level::{
   BuildPrjDynamicLight, BuildPrjFile, BuildPrjLightControl, BuildPrjName, BuildPrjParams, LevelDynamicLight,
   LevelLight, LevelLightRole, LevelLightsFile,
@@ -12,7 +12,10 @@ use crate::light::vertex::light_models::LightModels;
 use crate::tests::geometry::geometry_mesh::project;
 
 // Pitch and heading.
-const SUN: (f32, f32) = (-0.8, 2.4);
+const SUN: HeadingPitch = HeadingPitch {
+  heading: 2.4,
+  pitch: -0.8,
+};
 
 // As the editor writes it at `sky` quality; the second lamp, under `$hemi`, is one the level's author placed.
 pub(crate) fn lit(sky: u8) -> XrfResult<BuildPrjFile> {
@@ -29,7 +32,6 @@ pub(crate) fn lit(sky: u8) -> XrfResult<BuildPrjFile> {
     attenuation_0: 1.0,
     ..LevelDynamicLight::new_directional(controller, Color::new(1.0, 0.5, 0.25, 1.0), Vector3d::ZERO)
   };
-  let (pitch, heading) = SUN;
   let mut project: BuildPrjFile = project(&[], &[])?;
 
   project.light_controls = ["$static", "$hemi", "$sun"]
@@ -44,10 +46,10 @@ pub(crate) fn lit(sky: u8) -> XrfResult<BuildPrjFile> {
   project.static_lights = std::iter::once(lamp(0))
     .chain(Sky::get_hemisphere(sky).iter().map(|sky| light(1, sky)))
     .chain(std::iter::once(lamp(1)))
-    .chain(Sky::get_sun(sky, pitch, heading)?.iter().map(|sun| light(2, sun)))
+    .chain(Sky::get_sun(sky, &SUN)?.iter().map(|sun| light(2, sun)))
     .collect();
   project.dynamic_lights = vec![BuildPrjDynamicLight {
-    light: LevelDynamicLight::new_directional(2, Color::new(1.0, 1.0, 1.0, 1.0), Sky::get_direction(heading, pitch)),
+    light: LevelDynamicLight::new_directional(2, Color::new(1.0, 1.0, 1.0, 1.0), SUN.get_direction()),
     sector_slots: [0; BuildPrjDynamicLight::MAXIMUM_SECTORS],
     sector_count: 0,
   }];

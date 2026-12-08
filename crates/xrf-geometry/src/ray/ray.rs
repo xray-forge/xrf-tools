@@ -22,7 +22,7 @@ impl Ray {
 
   /// Whether a crossing this far along counts, as `CDB::COLLIDER`'s ray query keeps one: ahead of the origin and not
   /// past the range.
-  pub fn is_within(&self, distance: f32) -> bool {
+  pub(crate) fn is_within(&self, distance: f32) -> bool {
     distance > 0.0 && distance <= self.range
   }
 }

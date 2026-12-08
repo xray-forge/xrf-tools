@@ -4,7 +4,7 @@ use xrf_math::{Aabb, Vector3d};
 
 use crate::mesh::mesh::Mesh;
 use crate::mesh::mesh_vertex::MeshVertex;
-use crate::mesh::vertex_packing::VertexPacking;
+use crate::mesh::packing::vertex_packing::VertexPacking;
 use crate::weld::pack_grid::PackGrid;
 
 /// Packs one split's corners into vertices as `CSkeletonCollectorPacked` and `CObjectOGFCollectorPacked` do, by the

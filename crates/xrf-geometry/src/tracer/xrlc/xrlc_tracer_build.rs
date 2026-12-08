@@ -46,7 +46,7 @@ impl XrlcTracer {
 
     while let Some(Pending { run, parent }) = pending.pop() {
       let part: &mut [u32] = &mut faces[run.clone()];
-      let (low, high) = Self::get_bounds(&corners, part);
+      let [low, high] = Self::get_bounds(&corners, part);
       let positive: usize = Self::split(&corners, part, (high + low) * 0.5);
       let index: u32 = nodes.len() as u32;
       let sides: [Range<usize>; 2] = [run.start..run.start + positive, run.start + positive..run.end];
@@ -80,10 +80,10 @@ impl XrlcTracer {
   }
 
   /// The least and the greatest corner of a node's faces (`AABBTreeOfTrianglesBuilder::ComputeGlobalBox`).
-  fn get_bounds(corners: &[[Vec3; 3]], faces: &[u32]) -> (Vec3, Vec3) {
+  fn get_bounds(corners: &[[Vec3; 3]], faces: &[u32]) -> [Vec3; 2] {
     faces.iter().flat_map(|face| corners[*face as usize]).fold(
-      (Vec3::splat(f32::MAX), Vec3::splat(-f32::MAX)),
-      |(low, high), corner| (low.min(corner), high.max(corner)),
+      [Vec3::splat(f32::MAX), Vec3::splat(-f32::MAX)],
+      |[low, high], corner| [low.min(corner), high.max(corner)],
     )
   }
 

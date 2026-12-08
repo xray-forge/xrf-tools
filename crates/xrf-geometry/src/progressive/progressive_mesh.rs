@@ -22,8 +22,20 @@ pub struct ProgressiveMesh {
   pub windows: Vec<ProgressiveWindow>,
 }
 
-/// The collapse a pass found best: its error, the vertex removed and the one kept.
-type Candidate = (f32, u16, u16);
+/// A collapse a pass weighs: its error, the vertex it removes and the one it keeps.
+#[derive(Clone, Copy, Debug)]
+struct Candidate {
+  error: f32,
+  binned: u16,
+  kept: u16,
+}
+
+/// The error of moving a vertex onto one of its neighbours.
+#[derive(Clone, Copy, Debug)]
+struct NeighbourError {
+  neighbour: u16,
+  error: f32,
+}
 
 impl ProgressiveMesh {
   /// The levels a mesh may reach, xrLC's `VIPM_Convert(25, ...)`.
@@ -79,7 +91,7 @@ impl ProgressiveMesh {
   fn collapse(shape: &mut ProgressiveShape, points: &[ProgressivePoint]) -> Vec<ProgressiveCollapse> {
     let positions: Vec<[f64; ProgressiveQuadric::DIMENSIONS]> =
       points.iter().map(|point| point.to_quadric_point()).collect();
-    let mut errors: Vec<Option<Vec<(u16, f32)>>> = vec![None; points.len()];
+    let mut errors: Vec<Option<Vec<NeighbourError>>> = vec![None; points.len()];
     let mut collapses: Vec<ProgressiveCollapse> = Vec::new();
     let mut level: u32 = 0;
 
@@ -89,7 +101,7 @@ impl ProgressiveMesh {
       let (mut sum, mut count): (f32, u32) = (0.0, 0);
 
       for vertex in 0..points.len() as u16 {
-        let candidates: &Vec<(u16, f32)> =
+        let candidates: &Vec<NeighbourError> =
           errors[usize::from(vertex)].get_or_insert_with(|| Self::get_errors(shape, &positions, vertex));
 
         if candidates.is_empty() {
@@ -101,7 +113,7 @@ impl ProgressiveMesh {
           .iter()
           .any(|triangle| shape.triangles[*triangle as usize].level != level);
 
-        for (neighbour, error) in candidates {
+        for NeighbourError { neighbour, error } in candidates {
           sum += error;
           count += 1;
 
@@ -111,21 +123,25 @@ impl ProgressiveMesh {
             &mut best
           };
 
-          if slot.is_none_or(|(held, ..)| held > *error) && Self::is_allowed(shape, vertex, *neighbour) {
-            *slot = Some((*error, vertex, *neighbour));
+          if slot.is_none_or(|held| held.error > *error) && Self::is_allowed(shape, vertex, *neighbour) {
+            *slot = Some(Candidate {
+              error: *error,
+              binned: vertex,
+              kept: *neighbour,
+            });
           }
         }
       }
 
       let average: f32 = sum / count.max(1) as f32;
-      let best_error: f32 = best.map_or(Self::NO_ERROR, |(error, ..)| error);
-      let new_level_error: f32 = best_new_level.map_or(Self::NO_ERROR, |(error, ..)| error);
+      let best_error: f32 = best.map_or(Self::NO_ERROR, |candidate| candidate.error);
+      let new_level_error: f32 = best_new_level.map_or(Self::NO_ERROR, |candidate| candidate.error);
 
       if best_error > new_level_error + average * Self::LEVEL_TOLERANCE {
         best = best_new_level;
       }
 
-      let Some((_, binned, kept)) = best else {
+      let Some(Candidate { binned, kept, .. }) = best else {
         break;
       };
       let collapse: ProgressiveCollapse = Self::collapse_edge(shape, binned, kept, &mut level);
@@ -152,7 +168,7 @@ impl ProgressiveMesh {
     shape: &ProgressiveShape,
     positions: &[[f64; ProgressiveQuadric::DIMENSIONS]],
     vertex: u16,
-  ) -> Vec<(u16, f32)> {
+  ) -> Vec<NeighbourError> {
     let neighbours: Vec<u16> = shape.get_neighbours(vertex);
 
     if neighbours
@@ -176,7 +192,10 @@ impl ProgressiveMesh {
 
     neighbours
       .into_iter()
-      .map(|neighbour| (neighbour, quadric.evaluate(&positions[usize::from(neighbour)]) as f32))
+      .map(|neighbour| NeighbourError {
+        neighbour,
+        error: quadric.evaluate(&positions[usize::from(neighbour)]) as f32,
+      })
       .collect()
   }
 

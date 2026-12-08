@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_geometry::{Mesh, MeshVertex, MeshVertexBone, TangentBasis};
+use xrf_geometry::{Mesh, MeshVertex, MeshVertexBone, TangentDirections};
 use xrf_math::{Vector2d, Vector3d};
 
 use crate::object::compile::skeleton::mikktspace_basis::MikkTSpaceBasis;
@@ -74,7 +74,7 @@ fn gives_a_face_mapped_to_a_point_a_basis_from_its_normal() -> XrfResult {
     ],
     faces: vec![[0, 1, 2]],
   })?;
-  let (tangent, binormal) = TangentBasis::get_basis_from_normal(&Vector3d::Y);
+  let TangentDirections { tangent, binormal } = TangentDirections::of_normal(&Vector3d::Y);
 
   assert!(
     mesh

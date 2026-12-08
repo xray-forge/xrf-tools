@@ -1,7 +1,7 @@
 use bevy_mikktspace::{Geometry, TangentSpace, generate_tangents};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_geometry::{Mesh, MeshVertex, TangentBasis};
+use xrf_geometry::{Mesh, MeshVertex, TangentBasis, TangentDirections};
 use xrf_math::Vector3d;
 
 /// Gives a split's vertices MikkTSpace tangents and binormals, the basis Blender bakes and `blender-xray` exports
@@ -16,7 +16,7 @@ pub(crate) struct MikkTSpaceBasis;
 struct SplitGeometry<'a> {
   vertices: &'a [MeshVertex],
   faces: &'a [[u32; 3]],
-  bases: Vec<[Option<(Vector3d, Vector3d)>; 3]>,
+  bases: Vec<[Option<TangentDirections>; 3]>,
 }
 
 impl SplitGeometry<'_> {
@@ -55,7 +55,10 @@ impl Geometry for SplitGeometry<'_> {
       let [x, y, z, sign] = space.tangent_encoded();
       let tangent: Vector3d = Vector3d::new(x, y, z);
 
-      (tangent, &normal.cross(&tangent) * sign)
+      TangentDirections {
+        tangent,
+        binormal: &normal.cross(&tangent) * sign,
+      }
     });
   }
 }
@@ -83,7 +86,7 @@ impl MikkTSpaceBasis {
     generate_tangents(&mut geometry)
       .map_err(|_| XrfError::invalid("MikkTSpace gives a skeleton split no tangent space"))?;
 
-    let bases: Vec<[Option<(Vector3d, Vector3d)>; 3]> = geometry.bases;
+    let bases: Vec<[Option<TangentDirections>; 3]> = geometry.bases;
     let mut ordered: Vec<MeshVertex> = Vec::with_capacity(vertices.len());
     let mut index_of: HashMap<(u32, [u32; 6]), u32> = HashMap::with_capacity(vertices.len());
     let mut renumbered: Vec<[u32; 3]> = Vec::with_capacity(faces.len());
@@ -93,7 +96,8 @@ impl MikkTSpaceBasis {
 
       for ((slot, source), basis) in indices.iter_mut().zip(face).zip(face_bases) {
         let vertex: &MeshVertex = &vertices[*source as usize];
-        let (tangent, binormal) = basis.unwrap_or_else(|| TangentBasis::get_basis_from_normal(&vertex.normal));
+        let TangentDirections { tangent, binormal } =
+          basis.unwrap_or_else(|| TangentDirections::of_normal(&vertex.normal));
         let bits: [u32; 6] = [tangent.x, tangent.y, tangent.z, binormal.x, binormal.y, binormal.z].map(f32::to_bits);
 
         *slot = match index_of.get(&(*source, bits)) {

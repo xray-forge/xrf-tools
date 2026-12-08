@@ -3,8 +3,8 @@ use xrf_math::{Aabb, Vector2d, Vector3d};
 
 use crate::mesh::mesh_vertex::MeshVertex;
 use crate::mesh::mesh_vertex_bone::MeshVertexBone;
-use crate::mesh::vertex_packer::VertexPacker;
-use crate::mesh::vertex_packing::VertexPacking;
+use crate::mesh::packing::vertex_packer::VertexPacker;
+use crate::mesh::packing::vertex_packing::VertexPacking;
 
 const UP: [f32; 3] = [0.0, 1.0, 0.0];
 const DOWN: [f32; 3] = [0.0, -1.0, 0.0];
