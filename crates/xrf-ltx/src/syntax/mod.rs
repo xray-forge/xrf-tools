@@ -16,5 +16,5 @@ pub use crate::syntax::ltx_syntax::{
 };
 pub(crate) use crate::syntax::ltx_value::{find_value_change, new_value_change_error, strip_engine_comment};
 pub use crate::syntax::ltx_value::{
-  is_value_kept, leaves_quote_open, read_engine_bool, read_engine_float, read_engine_floats, scan_engine_float,
+  is_value_kept, read_engine_bool, read_engine_float, read_engine_floats, scan_engine_float,
 };

@@ -124,7 +124,7 @@ impl LevelSpawnFile {
     let mut objects: Vec<LevelSpawnObject> = Vec::new();
 
     LtxRecordReader::read_path(path.as_ref().join(Self::UNPACKED_FILE_NAME), |record| {
-      objects.push(LevelSpawnObject::import_record(record.name(), record)?);
+      objects.push(LevelSpawnObject::import_record(record.get_name(), record)?);
 
       Ok(())
     })?;

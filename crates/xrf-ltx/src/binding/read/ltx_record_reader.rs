@@ -105,7 +105,7 @@ impl LtxRecordReader {
     let mut imported: Vec<T> = Vec::new();
 
     Self::read_path(path, |record| {
-      imported.push(T::import(record.name(), record)?);
+      imported.push(T::import(record.get_name(), record)?);
 
       Ok(())
     })?;
@@ -132,13 +132,13 @@ impl LtxRecordReader {
     let mut failure: Option<(usize, XrfError)> = None;
 
     Self::read_path(&path, |record| {
-      let Some(index) = Self::index_named(record.name()).filter(|&index| index < count) else {
+      let Some(index) = Self::index_named(record.get_name()).filter(|&index| index < count) else {
         return Ok(());
       };
 
       // A lower index failing first answers for the file whatever this one holds.
       if failure.as_ref().is_none_or(|(failed, _)| index < *failed) {
-        match T::import(record.name(), record) {
+        match T::import(record.get_name(), record) {
           Ok(imported) => read.push(LtxIndexedRecord { index, imported }),
           Err(error) => failure = Some((index, error)),
         }
@@ -258,7 +258,7 @@ where
       return;
     }
 
-    self.read.insert(fold_section_name(self.record.name()));
+    self.read.insert(fold_section_name(self.record.get_name()));
 
     if self.rejection.is_none()
       && let Err(error) = (self.visit)(&self.record)
@@ -284,7 +284,7 @@ mod test {
 
     LtxRecordReader::read_str(text, |record| {
       listed.push((
-        String::from(record.name()),
+        String::from(record.get_name()),
         record
           .fields()
           .map(|(key, value)| (String::from(key), String::from(value)))
@@ -391,9 +391,9 @@ mod test {
     let mut visited: Vec<String> = Vec::new();
 
     let result: XrfResult = LtxRecordReader::read_str("[a]\n[b]\n[c]\n", |record| {
-      visited.push(String::from(record.name()));
+      visited.push(String::from(record.get_name()));
 
-      if record.name() == "b" {
+      if record.get_name() == "b" {
         Err(XrfError::invalid("b refused"))
       } else {
         Ok(())

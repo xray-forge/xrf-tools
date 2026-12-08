@@ -99,7 +99,7 @@ fn bench_binding(criterion: &mut Criterion) {
     let mut read: Vec<Point> = Vec::with_capacity(RECORD_COUNT);
 
     LtxRecordReader::read_str(text, |record| {
-      read.push(Point::import(record.name(), record)?);
+      read.push(Point::import(record.get_name(), record)?);
 
       Ok(())
     })?;

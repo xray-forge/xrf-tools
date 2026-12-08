@@ -21,7 +21,7 @@ struct LtxRecordField<'t> {
 
 impl<'t> LtxRecord<'t> {
   /// The section's name; empty for the fields written before any header.
-  pub fn name(&self) -> &'t str {
+  pub fn get_name(&self) -> &'t str {
     self.name
   }
 

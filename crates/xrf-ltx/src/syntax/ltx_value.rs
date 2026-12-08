@@ -24,19 +24,13 @@ pub(crate) fn strip_engine_comment(line: &str) -> &str {
   if is_quoted { line } else { &line[..start] }
 }
 
-/// Whether `value`, as the engine keeps it, holds an odd number of quotes: `CInifile::Load` then reads the lines after
-/// it into it, so a reader refuses such a value in a section, and a writer refuses to write one there.
-pub fn leaves_quote_open(value: &str) -> bool {
-  strip_engine_comment(value).bytes().filter(|&byte| byte == b'"').count() % 2 == 1
-}
-
 /// Why `value`, written as a field's value, would read back as something else; none where it reads back as itself.
 ///
-/// Padding is trimmed, a line break starts a new statement and a comment is cut; an open quote matters only in a
-/// section, where the reader refuses it, as before every header a reader takes it as one line.
+/// Padding is trimmed, a line break starts a new statement and a comment is cut. An odd number of quotes in what the
+/// engine keeps matters only in a section: `CInifile::Load` reads the lines after it into the value, so the reader
+/// refuses it there, as before every header a reader takes it as one line.
 ///
-/// One pass over the bytes, as every value a writer writes goes through it: the cut is [`strip_engine_comment`]'s and the
-/// quote count [`leaves_quote_open`]'s.
+/// One pass over the bytes, as the formatter judges every value through it; the cut is [`strip_engine_comment`]'s.
 pub(crate) fn find_value_change(value: &str, is_in_section: bool) -> Option<&'static str> {
   if value.starts_with(char::is_whitespace) || value.ends_with(char::is_whitespace) {
     return Some("has padding the reader trims");
@@ -181,17 +175,7 @@ pub fn read_engine_floats(value: &str, most: usize) -> Vec<f32> {
 
 #[cfg(test)]
 mod tests {
-  use crate::syntax::{is_value_kept, leaves_quote_open, read_engine_bool, read_engine_float, read_engine_floats};
-
-  #[test]
-  fn tells_a_value_whose_quote_stays_open_where_the_engine_keeps_it() {
-    assert!(leaves_quote_open("\"a"));
-    assert!(leaves_quote_open("\"a\" \"b"));
-    assert!(!leaves_quote_open("\"a\""));
-    // The engine cuts at the `;` after the first pair, so the third quote is never read.
-    assert!(!leaves_quote_open("\"a\" ; \"b"));
-    assert!(!leaves_quote_open("plain"));
-  }
+  use crate::syntax::{is_value_kept, read_engine_bool, read_engine_float, read_engine_floats};
 
   #[test]
   fn tells_a_value_that_reads_back_as_written() {
@@ -200,7 +184,9 @@ mod tests {
     assert!(!is_value_kept("wp00 "), "trimmed");
     assert!(!is_value_kept("a ; b"), "cut at the comment");
     assert!(!is_value_kept("a // b"), "cut at the comment");
+    assert!(is_value_kept("\"a\""));
     assert!(!is_value_kept("\"a"), "a quote left open");
+    assert!(!is_value_kept("\"a\" \"b"), "a quote left open after a closed pair");
     assert!(!is_value_kept("a\nb"), "a line break");
   }
 

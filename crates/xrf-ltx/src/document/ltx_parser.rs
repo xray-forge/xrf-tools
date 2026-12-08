@@ -9,12 +9,6 @@ use crate::syntax::{
   strip_engine_comment,
 };
 
-/// A section header as its line spells it: the name, the parents it declares, and any trailing comment.
-type ParsedSectionHeader<'a> = (&'a str, Option<Vec<&'a str>>, Option<&'a str>);
-
-/// A field line as its text spells it: the key, its value where it has one, and any trailing comment.
-type ParsedKeyValue<'a> = (&'a str, Option<&'a str>, Option<&'a str>);
-
 /// What one statement turned out to be, with its DLTX prefix removed.
 enum StatementOperation<'a> {
   Include,
@@ -148,33 +142,15 @@ impl<'a> LtxParser<'a> {
       self.is_metadata_header = false;
 
       match Self::split_statement_operation(line) {
-        StatementOperation::Include => {
-          let (path, comment) = self.parse_include_from_line(line)?;
-
-          LtxItemKind::Include { comment, path }
-        }
+        StatementOperation::Include => self.parse_include_from_line(line)?,
         StatementOperation::Section(operation, rest) => {
-          let (name, parents, comment) = self.parse_section_from_line(rest)?;
+          let header: LtxItemKind<&'a str> = self.parse_section_from_line(rest, operation)?;
 
           self.is_in_section = true;
 
-          LtxItemKind::Section {
-            comment,
-            name,
-            operation,
-            parents: parents.unwrap_or_default().into_boxed_slice(),
-          }
+          header
         }
-        StatementOperation::Key(operation, rest) => {
-          let (name, value, comment) = self.parse_key_value_from_line(rest, span)?;
-
-          LtxItemKind::Key {
-            comment,
-            name,
-            operation,
-            value,
-          }
-        }
+        StatementOperation::Key(operation, rest) => self.parse_key_value_from_line(rest, operation, span)?,
       }
     };
 
@@ -344,8 +320,12 @@ impl<'a> LtxParser<'a> {
 }
 
 impl LtxParser<'_> {
-  /// Parse section name, inherited sections and comment from the line.
-  fn parse_section_from_line<'line>(&self, line: &'line str) -> XrfResult<ParsedSectionHeader<'line>> {
+  /// Parse section name, inherited sections and comment from the line, under the operation its prefix asked for.
+  fn parse_section_from_line<'line>(
+    &self,
+    line: &'line str,
+    operation: LtxSectionOperation,
+  ) -> XrfResult<LtxItemKind<&'line str>> {
     if line.is_empty() {
       return self.error("Failed to parse empty section statement");
     }
@@ -358,25 +338,28 @@ impl LtxParser<'_> {
     let after_header: &str = &line[section_ends_at + 1..];
     let remainder: &str = after_header.trim();
 
+    let header = |parents: Box<[&'line str]>, comment: Option<&'line str>| LtxItemKind::Section {
+      comment: comment.filter(|it| !it.is_empty()),
+      name: section,
+      operation,
+      parents,
+    };
+
     if remainder.is_empty() {
-      Ok((section, None, None))
+      Ok(header(Box::default(), None))
     } else if let Some(remainder) = after_header.strip_prefix(LTX_SYMBOL_INHERIT) {
       // Only straight after the bracket, as `CInifile::Load` looks for `]:`: `[child] : base` declares no parent.
       // Cut as a field's value is, at `;` or `//`, so a comment never reads as a parent's name.
       let inherited: &str = strip_engine_comment(remainder);
       let comment: Option<&str> = Self::strip_comment_marker(&remainder[inherited.len()..]);
 
-      let inherited: Vec<&str> = inherited
+      let parents: Box<[&str]> = inherited
         .split(',')
         .map(str::trim)
         .filter(|it| !it.is_empty())
-        .collect::<Vec<&str>>();
+        .collect();
 
-      Ok((
-        section,
-        if inherited.is_empty() { None } else { Some(inherited) },
-        comment.filter(|it| !it.is_empty()),
-      ))
+      Ok(header(parents, comment))
     } else if remainder.starts_with(LTX_SYMBOL_INHERIT) {
       // `CInifile::Load` looks for `]:` only, so the engine would load `[child] : base` with no parent at all.
       self.error(format!(
@@ -386,9 +369,10 @@ impl LtxParser<'_> {
       // Anything else after the brackets is no part of the header, and the engine reads past it: shipped configs write
       // column captions there (`[m_dog_step_params]   fwdleftleg ...`). Kept whole as the header's comment, so a
       // reformat writes it back behind a `;` rather than dropping any of it.
-      let comment: &str = Self::strip_comment_marker(remainder).unwrap_or(remainder);
-
-      Ok((section, None, (!comment.is_empty()).then_some(comment)))
+      Ok(header(
+        Box::default(),
+        Some(Self::strip_comment_marker(remainder).unwrap_or(remainder)),
+      ))
     }
   }
 
@@ -404,7 +388,7 @@ impl LtxParser<'_> {
   ///
   /// The name is what sits between the first two quotes after the directive, which is how the engine's `CInifile` reads
   /// it, so `#include "file.ltx"`, `#include("file.ltx")` and any spacing around the quotes all name `file.ltx`.
-  fn parse_include_from_line<'line>(&self, line: &'line str) -> XrfResult<(&'line str, Option<&'line str>)> {
+  fn parse_include_from_line<'line>(&self, line: &'line str) -> XrfResult<LtxItemKind<&'line str>> {
     let (include, comment) = match line.trim().split_once(LTX_SYMBOL_COMMENT) {
       Some((include, comment)) => (include.trim(), Some(comment.trim())),
       None => (line.trim(), None),
@@ -432,14 +416,22 @@ impl LtxParser<'_> {
       ));
     }
 
-    Ok((name, comment.filter(|it| !it.is_empty())))
+    Ok(LtxItemKind::Include {
+      comment: comment.filter(|it| !it.is_empty()),
+      path: name,
+    })
   }
 
   /// The key, value and comment of a field line starting at `span`, cut as [`strip_engine_comment`] cuts it.
   ///
   /// A value in a section with an odd number of quotes is refused: the engine reads the next lines into it, or warns
   /// and drops the quote at a `[...]` line, and this parser reads one line per statement.
-  fn parse_key_value_from_line<'line>(&self, line: &'line str, span: LtxSpan) -> XrfResult<ParsedKeyValue<'line>> {
+  fn parse_key_value_from_line<'line>(
+    &self,
+    line: &'line str,
+    operation: LtxKeyOperation,
+    span: LtxSpan,
+  ) -> XrfResult<LtxItemKind<&'line str>> {
     if line.is_empty() {
       return self.error("Failed to parse empty value statement");
     }
@@ -474,16 +466,46 @@ impl LtxParser<'_> {
       ));
     }
 
-    Ok((key, value, comment.filter(|it| !it.is_empty())))
+    Ok(LtxItemKind::Key {
+      comment: comment.filter(|it| !it.is_empty()),
+      name: key,
+      operation,
+      value,
+    })
   }
 }
 
 #[cfg(test)]
 mod test {
   use crate::binding::LtxRecordReader;
-  use crate::document::{LtxCheck, LtxParser, LtxSpan};
+  use crate::document::{LtxCheck, LtxItemKind, LtxKeyOperation, LtxParser, LtxSectionOperation, LtxSpan};
   use crate::ltx::Ltx;
   use crate::syntax::ROOT_SECTION;
+
+  /// A plain header, as a line parses to.
+  fn section<'a>(name: &'a str, parents: &[&'a str], comment: Option<&'a str>) -> LtxItemKind<&'a str> {
+    LtxItemKind::Section {
+      comment,
+      name,
+      operation: LtxSectionOperation::Declare,
+      parents: Box::from(parents),
+    }
+  }
+
+  /// A plain field, as a line parses to.
+  fn field<'a>(name: &'a str, value: Option<&'a str>, comment: Option<&'a str>) -> LtxItemKind<&'a str> {
+    LtxItemKind::Key {
+      comment,
+      name,
+      operation: LtxKeyOperation::Set,
+      value,
+    }
+  }
+
+  /// An include, as a line parses to.
+  fn include<'a>(path: &'a str, comment: Option<&'a str>) -> LtxItemKind<&'a str> {
+    LtxItemKind::Include { comment, path }
+  }
 
   #[test]
   fn parses_header_metadata_directive() {
@@ -534,8 +556,10 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[section]").unwrap(),
-      ("section", None, None)
+      parser
+        .parse_section_from_line("[section]", LtxSectionOperation::Declare)
+        .unwrap(),
+      section("section", &[], None)
     );
   }
 
@@ -544,8 +568,10 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[section]: a,   b, c").unwrap(),
-      ("section", Some(vec!("a", "b", "c",)), None)
+      parser
+        .parse_section_from_line("[section]: a,   b, c", LtxSectionOperation::Declare)
+        .unwrap(),
+      section("section", &["a", "b", "c"], None)
     );
   }
 
@@ -554,8 +580,10 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[section]:  ").unwrap(),
-      ("section", None, None)
+      parser
+        .parse_section_from_line("[section]:  ", LtxSectionOperation::Declare)
+        .unwrap(),
+      section("section", &[], None)
     );
   }
 
@@ -564,8 +592,10 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[section]:  ;;;; test").unwrap(),
-      ("section", None, Some(";;; test"))
+      parser
+        .parse_section_from_line("[section]:  ;;;; test", LtxSectionOperation::Declare)
+        .unwrap(),
+      section("section", &[], Some(";;; test"))
     );
   }
 
@@ -575,9 +605,12 @@ mod test {
 
     assert_eq!(
       parser
-        .parse_section_from_line("[section]: a,  b    ;   commented phrase ")
+        .parse_section_from_line(
+          "[section]: a,  b    ;   commented phrase ",
+          LtxSectionOperation::Declare
+        )
         .unwrap(),
-      ("section", Some(vec!("a", "b")), Some("commented phrase"))
+      section("section", &["a", "b"], Some("commented phrase"))
     );
   }
 
@@ -588,9 +621,9 @@ mod test {
 
     assert_eq!(
       parser
-        .parse_section_from_line("[section]: a, b // the base sections")
+        .parse_section_from_line("[section]: a, b // the base sections", LtxSectionOperation::Declare)
         .unwrap(),
-      ("section", Some(vec!("a", "b")), Some("the base sections"))
+      section("section", &["a", "b"], Some("the base sections"))
     );
   }
 
@@ -601,10 +634,16 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[section]: a, b").unwrap(),
-      ("section", Some(vec!["a", "b"]), None)
+      parser
+        .parse_section_from_line("[section]: a, b", LtxSectionOperation::Declare)
+        .unwrap(),
+      section("section", &["a", "b"], None)
     );
-    assert!(parser.parse_section_from_line("[section] : a, b").is_err());
+    assert!(
+      parser
+        .parse_section_from_line("[section] : a, b", LtxSectionOperation::Declare)
+        .is_err()
+    );
     assert!(Ltx::read_from_str("[base]\nx = 1\n[child] : base\n").is_err());
   }
 
@@ -613,8 +652,10 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[section];commented phrase ").unwrap(),
-      ("section", None, Some("commented phrase"))
+      parser
+        .parse_section_from_line("[section];commented phrase ", LtxSectionOperation::Declare)
+        .unwrap(),
+      section("section", &[], Some("commented phrase"))
     );
   }
 
@@ -626,13 +667,18 @@ mod test {
 
     assert_eq!(
       parser
-        .parse_section_from_line("[m_dog_step_params]   fwdleftleg   fwdrightleg")
+        .parse_section_from_line(
+          "[m_dog_step_params]   fwdleftleg   fwdrightleg",
+          LtxSectionOperation::Declare
+        )
         .unwrap(),
-      ("m_dog_step_params", None, Some("fwdleftleg   fwdrightleg"))
+      section("m_dog_step_params", &[], Some("fwdleftleg   fwdrightleg"))
     );
     assert_eq!(
-      parser.parse_section_from_line("[logic]r").unwrap(),
-      ("logic", None, Some("r"))
+      parser
+        .parse_section_from_line("[logic]r", LtxSectionOperation::Declare)
+        .unwrap(),
+      section("logic", &[], Some("r"))
     );
   }
 
@@ -642,8 +688,10 @@ mod test {
     let parser: LtxParser<'_> = Default::default();
 
     assert_eq!(
-      parser.parse_section_from_line("[marsh_20]Жовтий").unwrap(),
-      ("marsh_20", None, Some("Жовтий"))
+      parser
+        .parse_section_from_line("[marsh_20]Жовтий", LtxSectionOperation::Declare)
+        .unwrap(),
+      section("marsh_20", &[], Some("Жовтий"))
     );
   }
 
@@ -659,14 +707,14 @@ mod test {
     ] {
       assert_eq!(
         parser.parse_include_from_line(line).unwrap(),
-        ("file.ltx", None),
+        include("file.ltx", None),
         "for {line}"
       );
     }
 
     assert_eq!(
       parser.parse_include_from_line("#include \"file.ltx\" ; why").unwrap(),
-      ("file.ltx", Some("why"))
+      include("file.ltx", Some("why"))
     );
   }
 
@@ -685,9 +733,9 @@ mod test {
 
     assert_eq!(
       parser
-        .parse_key_value_from_line("  key   =   value", LtxSpan::default())
+        .parse_key_value_from_line("  key   =   value", LtxKeyOperation::Set, LtxSpan::default())
         .unwrap(),
-      ("key", Some("value"), None)
+      field("key", Some("value"), None)
     );
   }
 
@@ -697,9 +745,13 @@ mod test {
 
     assert_eq!(
       parser
-        .parse_key_value_from_line("  key   =   1     ;   some phrase", LtxSpan::default())
+        .parse_key_value_from_line(
+          "  key   =   1     ;   some phrase",
+          LtxKeyOperation::Set,
+          LtxSpan::default()
+        )
         .unwrap(),
-      ("key", Some("1"), Some("some phrase"))
+      field("key", Some("1"), Some("some phrase"))
     );
   }
 
@@ -808,9 +860,9 @@ mod test {
 
     assert_eq!(
       parser
-        .parse_key_value_from_line("  key   ", LtxSpan::default())
+        .parse_key_value_from_line("  key   ", LtxKeyOperation::Set, LtxSpan::default())
         .unwrap(),
-      ("key", None, None)
+      field("key", None, None)
     );
   }
 }
