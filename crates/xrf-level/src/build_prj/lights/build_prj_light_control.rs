@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::XrfResult;
-use xrf_utils::narrow_format_size;
 
 use crate::build_prj::build_prj_name::BuildPrjName;
 

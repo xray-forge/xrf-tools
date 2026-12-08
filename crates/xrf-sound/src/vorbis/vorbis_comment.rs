@@ -1,4 +1,4 @@
-use xrf_utils::narrow_format_size;
+use xrf_chunk::narrow_format_size;
 
 use crate::vorbis::vorbis_packet_reader::VorbisPacketReader;
 

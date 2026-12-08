@@ -1,10 +1,9 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
 use xrf_text::UrlBase64;
-use xrf_utils::narrow_format_size;
 
 use crate::constants::NET_ACTION_SPAWN;
 use crate::data::alife::spawn_layout::SpawnLayout;

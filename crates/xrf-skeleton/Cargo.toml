@@ -13,7 +13,6 @@ log = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 xrf-math = { workspace = true }
-xrf-utils = { workspace = true }
 
 [features]
 # Exports the mock values this crate's own tests use, so a dependant tests against the same shapes.

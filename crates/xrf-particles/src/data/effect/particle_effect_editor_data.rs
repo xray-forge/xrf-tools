@@ -5,7 +5,6 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, META_TYPE_FIELD};
 use xrf_text::UrlBase64;
-use xrf_utils::assert_equal;
 
 use crate::data::editor::particle_editor_action::ParticleEditorAction;
 
@@ -81,7 +80,7 @@ impl LtxImportExport for ParticleEffectEditorData {
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       meta_type.as_str(),
       Self::META_TYPE,
       "Expected corrected meta type field for particle editor data importing",

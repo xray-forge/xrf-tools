@@ -1,6 +1,5 @@
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::narrow_format_size;
 
 /// The check a script server class closes its own fields with: a `u16` counting the bytes since the marker opened
 /// (`set_save_marker` in vanilla scripts, `closeSaveMarker` in xrf-engine). Both loaders assert it, so it is derived

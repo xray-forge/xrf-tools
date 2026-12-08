@@ -1,7 +1,6 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_utils::narrow_format_size;
 
 use crate::tool::wallmark::editable_wallmark_items::EditableWallmarkItems;
 use crate::tool::wallmark::editable_wallmark_vertex::EditableWallmarkVertex;

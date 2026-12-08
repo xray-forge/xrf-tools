@@ -3,8 +3,9 @@ use std::path::{Component, Components, Path, PathBuf};
 use std::sync::Arc;
 
 use serde::Serialize;
+use xrf_chunk::narrow_format_size;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{format_path, narrow_format_size};
+use xrf_utils::format_path;
 
 use crate::archive_read_policy::ArchiveReadPolicy;
 use crate::archive_read_result::ArchiveReadResult;

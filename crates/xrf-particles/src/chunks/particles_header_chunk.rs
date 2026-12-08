@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, Ltx, LtxRecordWriter, LtxSectionWrite, LtxWrite, META_TYPE_FIELD, Section};
-use xrf_utils::{assert_equal, format_path};
+use xrf_utils::format_path;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -64,12 +64,12 @@ impl FileImportExport for ParticlesHeaderChunk {
       version: section.read_field("version")?,
     };
 
-    assert_equal(
+    XrfError::ensure_equal(
       meta_type.as_str(),
       Self::META_TYPE,
       "Expect type metadata to be set correctly",
     )?;
-    assert_equal(header_chunk.version, 1, "Expect version chunk to be 1")?;
+    XrfError::ensure_equal(header_chunk.version, 1, "Expect version chunk to be 1")?;
 
     Ok(header_chunk)
   }

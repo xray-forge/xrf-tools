@@ -1,8 +1,7 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
-use xrf_utils::narrow_format_size;
 
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 

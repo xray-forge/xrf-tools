@@ -2,10 +2,9 @@ use std::fmt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
-use xrf_error::XrfResult;
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, Ltx, LtxRecordWriter};
-use xrf_utils::{assert_length, narrow_format_size};
 
 use crate::data::patrols::patrol::Patrol;
 
@@ -33,7 +32,7 @@ impl ChunkReadWrite for SpawnPatrolsChunk {
     let count: u32 = meta_reader.read_u32()?;
     let patrols: Vec<Patrol> = data_reader.read_xr_list()?;
 
-    assert_length(&patrols, count as usize, "Expect defined count of patrols to be read")?;
+    XrfError::ensure_length(&patrols, count as usize, "Expect defined count of patrols to be read")?;
 
     meta_reader.assert_read("Expect patrol meta chunk to be ended")?;
     data_reader.assert_read("Expect patrol data chunk to be ended")?;

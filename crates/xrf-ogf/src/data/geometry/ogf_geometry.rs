@@ -1,6 +1,5 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::narrow_format_size;
 
 use crate::data::geometry::ogf_fvf::OgfFvf;
 use crate::data::geometry::ogf_static_vertex::OgfStaticVertex;

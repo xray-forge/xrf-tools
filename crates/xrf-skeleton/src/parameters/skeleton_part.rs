@@ -1,6 +1,8 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{
+  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
+  narrow_format_size,
+};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{assert_length, narrow_format_size};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SkeletonPart {
@@ -39,7 +41,7 @@ impl ChunkReadWriteList for SkeletonPart {
       );
     }
 
-    assert_length(
+    XrfError::ensure_length(
       &parts,
       count as usize,
       "Expected correct count of skeleton parts to be read",

@@ -2,8 +2,9 @@ use std::cmp::min;
 use std::fs::File;
 use std::io::Write;
 
+use xrf_chunk::new_declared_vec;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{format_path, new_declared_vec, read_exact_at};
+use xrf_utils::{format_path, read_exact_at};
 
 use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor};
 

@@ -2,10 +2,12 @@ use std::fmt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{
+  ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, assert_count_fits,
+  narrow_format_size,
+};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, LtxImportExport, LtxRecordReader, LtxRecordWriter};
-use xrf_utils::{assert_count_fits, assert_equal, assert_length, narrow_format_size};
 
 use crate::data::alife::alife_object::AlifeObject;
 
@@ -87,7 +89,7 @@ impl SpawnALifeSpawnsChunk {
     let mut index_reader: ChunkReader<D> = object_reader.read_child_by_index(Self::OBJECT_INDEX_CHUNK_ID)?;
     let index: u16 = index_reader.read_u16()?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       u32::from(index),
       object_reader.id,
       "Expected index and chunk ID to be equal",
@@ -123,7 +125,7 @@ impl ChunkReadWrite for SpawnALifeSpawnsChunk {
 
     let vertex_reader: ChunkReader<D> = reader.read_child_by_index(Self::VERTEX_CHUNK_ID)?;
 
-    assert_length(&objects, count as usize, "Expect all object read")?;
+    XrfError::ensure_length(&objects, count as usize, "Expect all object read")?;
 
     objects_reader.assert_read("Expect objects chunk to be ended")?;
     vertex_reader.assert_read("Parsing of edges in spawn chunk is not implemented")?;

@@ -2,11 +2,11 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use xrf_chunk::narrow_format_size;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::{Ltx, LtxResolution, Section};
 use xrf_report::Finding;
-use xrf_utils::narrow_format_size;
 
 use crate::project::animations::hud::player_hud_animations_verification_result::GamedataPlayerHudAnimationsVerificationResult;
 use crate::project::animations::hud::player_hud_motion_requests::PlayerHudMotionRequests;

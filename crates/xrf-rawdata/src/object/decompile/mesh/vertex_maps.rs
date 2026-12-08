@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
+use xrf_chunk::narrow_format_size;
 use xrf_editable_object::{EditableVMap, EditableVMapKind, EditableVMapPoint, EditableVMapReference};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector2d;
-use xrf_utils::narrow_format_size;
 
 use crate::object::decompile::geometry::welded_mesh::WeldedMesh;
 use crate::object::decompile::mesh::mesh_kind::MeshKind;

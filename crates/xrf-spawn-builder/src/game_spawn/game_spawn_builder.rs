@@ -2,13 +2,13 @@ use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
+use xrf_chunk::{ContentGuid, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_report::Report;
 use xrf_spawn::{
   AlifeBuiltFields, AlifeObject, ArtefactSpawnPoint, Patrol, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk,
   SpawnFile, SpawnGraphsChunk, SpawnHeaderChunk, SpawnPatrolsChunk,
 };
-use xrf_utils::{ContentGuid, narrow_format_size};
 
 use crate::entity::spawn_level_changer_links::SpawnLevelChangerLinks;
 use crate::entity::spawn_level_entities::SpawnLevelEntities;

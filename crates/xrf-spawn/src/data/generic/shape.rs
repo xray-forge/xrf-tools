@@ -1,9 +1,8 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReadWriteList, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReadWriteList, ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
-use xrf_utils::narrow_format_size;
 
 /// One shape of an object's volume, `CShapeData::shape_def`, in the object's own space.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -3,11 +3,11 @@ use std::io::Write;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
   ChunkDataSource, ChunkFieldReader, ChunkFieldReplay, ChunkFieldWriter, ChunkReadWrite, ChunkReader, ChunkWriter,
+  narrow_format_size,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
 use xrf_math::Vector3d;
-use xrf_utils::{assert_equal, assert_not_equal, narrow_format_size};
 
 use crate::constants::NET_ACTION_UPDATE;
 use crate::data::alife::alife_built_fields::AlifeBuiltFields;
@@ -166,7 +166,7 @@ impl AlifeObject {
     let clsid: ClsId = cls_id(&header.section, dialect)?;
     let class: AlifeClass = AlifeClass::from_dialect_cls_id(&clsid, dialect);
 
-    assert_not_equal(&class, &AlifeClass::Unknown, "Expect known ALife object clsid")?;
+    XrfError::ensure_not_equal(&class, &AlifeClass::Unknown, "Expect known ALife object clsid")?;
 
     let inherited: AlifeObjectInherited =
       header.read_state(spawn, |spawn| AlifeObjectInherited::read(spawn, update, &class, layout))?;
@@ -195,7 +195,7 @@ impl ChunkReadWrite for AlifeObject {
     let mut spawn_reader: ChunkReader<D> = reader.read_child_by_index(Self::DATA_SPAWN_CHUNK_ID)?;
     let data_length: u16 = spawn_reader.read_u16()?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       u64::from(data_length) + 2,
       spawn_reader.size,
       "Expect correct data size for ALife object",
@@ -205,12 +205,12 @@ impl ChunkReadWrite for AlifeObject {
     let update_data_length: u16 = update_reader.read_u16()?;
     let update_action: u16 = update_reader.read_u16()?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       u64::from(update_data_length) + 2,
       update_reader.size,
       "Expect correct size of ALife object update data",
     )?;
-    assert_equal(
+    XrfError::ensure_equal(
       update_action,
       NET_ACTION_UPDATE,
       "Expect only net_update actions in ALife object update data",

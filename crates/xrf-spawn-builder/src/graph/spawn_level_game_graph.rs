@@ -1,8 +1,8 @@
 use std::cmp::Ordering;
 
+use xrf_chunk::narrow_format_size;
 use xrf_error::{XrfError, XrfResult};
 use xrf_spawn::GraphCrossTableCell;
-use xrf_utils::narrow_format_size;
 
 use crate::graph::spawn_game_edge::SpawnGameEdge;
 use crate::graph::spawn_graph_point::SpawnGraphPoint;

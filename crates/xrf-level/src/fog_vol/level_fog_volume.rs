@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{
+  ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size,
+};
 use xrf_error::XrfResult;
 use xrf_math::Matrix4x4;
-use xrf_utils::narrow_format_size;
 
 /// One volumetric fog body of a level, `dx113DFluidData::Load`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

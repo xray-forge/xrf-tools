@@ -5,10 +5,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use xrf_chunk::{
   CHUNK_SIZE_FIELD_SIZE, ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkSizePackedIterator,
-  ChunkWriter, XrayRead, XrayWrite,
+  ChunkWriter, XrayRead, XrayWrite, narrow_format_size,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{assert_length, narrow_format_size};
 
 use crate::data::graph::graph_cross_table_cell::GraphCrossTableCell;
 
@@ -117,7 +116,7 @@ impl ChunkReadWrite for GraphCrossTable {
 
   /// Write a cross table, refusing one whose cells are not one a node.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    assert_length(
+    XrfError::ensure_length(
       &self.cells,
       self.nodes_count as usize,
       "Expect a cross table cell for each node",

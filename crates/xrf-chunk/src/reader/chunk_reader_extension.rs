@@ -64,9 +64,9 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   /// Create a vector for a record count this chunk declares, bounded by the bytes remaining in it.
   ///
   /// `min_record_size` counts only the bytes every record consumes unconditionally; see
-  /// [`xrf_utils::assert_count_fits`].
+  /// [`crate::bounds::capacity::assert_count_fits`].
   pub fn new_bounded_vec<C>(&self, count: u64, min_record_size: u64, what: &str) -> XrfResult<Vec<C>> {
-    xrf_utils::new_bounded_vec(count, self.read_bytes_remain(), min_record_size, what)
+    crate::bounds::capacity::new_bounded_vec(count, self.read_bytes_remain(), min_record_size, what)
   }
 
   /// Read the rest of the chunk as a packed run of fixed-size records, which is how the engine reads a chunk it casts

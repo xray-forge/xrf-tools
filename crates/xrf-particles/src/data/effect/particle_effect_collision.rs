@@ -2,7 +2,6 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, META_TYPE_FIELD};
-use xrf_utils::assert_equal;
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -64,7 +63,7 @@ impl LtxImportExport for ParticleEffectCollision {
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       meta_type.as_str(),
       Self::META_TYPE,
       "Expected corrected meta type field for particle effect collision importing",

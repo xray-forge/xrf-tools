@@ -1,3 +1,4 @@
+use xrf_chunk::narrow_format_size;
 use xrf_editable_level::{
   EditableCustomObject, EditableLevelValue, EditableObjectPart, EditableObjectTransform, EditableShape,
   EditableShapeElement, EditableSoundEnvironmentObject,
@@ -5,7 +6,6 @@ use xrf_editable_level::{
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelSndEnvFace, LevelSndEnvFile};
 use xrf_math::{Aabb, Affine3d, EPS, Matrix4x4, Vector3d};
-use xrf_utils::narrow_format_size;
 
 use crate::level::level_decompile_context::LevelDecompileContext;
 

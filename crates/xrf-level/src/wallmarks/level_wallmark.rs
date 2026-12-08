@@ -1,8 +1,7 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
-use xrf_utils::narrow_format_size;
 
 use crate::wallmarks::level_wallmark_vertex::LevelWallmarkVertex;
 

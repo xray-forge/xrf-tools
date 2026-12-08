@@ -3,7 +3,6 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayW
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, META_TYPE_FIELD};
 use xrf_math::Vector3d;
-use xrf_utils::assert_equal;
 
 use crate::data::actions::particle_action::ParticleAction;
 use crate::data::editor::particle_editor_action::ParticleEditorAction;
@@ -272,7 +271,7 @@ impl LtxImportExport for ParticleEffect {
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       meta_type.as_str(),
       Self::META_TYPE,
       "Expected corrected meta type field for particle effect importing",

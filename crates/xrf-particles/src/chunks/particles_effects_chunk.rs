@@ -1,10 +1,10 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, Ltx, LtxImportExport, LtxRecordWriter, META_TYPE_FIELD};
-use xrf_utils::{assert, format_path, narrow_format_size};
+use xrf_utils::format_path;
 
 use crate::data::effect::particle_effect::ParticleEffect;
 
@@ -72,7 +72,7 @@ impl ChunkReadWrite for ParticlesEffectsChunk {
 
     effects.sort_by(|first, second| first.name.cmp(&second.name));
 
-    assert(reader.is_ended(), "Expect effects chunk to be ended")?;
+    XrfError::ensure(reader.is_ended(), "Expect effects chunk to be ended")?;
 
     Ok(Self { effects })
   }

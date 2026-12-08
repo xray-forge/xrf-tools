@@ -2,10 +2,9 @@ use std::fmt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
-use xrf_error::XrfResult;
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, LtxImportExport, LtxRecordReader, LtxRecordWriter};
-use xrf_utils::{assert_length, narrow_format_size};
 
 use crate::data::artefact_spawn::artefact_spawn_point::ArtefactSpawnPoint;
 
@@ -40,7 +39,7 @@ impl ChunkReadWrite for SpawnArtefactSpawnsChunk {
       nodes.push(ArtefactSpawnPoint::read(reader)?);
     }
 
-    assert_length(&nodes, count as usize, "Expected defined count of nodes to be read")?;
+    XrfError::ensure_length(&nodes, count as usize, "Expected defined count of nodes to be read")?;
     reader.assert_read("Expect artefact spawns chunk to be ended")?;
 
     Ok(Self { nodes })

@@ -1,9 +1,10 @@
 use std::io::Write;
 
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{
+  ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, assert_count_fits, new_bounded_vec,
+};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Quaternion, Vector3d};
-use xrf_utils::{assert_count_fits, new_bounded_vec};
 
 use crate::motions::{SkeletonBoneMotion, SkeletonMotionCursor};
 

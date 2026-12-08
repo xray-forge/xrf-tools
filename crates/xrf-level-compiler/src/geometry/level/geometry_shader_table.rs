@@ -1,5 +1,5 @@
+use xrf_chunk::narrow_format_size;
 use xrf_error::XrfResult;
-use xrf_utils::narrow_format_size;
 
 /// A level's shader table, `fsL_SHADERS`, as `RegisterShader` fills it: each `<render shader>/<textures>` once, in
 /// first-use order, compared without case.

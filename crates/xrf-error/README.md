@@ -37,6 +37,25 @@ with structured context take that context beside the message:
 
 Keep that context rather than formatting it into a message.
 
+A format check that did not hold is `Invalid`, and four associated functions say so in one line each, naming what they
+compared:
+
+- `ensure(condition, message)`;
+- `ensure_equal(first, second, message)` and `ensure_not_equal(first, second, message)`, naming both values;
+- `ensure_length(container, expected_len, message)`, naming both lengths.
+
+```rust
+use xrf_error::{XrfError, XrfResult};
+
+fn read_header(version: u16, bones: &[u8]) -> XrfResult {
+  XrfError::ensure_equal(version, 4, "OGF version")?;
+  XrfError::ensure_length(bones, 2, "Bone list")
+}
+
+assert!(read_header(4, &[1, 2]).is_ok());
+assert!(matches!(read_header(3, &[1, 2]), Err(XrfError::Invalid { .. })));
+```
+
 ## Choose a variant
 
 Match on the variant when behavior depends on the cause; the `Display` text is for people. The variants are few on

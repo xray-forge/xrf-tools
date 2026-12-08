@@ -1,8 +1,7 @@
-use xrf_chunk::ChunkLayout;
+use xrf_chunk::{ChunkLayout, narrow_format_size};
 use xrf_editable_object::{EditableFace, EditableFaceCorner, EditableMesh, EditableSurfaceFaces};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
-use xrf_utils::narrow_format_size;
 
 use crate::object::decompile::geometry::source::ogf_corner::OgfCorner;
 use crate::object::decompile::geometry::source::ogf_surface::OgfSurface;

@@ -1,9 +1,9 @@
 use xrf_chunk::{
   ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, XrayRead, XrayWrite,
+  narrow_format_size,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
-use xrf_utils::narrow_format_size;
 
 use crate::editable_chunks::EditableChunks;
 use crate::mesh::editable_face::EditableFace;

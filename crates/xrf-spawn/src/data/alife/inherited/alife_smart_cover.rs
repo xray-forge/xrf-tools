@@ -1,8 +1,7 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
-use xrf_utils::narrow_format_size;
 
 use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::inherited::alife_object_smart_cover::AlifeObjectSmartCover;

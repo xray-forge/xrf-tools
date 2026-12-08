@@ -3,10 +3,10 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, Ltx, LtxImportExport, LtxRecordReader, LtxRecordWriter};
-use xrf_utils::{StagedFile, assert_length, narrow_format_size};
+use xrf_utils::StagedFile;
 
 use crate::data::graph::graph_cross_table::GraphCrossTable;
 use crate::data::graph::graph_edge::GraphEdge;
@@ -240,22 +240,22 @@ impl SpawnGraphsChunk {
 
   /// Refuse a header whose counts are not what the graph holds: `CGameGraph` finds each table by the counts before it.
   fn assert_header_counts(&self) -> XrfResult {
-    assert_length(
+    XrfError::ensure_length(
       &self.levels,
       self.header.levels_count as usize,
       "Expect correct levels count to be read",
     )?;
-    assert_length(
+    XrfError::ensure_length(
       &self.vertices,
       self.header.vertices_count as usize,
       "Expect correct vertices count to be read",
     )?;
-    assert_length(
+    XrfError::ensure_length(
       &self.edges,
       self.header.edges_count as usize,
       "Expect correct edges count to be read",
     )?;
-    assert_length(
+    XrfError::ensure_length(
       &self.points,
       self.header.points_count as usize,
       "Expect correct points count to be read",

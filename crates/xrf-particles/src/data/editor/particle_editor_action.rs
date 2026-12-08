@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{
+  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
+  narrow_format_size,
+};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
-use xrf_utils::narrow_format_size;
 
 use crate::data::actions::particle_action::ParticleAction;
 use crate::data::actions::particle_action_type::ParticleActionType;

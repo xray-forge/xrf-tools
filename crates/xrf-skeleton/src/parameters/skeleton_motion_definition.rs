@@ -1,6 +1,5 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{assert_length, narrow_format_size};
 
 use crate::parameters::{SkeletonMotionFlag, SkeletonMotionMark};
 
@@ -108,7 +107,7 @@ impl SkeletonMotionDefinition {
       );
     }
 
-    assert_length(
+    XrfError::ensure_length(
       &definitions,
       count as usize,
       "Expected correct count of skeleton motions to be read",
@@ -142,7 +141,7 @@ impl SkeletonMotionDefinition {
         );
       }
 
-      assert_length(
+      XrfError::ensure_length(
         &marks,
         count as usize,
         "Expected correct count of skeleton motion marks to be read",

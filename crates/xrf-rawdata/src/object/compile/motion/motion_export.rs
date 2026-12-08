@@ -1,11 +1,11 @@
 use xrf_animation_envelope::AnimationEnvelope;
+use xrf_chunk::narrow_format_size;
 use xrf_editable_object::{EditableBone, EditableBoneMotion, EditableMotion, EditableObjectFile};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Affine3d, Vector3d};
 use xrf_skeleton::{
   SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk, SkeletonPart,
 };
-use xrf_utils::narrow_format_size;
 
 use crate::object::compile::motion::motion_keys::MotionKeys;
 use crate::object::compile::skeleton::skeleton_hierarchy::SkeletonHierarchy;

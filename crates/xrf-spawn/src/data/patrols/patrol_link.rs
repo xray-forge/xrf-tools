@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{
+  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
+  narrow_format_size,
+};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
-use xrf_utils::{assert_length, narrow_format_size};
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -56,7 +58,7 @@ impl ChunkReadWrite for PatrolLink {
       vertices.push((to, weight));
     }
 
-    assert_length(
+    XrfError::ensure_length(
       &vertices,
       count as usize,
       "Expected correct count of patrol links to be read",
@@ -102,7 +104,7 @@ impl LtxImportExport for PatrolLink {
       ));
     }
 
-    assert_length(&links, count, "Expected to import exact count of patrol links")?;
+    XrfError::ensure_length(&links, count, "Expected to import exact count of patrol links")?;
 
     Ok(Self { index, links })
   }

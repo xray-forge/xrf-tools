@@ -141,6 +141,45 @@ A chunk whose ID carries `CHUNK_ID_COMPRESSED_MASK` (bit 31) holds a compressed 
 it. `read_children_including_compressed` returns the marked ID and the stored bytes without decoding them; the caller
 must interpret the compressed payload explicitly. X-Ray's codec for it is [xrf-lzhuf](../xrf-lzhuf/README.md).
 
+## Counts and sizes a file declares
+
+A count read from a file is untrusted: reserving memory for a hostile one aborts the process instead of failing the
+parse.
+
+- `assert_count_fits(count, budget, min_record_size, what)` refuses a count that cannot fit the remaining budget;
+  `new_bounded_vec` also reserves it, fallibly. `budget` and `min_record_size` share a unit (bytes, for a binary
+  reader). Understate the minimum: overstating it rejects valid input. `ChunkReader::new_bounded_vec` passes the reader's
+  remaining bytes as the budget.
+- `new_declared_vec` is for a length nothing bounds, such as a decompressed size.
+- `narrow_format_size::<u8 | u16 | u32>(value, what)` narrows a length into its format field on write, where a bare `as`
+  would silently truncate; `FormatWidth` is the field widths it accepts.
+
+```rust
+use xrf_chunk::{narrow_format_size, new_bounded_vec};
+
+fn main() -> xrf_error::XrfResult {
+  // Four records of at least 8 bytes fit in 32 remaining bytes; five do not.
+  let records: Vec<u64> = new_bounded_vec(4, 32, 8, "test records")?;
+
+  assert!(records.is_empty());
+  assert!(new_bounded_vec::<u64>(5, 32, 8, "test records").is_err());
+
+  let count: u16 = narrow_format_size(300, "test records")?;
+
+  assert_eq!(count, 300);
+  assert!(narrow_format_size::<u8>(300, "test records").is_err());
+
+  Ok(())
+}
+```
+
+## Content GUIDs
+
+`ContentGuid` is the identity a build gives content it wrote: the first 16 bytes of the SHA-256 of everything written
+through it, so a rebuild of the same input keeps its GUID. Write the content with its own GUID field nil; the engine
+compares that field, not the bytes behind it. `ContentGuid::of(bytes)` hashes a buffer; as a `Write` it takes the
+content as a chunk writer streams it.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-chunk` from the repository root. Typed format tests belong to the crate implementing the

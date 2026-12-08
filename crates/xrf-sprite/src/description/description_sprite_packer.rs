@@ -6,7 +6,7 @@ use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_texture::ImageFileWriter;
-use xrf_utils::{HostDestination, HostRelativePath, assert_equal, format_path};
+use xrf_utils::{HostDestination, HostRelativePath, format_path};
 
 use crate::description::{
   DescriptionSpriteOptions, DescriptionSpriteResult, TextureFileDescriptor, XmlDescriptionCollection,
@@ -78,12 +78,12 @@ impl DescriptionSpritePacker {
 
       match DdsFile::read_from_path(&texture_path).and_then(|dds| dds.decode_rgba(0)) {
         Ok(texture_dds) => {
-          assert_equal(
+          XrfError::ensure_equal(
             texture_dds.width(),
             texture.w,
             "XML file texture width and actual DDS size should match",
           )?;
-          assert_equal(
+          XrfError::ensure_equal(
             texture_dds.height(),
             texture.h,
             "XML file texture height and actual DDS size should match",

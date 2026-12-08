@@ -5,9 +5,9 @@ use xrf_archive::{
   CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_FILE_DESCRIPTORS, DESCRIPTOR_ROW_FIELDS_SIZE,
   DESCRIPTOR_ROW_SIZE_FIELD_SIZE,
 };
+use xrf_chunk::narrow_format_size;
 use xrf_error::XrfResult;
 use xrf_lzhuf::LzhufEncoder;
-use xrf_utils::narrow_format_size;
 
 use crate::pack::volume::DescriptorName;
 

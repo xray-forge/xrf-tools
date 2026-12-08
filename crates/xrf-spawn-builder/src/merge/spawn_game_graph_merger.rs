@@ -1,11 +1,10 @@
 use uuid::Uuid;
-use xrf_chunk::{ChunkReadWrite, ChunkWriter};
+use xrf_chunk::{ChunkReadWrite, ChunkWriter, ContentGuid, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_spawn::{
   GraphCrossTable, GraphCrossTableCell, GraphEdge, GraphHeader, GraphLevel, GraphLevelPoint, GraphVertex,
   SpawnGraphsChunk,
 };
-use xrf_utils::{ContentGuid, narrow_format_size};
 
 use crate::merge::spawn_game_graph_merge::SpawnGameGraphMerge;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;

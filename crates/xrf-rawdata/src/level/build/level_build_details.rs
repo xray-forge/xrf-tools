@@ -1,9 +1,9 @@
+use xrf_chunk::narrow_format_size;
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, RgbaImage};
 use xrf_editable_level::{EditableDetailObject, EditableDetailObjectTool};
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{DetailModel, DetailVertex, LevelDetailsFile, LevelDetailsHeader, LevelDetailsLight, LevelDetailsSlot};
-use xrf_utils::narrow_format_size;
 
 use crate::level::build::level_build_atlas::LevelBuildAtlas;
 use crate::level::build::level_build_atlas_place::LevelBuildAtlasPlace;

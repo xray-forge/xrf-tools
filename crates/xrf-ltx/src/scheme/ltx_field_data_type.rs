@@ -1,7 +1,6 @@
 use std::fmt::Display;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::assert_equal;
 
 use crate::scheme::{LtxSchemeParser, TupleSeparator};
 use crate::syntax::{LTX_SYMBOL_ARRAY, LTX_SYMBOL_OPTIONAL};
@@ -180,7 +179,7 @@ impl LtxFieldDataType {
         "Failed to parse tuple type, expected comma separated list of possible values after 'tuple:'",
       ))
     } else {
-      assert_equal(
+      XrfError::ensure_equal(
         types_raw.len(),
         types.len(),
         "Expected same count of raw and converted types for tuple type definition",

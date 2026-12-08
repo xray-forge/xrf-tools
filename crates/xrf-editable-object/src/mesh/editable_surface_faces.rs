@@ -1,6 +1,5 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::XrfResult;
-use xrf_utils::narrow_format_size;
 
 /// The faces of a mesh one surface covers, one entry of `EMESH_CHUNK_SFACE`.
 #[derive(Clone, Debug, PartialEq, Eq)]

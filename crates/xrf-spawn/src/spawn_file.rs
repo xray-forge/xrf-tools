@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::FileImportExport;
-use xrf_utils::{StagedFile, assert_equal, assert_length};
+use xrf_utils::StagedFile;
 
 use crate::chunks::spawn_alife_spawns_chunk::SpawnALifeSpawnsChunk;
 use crate::chunks::spawn_artefact_spawns_chunk::SpawnArtefactSpawnsChunk;
@@ -61,7 +61,7 @@ impl SpawnFile {
 
   /// Read spawn file from chunks.
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
-    assert_length(chunks, 5, "Unexpected chunks count in spawn file root, expected 5")?;
+    XrfError::ensure_length(chunks, 5, "Unexpected chunks count in spawn file root, expected 5")?;
 
     let spawn_file: Self = Self {
       header: ChunkReader::find_required_by_id(chunks, SpawnHeaderChunk::CHUNK_ID)?.read_xr()?,
@@ -79,12 +79,12 @@ impl SpawnFile {
   /// Refuse a header whose object and level counts are not what the file holds, as the engine sizes its registries by
   /// them.
   fn assert_header_counts(&self) -> XrfResult {
-    assert_length(
+    XrfError::ensure_length(
       &self.alife_spawn.objects,
       self.header.objects_count as usize,
       "Expected correct objects count",
     )?;
-    assert_equal(
+    XrfError::ensure_equal(
       self.header.levels_count,
       u32::from(self.graphs.header.levels_count),
       "Expected correct levels count",

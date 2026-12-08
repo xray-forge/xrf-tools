@@ -2,50 +2,22 @@
 
 Small primitives every XRF crate shares:
 
-- bounds for counts read from files;
+- reads at an offset;
 - safe host paths for names taken from data;
 - staged file publication.
 
 Durations and sizes are [xrf-units](../xrf-units/README.md)'; encodings, line endings and natural order are
-[xrf-text](../xrf-text/README.md)'.
+[xrf-text](../xrf-text/README.md)'; bounds for counts read from files and content GUIDs are
+[xrf-chunk](../xrf-chunk/README.md)'s; format checks are `XrfError::ensure*` in [xrf-error](../xrf-error/README.md).
 
 It depends only on `xrf-error` among XRF crates, so any crate can use it. Domain rules live in the domain crates.
 
 Everything is exported flat from the crate root (`xrf_utils::StagedFile`, `xrf_utils::HostDestination`). The sources
 are grouped like the sections below: `binary/`, `host_path/`, `staging/` and `written/`.
 
-## Counts and sizes in binary formats
+## Reading at an offset
 
-A count read from a file is untrusted: reserving memory for a hostile one aborts the process instead of failing the
-parse.
-
-- `assert_count_fits(count, budget, min_record_size, what)` refuses a count that cannot fit the remaining budget;
-  `new_bounded_vec` also reserves it, fallibly. `budget` and `min_record_size` share a unit (bytes, for a binary
-  reader). Understate the minimum: overstating it rejects valid input.
-- `new_declared_vec` is for a length nothing bounds, such as a decompressed size.
-- `narrow_format_size::<u8 | u16 | u32>(value, what)` narrows a length into its format field on write, where a bare `as`
-  would silently truncate.
-- `assert`, `assert_equal`, `assert_not_equal` and `assert_length` return `XrfError::Invalid` for format checks.
-- `read_exact_at` reads at an offset without moving the file's cursor, so one handle can serve several threads.
-
-```rust
-use xrf_utils::{new_bounded_vec, narrow_format_size};
-
-fn main() -> xrf_error::XrfResult {
-  // Four records of at least 8 bytes fit in 32 remaining bytes; five do not.
-  let records: Vec<u64> = new_bounded_vec(4, 32, 8, "test records")?;
-
-  assert!(records.is_empty());
-  assert!(new_bounded_vec::<u64>(5, 32, 8, "test records").is_err());
-
-  let count: u16 = narrow_format_size(300, "test records")?;
-
-  assert_eq!(count, 300);
-  assert!(narrow_format_size::<u8>(300, "test records").is_err());
-
-  Ok(())
-}
-```
+`read_exact_at` reads at an offset without moving the file's cursor, so one handle can serve several threads.
 
 ## Host paths for names taken from data
 
@@ -138,5 +110,5 @@ The `staging-faults` feature exposes, for a dependent crate's tests only:
 Run `cargo test --locked -p xrf-utils` from the repository root. Functions return `std::io::Result` or `XrfResult` as
 their signatures say; callers add domain context.
 
-Sources: [host paths](src/host_path/mod.rs), [capacity bounds](src/binary/capacity.rs),
+Sources: [host paths](src/host_path/mod.rs), [positional reads](src/binary/positional_read.rs),
 [staged writes](src/staging/staged_file.rs) and [written files](src/written/written_files.rs).

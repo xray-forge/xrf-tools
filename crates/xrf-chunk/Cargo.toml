@@ -7,9 +7,9 @@ rust-version.workspace = true
 
 [dependencies]
 fileslice = { workspace = true }
+sha2 = { workspace = true }
 xrf-error = { workspace = true }
 xrf-text = { workspace = true }
-xrf-utils = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
@@ -28,6 +28,16 @@ harness = false
 # Numbers, strings and typed records read and written through a chunk, as bytes and as fields.
 [[bench]]
 name = "chunk_fields"
+harness = false
+
+# What a format pays before it trusts a count read from a file, and to narrow a length into its field.
+[[bench]]
+name = "bounds"
+harness = false
+
+# The content GUID a build derives from what it wrote.
+[[bench]]
+name = "content_guid"
 harness = false
 
 [lints]

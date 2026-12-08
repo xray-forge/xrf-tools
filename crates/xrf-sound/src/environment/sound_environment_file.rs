@@ -2,9 +2,9 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{format_path, narrow_format_size};
+use xrf_utils::format_path;
 
 use crate::environment::sound_environment::SoundEnvironment;
 

@@ -1,11 +1,10 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 #[cfg(any(test, feature = "mocks"))]
 use xrf_math::Vector3d;
 use xrf_text::{vector_from_string, vector_to_string};
-use xrf_utils::narrow_format_size;
 
 use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
 #[cfg(any(test, feature = "mocks"))]

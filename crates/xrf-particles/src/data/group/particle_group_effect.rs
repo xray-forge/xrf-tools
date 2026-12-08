@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{
+  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
+  narrow_format_size,
+};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, META_TYPE_FIELD};
-use xrf_utils::{assert_equal, assert_length, narrow_format_size};
 
 use crate::data::group::particle_group_child::ParticleGroupChild;
 use crate::data::group::particle_group_effect_flags::ParticleGroupEffectFlags;
@@ -97,7 +99,7 @@ impl ChunkReadWriteList for ParticleGroupEffect {
       effects.push(Self::read(reader)?);
     }
 
-    assert_length(
+    XrfError::ensure_length(
       &effects,
       count as usize,
       "Should read same count of effects as declared in chunk",
@@ -187,7 +189,7 @@ impl ParticleGroupEffect {
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       meta_type.as_str(),
       Self::META_TYPE,
       "Expected corrected meta type field for particle group effect importing",

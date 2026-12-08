@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::XrfResult;
-use xrf_utils::narrow_format_size;
 
 use crate::level::shaders::level_shader_entry::LevelShaderEntry;
 use crate::level::shaders::level_shader_reference::LevelShaderReference;

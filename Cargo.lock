@@ -7995,7 +7995,6 @@ dependencies = [
  "xrf-chunk",
  "xrf-error",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -8112,10 +8111,10 @@ version = "0.1.0"
 dependencies = [
  "criterion 0.8.2",
  "fileslice",
+ "sha2",
  "xrf-error",
  "xrf-test-utils",
  "xrf-text",
- "xrf-utils",
 ]
 
 [[package]]
@@ -9973,6 +9972,7 @@ dependencies = [
  "specta",
  "walkdir",
  "xrf-archive",
+ "xrf-chunk",
  "xrf-error",
  "xrf-extension",
  "xrf-job",
@@ -10225,7 +10225,6 @@ dependencies = [
  "xrf-error",
  "xrf-math",
  "xrf-test-utils",
- "xrf-utils",
 ]
 
 [[package]]
@@ -10405,7 +10404,6 @@ version = "0.1.0"
 dependencies = [
  "criterion 0.8.2",
  "log",
- "sha2",
  "xrf-error",
  "xrf-test-utils",
 ]

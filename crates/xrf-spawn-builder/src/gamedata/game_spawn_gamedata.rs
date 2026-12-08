@@ -2,13 +2,14 @@ use std::ffi::OsStr;
 use std::iter;
 use std::path::{Path, PathBuf};
 
+use xrf_chunk::narrow_format_size;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
 use xrf_ltx::LtxDialect;
 use xrf_report::Report;
 use xrf_spawn::SpawnSectionClasses;
-use xrf_utils::{WrittenFiles, narrow_format_size};
+use xrf_utils::WrittenFiles;
 
 use crate::game_spawn::game_spawn_build::GameSpawnBuild;
 use crate::game_spawn::game_spawn_builder::GameSpawnBuilder;

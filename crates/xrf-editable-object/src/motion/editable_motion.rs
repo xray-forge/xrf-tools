@@ -1,10 +1,10 @@
 use xrf_animation_envelope::AnimationEnvelope;
 use xrf_chunk::{
   ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
+  narrow_format_size,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_skeleton::SkeletonMotionMark;
-use xrf_utils::narrow_format_size;
 
 use crate::motion::editable_bone_motion::EditableBoneMotion;
 

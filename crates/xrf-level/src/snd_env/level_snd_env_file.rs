@@ -2,10 +2,10 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
-use xrf_utils::{format_path, narrow_format_size};
+use xrf_utils::format_path;
 
 use crate::cform::level_cform_file::LevelCformHeader;
 use crate::snd_env::level_snd_env_face::LevelSndEnvFace;

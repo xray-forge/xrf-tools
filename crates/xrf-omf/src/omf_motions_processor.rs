@@ -3,7 +3,6 @@ use std::mem;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_skeleton::SkeletonMotionFlag;
-use xrf_utils::assert_equal;
 
 use crate::omf_file::OmfFile;
 
@@ -130,7 +129,7 @@ impl OmfMotionsProcessor {
 
   /// Guard that definitions and payloads can be treated as ordinal pairs.
   fn assert_motions_are_paired(file: &OmfFile, operation: &str) -> XrfResult {
-    assert_equal(
+    XrfError::ensure_equal(
       file.parameters.motions.len(),
       file.motions.motions.len(),
       &format!("Expect matching motions and motion definitions count before {operation}"),

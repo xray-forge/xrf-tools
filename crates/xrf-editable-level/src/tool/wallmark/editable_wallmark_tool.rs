@@ -1,6 +1,8 @@
-use xrf_chunk::{ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite};
+use xrf_chunk::{
+  ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
+  narrow_format_size,
+};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::narrow_format_size;
 
 use crate::level::editable_level_guid::EditableLevelGuid;
 use crate::part::editable_binary_part::EditableBinaryPart;

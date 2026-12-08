@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
   ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
+  narrow_format_size,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, is_value_kept};
 use xrf_math::Vector3d;
 use xrf_text::XrayEncoding;
-use xrf_utils::{assert_equal, narrow_format_size};
 
 /// `CPatrolPoint::load_raw`, `CPatrolPoint::load` in xray codebase.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -36,7 +36,7 @@ impl ChunkReadWriteList for PatrolPoint {
       let mut index_reader: ChunkReader<D> = point_reader.read_child_by_index(Self::INDEX_CHUNK_ID)?;
       let mut data_reader: ChunkReader<D> = point_reader.read_child_by_index(Self::DATA_CHUNK_ID)?;
 
-      assert_equal(
+      XrfError::ensure_equal(
         index,
         index_reader.read_u32()? as usize,
         "Expect correct patrol point index",

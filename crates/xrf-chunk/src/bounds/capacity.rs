@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 
-use crate::binary::format_width::FormatWidth;
+use crate::bounds::format_width::FormatWidth;
 
 /// Assert a declared record count fits the budget the records will be read from.
 pub fn assert_count_fits(count: u64, budget: u64, min_record_size: u64, what: &str) -> XrfResult {

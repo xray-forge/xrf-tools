@@ -1,7 +1,7 @@
+use xrf_chunk::narrow_format_size;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_report::Finding;
-use xrf_utils::narrow_format_size;
 
 use crate::project::gamedata_asset_sweep_outcome::GamedataAssetSweepOutcome;
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;

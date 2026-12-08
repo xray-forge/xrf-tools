@@ -1,6 +1,5 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{assert_equal, narrow_format_size};
 
 use crate::motions::SkeletonMotion;
 
@@ -44,7 +43,7 @@ impl ChunkReadWrite for SkeletonMotionsChunk {
 
     Self::assert_count_fits(count)?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       count,
       chunks.len().saturating_sub(1),
       "Expect matching skeleton motions chunks count and count definition",

@@ -2,7 +2,6 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, META_TYPE_FIELD};
-use xrf_utils::assert_equal;
 
 use crate::data::group::particle_group_effect::ParticleGroupEffect;
 use crate::data::group::particle_group_effect_old::ParticleGroupEffectOld;
@@ -156,7 +155,7 @@ impl LtxImportExport for ParticleGroup {
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       meta_type.as_str(),
       Self::META_TYPE,
       "Expected corrected meta type field for particle group importing",

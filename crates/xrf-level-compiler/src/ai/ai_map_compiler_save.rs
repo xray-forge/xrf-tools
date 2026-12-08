@@ -1,9 +1,8 @@
 use uuid::Uuid;
-use xrf_chunk::ChunkWriter;
+use xrf_chunk::{ChunkWriter, ContentGuid};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelAiFile, LevelAiGrid, LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::{Aabb, AiNodePosition, EPS_L};
-use xrf_utils::ContentGuid;
 
 use crate::ai::ai_map::AiMap;
 use crate::ai::ai_map_compilation::AiMapCompilation;

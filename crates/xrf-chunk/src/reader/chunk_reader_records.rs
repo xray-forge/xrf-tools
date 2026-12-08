@@ -14,7 +14,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   ///
   /// Returns an error, before reading anything, when fewer than `count` whole records remain in the chunk.
   pub fn read_records<R: ChunkRecord<SIZE>, const SIZE: usize>(&mut self, count: u64, what: &str) -> XrfResult<Vec<R>> {
-    xrf_utils::assert_count_fits(count, self.read_bytes_remain(), SIZE as u64, what)?;
+    crate::bounds::capacity::assert_count_fits(count, self.read_bytes_remain(), SIZE as u64, what)?;
 
     // The bound above keeps the product within the chunk, so it fits.
     let size: usize = usize::try_from(count * SIZE as u64)

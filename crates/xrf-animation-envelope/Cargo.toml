@@ -12,7 +12,7 @@ path = "src/lib.rs"
 serde = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
-xrf-utils = { workspace = true }
+
 
 [dev-dependencies]
 xrf-test-utils = { workspace = true }

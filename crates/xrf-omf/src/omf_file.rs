@@ -5,7 +5,7 @@ use std::path::Path;
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonMotionsChunk};
-use xrf_utils::{StagedFile, assert_equal, format_path};
+use xrf_utils::{StagedFile, format_path};
 
 /// One motion bank, the two chunks `motions_value::load` reads for a skinned visual's `motions` reference
 /// (`xrCore/Animation/SkeletonMotions.cpp`).
@@ -45,7 +45,7 @@ impl OmfFile {
   }
 
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
-    assert_equal(chunks.len(), 2, "Unexpected chunks count in omf file, expected 2")?;
+    XrfError::ensure_equal(chunks.len(), 2, "Unexpected chunks count in omf file, expected 2")?;
 
     let parameters: SkeletonMotionParametersChunk =
       ChunkReader::find_required_by_id(chunks, SkeletonMotionParametersChunk::CHUNK_ID)?

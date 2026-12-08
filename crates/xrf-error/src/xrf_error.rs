@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::fmt::Debug;
 use std::io::{Error as IoError, ErrorKind};
 
 use thiserror::Error as ThisError;
@@ -111,6 +112,55 @@ impl XrfError {
       kind,
     }
   }
+
+  /// Refuses a format check that did not hold, with `message` as the invalid error.
+  #[inline]
+  pub fn ensure(condition: bool, message: &str) -> Result<(), Self> {
+    if condition {
+      Ok(())
+    } else {
+      Err(Self::new_invalid_error(message))
+    }
+  }
+
+  /// Refuses a container whose length is not the one its format declared.
+  #[inline]
+  pub fn ensure_length<T>(container: &[T], expected_len: usize, message: &str) -> Result<(), Self> {
+    if container.len() == expected_len {
+      Ok(())
+    } else {
+      Err(Self::new_invalid_error(format!(
+        "Expected container size to match value, actual size - {}, expected - {}. {}",
+        container.len(),
+        expected_len,
+        message
+      )))
+    }
+  }
+
+  /// Refuses two values a format requires to be equal, naming both.
+  #[inline]
+  pub fn ensure_equal<T: PartialEq + Debug>(first: T, second: T, message: &str) -> Result<(), Self> {
+    if first == second {
+      Ok(())
+    } else {
+      Err(Self::new_invalid_error(format!(
+        "Expected values to be equal, left - {first:?}, right - {second:?}. {message}"
+      )))
+    }
+  }
+
+  /// Refuses two values a format requires to differ, naming both.
+  #[inline]
+  pub fn ensure_not_equal<T: PartialEq + Debug>(first: T, second: T, message: &str) -> Result<(), Self> {
+    if first != second {
+      Ok(())
+    } else {
+      Err(Self::new_invalid_error(format!(
+        "Expected values not to be equal, left - {first:?}, right - {second:?}. {message}"
+      )))
+    }
+  }
 }
 
 impl From<IoError> for XrfError {
@@ -170,6 +220,38 @@ mod tests {
     let boxed: XrfError = Box::<dyn std::error::Error + Send + Sync>::from("boxed").into();
 
     assert!(matches!(&boxed, XrfError::Internal { message } if message == "boxed"));
+  }
+
+  #[test]
+  fn ensure_passes_a_check_that_holds_and_refuses_one_that_does_not() {
+    assert!(XrfError::ensure(true, "unused").is_ok());
+    assert_eq!(
+      XrfError::ensure(false, "Bad header").unwrap_err().to_string(),
+      "Invalid error: Bad header"
+    );
+  }
+
+  #[test]
+  fn ensure_length_names_both_lengths() {
+    assert!(XrfError::ensure_length(&[1, 2, 3], 3, "unused").is_ok());
+    assert_eq!(
+      XrfError::ensure_length(&[1, 2], 3, "Vertices").unwrap_err().to_string(),
+      "Invalid error: Expected container size to match value, actual size - 2, expected - 3. Vertices"
+    );
+  }
+
+  #[test]
+  fn ensure_equal_and_not_equal_name_both_values() {
+    assert!(XrfError::ensure_equal(4, 4, "unused").is_ok());
+    assert_eq!(
+      XrfError::ensure_equal(4, 5, "Version").unwrap_err().to_string(),
+      "Invalid error: Expected values to be equal, left - 4, right - 5. Version"
+    );
+    assert!(XrfError::ensure_not_equal("a", "b", "unused").is_ok());
+    assert_eq!(
+      XrfError::ensure_not_equal("a", "a", "Name").unwrap_err().to_string(),
+      "Invalid error: Expected values not to be equal, left - \"a\", right - \"a\". Name"
+    );
   }
 
   #[test]

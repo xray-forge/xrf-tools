@@ -1,6 +1,7 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{
+  ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, assert_count_fits, narrow_format_size,
+};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{assert_count_fits, narrow_format_size};
 
 use crate::mesh::vmap::editable_vmap_kind::EditableVMapKind;
 

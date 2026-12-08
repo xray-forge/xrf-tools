@@ -1,5 +1,5 @@
+use xrf_chunk::narrow_format_size;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::narrow_format_size;
 
 use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
 use crate::geom::level_geom_buffers::LevelGeomBuffers;

@@ -1,6 +1,5 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::XrfResult;
-use xrf_utils::narrow_format_size;
 
 /// One bone part of a skeleton, `SBonePart` as `EOBJ_CHUNK_BONEPARTS2` stores it: a named group of bones a motion
 /// can play on alone, the legs apart from the torso.

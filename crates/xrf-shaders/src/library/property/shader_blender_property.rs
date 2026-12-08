@@ -1,6 +1,5 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::XrfResult;
-use xrf_utils::narrow_format_size;
 
 use crate::library::{
   ShaderBlenderPropertyKind, ShaderBlenderPropertyValue, ShaderBlenderToken, read_shader_fixed_string,

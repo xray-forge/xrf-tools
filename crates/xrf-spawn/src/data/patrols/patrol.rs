@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
   ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
+  narrow_format_size, new_bounded_vec,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxImportExport, LtxSectionWrite, LtxWrite, Section};
-use xrf_utils::{assert_equal, assert_length, narrow_format_size, new_bounded_vec};
 
 use crate::data::patrols::patrol_link::PatrolLink;
 use crate::data::patrols::patrol_point::PatrolPoint;
@@ -105,7 +105,7 @@ impl ChunkReadWrite for Patrol {
 
     let name: String = meta_reader.read_w1251_string()?;
 
-    assert_equal(
+    XrfError::ensure_equal(
       name.len() + 1,
       meta_reader.size as usize,
       "Expect correct patrol name data to be read",
@@ -115,7 +115,7 @@ impl ChunkReadWrite for Patrol {
     let points: Vec<PatrolPoint> = points_reader.read_xr_list()?;
     let links: Vec<PatrolLink> = links_reader.read_xr_list()?;
 
-    assert_length(
+    XrfError::ensure_length(
       &points,
       points_count as usize,
       "Expected defined count of patrol points to be read",
@@ -201,7 +201,7 @@ impl Patrol {
       links.push(PatrolLink::import(&format!("{name}.{index}"), patrol_links_ltx)?);
     }
 
-    assert_length(&links, links_count, "Expect defined count of patrols to be imported")?;
+    XrfError::ensure_length(&links, links_count, "Expect defined count of patrols to be imported")?;
 
     Ok(Self { name, points, links })
   }

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::FileImportExport;
-use xrf_utils::{StagedFile, assert, format_path};
+use xrf_utils::{StagedFile, format_path};
 
 use crate::chunks::particles_effects_chunk::ParticlesEffectsChunk;
 use crate::chunks::particles_firstgen_chunk::ParticlesFirstgenChunk;
@@ -67,7 +67,7 @@ impl ParticlesFile {
   /// Returns an error when the header is missing or is not version 1, when a root chunk is one the engine does not
   /// read, which a rewrite would drop, or when a first-generation chunk is present, which this crate does not read.
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
-    assert(
+    XrfError::ensure(
       !chunks.iter().any(|it| it.id == ParticlesFirstgenChunk::CHUNK_ID),
       "Unexpected first-gen chunk in particles file, unpacking not implemented",
     )?;

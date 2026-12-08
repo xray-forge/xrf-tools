@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use xrf_chunk::{ChunkReader, ChunkWriter, XrayWrite};
+use xrf_chunk::{ChunkReader, ChunkWriter, XrayWrite, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{format_path, narrow_format_size};
+use xrf_utils::format_path;
 
 use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
 use crate::geom::level_geom_file::LevelGeomFile;

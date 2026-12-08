@@ -7,14 +7,13 @@ rust-version.workspace = true
 
 [dependencies]
 log = { workspace = true }
-sha2 = { workspace = true }
 xrf-error = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
 xrf-test-utils = { workspace = true }
 
-# The bounds every format reader checks, content GUIDs and positional reads.
+# Positional reads, as workers read an archive's entries through one handle.
 [[bench]]
 name = "binary"
 harness = false

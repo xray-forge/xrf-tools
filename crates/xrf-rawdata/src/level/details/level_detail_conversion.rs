@@ -1,9 +1,8 @@
-use xrf_chunk::ChunkLayout;
+use xrf_chunk::{ChunkLayout, narrow_format_size};
 use xrf_editable_level::{EditableDetailHeader, EditableDetailObject, EditableDetailObjectTool};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{DetailModel, LevelDetailsFile, LevelDetailsLight, LevelDetailsSlot};
 use xrf_math::{Aabb, Vector3d};
-use xrf_utils::narrow_format_size;
 
 use crate::level::build::level_build_details::LevelBuildDetails;
 use crate::level::details::level_detail_atlas::LevelDetailAtlas;

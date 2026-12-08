@@ -4,9 +4,10 @@ use std::path::Path;
 
 use xrf_chunk::{
   ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, XrayBytes, XrayWrite,
+  narrow_format_size,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::{StagedFile, format_path, narrow_format_size};
+use xrf_utils::{StagedFile, format_path};
 
 use crate::bone::editable_bone::EditableBone;
 use crate::editable_chunks::EditableChunks;

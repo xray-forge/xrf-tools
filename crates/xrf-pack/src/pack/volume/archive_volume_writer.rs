@@ -3,8 +3,8 @@ use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 
 use xrf_archive::{CHUNK_ID_DATA, CHUNK_ID_METADATA};
+use xrf_chunk::narrow_format_size;
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::narrow_format_size;
 
 use crate::pack::config::ArchivePackConfig;
 use crate::pack::events::{ArchivePackEmitter, ArchivePackEvent};

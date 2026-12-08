@@ -1,6 +1,5 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
 use xrf_error::{XrfError, XrfResult};
-use xrf_utils::narrow_format_size;
 
 /// The chunk handling every container of an editable object shares: one framed child at a time on write, and on read
 /// each child either folded into a field or kept as it was stored.

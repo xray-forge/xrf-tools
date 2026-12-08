@@ -1,6 +1,7 @@
-use xrf_chunk::{ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
-use xrf_error::XrfResult;
-use xrf_utils::{assert_length, narrow_format_size};
+use xrf_chunk::{
+  ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size,
+};
+use xrf_error::{XrfError, XrfResult};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SkeletonMotionMark {
@@ -30,7 +31,7 @@ impl ChunkReadWrite for SkeletonMotionMark {
       intervals.push((reader.read_f32()?, reader.read_f32()?));
     }
 
-    assert_length(
+    XrfError::ensure_length(
       &intervals,
       count as usize,
       "Expected correct count of skeleton mark intervals to be read",
