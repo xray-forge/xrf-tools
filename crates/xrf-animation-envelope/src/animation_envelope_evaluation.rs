@@ -11,6 +11,10 @@ use crate::animation_wrap::AnimationWrap;
 /// How close `bez2_time` brings the curve's time to the one asked for.
 const BEZ2_TIME_TOLERANCE: f32 = 0.0001;
 
+/// Span ends from which the span search halves rather than walks: below it walking is the quicker, over a median motion
+/// channel's 8 keys and an effect's 2 to 9.
+const SPAN_SEARCH_HALVING_FROM: usize = 16;
+
 /// Halvings `bez2_time` takes at most: it recurses until within its tolerance, which a float reaches long before.
 const BEZ2_TIME_STEPS: u32 = 64;
 
@@ -71,13 +75,16 @@ impl AnimationEnvelope {
       }
     }
 
-    // The span the time falls in, its keys and their neighbours. The search stops at the last span, where the engine
-    // reads past its keys for a time an unnamed behaviour left beyond them.
-    let mut index: usize = 0;
-
-    while index + 2 < keys.len() && time > keys[index + 1].time {
-      index += 1;
-    }
+    // The span the time falls in, its keys and their neighbours: the first whose end the time does not pass. The search
+    // stops at the last span, where the engine reads past its keys for a time an unnamed behaviour left beyond them.
+    let ends: &[AnimationKey] = &keys[1..keys.len() - 1];
+    let index: usize = if ends.len() < SPAN_SEARCH_HALVING_FROM {
+      ends.iter().take_while(|key| time > key.time).count()
+    } else {
+      // The engine walks the keys; halving finds the same span for keys in time order, as every editor writes them and
+      // every channel of the shipped motions and effects holds them.
+      ends.partition_point(|key| time > key.time)
+    };
 
     let (key0, key1): (&AnimationKey, &AnimationKey) = (&keys[index], &keys[index + 1]);
     let previous: Option<&AnimationKey> = index.checked_sub(1).map(|it| &keys[it]);
