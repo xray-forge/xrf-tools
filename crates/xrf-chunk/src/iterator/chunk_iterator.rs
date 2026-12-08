@@ -1,10 +1,10 @@
-use std::io::SeekFrom;
+use std::io::{Read, SeekFrom};
 
 use fileslice::FileSlice;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bytes::xray_read::XrayRead;
-use crate::chunk_constants::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
+use crate::bytes::xray_bytes::XrayBytes;
+use crate::chunk_constants::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_FIELD_SIZE};
 use crate::reader::chunk_children::ChunkChildren;
 use crate::reader::chunk_reader::ChunkReader;
 use crate::reader::chunk_trailing::ChunkTrailing;
@@ -104,14 +104,15 @@ impl<T: ChunkDataSource> Iterator for ChunkIterator<'_, T> {
       )));
     }
 
-    let id: u32 = match self.reader.read_u32() {
-      Ok(id) => id,
-      Err(error) => return self.fail(error.into()),
-    };
-    let size: u32 = match self.reader.read_u32() {
-      Ok(size) => size,
-      Err(error) => return self.fail(error.into()),
-    };
+    // One read for the whole header: over a file each read is a call into the kernel.
+    let mut header: [u8; CHUNK_HEADER_SIZE as usize] = [0; CHUNK_HEADER_SIZE as usize];
+
+    if let Err(error) = self.reader.read_exact(&mut header) {
+      return self.fail(error.into());
+    }
+
+    let id: u32 = XrayBytes::read_u32(&header);
+    let size: u32 = XrayBytes::read_u32(&header[CHUNK_ID_FIELD_SIZE as usize..]);
 
     let position: u64 = match self.reader.data.get_seek() {
       Ok(position) => position,

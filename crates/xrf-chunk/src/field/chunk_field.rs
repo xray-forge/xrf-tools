@@ -41,7 +41,7 @@ impl ChunkField {
       Self::U64(_) => size_of::<u64>(),
       Self::F32(_) => size_of::<f32>(),
       Self::Vector3(_) => size_of::<[f32; 3]>(),
-      Self::String(value) => XrayEncoding::WINDOWS_1251.encode(value)?.len() + 1,
+      Self::String(value) => XrayEncoding::WINDOWS_1251.encode_borrowed(value)?.len() + 1,
     })
   }
 }

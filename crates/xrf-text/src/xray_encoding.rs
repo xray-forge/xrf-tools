@@ -85,12 +85,18 @@ impl XrayEncoding {
 
   /// Encodes `text`.
   pub fn encode(self, text: &str) -> io::Result<Vec<u8>> {
+    self.encode_borrowed(text).map(Cow::into_owned)
+  }
+
+  /// Encodes `text` as [`Self::encode`] does, lending the string's own bytes when they already are the encoding, as
+  /// ASCII is in every code page: for a caller that writes or measures the bytes and keeps none.
+  pub fn encode_borrowed(self, text: &str) -> io::Result<Cow<'_, [u8]>> {
     let (transformed, _, had_errors) = self.0.encode(text);
 
     if had_errors {
       Err(self.new_encode_error(text.len()))
     } else {
-      Ok(transformed.into_owned())
+      Ok(transformed)
     }
   }
 

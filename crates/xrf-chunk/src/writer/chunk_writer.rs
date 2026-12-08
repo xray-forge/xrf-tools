@@ -4,8 +4,8 @@ use std::io::Write;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::bounds::format_width::FormatWidth;
-use crate::bytes::xray_write::XrayWrite;
-use crate::chunk_constants::CHUNK_HEADER_SIZE;
+use crate::bytes::xray_bytes::XrayBytes;
+use crate::chunk_constants::{CHUNK_HEADER_SIZE, CHUNK_ID_FIELD_SIZE};
 
 /// A chunk payload being built, framed with its header only when flushed.
 ///
@@ -34,9 +34,13 @@ impl ChunkWriter {
   /// Returns an error when the payload exceeds the format's `u32` length limit or the destination rejects a write.
   pub fn write_framed(destination: &mut dyn Write, id: u32, payload: &[u8]) -> XrfResult<usize> {
     let payload_size: u32 = u32::narrow(payload.len(), "Chunk payload")?;
+    let mut header: [u8; CHUNK_HEADER_SIZE as usize] = [0; CHUNK_HEADER_SIZE as usize];
 
-    destination.write_u32(id)?;
-    destination.write_u32(payload_size)?;
+    XrayBytes::write_u32(&mut header, id);
+    XrayBytes::write_u32(&mut header[CHUNK_ID_FIELD_SIZE as usize..], payload_size);
+
+    // One write for the header: each write is a call through the destination's vtable.
+    destination.write_all(&header)?;
     destination.write_all(payload)?;
 
     Ok(payload.len())

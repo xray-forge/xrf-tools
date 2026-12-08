@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::io::Write;
 
 use xrf_error::{XrfError, XrfResult};
@@ -49,7 +50,7 @@ impl ChunkWriter {
 
   /// Write a null-terminated Windows-1251 string, returning the bytes written.
   pub fn write_w1251_string(&mut self, data: &str) -> XrfResult<usize> {
-    let bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(data)?;
+    let bytes: Cow<'_, [u8]> = XrayEncoding::WINDOWS_1251.encode_borrowed(data)?;
 
     self.write_all(&bytes)?;
     self.write_u8(0)?;
@@ -74,7 +75,7 @@ impl ChunkWriter {
       )));
     }
 
-    let bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(data)?;
+    let bytes: Cow<'_, [u8]> = XrayEncoding::WINDOWS_1251.encode_borrowed(data)?;
 
     self.write_all(&bytes)?;
     self.write_all(terminator.as_bytes())?;

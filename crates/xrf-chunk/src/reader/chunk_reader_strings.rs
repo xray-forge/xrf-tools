@@ -37,11 +37,11 @@ impl<D: ChunkDataSource> ChunkReader<D> {
         ));
       }
 
-      let search_start: usize = collected.len();
+      let read: &[u8] = &buffer[..bytes_read];
 
-      collected.extend_from_slice(&buffer[..bytes_read]);
+      let Some(offset) = read.iter().position(|it| *it == 0) else {
+        collected.extend_from_slice(read);
 
-      let Some(offset) = collected[search_start..].iter().position(|it| *it == 0) else {
         if collected.len() > limit {
           return Err(Self::string_over_limit_error());
         }
@@ -49,14 +49,18 @@ impl<D: ChunkDataSource> ChunkReader<D> {
         continue;
       };
 
-      let end: usize = search_start + offset;
-
-      if end > limit {
+      if collected.len() + offset > limit {
         return Err(Self::string_over_limit_error());
       }
 
-      self.give_back_read_ahead(collected.len() - end - 1)?;
-      collected.truncate(end);
+      self.give_back_read_ahead(bytes_read - offset - 1)?;
+
+      // A value ending inside the first read, as almost every one does, decodes from the read itself.
+      if collected.is_empty() {
+        return Ok(XrayEncoding::WINDOWS_1251.decode_field(&read[..offset])?);
+      }
+
+      collected.extend_from_slice(&read[..offset]);
 
       return Ok(XrayEncoding::WINDOWS_1251.decode_field(&collected)?);
     }
@@ -98,6 +102,18 @@ impl<D: ChunkDataSource> ChunkReader<D> {
         };
 
         return self.take_line(&collected, start, collected.len());
+      }
+
+      // A value and terminator run both ending inside the first read, as almost every line does, come from the read.
+      if collected.is_empty() {
+        let read: &[u8] = &buffer[..bytes_read];
+
+        if let Some(start) = read.iter().position(|it| ChunkLine::is_terminator(*it))
+          && start <= limit
+          && let Some(offset) = read[start..].iter().position(|it| !ChunkLine::is_terminator(*it))
+        {
+          return self.take_line(read, start, start + offset);
+        }
       }
 
       let search_start: usize = collected.len();
@@ -273,6 +289,23 @@ mod tests {
     assert_eq!(chunk.read_w1251_string_limited(1)?, "a");
     assert_eq!(chunk.cursor_pos(), 2);
     assert_eq!(chunk.read_bytes_remain(), 254);
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_a_string_spanning_internal_buffers_and_the_next_one_after_it() -> XrfResult {
+    let long: String = "ab".repeat(STRING_READ_BUFFER_SIZE + 3);
+    let mut bytes: Vec<u8> = long.clone().into_bytes();
+
+    bytes.extend_from_slice(b"\0next\0");
+
+    let mut chunk: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&bytes)?;
+
+    assert_eq!(chunk.read_w1251_string()?, long);
+    assert_eq!(chunk.cursor_pos(), (long.len() + 1) as u64);
+    assert_eq!(chunk.read_w1251_string()?, "next");
+    assert!(chunk.is_ended());
 
     Ok(())
   }
