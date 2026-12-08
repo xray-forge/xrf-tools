@@ -9082,6 +9082,7 @@ dependencies = [
 name = "xrf-efd"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "xrf-chunk",
  "xrf-error",

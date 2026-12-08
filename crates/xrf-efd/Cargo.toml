@@ -15,7 +15,13 @@ xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Reading and writing a function, once per run or entry that opens it, and evaluating it, once per question asked.
+[[bench]]
+name = "function"
+harness = false
 
 [lints]
 workspace = true
