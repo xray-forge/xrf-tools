@@ -15,7 +15,13 @@ xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Reading and writing the library, once per run that loads it, and playing an animation, once per lamp frame asked.
+[[bench]]
+name = "library"
+harness = false
 
 [lints]
 workspace = true
