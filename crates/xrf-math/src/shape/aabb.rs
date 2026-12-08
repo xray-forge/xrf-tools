@@ -77,25 +77,32 @@ impl Aabb {
   /// The box holding this one once `matrix` places it, `Fbox::xform`: the lowest corner placed, then each placed edge
   /// added to the side its sign takes, a negative zero to the lowest.
   pub fn transform(&self, matrix: &Matrix4x4) -> Self {
-    let size: [f32; 3] = self.get_size().to_array();
+    let size: Vector3d = self.get_size();
     let affine: Affine3d = matrix.to_affine();
-    let mut min: [f32; 3] = matrix.transform_point(&self.min).to_array();
-    let mut max: [f32; 3] = min;
+    let mut placed: Self = Self::of_point(&matrix.transform_point(&self.min));
 
-    for (row, length) in [affine.x_axis, affine.y_axis, affine.z_axis].iter().zip(size) {
-      for (axis, value) in (row * length).to_array().into_iter().enumerate() {
-        if value.is_sign_negative() {
-          min[axis] += value;
-        } else {
-          max[axis] += value;
-        }
-      }
+    for edge in [
+      &affine.x_axis * size.x,
+      &affine.y_axis * size.y,
+      &affine.z_axis * size.z,
+    ] {
+      Self::add_edge(&mut placed.min.x, &mut placed.max.x, edge.x);
+      Self::add_edge(&mut placed.min.y, &mut placed.max.y, edge.y);
+      Self::add_edge(&mut placed.min.z, &mut placed.max.z, edge.z);
     }
 
-    Self {
-      min: Vector3d::from(min),
-      max: Vector3d::from(max),
-    }
+    placed
+  }
+
+  /// Adds a placed edge's component to the side its sign takes, as `Fbox::xform` tests `negative()`. The other side
+  /// gets `-0.0`, which leaves any value as it was, a zero's sign included, so the sum matches the engine's branch
+  /// without taking one.
+  #[inline]
+  fn add_edge(min: &mut f32, max: &mut f32, value: f32) {
+    let negative: bool = value.is_sign_negative();
+
+    *min += if negative { value } else { -0.0 };
+    *max += if negative { -0.0 } else { value };
   }
 
   /// How far the box reaches along each axis, `Fbox::getsize`.

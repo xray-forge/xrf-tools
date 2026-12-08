@@ -141,7 +141,8 @@ impl Matrix4x4 {
 
       at(rows[0], columns[0]) * at(rows[1], columns[1]) - at(rows[0], columns[1]) * at(rows[1], columns[0])
     };
-    let determinant: f64 = (0..3).map(|column| at(0, column) * cofactor(0, column)).sum();
+    let cofactors: [[f64; 3]; 3] = std::array::from_fn(|row| std::array::from_fn(|column| cofactor(row, column)));
+    let determinant: f64 = (0..3).map(|column| at(0, column) * cofactors[0][column]).sum();
 
     if determinant.abs() <= f64::EPSILON {
       return None;
@@ -151,14 +152,14 @@ impl Matrix4x4 {
 
     for row in 0..3 {
       for column in 0..3 {
-        values[row * 4 + column] = (cofactor(column, row) / determinant) as f32;
+        values[row * 4 + column] = (cofactors[column][row] / determinant) as f32;
       }
     }
 
     // The translation moved back: the origin's image, `-c * inverse`, row vector by rows.
     for column in 0..3 {
       values[12 + column] = (-(0..3)
-        .map(|row| at(3, row) * cofactor(column, row) / determinant)
+        .map(|row| at(3, row) * cofactors[column][row] / determinant)
         .sum::<f64>()) as f32;
       values[column * 4 + 3] = Self::AFFINE_COLUMN[column];
     }
