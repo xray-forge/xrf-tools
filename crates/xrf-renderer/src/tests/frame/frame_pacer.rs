@@ -64,9 +64,11 @@ fn starts_a_low_latency_frame_exactly_its_lead_ahead_and_presents_it_on_its_step
 
   pacer.wait_for_start(INTERVAL);
 
-  let started: Instant = Instant::now();
+  // Woken no earlier than its start. Begun at that start rather than at the wake, which a loaded machine delays past
+  // the short low-latency lead and so past its due, where the frame rightly presents at once.
+  let started: Instant = next_due - lead;
 
-  assert!(started >= next_due - lead);
+  assert!(Instant::now() >= started);
   pacer.begin(started, INTERVAL);
   // Still due on the step it started ahead of, and presented no earlier.
   assert_eq!(pacer.get_due(), Some(next_due));
