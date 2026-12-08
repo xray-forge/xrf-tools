@@ -295,9 +295,9 @@ struct Impostor {
   surface: u32,
 }
 
-struct CascadeCull {
+struct ShadowCull {
   planes: array<vec4<f32>, 48>,
-  cuts: array<vec4<u32>, 8>,
+  ranges: array<vec4<u32>, 8>,
   count: vec4<u32>,
 }
 

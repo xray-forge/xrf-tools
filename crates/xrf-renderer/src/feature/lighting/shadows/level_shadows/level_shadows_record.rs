@@ -1,6 +1,5 @@
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphBuffer, GraphBufferAccess, GraphDeclaration, GraphDepthAttachment, GraphTexture,
-  StorageArray, StorageArrayMut,
 };
 
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
@@ -11,8 +10,7 @@ use crate::feature::lighting::shadows::level_shadows::{
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::lighting::shadows::shadow_tile_restore_parameters::ShadowTileRestoreParameters;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
-use crate::feature::scene::statics::cull::cascade_cull_parameters::CascadeCullParameters;
-use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
+use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
@@ -84,18 +82,21 @@ impl LevelShadows {
         .as_ref()
         .map(|kept| bindings.import_view(&mut *graph, "sun kept shadow maps", &kept.view)),
     };
-    let args: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow draw arguments", culls.get_args());
-    let lists: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow lists", culls.get_lists());
+    let culled: ShadowCullHandles = culls.add_cull_pass(
+      GraphDeclaration::new(&mut *graph, &mut *bindings, runtime),
+      &scene,
+      (&passes.scene.cull, params),
+      "sun shadow cull",
+    );
     // A kept layer's copy draws nothing, so the first slot's ranges it is given are never read.
     let handles = |view: &'a ViewBinding, slot: Option<u32>| -> CutHandles<'a> {
       let slot: u32 = slot.unwrap_or(0);
-      let (offset, size): (u64, u64) = culls.get_list_range(slot);
 
       CutHandles {
         view,
-        args,
+        args: culled.args,
         args_offset: culls.get_args_offset(slot),
-        layouts: scene.get_layout_draws(StorageArray::new_range(lists, offset, size)),
+        layouts: culls.get_layout_draws(&scene, culled, slot),
       }
     };
     let due: Vec<(usize, CascadeDraw, CutHandles<'a>)> = self
@@ -115,22 +116,6 @@ impl LevelShadows {
         ))
       })
       .collect();
-
-    if culls.get_count() > 0 {
-      let cull: StaticCullParameters = scene.get_cull_parameters(
-        StorageArrayMut::new_range(lists, 0, culls.get_lists_size()),
-        StorageArrayMut::new(args),
-      );
-      let cascades: CascadeCullParameters = CascadeCullParameters {
-        cascades: runtime.push_uniform(culls.get_uniform()),
-      };
-
-      graph
-        .add_compute_pass("sun shadow cull")
-        .parameters(&cull)
-        .parameters(&cascades)
-        .record(move |context| passes.scene.cull.record_cascades(context, &cull, &cascades, params));
-    }
 
     for (index, draw, handles) in due {
       self.add_cascade(

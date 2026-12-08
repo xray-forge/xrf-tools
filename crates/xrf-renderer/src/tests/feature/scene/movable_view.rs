@@ -12,7 +12,6 @@ use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
-use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::scene::static_scene::static_scene_transforms::{Scene, at, stand};
 use crate::tests::support::test_context::create_test_context;
@@ -59,7 +58,7 @@ impl Frames {
     let device: &wgpu::Device = &context.device;
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
     let scene: Scene = stand(device, &context.queue, &mut encoder);
-    let movable: MovableView = MovableView::new(&ViewBinding::create_layout(device));
+    let movable: MovableView = MovableView::default();
 
     context.queue.submit([encoder.finish().0]);
 

@@ -5,7 +5,6 @@ use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::contract::report::applied::render_applied_shadows::RenderAppliedShadows;
-use crate::feature::lighting::shadows::cascades::cascade_culls::CascadeCulls;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
@@ -13,6 +12,7 @@ use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
@@ -163,7 +163,7 @@ pub(crate) struct LevelShadows {
   due: Vec<(usize, CascadeDraw, Option<u32>)>,
   bands: Vec<(usize, u32, u32, u32)>,
   /// The cuts this frame culls, once any cascade was culled.
-  culls: Option<CascadeCulls>,
+  culls: Option<ShadowCulls>,
   /// The dynamic casters this frame, by kind, and the cascades they land in: by reach, each the sun's pass samples
   /// somewhere in their reach the camera sees, so their shadows end where they end (the grass's where the cards fade
   /// out) and not at the edge of a cascade the view turns; by bounds, each whose map can show any of them.

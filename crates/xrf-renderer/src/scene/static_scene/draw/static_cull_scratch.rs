@@ -8,7 +8,7 @@ use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 /// Shared starting state for every cull of a static scene: each draw list's region of the visible list, and the
 /// templates a cull's draw and late arguments are reset from.
 ///
-/// Each cull (`StaticViewCull`, `ShadowView`, a light's faces) writes its own lists and arguments.
+/// Each cull (`StaticViewCull`, an owner's `ShadowCulls`) writes its own lists and arguments.
 pub(crate) struct StaticCullScratch {
   pub regions: wgpu::Buffer,
   /// Initial draw arguments of every batch, copied into a cull's own before it runs.
@@ -42,7 +42,7 @@ impl StaticCullScratch {
   /// Bytes an entry of the visible list takes.
   pub(crate) const ENTRY_BYTES: u64 = 8;
 
-  /// The most copies of the visible list one frame's buffer holds: a light's shadow faces drawn in a frame.
+  /// The most copies of the visible list one frame's buffer holds: the slots of one shadow cull (`ShadowCulls`).
   pub(crate) const MOST_LIST_COPIES: u64 = 8;
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {
@@ -115,12 +115,8 @@ impl StaticCullScratch {
     }
   }
 
-  /// Resets a cull's draw arguments empty, as every draw list's start a frame.
-  pub(crate) fn reset_args(&self, encoder: &mut wgpu::CommandEncoder, args: &wgpu::Buffer) {
-    self.reset_args_at(encoder, args, 0);
-  }
-
-  /// Resets the draw arguments starting at `offset` of a buffer holding several culls' arguments.
+  /// Empties the draw arguments of one cull, those at `offset` of a buffer holding several culls' arguments, as every
+  /// draw list starts a frame.
   pub(crate) fn reset_args_at(&self, encoder: &mut wgpu::CommandEncoder, args: &wgpu::Buffer, offset: u64) {
     encoder.copy_buffer_to_buffer(&self.args_template, 0, args, offset, Self::ARGS_SIZE);
   }

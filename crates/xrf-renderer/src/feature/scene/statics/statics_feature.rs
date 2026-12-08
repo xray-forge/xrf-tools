@@ -23,6 +23,7 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::readback::stats_readback::StatsReadback;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
+use crate::pass::build::indirect_args::IndirectArgs;
 use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
@@ -331,7 +332,7 @@ impl StaticsFeature {
         passes.scene.gbuffer.record(
           context,
           StaticDrawBindings::new(view, &draws, textures),
-          draw_args,
+          IndirectArgs::of(draw_args),
           StaticGbufferDraw {
             is_inspected,
             is_prepassed,

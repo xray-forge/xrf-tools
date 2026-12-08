@@ -3,7 +3,6 @@ use xrf_math::glam::{Vec3, Vec4};
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADOW_CASCADES;
 use crate::contract::viewport::render_rect::RenderRect;
-use crate::feature::lighting::shadows::cascades::cascade_culls::CascadeCulls;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
@@ -11,6 +10,8 @@ use crate::feature::lighting::shadows::level_shadows::{
   BANDS, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
 };
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
+use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::sun::sun_cascade::SunCascade;
@@ -118,15 +119,18 @@ impl LevelShadows {
     let scene = frame.scene;
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
     // Taken out while the cascades are readied, which reads the rest of the shadow.
-    let mut culls: CascadeCulls = self.culls.take().unwrap_or_else(|| CascadeCulls::new(device));
+    let mut culls: ShadowCulls = self
+      .culls
+      .take()
+      .unwrap_or_else(|| ShadowCulls::new(device, ["sun shadow lists", "sun shadow draw arguments"]));
     // A cut readied to be culled and drawn by `view`, culled with the frame's others: answers its slot.
     let ready =
-      |culls: &mut CascadeCulls, binding: &ViewBinding, encoder: &mut FrameEncoder, view: &CameraView, rect| {
+      |culls: &mut ShadowCulls, binding: &ViewBinding, encoder: &mut FrameEncoder, view: &CameraView, rect| {
         let camera: CameraUniform = CameraUniform::new(view, rect, Vec4::ZERO);
 
         binding.write(encoder, &camera);
 
-        culls.add(encoder, &scene.cull, &camera)
+        culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::Cascade)
       };
 
     culls.begin(scene.cull.get_list_bytes());
@@ -250,7 +254,7 @@ impl LevelShadows {
       prefetch.waited = 0;
     }
 
-    culls.reserve(device, encoder);
+    culls.reserve(device);
     self.culls = Some(culls);
   }
 }

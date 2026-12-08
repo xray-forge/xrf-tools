@@ -1,10 +1,9 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet};
 
-use crate::feature::scene::statics::cull::cascade_cull_parameters::CascadeCullParameters;
-use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
+use crate::feature::scene::statics::cull::shadow_cull_parameters::ShadowCullParameters;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
-use crate::feature::scene::statics::cull::static_cull_permutation::StaticCullPermutation;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::pass::build::compute_grid::ComputeGrid;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -12,8 +11,11 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 
-/// The cull's entry points, in the order its pipelines are held.
-const ENTRIES: [&str; 6] = [
+/// The module the cull's pipelines are made of.
+const MODULE: &str = "static/cull";
+
+/// The camera's entry points, in the order its pipelines are held.
+const CAMERA_ENTRIES: [&str; 6] = [
   "cs_cull_impostors",
   "cs_cull_singles",
   "cs_cull_rows",
@@ -22,14 +24,15 @@ const ENTRIES: [&str; 6] = [
   "cs_clamp_late",
 ];
 
-/// The entry points culling every sun cascade's cut in one dispatch a phase, in the order its pipelines are held.
-const CASCADE_ENTRIES: [&str; 3] = ["cs_cull_cascade_singles", "cs_cull_cascade_rows", "cs_clamp_cascades"];
+/// The entry points culling several shadow views in one dispatch a phase, in the order its pipelines are held.
+const SHADOW_ENTRIES: [&str; 3] = ["cs_cull_shadow_singles", "cs_cull_shadow_rows", "cs_clamp_shadows"];
 
-/// Decides each frame which clusters are drawn, into every batch's run of the visible list: an early phase before the
-/// first draw, and a late one testing what the early phase set aside against the depth that draw left.
+/// Decides each frame which clusters are drawn, into every batch's run of the visible list: for the camera an early
+/// phase before the first draw, and a late one testing what the early phase set aside against the depth that draw left;
+/// for shadow views one phase, all of an owner's views at once.
 pub(crate) struct StaticCullPass {
   layout: wgpu::BindGroupLayout,
-  cascade_layout: wgpu::BindGroupLayout,
+  shadow_layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   pipelines: PipelineSet<StaticCullPipelines>,
   grid: ComputeGrid,
@@ -43,17 +46,17 @@ impl StaticCullPass {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = StaticCullParameters::create_layout(device);
-    let cascade_layout: wgpu::BindGroupLayout = CascadeCullParameters::create_layout(device);
+    let shadow_layout: wgpu::BindGroupLayout = ShadowCullParameters::create_layout(device);
 
     Ok(Self {
       pipelines: PipelineSet::new(
         source.cache,
-        Self::create_pipelines(source, [view_layout, &layout, &cascade_layout])?,
+        Self::create_pipelines(source, [view_layout, &layout, &shadow_layout])?,
       ),
       grid: ComputeGrid::new(device),
       view_layout: view_layout.clone(),
       layout,
-      cascade_layout,
+      shadow_layout,
     })
   }
 
@@ -61,7 +64,7 @@ impl StaticCullPass {
   /// the last ones where a reload is refused.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, || {
-      Self::create_pipelines(source, [&self.view_layout, &self.layout, &self.cascade_layout])
+      Self::create_pipelines(source, [&self.view_layout, &self.layout, &self.shadow_layout])
     }) {
       log::error!("Static cull rejected, culling with the last one: {error}");
     }
@@ -95,60 +98,27 @@ impl StaticCullPass {
     }
   }
 
-  /// Culls every cluster and row into a shadow's view, its own lists bound, then clamps each batch's count to its run,
-  /// into a compute pass several shadows' culls may share.
-  pub(crate) fn record_shadow(
-    &self,
-    context: &mut ComputeContext<'_>,
-    view: &ViewBinding,
-    parameters: &StaticCullParameters,
-    params: &StaticCullUniform,
-    kind: ShadowCull,
-  ) {
-    let pipelines: &[wgpu::ComputePipeline; 3] = &self.pipelines.shadows[kind.get_index()];
-
-    context.bind(parameters);
-
-    let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
-    // The single draws are static, so a cull of the movable rows walks the rows alone.
-    let singles: u32 = if kind == ShadowCull::Movable {
-      0
-    } else {
-      params.cluster_count
-    };
-
-    pass.set_bind_group(0, &view.bind_group, &[]);
-
-    for (pipeline, count) in [
-      (&pipelines[0], singles),
-      (&pipelines[1], params.row_count),
-      (&pipelines[2], StaticBatch::LIST_COUNT as u32),
-    ] {
-      if count > 0 {
-        pass.set_pipeline(pipeline);
-        self.grid.dispatch(pass, count.div_ceil(Self::WORKGROUP));
-      }
-    }
-  }
-
-  /// Culls every cluster and row into each sun cascade's cut `cascades` holds at once, each cut's range of the lists
-  /// and arguments `parameters` bind, then clamps each cut's batch counts to their runs.
-  pub(crate) fn record_cascades(
+  /// Culls every cluster and row into each shadow view `culls` holds at once, each view's range of the lists and
+  /// arguments `parameters` bind (`ShadowCulls::add_cull_pass`), then clamps each view's batch counts to their runs.
+  /// The single draws are static, so where every view keeps the movable rows alone the rows are walked alone.
+  pub(crate) fn record_shadows(
     &self,
     context: &mut ComputeContext<'_>,
     parameters: &StaticCullParameters,
-    cascades: &CascadeCullParameters,
+    views: &ShadowCullParameters,
     params: &StaticCullUniform,
+    culls: &ShadowCulls,
   ) {
     context.bind(parameters);
-    context.bind(cascades);
+    context.bind(views);
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
+    let singles: u32 = if culls.has_static() { params.cluster_count } else { 0 };
 
     for (pipeline, count) in [
-      (&self.pipelines.cascades[0], params.cluster_count),
-      (&self.pipelines.cascades[1], params.row_count),
-      (&self.pipelines.cascades[2], StaticBatch::LIST_COUNT as u32),
+      (&self.pipelines.shadows[0], singles),
+      (&self.pipelines.shadows[1], params.row_count),
+      (&self.pipelines.shadows[2], StaticBatch::LIST_COUNT as u32),
     ] {
       if count > 0 {
         pass.set_pipeline(pipeline);
@@ -193,68 +163,50 @@ impl StaticCullPass {
     pass.dispatch_workgroups((StaticBatch::LIST_COUNT as u32).div_ceil(Self::WORKGROUP), 1, 1);
   }
 
-  /// Makes the pipelines over the view's, the cull's and the cascade cuts' layouts.
+  /// Makes the pipelines over the view's, the cull's and the shadow views' layouts.
   fn create_pipelines(
     source: PipelineSource<'_>,
-    [view_layout, layout, cascade_layout]: [&wgpu::BindGroupLayout; 3],
+    [view_layout, layout, shadow_layout]: [&wgpu::BindGroupLayout; 3],
   ) -> XrfResult<StaticCullPipelines> {
-    let create = |entry: &'static str, permutation: StaticCullPermutation| -> XrfResult<wgpu::ComputePipeline> {
+    let create = |entry: &'static str| -> XrfResult<wgpu::ComputePipeline> {
       source.get_compute_pipeline(
-        &ComputePipelineDescription::new(entry, StaticCullPermutation::MODULE, entry)
-          .with_permutation(&permutation)
+        &ComputePipelineDescription::new(entry, MODULE, entry)
           .with_bind_group_layouts(&[Some(view_layout), Some(layout)]),
       )
     };
-    // The cuts' frusta stand in for the view's, so their cull binds no view.
-    let create_cascade = |entry: &'static str| -> XrfResult<wgpu::ComputePipeline> {
+    // The shadow views' frusta stand in for the camera's, so their cull binds no camera.
+    let create_shadow = |entry: &'static str| -> XrfResult<wgpu::ComputePipeline> {
       source.get_compute_pipeline(
-        &ComputePipelineDescription::new(entry, StaticCullPermutation::MODULE, entry)
-          .with_permutation(&ShadowCull::Cascade.get_permutation())
-          .with_bind_group_layouts(&[None, Some(layout), Some(cascade_layout)]),
+        &ComputePipelineDescription::new(entry, MODULE, entry).with_bind_group_layouts(&[
+          None,
+          Some(layout),
+          Some(shadow_layout),
+        ]),
       )
     };
-
-    let [impostors, singles, rows, clamp, late, clamp_late] = ENTRIES;
-    let create_shadow = |kind: ShadowCull| -> XrfResult<[wgpu::ComputePipeline; 3]> {
-      let permutation: StaticCullPermutation = kind.get_permutation();
-
-      Ok([
-        create(singles, permutation)?,
-        create(rows, permutation)?,
-        create(clamp, permutation)?,
-      ])
-    };
-    let camera: StaticCullPermutation = StaticCullPermutation::default();
+    let [impostors, singles, rows, clamp, late, clamp_late] = CAMERA_ENTRIES;
+    let [shadow_singles, shadow_rows, shadow_clamp] = SHADOW_ENTRIES;
 
     Ok(StaticCullPipelines {
       camera: [
-        create(impostors, camera)?,
-        create(singles, camera)?,
-        create(rows, camera)?,
-        create(clamp, camera)?,
-        create(late, camera)?,
-        create(clamp_late, camera)?,
+        create(impostors)?,
+        create(singles)?,
+        create(rows)?,
+        create(clamp)?,
+        create(late)?,
+        create(clamp_late)?,
       ],
       shadows: [
-        create_shadow(ShadowCull::Cascade)?,
-        create_shadow(ShadowCull::LightFace)?,
-        create_shadow(ShadowCull::Water)?,
-        create_shadow(ShadowCull::Movable)?,
-      ],
-      cascades: [
-        create_cascade(CASCADE_ENTRIES[0])?,
-        create_cascade(CASCADE_ENTRIES[1])?,
-        create_cascade(CASCADE_ENTRIES[2])?,
+        create_shadow(shadow_singles)?,
+        create_shadow(shadow_rows)?,
+        create_shadow(shadow_clamp)?,
       ],
     })
   }
 }
 
-/// The cull's pipelines: the camera's phases, then the singles, the rows and the clamp again for each shadow view's
-/// kind, and for every sun cascade's cut at once.
+/// The cull's pipelines: the camera's phases, then the singles, the rows and the clamp of several shadow views at once.
 struct StaticCullPipelines {
   camera: [wgpu::ComputePipeline; 6],
-  /// Pipelines for sun cascade, light face, water and movable row views.
-  shadows: [[wgpu::ComputePipeline; 3]; ShadowCull::COUNT],
-  cascades: [wgpu::ComputePipeline; 3],
+  shadows: [wgpu::ComputePipeline; 3],
 }

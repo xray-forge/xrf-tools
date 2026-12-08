@@ -4,7 +4,8 @@ use xrf_visual::LightDescription;
 
 use crate::contract::report::frame::render_pool_use::RenderPoolUse;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
-use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
+use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_MIN_SIZE;
@@ -15,25 +16,17 @@ use crate::scene::level::lights::atlas::light_shadow_entry::LightShadowEntry;
 use crate::scene::level::lights::atlas::light_shadow_set::LightShadowSet;
 use crate::scene::level::lights::atlas::shadow_tile::ShadowTile;
 use crate::scene::level::lights::atlas::shadow_tile_allocator::ShadowTileAllocator;
-use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
-use crate::scene::static_scene::geometry::growable_buffer::GrowableBuffer;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 mod level_light_shadows_asks;
 mod level_light_shadows_faces;
 mod level_light_shadows_record;
 
-/// Shadow faces offered at most in one frame, each with a slot of its own in the lists and the draw arguments: the most
-/// copies of the visible list the static scene admits an item by.
-const FACE_BUDGET: usize = StaticCullScratch::MOST_LIST_COPIES as usize;
+/// Shadow faces offered at most in one frame, each a view of its own of their one cull.
+const FACE_BUDGET: usize = SHADOW_CULL_VIEWS;
 
 /// The passes that draw a frame's faces, as the timer names them.
-static FACE_PASSES: [&str; 4] = [
-  "light shadow arguments",
-  "light shadow cull",
-  "light shadows",
-  "light shadow static",
-];
+static FACE_PASSES: [&str; 3] = ["light shadow cull", "light shadows", "light shadow static"];
 
 /// Which of a light's two sets a face is of: the one it lights with, or the one drawn at another size to take its place.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -90,11 +83,10 @@ struct FaceDrawn {
   tile: ShadowTile,
 }
 
-/// A face due this frame as its passes take it: what it draws, its cull and its draws.
+/// A face due this frame as its passes take it: what it draws, and its draws of its range of the culled lists.
 #[derive(Clone, Copy)]
 struct FaceSlot {
   due: FaceDue,
-  cull: StaticCullParameters,
   layouts: [StaticDrawParameters; StaticLayout::COUNT],
 }
 
@@ -153,14 +145,8 @@ pub(crate) struct LevelLightShadows {
   drawn: Vec<FaceDrawn>,
   /// A face's camera, a slot each.
   views: Vec<ViewBinding>,
-  /// Every slot's visible list, `region` bytes apart.
-  lists: GrowableBuffer,
-  region: u64,
-  /// Every slot's draw arguments, `args_stride` bytes apart, each a cull's arguments long.
-  args: wgpu::Buffer,
-  args_stride: u64,
-  /// What a slot's range of a buffer starts at a multiple of.
-  alignment: u64,
+  /// Every face's cull this frame, by its slot.
+  culls: ShadowCulls,
 }
 
 impl LevelLightShadows {
@@ -168,8 +154,6 @@ impl LevelLightShadows {
   pub(crate) const ATLAS_SIZE: u32 = 4096;
 
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
-    let alignment: u64 = u64::from(device.limits().min_storage_buffer_offset_alignment);
-    let args_stride: u64 = StaticCullScratch::ARGS_SIZE.next_multiple_of(alignment);
     Self {
       atlas: None,
       none: Self::create_atlas(device, "light shadow atlas none", 1),
@@ -193,16 +177,7 @@ impl LevelLightShadows {
       views: (0..FACE_BUDGET)
         .map(|_| ViewBinding::new(device, view_layout))
         .collect(),
-      lists: GrowableBuffer::new(device, "light shadow lists", wgpu::BufferUsages::STORAGE),
-      region: 0,
-      args: device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("light shadow draw arguments"),
-        size: args_stride * FACE_BUDGET as u64,
-        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::INDIRECT | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-      }),
-      args_stride,
-      alignment,
+      culls: ShadowCulls::new(device, ["light shadow lists", "light shadow draw arguments"]),
     }
   }
 

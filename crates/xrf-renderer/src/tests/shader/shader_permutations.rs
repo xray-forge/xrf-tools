@@ -5,7 +5,6 @@ use xrf_renderer_core::ShaderPermutation;
 use crate::feature::effects::translucency::glass::glass_copy_permutation::GlassCopyPermutation;
 use crate::feature::lighting::lights::contact::contact_march_permutation::ContactMarchPermutation;
 use crate::feature::lighting::sun::sun_filter_permutation::SunFilterPermutation;
-use crate::feature::scene::statics::cull::static_cull_permutation::StaticCullPermutation;
 use crate::feature::scene::statics::draw::static_draw_permutation::StaticDrawPermutation;
 use crate::shader::shader_library::ShaderLibrary;
 
@@ -14,12 +13,11 @@ use crate::shader::shader_library::ShaderLibrary;
 #[test]
 fn every_permutation_matches_its_modules_overrides() {
   let library: ShaderLibrary = ShaderLibrary::default();
-  let permutations: [(&str, String); 6] = [
+  let permutations: [(&str, String); 5] = [
     of::<SunFilterPermutation>(SunFilterPermutation::MODULE),
     of::<ContactMarchPermutation>(ContactMarchPermutation::LIGHTS_MODULE),
     of::<ContactMarchPermutation>(ContactMarchPermutation::VISIBILITY_MODULE),
     of::<GlassCopyPermutation>(GlassCopyPermutation::MODULE),
-    of::<StaticCullPermutation>(StaticCullPermutation::MODULE),
     of::<StaticDrawPermutation>(StaticDrawPermutation::MODULE),
   ];
 

@@ -1,8 +1,6 @@
-use crate::feature::scene::statics::cull::static_cull_permutation::StaticCullPermutation;
-
-/// View a shadow cull fills: a sun cascade, a light face kept while its casters are unchanged, the top-down water map,
-/// or the movable rows drawn into a sun cascade each frame. All but the last skip movable rows. A level's sun cascades
-/// are culled together instead (`StaticCullPass::record_cascades`).
+/// What a shadow view's cull keeps (`ShadowCulls::add`): a sun cascade's casters, a light face's, kept while its casters
+/// are unchanged, the top-down water map's water, or the movable rows drawn into a sun cascade each frame. All but the
+/// last skip movable rows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ShadowCull {
   Cascade,
@@ -12,20 +10,22 @@ pub(crate) enum ShadowCull {
 }
 
 impl ShadowCull {
-  /// Number of kinds, one pipeline each.
-  pub(crate) const COUNT: usize = 4;
+  /// A view keeping only the trees whose shadows can fall in the camera's view (`VIEW_RECEIVED`).
+  pub(crate) const RECEIVED: u32 = 1;
+  /// A view casting its trees at their finest band and dropping nothing too small for the camera (`VIEW_FINEST`).
+  pub(crate) const FINEST: u32 = 2;
+  /// A view keeping its water alone (`VIEW_WATER`).
+  pub(crate) const WATER: u32 = 4;
+  /// A view keeping the movable rows alone (`VIEW_MOVABLE`).
+  pub(crate) const MOVABLE: u32 = 8;
 
-  pub(crate) const fn get_index(self) -> usize {
-    self as usize
-  }
-
-  /// The cull's variant its pipelines are built with.
-  pub(crate) const fn get_permutation(self) -> StaticCullPermutation {
-    StaticCullPermutation {
-      is_shadow: true,
-      is_finest: matches!(self, Self::LightFace),
-      is_water: matches!(self, Self::Water),
-      is_movable: matches!(self, Self::Movable),
+  /// The flags a view of this kind is culled with, as `static/cull`'s `VIEW_*` reads them.
+  pub(crate) const fn get_flags(self) -> u32 {
+    match self {
+      Self::Cascade => 0,
+      Self::LightFace => Self::FINEST,
+      Self::Water => Self::WATER,
+      Self::Movable => Self::MOVABLE,
     }
   }
 }

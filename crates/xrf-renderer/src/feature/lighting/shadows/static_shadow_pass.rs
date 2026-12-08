@@ -123,11 +123,11 @@ impl StaticShadowPass {
     context: &mut RasterContext<'_>,
     region: [u32; 4],
     draw: StaticLayoutBindings<'_>,
-    args: &wgpu::Buffer,
+    args: IndirectArgs<'_>,
     casters: ShadowCasters,
   ) {
     Self::set_region(context, region);
-    self.record_casters(context, draw, IndirectArgs::of(args), casters);
+    self.record_casters(context, draw, args, casters);
   }
 
   /// Draws the `casters` a list holds of the kinds asked for, each batch's arguments from the offset `args` start at.

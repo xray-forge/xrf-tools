@@ -84,7 +84,7 @@ impl SceneFeatures {
       helpers: HelpersFeature::default(),
       wind: WindFeature::default(),
       grass: GrassView::new(device),
-      movable: MovableView::new(view_layout),
+      movable: MovableView::default(),
       particles: ParticlesView::default(),
       bloom: BloomFeature::default(),
       exposure: ExposureFeature::new(device, queue),

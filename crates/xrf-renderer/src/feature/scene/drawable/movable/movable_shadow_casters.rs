@@ -8,36 +8,26 @@ use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCaste
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::drawable::movable::movable_cut::MovableCut;
-use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
-use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::level_passes::LevelPasses;
 
-/// Timing names of the movable objects' cull and draw per sun cascade.
+/// Timing names of the movable objects' draw per sun cascade.
 static SUN_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [
   "sun shadow movable 0",
   "sun shadow movable 1",
   "sun shadow movable 2",
   "sun shadow movable 3",
 ];
-static CULL_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [
-  "sun shadow movable cull 0",
-  "sun shadow movable cull 1",
-  "sun shadow movable cull 2",
-  "sun shadow movable cull 3",
-];
 
-/// Movable objects cast into the sun cascades they reach: per cascade, a cull of movable rows where its kept lists no
-/// longer hold and a draw over the kept cascade, using the static shadow pipelines.
+/// Movable objects cast into the sun cascades they reach: per cascade, a draw of the movable rows its slot of the
+/// view's culls holds over the kept cascade, using the static shadow pipelines.
 #[derive(Clone, Copy)]
 pub(crate) struct MovableShadowCasters<'a> {
   pub passes: LevelPasses<'a>,
   pub textures: &'a wgpu::BindGroup,
-  /// View cull uniform, the source of every shadow cull's detail levels.
-  pub params: &'a StaticCullUniform,
-  /// Per-cascade cull and draw, where readied this frame.
+  /// Per-cascade draw, where readied this frame.
   pub cuts: [Option<MovableCut>; RENDER_MAX_SHADOW_CASCADES],
 }
 
@@ -61,8 +51,7 @@ impl<'a> MovableShadowCasters<'a> {
     }
   }
 
-  /// Declares the movable rows' cull into sun cascade `target`, where its kept lists no longer hold, and their draw
-  /// over it; nothing when no cut was readied.
+  /// Declares the movable rows' draw over sun cascade `target`; nothing when no cut was readied.
   pub(crate) fn add_pass(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -73,33 +62,10 @@ impl<'a> MovableShadowCasters<'a> {
       view,
     }: CascadeTarget<'a>,
   ) {
-    let Some(MovableCut {
-      args,
-      cull,
-      layouts,
-      is_culled,
-    }) = self.cuts.get(layer as usize).copied().flatten()
-    else {
+    let Some(MovableCut { args, offset, layouts }) = self.cuts.get(layer as usize).copied().flatten() else {
       return;
     };
-    let Self {
-      passes,
-      textures,
-      params,
-      ..
-    } = *self;
-
-    if is_culled {
-      graph
-        .add_compute_pass(CULL_PASSES[layer as usize])
-        .parameters(&cull)
-        .record(move |context| {
-          passes
-            .scene
-            .cull
-            .record_shadow(context, view, &cull, params, ShadowCull::Movable);
-        });
-    }
+    let Self { passes, textures, .. } = *self;
 
     StaticDraws::declare_layouts(
       graph
@@ -109,12 +75,15 @@ impl<'a> MovableShadowCasters<'a> {
       &layouts,
     )
     .record(move |context| {
-      let args: &wgpu::Buffer = context.get_buffer(args);
+      let args: IndirectArgs<'_> = IndirectArgs {
+        buffer: context.get_buffer(args),
+        offset,
+      };
 
       passes.lighting.shadow.record_some(
         context,
         StaticLayoutBindings::new(view, &layouts, textures),
-        IndirectArgs::of(args),
+        args,
         ShadowCasters::Movable,
       );
     });

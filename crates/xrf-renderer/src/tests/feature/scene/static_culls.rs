@@ -3,18 +3,16 @@ use std::sync::Arc;
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::{
-  FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator, StorageArrayMut,
+  FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator,
 };
 use xrf_visual::SectorSurface;
 
 use crate::camera::camera_view::CameraView;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_rect::RenderRect;
-use crate::feature::lighting::shadows::cascades::cascade_culls::CascadeCulls;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
-use crate::feature::scene::statics::cull::cascade_cull_parameters::CascadeCullParameters;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
-use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::frame::frame_encoder::FrameEncoder;
@@ -234,7 +232,7 @@ fn draw_views(
   counts
 }
 
-/// Culls `scene` into a shadow of `kind` from `view`, returning the kept clusters.
+/// Culls `scene` into a shadow of `kind` from `view` alone, returning the kept clusters.
 fn cull_shadow(
   gpu: &GpuState,
   shaders: &ShaderLibrary,
@@ -242,113 +240,18 @@ fn cull_shadow(
   view: &mut TestView,
   kind: ShadowCull,
 ) -> u32 {
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
-  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
-
-  scene.prepare_draws(device, queue, &mut encoder);
-
-  let scene: &StaticScene = scene;
-  // A shadow view's own, its arguments read back.
-  let buffer = |label: &'static str, size: u64, usage: wgpu::BufferUsages| {
-    device.create_buffer(&wgpu::BufferDescriptor {
-      label: Some(label),
-      size,
-      usage: wgpu::BufferUsages::STORAGE | usage,
-      mapped_at_creation: false,
-    })
-  };
-  let shadow_lists: wgpu::Buffer = buffer(
-    "static culls test shadow lists",
-    scene.cull.get_list_bytes(),
-    wgpu::BufferUsages::empty(),
-  );
-  let shadow_args: wgpu::Buffer = buffer(
-    "static culls test shadow arguments",
-    StaticCullScratch::ARGS_SIZE,
-    wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
-  );
-  let shadow: ViewBinding = ViewBinding::new(device, &gpu.view_layout);
-
-  view.prepare(device, scene, &mut encoder);
-  scene.cull.reset_args(&mut encoder, &shadow_args);
-  shadow.write(
-    &mut encoder,
-    &CameraUniform::new(
-      &view.camera,
-      RenderRect {
-        x: 0,
-        y: 0,
-        width: WIDTH,
-        height: HEIGHT,
-      },
-      Vec4::ONE,
-    ),
-  );
-  queue.submit([encoder.finish().0]);
-
-  let passes: LevelPasses<'_> = gpu.get_level_passes(shaders);
-  let mut runtime: GraphRuntime = GraphRuntime::new(device, queue);
-
-  {
-    let mut graph: FrameGraph<'_> = FrameGraph::new();
-    let mut bindings: GraphBindings<'_> = GraphBindings::new();
-    let statics: StaticSceneHandles = view
-      .statics
-      .import(
-        GraphDeclaration::new(&mut graph, &mut bindings, &mut runtime),
-        scene,
-        &bytemuck::Zeroable::zeroed(),
-      )
-      .expect("the view's pyramid is made");
-    let lists = bindings.import_buffer(&mut graph, "static culls test shadow lists", &shadow_lists);
-    let args = bindings.import_buffer(&mut graph, "static culls test shadow arguments", &shadow_args);
-    let cull: StaticCullParameters =
-      statics.get_cull_parameters(StorageArrayMut::new(lists), StorageArrayMut::new(args));
-    let params: &StaticCullUniform = view.statics.get_cull();
-    let shadow: &ViewBinding = &shadow;
-
-    graph
-      .add_compute_pass("static culls test shadow cull")
-      .parameters(&cull)
-      .record(move |context| passes.scene.cull.record_shadow(context, shadow, &cull, params, kind));
-
-    let commands: Vec<wgpu::CommandBuffer> = graph
-      .compile(&GraphCompileOptions::default())
-      .unwrap()
-      .execute((device, queue), &mut runtime, &bindings)
-      .unwrap()
-      .commands;
-
-    queue.submit(commands);
-  }
-
-  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("static culls test shadow counts"),
-    size: 16,
-    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    mapped_at_creation: false,
-  });
-  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-
-  encoder.copy_buffer_to_buffer(&shadow_args, StaticCullScratch::STATS_OFFSET, &readback, 0, 16);
-  queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
-
-  let counts: [u32; 4] = bytemuck::pod_read_unaligned(&readback.slice(..).get_mapped_range().unwrap());
-
-  counts[0]
+  cull_shadows(gpu, shaders, scene, std::slice::from_mut(view), &[(kind, false)])[0]
 }
 
-/// Culls `scene` into a sun cascade's cut from each of `views` at once, as a frame culls its cascades, the first view's
-/// levels of detail shared, each cut keeping only what the camera sees where `received` says; returns each cut's kept
-/// clusters.
-fn cull_cascades(
+/// Culls `scene` into a shadow from each of `views` at once, as a frame culls an owner's views, the first view's levels
+/// of detail shared: each of the kind its entry of `kinds` says, keeping only the trees the camera sees where that says
+/// so too; returns each view's kept clusters.
+fn cull_shadows(
   gpu: &GpuState,
   shaders: &ShaderLibrary,
   scene: &mut StaticScene,
   views: &mut [TestView],
-  received: &[bool],
+  kinds: &[(ShadowCull, bool)],
 ) -> Vec<u32> {
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
@@ -356,7 +259,10 @@ fn cull_cascades(
   scene.prepare_draws(device, queue, &mut encoder);
 
   let scene: &StaticScene = scene;
-  let mut culls: CascadeCulls = CascadeCulls::new(device);
+  let mut culls: ShadowCulls = ShadowCulls::new(
+    device,
+    ["static culls test shadow lists", "static culls test shadow arguments"],
+  );
   let rect: RenderRect = RenderRect {
     x: 0,
     y: 0,
@@ -366,19 +272,16 @@ fn cull_cascades(
 
   culls.begin(scene.cull.get_list_bytes());
 
-  for (view, &is_received) in views.iter_mut().zip(received) {
+  for (view, &(kind, is_received)) in views.iter_mut().zip(kinds) {
     view.prepare(device, scene, &mut encoder);
 
-    let slot: u32 = culls.add(
-      &mut encoder,
-      &scene.cull,
-      &CameraUniform::new(&view.camera, rect, Vec4::ONE),
-    );
+    let camera: CameraUniform = CameraUniform::new(&view.camera, rect, Vec4::ONE);
+    let slot: u32 = culls.add(&mut encoder, &scene.cull, &camera.planes, kind);
 
     culls.set_received(slot, is_received);
   }
 
-  culls.reserve(device, &mut encoder);
+  culls.reserve(device);
   queue.submit([encoder.finish().0]);
 
   let passes: LevelPasses<'_> = gpu.get_level_passes(shaders);
@@ -396,22 +299,14 @@ fn cull_cascades(
         &bytemuck::Zeroable::zeroed(),
       )
       .expect("the view's pyramid is made");
-    let lists = bindings.import_buffer(&mut graph, "static culls test cascade lists", culls.get_lists());
-    let args = bindings.import_buffer(&mut graph, "static culls test cascade arguments", culls.get_args());
-    let cull: StaticCullParameters = statics.get_cull_parameters(
-      StorageArrayMut::new_range(lists, 0, culls.get_lists_size()),
-      StorageArrayMut::new(args),
-    );
-    let cascades: CascadeCullParameters = CascadeCullParameters {
-      cascades: runtime.push_uniform(culls.get_uniform()),
-    };
     let params: &StaticCullUniform = first.statics.get_cull();
 
-    graph
-      .add_compute_pass("static culls test cascade cull")
-      .parameters(&cull)
-      .parameters(&cascades)
-      .record(move |context| passes.scene.cull.record_cascades(context, &cull, &cascades, params));
+    culls.add_cull_pass(
+      GraphDeclaration::new(&mut graph, &mut bindings, &mut runtime),
+      &statics,
+      (&passes.scene.cull, params),
+      "static culls test shadow cull",
+    );
 
     let commands: Vec<wgpu::CommandBuffer> = graph
       .compile(&GraphCompileOptions::default())
@@ -424,7 +319,7 @@ fn cull_cascades(
   }
 
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-    label: Some("static culls test cascade counts"),
+    label: Some("static culls test shadow counts"),
     size: 16 * u64::from(culls.get_count()),
     usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
     mapped_at_creation: false,
@@ -524,7 +419,17 @@ fn a_cull_of_every_cascade_keeps_for_each_cut_what_its_own_cull_keeps() {
     "each view's own cull keeps the static objects it looks at"
   );
   assert_eq!(
-    cull_cascades(&gpu, &shaders, &mut scene, &mut views, &[false, false, true]),
+    cull_shadows(
+      &gpu,
+      &shaders,
+      &mut scene,
+      &mut views,
+      &[
+        (ShadowCull::Cascade, false),
+        (ShadowCull::Cascade, false),
+        (ShadowCull::Cascade, true),
+      ],
+    ),
     alone,
     "a cut keeping only what the camera sees drops no caster but a tree"
   );
@@ -591,19 +496,28 @@ fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
     queue.submit([encoder.finish().0]);
   }
 
-  let mut view: TestView = TestView::new(&gpu, Vec3::X);
-  let mut kept = |kind: ShadowCull| cull_shadow(&gpu, &shaders, &mut scene, &mut view, kind);
+  let mut views: [TestView; 4] = std::array::from_fn(|_| TestView::new(&gpu, Vec3::X));
+  let kinds: [ShadowCull; 4] = [
+    ShadowCull::Cascade,
+    ShadowCull::LightFace,
+    ShadowCull::Movable,
+    ShadowCull::Water,
+  ];
+  let alone: Vec<u32> = kinds
+    .iter()
+    .map(|kind| cull_shadow(&gpu, &shaders, &mut scene, &mut views[0], *kind))
+    .collect();
 
   assert_eq!(
-    kept(ShadowCull::Cascade),
-    2,
-    "a cascade's kept layer holds what is static"
+    alone,
+    [2, 2, 1, 0],
+    "a cascade's kept layer and a lamp's kept face hold what is static, the movable rows' cull the movable object \
+     alone, and a water map no solid caster"
   );
-  assert_eq!(kept(ShadowCull::LightFace), 2, "a lamp's kept face too");
+  // One cull of every kind of view at once keeps for each what its own cull keeps: a view's kind is its flags alone.
   assert_eq!(
-    kept(ShadowCull::Movable),
-    1,
-    "the movable rows' cull keeps the movable object alone"
+    cull_shadows(&gpu, &shaders, &mut scene, &mut views, &kinds.map(|kind| (kind, false))),
+    alone
   );
 
   gpu.context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();

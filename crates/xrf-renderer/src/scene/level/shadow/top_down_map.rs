@@ -2,17 +2,17 @@ use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::{
   GraphBuffer, GraphBufferAccess, GraphDeclaration, GraphDepthAttachment, GraphTexture, GraphTextureDescriptor,
-  StorageArray, StorageArrayMut, UniformBinding,
+  UniformBinding,
 };
 
 use crate::camera::camera_view::CameraView;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
-use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::lighting::shadows::static_shadow_pass::StaticShadowPass;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
-use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
+use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
@@ -25,9 +25,11 @@ use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::toroidal_scroll::toroidal_scroll_parameters::ToroidalScrollParameters;
 use crate::pass::toroidal_scroll::toroidal_scroll_uniform::ToroidalScrollUniform;
 use crate::pass::view::camera_uniform::CameraUniform;
+use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 use crate::scene::level::shadow::top_down_shape::TopDownShape;
 use crate::scene::level::view::record::view_record::ViewRecord;
@@ -40,8 +42,9 @@ use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 pub(crate) struct TopDownMap {
   /// Reversed: one at the height it is seen from, nought where nothing stands.
   pub depth: wgpu::TextureView,
-  /// What culls and draws it whole or its first strip, and its second strip.
-  cuts: [ShadowView; 2],
+  /// The views of the regions it draws this frame, the whole map or its strips, each a view of `culls` by its slot.
+  views: [ViewBinding; 2],
+  culls: ShadowCulls,
   /// Where it was drawn, centred and seen from, and what the scene held then, or none before it was.
   drawn: Option<(Vec3, usize)>,
   /// Whether this frame draws it, as `commit` took it, and how.
@@ -56,13 +59,12 @@ pub(crate) struct TopDownMap {
   shape: TopDownShape,
 }
 
-/// A region a map's pass draws as its passes take it: the cut it is culled and drawn by, the region, its draw
-/// arguments, its cull and its draws.
+/// A region a map's pass draws as its passes take it: the view it is drawn by, the region, where its draw arguments
+/// start and its draws.
 type TopDownRegion<'a> = (
-  &'a ShadowView,
+  &'a ViewBinding,
   [u32; 4],
-  GraphBuffer,
-  StaticCullParameters,
+  u64,
   [StaticDrawParameters; StaticLayout::COUNT],
 );
 
@@ -96,7 +98,7 @@ impl TopDownMap {
   const SHIFT_SHARE: f32 = 1.0 / 8.0;
 
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout, shape: TopDownShape) -> Self {
-    let cut = || ShadowView::new(device, view_layout, shape.label);
+    let view = || ViewBinding::new(device, view_layout);
 
     Self {
       depth: device
@@ -117,7 +119,8 @@ impl TopDownMap {
           view_formats: &[],
         })
         .create_view(&Default::default()),
-      cuts: [cut(), cut()],
+      views: [view(), view()],
+      culls: ShadowCulls::new(device, [shape.cull_pass, shape.draw_pass]),
       drawn: None,
       is_due: false,
       draw: TopDownDraw::Whole,
@@ -277,29 +280,32 @@ impl TopDownMap {
     }
 
     let scene = frame.scene;
+    let kind: ShadowCull = if self.shape.is_water {
+      ShadowCull::Water
+    } else {
+      ShadowCull::Cascade
+    };
 
-    for (cut, region) in self.cuts.iter_mut().zip(draw.get_regions(self.shape.resolution)) {
-      let Some(region) = region else {
-        continue;
-      };
+    self.culls.begin(scene.cull.get_list_bytes());
+
+    for region in draw.get_regions(self.shape.resolution).into_iter().flatten() {
       let [x, y, width, height] = region;
-
-      cut.reserve_lists(device, scene.cull.get_list_bytes());
-      scene.cull.reset_args(encoder, &cut.args);
-      cut.view.write(
-        encoder,
-        &CameraUniform::new(
-          &Self::create_view(self.shape, center, region),
-          RenderRect {
-            x: x.cast_signed(),
-            y: y.cast_signed(),
-            width,
-            height,
-          },
-          Vec4::ZERO,
-        ),
+      let camera: CameraUniform = CameraUniform::new(
+        &Self::create_view(self.shape, center, region),
+        RenderRect {
+          x: x.cast_signed(),
+          y: y.cast_signed(),
+          width,
+          height,
+        },
+        Vec4::ZERO,
       );
+      let slot: u32 = self.culls.add(encoder, &scene.cull, &camera.planes, kind);
+
+      self.views[slot as usize].write(encoder, &camera);
     }
+
+    self.culls.reserve(device);
 
     self.is_due = true;
     self.draw = draw;
@@ -353,49 +359,29 @@ impl TopDownMap {
       Some(_) => (shape.shift_passes[1], shape.shift_passes[2]),
       None => (shape.cull_pass, shape.draw_pass),
     };
-    // Each region's cull and its draws, with the cut it is culled and drawn by.
-    let cuts: Vec<TopDownRegion<'a>> = self
-      .cuts
-      .iter()
-      .zip(regions)
-      .filter_map(|(cut, region)| {
-        let region: [u32; 4] = region?;
-        let args: GraphBuffer = bindings.import_buffer(graph, draw_pass, &cut.args);
-        let lists: GraphBuffer = bindings.import_buffer(graph, cull_pass, cut.get_lists());
-
-        Some((
-          cut,
+    // todo: let the movable objects cover the top-down maps (the rain shadow map, the level's surface), which a shadow's
+    // cull leaves out since a map is kept until what it holds changes.
+    let culled: ShadowCullHandles = self.culls.add_cull_pass(
+      GraphDeclaration::new(&mut *graph, &mut *bindings, runtime),
+      scene,
+      (&passes.scene.cull, params),
+      cull_pass,
+    );
+    // Each region with the view it is drawn by, its slot of the culls the order `commit` added them in.
+    let cuts: Vec<TopDownRegion<'a>> = regions
+      .into_iter()
+      .flatten()
+      .zip(0_u32..)
+      .map(|(region, slot)| {
+        (
+          &self.views[slot as usize],
           region,
-          args,
-          scene.get_cull_parameters(StorageArrayMut::new(lists), StorageArrayMut::new(args)),
-          scene.get_layout_draws(StorageArray::new(lists)),
-        ))
+          self.culls.get_args_offset(slot),
+          self.culls.get_layout_draws(scene, culled, slot),
+        )
       })
       .collect();
-
-    cuts
-      .iter()
-      .fold(graph.add_compute_pass(cull_pass), |builder, (.., cull, _)| {
-        builder.parameters(cull)
-      })
-      .record({
-        let culls: Vec<(&'a ShadowView, StaticCullParameters)> =
-          cuts.iter().map(|(cut, _, _, cull, _)| (*cut, *cull)).collect();
-
-        move |context| {
-          // todo: let the movable objects cover the top-down maps (the rain shadow map, the level's surface), which a
-          // shadow's cull leaves out since a map is kept until what it holds changes.
-          let kind: ShadowCull = if shape.is_water {
-            ShadowCull::Water
-          } else {
-            ShadowCull::Cascade
-          };
-
-          for (cut, cull) in &culls {
-            passes.scene.cull.record_shadow(context, &cut.view, cull, params, kind);
-          }
-        }
-      });
+    let args: GraphBuffer = culled.args;
 
     // Shifted, it is copied first, then the copy laid back in where it now stands under the strips.
     let shifted: Option<ToroidalScrollParameters> = shift.map(|offset| {
@@ -416,10 +402,9 @@ impl TopDownMap {
     let builder = cuts.iter().fold(
       graph
         .add_raster_pass(draw_pass)
-        .depth(GraphDepthAttachment::new(depth, wgpu::LoadOp::Clear(0.0))),
-      |builder, (_, _, args, _, layouts)| {
-        StaticDraws::declare_layouts(builder.buffer(*args, GraphBufferAccess::Indirect), layouts)
-      },
+        .depth(GraphDepthAttachment::new(depth, wgpu::LoadOp::Clear(0.0)))
+        .buffer(args, GraphBufferAccess::Indirect),
+      |builder, (.., layouts)| StaticDraws::declare_layouts(builder, layouts),
     );
     let builder = match &shifted {
       Some(shifted) => builder.parameters(shifted),
@@ -431,8 +416,13 @@ impl TopDownMap {
         passes.lighting.shadow.record_shift(context, shifted);
       }
 
-      for (cut, region, args, _, layouts) in &cuts {
-        let args: &wgpu::Buffer = context.get_buffer(*args);
+      let buffer: &wgpu::Buffer = context.get_buffer(args);
+
+      for (view, region, offset, layouts) in &cuts {
+        let args: IndirectArgs<'_> = IndirectArgs {
+          buffer,
+          offset: *offset,
+        };
 
         match water {
           Some(water) => {
@@ -440,7 +430,7 @@ impl TopDownMap {
 
             StaticShadowPass::set_region(context, *region);
             let groups: WaterGroups<'_> = WaterGroups {
-              view: &cut.view,
+              view,
               textures,
               layouts: *layouts,
             };
@@ -450,7 +440,7 @@ impl TopDownMap {
           None => passes.lighting.shadow.record_region(
             context,
             *region,
-            StaticLayoutBindings::new(&cut.view, layouts, textures),
+            StaticLayoutBindings::new(view, layouts, textures),
             args,
             if shape.is_tree_drawn {
               ShadowCasters::All

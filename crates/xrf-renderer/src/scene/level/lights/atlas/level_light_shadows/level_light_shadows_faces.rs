@@ -3,11 +3,11 @@ use xrf_math::glam::Vec4;
 
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
+use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::view::camera_uniform::CameraUniform;
-use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::lights::atlas::level_light_shadows::{
   FACE_BUDGET, FACE_PASSES, FACE_SEED, FaceCandidate, FaceDraw, FaceDrawn, FaceDue, FaceKey, FaceOffer, FaceSet,
   LevelLightShadows,
@@ -71,6 +71,7 @@ impl LevelLightShadows {
 
     self.due.clear();
     self.drawn.clear();
+    self.culls.begin(scene.cull.get_list_bytes());
     self.hold_atlas(device);
     self.hold_statics(device);
 
@@ -78,11 +79,7 @@ impl LevelLightShadows {
       return;
     }
 
-    self.region = scene.cull.get_list_bytes().next_multiple_of(self.alignment);
-    self.lists.reserve(device, encoder, self.region * FACE_BUDGET as u64);
-
     for FaceOffer { key, ticket } in std::mem::take(&mut self.queue) {
-      let slot: usize = self.due.len();
       let is_granted: bool = scheduler.is_granted(ticket);
       let Some(entry) = self.entries.get_mut(&key.handle) else {
         continue;
@@ -107,21 +104,21 @@ impl LevelLightShadows {
 
       state.waited = 0;
 
-      let view: &ViewBinding = &self.views[slot];
-
-      view.write(
-        encoder,
-        &CameraUniform::new(
-          &state.view,
-          RenderRect {
-            x: 0,
-            y: 0,
-            width: state.tile.size,
-            height: state.tile.size,
-          },
-          Vec4::ZERO,
-        ),
+      let camera: CameraUniform = CameraUniform::new(
+        &state.view,
+        RenderRect {
+          x: 0,
+          y: 0,
+          width: state.tile.size,
+          height: state.tile.size,
+        },
+        Vec4::ZERO,
       );
+      let slot: usize = self
+        .culls
+        .add(encoder, &scene.cull, &camera.planes, ShadowCull::LightFace) as usize;
+
+      self.views[slot].write(encoder, &camera);
       let draw: FaceDraw = match (is_split, state.drawn_static) {
         (false, _) => FaceDraw::Whole,
         (true, None) => FaceDraw::Static,
@@ -147,6 +144,8 @@ impl LevelLightShadows {
         tile: state.tile,
       });
     }
+
+    self.culls.reserve(device);
 
     // A light's new faces, all drawn, take the place of its old.
     for entry in self.entries.values_mut() {

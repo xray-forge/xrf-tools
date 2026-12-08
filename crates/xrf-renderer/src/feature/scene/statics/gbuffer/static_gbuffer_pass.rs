@@ -11,6 +11,7 @@ use crate::feature::scene::statics::draw::static_mark_draw::StaticMarkDraw;
 use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGbufferDraw, StaticGbufferPart};
 use crate::frame::readback::pick_target::PickTarget;
 use crate::frame::targets::view_targets::ViewTargets;
+use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
@@ -140,7 +141,7 @@ impl StaticGBufferPass {
     &self,
     context: &mut RasterContext<'_>,
     StaticDrawBindings { view, draws, textures }: StaticDrawBindings<'_>,
-    args: &wgpu::Buffer,
+    IndirectArgs { buffer: args, offset }: IndirectArgs<'_>,
     draw: StaticGbufferDraw,
   ) {
     let StaticGbufferDraw {
@@ -163,7 +164,7 @@ impl StaticGBufferPass {
           if batch.class == StaticClass::CutOut || is_prepassed {
             context.bind(&draws.layouts[batch.layout.get_index()]);
             context.get_pass().set_pipeline(prepass);
-            context.get_pass().draw_indirect(args, batch.get_args_offset());
+            context.get_pass().draw_indirect(args, offset + batch.get_args_offset());
           }
         }
       }
@@ -177,7 +178,7 @@ impl StaticGBufferPass {
         for (batch, pipeline) in StaticBatch::list_deferred().zip(shading) {
           context.bind(&draws.layouts[batch.layout.get_index()]);
           context.get_pass().set_pipeline(pipeline);
-          context.get_pass().draw_indirect(args, batch.get_args_offset());
+          context.get_pass().draw_indirect(args, offset + batch.get_args_offset());
         }
       }
       StaticGbufferPart::Impostors => {
@@ -185,7 +186,7 @@ impl StaticGBufferPass {
         context.get_pass().set_pipeline(&self.impostor_pipelines.draw);
         context
           .get_pass()
-          .draw_indirect(args, StaticCullScratch::IMPOSTOR_ARGS_OFFSET);
+          .draw_indirect(args, offset + StaticCullScratch::IMPOSTOR_ARGS_OFFSET);
       }
     }
   }

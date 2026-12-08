@@ -42,6 +42,7 @@ use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::targets::view_targets::ViewTargets;
+use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 
@@ -136,7 +137,7 @@ impl WaterPass {
     &self,
     context: &mut RasterContext<'_>,
     groups: WaterGroups<'_>,
-    args: &wgpu::Buffer,
+    args: IndirectArgs<'_>,
     parameters: &WaterDepthParameters,
   ) {
     context.bind(parameters);
@@ -585,7 +586,10 @@ impl WaterPass {
         |builder, args| builder.buffer(*args, GraphBufferAccess::Indirect),
       )
       .record(move |context| {
-        let args: Vec<&wgpu::Buffer> = args.iter().map(|args| context.get_buffer(*args)).collect();
+        let args: Vec<IndirectArgs<'_>> = args
+          .iter()
+          .map(|args| IndirectArgs::of(context.get_buffer(*args)))
+          .collect();
 
         context.bind(&parameters);
 
@@ -606,7 +610,7 @@ impl WaterPass {
       textures,
       layouts,
     }: WaterGroups<'_>,
-    args: &[&wgpu::Buffer],
+    args: &[IndirectArgs<'_>],
     pick: impl Fn(&WaterPipelines) -> &wgpu::RenderPipeline,
   ) {
     context.get_pass().set_bind_group(0, &view.bind_group, &[]);
@@ -618,7 +622,9 @@ impl WaterPass {
       context.bind(&layouts[batch.layout.get_index()]);
 
       for args in args {
-        context.get_pass().draw_indirect(args, batch.get_args_offset());
+        context
+          .get_pass()
+          .draw_indirect(args.buffer, args.offset + batch.get_args_offset());
       }
     }
   }
