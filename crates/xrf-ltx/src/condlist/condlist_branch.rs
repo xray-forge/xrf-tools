@@ -309,14 +309,13 @@ impl CondlistBranch {
     while let Some(byte) = Self::byte_at(value, cursor) {
       if byte == b')' {
         let parameters_raw: &str = &value[open_parenthesis + 1..cursor];
-        let parameters: Vec<String> = if parameters_raw.trim().is_empty() {
-          Vec::new()
-        } else {
-          parameters_raw
-            .split(':')
-            .map(|parameter| parameter.trim().to_owned())
-            .collect()
-        };
+        // As `parseFunctionParams` reads them, `[^:]+`: an empty parameter, `a::b` or a trailing `:`, takes no place.
+        let parameters: Vec<String> = parameters_raw
+          .split(':')
+          .map(str::trim)
+          .filter(|parameter| !parameter.is_empty())
+          .map(String::from)
+          .collect();
 
         return Ok((cursor + 1, parameters));
       }

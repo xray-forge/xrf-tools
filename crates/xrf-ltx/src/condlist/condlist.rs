@@ -74,7 +74,8 @@ mod tests {
     };
 
     assert_eq!(name, "spawn_corpse");
-    assert_eq!(parameters, &["snork", "", "target", ""]);
+    // `parseFunctionParams` reads `[^:]+`, so an empty parameter takes no place: `target` is the second.
+    assert_eq!(parameters, &["snork", "target"]);
   }
 
   #[test]
