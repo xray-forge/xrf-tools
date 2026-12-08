@@ -41,28 +41,40 @@ fn byte_unit_index(bytes: u64) -> usize {
   index
 }
 
+/// `bytes` in the unit at `unit_index`, rounded as `@xrf/format`'s `Number(value.toFixed(precision))` rounds it: an
+/// exact half up, where `{:.N}` would round it to even, and no trailing zeros.
 fn format_bytes_as(bytes: u64, unit_index: usize) -> String {
+  let unit: &str = BYTE_UNITS[unit_index];
+
   if unit_index == 0 {
-    return format!("{bytes} B");
+    return format!("{bytes} {unit}");
   }
 
-  let exponent: i32 = i32::try_from(unit_index).expect("a unit index is one of a handful of units");
-  let value: f64 = bytes as f64 / (BYTES_PER_KILOBYTE as f64).powi(exponent);
+  // Dividing by a power of two is exact, so a half stays a half for the rounding below.
+  let value: f64 = bytes as f64 / (1u64 << (10 * unit_index)) as f64;
   // The precision the UI uses: whole numbers past 100, one decimal past 10, two below that.
-  let precision: usize = if value >= 100.0 {
+  let mut decimals: u32 = if value >= 100.0 {
     0
   } else if value >= 10.0 {
     1
   } else {
     2
   };
-  let mut formatted: String = format!("{value:.precision$}");
+  let scale: u64 = 10u64.pow(decimals);
+  let scaled: u64 = (value * scale as f64 + 0.5).floor() as u64;
+  let whole: u64 = scaled / scale;
+  let mut fraction: u64 = scaled % scale;
 
-  if formatted.contains('.') {
-    formatted.truncate(formatted.trim_end_matches('0').trim_end_matches('.').len());
+  while decimals > 0 && fraction.is_multiple_of(10) {
+    fraction /= 10;
+    decimals -= 1;
   }
 
-  format!("{formatted} {}", BYTE_UNITS[unit_index])
+  if decimals == 0 {
+    format!("{whole} {unit}")
+  } else {
+    format!("{whole}.{fraction:0width$} {unit}", width = decimals as usize)
+  }
 }
 
 #[cfg(test)]
@@ -105,6 +117,29 @@ mod tests {
     );
     assert_eq!(format_bytes(BYTES_PER_GIGABYTE + 174 * BYTES_PER_MEGABYTE), "1.17 GB");
     assert_eq!(format_bytes(1536 * BYTES_PER_GIGABYTE), "1.5 TB");
+  }
+
+  /// `toFixed` rounds an exact half up where `{:.2}` would round it to even; a binary unit makes halves common.
+  #[test]
+  fn test_format_bytes_rounds_an_exact_half_up_as_the_ui_does() {
+    assert_eq!(format_bytes(1152), "1.13 KB");
+    assert_eq!(format_bytes(10_496), "10.3 KB");
+    assert_eq!(
+      format_bytes(BYTES_PER_MEGABYTE + 5 * BYTES_PER_KILOBYTE + 512),
+      "1.01 MB"
+    );
+  }
+
+  #[test]
+  fn test_format_bytes_keeps_a_zero_inside_the_fraction() {
+    assert_eq!(format_bytes(1076), "1.05 KB");
+    assert_eq!(format_bytes(1034), "1.01 KB");
+  }
+
+  #[test]
+  fn test_format_bytes_stays_in_terabytes_past_them() {
+    assert_eq!(format_bytes(1024 * 1024 * BYTES_PER_GIGABYTE), "1024 TB");
+    assert_eq!(format_bytes(u64::MAX), "16777216 TB");
   }
 
   #[test]

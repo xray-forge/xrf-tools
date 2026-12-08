@@ -18,7 +18,7 @@ fn bench_units(criterion: &mut Criterion) {
     .collect();
 
   assert_eq!(format_bytes(sizes[1]), "17 B");
-  assert_eq!(format_duration(durations[ITEMS as usize - 1]), "1956 m 23 s");
+  assert_eq!(format_duration(durations[ITEMS as usize - 1]), "32 h 36 m");
 
   group.throughput(Throughput::Elements(ITEMS));
   group.bench_function("format_bytes", |bencher| {

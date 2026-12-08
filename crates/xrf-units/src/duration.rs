@@ -6,19 +6,38 @@ pub fn duration_to_millis(duration: Duration) -> u64 {
   u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
-/// Format a duration the way every surface reports elapsed time: `742 ms`, `3.2 s`, `1 m 12 s`.
+/// Format a duration the way every surface reports elapsed time, as `@xrf/format`'s `formatDuration` does: `742 ms`,
+/// `3.2 s`, `1 m 12 s`, `2 h 30 m`.
+///
+/// A value is rounded to a unit's precision before the unit is chosen, so `59.96 s` reads `1 m 0 s`, never `60.0 s`,
+/// and `119.6 s` reads `2 m 0 s`, never `1 m 60 s`. Halves round up, as JavaScript's `Math.round` does.
 pub fn format_duration(duration: Duration) -> String {
-  let seconds: f64 = duration.as_secs_f64();
+  let nanos: u128 = duration.as_nanos();
+  let milliseconds: u128 = round_nanos(nanos, 1_000_000);
 
-  if seconds < 1.0 {
-    format!("{} ms", (seconds * 1000.0).round() as u64)
-  } else if seconds < 60.0 {
-    format!("{seconds:.1} s")
-  } else {
-    let minutes: u64 = (seconds / 60.0) as u64;
-
-    format!("{minutes} m {} s", (seconds - (minutes * 60) as f64).round() as u64)
+  if milliseconds < 1000 {
+    return format!("{milliseconds} ms");
   }
+
+  let tenths: u128 = round_nanos(nanos, 100_000_000);
+
+  if tenths < 600 {
+    return format!("{}.{} s", tenths / 10, tenths % 10);
+  }
+
+  let seconds: u128 = round_nanos(nanos, 1_000_000_000);
+  let minutes: u128 = seconds / 60;
+
+  if minutes < 60 {
+    return format!("{minutes} m {} s", seconds % 60);
+  }
+
+  format!("{} h {} m", minutes / 60, minutes % 60)
+}
+
+/// `nanos` in whole `unit`s, a half rounded up.
+fn round_nanos(nanos: u128, unit: u128) -> u128 {
+  (nanos + unit / 2) / unit
 }
 
 /// Serialize a `Duration` as whole milliseconds, the workspace wire format for durations.
@@ -183,25 +202,51 @@ mod tests {
     );
   }
 
+  // The cases below are `@xrf/format`'s own (`packages/xrf-format/src/duration.test.ts`): both sides render one way.
+
   #[test]
-  fn test_format_duration_sub_second_as_millis() {
+  fn test_format_duration_keeps_sub_second_runs_in_milliseconds() {
     assert_eq!(format_duration(Duration::ZERO), "0 ms");
-    assert_eq!(format_duration(Duration::from_millis(742)), "742 ms");
-    assert_eq!(format_duration(Duration::from_micros(999_400)), "999 ms");
+    assert_eq!(format_duration(Duration::from_millis(123)), "123 ms");
+    assert_eq!(format_duration(Duration::from_millis(999)), "999 ms");
+    assert_eq!(format_duration(Duration::from_micros(123_456)), "123 ms");
   }
 
   #[test]
-  fn test_format_duration_sub_minute_as_seconds() {
+  fn test_format_duration_switches_to_seconds_with_one_decimal() {
     assert_eq!(format_duration(Duration::from_millis(1000)), "1.0 s");
     assert_eq!(format_duration(Duration::from_millis(3240)), "3.2 s");
-    // 59.96 s rounds up within the seconds branch, exactly as the UI's formatDuration renders it.
-    assert_eq!(format_duration(Duration::from_millis(59_960)), "60.0 s");
+    assert_eq!(format_duration(Duration::from_millis(59_400)), "59.4 s");
   }
 
   #[test]
-  fn test_format_duration_minutes_and_seconds() {
+  fn test_format_duration_switches_to_minutes_and_seconds() {
     assert_eq!(format_duration(Duration::from_secs(60)), "1 m 0 s");
-    assert_eq!(format_duration(Duration::from_secs(72)), "1 m 12 s");
-    assert_eq!(format_duration(Duration::from_millis(241_833)), "4 m 2 s");
+    assert_eq!(format_duration(Duration::from_millis(98_431)), "1 m 38 s");
+    assert_eq!(format_duration(Duration::from_secs(185)), "3 m 5 s");
+    assert_eq!(format_duration(Duration::from_secs(3599)), "59 m 59 s");
+  }
+
+  /// Rounded to a unit before the unit is chosen: a value that rounds up carries into the next unit.
+  #[test]
+  fn test_format_duration_never_reads_a_unit_at_its_own_carry() {
+    assert_eq!(format_duration(Duration::from_micros(999_600)), "1.0 s");
+    assert_eq!(format_duration(Duration::from_millis(59_960)), "1 m 0 s");
+    assert_eq!(format_duration(Duration::from_millis(119_700)), "2 m 0 s");
+    assert_eq!(format_duration(Duration::from_millis(3_599_700)), "1 h 0 m");
+  }
+
+  #[test]
+  fn test_format_duration_drops_the_seconds_past_an_hour() {
+    assert_eq!(format_duration(Duration::from_secs(3600)), "1 h 0 m");
+    assert_eq!(format_duration(Duration::from_secs(9000)), "2 h 30 m");
+    assert_eq!(format_duration(Duration::from_secs(180_000)), "50 h 0 m");
+  }
+
+  #[test]
+  fn test_format_duration_rounds_a_half_up_and_never_overflows() {
+    assert_eq!(format_duration(Duration::from_micros(500)), "1 ms");
+    assert_eq!(format_duration(Duration::from_millis(1050)), "1.1 s");
+    assert!(format_duration(Duration::MAX).ends_with(" m"));
   }
 }
