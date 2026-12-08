@@ -221,3 +221,15 @@ pub(crate) fn marked_opened_chunk() -> XrfResult<Vec<u8>> {
 
   Ok(bytes)
 }
+
+/// A visual carrying both motion refs chunks, the current one (24) holding `refs` first, then the legacy one (19)
+/// holding `legacy`, its references joined as the SDK's legacy export stores them.
+pub(crate) fn with_both_refs(refs: &[&str], legacy: &str) -> XrfResult<Vec<u8>> {
+  let mut bytes: Vec<u8> = with_refs(refs)?;
+  let mut payload: Vec<u8> = legacy.as_bytes().to_vec();
+
+  payload.push(0);
+  bytes.extend(raw_chunk(OgfKinematicsChunk::CHUNK_ID_OLD, &payload));
+
+  Ok(bytes)
+}

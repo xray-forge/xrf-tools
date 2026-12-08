@@ -65,10 +65,7 @@ impl OgfSkeleton {
     Ok(Self {
       bones,
       ik_data,
-      kinematics: match ChunkReader::find_one_of_optional_by_id(
-        chunks,
-        &[OgfKinematicsChunk::CHUNK_ID, OgfKinematicsChunk::CHUNK_ID_OLD],
-      ) {
+      kinematics: match ChunkReader::find_one_of_optional_by_id(chunks, &OgfKinematicsChunk::CHUNK_IDS_BY_PRECEDENCE) {
         Some(mut it) => {
           let id: u32 = it.id;
 

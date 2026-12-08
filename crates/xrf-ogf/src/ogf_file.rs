@@ -163,10 +163,8 @@ impl OgfFile {
       reader.read_bytes_len(),
     );
 
-    let mut chunk: ChunkReader<D> = ChunkReader::find_one_of_required_by_id(
-      &chunks,
-      &[OgfKinematicsChunk::CHUNK_ID, OgfKinematicsChunk::CHUNK_ID_OLD],
-    )?;
+    let mut chunk: ChunkReader<D> =
+      ChunkReader::find_one_of_required_by_id(&chunks, &OgfKinematicsChunk::CHUNK_IDS_BY_PRECEDENCE)?;
 
     let chunk_id: u32 = chunk.id;
 

@@ -14,6 +14,10 @@ pub struct OgfKinematicsChunk {
 impl OgfKinematicsChunk {
   pub const CHUNK_ID: u32 = 24;
   pub const CHUNK_ID_OLD: u32 = 19;
+
+  /// Both ids in the order `CKinematicsAnimated::Load` looks for them: the legacy chunk first, so a visual carrying
+  /// both plays the legacy one's references.
+  pub const CHUNK_IDS_BY_PRECEDENCE: [u32; 2] = [Self::CHUNK_ID_OLD, Self::CHUNK_ID];
 }
 
 // Not `ChunkReadWrite`: the layout depends on which of the two ids the chunk was stored under, which a record read

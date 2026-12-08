@@ -4,6 +4,9 @@ use xrf_error::XrfResult;
 use crate::chunks::visual::ogf_description_chunk::OgfDescriptionChunk;
 use crate::chunks::visual::ogf_description_time_width::OgfDescriptionTimeWidth;
 use crate::chunks::visual::ogf_texture_chunk::OgfTextureChunk;
+use crate::ogf_file::OgfFile;
+use crate::ogf_skeleton::OgfSkeleton;
+use crate::tests::fixtures;
 
 /// A description laid out with times `width` bytes wide: the source file, then the convertor, creator and editor, each
 /// followed by its time.
@@ -87,6 +90,25 @@ fn keeps_the_bytes_a_texture_chunk_carries_past_its_two_names() -> XrfResult {
   texture.write(&mut writer)?;
 
   assert_eq!(writer.buffer, bytes);
+
+  Ok(())
+}
+
+#[test]
+fn reads_the_legacy_motion_refs_of_a_visual_carrying_both_chunks_as_the_engine_does() -> XrfResult {
+  // `CKinematicsAnimated::Load` finds `OGF_S_MOTION_REFS` (19) before `OGF_S_MOTION_REFS2` (24), wherever they stand.
+  let bytes: Vec<u8> = fixtures::with_both_refs(&["actors\\stalker_animation"], "actors\\legacy_animation")?;
+
+  assert_eq!(
+    OgfFile::read_motion_refs_from_bytes(bytes.clone())?,
+    vec![String::from("actors\\legacy_animation")]
+  );
+  assert_eq!(
+    OgfSkeleton::read_from_bytes(bytes)?
+      .kinematics
+      .map(|it| it.source_chunk_id),
+    Some(19)
+  );
 
   Ok(())
 }
