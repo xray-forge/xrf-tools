@@ -3,7 +3,7 @@ use std::io::BufReader;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::sync::Arc;
-use std::{panic, thread};
+use std::{hint, panic, thread};
 
 use crate::levels::log_levels::LogLevels;
 use crate::log_filter::LogFilter;
@@ -312,7 +312,13 @@ fn panics_with_the_logger_installed() {
 
   let joined = thread::Builder::new()
     .name(String::from("doomed"))
-    .spawn(|| panic!("the reason"))
+    .spawn(|| {
+      // A closure ending in the panic leaves its return address past its own end, which Windows names as whatever
+      // function the linker laid out next; a return after the panic keeps that address inside this closure.
+      if hint::black_box(true) {
+        panic!("the reason");
+      }
+    })
     .expect("spawned")
     .join();
 
