@@ -115,10 +115,19 @@ impl SkeletonMotionBank {
     names: impl Iterator<Item = &'a str>,
     introduced: impl Iterator<Item = &'a str>,
   ) -> XrfResult {
-    let mut counts: HashMap<String, usize> = HashMap::default();
+    // Only introduced names are counted, so every name is lowercased into one buffer rather than allocated as a key.
+    let introduced: Vec<&str> = introduced.collect();
+    let mut counts: HashMap<String, usize> = introduced.iter().map(|name| (name.to_ascii_lowercase(), 0)).collect();
+    let mut lowercased: String = String::new();
 
     for name in names {
-      *counts.entry(name.to_ascii_lowercase()).or_default() += 1;
+      lowercased.clear();
+      lowercased.push_str(name);
+      lowercased.make_ascii_lowercase();
+
+      if let Some(count) = counts.get_mut(lowercased.as_str()) {
+        *count += 1;
+      }
     }
 
     for name in introduced {
