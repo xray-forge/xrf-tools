@@ -622,7 +622,7 @@ export function mockArchivePpeDescription(overrides: Partial<ArchivePpeDescripti
     ],
     colorMap: {
       texture: mockArchiveReference({ name: "grad\\grad_psi" }),
-      influence: mockArchiveAnimationChannel("colour map influence", { keys: 1, firstSeconds: 0, lastSeconds: 0 }),
+      influence: mockArchiveAnimationChannel("color map influence", { keys: 1, firstSeconds: 0, lastSeconds: 0 }),
       isUsed: true,
     },
     ...overrides,

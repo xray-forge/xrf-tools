@@ -288,7 +288,7 @@ fn each_envelope_is_named_as_an_author_knows_its_channel() -> XrfResult {
     ["base color red", "base color green", "base color blue", "add color red"]
   );
   assert_eq!(names[9], "gray value");
-  assert_eq!(names.last(), Some(&"colour map influence"));
+  assert_eq!(names.last(), Some(&"color map influence"));
   assert_eq!(named[9].1, &effect.gray_value);
 
   let effect: PpeFile = PpeFile::read_from_bytes(new_effect_bytes(1))?;

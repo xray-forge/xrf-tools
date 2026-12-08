@@ -57,7 +57,7 @@ impl PpeParameter {
       Self::NoiseIntensity => "noise intensity",
       Self::NoiseGranularity => "noise granularity",
       Self::NoiseFps => "noise fps",
-      Self::ColorMapInfluence => "colour map influence",
+      Self::ColorMapInfluence => "color map influence",
     }
   }
 

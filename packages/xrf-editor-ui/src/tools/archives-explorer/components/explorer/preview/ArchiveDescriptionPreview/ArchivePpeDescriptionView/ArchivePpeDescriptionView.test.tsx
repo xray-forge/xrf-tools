@@ -58,7 +58,7 @@ describe("ArchivePpeDescriptionView", () => {
       mockArchivePpeDescription({
         colorMap: {
           texture: null,
-          influence: mockArchiveAnimationChannel("colour map influence", { keys: 0 }),
+          influence: mockArchiveAnimationChannel("color map influence", { keys: 0 }),
           isUsed: false,
         },
       })
@@ -102,7 +102,7 @@ describe("ArchivePpeDescriptionView", () => {
   it("lists the grading influence among the scalars, because that is what it is", () => {
     const { getByText } = renderView();
 
-    expect(getByText("colour map influence")).toBeTruthy();
+    expect(getByText("color map influence")).toBeTruthy();
     expect(getByText("1 key at 0.00 s")).toBeTruthy();
   });
 });
