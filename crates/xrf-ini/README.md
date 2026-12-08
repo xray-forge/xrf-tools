@@ -17,7 +17,7 @@ use xrf_ini::IniFile;
 fn main() -> xrf_error::XrfResult {
   let mut file = IniFile::read_from_str("[window]\nwidth = 800\n")?;
 
-  assert_eq!(file.section_required("window")?.get_parsed::<u32>("width")?, 800);
+  assert_eq!(file.get_section_required("window")?.get_parsed::<u32>("width")?, 800);
 
   file.section_mut("window").set("height", "600");
 
@@ -27,7 +27,7 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-`sections()` and `fields()` read a file and a section in order. They change only through `section_mut`,
+`get_sections()` and `get_fields()` read a file and a section in order. They change only through `section_mut`,
 `insert_section`, `set` and `remove`, which never add a second section of one name or a second field of one key.
 
 ## Formats
@@ -52,7 +52,7 @@ saves its scenes and text parts this way. A file `save_as` wrote reads as the en
   blank lines straight after the key's line, keeps one of several blank lines in a row, and cuts the key's line at a
   `;`, its closing quote being on a later line.
 - A key set twice in a section keeps its last value, which other tools' scenes need (bardak's converter writes a glow's
-  `flags` twice). Each dropped value is listed in `IniFile::overridden()` and left out of a write.
+  `flags` twice). Each dropped value is listed in `IniFile::get_overridden()` and left out of a write.
 
 A file edited by hand can hold things `save_as` never writes. There `xrf-ini` keeps the file as it is rather than
 reading it the engine's way:

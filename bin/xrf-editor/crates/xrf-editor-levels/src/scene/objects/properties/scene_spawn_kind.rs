@@ -82,7 +82,7 @@ impl From<&EditableSpawnPointKind> for SceneSpawnKind {
         section: section.clone(),
         flags: *flags,
         data: data
-          .fields()
+          .get_fields()
           .iter()
           .map(|field| SceneSpawnField {
             key: field.key.clone(),

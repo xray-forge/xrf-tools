@@ -109,7 +109,7 @@ impl EditableToolObject for EditableWayObject {
     if version != Self::VERSION || custom.name.is_empty() {
       return Err(XrfError::invalid(format!(
         "Way [{}] is of version {version} named '{}', not a named way of version {}",
-        section.name,
+        section.get_name(),
         custom.name,
         Self::VERSION
       )));
@@ -128,7 +128,7 @@ impl EditableToolObject for EditableWayObject {
       })
       .collect::<XrfResult<Vec<EditableWayPoint>>>()?;
     let mut keys: Vec<&str> = section
-      .fields()
+      .get_fields()
       .iter()
       .map(|field| field.key.as_str())
       .filter(|key| key.starts_with(Self::LINK_PREFIX))
@@ -137,7 +137,7 @@ impl EditableToolObject for EditableWayObject {
     keys.sort_unstable();
 
     for key in keys {
-      let link_error = || XrfError::invalid(format!("Way [{}] link {key} is malformed", section.name));
+      let link_error = || XrfError::invalid(format!("Way [{}] link {key} is malformed", section.get_name()));
       let (point, _) = Self::parse_link_key(key).ok_or_else(link_error)?;
       let target: Vector2d = EditableLevelValue::read_vector2(section, key)?;
       let to: usize = usize::try_from(target.x.floor() as i64).map_err(|_| link_error())?;

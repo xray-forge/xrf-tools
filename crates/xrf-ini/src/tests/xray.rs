@@ -143,6 +143,7 @@ fn refuses_to_write_what_would_not_read_back_as_itself() {
   let mut sections: IniFile = IniFile::default();
 
   sections.section_mut("a").set("key", "1");
+  // No method adds a name twice, so the write's own guard is reached only past them.
   sections.sections.push(IniSection::new("a"));
 
   let mut keys: IniFile = IniFile::default();

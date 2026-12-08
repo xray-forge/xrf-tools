@@ -44,7 +44,7 @@ impl EditableToolObject for EditableGlowObject {
     if version != Self::VERSION {
       return Err(XrfError::invalid(format!(
         "Glow [{}] is of version {version}, not {}",
-        section.name,
+        section.get_name(),
         Self::VERSION
       )));
     }

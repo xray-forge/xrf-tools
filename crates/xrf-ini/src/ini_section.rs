@@ -7,7 +7,8 @@ use crate::ini_field::IniField;
 /// One `[name]` section and its fields, in the order they were read or added, each key once.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct IniSection {
-  pub name: String,
+  /// Fixed at creation, since an [`IniFile`](crate::IniFile) finds its sections by name.
+  pub(crate) name: String,
   /// Changed only through [`Self::set`] and [`Self::remove`], which keep each key once.
   pub(crate) fields: Vec<IniField>,
 }
@@ -20,7 +21,11 @@ impl IniSection {
     }
   }
 
-  pub fn fields(&self) -> &[IniField] {
+  pub fn get_name(&self) -> &str {
+    &self.name
+  }
+
+  pub fn get_fields(&self) -> &[IniField] {
     &self.fields
   }
 

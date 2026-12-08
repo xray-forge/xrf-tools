@@ -49,8 +49,8 @@ impl EditablePartObject<'_> {
 
   /// A section named after the object, such as `spawndata` for `[object_N_spawndata]`.
   pub fn get_child(&self, suffix: &str) -> Option<&IniSection> {
-    let name: String = format!("{}_{suffix}", self.section.name);
+    let name: String = format!("{}_{suffix}", self.section.get_name());
 
-    self.children.iter().find(|child| child.name == name).copied()
+    self.children.iter().find(|child| child.get_name() == name).copied()
   }
 }

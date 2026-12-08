@@ -232,14 +232,14 @@ impl SceneToolKind {
         file,
         format!(
           "Object [{}] is of class {class}, not tool '{}''s {class_id}",
-          object.section.name,
+          object.section.get_name(),
           self.get_name()
         ),
       )),
       Err(error) => Some(self.report(
         SceneFindingKind::Unreadable,
         file,
-        format!("Object [{}] names no class: {error}", object.section.name),
+        format!("Object [{}] names no class: {error}", object.section.get_name()),
       )),
     })
   }

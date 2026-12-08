@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use xrf_collections::HashSet;
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 
@@ -16,23 +16,26 @@ use crate::ini_section::IniSection;
 /// as [`IniFormat::XRAY_SAVE_AS`] for a file the engine or the SDK saved.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct IniFile {
-  /// Added to only through [`Self::section_mut`] and [`Self::insert_section`], which never add a name twice.
+  /// Added to only through [`Self::push_section`], which [`Self::section_mut`], [`Self::insert_section`] and a read
+  /// call only for a name the file does not hold.
   pub(crate) sections: Vec<IniSection>,
+  /// Each section's position by name, so finding one costs the same in a part of tens of thousands of objects.
+  pub(crate) positions: HashMap<String, usize>,
   pub(crate) overridden: Vec<IniOverride>,
 }
 
 impl IniFile {
-  pub fn sections(&self) -> &[IniSection] {
+  pub fn get_sections(&self) -> &[IniSection] {
     &self.sections
   }
 
   /// Values a read dropped for a later line of the same key.
-  pub fn overridden(&self) -> &[IniOverride] {
+  pub fn get_overridden(&self) -> &[IniOverride] {
     &self.overridden
   }
 
-  pub fn section(&self, name: &str) -> Option<&IniSection> {
-    self.sections.iter().find(|section| section.name == name)
+  pub fn get_section(&self, name: &str) -> Option<&IniSection> {
+    self.sections.get(*self.positions.get(name)?)
   }
 
   /// A section the file must hold.
@@ -40,21 +43,17 @@ impl IniFile {
   /// # Errors
   ///
   /// Returns an error naming the section when it is missing.
-  pub fn section_required(&self, name: &str) -> XrfResult<&IniSection> {
+  pub fn get_section_required(&self, name: &str) -> XrfResult<&IniSection> {
     self
-      .section(name)
+      .get_section(name)
       .ok_or_else(|| XrfError::invalid(format!("File has no section [{name}]")))
   }
 
   /// The section of that name, added after the others when the file has none.
   pub fn section_mut(&mut self, name: &str) -> &mut IniSection {
-    let index: usize = match self.sections.iter().position(|section| section.name == name) {
-      Some(index) => index,
-      None => {
-        self.sections.push(IniSection::new(name));
-
-        self.sections.len() - 1
-      }
+    let index: usize = match self.positions.get(name) {
+      Some(index) => *index,
+      None => self.push_section(IniSection::new(name)),
     };
 
     &mut self.sections[index]
@@ -63,18 +62,28 @@ impl IniFile {
   /// Puts `section` in place of the one of its name, or after the others when the file has none; returns the one it
   /// replaced.
   pub fn insert_section(&mut self, section: IniSection) -> Option<IniSection> {
-    match self.sections.iter_mut().find(|existing| existing.name == section.name) {
-      Some(existing) => Some(std::mem::replace(existing, section)),
+    match self.positions.get(&section.name) {
+      Some(index) => Some(std::mem::replace(&mut self.sections[*index], section)),
       None => {
-        self.sections.push(section);
+        self.push_section(section);
 
         None
       }
     }
   }
 
+  /// Adds a section of a name the file does not hold yet after the others, and returns its position.
+  fn push_section(&mut self, section: IniSection) -> usize {
+    let index: usize = self.sections.len();
+
+    self.positions.insert(section.name.clone(), index);
+    self.sections.push(section);
+
+    index
+  }
+
   pub fn get(&self, section: &str, key: &str) -> Option<&str> {
-    self.section(section)?.get(key)
+    self.get_section(section)?.get(key)
   }
 
   /// # Errors
@@ -131,7 +140,6 @@ impl IniFile {
   /// (LTX parents included), a field with no key, a refused repeated key, a repeated section, or an unclosed quote.
   pub fn read_from_str_as(text: &str, format: &IniFormat) -> XrfResult<Self> {
     let mut file: Self = Self::default();
-    let mut names: HashSet<String> = HashSet::new();
     let mut lines = text
       .split('\n')
       .map(|line| line.strip_suffix('\r').unwrap_or(line))
@@ -158,11 +166,11 @@ impl IniFile {
           ));
         }
 
-        if !names.insert(name.to_owned()) {
+        if file.positions.contains_key(name) {
           return Err(Self::line_error(number, &format!("section [{name}] is declared twice")));
         }
 
-        file.sections.push(IniSection::new(name));
+        file.push_section(IniSection::new(name));
 
         continue;
       }

@@ -40,14 +40,14 @@ impl EditableSectorObject {
       .map_err(|error| {
         XrfError::invalid(format!(
           "[{}] sector_color '{value}' is not four bytes: {error}",
-          section.name
+          section.get_name()
         ))
       })?;
 
     channels.try_into().map_err(|channels: Vec<u8>| {
       XrfError::invalid(format!(
         "[{}] sector_color '{value}' holds {} channels, not four",
-        section.name,
+        section.get_name(),
         channels.len()
       ))
     })
@@ -71,7 +71,7 @@ impl EditableToolObject for EditableSectorObject {
       return Err(XrfError::invalid(format!(
         "Sector [{}] is of version {version} with {count} items, where the editor loads version {} or later with \
          one or more",
-        section.name,
+        section.get_name(),
         Self::MIN_VERSION
       )));
     }

@@ -65,7 +65,7 @@ impl EditableToolObject for EditableSoundSourceObject {
     if version != Self::VERSION || kind != Self::STATIC_TYPE {
       return Err(XrfError::invalid(format!(
         "Sound source [{}] is of version {version} and type {kind}, not {} and {}",
-        section.name,
+        section.get_name(),
         Self::VERSION,
         Self::STATIC_TYPE
       )));

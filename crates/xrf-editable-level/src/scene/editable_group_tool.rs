@@ -76,16 +76,17 @@ impl EditableGroupTool {
   /// `group`'s members, `[<group>_ingroup_<i>]` for `i` in `0..ingroup_count`, as `EScene::ReadObjectsLTX` loads them.
   fn get_members<'a>(group: &EditablePartObject<'a>) -> XrfResult<Vec<EditablePartObject<'a>>> {
     let count: usize = group.section.get_parsed(Self::MEMBER_COUNT_KEY)?;
-    let prefix: String = format!("{}{}", group.section.name, Self::MEMBER_INFIX);
+    let prefix: String = format!("{}{}", group.section.get_name(), Self::MEMBER_INFIX);
 
     if let Some(stale) = group
       .children
       .iter()
-      .find(|section| Self::get_member_index(&prefix, &section.name).is_some_and(|index| index >= count))
+      .find(|section| Self::get_member_index(&prefix, section.get_name()).is_some_and(|index| index >= count))
     {
       return Err(XrfError::invalid(format!(
         "Group [{}] counts {count} members but holds [{}] past them, which the editor leaves out",
-        group.section.name, stale.name
+        group.section.get_name(),
+        stale.get_name()
       )));
     }
 
@@ -93,7 +94,7 @@ impl EditableGroupTool {
     if count > group.children.len() {
       return Err(XrfError::invalid(format!(
         "Group [{}] counts {count} members but holds only {} sections after it",
-        group.section.name,
+        group.section.get_name(),
         group.children.len()
       )));
     }
@@ -104,19 +105,19 @@ impl EditableGroupTool {
         let section = group
           .children
           .iter()
-          .find(|section| section.name == name)
+          .find(|section| section.get_name() == name)
           .copied()
           .ok_or_else(|| {
             XrfError::invalid(format!(
               "Group [{}] counts {count} members but has no [{name}]",
-              group.section.name
+              group.section.get_name()
             ))
           })?;
 
         Ok(EditablePartObject {
           index,
           section,
-          children: Self::get_member_children(&group.children, &section.name),
+          children: Self::get_member_children(&group.children, section.get_name()),
         })
       })
       .collect()
@@ -152,7 +153,7 @@ impl EditableGroupTool {
       .iter()
       .filter(|section| {
         section
-          .name
+          .get_name()
           .strip_prefix(member)
           .is_some_and(|rest| rest.starts_with('_'))
       })

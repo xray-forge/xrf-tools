@@ -64,7 +64,7 @@ fn write_text(packet: &SpawnPacket<AlifeObjectSpaceRestrictor>) -> XrfResult<Str
 
 fn read_text(text: &str) -> XrfResult<SpawnPacket<AlifeObjectSpaceRestrictor>> {
   let ini: IniFile = IniFile::read_from_str_as(text, &IniFormat::XRAY_SAVE_AS)?;
-  let section: &IniSection = ini.section_required(SECTION)?;
+  let section: &IniSection = ini.get_section_required(SECTION)?;
   let mut fields: LevelSpawnDataFields<'_> = LevelSpawnDataFields::new(section);
   let packet: SpawnPacket<AlifeObjectSpaceRestrictor> =
     SpawnPacket::read_fields(&mut ChunkFieldReplay::new(&mut fields))?;
@@ -201,7 +201,7 @@ fn refuses_the_visual_of_a_packet_that_does_not_read() -> XrfResult {
   let mut data: IniSection = write_entity(&breakable("dynamics\\box\\box_wood_01"))?;
 
   data.set(
-    LevelSpawnDataFields::format_key(data.fields().len() + 1),
+    LevelSpawnDataFields::format_key(data.get_fields().len() + 1),
     LevelSpawnDataFields::format_value(&ChunkField::U8(0)),
   );
 

@@ -63,12 +63,12 @@ fn a_plain_read_keeps_an_open_quote_to_its_line() -> XrfResult {
 #[test]
 fn parses_a_field_whole() -> XrfResult {
   let file: IniFile = IniFile::read_from_str("[a]\nn = 42\nf = 4x\n")?;
-  let section: &IniSection = file.section_required("a")?;
+  let section: &IniSection = file.get_section_required("a")?;
 
   assert_eq!(section.get_parsed::<u32>("n")?, 42);
   assert!(section.get_parsed::<u32>("f").is_err());
   assert!(section.get_parsed::<u32>("missing").is_err());
-  assert!(file.section_required("missing").is_err());
+  assert!(file.get_section_required("missing").is_err());
 
   Ok(())
 }
@@ -96,8 +96,8 @@ fn inserting_a_section_replaces_the_one_of_its_name_in_place() -> XrfResult {
 
   assert_eq!(replaced.and_then(|it| it.get("x").map(String::from)), Some("1".into()));
   assert_eq!(file.insert_section(IniSection::new("c")), None);
-  assert_eq!(file.sections().len(), 3);
-  assert_eq!(file.section_required("a")?.fields(), [IniField::new("z", "4")]);
+  assert_eq!(file.get_sections().len(), 3);
+  assert_eq!(file.get_section_required("a")?.get_fields(), [IniField::new("z", "4")]);
   assert_eq!(file.write_to_string()?, "[a]\nz = 4\n[b]\ny = 2\n[c]\n");
 
   Ok(())

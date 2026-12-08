@@ -40,7 +40,7 @@ impl EditableToolObject for EditableSceneObject {
     if reference.is_empty() {
       return Err(XrfError::invalid(format!(
         "Scene object [{}] references no library object",
-        section.name
+        section.get_name()
       )));
     }
 

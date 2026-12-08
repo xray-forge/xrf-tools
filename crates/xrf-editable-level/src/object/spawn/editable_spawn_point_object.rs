@@ -66,7 +66,7 @@ impl EditableSpawnPointObject {
         if version == Self::OLDEST_VERSION {
           return Err(XrfError::unsupported(format!(
             "Respawn point [{}] keeps its game type in version {version}'s single mode, which is not read",
-            section.name
+            section.get_name()
           )));
         }
 
@@ -100,7 +100,7 @@ impl EditableSpawnPointObject {
         let mut data: IniSection = object
           .get_child("spawndata")
           .cloned()
-          .ok_or_else(|| XrfError::invalid(format!("Spawn point [{}] has no spawn data", section.name)))?;
+          .ok_or_else(|| XrfError::invalid(format!("Spawn point [{}] has no spawn data", section.get_name())))?;
         let entity: String = data.get_required(Self::ENTITY_SECTION)?.to_owned();
         // `LoadLTX` keeps a new entity's flags where an older scene saved none.
         let flags: u8 = if data.get(Self::ENTITY_FLAGS).is_some() {
@@ -120,7 +120,7 @@ impl EditableSpawnPointObject {
       }
       kind => Err(XrfError::invalid(format!(
         "Spawn point [{}] is of type {kind}, which the editor does not know",
-        section.name
+        section.get_name()
       ))),
     }
   }
@@ -139,7 +139,7 @@ impl EditableSpawnPointObject {
         let attached: &IniSection = object.get_child(&format!("{}_0", Self::ATTACHED)).ok_or_else(|| {
           XrfError::invalid(format!(
             "Spawn point [{}] counts an attachment it does not hold",
-            section.name
+            section.get_name()
           ))
         })?;
         let class_id: i32 = attached.get_parsed::<i32>("clsid")?;
@@ -147,7 +147,7 @@ impl EditableSpawnPointObject {
         if class_id != EditableShapeObject::CLASS_ID {
           return Err(XrfError::invalid(format!(
             "Spawn point [{}] holds an attachment of class {class_id}, not a shape",
-            section.name
+            section.get_name()
           )));
         }
 
@@ -155,7 +155,7 @@ impl EditableSpawnPointObject {
       }
       count => Err(XrfError::invalid(format!(
         "Spawn point [{}] counts {count} attachments, where the editor keeps one",
-        section.name
+        section.get_name()
       ))),
     }
   }
@@ -177,7 +177,7 @@ impl EditableToolObject for EditableSpawnPointObject {
     if version < Self::OLDEST_VERSION {
       return Err(XrfError::invalid(format!(
         "Spawn point [{}] is of version {version}, older than the editor reads",
-        section.name
+        section.get_name()
       )));
     }
 
@@ -206,7 +206,7 @@ impl EditableToolObject for EditableSpawnPointObject {
     {
       let spawn_data: &mut IniSection = ini.section_mut(&format!("{section}_spawndata"));
 
-      for field in data.fields() {
+      for field in data.get_fields() {
         spawn_data.set(field.key.clone(), field.value.clone());
       }
 

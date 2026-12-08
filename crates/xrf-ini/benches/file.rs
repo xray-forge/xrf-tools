@@ -46,7 +46,7 @@ fn bench_part(criterion: &mut Criterion) {
   let read: IniFile = IniFile::read_from_bytes_as(&bytes, &format).expect("reads");
 
   assert_eq!(read.write_to_bytes_as(&format).expect("writes back"), bytes);
-  assert_eq!(read.sections().len(), OBJECTS + 2);
+  assert_eq!(read.get_sections().len(), OBJECTS + 2);
 
   group.throughput(Throughput::Bytes(bytes.len() as u64));
   group.bench_function("read_from_bytes_as", |bencher| {
@@ -65,7 +65,7 @@ fn bench_part(criterion: &mut Criterion) {
   group.bench_function("section/last", |bencher| {
     let name: String = format!("object_{}", OBJECTS - 1);
 
-    bencher.iter(|| black_box(black_box(&read).section(black_box(&name))));
+    bencher.iter(|| black_box(black_box(&read).get_section(black_box(&name))));
   });
   group.bench_function("section_mut/new", |bencher| {
     bencher.iter_batched(

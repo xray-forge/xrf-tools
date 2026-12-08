@@ -58,7 +58,7 @@ impl EditableToolObject for EditableSoundEnvironmentObject {
     if version != Self::VERSION {
       return Err(XrfError::invalid(format!(
         "Sound environment [{}] is of version {version}, not {}",
-        section.name,
+        section.get_name(),
         Self::VERSION
       )));
     }

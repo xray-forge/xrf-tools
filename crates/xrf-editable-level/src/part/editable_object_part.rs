@@ -47,11 +47,11 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
   fn read_tool_data(part: &EditableTextPart) -> IniFile {
     let mut tool: IniFile = IniFile::default();
 
-    for section in part.ini.sections() {
-      match section.name.as_str() {
+    for section in part.ini.get_sections() {
+      match section.get_name() {
         EditableLevelGuid::SECTION | EditablePartModification::SECTION => {}
         EditablePartHeader::SECTION => {
-          for field in section.fields().iter().filter(|field| {
+          for field in section.get_fields().iter().filter(|field| {
             ![
               T::TOOL_VERSION_KEY,
               EditablePartHeader::OBJECTS_COUNT_KEY,
@@ -103,7 +103,7 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
         if class_id != T::CLASS_ID {
           return Err(XrfError::invalid(format!(
             "Object [{}] is of class {class_id}, not the tool's {}",
-            object.section.name,
+            object.section.get_name(),
             T::CLASS_ID
           )));
         }
@@ -116,7 +116,7 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
       guid: part.get_guid()?,
       flags: header.flags,
       modification: EditablePartModification::read_from_section(
-        part.ini.section_required(EditablePartModification::SECTION)?,
+        part.ini.get_section_required(EditablePartModification::SECTION)?,
       )?,
       objects,
       tool_data: Self::read_tool_data(part),
@@ -142,10 +142,10 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
       .modification
       .write_to_section(ini.section_mut(EditablePartModification::SECTION));
 
-    for section in self.tool_data.sections() {
-      let written: &mut IniSection = ini.section_mut(&section.name);
+    for section in self.tool_data.get_sections() {
+      let written: &mut IniSection = ini.section_mut(section.get_name());
 
-      for field in section.fields() {
+      for field in section.get_fields() {
         written.set(field.key.clone(), field.value.clone());
       }
     }

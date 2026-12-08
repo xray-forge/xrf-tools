@@ -103,9 +103,9 @@ impl EditableLightObject {
   /// Returns an error for a control whose index is not a number.
   pub fn read_controls(tool_data: &IniFile) -> XrfResult<HashMap<u32, String>> {
     tool_data
-      .section(Self::CONTROLS_SECTION)
+      .get_section(Self::CONTROLS_SECTION)
       .into_iter()
-      .flat_map(IniSection::fields)
+      .flat_map(IniSection::get_fields)
       .map(|field| {
         let index: u32 = field.value.trim().parse::<u32>().map_err(|error| {
           XrfError::invalid(format!(
@@ -126,7 +126,7 @@ impl EditableLightObject {
   /// Returns an error for a direction that is not two floats.
   pub fn read_sun_direction(tool_data: &IniFile) -> XrfResult<Option<Vector2d>> {
     tool_data
-      .section(Self::MAIN_SECTION)
+      .get_section(Self::MAIN_SECTION)
       .filter(|section| section.get(Self::SUN_DIRECTION_KEY).is_some())
       .map(|section| EditableLevelValue::read_vector2(section, Self::SUN_DIRECTION_KEY))
       .transpose()
@@ -163,14 +163,14 @@ impl EditableLightObject {
       .map_err(|error| {
         XrfError::invalid(format!(
           "[{}] color '{value}' is not four floats: {error}",
-          section.name
+          section.get_name()
         ))
       })?;
 
     channels.try_into().map_err(|channels: Vec<f32>| {
       XrfError::invalid(format!(
         "[{}] color '{value}' holds {} floats, not four",
-        section.name,
+        section.get_name(),
         channels.len()
       ))
     })
@@ -191,7 +191,7 @@ impl EditableToolObject for EditableLightObject {
     if version != Self::VERSION {
       return Err(XrfError::invalid(format!(
         "Light [{}] is of version {version}, not {}",
-        section.name,
+        section.get_name(),
         Self::VERSION
       )));
     }

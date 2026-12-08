@@ -98,7 +98,7 @@ impl<'a> LevelSpawnDataFields<'a> {
     if self.section.get(&key).is_some() {
       return Err(XrfError::invalid(format!(
         "Spawn data [{}] holds field {key} past the packet's last",
-        self.section.name
+        self.section.get_name()
       )));
     }
 

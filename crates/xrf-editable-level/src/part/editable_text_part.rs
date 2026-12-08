@@ -42,7 +42,7 @@ impl EditableTextPart {
   ///
   /// Returns an error when the `[guid]` section is missing or malformed.
   pub fn get_guid(&self) -> XrfResult<EditableLevelGuid> {
-    EditableLevelGuid::read_from_section(self.ini.section_required(EditableLevelGuid::SECTION)?)
+    EditableLevelGuid::read_from_section(self.ini.get_section_required(EditableLevelGuid::SECTION)?)
   }
 
   pub fn set_guid(&mut self, guid: &EditableLevelGuid) {
@@ -58,7 +58,7 @@ impl EditableTextPart {
   pub fn get_header(&self, version_key: &str) -> XrfResult<Option<EditablePartHeader>> {
     self
       .ini
-      .section(EditablePartHeader::SECTION)
+      .get_section(EditablePartHeader::SECTION)
       .map(|section| EditablePartHeader::read_from_section(section, version_key))
       .transpose()
   }
@@ -70,25 +70,25 @@ impl EditableTextPart {
   ///
   /// Returns an error when `[main]`'s count is malformed or an object it counts has no section.
   pub fn get_objects(&self) -> XrfResult<Vec<EditablePartObject<'_>>> {
-    let Some(main) = self.ini.section(EditablePartHeader::SECTION) else {
+    let Some(main) = self.ini.get_section(EditablePartHeader::SECTION) else {
       return Ok(Vec::new());
     };
     let count: usize = main.get_parsed::<u32>(EditablePartHeader::OBJECTS_COUNT_KEY)? as usize;
 
     // Every counted object needs a section of its own, so a count past the file's sections is refused before it sizes
     // anything.
-    if count > self.ini.sections().len() {
+    if count > self.ini.get_sections().len() {
       return Err(XrfError::invalid(format!(
         "Part counts {count} objects but holds only {} sections",
-        self.ini.sections().len()
+        self.ini.get_sections().len()
       )));
     }
 
     let mut sections: Vec<Option<&IniSection>> = vec![None; count];
     let mut children: Vec<Vec<&IniSection>> = vec![Vec::new(); count];
 
-    for section in self.ini.sections() {
-      let Some(rest) = section.name.strip_prefix(EditablePartObject::SECTION_PREFIX) else {
+    for section in self.ini.get_sections() {
+      let Some(rest) = section.get_name().strip_prefix(EditablePartObject::SECTION_PREFIX) else {
         continue;
       };
       let digits: &str = rest.split('_').next().unwrap_or_default();

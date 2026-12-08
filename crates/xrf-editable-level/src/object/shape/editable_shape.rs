@@ -86,7 +86,7 @@ impl EditableShape {
           })),
           kind => Err(XrfError::invalid(format!(
             "Shape [{}] element {index} is of type {kind}, neither a sphere nor a box",
-            section.name
+            section.get_name()
           ))),
         },
       )

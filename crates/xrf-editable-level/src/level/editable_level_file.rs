@@ -111,14 +111,14 @@ impl EditableLevelFile {
   ///
   /// Returns an error when `[version] value` is missing or not an unsigned integer.
   pub fn get_version(&self) -> XrfResult<u32> {
-    self.ini.section_required("version")?.get_parsed::<u32>("value")
+    self.ini.get_section_required("version")?.get_parsed::<u32>("value")
   }
 
   /// # Errors
   ///
   /// Returns an error when the `[guid]` section is missing or malformed.
   pub fn get_guid(&self) -> XrfResult<EditableLevelGuid> {
-    EditableLevelGuid::read_from_section(self.ini.section_required(EditableLevelGuid::SECTION)?)
+    EditableLevelGuid::read_from_section(self.ini.get_section_required(EditableLevelGuid::SECTION)?)
   }
 
   pub fn set_guid(&mut self, guid: &EditableLevelGuid) {
@@ -129,7 +129,7 @@ impl EditableLevelFile {
   ///
   /// Returns an error when `[level_options]` is missing or a field of it is missing or malformed.
   pub fn get_level_options(&self) -> XrfResult<EditableLevelOptions> {
-    EditableLevelOptions::read_from_section(self.ini.section_required(EditableLevelOptions::SECTION)?)
+    EditableLevelOptions::read_from_section(self.ini.get_section_required(EditableLevelOptions::SECTION)?)
   }
 
   pub fn set_level_options(&mut self, options: &EditableLevelOptions) {
@@ -140,7 +140,7 @@ impl EditableLevelFile {
   ///
   /// Returns an error when `[build_params]` is missing or a field of it is missing or malformed.
   pub fn get_build_params(&self) -> XrfResult<EditableBuildParams> {
-    EditableBuildParams::read_from_section(self.ini.section_required(EditableBuildParams::SECTION)?)
+    EditableBuildParams::read_from_section(self.ini.get_section_required(EditableBuildParams::SECTION)?)
   }
 
   pub fn set_build_params(&mut self, params: &EditableBuildParams) {
@@ -153,6 +153,6 @@ impl EditableLevelFile {
   ///
   /// Returns an error when `[camera]` is missing, or its `pos` or `hpb` is not three floats.
   pub fn get_camera(&self) -> XrfResult<EditableLevelCamera> {
-    EditableLevelCamera::read_from_section(self.ini.section_required(EditableLevelCamera::SECTION)?)
+    EditableLevelCamera::read_from_section(self.ini.get_section_required(EditableLevelCamera::SECTION)?)
   }
 }

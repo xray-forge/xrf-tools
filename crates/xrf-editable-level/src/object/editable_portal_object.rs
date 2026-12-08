@@ -45,7 +45,7 @@ impl EditableToolObject for EditablePortalObject {
     if version != Self::VERSION {
       return Err(XrfError::invalid(format!(
         "Portal [{}] is of version {version}, not {}",
-        section.name,
+        section.get_name(),
         Self::VERSION
       )));
     }
@@ -55,7 +55,7 @@ impl EditableToolObject for EditablePortalObject {
     if count < Self::MIN_VERTICES {
       return Err(XrfError::invalid(format!(
         "Portal [{}] has {count} corners, fewer than {}",
-        section.name,
+        section.get_name(),
         Self::MIN_VERTICES
       )));
     }
