@@ -21,21 +21,19 @@ impl<T: ChunkDataSource> ChunkReader<T> {
       .ok_or_else(|| XrfError::new_not_found_error(format!("Chunk with ID {id} was not found")))
   }
 
-  /// The chunk storing the first of `ids` any sibling stores, with the id that matched, or `None` when none does.
+  /// The chunk storing the first of `ids` any sibling stores, its `id` the one that matched, or `None` when none does.
   ///
   /// `ids` is a preference order: an earlier id wins even when a sibling storing a later one comes first.
-  pub fn find_one_of_optional_by_id(chunks: &[Self], ids: &[u32]) -> Option<(u32, Self)> {
-    ids
-      .iter()
-      .find_map(|&id| Self::find_optional_by_id(chunks, id).map(|chunk| (id, chunk)))
+  pub fn find_one_of_optional_by_id(chunks: &[Self], ids: &[u32]) -> Option<Self> {
+    ids.iter().find_map(|&id| Self::find_optional_by_id(chunks, id))
   }
 
-  /// The chunk storing the first of `ids` any sibling stores, with the id that matched.
+  /// The chunk storing the first of `ids` any sibling stores, its `id` the one that matched.
   ///
   /// # Errors
   ///
   /// Returns a not-found error when no sibling stores any of them.
-  pub fn find_one_of_required_by_id(chunks: &[Self], ids: &[u32]) -> XrfResult<(u32, Self)> {
+  pub fn find_one_of_required_by_id(chunks: &[Self], ids: &[u32]) -> XrfResult<Self> {
     Self::find_one_of_optional_by_id(chunks, ids).ok_or_else(|| {
       XrfError::new_not_found_error(format!(
         "Chunk with one of IDs {} was not found",
@@ -80,9 +78,10 @@ mod tests {
 
   #[test]
   fn prefers_an_earlier_id_over_an_earlier_sibling() -> XrfResult {
-    let (id, mut found) = ChunkReader::find_one_of_required_by_id(&siblings()?, &[4, 5, 3])?;
+    let mut found: ChunkReader<InMemoryChunkDataSource> =
+      ChunkReader::find_one_of_required_by_id(&siblings()?, &[4, 5, 3])?;
 
-    assert_eq!(id, 5, "4 is stored by no sibling, and 5 is preferred over 3");
+    assert_eq!(found.id, 5, "4 is stored by no sibling, and 5 is preferred over 3");
     assert_eq!(found.read_remaining()?, [1]);
     assert!(ChunkReader::find_one_of_optional_by_id(&siblings()?, &[1, 2]).is_none());
     assert_eq!(

@@ -8,7 +8,7 @@ use fileslice::FileSlice;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::iterator::chunk_iterator::ChunkIterator;
-use crate::reader::chunk_trailing::ChunkTrailing;
+use crate::reader::chunk_children::ChunkChildren;
 use crate::source::chunk_data_source::ChunkDataSource;
 use crate::source::chunk_memory_source::InMemoryChunkDataSource;
 
@@ -185,7 +185,7 @@ impl<T: ChunkDataSource> ChunkReader<T> {
   }
 
   /// Returns all children without changing this reader's cursor.
-  pub fn get_children_cloned(&self) -> XrfResult<Vec<Self>> {
+  pub fn list_children(&self) -> XrfResult<Vec<Self>> {
     ChunkIterator::from_start(&mut self.clone())?.collect()
   }
 
@@ -201,69 +201,24 @@ impl<T: ChunkDataSource> ChunkReader<T> {
 
   /// Returns all children and advances this reader through the child sequence.
   pub fn read_children(&mut self) -> XrfResult<Vec<Self>> {
-    let (chunks, trailing) = self.read_children_with_trailing()?;
+    let children: ChunkChildren<T> = self.read_children_with_trailing()?;
 
-    match trailing {
+    match children.trailing {
       Some(trailing) => Err(trailing.error),
-      None => Ok(chunks),
+      None => Ok(children.chunks),
     }
   }
 
   /// Returns all children, and on the first malformed header the bytes from the last good boundary rather than an
   /// error.
-  pub fn read_children_with_trailing(&mut self) -> XrfResult<(Vec<Self>, Option<ChunkTrailing<T>>)> {
-    self.read_children_with_trailing_from(false)
+  pub fn read_children_with_trailing(&mut self) -> XrfResult<ChunkChildren<T>> {
+    ChunkIterator::from_start(self)?.collect_with_trailing()
   }
 
   /// [`Self::read_children_with_trailing`], handing over a compressed chunk as the bytes it is stored as, which
   /// [`Self::read_children_including_compressed`] explains.
-  pub fn read_children_with_trailing_including_compressed(
-    &mut self,
-  ) -> XrfResult<(Vec<Self>, Option<ChunkTrailing<T>>)> {
-    self.read_children_with_trailing_from(true)
-  }
-
-  fn read_children_with_trailing_from(
-    &mut self,
-    is_compression_accepted: bool,
-  ) -> XrfResult<(Vec<Self>, Option<ChunkTrailing<T>>)> {
-    let total: u64 = self.data.end_pos().saturating_sub(self.data.start_pos());
-    let mut chunks: Vec<Self> = Vec::new();
-    let mut consumed: u64 = 0;
-    let mut failure: Option<XrfError> = None;
-    let iterator: ChunkIterator<'_, T> = match is_compression_accepted {
-      true => ChunkIterator::from_start_including_compressed(self)?,
-      false => ChunkIterator::from_start(self)?,
-    };
-
-    for chunk in iterator {
-      match chunk {
-        Ok(chunk) => {
-          consumed = chunk.position.saturating_add(chunk.size);
-          chunks.push(chunk);
-        }
-        Err(error) => {
-          failure = Some(error);
-          break;
-        }
-      }
-    }
-
-    let Some(error) = failure else {
-      return Ok((chunks, None));
-    };
-
-    self.data.set_seek(SeekFrom::Start(consumed))?;
-
-    Ok((
-      chunks,
-      Some(ChunkTrailing {
-        position: consumed,
-        size: total.saturating_sub(consumed),
-        data: self.data.slice(consumed..total),
-        error,
-      }),
-    ))
+  pub fn read_children_with_trailing_including_compressed(&mut self) -> XrfResult<ChunkChildren<T>> {
+    ChunkIterator::from_start_including_compressed(self)?.collect_with_trailing()
   }
 
   /// Verifies that the cursor consumed the entire chunk.
@@ -318,6 +273,7 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_test_utils::GeneratedResources;
 
+  use crate::reader::chunk_children::ChunkChildren;
   use crate::reader::chunk_reader::ChunkReader;
   use crate::source::chunk_memory_source::InMemoryChunkDataSource;
 
@@ -426,7 +382,7 @@ mod tests {
   #[test]
   fn reads_five_empty_children() -> XrfResult {
     let bytes: Vec<u8> = (0..5).map(|id| new_chunk_bytes(id, &[])).collect::<Vec<_>>().concat();
-    let children: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_bytes(&bytes)?.get_children_cloned()?;
+    let children: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_bytes(&bytes)?.list_children()?;
 
     assert_eq!(children.len(), 5, "Expect five chunks");
     assert!(children.iter().all(|child| child.size == 0));
@@ -438,7 +394,7 @@ mod tests {
   fn reads_children_in_declaration_order() -> XrfResult {
     // Descending ids catch a reader that sorts them.
     let bytes: Vec<u8> = [4, 3, 2, 1, 0].map(|id| new_chunk_bytes(id, &[])).concat();
-    let children: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_bytes(&bytes)?.get_children_cloned()?;
+    let children: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_bytes(&bytes)?.list_children()?;
 
     assert_eq!(children.len(), 5, "Expect five chunks");
     assert_eq!(
@@ -453,8 +409,7 @@ mod tests {
   #[test]
   fn reads_children_with_payloads() -> XrfResult {
     let single: Vec<u8> = new_chunk_bytes(0, &[0xFF; 8]);
-    let children: Vec<ChunkReader<InMemoryChunkDataSource>> =
-      ChunkReader::from_bytes(&single)?.get_children_cloned()?;
+    let children: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_bytes(&single)?.list_children()?;
 
     assert_eq!(children.len(), 1, "Expect single chunk");
     assert_eq!(children.first().unwrap().size, 8);
@@ -467,7 +422,7 @@ mod tests {
       .map(|(id, size)| new_chunk_bytes(id as u32, &vec![0xFF; *size]))
       .collect::<Vec<_>>()
       .concat();
-    let children: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_bytes(&five)?.get_children_cloned()?;
+    let children: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_bytes(&five)?.list_children()?;
 
     assert_eq!(children.len(), 5, "Expect five chunks");
     assert_eq!(
@@ -481,7 +436,10 @@ mod tests {
   #[test]
   fn reports_no_trailing_for_a_well_formed_sequence() -> XrfResult {
     let bytes: Vec<u8> = [new_chunk_bytes(0, &[0xFF; 8]), new_chunk_bytes(1, &[0xEE; 4])].concat();
-    let (children, trailing) = ChunkReader::from_bytes(&bytes)?.read_children_with_trailing()?;
+    let ChunkChildren {
+      chunks: children,
+      trailing,
+    } = ChunkReader::from_bytes(&bytes)?.read_children_with_trailing()?;
 
     assert_eq!(children.len(), 2);
     assert!(trailing.is_none(), "Expect a complete sequence to leave nothing over");
@@ -495,7 +453,10 @@ mod tests {
 
     bytes.extend_from_slice(b"leftover");
 
-    let (children, trailing) = ChunkReader::from_bytes(&bytes)?.read_children_with_trailing()?;
+    let ChunkChildren {
+      chunks: children,
+      trailing,
+    } = ChunkReader::from_bytes(&bytes)?.read_children_with_trailing()?;
     let trailing = trailing.expect("Expect the unaccounted bytes to be reported");
 
     assert_eq!(children.len(), 1, "Expect the well-formed chunk to still be read");
@@ -522,7 +483,10 @@ mod tests {
 
     bytes.extend_from_slice(b"\r\n");
 
-    let (children, trailing) = ChunkReader::from_bytes(&bytes)?.read_children_with_trailing()?;
+    let ChunkChildren {
+      chunks: children,
+      trailing,
+    } = ChunkReader::from_bytes(&bytes)?.read_children_with_trailing()?;
     let trailing = trailing.expect("Expect a fragment shorter than a header to be reported, not swallowed");
 
     assert_eq!(children.len(), 1);

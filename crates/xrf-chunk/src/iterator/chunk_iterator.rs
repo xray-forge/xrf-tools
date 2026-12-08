@@ -5,7 +5,9 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::bytes::xray_read::XrayRead;
 use crate::chunk_constants::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
+use crate::reader::chunk_children::ChunkChildren;
 use crate::reader::chunk_reader::ChunkReader;
+use crate::reader::chunk_trailing::ChunkTrailing;
 use crate::source::chunk_data_source::ChunkDataSource;
 
 /// Walks the child chunks laid out back to back in a reader's payload, each cut as a window of the same source.
@@ -24,27 +26,56 @@ impl<'a, T: ChunkDataSource> ChunkIterator<'a, T> {
   pub fn from_start(reader: &'a mut ChunkReader<T>) -> XrfResult<Self> {
     reader.reset_pos()?;
 
-    Ok(Self::new(reader, false))
+    Ok(Self::from_current(reader))
   }
 
   /// Iterates from the start, handing over a compressed chunk as the bytes it is stored as.
   pub fn from_start_including_compressed(reader: &'a mut ChunkReader<T>) -> XrfResult<Self> {
-    reader.reset_pos()?;
-
-    Ok(Self::new(reader, true))
+    Ok(Self {
+      is_compression_accepted: true,
+      ..Self::from_start(reader)?
+    })
   }
 
   /// Iterates from wherever the reader's cursor already is.
   pub fn from_current(reader: &'a mut ChunkReader<T>) -> Self {
-    Self::new(reader, false)
-  }
-
-  fn new(reader: &'a mut ChunkReader<T>, is_compression_accepted: bool) -> Self {
     Self {
       reader,
       failed: false,
-      is_compression_accepted,
+      is_compression_accepted: false,
     }
+  }
+
+  /// Walks every child, and on the first malformed header hands back the bytes from the last good boundary instead of
+  /// the error, leaving the parent's cursor at that boundary.
+  pub fn collect_with_trailing(mut self) -> XrfResult<ChunkChildren<T>> {
+    let total: u64 = self.reader.data.end_pos().saturating_sub(self.reader.data.start_pos());
+    let mut chunks: Vec<ChunkReader<T>> = Vec::new();
+    let mut consumed: u64 = 0;
+
+    for chunk in self.by_ref() {
+      match chunk {
+        Ok(chunk) => {
+          consumed = chunk.position.saturating_add(chunk.size);
+          chunks.push(chunk);
+        }
+        Err(error) => {
+          self.reader.data.set_seek(SeekFrom::Start(consumed))?;
+
+          return Ok(ChunkChildren {
+            chunks,
+            trailing: Some(ChunkTrailing {
+              position: consumed,
+              size: total.saturating_sub(consumed),
+              data: self.reader.data.slice(consumed..total),
+              error,
+            }),
+          });
+        }
+      }
+    }
+
+    Ok(ChunkChildren { chunks, trailing: None })
   }
 
   fn fail(&mut self, error: XrfError) -> Option<XrfResult<ChunkReader<T>>> {

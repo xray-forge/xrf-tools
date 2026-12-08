@@ -80,7 +80,11 @@ impl OgfSkeleton {
         chunks,
         &[OgfKinematicsChunk::CHUNK_ID, OgfKinematicsChunk::CHUNK_ID_OLD],
       ) {
-        Some((id, mut it)) => Some(OgfKinematicsChunk::read(&mut it, id)?),
+        Some(mut it) => {
+          let id: u32 = it.id;
+
+          Some(OgfKinematicsChunk::read(&mut it, id)?)
+        }
         None => None,
       },
       user_data,

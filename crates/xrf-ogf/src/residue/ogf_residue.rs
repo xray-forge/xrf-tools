@@ -1,5 +1,6 @@
 use xrf_chunk::{
-  CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, ChunkDataSource, ChunkReader, ChunkTrailing, XrayBytes,
+  CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, ChunkChildren, ChunkDataSource, ChunkReader,
+  ChunkTrailing, XrayBytes,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
@@ -29,7 +30,7 @@ impl OgfResidue {
   pub fn read_root_chunks<D: ChunkDataSource>(
     reader: &mut ChunkReader<D>,
   ) -> XrfResult<(Vec<ChunkReader<D>>, Option<Self>)> {
-    let (mut chunks, trailing) = reader.read_children_with_trailing_including_compressed()?;
+    let ChunkChildren { mut chunks, trailing } = reader.read_children_with_trailing_including_compressed()?;
 
     Self::unmark_found_chunks(&mut chunks)?;
 

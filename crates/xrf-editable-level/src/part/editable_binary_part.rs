@@ -56,7 +56,7 @@ impl EditableBinaryPart {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_vec(bytes)?;
     let is_wanted_held: bool = wanted.is_some_and(|wanted| {
       reader
-        .get_children_cloned()
+        .list_children()
         .is_ok_and(|chunks| chunks.iter().any(|chunk| chunk.id == wanted))
     });
     let mut guid: Option<EditableLevelGuid> = None;
