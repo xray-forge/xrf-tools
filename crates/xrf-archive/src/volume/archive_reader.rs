@@ -59,7 +59,7 @@ impl ArchiveReader {
   /// # Errors
   ///
   /// Returns an error when the volume cannot be read, declares chunk or entry sizes its bytes cannot hold, or contains
-  /// no file descriptors chunk. Malformed volumes are errors, never panics: a corrupt `.db` must become a skipped or
+  /// no file descriptors chunk, or a second one or a second metadata chunk. Malformed volumes are errors, never panics: a corrupt `.db` must become a skipped or
   /// reported mount rather than aborting the tool.
   pub(crate) fn read_archive(&mut self) -> XrfResult<(ArchiveDescriptor, HashMap<Arc<str>, ArchiveFileDescriptor>)> {
     let metadata: Metadata = self.file.metadata()?;
@@ -94,6 +94,9 @@ impl ArchiveReader {
   }
 
   /// Walks the volume's top-level chunks, keeping the name table and the metadata and skipping the rest.
+  ///
+  /// `CLocatorAPI` reads the first chunk of each id and stops there, so a volume holding two would answer with
+  /// whichever one a reader happened to keep: a second of either is refused.
   fn read_header(&mut self, volume_size: u64) -> XrfResult<ArchiveHeader> {
     // The name table is kept as stored until the walk ends: whether it is enciphered depends on whether any chunk
     // carried metadata, wherever that chunk stands.
@@ -123,8 +126,16 @@ impl ArchiveReader {
       let is_compressed: bool = (raw_chunk_id & CHUNK_ID_COMPRESSED_MASK) != 0;
 
       if CHUNK_ID_FILE_DESCRIPTORS_READ.contains(&chunk_id) {
+        if descriptors.is_some() {
+          return Err(self.second_chunk("file descriptors", position));
+        }
+
         descriptors = Some((self.read_stored_chunk(chunk_size)?, is_compressed));
       } else if CHUNK_ID_METADATA_READ.contains(&chunk_id) {
+        if entry_point.is_some() {
+          return Err(self.second_chunk("metadata", position));
+        }
+
         let chunk: Vec<u8> = self.read_chunk(chunk_size, is_compressed)?;
         let metadata: String = Self::header_encoding().decode_field(&chunk)?;
 
@@ -177,6 +188,14 @@ impl ArchiveReader {
     self.file.read_exact(buffer.as_mut_slice())?;
 
     Ok(buffer)
+  }
+
+  /// Refuses a chunk of a kind this volume already declared, naming where the second one starts.
+  fn second_chunk(&self, kind: &str, position: u64) -> XrfError {
+    XrfError::invalid(format!(
+      "archive {} holds a second {kind} chunk at {position}, and the engine reads only the first",
+      format_path(&self.path)
+    ))
   }
 
   /// The entries a stored name table lists.
@@ -454,5 +473,65 @@ mod tests {
       .expect_err("name over the engine's buffer");
 
     assert!(error.to_string().contains("520-byte buffer"), "got: {error}");
+  }
+
+  /// One plain name table chunk holding a single empty entry named `name`.
+  fn name_table_chunk(bytes: &mut Vec<u8>, name: &[u8]) {
+    let mut descriptors: Vec<u8> = Vec::new();
+
+    descriptors.write_u16(16 + name.len() as u16).expect("header size");
+    descriptors.write_u32(0).expect("size real");
+    descriptors.write_u32(0).expect("size compressed");
+    descriptors.write_u32(0).expect("crc");
+    descriptors.extend_from_slice(name);
+    descriptors.write_u32(0).expect("offset");
+
+    bytes.write_u32(1).expect("chunk id");
+    bytes.write_u32(descriptors.len() as u32).expect("chunk size");
+    bytes.extend_from_slice(&descriptors);
+  }
+
+  #[test]
+  fn a_second_name_table_is_an_error() {
+    // `CLocatorAPI::LoadArchive` reads the first table and never sees the second, so which one a volume means is not
+    // something a reader may pick.
+    let mut bytes: Vec<u8> = Vec::new();
+
+    name_table_chunk(&mut bytes, b"configs\\first.ltx");
+    name_table_chunk(&mut bytes, b"configs\\second.ltx");
+
+    let path: PathBuf = volume("two_tables.db0", &bytes);
+    let error = ArchiveReader::from_path(&path)
+      .expect("reader opens")
+      .read_archive()
+      .expect_err("two name tables");
+
+    assert!(
+      error.to_string().contains("second file descriptors chunk"),
+      "got: {error}"
+    );
+  }
+
+  #[test]
+  fn a_second_metadata_chunk_is_an_error() {
+    let mut bytes: Vec<u8> = Vec::new();
+
+    for entry_point in [&b"gamedata"[..], b"$game_data$\\levels"] {
+      let metadata: Vec<u8> = [&b"[header]\r\nentry_point = "[..], entry_point, b"\r\n"].concat();
+
+      bytes.write_u32(666).expect("chunk id");
+      bytes.write_u32(metadata.len() as u32).expect("chunk size");
+      bytes.extend_from_slice(&metadata);
+    }
+
+    name_table_chunk(&mut bytes, b"configs\\system.ltx");
+
+    let path: PathBuf = volume("two_headers.db0", &bytes);
+    let error = ArchiveReader::from_path(&path)
+      .expect("reader opens")
+      .read_archive()
+      .expect_err("two metadata chunks");
+
+    assert!(error.to_string().contains("second metadata chunk"), "got: {error}");
   }
 }
