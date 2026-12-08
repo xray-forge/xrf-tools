@@ -1,13 +1,13 @@
 use serde_json::Value;
 use xrf_error::XrfResult;
 
-use crate::bump::thm_bump_mode::ThmBumpMode;
 use crate::chunks::thm_bump_chunk::ThmBumpChunk;
 use crate::chunks::thm_detail_chunk::ThmDetailChunk;
 use crate::chunks::thm_material_chunk::ThmMaterialChunk;
 use crate::chunks::thm_texture_param_chunk::ThmTextureParamChunk;
 use crate::chunks::thm_trailing_bytes::ThmTrailingBytes;
 use crate::tests::fixtures;
+use crate::texture::thm_bump_mode::ThmBumpMode;
 use crate::texture::thm_detail_usage::ThmDetailUsage;
 use crate::texture::thm_format::ThmFormat;
 use crate::texture::thm_material::ThmMaterial;

@@ -37,6 +37,16 @@ impl ThmTextureFlags {
     }
   }
 
+  /// The same word with every bit `flags` carries set, named or not.
+  pub const fn with_all(self, flags: Self) -> Self {
+    Self(self.0 | flags.0)
+  }
+
+  /// The same word with every bit `flags` carries cleared, named or not.
+  pub const fn without_all(self, flags: Self) -> Self {
+    Self(self.0 & !flags.0)
+  }
+
   /// Sets or clears one flag in place.
   pub const fn set(&mut self, flag: ThmTextureFlag, is_set: bool) {
     *self = self.with(flag, is_set);

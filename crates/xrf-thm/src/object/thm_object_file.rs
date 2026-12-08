@@ -12,6 +12,7 @@ use crate::chunks::thm_extra_chunk::ThmExtraChunk;
 use crate::chunks::thm_thumbnail_chunk::ThmThumbnailChunk;
 use crate::chunks::thm_trailing_bytes::ThmTrailingBytes;
 use crate::thm_file::ThmFile;
+use crate::thm_kind::ThmKind;
 
 /// An object's thumbnail, `EObjectThumbnail` (`ECore/Editor/EThumbnailObject.cpp`): the `.thm` beside an `.object`
 /// under the SDK's `$objects$`, its preview picture and size. Only the SDK reads it.
@@ -100,13 +101,7 @@ impl ThmObjectFile {
       ThmChunks::keep_rest(&mut chunk, is_folded, &mut extra, &mut trailing)?;
     }
 
-    ThmChunks::require_kind(
-      "an object",
-      version,
-      Self::VERSION,
-      thumbnail_type,
-      Self::THUMBNAIL_TYPE,
-    )?;
+    ThmKind::Object.require(version, thumbnail_type)?;
 
     let (face_count, vertex_count) =
       counts.ok_or_else(|| XrfError::invalid("Object thumbnail carries no face and vertex counts"))?;

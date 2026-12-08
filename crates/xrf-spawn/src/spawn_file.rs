@@ -429,7 +429,10 @@ mod tests {
       .expect_err("a header counting an object the file lacks")
       .to_string();
 
-    assert!(error.contains("Spawn file objects: expected 1 items, found 0"), "{error}");
+    assert!(
+      error.contains("Spawn file objects: expected 1 items, found 0"),
+      "{error}"
+    );
     assert!(bytes.is_empty());
   }
 

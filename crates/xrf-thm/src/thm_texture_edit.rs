@@ -1,10 +1,10 @@
 use xrf_error::XrfResult;
 
-use crate::bump::thm_bump_mode::ThmBumpMode;
 use crate::chunks::thm_bump_chunk::ThmBumpChunk;
 use crate::chunks::thm_detail_chunk::ThmDetailChunk;
 use crate::chunks::thm_material_chunk::ThmMaterialChunk;
 use crate::chunks::thm_texture_param_chunk::ThmTextureParamChunk;
+use crate::texture::thm_bump_mode::ThmBumpMode;
 use crate::texture::thm_format::ThmFormat;
 use crate::texture::thm_material::ThmMaterial;
 use crate::texture::thm_mip_filter::ThmMipFilter;
@@ -122,7 +122,7 @@ impl ThmTextureEdit {
     Self::assign(&mut param.fade_color, self.fade_color);
     Self::assign(&mut param.fade_amount, self.fade_amount);
 
-    param.flags = ThmTextureFlags::from((param.flags.raw() & !self.cleared_flags.raw()) | self.set_flags.raw());
+    param.flags = param.flags.without_all(self.cleared_flags).with_all(self.set_flags);
   }
 
   fn assign<T>(slot: &mut T, value: Option<T>) {

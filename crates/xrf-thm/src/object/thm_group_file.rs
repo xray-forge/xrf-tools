@@ -12,6 +12,7 @@ use crate::chunks::thm_extra_chunk::ThmExtraChunk;
 use crate::chunks::thm_thumbnail_chunk::ThmThumbnailChunk;
 use crate::chunks::thm_trailing_bytes::ThmTrailingBytes;
 use crate::thm_file::ThmFile;
+use crate::thm_kind::ThmKind;
 
 /// A group's thumbnail, `EGroupThumbnail` (`ECore/Editor/EThumbnailGroup.cpp`): the `.thm` beside a `.group`, its
 /// preview picture and the objects it gathers. Only the SDK reads it.
@@ -108,7 +109,7 @@ impl ThmGroupFile {
       ThmChunks::keep_rest(&mut chunk, is_folded, &mut extra, &mut trailing)?;
     }
 
-    ThmChunks::require_kind("a group", version, Self::VERSION, thumbnail_type, Self::THUMBNAIL_TYPE)?;
+    ThmKind::Group.require(version, thumbnail_type)?;
 
     Ok(Self {
       thumbnail: thumbnail.ok_or_else(|| XrfError::invalid("Group thumbnail carries no preview"))?,

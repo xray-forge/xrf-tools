@@ -27,9 +27,10 @@ impl ThmTextureParamChunk {
   /// What the SDK's editor changes when the descriptor is given `texture_type`, `STextureParams::OnTypeChange`: the
   /// flags it clears, then the ones it sets, then the format and mip filter where the type has its own.
   pub fn apply_texture_type(&mut self, texture_type: ThmTextureType) {
-    let cleared: u32 = texture_type.get_cleared_flags().raw();
-
-    self.flags = ThmTextureFlags::from((self.flags.raw() & !cleared) | texture_type.get_set_flags().raw());
+    self.flags = self
+      .flags
+      .without_all(texture_type.get_cleared_flags())
+      .with_all(texture_type.get_set_flags());
 
     if let Some(format) = texture_type.get_format() {
       self.format = format;

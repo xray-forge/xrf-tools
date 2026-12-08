@@ -1,7 +1,7 @@
 use std::io::Write;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 
 use crate::chunks::thm_extra_chunk::ThmExtraChunk;
 use crate::chunks::thm_trailing_bytes::ThmTrailingBytes;
@@ -55,34 +55,6 @@ impl ThmChunks {
     }
 
     writer.flush_chunk_into(destination, id)?;
-
-    Ok(())
-  }
-
-  /// Checks a thumbnail declares the version and type its kind's reader accepts, as the SDK's `Load` refuses another
-  /// version and asserts on another type.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error naming `subject` when either is missing or not the one expected.
-  pub(crate) fn require_kind(
-    subject: &str,
-    version: Option<u16>,
-    expected_version: u16,
-    thumbnail_type: Option<u32>,
-    expected_type: u32,
-  ) -> XrfResult {
-    if version != Some(expected_version) {
-      return Err(XrfError::invalid(format!(
-        "Thumbnail version {version:?} is not {expected_version:#06x}, the only one the SDK reads for {subject}"
-      )));
-    }
-
-    if thumbnail_type != Some(expected_type) {
-      return Err(XrfError::invalid(format!(
-        "Thumbnail of type {thumbnail_type:?} is not {subject}'s, which is {expected_type}"
-      )));
-    }
 
     Ok(())
   }

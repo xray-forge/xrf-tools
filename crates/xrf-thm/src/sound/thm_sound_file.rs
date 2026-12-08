@@ -11,6 +11,7 @@ use crate::chunks::thm_chunks::ThmChunks;
 use crate::chunks::thm_extra_chunk::ThmExtraChunk;
 use crate::chunks::thm_trailing_bytes::ThmTrailingBytes;
 use crate::thm_file::ThmFile;
+use crate::thm_kind::ThmKind;
 
 /// A sound's thumbnail, `ESoundThumbnail` (`ECore/Editor/EThumbnailSound.cpp`): the `.thm` beside a source `.wav` under
 /// the SDK's `$sounds$`, holding what `CSoundManager::MakeGameSound` encodes the game `.ogg` with. Only the SDK reads
@@ -154,7 +155,7 @@ impl ThmSoundFile {
       ThmChunks::keep_rest(&mut chunk, is_folded, &mut file.extra, &mut file.trailing)?;
     }
 
-    ThmChunks::require_kind("a sound", version, Self::VERSION, thumbnail_type, Self::THUMBNAIL_TYPE)?;
+    ThmKind::Sound.require(version, thumbnail_type)?;
 
     let (quality, min_distance, max_distance, game_type) =
       parameters.ok_or_else(|| XrfError::invalid("Sound thumbnail carries no sound parameters"))?;
