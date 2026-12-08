@@ -288,6 +288,20 @@ fn a_range_running_backwards_spans_no_frames_rather_than_a_negative_count() -> X
 }
 
 #[test]
+fn the_widest_range_spans_the_most_frames_a_count_holds_rather_than_none() -> XrfResult {
+  let mut animation: AnmFile = AnmFile::read_from_bytes(new_animation_bytes(AnmFile::CURRENT_VERSION)?)?;
+
+  // 2^32 frames, one past what the count holds: it wrapped to 0 and the motion lasted no time at all.
+  animation.frame_start = i32::MIN;
+  animation.frame_end = i32::MAX;
+
+  assert_eq!(animation.get_frame_count(), u32::MAX);
+  assert!(animation.get_duration_seconds() > 0.0);
+
+  Ok(())
+}
+
+#[test]
 fn a_rate_the_file_cannot_be_played_at_falls_back_to_the_format_default() -> XrfResult {
   let mut animation: AnmFile = AnmFile::read_from_bytes(new_animation_bytes(AnmFile::CURRENT_VERSION)?)?;
 

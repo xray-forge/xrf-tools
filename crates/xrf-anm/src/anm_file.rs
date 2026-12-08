@@ -204,11 +204,18 @@ impl AnmFile {
   /// Frames the animation spans, `CCustomMotion::Length` (`xrCore/Animation/Motion.hpp`).
   ///
   /// The range is inclusive of both ends, so an animation from 0 to 480 is 481 frames and not 480. A range running
-  /// backwards, which nothing shipped carries, counts as no frames rather than as a negative number.
+  /// backwards, which nothing shipped carries, counts as no frames rather than as a negative number, and the one range
+  /// wider than a count holds, `i32::MIN` to `i32::MAX`, as the most it holds.
   pub const fn get_frame_count(&self) -> u32 {
     let frames: i64 = self.frame_end as i64 - self.frame_start as i64 + 1;
 
-    if frames > 0 { frames as u32 } else { 0 }
+    if frames <= 0 {
+      0
+    } else if frames > u32::MAX as i64 {
+      u32::MAX
+    } else {
+      frames as u32
+    }
   }
 
   /// Seconds the animation runs for, `CObjectAnimator::GetLength` (`xrEngine/ObjectAnimator.cpp`). A camera effect
