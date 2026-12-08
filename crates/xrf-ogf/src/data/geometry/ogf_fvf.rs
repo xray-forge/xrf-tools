@@ -1,3 +1,5 @@
+use crate::data::geometry::ogf_texture_coordinates::OgfTextureCoordinates;
+
 /// The Direct3D flexible vertex format a static visual's `OGF_VERTICES` declares, which `Fvisual::Load` sizes with
 /// `GetFVFVertexSize` (`xray-16/sdk/include/DirectXMesh/FlexibleVertexFormat.h`, `ComputeVertexSize`).
 ///
@@ -27,13 +29,14 @@ impl OgfFvf {
   const TEXTURE_COUNT_SHIFT: u32 = 8;
   /// `D3DFVF_RESERVED0 | D3DFVF_RESERVED2` outside the position bits, which `ComputeVertexSize` refuses.
   const RESERVED: u32 = 0x6001 & !Self::POSITION_MASK;
-  const MAXIMUM_TEXTURE_SETS: usize = 8;
 
   /// The format a raw code names, or `None` for one this does not decode.
   pub fn from_raw(raw: u32) -> Option<Self> {
     let texture_sets: usize = ((raw & Self::TEXTURE_COUNT_MASK) >> Self::TEXTURE_COUNT_SHIFT) as usize;
 
-    if raw & Self::RESERVED != 0 || raw & Self::POSITION_MASK != Self::XYZ || texture_sets > Self::MAXIMUM_TEXTURE_SETS
+    if raw & Self::RESERVED != 0
+      || raw & Self::POSITION_MASK != Self::XYZ
+      || texture_sets > OgfTextureCoordinates::MAXIMUM_SETS
     {
       return None;
     }

@@ -1,6 +1,6 @@
-//! What reading a visual costs: whole, as the gamedata verifier, the editor and the decompiler read one per mesh; its
-//! skeleton alone, as a level's spawns read theirs; its motion references; and normalizing it, as
-//! `ogf fix` does per file.
+//! What reading a visual costs: whole, as the gamedata verifier, the editor and the decompiler read one per mesh, an
+//! animated one and a static prop; its skeleton alone, as a level's spawns read theirs; its motion references; and
+//! normalizing it, as `ogf fix` does per file.
 
 use std::hint::black_box;
 
@@ -9,9 +9,9 @@ use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_math::{Aabb, Cylinder, Obb, Sphere, Vector3d};
 use xrf_ogf::{
   OgfBone, OgfBoneIkData, OgfBonesChunk, OgfChildrenChunk, OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfFile,
-  OgfGeometry, OgfHeaderChunk, OgfIkDataChunk, OgfJointIkData, OgfKinematicsChunk, OgfModelType, OgfNormalization,
-  OgfSkeleton, OgfSlideWindow, OgfSwiDataChunk, OgfTextureChunk, OgfUserDataChunk, OgfVertex, OgfVertexLink,
-  OgfVertexLinks,
+  OgfFvf, OgfGeometry, OgfHeaderChunk, OgfIkDataChunk, OgfJointIkData, OgfKinematicsChunk, OgfModelType,
+  OgfNormalization, OgfSkeleton, OgfSlideWindow, OgfStaticVertex, OgfSwiDataChunk, OgfTextureChunk,
+  OgfTextureCoordinates, OgfUserDataChunk, OgfVertex, OgfVertexLink, OgfVertexLinks,
 };
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 
@@ -25,6 +25,9 @@ const PROGRESSIVE_INDICES: usize = 78_000;
 const PROGRESSIVE_WINDOWS: usize = 720;
 const STATIC_VERTICES: usize = 2_400;
 const STATIC_INDICES: usize = 5_900;
+
+/// `D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1`, the layout a rigid object compiles to.
+const STATIC_FORMAT: u32 = 0x002 | 0x010 | 0x100;
 
 fn chunk<C: ChunkReadWrite>(writer: &mut ChunkWriter, id: u32, value: &C) {
   let mut chunk: ChunkWriter = ChunkWriter::new();
@@ -252,6 +255,34 @@ fn visual() -> Vec<u8> {
   writer.into_bytes()
 }
 
+/// A static prop: header, texture, and `STATIC_VERTICES` vertices of one texture coordinate set.
+fn static_visual() -> Vec<u8> {
+  let mut writer: ChunkWriter = ChunkWriter::new();
+  let format: OgfFvf = OgfFvf::from_raw(STATIC_FORMAT).expect("decodes the format");
+  let vertices: Vec<OgfStaticVertex> = (0..STATIC_VERTICES)
+    .map(|index| {
+      let at: f32 = index as f32 * 0.001;
+
+      OgfStaticVertex {
+        position: Vector3d::new(at, 1.0 + at, -at),
+        normal: Some(Vector3d::Y),
+        point_size: None,
+        diffuse: None,
+        specular: None,
+        texture_coordinates: OgfTextureCoordinates::from_sets(&[&[at, 1.0 - at]]),
+      }
+    })
+    .collect();
+  let indices: Vec<u16> = (0..STATIC_INDICES)
+    .map(|index| (index % STATIC_VERTICES) as u16)
+    .collect();
+
+  chunk(&mut writer, OgfHeaderChunk::CHUNK_ID, &header(OgfModelType::Normal));
+  OgfGeometry::write_static(&mut writer, &format, &vertices, &indices).expect("writes geometry");
+
+  writer.into_bytes()
+}
+
 fn bench_visual(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("visual");
   let bytes: Vec<u8> = visual();
@@ -270,9 +301,24 @@ fn bench_visual(criterion: &mut Criterion) {
   assert_eq!(file.ik_data.as_ref().map(|it| it.bones.len()), Some(BONES));
   assert!(OgfNormalization::normalize(&bytes).expect("normalizes").bytes == bytes);
 
+  let prop: Vec<u8> = static_visual();
+
+  assert_eq!(
+    OgfFile::read_from_bytes(prop.clone())
+      .expect("reads")
+      .geometry
+      .as_ref()
+      .and_then(OgfGeometry::get_static_vertices)
+      .map(<[_]>::len),
+    Some(STATIC_VERTICES)
+  );
+
   group.throughput(Throughput::Bytes(bytes.len() as u64));
   group.bench_function("read_from_bytes", |bencher| {
     bencher.iter(|| black_box(OgfFile::read_from_bytes(black_box(bytes.clone())).expect("reads")));
+  });
+  group.bench_function("static/read_from_bytes", |bencher| {
+    bencher.iter(|| black_box(OgfFile::read_from_bytes(black_box(prop.clone())).expect("reads")));
   });
   group.bench_function("skeleton/read_from_bytes", |bencher| {
     bencher.iter(|| black_box(OgfSkeleton::read_from_bytes(black_box(bytes.clone())).expect("reads")));

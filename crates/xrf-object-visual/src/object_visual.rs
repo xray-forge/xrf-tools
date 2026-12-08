@@ -100,7 +100,7 @@ impl ObjectVisual {
 
   /// A static vertex's first uv set, as a renderer binds it.
   fn get_uv(vertex: &OgfStaticVertex) -> Option<[f32; 2]> {
-    match vertex.texture_coordinates.first()?.as_slice() {
+    match vertex.texture_coordinates.list_sets().next()? {
       [u, v, ..] => {
         let (u, v) = convert_uvs(*u, *v);
 

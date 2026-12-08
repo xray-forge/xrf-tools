@@ -1,5 +1,4 @@
-use xrf_chunk::{ChunkReadWrite, ChunkWriter, XrayBytes, XrayWrite};
-use xrf_error::{XrfError, XrfResult};
+use xrf_chunk::XrayBytes;
 use xrf_math::Vector3d;
 
 use crate::data::geometry::skin::ogf_vertex_link::OgfVertexLink;
@@ -88,63 +87,63 @@ impl OgfVertex {
     )
   }
 
-  /// Writes the vertex in the skin layout of its link count, as `CExportSkeleton::SSplit::Save` does. One link: the
-  /// four vectors, the texture coordinate, the bone as a `u32`. More: the bones as `u16`s, the four vectors, the
-  /// weights but the last (two links store the second's), the texture coordinate.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the vertex carries no link or more than four, or the writer refuses the bytes.
-  pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+  /// Writes the vertex into a slot of its layout's size, the inverse of [`Self::read_from_slice`], as
+  /// `CExportSkeleton::SSplit::Save` lays it out. One link: the four vectors, the texture coordinate, the bone as a
+  /// `u32`. More: the bones as `u16`s, the four vectors, the weights but the last (two links store the second's), the
+  /// texture coordinate.
+  pub(crate) fn write_to_slice(&self, vertex: &mut [u8]) {
     let links: &[OgfVertexLink] = &self.links;
 
-    if links.is_empty() || links.len() > OgfVertexLinks::CAPACITY {
-      return Err(XrfError::invalid(format!(
-        "A skinned vertex carries one to {} links, not {}",
-        OgfVertexLinks::CAPACITY,
-        links.len()
-      )));
-    }
+    debug_assert!(
+      (1..=OgfVertexLinks::CAPACITY).contains(&links.len()),
+      "a vertex is linked to one to four bones"
+    );
 
     if let [link] = links {
-      self.write_vectors(writer)?;
-      self.write_texture_coordinate(writer)?;
-      writer.write_u32(u32::from(link.bone))?;
+      let (vectors, rest): (&mut [u8], &mut [u8]) = vertex.split_at_mut(Self::VECTORS_SIZE);
+      let (uv, bone): (&mut [u8], &mut [u8]) = rest.split_at_mut(Self::UV_SIZE);
 
-      return Ok(());
+      self.write_geometry(vectors, uv);
+      XrayBytes::write_u32(bone, u32::from(link.bone));
+
+      return;
     }
 
-    for link in links {
-      writer.write_u16(link.bone)?;
+    let bones_size: usize = links.len() * 2;
+    let weights_offset: usize = bones_size + Self::VECTORS_SIZE;
+    let uv_offset: usize = weights_offset + (links.len() - 1) * 4;
+    let stored: &[OgfVertexLink] = match links {
+      [_, second] => std::slice::from_ref(second),
+      _ => &links[..links.len() - 1],
+    };
+
+    for (index, link) in links.iter().enumerate() {
+      XrayBytes::write_u16(&mut vertex[index * 2..], link.bone);
     }
 
-    self.write_vectors(writer)?;
-
-    match links {
-      [_, second] => writer.write_f32(second.weight)?,
-      _ => {
-        for link in &links[..links.len() - 1] {
-          writer.write_f32(link.weight)?;
-        }
-      }
+    for (index, link) in stored.iter().enumerate() {
+      XrayBytes::write_f32(&mut vertex[weights_offset + index * 4..], link.weight);
     }
 
-    self.write_texture_coordinate(writer)
+    let (head, uv): (&mut [u8], &mut [u8]) = vertex.split_at_mut(uv_offset);
+
+    self.write_geometry(&mut head[bones_size..weights_offset], uv);
   }
 
-  fn write_vectors(&self, writer: &mut ChunkWriter) -> XrfResult {
-    for vector in [&self.position, &self.normal, &self.tangent, &self.binormal] {
-      vector.write(writer)?;
+  fn write_geometry(&self, vectors: &mut [u8], uv: &mut [u8]) {
+    for (index, vector) in [&self.position, &self.normal, &self.tangent, &self.binormal]
+      .into_iter()
+      .enumerate()
+    {
+      let offset: usize = index * 12;
+
+      XrayBytes::write_f32(&mut vectors[offset..], vector.x);
+      XrayBytes::write_f32(&mut vectors[offset + 4..], vector.y);
+      XrayBytes::write_f32(&mut vectors[offset + 8..], vector.z);
     }
 
-    Ok(())
-  }
-
-  fn write_texture_coordinate(&self, writer: &mut ChunkWriter) -> XrfResult {
-    writer.write_f32(self.texture_u)?;
-    writer.write_f32(self.texture_v)?;
-
-    Ok(())
+    XrayBytes::write_f32(uv, self.texture_u);
+    XrayBytes::write_f32(&mut uv[4..], self.texture_v);
   }
 
   fn read_geometry(vectors: &[u8], uv: &[u8], links: OgfVertexLinks) -> Self {

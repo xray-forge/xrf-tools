@@ -6,7 +6,7 @@ use std::hint::black_box;
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use xrf_chunk::ChunkWriter;
 use xrf_math::Vector3d;
-use xrf_ogf::{OgfFvf, OgfGeometry, OgfStaticVertex, OgfVertex, OgfVertexLink, OgfVertexLinks};
+use xrf_ogf::{OgfFvf, OgfGeometry, OgfStaticVertex, OgfTextureCoordinates, OgfVertex, OgfVertexLink, OgfVertexLinks};
 
 /// Vertices and indices of the bench child, the shipped progressive children's four-link mean.
 const VERTICES: usize = 3_200;
@@ -55,7 +55,7 @@ fn static_vertices() -> Vec<OgfStaticVertex> {
         point_size: None,
         diffuse: None,
         specular: None,
-        texture_coordinates: vec![vec![at, 1.0 - at]],
+        texture_coordinates: OgfTextureCoordinates::from_sets(&[&[at, 1.0 - at]]),
       }
     })
     .collect()

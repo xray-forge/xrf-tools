@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayBytes, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::data::geometry::ogf_fvf::OgfFvf;
@@ -7,6 +7,7 @@ use crate::data::geometry::ogf_vertex_data::OgfVertexData;
 use crate::data::geometry::ogf_vertices::OgfVertices;
 use crate::data::geometry::skin::ogf_skin_layout::OgfSkinLayout;
 use crate::data::geometry::skin::ogf_vertex::OgfVertex;
+use crate::data::geometry::skin::ogf_vertex_links::OgfVertexLinks;
 use crate::data::ogf_model_type::OgfModelType;
 
 /// Geometry embedded directly in an OGF visual.
@@ -24,6 +25,9 @@ pub struct OgfGeometry {
 impl OgfGeometry {
   pub const VERTICES_CHUNK_ID: u32 = 3;
   pub const INDICES_CHUNK_ID: u32 = 4;
+
+  /// Bytes before the vertex records: the format tag and the count.
+  const VERTICES_HEADER_SIZE: usize = 8;
 
   /// The skinned vertices, for a skinned child visual whose format is known.
   pub fn get_skinned_vertices(&self) -> Option<&[OgfVertex]> {
@@ -165,16 +169,23 @@ impl OgfGeometry {
       ));
     }
 
-    let mut vertices_chunk: ChunkWriter = ChunkWriter::new();
+    let tag: u32 = u32::narrow(links, "OGF vertex links")?;
+    let Some(layout) = OgfSkinLayout::of(tag) else {
+      return Err(XrfError::invalid(format!(
+        "A skinned vertex carries one to {} links, not {links}",
+        OgfVertexLinks::CAPACITY
+      )));
+    };
+    let mut payload: Vec<u8> = Self::new_vertices_payload(tag, vertices.len(), layout.vertex_size)?;
 
-    vertices_chunk.write_u32(u32::narrow(links, "OGF vertex links")?)?;
-    vertices_chunk.write_u32(u32::narrow(vertices.len(), "OGF vertices")?)?;
-
-    for vertex in vertices {
-      vertex.write(&mut vertices_chunk)?;
+    for (slot, vertex) in payload[Self::VERTICES_HEADER_SIZE..]
+      .chunks_exact_mut(layout.vertex_size)
+      .zip(vertices)
+    {
+      vertex.write_to_slice(slot);
     }
 
-    vertices_chunk.flush_chunk_into(writer, Self::VERTICES_CHUNK_ID)?;
+    ChunkWriter::write_framed(writer, Self::VERTICES_CHUNK_ID, &payload)?;
     Self::write_indices(writer, indices)
   }
 
@@ -190,29 +201,38 @@ impl OgfGeometry {
     vertices: &[OgfStaticVertex],
     indices: &[u16],
   ) -> XrfResult {
-    let mut vertices_chunk: ChunkWriter = ChunkWriter::new();
+    let stride: usize = format.get_stride();
+    let mut payload: Vec<u8> = Self::new_vertices_payload(format.raw, vertices.len(), stride)?;
 
-    vertices_chunk.write_u32(format.raw)?;
-    vertices_chunk.write_u32(u32::narrow(vertices.len(), "OGF vertices")?)?;
-
-    for vertex in vertices {
-      vertex.write(&mut vertices_chunk, format)?;
+    for (slot, vertex) in payload[Self::VERTICES_HEADER_SIZE..]
+      .chunks_exact_mut(stride)
+      .zip(vertices)
+    {
+      vertex.write_to_slice(slot, format)?;
     }
 
-    vertices_chunk.flush_chunk_into(writer, Self::VERTICES_CHUNK_ID)?;
+    ChunkWriter::write_framed(writer, Self::VERTICES_CHUNK_ID, &payload)?;
     Self::write_indices(writer, indices)
+  }
+
+  /// A vertices payload headed by its format tag and count, its `count` slots of `size` bytes zeroed to be filled.
+  fn new_vertices_payload(tag: u32, count: usize, size: usize) -> XrfResult<Vec<u8>> {
+    let records: usize = count
+      .checked_mul(size)
+      .ok_or_else(|| XrfError::invalid("OGF vertex data size overflows"))?;
+    let mut payload: Vec<u8> = vec![0; Self::VERTICES_HEADER_SIZE + records];
+
+    XrayBytes::write_u32(&mut payload, tag);
+    XrayBytes::write_u32(&mut payload[4..], u32::narrow(count, "OGF vertices")?);
+
+    Ok(payload)
   }
 
   /// The indices chunk, its count first.
   fn write_indices(writer: &mut ChunkWriter, indices: &[u16]) -> XrfResult {
     let mut indices_chunk: ChunkWriter = ChunkWriter::new();
 
-    indices_chunk.write_u32(u32::narrow(indices.len(), "OGF indices")?)?;
-
-    for index in indices {
-      indices_chunk.write_u16(*index)?;
-    }
-
+    indices_chunk.write_u16_vector(indices)?;
     indices_chunk.flush_chunk_into(writer, Self::INDICES_CHUNK_ID)?;
 
     Ok(())
@@ -238,6 +258,7 @@ mod tests {
   use super::OgfGeometry;
   use crate::data::geometry::ogf_fvf::OgfFvf;
   use crate::data::geometry::ogf_static_vertex::OgfStaticVertex;
+  use crate::data::geometry::ogf_texture_coordinates::OgfTextureCoordinates;
   use crate::data::geometry::skin::ogf_vertex::OgfVertex;
   use crate::data::geometry::skin::ogf_vertex_link::OgfVertexLink;
   use crate::data::geometry::skin::ogf_vertex_links::OgfVertexLinks;
@@ -346,7 +367,10 @@ mod tests {
 
     assert_eq!(vertex.position, Vector3d::new(1.0, 2.0, 3.0));
     assert_eq!(vertex.normal, Some(Vector3d::new(0.0, 1.0, 0.0)));
-    assert_eq!(vertex.texture_coordinates, vec![vec![0.25, 0.75]]);
+    assert_eq!(
+      vertex.texture_coordinates,
+      OgfTextureCoordinates::from_sets(&[&[0.25, 0.75]])
+    );
     assert_eq!((vertex.diffuse, vertex.specular, vertex.point_size), (None, None, None));
     assert!(geometry.skin_bone_indices.is_empty());
 
@@ -362,7 +386,7 @@ mod tests {
       point_size: None,
       diffuse: None,
       specular: None,
-      texture_coordinates: vec![vec![0.25, 0.75]],
+      texture_coordinates: OgfTextureCoordinates::from_sets(&[&[0.25, 0.75]]),
     }];
     let mut writer: ChunkWriter = ChunkWriter::new();
 

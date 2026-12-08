@@ -116,7 +116,7 @@ impl TryFrom<&OgfStaticVertex> for OgfCorner {
     let normal: Vector3d = vertex
       .normal
       .ok_or_else(|| XrfError::unsupported("A static OGF child whose vertices store no normal"))?;
-    let texture_coordinate: Vector2d = match vertex.texture_coordinates.first().map(Vec::as_slice) {
+    let texture_coordinate: Vector2d = match vertex.texture_coordinates.list_sets().next() {
       Some([u, v]) => Vector2d::new(*u, *v),
       _ => {
         return Err(XrfError::unsupported(

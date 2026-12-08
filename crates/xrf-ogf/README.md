@@ -74,6 +74,9 @@ motion bank), leaving the meshes unparsed: what animating a visual needs, at a f
   - a skinned child (`MT_SKELETON_GEOMDEF_*`) as `vertBoned1W` to `vertBoned4W` (`OgfVertexData::Skinned`);
   - any other visual as the Direct3D flexible vertex format its tag names (`OgfFvf`, `OgfVertexData::Static`);
   - a tag neither decodes keeps its value and count, with `vertices: None`.
+- A vertex holds its bone links (`OgfVertexLinks`) and texture coordinate sets (`OgfTextureCoordinates`) inline,
+  never on the heap: a visual's vertices number in the thousands, and a heap value per vertex costs a static visual's
+  read four times over.
 
 ### Description and references
 

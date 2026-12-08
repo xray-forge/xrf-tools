@@ -1,8 +1,9 @@
-use xrf_chunk::{ChunkWriter, XrayBytes, XrayWrite};
+use xrf_chunk::XrayBytes;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
 use crate::data::geometry::ogf_fvf::OgfFvf;
+use crate::data::geometry::ogf_texture_coordinates::OgfTextureCoordinates;
 
 /// One vertex of a static visual, laid out as its flexible vertex format declares.
 #[derive(Clone, Debug, PartialEq)]
@@ -14,7 +15,7 @@ pub struct OgfStaticVertex {
   pub diffuse: Option<u32>,
   pub specular: Option<u32>,
   /// Each texture coordinate set, as many floats as the format declares for it.
-  pub texture_coordinates: Vec<Vec<f32>>,
+  pub texture_coordinates: OgfTextureCoordinates,
 }
 
 impl OgfStaticVertex {
@@ -32,33 +33,25 @@ impl OgfStaticVertex {
       specular: format
         .has_specular
         .then(|| XrayBytes::read_u32(Self::take(&mut cursor))),
-      texture_coordinates: format
-        .texture_coordinate_sizes
-        .iter()
-        .map(|size| {
-          (0..*size)
-            .map(|_| XrayBytes::read_f32(Self::take(&mut cursor)))
-            .collect()
-        })
-        .collect(),
+      texture_coordinates: Self::take_texture_coordinates(&mut cursor, format),
     }
   }
 
-  /// Writes the vertex laid out as `format` declares, the inverse of [`Self::read_from_slice`].
+  /// Writes the vertex into a slot [`OgfFvf::get_stride`] long, laid out as `format` declares, the inverse of
+  /// [`Self::read_from_slice`].
   ///
   /// # Errors
   ///
   /// Returns an error when the vertex does not hold what `format` declares: a field it lacks or carries beyond it, or a
   /// texture coordinate set of another size.
-  pub fn write(&self, writer: &mut ChunkWriter, format: &OgfFvf) -> XrfResult {
+  pub(crate) fn write_to_slice(&self, vertex: &mut [u8], format: &OgfFvf) -> XrfResult {
     let is_laid_out: bool = format.has_normal == self.normal.is_some()
       && format.has_point_size == self.point_size.is_some()
       && format.has_diffuse == self.diffuse.is_some()
       && format.has_specular == self.specular.is_some()
       && self
         .texture_coordinates
-        .iter()
-        .map(Vec::len)
+        .list_set_sizes()
         .eq(format.texture_coordinate_sizes.iter().copied());
 
     if !is_laid_out {
@@ -68,33 +61,54 @@ impl OgfStaticVertex {
       )));
     }
 
-    Self::write_vector(writer, &self.position)?;
+    let mut cursor: &mut [u8] = vertex;
+
+    Self::put_vector(&mut cursor, &self.position);
 
     if let Some(normal) = &self.normal {
-      Self::write_vector(writer, normal)?;
+      Self::put_vector(&mut cursor, normal);
     }
 
     if let Some(point_size) = self.point_size {
-      writer.write_f32(point_size)?;
+      XrayBytes::write_f32(Self::take_mut(&mut cursor), point_size);
     }
 
     for color in [self.diffuse, self.specular].into_iter().flatten() {
-      writer.write_u32(color)?;
+      XrayBytes::write_u32(Self::take_mut(&mut cursor), color);
     }
 
-    for value in self.texture_coordinates.iter().flatten() {
-      writer.write_f32(*value)?;
+    for value in self.texture_coordinates.get_values() {
+      XrayBytes::write_f32(Self::take_mut(&mut cursor), *value);
     }
 
     Ok(())
   }
 
-  fn write_vector(writer: &mut ChunkWriter, vector: &Vector3d) -> XrfResult {
-    writer.write_f32(vector.x)?;
-    writer.write_f32(vector.y)?;
-    writer.write_f32(vector.z)?;
+  fn put_vector(cursor: &mut &mut [u8], vector: &Vector3d) {
+    XrayBytes::write_f32(Self::take_mut(cursor), vector.x);
+    XrayBytes::write_f32(Self::take_mut(cursor), vector.y);
+    XrayBytes::write_f32(Self::take_mut(cursor), vector.z);
+  }
 
-    Ok(())
+  /// The next four bytes to fill, advancing past them.
+  fn take_mut<'a>(cursor: &mut &'a mut [u8]) -> &'a mut [u8] {
+    let (word, rest): (&'a mut [u8], &'a mut [u8]) = std::mem::take(cursor).split_at_mut(4);
+
+    *cursor = rest;
+
+    word
+  }
+
+  fn take_texture_coordinates(cursor: &mut &[u8], format: &OgfFvf) -> OgfTextureCoordinates {
+    let mut coordinates: OgfTextureCoordinates = OgfTextureCoordinates::default();
+
+    for size in &format.texture_coordinate_sizes {
+      for value in coordinates.push_set(*size) {
+        *value = XrayBytes::read_f32(Self::take(cursor));
+      }
+    }
+
+    coordinates
   }
 
   fn take_vector(cursor: &mut &[u8]) -> Vector3d {

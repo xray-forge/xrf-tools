@@ -7,7 +7,7 @@ use xrf_level::{DetailModel, DetailVertex};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::{
   OgfFile, OgfFvf, OgfGeometry, OgfHeaderChunk, OgfModelType, OgfSlideWindow, OgfStaticVertex, OgfSwiDataChunk,
-  OgfTextureChunk,
+  OgfTextureChunk, OgfTextureCoordinates,
 };
 use xrf_testing::GeneratedResources;
 
@@ -81,7 +81,7 @@ fn static_visual(model_type: OgfModelType, windows: Option<Vec<OgfSlideWindow>>)
     point_size: None,
     diffuse: None,
     specular: None,
-    texture_coordinates: vec![vec![position[0], position[2]]],
+    texture_coordinates: OgfTextureCoordinates::from_sets(&[&[position[0], position[2]]]),
   };
 
   chunk(OgfHeaderChunk::CHUNK_ID, &|writer| {

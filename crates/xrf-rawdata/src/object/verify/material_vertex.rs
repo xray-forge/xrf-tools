@@ -48,7 +48,7 @@ impl From<&OgfStaticVertex> for MaterialVertex {
     Self {
       position: vertex.position,
       normal: vertex.normal.unwrap_or(Vector3d::ZERO),
-      texture_coordinate: match vertex.texture_coordinates.first().map(Vec::as_slice) {
+      texture_coordinate: match vertex.texture_coordinates.list_sets().next() {
         Some([u, v, ..]) => Vector2d::new(*u, *v),
         _ => Vector2d::ZERO,
       },

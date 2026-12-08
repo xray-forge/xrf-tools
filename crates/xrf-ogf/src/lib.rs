@@ -19,7 +19,7 @@ pub use crate::chunks::mesh::{OgfChildrenChunk, OgfCollisionIndicesChunk, OgfCol
 pub use crate::chunks::skeleton::{OgfBonesChunk, OgfIkDataChunk, OgfKinematicsChunk, OgfLodsChunk, OgfUserDataChunk};
 pub use crate::chunks::visual::{OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfHeaderChunk, OgfTextureChunk};
 pub use crate::data::geometry::{
-  OgfFvf, OgfGeometry, OgfStaticVertex, OgfVertex, OgfVertexData, OgfVertexLink, OgfVertexLinks,
+  OgfFvf, OgfGeometry, OgfStaticVertex, OgfTextureCoordinates, OgfVertex, OgfVertexData, OgfVertexLink, OgfVertexLinks,
 };
 pub use crate::data::lod::{OgfLodFacet, OgfLodVertex};
 pub use crate::data::skeleton::{OgfBone, OgfBoneIkData, OgfJointIkData};

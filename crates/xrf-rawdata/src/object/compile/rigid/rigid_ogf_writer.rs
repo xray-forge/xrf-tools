@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
 use xrf_ogf::{
   OgfChildrenChunk, OgfCollisionFace, OgfCollisionIndicesChunk, OgfCollisionVerticesChunk, OgfDescriptionChunk, OgfFvf,
-  OgfGeometry, OgfHeaderChunk, OgfModelType, OgfStaticVertex, OgfTextureChunk,
+  OgfGeometry, OgfHeaderChunk, OgfModelType, OgfStaticVertex, OgfTextureChunk, OgfTextureCoordinates,
 };
 
 use crate::object::compile::object_compile_source::ObjectCompileSource;
@@ -101,7 +101,10 @@ impl RigidOgfWriter {
         point_size: None,
         diffuse: None,
         specular: None,
-        texture_coordinates: vec![vec![vertex.texture_coordinate.x, vertex.texture_coordinate.y]],
+        texture_coordinates: OgfTextureCoordinates::from_sets(&[&[
+          vertex.texture_coordinate.x,
+          vertex.texture_coordinate.y,
+        ]]),
       })
       .collect();
     let indices: Vec<u16> = split.faces.iter().flatten().copied().collect();
