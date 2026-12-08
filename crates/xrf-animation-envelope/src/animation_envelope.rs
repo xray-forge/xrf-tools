@@ -122,9 +122,9 @@ impl AnimationEnvelope {
   ///
   /// Returns an error when the declared key count does not fit the payload, or the payload ends inside a key.
   pub fn read_wide<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
-    // Two `int`s read as one block by the engine, narrowed here because only the low byte of each is a behaviour.
-    let behavior_before: AnimationBehavior = AnimationBehavior::from((reader.read_u32()? & 0xff) as u8);
-    let behavior_after: AnimationBehavior = AnimationBehavior::from((reader.read_u32()? & 0xff) as u8);
+    // Two `int`s the engine reads as one block and keeps whole.
+    let behavior_before: AnimationBehavior = AnimationBehavior::from_wide(reader.read_u32()?);
+    let behavior_after: AnimationBehavior = AnimationBehavior::from_wide(reader.read_u32()?);
     let count: u32 = reader.read_u32()?;
     let mut keys: Vec<AnimationKey> =
       reader.reserve_declared(count.into(), AnimationKey::WIDE_SERIALIZED_SIZE, "animation keys")?;
@@ -193,8 +193,8 @@ mod tests {
     assert_eq!(
       envelope,
       AnimationEnvelope {
-        behavior_before: AnimationBehavior::Reset,
-        behavior_after: AnimationBehavior::Repeat,
+        behavior_before: AnimationBehavior::Unknown(0),
+        behavior_after: AnimationBehavior::Unknown(2),
         keys: vec![AnimationKey {
           value: 1.5,
           time: 2.0,
