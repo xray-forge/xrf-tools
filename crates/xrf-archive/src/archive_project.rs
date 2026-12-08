@@ -80,7 +80,9 @@ impl ArchiveProject {
       // displaced entry is kept rather than dropped: it is the copy a patch volume replaced, and nothing downstream can
       // reconstruct it once the table has folded. Attributing each entry here is the only point that knows both the
       // entry and which volume of the set it arrived from.
-      for entry in entries.into_values() {
+      // Rows merge in the volume's order too, so a name one volume lists twice answers with its later row, as
+      // `CLocatorAPI::Register` overwrites it, and the earlier row is shadowed like any other displaced copy.
+      for entry in entries {
         let entry: ArchiveFileDescriptor = entry.in_volume(index).named_by(&naming);
 
         // A displaced directory row is not a hidden copy of anything: every volume records the directories it
@@ -242,9 +244,51 @@ impl ArchiveProject {
 
 #[cfg(test)]
 mod tests {
+  use std::fs;
   use std::path::{Path, PathBuf};
 
+  use xrf_chunk::XrayWrite;
+  use xrf_testing::GeneratedResources;
+
   use super::ArchiveProject;
+
+  #[test]
+  fn a_name_one_volume_records_twice_keeps_the_later_row_and_shadows_the_earlier() {
+    // `CLocatorAPI::Register` overwrites a name it already holds, within one volume as across two, so the earlier row
+    // is a hidden copy like any a patch displaces.
+    let mut descriptors: Vec<u8> = Vec::new();
+
+    for crc in [1u32, 2] {
+      let name: &[u8] = b"configs\\system.ltx";
+
+      descriptors.write_u16(16 + name.len() as u16).expect("header size");
+      descriptors.write_u32(0).expect("size real");
+      descriptors.write_u32(0).expect("size compressed");
+      descriptors.write_u32(crc).expect("crc");
+      descriptors.extend_from_slice(name);
+      descriptors.write_u32(0).expect("offset");
+    }
+
+    let mut bytes: Vec<u8> = Vec::new();
+
+    bytes.write_u32(1).expect("chunk id");
+    bytes.write_u32(descriptors.len() as u32).expect("chunk size");
+    bytes.extend_from_slice(&descriptors);
+
+    let root: PathBuf = GeneratedResources::create_dir("archive_project/repeated_name").expect("scratch root");
+    let path: PathBuf = root.join("configs.db0");
+
+    fs::write(&path, bytes).expect("volume written");
+
+    let project: ArchiveProject = ArchiveProject::new(&path).expect("the volume opens");
+
+    assert_eq!(project.files["configs\\system.ltx"].crc, 2, "the later row answers");
+    assert_eq!(
+      project.shadowed.iter().map(|entry| entry.crc).collect::<Vec<u32>>(),
+      [1],
+      "the earlier row is kept as shadowed"
+    );
+  }
 
   #[test]
   fn project_root_is_the_common_parent_of_all_archives() {

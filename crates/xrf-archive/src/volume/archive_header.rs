@@ -1,7 +1,4 @@
 use std::path::PathBuf;
-use std::sync::Arc;
-
-use xrf_collections::HashMap;
 
 use crate::volume::ArchiveFileDescriptor;
 
@@ -11,6 +8,6 @@ pub(crate) struct ArchiveHeader {
   pub(crate) output_root_path: PathBuf,
   /// Prefix before every entry name under `$fs_root$` ([`crate::ArchiveDescriptor::mount_prefix`]).
   pub(crate) mount_prefix: String,
-  /// The name table, keyed by each entry's authored name.
-  pub(crate) files: HashMap<Arc<str>, ArchiveFileDescriptor>,
+  /// The name table's rows, in the order the volume lists them.
+  pub(crate) files: Vec<ArchiveFileDescriptor>,
 }

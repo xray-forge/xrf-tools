@@ -6,7 +6,6 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead};
-use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_lzhuf::LzhufDecoder;
@@ -53,23 +52,23 @@ impl ArchiveReader {
     XrayEncoding::WINDOWS_1251
   }
 
-  /// Reads a volume's header chunks into a descriptor, returned alongside its entries, which the project merges and
-  /// then owns alone.
+  /// Reads a volume's header chunks into a descriptor, returned alongside its entries in name table order, which the
+  /// project merges and then owns alone.
   ///
   /// # Errors
   ///
   /// Returns an error when the volume cannot be read, declares chunk or entry sizes its bytes cannot hold, or contains
   /// no file descriptors chunk, or a second one or a second metadata chunk. Malformed volumes are errors, never panics: a corrupt `.db` must become a skipped or
   /// reported mount rather than aborting the tool.
-  pub(crate) fn read_archive(&mut self) -> XrfResult<(ArchiveDescriptor, HashMap<Arc<str>, ArchiveFileDescriptor>)> {
+  pub(crate) fn read_archive(&mut self) -> XrfResult<(ArchiveDescriptor, Vec<ArchiveFileDescriptor>)> {
     let metadata: Metadata = self.file.metadata()?;
     let header: ArchiveHeader = self.read_header(metadata.len())?;
-    let files: HashMap<Arc<str>, ArchiveFileDescriptor> = header.files;
+    let files: Vec<ArchiveFileDescriptor> = header.files;
 
     // Summed here because this is the last point the volume's own entries are known: after the merge a later volume
     // may shadow one of them, and a per-volume total counts what the volume holds rather than what survives.
-    let size_compressed: u64 = files.values().map(|file| u64::from(file.size_compressed)).sum();
-    let size_real: u64 = files.values().map(|file| u64::from(file.size_real)).sum();
+    let size_compressed: u64 = files.iter().map(|file| u64::from(file.size_compressed)).sum();
+    let size_real: u64 = files.iter().map(|file| u64::from(file.size_real)).sum();
 
     Ok((
       ArchiveDescriptor {
@@ -157,8 +156,7 @@ impl ArchiveReader {
         format_path(&self.path)
       ))
     })?;
-    let files: HashMap<Arc<str>, ArchiveFileDescriptor> =
-      self.read_name_table(&stored, is_compressed, entry_point.is_some())?;
+    let files: Vec<ArchiveFileDescriptor> = self.read_name_table(&stored, is_compressed, entry_point.is_some())?;
 
     Ok(ArchiveHeader {
       output_root_path: entry_point
@@ -198,7 +196,7 @@ impl ArchiveReader {
     ))
   }
 
-  /// The entries a stored name table lists.
+  /// The entries a stored name table lists, in the order its rows stand.
   ///
   /// A compressed one in a volume with no metadata, other than an `.xdb`, is taken as Shadow of Chornobyl's and
   /// enciphered, as `CLocatorAPI::LoadArchive` assumes: the first key whose table decompresses and reads whole wins.
@@ -207,8 +205,8 @@ impl ArchiveReader {
     stored: &[u8],
     is_compressed: bool,
     has_metadata: bool,
-  ) -> XrfResult<HashMap<Arc<str>, ArchiveFileDescriptor>> {
-    let read = |bytes: &[u8]| -> XrfResult<HashMap<Arc<str>, ArchiveFileDescriptor>> {
+  ) -> XrfResult<Vec<ArchiveFileDescriptor>> {
+    let read = |bytes: &[u8]| -> XrfResult<Vec<ArchiveFileDescriptor>> {
       let table: Vec<u8> = if is_compressed {
         LzhufDecoder::decompress(bytes)?
       } else {
@@ -241,8 +239,8 @@ impl ArchiveReader {
     read(stored).map_err(|error| first_error.unwrap_or(error))
   }
 
-  fn read_file_descriptors<T: Read>(reader: &mut T) -> XrfResult<HashMap<Arc<str>, ArchiveFileDescriptor>> {
-    let mut file_descriptors: HashMap<Arc<str>, ArchiveFileDescriptor> = HashMap::new();
+  fn read_file_descriptors<T: Read>(reader: &mut T) -> XrfResult<Vec<ArchiveFileDescriptor>> {
+    let mut file_descriptors: Vec<ArchiveFileDescriptor> = Vec::new();
     let mut name_buffer: [u8; MAXIMUM_ENTRY_NAME_SIZE] = [0u8; MAXIMUM_ENTRY_NAME_SIZE];
 
     loop {
@@ -278,10 +276,13 @@ impl ArchiveReader {
       let offset: u32 = reader.read_u32()?;
       let name: Arc<str> = Arc::from(Self::header_encoding().decode_field(name_bytes)?);
 
-      file_descriptors.insert(
-        Arc::clone(&name),
-        ArchiveFileDescriptor::new(crc, name, offset, size_compressed, size_real),
-      );
+      file_descriptors.push(ArchiveFileDescriptor::new(
+        crc,
+        name,
+        offset,
+        size_compressed,
+        size_real,
+      ));
     }
 
     Ok(file_descriptors)
@@ -445,7 +446,7 @@ mod tests {
       .expect("the name table deciphers");
 
     assert_eq!(descriptor.entries, 1);
-    assert!(files.contains_key("meshes\\crate.ogf"), "{:?}", files.keys());
+    assert_eq!(&*files[0].name, "meshes\\crate.ogf");
   }
 
   #[test]
