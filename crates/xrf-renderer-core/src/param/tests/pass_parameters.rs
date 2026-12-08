@@ -1,15 +1,17 @@
 use xrf_math::glam::Vec4;
 
+use crate::alloc::UploadSlice;
 use crate::graph::{
   FrameGraph, GraphBindings, GraphBufferAccess, GraphBufferDescriptor, GraphCompileOptions, GraphRuntime, GraphTexture,
   GraphTextureAccess, GraphTextureDescriptor,
 };
 use crate::param::tests::fixtures::{
-  Blur, Clashing, ClashingLate, Count, ENVIRONMENT_CUBES, Environment, Head, Reflection, Scale, Settings, Shade,
-  Surface, Traced, Undeclared,
+  Blur, Cascades, Clashing, ClashingLate, Count, ENVIRONMENT_CUBES, Environment, Head, Light, Lit, Reflection, Scale,
+  Settings, Shade, Surface, Traced, Twice, Undeclared,
 };
 use crate::param::{
-  PassParameters, ShaderBindings, StorageArray, StorageArrayMut, StorageField, StorageValue, StorageValueMut,
+  IncludedParameters, PassParameters, ShaderBindings, StorageArray, StorageArrayMut, StorageField, StorageValue,
+  StorageValueMut, UniformBinding,
 };
 use crate::shader::ShaderDeclarations;
 
@@ -291,7 +293,7 @@ fn binds_parameters_in_a_compute_pass_and_reuses_the_bind_group() {
 
 #[test]
 fn numbers_a_binding_as_given_and_the_next_one_past_it() {
-  assert_eq!(Surface::BINDINGS, [0, 3, 4]);
+  assert_eq!(Surface::list_binding_indices(), [0, 3, 4]);
   assert_eq!(
     Surface::get_layout_entries()
       .iter()
@@ -349,12 +351,12 @@ fn refuses_parameters_declaring_other_than_one_line_a_binding() {
   assert_eq!(bindings.to_wgsl(), "");
 }
 
-/// The derive declares one WGSL line a binding, in `BINDINGS` order.
+/// The derive declares one WGSL line a binding, in binding order.
 #[test]
 fn lists_one_declaration_a_binding() {
   let lines: Vec<String> = ClashingLate::list_wgsl_bindings();
 
-  assert_eq!(ClashingLate::BINDINGS, [5, 1]);
+  assert_eq!(ClashingLate::list_binding_indices(), [5, 1]);
   assert_eq!(
     lines,
     [
@@ -376,7 +378,7 @@ fn binds_an_acceleration_structure_beyond_the_vertex_stage_with_ray_queries_enab
     entries[0].visibility,
     wgpu::ShaderStages::FRAGMENT | wgpu::ShaderStages::COMPUTE
   );
-  assert_eq!(Traced::ENABLES, ["wgpu_ray_query"]);
+  assert_eq!(Traced::list_enables(), ["wgpu_ray_query"]);
   assert_eq!(
     Traced::get_wgsl_bindings(),
     "@group(3) @binding(0) var scene: acceleration_structure;\n\
@@ -390,8 +392,8 @@ fn binds_an_array_typed_texture_as_a_binding_array() {
 
   assert_eq!(entries[0].count, None);
   assert_eq!(entries[1].count, std::num::NonZeroU32::new(ENVIRONMENT_CUBES as u32));
-  assert_eq!(Environment::ENABLES, ["wgpu_binding_array"]);
-  assert!(Blur::ENABLES.is_empty());
+  assert_eq!(Environment::list_enables(), ["wgpu_binding_array"]);
+  assert!(Blur::list_enables().is_empty());
   assert!(
     ShaderBindings::new()
       .add::<Environment>()
@@ -454,4 +456,111 @@ fn binds_a_storage_value_as_one_struct() {
       (state, GraphBufferAccess::StorageReadWrite)
     ]
   );
+}
+
+/// An included struct's bindings follow the binding before it, each named as the field and its own name joined, and a
+/// struct it includes in turn under both; the bindings after it follow on.
+#[test]
+fn numbers_and_names_an_included_struct_s_bindings_under_its_field() {
+  assert_eq!(Cascades::COUNT, 3);
+  assert_eq!(Light::COUNT, 4);
+  assert_eq!(Lit::list_binding_indices(), [0, 1, 2, 3, 4, 5]);
+  assert_eq!(
+    Lit::get_wgsl_bindings(),
+    "@group(1) @binding(0) var albedo: texture_2d<f32>;\n\
+     @group(1) @binding(1) var sun_cascades_near: texture_depth_2d_array;\n\
+     @group(1) @binding(2) var sun_cascades_far: texture_depth_2d_array;\n\
+     @group(1) @binding(3) var<uniform> sun_cascades_settings: Settings;\n\
+     @group(1) @binding(4) var sun_compare: sampler_comparison;\n\
+     @group(1) @binding(5) var<storage, read_write> output: array<u32>;\n"
+  );
+  assert!(matches!(
+    Lit::get_layout_entries()[3].ty,
+    wgpu::BindingType::Buffer {
+      ty: wgpu::BufferBindingType::Uniform,
+      has_dynamic_offset: true,
+      ..
+    }
+  ));
+}
+
+/// An included struct starts past every binding numbered before it, by hand or not, so one struct taken in twice under
+/// two names binds twice without a clash.
+#[test]
+fn includes_a_struct_past_every_binding_before_it_and_twice_under_two_names() {
+  assert_eq!(Twice::list_binding_indices(), [4, 1, 5, 6, 7, 8, 9, 10]);
+
+  let lines: Vec<String> = Twice::list_wgsl_bindings();
+
+  assert_eq!(lines[2], "@group(2) @binding(5) var sun_near: texture_depth_2d_array;");
+  assert_eq!(lines[7], "@group(2) @binding(10) var<uniform> moon_settings: Settings;");
+  assert!(ShaderBindings::new().add::<Twice>().is_ok());
+}
+
+#[test]
+fn derives_included_bindings_naga_accepts_in_a_shader() {
+  let mut declarations: ShaderDeclarations = ShaderDeclarations::new();
+
+  Lit::declare(&mut declarations);
+
+  let source: String = format!(
+    "{}\n{}\n{}",
+    declarations.to_wgsl(),
+    Lit::get_wgsl_bindings(),
+    "@compute @workgroup_size(1) fn main() {
+       let near: f32 = textureSampleCompareLevel(sun_cascades_near, sun_compare, vec2<f32>(0.5), 0, 0.5);
+       let far: f32 = textureSampleCompareLevel(sun_cascades_far, sun_compare, vec2<f32>(0.5), 1, 0.5);
+       let color: vec4<f32> = textureLoad(albedo, vec2<i32>(0), 0);
+       output[0] = u32((near + far) * color.x * sun_cascades_settings.factor.x);
+     }"
+  );
+  let module: naga::Module =
+    naga::front::wgsl::parse_str(&source).unwrap_or_else(|error| panic!("{}", error.emit_to_string(&source)));
+
+  naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all())
+    .validate(&module)
+    .unwrap();
+}
+
+/// What an included struct accesses and binds comes in its place among the struct's own.
+#[test]
+fn lists_an_included_struct_s_accesses_and_offsets_in_its_place() {
+  let mut graph: FrameGraph<'_> = FrameGraph::new();
+  let mut create = |label: &'static str| {
+    graph.create_texture(GraphTextureDescriptor::new_2d(
+      label,
+      8,
+      8,
+      wgpu::TextureFormat::Depth32Float,
+    ))
+  };
+  let scene: GraphTexture = create("scene");
+  let history: GraphTexture = create("history");
+  let near: GraphTexture = create("near");
+  let far: GraphTexture = create("far");
+  let settings = |offset: u32| UniformBinding::<Settings>::new(UploadSlice { offset, size: 16 });
+  let twice: Twice = Twice {
+    scene,
+    history,
+    sun: Cascades {
+      near,
+      far,
+      settings: settings(256),
+    },
+    moon: Cascades {
+      near: far,
+      far: near,
+      settings: settings(512),
+    },
+  };
+
+  assert_eq!(
+    twice
+      .list_texture_accesses()
+      .into_iter()
+      .map(|(texture, _)| texture)
+      .collect::<Vec<_>>(),
+    [scene, history, near, far, far, near]
+  );
+  assert_eq!(twice.list_dynamic_offsets(), [256, 512]);
 }

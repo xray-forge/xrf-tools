@@ -117,9 +117,9 @@ impl BindGroupCache {
     let group: wgpu::BindGroup = {
       let entries: Vec<wgpu::BindGroupEntry<'_>> = bindings
         .iter()
-        .zip(P::BINDINGS)
+        .zip(P::list_binding_indices())
         .map(|(binding, index)| wgpu::BindGroupEntry {
-          binding: *index,
+          binding: index,
           resource: match binding {
             PassBinding::Buffer(buffer) => buffer.as_entire_binding(),
             PassBinding::BufferRange { buffer, offset, size } => wgpu::BindingResource::Buffer(wgpu::BufferBinding {

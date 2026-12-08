@@ -1,6 +1,7 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
+use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
@@ -15,12 +16,8 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 pub(crate) struct SunShaftsParameters<'a> {
   #[texture(d2, depth)]
   pub depth_target: GraphTexture,
-  #[texture(d2_array, depth)]
-  pub shadow_maps: GraphTexture,
-  #[texture(d2_array, depth)]
-  pub far_shadow_maps: GraphTexture,
-  #[texture(d2_array, depth)]
-  pub frame_shadow_maps: GraphTexture,
+  #[include]
+  pub sun_maps: SunShadowMapParameters,
   #[uniform]
   pub shadows: UniformBinding<ShadowUniform>,
   #[uniform]

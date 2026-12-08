@@ -1,6 +1,7 @@
 use xrf_renderer_core::{FrameGraph, GraphBindings, GraphTexture};
 
 use crate::feature::lighting::shadows::cascades::shadow_map_handles::ShadowMapHandles;
+use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
 
 /// The sun's shadow maps as a frame's graph knows them, imported once for the passes drawing them and those reading
@@ -31,18 +32,12 @@ impl SunShadowHandles {
     }
   }
 
-  /// The near cascades' maps, as a pass reading them binds them.
-  pub(crate) fn get_near(&self) -> GraphTexture {
-    self.maps.map_or(self.unshadowed, |maps| maps.near)
-  }
-
-  /// The far cascades' maps, as a pass reading them binds them.
-  pub(crate) fn get_far(&self) -> GraphTexture {
-    self.maps.and_then(|maps| maps.far).unwrap_or(self.unshadowed)
-  }
-
-  /// The frame layers, as a pass reading them binds them.
-  pub(crate) fn get_frame(&self) -> GraphTexture {
-    self.frame.unwrap_or(self.unshadowed)
+  /// The maps as a pass reading them binds them.
+  pub(crate) fn get_parameters(&self) -> SunShadowMapParameters {
+    SunShadowMapParameters {
+      near: self.maps.map_or(self.unshadowed, |maps| maps.near),
+      far: self.maps.and_then(|maps| maps.far).unwrap_or(self.unshadowed),
+      frame: self.frame.unwrap_or(self.unshadowed),
+    }
   }
 }

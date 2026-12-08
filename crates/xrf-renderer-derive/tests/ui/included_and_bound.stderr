@@ -1,0 +1,5 @@
+error: a field is one binding, or one included struct
+  --> tests/ui/included_and_bound.rs:14:3
+   |
+14 |   #[texture(d2, float)]
+   |   ^^^^^^^^^^^^^^^^^^^^^

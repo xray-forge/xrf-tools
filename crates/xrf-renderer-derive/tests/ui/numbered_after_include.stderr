@@ -1,0 +1,5 @@
+error: a binding after an included struct, or in one, takes the index after the binding before
+  --> tests/ui/numbered_after_include.rs:17:3
+   |
+17 |   albedo: GraphTexture,
+   |   ^^^^^^

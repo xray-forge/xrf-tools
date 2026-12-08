@@ -10,9 +10,9 @@
 @group(1) @binding(5) var brdf_table: texture_2d<f32>;
 @group(1) @binding(6) var lut_sampler: sampler;
 @group(1) @binding(7) var<uniform> lighting: Lighting;
-@group(1) @binding(8) var shadow_maps: texture_depth_2d_array;
-@group(1) @binding(9) var far_shadow_maps: texture_depth_2d_array;
-@group(1) @binding(10) var frame_shadow_maps: texture_depth_2d_array;
+@group(1) @binding(8) var sun_maps_near: texture_depth_2d_array;
+@group(1) @binding(9) var sun_maps_far: texture_depth_2d_array;
+@group(1) @binding(10) var sun_maps_frame: texture_depth_2d_array;
 @group(1) @binding(11) var<uniform> shadows: Shadows;
 @group(1) @binding(12) var contact_shadows: texture_2d<f32>;
 @group(1) @binding(13) var<uniform> contact: ContactShadows;

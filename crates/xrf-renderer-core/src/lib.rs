@@ -15,7 +15,7 @@ mod store;
 mod tests;
 
 pub use wgpu;
-pub use xrf_renderer_derive::{PassParameters, ShaderPermutation, ShaderStruct};
+pub use xrf_renderer_derive::{IncludedParameters, PassParameters, ShaderPermutation, ShaderStruct};
 
 pub use crate::alloc::{Span, SpanAllocator, SpanBuffer, SpanLane, SpanWrites, UploadRing, UploadSlice};
 pub use crate::device::{GpuAdapters, RayQueryDevice, RayQueryDeviceDescriptor, RenderGpu};
@@ -28,9 +28,9 @@ pub use crate::graph::{
   RasterContext, RasterPassBuilder, TransientBufferKey, TransientPool, TransientSlot, TransientTextureKey,
 };
 pub use crate::param::{
-  AccelerationStructureBinding, BindGroupCache, PassBinding, PassBindingLayout, PassParameters, PassResources,
-  ShaderBindings, StorageArray, StorageArrayMut, StorageField, StorageValue, StorageValueMut, UniformBinding,
-  UniformField,
+  AccelerationStructureBinding, BindGroupCache, IncludedParameters, PassBinding, PassBindingLayout, PassParameters,
+  PassResources, ShaderBindings, StorageArray, StorageArrayMut, StorageField, StorageValue, StorageValueMut,
+  UniformBinding, UniformField,
 };
 pub use crate::pipeline::{
   ComputePipelineDescription, LazyPipeline, PipelineCache, PipelineConstants, PipelineMap, PipelineSet,

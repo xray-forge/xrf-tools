@@ -39,7 +39,7 @@ fn shafts_gathered(texel: vec2<i32>, depth: f32, density: f32, steps: f32, noise
     if (-at.z > NEAR) {
       let world: vec3<f32> = (to_world * vec4<f32>(at, 0.0)).xyz + camera.position.xyz;
 
-      shown += density / steps * sun_shadow_tap(shadow_maps, far_shadow_maps, frame_shadow_maps, shadows, world);
+      shown += density / steps * sun_shadow_tap(sun_maps_near, sun_maps_far, sun_maps_frame, shadows, world);
     }
 
     at -= step;

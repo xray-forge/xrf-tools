@@ -6,10 +6,11 @@ The renderer's derive macros.
 | --------------------- | ---------------------------------------------- | ------------------- |
 | `ShaderStruct`        | A struct shared between WGSL and Rust          | `xrf_renderer_core` |
 | `PassParameters`      | One bind group of a pass                       | `xrf_renderer_core` |
+| `IncludedParameters`  | Bindings passes take in together               | `xrf_renderer_core` |
 | `ShaderPermutation`   | A shader's `override` constants                | `xrf_renderer_core` |
 | `RenderSettingSchema` | A renderer setting type's bounds, for the page | `xrf-renderer` only |
 
-Depend on [xrf-renderer-core](../xrf-renderer-core/README.md) and import the first three from there: their expansions
+Depend on [xrf-renderer-core](../xrf-renderer-core/README.md) and import the first four from there: their expansions
 name `::xrf_renderer_core` and implement its traits, so they do not compile without it.
 
 Each derive takes a struct with named fields and reports what it refuses as a compile error on the offending tokens.
@@ -72,7 +73,10 @@ Declares one bind group of a pass as a struct, one binding per field.
 - Fields are numbered from 0, each one past the previous, unless `#[binding(N)]` numbers it, so passes sharing a module
   can keep their bindings apart. An index used twice is refused.
 - The struct yields the bind group's layout, the WGSL declaring its bindings (named after the fields), the graph
-  accesses the pass makes, and what each binding binds this frame.
+  accesses the pass makes, and what each binding binds this frame. Its binding indices and the WGSL extensions it needs
+  enabled are read off the layout.
+- An `#[include]` field takes in an `IncludedParameters` struct's bindings (below), numbered from one past every index
+  before it; a field after it follows on and is not numbered by hand.
 - The cached layout is keyed by the struct's module path and name (`LAYOUT_KEY`), so type and const parameters are
   refused. A lifetime parameter is allowed.
 
@@ -94,11 +98,11 @@ Each field carries exactly one kind attribute:
   whose elements WGSL spaces further apart than Rust (such as `Vec3`) fails the build.
 - `#[texture(dimension, sample)]`: dimension `d2`, `d2_array`, `cube`, `cube_array` or `d3`; sample type `float`,
   `unfilterable`, `uint`, `sint` or `depth`. A 3D depth texture is refused. On an array field it is a binding array,
-  and the struct's `ENABLES` names `wgpu_binding_array`, which `ShaderBindings` writes as an `enable` line.
+  and the struct's `list_enables` names `wgpu_binding_array`, which `ShaderBindings` writes as an `enable` line.
 - `#[storage_texture(dimension, format, access)]`: `d2`, `d2_array` or `d3`; `rgba8unorm`, `rgba16float`,
   `rgba32float`, `rg32float`, `r32float`, `r32uint`, `r32sint` or `rgba32uint`; and `read`, `write` or `read_write`.
 - `#[sampler(kind)]`: `filtering`, `non_filtering` or `comparison`.
-- An acceleration structure is a top-level one rays are traced against; `ENABLES` then names `wgpu_ray_query`.
+- An acceleration structure is a top-level one rays are traced against; `list_enables` then names `wgpu_ray_query`.
 - `#[uniform]`, `#[storage]` and `#[acceleration_structure]` take no arguments. A word a kind does not take, or a second
   word of one class (two dimensions, say), is refused rather than dropped.
 - A binding is visible to every stage, except a writable one or an acceleration structure, which a vertex shader may
@@ -122,6 +126,44 @@ assert_eq!(
   Shade::get_wgsl_bindings(),
   "@group(1) @binding(0) var source: texture_2d<f32>;\n\
    @group(1) @binding(1) var destination: texture_storage_2d<rgba16float, write>;\n"
+);
+```
+
+## `IncludedParameters`
+
+Declares bindings that several passes bind together, once, as Unreal includes a shader parameter struct. A pass's
+`PassParameters` takes it in as an `#[include]` field.
+
+- Its fields carry the same kind attributes, and may `#[include]` another such struct in turn; none is numbered by
+  hand, as its bindings follow one another from the first index the including field gives.
+- Each binding is named in WGSL as the including field and its own name joined, as Slang flattens a struct of
+  resources, so one struct taken in under two names binds twice without a clash.
+
+```rust
+use xrf_renderer_core::{GraphTexture, IncludedParameters, PassParameters};
+
+#[derive(IncludedParameters)]
+struct Cascades {
+  #[texture(d2_array, depth)]
+  near: GraphTexture,
+  #[texture(d2_array, depth)]
+  far: GraphTexture,
+}
+
+#[derive(PassParameters)]
+#[parameters(group = 1)]
+struct Lit {
+  #[texture(d2, float)]
+  albedo: GraphTexture,
+  #[include]
+  sun: Cascades,
+}
+
+assert_eq!(
+  Lit::get_wgsl_bindings(),
+  "@group(1) @binding(0) var albedo: texture_2d<f32>;\n\
+   @group(1) @binding(1) var sun_near: texture_depth_2d_array;\n\
+   @group(1) @binding(2) var sun_far: texture_depth_2d_array;\n"
 );
 ```
 
@@ -178,12 +220,14 @@ The trybuild cases in `tests/ui` are refused forms, each with the diagnostic it 
 
 - a misaligned member, or a tuple struct;
 - a storage array with mismatched stride;
-- a binding index used twice, or a repeated group;
+- a binding index used twice, a repeated group, or a field numbered by hand after an included struct;
+- a field both included and bound;
 - a generic parameter struct;
 - a contradicting texture word, or a 3D depth texture;
 - an argument to `#[uniform]`.
 
-The expansions are in [`shader_struct.rs`](src/shader_struct.rs),
-[`pass_parameters.rs`](src/pass_parameters.rs), [`shader_permutation.rs`](src/shader_permutation.rs) and
+The expansions are in [`shader_struct.rs`](src/shader_struct.rs), [`pass_parameters.rs`](src/pass_parameters.rs) and
+[`included_parameters.rs`](src/included_parameters.rs) (which share their bindings' code in
+[`parameter_expansion.rs`](src/parameter_expansion.rs)), [`shader_permutation.rs`](src/shader_permutation.rs) and
 [`setting_schema.rs`](src/setting_schema.rs); the setting schema's expansion is tested in `xrf-renderer`, whose
 contract it names.

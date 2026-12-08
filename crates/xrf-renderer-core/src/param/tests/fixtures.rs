@@ -1,10 +1,10 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer_derive::{PassParameters, ShaderStruct};
+use xrf_renderer_derive::{IncludedParameters, PassParameters, ShaderStruct};
 
 use crate::graph::{GraphBuffer, GraphBufferAccess, GraphTexture, GraphTextureAccess};
 use crate::param::{
-  AccelerationStructureBinding, PassBinding, PassParameters, PassResources, StorageArray, StorageArrayMut,
-  StorageValue, StorageValueMut, UniformBinding,
+  AccelerationStructureBinding, PassBinding, PassBindingLayout, PassParameters, PassResources, StorageArray,
+  StorageArrayMut, StorageValue, StorageValueMut, UniformBinding,
 };
 use crate::shader::{ShaderAtomicU32, ShaderDeclarations};
 
@@ -139,17 +139,68 @@ pub(super) struct ClashingLate {
   pub history: GraphTexture,
 }
 
+/// The two maps a light casts into and the settings it filters them by, which passes take in together.
+#[derive(IncludedParameters)]
+pub(super) struct Cascades {
+  #[texture(d2_array, depth)]
+  pub near: GraphTexture,
+  #[texture(d2_array, depth)]
+  pub far: GraphTexture,
+  #[uniform]
+  pub settings: UniformBinding<Settings>,
+}
+
+/// [`Cascades`] beside a light's own sampler, a struct included in turn.
+#[derive(IncludedParameters)]
+pub(super) struct Light<'a> {
+  #[include]
+  pub cascades: Cascades,
+  #[sampler(comparison)]
+  pub compare: &'a wgpu::Sampler,
+}
+
+/// A pass taking a light in between bindings of its own.
+#[derive(PassParameters)]
+#[parameters(group = 1)]
+pub(super) struct Lit<'a> {
+  #[texture(d2, float)]
+  pub albedo: GraphTexture,
+  #[include]
+  pub sun: Light<'a>,
+  #[storage]
+  pub output: StorageArrayMut<u32>,
+}
+
+/// A pass taking [`Cascades`] in past a binding numbered by hand, and again under a second name.
+#[derive(PassParameters)]
+#[parameters(group = 2)]
+pub(super) struct Twice {
+  #[binding(4)]
+  #[texture(d2, float)]
+  pub scene: GraphTexture,
+  #[binding(1)]
+  #[texture(d2, float)]
+  pub history: GraphTexture,
+  #[include]
+  pub sun: Cascades,
+  #[include]
+  pub moon: Cascades,
+}
+
 /// Parameters written by hand that number two bindings and declare one of them.
 pub(super) struct Undeclared;
 
 impl PassParameters for Undeclared {
   const GROUP: u32 = 3;
   const LAYOUT_KEY: &'static str = "Undeclared";
-  const BINDINGS: &'static [u32] = &[0, 1];
-  const ENABLES: &'static [&'static str] = &[];
 
   fn get_layout_entries() -> Vec<wgpu::BindGroupLayoutEntry> {
-    Vec::new()
+    let sample: wgpu::TextureSampleType = wgpu::TextureSampleType::Float { filterable: true };
+
+    vec![
+      PassBindingLayout::texture(0, sample, wgpu::TextureViewDimension::D2),
+      PassBindingLayout::texture(1, sample, wgpu::TextureViewDimension::D2),
+    ]
   }
 
   fn list_wgsl_bindings() -> Vec<String> {

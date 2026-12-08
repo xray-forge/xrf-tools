@@ -2,6 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBindi
 
 use crate::feature::effects::translucency::glass::glass_uniform::GlassUniform;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
+use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
@@ -18,12 +19,8 @@ pub(crate) struct GlassParameters<'a> {
   pub material_lut: GraphTexture,
   #[sampler(filtering)]
   pub lut_sampler: &'a wgpu::Sampler,
-  #[texture(d2_array, depth)]
-  pub shadow_maps: GraphTexture,
-  #[texture(d2_array, depth)]
-  pub far_shadow_maps: GraphTexture,
-  #[texture(d2_array, depth)]
-  pub frame_shadow_maps: GraphTexture,
+  #[include]
+  pub sun_maps: SunShadowMapParameters,
   #[uniform]
   pub shadows: UniformBinding<ShadowUniform>,
   #[uniform]

@@ -208,7 +208,11 @@ pipeline made with one accepts bind groups from any runtime's cache.
 
 **`ShaderBindings`** gathers the WGSL bindings of every struct whose passes draw with one module, each once, `enable`
 lines first. Passes sharing a module number their bindings apart (`#[binding(N)]`) or declare a shared one identically.
-A clash is an error that adds nothing from the struct, as is a struct whose WGSL lines do not match its `BINDINGS`.
+A clash is an error that adds nothing from the struct, as is a struct whose WGSL lines do not match its layout's
+bindings (`list_binding_indices`). The `enable` lines come from the layout too (`list_enables`).
+
+**`IncludedParameters`** is a run of bindings several passes' structs take in as one `#[include]` field, so a resource
+set bound together (the sun's shadow maps) is declared once.
 
 ## Shared structs
 

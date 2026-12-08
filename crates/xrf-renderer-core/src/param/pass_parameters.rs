@@ -4,18 +4,41 @@ use crate::param::pass_resources::PassResources;
 use crate::shader::ShaderDeclarations;
 
 /// One bind group of a pass, declared once as a struct (`#[derive(PassParameters)]`): its layout, the WGSL that
-/// declares its bindings, the graph accesses it makes, and the resources it binds, a binding per field.
+/// declares its bindings, the graph accesses it makes, and the resources it binds, a binding per field or a run of them
+/// per included struct.
 pub trait PassParameters {
   /// The bind group index its WGSL declarations name, and the one it is bound at.
   const GROUP: u32;
   /// What the bind group cache knows its layout by: the struct's path.
   const LAYOUT_KEY: &'static str;
-  /// Each field's binding index, in field order.
-  const BINDINGS: &'static [u32];
-  /// The WGSL extensions its bindings need enabled, as `wgpu_binding_array` for a binding array.
-  const ENABLES: &'static [&'static str];
 
+  /// Its layout entries, in binding order.
   fn get_layout_entries() -> Vec<wgpu::BindGroupLayoutEntry>;
+
+  /// Each binding's index, in binding order.
+  fn list_binding_indices() -> Vec<u32> {
+    Self::get_layout_entries().iter().map(|entry| entry.binding).collect()
+  }
+
+  /// The WGSL extensions its bindings need enabled: `wgpu_binding_array` for a binding array, `wgpu_ray_query` for an
+  /// acceleration structure.
+  fn list_enables() -> Vec<&'static str> {
+    let entries: Vec<wgpu::BindGroupLayoutEntry> = Self::get_layout_entries();
+
+    [
+      entries
+        .iter()
+        .any(|entry| entry.count.is_some())
+        .then_some("wgpu_binding_array"),
+      entries
+        .iter()
+        .any(|entry| matches!(entry.ty, wgpu::BindingType::AccelerationStructure { .. }))
+        .then_some("wgpu_ray_query"),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+  }
 
   /// A layout of its entries. Layouts of the same entries are interchangeable, so a pipeline made with this one takes
   /// the bind groups any `BindGroupCache` makes for the struct.
@@ -26,7 +49,8 @@ pub trait PassParameters {
     })
   }
 
-  /// `@group(G) @binding(i) var …;` for each field, named as the field is, one a binding in `BINDINGS` order.
+  /// `@group(G) @binding(i) var …;` for each binding, in binding order: a field's named as the field is, an included
+  /// struct's as the field and its own name joined.
   fn list_wgsl_bindings() -> Vec<String>;
 
   /// Its WGSL bindings, a line each.
@@ -41,7 +65,7 @@ pub trait PassParameters {
 
   fn list_buffer_accesses(&self) -> Vec<(GraphBuffer, GraphBufferAccess)>;
 
-  /// What each binding binds this frame, in field order.
+  /// What each binding binds this frame, in binding order.
   fn list_bindings<'r>(&'r self, resources: &dyn PassResources<'r>) -> Vec<PassBinding<'r>>;
 
   /// The uniforms' offsets into their upload ring, in binding order.

@@ -198,9 +198,7 @@ impl FlaresFeature {
       flares,
       state: StorageValueMut::new(state),
       depth_target: targets.depth,
-      shadow_maps: lit.sun_maps.get_near(),
-      far_shadow_maps: lit.sun_maps.get_far(),
-      frame_shadow_maps: lit.sun_maps.get_frame(),
+      sun_maps: lit.sun_maps.get_parameters(),
       shadows: lit.shadows,
       shadow_compare: lit.shadow_compare,
     };

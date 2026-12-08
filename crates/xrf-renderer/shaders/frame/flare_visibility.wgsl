@@ -26,7 +26,7 @@ fn ray_visibility(toward: vec3<f32>) -> f32 {
     return select(0.0, 1.0, depth <= 0.0);
   }
 
-  return sun_shadow(shadow_maps, far_shadow_maps, frame_shadow_maps, shadow_compare, shadows, camera.position.xyz,
+  return sun_shadow(sun_maps_near, sun_maps_far, sun_maps_frame, shadow_compare, shadows, camera.position.xyz,
     flares.sun.xyz, 1.0, flares.sun.xyz);
 }
 

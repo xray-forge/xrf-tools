@@ -5,4 +5,5 @@ pub(crate) mod shadow_map_array;
 pub(crate) mod shadow_map_handles;
 pub(crate) mod shadow_prefetch;
 pub(crate) mod sun_shadow_handles;
+pub(crate) mod sun_shadow_map_parameters;
 pub(crate) mod sun_shadow_maps;

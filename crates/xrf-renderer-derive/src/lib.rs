@@ -1,5 +1,10 @@
 #![doc = include_str!("../README.md")]
 
+mod binding_numbering;
+mod included_parameters;
+mod parameter_binding;
+mod parameter_expansion;
+mod parameter_field;
 mod pass_parameters;
 mod setting_schema;
 mod shader_permutation;
@@ -20,12 +25,13 @@ pub fn shader_struct_derive(input: TokenStream) -> TokenStream {
 }
 
 /// Declares one bind group of a pass: its layout, its WGSL declarations, its graph accesses and its bindings, a binding
-/// per field in order or as `#[binding(N)]` numbers it; see the crate's README.
+/// per field in order or as `#[binding(N)]` numbers it, and a run per `#[include]` field; see the crate's README.
 #[proc_macro_derive(
   PassParameters,
   attributes(
     parameters,
     binding,
+    include,
     uniform,
     storage,
     texture,
@@ -38,6 +44,29 @@ pub fn pass_parameters_derive(input: TokenStream) -> TokenStream {
   let input: DeriveInput = parse_macro_input!(input as DeriveInput);
 
   pass_parameters::expand(&input)
+    .unwrap_or_else(Error::into_compile_error)
+    .into()
+}
+
+/// Declares a run of bindings that passes' parameters take in together as one `#[include]` field, numbered on from that
+/// field's first and named under it in WGSL; see the crate's README.
+#[proc_macro_derive(
+  IncludedParameters,
+  attributes(
+    binding,
+    include,
+    uniform,
+    storage,
+    texture,
+    storage_texture,
+    sampler,
+    acceleration_structure
+  )
+)]
+pub fn included_parameters_derive(input: TokenStream) -> TokenStream {
+  let input: DeriveInput = parse_macro_input!(input as DeriveInput);
+
+  included_parameters::expand(&input)
     .unwrap_or_else(Error::into_compile_error)
     .into()
 }

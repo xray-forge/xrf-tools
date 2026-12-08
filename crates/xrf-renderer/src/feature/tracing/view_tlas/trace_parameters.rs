@@ -2,6 +2,7 @@ use xrf_math::glam::Vec4;
 use xrf_renderer_core::{AccelerationStructureBinding, GraphTexture, PassParameters, StorageArray, UniformBinding};
 
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
+use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
@@ -44,12 +45,8 @@ pub(crate) struct TraceParameters<'a> {
   pub trace_shadow_atlas: GraphTexture,
   #[sampler(comparison)]
   pub trace_shadow_sampler: &'a wgpu::Sampler,
-  #[texture(d2_array, depth)]
-  pub trace_sun_maps: GraphTexture,
-  #[texture(d2_array, depth)]
-  pub trace_far_sun_maps: GraphTexture,
-  #[texture(d2_array, depth)]
-  pub trace_frame_sun_maps: GraphTexture,
+  #[include]
+  pub trace_sun_maps: SunShadowMapParameters,
   #[uniform]
   pub trace_sun_shadows: UniformBinding<ShadowUniform>,
   #[storage]

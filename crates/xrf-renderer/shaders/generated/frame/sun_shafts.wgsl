@@ -3,9 +3,9 @@
 #import "generated/structs"
 
 @group(1) @binding(0) var depth_target: texture_depth_2d;
-@group(1) @binding(1) var shadow_maps: texture_depth_2d_array;
-@group(1) @binding(2) var far_shadow_maps: texture_depth_2d_array;
-@group(1) @binding(3) var frame_shadow_maps: texture_depth_2d_array;
+@group(1) @binding(1) var sun_maps_near: texture_depth_2d_array;
+@group(1) @binding(2) var sun_maps_far: texture_depth_2d_array;
+@group(1) @binding(3) var sun_maps_frame: texture_depth_2d_array;
 @group(1) @binding(4) var<uniform> shadows: Shadows;
 @group(1) @binding(5) var<uniform> lighting: Lighting;
 @group(1) @binding(6) var<storage, read> exposure: Exposure;

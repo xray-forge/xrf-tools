@@ -25,17 +25,18 @@ impl ShaderBindings {
   /// one line a binding; nothing of `P` is added then.
   pub fn add<P: PassParameters>(&mut self) -> XrfResult<&mut Self> {
     let lines: Vec<String> = P::list_wgsl_bindings();
+    let indices: Vec<u32> = P::list_binding_indices();
 
-    if lines.len() != P::BINDINGS.len() {
+    if lines.len() != indices.len() {
       return Err(XrfError::new_invalid_error(format!(
         "'{}' declares {} WGSL bindings for {} bindings",
         P::LAYOUT_KEY,
         lines.len(),
-        P::BINDINGS.len()
+        indices.len()
       )));
     }
 
-    for (index, line) in P::BINDINGS.iter().zip(&lines) {
+    for (index, line) in indices.iter().zip(&lines) {
       if let Some(declared) = self.declarations.get(&(P::GROUP, *index))
         && declared != line
       {
@@ -46,10 +47,10 @@ impl ShaderBindings {
       }
     }
 
-    self.enables.extend(P::ENABLES);
+    self.enables.extend(P::list_enables());
 
-    for (index, line) in P::BINDINGS.iter().zip(lines) {
-      self.declarations.entry((P::GROUP, *index)).or_insert(line);
+    for (index, line) in indices.into_iter().zip(lines) {
+      self.declarations.entry((P::GROUP, index)).or_insert(line);
     }
 
     Ok(self)
