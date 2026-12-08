@@ -303,16 +303,7 @@ impl IniFile {
           )));
         }
 
-        let line: String = format!(
-          "{:indent$}{:<width$} = {:<width$}",
-          "",
-          field.key,
-          field.value,
-          indent = format.field_indent,
-          width = format.column_width
-        );
-
-        text.push_str(line.trim_end_matches([' ', '\t']));
+        Self::push_field(&mut text, field, format);
         text.push_str(format.line_end);
       }
 
@@ -325,15 +316,34 @@ impl IniFile {
     Ok(text)
   }
 
-  /// The items in write order: as given, or by name as `strcmp` sorts the encoded bytes.
-  fn ordered<'a, T>(items: &'a [T], format: &IniFormat, name: impl Fn(&T) -> &String) -> Vec<&'a T> {
-    let mut ordered: Vec<&T> = items.iter().collect();
+  /// The items in write order: as given, or by name as `strcmp` sorts the encoded bytes, each name encoded once.
+  fn ordered<'a, T>(items: &'a [T], format: &IniFormat, name: impl Fn(&'a T) -> &'a String) -> Vec<&'a T> {
+    let mut ordered: Vec<&'a T> = items.iter().collect();
 
     if format.is_sorted {
-      ordered.sort_by(|left, right| format.encoding.compare(name(left), name(right)));
+      ordered.sort_by_cached_key(|item| format.encoding.encode_sort_key(name(item)));
     }
 
     ordered
+  }
+
+  /// One field as `format` lays it out, `%*s%-*s = %-*s` with the line trimmed at the right, as `save_as` writes it.
+  ///
+  /// The key pads to the column width in characters, as `{:<width$}` would; the value's padding is never written, since
+  /// the trim takes it and a written value holds no trailing whitespace of its own.
+  fn push_field(text: &mut String, field: &IniField, format: &IniFormat) {
+    let start: usize = text.len();
+    let padding: usize = format.column_width.saturating_sub(field.key.chars().count());
+
+    text.extend(std::iter::repeat_n(' ', format.field_indent));
+    text.push_str(&field.key);
+    text.extend(std::iter::repeat_n(' ', padding));
+    text.push_str(" = ");
+    text.push_str(&field.value);
+
+    let kept: usize = text[start..].trim_end_matches([' ', '\t']).len();
+
+    text.truncate(start + kept);
   }
 
   fn check_section_name(name: &str) -> XrfResult {

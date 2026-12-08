@@ -65,8 +65,8 @@ fn writes_sections_and_fields_in_strcmp_order() -> XrfResult {
 #[test]
 fn orders_windows_1251_names_by_their_bytes() {
   // «№» is 0xB9 and «А» 0xC0 in Windows-1251, the reverse of their code point order (U+2116, U+0410).
-  assert!(IniEncoding::Windows1251.compare("№", "А").is_lt());
-  assert!(IniEncoding::Utf8.compare("№", "А").is_gt());
+  assert!(IniEncoding::Windows1251.encode_sort_key("№") < IniEncoding::Windows1251.encode_sort_key("А"));
+  assert!(IniEncoding::Utf8.encode_sort_key("№") > IniEncoding::Utf8.encode_sort_key("А"));
 }
 
 #[test]
@@ -165,4 +165,31 @@ fn refuses_to_write_what_would_not_read_back_as_itself() {
       "{what} was written"
     );
   }
+}
+
+#[test]
+fn lays_a_field_out_as_the_padded_columns_save_as_prints() -> XrfResult {
+  let wide_key: String = "k".repeat(40);
+  let keys: [&str; 5] = ["a", "guid_g0", "ключ", "k\tey", &wide_key];
+  let values: [&str; 4] = ["", "1", "значение", "1, 2,\t3"];
+
+  for key in keys {
+    for value in values {
+      let mut file: IniFile = IniFile::default();
+
+      file.section_mut("s").set(key, value);
+
+      // `%8s%-32s = %-32s` pads by characters, as Rust's own width does, and `_TrimRight` takes the trailing blanks.
+      let line: String = format!("{:8}{:<32} = {:<32}", "", key, value);
+      let expected: String = format!("[s]\r\n{}\r\n \r\n", line.trim_end_matches([' ', '\t']));
+
+      assert_eq!(
+        file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)?,
+        expected,
+        "key {key:?}, value {value:?}"
+      );
+    }
+  }
+
+  Ok(())
 }

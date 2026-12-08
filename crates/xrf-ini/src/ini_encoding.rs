@@ -1,4 +1,4 @@
-use std::cmp::Ordering;
+use std::borrow::Cow;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
@@ -36,17 +36,15 @@ impl IniEncoding {
     }
   }
 
-  /// Orders two names as `strcmp` orders their bytes in this encoding.
-  pub fn compare(self, left: &str, right: &str) -> Ordering {
+  /// The bytes `strcmp` orders a name by in this encoding, borrowed where they are the name's own.
+  ///
+  /// A name the encoding cannot hold keys by its UTF-8 bytes; a write refuses it once encoding the text.
+  pub fn encode_sort_key(self, name: &str) -> Cow<'_, [u8]> {
     match self {
-      Self::Utf8 => left.cmp(right),
-      Self::Windows1251 => match (
-        XrayEncoding::WINDOWS_1251.encode(left),
-        XrayEncoding::WINDOWS_1251.encode(right),
-      ) {
-        (Ok(left), Ok(right)) => left.cmp(&right),
-        _ => left.cmp(right),
-      },
+      Self::Utf8 => Cow::Borrowed(name.as_bytes()),
+      Self::Windows1251 => XrayEncoding::WINDOWS_1251
+        .encode_borrowed(name)
+        .unwrap_or(Cow::Borrowed(name.as_bytes())),
     }
   }
 }
