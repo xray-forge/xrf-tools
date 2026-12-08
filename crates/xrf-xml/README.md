@@ -113,19 +113,23 @@ Ranges are byte offsets into the owned UTF-8 string, not into a legacy-encoded f
 ## Expand includes
 
 The engine splices `#include "<name>"` lines into a document before parsing it; shipped character descriptions get most
-of their content that way. `XmlIncludes::expand` does the same over bytes, calling a reader for each name.
+of their content that way. `XmlIncludes::expand` does the same over bytes, calling a reader for each name, in the
+encoding the caller reads the document in: the engine opens a name by its bytes, so that encoding decodes the names and
+the result alike.
 
 - The engine opens names under `$game_config$`, so a game-tree reader maps `gameplay\x.xml` to
   `configs\gameplay\x.xml`.
-- Included files lose their byte order mark and declaration; the including document's declaration decodes the result.
+- Included files lose their byte order mark and declaration, which decide nothing.
 - `XmlIncludes::list` names a document's includes without reading them, to tell a file that only exists to be included
   from one that stands alone.
 
 ```rust
+use xrf_text::XrayEncoding;
 use xrf_xml::XmlIncludes;
 
 fn main() -> xrf_error::XrfResult {
-  let expanded: Vec<u8> = XmlIncludes::expand(b"<root>\n#include \"part.xml\"\n</root>", &mut |name| {
+  let source: &[u8] = b"<root>\n#include \"part.xml\"\n</root>";
+  let expanded: Vec<u8> = XmlIncludes::expand(source, XrayEncoding::UTF_8, &mut |name| {
     assert_eq!(name, "part.xml");
 
     Ok(b"<part/>\n".to_vec())
@@ -147,8 +151,8 @@ fn main() -> xrf_error::XrfResult {
 
 `XmlEngineSource` reads a document the way the engine's loader does, for a reader of a whole tree:
 
-- `parse` expands includes through a reader keyed by logical path (`configs\<name>`, `resolve_include`), decodes, and
-  parses with `XmlSourceDocument::parse`'s repair, so comment banners and bare ampersands read as the engine reads them.
+- `parse` expands includes through a reader keyed by logical path (`configs\<name>`, `resolve_include`), decodes the
+  names and the result as `find_encoding` finds, and parses with `XmlSourceDocument::parse`'s repair, so comment banners and bare ampersands read as the engine reads them.
 - `find_encoding` and `decode` take a UTF-8 byte order mark first, then the declaration, then windows-1251, the
   engine's assumption for gameplay configs; UTF-16 is refused. `split_byte_order_mark` keeps a mark for a rewrite.
 - `list_included` names every file a tree's documents include. Leave those out and read them through the documents

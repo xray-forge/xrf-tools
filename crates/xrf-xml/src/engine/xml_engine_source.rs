@@ -21,16 +21,22 @@ impl XmlEngineSource {
   }
 
   /// Every file the given documents include, as the logical path [`Self::resolve_include`] gives it.
+  ///
+  /// A document whose encoding [`Self::find_encoding`] refuses names nothing; [`Self::parse`] reports it.
   pub fn list_included<'a>(sources: impl IntoIterator<Item = &'a [u8]>) -> Vec<String> {
     sources
       .into_iter()
-      .flat_map(XmlIncludes::list)
+      .flat_map(|source| {
+        Self::find_encoding(source)
+          .map(|encoding| XmlIncludes::list(source, encoding))
+          .unwrap_or_default()
+      })
       .map(|name| Self::resolve_include(&name))
       .collect()
   }
 
-  /// Read one document: its includes spliced in through `read`, which maps a logical path to its bytes, then decoded
-  /// and parsed.
+  /// Read one document: its includes spliced in through `read`, which maps a logical path to its bytes, their names
+  /// and the result decoded in the encoding [`Self::find_encoding`] finds, then parsed.
   ///
   /// # Errors
   ///
@@ -38,9 +44,10 @@ impl XmlEngineSource {
   /// [`Self::find_encoding`] and [`Self::decode`] give one, and an invalid error when neither the document nor its
   /// repaired copy is well-formed or it declares a DTD ([`XmlSourceDocument::parse`]).
   pub fn parse(source: &[u8], read: &mut dyn FnMut(&str) -> XrfResult<Vec<u8>>) -> XrfResult<XmlSourceDocument> {
-    let expanded: Vec<u8> = XmlIncludes::expand(source, &mut |name| read(&Self::resolve_include(name)))?;
+    let encoding: XrayEncoding = Self::find_encoding(source)?;
+    let expanded: Vec<u8> = XmlIncludes::expand(source, encoding, &mut |name| read(&Self::resolve_include(name)))?;
 
-    XmlSourceDocument::parse(Self::decode(&expanded)?)
+    XmlSourceDocument::parse(Self::decode_as(&expanded, encoding)?)
   }
 
   /// The encoding a config's bytes are written in.
@@ -81,7 +88,11 @@ impl XmlEngineSource {
   ///
   /// As [`Self::find_encoding`], and an invalid error for bytes that do not decode as it.
   pub fn decode(data: &[u8]) -> XrfResult<String> {
-    let encoding: XrayEncoding = Self::find_encoding(data)?;
+    Self::decode_as(data, Self::find_encoding(data)?)
+  }
+
+  /// A config's bytes as text in `encoding`, without its byte order mark.
+  fn decode_as(data: &[u8], encoding: XrayEncoding) -> XrfResult<String> {
     let (_, body) = Self::split_byte_order_mark(data);
 
     // Mapped rather than converted: bytes that do not decode are the document's own defect, and `From<io::Error>` would

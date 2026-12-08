@@ -91,3 +91,19 @@ fn splits_a_byte_order_mark_off_for_a_rewrite() {
     (&b""[..], &b"<a/>"[..])
   );
 }
+
+#[test]
+fn reads_include_names_in_the_encoding_it_reads_the_document_in() -> XrfResult {
+  // `gameplay\зона.xml` in windows-1251, which the engine assumes without a declaration and opens by these bytes.
+  let source: &[u8] = b"<a>\n#include \"gameplay\\\xE7\xEE\xED\xE0.xml\"\n</a>";
+  let part: &[u8] = b"<b/>";
+  let document: XmlSourceDocument = parse(source, &[("configs\\gameplay\\зона.xml", part)])?;
+
+  assert_eq!(document.elements_named("b").count(), 1);
+  assert_eq!(
+    XmlEngineSource::list_included([source]),
+    ["configs\\gameplay\\зона.xml"]
+  );
+
+  Ok(())
+}

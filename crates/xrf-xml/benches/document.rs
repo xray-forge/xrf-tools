@@ -24,7 +24,8 @@ const CHARACTERS: usize = 200;
 const TEXTURES: usize = 600;
 
 /// A translated line as string tables hold them: Cyrillic, a bare ampersand and quotes a writer leaves raw.
-const LINE: &str = "Слушай, \"сталкер\": патроны & аптечки - у Сидоровича, а мы с тобой ещё поговорим. It's late > now.";
+const LINE: &str =
+  "Слушай, \"сталкер\": патроны & аптечки - у Сидоровича, а мы с тобой ещё поговорим. It's late > now.";
 
 /// A dialog file as shipped: well-formed, so it parses strictly.
 fn dialogs() -> String {

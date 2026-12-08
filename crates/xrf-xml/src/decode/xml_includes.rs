@@ -2,7 +2,6 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
 use crate::bytes::find_bytes;
-use crate::decode::XmlEncoding;
 
 /// The engine's `#include "<name>"` lines, which splice other files into a document before it is parsed.
 pub struct XmlIncludes;
@@ -30,21 +29,25 @@ impl XmlIncludes {
   ///
   /// `read` maps an include name to its bytes. The engine opens it under `$game_config$`, so a reader of a game tree
   /// maps `gameplay\character_dialogs.xml` to `configs\gameplay\character_dialogs.xml`. Bytes are spliced as they are,
-  /// like the engine does, so the including document's encoding decodes the result; it decodes every include name too,
-  /// nested ones as well, since their files' declarations are dropped where they are spliced.
+  /// like the engine does, so `encoding`, the one the document is read in, decodes the result; it decodes every include
+  /// name too, nested ones as well, since the engine opens a name by its bytes and the included files' declarations are
+  /// dropped where they are spliced.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a malformed directive, a name its document's encoding does not decode, or includes
-  /// nested past the engine's 128 levels; an invalid error for a declaration naming no known code page; and what `read`
-  /// returns for a name it cannot open. The engine refuses the loaders' documents on each.
-  pub fn expand(source: &[u8], read: &mut dyn FnMut(&str) -> XrfResult<Vec<u8>>) -> XrfResult<Vec<u8>> {
+  /// Returns an invalid error for a malformed directive, a name `encoding` does not decode, or includes nested past the
+  /// engine's 128 levels, and what `read` returns for a name it cannot open. The engine refuses the loaders' documents
+  /// on each.
+  pub fn expand(
+    source: &[u8],
+    encoding: XrayEncoding,
+    read: &mut dyn FnMut(&str) -> XrfResult<Vec<u8>>,
+  ) -> XrfResult<Vec<u8>> {
     // Nearly every document has no include at all, and it is then returned as written.
     if find_bytes(source, Self::DIRECTIVE).is_none() {
       return Ok(source.to_vec());
     }
 
-    let encoding: XrayEncoding = XmlEncoding::find_declared(source)?.unwrap_or(XrayEncoding::UTF_8);
     let mut expanded: Vec<u8> = Vec::with_capacity(source.len());
 
     Self::expand_into(source, encoding, read, 0, &mut expanded)?;
@@ -52,19 +55,14 @@ impl XmlIncludes {
     Ok(expanded)
   }
 
-  /// The names a document's `#include` lines ask for, in order, without reading them.
+  /// The names a document's `#include` lines ask for, in order, decoded as `encoding`, without reading them.
   ///
-  /// A malformed directive, or a name the document's encoding does not decode, is left out, since [`Self::expand`]
-  /// reports it when the document is read.
-  pub fn list(source: &[u8]) -> Vec<String> {
+  /// A malformed directive, or a name `encoding` does not decode, is left out, since [`Self::expand`] reports it when
+  /// the document is read.
+  pub fn list(source: &[u8], encoding: XrayEncoding) -> Vec<String> {
     if find_bytes(source, Self::DIRECTIVE).is_none() {
       return Vec::new();
     }
-
-    let encoding: XrayEncoding = XmlEncoding::find_declared(source)
-      .ok()
-      .flatten()
-      .unwrap_or(XrayEncoding::UTF_8);
 
     source
       .split_inclusive(|byte| *byte == b'\n')
