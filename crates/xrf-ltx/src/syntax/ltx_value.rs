@@ -34,14 +34,57 @@ pub fn leaves_quote_open(value: &str) -> bool {
 ///
 /// Padding is trimmed, a line break starts a new statement and a comment is cut; an open quote matters only in a
 /// section, where the reader refuses it, as before every header a reader takes it as one line.
+///
+/// One pass over the bytes, as every value a writer writes goes through it: the cut is [`strip_engine_comment`]'s and the
+/// quote count [`leaves_quote_open`]'s.
 pub(crate) fn find_value_change(value: &str, is_in_section: bool) -> Option<&'static str> {
-  if value != value.trim() {
-    Some("has padding the reader trims")
-  } else if value.contains(['\r', '\n']) {
-    Some("breaks the line, and the reader reads what follows as further statements")
-  } else if strip_engine_comment(value) != value {
-    Some("holds a comment the reader cuts")
-  } else if is_in_section && leaves_quote_open(value) {
+  if value.starts_with(char::is_whitespace) || value.ends_with(char::is_whitespace) {
+    return Some("has padding the reader trims");
+  }
+
+  let bytes: &[u8] = value.as_bytes();
+
+  // Nearly every value holds none of these, which one scan the compiler vectorizes tells.
+  if !bytes
+    .iter()
+    .any(|&byte| matches!(byte, b'\r' | b'\n' | b';' | b'/' | b'"'))
+  {
+    return None;
+  }
+
+  let mut semicolon: Option<usize> = None;
+  let mut slash: Option<usize> = None;
+  let mut quotes: [Option<usize>; 2] = [None, None];
+  let mut quote_count: usize = 0;
+
+  for (index, &byte) in bytes.iter().enumerate() {
+    match byte {
+      b'\r' | b'\n' => return Some("breaks the line, and the reader reads what follows as further statements"),
+      b';' if semicolon.is_none() => semicolon = Some(index),
+      b'/' if slash.is_none() => slash = Some(index),
+      b'"' => {
+        if let Some(quote) = quotes.get_mut(quote_count) {
+          *quote = Some(index);
+        }
+
+        quote_count += 1;
+      }
+      _ => {}
+    }
+  }
+
+  // Only the first `/` counts, and only with a second straight after it.
+  let slashes: Option<usize> = slash.filter(|&slash| bytes.get(slash + 1) == Some(&b'/'));
+
+  if let Some(start) = semicolon.into_iter().chain(slashes).min() {
+    let is_quoted: bool = matches!(quotes, [Some(open), Some(close)] if open < start && close > start);
+
+    if !is_quoted {
+      return Some("holds a comment the reader cuts");
+    }
+  }
+
+  if is_in_section && quote_count % 2 == 1 {
     Some("leaves a quote open, which no reader takes back")
   } else {
     None
