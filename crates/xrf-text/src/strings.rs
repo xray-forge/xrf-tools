@@ -1,3 +1,4 @@
+use std::fmt::{Display, Write};
 use std::str::FromStr;
 
 use xrf_error::{XrfError, XrfResult};
@@ -6,8 +7,19 @@ use xrf_error::{XrfError, XrfResult};
 const SEPARATOR: char = ',';
 
 /// Write values as a comma-separated list, `1,2,3`.
-pub fn vector_to_string<T: ToString>(slice: &[T]) -> String {
-  slice.iter().map(T::to_string).collect::<Vec<_>>().join(",")
+pub fn vector_to_string<T: Display>(slice: &[T]) -> String {
+  let mut string: String = String::new();
+
+  for (index, value) in slice.iter().enumerate() {
+    if index > 0 {
+      string.push(SEPARATOR);
+    }
+
+    // Writing to a `String` cannot fail.
+    let _ = write!(string, "{value}");
+  }
+
+  string
 }
 
 /// Read a comma-separated list, each value trimmed; an empty or blank string is an empty list.
