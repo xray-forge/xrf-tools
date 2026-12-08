@@ -37,7 +37,7 @@ impl ObjectCompiler {
     tool: &str,
     tool_version: &str,
   ) -> XrfResult<ObjectCompileReport> {
-    WrittenFiles::of_path(&request.destination).assert_free(request.is_forced)?;
+    WrittenFiles::of_path(&request.destination).ensure_free(request.is_forced)?;
 
     let object: EditableObjectFile = EditableObjectFile::read_from_path(&request.source)?;
     let compiled: ObjectCompile = if request.is_detail() {

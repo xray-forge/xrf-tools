@@ -86,7 +86,7 @@ impl SpawnConversion {
       return Ok(result);
     }
 
-    WrittenFiles::of_path(&request.destination).assert_free(request.is_forced)?;
+    WrittenFiles::of_path(&request.destination).ensure_free(request.is_forced)?;
 
     let file: SpawnFile = {
       let _reading = job.enter(JobPhase::READ, None);

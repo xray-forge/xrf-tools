@@ -64,7 +64,7 @@ impl GenericCommand for WriteCommand {
     let edit: ThmTextureEdit = ThmFieldArguments::of(matches)?;
     let output: OutputOptions = context.get_output().clone();
 
-    WrittenFiles::of_path(&destination).assert_free(matches.get_flag("force"))?;
+    WrittenFiles::of_path(&destination).ensure_free(matches.get_flag("force"))?;
 
     let descriptor: ThmFile = Self::describe(source, &edit)?;
 

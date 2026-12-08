@@ -18,12 +18,12 @@ pub struct WrittenFiles {
   directory: PathBuf,
   /// Each file's path below the directory, by component, folded.
   files: Vec<Vec<String>>,
-  families: Vec<OutputFamily>,
+  families: Vec<WrittenFamily>,
 }
 
 /// Files a run owns by name prefix in one directory below its own.
 #[derive(Clone, Debug)]
-struct OutputFamily {
+struct WrittenFamily {
   /// The directory, by component, folded; empty for the run's directory itself.
   directory: Vec<String>,
   /// The prefix of each member's name, folded.
@@ -81,7 +81,7 @@ impl WrittenFiles {
       directory.pop().unwrap_or_default()
     };
 
-    self.families.push(OutputFamily { directory, prefix });
+    self.families.push(WrittenFamily { directory, prefix });
     self
   }
 
@@ -90,7 +90,7 @@ impl WrittenFiles {
   /// # Errors
   ///
   /// Returns an already-exists error naming the files found, or an IO error when the directory cannot be listed.
-  pub fn assert_free(&self, is_forced: bool) -> XrfResult {
+  pub fn ensure_free(&self, is_forced: bool) -> XrfResult {
     if is_forced {
       return Ok(());
     }
@@ -136,12 +136,12 @@ impl WrittenFiles {
   ///
   /// Returns an IO error when a directory on the way cannot be listed.
   pub fn find_each(&self) -> XrfResult<Vec<Option<PathBuf>>> {
-    let mut listings: HashMap<PathBuf, HashMap<String, String>> = HashMap::new();
+    let mut listings: FoldedListings = FoldedListings::default();
 
     self
       .files
       .iter()
-      .map(|file| Self::find_file(&self.directory, file, &mut listings))
+      .map(|file| listings.find(&self.directory, file))
       .collect()
   }
 
@@ -152,20 +152,21 @@ impl WrittenFiles {
   ///
   /// Returns an IO error when a directory on the way cannot be listed.
   pub fn find_existing(&self) -> XrfResult<Vec<PathBuf>> {
-    let mut listings: HashMap<PathBuf, HashMap<String, String>> = HashMap::new();
+    let mut listings: FoldedListings = FoldedListings::default();
     let mut found: Vec<PathBuf> = Vec::new();
 
     for file in &self.files {
-      if let Some(path) = Self::find_file(&self.directory, file, &mut listings)? {
+      if let Some(path) = listings.find(&self.directory, file)? {
         found.push(path);
       }
     }
 
     for family in &self.families {
-      let Some(directory) = Self::find_file(&self.directory, &family.directory, &mut listings)? else {
+      let Some(directory) = listings.find(&self.directory, &family.directory)? else {
         continue;
       };
-      let mut members: Vec<(String, PathBuf)> = Self::list(&directory, &mut listings)?
+      let mut members: Vec<(String, PathBuf)> = listings
+        .list(&directory)?
         .iter()
         .filter(|(folded, _)| folded.starts_with(family.prefix.as_str()))
         .map(|(folded, name)| (folded.clone(), directory.join(name)))
@@ -221,59 +222,6 @@ impl WrittenFiles {
     Ok(stale)
   }
 
-  /// The path a file's folded components name below `directory`, each matched without case; none when one is
-  /// missing.
-  fn find_file(
-    directory: &Path,
-    components: &[String],
-    listings: &mut HashMap<PathBuf, HashMap<String, String>>,
-  ) -> XrfResult<Option<PathBuf>> {
-    let mut path: PathBuf = directory.to_path_buf();
-
-    for component in components {
-      let Some(name) = Self::list(&path, listings)?.get(component).cloned() else {
-        return Ok(None);
-      };
-
-      path.push(name);
-    }
-
-    Ok(Some(path))
-  }
-
-  /// The entries of `directory`, folded name to the name the file system holds, listed once a run; empty where it is
-  /// missing or not a directory.
-  fn list<'a>(
-    directory: &Path,
-    listings: &'a mut HashMap<PathBuf, HashMap<String, String>>,
-  ) -> XrfResult<&'a HashMap<String, String>> {
-    if !listings.contains_key(directory) {
-      let mut entries: HashMap<String, String> = HashMap::new();
-      // A bare file name's directory is empty, which names the working directory, though `read_dir` finds none there.
-      let listed: &Path = if directory.as_os_str().is_empty() {
-        Path::new(".")
-      } else {
-        directory
-      };
-
-      match fs::read_dir(listed) {
-        Ok(read) => {
-          for entry in read {
-            let name: String = entry?.file_name().to_string_lossy().into_owned();
-
-            entries.insert(Self::fold(&name), name);
-          }
-        }
-        Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
-        Err(error) => return Err(error.into()),
-      }
-
-      listings.insert(directory.to_path_buf(), entries);
-    }
-
-    Ok(&listings[directory])
-  }
-
   /// A path below the directory, by component, folded.
   fn split(path: &str) -> Vec<String> {
     path
@@ -298,5 +246,56 @@ impl WrittenFiles {
     })?;
 
     Ok(Self::fold(&below.to_string_lossy().replace('\\', "/")))
+  }
+}
+
+/// The entries of each directory a run looks in, listed once: folded name to the name the file system holds.
+#[derive(Default)]
+struct FoldedListings(HashMap<PathBuf, HashMap<String, String>>);
+
+impl FoldedListings {
+  /// The path a file's folded components name below `directory`, each matched without case; none when one is
+  /// missing.
+  fn find(&mut self, directory: &Path, components: &[String]) -> XrfResult<Option<PathBuf>> {
+    let mut path: PathBuf = directory.to_path_buf();
+
+    for component in components {
+      let Some(name) = self.list(&path)?.get(component).cloned() else {
+        return Ok(None);
+      };
+
+      path.push(name);
+    }
+
+    Ok(Some(path))
+  }
+
+  /// The entries of `directory`, listed on first use; empty where it is missing or not a directory.
+  fn list(&mut self, directory: &Path) -> XrfResult<&HashMap<String, String>> {
+    if !self.0.contains_key(directory) {
+      let mut entries: HashMap<String, String> = HashMap::new();
+      // A bare file name's directory is empty, which names the working directory, though `read_dir` finds none there.
+      let listed: &Path = if directory.as_os_str().is_empty() {
+        Path::new(".")
+      } else {
+        directory
+      };
+
+      match fs::read_dir(listed) {
+        Ok(read) => {
+          for entry in read {
+            let name: String = entry?.file_name().to_string_lossy().into_owned();
+
+            entries.insert(WrittenFiles::fold(&name), name);
+          }
+        }
+        Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
+        Err(error) => return Err(error.into()),
+      }
+
+      self.0.insert(directory.to_path_buf(), entries);
+    }
+
+    Ok(&self.0[directory])
   }
 }

@@ -63,7 +63,7 @@ impl ObjectDecompiler {
     tool: &str,
     tool_version: &str,
   ) -> XrfResult<ObjectDecompileReport> {
-    request.get_outputs().assert_free(request.is_forced)?;
+    request.get_outputs().ensure_free(request.is_forced)?;
 
     let bytes: Vec<u8> = std::fs::read(&request.source).map_err(|error| {
       XrfError::new_io_error(

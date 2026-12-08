@@ -42,7 +42,7 @@ fn lets_a_run_write_where_none_of_its_files_is_there() -> XrfResult {
     .with_files(["level", "level.geom"])
     .with_family("lmap#");
 
-  outputs.assert_free(false)?;
+  outputs.ensure_free(false)?;
 
   assert!(outputs.find_existing()?.is_empty());
   assert!(
@@ -61,7 +61,7 @@ fn refuses_unforced_a_file_there_in_any_case_and_names_it() -> XrfResult {
   let directory: PathBuf = holding("clash", &["Level.Geom", "terrain/Terrain_Lm.dds"])?;
   let outputs: WrittenFiles = WrittenFiles::new(&directory).with_files(["level.geom", "terrain\\terrain_lm.dds"]);
   let error: String = outputs
-    .assert_free(false)
+    .ensure_free(false)
     .expect_err("a file of the run is there")
     .to_string();
 
@@ -75,7 +75,7 @@ fn refuses_unforced_a_file_there_in_any_case_and_names_it() -> XrfResult {
     ["Level.Geom", "terrain/Terrain_Lm.dds"]
   );
 
-  outputs.assert_free(true)?;
+  outputs.ensure_free(true)?;
 
   Ok(())
 }
@@ -100,7 +100,7 @@ fn owns_the_one_file_or_directory_a_path_names() -> XrfResult {
   );
   assert!(
     WrittenFiles::of_path(&directory.join("test.spawn"))
-      .assert_free(false)
+      .ensure_free(false)
       .is_ok()
   );
 
@@ -133,7 +133,7 @@ fn owns_a_bare_file_name_in_the_working_directory() -> XrfResult {
   let outputs: WrittenFiles = WrittenFiles::of_path(Path::new("cargo.toml"));
 
   assert_eq!(outputs.find_existing()?, [PathBuf::from("Cargo.toml")]);
-  assert!(outputs.assert_free(false).is_err());
+  assert!(outputs.ensure_free(false).is_err());
 
   Ok(())
 }
@@ -165,7 +165,7 @@ fn counts_a_familys_members_as_the_runs_own() -> XrfResult {
       "Test_Level/spawn.part"
     ]
   );
-  assert!(outputs.assert_free(false).is_err());
+  assert!(outputs.ensure_free(false).is_err());
 
   Ok(())
 }

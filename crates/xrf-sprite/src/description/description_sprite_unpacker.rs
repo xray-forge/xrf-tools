@@ -43,7 +43,7 @@ impl DescriptionSpriteUnpacker {
       }
     }
 
-    outputs.assert_free(options.is_forced)?;
+    outputs.ensure_free(options.is_forced)?;
 
     let unpacking: xrf_job::JobScope = options.job.enter(
       crate::job_phases::SPRITE_PHASE_UNPACK_DESCRIPTIONS,

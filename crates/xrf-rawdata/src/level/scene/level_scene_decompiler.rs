@@ -198,8 +198,8 @@ impl LevelSceneDecompiler {
     let (objects, textures) = (request.get_objects_root(), request.get_textures_root());
     let (scene_outputs, object_outputs) = (request.get_scene_outputs()?, request.get_object_outputs()?);
 
-    scene_outputs.assert_free(request.is_forced)?;
-    object_outputs.assert_free(request.is_forced)?;
+    scene_outputs.ensure_free(request.is_forced)?;
+    object_outputs.ensure_free(request.is_forced)?;
 
     let decompiled: LevelSceneDecompile = Self::decompile_with(source, &options, job)?;
     // Resolved before anything is removed or written, so a name that would leave its root refuses the whole run.

@@ -27,7 +27,7 @@ pub(crate) async fn spawn_save_file(
 
   execution
     .run_blocking("Writing a spawn", move || {
-      WrittenFiles::of_path(&path).assert_free(is_forced)?;
+      WrittenFiles::of_path(&path).ensure_free(is_forced)?;
       let mut writes: AssetWrites = AssetWrites::default();
 
       writes.stage_written(&path, |staging| opened.file.write_to_path(&staging))?;

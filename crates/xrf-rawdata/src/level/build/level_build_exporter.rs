@@ -396,7 +396,7 @@ impl LevelBuildExporter {
     let (source, destination) = (&request.source, &request.destination);
     let outputs: WrittenFiles = request.get_outputs();
 
-    outputs.assert_free(request.is_forced)?;
+    outputs.ensure_free(request.is_forced)?;
 
     let stages: JobScope = job.enter(Self::PROGRESS_STAGES, Some(3));
 

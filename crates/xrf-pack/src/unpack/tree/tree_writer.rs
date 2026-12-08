@@ -42,7 +42,7 @@ impl TreeWriter {
 
     WrittenFiles::new(destination.get_root())
       .with_files(files.iter().map(String::as_str))
-      .assert_free(options.is_forced)?;
+      .ensure_free(options.is_forced)?;
 
     let prepared: HashMap<PathBuf, PathBuf> = {
       let preparing: JobScope = job.enter(ArchiveExtractOptions::PHASE_PREPARE, None);

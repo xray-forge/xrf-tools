@@ -18,7 +18,7 @@ impl HostFileName {
   ///
   /// Returns an invalid error when the name is empty, `.`, `..`, or holds a separator or a colon.
   pub fn new(name: &str, what: &str) -> XrfResult<Self> {
-    if is_host_file_name(name) {
+    if Self::is_one_component(name) {
       Ok(Self(name.to_string()))
     } else {
       Err(XrfError::new_invalid_error(format!(
@@ -32,7 +32,7 @@ impl HostFileName {
     let name: String = format!("{}.{extension}", self.0);
 
     debug_assert!(
-      is_host_file_name(&name),
+      Self::is_one_component(&name),
       "extension '{extension}' is not part of one file name"
     );
 
@@ -41,6 +41,17 @@ impl HostFileName {
 
   pub fn as_str(&self) -> &str {
     &self.0
+  }
+
+  /// Whether `name` is one ordinary component on every host: what [`Self::new`] accepts, for a caller checking a name
+  /// it does not keep.
+  pub(crate) fn is_one_component(name: &str) -> bool {
+    // With neither separator nor colon left, a name is one component or it is empty, `.`, or `..`.
+    !name.contains(['\\', '/', ':'])
+      && matches!(
+        Path::new(name).components().next(),
+        Some(Component::Normal(component)) if component == OsStr::new(name)
+      )
   }
 }
 
@@ -54,16 +65,6 @@ impl Display for HostFileName {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
     formatter.write_str(&self.0)
   }
-}
-
-/// Whether `name` is one ordinary component on every host.
-pub(crate) fn is_host_file_name(name: &str) -> bool {
-  // With neither separator nor colon left, a name is one component or it is empty, `.`, or `..`.
-  !name.contains(['\\', '/', ':'])
-    && matches!(
-      Path::new(name).components().next(),
-      Some(Component::Normal(component)) if component == OsStr::new(name)
-    )
 }
 
 #[cfg(test)]

@@ -122,7 +122,7 @@ impl LevelCompiler {
     let steps: Vec<LevelCompileStep> = Self::get_steps(&request.steps);
 
     Self::check_files(request, &steps, built, built)?;
-    Self::get_outputs(request, &steps, &[]).assert_free(request.is_forced)
+    Self::get_outputs(request, &steps, &[]).ensure_free(request.is_forced)
   }
 
   /// The checks of [`Self::compile`] for a build made but not yet written into the level's directory: `project` its
@@ -245,7 +245,7 @@ impl LevelCompiler {
       }
     }
 
-    Self::get_outputs(request, steps, &implicit).assert_free(request.is_forced)
+    Self::get_outputs(request, steps, &implicit).ensure_free(request.is_forced)
   }
 
   /// Whether every texture of `project` names a file below the roots and has its `.thm` under one of them.

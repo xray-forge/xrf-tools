@@ -69,7 +69,7 @@ impl GameSpawnGamedata {
 
     let destination: PathBuf = request.get_spawn_path();
 
-    WrittenFiles::of_path(&destination).assert_free(request.is_forced)?;
+    WrittenFiles::of_path(&destination).ensure_free(request.is_forced)?;
 
     let stages: JobScope = job.enter(Self::PROGRESS_STAGES, Some(3));
 

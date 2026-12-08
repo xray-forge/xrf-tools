@@ -75,7 +75,7 @@ impl GenericCommand for ExtractCommand {
     let project: ArchiveProject = ArchiveProject::new(path)?;
 
     if let Some(file) = matches.get_one::<String>("file") {
-      WrittenFiles::of_path(destination).assert_free(is_forced)?;
+      WrittenFiles::of_path(destination).ensure_free(is_forced)?;
 
       let result: ArchiveExtractResult = ArchiveUnpacker::extract_file(&project, file, destination)?;
 

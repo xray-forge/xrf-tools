@@ -97,7 +97,7 @@ impl GenericCommand for CropCommand {
 
     let output: OutputOptions = context.get_output().clone();
 
-    WrittenFiles::of_path(output_path).assert_free(matches.get_flag("force"))?;
+    WrittenFiles::of_path(output_path).ensure_free(matches.get_flag("force"))?;
 
     let options: CropTextureOptions = CropTextureOptions {
       source: source.clone(),

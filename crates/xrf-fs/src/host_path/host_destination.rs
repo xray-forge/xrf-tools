@@ -6,8 +6,7 @@ use std::path::{Component, Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::host_path::host_file_name::is_host_file_name;
-use crate::host_path::{HostLinkPolicy, HostRelativePath, format_path};
+use crate::host_path::{HostFileName, HostLinkPolicy, HostRelativePath, format_path};
 
 /// A destination root that data-named writes only ever grow downwards from.
 pub struct HostDestination {
@@ -135,7 +134,7 @@ impl HostDestination {
       )));
     }
 
-    if !name.to_str().is_some_and(is_host_file_name) {
+    if !name.to_str().is_some_and(HostFileName::is_one_component) {
       return Err(XrfError::new_invalid_error(format!(
         "Refusing to write '{}': it is not one file name",
         format_path(name)

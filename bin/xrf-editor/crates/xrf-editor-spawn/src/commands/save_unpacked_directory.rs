@@ -27,7 +27,7 @@ pub(crate) async fn spawn_save_unpacked_directory(
 
   execution
     .run_blocking("Writing an unpacked spawn", move || {
-      WrittenFiles::of_path(&path).assert_free(is_forced)?;
+      WrittenFiles::of_path(&path).ensure_free(is_forced)?;
       let mut writes: AssetWrites = AssetWrites::default();
 
       writes.stage_written(&path, |staging| opened.file.export_to_path(&staging))?;

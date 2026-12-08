@@ -4,7 +4,6 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::host_path::host_file_name::is_host_file_name;
 use crate::host_path::{HostFileName, format_path};
 
 /// A path taken from data, spelled as authored, that cannot leave the root it is joined to; empty names the root.
@@ -21,7 +20,7 @@ impl HostRelativePath {
     let mut path: PathBuf = PathBuf::new();
 
     for component in name.split(['\\', '/']).filter(|part| !part.is_empty()) {
-      if !is_host_file_name(component) {
+      if !HostFileName::is_one_component(component) {
         return Err(XrfError::new_invalid_error(format!(
           "{what} '{name}' contains '{component}', which would leave its destination"
         )));
@@ -62,7 +61,7 @@ impl HostRelativePath {
   /// The same path with its last extension replaced or set; the extension is a caller constant, never data.
   pub fn with_extension(&self, extension: &str) -> Self {
     debug_assert!(
-      is_host_file_name(&format!("name.{extension}")),
+      HostFileName::is_one_component(&format!("name.{extension}")),
       "extension '{extension}' is not part of one file name"
     );
 

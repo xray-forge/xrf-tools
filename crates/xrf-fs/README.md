@@ -107,7 +107,7 @@ The `staging-faults` feature exposes, for a dependent crate's tests only:
 owns by name prefix (`with_family`, as a compile owns every `lmap#` page). Names compare without case, as the game and
 Windows read them.
 
-- `assert_free(is_forced)` refuses before any work, unless forced, when one of them is already there.
+- `ensure_free(is_forced)` refuses before any work, unless forced, when one of them is already there.
 - `remove_stale` removes, after a forced run, the files of an earlier larger output that this run no longer wrote.
 - `new_replace_refusal` gives the same refusal for a run whose outputs span several directories; the editor detects its
   wording to ask before replacing.

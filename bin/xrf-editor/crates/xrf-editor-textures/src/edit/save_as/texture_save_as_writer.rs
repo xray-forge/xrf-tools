@@ -44,7 +44,7 @@ impl TextureSaveAsWriter {
     Self::assert_same_texture(&search, &plan, Path::new(&request.sources.texture.path))?;
 
     if !request.is_forced {
-      Self::assert_free(&plan)?;
+      Self::ensure_free(&plan)?;
     }
 
     let mut form: TextureDescriptorForm = request.form.clone();
@@ -115,7 +115,7 @@ impl TextureSaveAsWriter {
   }
 
   /// Refuses a copy whose names are already taken, worded as the replace prompt expects.
-  fn assert_free(plan: &TextureSaveAsPlan) -> TauriResult {
+  fn ensure_free(plan: &TextureSaveAsPlan) -> TauriResult {
     let taken: Vec<String> = plan
       .files
       .iter()
