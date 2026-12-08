@@ -14,5 +14,36 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-math = { workspace = true }
 
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "fit"
+harness = false
+
+[[bench]]
+name = "mesh"
+harness = false
+
+[[bench]]
+name = "progressive"
+harness = false
+
+[[bench]]
+name = "ray"
+harness = false
+
+[[bench]]
+name = "tracer"
+harness = false
+
+[[bench]]
+name = "triangle"
+harness = false
+
+[[bench]]
+name = "weld"
+harness = false
+
 [lints]
 workspace = true

@@ -9681,6 +9681,7 @@ dependencies = [
 name = "xrf-geometry"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "obvhs",
  "xrf-collections",
  "xrf-error",
