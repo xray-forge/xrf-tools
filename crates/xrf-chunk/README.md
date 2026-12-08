@@ -69,7 +69,7 @@ Then:
   repeated or absent chunks, and `read_xr`, `write_xr` and their list and optional forms delegate to them.
 
 Readers track their current position and remaining byte budget. `read_children` consumes the child sequence from the
-start; `get_children_cloned` reads through a clone without moving the original cursor. Each child is a window cut from
+start; `list_children` reads through a clone without moving the original cursor. Each child is a window cut from
 its parent's source: in-memory windows share one buffer, so slicing and cloning do not copy, and an in-memory child's
 `position` and cursor count from its parent window's start rather than the file's.
 
@@ -90,7 +90,7 @@ decoded through `XrayEncoding::WINDOWS_1251.decode_field`. No byte order mark is
 `read_w1251_line` reads a value ended by any run of `\r` and `\n`, and returns a `ChunkLine` carrying that terminator
 so `write_w1251_line` can put back exactly what the file held. `read_f32_q16` and `write_f32_q16` read and write a float
 quantised into a `u16` over a range the format supplies; a write clamps a value outside the range, and only the bytes,
-not the float, survive a round trip. `new_bounded_vec` reserves for a declared record count only after checking it
+not the float, survive a round trip. `reserve_declared` reserves for a declared record count only after checking it
 against the bytes remaining.
 
 ## Values as bytes and as fields
@@ -100,14 +100,14 @@ ini stream attached it also saves one field per primitive, which is how the Leve
 `ChunkFieldWriter` and `ChunkFieldReader` are those primitives: `u8`, `u16`, `u32`, `u64`, `f32`, a three-float vector,
 a Windows-1251 string, raw bytes, the position (`w_tell`), a `u16` patch (`w_seek`), the end (`r_eof`), and
 `is_field_form` (`inistream != nullptr`) for a value the engine writes differently to an ini stream. Provided methods
-(`read_xr`, `read_xr_list`, `read_xr_optional`, `read_u16_vector`, `new_bounded_vec` and their writer twins) carry
+(`read_xr`, `read_xr_list`, `read_xr_optional`, `read_u16_vector`, `reserve_declared` and their writer twins) carry
 `ChunkReader`'s and `ChunkWriter`'s names, so a value's code reads the same over either form.
 
 - `ChunkWriter` and `ChunkReader` implement the traits as bytes.
 - `ChunkFieldRecorder` records each value as a `ChunkField` of its `ChunkFieldKind`; `ChunkFieldReplay` reads them back
   from any `ChunkFieldSource`. Both count the bytes the values would take, so a size or marker taken from their position
   matches the byte form. A patch leaves recorded fields as written; raw bytes make no field and are refused unless
-  empty; `new_bounded_vec` checks a count against the bytes left only in the byte form.
+  empty; `reserve_declared` checks a count against the bytes left only in the byte form.
 - A type implementing `ChunkFieldReadWrite` (or its `List` and `Optional` forms) gets `ChunkReadWrite` (or the matching
   form) from a blanket impl, so its bytes are its fields over a `ChunkWriter` and the two forms cannot drift. Every
   `xrf-math` chunk type and every `xrf-spawn` ALife class and value is written this way.
@@ -133,8 +133,8 @@ Empty sources, missing required children, incomplete headers, sizes reaching pas
 remaining budget return errors. `assert_read` fails when a reader has bytes left; format readers call it to prove they
 consumed a whole payload.
 
-`read_children` fails on the first malformed header. `read_children_with_trailing` returns the well-formed children
-and a `ChunkTrailing` with the unaccounted bytes and the error a strict walk would raise, leaving the decision to the
+`read_children` fails on the first malformed header. `read_children_with_trailing` returns `ChunkChildren`: the
+well-formed children and, where the walk stopped early, a `ChunkTrailing` with the unaccounted bytes and the error a strict walk would raise, leaving the decision to the
 format.
 
 A chunk whose ID carries `CHUNK_ID_COMPRESSED_MASK` (bit 31) holds a compressed payload. Ordinary child reads reject
