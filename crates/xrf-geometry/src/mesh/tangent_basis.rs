@@ -1,5 +1,4 @@
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
 
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
@@ -53,8 +52,9 @@ impl PositionKey {
 }
 
 impl PartialEq for PositionKey {
+  /// `total_cmp` finds two floats equal exactly when their bits are.
   fn eq(&self, other: &Self) -> bool {
-    self.cmp(other) == Ordering::Equal
+    self.0.map(f32::to_bits) == other.0.map(f32::to_bits)
   }
 }
 
@@ -68,14 +68,57 @@ impl PartialOrd for PositionKey {
 
 impl Ord for PositionKey {
   fn cmp(&self, other: &Self) -> Ordering {
-    self
-      .0
-      .iter()
-      .zip(other.0)
-      .map(|(own, other)| own.total_cmp(&other))
-      .find(|ordering| *ordering != Ordering::Equal)
-      .unwrap_or(Ordering::Equal)
+    let [x, y, z] = self.0;
+    let [other_x, other_y, other_z] = other.0;
+
+    x.total_cmp(&other_x)
+      .then_with(|| y.total_cmp(&other_y))
+      .then_with(|| z.total_cmp(&other_z))
   }
+}
+
+/// The buffers one position's grouping works in, kept from one position to the next so a mesh's thousands of positions
+/// allocate once.
+#[derive(Default)]
+struct Grouping {
+  /// Each group's faces in the order they joined it; the first `count` are this position's.
+  groups: Vec<Vec<usize>>,
+  count: usize,
+  /// The faces [`TangentBasis::build_groups`] has still to visit.
+  pending: Vec<usize>,
+  /// The vertices earlier groups have set, which a later group splits rather than overwrites.
+  taken: HashSet<usize>,
+  /// The vertices the current group sets.
+  used: Vec<usize>,
+}
+
+impl Grouping {
+  /// Starts a position, with no groups and no vertex taken.
+  fn reset(&mut self) {
+    self.count = 0;
+    self.taken.clear();
+  }
+
+  /// A new group holding `triangle`, by its number.
+  fn open(&mut self, triangle: usize) -> usize {
+    if self.groups.len() == self.count {
+      self.groups.push(Vec::new());
+    }
+
+    let group: &mut Vec<usize> = &mut self.groups[self.count];
+
+    group.clear();
+    group.push(triangle);
+    self.count += 1;
+
+    self.count - 1
+  }
+}
+
+/// A face's corner by where it lies, for gathering the faces around each position.
+struct CornerAt {
+  position: PositionKey,
+  triangle: usize,
 }
 
 impl TangentBasis {
@@ -136,20 +179,32 @@ impl TangentBasis {
         .collect(),
       vertices,
     };
-    let mut triangles_at: BTreeMap<PositionKey, Vec<usize>> = BTreeMap::new();
+    // Every face's corners by position, in the mender's map order; a stable sort keeps each position's faces in the
+    // order the map collects them.
+    let mut corners: Vec<CornerAt> = basis
+      .triangles
+      .iter()
+      .enumerate()
+      .flat_map(|(triangle, face)| {
+        face.indices.map(|index| CornerAt {
+          position: PositionKey::of(&basis.vertices[index].position),
+          triangle,
+        })
+      })
+      .collect();
 
-    for (triangle, face) in basis.triangles.iter().enumerate() {
-      for index in face.indices {
-        triangles_at
-          .entry(PositionKey::of(&basis.vertices[index].position))
-          .or_default()
-          .push(triangle);
-      }
-    }
+    corners.sort_by_key(|corner| corner.position);
 
-    for (position, around) in &triangles_at {
-      basis.smooth(*position, around, Direction::Tangent);
-      basis.smooth(*position, around, Direction::Binormal);
+    let triangles: Vec<usize> = corners.iter().map(|corner| corner.triangle).collect();
+    let mut grouping: Grouping = Grouping::default();
+    let mut start: usize = 0;
+
+    for run in corners.chunk_by(|first, second| first.position == second.position) {
+      let around: &[usize] = &triangles[start..start + run.len()];
+
+      basis.smooth(&mut grouping, run[0].position, around, Direction::Tangent);
+      basis.smooth(&mut grouping, run[0].position, around, Direction::Binormal);
+      start += run.len();
     }
 
     basis.orthogonalize();
@@ -193,23 +248,29 @@ impl TangentBasis {
 
   /// `ProcessTangents` and `ProcessBinormals`: groups the faces `around` a position by `direction`, then gives each
   /// group's vertices at the position its smoothed direction, splitting a vertex an earlier group already took.
-  fn smooth(&mut self, position: PositionKey, around: &[usize], direction: Direction) {
+  fn smooth(&mut self, grouping: &mut Grouping, position: PositionKey, around: &[usize], direction: Direction) {
     for triangle in around {
       self.triangles[*triangle].group = None;
       self.triangles[*triangle].is_handled = false;
     }
 
-    let mut groups: Vec<Vec<usize>> = Vec::new();
+    grouping.reset();
 
     for triangle in around {
       if !self.triangles[*triangle].is_handled {
-        self.build_groups(*triangle, around, &mut groups, direction);
+        self.build_groups(grouping, *triangle, around, direction);
       }
     }
 
-    let mut taken: HashSet<usize> = HashSet::new();
+    let Grouping {
+      groups,
+      count,
+      taken,
+      used,
+      ..
+    } = grouping;
 
-    for group in &groups {
+    for group in &groups[..*count] {
       let mut sum: Vector3d = Vector3d::ZERO;
 
       for triangle in group {
@@ -217,7 +278,8 @@ impl TangentBasis {
       }
 
       let smoothed: Vector3d = Self::normalize(&sum);
-      let mut used: Vec<usize> = Vec::new();
+
+      used.clear();
 
       for triangle in group {
         for corner in 0..3 {
@@ -246,17 +308,17 @@ impl TangentBasis {
         }
       }
 
-      taken.extend(used);
+      taken.extend(used.iter().copied());
     }
   }
 
   /// `BuildGroups`: puts `triangle` in the group of its first, then its second neighbour where its direction is close
   /// enough to theirs, or in a group of its own, then does the same for those neighbours.
-  fn build_groups(&mut self, triangle: usize, around: &[usize], groups: &mut Vec<Vec<usize>>, direction: Direction) {
-    let mut pending: Vec<usize> = vec![triangle];
+  fn build_groups(&mut self, grouping: &mut Grouping, triangle: usize, around: &[usize], direction: Direction) {
+    grouping.pending.push(triangle);
 
     // The mender recurses into the first neighbour, then the second; a stack taken in reverse keeps that order.
-    while let Some(triangle) = pending.pop() {
+    while let Some(triangle) = grouping.pending.pop() {
       if self.triangles[triangle].is_handled {
         continue;
       }
@@ -267,20 +329,19 @@ impl TangentBasis {
         if let Some(group) = self.triangles[neighbour].group
           && self.can_smooth(triangle, neighbour, direction)
         {
-          groups[group].push(triangle);
+          grouping.groups[group].push(triangle);
           self.triangles[triangle].group = Some(group);
         }
       }
 
       if self.triangles[triangle].group.is_none() {
-        self.triangles[triangle].group = Some(groups.len());
-        groups.push(vec![triangle]);
+        self.triangles[triangle].group = Some(grouping.open(triangle));
       }
 
       self.triangles[triangle].is_handled = true;
 
       for neighbour in neighbours.into_iter().rev().flatten() {
-        pending.push(neighbour);
+        grouping.pending.push(neighbour);
       }
     }
   }

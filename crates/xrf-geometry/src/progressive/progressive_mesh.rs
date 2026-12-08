@@ -202,21 +202,29 @@ impl ProgressiveMesh {
   /// Whether moving `binned` onto `kept` leaves no two triangles on the same three corners, which would fold the
   /// surface onto itself.
   fn is_allowed(shape: &ProgressiveShape, binned: u16, kept: u16) -> bool {
-    let mut made: HashSet<[u16; 3]> = HashSet::new();
+    let incident: &[u32] = shape.get_incident(binned);
+    // The corners a triangle at `binned` moves to, none for one the collapse closes.
+    let find_moved = |triangle: u32| -> Option<[u16; 3]> {
+      let corners: [u16; 3] = shape.triangles[triangle as usize].corners;
 
-    shape.get_incident(binned).iter().all(|triangle| {
-      let corners: [u16; 3] = shape.triangles[*triangle as usize].corners;
+      (!corners.contains(&kept)).then(|| corners.map(|corner| if corner == binned { kept } else { corner }))
+    };
+    let sort = |mut corners: [u16; 3]| {
+      corners.sort_unstable();
+      corners
+    };
 
-      if corners.contains(&kept) {
+    // A fan is a handful of triangles, so each looks back over those before it rather than hashing.
+    incident.iter().enumerate().all(|(position, triangle)| {
+      let Some(moved) = find_moved(*triangle) else {
         return true;
-      }
+      };
+      let sorted: [u16; 3] = sort(moved);
 
-      let moved: [u16; 3] = corners.map(|corner| if corner == binned { kept } else { corner });
-      let mut sorted: [u16; 3] = moved;
-
-      sorted.sort_unstable();
-
-      made.insert(sorted) && !shape.has_triangle_of(moved, binned)
+      !incident[..position]
+        .iter()
+        .any(|earlier| find_moved(*earlier).map(sort) == Some(sorted))
+        && !shape.has_triangle_of(moved, binned)
     })
   }
 
@@ -302,10 +310,35 @@ impl ProgressiveMesh {
 
     windows[count] = Some(window(0, alive_count, count));
 
-    let push = |faces: &mut Vec<[u16; 3]>, group: &[u32]| {
-      let renumbered: Vec<[u16; 3]> = group.iter().map(|triangle| renumbered(*triangle)).collect();
+    // A group is ordered over its own vertices numbered from zero, so the order's per-vertex tables are the group's
+    // size, not the mesh's; the order depends on no vertex's number.
+    let mut local: Vec<Option<u16>> = vec![None; vertex_count];
+    let mut global: Vec<u16> = Vec::new();
+    let mut push = |faces: &mut Vec<[u16; 3]>, group: &[u32]| {
+      global.clear();
 
-      faces.extend(VertexCacheOrder::order_faces(&renumbered, vertex_count));
+      let compact: Vec<[u16; 3]> = group
+        .iter()
+        .map(|triangle| {
+          renumbered(*triangle).map(|vertex| {
+            *local[usize::from(vertex)].get_or_insert_with(|| {
+              global.push(vertex);
+
+              (global.len() - 1) as u16
+            })
+          })
+        })
+        .collect();
+
+      for vertex in &global {
+        local[usize::from(*vertex)] = None;
+      }
+
+      faces.extend(
+        VertexCacheOrder::order_faces(&compact, global.len())
+          .into_iter()
+          .map(|face| face.map(|vertex| global[usize::from(vertex)])),
+      );
     };
     let top: u32 = collapses.last().map_or(0, |collapse| collapse.level);
     let mut last: usize = count;
