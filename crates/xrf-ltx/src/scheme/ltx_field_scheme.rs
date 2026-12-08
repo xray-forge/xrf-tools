@@ -243,10 +243,9 @@ impl LtxFieldScheme {
   /// Validate if provided value is correct list of floats with defined len.
   ///
   /// Every component has to be a number: one that is not is a broken value, not one fewer component to count. Space
-  /// may only lead a component, where `sscanf`'s `%f` skips it; anywhere else it ends the number, and the engine
-  /// reads the components after it as zero.
+  /// by a comma is fine, as the engine drops it at load; space inside a number is not, as the engine joins its digits.
   fn validate_fixed_float_list_type(&self, value: &str, len: usize) -> Result<(), String> {
-    let components: Vec<&str> = value.split(',').map(str::trim_start).collect();
+    let components: Vec<&str> = value.split(',').map(str::trim).collect();
 
     if components.len() != len || components.iter().any(|component| component.parse::<f32>().is_err()) {
       Err(format!(
@@ -622,9 +621,9 @@ mod tests {
     // A component that is not a number breaks the value rather than going uncounted.
     assert!(scheme.validate_vector_type("1,2,x,3").is_err());
     assert!(scheme.validate_vector_type("1,,2,3").is_err());
-    // Space after a comma is what `sscanf`'s `%f` skips; space anywhere else ends the number there.
+    // The engine drops space by a comma at load; space inside a number joins its digits, which no one means.
     assert!(scheme.validate_vector_type("1, 2, 3").is_ok());
-    assert!(scheme.validate_vector_type("1 ,2,3").is_err());
+    assert!(scheme.validate_vector_type("1 , 2 ,3").is_ok());
     assert!(scheme.validate_vector_type("1,2 2,3").is_err());
     assert!(scheme.validate_rgba_type("0.1,0.2,0.3,0.4").is_ok());
     assert!(scheme.validate_rgba_type("0.1,0.2,0.3,0.4,oops").is_err());

@@ -98,24 +98,25 @@ pub fn scan_engine_float(value: &str) -> Option<(f32, usize)> {
   Some((text[..end].parse().unwrap_or(0.0), skipped + end))
 }
 
-/// `sscanf(value, "%f,%f,...")` with `most` conversions, as `r_fvector2`, `r_fvector3` and `r_fvector4` read a vector:
-/// each number must be followed straight by a comma for the next to be read, and the scan stops at the first that is
-/// not. Answers the components it read, fewer than `most` where it stopped early; the engine keeps the rest at zero.
+/// `sscanf(value, "%f,%f,...")` with `most` conversions, as `r_fvector2`, `r_fvector3` and `r_fvector4` read a vector
+/// once `CInifile::Load` has dropped the space outside quotes: each number must be followed straight by a comma for the
+/// next to be read, and the scan stops at the first that is not. Answers the components it read, fewer than `most`
+/// where it stopped early; the engine keeps the rest at zero.
+///
+/// Space inside a number, `1 2`, the engine joins into `12`; this reads `1` and stops, and the scheme check refuses the
+/// value, as no one writes it meaning twelve.
 pub fn read_engine_floats(value: &str, most: usize) -> Vec<f32> {
   let mut components: Vec<f32> = Vec::with_capacity(most);
-  let mut rest: &str = value;
 
-  while components.len() < most {
-    let Some((number, used)) = scan_engine_float(rest) else {
+  for item in value.split(',').take(most).map(str::trim) {
+    let Some((number, used)) = scan_engine_float(item) else {
       break;
     };
 
     components.push(number);
-    rest = &rest[used..];
 
-    match rest.strip_prefix(',') {
-      Some(next) => rest = next,
-      None => break,
+    if used != item.len() {
+      break;
     }
   }
 
@@ -172,8 +173,9 @@ mod tests {
     assert_eq!(read_engine_floats("0.1, 0.2, 0.3", 3), vec![0.1, 0.2, 0.3]);
     assert_eq!(read_engine_floats("1,2,3,4,5", 3), vec![1.0, 2.0, 3.0]);
     assert_eq!(read_engine_floats("1, 2", 3), vec![1.0, 2.0]);
-    // A space before the comma stops the scan: the format's comma has to match the very next character.
-    assert_eq!(read_engine_floats("1 ,2", 2), vec![1.0]);
+    // `_parse` drops space outside quotes at load, so space by a comma never reaches the scan.
+    assert_eq!(read_engine_floats(" 1 , 2 ", 2), vec![1.0, 2.0]);
+    assert_eq!(read_engine_floats("1.5abc,2", 2), vec![1.5]);
     assert_eq!(read_engine_floats("1,x,3", 3), vec![1.0]);
     assert!(read_engine_floats("", 3).is_empty());
   }
