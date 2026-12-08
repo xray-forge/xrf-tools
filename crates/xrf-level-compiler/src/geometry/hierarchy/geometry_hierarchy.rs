@@ -1,4 +1,4 @@
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::BuildPrjFile;
 use xrf_math::{Aabb, EPS_L, Vector3d};
@@ -112,7 +112,7 @@ impl GeometryHierarchy {
     }
 
     for (index, portal) in project.portals.iter().enumerate() {
-      let number: u16 = narrow_format_size(index, "A portal number")?;
+      let number: u16 = u16::narrow(index, "A portal number")?;
 
       for side in [portal.sector_front, portal.sector_back] {
         sectors

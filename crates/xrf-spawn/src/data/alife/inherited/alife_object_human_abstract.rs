@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
@@ -52,7 +52,7 @@ impl AlifeObjectHumanAbstract {
       return Ok(());
     }
 
-    writer.write_u32(narrow_format_size(preferences.len(), "human preferences")?)?;
+    writer.write_u32(u32::narrow(preferences.len(), "human preferences")?)?;
     writer.write_bytes(preferences)
   }
 }

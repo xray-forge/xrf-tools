@@ -3,7 +3,7 @@ use std::io::Write;
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
-use crate::bounds::capacity::narrow_format_size;
+use crate::bounds::format_width::FormatWidth;
 use crate::bytes::xray_write::XrayWrite;
 use crate::read_write::chunk_read_write::ChunkReadWrite;
 use crate::read_write::chunk_read_write_list::ChunkReadWriteList;
@@ -84,7 +84,7 @@ impl ChunkWriter {
 
   /// Write serialized vector into vector, where u32 count N is followed by N u16 entries.
   pub fn write_u16_vector(&mut self, data: &[u16]) -> XrfResult<usize> {
-    let count: u32 = narrow_format_size(data.len(), "u16 vector length")?;
+    let count: u32 = u32::narrow(data.len(), "u16 vector length")?;
 
     self.write_u32(count)?;
     self.write_records(data)?;

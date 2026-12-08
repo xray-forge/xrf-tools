@@ -1,4 +1,4 @@
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_report::Finding;
@@ -40,8 +40,8 @@ impl<'a> GamedataAssetSweep<'a> {
     findings.sort_by(GamedataFindingFactory::cmp_by_asset_path_rule_and_message);
 
     Ok(GamedataAssetSweepOutcome {
-      checked_count: narrow_format_size(items.len(), "Checked assets")?,
-      invalid_count: narrow_format_size(invalid_count, "Invalid assets")?,
+      checked_count: u32::narrow(items.len(), "Checked assets")?,
+      invalid_count: u32::narrow(invalid_count, "Invalid assets")?,
       findings,
     })
   }

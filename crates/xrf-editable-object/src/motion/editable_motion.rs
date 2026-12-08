@@ -1,7 +1,6 @@
 use xrf_animation_envelope::AnimationEnvelope;
 use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, InMemoryChunkDataSource, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_skeleton::SkeletonMotionMark;
@@ -70,7 +69,7 @@ impl EditableMotion {
   pub fn read_list(bytes: &[u8]) -> XrfResult<Vec<Self>> {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(bytes)?;
     let count: u32 = reader.read_u32()?;
-    let mut motions: Vec<Self> = reader.new_bounded_vec(count.into(), 4 * 4 + 2, "embedded motions")?;
+    let mut motions: Vec<Self> = reader.reserve_declared(count.into(), 4 * 4 + 2, "embedded motions")?;
 
     for _ in 0..count {
       motions.push(Self::read(&mut reader)?);
@@ -90,7 +89,7 @@ impl EditableMotion {
   pub fn write_list(motions: &[Self]) -> XrfResult<Vec<u8>> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    writer.write_u32(narrow_format_size(motions.len(), "embedded motions")?)?;
+    writer.write_u32(u32::narrow(motions.len(), "embedded motions")?)?;
 
     for motion in motions {
       motion.write(&mut writer)?;
@@ -124,7 +123,7 @@ impl EditableMotion {
       }
     }
 
-    writer.write_u32(narrow_format_size(self.marks.len(), "motion marks")?)?;
+    writer.write_u32(u32::narrow(self.marks.len(), "motion marks")?)?;
 
     for mark in &self.marks {
       mark.write(writer)?;
@@ -194,7 +193,7 @@ impl EditableMotion {
       }
     };
 
-    motion.bones = reader.new_bounded_vec(count as u64, 1 + 6, "motion bones")?;
+    motion.bones = reader.reserve_declared(count as u64, 1 + 6, "motion bones")?;
 
     for index in 0..count {
       motion.bones.push(motion.read_bone::<D>(reader, index)?);
@@ -203,7 +202,7 @@ impl EditableMotion {
     if version >= Self::MARKS_VERSION {
       let count: u32 = reader.read_u32()?;
 
-      motion.marks = reader.new_bounded_vec(count.into(), SkeletonMotionMark::MIN_SERIALIZED_SIZE, "motion marks")?;
+      motion.marks = reader.reserve_declared(count.into(), SkeletonMotionMark::MIN_SERIALIZED_SIZE, "motion marks")?;
 
       for _ in 0..count {
         motion.marks.push(SkeletonMotionMark::read(reader)?);

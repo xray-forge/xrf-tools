@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
@@ -233,7 +232,7 @@ impl ChunkReadWriteList for ParticleEditorAction {
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let count: u32 = reader.read_u32()?;
     let mut actions: Vec<Self> =
-      reader.new_bounded_vec(count.into(), Self::MIN_SERIALIZED_SIZE, "particle editor actions")?;
+      reader.reserve_declared(count.into(), Self::MIN_SERIALIZED_SIZE, "particle editor actions")?;
 
     for _ in 0..count {
       actions.push(reader.read_xr()?);
@@ -245,7 +244,7 @@ impl ChunkReadWriteList for ParticleEditorAction {
   }
 
   fn write_list(writer: &mut ChunkWriter, list: &[Self]) -> XrfResult {
-    writer.write_u32(narrow_format_size(list.len(), "particle editor actions")?)?;
+    writer.write_u32(u32::narrow(list.len(), "particle editor actions")?)?;
 
     for action in list {
       writer.write_xr(action)?;

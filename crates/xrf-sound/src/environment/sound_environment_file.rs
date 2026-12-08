@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 
@@ -103,10 +103,7 @@ impl SoundEnvironmentFile {
       let mut chunk: ChunkWriter = ChunkWriter::new();
 
       environment.write(&mut chunk)?;
-      chunk.flush_chunk_into(
-        &mut writer.buffer,
-        narrow_format_size(index, "sound environment chunk")?,
-      )?;
+      chunk.flush_chunk_into(&mut writer.buffer, u32::narrow(index, "sound environment chunk")?)?;
     }
 
     Ok(())

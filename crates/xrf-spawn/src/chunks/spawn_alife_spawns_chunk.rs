@@ -3,8 +3,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
-  ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, assert_count_fits,
-  narrow_format_size,
+  ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReader, ChunkWriter, DeclaredCount, FormatWidth, XrayRead,
+  XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, LtxImportExport, LtxRecordReader, LtxRecordWriter};
@@ -58,12 +58,8 @@ impl SpawnALifeSpawnsChunk {
     count_reader.assert_read("Expect count chunk to be ended")?;
 
     // The count is declared in its own chunk, so the objects chunk is what has to hold that many records.
-    assert_count_fits(
-      count.into(),
-      objects_reader.read_bytes_remain(),
-      AlifeObject::MIN_SERIALIZED_SIZE,
-      "alife objects",
-    )?;
+    DeclaredCount::new(count.into(), "alife objects")
+      .ensure_fits(objects_reader.read_bytes_remain(), AlifeObject::MIN_SERIALIZED_SIZE)?;
 
     let mut visited: u32 = 0;
 
@@ -140,20 +136,20 @@ impl ChunkReadWrite for SpawnALifeSpawnsChunk {
     let mut objects_writer: ChunkWriter = ChunkWriter::new();
     let vertex_writer: ChunkWriter = ChunkWriter::new();
 
-    count_writer.write_u32(narrow_format_size(self.objects.len(), "alife objects")?)?;
+    count_writer.write_u32(u32::narrow(self.objects.len(), "alife objects")?)?;
 
     for (index, object) in self.objects.iter().enumerate() {
       let mut object_writer: ChunkWriter = ChunkWriter::new();
 
       let mut index_writer: ChunkWriter = ChunkWriter::new();
-      index_writer.write_u16(narrow_format_size(index, "alife object index")?)?;
+      index_writer.write_u16(u16::narrow(index, "alife object index")?)?;
       index_writer.flush_chunk_into(&mut object_writer, Self::OBJECT_INDEX_CHUNK_ID)?;
 
       let mut data_writer: ChunkWriter = ChunkWriter::new();
       object.write(&mut data_writer)?;
       data_writer.flush_chunk_into(&mut object_writer, Self::OBJECT_DATA_CHUNK_ID)?;
 
-      object_writer.flush_chunk_into(&mut objects_writer, narrow_format_size(index, "alife object chunk id")?)?;
+      object_writer.flush_chunk_into(&mut objects_writer, u32::narrow(index, "alife object chunk id")?)?;
     }
 
     count_writer.flush_chunk_into(writer, Self::COUNT_CHUNK_ID)?;

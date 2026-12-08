@@ -1,6 +1,6 @@
 use xrf_chunk::{
-  ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, FormatWidth, XrayRead,
+  XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
@@ -139,7 +139,7 @@ impl EditableMesh {
         Self::SURFACE_FACES_CHUNK_ID if surface_faces.is_none() => {
           surface_faces = Some(EditableChunks::read_whole(chunk, "surface faces", |chunk| {
             let count: u16 = chunk.read_u16()?;
-            let mut lists: Vec<EditableSurfaceFaces> = chunk.new_bounded_vec(
+            let mut lists: Vec<EditableSurfaceFaces> = chunk.reserve_declared(
               count.into(),
               EditableSurfaceFaces::MIN_SERIALIZED_SIZE,
               "surface face lists",
@@ -229,7 +229,7 @@ impl EditableMesh {
     }
 
     sequence.push(Self::POINTS_CHUNK_ID, |writer| {
-      writer.write_u32(narrow_format_size(self.points.len(), "Mesh points")?)?;
+      writer.write_u32(u32::narrow(self.points.len(), "Mesh points")?)?;
       writer.write_records(&self.points)?;
 
       if self.has_point_faces {
@@ -260,7 +260,7 @@ impl EditableMesh {
       EditableChunks::write_counted(writer, &self.vmap_references, "Vertex map references")
     })?;
     sequence.push(Self::SURFACE_FACES_CHUNK_ID, |writer| {
-      writer.write_u16(narrow_format_size(self.surface_faces.len(), "Surface face lists")?)?;
+      writer.write_u16(u16::narrow(self.surface_faces.len(), "Surface face lists")?)?;
 
       for list in &self.surface_faces {
         list.write(writer)?;
@@ -305,7 +305,7 @@ impl EditableMesh {
     let mut point_faces: Vec<Vec<u32>> = vec![Vec::new(); self.points.len()];
 
     for (index, face) in self.faces.iter().enumerate() {
-      let face_index: u32 = narrow_format_size(index, "Mesh faces")?;
+      let face_index: u32 = u32::narrow(index, "Mesh faces")?;
 
       for corner in &face.corners {
         point_faces
@@ -389,7 +389,7 @@ impl EditableMesh {
     }
 
     let mut normals: Vec<[Vector3d; 3]> =
-      chunk.new_bounded_vec(size / TRIPLE_SIZE, TRIPLE_SIZE, "corner normal triples")?;
+      chunk.reserve_declared(size / TRIPLE_SIZE, TRIPLE_SIZE, "corner normal triples")?;
 
     for _ in 0..size / TRIPLE_SIZE {
       normals.push([chunk.read_xr()?, chunk.read_xr()?, chunk.read_xr()?]);
@@ -431,7 +431,7 @@ impl MeshPoints {
     }
 
     // One count byte and that many face indices per point.
-    let mut point_faces: Vec<Vec<u32>> = chunk.new_bounded_vec(points.len() as u64, 1, "point face lists")?;
+    let mut point_faces: Vec<Vec<u32>> = chunk.reserve_declared(points.len() as u64, 1, "point face lists")?;
 
     for _ in 0..points.len() {
       let count: u8 = chunk.read_u8()?;
@@ -448,7 +448,7 @@ impl MeshPoints {
   /// Writes a count byte and the face indices for each point.
   fn write_faces(writer: &mut ChunkWriter, point_faces: &[Vec<u32>]) -> XrfResult {
     for faces in point_faces {
-      writer.write_u8(narrow_format_size(faces.len(), "Point faces")?)?;
+      writer.write_u8(u8::narrow(faces.len(), "Point faces")?)?;
       writer.write_records(faces)?;
     }
 

@@ -2,7 +2,7 @@ use std::fmt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, Ltx, LtxRecordWriter};
 
@@ -46,7 +46,7 @@ impl ChunkReadWrite for SpawnPatrolsChunk {
     let mut meta_writer: ChunkWriter = ChunkWriter::new();
     let mut data_writer: ChunkWriter = ChunkWriter::new();
 
-    meta_writer.write_u32(narrow_format_size(self.patrols.len(), "spawn patrols")?)?;
+    meta_writer.write_u32(u32::narrow(self.patrols.len(), "spawn patrols")?)?;
     data_writer.write_xr_list(&self.patrols)?;
 
     meta_writer.flush_chunk_into(writer, Self::META_NESTED_CHUNK_ID)?;

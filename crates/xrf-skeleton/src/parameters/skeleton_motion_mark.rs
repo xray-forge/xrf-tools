@@ -1,5 +1,5 @@
 use xrf_chunk::{
-  ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size,
+  ChunkDataSource, ChunkLine, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 
@@ -25,7 +25,7 @@ impl ChunkReadWrite for SkeletonMotionMark {
 
     let count: u32 = reader.read_u32()?;
     let mut intervals: Vec<(f32, f32)> =
-      reader.new_bounded_vec(count.into(), Self::MIN_INTERVAL_SIZE, "skeleton motion mark intervals")?;
+      reader.reserve_declared(count.into(), Self::MIN_INTERVAL_SIZE, "skeleton motion mark intervals")?;
 
     for _ in 0..count {
       intervals.push((reader.read_f32()?, reader.read_f32()?));
@@ -46,10 +46,7 @@ impl ChunkReadWrite for SkeletonMotionMark {
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_w1251_line(&self.name, &self.terminator)?;
-    writer.write_u32(narrow_format_size(
-      self.intervals.len(),
-      "skeleton motion mark intervals",
-    )?)?;
+    writer.write_u32(u32::narrow(self.intervals.len(), "skeleton motion mark intervals")?)?;
 
     for (from, to) in &self.intervals {
       writer.write_f32(*from)?;

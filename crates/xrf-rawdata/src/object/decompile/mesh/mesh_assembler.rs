@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkLayout, narrow_format_size};
+use xrf_chunk::{ChunkLayout, FormatWidth};
 use xrf_editable_object::{EditableFace, EditableFaceCorner, EditableMesh, EditableSurfaceFaces};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
@@ -34,7 +34,7 @@ impl MeshAssembler {
     let mut surface_faces: Vec<Vec<u32>> = vec![Vec::new(); layout.surfaces.len()];
 
     for (face_index, face) in welded.faces.iter().enumerate() {
-      let face_number: u32 = narrow_format_size::<u32>(face_index, "Decompiled mesh faces")?;
+      let face_number: u32 = u32::narrow(face_index, "Decompiled mesh faces")?;
       let mut corners: [EditableFaceCorner; 3] = [EditableFaceCorner {
         point: 0,
         vmap_reference: 0,

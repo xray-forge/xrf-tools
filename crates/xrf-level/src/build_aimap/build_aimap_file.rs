@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
 use xrf_utils::format_path;
@@ -105,7 +105,7 @@ impl BuildAimapFile {
 
     let mut nodes_chunk: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::NODES_CHUNK_ID)?;
     let count: u32 = nodes_chunk.read_u32()?;
-    let mut nodes: Vec<BuildAimapNode> = nodes_chunk.new_bounded_vec(
+    let mut nodes: Vec<BuildAimapNode> = nodes_chunk.reserve_declared(
       u64::from(count),
       BuildAimapNode::get_serialized_size(has_wide_links),
       "build AI map nodes",
@@ -151,7 +151,7 @@ impl BuildAimapFile {
 
     let mut nodes: ChunkWriter = ChunkWriter::new();
 
-    nodes.write_u32(narrow_format_size(self.nodes.len(), "build AI map nodes")?)?;
+    nodes.write_u32(u32::narrow(self.nodes.len(), "build AI map nodes")?)?;
 
     for node in &self.nodes {
       node.write(&mut nodes, has_wide_links)?;

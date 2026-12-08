@@ -3,7 +3,7 @@ use std::io::Write;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::{StagedFile, format_path};
 
@@ -161,7 +161,7 @@ impl ThmGroupFile {
       Ok(writer.write_u32(Self::THUMBNAIL_TYPE)?)
     })?;
     ThmChunks::write(destination, Self::OBJECTS_CHUNK_ID, trailing, |writer| {
-      writer.write_u32(narrow_format_size(self.objects.len(), "group thumbnail objects")?)?;
+      writer.write_u32(u32::narrow(self.objects.len(), "group thumbnail objects")?)?;
 
       for object in &self.objects {
         writer.write_w1251_string(object)?;

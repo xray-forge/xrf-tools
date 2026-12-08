@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
 
@@ -61,7 +61,7 @@ impl EditableWallmark {
       EditableWallmarkItems::Old => [1.0; 3],
     };
     let count: u32 = reader.read_u32()?;
-    let mut vertices: Vec<EditableWallmarkVertex> = reader.new_bounded_vec(
+    let mut vertices: Vec<EditableWallmarkVertex> = reader.reserve_declared(
       count.into(),
       EditableWallmarkVertex::SERIALIZED_SIZE,
       "wall mark vertices",
@@ -90,7 +90,7 @@ impl EditableWallmark {
     writer.write_f32(self.width)?;
     writer.write_f32(self.height)?;
     writer.write_f32(self.rotation)?;
-    writer.write_u32(narrow_format_size(self.vertices.len(), "wall mark vertices")?)?;
+    writer.write_u32(u32::narrow(self.vertices.len(), "wall mark vertices")?)?;
 
     for vertex in &self.vertices {
       vertex.write(writer)?;

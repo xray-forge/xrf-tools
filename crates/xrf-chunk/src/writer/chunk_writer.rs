@@ -3,7 +3,7 @@ use std::io::Write;
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::bounds::capacity::narrow_format_size;
+use crate::bounds::format_width::FormatWidth;
 use crate::bytes::xray_write::XrayWrite;
 use crate::chunk_constants::CHUNK_HEADER_SIZE;
 
@@ -33,7 +33,7 @@ impl ChunkWriter {
   ///
   /// Returns an error when the payload exceeds the format's `u32` length limit or the destination rejects a write.
   pub fn write_framed(destination: &mut dyn Write, id: u32, payload: &[u8]) -> XrfResult<usize> {
-    let payload_size: u32 = narrow_format_size(payload.len(), "Chunk payload")?;
+    let payload_size: u32 = u32::narrow(payload.len(), "Chunk payload")?;
 
     destination.write_u32(id)?;
     destination.write_u32(payload_size)?;

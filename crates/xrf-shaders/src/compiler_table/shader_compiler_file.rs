@@ -68,7 +68,7 @@ impl ShaderCompilerFile {
 
     let count: u64 = size / ShaderCompilerShader::SERIALIZED_SIZE;
     let mut shaders: Vec<ShaderCompilerShader> =
-      reader.new_bounded_vec(count, ShaderCompilerShader::SERIALIZED_SIZE, "compiler shaders")?;
+      reader.reserve_declared(count, ShaderCompilerShader::SERIALIZED_SIZE, "compiler shaders")?;
 
     for _ in 0..count {
       let (name, name_trailing) =

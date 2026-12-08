@@ -3,7 +3,7 @@ use std::io::Write;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
   ChunkDataSource, ChunkFieldReader, ChunkFieldReplay, ChunkFieldWriter, ChunkReadWrite, ChunkReader, ChunkWriter,
-  narrow_format_size,
+  FormatWidth,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
@@ -236,9 +236,9 @@ impl ChunkReadWrite for AlifeObject {
     let mut spawn_chunk: ChunkWriter = ChunkWriter::new();
     let mut update_chunk: ChunkWriter = ChunkWriter::new();
 
-    spawn_chunk.write_u16(narrow_format_size(spawn.bytes_written(), "alife object spawn data")?)?;
+    spawn_chunk.write_u16(u16::narrow(spawn.bytes_written(), "alife object spawn data")?)?;
     spawn_chunk.write_all(&spawn.buffer)?;
-    update_chunk.write_u16(narrow_format_size(
+    update_chunk.write_u16(u16::narrow(
       update.bytes_written() + size_of::<u16>(),
       "alife object update data",
     )?)?;

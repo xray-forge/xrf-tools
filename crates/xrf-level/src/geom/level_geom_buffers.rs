@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use xrf_chunk::{ChunkReader, ChunkWriter, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkReader, ChunkWriter, FormatWidth, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 
@@ -90,10 +90,7 @@ impl LevelGeomBuffers {
     vertices
       .buffer
       .reserve(self.vertex_buffers.iter().map(|buffer| buffer.bytes.len()).sum());
-    vertices.write_u32(narrow_format_size(
-      self.vertex_buffers.len(),
-      "level geometry vertex buffers",
-    )?)?;
+    vertices.write_u32(u32::narrow(self.vertex_buffers.len(), "level geometry vertex buffers")?)?;
 
     for buffer in &self.vertex_buffers {
       for element in buffer.declaration.iter().chain([&LevelGeomVertexElement::END]) {
@@ -108,13 +105,10 @@ impl LevelGeomBuffers {
 
     let mut indices: ChunkWriter = ChunkWriter::new();
 
-    indices.write_u32(narrow_format_size(
-      self.index_buffers.len(),
-      "level geometry index buffers",
-    )?)?;
+    indices.write_u32(u32::narrow(self.index_buffers.len(), "level geometry index buffers")?)?;
 
     for buffer in &self.index_buffers {
-      indices.write_u32(narrow_format_size(buffer.len(), "level geometry indices")?)?;
+      indices.write_u32(u32::narrow(buffer.len(), "level geometry indices")?)?;
       indices.write_records(buffer)?;
     }
 
@@ -122,17 +116,14 @@ impl LevelGeomBuffers {
 
     let mut windows: ChunkWriter = ChunkWriter::new();
 
-    windows.write_u32(narrow_format_size(
-      self.slide_windows.len(),
-      "level geometry slide windows",
-    )?)?;
+    windows.write_u32(u32::narrow(self.slide_windows.len(), "level geometry slide windows")?)?;
 
     for item in &self.slide_windows {
       for reserved in item.reserved {
         windows.write_u32(reserved)?;
       }
 
-      windows.write_u32(narrow_format_size(item.windows.len(), "level geometry detail levels")?)?;
+      windows.write_u32(u32::narrow(item.windows.len(), "level geometry detail levels")?)?;
 
       for window in &item.windows {
         windows.write_xr(window)?;

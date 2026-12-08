@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 /// The chunk handling every container of an editable object shares: one framed child at a time on write, and on read
@@ -28,7 +28,7 @@ impl EditableChunks {
     write: impl Fn(&I, &mut ChunkWriter) -> XrfResult,
   ) -> XrfResult {
     for (index, item) in items.iter().enumerate() {
-      Self::write(destination, narrow_format_size(index, "Numbered chunk")?, |writer| {
+      Self::write(destination, u32::narrow(index, "Numbered chunk")?, |writer| {
         write(item, writer)
       })?;
     }
@@ -57,7 +57,7 @@ impl EditableChunks {
     read: impl Fn(&mut ChunkReader<D>) -> XrfResult<R>,
   ) -> XrfResult<Vec<R>> {
     let count: u32 = chunk.read_u32()?;
-    let mut records: Vec<R> = chunk.new_bounded_vec(count.into(), min_record_size, what)?;
+    let mut records: Vec<R> = chunk.reserve_declared(count.into(), min_record_size, what)?;
 
     for _ in 0..count {
       records.push(read(chunk)?);
@@ -68,7 +68,7 @@ impl EditableChunks {
 
   /// Writes a `u32` count and the records.
   pub(crate) fn write_counted<R: ChunkReadWrite>(writer: &mut ChunkWriter, records: &[R], what: &str) -> XrfResult {
-    writer.write_u32(narrow_format_size(records.len(), what)?)?;
+    writer.write_u32(u32::narrow(records.len(), what)?)?;
 
     for record in records {
       record.write(writer)?;

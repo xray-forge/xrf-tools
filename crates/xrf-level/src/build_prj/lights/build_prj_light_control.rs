@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 use crate::build_prj::build_prj_name::BuildPrjName;
@@ -33,7 +33,7 @@ impl ChunkReadWrite for BuildPrjLightControl {
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     self.name.write(writer, BuildPrjName::SHORT_SIZE)?;
 
-    writer.write_u32(narrow_format_size(self.data.len(), "build project light control data")?)?;
+    writer.write_u32(u32::narrow(self.data.len(), "build project light control data")?)?;
     writer.write_records(&self.data)
   }
 }

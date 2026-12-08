@@ -1,4 +1,4 @@
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, RgbaImage};
 use xrf_editable_level::{EditableDetailObject, EditableDetailObjectTool};
 use xrf_editable_object::EditableObjectFile;
@@ -118,7 +118,7 @@ impl LevelBuildDetails {
       file: LevelDetailsFile {
         header: LevelDetailsHeader {
           version: LevelDetailsFile::CURRENT_VERSION,
-          object_count: narrow_format_size(objects.len(), "A details file's object count")?,
+          object_count: u32::narrow(objects.len(), "A details file's object count")?,
           offset_x: tool.header.offset_x,
           offset_z: tool.header.offset_z,
           size_x: tool.header.size_x,

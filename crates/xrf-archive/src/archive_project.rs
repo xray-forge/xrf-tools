@@ -3,7 +3,7 @@ use std::path::{Component, Components, Path, PathBuf};
 use std::sync::Arc;
 
 use serde::Serialize;
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 
@@ -72,7 +72,7 @@ impl ArchiveProject {
 
       // A set of more than `u32::MAX` volumes cannot be described by the format, and a silent narrowing here would
       // attribute entries to the wrong file rather than refusing the set.
-      let index: u32 = narrow_format_size(index, "archive volume count")?;
+      let index: u32 = u32::narrow(index, "archive volume count")?;
       let (archive, entries) = ArchiveReader::from_path(volume)?.read_archive()?;
       let naming: ArchiveEntryNaming = ArchiveEntryNaming::of(&archive);
 

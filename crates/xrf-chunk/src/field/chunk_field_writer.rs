@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 
-use crate::bounds::capacity::narrow_format_size;
+use crate::bounds::format_width::FormatWidth;
 use crate::read_write::chunk_field_read_write::ChunkFieldReadWrite;
 use crate::read_write::chunk_field_read_write_list::ChunkFieldReadWriteList;
 use crate::read_write::chunk_field_read_write_optional::ChunkFieldReadWriteOptional;
@@ -62,7 +62,7 @@ pub trait ChunkFieldWriter {
 
   /// An `xr_vector<u16>` as `save_data` writes it: a `u32` count, then each.
   fn write_u16_vector(&mut self, values: &[u16]) -> XrfResult {
-    self.write_u32(narrow_format_size(values.len(), "u16 vector length")?)?;
+    self.write_u32(u32::narrow(values.len(), "u16 vector length")?)?;
 
     for value in values {
       self.write_u16(*value)?;

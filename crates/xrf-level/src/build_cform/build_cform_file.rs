@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{BvhTracer, Triangle};
 use xrf_math::glam::Vec3;
@@ -103,7 +103,7 @@ impl BuildCformFile {
 
     let vertices: Vec<Vector3d<f32>> =
       geometry.read_records(header.vertex_count.into(), "build collision form vertices")?;
-    let mut faces: Vec<BuildCformFace> = geometry.new_bounded_vec(
+    let mut faces: Vec<BuildCformFace> = geometry.reserve_declared(
       u64::from(header.face_count),
       BuildCformFace::SERIALIZED_SIZE,
       "build collision form faces",
@@ -144,8 +144,8 @@ impl BuildCformFile {
 
     LevelCformHeader {
       version: self.version,
-      vertex_count: narrow_format_size(self.vertices.len(), "build collision form vertices")?,
-      face_count: narrow_format_size(self.faces.len(), "build collision form faces")?,
+      vertex_count: u32::narrow(self.vertices.len(), "build collision form vertices")?,
+      face_count: u32::narrow(self.faces.len(), "build collision form faces")?,
       bounds: self.bounds,
     }
     .write(&mut geometry)?;

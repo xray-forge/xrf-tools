@@ -3,8 +3,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, META_TYPE_FIELD};
@@ -90,7 +89,8 @@ impl ChunkReadWriteList for ParticleAction {
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let count: u32 = reader.read_u32()?;
 
-    let mut actions: Vec<Self> = reader.new_bounded_vec(count.into(), Self::MIN_SERIALIZED_SIZE, "particle actions")?;
+    let mut actions: Vec<Self> =
+      reader.reserve_declared(count.into(), Self::MIN_SERIALIZED_SIZE, "particle actions")?;
 
     for _ in 0..count {
       actions.push(
@@ -112,7 +112,7 @@ impl ChunkReadWriteList for ParticleAction {
 
   /// Write particle action data into chunk writer.
   fn write_list(writer: &mut ChunkWriter, actions: &[Self]) -> XrfResult {
-    writer.write_u32(narrow_format_size(actions.len(), "particle actions")?)?;
+    writer.write_u32(u32::narrow(actions.len(), "particle actions")?)?;
 
     for action in actions {
       writer.write_xr(action)?;

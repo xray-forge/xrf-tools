@@ -3,8 +3,8 @@ use std::io::Write;
 use std::path::Path;
 
 use xrf_chunk::{
-  ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, XrayBytes, XrayWrite,
-  narrow_format_size,
+  ChunkDataSource, ChunkLayout, ChunkReadWrite, ChunkReader, ChunkSequence, ChunkWriter, FormatWidth, XrayBytes,
+  XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::{StagedFile, format_path};
@@ -356,7 +356,7 @@ impl EditableObjectFile {
 
     if let Some(references) = &self.motion_references {
       sequence.push(Self::MOTION_REFERENCES_CHUNK_ID, |writer| {
-        writer.write_u32(narrow_format_size(references.len(), "Motion references")?)?;
+        writer.write_u32(u32::narrow(references.len(), "Motion references")?)?;
 
         for reference in references {
           writer.write_w1251_string(reference)?;

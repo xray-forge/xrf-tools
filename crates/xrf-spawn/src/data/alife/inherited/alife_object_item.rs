@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 #[cfg(any(test, feature = "mocks"))]
@@ -54,7 +54,7 @@ impl AlifeObjectItem {
   fn read_upgrades<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Vec<String>> {
     let count: u32 = reader.read_u32()?;
     // An upgrade is at least the terminator of an empty name.
-    let mut upgrades: Vec<String> = reader.new_bounded_vec(count.into(), 1, "item upgrades")?;
+    let mut upgrades: Vec<String> = reader.reserve_declared(count.into(), 1, "item upgrades")?;
 
     for _ in 0..count {
       upgrades.push(reader.read_w1251_string()?);
@@ -99,7 +99,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
     spawn.write_f32(self.condition)?;
 
     if layout.has_item_upgrades() {
-      spawn.write_u32(narrow_format_size(self.upgrades.len(), "item upgrades")?)?;
+      spawn.write_u32(u32::narrow(self.upgrades.len(), "item upgrades")?)?;
 
       for upgrade in &self.upgrades {
         spawn.write_w1251_string(upgrade)?;

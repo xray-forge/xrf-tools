@@ -1,8 +1,6 @@
 use std::io::Write;
 
-use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, assert_count_fits, new_bounded_vec,
-};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, DeclaredCount, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Quaternion, Vector3d};
 
@@ -51,7 +49,7 @@ impl SkeletonMotion {
 
     // The bone count comes from the skeleton rather than the payload, so it is bounded by the keys that remain.
     let mut bones: Vec<SkeletonBoneMotion> =
-      new_bounded_vec(bone_count as u64, cursor.remaining() as u64, 1, "skeleton motion bones")?;
+      DeclaredCount::new(bone_count as u64, "skeleton motion bones").reserve(cursor.remaining() as u64, 1)?;
 
     for _ in 0..bone_count {
       let flags: u8 = cursor.read_u8()?;
@@ -82,11 +80,9 @@ impl SkeletonMotion {
       cursor.skip(SkeletonMotionCursor::CHECKSUM_SIZE)?;
 
       // Collecting a range reserves its whole length up front, so the frame count is proven against the keys first.
-      assert_count_fits(
-        count as u64,
+      DeclaredCount::new(count as u64, "skeleton motion rotation keys").ensure_fits(
         cursor.remaining() as u64,
         SkeletonMotionCursor::ROTATION_KEY_SIZE as u64,
-        "skeleton motion rotation keys",
       )?;
 
       (0..count).map(|_| cursor.read_rotation()).collect::<XrfResult<_>>()?
@@ -111,12 +107,8 @@ impl SkeletonMotion {
       SkeletonMotionCursor::TRANSLATION_KEY_8_SIZE
     };
 
-    assert_count_fits(
-      count as u64,
-      cursor.remaining() as u64,
-      translation_key_size as u64,
-      "skeleton motion translation keys",
-    )?;
+    DeclaredCount::new(count as u64, "skeleton motion translation keys")
+      .ensure_fits(cursor.remaining() as u64, translation_key_size as u64)?;
 
     let quantised: Vec<[f32; 3]> = match is_16_bit {
       true => (0..count)

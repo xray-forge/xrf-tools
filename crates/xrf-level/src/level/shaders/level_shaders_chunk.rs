@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 use crate::level::shaders::level_shader_entry::LevelShaderEntry;
@@ -41,7 +41,7 @@ impl ChunkReadWrite for LevelShadersChunk {
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let count: u32 = reader.read_u32()?;
     let mut entries: Vec<LevelShaderEntry> =
-      reader.new_bounded_vec(count.into(), Self::MIN_ENTRY_SIZE, "level shaders")?;
+      reader.reserve_declared(count.into(), Self::MIN_ENTRY_SIZE, "level shaders")?;
 
     for _ in 0..count {
       entries.push(LevelShaderEntry::parse(&reader.read_w1251_string()?));
@@ -54,7 +54,7 @@ impl ChunkReadWrite for LevelShadersChunk {
 
   /// Write level shaders table into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    writer.write_u32(narrow_format_size(self.entries.len(), "level shaders")?)?;
+    writer.write_u32(u32::narrow(self.entries.len(), "level shaders")?)?;
 
     for entry in &self.entries {
       writer.write_w1251_string(&entry.to_raw())?;

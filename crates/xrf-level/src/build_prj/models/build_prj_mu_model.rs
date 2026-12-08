@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
@@ -30,7 +30,7 @@ impl BuildPrjMuModel {
     let vertex_count: u32 = reader.read_u32()?;
     let vertices: Vec<Vector3d<f32>> = reader.read_records(vertex_count.into(), "multi-use model vertices")?;
     let face_count: u32 = reader.read_u32()?;
-    let mut faces: Vec<BuildPrjFace> = reader.new_bounded_vec(
+    let mut faces: Vec<BuildPrjFace> = reader.reserve_declared(
       u64::from(face_count),
       BuildPrjFace::SERIALIZED_SIZE,
       "multi-use model faces",
@@ -75,10 +75,10 @@ impl BuildPrjMuModel {
     }
 
     writer.write_w1251_string(&self.name)?;
-    writer.write_u32(narrow_format_size(self.vertices.len(), "multi-use model vertices")?)?;
+    writer.write_u32(u32::narrow(self.vertices.len(), "multi-use model vertices")?)?;
 
     writer.write_records(&self.vertices)?;
-    writer.write_u32(narrow_format_size(self.faces.len(), "multi-use model faces")?)?;
+    writer.write_u32(u32::narrow(self.faces.len(), "multi-use model faces")?)?;
 
     for face in &self.faces {
       writer.write_xr(face)?;

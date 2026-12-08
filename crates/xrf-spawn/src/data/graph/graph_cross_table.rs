@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use xrf_chunk::{
   CHUNK_SIZE_FIELD_SIZE, ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkSizePackedIterator,
-  ChunkWriter, XrayRead, XrayWrite, narrow_format_size,
+  ChunkWriter, FormatWidth, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 
@@ -75,7 +75,7 @@ impl ChunkReadWriteList for GraphCrossTable {
   /// is written in place because its size is known before it is.
   fn write_list(writer: &mut ChunkWriter, cross_tables: &[Self]) -> XrfResult {
     for table in cross_tables {
-      writer.write_u32(narrow_format_size(
+      writer.write_u32(u32::narrow(
         table.get_serialized_size() + CHUNK_SIZE_FIELD_SIZE as usize,
         "graph cross table",
       )?)?;

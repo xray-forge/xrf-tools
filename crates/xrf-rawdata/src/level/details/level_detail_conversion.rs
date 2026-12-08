@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkLayout, narrow_format_size};
+use xrf_chunk::{ChunkLayout, FormatWidth};
 use xrf_editable_level::{EditableDetailHeader, EditableDetailObject, EditableDetailObjectTool};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{DetailModel, LevelDetailsFile, LevelDetailsLight, LevelDetailsSlot};
@@ -99,7 +99,7 @@ impl LevelDetailConversion {
         flags: EditableDetailObjectTool::OBJECTS_DRAW,
         header: EditableDetailHeader {
           version: file.header.version,
-          object_count: narrow_format_size(objects.len(), "A detail tool's object count")?,
+          object_count: u32::narrow(objects.len(), "A detail tool's object count")?,
           offset_x: file.header.offset_x,
           offset_z: file.header.offset_z,
           size_x: file.header.size_x,

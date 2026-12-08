@@ -1,6 +1,5 @@
 use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 
@@ -32,7 +31,7 @@ impl SkeletonPart {
 impl ChunkReadWriteList for SkeletonPart {
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let count: u16 = reader.read_u16()?;
-    let mut parts: Vec<Self> = reader.new_bounded_vec(count.into(), Self::MIN_SERIALIZED_SIZE, "skeleton parts")?;
+    let mut parts: Vec<Self> = reader.reserve_declared(count.into(), Self::MIN_SERIALIZED_SIZE, "skeleton parts")?;
 
     for _ in 0..count {
       parts.push(
@@ -51,7 +50,7 @@ impl ChunkReadWriteList for SkeletonPart {
   }
 
   fn write_list(writer: &mut ChunkWriter, parts: &[Self]) -> XrfResult {
-    writer.write_u16(narrow_format_size(parts.len(), "skeleton parts")?)?;
+    writer.write_u16(u16::narrow(parts.len(), "skeleton parts")?)?;
 
     for part in parts {
       part
@@ -69,7 +68,7 @@ impl ChunkReadWrite for SkeletonPart {
     let count: u16 = reader.read_u16()?;
 
     let mut bones: Vec<(String, u32)> =
-      reader.new_bounded_vec(count.into(), Self::MIN_BONE_SIZE, "skeleton part bones")?;
+      reader.reserve_declared(count.into(), Self::MIN_BONE_SIZE, "skeleton part bones")?;
 
     for _ in 0..count {
       bones.push((reader.read_w1251_string()?, reader.read_u32()?));
@@ -80,7 +79,7 @@ impl ChunkReadWrite for SkeletonPart {
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_w1251_string(&self.name)?;
-    writer.write_u16(narrow_format_size(self.bones.len(), "skeleton part bones")?)?;
+    writer.write_u16(u16::narrow(self.bones.len(), "skeleton part bones")?)?;
 
     for (name, index) in &self.bones {
       writer.write_w1251_string(name)?;

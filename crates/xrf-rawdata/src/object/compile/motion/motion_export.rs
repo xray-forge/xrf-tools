@@ -1,5 +1,5 @@
 use xrf_animation_envelope::AnimationEnvelope;
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_editable_object::{EditableBone, EditableBoneMotion, EditableMotion, EditableObjectFile};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Affine3d, Vector3d};
@@ -269,7 +269,7 @@ impl MotionExport {
         bones: bones
           .iter()
           .enumerate()
-          .map(|(index, bone)| Ok((bone.definition.name.clone(), narrow_format_size(index, "A bone index")?)))
+          .map(|(index, bone)| Ok((bone.definition.name.clone(), u32::narrow(index, "A bone index")?)))
           .collect::<XrfResult<_>>()?,
       }]),
       Some(parts) => {
@@ -284,7 +284,7 @@ impl MotionExport {
                 .iter()
                 .map(|name| match index_of(name) {
                   Some(index) if !std::mem::replace(&mut is_placed[index], true) => {
-                    Ok((name.clone(), narrow_format_size(index, "A bone index")?))
+                    Ok((name.clone(), u32::narrow(index, "A bone index")?))
                   }
                   _ => Err(XrfError::new_invalid_error(format!(
                     "Bone part '{}' names bone '{name}', which the skeleton lacks or another part holds",

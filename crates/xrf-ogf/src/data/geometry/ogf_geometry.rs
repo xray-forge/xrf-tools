@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::data::geometry::ogf_fvf::OgfFvf;
@@ -167,8 +167,8 @@ impl OgfGeometry {
 
     let mut vertices_chunk: ChunkWriter = ChunkWriter::new();
 
-    vertices_chunk.write_u32(narrow_format_size::<u32>(links, "OGF vertex links")?)?;
-    vertices_chunk.write_u32(narrow_format_size::<u32>(vertices.len(), "OGF vertices")?)?;
+    vertices_chunk.write_u32(u32::narrow(links, "OGF vertex links")?)?;
+    vertices_chunk.write_u32(u32::narrow(vertices.len(), "OGF vertices")?)?;
 
     for vertex in vertices {
       vertex.write(&mut vertices_chunk)?;
@@ -193,7 +193,7 @@ impl OgfGeometry {
     let mut vertices_chunk: ChunkWriter = ChunkWriter::new();
 
     vertices_chunk.write_u32(format.raw)?;
-    vertices_chunk.write_u32(narrow_format_size::<u32>(vertices.len(), "OGF vertices")?)?;
+    vertices_chunk.write_u32(u32::narrow(vertices.len(), "OGF vertices")?)?;
 
     for vertex in vertices {
       vertex.write(&mut vertices_chunk, format)?;
@@ -207,7 +207,7 @@ impl OgfGeometry {
   fn write_indices(writer: &mut ChunkWriter, indices: &[u16]) -> XrfResult {
     let mut indices_chunk: ChunkWriter = ChunkWriter::new();
 
-    indices_chunk.write_u32(narrow_format_size::<u32>(indices.len(), "OGF indices")?)?;
+    indices_chunk.write_u32(u32::narrow(indices.len(), "OGF indices")?)?;
 
     for index in indices {
       indices_chunk.write_u16(*index)?;

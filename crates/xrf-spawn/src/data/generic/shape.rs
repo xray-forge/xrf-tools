@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReadWriteList, ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
+use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReadWriteList, ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
@@ -55,7 +55,7 @@ impl ChunkFieldReadWriteList for Shape {
   }
 
   fn write_field_list<W: ChunkFieldWriter>(writer: &mut W, shapes: &[Self]) -> XrfResult {
-    writer.write_u8(narrow_format_size(shapes.len(), "shapes")?)?;
+    writer.write_u8(u8::narrow(shapes.len(), "shapes")?)?;
 
     for shape in shapes {
       writer.write_xr(shape)?;

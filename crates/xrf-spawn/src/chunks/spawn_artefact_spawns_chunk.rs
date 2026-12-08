@@ -2,7 +2,7 @@ use std::fmt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, LtxImportExport, LtxRecordReader, LtxRecordWriter};
 
@@ -28,7 +28,7 @@ impl ChunkReadWrite for SpawnArtefactSpawnsChunk {
     log::debug!("Reading artefacts spawns chunk: {} bytes", reader.read_bytes_remain());
 
     let count: u32 = reader.read_u32()?;
-    let mut nodes: Vec<ArtefactSpawnPoint> = reader.new_bounded_vec(
+    let mut nodes: Vec<ArtefactSpawnPoint> = reader.reserve_declared(
       count.into(),
       ArtefactSpawnPoint::MIN_SERIALIZED_SIZE,
       "artefact spawn points",
@@ -48,7 +48,7 @@ impl ChunkReadWrite for SpawnArtefactSpawnsChunk {
   /// Write artefact spawns into chunk writer.
   /// Writes artefact spawns data in binary format.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    writer.write_u32(narrow_format_size(self.nodes.len(), "artefact spawn nodes")?)?;
+    writer.write_u32(u32::narrow(self.nodes.len(), "artefact spawn nodes")?)?;
 
     for node in &self.nodes {
       node.write(writer)?;

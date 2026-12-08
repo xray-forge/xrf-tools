@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
@@ -49,7 +48,7 @@ impl ChunkReadWrite for PatrolLink {
     let index: u32 = reader.read_u32()?;
     let count: u32 = reader.read_u32()?;
 
-    let mut vertices: Vec<(u32, f32)> = reader.new_bounded_vec(count.into(), Self::MIN_LINK_SIZE, "patrol links")?;
+    let mut vertices: Vec<(u32, f32)> = reader.reserve_declared(count.into(), Self::MIN_LINK_SIZE, "patrol links")?;
 
     for _ in 0..count {
       let to: u32 = reader.read_u32()?; // from->to in u16.
@@ -70,7 +69,7 @@ impl ChunkReadWrite for PatrolLink {
   /// Write patrol link data into chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u32(self.index)?;
-    writer.write_u32(narrow_format_size(self.links.len(), "patrol links")?)?;
+    writer.write_u32(u32::narrow(self.links.len(), "patrol links")?)?;
 
     for (to, weight) in &self.links {
       writer.write_u32(*to)?;

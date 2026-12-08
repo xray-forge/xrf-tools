@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 
 /// The check a script server class closes its own fields with: a `u16` counting the bytes since the marker opened
@@ -23,7 +23,7 @@ impl ScriptSaveMarker {
     let opened: usize = writer.get_position();
 
     write(writer)?;
-    writer.write_u16(narrow_format_size(writer.get_position() - opened, owner)?)
+    writer.write_u16(u16::narrow(writer.get_position() - opened, owner)?)
   }
 
   /// Reads the fields `read` takes, then the marker closing them, refusing a marker that counts another size.

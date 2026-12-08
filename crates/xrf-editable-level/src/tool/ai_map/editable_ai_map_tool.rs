@@ -1,6 +1,5 @@
 use xrf_chunk::{
-  ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, FormatWidth, InMemoryChunkDataSource, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
@@ -140,7 +139,7 @@ impl EditableAiMapTool {
             |chunk| {
               let count: u32 = chunk.read_u32()?;
               let mut nodes: Vec<EditableAiMapNode> =
-                chunk.new_bounded_vec(count.into(), EditableAiMapNode::SERIALIZED_SIZE, "AI map nodes")?;
+                chunk.reserve_declared(count.into(), EditableAiMapNode::SERIALIZED_SIZE, "AI map nodes")?;
 
               for _ in 0..count {
                 nodes.push(EditableAiMapNode::read(chunk)?);
@@ -245,7 +244,7 @@ impl EditableAiMapTool {
       Ok(())
     })?;
     chunk(Self::NODES_CHUNK_ID, &|writer| {
-      writer.write_u32(narrow_format_size(self.nodes.len(), "AI map nodes")?)?;
+      writer.write_u32(u32::narrow(self.nodes.len(), "AI map nodes")?)?;
 
       for node in &self.nodes {
         node.write(writer)?;
@@ -261,7 +260,7 @@ impl EditableAiMapTool {
       Ok(writer.write_f32(self.smooth_height)?)
     })?;
     chunk(Self::SNAP_OBJECTS_CHUNK_ID, &|writer| {
-      writer.write_u32(narrow_format_size(self.snap_objects.len(), "snap objects")?)?;
+      writer.write_u32(u32::narrow(self.snap_objects.len(), "snap objects")?)?;
 
       for name in &self.snap_objects {
         writer.write_w1251_string(name)?;

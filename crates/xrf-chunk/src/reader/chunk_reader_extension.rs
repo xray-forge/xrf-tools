@@ -2,6 +2,7 @@ use std::io::{Read, SeekFrom};
 
 use xrf_error::{XrfError, XrfResult};
 
+use crate::bounds::declared_count::DeclaredCount;
 use crate::bytes::xray_read::XrayRead;
 use crate::read_write::chunk_read_write::ChunkReadWrite;
 use crate::read_write::chunk_read_write_list::ChunkReadWriteList;
@@ -61,12 +62,11 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     self.read_whole_payload("All data should be read in string chunk", Self::read_w1251_string)
   }
 
-  /// Create a vector for a record count this chunk declares, bounded by the bytes remaining in it.
+  /// An empty vector with room for a record count this chunk declares, proved against the bytes remaining in it.
   ///
-  /// `min_record_size` counts only the bytes every record consumes unconditionally; see
-  /// [`crate::bounds::capacity::assert_count_fits`].
-  pub fn new_bounded_vec<C>(&self, count: u64, min_record_size: u64, what: &str) -> XrfResult<Vec<C>> {
-    crate::bounds::capacity::new_bounded_vec(count, self.read_bytes_remain(), min_record_size, what)
+  /// `min_record_size` counts only the bytes every record consumes unconditionally; see [`DeclaredCount`].
+  pub fn reserve_declared<C>(&self, count: u64, min_record_size: u64, what: &str) -> XrfResult<Vec<C>> {
+    DeclaredCount::new(count, what).reserve(self.read_bytes_remain(), min_record_size)
   }
 
   /// Read the rest of the chunk as a packed run of fixed-size records, which is how the engine reads a chunk it casts
@@ -91,7 +91,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     }
 
     let count: u64 = size / record_size;
-    let mut records: Vec<C> = self.new_bounded_vec(count, record_size, what)?;
+    let mut records: Vec<C> = self.reserve_declared(count, record_size, what)?;
 
     for _ in 0..count {
       records.push(C::read::<D>(self)?);
@@ -359,10 +359,10 @@ mod tests {
   fn bounds_a_declared_count_by_the_bytes_remaining_in_the_chunk() -> XrfResult {
     let chunk: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&[0, 1, 2, 3, 4, 5, 6, 7])?;
 
-    assert_eq!(chunk.new_bounded_vec::<u64>(1, 8, "test records")?.capacity(), 1);
+    assert_eq!(chunk.reserve_declared::<u64>(1, 8, "test records")?.capacity(), 1);
 
     let error: String = chunk
-      .new_bounded_vec::<u64>(2, 8, "test records")
+      .reserve_declared::<u64>(2, 8, "test records")
       .expect_err("expect the declared count to exceed the remaining bytes")
       .to_string();
 

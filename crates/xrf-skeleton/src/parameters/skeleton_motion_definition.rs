@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::parameters::{SkeletonMotionFlag, SkeletonMotionMark};
@@ -98,7 +98,7 @@ impl SkeletonMotionDefinition {
   pub fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u16) -> XrfResult<Vec<Self>> {
     let count: u16 = reader.read_u16()?;
     let mut definitions: Vec<Self> =
-      reader.new_bounded_vec(count.into(), Self::MIN_SERIALIZED_SIZE, "skeleton motion definitions")?;
+      reader.reserve_declared(count.into(), Self::MIN_SERIALIZED_SIZE, "skeleton motion definitions")?;
 
     for _ in 0..count {
       definitions.push(
@@ -128,7 +128,7 @@ impl SkeletonMotionDefinition {
 
     let marks: Vec<SkeletonMotionMark> = if version >= Self::MARKS_VERSION {
       let count: u32 = reader.read_u32()?;
-      let mut marks: Vec<SkeletonMotionMark> = reader.new_bounded_vec(
+      let mut marks: Vec<SkeletonMotionMark> = reader.reserve_declared(
         count.into(),
         SkeletonMotionMark::MIN_SERIALIZED_SIZE,
         "skeleton motion marks",
@@ -168,7 +168,7 @@ impl SkeletonMotionDefinition {
   }
 
   pub fn write_list(writer: &mut ChunkWriter, definitions: &[Self], version: u16) -> XrfResult {
-    writer.write_u16(narrow_format_size(definitions.len(), "skeleton motion definitions")?)?;
+    writer.write_u16(u16::narrow(definitions.len(), "skeleton motion definitions")?)?;
 
     for definition in definitions {
       definition
@@ -190,7 +190,7 @@ impl SkeletonMotionDefinition {
     writer.write_f32(self.falloff)?;
 
     if version >= Self::MARKS_VERSION {
-      writer.write_u32(narrow_format_size(self.marks.len(), "skeleton motion marks")?)?;
+      writer.write_u32(u32::narrow(self.marks.len(), "skeleton motion marks")?)?;
 
       for mark in &self.marks {
         mark.write(writer).map_err(|error| {

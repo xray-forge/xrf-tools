@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
 use xrf_utils::format_path;
@@ -88,7 +88,7 @@ impl LevelSndEnvFile {
     let header: LevelCformHeader = geometry.read_xr()?;
     let vertices: Vec<Vector3d<f32>> =
       geometry.read_records(header.vertex_count.into(), "sound environment vertices")?;
-    let mut faces: Vec<LevelSndEnvFace> = geometry.new_bounded_vec(
+    let mut faces: Vec<LevelSndEnvFace> = geometry.reserve_declared(
       u64::from(header.face_count),
       LevelSndEnvFace::SERIALIZED_SIZE,
       "sound environment faces",
@@ -134,8 +134,8 @@ impl LevelSndEnvFile {
 
     LevelCformHeader {
       version: self.version,
-      vertex_count: narrow_format_size(self.vertices.len(), "sound environment vertices")?,
-      face_count: narrow_format_size(self.faces.len(), "sound environment faces")?,
+      vertex_count: u32::narrow(self.vertices.len(), "sound environment vertices")?,
+      face_count: u32::narrow(self.faces.len(), "sound environment faces")?,
       bounds: self.bounds,
     }
     .write(&mut geometry)?;

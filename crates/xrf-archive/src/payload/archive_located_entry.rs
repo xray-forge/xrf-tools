@@ -2,10 +2,10 @@ use std::cmp::min;
 use std::fs::File;
 use std::io::Write;
 
-use xrf_chunk::new_declared_vec;
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::{format_path, read_exact_at};
 
+use crate::archive_buffer::new_archive_buffer;
 use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor};
 
 /// An entry whose stored byte range has been checked against its open volume.
@@ -60,7 +60,7 @@ impl ArchiveLocatedEntry<'_> {
 
   /// The payload's bytes as the volume stores them.
   fn read_stored(&self) -> XrfResult<Vec<u8>> {
-    let mut stored: Vec<u8> = new_declared_vec(self.descriptor.size_compressed as usize, "an archived entry")?;
+    let mut stored: Vec<u8> = new_archive_buffer(self.descriptor.size_compressed as usize, "an archived entry")?;
 
     read_exact_at(self.file, stored.as_mut_slice(), self.offset)?;
 
@@ -92,7 +92,7 @@ impl ArchiveLocatedEntry<'_> {
   /// Decompresses a stored payload and verifies it against the size and checksum the volume recorded.
   fn decompress(&self, stored: &[u8]) -> XrfResult<Vec<u8>> {
     let descriptor: &ArchiveFileDescriptor = self.descriptor;
-    let mut decompressed: Vec<u8> = new_declared_vec(descriptor.size_real as usize, "a decompressed archive entry")?;
+    let mut decompressed: Vec<u8> = new_archive_buffer(descriptor.size_real as usize, "a decompressed archive entry")?;
 
     let volume = format_path(&self.volume.path);
 

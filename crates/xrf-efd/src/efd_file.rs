@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 
@@ -88,7 +88,7 @@ impl EfdFile {
     let data_format: EfdDataFormat = EfdDataFormat::from_value(reader.read_u32()?)?;
     let count: u32 = reader.read_u32()?;
 
-    let mut ranges: Vec<u32> = reader.new_bounded_vec(count.into(), EfdVariable::SERIALIZED_SIZE, "efd variables")?;
+    let mut ranges: Vec<u32> = reader.reserve_declared(count.into(), EfdVariable::SERIALIZED_SIZE, "efd variables")?;
 
     for _ in 0..count {
       ranges.push(reader.read_u32()?);
@@ -108,7 +108,8 @@ impl EfdFile {
     let maximum_result: f64 = data_format.read_real::<D>(reader)?;
     let count: u32 = reader.read_u32()?;
 
-    let mut patterns: Vec<EfdPattern> = reader.new_bounded_vec(count.into(), EfdPattern::FIXED_SIZE, "efd patterns")?;
+    let mut patterns: Vec<EfdPattern> =
+      reader.reserve_declared(count.into(), EfdPattern::FIXED_SIZE, "efd patterns")?;
 
     for _ in 0..count {
       let cardinality: u32 = reader.read_u32()?;
@@ -119,7 +120,7 @@ impl EfdFile {
     }
 
     let expected: u64 = Self::count_parameters(&patterns, &variables)?;
-    let mut parameters: Vec<f64> = reader.new_bounded_vec(expected, data_format.get_real_size(), "efd parameters")?;
+    let mut parameters: Vec<f64> = reader.reserve_declared(expected, data_format.get_real_size(), "efd parameters")?;
 
     for _ in 0..expected {
       parameters.push(data_format.read_real::<D>(reader)?);
@@ -157,7 +158,7 @@ impl EfdFile {
 
     writer.write_u32(self.builder_version)?;
     writer.write_u32(self.data_format.to_value())?;
-    writer.write_u32(narrow_format_size(self.variables.len(), "efd variables")?)?;
+    writer.write_u32(u32::narrow(self.variables.len(), "efd variables")?)?;
 
     for variable in &self.variables {
       writer.write_u32(variable.range)?;
@@ -170,10 +171,10 @@ impl EfdFile {
     writer.write_u32(self.function_type)?;
     self.data_format.write_real(writer, self.minimum_result)?;
     self.data_format.write_real(writer, self.maximum_result)?;
-    writer.write_u32(narrow_format_size(self.patterns.len(), "efd patterns")?)?;
+    writer.write_u32(u32::narrow(self.patterns.len(), "efd patterns")?)?;
 
     for pattern in &self.patterns {
-      writer.write_u32(narrow_format_size(pattern.variables.len(), "efd pattern variables")?)?;
+      writer.write_u32(u32::narrow(pattern.variables.len(), "efd pattern variables")?)?;
       writer.write_records(&pattern.variables)?;
     }
 

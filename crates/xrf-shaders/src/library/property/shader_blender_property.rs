@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 use crate::library::{
@@ -86,7 +86,7 @@ impl ShaderBlenderProperty {
   fn read_token<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<ShaderBlenderPropertyValue> {
     let selected: u32 = reader.read_u32()?;
     let count: u32 = reader.read_u32()?;
-    let mut items: Vec<ShaderBlenderToken> = reader.new_bounded_vec(
+    let mut items: Vec<ShaderBlenderToken> = reader.reserve_declared(
       u64::from(count),
       ShaderBlenderPropertyKind::TOKEN_ITEM_SIZE as u64,
       "shader blender token items",
@@ -110,7 +110,7 @@ impl ShaderBlenderProperty {
     let selected: u64 = reader.read_u64()?;
     let count: u32 = reader.read_u32()?;
     let mut items: Vec<u64> =
-      reader.new_bounded_vec(u64::from(count), size_of::<u64>() as u64, "shader blender classes")?;
+      reader.reserve_declared(u64::from(count), size_of::<u64>() as u64, "shader blender classes")?;
 
     for _ in 0..count {
       items.push(reader.read_u64()?);
@@ -175,7 +175,7 @@ impl ChunkReadWrite for ShaderBlenderProperty {
       ShaderBlenderPropertyValue::Bool(value) => writer.write_u32(u32::from(*value))?,
       ShaderBlenderPropertyValue::Token { selected, items } => {
         writer.write_u32(*selected)?;
-        writer.write_u32(narrow_format_size(items.len(), "shader blender token items")?)?;
+        writer.write_u32(u32::narrow(items.len(), "shader blender token items")?)?;
 
         for item in items {
           writer.write_u32(item.id)?;
@@ -184,7 +184,7 @@ impl ChunkReadWrite for ShaderBlenderProperty {
       }
       ShaderBlenderPropertyValue::ClassId { selected, items } => {
         writer.write_u64(*selected)?;
-        writer.write_u32(narrow_format_size(items.len(), "shader blender classes")?)?;
+        writer.write_u32(u32::narrow(items.len(), "shader blender classes")?)?;
 
         for item in items {
           writer.write_u64(*item)?;

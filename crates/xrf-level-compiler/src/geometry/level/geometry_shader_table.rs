@@ -1,4 +1,4 @@
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_error::XrfResult;
 
 /// A level's shader table, `fsL_SHADERS`, as `RegisterShader` fills it: each `<render shader>/<textures>` once, in
@@ -23,7 +23,7 @@ impl GeometryShaderTable {
       }
     };
 
-    narrow_format_size(index, "A shader table id")
+    u16::narrow(index, "A shader table id")
   }
 
   /// The entries, by id.

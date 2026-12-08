@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
@@ -32,7 +32,7 @@ impl ChunkReadWrite for LevelWallmark {
     let radius: f32 = reader.read_f32()?;
     let count: u32 = reader.read_u32()?;
     let mut vertices: Vec<LevelWallmarkVertex> =
-      reader.new_bounded_vec(count.into(), LevelWallmarkVertex::SERIALIZED_SIZE, "wallmark vertices")?;
+      reader.reserve_declared(count.into(), LevelWallmarkVertex::SERIALIZED_SIZE, "wallmark vertices")?;
 
     for _ in 0..count {
       vertices.push(reader.read_xr()?);
@@ -48,7 +48,7 @@ impl ChunkReadWrite for LevelWallmark {
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_xr(&self.center)?;
     writer.write_f32(self.radius)?;
-    writer.write_u32(narrow_format_size(self.vertices.len(), "wallmark vertices")?)?;
+    writer.write_u32(u32::narrow(self.vertices.len(), "wallmark vertices")?)?;
 
     for vertex in &self.vertices {
       writer.write_xr(vertex)?;

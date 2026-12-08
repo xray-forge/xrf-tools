@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::light_anim_key::LightAnimKey;
@@ -54,7 +54,7 @@ impl LightAnimItem {
     let mut keys: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::KEYS_CHUNK_ID)?;
     let count: u32 = keys.read_u32()?;
     let mut read: Vec<LightAnimKey> =
-      keys.new_bounded_vec(u64::from(count), LightAnimKey::SERIALIZED_SIZE, "light animation keys")?;
+      keys.reserve_declared(u64::from(count), LightAnimKey::SERIALIZED_SIZE, "light animation keys")?;
 
     for _ in 0..count {
       read.push(LightAnimKey {
@@ -88,7 +88,7 @@ impl LightAnimItem {
 
     let mut keys: ChunkWriter = ChunkWriter::new();
 
-    keys.write_u32(narrow_format_size(self.keys.len(), "light animation keys")?)?;
+    keys.write_u32(u32::narrow(self.keys.len(), "light animation keys")?)?;
 
     for key in &self.keys {
       keys.write_i32(key.frame)?;

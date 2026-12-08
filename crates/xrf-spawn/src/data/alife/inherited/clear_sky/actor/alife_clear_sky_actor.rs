@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 #[cfg(any(test, feature = "mocks"))]
@@ -108,7 +108,7 @@ impl AlifeClearSkyActor {
     })?;
     writer.write_xr(&self.squad_ids)?;
     ScriptSaveMarker::write(writer, Self::MINIGAMES_MANAGER, |writer| {
-      writer.write_u16(narrow_format_size(self.minigames.len(), "minigames")?)?;
+      writer.write_u16(u16::narrow(self.minigames.len(), "minigames")?)?;
 
       for minigame in &self.minigames {
         writer.write_xr(minigame)?;

@@ -52,7 +52,7 @@ impl LevelLightsChunk {
     }
 
     let count: u64 = size / LevelLight::SERIALIZED_SIZE;
-    let mut lights: Vec<LevelLight> = reader.new_bounded_vec(count, LevelLight::SERIALIZED_SIZE, "level lights")?;
+    let mut lights: Vec<LevelLight> = reader.reserve_declared(count, LevelLight::SERIALIZED_SIZE, "level lights")?;
 
     for _ in 0..count {
       lights.push(reader.read_xr()?);

@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::data::skeleton::ogf_bone::OgfBone;
@@ -19,7 +19,7 @@ impl OgfBonesChunk {
 impl ChunkReadWrite for OgfBonesChunk {
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let count: u32 = reader.read_u32()?;
-    let mut bones: Vec<OgfBone> = reader.new_bounded_vec(count.into(), OgfBone::MIN_SERIALIZED_SIZE, "ogf bones")?;
+    let mut bones: Vec<OgfBone> = reader.reserve_declared(count.into(), OgfBone::MIN_SERIALIZED_SIZE, "ogf bones")?;
 
     for _ in 0..count {
       bones.push(reader.read_xr()?);
@@ -32,7 +32,7 @@ impl ChunkReadWrite for OgfBonesChunk {
   }
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    writer.write_u32(narrow_format_size(self.bones.len(), "ogf bones")?)?;
+    writer.write_u32(u32::narrow(self.bones.len(), "ogf bones")?)?;
 
     for bone in &self.bones {
       writer.write_xr(bone)?;

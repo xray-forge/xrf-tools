@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkDataSource, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, META_TYPE_FIELD};
@@ -93,7 +92,7 @@ impl ChunkReadWriteList for ParticleGroupEffect {
     let count: u32 = reader.read_u32()?;
 
     let mut effects: Vec<Self> =
-      reader.new_bounded_vec(count.into(), Self::MIN_SERIALIZED_SIZE, "particle group effects")?;
+      reader.reserve_declared(count.into(), Self::MIN_SERIALIZED_SIZE, "particle group effects")?;
 
     for _ in 0..count {
       effects.push(Self::read(reader)?);
@@ -111,7 +110,7 @@ impl ChunkReadWriteList for ParticleGroupEffect {
 
   /// Write effects list data into the writer.
   fn write_list(writer: &mut ChunkWriter, list: &[Self]) -> XrfResult {
-    writer.write_u32(narrow_format_size(list.len(), "particle group effects")?)?;
+    writer.write_u32(u32::narrow(list.len(), "particle group effects")?)?;
 
     for effect in list {
       effect.write(writer)?;

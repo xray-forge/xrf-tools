@@ -120,7 +120,7 @@ impl LevelGeomFile {
   /// Reads every vertex buffer's declaration and count, stepping over its vertices.
   fn read_vertex_buffers<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<LevelGeomVertexBuffer>> {
     let count: u32 = reader.read_u32()?;
-    let mut buffers: Vec<LevelGeomVertexBuffer> = reader.new_bounded_vec(
+    let mut buffers: Vec<LevelGeomVertexBuffer> = reader.reserve_declared(
       u64::from(count),
       LevelGeomVertexElement::SERIALIZED_SIZE + 4,
       "level render geometry vertex buffers",
@@ -176,7 +176,7 @@ impl LevelGeomFile {
   fn read_index_buffers<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<LevelGeomIndexBuffer>> {
     let count: u32 = reader.read_u32()?;
     let mut buffers: Vec<LevelGeomIndexBuffer> =
-      reader.new_bounded_vec(u64::from(count), 4, "level render geometry index buffers")?;
+      reader.reserve_declared(u64::from(count), 4, "level render geometry index buffers")?;
 
     for _ in 0..count {
       let index_count: u32 = reader.read_u32()?;
@@ -197,7 +197,7 @@ impl LevelGeomFile {
   /// Reads every progressive mesh's chain of detail levels, which are small enough to keep.
   fn read_slide_windows<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<LevelGeomSlideWindowItem>> {
     let count: u32 = reader.read_u32()?;
-    let mut items: Vec<LevelGeomSlideWindowItem> = reader.new_bounded_vec(
+    let mut items: Vec<LevelGeomSlideWindowItem> = reader.reserve_declared(
       u64::from(count),
       LevelGeomSlideWindowItem::HEADER_SIZE,
       "level render geometry slide windows",
@@ -212,7 +212,7 @@ impl LevelGeomFile {
       ];
 
       let count: u32 = reader.read_u32()?;
-      let mut windows: Vec<LevelGeomSlideWindow> = reader.new_bounded_vec(
+      let mut windows: Vec<LevelGeomSlideWindow> = reader.reserve_declared(
         u64::from(count),
         LevelGeomSlideWindow::SERIALIZED_SIZE,
         "level render geometry detail levels",

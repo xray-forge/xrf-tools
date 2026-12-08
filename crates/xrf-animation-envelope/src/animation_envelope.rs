@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 use crate::animation_behavior::AnimationBehavior;
@@ -103,7 +103,7 @@ impl AnimationEnvelope {
     let behavior_after: AnimationBehavior = AnimationBehavior::from(reader.read_u8()?);
     let count: u16 = reader.read_u16()?;
     let mut keys: Vec<AnimationKey> =
-      reader.new_bounded_vec(count.into(), AnimationKey::MIN_SERIALIZED_SIZE, "animation keys")?;
+      reader.reserve_declared(count.into(), AnimationKey::MIN_SERIALIZED_SIZE, "animation keys")?;
 
     for _ in 0..count {
       keys.push(AnimationKey::read::<D>(reader)?);
@@ -127,7 +127,7 @@ impl AnimationEnvelope {
     let behavior_after: AnimationBehavior = AnimationBehavior::from((reader.read_u32()? & 0xff) as u8);
     let count: u32 = reader.read_u32()?;
     let mut keys: Vec<AnimationKey> =
-      reader.new_bounded_vec(count.into(), AnimationKey::WIDE_SERIALIZED_SIZE, "animation keys")?;
+      reader.reserve_declared(count.into(), AnimationKey::WIDE_SERIALIZED_SIZE, "animation keys")?;
 
     for _ in 0..count {
       keys.push(AnimationKey::read_wide::<D>(reader)?);
@@ -148,7 +148,7 @@ impl AnimationEnvelope {
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u8(self.behavior_before.into())?;
     writer.write_u8(self.behavior_after.into())?;
-    writer.write_u16(narrow_format_size(self.keys.len(), "animation keys")?)?;
+    writer.write_u16(u16::narrow(self.keys.len(), "animation keys")?)?;
 
     for key in &self.keys {
       key.write(writer)?;

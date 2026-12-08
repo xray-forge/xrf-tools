@@ -1,6 +1,5 @@
 use xrf_chunk::{
-  ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, FormatWidth, InMemoryChunkDataSource, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 
@@ -199,7 +198,7 @@ impl EditableWallmarkTool {
       for (index, slot) in self.slots.iter().enumerate() {
         let mut writer: ChunkWriter = ChunkWriter::new();
 
-        writer.write_u32(narrow_format_size(slot.marks.len(), "wall marks")?)?;
+        writer.write_u32(u32::narrow(slot.marks.len(), "wall marks")?)?;
 
         if !slot.marks.is_empty() {
           writer.write_w1251_string(&slot.shader)?;
@@ -210,7 +209,7 @@ impl EditableWallmarkTool {
           }
         }
 
-        writer.flush_chunk_into(&mut items.buffer, narrow_format_size(index, "wall mark slots")?)?;
+        writer.flush_chunk_into(&mut items.buffer, u32::narrow(index, "wall mark slots")?)?;
       }
 
       Ok(())
@@ -281,7 +280,7 @@ impl EditableWallmarkTool {
     if count > 0 {
       slot.shader = reader.read_w1251_string()?;
       slot.texture = reader.read_w1251_string()?;
-      slot.marks = reader.new_bounded_vec(count.into(), EditableWallmark::OLD_FIXED_SIZE, "wall marks")?;
+      slot.marks = reader.reserve_declared(count.into(), EditableWallmark::OLD_FIXED_SIZE, "wall marks")?;
 
       for _ in 0..count {
         slot.marks.push(EditableWallmark::read(reader, items)?);

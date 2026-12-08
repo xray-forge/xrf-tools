@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
-use xrf_chunk::{ContentGuid, narrow_format_size};
+use xrf_chunk::{ContentGuid, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_report::Report;
 use xrf_spawn::{
@@ -82,7 +82,7 @@ impl GameSpawnBuilder {
         patrols.extend(SpawnPatrols::build(merge_level, game, &vertices));
       }
 
-      first = narrow_format_size(usize::from(first) + merge_level.points.len(), "A game vertex id")?;
+      first = u16::narrow(usize::from(first) + merge_level.points.len(), "A game vertex id")?;
     }
 
     Self::assert_story_ids(&merges, &entities)?;
@@ -96,7 +96,7 @@ impl GameSpawnBuilder {
         guid: Uuid::nil(),
         graph_guid: merge.graph.header.guid,
         objects_count: 0,
-        levels_count: narrow_format_size(merges.len(), "A spawn's level count")?,
+        levels_count: u32::narrow(merges.len(), "A spawn's level count")?,
       },
       alife_spawn: SpawnALifeSpawnsChunk { objects: Vec::new() },
       artefact_spawn: SpawnArtefactSpawnsChunk { nodes: Vec::new() },
@@ -195,7 +195,7 @@ impl GameSpawnBuilder {
           .map_err(|_| XrfError::new_invalid_error("The levels hold more objects than a spawn numbers"))?;
 
         if let Some(points) = points {
-          fields.artefact_position_offset = Some(narrow_format_size(artefacts.len(), "An artefact point offset")?);
+          fields.artefact_position_offset = Some(u32::narrow(artefacts.len(), "An artefact point offset")?);
           artefacts.extend(points);
         }
 
@@ -204,7 +204,7 @@ impl GameSpawnBuilder {
       }
     }
 
-    spawn.header.objects_count = narrow_format_size(objects.len(), "A spawn's object count")?;
+    spawn.header.objects_count = u32::narrow(objects.len(), "A spawn's object count")?;
 
     Ok(())
   }

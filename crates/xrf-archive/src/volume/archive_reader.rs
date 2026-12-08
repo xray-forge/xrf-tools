@@ -6,12 +6,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead, new_declared_vec};
+use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 use xrf_lzhuf::LzhufDecoder;
 use xrf_text::XrayEncoding;
 use xrf_utils::format_path;
 
+use crate::archive_buffer::new_archive_buffer;
 use crate::volume::archive_constants::{
   CHUNK_ID_FILE_DESCRIPTORS_READ, CHUNK_ID_METADATA_READ, DESCRIPTOR_ROW_FIELDS_SIZE, MAXIMUM_ENTRY_NAME_SIZE,
 };
@@ -171,7 +172,7 @@ impl ArchiveReader {
 
   /// Reads the payload of the chunk the file is positioned at, as stored.
   fn read_stored_chunk(&mut self, size: u32) -> XrfResult<Vec<u8>> {
-    let mut buffer: Vec<u8> = new_declared_vec(size as usize, "an archive header chunk")?;
+    let mut buffer: Vec<u8> = new_archive_buffer(size as usize, "an archive header chunk")?;
 
     self.file.read_exact(buffer.as_mut_slice())?;
 

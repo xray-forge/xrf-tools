@@ -3,7 +3,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, Ltx, LtxImportExport, LtxRecordReader, LtxRecordWriter};
 use xrf_utils::StagedFile;
@@ -68,10 +68,10 @@ impl SpawnGraphsChunk {
   ///
   /// Returns an error when the graph holds more vertices, edges, level points or levels than the header counts.
   pub fn derive_layout(&mut self) -> XrfResult {
-    self.header.vertices_count = narrow_format_size(self.vertices.len(), "Game graph vertices")?;
-    self.header.edges_count = narrow_format_size(self.edges.len(), "Game graph edges")?;
-    self.header.points_count = narrow_format_size(self.points.len(), "Game graph level points")?;
-    self.header.levels_count = narrow_format_size(self.levels.len(), "Game graph levels")?;
+    self.header.vertices_count = u16::narrow(self.vertices.len(), "Game graph vertices")?;
+    self.header.edges_count = u32::narrow(self.edges.len(), "Game graph edges")?;
+    self.header.points_count = u32::narrow(self.points.len(), "Game graph level points")?;
+    self.header.levels_count = u8::narrow(self.levels.len(), "Game graph levels")?;
 
     let [edge_table, point_table] = self.get_tables();
     let (mut edges, mut points): (u64, u64) = (0, 0);
@@ -270,7 +270,7 @@ impl ChunkReadWrite for SpawnGraphsChunk {
 
     let header: GraphHeader = reader.read_xr()?;
 
-    let mut levels: Vec<GraphLevel> = reader.new_bounded_vec(
+    let mut levels: Vec<GraphLevel> = reader.reserve_declared(
       header.levels_count.into(),
       GraphLevel::MIN_SERIALIZED_SIZE,
       "graph levels",
@@ -280,7 +280,7 @@ impl ChunkReadWrite for SpawnGraphsChunk {
       levels.push(reader.read_xr()?);
     }
 
-    let mut vertices: Vec<GraphVertex> = reader.new_bounded_vec(
+    let mut vertices: Vec<GraphVertex> = reader.reserve_declared(
       header.vertices_count.into(),
       GraphVertex::MIN_SERIALIZED_SIZE,
       "graph vertices",
@@ -291,13 +291,13 @@ impl ChunkReadWrite for SpawnGraphsChunk {
     }
 
     let mut edges: Vec<GraphEdge> =
-      reader.new_bounded_vec(header.edges_count.into(), GraphEdge::MIN_SERIALIZED_SIZE, "graph edges")?;
+      reader.reserve_declared(header.edges_count.into(), GraphEdge::MIN_SERIALIZED_SIZE, "graph edges")?;
 
     for _ in 0..header.edges_count {
       edges.push(reader.read_xr()?);
     }
 
-    let mut points: Vec<GraphLevelPoint> = reader.new_bounded_vec(
+    let mut points: Vec<GraphLevelPoint> = reader.reserve_declared(
       header.points_count.into(),
       GraphLevelPoint::MIN_SERIALIZED_SIZE,
       "graph level points",

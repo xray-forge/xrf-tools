@@ -1,6 +1,5 @@
 use xrf_chunk::{
-  ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, FormatWidth, InMemoryChunkDataSource, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
@@ -125,7 +124,7 @@ impl EditableDetailObjectTool {
             |chunk| {
               let count: u32 = chunk.read_u32()?;
               let mut slots: Vec<[u32; Self::SLOT_WORDS]> =
-                chunk.new_bounded_vec(count.into(), (Self::SLOT_WORDS * 4) as u64, "detail slots")?;
+                chunk.reserve_declared(count.into(), (Self::SLOT_WORDS * 4) as u64, "detail slots")?;
 
               for _ in 0..count {
                 let mut slot: [u32; Self::SLOT_WORDS] = [0; Self::SLOT_WORDS];
@@ -248,23 +247,20 @@ impl EditableDetailObjectTool {
         let mut entry: ChunkWriter = ChunkWriter::new();
 
         object.write(&mut entry)?;
-        entry.flush_chunk_into(&mut writer.buffer, narrow_format_size(index, "detail objects")?)?;
+        entry.flush_chunk_into(&mut writer.buffer, u32::narrow(index, "detail objects")?)?;
       }
 
       Ok(())
     })?;
     chunk(Self::COLOR_INDEX_CHUNK_ID, &|writer| {
-      writer.write_u8(narrow_format_size::<u8>(
+      writer.write_u8(u8::narrow(
         self.color_indices.len(),
         "Detail object tool colour indices",
       )?)?;
 
       for index in &self.color_indices {
         writer.write_u32(index.color)?;
-        writer.write_u8(narrow_format_size::<u8>(
-          index.objects.len(),
-          "Detail objects of a colour index",
-        )?)?;
+        writer.write_u8(u8::narrow(index.objects.len(), "Detail objects of a colour index")?)?;
 
         for object in &index.objects {
           writer.write_w1251_string(object)?;
@@ -274,7 +270,7 @@ impl EditableDetailObjectTool {
       Ok(())
     })?;
     chunk(Self::SLOTS_CHUNK_ID, &|writer| {
-      writer.write_u32(narrow_format_size(self.slots.len(), "detail slots")?)?;
+      writer.write_u32(u32::narrow(self.slots.len(), "detail slots")?)?;
 
       for word in self.slots.as_flattened() {
         writer.write_u32(*word)?;
@@ -302,7 +298,7 @@ impl EditableDetailObjectTool {
 
     chunk(Self::DENSITY_CHUNK_ID, &|writer| Ok(writer.write_f32(self.density)?))?;
     chunk(Self::SNAP_OBJECTS_CHUNK_ID, &|writer| {
-      writer.write_u32(narrow_format_size(self.snap_objects.len(), "snap objects")?)?;
+      writer.write_u32(u32::narrow(self.snap_objects.len(), "snap objects")?)?;
 
       for name in &self.snap_objects {
         writer.write_w1251_string(name)?;

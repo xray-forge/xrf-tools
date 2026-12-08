@@ -144,30 +144,29 @@ must interpret the compressed payload explicitly. X-Ray's codec for it is [xrf-l
 ## Counts and sizes a file declares
 
 A count read from a file is untrusted: reserving memory for a hostile one aborts the process instead of failing the
-parse.
+parse. A length written to a file must fit its field: a bare `as` would silently truncate it.
 
-- `assert_count_fits(count, budget, min_record_size, what)` refuses a count that cannot fit the remaining budget;
-  `new_bounded_vec` also reserves it, fallibly. `budget` and `min_record_size` share a unit (bytes, for a binary
-  reader). Understate the minimum: overstating it rejects valid input. `ChunkReader::new_bounded_vec` passes the reader's
-  remaining bytes as the budget.
-- `new_declared_vec` is for a length nothing bounds, such as a decompressed size.
-- `narrow_format_size::<u8 | u16 | u32>(value, what)` narrows a length into its format field on write, where a bare `as`
-  would silently truncate; `FormatWidth` is the field widths it accepts.
+- `DeclaredCount::new(count, what)` is a count a file declared. `ensure_fits(budget, min_record_size)` refuses it when
+  that many records of at least `min_record_size` bytes cannot fit `budget`; `reserve(budget, min_record_size)` also
+  reserves room for them, fallibly. The budget and the minimum share a unit (bytes, for a binary reader). Understate the
+  minimum: overstating it rejects valid input.
+- `ChunkReader::reserve_declared(count, min_record_size, what)` is the common case, the reader's remaining bytes being
+  the budget.
+- `u8::narrow`, `u16::narrow` and `u32::narrow(value, what)`, from the `FormatWidth` trait, narrow a length into its
+  field on write.
 
 ```rust
-use xrf_chunk::{narrow_format_size, new_bounded_vec};
+use xrf_chunk::{DeclaredCount, FormatWidth};
 
 fn main() -> xrf_error::XrfResult {
   // Four records of at least 8 bytes fit in 32 remaining bytes; five do not.
-  let records: Vec<u64> = new_bounded_vec(4, 32, 8, "test records")?;
+  let records: Vec<u64> = DeclaredCount::new(4, "test records").reserve(32, 8)?;
 
   assert!(records.is_empty());
-  assert!(new_bounded_vec::<u64>(5, 32, 8, "test records").is_err());
+  assert!(DeclaredCount::new(5, "test records").ensure_fits(32, 8).is_err());
 
-  let count: u16 = narrow_format_size(300, "test records")?;
-
-  assert_eq!(count, 300);
-  assert!(narrow_format_size::<u8>(300, "test records").is_err());
+  assert_eq!(u16::narrow(300, "test records")?, 300);
+  assert!(u8::narrow(300, "test records").is_err());
 
   Ok(())
 }

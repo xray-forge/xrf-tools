@@ -2,7 +2,7 @@ use std::ffi::OsStr;
 use std::iter;
 use std::path::{Path, PathBuf};
 
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
@@ -117,8 +117,8 @@ impl GameSpawnGamedata {
       guid: build.spawn.header.guid,
       graph_guid: build.spawn.graphs.header.guid,
       objects: build.spawn.header.objects_count,
-      artefact_points: narrow_format_size(build.spawn.artefact_spawn.nodes.len(), "A spawn's artefact point count")?,
-      patrols: narrow_format_size(build.spawn.patrols.patrols.len(), "A spawn's patrol count")?,
+      artefact_points: u32::narrow(build.spawn.artefact_spawn.nodes.len(), "A spawn's artefact point count")?,
+      patrols: u32::narrow(build.spawn.patrols.patrols.len(), "A spawn's patrol count")?,
       report: Report::new(
         iter::once(GameSpawnReport::get_configs(unread.as_ref()))
           .chain(build.report.checks().iter().cloned())

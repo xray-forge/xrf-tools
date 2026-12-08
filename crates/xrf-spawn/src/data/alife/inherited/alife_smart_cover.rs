@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
@@ -51,7 +51,7 @@ impl AlifeStateReadWrite for AlifeSmartCover {
 
     let last_description: String = reader.read_w1251_string()?;
     let count: u8 = reader.read_u8()?;
-    let mut loopholes: Vec<AlifeSmartCoverLoophole> = reader.new_bounded_vec(
+    let mut loopholes: Vec<AlifeSmartCoverLoophole> = reader.reserve_declared(
       count.into(),
       AlifeSmartCoverLoophole::MIN_SERIALIZED_SIZE,
       "smart cover loopholes",
@@ -80,7 +80,7 @@ impl AlifeStateReadWrite for AlifeSmartCover {
     }
 
     writer.write_w1251_string(&self.last_description)?;
-    writer.write_u8(narrow_format_size(self.loopholes.len(), "smart cover loopholes")?)?;
+    writer.write_u8(u8::narrow(self.loopholes.len(), "smart cover loopholes")?)?;
 
     for loophole in &self.loopholes {
       writer.write_w1251_string(&loophole.name)?;

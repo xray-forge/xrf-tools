@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_utils::format_path;
@@ -117,7 +117,7 @@ impl ChunkReadWrite for DetailModel {
     }
 
     let mut vertices: Vec<DetailVertex> =
-      reader.new_bounded_vec(vertices_count.into(), DetailVertex::SERIALIZED_SIZE, "detail vertices")?;
+      reader.reserve_declared(vertices_count.into(), DetailVertex::SERIALIZED_SIZE, "detail vertices")?;
 
     for _ in 0..vertices_count {
       vertices.push(reader.read_xr()?);
@@ -155,8 +155,8 @@ impl ChunkReadWrite for DetailModel {
     writer.write_u32(self.flags)?;
     writer.write_f32(self.min_scale)?;
     writer.write_f32(self.max_scale)?;
-    writer.write_u32(narrow_format_size(self.vertices.len(), "detail vertices")?)?;
-    writer.write_u32(narrow_format_size(self.indices.len(), "detail indices")?)?;
+    writer.write_u32(u32::narrow(self.vertices.len(), "detail vertices")?)?;
+    writer.write_u32(u32::narrow(self.indices.len(), "detail indices")?)?;
 
     for vertex in &self.vertices {
       writer.write_xr(vertex)?;

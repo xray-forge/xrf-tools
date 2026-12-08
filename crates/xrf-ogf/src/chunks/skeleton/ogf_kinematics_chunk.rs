@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 #[derive(Debug)]
@@ -44,7 +44,7 @@ impl OgfKinematicsChunk {
   /// Writes the chunk back exactly as read, trailing bytes included.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if self.source_chunk_id == Self::CHUNK_ID {
-      writer.write_u32(narrow_format_size(self.motion_refs.len(), "ogf motion refs")?)?;
+      writer.write_u32(u32::narrow(self.motion_refs.len(), "ogf motion refs")?)?;
 
       for motion_ref in &self.motion_refs {
         writer.write_w1251_string(motion_ref)?;

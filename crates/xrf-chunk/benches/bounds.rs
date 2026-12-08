@@ -3,7 +3,7 @@
 use std::hint::black_box;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
-use xrf_chunk::{narrow_format_size, new_bounded_vec, new_declared_vec};
+use xrf_chunk::{DeclaredCount, FormatWidth};
 
 /// Buffer sizes for the allocation shapes: a texture's level, a level's geometry, a large archive entry.
 const BUFFER_SIZES: [usize; 3] = [64 * 1024, 4 * 1024 * 1024, 64 * 1024 * 1024];
@@ -16,14 +16,12 @@ fn bench_capacity(criterion: &mut Criterion) {
 
   for size in BUFFER_SIZES {
     group.throughput(Throughput::Bytes(size as u64));
-    group.bench_with_input(BenchmarkId::new("new_declared_vec", size), &size, |bencher, size| {
-      bencher.iter(|| black_box(new_declared_vec(black_box(*size), "bench buffer").expect("allocates")));
-    });
-    // Reserved and then filled, as a reader fills a bounded vector record by record.
-    group.bench_with_input(BenchmarkId::new("new_bounded_vec", size), &size, |bencher, size| {
+    // Reserved and then filled, as a reader fills a declared count record by record.
+    group.bench_with_input(BenchmarkId::new("reserve", size), &size, |bencher, size| {
       bencher.iter(|| {
-        let mut buffer: Vec<u8> =
-          new_bounded_vec(black_box(*size as u64), *size as u64, 1, "bench buffer").expect("allocates");
+        let mut buffer: Vec<u8> = DeclaredCount::new(black_box(*size as u64), "bench buffer")
+          .reserve(*size as u64, 1)
+          .expect("allocates");
 
         buffer.extend(std::iter::repeat_n(0xAB, *size));
         black_box(buffer)
@@ -34,11 +32,11 @@ fn bench_capacity(criterion: &mut Criterion) {
   let lengths: Vec<usize> = (0..ITEMS).map(|index| index * 13).collect();
 
   group.throughput(Throughput::Elements(ITEMS as u64));
-  group.bench_function("narrow_format_size", |bencher| {
+  group.bench_function("narrow", |bencher| {
     bencher.iter(|| {
       lengths
         .iter()
-        .map(|length| u64::from(narrow_format_size::<u32>(black_box(*length), "bench length").expect("fits")))
+        .map(|length| u64::from(u32::narrow(black_box(*length), "bench length").expect("fits")))
         .sum::<u64>()
     });
   });

@@ -1,4 +1,4 @@
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_editable_level::{
   EditableCustomObject, EditableLevelValue, EditableObjectPart, EditableObjectTransform, EditableShape,
   EditableShapeElement, EditableSoundEnvironmentObject,
@@ -275,7 +275,7 @@ impl LevelSoundEnvironmentConversion {
         vertices.len() - 1
       });
 
-    narrow_format_size(index, "A sound environment vertex index")
+    u32::narrow(index, "A sound environment vertex index")
   }
 
   /// An environment's index among those named so far, appended when new.

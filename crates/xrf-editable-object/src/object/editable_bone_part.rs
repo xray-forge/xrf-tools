@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 /// One bone part of a skeleton, `SBonePart` as `EOBJ_CHUNK_BONEPARTS2` stores it: a named group of bones a motion
@@ -19,7 +19,7 @@ impl ChunkReadWrite for EditableBonePart {
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let alias: String = reader.read_w1251_string()?;
     let count: u32 = reader.read_u32()?;
-    let mut bones: Vec<String> = reader.new_bounded_vec(count.into(), 1, "bone part bones")?;
+    let mut bones: Vec<String> = reader.reserve_declared(count.into(), 1, "bone part bones")?;
 
     for _ in 0..count {
       bones.push(reader.read_w1251_string()?);
@@ -30,7 +30,7 @@ impl ChunkReadWrite for EditableBonePart {
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_w1251_string(&self.alias)?;
-    writer.write_u32(narrow_format_size(self.bones.len(), "Bone part bones")?)?;
+    writer.write_u32(u32::narrow(self.bones.len(), "Bone part bones")?)?;
 
     for bone in &self.bones {
       writer.write_w1251_string(bone)?;

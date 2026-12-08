@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
+use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
@@ -83,7 +83,7 @@ impl SpawnPacketHeader {
     write(writer)?;
     writer.patch_u16(
       opened,
-      narrow_format_size(writer.get_position() - opened, "spawn packet state")?,
+      u16::narrow(writer.get_position() - opened, "spawn packet state")?,
     )
   }
 
@@ -204,7 +204,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
 
     writer.write_u16(self.game_type)?;
     writer.write_u16(self.script_version)?;
-    writer.write_u16(narrow_format_size(self.client_data.len(), "spawn packet client data")?)?;
+    writer.write_u16(u16::narrow(self.client_data.len(), "spawn packet client data")?)?;
     writer.write_bytes(&self.client_data)?;
     writer.write_u16(self.spawn_id)
   }

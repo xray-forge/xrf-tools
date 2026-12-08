@@ -13,7 +13,7 @@ impl OgfIkDataChunk {
   pub const CHUNK_ID: u32 = 16;
 
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, bones_count: usize) -> XrfResult<Self> {
-    let mut bones: Vec<OgfBoneIkData> = reader.new_bounded_vec(
+    let mut bones: Vec<OgfBoneIkData> = reader.reserve_declared(
       bones_count as u64,
       OgfBoneIkData::MIN_SERIALIZED_SIZE,
       "ogf ik data bones",

@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
 
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
 use xrf_spawn::GraphCrossTableCell;
 
@@ -39,7 +39,7 @@ impl SpawnLevelGameGraph {
     let mut edges: Vec<Vec<SpawnGameEdge>> = Vec::with_capacity(points.len());
 
     for (vertex, point) in points.iter().enumerate() {
-      let vertex: u16 = narrow_format_size(vertex, "A game vertex id")?;
+      let vertex: u16 = u16::narrow(vertex, "A game vertex id")?;
       let neighbours: Vec<u16> = Self::find_neighbours(map, cells, &mut marks, vertex, point.node);
 
       if neighbours.len() > usize::from(u8::MAX) {

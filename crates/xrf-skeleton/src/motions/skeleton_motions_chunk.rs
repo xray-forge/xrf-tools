@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::motions::SkeletonMotion;
@@ -52,9 +52,8 @@ impl ChunkReadWrite for SkeletonMotionsChunk {
     let mut motions: Vec<SkeletonMotion> = Vec::with_capacity(count);
 
     for index in 1..=count {
-      motions.push(
-        ChunkReader::find_required_by_id(&chunks, narrow_format_size(index, "skeleton motion chunk id")?)?.read_xr()?,
-      );
+      motions
+        .push(ChunkReader::find_required_by_id(&chunks, u32::narrow(index, "skeleton motion chunk id")?)?.read_xr()?);
     }
 
     reader.assert_read("Expect skeleton motions chunk to be ended")?;
@@ -69,14 +68,14 @@ impl ChunkReadWrite for SkeletonMotionsChunk {
 
     let mut count_writer: ChunkWriter = ChunkWriter::new();
 
-    count_writer.write_u32(narrow_format_size(self.motions.len(), "skeleton motions")?)?;
+    count_writer.write_u32(u32::narrow(self.motions.len(), "skeleton motions")?)?;
     count_writer.flush_chunk_into(writer, Self::COUNT_CHUNK_ID)?;
 
     for (index, motion) in self.motions.iter().enumerate() {
       let mut motion_writer: ChunkWriter = ChunkWriter::new();
 
       motion.write(&mut motion_writer)?;
-      motion_writer.flush_chunk_into(writer, narrow_format_size(index + 1, "skeleton motion chunk id")?)?;
+      motion_writer.flush_chunk_into(writer, u32::narrow(index + 1, "skeleton motion chunk id")?)?;
     }
 
     log::info!(

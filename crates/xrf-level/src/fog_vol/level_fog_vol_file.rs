@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 
@@ -72,7 +72,7 @@ impl LevelFogVolFile {
 
     let count: u32 = reader.read_u32()?;
     let mut volumes: Vec<LevelFogVolume> =
-      reader.new_bounded_vec(count.into(), LevelFogVolume::FIXED_SIZE, "fog volumes")?;
+      reader.reserve_declared(count.into(), LevelFogVolume::FIXED_SIZE, "fog volumes")?;
 
     for _ in 0..count {
       volumes.push(LevelFogVolume::read::<D>(reader)?);
@@ -90,7 +90,7 @@ impl LevelFogVolFile {
   /// Returns an error when a count exceeds what the format's `u32` holds.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u16(self.version)?;
-    writer.write_u32(narrow_format_size(self.volumes.len(), "fog volumes")?)?;
+    writer.write_u32(u32::narrow(self.volumes.len(), "fog volumes")?)?;
 
     for volume in &self.volumes {
       volume.write(writer)?;

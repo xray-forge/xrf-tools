@@ -12,7 +12,7 @@ pub(crate) mod reader;
 pub(crate) mod source;
 pub(crate) mod writer;
 
-pub use crate::bounds::capacity::{assert_count_fits, narrow_format_size, new_bounded_vec, new_declared_vec};
+pub use crate::bounds::declared_count::DeclaredCount;
 pub use crate::bounds::format_width::FormatWidth;
 pub use crate::bytes::xray_bytes::XrayBytes;
 pub use crate::bytes::xray_read::XrayRead;

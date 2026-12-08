@@ -1,5 +1,5 @@
 use xrf_chunk::{
-  ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, assert_count_fits, narrow_format_size,
+  ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, DeclaredCount, FormatWidth, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 
@@ -82,12 +82,7 @@ impl ChunkReadWrite for EditableVMap {
     let entry_size: u64 = (u64::from(dimension) + 1 + u64::from(is_polymap)) * 4;
     let value_count: u64 = u64::from(count) * u64::from(dimension);
 
-    assert_count_fits(
-      count.into(),
-      reader.read_bytes_remain(),
-      entry_size,
-      "vertex map entries",
-    )?;
+    DeclaredCount::new(count.into(), "vertex map entries").ensure_fits(reader.read_bytes_remain(), entry_size)?;
 
     let values: Vec<f32> = reader.read_records(value_count, "vertex map values")?;
     let vertex_indices: Vec<u32> = reader.read_records(count.into(), "vertex map indices")?;
@@ -114,7 +109,7 @@ impl ChunkReadWrite for EditableVMap {
     writer.write_u8(self.dimension)?;
     writer.write_u8(u8::from(self.polygon_indices.is_some()))?;
     writer.write_u8(u8::from(self.kind))?;
-    writer.write_u32(narrow_format_size(self.get_count(), "Vertex map entries")?)?;
+    writer.write_u32(u32::narrow(self.get_count(), "Vertex map entries")?)?;
 
     writer.write_records(&self.values)?;
     writer.write_records(&self.vertex_indices)?;

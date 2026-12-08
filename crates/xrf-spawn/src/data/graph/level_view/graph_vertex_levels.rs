@@ -24,7 +24,7 @@ impl GraphVertexLevels {
   pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let header: GraphHeader = reader.read_xr()?;
 
-    let mut levels: Vec<GraphLevel> = reader.new_bounded_vec(
+    let mut levels: Vec<GraphLevel> = reader.reserve_declared(
       header.levels_count.into(),
       GraphLevel::MIN_SERIALIZED_SIZE,
       "graph levels",
@@ -34,7 +34,7 @@ impl GraphVertexLevels {
       levels.push(reader.read_xr()?);
     }
 
-    let mut vertices: Vec<GraphVertex> = reader.new_bounded_vec(
+    let mut vertices: Vec<GraphVertex> = reader.reserve_declared(
       header.vertices_count.into(),
       GraphVertex::MIN_SERIALIZED_SIZE,
       "graph vertices",

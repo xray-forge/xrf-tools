@@ -44,7 +44,7 @@ pub trait ChunkFieldReader {
   /// # Errors
   ///
   /// Returns an error, for bytes, when `count` records cannot fit the bytes left.
-  fn new_bounded_vec<V>(&self, count: u64, min_record_size: u64, what: &str) -> XrfResult<Vec<V>> {
+  fn reserve_declared<V>(&self, count: u64, min_record_size: u64, what: &str) -> XrfResult<Vec<V>> {
     let _ = (count, min_record_size, what);
 
     Ok(Vec::new())

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter, narrow_format_size};
+use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 
@@ -146,7 +146,7 @@ impl ChunkFieldReadWrite for ClearSkyCrowKiller {
       writer.write_u8(self.highscore)?;
       writer.write_u16(self.timer)?;
       writer.write_u8(self.win)?;
-      writer.write_u8(narrow_format_size(self.crows_to_kill.len(), "crows to kill")?)?;
+      writer.write_u8(u8::narrow(self.crows_to_kill.len(), "crows to kill")?)?;
 
       for crows in &self.crows_to_kill {
         writer.write_u8(*crows)?;

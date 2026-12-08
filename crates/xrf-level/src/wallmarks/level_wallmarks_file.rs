@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 
@@ -65,7 +65,7 @@ impl LevelWallmarksFile {
 
     let count: u32 = slots_reader.read_u32()?;
     let mut slots: Vec<LevelWallmarkSlot> =
-      slots_reader.new_bounded_vec(count.into(), LevelWallmarkSlot::FIXED_SIZE, "wallmark slots")?;
+      slots_reader.reserve_declared(count.into(), LevelWallmarkSlot::FIXED_SIZE, "wallmark slots")?;
 
     for _ in 0..count {
       slots.push(slots_reader.read_xr()?);
@@ -84,7 +84,7 @@ impl LevelWallmarksFile {
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut slots: ChunkWriter = ChunkWriter::new();
 
-    slots.write_u32(narrow_format_size(self.slots.len(), "wallmark slots")?)?;
+    slots.write_u32(u32::narrow(self.slots.len(), "wallmark slots")?)?;
 
     for slot in &self.slots {
       slot.write(&mut slots)?;

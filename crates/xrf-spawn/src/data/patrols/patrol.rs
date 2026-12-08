@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
-  ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
-  narrow_format_size, new_bounded_vec,
+  ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, DeclaredCount,
+  FormatWidth, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxImportExport, LtxSectionWrite, LtxWrite, Section};
@@ -86,7 +86,7 @@ impl ChunkReadWriteList for Patrol {
 
       patrol.write(&mut patrol_writer)?;
 
-      patrol_writer.flush_chunk_into(writer, narrow_format_size(index, "patrol chunk id")?)?;
+      patrol_writer.flush_chunk_into(writer, u32::narrow(index, "patrol chunk id")?)?;
     }
 
     Ok(())
@@ -143,7 +143,7 @@ impl ChunkReadWrite for Patrol {
     meta_writer.write_w1251_string(&self.name)?;
     meta_writer.flush_chunk_into(writer, Self::META_CHUNK_ID)?;
 
-    point_count_writer.write_u32(narrow_format_size(self.points.len(), "patrol points")?)?;
+    point_count_writer.write_u32(u32::narrow(self.points.len(), "patrol points")?)?;
     point_count_writer.flush_chunk_into(&mut data_writer, Self::DATA_POINT_COUNT_CHUNK_ID)?;
 
     points_writer.write_xr_list(&self.points)?;
@@ -180,18 +180,10 @@ impl Patrol {
     let links_count: usize = section.read_field("links_count")?;
 
     // Every point and link is imported from its own section, so neither file can hold more than it has sections.
-    let mut points: Vec<PatrolPoint> = new_bounded_vec(
-      points_count as u64,
-      patrol_points_ltx.len() as u64,
-      Self::MIN_POINT_SECTIONS,
-      "patrol points",
-    )?;
-    let mut links: Vec<PatrolLink> = new_bounded_vec(
-      links_count as u64,
-      patrol_links_ltx.len() as u64,
-      Self::MIN_LINK_SECTIONS,
-      "patrol links",
-    )?;
+    let mut points: Vec<PatrolPoint> = DeclaredCount::new(points_count as u64, "patrol points")
+      .reserve(patrol_points_ltx.len() as u64, Self::MIN_POINT_SECTIONS)?;
+    let mut links: Vec<PatrolLink> = DeclaredCount::new(links_count as u64, "patrol links")
+      .reserve(patrol_links_ltx.len() as u64, Self::MIN_LINK_SECTIONS)?;
 
     for index in 0..points_count {
       points.push(PatrolPoint::import(&format!("{name}.{index}"), patrol_points_ltx)?);

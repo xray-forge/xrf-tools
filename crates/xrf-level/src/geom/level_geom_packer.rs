@@ -1,4 +1,4 @@
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
@@ -61,15 +61,15 @@ impl LevelGeomPacker {
       held.bytes.extend_from_slice(bytes);
 
       return Ok(LevelGeomRange {
-        buffer: narrow_format_size(buffer, "A vertex buffer number")?,
-        start: narrow_format_size(already, "A vertex buffer's start")?,
+        buffer: u32::narrow(buffer, "A vertex buffer number")?,
+        start: u32::narrow(already, "A vertex buffer's start")?,
       });
     }
 
     self.vertex_buffers.push(added);
 
     Ok(LevelGeomRange {
-      buffer: narrow_format_size(self.vertex_buffers.len() - 1, "A vertex buffer number")?,
+      buffer: u32::narrow(self.vertex_buffers.len() - 1, "A vertex buffer number")?,
       start: 0,
     })
   }
@@ -87,8 +87,8 @@ impl LevelGeomPacker {
         held.extend_from_slice(indices);
 
         return Ok(LevelGeomRange {
-          buffer: narrow_format_size(buffer, "An index buffer number")?,
-          start: narrow_format_size(start, "An index buffer's start")?,
+          buffer: u32::narrow(buffer, "An index buffer number")?,
+          start: u32::narrow(start, "An index buffer's start")?,
         });
       }
     }
@@ -96,7 +96,7 @@ impl LevelGeomPacker {
     self.index_buffers.push(indices.to_vec());
 
     Ok(LevelGeomRange {
-      buffer: narrow_format_size(self.index_buffers.len() - 1, "An index buffer number")?,
+      buffer: u32::narrow(self.index_buffers.len() - 1, "An index buffer number")?,
       start: 0,
     })
   }

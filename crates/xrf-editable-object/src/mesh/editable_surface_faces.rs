@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 /// The faces of a mesh one surface covers, one entry of `EMESH_CHUNK_SFACE`.
@@ -26,7 +26,7 @@ impl ChunkReadWrite for EditableSurfaceFaces {
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_w1251_string(&self.surface)?;
-    writer.write_u32(narrow_format_size(self.faces.len(), "Surface faces")?)?;
+    writer.write_u32(u32::narrow(self.faces.len(), "Surface faces")?)?;
     writer.write_records(&self.faces)
   }
 }

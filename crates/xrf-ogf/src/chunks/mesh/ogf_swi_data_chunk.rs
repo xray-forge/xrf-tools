@@ -1,4 +1,4 @@
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 use crate::data::ogf_slide_window::OgfSlideWindow;
@@ -26,7 +26,7 @@ impl ChunkReadWrite for OgfSwiDataChunk {
 
     let count: u32 = reader.read_u32()?;
     let mut windows: Vec<OgfSlideWindow> =
-      reader.new_bounded_vec(count.into(), OgfSlideWindow::MIN_SERIALIZED_SIZE, "ogf slide windows")?;
+      reader.reserve_declared(count.into(), OgfSlideWindow::MIN_SERIALIZED_SIZE, "ogf slide windows")?;
 
     for _ in 0..count {
       windows.push(reader.read_xr()?);
@@ -42,7 +42,7 @@ impl ChunkReadWrite for OgfSwiDataChunk {
       writer.write_u32(*value)?;
     }
 
-    writer.write_u32(narrow_format_size(self.windows.len(), "ogf slide windows")?)?;
+    writer.write_u32(u32::narrow(self.windows.len(), "ogf slide windows")?)?;
 
     for window in &self.windows {
       window.write(writer)?;

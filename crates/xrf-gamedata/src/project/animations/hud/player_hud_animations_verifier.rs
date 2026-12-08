@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xrf_chunk::narrow_format_size;
+use xrf_chunk::FormatWidth;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_ltx::{Ltx, LtxResolution, Section};
@@ -85,8 +85,8 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
 
     findings.sort_by(GamedataFindingFactory::cmp_by_asset_path_and_message);
 
-    let checked_huds_count: u32 = narrow_format_size(player_hud_sections.len(), "Checked player HUD sections")?;
-    let invalid_huds_count: u32 = narrow_format_size(invalid_hands.len(), "Invalid player HUD sections")?;
+    let checked_huds_count: u32 = u32::narrow(player_hud_sections.len(), "Checked player HUD sections")?;
+    let invalid_huds_count: u32 = u32::narrow(invalid_hands.len(), "Invalid player HUD sections")?;
 
     Ok(GamedataPlayerHudAnimationsVerificationResult {
       checked_huds_count,

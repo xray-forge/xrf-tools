@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 use crate::wallmarks::level_wallmark::LevelWallmark;
@@ -42,7 +42,7 @@ impl ChunkReadWrite for LevelWallmarkSlot {
     let shader: String = reader.read_w1251_string()?;
     let texture: String = reader.read_w1251_string()?;
     let mut marks: Vec<LevelWallmark> =
-      reader.new_bounded_vec(count.into(), LevelWallmark::FIXED_SIZE, "level wallmarks")?;
+      reader.reserve_declared(count.into(), LevelWallmark::FIXED_SIZE, "level wallmarks")?;
 
     for _ in 0..count {
       marks.push(reader.read_xr()?);
@@ -52,7 +52,7 @@ impl ChunkReadWrite for LevelWallmarkSlot {
   }
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    writer.write_u32(narrow_format_size(self.marks.len(), "level wallmarks")?)?;
+    writer.write_u32(u32::narrow(self.marks.len(), "level wallmarks")?)?;
 
     if self.marks.is_empty() {
       return Ok(());

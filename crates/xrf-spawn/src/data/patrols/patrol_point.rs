@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
-  ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, XrayRead, XrayWrite,
-  narrow_format_size,
+  ChunkDataSource, ChunkIterator, ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, FormatWidth, XrayRead,
+  XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite, is_value_kept};
@@ -56,7 +56,7 @@ impl ChunkReadWriteList for PatrolPoint {
   /// Write list of patrol points into chunk writer.
   fn write_list(writer: &mut ChunkWriter, list: &[Self]) -> XrfResult {
     for (index, point) in list.iter().enumerate() {
-      let index: u32 = narrow_format_size(index, "patrol point index")?;
+      let index: u32 = u32::narrow(index, "patrol point index")?;
 
       let mut point_chunk_writer: ChunkWriter = ChunkWriter::new();
 

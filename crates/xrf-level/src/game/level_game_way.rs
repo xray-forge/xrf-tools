@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 use crate::game::level_game_way_link::LevelGameWayLink;
@@ -76,7 +76,7 @@ impl LevelGameWay {
 
     let mut points: ChunkWriter = ChunkWriter::new();
 
-    points.write_u16(narrow_format_size(self.points.len(), "patrol path points")?)?;
+    points.write_u16(u16::narrow(self.points.len(), "patrol path points")?)?;
 
     for point in &self.points {
       points.write_xr(point)?;
@@ -86,7 +86,7 @@ impl LevelGameWay {
 
     let mut links: ChunkWriter = ChunkWriter::new();
 
-    links.write_u16(narrow_format_size(self.links.len(), "patrol path links")?)?;
+    links.write_u16(u16::narrow(self.links.len(), "patrol path links")?)?;
 
     for link in &self.links {
       links.write_xr(link)?;
@@ -109,7 +109,7 @@ impl LevelGameWay {
 
     let count: u16 = chunk.read_u16()?;
     let mut points: Vec<LevelGameWayPoint> =
-      chunk.new_bounded_vec(count.into(), LevelGameWayPoint::FIXED_SIZE, "patrol path points")?;
+      chunk.reserve_declared(count.into(), LevelGameWayPoint::FIXED_SIZE, "patrol path points")?;
 
     for _ in 0..count {
       points.push(chunk.read_xr()?);
@@ -132,7 +132,7 @@ impl LevelGameWay {
 
     let count: u16 = chunk.read_u16()?;
     let mut links: Vec<LevelGameWayLink> =
-      chunk.new_bounded_vec(count.into(), LevelGameWayLink::SERIALIZED_SIZE, "patrol path links")?;
+      chunk.reserve_declared(count.into(), LevelGameWayLink::SERIALIZED_SIZE, "patrol path links")?;
 
     for _ in 0..count {
       links.push(chunk.read_xr()?);

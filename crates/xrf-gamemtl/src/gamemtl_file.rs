@@ -3,7 +3,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite, narrow_format_size};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 
@@ -144,7 +144,7 @@ impl GameMtlFile {
       let mut chunk: ChunkWriter = ChunkWriter::new();
 
       material.write(&mut chunk)?;
-      chunk.flush_chunk_into(&mut materials.buffer, narrow_format_size(index, "game material chunk")?)?;
+      chunk.flush_chunk_into(&mut materials.buffer, u32::narrow(index, "game material chunk")?)?;
     }
 
     materials.flush_chunk_into(&mut writer.buffer, Self::MATERIALS_CHUNK_ID)?;
@@ -155,10 +155,7 @@ impl GameMtlFile {
       let mut chunk: ChunkWriter = ChunkWriter::new();
 
       pair.write(&mut chunk)?;
-      chunk.flush_chunk_into(
-        &mut pairs.buffer,
-        narrow_format_size(index, "game material pair chunk")?,
-      )?;
+      chunk.flush_chunk_into(&mut pairs.buffer, u32::narrow(index, "game material pair chunk")?)?;
     }
 
     pairs.flush_chunk_into(&mut writer.buffer, Self::PAIRS_CHUNK_ID)?;
