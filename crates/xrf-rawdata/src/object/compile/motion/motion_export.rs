@@ -3,7 +3,9 @@ use xrf_chunk::FormatWidth;
 use xrf_editable_object::{EditableBone, EditableBoneMotion, EditableMotion, EditableObjectFile};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Affine3d, Vector3d};
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
+use xrf_skeleton::{
+  SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
+};
 
 use crate::object::compile::motion::motion_keys::MotionKeys;
 use crate::object::compile::skeleton::skeleton_hierarchy::SkeletonHierarchy;
@@ -261,7 +263,12 @@ impl MotionExport {
         bones: bones
           .iter()
           .enumerate()
-          .map(|(index, bone)| Ok((bone.definition.name.clone(), u32::narrow(index, "A bone index")?)))
+          .map(|(index, bone)| {
+            Ok(SkeletonPartBone {
+              name: bone.definition.name.clone(),
+              run: u32::narrow(index, "A bone index")?,
+            })
+          })
           .collect::<XrfResult<_>>()?,
       }]),
       Some(parts) => {
@@ -275,9 +282,10 @@ impl MotionExport {
                 .bones
                 .iter()
                 .map(|name| match index_of(name) {
-                  Some(index) if !std::mem::replace(&mut is_placed[index], true) => {
-                    Ok((name.clone(), u32::narrow(index, "A bone index")?))
-                  }
+                  Some(index) if !std::mem::replace(&mut is_placed[index], true) => Ok(SkeletonPartBone {
+                    name: name.clone(),
+                    run: u32::narrow(index, "A bone index")?,
+                  }),
                   _ => Err(XrfError::invalid(format!(
                     "Bone part '{}' names bone '{name}', which the skeleton lacks or another part holds",
                     part.alias

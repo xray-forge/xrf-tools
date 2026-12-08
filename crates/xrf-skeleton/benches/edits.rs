@@ -1,12 +1,13 @@
-//! What editing a motion library costs, once per `omf` command: filtering, renaming and copying motions of a bank the
+//! What editing a bank's motions costs, once per `omf` command: filtering, renaming and copying motions of a bank the
 //! size of `stalker_animation.omf`, the largest shipped.
 
 use std::hint::black_box;
 
 use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 use xrf_collections::HashMap;
-use xrf_omf::{OmfFile, OmfMotionsProcessor};
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
+use xrf_skeleton::{
+  SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
+};
 
 /// Motions of `stalker_animation.omf`.
 const MOTIONS: usize = 979;
@@ -37,25 +38,24 @@ fn motion(index: usize) -> SkeletonMotion {
   }
 }
 
-fn file() -> OmfFile {
-  OmfFile {
-    bank: SkeletonMotionBank {
-      version: SkeletonMotionBank::MAXIMUM_VERSION,
-      parts: vec![SkeletonPart {
-        name: String::from("default"),
-        bones: vec![(String::from("bip01"), 0)],
+fn bank() -> SkeletonMotionBank {
+  SkeletonMotionBank {
+    version: SkeletonMotionBank::MAXIMUM_VERSION,
+    parts: vec![SkeletonPart {
+      name: String::from("default"),
+      bones: vec![SkeletonPartBone {
+        name: String::from("bip01"),
+        run: 0,
       }],
-      motions: (0..MOTIONS).map(motion).collect(),
-    },
+    }],
+    motions: (0..MOTIONS).map(motion).collect(),
   }
 }
 
 fn bench_edits(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("edits");
-  let source: OmfFile = file();
-  let copy = || OmfFile {
-    bank: source.bank.clone(),
-  };
+  let source: SkeletonMotionBank = bank();
+  let copy = || source.clone();
   // Every tenth motion renamed, as a weapon's rename maps its handful of motions.
   let renames: HashMap<String, String> = (0..MOTIONS)
     .step_by(10)
@@ -70,11 +70,13 @@ fn bench_edits(criterion: &mut Criterion) {
   group.bench_function("retain_motions", |bencher| {
     bencher.iter_batched(
       copy,
-      |mut file| {
+      |mut bank| {
         black_box(
-          OmfMotionsProcessor::retain_motions(&mut file, |name| name.ends_with("5_walk_fwd")).expect("retains"),
+          bank
+            .retain_motions(|name| name.ends_with("5_walk_fwd"))
+            .expect("retains"),
         );
-        file
+        bank
       },
       BatchSize::LargeInput,
     );
@@ -82,9 +84,9 @@ fn bench_edits(criterion: &mut Criterion) {
   group.bench_function("rename_motions", |bencher| {
     bencher.iter_batched(
       copy,
-      |mut file| {
-        black_box(OmfMotionsProcessor::rename_motions(&mut file, black_box(&renames)).expect("renames"));
-        file
+      |mut bank| {
+        black_box(bank.rename_motions(black_box(&renames)).expect("renames"));
+        bank
       },
       BatchSize::LargeInput,
     );
@@ -92,10 +94,11 @@ fn bench_edits(criterion: &mut Criterion) {
   group.bench_function("duplicate_motion", |bencher| {
     bencher.iter_batched(
       copy,
-      |mut file| {
-        OmfMotionsProcessor::duplicate_motion(&mut file, "norm_torso_500_walk_fwd", "norm_torso_500_walk_once", true)
+      |mut bank| {
+        bank
+          .duplicate_motion("norm_torso_500_walk_fwd", "norm_torso_500_walk_once")
           .expect("duplicates");
-        file
+        bank
       },
       BatchSize::LargeInput,
     );

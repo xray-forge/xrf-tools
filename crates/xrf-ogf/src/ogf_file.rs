@@ -183,7 +183,7 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_math::{Aabb, Sphere, Vector3d};
   use xrf_skeleton::{
-    SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart,
+    SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
   };
 
   use crate::chunks::visual::ogf_header_chunk::OgfHeaderChunk;
@@ -224,7 +224,10 @@ mod tests {
       version: 4,
       parts: vec![SkeletonPart {
         name: String::from("default"),
-        bones: vec![(String::from("bip01"), 0)],
+        bones: vec![SkeletonPartBone {
+          name: String::from("bip01"),
+          run: 0,
+        }],
       }],
       motions: names
         .iter()

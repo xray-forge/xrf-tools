@@ -1,6 +1,8 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
+use xrf_skeleton::{
+  SkeletonBoneMotion, SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
+};
 
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
@@ -142,7 +144,7 @@ impl VisualMotionBaker {
     let mut animated: Vec<Option<usize>> = vec![None; bones.len()];
 
     for part in parts {
-      for (name, run) in &part.bones {
+      for SkeletonPartBone { name, run } in &part.bones {
         let run: usize = *run as usize;
 
         if run >= run_count {

@@ -1,5 +1,5 @@
 use xrf_math::{Affine3d, Quaternion};
-use xrf_skeleton::SkeletonPart;
+use xrf_skeleton::{SkeletonPart, SkeletonPartBone};
 
 use crate::object::decompile::skeleton::motion_converter::MotionConverter;
 
@@ -51,7 +51,13 @@ fn keys_a_rotation_by_angles_that_give_it_back_within_a_step() {
 fn refuses_two_parts_naming_one_bone() {
   let part = |name: &str, bones: &[(&str, u32)]| SkeletonPart {
     name: String::from(name),
-    bones: bones.iter().map(|(bone, run)| (String::from(*bone), *run)).collect(),
+    bones: bones
+      .iter()
+      .map(|(bone, run)| SkeletonPartBone {
+        name: String::from(*bone),
+        run: *run,
+      })
+      .collect(),
   };
   let parts: Vec<SkeletonPart> = vec![
     part("torso", &[("root", 0), ("spine", 1)]),

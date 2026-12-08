@@ -43,14 +43,14 @@ impl ArchiveOmfTarget {
     parts
       .iter()
       .flat_map(|part| &part.bones)
-      .find(|(_, bone)| *bone == u32::from(index))
-      .map(|(name, _)| name.clone())
+      .find(|bone| bone.run == u32::from(index))
+      .map(|bone| bone.name.clone())
   }
 }
 
 #[cfg(test)]
 mod tests {
-  use xrf_skeleton::SkeletonPart;
+  use xrf_skeleton::{SkeletonPart, SkeletonPartBone};
 
   use super::ArchiveOmfTarget;
 
@@ -58,11 +58,23 @@ mod tests {
     vec![
       SkeletonPart {
         name: String::from("torso"),
-        bones: vec![(String::from("bip01_spine"), 0), (String::from("bip01_head"), 1)],
+        bones: vec![
+          SkeletonPartBone {
+            name: String::from("bip01_spine"),
+            run: 0,
+          },
+          SkeletonPartBone {
+            name: String::from("bip01_head"),
+            run: 1,
+          },
+        ],
       },
       SkeletonPart {
         name: String::from("legs"),
-        bones: vec![(String::from("bip01_l_thigh"), 2)],
+        bones: vec![SkeletonPartBone {
+          name: String::from("bip01_l_thigh"),
+          run: 2,
+        }],
       },
     ]
   }

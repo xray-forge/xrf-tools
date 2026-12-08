@@ -90,7 +90,12 @@ impl GenericCommand for InfoCommand {
     );
 
     for part in &omf_file.bank.parts {
-      xrf_output::info!(output, "Part '{}' bones: {}", part.name, part.get_bones().join(","));
+      xrf_output::info!(
+        output,
+        "Part '{}' bones: {}",
+        part.name,
+        part.list_bone_names().collect::<Vec<&str>>().join(",")
+      );
     }
 
     context.set_result(|| OmfInfoReport::new(&omf_file))?;

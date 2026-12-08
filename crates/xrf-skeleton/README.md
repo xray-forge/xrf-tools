@@ -40,6 +40,25 @@ The bank answers `get_bones_count` (the key runs each payload holds), `list_bone
 `SkeletonMotionFlag` names the bits of a definition's flags (`ESMFlags`): `mask`, `is_set_in`, `set_in` for the names a
 word carries, and `unnamed_in` for bits no name claims.
 
+### Edit motions
+
+The bank edits its motions, each definition and payload together:
+
+- `retain_motions` keeps the motions whose name a predicate accepts and answers how many it removed.
+- `rename_motions` renames by an old-to-new map and answers how many it renamed.
+- `duplicate_motion` appends a copy under a new name and answers it, for the caller to adjust: setting
+  `SkeletonMotionFlag::StopAtEnd` makes it play once rather than loop.
+
+Rules:
+
+- A payload label follows a rename or copy only if it matched the old name; otherwise it stays as stored.
+- If every `motion` field equals its ordinal, filtering and copying renumber them to keep it so; otherwise they are left
+  alone.
+- Renaming and copying fail when a new name would equal another motion's name ignoring case. `motions_value::load` maps
+  motions by lowercased name and keeps the first, so the other would be unreachable. A collision already in the bank
+  does not block an edit.
+- A refused edit changes nothing.
+
 ### Motion identity
 
 A `SkeletonMotion` is a `SkeletonMotionDefinition` and the `SkeletonMotionPayload` it plays. `motions_value::load` pairs
@@ -54,11 +73,11 @@ them by ordinal, definition `n` with payload chunk `n + 1`, and the bank pairs t
 
 ### Partitions
 
-`SkeletonPart` is a named partition and its bones as `(name, index)` pairs. `get_bones` lists the names;
-`count_bones` totals them over a partition list.
+`SkeletonPart` is a named partition and its bones, each a `SkeletonPartBone` of a `name` and the key `run` that drives
+it. `list_bone_names` lists the names; `count_bones` totals them over a partition list.
 
-A bone's index is the key run that drives it, whatever order the partitions list it in: `motions_value::load` hands run
-`i` to the bone stored with index `i`. So across all partitions each run index appears exactly once. The parameters
+A bone's run is its key run whatever order the partitions list it in: `motions_value::load` hands run `i` to the bone
+stored with run `i`. So across all partitions each run appears exactly once. The parameters
 bank refuses, on read and on write:
 
 - a bone keyed by a run past the total;

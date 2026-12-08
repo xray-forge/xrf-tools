@@ -125,10 +125,7 @@ impl SkeletonMotionBank {
 
   /// Every bone the partitions name, partition by partition.
   pub fn list_bone_names(&self) -> impl Iterator<Item = &str> {
-    self
-      .parts
-      .iter()
-      .flat_map(|part| part.bones.iter().map(|(name, _)| name.as_str()))
+    self.parts.iter().flat_map(SkeletonPart::list_bone_names)
   }
 
   /// Every motion's name, in ordinal order.
@@ -158,7 +155,7 @@ mod tests {
 
   use crate::bank::{SkeletonMotion, SkeletonMotionBank};
   use crate::motions::{SkeletonMotionPayload, SkeletonMotionsChunk};
-  use crate::parameters::{SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonPart};
+  use crate::parameters::{SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonPart, SkeletonPartBone};
 
   fn motion(name: &str, label: &str) -> SkeletonMotion {
     SkeletonMotion {
@@ -179,7 +176,16 @@ mod tests {
       version: SkeletonMotionBank::MAXIMUM_VERSION,
       parts: vec![SkeletonPart {
         name: String::from("default"),
-        bones: vec![(String::from("bip01"), 0), (String::from("bip01_spine"), 1)],
+        bones: vec![
+          SkeletonPartBone {
+            name: String::from("bip01"),
+            run: 0,
+          },
+          SkeletonPartBone {
+            name: String::from("bip01_spine"),
+            run: 1,
+          },
+        ],
       }],
       motions,
     }

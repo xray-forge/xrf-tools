@@ -8,7 +8,7 @@ use xrf_ogf::{
 };
 use xrf_skeleton::{
   SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit, SkeletonMotion, SkeletonMotionBank,
-  SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart,
+  SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
 };
 
 pub(crate) const MODEL_TYPE_SKELETON_ANIM: u8 = 3;
@@ -264,7 +264,10 @@ pub(crate) fn embedded_motions(names: &[&str]) -> SkeletonMotionBank {
     version: 4,
     parts: vec![SkeletonPart {
       name: String::from("default"),
-      bones: vec![(String::from("wpn_body"), 0)],
+      bones: vec![SkeletonPartBone {
+        name: String::from("wpn_body"),
+        run: 0,
+      }],
     }],
     motions: names
       .iter()

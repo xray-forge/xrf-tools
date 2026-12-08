@@ -7,7 +7,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
-use xrf_omf::{OmfFile, OmfMotionsProcessor};
+use xrf_omf::OmfFile;
 use xrf_output::OutputOptions;
 
 use super::report::OmfRenameMotionsReport;
@@ -104,7 +104,7 @@ impl RenameMotionsCommand {
       return Err(error.into());
     }
 
-    let renamed_count: usize = OmfMotionsProcessor::rename_motions(&mut omf_file, &renames)?;
+    let renamed_count: usize = omf_file.bank.rename_motions(&renames)?;
 
     // Deposited before the refusal below and before the dry run returns, so a run that wrote
     // nothing still reports the names the map produced.

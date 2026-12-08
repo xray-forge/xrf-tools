@@ -2,7 +2,7 @@
 
 use xrf_error::XrfResult;
 use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone};
 
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::tests::fixtures::{bind, bones, vector};
@@ -71,7 +71,10 @@ fn flat_skeleton(names: &[&str]) -> (Vec<OgfBone>, Vec<OgfBoneIkData>, Vec<Skele
     bones: names
       .iter()
       .enumerate()
-      .map(|(index, name)| (String::from(*name), index as u32))
+      .map(|(index, name)| SkeletonPartBone {
+        name: String::from(*name),
+        run: index as u32,
+      })
       .collect(),
   }];
 
@@ -215,7 +218,7 @@ fn drives_a_bone_its_bank_names_in_another_case() {
   // The engine lower-cases the bank's bone names and the skeleton's before matching them, so `Bip01` drives `bip01`.
   let (skeleton, binds, mut parts) = flat_skeleton(&["bip01"]);
 
-  parts[0].bones[0].0 = String::from("Bip01");
+  parts[0].bones[0].name = String::from("Bip01");
 
   let described: VisualMotionBake = VisualMotionBaker::describe(
     &skeleton,

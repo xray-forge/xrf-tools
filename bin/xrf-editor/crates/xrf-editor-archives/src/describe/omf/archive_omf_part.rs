@@ -22,7 +22,7 @@ impl ArchiveOmfPart {
       .enumerate()
       .map(|(index, part)| Self {
         name: part.name.clone(),
-        bones: part.bones.iter().map(|(name, _)| name.clone()).collect(),
+        bones: part.list_bone_names().map(String::from).collect(),
         cycles: bank
           .motions
           .iter()
@@ -41,7 +41,7 @@ impl ArchiveOmfPart {
 #[cfg(test)]
 mod tests {
   use xrf_skeleton::{
-    SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart,
+    SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
   };
 
   use super::ArchiveOmfPart;
@@ -74,7 +74,10 @@ mod tests {
       parts: vec![
         SkeletonPart {
           name: String::from("torso"),
-          bones: vec![(String::from("bip01_spine"), 0)],
+          bones: vec![SkeletonPartBone {
+            name: String::from("bip01_spine"),
+            run: 0,
+          }],
         },
         SkeletonPart {
           name: String::from("legs"),

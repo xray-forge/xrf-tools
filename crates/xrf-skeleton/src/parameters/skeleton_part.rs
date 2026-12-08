@@ -3,10 +3,13 @@ use xrf_chunk::{
 };
 use xrf_error::{XrfError, XrfResult};
 
+use crate::parameters::SkeletonPartBone;
+
+/// A bone partition, `CPartDef`: a named group of bones a motion can play on alone, such as the legs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SkeletonPart {
   pub name: String,
-  pub bones: Vec<(String, u32)>, // name + index.
+  pub bones: Vec<SkeletonPartBone>,
 }
 
 impl SkeletonPart {
@@ -16,8 +19,9 @@ impl SkeletonPart {
   /// One bone is a terminated name and its index.
   const MIN_BONE_SIZE: u64 = 1 + 4;
 
-  pub fn get_bones(&self) -> Vec<&str> {
-    self.bones.iter().map(|it| it.0.as_str()).collect::<Vec<_>>()
+  /// The names of the bones the partition holds, in order.
+  pub fn list_bone_names(&self) -> impl Iterator<Item = &str> {
+    self.bones.iter().map(|bone| bone.name.as_str())
   }
 
   /// Bones a set of partitions names in total, which is how many key runs a motion of theirs holds.
@@ -57,11 +61,14 @@ impl ChunkReadWrite for SkeletonPart {
     let name: String = reader.read_w1251_string()?;
     let count: u16 = reader.read_u16()?;
 
-    let mut bones: Vec<(String, u32)> =
+    let mut bones: Vec<SkeletonPartBone> =
       reader.reserve_declared(count.into(), Self::MIN_BONE_SIZE, "skeleton part bones")?;
 
     for _ in 0..count {
-      bones.push((reader.read_w1251_string()?, reader.read_u32()?));
+      bones.push(SkeletonPartBone {
+        name: reader.read_w1251_string()?,
+        run: reader.read_u32()?,
+      });
     }
 
     Ok(Self { name, bones })
@@ -71,9 +78,9 @@ impl ChunkReadWrite for SkeletonPart {
     writer.write_w1251_string(&self.name)?;
     writer.write_u16(u16::narrow(self.bones.len(), "skeleton part bones")?)?;
 
-    for (name, index) in &self.bones {
-      writer.write_w1251_string(name)?;
-      writer.write_u32(*index)?;
+    for bone in &self.bones {
+      writer.write_w1251_string(&bone.name)?;
+      writer.write_u32(bone.run)?;
     }
 
     Ok(())
@@ -86,7 +93,7 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_testing::{FileSlice, GeneratedResources};
 
-  use crate::parameters::SkeletonPart;
+  use crate::parameters::{SkeletonPart, SkeletonPartBone};
 
   #[test]
   fn rejects_a_part_list_past_its_count_field() {
@@ -112,7 +119,13 @@ mod tests {
   fn rejects_a_bone_list_past_its_count_field() {
     let part: SkeletonPart = SkeletonPart {
       name: String::from("part"),
-      bones: vec![(String::new(), 0); 65536],
+      bones: vec![
+        SkeletonPartBone {
+          name: String::new(),
+          run: 0
+        };
+        65536
+      ],
     };
 
     let mut writer: ChunkWriter = ChunkWriter::new();
@@ -134,11 +147,23 @@ mod tests {
     let original: Vec<SkeletonPart> = vec![
       SkeletonPart {
         name: String::from("default"),
-        bones: vec![(String::from("bip01"), 0)],
+        bones: vec![SkeletonPartBone {
+          name: String::from("bip01"),
+          run: 0,
+        }],
       },
       SkeletonPart {
         name: String::from("right_hand"),
-        bones: vec![(String::from("r_hand"), 1), (String::from("lead_gun"), 2)],
+        bones: vec![
+          SkeletonPartBone {
+            name: String::from("r_hand"),
+            run: 1,
+          },
+          SkeletonPartBone {
+            name: String::from("lead_gun"),
+            run: 2,
+          },
+        ],
       },
     ];
 

@@ -29,16 +29,18 @@ impl SkeletonMotionParametersChunk {
     let runs: usize = SkeletonPart::count_bones(parts);
     let mut is_assigned: Vec<bool> = vec![false; runs];
 
-    for (name, index) in parts.iter().flat_map(|part| &part.bones) {
-      let Some(run) = usize::try_from(*index).ok().filter(|run| *run < runs) else {
+    for bone in parts.iter().flat_map(|part| &part.bones) {
+      let Some(run) = usize::try_from(bone.run).ok().filter(|run| *run < runs) else {
         return Err(XrfError::invalid(format!(
-          "Skeleton part bone '{name}' is keyed by run {index}, past the {runs} runs its partitions declare"
+          "Skeleton part bone '{}' is keyed by run {}, past the {runs} runs its partitions declare",
+          bone.name, bone.run
         )));
       };
 
       if std::mem::replace(&mut is_assigned[run], true) {
         return Err(XrfError::invalid(format!(
-          "Skeleton part bone '{name}' is keyed by run {index}, which another bone already is"
+          "Skeleton part bone '{}' is keyed by run {}, which another bone already is",
+          bone.name, bone.run
         )));
       }
     }
@@ -108,14 +110,17 @@ mod tests {
 
   use crate::bank::{SkeletonMotion, SkeletonMotionBank};
   use crate::motions::SkeletonMotionPayload;
-  use crate::parameters::{SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonPart};
+  use crate::parameters::{SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonPart, SkeletonPartBone};
 
   fn part(name: &str, bones: &[(&str, u32)]) -> SkeletonPart {
     SkeletonPart {
       name: String::from(name),
       bones: bones
         .iter()
-        .map(|(bone, index)| (String::from(*bone), *index))
+        .map(|(bone, run)| SkeletonPartBone {
+          name: String::from(*bone),
+          run: *run,
+        })
         .collect(),
     }
   }

@@ -3,7 +3,9 @@ use xrf_editable_object::{EditableBoneMotion, EditableBonePart, EditableMotion};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Quaternion, Vector3d};
 use xrf_ogf::OgfFile;
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
+use xrf_skeleton::{
+  SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
+};
 
 use crate::object::decompile::skeleton::converted_motions::ConvertedMotions;
 
@@ -59,7 +61,7 @@ impl MotionConverter {
         .iter()
         .map(|part| EditableBonePart {
           alias: part.name.clone(),
-          bones: part.bones.iter().map(|(name, _)| name.clone()).collect(),
+          bones: part.list_bone_names().map(String::from).collect(),
         })
         .collect(),
       is_lengthened,
@@ -76,7 +78,7 @@ impl MotionConverter {
     let mut bone_of_run: Vec<usize> = (0..bone_names.len()).collect();
     let mut is_named: Vec<bool> = vec![false; bone_names.len()];
 
-    for (name, run) in parts.iter().flat_map(|part| &part.bones) {
+    for SkeletonPartBone { name, run } in parts.iter().flat_map(|part| &part.bones) {
       let bone: usize = bone_names
         .iter()
         .position(|it| it.eq_ignore_ascii_case(name))

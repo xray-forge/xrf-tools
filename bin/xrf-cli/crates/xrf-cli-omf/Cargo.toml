@@ -19,6 +19,7 @@ xrf-fs = { workspace = true }
 xrf-omf = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
+xrf-skeleton = { workspace = true }
 xrf-units = { workspace = true }
 
 [lints]

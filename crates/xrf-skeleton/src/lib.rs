@@ -7,5 +7,7 @@ mod physics;
 
 pub use crate::bank::{SkeletonMotion, SkeletonMotionBank};
 pub use crate::motions::{SkeletonBoneMotion, SkeletonMotionPayload};
-pub use crate::parameters::{SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonMotionMark, SkeletonPart};
+pub use crate::parameters::{
+  SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonMotionMark, SkeletonPart, SkeletonPartBone,
+};
 pub use crate::physics::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonPart};
+use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonPart, SkeletonPartBone};
 
 use crate::animation::animation_clip::AnimationClip;
 use crate::animation::animation_clip_info::AnimationClipInfo;
@@ -67,7 +67,7 @@ impl AnimatedSkeleton {
       .map(|bone| {
         parts
           .iter()
-          .position(|part| part.bones.iter().any(|(name, _)| name.eq_ignore_ascii_case(&bone.name)))
+          .position(|part| part.list_bone_names().any(|name| name.eq_ignore_ascii_case(&bone.name)))
           .map(|part| part as u16)
       })
       .collect();
@@ -284,7 +284,7 @@ impl AnimatedSkeleton {
   fn resolve_runs(bones: &[OgfBone], parts: &[SkeletonPart]) -> Vec<Option<usize>> {
     let mut runs: Vec<Option<usize>> = vec![None; bones.len()];
 
-    for (name, run) in parts.iter().flat_map(|part| &part.bones) {
+    for SkeletonPartBone { name, run } in parts.iter().flat_map(|part| &part.bones) {
       if let Some(bone) = bones.iter().position(|it| it.name.eq_ignore_ascii_case(name)) {
         runs[bone] = Some(*run as usize);
       }

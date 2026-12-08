@@ -5,7 +5,9 @@
 use std::sync::Arc;
 
 use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart};
+use xrf_skeleton::{
+  SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
+};
 
 use crate::animation::animated_skeleton::AnimatedSkeleton;
 use crate::animation::animation_clip::AnimationClip;
@@ -27,11 +29,17 @@ fn library(motions: &[(&str, u16)]) -> AnimationLibrary {
   let parts: Vec<SkeletonPart> = vec![
     SkeletonPart {
       name: String::from("legs"),
-      bones: vec![(String::from("l_leg"), 0)],
+      bones: vec![SkeletonPartBone {
+        name: String::from("l_leg"),
+        run: 0,
+      }],
     },
     SkeletonPart {
       name: String::from("torso"),
-      bones: vec![(String::from("spine"), 1)],
+      bones: vec![SkeletonPartBone {
+        name: String::from("spine"),
+        run: 1,
+      }],
     },
   ];
 

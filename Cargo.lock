@@ -8402,6 +8402,7 @@ dependencies = [
  "xrf-omf",
  "xrf-output",
  "xrf-report",
+ "xrf-skeleton",
  "xrf-units",
 ]
 
@@ -10008,7 +10009,6 @@ dependencies = [
 name = "xrf-omf"
 version = "0.1.0"
 dependencies = [
- "criterion 0.8.2",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -10291,6 +10291,7 @@ version = "0.1.0"
 dependencies = [
  "criterion 0.8.2",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-math",
  "xrf-testing",

@@ -5,7 +5,7 @@ use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::format_path;
-use xrf_omf::{OmfFile, OmfMotionsProcessor};
+use xrf_omf::OmfFile;
 use xrf_output::OutputOptions;
 
 use super::report::OmfFilterMotionsReport;
@@ -108,9 +108,9 @@ impl FilterMotionsCommand {
     let mut omf_file: OmfFile = OmfFile::read_from_path(&path)?;
     let original_count: usize = omf_file.bank.motions.len();
 
-    let removed_count: usize = OmfMotionsProcessor::retain_motions(&mut omf_file, |name| {
-      names.iter().any(|it| it == name) || prefixes.iter().any(|it| name.starts_with(it))
-    })?;
+    let removed_count: usize = omf_file
+      .bank
+      .retain_motions(|name| names.iter().any(|it| it == name) || prefixes.iter().any(|it| name.starts_with(it)))?;
 
     let retained_count: usize = original_count - removed_count;
 

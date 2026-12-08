@@ -5,7 +5,8 @@ use std::hint::black_box;
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_skeleton::{
-  SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionMark, SkeletonMotionPayload, SkeletonPart,
+  SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionMark, SkeletonMotionPayload,
+  SkeletonPart, SkeletonPartBone,
 };
 
 /// Bones of the bench skeleton, a stalker's.
@@ -27,7 +28,10 @@ fn parts() -> Vec<SkeletonPart> {
       name: String::from(*name),
       bones: (0..BONES)
         .filter(|bone| *bone as usize % 4 == part)
-        .map(|bone| (format!("bip01_bone_{bone:02}"), bone))
+        .map(|bone| SkeletonPartBone {
+          name: format!("bip01_bone_{bone:02}"),
+          run: bone,
+        })
         .collect(),
     })
     .collect()

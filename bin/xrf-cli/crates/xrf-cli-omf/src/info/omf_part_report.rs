@@ -17,7 +17,7 @@ impl OmfPartReport {
       .parts
       .iter()
       .map(|part| Self {
-        bones: part.get_bones().into_iter().map(String::from).collect(),
+        bones: part.list_bone_names().map(String::from).collect(),
         name: part.name.clone(),
       })
       .collect()

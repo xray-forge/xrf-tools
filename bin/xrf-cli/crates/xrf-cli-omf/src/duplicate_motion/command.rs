@@ -4,8 +4,9 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_fs::format_path;
-use xrf_omf::{OmfFile, OmfMotionsProcessor};
+use xrf_omf::OmfFile;
 use xrf_output::OutputOptions;
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionFlag};
 
 use super::report::OmfDuplicateMotionReport;
 
@@ -73,7 +74,11 @@ impl GenericCommand for DuplicateMotionCommand {
 
     let mut omf_file: OmfFile = OmfFile::read_from_path(path)?;
 
-    OmfMotionsProcessor::duplicate_motion(&mut omf_file, from, to, play_once)?;
+    let copy: &mut SkeletonMotion = omf_file.bank.duplicate_motion(from, to)?;
+
+    if play_once {
+      copy.definition.flags |= SkeletonMotionFlag::StopAtEnd.mask();
+    }
 
     if is_dry_run {
       xrf_output::info!(
