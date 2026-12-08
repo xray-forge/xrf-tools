@@ -14,24 +14,25 @@ pub struct AnimationInterpolation {
 }
 
 impl AnimationInterpolation {
-  /// Range the interpolation parameters of a key are quantised across, from `st_Key::Load_2`.
-  const PARAMETER_RANGE: (f32, f32) = (-32.0, 32.0);
+  /// The low end of the range a key's curve parameters are quantised across, `st_Key::Load_2`'s `-32`.
+  const PARAMETER_MINIMUM: f32 = -32.0;
+
+  /// The high end of the range a key's curve parameters are quantised across, `st_Key::Load_2`'s `32`.
+  const PARAMETER_MAXIMUM: f32 = 32.0;
 
   /// Bytes the quantised form occupies: seven `u16`.
   pub const SERIALIZED_SIZE: u64 = 7 * 2;
 
   pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
-    let (minimum, maximum): (f32, f32) = Self::PARAMETER_RANGE;
-
     Ok(Self {
-      tension: reader.read_f32_q16(minimum, maximum)?,
-      continuity: reader.read_f32_q16(minimum, maximum)?,
-      bias: reader.read_f32_q16(minimum, maximum)?,
+      tension: reader.read_f32_q16(Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?,
+      continuity: reader.read_f32_q16(Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?,
+      bias: reader.read_f32_q16(Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?,
       parameters: [
-        reader.read_f32_q16(minimum, maximum)?,
-        reader.read_f32_q16(minimum, maximum)?,
-        reader.read_f32_q16(minimum, maximum)?,
-        reader.read_f32_q16(minimum, maximum)?,
+        reader.read_f32_q16(Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?,
+        reader.read_f32_q16(Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?,
+        reader.read_f32_q16(Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?,
+        reader.read_f32_q16(Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?,
       ],
     })
   }
@@ -51,14 +52,12 @@ impl AnimationInterpolation {
   }
 
   pub(crate) fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    let (minimum, maximum): (f32, f32) = Self::PARAMETER_RANGE;
-
-    writer.write_f32_q16(self.tension, minimum, maximum)?;
-    writer.write_f32_q16(self.continuity, minimum, maximum)?;
-    writer.write_f32_q16(self.bias, minimum, maximum)?;
+    writer.write_f32_q16(self.tension, Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?;
+    writer.write_f32_q16(self.continuity, Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?;
+    writer.write_f32_q16(self.bias, Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?;
 
     for parameter in self.parameters {
-      writer.write_f32_q16(parameter, minimum, maximum)?;
+      writer.write_f32_q16(parameter, Self::PARAMETER_MINIMUM, Self::PARAMETER_MAXIMUM)?;
     }
 
     Ok(())

@@ -6,6 +6,7 @@ use crate::animation_envelope::AnimationEnvelope;
 use crate::animation_interpolation::AnimationInterpolation;
 use crate::animation_key::AnimationKey;
 use crate::animation_shape::AnimationShape;
+use crate::animation_wrap::AnimationWrap;
 
 /// How close `bez2_time` brings the curve's time to the one asked for.
 const BEZ2_TIME_TOLERANCE: f32 = 0.0001;
@@ -37,22 +38,22 @@ impl AnimationEnvelope {
       match behavior {
         AnimationBehavior::Reset => return 0.0,
         AnimationBehavior::Constant => return if is_before { start.value } else { end.value },
-        AnimationBehavior::Repeat => time = Self::wrap_into_range(time, start.time, end.time).0,
+        AnimationBehavior::Repeat => time = AnimationWrap::new(time, start.time, end.time).time,
         AnimationBehavior::Oscillate => {
-          let (ranged, wavelengths) = Self::wrap_into_range(time, start.time, end.time);
+          let wrap: AnimationWrap = AnimationWrap::new(time, start.time, end.time);
 
           // As the engine writes it: the span's length less the time, not its end.
-          time = if wavelengths % 2 != 0 {
-            end.time - start.time - ranged
+          time = if wrap.spans % 2 != 0 {
+            end.time - start.time - wrap.time
           } else {
-            ranged
+            wrap.time
           };
         }
         AnimationBehavior::Offset => {
-          let (ranged, wavelengths) = Self::wrap_into_range(time, start.time, end.time);
+          let wrap: AnimationWrap = AnimationWrap::new(time, start.time, end.time);
 
-          time = ranged;
-          offset = wavelengths as f32 * (end.value - start.value);
+          time = wrap.time;
+          offset = wrap.spans as f32 * (end.value - start.value);
         }
         AnimationBehavior::Linear if is_before => {
           let next: &AnimationKey = &keys[1];
@@ -105,20 +106,6 @@ impl AnimationEnvelope {
       AnimationShape::Stepped => key0.value + offset,
       AnimationShape::Unknown(_) => offset,
     }
-  }
-
-  /// `range`: the time brought into `[low, high]`, and how many spans it was moved by.
-  fn wrap_into_range(value: f32, low: f32, high: f32) -> (f32, i32) {
-    let span: f32 = high - low;
-
-    if span == 0.0 {
-      return (low, 0);
-    }
-
-    let ranged: f32 = low + value - span * (value / span).floor();
-    let rounding: f32 = if ranged > value { 0.5 } else { -0.5 };
-
-    (ranged, -(((ranged - value) / span + rounding) as i32))
   }
 
   /// `hermite`: the four Hermite coefficients at `t`.

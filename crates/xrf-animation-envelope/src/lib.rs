@@ -7,6 +7,7 @@ pub(crate) mod animation_interpolation;
 pub(crate) mod animation_key;
 pub(crate) mod animation_playback;
 pub(crate) mod animation_shape;
+pub(crate) mod animation_wrap;
 
 pub use crate::animation_behavior::AnimationBehavior;
 pub use crate::animation_envelope::AnimationEnvelope;
