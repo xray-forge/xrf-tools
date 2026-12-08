@@ -23,9 +23,18 @@ xrf-text = { workspace = true }
 fixtures = ["xrf-skeleton/fixtures"]
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-math = { workspace = true, features = ["fixtures"] }
 xrf-skeleton = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
+
+[[bench]]
+name = "geometry"
+harness = false
+
+[[bench]]
+name = "visual"
+harness = false
 
 [lints]
 workspace = true
