@@ -9,7 +9,7 @@ use crate::contract::feature::lighting::render_shadow_settings::{
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
-use crate::feature::lighting::shadows::level_shadows::{BANDS, LevelShadows};
+use crate::feature::lighting::shadows::level_shadows::{LevelShadows, SWEEP_MOST, SWEEP_SLICES};
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
@@ -77,12 +77,20 @@ fn widens_the_nearest_cascades_bands_alone() {
   assert_eq!(LevelShadows::get_cascade_blends(0.3).to_array(), [0.3, 0.3, 0.3, 0.3]);
 }
 
-/// A far cascade keeping a static layer that still holds, drawn and nothing due.
-fn held(index: usize) -> CascadeSplitState {
+/// A cascade keeping a static layer that still holds, drawn and nothing due.
+fn held() -> CascadeSplitState {
   CascadeSplitState {
-    index,
     is_held: true,
     ..CascadeSplitState::default()
+  }
+}
+
+/// A held cascade whose trees' sway shows, a sweep of `due` slices starting.
+fn swayed(due: u32) -> CascadeSplitState {
+  CascadeSplitState {
+    is_swayed: true,
+    due,
+    ..held()
   }
 }
 
@@ -92,7 +100,7 @@ fn choose(state: CascadeSplitState) -> Option<(CascadeDraw, bool)> {
 
 #[test]
 fn draws_nothing_while_the_static_layer_holds_and_nothing_sways_or_moves() {
-  assert_eq!(choose(held(3)), None);
+  assert_eq!(choose(held()), None);
 }
 
 #[test]
@@ -100,7 +108,7 @@ fn draws_a_new_static_layer_where_the_held_one_went_stale() {
   let stale: CascadeSplitState = CascadeSplitState {
     is_held: false,
     is_stale: true,
-    ..held(3)
+    ..held()
   };
 
   assert_eq!(choose(stale), Some((CascadeDraw::Static, false)));
@@ -108,29 +116,144 @@ fn draws_a_new_static_layer_where_the_held_one_went_stale() {
   assert_eq!(
     choose(CascadeSplitState {
       is_stale: true,
-      ..held(3)
+      ..held()
     }),
     Some((CascadeDraw::Swaying, false))
   );
 }
 
+// Something added or taken away under a static layer shows in the main view at once, so its shadow must too.
 #[test]
-fn sweeps_the_sway_band_by_band_at_once_on_the_near_cascades_alone() {
-  let swayed = |index: usize| CascadeSplitState {
-    is_swayed: true,
-    ..held(index)
-  };
+fn draws_a_static_layer_what_stands_still_changed_under_at_once() {
+  assert_eq!(
+    choose(CascadeSplitState {
+      is_held: false,
+      is_changed: true,
+      is_stale: true,
+      ..held()
+    }),
+    Some((CascadeDraw::Static, true))
+  );
+}
 
-  assert_eq!(choose(swayed(0)), Some((CascadeDraw::Banded(0), true)));
-  assert_eq!(choose(swayed(3)), Some((CascadeDraw::Banded(0), false)));
-  // A sweep under way finishes though the sway no longer shows.
+#[test]
+fn sweeps_the_slices_the_sway_s_interval_reached_at_once() {
+  assert_eq!(choose(swayed(1)), Some((CascadeDraw::Banded(0, 1), true)));
   assert_eq!(
     choose(CascadeSplitState {
       sweep: Some(2),
-      ..held(3)
+      due: 5,
+      ..held()
     }),
-    Some((CascadeDraw::Banded(2), false))
+    Some((CascadeDraw::Banded(2, 5), true)),
+    "a sweep under way finishes though the sway no longer shows"
   );
+  assert_eq!(
+    choose(CascadeSplitState {
+      sweep: Some(5),
+      due: 5,
+      ..held()
+    }),
+    None,
+    "no slice fell due since its last"
+  );
+}
+
+#[test]
+fn paces_a_sweep_s_slices_by_the_time_since_it_started() {
+  let sway = |seconds: f64| ShadowSway {
+    amplitude: 1.0,
+    reach: 20.0,
+    time: at(seconds),
+    places: &[],
+  };
+  let interval: f32 = 1.0 / 30.0;
+
+  assert_eq!(sway(1.0).get_swept(at(1.0), interval, 16), 1, "the first at its start");
+  assert_eq!(sway(1.0 + 1.0 / 150.0).get_swept(at(1.0), interval, 16), 4);
+  assert_eq!(
+    sway(1.1).get_swept(at(1.0), interval, 16),
+    16,
+    "all once its interval passed"
+  );
+  assert_eq!(
+    sway(0.5).get_swept(at(1.0), interval, 16),
+    16,
+    "one started ahead of the clock finishes"
+  );
+}
+
+// Each frame draws the nearest cascade's run and one other's at most, every cascade getting a turn within four frames,
+// each turn catching up the frames since its last.
+#[test]
+fn sweeps_the_farther_cascades_on_frames_of_their_own() {
+  for frame in 0..16_u64 {
+    let drawn: Vec<usize> = (0..RENDER_MAX_SHADOW_CASCADES)
+      .filter(|index| LevelShadows::get_sweep_due(*index, frame, true, (0, SWEEP_SLICES)) > 0)
+      .collect();
+
+    assert_eq!(drawn.len(), 2, "frame {frame}: {drawn:?}");
+    assert_eq!(drawn[0], 0, "frame {frame}: the nearest every frame");
+  }
+
+  for index in 0..RENDER_MAX_SHADOW_CASCADES {
+    let turns: Vec<u64> = (0..16_u64)
+      .filter(|frame| LevelShadows::get_sweep_due(index, *frame, true, (2, 3)) > 2)
+      .collect();
+
+    assert!(
+      turns.windows(2).all(|pair| pair[1] - pair[0] <= 4),
+      "cascade {index}: {turns:?}"
+    );
+  }
+
+  assert_eq!(LevelShadows::get_sweep_due(0, 5, true, (2, 16)), 2 + SWEEP_MOST);
+  assert_eq!(
+    LevelShadows::get_sweep_due(2, 4, true, (2, 16)),
+    16,
+    "four frames' worth on its turn"
+  );
+  assert_eq!(LevelShadows::get_sweep_due(2, 5, true, (2, 16)), 2, "none off its turn");
+  assert_eq!(
+    LevelShadows::get_sweep_due(2, 5, false, (2, 16)),
+    2 + SWEEP_MOST,
+    "every frame while staggering is off"
+  );
+}
+
+// A sweep whose cascade waited frames for its turn starts where its cadence put it, so its rate holds.
+#[test]
+fn starts_a_sweep_on_its_cadence_while_that_is_within_an_interval() {
+  let sway = |seconds: f64| ShadowSway {
+    amplitude: 1.0,
+    reach: 20.0,
+    time: at(seconds),
+    places: &[],
+  };
+  let interval: f32 = 0.25;
+
+  assert_eq!(sway(1.3).get_sweep_start(at(1.0), interval), at(1.25), "on its cadence");
+  assert_eq!(sway(1.25).get_sweep_start(at(1.0), interval), at(1.25));
+  assert_eq!(sway(1.2).get_sweep_start(at(1.0), interval), at(1.2), "early: now");
+  assert_eq!(sway(2.0).get_sweep_start(at(1.0), interval), at(2.0), "long after: now");
+}
+
+#[test]
+fn caps_each_cascade_s_sway_rate_the_last_for_those_past_the_list() {
+  let settings: RenderShadowSettings = RenderShadowSettings {
+    sway_rates: vec![60.0, 30.0, 120.0],
+    ..RenderShadowSettings::default()
+  };
+  let none: RenderShadowSettings = RenderShadowSettings {
+    sway_rates: Vec::new(),
+    ..RenderShadowSettings::default()
+  };
+
+  assert_eq!(settings.get_sway_interval(0), 1.0 / 60.0);
+  assert_eq!(settings.get_sway_interval(1), 1.0 / 30.0);
+  assert_eq!(settings.get_sway_interval(2), 1.0 / 60.0, "at most 60 a second");
+  assert_eq!(settings.get_sway_interval(3), 1.0 / 60.0, "the last rate");
+  assert_eq!(none.get_sway_interval(0), 1.0 / 60.0);
 }
 
 #[test]
@@ -138,7 +261,7 @@ fn draws_what_moves_every_frame_over_the_kept_layer_while_the_trees_wait() {
   let moving: CascadeSplitState = CascadeSplitState {
     has_moving: true,
     is_kept: true,
-    ..held(1)
+    ..held()
   };
 
   assert_eq!(choose(moving), Some((CascadeDraw::Cached, true)));
@@ -152,34 +275,41 @@ fn draws_what_moves_every_frame_over_the_kept_layer_while_the_trees_wait() {
   );
 }
 
-// Kept cascades whose trees are due for the sway alone sweep them band by band into their kept layers, as one with
-// nothing moving does into its map; the near cascades' bands at once, the far ones' within their stagger.
+// Kept cascades whose trees are due for the sway alone sweep them slice by slice into their kept layers, as one with
+// nothing moving does into its map, each run as it falls due; what moves composed over the kept layer between them.
 #[test]
-fn bands_a_kept_cascade_s_sway_due_frame_under_its_dynamic_casters() {
-  let swayed = |index: usize| CascadeSplitState {
+fn sweeps_a_kept_cascade_s_sway_under_its_dynamic_casters() {
+  let kept = |due: u32| CascadeSplitState {
     has_moving: true,
     is_kept: true,
-    is_swayed: true,
-    ..held(index)
+    ..swayed(due)
   };
 
-  assert_eq!(choose(swayed(0)), Some((CascadeDraw::Banded(0), true)));
-  assert_eq!(choose(swayed(1)), Some((CascadeDraw::Banded(0), true)));
-  assert_eq!(choose(swayed(3)), Some((CascadeDraw::Banded(0), false)));
+  assert_eq!(choose(kept(3)), Some((CascadeDraw::Banded(0, 3), true)));
   assert_eq!(
     choose(CascadeSplitState {
       is_swayed: false,
       sweep: Some(3),
-      ..swayed(2)
+      due: 7,
+      ..kept(0)
     }),
-    Some((CascadeDraw::Banded(3), false)),
+    Some((CascadeDraw::Banded(3, 7), true)),
     "a sweep under way finishes"
   );
-  // No kept layer to band into yet: drawn whole into one. Casters just gone: drawn whole, clearing their shadow.
+  assert_eq!(
+    choose(CascadeSplitState {
+      sweep: Some(7),
+      due: 7,
+      ..kept(0)
+    }),
+    Some((CascadeDraw::Cached, true)),
+    "nothing due: what moves over the kept layer"
+  );
+  // No kept layer to sweep into yet: drawn whole into one. Casters just gone: drawn whole, clearing their shadow.
   assert_eq!(
     choose(CascadeSplitState {
       is_kept: false,
-      ..swayed(3)
+      ..kept(1)
     }),
     Some((CascadeDraw::Swaying, true))
   );
@@ -188,7 +318,7 @@ fn bands_a_kept_cascade_s_sway_due_frame_under_its_dynamic_casters() {
       has_moving: false,
       has_drawn_moving: true,
       sweep: Some(1),
-      ..swayed(3)
+      ..kept(4)
     }),
     Some((CascadeDraw::Swaying, true))
   );
@@ -196,7 +326,7 @@ fn bands_a_kept_cascade_s_sway_due_frame_under_its_dynamic_casters() {
 
 #[test]
 fn draws_a_band_into_the_kept_layer_where_dynamic_casters_land() {
-  for draw in [CascadeDraw::Banded(2), CascadeDraw::Swaying, CascadeDraw::Static] {
+  for draw in [CascadeDraw::Banded(2, 5), CascadeDraw::Swaying, CascadeDraw::Static] {
     assert_eq!(LevelShadows::get_kept_target(draw, Some("kept"), true), Some("kept"));
     assert_eq!(
       LevelShadows::get_kept_target(draw, Some("kept"), false),
@@ -221,31 +351,30 @@ fn clears_what_moved_every_frame_once_it_leaves_the_cascade() {
   assert_eq!(
     choose(CascadeSplitState {
       has_drawn_moving: true,
-      ..held(2)
+      ..held()
     }),
     Some((CascadeDraw::Swaying, true))
   );
 }
 
 /// A cascade kept with dynamic casters landing in it whose map still shows them as they stand.
-fn current(index: usize) -> CascadeSplitState {
+fn current() -> CascadeSplitState {
   CascadeSplitState {
     has_moving: true,
     has_drawn_moving: true,
     is_kept: true,
     is_dynamic_current: true,
-    ..held(index)
+    ..held()
   }
 }
 
 #[test]
 fn composes_nothing_on_a_frame_nothing_it_drew_changed() {
-  assert_eq!(choose(current(0)), None);
-  assert_eq!(choose(current(3)), None);
+  assert_eq!(choose(current()), None);
   assert_eq!(
     choose(CascadeSplitState {
       is_dynamic_current: false,
-      ..current(3)
+      ..current()
     }),
     Some((CascadeDraw::Cached, true)),
     "a change composes it over its kept layer, at once"
@@ -259,31 +388,32 @@ fn draws_what_the_cascade_is_otherwise_due_though_its_dynamic_casters_are_curren
     choose(CascadeSplitState {
       is_held: false,
       is_stale: true,
-      ..current(3)
+      ..current()
     }),
     Some((CascadeDraw::Static, false))
   );
   assert_eq!(
     choose(CascadeSplitState {
       is_swayed: true,
-      ..current(1)
+      due: 1,
+      ..current()
     }),
-    Some((CascadeDraw::Banded(0), true))
+    Some((CascadeDraw::Banded(0, 1), true))
   );
   assert_eq!(
     choose(CascadeSplitState {
       has_moving: false,
-      ..current(2)
+      ..current()
     }),
     Some((CascadeDraw::Swaying, true))
   );
 }
 
 /// A far kept cascade whose static layer was swapped for the one drawn ahead, its map showing its dynamic casters.
-fn swapped(index: usize) -> CascadeSplitState {
+fn swapped() -> CascadeSplitState {
   CascadeSplitState {
     is_stale: true,
-    ..current(index)
+    ..current()
   }
 }
 
@@ -291,12 +421,12 @@ fn swapped(index: usize) -> CascadeSplitState {
 fn waits_a_stale_far_cascade_s_turn_and_composes_its_dynamic_casters_meanwhile() {
   let changed: CascadeSplitState = CascadeSplitState {
     is_dynamic_current: false,
-    ..swapped(3)
+    ..swapped()
   };
 
-  assert_eq!(choose(swapped(3)), Some((CascadeDraw::Swaying, false)));
+  assert_eq!(choose(swapped()), Some((CascadeDraw::Swaying, false)));
   assert!(
-    !swapped(3).is_cached_while_waiting(),
+    !swapped().is_cached_while_waiting(),
     "its map still shows them as they stand"
   );
   assert_eq!(choose(changed), Some((CascadeDraw::Swaying, false)));
@@ -321,14 +451,14 @@ fn keeps_urgent_a_stale_cascade_its_kept_layer_cannot_stand_in_for() {
     choose(CascadeSplitState {
       is_held: false,
       is_changed: true,
-      ..swapped(3)
+      ..swapped()
     }),
     Some((CascadeDraw::Static, true))
   );
   assert_eq!(
     choose(CascadeSplitState {
       is_kept: false,
-      ..swapped(3)
+      ..swapped()
     }),
     Some((CascadeDraw::Swaying, true)),
     "no kept layer to draw them over"
@@ -336,7 +466,7 @@ fn keeps_urgent_a_stale_cascade_its_kept_layer_cannot_stand_in_for() {
   assert_eq!(
     choose(CascadeSplitState {
       has_moving: false,
-      ..swapped(3)
+      ..swapped()
     }),
     Some((CascadeDraw::Swaying, true)),
     "their shadow left in its map"
@@ -355,7 +485,7 @@ fn draws_a_kept_layer_s_copy_at_the_fit_it_was_drawn_at() {
 
   assert_eq!(get_fit(CascadeDraw::Cached), 3, "its last draw's");
   assert_eq!(
-    get_fit(CascadeDraw::Banded(1)),
+    get_fit(CascadeDraw::Banded(1, 2)),
     2,
     "over its static layer, at that layer's fit"
   );
@@ -409,10 +539,9 @@ fn bounds_a_waiting_cascade_s_turn_by_its_stagger() {
 fn composes_dynamic_casters_only_over_a_kept_layer_in_every_state() {
   for bits in 0..1_u32 << 8 {
     for sweep in [None, Some(2)] {
-      for index in 0..RENDER_MAX_SHADOW_CASCADES {
+      for due in [1, 2, 5] {
         let is = |bit: u32| bits & (1 << bit) != 0;
         let state: CascadeSplitState = CascadeSplitState {
-          index,
           has_moving: is(0),
           has_drawn_moving: is(1),
           is_kept: is(2),
@@ -422,6 +551,7 @@ fn composes_dynamic_casters_only_over_a_kept_layer_in_every_state() {
           is_stale: is(6),
           is_swayed: is(7),
           sweep,
+          due,
         };
 
         if (state.is_changed && state.is_held) || !(state.is_held || state.is_stale) {
@@ -436,9 +566,13 @@ fn composes_dynamic_casters_only_over_a_kept_layer_in_every_state() {
         }
 
         match chosen {
-          Some((CascadeDraw::Banded(_), _)) => {
+          Some((CascadeDraw::Banded(first, last), _)) => {
             assert!(
               !state.is_stale && (is_composed || !(state.has_moving || state.has_drawn_moving)),
+              "{state:?}"
+            );
+            assert!(
+              first == state.sweep.unwrap_or(0) && last == due && first < last,
               "{state:?}"
             );
           }
@@ -460,15 +594,16 @@ fn composes_dynamic_casters_only_over_a_kept_layer_in_every_state() {
   }
 }
 
-/// A layer's rows in the simulation below, band by band: the fit, by version, a band's static rows were drawn at, and
-/// the frame its trees were drawn on.
-type SimulatedLayer = [Option<(u64, u32)>; BANDS as usize];
+/// A layer's rows in the simulation below, slice by slice: the fit, by version, a slice's static rows were drawn at,
+/// and the frame its trees were drawn on.
+type SimulatedLayer = [Option<(u64, u32)>; SWEEP_SLICES as usize];
 
-// A far cascade through four seconds of wind at 120 frames a second, dynamic casters changing every seven frames,
-// leaving and coming back, a static layer swapped in, the camera leaving its kept trees and the scene changing under
-// it, under a scheduler with no budget. Every frame: its map is its kept layer with the casters as they stand over it,
-// at the fit the kept layer was drawn at, or holds none once they left; a sweep redraws every band over the static
-// layer at that layer's fit; no turn waits past its stagger.
+// A far cascade through four seconds of wind at 120 frames a second, its trees swept 30 times a second, dynamic
+// casters changing every seven frames, leaving and coming back, a static layer swapped in, the camera leaving its kept
+// trees and the scene changing under it, under a scheduler with no budget. Every frame: its map is its kept layer with
+// the casters as they stand over it, at the fit the kept layer was drawn at, or holds none once they left; a sweep
+// redraws every slice over the static layer at that layer's fit within its interval, never more than `SWEEP_MOST` a
+// frame; no turn waits past its stagger.
 #[test]
 fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
   let Some(context) = create_test_context("to hold a cascade") else {
@@ -487,12 +622,13 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
   let mut current: SunCascade = fit(1);
   // The model's static layer by its fit, its kept layer and map, and the casters over the map by fit and state.
   let mut static_layer: Option<u64> = None;
-  let mut kept: SimulatedLayer = [None; BANDS as usize];
-  let mut map: SimulatedLayer = [None; BANDS as usize];
+  let mut kept: SimulatedLayer = [None; SWEEP_SLICES as usize];
+  let mut map: SimulatedLayer = [None; SWEEP_SLICES as usize];
   let mut overlay: Option<(u64, usize)> = None;
   let (mut is_left, mut is_changed, mut contents): (bool, bool, usize) = (false, false, 0);
-  let mut swept_from: u32 = 0;
-  let (mut bands_kept, mut cached_waiting, mut waited_most): (u32, u32, u32) = (0, 0, 0);
+  let interval: f32 = 1.0 / 30.0;
+  let (mut swept_from, mut sweeps): (u32, u32) = (0, 0);
+  let (mut slices_kept, mut cached_waiting, mut waited_most): (u32, u32, u32) = (0, 0, 0);
 
   for frame in 0..480_u32 {
     let time: LevelTime = at(f64::from(frame) / 120.0);
@@ -521,8 +657,8 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
       places: &[],
     };
     let is_held: bool = cascade.drawn_static.is_some() && !is_changed;
+    let (started, first): (LevelTime, u32) = cascade.sway_sweep.unwrap_or((time, 0));
     let state: CascadeSplitState = CascadeSplitState {
-      index,
       has_moving,
       has_drawn_moving: cascade.has_drawn_moving,
       is_kept: cascade.is_kept,
@@ -534,8 +670,9 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
       is_held,
       is_changed,
       is_stale: cascade.drawn.is_none() || !is_held || cascade.is_swapped || is_left,
-      is_swayed: sway.is_redrawn_every(20.0, 0.1, cascade.drawn_at, 1.0 / 30.0),
-      sweep: cascade.sway_sweep.map(|(_, band)| band),
+      is_swayed: sway.is_redrawn_every(20.0, 0.1, cascade.drawn_at, interval),
+      sweep: cascade.sway_sweep.map(|(_, next)| next),
+      due: sway.get_swept(started, interval, SWEEP_SLICES).min(first + SWEEP_MOST),
     };
     let chosen: Option<(CascadeDraw, bool)> = state.choose();
 
@@ -590,31 +727,42 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
             Some(at_fit.version),
             "frame {frame}: trees over the static layer at its fit"
           );
-          *target = [Some((at_fit.version, frame)); BANDS as usize];
+          *target = [Some((at_fit.version, frame)); SWEEP_SLICES as usize];
         }
-        CascadeDraw::Banded(band) => {
+        CascadeDraw::Banded(first, last) => {
           assert_eq!(
             static_layer,
             Some(at_fit.version),
-            "frame {frame}: a band over the static layer at its fit"
+            "frame {frame}: a slice over the static layer at its fit"
+          );
+          assert!(
+            last - first <= SWEEP_MOST,
+            "frame {frame}: at most {SWEEP_MOST} slices a frame"
           );
 
-          if band == 0 {
+          if first == 0 {
             swept_from = frame;
           }
 
-          target[band as usize] = Some((at_fit.version, frame));
+          for slice in &mut target[first as usize..last as usize] {
+            *slice = Some((at_fit.version, frame));
+          }
 
-          if band + 1 == BANDS {
+          if last == SWEEP_SLICES {
             assert!(
               target
                 .iter()
                 .all(|rows| rows.is_some_and(|(version, at)| version == at_fit.version && at >= swept_from)),
-              "frame {frame}: a sweep redraws every band"
+              "frame {frame}: a sweep redraws every slice"
             );
+            assert!(
+              frame - swept_from <= 120 / 30,
+              "frame {frame}: a sweep within its interval"
+            );
+            sweeps += 1;
           }
 
-          bands_kept += u32::from(is_kept_target);
+          slices_kept += u32::from(is_kept_target);
         }
         CascadeDraw::Cached => {}
         CascadeDraw::Full => unreachable!("a split cascade is never drawn whole"),
@@ -623,14 +771,14 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
       if is_kept_target || drawn == CascadeDraw::Cached {
         map = kept;
         overlay = Some((at_fit.version, moved));
-      } else if !matches!(drawn, CascadeDraw::Banded(_)) {
+      } else if !matches!(drawn, CascadeDraw::Banded(..)) {
         overlay = None;
       }
 
       cascade.note_drawn(drawn, at_fit, contents, time, (has_moving, true));
       cascade.drawn_dynamic = cascade.has_drawn_moving.then(|| (moved, vec![DrawableKind::Movable]));
 
-      if drawn == CascadeDraw::Banded(BANDS - 1) {
+      if matches!(drawn, CascadeDraw::Banded(_, SWEEP_SLICES)) {
         assert_eq!(
           cascade.drawn_at,
           at(f64::from(swept_from) / 120.0),
@@ -660,7 +808,11 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
     assert!(cascade.waited <= (1 << index) + 1, "frame {frame}: within its stagger");
   }
 
-  assert!(bands_kept > 0, "the sway swept into the kept layer");
+  assert!(slices_kept > 0, "the sway swept into the kept layer");
+  assert!(
+    sweeps >= 60,
+    "{sweeps} sweeps: about 30 a second between its stale draws"
+  );
   assert!(
     cached_waiting > 0,
     "a waiting draw had its kept layer composed meanwhile"

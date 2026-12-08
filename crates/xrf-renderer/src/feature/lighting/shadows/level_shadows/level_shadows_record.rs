@@ -6,7 +6,7 @@ use xrf_renderer_core::{
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::level_shadows::{
-  BAND_PASSES, KEPT_PASSES, LevelShadows, STATIC_PASSES, SWAY_PASSES, WHOLE_PASSES,
+  BAND_PASSES, BANDS, KEPT_PASSES, LevelShadows, STATIC_PASSES, SWAY_PASSES, SWEEP_SLICES, WHOLE_PASSES,
 };
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::lighting::shadows::shadow_tile_restore_parameters::ShadowTileRestoreParameters;
@@ -156,7 +156,7 @@ impl LevelShadows {
 
         passes.lighting.shadow.record_tile(
           context,
-          Self::get_band_region(band, resolution),
+          Self::get_slices_region((band, band + 1), BANDS, resolution),
           None,
           StaticLayoutBindings::new(&cut.view, &layouts, record.textures),
           IndirectArgs::of(args),
@@ -228,11 +228,15 @@ impl LevelShadows {
         );
         add_moving(&mut *graph, &cut.view);
       }
-      (CascadeDraw::Banded(band), Some(_), kept) => {
+      (CascadeDraw::Banded(first, last), Some(_), kept) => {
         let Some(static_views) = self.statics.as_ref() else {
           return;
         };
-        let region: [u32; 4] = Self::get_band_region(band, self.maps.as_ref().map_or(1, |maps| maps.resolution));
+        let region: [u32; 4] = Self::get_slices_region(
+          (first, last),
+          SWEEP_SLICES,
+          self.maps.as_ref().map_or(1, |maps| maps.resolution),
+        );
         // Its static layer's rows restored by a draw, a depth target taking no partial copy, the trees over them: into
         // its kept layer where anything moving lands, which is then copied in under what moves.
         let restore: ShadowTileRestoreParameters = ShadowTileRestoreParameters {

@@ -212,9 +212,9 @@ describe("level feature options", () => {
   });
 
   it("keeps the cascades' sway updates and swaying cascades, held to their bounds", () => {
-    expect(toLevelFeatureOptions({ shadows: { swayCascades: 2, swayRate: 90 } }).shadows).toEqual({
+    expect(toLevelFeatureOptions({ shadows: { swayCascades: 2, swayRates: [90, 60, 10] } }).shadows).toEqual({
       swayCascades: 2,
-      swayRate: 60,
+      swayRates: [60, 60, 15],
     });
   });
 

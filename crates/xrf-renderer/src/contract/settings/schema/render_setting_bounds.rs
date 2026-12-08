@@ -14,12 +14,12 @@ impl RenderSettingBounds {
     if is_integer { held.round() } else { held }
   }
 
-  /// A run of widths cut to the most it holds, each held between its bounds.
-  pub(crate) fn hold_widths(widths: &mut Vec<f32>, min: f32, max: f32, most: usize) {
-    widths.truncate(most);
+  /// A list cut to the most it holds, each number held between its bounds.
+  pub(crate) fn hold_list(list: &mut Vec<f32>, min: f32, max: f32, most: usize) {
+    list.truncate(most);
 
-    for width in widths.iter_mut() {
-      *width = Self::hold_number(*width, min, max, false);
+    for value in list.iter_mut() {
+      *value = Self::hold_number(*value, min, max, false);
     }
   }
 }

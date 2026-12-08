@@ -140,7 +140,21 @@ fn reads_an_argument_as_a_path_and_a_value() {
 fn names_a_preset_in_any_case_and_refuses_one_the_game_lacks() {
   assert_eq!("high".parse::<GamePreset>(), Ok(GamePreset::High));
   assert_eq!(" HIGH ".parse::<GamePreset>(), Ok(GamePreset::High));
+  assert_eq!("ultra".parse::<GamePreset>(), Ok(GamePreset::Ultra));
   assert!("editing".parse::<GamePreset>().is_err());
+}
+
+#[test]
+fn sways_ultra_s_tree_shadows_twice_as_often_as_high_s_and_changes_nothing_else() {
+  let (high, mut ultra): (GameSettings, GameSettings) =
+    (GamePreset::High.get_settings(), GamePreset::Ultra.get_settings());
+
+  assert_eq!(high.view.shadows.sway_rates, [30.0, 30.0, 15.0, 15.0]);
+  assert_eq!(ultra.view.shadows.sway_rates, [60.0, 60.0, 30.0, 30.0]);
+
+  ultra.view.shadows.sway_rates = high.view.shadows.sway_rates.clone();
+
+  assert_eq!(ultra, high);
 }
 
 #[test]

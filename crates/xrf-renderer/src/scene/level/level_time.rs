@@ -32,6 +32,11 @@ impl LevelTime {
     Self::wrap(self.get_seconds() * rate, period)
   }
 
+  /// The time `seconds` after it; itself for none or fewer.
+  pub(crate) fn get_after(self, seconds: f32) -> Self {
+    Self(self.0 + Duration::try_from_secs_f32(seconds).unwrap_or_default())
+  }
+
   /// Seconds since `earlier`; zero when `earlier` is not earlier.
   pub(crate) fn get_since(self, earlier: Self) -> f32 {
     self.0.saturating_sub(earlier.0).as_secs_f32()

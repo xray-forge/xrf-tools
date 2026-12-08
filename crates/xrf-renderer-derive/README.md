@@ -206,7 +206,8 @@ A struct describes each field under its serialized name (as written, or under `r
 - `min = .., max = ..`, optionally `integer`, `recommended = [.., ..]` and `wasted_above = ..`: a number between
   bounds, whole where `integer` says so or its type is; each value any expression that casts to `f32`, a contract
   constant included.
-- `widths, min = .., max = .., most = ..`: a run of widths, as the sun's cascades are.
+- `list, min = .., max = .., most = ..`: a list of positive numbers between bounds, as the sun's cascades' widths and
+  sway rates are.
 - `skip`: not a setting, as the look's, the weather's or the view's own values are not.
 
 A unit enum is a choice of its variants as serde writes them (a variant's `rename`, or the enum's `rename_all`). A

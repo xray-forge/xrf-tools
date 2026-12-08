@@ -77,10 +77,21 @@ const NEAR_BLENDED: usize = 2;
 /// The first cascade that keeps a second static layer, which its next is drawn into ahead of the turn that would stale
 /// the one shown: the far ones, whose static draws cost the most.
 pub(super) const BANDED_FROM: usize = 2;
-/// Bands a static layer drawn ahead, or a sweep of the trees' sway, is drawn in, one a frame at most: four frames at
-/// 120 Hz keep the sway's 30 Hz. Then the most frames a band drawn ahead waits.
+/// Bands a static layer drawn ahead is drawn in, one a frame at most, and the most frames a band waits.
 pub(crate) const BANDS: u32 = 4;
 const BAND_WAIT_MOST: u32 = 2;
+/// Slices of rows a sweep of the trees' sway is paced by: each of its turns draws the run of them its interval has
+/// reached since the sweep started, so a cascade spends a steady share of its turns rather than redraw its trees whole.
+pub(crate) const SWEEP_SLICES: u32 = 16;
+/// The most slices a sweep draws for each frame its turns are apart: half of one, so the nearest cascade, drawing every
+/// frame, slows its sweep below twice its rate rather than draw it whole each frame. A farther one's turns allow its
+/// whole sweep at once, which it draws only where they fall an interval or more apart: below 60 frames a second at
+/// the default rates.
+pub(crate) const SWEEP_MOST: u32 = SWEEP_SLICES / 2;
+/// The frames each cascade's sweep draws on, as every so many frames and from which: the nearest every frame, the
+/// next every other one and the far two every fourth, apart, so a frame draws two cascades' runs, each the larger,
+/// rather than four, each draw's cull and restore paid half as often.
+pub(crate) const SWEEP_TURNS: [(u64, u64); RENDER_MAX_SHADOW_CASCADES] = [(1, 0), (2, 1), (4, 0), (4, 2)];
 /// The share of what a static layer may hold past which its next is drawn ahead.
 const PREFETCH_HOLD: f32 = 0.5;
 /// Static layers kept: one a cascade, and a second for each drawn ahead.
@@ -188,7 +199,7 @@ impl LevelShadows {
   /// any land in it (`has_moving`). None where they go into its map, or it draws no trees over a layer.
   pub(crate) fn get_kept_target<T: Copy>(draw: CascadeDraw, kept: Option<T>, has_moving: bool) -> Option<T> {
     match draw {
-      CascadeDraw::Static | CascadeDraw::Swaying | CascadeDraw::Banded(_) => kept.filter(|_| has_moving),
+      CascadeDraw::Static | CascadeDraw::Swaying | CascadeDraw::Banded(..) => kept.filter(|_| has_moving),
       CascadeDraw::Full | CascadeDraw::Cached => None,
     }
   }

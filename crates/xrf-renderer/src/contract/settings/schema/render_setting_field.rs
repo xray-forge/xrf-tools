@@ -11,13 +11,14 @@ pub enum RenderSettingField {
   Number(RenderSettingNumber),
   /// One of a set of values, as each serializes.
   Choice { values: Vec<String> },
-  /// A run of positive widths, each between bounds, as many as the most given, as the sun's cascades are.
-  Widths {
-    /// The least each width may be.
+  /// A list of positive numbers, each between bounds, as many as the most given: the sun's cascades' widths, a rate
+  /// for each cascade.
+  List {
+    /// The least each number may be.
     min: f32,
-    /// The most each width may be.
+    /// The most each number may be.
     max: f32,
-    /// The most widths the run holds.
+    /// The most numbers the list holds.
     most: u32,
   },
 }

@@ -18,7 +18,12 @@ const CURRENT: ILevelViewerSnapshot = {
   level: "levels/zaton",
   options: { isGrassy: true },
   output: { scale: 1 },
-  settings: { antialiasing: "taa", reflections: { steps: 96 }, shadows: { swayRate: 60 }, textureFiltering: "x" },
+  settings: {
+    antialiasing: "taa",
+    reflections: { steps: 96 },
+    shadows: { swayRates: [60, 60, 30, 30] },
+    textureFiltering: "x",
+  },
   weather: { time: 3600 },
 };
 
@@ -56,7 +61,7 @@ describe("level view snapshot", () => {
     const entries: Record<string, ILevelViewerSnapshotEntry> = compare({
       camera: { fieldOfView: 80 },
       options: { isGrassy: false },
-      settings: { reflections: { steps: 48 }, shadows: { swayRate: 10 } },
+      settings: { reflections: { steps: 48 }, shadows: { swayRates: [10, 60, 30, 30] } },
       weather: { time: 90_000 },
     });
 
@@ -64,8 +69,8 @@ describe("level view snapshot", () => {
       applied: 48,
       status: ELevelViewerSnapshotStatus.CHANGE,
     });
-    expect(entries["settings.shadows.swayRate"]).toMatchObject({
-      applied: 15,
+    expect(entries["settings.shadows.swayRates"]).toMatchObject({
+      applied: [15, 60, 30, 30],
       status: ELevelViewerSnapshotStatus.CHANGE,
     });
     expect(entries["weather.time"]).toMatchObject({ applied: 3600, status: ELevelViewerSnapshotStatus.SAME });

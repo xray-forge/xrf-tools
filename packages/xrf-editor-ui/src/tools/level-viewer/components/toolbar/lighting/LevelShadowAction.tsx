@@ -21,6 +21,8 @@ import {
   RENDER_SHADOW_CASCADE_OPTIONS,
   RENDER_SHADOW_RESOLUTION_OPTIONS,
   RENDER_SHADOW_SETTINGS,
+  RENDER_SHADOW_SWAY_RATE_OPTIONS,
+  toShadowSwayRates,
 } from "@/core/render/lib/features/lighting/render-shadow-choices";
 import { RENDER_SHADOW_CASCADE_WIDTHS } from "@/core/render/lib/settings/choice/render-feature-defaults";
 import {
@@ -91,7 +93,22 @@ export function LevelShadowAction({
 
       <RenderSettingEntries
         settings={RENDER_SHADOW_SETTINGS}
-        names={["filter", "bias", "blend", "swayRate", "swayCascades"]}
+        names={["filter", "bias", "blend"]}
+        group={shadows}
+        features={drawn}
+        onSet={set}
+      />
+
+      <EditorPopoverChoiceRow
+        label={RENDER_SHADOW_SETTINGS.swayRates.label}
+        options={RENDER_SHADOW_SWAY_RATE_OPTIONS}
+        value={String(shadows.swayRates[0])}
+        onChange={(rate: string) => set({ swayRates: toShadowSwayRates(Number(rate)) })}
+      />
+
+      <RenderSettingEntries
+        settings={RENDER_SHADOW_SETTINGS}
+        names={["swayCascades"]}
         group={shadows}
         features={drawn}
         onSet={set}

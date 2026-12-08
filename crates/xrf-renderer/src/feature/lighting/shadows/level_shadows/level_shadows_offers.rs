@@ -10,7 +10,8 @@ use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch
 use crate::feature::lighting::shadows::level_shadows::{
   BAND_PASSES, BAND_WAIT_MOST, BANDED_FROM, BANDS, CascadeOffer, CascadeRequest, CascadeSplit, KEPT_PASSES, KEPT_SEED,
   LevelShadows, NEAR_BLEND, NEAR_BLENDED, PREFETCH_HOLD, RECEIVED_MOVE_MOST, RECEIVED_TURN_MOST, SEEN_GRID,
-  SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SeenPoint, WHOLE_PASSES, WHOLE_SEEDS,
+  SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SWEEP_MOST, SWEEP_SLICES, SWEEP_TURNS,
+  SeenPoint, WHOLE_PASSES, WHOLE_SEEDS,
 };
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
@@ -19,6 +20,7 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
+use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 
 impl LevelShadows {
@@ -185,7 +187,7 @@ impl LevelShadows {
         version != fit.version || scene.is_changed_since(contents, |sphere| frustum.reaches(sphere))
       });
 
-    let interval: f32 = frame.settings.get_sway_interval();
+    let interval: f32 = frame.settings.get_sway_interval(index);
 
     if !(is_changed
       || frame.settings.is_swaying(index)
@@ -249,9 +251,18 @@ impl LevelShadows {
       eye.distance(frame.camera.position) > RECEIVED_MOVE_MOST
         || look.dot(frame.camera.get_look()) < RECEIVED_TURN_MOST.to_radians().cos()
     });
-    let interval: f32 = frame.settings.get_sway_interval();
-    let state: CascadeSplitState = CascadeSplitState {
+    let interval: f32 = frame.settings.get_sway_interval(index);
+    // The sweep under way, or one starting now, draws the slices its interval reached since it started, on its turns.
+    let (started, first): (LevelTime, u32) = cascade
+      .sway_sweep
+      .unwrap_or_else(|| (frame.sway.get_sweep_start(cascade.drawn_at, interval), 0));
+    let due: u32 = Self::get_sweep_due(
       index,
+      scheduler.get_frame(),
+      frame.settings.is_staggered,
+      (first, frame.sway.get_swept(started, interval, SWEEP_SLICES)),
+    );
+    let state: CascadeSplitState = CascadeSplitState {
       has_moving,
       has_drawn_moving: cascade.has_drawn_moving,
       is_kept: cascade.is_kept,
@@ -263,13 +274,19 @@ impl LevelShadows {
         && frame
           .sway
           .is_redrawn_every(frame.sway.reach, current.texel, cascade.drawn_at, interval),
-      sweep: cascade.sway_sweep.map(|(_, band)| band),
+      sweep: cascade.sway_sweep.map(|(_, next)| next),
+      due,
     };
     let Some((draw, is_urgent)) = state.choose() else {
       cascade.waited = 0;
 
       return None;
     };
+
+    // A sweep starting keeps the start its cadence gave it, which its slices are paced from once drawn.
+    if matches!(draw, CascadeDraw::Banded(0, _)) && cascade.sway_sweep.is_none() {
+      cascade.sway_sweep = Some((started, 0));
+    }
 
     Some(Self::offer(
       index,
@@ -319,21 +336,42 @@ impl LevelShadows {
   }
 
   /// The job a cascade's `draw` is offered as: at once where `is_now`, else within its stagger of `2^index` frames,
-  /// having waited `waited`.
+  /// having waited `waited`; a run of a sweep's slices as its share of a whole redraw of the trees.
   pub(crate) fn get_cascade_job(index: usize, draw: CascadeDraw, is_now: bool, waited: u32) -> TimeSliceJob {
-    let (passes, seed): (&'static [&'static str], f32) = match draw {
-      CascadeDraw::Full => (&WHOLE_PASSES[index], WHOLE_SEEDS[index]),
-      CascadeDraw::Static => (&STATIC_PASSES[index], WHOLE_SEEDS[index]),
-      CascadeDraw::Swaying => (&SWAY_PASSES[index], SWAY_SEEDS[index]),
-      CascadeDraw::Cached => (&KEPT_PASSES[index], KEPT_SEED),
-      CascadeDraw::Banded(_) => (&SWAY_PASSES[index], SWAY_SEEDS[index] / BANDS as f32),
+    let (passes, seed, units): (&'static [&'static str], f32, f32) = match draw {
+      CascadeDraw::Full => (&WHOLE_PASSES[index], WHOLE_SEEDS[index], 1.0),
+      CascadeDraw::Static => (&STATIC_PASSES[index], WHOLE_SEEDS[index], 1.0),
+      CascadeDraw::Swaying => (&SWAY_PASSES[index], SWAY_SEEDS[index], 1.0),
+      CascadeDraw::Cached => (&KEPT_PASSES[index], KEPT_SEED, 1.0),
+      CascadeDraw::Banded(first, last) => (
+        &SWAY_PASSES[index],
+        SWAY_SEEDS[index],
+        last.saturating_sub(first) as f32 / SWEEP_SLICES as f32,
+      ),
     };
 
     if is_now {
-      TimeSliceJob::new_now(passes, seed, 1.0)
+      TimeSliceJob::new_now(passes, seed, units)
     } else {
-      TimeSliceJob::new_waiting(passes, seed, 1.0, waited, 1 << index)
+      TimeSliceJob::new_waiting(passes, seed, units, waited, 1 << index)
     }
+  }
+
+  /// The slice cascade `index`'s sweep from slice `first` draws up to on `frame`, of those its interval reached
+  /// (`swept`): none past `first` off its turn (`SWEEP_TURNS`, every frame while staggering is off), at most
+  /// `SWEEP_MOST` for each frame its turns are apart.
+  pub(crate) fn get_sweep_due(index: usize, frame: u64, is_staggered: bool, (first, swept): (u32, u32)) -> u32 {
+    let (every, from): (u64, u64) = SWEEP_TURNS
+      .get(index)
+      .copied()
+      .filter(|_| is_staggered)
+      .unwrap_or((1, 0));
+
+    if frame % every != from {
+      return first;
+    }
+
+    swept.min(first + SWEEP_MOST * every as u32)
   }
 
   /// Offers a band of a far cascade's next static layer, drawn ahead once its fit strayed past `PREFETCH_HOLD` of what
@@ -443,11 +481,11 @@ impl LevelShadows {
     if shown == index as u32 { second } else { index as u32 }
   }
 
-  /// A band's region of a static layer `resolution` texels across: every column of its rows, the bands together
-  /// covering every row.
-  pub(super) fn get_band_region(band: u32, resolution: u32) -> [u32; 4] {
-    let (first, last): (u32, u32) = (band * resolution / BANDS, (band + 1) * resolution / BANDS);
+  /// The region of a map `resolution` texels across that slices `first` to before `last` of `slices` cover: every
+  /// column of their rows, all the slices together covering every row.
+  pub(crate) fn get_slices_region((first, last): (u32, u32), slices: u32, resolution: u32) -> [u32; 4] {
+    let (top, bottom): (u32, u32) = (first * resolution / slices, last * resolution / slices);
 
-    [0, first, resolution, last - first]
+    [0, top, resolution, bottom.saturating_sub(top)]
   }
 }

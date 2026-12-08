@@ -90,14 +90,14 @@ enum Described {
   Skipped,
   /// A number between bounds.
   Number(Box<NumberBounds>),
-  /// A run of widths between bounds, as many as the most given.
-  Widths(Box<WidthsBounds>),
+  /// A list of numbers between bounds, as many as the most given.
+  List(Box<ListBounds>),
   /// By its type's own description: a flag, a choice or a group.
   ByType,
 }
 
-/// A run of widths' bounds and the most it holds, as its `#[setting(..)]` gives them.
-struct WidthsBounds {
+/// A list's bounds and the most it holds, as its `#[setting(..)]` gives them.
+struct ListBounds {
   min: Expr,
   max: Expr,
   most: Expr,
@@ -166,18 +166,18 @@ fn describe_field(
 
       (node, hold)
     }
-    Described::Widths(widths) => {
-      let WidthsBounds { min, max, most } = *widths;
+    Described::List(list) => {
+      let ListBounds { min, max, most } = *list;
 
       (
         quote! {
-          #schema::render_setting_node::RenderSettingNode::Field(#schema::render_setting_field::RenderSettingField::Widths {
+          #schema::render_setting_node::RenderSettingNode::Field(#schema::render_setting_field::RenderSettingField::List {
             min: (#min) as f32,
             max: (#max) as f32,
             most: (#most) as u32,
           })
         },
-        quote!(#holder::hold_widths(&mut self.#ident, (#min) as f32, (#max) as f32, (#most) as usize);),
+        quote!(#holder::hold_list(&mut self.#ident, (#min) as f32, (#max) as f32, (#most) as usize);),
       )
     }
     Described::ByType => (
@@ -195,7 +195,7 @@ fn describe_field(
 }
 
 /// A field's `#[setting(..)]`: `skip`; `min = .., max = ..` with `integer`, `recommended = [.., ..]` and
-/// `wasted_above = ..`; or `widths, min = .., max = .., most = ..`. A field without one is described by its type.
+/// `wasted_above = ..`; or `list, min = .., max = .., most = ..`. A field without one is described by its type.
 fn read_described(field: &Field) -> syn::Result<Described> {
   let attrs: Vec<&Attribute> = field
     .attrs
@@ -209,7 +209,7 @@ fn read_described(field: &Field) -> syn::Result<Described> {
     [_, extra, ..] => return Err(Error::new_spanned(extra, "a field takes one `#[setting(..)]`")),
   };
 
-  let (mut is_skipped, mut is_widths, mut is_integer) = (false, false, false);
+  let (mut is_skipped, mut is_list, mut is_integer) = (false, false, false);
   let (mut min, mut max, mut most, mut wasted_above): (Option<Expr>, Option<Expr>, Option<Expr>, Option<Expr>) =
     (None, None, None, None);
   let mut recommended: Option<(Expr, Expr)> = None;
@@ -217,8 +217,8 @@ fn read_described(field: &Field) -> syn::Result<Described> {
   attr.parse_nested_meta(|meta| {
     if meta.path.is_ident("skip") {
       is_skipped = true;
-    } else if meta.path.is_ident("widths") {
-      is_widths = true;
+    } else if meta.path.is_ident("list") {
+      is_list = true;
     } else if meta.path.is_ident("integer") {
       is_integer = true;
     } else if meta.path.is_ident("min") {
@@ -244,7 +244,7 @@ fn read_described(field: &Field) -> syn::Result<Described> {
       recommended = Some((low, high));
     } else {
       return Err(meta.error(
-        "expected `skip`, `widths`, `integer`, `min = ..`, `max = ..`, `most = ..`, `recommended = [.., ..]` or \
+        "expected `skip`, `list`, `integer`, `min = ..`, `max = ..`, `most = ..`, `recommended = [.., ..]` or \
          `wasted_above = ..`",
       ));
     }
@@ -259,19 +259,16 @@ fn read_described(field: &Field) -> syn::Result<Described> {
   let (Some(min), Some(max)) = (min, max) else {
     return Err(Error::new_spanned(
       attr,
-      "a number or a run of widths is given its `min = ..` and `max = ..`",
+      "a number or a list is given its `min = ..` and `max = ..`",
     ));
   };
 
-  if is_widths {
+  if is_list {
     let Some(most) = most else {
-      return Err(Error::new_spanned(
-        attr,
-        "a run of widths is given the `most = ..` it holds",
-      ));
+      return Err(Error::new_spanned(attr, "a list is given the `most = ..` it holds"));
     };
 
-    return Ok(Described::Widths(Box::new(WidthsBounds { min, max, most })));
+    return Ok(Described::List(Box::new(ListBounds { min, max, most })));
   }
 
   Ok(Described::Number(Box::new(NumberBounds {

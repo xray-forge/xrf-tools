@@ -8,6 +8,8 @@ import {
   RENDER_SHADOW_CASCADE_OPTIONS,
   RENDER_SHADOW_RESOLUTION_OPTIONS,
   RENDER_SHADOW_SETTINGS,
+  RENDER_SHADOW_SWAY_RATE_OPTIONS,
+  toShadowSwayRates,
 } from "@/core/render/lib/features/lighting/render-shadow-choices";
 import { RENDER_SHADOW_CASCADE_WIDTHS } from "@/core/render/lib/settings/choice/render-feature-defaults";
 import {
@@ -59,7 +61,23 @@ export function SettingsRendererShadows(): ReactElement {
 
         <RenderSettingRows
           settings={RENDER_SHADOW_SETTINGS}
-          names={["filter", "bias", "blend", "isStaggered", "swayRate", "swayCascades"]}
+          names={["filter", "bias", "blend", "isStaggered"]}
+          group={shadows}
+          features={features}
+          onSet={onSet}
+        />
+
+        <ChoiceFormRow
+          label={RENDER_SHADOW_SETTINGS.swayRates.label}
+          description={RENDER_SHADOW_SETTINGS.swayRates.description as string}
+          options={RENDER_SHADOW_SWAY_RATE_OPTIONS}
+          value={String(shadows.swayRates[0])}
+          onChange={(rate: string) => onSet({ swayRates: toShadowSwayRates(Number(rate)) })}
+        />
+
+        <RenderSettingRows
+          settings={RENDER_SHADOW_SETTINGS}
+          names={["swayCascades"]}
           group={shadows}
           features={features}
           onSet={onSet}

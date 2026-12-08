@@ -72,7 +72,7 @@ pub fn included_parameters_derive(input: TokenStream) -> TokenStream {
 }
 
 /// Describes one of the renderer contract's settings for the page: a struct's fields by name, each a number between
-/// the bounds its `#[setting(..)]` gives, a run of widths, or what its type describes; a unit enum a choice of its
+/// the bounds its `#[setting(..)]` gives, a list of them, or what its type describes; a unit enum a choice of its
 /// variants as they serialize. It expands to `xrf-renderer`'s own `crate::contract::settings::schema` and is derived
 /// there alone; see the crate's README.
 #[proc_macro_derive(RenderSettingSchema, attributes(setting))]

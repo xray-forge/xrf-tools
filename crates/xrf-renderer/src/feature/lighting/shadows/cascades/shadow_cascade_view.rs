@@ -2,7 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
-use crate::feature::lighting::shadows::level_shadows::BANDS;
+use crate::feature::lighting::shadows::level_shadows::SWEEP_SLICES;
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::lighting::sun::sun_cascade::SunCascade;
@@ -36,7 +36,7 @@ pub(crate) struct ShadowCascadeView {
   /// The eye and look its trees were last drawn for, where they were drawn only about the camera's view: a swaying
   /// cascade, or one whose trees went into its kept layer.
   pub received_at: Option<(Vec3, Vec3)>,
-  /// The level's clock a banded redraw of its trees started at and the band it draws next, while one runs.
+  /// The level's clock a sweep of its trees' sway started at and the slice it draws next, while one runs.
   pub sway_sweep: Option<(LevelTime, u32)>,
   /// The layer of the static layers it shows, and the contents its static layer was drawn at, none before it was or
   /// since it went stale; and the fit it was drawn at.
@@ -87,13 +87,13 @@ impl ShadowCascadeView {
     self.drawn = Some((fit.version, contents));
 
     // A kept layer's copy shows the trees as last drawn, so their interval runs on from that draw, and a static layer
-    // swapped in is still to be shown; a banded sweep's interval runs from its start, once its last band is drawn.
+    // swapped in is still to be shown; a sweep's interval runs from its start, once its last slice is drawn.
     match draw {
       CascadeDraw::Cached => {}
-      CascadeDraw::Banded(band) => {
+      CascadeDraw::Banded(_, last) => {
         let started: LevelTime = self.sway_sweep.map_or(time, |(started, _)| started);
 
-        self.sway_sweep = (band + 1 < BANDS).then_some((started, band + 1));
+        self.sway_sweep = (last < SWEEP_SLICES).then_some((started, last));
         self.is_swapped = false;
 
         if self.sway_sweep.is_none() {

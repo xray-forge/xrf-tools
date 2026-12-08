@@ -17,8 +17,8 @@ export type IRenderChoiceField<T extends string> = Omit<Extract<TRenderSettingFi
   readonly values: ReadonlyArray<T>;
 };
 
-/** A run of positive widths, each between bounds, as many as the most given. */
-export type IRenderWidthsField = Extract<TRenderSettingField, { kind: "widths" }>;
+/** A list of positive numbers, each between bounds, as many as the most given. */
+export type IRenderListField = Extract<TRenderSettingField, { kind: "list" }>;
 
 /**
  * @param node - A schema's node.
@@ -47,12 +47,12 @@ export function toRenderSettingValue(field: TRenderSettingField, stored: unknown
     case ERenderSettingField.CHOICE:
       return field.values.find((value: string) => value === stored);
 
-    case ERenderSettingField.WIDTHS:
+    case ERenderSettingField.LIST:
       return Array.isArray(stored) &&
         stored.length > 0 &&
         stored.length <= field.most &&
-        stored.every((width: unknown) => typeof width === "number" && Number.isFinite(width) && width > 0)
-        ? stored.map((width: number) => clamp(width, field.min, field.max))
+        stored.every((value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0)
+        ? stored.map((value: number) => clamp(value, field.min, field.max))
         : undefined;
   }
 }
@@ -61,10 +61,10 @@ export function toRenderSettingValue(field: TRenderSettingField, stored: unknown
  * @param field - What a setting takes.
  * @param a - One value of it.
  * @param b - Another.
- * @returns Whether the two are the same setting: a run of widths width for width.
+ * @returns Whether the two are the same setting: a list number for number.
  */
 export function isSameRenderSetting(field: TRenderSettingField, a: unknown, b: unknown): boolean {
-  return field.kind === ERenderSettingField.WIDTHS
+  return field.kind === ERenderSettingField.LIST
     ? (a as ReadonlyArray<number>).join() === (b as ReadonlyArray<number>).join()
     : a === b;
 }

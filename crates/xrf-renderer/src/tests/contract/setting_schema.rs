@@ -33,7 +33,7 @@ fn describes_each_field_under_its_serialized_name_by_its_bounds_or_its_type() {
   );
   assert_eq!(
     shadows["cascades"],
-    RenderSettingNode::Field(RenderSettingField::Widths {
+    RenderSettingNode::Field(RenderSettingField::List {
       min: 1.0,
       max: 2000.0,
       most: RENDER_MAX_SHADOW_CASCADES as u32,
@@ -82,7 +82,7 @@ fn holds_each_setting_to_its_bounds_and_leaves_what_the_settings_do_not_set() {
   held.shadows.resolution = 1 << 20;
   held.shadows.filter = 9;
   held.shadows.bias = -1.0;
-  held.shadows.sway_rate = 22.6;
+  held.shadows.sway_rates = vec![10.0, 90.0, 30.0, 24.0, 20.0];
   held.hemi_strength = hemi_strength;
 
   held.hold_to_bounds();
@@ -91,7 +91,7 @@ fn holds_each_setting_to_its_bounds_and_leaves_what_the_settings_do_not_set() {
   assert_eq!(held.shadows.resolution, 8192);
   assert_eq!(held.shadows.filter, 3);
   assert_eq!(held.shadows.bias, 0.0);
-  assert_eq!(held.shadows.sway_rate, 23.0);
+  assert_eq!(held.shadows.sway_rates, [15.0, 60.0, 30.0, 24.0]);
   assert_eq!(held.hemi_strength, hemi_strength, "the world sets it, not the settings");
 }
 

@@ -18,6 +18,8 @@ pub enum GamePreset {
   /// Every enhanced mode at high quality, except ray reconstruction and traced occlusion.
   #[default]
   High,
+  /// High, its trees' shadows swaying twice as often: the nearest two cascades at 60 a second, the far two at 30.
+  Ultra,
 }
 
 /// Parses a preset name as the settings file or an argument writes it, in any case.
@@ -38,12 +40,13 @@ impl FromStr for GamePreset {
 
 impl GamePreset {
   /// Every preset, lowest first.
-  pub const ALL: [Self; 1] = [Self::High];
+  pub const ALL: [Self; 2] = [Self::High, Self::Ultra];
 
   /// Returns the name used by the settings file and arguments.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::High => "high",
+      Self::Ultra => "ultra",
     }
   }
 
@@ -51,7 +54,16 @@ impl GamePreset {
   pub fn get_settings(self) -> GameSettings {
     match self {
       Self::High => Self::get_high(),
+      Self::Ultra => Self::get_ultra(),
     }
+  }
+
+  fn get_ultra() -> GameSettings {
+    let mut settings: GameSettings = Self::get_high();
+
+    settings.view.shadows.sway_rates = vec![60.0, 60.0, 30.0, 30.0];
+
+    settings
   }
 
   fn get_high() -> GameSettings {

@@ -184,7 +184,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     isStaggered: true,
     resolution: 2048,
     swayCascades: 4,
-    swayRate: 60.0,
+    swayRates: [30.0, 30.0, 15.0, 15.0],
   },
   sunShafts: { minimum: 0.0, steps: 30 },
   sunTint: 0.0,
@@ -433,7 +433,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
   shadows: {
     bias: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
     blend: { isInteger: false, kind: "number", max: 0.4, min: 0.0, recommended: null, wastedAbove: null },
-    cascades: { kind: "widths", max: 2000.0, min: 1.0, most: 4 },
+    cascades: { kind: "list", max: 2000.0, min: 1.0, most: 4 },
     contact: {
       intensity: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
       isFullResolution: { kind: "flag" },
@@ -455,7 +455,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
       wastedAbove: null,
     },
     swayCascades: { isInteger: true, kind: "number", max: 4.0, min: 0.0, recommended: null, wastedAbove: null },
-    swayRate: { isInteger: true, kind: "number", max: 60.0, min: 15.0, recommended: null, wastedAbove: null },
+    swayRates: { kind: "list", max: 60.0, min: 15.0, most: 4 },
   },
   sunTint: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
   terrain: {
@@ -2604,8 +2604,11 @@ export enum ERenderSettingField {
   NUMBER = "number",
   /** One of a set of values, as each serializes. */
   CHOICE = "choice",
-  /** A run of positive widths, each between bounds, as many as the most given, as the sun's cascades are. */
-  WIDTHS = "widths",
+  /**
+   * A list of positive numbers, each between bounds, as many as the most given: the sun's cascades' widths, a rate
+   * for each cascade.
+   */
+  LIST = "list",
 }
 
 /** What one of the settings takes, which the page offers and holds a stored value to. */
@@ -2618,14 +2621,17 @@ export type RenderSettingField =
     } & RenderSettingNumber)
   /** One of a set of values, as each serializes. */
   | ({ kind: "choice"; values: Array<string> } & { max?: never; min?: never; most?: never })
-  /** A run of positive widths, each between bounds, as many as the most given, as the sun's cascades are. */
+  /**
+   * A list of positive numbers, each between bounds, as many as the most given: the sun's cascades' widths, a rate
+   * for each cascade.
+   */
   | ({
-      kind: "widths";
-      /** The least each width may be. */
+      kind: "list";
+      /** The least each number may be. */
       min: number | null;
-      /** The most each width may be. */
+      /** The most each number may be. */
       max: number | null;
-      /** The most widths the run holds. */
+      /** The most numbers the list holds. */
       most: number;
     } & { values?: never });
 
@@ -2701,13 +2707,17 @@ export type RenderShadowSettings = {
   bias: number | null;
   /** How far in from a cascade's edge, as a share of its width, the next cascade is mixed in. */
   blend: number | null;
-  /** Whether cascade `n` is drawn at most every `2^n` frames, the far ones sharing frames the near one does not. */
+  /**
+   * Whether cascade `n` is drawn at most every `2^n` frames, the far ones sharing frames the near one does not, and
+   * the farther cascades' sway sweeps drawn on frames of their own, in larger runs, rather than every frame.
+   */
   isStaggered: boolean;
   /**
-   * Times a second the cascades redraw their swaying trees at most: 60 by default, fewer to redraw them less, their
-   * shadows then stepping between the sway's poses.
+   * Times a second each cascade redraws its swaying trees at most, nearest first, one past the list taking the last:
+   * fewer to redraw them less, their shadows then stepping between the sway's poses. A redraw is spread over the
+   * frames of its interval, a run of rows on each of the cascade's turns.
    */
-  swayRate: number | null;
+  swayRates: Array<number | null>;
   /**
    * How many of the nearest cascades redraw their trees as they sway: all four by default, fewer to keep the farther
    * ones' trees as they were last drawn, as engines stop animating distant foliage's shadows.

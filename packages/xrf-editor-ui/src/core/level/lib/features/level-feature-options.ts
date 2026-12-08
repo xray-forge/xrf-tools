@@ -41,7 +41,7 @@ import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-
 /** The shadow settings a level view may set for itself. */
 export type TLevelShadowOptions = Pick<
   TRenderShadowSettings,
-  "bias" | "blend" | "cascades" | "contact" | "filter" | "resolution" | "swayCascades" | "swayRate"
+  "bias" | "blend" | "cascades" | "contact" | "filter" | "resolution" | "swayCascades" | "swayRates"
 >;
 
 /** The ambient occlusion settings a level view may set for itself. */
@@ -236,7 +236,7 @@ const LEVEL_GROUP_KEYS: {
     filter: true,
     resolution: true,
     swayCascades: true,
-    swayRate: true,
+    swayRates: true,
   },
   water: {
     distortion: true,

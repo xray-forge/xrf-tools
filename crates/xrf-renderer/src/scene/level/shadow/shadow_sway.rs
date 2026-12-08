@@ -55,6 +55,31 @@ impl<'a> ShadowSway<'a> {
         .is_none_or(|waited| waited >= interval * (1.0 - SWAY_SLACK))
   }
 
+  /// The slices of a sweep started at `started` due by now, of `slices` swept once each `interval` seconds: the first
+  /// at its start, the rest as the time since reaches their share of the interval; all where it started ahead of the
+  /// clock, so a sweep from an earlier time finishes.
+  pub(crate) fn get_swept(&self, started: LevelTime, interval: f32, slices: u32) -> u32 {
+    let Some(waited) = self.get_waited(started) else {
+      return slices;
+    };
+    let due: f32 = (waited / interval.max(f32::EPSILON) * slices as f32).ceil();
+
+    due.clamp(1.0, slices as f32) as u32
+  }
+
+  /// When a sweep following one started at `last` starts, sweeps `interval` seconds apart: on their cadence, an
+  /// interval after `last`, where that is now or less than an interval ago, so a sweep that waited for its cascade's
+  /// turn loses none of its rate; else now.
+  pub(crate) fn get_sweep_start(&self, last: LevelTime, interval: f32) -> LevelTime {
+    let due: LevelTime = last.get_after(interval);
+
+    if due <= self.time && self.time.get_since(due) < interval {
+      due
+    } else {
+      self.time
+    }
+  }
+
   /// Seconds since `drawn_at`; none where it lies ahead of the clock, as after a sequence from an earlier time, which
   /// makes such a map due.
   fn get_waited(&self, drawn_at: LevelTime) -> Option<f32> {

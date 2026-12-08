@@ -6,7 +6,9 @@ use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
-use crate::feature::lighting::shadows::level_shadows::{LandedCasters, LevelShadows, STATIC_LAYERS};
+use crate::feature::lighting::shadows::level_shadows::{
+  BANDS, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
+};
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::frame::frame_encoder::FrameEncoder;
@@ -155,8 +157,8 @@ impl LevelShadows {
           .view
           .write(encoder, &CameraUniform::new(&fit.view, whole, Vec4::ZERO)),
         // A band's cut sees its rows alone, so the dynamic casters drawn over the whole map take a view of their own.
-        CascadeDraw::Banded(band) => {
-          let [x, y, width, height] = Self::get_band_region(band, resolution);
+        CascadeDraw::Banded(first, last) => {
+          let [x, y, width, height] = Self::get_slices_region((first, last), SWEEP_SLICES, resolution);
 
           ready(
             &mut cascade.cut,
@@ -207,7 +209,7 @@ impl LevelShadows {
         continue;
       }
 
-      let [x, y, width, height] = Self::get_band_region(prefetch.bands, resolution);
+      let [x, y, width, height] = Self::get_slices_region((prefetch.bands, prefetch.bands + 1), BANDS, resolution);
 
       ready(
         cut,

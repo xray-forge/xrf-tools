@@ -141,7 +141,7 @@ export function toNativeViewOptions(
       parallax: switches.isParallaxed
         ? features.parallax
         : { ...features.parallax, isSteep: false, mode: ERenderParallaxMode.STEEP },
-      shadows: { ...shadows, cascades: [...shadows.cascades] },
+      shadows: { ...shadows, cascades: [...shadows.cascades], swayRates: [...shadows.swayRates] },
       sunShafts: { ...switches.sunShafts },
       terrain: features.terrain,
       tonemap: features.tonemap,

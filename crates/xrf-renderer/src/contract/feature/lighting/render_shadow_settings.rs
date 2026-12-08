@@ -26,7 +26,7 @@ pub(crate) const RENDER_MAX_SHADOW_CASCADE_WIDTH: f32 = 10_000.0;
 pub struct RenderShadowSettings {
   pub is_enabled: bool,
   /// Each cascade's width in metres, nearest first; as many cascades as widths, at most four.
-  #[setting(widths, min = 1, max = 2000, most = RENDER_MAX_SHADOW_CASCADES)]
+  #[setting(list,min = 1, max = 2000, most = RENDER_MAX_SHADOW_CASCADES)]
   pub cascades: Vec<f32>,
   /// Texels each cascade's map is across.
   #[setting(min = 256, max = 8192, recommended = [1024, 4096])]
@@ -41,12 +41,14 @@ pub struct RenderShadowSettings {
   // Kept short of the map's middle, where every point would blend.
   #[setting(min = 0, max = 0.4)]
   pub blend: f32,
-  /// Whether cascade `n` is drawn at most every `2^n` frames, the far ones sharing frames the near one does not.
+  /// Whether cascade `n` is drawn at most every `2^n` frames, the far ones sharing frames the near one does not, and
+  /// the farther cascades' sway sweeps drawn on frames of their own, in larger runs, rather than every frame.
   pub is_staggered: bool,
-  /// Times a second the cascades redraw their swaying trees at most: 60 by default, fewer to redraw them less, their
-  /// shadows then stepping between the sway's poses.
-  #[setting(min = 15, max = 60, integer)]
-  pub sway_rate: f32,
+  /// Times a second each cascade redraws its swaying trees at most, nearest first, one past the list taking the last:
+  /// fewer to redraw them less, their shadows then stepping between the sway's poses. A redraw is spread over the
+  /// frames of its interval, a run of rows on each of the cascade's turns.
+  #[setting(list,min = 15, max = 60, most = RENDER_MAX_SHADOW_CASCADES)]
+  pub sway_rates: Vec<f32>,
   /// How many of the nearest cascades redraw their trees as they sway: all four by default, fewer to keep the farther
   /// ones' trees as they were last drawn, as engines stop animating distant foliage's shadows.
   #[setting(min = 0, max = RENDER_MAX_SHADOW_CASCADES)]
@@ -68,7 +70,7 @@ impl Default for RenderShadowSettings {
       bias: 1.5,
       blend: 0.25,
       is_staggered: true,
-      sway_rate: Self::SWAY_RATE,
+      sway_rates: vec![30.0, 30.0, 15.0, 15.0],
       sway_cascades: RENDER_MAX_SHADOW_CASCADES as u32,
       contact: RenderContactShadowSettings::default(),
     }
@@ -76,17 +78,23 @@ impl Default for RenderShadowSettings {
 }
 
 impl RenderShadowSettings {
-  /// Times a second the cascades redraw their swaying trees at most, by default.
-  pub const SWAY_RATE: f32 = 60.0;
+  /// Times a second a cascade redraws its swaying trees at most, whatever a setting asks.
+  pub const SWAY_RATE_MOST: f32 = 60.0;
 
   /// Whether cascade `index` redraws its trees as they sway.
   pub fn is_swaying(&self, index: usize) -> bool {
     index < self.sway_cascades as usize
   }
 
-  /// Seconds between the cascades' redraws for the sway alone.
-  pub fn get_sway_interval(&self) -> f32 {
-    1.0 / self.sway_rate.clamp(1.0, Self::SWAY_RATE)
+  /// Seconds between cascade `index`'s redraws for the sway alone: its rate's, or the last rate's past the list, at
+  /// most `SWAY_RATE_MOST` a second; that many for none or one not a number.
+  pub fn get_sway_interval(&self, index: usize) -> f32 {
+    let rate: f32 = match self.sway_rates.get(index).or(self.sway_rates.last()) {
+      Some(rate) if !rate.is_nan() => rate.clamp(1.0, Self::SWAY_RATE_MOST),
+      _ => Self::SWAY_RATE_MOST,
+    };
+
+    1.0 / rate
   }
 
   /// Cascades drawn: as many as widths, at most four, and none while shadows are off.

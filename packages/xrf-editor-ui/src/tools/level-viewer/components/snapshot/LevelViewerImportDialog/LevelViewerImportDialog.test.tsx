@@ -28,7 +28,7 @@ const ENTRIES: Array<ILevelViewerSnapshotEntry> = [
     applied: undefined,
     reason: "not a setting the view sets for itself",
   }),
-  entry("settings.shadows.swayRate", ELevelViewerSnapshotStatus.SAME, 60, 60),
+  entry("settings.shadows.swayCascades", ELevelViewerSnapshotStatus.SAME, 2, 2),
   entry("options.isGrassy", ELevelViewerSnapshotStatus.SAME, true, true),
 ];
 
@@ -100,11 +100,11 @@ describe("LevelViewerImportDialog", () => {
     const view: RenderResult = renderDialog();
     const unchanged: HTMLElement = view.getByText("Unchanged").closest("[data-testid=detail-section]") as HTMLElement;
 
-    expect(within(unchanged).queryByText("swayRate")).not.toBeInTheDocument();
+    expect(within(unchanged).queryByText("swayCascades")).not.toBeInTheDocument();
 
     await userEvent.click(within(unchanged).getByRole("button", { name: "Show" }));
 
-    expect(within(unchanged).getByText("swayRate")).toBeInTheDocument();
+    expect(within(unchanged).getByText("swayCascades")).toBeInTheDocument();
     expect(within(unchanged).getByText("isGrassy")).toBeInTheDocument();
   });
 

@@ -51,14 +51,24 @@ export function formatShadowSwayCascades(count: number): string {
   return count === 0 ? "None" : formatNumber(count, 0);
 }
 
-/** @returns How many times a second the cascades redraw their swaying trees at most. */
-export function formatShadowSwayRate(rate: number): string {
-  return `${formatNumber(rate, 0)} Hz`;
+/** The near cascades' sway rates offered, in redraws a second; the far two redraw at half the rate. */
+const RENDER_SHADOW_SWAY_RATES: ReadonlyArray<number> = [30, 60];
+
+export const RENDER_SHADOW_SWAY_RATE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<string>> =
+  RENDER_SHADOW_SWAY_RATES.map((rate: number) => ({ label: `${rate} Hz near, ${rate / 2} far`, value: String(rate) }));
+
+/**
+ * @param near - How many times a second the nearest two cascades redraw their swaying trees at most.
+ * @returns The rate of each cascade, nearest first: the near rate for the nearest two, half of it for the far two.
+ */
+export function toShadowSwayRates(near: number): Array<number> {
+  return [near, near, near / 2, near / 2];
 }
 
 /**
  * How each sun shadow setting is set, in the settings and the Sun shadows popover alike. The cascades are offered as a
- * count standing for their widths and the resolution as a few sizes, each a control of its own.
+ * count standing for their widths, the resolution as a few sizes and the sway rates as the near cascades' rate, each a
+ * control of its own.
  */
 export const RENDER_SHADOW_SETTINGS: TRenderSettings<TRenderShadowSettings> = {
   bias: {
@@ -114,11 +124,9 @@ export const RENDER_SHADOW_SETTINGS: TRenderSettings<TRenderShadowSettings> = {
     label: "Swaying cascades",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.swayCascades, 1),
   },
-  swayRate: {
-    control: ERenderSettingControl.SLIDER,
+  swayRates: {
+    control: ERenderSettingControl.CUSTOM,
     description: "How often a second the cascades redraw swaying trees. Fewer is cheaper; their shadows step.",
-    format: formatShadowSwayRate,
     label: "Sway updates",
-    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.shadows.swayRate, 5),
   },
 };

@@ -139,7 +139,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
     ...DEFAULT_RENDER_SHADOW_SETTINGS,
     contact: { ...DEFAULT_RENDER_CONTACT_SHADOW_SETTINGS, mode: ERenderContactShadowMode.SCREEN_SPACE },
     swayCascades: 2,
-    swayRate: 30,
+    swayRates: [30, 30, 15, 15],
   },
   // The terrain's details hex tiled, so no repeat of the ground lines up with the next.
   terrain: { ...DEFAULT_RENDER_TERRAIN_SETTINGS, tiling: ERenderTerrainTiling.HEX_TILING },
@@ -192,7 +192,8 @@ const ENHANCED_PRESET: IRenderFeatureSettings = {
     filter: RENDER_MAX_SHADOW_FILTER,
     resolution: 4096,
     swayCascades: DEFAULT_RENDER_SHADOW_SETTINGS.swayCascades,
-    swayRate: DEFAULT_RENDER_SHADOW_SETTINGS.swayRate,
+    // Every cascade swaying, the near two sixty times a second and the far two thirty, as the game's Ultra sways them.
+    swayRates: [60, 60, 30, 30],
   },
   volumetric: { ...BASE_PRESET.volumetric, distance: 200 },
 };
