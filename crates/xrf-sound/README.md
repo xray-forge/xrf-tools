@@ -155,8 +155,8 @@ tests compare against it frame for frame.
 
 ## Sound environments
 
-`SoundEnvironmentFile` reads `senvironment.xr` with `read_from_path`, `read_from_file`, `read_from_bytes` or
-`read_from_chunk`, taking the byte order as a type parameter.
+`SoundEnvironmentFile` reads `senvironment.xr` with `read_from_path`, `read_from_file` or `read_from_bytes`, or with
+`read_from_chunk` over any chunk data source.
 
 - The library has no header: it is a flat run of chunks numbered from zero, one `SoundEnvironment` preset each.
 - `write` writes them the same way, so a library read and written back is byte for byte the original.
