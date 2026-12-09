@@ -34,54 +34,49 @@ impl SpawnCrossTable {
       )));
     }
 
-    // Marked: no graph point reaches the node (`fill_marks`), or it waits in the next fringe.
-    let mut marks: Vec<bool> = Self::find_unreached(map, nodes);
+    // One flood from every graph point at once, a layer a step, gives what xrAI's flood from each point in turn gives:
+    // a node takes the point fewest links away, the lowest-numbered of those as near, since a later point takes a node
+    // only where strictly nearer. Nodes no point reaches keep vertex 0 and no distance, as `fill_marks` leaves them.
     let mut owners: Vec<u16> = vec![0; count];
     let mut owner_distances: Vec<u32> = vec![u32::MAX; count];
-    let mut distances: Vec<u32> = vec![u32::MAX; count];
-    let mut visited: Vec<u32> = Vec::new();
     let (mut fringe, mut next_fringe): (Vec<u32>, Vec<u32>) = (Vec::new(), Vec::new());
 
     for (vertex, start) in nodes.iter().enumerate() {
-      for node in visited.drain(..) {
-        distances[node as usize] = u32::MAX;
+      if owner_distances[*start as usize] == u32::MAX {
+        owners[*start as usize] = vertex as u16;
+        owner_distances[*start as usize] = 0;
+        fringe.push(*start);
       }
+    }
 
-      // `recursive_update` forgets the owner's distance at the point's own node first, so the point always takes it.
-      owner_distances[*start as usize] = u32::MAX;
-      fringe.push(*start);
+    let mut distance: u32 = 0;
 
-      let mut distance: u32 = 0;
+    while !fringe.is_empty() {
+      for node in &fringe {
+        let owner: u16 = owners[*node as usize];
 
-      while !fringe.is_empty() {
-        for node in &fringe {
-          let index: usize = *node as usize;
+        for next in map.get_neighbours(*node) {
+          let next_index: usize = next as usize;
 
-          owners[index] = vertex as u16;
-          owner_distances[index] = distance;
-          distances[index] = distance;
-          visited.push(*node);
-
-          for next in map.get_neighbours(*node) {
-            let next_index: usize = next as usize;
-
-            if marks[next_index] || distances[next_index] <= distance || owner_distances[next_index] <= distance + 1 {
-              continue;
-            }
-
+          if owner_distances[next_index] == u32::MAX {
+            owners[next_index] = owner;
+            owner_distances[next_index] = distance + 1;
             next_fringe.push(next);
-            marks[next_index] = true;
+          } else if owner_distances[next_index] == distance + 1 && owners[next_index] > owner {
+            owners[next_index] = owner;
           }
         }
-
-        for node in &fringe {
-          marks[*node as usize] = false;
-        }
-
-        fringe.clear();
-        std::mem::swap(&mut fringe, &mut next_fringe);
-        distance += 1;
       }
+
+      fringe.clear();
+      std::mem::swap(&mut fringe, &mut next_fringe);
+      distance += 1;
+    }
+
+    // `recursive_update` forgets the owner at a point's own node, so of points sharing a node the last keeps it, though
+    // its neighbours stay the first's.
+    for (vertex, start) in nodes.iter().enumerate() {
+      owners[*start as usize] = vertex as u16;
     }
 
     let cell_size: f32 = map.get_header().size;
@@ -96,22 +91,5 @@ impl SpawnCrossTable {
         })
         .collect(),
     )
-  }
-
-  /// Every node no graph point's node reaches over links (`fill_marks`).
-  fn find_unreached(map: &SpawnAiMap, nodes: &[u32]) -> Vec<bool> {
-    let mut unreached: Vec<bool> = vec![true; map.get_node_count()];
-    let mut stack: Vec<u32> = nodes.to_vec();
-
-    while let Some(node) = stack.pop() {
-      if !unreached[node as usize] {
-        continue;
-      }
-
-      unreached[node as usize] = false;
-      stack.extend(map.get_neighbours(node).filter(|next| unreached[*next as usize]));
-    }
-
-    unreached
   }
 }
