@@ -39,7 +39,9 @@ impl XrayAssetIndex {
     for (index, relative_path) in directory.assets().enumerate() {
       let logical_path = normalize_host_relative(relative_path)?;
 
-      if ignored.iter().any(|prefix| is_component_prefix(&logical_path, prefix)) {
+      if !Self::is_registered_loose(&logical_path)
+        || ignored.iter().any(|prefix| is_component_prefix(&logical_path, prefix))
+      {
         continue;
       }
 
@@ -63,6 +65,28 @@ impl XrayAssetIndex {
       collisions,
       ignored,
     })
+  }
+
+  /// Suffixes `ignore_name` drops a loose file or directory by, matched against its lowercased path.
+  const ENGINE_IGNORED_SUFFIXES: [&'static str; 4] = [".sln", ".pdb", ".ipdb", ".iobj"];
+
+  /// Whether the engine registers a normalized path as a loose file, as `CLocatorAPI::ProcessOne` decides it: not
+  /// under or at a name `ignore_name` drops, and not a volume, which it opens as an archive when the extension `strext`
+  /// finds after the path's last dot starts with `.db` or `.xdb`.
+  ///
+  /// `ignore_name` also lists `Thumbs.db` and `.VC.db`, but compares them with the lowercased path, so they never match;
+  /// both are volumes by extension anyway.
+  fn is_registered_loose(logical_path: &str) -> bool {
+    let is_ignored: bool = logical_path.split('\\').any(|part| {
+      Self::ENGINE_IGNORED_SUFFIXES
+        .iter()
+        .any(|suffix| part.ends_with(suffix))
+    });
+    let is_volume: bool = logical_path
+      .rsplit_once('.')
+      .is_some_and(|(_, extension)| extension.starts_with("db") || extension.starts_with("xdb"));
+
+    !is_ignored && !is_volume
   }
 
   /// The ignored prefix a normalized path lies under, if it lies under one.
@@ -93,7 +117,10 @@ impl XrayAssetIndex {
     for path in created {
       let logical_path: String = normalize(path)?.into_owned();
 
-      if next.assets.contains_key(&logical_path) || next.find_ignored_prefix(&logical_path).is_some() {
+      if !Self::is_registered_loose(&logical_path)
+        || next.assets.contains_key(&logical_path)
+        || next.find_ignored_prefix(&logical_path).is_some()
+      {
         continue;
       }
 
@@ -204,6 +231,50 @@ mod tests {
       &[],
     )
     .expect("the paths index")
+  }
+
+  #[test]
+  fn leaves_out_what_the_engine_never_registers_as_a_loose_file() {
+    // `CLocatorAPI::ProcessOne` opens a `.db*` or `.xdb*` file as an archive and `ignore_name` drops the build
+    // leftovers, so none of these is a file the game reads.
+    let index: XrayAssetIndex = XrayAssetIndex::new(
+      DirectoryAssetIndex::of(
+        "gamedata",
+        &[
+          "configs/system.ltx",
+          "patch.db0",
+          "mods/extra.XDB1",
+          "bin/xrgame.pdb",
+          "bin/xrgame.ipdb",
+          "bin/xrgame.iobj",
+          "engine.sln",
+          "tools.pdb/readme.txt",
+        ],
+      ),
+      &[],
+    )
+    .expect("the paths index");
+
+    assert!(index.find("configs\\system.ltx").expect("valid path").is_some());
+
+    for path in [
+      "patch.db0",
+      "mods\\extra.xdb1",
+      "bin\\xrgame.pdb",
+      "bin\\xrgame.ipdb",
+      "bin\\xrgame.iobj",
+      "engine.sln",
+      "tools.pdb\\readme.txt",
+    ] {
+      assert!(index.find(path).expect("valid path").is_none(), "'{path}'");
+    }
+
+    let changed: XrayAssetIndex = index
+      .with_changes(&["textures\\new.db2", "configs\\new.ltx"], &[])
+      .expect("the index takes the changes");
+
+    assert!(changed.find("textures\\new.db2").expect("valid path").is_none());
+    assert!(changed.find("configs\\new.ltx").expect("valid path").is_some());
   }
 
   #[test]
