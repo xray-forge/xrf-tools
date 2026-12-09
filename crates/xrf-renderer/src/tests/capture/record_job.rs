@@ -54,8 +54,8 @@ fn present(context: &GpuContext) -> Presented {
   Presented { texture, pixels }
 }
 
-// Draws a frame as the render thread does, waiting on the GPU as a later frame would find it done.
-fn draw(job: &mut RecordJob, context: &GpuContext, presented: &Presented, now: Instant) -> bool {
+// Draws a frame as the render thread does, its copy left on its way back.
+fn submit(job: &mut RecordJob, context: &GpuContext, presented: &Presented, now: Instant) -> bool {
   let shot: Option<RecordShot> = job.take_shot(&context.device, now);
   let is_shot: bool = shot.is_some();
 
@@ -68,11 +68,22 @@ fn draw(job: &mut RecordJob, context: &GpuContext, presented: &Presented, now: I
     job.present(now + Duration::from_millis(1));
   }
 
+  is_shot
+}
+
+// Waits on the GPU, as a later frame would find it done, and looks for what came back.
+fn settle(job: &mut RecordJob, context: &GpuContext) {
   context
     .device
     .poll(wgpu::PollType::wait_indefinitely())
     .expect("the GPU to finish");
   job.poll();
+}
+
+fn draw(job: &mut RecordJob, context: &GpuContext, presented: &Presented, now: Instant) -> bool {
+  let is_shot: bool = submit(job, context, presented, now);
+
+  settle(job, context);
 
   is_shot
 }
@@ -162,6 +173,40 @@ fn drops_a_frame_rather_than_waits_while_the_recorder_holds_every_buffer() {
   job.poll();
 
   assert!(draw(&mut job, &context, &presented, at(7)));
+}
+
+// The first buffer is read and taken again while the second is on its way, so it holds the later of the two frames.
+#[test]
+fn sends_frames_back_at_once_in_the_order_they_were_drawn() {
+  let Some(context) = create_test_context("to record frames") else {
+    return;
+  };
+  let presented: Presented = present(&context);
+  let (events, received) = channel();
+  let mut job: RecordJob = RecordJob::new(SIZE, events);
+  let start: Instant = Instant::now();
+  let at = |sixtieth: u32| start + RecordFrame::INTERVAL * sixtieth;
+
+  assert!(draw(&mut job, &context, &presented, at(0)));
+  assert!(submit(&mut job, &context, &presented, at(1)));
+
+  for frame in take_frames(&received) {
+    frame.read().expect("the frame to be read");
+  }
+
+  job.poll();
+
+  assert!(submit(&mut job, &context, &presented, at(2)));
+
+  settle(&mut job, &context);
+
+  assert_eq!(
+    take_frames(&received)
+      .iter()
+      .map(|frame| frame.index)
+      .collect::<Vec<u64>>(),
+    [1, 2]
+  );
 }
 
 #[test]

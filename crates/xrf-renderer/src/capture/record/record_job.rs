@@ -123,30 +123,45 @@ impl RecordJob {
     }
   }
 
-  /// Sends the recorder every frame back and presented, and reclaims the buffers it read or dropped.
+  /// Reclaims the buffers the recorder read or dropped, and sends it every frame back and presented in the order they
+  /// were drawn, which is not the buffers' once one is taken again: a frame back before an earlier one waits for it.
   pub(crate) fn poll(&mut self) {
     for slot in 0..self.slots.len() {
-      match self.slots[slot] {
-        RecordSlot::Asked {
-          index,
-          presented: Some(presented),
-        } if self.readbacks[slot].is_back() => {
-          self.slots[slot] = RecordSlot::Sent;
+      if self.slots[slot] == RecordSlot::Sent && self.readbacks[slot].is_free() {
+        self.slots[slot] = RecordSlot::Free;
+      }
+    }
 
-          let frame: RecordFrame = RecordFrame::new(
-            Arc::clone(&self.readbacks[slot]),
-            self.layout,
-            index,
-            presented,
-            self.dropped,
-          );
+    loop {
+      let next: Option<(u64, usize, Option<Instant>)> = self
+        .slots
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, state)| match state {
+          RecordSlot::Asked { index, presented } => Some((*index, slot, *presented)),
+          _ => None,
+        })
+        .min_by_key(|(index, ..)| *index);
+      let Some((index, slot, Some(presented))) = next else {
+        return;
+      };
 
-          if self.events.send(RecordEvent::Frame(frame)).is_err() {
-            self.is_ended = true;
-          }
-        }
-        RecordSlot::Sent if self.readbacks[slot].is_free() => self.slots[slot] = RecordSlot::Free,
-        _ => {}
+      if !self.readbacks[slot].is_back() {
+        return;
+      }
+
+      self.slots[slot] = RecordSlot::Sent;
+
+      let frame: RecordFrame = RecordFrame::new(
+        Arc::clone(&self.readbacks[slot]),
+        self.layout,
+        index,
+        presented,
+        self.dropped,
+      );
+
+      if self.events.send(RecordEvent::Frame(frame)).is_err() {
+        self.is_ended = true;
       }
     }
   }
