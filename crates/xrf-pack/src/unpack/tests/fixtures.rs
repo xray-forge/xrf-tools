@@ -46,7 +46,8 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
   let mut payload: Vec<u8> = Vec::new();
   let mut files: HashMap<Arc<str>, ArchiveFileDescriptor> = HashMap::new();
 
-  for entry in entries {
+  // Rows in the order the case lists them, as a volume's name table lists its entries.
+  for (row, entry) in entries.iter().enumerate() {
     let offset: u32 = payload.len() as u32;
 
     // A compressed entry stores fewer bytes than it yields, which is exactly the case the reader used
@@ -67,7 +68,8 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
       offset,
       stored.len() as u32,
       entry.contents.len() as u32,
-    );
+    )
+    .at_row(row as u32);
 
     files.insert(entry.name.into(), descriptor);
   }

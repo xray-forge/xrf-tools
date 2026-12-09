@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 use std::fmt;
@@ -164,7 +165,6 @@ impl XrayArchiveSource {
   }
 
   /// Folds authored names to engine identities, ranking every copy of one identity and classifying what lost.
-  // todo: Header order is dropped by the reader, so the within-volume rule is an approximation.
   fn index(project: &ArchiveProject, key: &IndexKey<'_>) -> XrayArchiveIndex {
     let mut entries: BTreeMap<String, IndexedEntry> = BTreeMap::new();
     // Losers only, so an uncontested identity - which is nearly all of them - allocates nothing here at all.
@@ -275,7 +275,7 @@ impl XrayArchiveSource {
 
       // Highest precedence first, so each copy is judged against the one directly ahead of it. The winner outranks
       // every one of them by construction, so it leads without being sorted in.
-      behind.sort_by(|first, second| second.get_precedence().cmp(&first.get_precedence()));
+      behind.sort_by_key(|descriptor| Reverse(descriptor.get_precedence()));
 
       for (index, loser) in behind.iter().enumerate() {
         let ahead: &ArchiveFileDescriptor = if index == 0 { winner } else { behind[index - 1] };
@@ -579,13 +579,20 @@ mod tests {
       })
       .collect();
 
-    // By volume, because a set is read in merge order however a case happens to list its entries.
+    // By volume, because a set is read in merge order however a case happens to list its entries. Stable, so a
+    // volume's entries keep the order the case lists them in, which is the order of their rows.
     ordered.sort_by_key(|(index, _, _)| *index);
+
+    let mut rows: Vec<u32> = vec![0; volumes.len()];
 
     for (index, name, size) in ordered {
       let name: Arc<str> = Arc::from(name);
-      let descriptor: ArchiveFileDescriptor =
-        ArchiveFileDescriptor::new(0, Arc::clone(&name), 0, size, size).in_volume(index);
+      let row: &mut u32 = &mut rows[index as usize];
+      let descriptor: ArchiveFileDescriptor = ArchiveFileDescriptor::new(0, Arc::clone(&name), 0, size, size)
+        .in_volume(index)
+        .at_row(*row);
+
+      *row += 1;
 
       if let Some(previous) = table.insert(name, descriptor) {
         displaced.push(previous);
@@ -668,8 +675,8 @@ mod tests {
 
   #[test]
   fn a_copy_is_unreachable_only_behind_one_from_its_own_volume() {
-    // Three copies of one identity: the patch wins, the base copy behind it is an override, and the second base copy
-    // is unreachable - nothing orders it against the first but an authored name the reader no longer has.
+    // Three copies of one identity: the patch wins, the base copy behind it is an override, and the base copy of the
+    // earlier row is unreachable, overwritten inside its own volume before the patch was read.
     let source: XrayArchiveSource = source(
       &[BASE, PATCH],
       &[
@@ -684,19 +691,21 @@ mod tests {
     let shadowed: &[XrayShadowedCopy] = source.list_shadowed();
 
     assert_eq!(shadowed.len(), 1, "the base copy the patch buried");
-    assert_eq!(shadowed[0].size, 10);
+    assert_eq!(
+      shadowed[0].size, 11,
+      "the base volume's later row, which its earlier one lost to"
+    );
 
     let collisions: &[XrayPathCollision] = source.get_collisions();
 
     assert_eq!(collisions.len(), 1, "the pair authored twice inside the base volume");
-    assert_site(&collisions[0].kept, BASE, "textures\\a.dds");
-    assert_site(&collisions[0].unreachable, BASE, "Textures\\A.DDS");
+    assert_site(&collisions[0].kept, BASE, "Textures\\A.DDS");
+    assert_site(&collisions[0].unreachable, BASE, "textures\\a.dds");
   }
 
   #[test]
-  fn the_last_authored_name_wins_inside_one_volume() {
-    // One volume has no precedence to appeal to, so the authored name orders it - standing in for the header order
-    // the engine registers in, which is the same order for anything xrCompress or ArchivePacker wrote.
+  fn the_later_row_wins_inside_one_volume() {
+    // `CLocatorAPI::Register` reads a volume's rows in order and overwrites a path it already holds.
     let source: XrayArchiveSource = source(&[BASE], &[(BASE, "Textures\\A.DDS", 10), (BASE, "textures\\a.dds", 20)]);
 
     assert_eq!(source.get_size("textures\\a.dds"), Some(20));
@@ -706,6 +715,21 @@ mod tests {
     assert_eq!(collisions.len(), 1);
     assert_site(&collisions[0].kept, BASE, "textures\\a.dds");
     assert_site(&collisions[0].unreachable, BASE, "Textures\\A.DDS");
+  }
+
+  #[test]
+  fn the_later_row_wins_inside_one_volume_whatever_the_names_sort_as() {
+    // `CLocatorAPI::Register` folds case and overwrites what it holds, so of two spellings one volume lists, the later
+    // row answers - here the one whose name sorts first.
+    let source: XrayArchiveSource = source(&[BASE], &[(BASE, "textures\\a.dds", 10), (BASE, "Textures\\A.DDS", 20)]);
+
+    assert_eq!(source.get_size("textures\\a.dds"), Some(20));
+
+    let collisions: &[XrayPathCollision] = source.get_collisions();
+
+    assert_eq!(collisions.len(), 1);
+    assert_site(&collisions[0].kept, BASE, "Textures\\A.DDS");
+    assert_site(&collisions[0].unreachable, BASE, "textures\\a.dds");
   }
 
   #[test]

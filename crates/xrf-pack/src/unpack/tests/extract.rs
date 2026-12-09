@@ -326,7 +326,7 @@ fn extract_directory_writes_a_file_the_engine_names_twice_once() {
   assert_eq!(
     fs::read_to_string(out.join("system.ltx")).expect("the file"),
     "[lower]",
-    "`system` sorts after `System`"
+    "the later row wins, as the engine registers it"
   );
 }
 

@@ -28,6 +28,11 @@ pub struct ArchiveFileDescriptor {
   pub size_compressed: u32,
   /// Payload bytes once unpacked.
   pub size_real: u32,
+  /// Position of the entry's row in its volume's name table, which orders two copies of one engine path inside one
+  /// volume as the engine registers them: the later row overwrites the earlier.
+  #[serde(skip)]
+  #[cfg_attr(feature = "typescript-bindings", specta(skip))]
+  pub row: u32,
   /// Which volume holds the payload, as a position in [`crate::ArchiveProject::archives`].
   pub volume: u32,
 }
@@ -43,8 +48,15 @@ impl ArchiveFileDescriptor {
       offset,
       size_compressed,
       size_real,
+      row: 0,
       volume: 0,
     }
+  }
+
+  /// The same entry, read from row `row` of its volume's name table.
+  pub fn at_row(mut self, row: u32) -> Self {
+    self.row = row;
+    self
   }
 
   /// The same entry, attributed to the volume at `volume` of its project.
@@ -67,10 +79,10 @@ impl ArchiveFileDescriptor {
   }
 
   /// What decides between this copy of an engine path and another, the greater winning.
-  pub fn get_precedence(&self) -> ArchivePrecedence<'_> {
+  pub fn get_precedence(&self) -> ArchivePrecedence {
     ArchivePrecedence {
       volume: self.volume,
-      name: &self.name,
+      row: self.row,
     }
   }
 

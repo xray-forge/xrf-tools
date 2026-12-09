@@ -113,13 +113,10 @@ impl ArchiveNameTable {
       let offset: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
       let name: Arc<str> = Arc::from(XrayEncoding::WINDOWS_1251.decode_field_borrowed(name_bytes)?.as_ref());
 
-      entries.push(ArchiveFileDescriptor::new(
-        crc,
-        name,
-        offset,
-        size_compressed,
-        size_real,
-      ));
+      // A table is held in one chunk, whose size is a `u32`, so its row count is one too.
+      let row: u32 = entries.len() as u32;
+
+      entries.push(ArchiveFileDescriptor::new(crc, name, offset, size_compressed, size_real).at_row(row));
     }
 
     Ok(entries)

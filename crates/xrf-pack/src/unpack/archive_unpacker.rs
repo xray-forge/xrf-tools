@@ -184,7 +184,7 @@ impl ArchiveUnpacker {
     // Lowest precedence first: two entries can still land in one host file (a volume without metadata beside one at
     // `$fs_root$\`, which unpack at the same root), and the writer keeps the last, so the copy the engine lets win is
     // the one written rather than whichever the name table happened to yield last.
-    resolved.sort_by(|first, second| first.get_precedence().cmp(&second.get_precedence()));
+    resolved.sort_by_key(|descriptor| descriptor.get_precedence());
 
     resolved
   }
