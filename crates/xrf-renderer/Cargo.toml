@@ -69,6 +69,11 @@ xrf-vfs = { workspace = true }
 name = "capture_assembly"
 harness = false
 
+# Packing a spawned visual's vertices, indices and clusters for the static scene, rigid and skinned.
+[[bench]]
+name = "static_model"
+harness = false
+
 # The GPU's own time for standing the grass's shadow cards, over a level made in code.
 [[bench]]
 name = "grass_cards"
