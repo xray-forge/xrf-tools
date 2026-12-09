@@ -353,6 +353,42 @@ fn keeps_the_voice_of_a_sound_shifted_by_its_motion() {
   assert_eq!(report.emitters[0].restarts, 0);
 }
 
+// A speed that is not a number above zero plays at the sound's own, as a voice's does, so the scene's clock and the
+// voice agree and the voice is never taken for a starved one.
+#[test]
+fn plays_a_speed_not_above_zero_at_the_sounds_own_without_restarting() {
+  for frequency in [0.0, -1.0, f32::NAN] {
+    let (mut session, mut producer) = session();
+
+    for step in 0..40u32 {
+      let time: Duration = Duration::from_millis(u64::from(step) * 50);
+
+      while let Some(spent) = producer.take_spent() {
+        drop(spent);
+      }
+
+      assert!(
+        producer
+          .send(frame(
+            time,
+            AudioEngineProfile::Vanilla,
+            vec![AudioSceneEmitter {
+              frequency,
+              ..emitter(1, "ambient\\tone")
+            }]
+          ))
+          .is_ok()
+      );
+      session.render(RATE as usize / 20);
+    }
+
+    let report: AudioSceneReport = report(&session);
+
+    assert!(report.emitters[0].is_real, "{frequency}");
+    assert_eq!(report.emitters[0].restarts, 0, "{frequency}");
+  }
+}
+
 // OpenXRay's 32 targets go to the loudest; the rest simulate.
 #[test]
 fn realizes_the_loudest_up_to_the_engines_targets() {

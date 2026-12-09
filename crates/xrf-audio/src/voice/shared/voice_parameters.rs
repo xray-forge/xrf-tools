@@ -32,12 +32,16 @@ impl VoiceParameters {
     f32::from_bits(self.rate.load(Ordering::Relaxed))
   }
 
-  /// Sets the playback speed; one that is not a number above zero is the source's own, since zero or less would never
-  /// reach the end.
+  /// Sets the playback speed, as [`Self::sanitize_rate`] takes it.
   pub(crate) fn set_rate(&self, rate: f32) {
-    let rate: f32 = if rate.is_finite() && rate > 0.0 { rate } else { 1.0 };
+    self.rate.store(Self::sanitize_rate(rate).to_bits(), Ordering::Relaxed);
+  }
 
-    self.rate.store(rate.to_bits(), Ordering::Relaxed);
+  /// The speed a voice plays `rate` at: one that is not a number above zero is the source's own, since zero or less
+  /// would never reach the end. A scene reckons its emitters' places by the same rule, so its clock and their voices
+  /// agree.
+  pub(crate) fn sanitize_rate(rate: f32) -> f32 {
+    if rate.is_finite() && rate > 0.0 { rate } else { 1.0 }
   }
 
   pub(crate) fn get_pan(&self) -> [f32; 2] {

@@ -13,6 +13,7 @@ use crate::scene::render::scene::emitter::real_voice::RealVoice;
 use crate::scene::render::scene::scene_assets::SceneAssets;
 use crate::scene::render::scene::tick_time::TickTime;
 use crate::scene::report::audio_scene_finding::AudioSceneFinding;
+use crate::voice::shared::voice_parameters::VoiceParameters;
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 
 /// An emitter as its scene plays it: its sound, how loud it is and where it moves, and the voice it holds.
@@ -145,8 +146,9 @@ impl RenderedEmitter {
       BankedSound::Loading | BankedSound::Refused(_) => return None,
     };
     let emitter: &AudioSceneEmitter = &self.emitter;
-    let played: f64 =
-      now.saturating_sub(emitter.start).as_secs_f64() * f64::from(emitter.frequency) + emitter.offset.as_secs_f64();
+    let played: f64 = now.saturating_sub(emitter.start).as_secs_f64()
+      * f64::from(VoiceParameters::sanitize_rate(emitter.frequency))
+      + emitter.offset.as_secs_f64();
     let frame: u64 = (played * f64::from(sample_rate)) as u64;
 
     if frames == 0 {

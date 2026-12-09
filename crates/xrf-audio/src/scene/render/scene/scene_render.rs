@@ -32,6 +32,7 @@ use crate::scene::report::audio_scene_finding::AudioSceneFinding;
 use crate::scene::report::audio_scene_report::AudioSceneReport;
 use crate::voice::playback::audio_voice_playback::AudioVoicePlayback;
 use crate::voice::playback::audio_voice_state::AudioVoiceState;
+use crate::voice::shared::voice_parameters::VoiceParameters;
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 use crate::voice::voice_source::VoiceSource;
 use crate::voice::voice_spatial::VoiceSpatial;
@@ -362,7 +363,7 @@ impl SceneRender {
     let Some(place) = rendered.locate(now) else {
       return false;
     };
-    let frequency: f32 = rendered.emitter.frequency;
+    let frequency: f32 = VoiceParameters::sanitize_rate(rendered.emitter.frequency);
     let starved: Option<RealVoice> = rendered
       .voice
       .take_if(|voice| Self::is_starved(tick.engine.get_playback(voice.id), voice, &place, tick));
