@@ -22,10 +22,21 @@ xrf-math = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 serde_json = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-math = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
+
+# Reading, writing and indexing a library with the entries of a modded `particles.xr`.
+[[bench]]
+name = "file"
+harness = false
+
+# Stepping a busy effect and a scene of 200 emitters a frame, each at its steady state.
+[[bench]]
+name = "simulation"
+harness = false
 
 [lints]
 workspace = true

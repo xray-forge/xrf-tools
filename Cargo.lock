@@ -10052,6 +10052,7 @@ dependencies = [
 name = "xrf-particles"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "log",
  "serde",
  "serde_json",
@@ -10315,6 +10316,7 @@ dependencies = [
 name = "xrf-spawn"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "log",
  "serde",
  "serde_json",
@@ -10498,6 +10500,7 @@ dependencies = [
 name = "xrf-visual"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "log",
  "serde",
  "specta",

@@ -36,5 +36,20 @@ xrf-testing = { workspace = true }
 name = "cform_reading"
 harness = false
 
+# Reading, writing, packing and verifying an AI map as large as Zaton's.
+[[bench]]
+name = "ai"
+harness = false
+
+# Reading the detail grid as large as the largest shipped one, and its totals.
+[[bench]]
+name = "details"
+harness = false
+
+# Reading, writing and serving render geometry the size of Zaton's, and the surface survey over it.
+[[bench]]
+name = "geom"
+harness = false
+
 [lints]
 workspace = true

@@ -40,4 +40,15 @@ typescript-bindings = [
 workspace = true
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Posing a stalker's skeleton a frame, under a motion keyed as the shipped banks key theirs.
+[[bench]]
+name = "animation"
+harness = false
+
+# Packing a sector the size of marsh's and a detail grid the size of Zaton's.
+[[bench]]
+name = "pack"
+harness = false

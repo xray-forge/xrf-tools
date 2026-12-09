@@ -29,12 +29,18 @@ mocks = []
 typescript-bindings = ["specta", "xrf-math/typescript-bindings"]
 
 [dev-dependencies]
+criterion = { workspace = true }
 serde_json = { workspace = true }
 # A mod's configs, read as the game reads them where a caller picks the patch dialect.
 xrf-dltx = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-math = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
+
+# Reading and writing a spawn set laid out like a 30 MB `all.spawn`, whole and in the parts tools read.
+[[bench]]
+name = "spawn"
+harness = false
 
 [lints]
 workspace = true
