@@ -28,6 +28,7 @@ pub use crate::level::scene::level_decompile_surfaces::LevelDecompileSurfaces;
 pub use crate::level::scene::level_scene_decompile::LevelSceneDecompile;
 pub use crate::level::scene::level_scene_decompiler::LevelSceneDecompiler;
 pub use crate::level::scene::level_scene_library_file::LevelSceneLibraryFile;
+pub use crate::level::scene::level_scene_library_paths::LevelSceneLibraryPaths;
 pub use crate::level::scene::level_scene_object_file::LevelSceneObjectFile;
 pub use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
 pub use crate::level::surfaces::level_surfaces::LevelSurfaces;

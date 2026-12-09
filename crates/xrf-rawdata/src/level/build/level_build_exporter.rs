@@ -56,6 +56,12 @@ impl LevelBuildExporter {
   /// `ebqDraft`, the quality whose shaders the Build swaps for plain ones, which this does not do.
   const DRAFT_QUALITY: u16 = 0;
 
+  /// Corners a portal needs to be a polygon, as the simplified one must keep.
+  const MINIMUM_PORTAL_VERTICES: usize = 3;
+
+  /// What a job reports a build under: its stages, each named as its detail.
+  pub const PROGRESS_STAGES: &'static str = "stages";
+
   /// The build project of `scene` and the files beside it, reading what the scene names from `sources`.
   ///
   /// # Errors
@@ -314,9 +320,6 @@ impl LevelBuildExporter {
     })
   }
 
-  /// Corners a portal needs to be a polygon, as the simplified one must keep.
-  const MINIMUM_PORTAL_VERTICES: usize = 3;
-
   /// A portal between the sectors it names, its polygon simplified ([`LevelBuildPortal`]) only where it has more
   /// corners than a compiled portal holds.
   ///
@@ -362,9 +365,6 @@ impl LevelBuildExporter {
       vertex_count: u32::try_from(vertices.len()).unwrap_or(u32::MAX),
     })
   }
-
-  /// What a job reports a build under: its stages, each named as its detail.
-  pub const PROGRESS_STAGES: &'static str = "stages";
 
   /// Builds `request.source` into the level directory `request.destination`: the level compiler's files where the
   /// request names game materials ([`Self::export`]), then the game files ([`LevelSceneExporter::export`]).

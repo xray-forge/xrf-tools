@@ -94,6 +94,9 @@ impl LevelGeometryConversion {
   const SECTOR_PREFIX: &'static str = "sector";
   const PORTAL_PREFIX: &'static str = "portal";
 
+  /// How far short of its longest edge a needle's two others may add up, relative to it: eight single-precision steps.
+  const NEEDLE_TOLERANCE: f64 = 8.0 * f32::EPSILON as f64;
+
   /// Decompiles a level's geometry, each object placed by a scene object:
   ///
   /// - each sector's static visuals, trees and impostors aside, as one shell named for the sector, with a sector per
@@ -657,9 +660,6 @@ impl LevelGeometryConversion {
 
     edges[0] + edges[1] - edges[2] <= edges[2] * Self::NEEDLE_TOLERANCE
   }
-
-  /// How far short of its longest edge a needle's two others may add up, relative to it: eight single-precision steps.
-  const NEEDLE_TOLERANCE: f64 = 8.0 * f32::EPSILON as f64;
 
   /// Each triangle of `visual` by its indices and its points, an index past its vertices left out.
   fn list_indexed_triangles(visual: &LevelVisualGeometry) -> impl Iterator<Item = ([u16; 3], [Vector3d; 3])> + '_ {

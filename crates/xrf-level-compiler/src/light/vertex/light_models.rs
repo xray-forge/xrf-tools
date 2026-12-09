@@ -17,6 +17,7 @@ use crate::light::point::light_point::LightPoint;
 use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_sources::LightSources;
+use crate::light::vertex::light_line::LightLine;
 use crate::light::vertex::light_model_faces::LightModelFaces;
 use crate::light::vertex::light_models_input::LightModelsInput;
 use crate::light::vertex::light_reference::LightReference;
@@ -370,8 +371,9 @@ impl LightModels {
     for term in 0..5 {
       let values: Vec<f64> = colors.iter().map(|color| f64::from(terms(color)[term])).collect();
 
-      (scale[term], bias[term]) = Self::regress(&sky, &values);
-      (scale[term], bias[term]) = Self::optimize(&model_sun, &values, scale[term], bias[term]);
+      let line: LightLine = Self::optimize(&model_sun, &values, Self::regress(&sky, &values));
+
+      (scale[term], bias[term]) = (line.scale, line.bias);
     }
 
     let color = |[red, green, blue, hemi, sun]: [f32; 5]| LightTreeColor {
@@ -388,7 +390,7 @@ impl LightModels {
   }
 
   /// `vfComputeLinearRegression`: the least-squares line `b = a * scale + bias`, in double precision.
-  pub fn regress(a: &[f64], b: &[f64]) -> (f32, f32) {
+  pub fn regress(a: &[f64], b: &[f64]) -> LightLine {
     let count: f64 = a.len() as f64;
     let sum_a: f64 = a.iter().sum();
     let sum_b: f64 = b.iter().sum();
@@ -406,13 +408,13 @@ impl LightModels {
       ((sum_b - f64::from(scale) * sum_a) / count) as f32
     };
 
-    (scale, bias)
+    LightLine { scale, bias }
   }
 
   /// `simple_optimize`: the line moved a seventh at a time toward the mean of `b` over `a`, while its mean error falls.
-  pub fn optimize(a: &[f64], b: &[f64], start_scale: f32, start_bias: f32) -> (f32, f32) {
+  pub fn optimize(a: &[f64], b: &[f64], start: LightLine) -> LightLine {
     let count: f64 = a.len() as f64;
-    let (mut scale, mut bias): (f64, f64) = (f64::from(start_scale), f64::from(start_bias));
+    let (mut scale, mut bias): (f64, f64) = (f64::from(start.scale), f64::from(start.bias));
     let mut error: f64 = f64::from(f32::MAX);
 
     for _ in 0..128 {
@@ -443,13 +445,22 @@ impl LightModels {
         error = mean_error;
 
         if error < f64::from(xrf_math::EPS) {
-          return (scale as f32, bias as f32);
+          return LightLine {
+            scale: scale as f32,
+            bias: bias as f32,
+          };
         }
       } else {
-        return (old_scale as f32, old_bias as f32);
+        return LightLine {
+          scale: old_scale as f32,
+          bias: old_bias as f32,
+        };
       }
     }
 
-    (scale as f32, bias as f32)
+    LightLine {
+      scale: scale as f32,
+      bias: bias as f32,
+    }
   }
 }

@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
 
+use crate::level::scene::level_scene_library_paths::LevelSceneLibraryPaths;
 use crate::level::scene::level_scene_object_file::LevelSceneObjectFile;
 
 /// One library object a decompiled scene places by reference, copied as its library holds it, with the thumbnail
@@ -18,15 +19,17 @@ impl LevelSceneLibraryFile {
   /// The extension of the thumbnail the Level Editor lists an object by.
   pub const THUMBNAIL_EXTENSION: &'static str = "thm";
 
-  /// Its object's path under `objects_root`, and its thumbnail's.
+  /// Where its object and thumbnail go under `objects_root`.
   ///
   /// # Errors
   ///
   /// As [`LevelSceneObjectFile::get_reference_path`].
-  pub fn get_paths(&self, objects_root: &Path) -> XrfResult<(PathBuf, PathBuf)> {
-    let path: PathBuf = LevelSceneObjectFile::get_reference_path(objects_root, &self.reference)?;
-    let thumbnail: PathBuf = path.with_extension(Self::THUMBNAIL_EXTENSION);
+  pub fn get_paths(&self, objects_root: &Path) -> XrfResult<LevelSceneLibraryPaths> {
+    let object: PathBuf = LevelSceneObjectFile::get_reference_path(objects_root, &self.reference)?;
 
-    Ok((path, thumbnail))
+    Ok(LevelSceneLibraryPaths {
+      thumbnail: object.with_extension(Self::THUMBNAIL_EXTENSION),
+      object,
+    })
   }
 }

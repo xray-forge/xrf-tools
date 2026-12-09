@@ -10,6 +10,7 @@ pub(crate) mod level_scene_decompile;
 pub(crate) mod level_scene_decompiler;
 pub(crate) mod level_scene_draft;
 pub(crate) mod level_scene_library_file;
+pub(crate) mod level_scene_library_paths;
 pub(crate) mod level_scene_listing;
 pub(crate) mod level_scene_object_file;
 pub(crate) mod level_scene_sources;

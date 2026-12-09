@@ -5,6 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{HostDestination, HostLinkPolicy, HostRelativePath, StagedFile, WrittenFiles, format_path};
 
 use crate::level::scene::level_scene_library_file::LevelSceneLibraryFile;
+use crate::level::scene::level_scene_library_paths::LevelSceneLibraryPaths;
 use crate::level::scene::level_scene_object_file::LevelSceneObjectFile;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::level::scene::level_scene_write::LevelSceneWrite;
@@ -95,10 +96,10 @@ impl LevelSceneDecompile {
     }
 
     for file in &self.library {
-      let (path, thumbnail) = file.get_paths(objects_root)?;
+      let paths: LevelSceneLibraryPaths = file.get_paths(objects_root)?;
 
-      written.push((path, Some(file.object.as_slice())));
-      written.push((thumbnail, file.thumbnail.as_deref()));
+      written.push((paths.object, Some(file.object.as_slice())));
+      written.push((paths.thumbnail, file.thumbnail.as_deref()));
     }
 
     let paths: Vec<PathBuf> = written.iter().map(|(path, _)| path.clone()).collect();
@@ -209,7 +210,7 @@ impl LevelSceneDecompile {
       .iter()
       .map(|object| object.get_path(objects_root.get_root()))
       .collect::<XrfResult<_>>()?;
-    let library: Vec<(PathBuf, PathBuf)> = self
+    let library: Vec<LevelSceneLibraryPaths> = self
       .library
       .iter()
       .map(|file| file.get_paths(objects_root.get_root()))
@@ -225,9 +226,9 @@ impl LevelSceneDecompile {
       Self::check_file(&objects_root, path)?;
     }
 
-    for (path, thumbnail) in &library {
-      Self::check_file(&objects_root, path)?;
-      Self::check_file(&objects_root, thumbnail)?;
+    for paths in &library {
+      Self::check_file(&objects_root, &paths.object)?;
+      Self::check_file(&objects_root, &paths.thumbnail)?;
     }
 
     for (_, path) in &textures {
@@ -285,7 +286,14 @@ impl LevelSceneDecompile {
       Self::write_file(&objects_root, path, &object.object.write_to_bytes()?)?;
     }
 
-    for (file, (path, thumbnail)) in self.library.iter().zip(library) {
+    for (
+      file,
+      LevelSceneLibraryPaths {
+        object: path,
+        thumbnail,
+      },
+    ) in self.library.iter().zip(library)
+    {
       if !Self::is_same_file(&path, &file.object) {
         Self::write_file(&objects_root, &path, &file.object)?;
       }

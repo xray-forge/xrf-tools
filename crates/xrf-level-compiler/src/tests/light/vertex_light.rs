@@ -7,6 +7,7 @@ use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::light::point::light_color::LightColor;
 use crate::light::source::light_source::LightSource;
 use crate::light::vertex::light_hemisphere::LightHemisphere;
+use crate::light::vertex::light_line::LightLine;
 use crate::light::vertex::light_models::LightModels;
 use crate::shadow::shadow_materials::ShadowMaterials;
 
@@ -100,10 +101,23 @@ fn a_trees_fit_is_the_least_squares_line_then_its_bias_moves_toward_the_mean() {
   let sky_terms: Vec<f64> = vec![0.0, 0.25, 0.5, 1.0];
   let placement: Vec<f64> = sky_terms.iter().map(|sky| 0.5 * sky + 0.125).collect();
 
-  assert_eq!(LightModels::regress(&sky_terms, &placement), (0.5, 0.125));
+  assert_eq!(
+    LightModels::regress(&sky_terms, &placement),
+    LightLine {
+      scale: 0.5,
+      bias: 0.125
+    }
+  );
 
   // On the model's sun, all 0: the scale stays, the bias steps a seventh toward the mean while the error falls.
-  let (scale, bias) = LightModels::optimize(&[0.0; 4], &placement, 0.5, 0.125);
+  let LightLine { scale, bias } = LightModels::optimize(
+    &[0.0; 4],
+    &placement,
+    LightLine {
+      scale: 0.5,
+      bias: 0.125,
+    },
+  );
   let mean: f64 = placement.iter().sum::<f64>() / 4.0;
 
   assert_eq!(scale, 0.5);

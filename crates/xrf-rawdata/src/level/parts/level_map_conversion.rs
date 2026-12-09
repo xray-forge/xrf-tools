@@ -34,6 +34,9 @@ impl LevelMapConversion {
   /// How tall the level-bound shape stands, which `level.ltx` does not keep.
   const BOUND_HEIGHT: f32 = 1.0;
 
+  /// How many single-precision steps either way [`Self::fit_span`] tries.
+  const FIT_STEPS: usize = 16;
+
   /// The settings `level.ltx` holds, as the Build writes them or a later save leaves them, in Windows-1251.
   ///
   /// `;` and blank lines are skipped, and a line is read up to a zero byte, which ends the build options' text.
@@ -152,9 +155,6 @@ impl LevelMapConversion {
       .find(|(centre, width)| -0.5 * width + centre == min && 0.5 * width + centre == max)
       .unwrap_or((centre, width))
   }
-
-  /// How many single-precision steps either way [`Self::fit_span`] tries.
-  const FIT_STEPS: usize = 16;
 
   /// `level.ltx` of a scene of `options`, its map over `bounds`' x and z, and `sectors` in the scene's order, in
   /// Windows-1251.

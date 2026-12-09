@@ -44,6 +44,26 @@ impl LightDraft {
   /// Where every lightmapped vertex samples it, its middle.
   pub(crate) const LIGHTMAP_COORDINATE: Vector2d = Vector2d::new(0.5, 0.5);
 
+  /// A tree's hemisphere term, as shipped trees carry it in effect.
+  pub(crate) const TREE_HEMISPHERE: f32 = 0.67;
+
+  /// A tree's sun term, likewise.
+  pub(crate) const TREE_SUN: f32 = 0.38;
+
+  /// A tree placement's scale, `c_scale`: none of a vertex's own light kept.
+  pub(crate) const TREE_SCALE: LightTreeColor = LightTreeColor {
+    rgb: Vec3::ZERO,
+    hemi: 0.0,
+    sun: 0.0,
+  };
+
+  /// A tree placement's bias, `c_bias`: no static light, and the tree's hemisphere and sun.
+  pub(crate) const TREE_BIAS: LightTreeColor = LightTreeColor {
+    rgb: Vec3::ZERO,
+    hemi: Self::TREE_HEMISPHERE,
+    sun: Self::TREE_SUN,
+  };
+
   /// The one neutral lightmap pair, [`Self::LIGHTMAP_SIDE`] texels a side: `_1` no static light and the sun in alpha,
   /// `_2` the sun in every colour and the hemisphere in alpha.
   pub(crate) fn get_lightmaps() -> LightmapImages {
@@ -78,24 +98,4 @@ impl LightDraft {
       lightmap,
     }
   }
-
-  /// A tree's hemisphere term, as shipped trees carry it in effect.
-  pub(crate) const TREE_HEMISPHERE: f32 = 0.67;
-
-  /// A tree's sun term, likewise.
-  pub(crate) const TREE_SUN: f32 = 0.38;
-
-  /// A tree placement's scale, `c_scale`: none of a vertex's own light kept.
-  pub(crate) const TREE_SCALE: LightTreeColor = LightTreeColor {
-    rgb: Vec3::ZERO,
-    hemi: 0.0,
-    sun: 0.0,
-  };
-
-  /// A tree placement's bias, `c_bias`: no static light, and the tree's hemisphere and sun.
-  pub(crate) const TREE_BIAS: LightTreeColor = LightTreeColor {
-    rgb: Vec3::ZERO,
-    hemi: Self::TREE_HEMISPHERE,
-    sun: Self::TREE_SUN,
-  };
 }

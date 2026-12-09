@@ -202,7 +202,7 @@ impl ShadowMaterials {
 
   /// Each ray model face's part, an alpha face's index among [`Self::get_alpha_faces`].
   #[cfg(feature = "gpu")]
-  pub fn get_faces(&self) -> &[ShadowFace] {
+  pub(crate) fn get_faces(&self) -> &[ShadowFace] {
     &self.faces
   }
 

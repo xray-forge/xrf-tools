@@ -17,6 +17,9 @@ pub(crate) struct LevelBuildSectors {
 }
 
 impl LevelBuildSectors {
+  /// `svector<u16, 16>`'s capacity.
+  const LIGHT_SECTORS: usize = 16;
+
   /// The sectors of `sectors`, `place` giving each item's placed mesh box, or `None` to add nothing to the volume.
   pub(crate) fn new(sectors: &[EditableSectorObject], place: impl Fn(&str, &str) -> Option<Aabb>) -> Self {
     let mut numbers: HashMap<String, u16> = HashMap::with_capacity(sectors.len());
@@ -106,9 +109,6 @@ impl LevelBuildSectors {
 
     inside.chain(outside).take(Self::LIGHT_SECTORS).collect()
   }
-
-  /// `svector<u16, 16>`'s capacity.
-  const LIGHT_SECTORS: usize = 16;
 
   /// `CSector::Intersect(center, radius)`.
   fn intersect(&self, number: u16, center: &Vector3d, radius: f32) -> LevelBuildVisibility {

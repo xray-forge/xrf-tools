@@ -34,6 +34,40 @@ impl LevelInstanceTriangles {
   const RATIO_STEP: f64 = 0.01;
   pub(crate) const RATIO_EDGE: f64 = 8.0 * Self::TOLERANCE;
 
+  /// Every cell offset to a neighbour and the cell itself.
+  const NEIGHBOURS: [[i64; 3]; 27] = {
+    let mut offsets: [[i64; 3]; 27] = [[0; 3]; 27];
+    let mut next: usize = 0;
+    let mut x: i64 = -1;
+
+    while x <= 1 {
+      let mut y: i64 = -1;
+
+      while y <= 1 {
+        let mut z: i64 = -1;
+
+        while z <= 1 {
+          offsets[next] = [x, y, z];
+          next += 1;
+          z += 1;
+        }
+
+        y += 1;
+      }
+
+      x += 1;
+    }
+
+    offsets
+  };
+
+  /// How far apart, in texture repeats, two texture coordinates may be and be the same: the level stores them in 16
+  /// bits and a byte.
+  pub(crate) const UV_TOLERANCE: f64 = 0.004;
+
+  /// Every order of a triangle's three corners.
+  pub(crate) const PERMUTATIONS: [[usize; 3]; 6] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+
   /// The index over `visuals`' triangles whose texture `library` numbers.
   pub(crate) fn new(library: &LevelInstanceLibrary, visuals: &[&LevelVisualGeometry]) -> Self {
     let mut index: Self = Self {
@@ -202,33 +236,6 @@ impl LevelInstanceTriangles {
     self.triangles[triangle as usize].is_claimed = true;
   }
 
-  /// Every cell offset to a neighbour and the cell itself.
-  const NEIGHBOURS: [[i64; 3]; 27] = {
-    let mut offsets: [[i64; 3]; 27] = [[0; 3]; 27];
-    let mut next: usize = 0;
-    let mut x: i64 = -1;
-
-    while x <= 1 {
-      let mut y: i64 = -1;
-
-      while y <= 1 {
-        let mut z: i64 = -1;
-
-        while z <= 1 {
-          offsets[next] = [x, y, z];
-          next += 1;
-          z += 1;
-        }
-
-        y += 1;
-      }
-
-      x += 1;
-    }
-
-    offsets
-  };
-
   fn add(&mut self, triangle: LevelInstanceTriangle) {
     let id: u32 = u32::try_from(self.triangles.len()).unwrap_or(u32::MAX);
     let texture: u32 = triangle.texture;
@@ -267,10 +274,6 @@ impl LevelInstanceTriangles {
     self.triangles.push(triangle);
   }
 
-  /// How far apart, in texture repeats, two texture coordinates may be and be the same: the level stores them in 16
-  /// bits and a byte.
-  pub(crate) const UV_TOLERANCE: f64 = 0.004;
-
   /// Whether `level`'s corner `order[i]` stands within the tolerance of `placed`'s corner `i`, for each corner.
   fn is_same_order(level: &[DVec3; 3], placed: &[DVec3; 3], order: &[usize; 3]) -> bool {
     (0..3).all(|corner| level[order[corner]].distance_squared(placed[corner]) <= Self::TOLERANCE * Self::TOLERANCE)
@@ -286,9 +289,6 @@ impl LevelInstanceTriangles {
     (shift - whole).abs().max_element() <= Self::UV_TOLERANCE
       && (1..3).all(|corner| (level[order[corner]] - library[corner] - shift).abs().max_element() <= Self::UV_TOLERANCE)
   }
-
-  /// Every order of a triangle's three corners.
-  pub(crate) const PERMUTATIONS: [[usize; 3]; 6] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
 
   /// The cell of a triangle's two shorter edges over its longest, `edges` shortest first.
   fn get_ratios(edges: &[f64; 3]) -> [i64; 2] {

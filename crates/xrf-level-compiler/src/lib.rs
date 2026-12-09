@@ -55,6 +55,7 @@ pub use crate::light::source::light_roles::LightRoles;
 pub use crate::light::source::light_source::LightSource;
 pub use crate::light::source::light_sources::LightSources;
 pub use crate::light::vertex::light_hemisphere::LightHemisphere;
+pub use crate::light::vertex::light_line::LightLine;
 pub use crate::light::vertex::light_model_faces::LightModelFaces;
 pub use crate::light::vertex::light_models::LightModels;
 pub use crate::light::vertex::light_models_input::LightModelsInput;
