@@ -27,6 +27,8 @@ impl RenderThread {
   /// Sleeps where NVIDIA's driver times this frame to start, and marks its start, while Reflex paces the frames.
   pub(super) fn sleep_reflex(&mut self) {
     if let Some(running) = &mut self.running {
+      xrf_profiler::scope!("reflex sleep");
+
       running.reflex.sleep(self.latency_frame);
     }
   }
