@@ -5,12 +5,12 @@ use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
 use xrf_text::{vector_from_string, vector_to_string};
 
-use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
-use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::inherited::alife_object_monster_abstract::AlifeObjectMonsterAbstract;
 use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
-use crate::data::alife::spawn_layout::SpawnLayout;
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
 /// A human, `CSE_ALifeHumanAbstract`: a trader and a monster, in that order, so unlike the actor's its spawn packet
 /// opens with the trader's fields, ahead of every field the object inherits. The human brain follows them with the
@@ -160,10 +160,10 @@ mod tests {
   use xrf_ltx::Ltx;
   use xrf_math::Vector3d;
 
-  use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::inherited::alife_object_human_abstract::AlifeObjectHumanAbstract;
   use crate::data::alife::inherited::alife_object_monster_abstract::AlifeObjectMonsterAbstract;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   // The mock trader's money, two strings, flags, profile, three ranks and two bytes.
   const TRADER_SIZE: usize = 4 + 1 + 4 + "sim_default_stalker_0".len() + 1 + 12 + 1 + 2;

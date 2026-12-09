@@ -2,7 +2,7 @@ use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::XrfResult;
 use xrf_ltx::{LtxRead, LtxWrite};
 
-use crate::data::alife::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// A server class payload whose spawn fields depend on the object's [`SpawnLayout`], read and written as its
 /// `STATE_Read` and `STATE_Write` do at that layout's versions.

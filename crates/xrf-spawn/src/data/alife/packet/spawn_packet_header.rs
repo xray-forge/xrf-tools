@@ -6,7 +6,7 @@ use xrf_math::Vector3d;
 use xrf_text::UrlBase64;
 
 use crate::constants::NET_ACTION_SPAWN;
-use crate::data::alife::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// What every server entity's spawn packet opens with, `CSE_Abstract::Spawn_Write`, up to the size it patches in once
 /// its class's own fields, the state, are written.
@@ -278,7 +278,7 @@ mod tests {
   use xrf_ltx::{Ltx, LtxImportExport};
   use xrf_math::Vector3d;
 
-  use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
   fn new_header(version: u16) -> SpawnPacketHeader {
     SpawnPacketHeader {

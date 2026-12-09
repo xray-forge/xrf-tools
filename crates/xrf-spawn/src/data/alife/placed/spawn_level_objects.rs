@@ -1,6 +1,6 @@
 use crate::data::alife::alife_object::AlifeObject;
-use crate::data::alife::spawn_level_arrival::SpawnLevelArrival;
-use crate::data::alife::spawn_skipped_object::SpawnSkippedObject;
+use crate::data::alife::placed::spawn_level_arrival::SpawnLevelArrival;
+use crate::data::alife::placed::spawn_skipped_object::SpawnSkippedObject;
 
 /// The objects a spawn places on one level, where it has a player arrive there, and what of the spawn could not be read.
 #[derive(Clone, Debug, PartialEq)]

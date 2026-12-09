@@ -1,5 +1,5 @@
-use crate::data::alife::spawn_placed_object::SpawnPlacedObject;
-use crate::data::alife::spawn_skipped_object::SpawnSkippedObject;
+use crate::data::alife::placed::spawn_placed_object::SpawnPlacedObject;
+use crate::data::alife::placed::spawn_skipped_object::SpawnSkippedObject;
 use crate::data::graph::graph_level::GraphLevel;
 
 /// All objects a spawn places, with their levels and the objects that failed to read. A new game is built from it.

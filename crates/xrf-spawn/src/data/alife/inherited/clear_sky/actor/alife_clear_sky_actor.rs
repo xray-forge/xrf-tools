@@ -5,15 +5,15 @@ use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 #[cfg(any(test, feature = "mocks"))]
 use xrf_math::Vector3d;
 
-use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::inherited::alife_object_actor::AlifeObjectActor;
 use crate::data::alife::inherited::clear_sky::actor::clear_sky_object_collection::ClearSkyObjectCollection;
 use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_crow_killer::ClearSkyCrowKiller;
 use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_minigame::ClearSkyMinigame;
 use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_minigame_game::ClearSkyMinigameGame;
 use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_shooting::ClearSkyShooting;
-use crate::data::alife::spawn_layout::SpawnLayout;
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::generic::script_absent_state::ScriptAbsentState;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 
@@ -226,9 +226,9 @@ mod tests {
   use xrf_ltx::Ltx;
   use xrf_math::Vector3d;
 
-  use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::inherited::clear_sky::actor::alife_clear_sky_actor::AlifeClearSkyActor;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   // The managers' markers nest inside the actor's, which counts every byte after the server class's fields.
   #[test]

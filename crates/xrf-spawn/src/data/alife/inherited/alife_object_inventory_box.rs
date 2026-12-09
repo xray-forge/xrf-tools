@@ -3,9 +3,9 @@ use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
-use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
-use crate::data::alife::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// `CSE_ALifeInventoryBox`. Up to spawn version 124 the packet stores none of its own fields, which then hold the
 /// constructor's: open to taking, not closed, the `inventory_box_use` tip.
@@ -129,11 +129,11 @@ mod tests {
   use xrf_ltx::Ltx;
   use xrf_testing::GeneratedResources;
 
-  use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
   use crate::data::alife::inherited::alife_object_inventory_box::AlifeObjectInventoryBox;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   fn new_inventory_box(can_take: u8, is_closed: u8, tip: &str) -> AlifeObjectInventoryBox {
     AlifeObjectInventoryBox {

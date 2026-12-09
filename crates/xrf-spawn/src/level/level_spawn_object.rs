@@ -140,7 +140,7 @@ mod tests {
   use crate::data::alife::alife_object::AlifeObject;
   use crate::data::alife::alife_object_inherited::AlifeObjectInherited;
   use crate::data::alife::inherited::alife_graph_point::AlifeGraphPoint;
-  use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
   use crate::data::meta::cls_id::ClsId;
   use crate::level::level_spawn_object::LevelSpawnObject;
 

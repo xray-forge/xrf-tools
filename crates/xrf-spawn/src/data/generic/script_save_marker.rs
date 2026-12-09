@@ -78,7 +78,7 @@ mod tests {
   };
   use xrf_error::XrfResult;
 
-  use crate::data::alife::zeroed_update_fields::ZeroedUpdateFields;
+  use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
   use crate::data::generic::script_save_marker::ScriptSaveMarker;
 
   #[test]

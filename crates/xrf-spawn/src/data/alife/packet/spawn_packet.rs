@@ -1,7 +1,7 @@
 use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::XrfResult;
 
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
 /// One entity's spawn packet, `CSE_Abstract::Spawn_Write`: its header, then its class's own fields after the size the
 /// header patches in. `level.spawn` holds these as bytes, and the Level Editor saves one as `[object_N_spawndata]`
@@ -40,8 +40,8 @@ mod tests {
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
-  use crate::data::alife::spawn_packet::SpawnPacket;
-  use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::packet::spawn_packet::SpawnPacket;
+  use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
   use crate::data::generic::shape::Shape;
 
   type Restrictor = SpawnPacket<AlifeObjectSpaceRestrictor>;

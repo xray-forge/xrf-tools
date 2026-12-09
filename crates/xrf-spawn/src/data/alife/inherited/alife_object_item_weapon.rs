@@ -5,10 +5,10 @@ use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 #[cfg(any(test, feature = "mocks"))]
 use xrf_math::Vector3d;
 
-use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::inherited::alife_object_item::AlifeObjectItem;
-use crate::data::alife::spawn_layout::SpawnLayout;
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
 /// A weapon, `CSE_ALifeItemWeapon`. Its update packet repeats the spawn packet's rounds loaded, state, addons and ammo
 /// type, and the engine reads them over the spawn packet's, so those are what the game starts with. Up to spawn
@@ -226,9 +226,9 @@ mod tests {
   use xrf_ltx::Ltx;
   use xrf_math::Vector3d;
 
-  use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::inherited::alife_object_item_weapon::AlifeObjectItemWeapon;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   fn layout(version: u16) -> SpawnLayout {
     SpawnLayout {

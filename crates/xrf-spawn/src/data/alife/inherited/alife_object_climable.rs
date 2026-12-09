@@ -3,9 +3,9 @@ use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
-use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::inherited::alife_object_shape::AlifeObjectShape;
-use crate::data::alife::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// `CSE_ALifeObjectClimable`. Up to spawn version 126 the packet stores no game material, which then holds the
 /// constructor's `materials\fake_ladders`.
@@ -114,11 +114,11 @@ mod tests {
   use xrf_math::{Affine3d, Sphere, Vector3d};
   use xrf_testing::GeneratedResources;
 
-  use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_climable::AlifeObjectClimable;
   use crate::data::alife::inherited::alife_object_shape::AlifeObjectShape;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
   fn new_climable(game_material: &str) -> AlifeObjectClimable {

@@ -3,9 +3,9 @@ use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
-use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::inherited::alife_object_dynamic::AlifeObjectDynamic;
-use crate::data::alife::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::shape::Shape;
 
 /// `CSE_SmartCover`'s own fields. Below spawn version 128 the packet has no `can_fire`, which the engine then sets to
@@ -137,11 +137,11 @@ mod tests {
   use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Sphere, Vector3d};
 
-  use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_dynamic::AlifeObjectDynamic;
   use crate::data::alife::inherited::alife_object_smart_cover::AlifeObjectSmartCover;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
   fn new_smart_cover() -> AlifeObjectSmartCover {

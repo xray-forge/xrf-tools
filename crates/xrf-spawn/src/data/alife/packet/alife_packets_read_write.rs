@@ -4,8 +4,8 @@ use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_error::XrfResult;
 use xrf_ltx::{LtxRead, LtxWrite};
 
-use crate::data::alife::spawn_layout::SpawnLayout;
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
 /// A server class payload whose update packet is not empty, read and written across both of an object's packets as
 /// the object's [`SpawnLayout`] lays them out.
@@ -39,7 +39,7 @@ pub(crate) trait AlifePacketsReadWrite: Sized {
 
   /// Set the update fields as the server entity holds them right after `Spawn_Read`, the state xrAI writes into a game
   /// spawn's update packet: what `STATE_Read` takes from the spawn packet, and the constructor's values. Read first
-  /// from [`crate::data::alife::zeroed_update_fields::ZeroedUpdateFields`], every field the engine leaves
+  /// from [`crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields`], every field the engine leaves
   /// uninitialised stays zero, as a clean rebuild writes it.
   fn set_spawned_update(&mut self, header: &SpawnPacketHeader);
 

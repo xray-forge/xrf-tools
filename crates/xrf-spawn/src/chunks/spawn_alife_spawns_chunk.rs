@@ -211,7 +211,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_item::AlifeObjectItem;
   use crate::data::alife::inherited::alife_object_item_custom_outfit::AlifeObjectItemCustomOutfit;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
-  use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
   use crate::data::meta::cls_id::ClsId;
 
   fn restrictor() -> AlifeObject {

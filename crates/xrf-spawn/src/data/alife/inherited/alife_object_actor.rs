@@ -4,13 +4,13 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
 
-use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
-use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::inherited::alife_object_creature::AlifeObjectCreature;
 use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
 use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
-use crate::data::alife::spawn_layout::SpawnLayout;
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::physics::actor_physics_state::ActorPhysicsState;
 use crate::data::physics::scaled_direction::ScaledDirection;
 
@@ -180,9 +180,9 @@ mod tests {
   use xrf_ltx::Ltx;
   use xrf_math::Vector3d;
 
-  use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::inherited::alife_object_actor::AlifeObjectActor;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::physics::actor_physics_state::ActorPhysicsState;
   use crate::data::physics::raw_float::RawFloat;
 

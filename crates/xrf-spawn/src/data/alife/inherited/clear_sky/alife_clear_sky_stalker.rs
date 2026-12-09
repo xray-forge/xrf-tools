@@ -4,11 +4,11 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
 
-use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::inherited::alife_object_human_stalker::AlifeObjectHumanStalker;
 use crate::data::alife::inherited::clear_sky::clear_sky_job_online::ClearSkyJobOnline;
-use crate::data::alife::spawn_layout::SpawnLayout;
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::generic::script_to_string::ScriptToString;
 
 /// A stalker as Clear Sky's `se_stalker` saves one (`se_stalker.script`): the server class's spawn fields, then,
@@ -137,10 +137,10 @@ mod tests {
   use xrf_ltx::Ltx;
   use xrf_math::Vector3d;
 
-  use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::inherited::clear_sky::alife_clear_sky_stalker::AlifeClearSkyStalker;
   use crate::data::alife::inherited::clear_sky::clear_sky_job_online::ClearSkyJobOnline;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   // A level's stalker: the job byte for `nil`, the loot flag, the squad as `nil` and the forced flag.
   #[test]

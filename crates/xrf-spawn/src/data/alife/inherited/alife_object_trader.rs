@@ -3,10 +3,10 @@ use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::XrfResult;
 use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
 
-use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
 use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
-use crate::data::alife::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -60,12 +60,12 @@ mod tests {
   use xrf_ltx::Ltx;
   use xrf_testing::GeneratedResources;
 
-  use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
   use crate::data::alife::inherited::alife_object_trader::AlifeObjectTrader;
   use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   // Like the version 128 traders of the Call of Chernobyl and Anomaly spawns: rank and reputation have the high bit
   // set.

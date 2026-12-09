@@ -35,7 +35,7 @@ mod tests {
   use crate::data::alife::inherited::alife_level_changer::AlifeLevelChanger;
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
-  use crate::data::alife::spawn_level_arrival::SpawnLevelArrival;
+  use crate::data::alife::placed::spawn_level_arrival::SpawnLevelArrival;
 
   fn new_changer(dest_level_name: &str) -> AlifeLevelChanger {
     AlifeLevelChanger {

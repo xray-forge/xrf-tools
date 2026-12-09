@@ -3,8 +3,8 @@ use std::ops::RangeInclusive;
 
 use xrf_error::{XrfError, XrfResult};
 
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::alife::script_dialect::ScriptDialect;
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
 
 /// Which fields an object's packets carry, from the spawn version and script version its spawn packet header stores.
 ///
@@ -171,8 +171,8 @@ impl From<&SpawnPacketHeader> for SpawnLayout {
 
 #[cfg(test)]
 mod tests {
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::alife::script_dialect::ScriptDialect;
-  use crate::data::alife::spawn_layout::SpawnLayout;
 
   #[test]
   fn supports_clear_sky_and_call_of_pripyat_versions_only() {

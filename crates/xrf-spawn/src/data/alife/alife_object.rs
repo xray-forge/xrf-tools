@@ -10,12 +10,12 @@ use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
 use xrf_math::Vector3d;
 
 use crate::constants::NET_ACTION_UPDATE;
-use crate::data::alife::alife_built_fields::AlifeBuiltFields;
 use crate::data::alife::alife_object_inherited::AlifeObjectInherited;
+use crate::data::alife::packet::alife_built_fields::AlifeBuiltFields;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
 use crate::data::alife::script_dialect::ScriptDialect;
-use crate::data::alife::spawn_layout::SpawnLayout;
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
-use crate::data::alife::zeroed_update_fields::ZeroedUpdateFields;
 use crate::data::meta::alife_class::AlifeClass;
 use crate::data::meta::cls_id::ClsId;
 use crate::data::meta::spawn_section_classes::SpawnSectionClasses;
@@ -292,7 +292,6 @@ mod tests {
   use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::constants::NET_ACTION_UPDATE;
-  use crate::data::alife::alife_built_fields::AlifeBuiltFields;
   use crate::data::alife::alife_object::AlifeObject;
   use crate::data::alife::alife_object_inherited::AlifeObjectInherited;
   use crate::data::alife::inherited::alife_actor::AlifeActor;
@@ -313,8 +312,9 @@ mod tests {
   use crate::data::alife::inherited::alife_object_stationary_mgun::AlifeObjectStationaryMgun;
   use crate::data::alife::inherited::alife_squad::AlifeSquad;
   use crate::data::alife::inherited::alife_stalker::AlifeStalker;
-  use crate::data::alife::spawn_layout::SpawnLayout;
-  use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+  use crate::data::alife::packet::alife_built_fields::AlifeBuiltFields;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
   use crate::data::generic::last_spawn_time::LastSpawnTime;
   use crate::data::meta::alife_class::AlifeClass;
   use crate::data::meta::cls_id::ClsId;

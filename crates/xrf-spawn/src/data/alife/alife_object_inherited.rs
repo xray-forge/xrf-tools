@@ -6,9 +6,6 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
 use xrf_math::Vector3d;
 
-use crate::data::alife::alife_built_fields::{AlifeBuiltDestination, AlifeBuiltFields};
-use crate::data::alife::alife_packets_read_write::AlifePacketsReadWrite;
-use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::inherited::alife_actor::AlifeActor;
 use crate::data::alife::inherited::alife_anomalous_zone::AlifeAnomalousZone;
 use crate::data::alife::inherited::alife_graph_point::AlifeGraphPoint;
@@ -58,8 +55,11 @@ use crate::data::alife::inherited::clear_sky::alife_clear_sky_monster::AlifeClea
 use crate::data::alife::inherited::clear_sky::alife_clear_sky_stalker::AlifeClearSkyStalker;
 use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_sim_faction::AlifeClearSkySimFaction;
 use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_smart_terrain::AlifeClearSkySmartTerrain;
-use crate::data::alife::spawn_layout::SpawnLayout;
-use crate::data::alife::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::alife_built_fields::{AlifeBuiltDestination, AlifeBuiltFields};
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::generic::shape::Shape;
 use crate::data::meta::alife_class::AlifeClass;
 use crate::data::physics::physics_net_state::PhysicsNetState;
@@ -1122,7 +1122,7 @@ mod tests {
   use crate::data::alife::inherited::alife_actor::AlifeActor;
   use crate::data::alife::inherited::alife_monster::AlifeMonster;
   use crate::data::alife::inherited::alife_stalker::AlifeStalker;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::fixtures::GameWrittenPackets;
 
   // An XRF game writes Call of Pripyat's layout.

@@ -3,8 +3,8 @@ use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
-use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
-use crate::data::alife::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// `CSE_ALifeTraderAbstract`, the trading part of a trader, a human and the actor. Up to spawn version 124 the packet
 /// stores neither of its corpse's access fields, which hold the constructor's: open to taking, not closed.
@@ -152,9 +152,9 @@ mod tests {
   use xrf_error::XrfResult;
   use xrf_ltx::Ltx;
 
-  use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
   use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   fn new_trader(dead_body_can_take: u8, dead_body_closed: u8) -> AlifeObjectTraderAbstract {
     AlifeObjectTraderAbstract {

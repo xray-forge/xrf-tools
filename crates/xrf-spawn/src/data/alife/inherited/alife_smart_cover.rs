@@ -3,10 +3,10 @@ use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
-use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::inherited::alife_object_smart_cover::AlifeObjectSmartCover;
 use crate::data::alife::inherited::alife_smart_cover_loophole::AlifeSmartCoverLoophole;
-use crate::data::alife::spawn_layout::SpawnLayout;
+use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// `se_smart_cover`, the script class over the server smart cover. Below script version 9 its packet has no last
 /// description or loopholes, which hold the script constructor's empty values (`se_smart_cover.script`'s `__init`);
@@ -136,13 +136,13 @@ mod tests {
   use xrf_ltx::Ltx;
   use xrf_math::{Sphere, Vector3d};
 
-  use crate::data::alife::alife_state_read_write::AlifeStateReadWrite;
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_dynamic::AlifeObjectDynamic;
   use crate::data::alife::inherited::alife_object_smart_cover::AlifeObjectSmartCover;
   use crate::data::alife::inherited::alife_smart_cover::AlifeSmartCover;
   use crate::data::alife::inherited::alife_smart_cover_loophole::AlifeSmartCoverLoophole;
-  use crate::data::alife::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
   fn new_smart_cover(last_description: &str, loopholes: Vec<AlifeSmartCoverLoophole>) -> AlifeSmartCover {
