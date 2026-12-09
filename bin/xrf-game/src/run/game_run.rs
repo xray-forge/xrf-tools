@@ -27,6 +27,7 @@ use crate::run::game_app::GameApp;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_play::GamePlay;
 use crate::run::game_run_end::GameRunEnd;
+use crate::run::game_startup::GameStartup;
 use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::session::game_load_request::GameLoadRequest;
@@ -115,6 +116,7 @@ impl GameRun {
           screenshots,
         ),
         layers,
+        GameStartup::new(&app.hosted),
       );
       let played: thread::Result<XrfResult<GameRunEnd>> =
         panic::catch_unwind(AssertUnwindSafe(|| play.run(&mut app.platform)));

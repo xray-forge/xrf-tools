@@ -5,6 +5,7 @@
 
 use std::ffi::c_void;
 use std::num::NonZeroIsize;
+use std::ptr::NonNull;
 
 use objc2::rc::Retained;
 use objc2::runtime::NSObjectProtocol;
@@ -87,6 +88,28 @@ impl MacosWindowHost {
       layer: Self::get_handle(Retained::as_ptr(&layer).cast()),
       is_low_latency,
     })
+  }
+
+  /// Returns the `NSWindow` that `view`, an `NSView`, is in, as `attach` takes it: window libraries hand out a
+  /// window's content view rather than the window.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error off the main thread, without reading the view, or for a view in no window.
+  ///
+  /// # Safety
+  ///
+  /// `view` names a live `NSView` of this process.
+  pub(crate) unsafe fn find_window(view: NonNull<c_void>) -> Result<NonZeroIsize, String> {
+    MainThreadMarker::new().ok_or_else(|| "A window's view is read on the main thread only".to_string())?;
+
+    // SAFETY: the caller promised a live view, read on the main thread, which alone destroys it.
+    let view: &NSView = unsafe { view.cast::<NSView>().as_ref() };
+    let window: Retained<NSWindow> = view
+      .window()
+      .ok_or_else(|| "The view is in no window to draw in".to_string())?;
+
+    Ok(Self::get_handle(Retained::as_ptr(&window).cast()))
   }
 
   fn find_view(content: &NSView) -> Option<Retained<NSView>> {

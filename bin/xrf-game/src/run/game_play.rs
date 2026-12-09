@@ -28,7 +28,7 @@ pub(crate) struct GamePlay<'a> {
   /// Layers, topmost first.
   layers: GameLayers<GameLayerContext<'a>>,
   /// First show of the hidden window.
-  startup: GameStartup,
+  startup: GameStartup<'a>,
   /// Last cursor owner.
   cursor: GameCursor,
 }
@@ -42,14 +42,18 @@ impl<'a> GamePlay<'a> {
   /// Poll interval for showing the hidden window, since drawn frames wake nobody and only the first few matter.
   const HIDDEN_WAIT: Duration = Duration::from_millis(4);
 
-  /// Creates play of `layers` over `context` with the window still hidden.
-  pub(crate) fn new(context: GameLayerContext<'a>, layers: GameLayers<GameLayerContext<'a>>) -> Self {
+  /// Creates play of `layers` over `context`, `startup` showing the window still hidden.
+  pub(crate) fn new(
+    context: GameLayerContext<'a>,
+    layers: GameLayers<GameLayerContext<'a>>,
+    startup: GameStartup<'a>,
+  ) -> Self {
     let cursor: GameCursor = GameCursor::of(layers.is_seized(), context.window_input.is_playing());
 
     Self {
       context,
       layers,
-      startup: GameStartup::new(),
+      startup,
       cursor,
     }
   }

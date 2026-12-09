@@ -14,13 +14,13 @@ use xrf_renderer_host::HostedWindow;
 use crate::directories::game_directories::GameDirectories;
 use crate::render::game_view::GameView;
 
-/// Level-independent application started on the main thread as SDL requires: platform, window (hidden until its first
-/// frame) and renderer. It starts while a game started at launch opens, so renderer startup (device, DLSS, passes)
-/// overlaps level reading.
+/// Level-independent application started on the main thread as SDL requires: platform, window (hidden until
+/// `GameStartup` shows it) and renderer. It starts while a game started at launch opens, so renderer startup (device,
+/// DLSS, passes) overlaps level reading.
 pub(crate) struct GameApp {
   pub(crate) platform: Platform,
   pub(crate) window: PlatformWindow,
-  hosted: HostedWindow<PlatformWindowHandle>,
+  pub(crate) hosted: HostedWindow<PlatformWindowHandle>,
   pub(crate) view: GameView,
 }
 

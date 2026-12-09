@@ -4,15 +4,15 @@
 )]
 
 use std::mem::ManuallyDrop;
+use std::num::NonZeroIsize;
 use std::ops::Deref;
 use std::sync::Arc;
 
 use xrf_renderer::RenderWindowHost;
-use xrf_renderer::raw_window_handle::HasWindowHandle;
-#[cfg(windows)]
-use xrf_renderer::raw_window_handle::RawWindowHandle;
+use xrf_renderer::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-#[cfg(windows)]
+#[cfg(target_os = "macos")]
+use crate::window_host::macos_window_host::MacosWindowHost;
 use crate::window_host::window_host_builder::WindowHostBuilder;
 
 /// Owned window viewports draw into, kept alive while the render thread may present into it. Drop it on the window's
@@ -28,7 +28,8 @@ impl<W: HasWindowHandle> HostedWindow<W> {
   ///
   /// # Errors
   ///
-  /// Returns why the window cannot be drawn in: its handle is unavailable or its platform unsupported.
+  /// Returns why the window cannot be drawn in: its handle is unavailable, its platform unsupported, or on macOS the
+  /// calling thread not the main one.
   pub fn new(window: W) -> Result<Self, String> {
     let host: Arc<dyn RenderWindowHost> = Self::create_host(&window)?;
 
@@ -43,28 +44,29 @@ impl<W: HasWindowHandle> HostedWindow<W> {
     Arc::clone(&self.host)
   }
 
-  #[cfg(windows)]
   fn create_host(window: &W) -> Result<Arc<dyn RenderWindowHost>, String> {
+    let handle: NonZeroIsize = Self::read_handle(window)?;
+
+    // SAFETY: the window this handle names is owned by the value being made, which drops it only once no host of it is
+    // left, so it lives past the detach of every viewport drawn into it. Nothing else draws in it, so its frames wait
+    // for its image before reading their cameras.
+    unsafe { WindowHostBuilder::new(handle) }.with_low_latency().build()
+  }
+
+  /// Reads the handle `WindowHostBuilder` takes on this platform out of the one `window` lends.
+  fn read_handle(window: &W) -> Result<NonZeroIsize, String> {
     match window
       .window_handle()
       .map_err(|error| format!("The window's handle is not available: {error}"))?
       .as_raw()
     {
-      // SAFETY: the window this handle names is owned by the value being made, which drops it only once no host of it
-      // is left, so it lives past the detach of every viewport drawn into it. Nothing else draws in it, so its frames
-      // wait for its image before reading their cameras.
-      RawWindowHandle::Win32(handle) => unsafe { WindowHostBuilder::new(handle.hwnd) }
-        .with_low_latency()
-        .build(),
-      other => Err(format!("A Windows window has a Win32 handle, not {other:?}")),
+      #[cfg(windows)]
+      RawWindowHandle::Win32(handle) => Ok(handle.hwnd),
+      // SAFETY: the view is of the window lending it, which is borrowed here and so alive.
+      #[cfg(target_os = "macos")]
+      RawWindowHandle::AppKit(handle) => unsafe { MacosWindowHost::find_window(handle.ns_view) },
+      other => Err(format!("No window is drawn in through {other:?} on this platform")),
     }
-  }
-
-  #[cfg(not(windows))]
-  fn create_host(_: &W) -> Result<Arc<dyn RenderWindowHost>, String> {
-    // todo: Host a window this process owns on macOS and Linux, from its AppKit, X11 or Wayland handles, built low
-    //  latency as the Windows host is.
-    Err("Hosting a window the process owns is supported on Windows only".to_string())
   }
 }
 

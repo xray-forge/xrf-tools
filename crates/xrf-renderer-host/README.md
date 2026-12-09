@@ -17,13 +17,13 @@ application shell, so the editor and other native hosts build their renderer fro
 - The macOS host must be built on the main thread; `build` fails elsewhere.
 - `WindowHostBuilder::new` is unsafe: the caller guarantees the handle names a live window that stays alive until the
   render thread has handled the detach of every viewport drawn into it.
-- Only Windows is verified; the macOS host compiles but is not run.
+- No CI job runs the macOS host; it is checked by running the game.
 
 Hosts that own their window can use `HostedWindow::new(window)` instead, which wraps any window with a
 `raw-window-handle` handle and keeps it alive while any host is held. `get_host` returns the host for its viewports.
 To close it, detach its viewports, wait for `RenderQueue::wait_handled`, then drop the `HostedWindow` on the window's
 thread. Dropping it while a host is held leaks the window and logs an error. Pass a clone for cheaply cloned window
-types such as SDL's. It supports Win32 windows only.
+types such as SDL's. It supports Win32 and AppKit windows, the latter made on the main thread.
 
 ## Libraries
 

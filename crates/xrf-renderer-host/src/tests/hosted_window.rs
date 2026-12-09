@@ -1,13 +1,19 @@
 #![expect(unsafe_code, reason = "lends a made-up window handle, which no test presents into")]
 
+#[cfg(windows)]
 use std::num::NonZeroIsize;
+#[cfg(target_os = "macos")]
+use std::ptr::NonNull;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[cfg(windows)]
 use xrf_renderer::RenderWindowHost;
-use xrf_renderer::raw_window_handle::{
-  HandleError, HasWindowHandle, RawWindowHandle, WebWindowHandle, Win32WindowHandle, WindowHandle,
-};
+#[cfg(target_os = "macos")]
+use xrf_renderer::raw_window_handle::AppKitWindowHandle;
+#[cfg(windows)]
+use xrf_renderer::raw_window_handle::Win32WindowHandle;
+use xrf_renderer::raw_window_handle::{HandleError, HasWindowHandle, RawWindowHandle, WebWindowHandle, WindowHandle};
 
 use crate::window_host::hosted_window::HostedWindow;
 
@@ -16,6 +22,7 @@ struct FakeWindow {
   dropped: Arc<AtomicBool>,
 }
 
+#[cfg(windows)]
 impl FakeWindow {
   fn win32(dropped: &Arc<AtomicBool>) -> Self {
     Self {
@@ -38,6 +45,7 @@ impl Drop for FakeWindow {
   }
 }
 
+#[cfg(windows)]
 #[test]
 fn hosts_the_window_its_handle_names() {
   let dropped: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
@@ -47,6 +55,7 @@ fn hosts_the_window_its_handle_names() {
   assert_eq!(window.get_host().get_key(), window.get_host().get_key());
 }
 
+#[cfg(windows)]
 #[test]
 fn drops_the_window_once_no_host_is_left() {
   let dropped: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
@@ -58,6 +67,7 @@ fn drops_the_window_once_no_host_is_left() {
   assert!(dropped.load(Ordering::Acquire));
 }
 
+#[cfg(windows)]
 #[test]
 fn keeps_the_window_while_a_host_is_held() {
   let dropped: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
@@ -72,6 +82,20 @@ fn keeps_the_window_while_a_host_is_held() {
   drop(host);
 
   assert!(!dropped.load(Ordering::Acquire));
+}
+
+/// Tests run off the main thread, where AppKit may not be asked about a view.
+#[cfg(target_os = "macos")]
+#[test]
+fn refuses_a_window_off_the_main_thread_without_reading_its_view() {
+  let dropped: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+  let window: FakeWindow = FakeWindow {
+    raw: RawWindowHandle::AppKit(AppKitWindowHandle::new(NonNull::dangling())),
+    dropped: Arc::clone(&dropped),
+  };
+
+  assert!(HostedWindow::new(window).is_err_and(|error| error.contains("main thread")));
+  assert!(dropped.load(Ordering::Acquire));
 }
 
 #[test]
