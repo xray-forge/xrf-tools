@@ -9,13 +9,12 @@ use ddsfile::{Dds, FourCC, PixelFormatFlags};
 use image::GrayImage;
 use xrf_error::{XrfError, XrfResult};
 
+use crate::file::dds_block_layout::DdsBlockLayout;
+
 /// The decoder behind [`crate::DdsFile::decode_sdk_alpha`].
 pub(crate) struct DdsSdkAlphaDecoder;
 
 impl DdsSdkAlphaDecoder {
-  /// Pixels along one edge of a block.
-  const BLOCK_SIDE: u32 = 4;
-
   /// The base level's alpha, one byte a texel, top row first.
   ///
   /// # Errors
@@ -36,9 +35,9 @@ impl DdsSdkAlphaDecoder {
     }
 
     match format.fourcc.as_ref().map(|fourcc| fourcc.0) {
-      Some(FourCC::DXT1) => Self::decode_blocks(dds, 8, Self::decode_dxt1_block),
-      Some(FourCC::DXT3) => Self::decode_blocks(dds, 16, Self::decode_dxt3_block),
-      Some(FourCC::DXT5) => Self::decode_blocks(dds, 16, Self::decode_dxt5_block),
+      Some(FourCC::DXT1) => Self::decode_blocks(dds, DdsBlockLayout::NARROW_BYTES, Self::decode_dxt1_block),
+      Some(FourCC::DXT3) => Self::decode_blocks(dds, DdsBlockLayout::WIDE_BYTES, Self::decode_dxt3_block),
+      Some(FourCC::DXT5) => Self::decode_blocks(dds, DdsBlockLayout::WIDE_BYTES, Self::decode_dxt5_block),
       Some(fourcc) => Err(XrfError::invalid(format!(
         "The SDK's image library does not load the layout {:?}",
         fourcc.to_le_bytes().map(char::from)
@@ -72,14 +71,14 @@ impl DdsSdkAlphaDecoder {
   fn decode_blocks(dds: &Dds, block_bytes: usize, decode_block: fn(&[u8], &mut [u8; 16])) -> XrfResult<GrayImage> {
     let (width, height) = (dds.get_width(), dds.get_height());
 
-    if width % Self::BLOCK_SIDE != 0 || height % Self::BLOCK_SIDE != 0 {
+    if width % DdsBlockLayout::SIDE != 0 || height % DdsBlockLayout::SIDE != 0 {
       return Err(XrfError::invalid(format!(
         "A {width} by {height} level is not whole blocks, whose edges FreeImage 3.9 is not known to decode"
       )));
     }
 
-    let blocks_wide: u32 = width / Self::BLOCK_SIDE;
-    let blocks_high: u32 = height / Self::BLOCK_SIDE;
+    let blocks_wide: u32 = width / DdsBlockLayout::SIDE;
+    let blocks_high: u32 = height / DdsBlockLayout::SIDE;
     let level: &[u8] = Self::get_level(
       dds,
       u128::from(blocks_wide) * u128::from(blocks_high) * block_bytes as u128,
@@ -88,15 +87,15 @@ impl DdsSdkAlphaDecoder {
     let mut alphas: [u8; 16] = [0; 16];
 
     for (index, block) in level.chunks_exact(block_bytes).enumerate() {
-      let left: u32 = index as u32 % blocks_wide * Self::BLOCK_SIDE;
-      let top: u32 = index as u32 / blocks_wide * Self::BLOCK_SIDE;
+      let left: u32 = index as u32 % blocks_wide * DdsBlockLayout::SIDE;
+      let top: u32 = index as u32 / blocks_wide * DdsBlockLayout::SIDE;
 
       decode_block(block, &mut alphas);
 
       for (texel, alpha) in alphas.iter().enumerate() {
         image.put_pixel(
-          left + texel as u32 % Self::BLOCK_SIDE,
-          top + texel as u32 / Self::BLOCK_SIDE,
+          left + texel as u32 % DdsBlockLayout::SIDE,
+          top + texel as u32 / DdsBlockLayout::SIDE,
           image::Luma([*alpha]),
         );
       }

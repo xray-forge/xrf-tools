@@ -1,3 +1,5 @@
+use crate::file::dds_block_layout::DdsBlockLayout;
+
 /// BC1's one bit of alpha, which the block encoder leaves out, written back into the blocks that need it: the SDK's
 /// `tfADXT1`.
 ///
@@ -10,7 +12,7 @@ impl DdsBc1CutOut {
   pub(crate) const THRESHOLD: u8 = 128;
 
   /// Bytes one block occupies: two endpoints and sixteen two-bit indices.
-  const BLOCK_BYTES: usize = 8;
+  const BLOCK_BYTES: usize = DdsBlockLayout::NARROW_BYTES;
 
   /// The index a three-colour block draws transparent.
   const TRANSPARENT: u32 = 3;
@@ -18,13 +20,17 @@ impl DdsBc1CutOut {
   /// Rewrites the blocks that cover a cut-out pixel. `blocks` are the BC1 blocks of a `width` by `height` image and
   /// `pixels` its RGBA, both row by row; a rewritten block draws its texels past the image's edge transparent.
   pub(crate) fn apply(blocks: &mut [u8], pixels: &[u8], width: u32, height: u32) {
-    let blocks_across: usize = width.div_ceil(4) as usize;
+    let side: u32 = DdsBlockLayout::SIDE;
+    let blocks_across: usize = width.div_ceil(side) as usize;
 
     for (index, block) in blocks.as_chunks_mut::<{ Self::BLOCK_BYTES }>().0.iter_mut().enumerate() {
-      let (block_x, block_y) = ((index % blocks_across) as u32 * 4, (index / blocks_across) as u32 * 4);
+      let (block_x, block_y) = (
+        (index % blocks_across) as u32 * side,
+        (index / blocks_across) as u32 * side,
+      );
       // Each of the block's sixteen pixels, `None` past the image's edge.
       let texels: [Option<[u8; 4]>; 16] = std::array::from_fn(|texel| {
-        let (x, y) = (block_x + texel as u32 % 4, block_y + texel as u32 / 4);
+        let (x, y) = (block_x + texel as u32 % side, block_y + texel as u32 / side);
 
         (x < width && y < height).then(|| {
           let start: usize = (y as usize * width as usize + x as usize) * 4;

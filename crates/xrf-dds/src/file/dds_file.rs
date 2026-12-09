@@ -3,8 +3,7 @@ use std::io::{Cursor, Read, Write};
 use std::path::Path;
 
 use ddsfile::{Dds, DxgiFormat};
-use image::codecs::png::PngEncoder;
-use image::{ExtendedColorType, GrayImage, ImageEncoder, RgbaImage};
+use image::{GrayImage, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 
@@ -219,20 +218,9 @@ impl DdsFile {
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::decode_rgba`] does, or when the PNG encoder refuses the pixels.
+  /// Returns an error where [`Self::decode_rgba`] or [`DdsPng::encode`] does.
   pub fn to_png(&self) -> XrfResult<DdsPng> {
-    let image: RgbaImage = self.decode_rgba(0)?;
-    let mut bytes: Vec<u8> = Vec::new();
-
-    PngEncoder::new(bytes.by_ref())
-      .write_image(image.as_raw(), image.width(), image.height(), ExtendedColorType::Rgba8)
-      .map_err(|error| XrfError::invalid(format!("Failed to encode DDS as PNG: {error}.")))?;
-
-    Ok(DdsPng {
-      width: image.width(),
-      height: image.height(),
-      bytes,
-    })
+    DdsPng::encode(&self.decode_rgba(0)?)
   }
 
   /// Write the file to `path`, making the directories above it, staged as every format's file is written.

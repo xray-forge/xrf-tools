@@ -8,12 +8,18 @@ impl DdsBlockLayout {
   /// Pixels along one edge of a block.
   pub(crate) const SIDE: u32 = 4;
 
+  /// Bytes a block of BC1 or BC4 takes: two endpoints and sixteen two-bit indices, or one channel's equivalent.
+  pub(crate) const NARROW_BYTES: usize = 8;
+
+  /// Bytes a block of every other family takes, BC2, BC3, BC5, BC6H and BC7.
+  pub(crate) const WIDE_BYTES: usize = 16;
+
   /// Bytes a block of a block-compressed layout takes, or `None` for any other layout.
   pub(crate) fn block_bytes(format: ImageFormat) -> Option<usize> {
     use ImageFormat as F;
 
     match format {
-      F::BC1RgbaUnorm | F::BC1RgbaUnormSrgb | F::BC4RUnorm | F::BC4RSnorm => Some(8),
+      F::BC1RgbaUnorm | F::BC1RgbaUnormSrgb | F::BC4RUnorm | F::BC4RSnorm => Some(Self::NARROW_BYTES),
       F::BC2RgbaUnorm
       | F::BC2RgbaUnormSrgb
       | F::BC3RgbaUnorm
@@ -23,7 +29,7 @@ impl DdsBlockLayout {
       | F::BC6hRgbUfloat
       | F::BC6hRgbSfloat
       | F::BC7RgbaUnorm
-      | F::BC7RgbaUnormSrgb => Some(16),
+      | F::BC7RgbaUnormSrgb => Some(Self::WIDE_BYTES),
       _ => None,
     }
   }

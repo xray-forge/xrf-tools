@@ -2,11 +2,12 @@
 
 use ddsfile::Dds;
 use image::RgbaImage;
-use image_dds::{ImageFormat, Surface, mip_dimension};
+use image_dds::{ImageFormat, Surface};
 use xrf_job::parallel::prelude::*;
 
 use crate::encode::dds_image_squares::DdsImageSquares;
 use crate::file::dds_block_layout::DdsBlockLayout;
+use crate::mip::dds_mip_chain::DdsMipChain;
 
 /// The decoder [`crate::DdsFile::decode_rgba`] tries first, for block-compressed layouts.
 ///
@@ -86,7 +87,7 @@ impl<'a> DdsBlockDecoder<'a> {
     }
 
     let block_bytes: usize = DdsBlockLayout::block_bytes(surface.image_format)?;
-    let width: u32 = mip_dimension(surface.width, mipmap_level);
+    let (width, height): (u32, u32) = DdsMipChain::level_size(surface.width, surface.height, mipmap_level);
     // `Surface::get` lends the level for the surface value's life alone; the same bytes are taken again out of the
     // payload, which lives as long as `dds`.
     let level: &[u8] = surface.get(0, 0, mipmap_level)?;
@@ -97,7 +98,7 @@ impl<'a> DdsBlockDecoder<'a> {
       format: surface.image_format,
       blocks,
       width,
-      height: mip_dimension(surface.height, mipmap_level),
+      height,
       block_row_bytes: DdsBlockLayout::block_row_bytes(width, block_bytes),
     })
   }

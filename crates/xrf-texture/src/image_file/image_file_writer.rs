@@ -1,9 +1,10 @@
 use std::path::Path;
 
-use image::codecs::png::PngEncoder;
-use image::{ExtendedColorType, ImageEncoder, RgbaImage};
-use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipmaps, ImageFormat as DDSImageFormat, Quality};
-use xrf_error::{MapXrfErr, XrfResult};
+use image::RgbaImage;
+use xrf_dds::{
+  DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipmaps, DdsPng, ImageFormat as DDSImageFormat, Quality,
+};
+use xrf_error::XrfResult;
 use xrf_fs::StagedFile;
 
 use crate::image_file::ImageFileReshape;
@@ -36,13 +37,7 @@ impl ImageFileWriter {
   /// Write an image as a png file, encoded whole first and then staged as a DDS is, so a failed write leaves the file
   /// it was replacing.
   pub fn write_png(path: &Path, image: &RgbaImage) -> XrfResult {
-    let mut bytes: Vec<u8> = Vec::new();
-
-    PngEncoder::new(&mut bytes)
-      .write_image(image.as_raw(), image.width(), image.height(), ExtendedColorType::Rgba8)
-      .map_invalid_err()?;
-
-    Ok(StagedFile::write(path, &bytes)?)
+    Ok(StagedFile::write(path, &DdsPng::encode(image)?.bytes)?)
   }
 
   /// How the sheet about to be written at `path` differs from the one it replaces, if it does.
