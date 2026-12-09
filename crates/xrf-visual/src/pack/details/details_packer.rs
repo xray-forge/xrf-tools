@@ -128,7 +128,7 @@ impl<'a> DetailsPacker<'a> {
   /// triangle order, so a cell lists its triangles as one walk would.
   fn bin(&self) -> Vec<Vec<u32>> {
     let boxes: Vec<Option<DetailsSlotBox>> = self.list_planted_boxes();
-    let hits: Vec<Vec<(usize, u32)>> = self
+    let hits: Vec<Vec<DetailsSlotHit>> = self
       .collision
       .get_faces()
       .par_chunks(Self::BIN_BLOCK)
@@ -137,18 +137,18 @@ impl<'a> DetailsPacker<'a> {
       .collect();
     let mut bins: Vec<Vec<u32>> = vec![Vec::new(); boxes.len()];
 
-    for (cell, face) in hits.into_iter().flatten() {
-      bins[cell].push(face);
+    for hit in hits.into_iter().flatten() {
+      bins[hit.cell].push(hit.face);
     }
 
     bins
   }
 
-  /// The cells each of `faces`, the first numbered `first`, overlaps a planted slot of, with its number, in order.
-  fn list_hits(&self, boxes: &[Option<DetailsSlotBox>], first: usize, faces: &[LevelCformFace]) -> Vec<(usize, u32)> {
+  /// Each planted cell each of `faces`, the first numbered `first`, overlaps, in order.
+  fn list_hits(&self, boxes: &[Option<DetailsSlotBox>], first: usize, faces: &[LevelCformFace]) -> Vec<DetailsSlotHit> {
     let header: &LevelDetailsHeader = &self.details.header;
     let size_x: i64 = i64::from(header.size_x);
-    let mut hits: Vec<(usize, u32)> = Vec::new();
+    let mut hits: Vec<DetailsSlotHit> = Vec::new();
 
     for (index, face) in (first..).zip(faces) {
       if (self.is_passable)(face.material) {
@@ -171,7 +171,10 @@ impl<'a> DetailsPacker<'a> {
           let cell: usize = (z * size_x + x) as usize;
 
           if boxes[cell].is_some_and(|slot| slot.overlaps(&triangle)) {
-            hits.push((cell, index as u32));
+            hits.push(DetailsSlotHit {
+              cell,
+              face: index as u32,
+            });
           }
         }
       }
@@ -271,4 +274,10 @@ impl<'a> DetailsPacker<'a> {
       uvs: builder.push_f32_section(&uvs),
     }
   }
+}
+
+/// A planted cell a collision triangle overlaps, found by a job and binned in triangle order.
+struct DetailsSlotHit {
+  cell: usize,
+  face: u32,
 }
