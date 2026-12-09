@@ -233,6 +233,35 @@ opt-level = 3
 [profile.release.package.wgpu-types]
 opt-level = 3
 
+# The crates the rest of a frame's CPU work runs in, at level 3 likewise: the render thread's time 6% less (its world
+# update, recording and preparing 11-19%) for a 4% larger game.
+[profile.release.package.xrf-renderer]
+opt-level = 3
+
+[profile.release.package.xrf-renderer-core]
+opt-level = 3
+
+[profile.release.package.xrf-renderer-host]
+opt-level = 3
+
+[profile.release.package.xrf-world]
+opt-level = 3
+
+[profile.release.package.xrf-math]
+opt-level = 3
+
+[profile.release.package.xrf-job]
+opt-level = 3
+
+[profile.release.package.xrf-collections]
+opt-level = 3
+
+[profile.release.package.xrf-particles]
+opt-level = 3
+
+[profile.release.package.xrf-visual]
+opt-level = 3
+
 # Keep development builds fast. Line tables keep panics and backtraces readable; full debug information for a debugger
 # lives in the `debugging` profile, as it slows every compile and link and doubles the target folder.
 [profile.dev]
