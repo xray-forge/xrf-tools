@@ -9790,6 +9790,7 @@ name = "xrf-level-compiler"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "criterion 0.8.2",
  "log",
  "pollster",
  "serde",
@@ -10125,6 +10126,7 @@ version = "0.1.0"
 dependencies = [
  "bevy_mikktspace",
  "crc32fast",
+ "criterion 0.8.2",
  "serde",
  "serde_json",
  "sha2",

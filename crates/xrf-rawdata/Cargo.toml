@@ -38,9 +38,15 @@ xrf-spawn = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 uuid = { workspace = true }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
+
+# Level geometry decompiled into an object, compiled to an OGF and decompiled again, 65,536 triangles.
+[[bench]]
+name = "object"
+harness = false
 
 [features]
 typescript-bindings = ["specta", "xrf-collections/typescript-bindings"]
