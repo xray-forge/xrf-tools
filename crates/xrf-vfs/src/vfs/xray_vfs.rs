@@ -2,7 +2,6 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use xrf_archive::ArchiveDataRoot;
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
@@ -15,15 +14,9 @@ use crate::search::{
   XrayDirectoryListing, XrayLookupScope, XrayMountSelection, XrayMountedEntry, XrayShadowedCopy, XrayShadowingEntry,
 };
 use crate::source::{XrayAssetSource, XrayDirectorySource, XrayFileStamp, XraySourceKind};
+use crate::vfs::PlannedOpening;
 use crate::vfs::cache::{XrayAssetCache, XrayCacheKey, XrayCachePolicy, XrayCacheStats};
 use crate::vfs::trace::XrayReadTrace;
-
-/// Mount a planned source produced and its data root.
-#[derive(Clone, Debug)]
-struct PlannedOpening {
-  id: XrayMountId,
-  data_root: ArchiveDataRoot,
-}
 
 /// A VFS snapshot: the engine's view of assets as several mounted sources in priority order, with the revisions of
 /// what they hold and what the snapshot retains after parsing.

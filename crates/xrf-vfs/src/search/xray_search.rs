@@ -11,7 +11,7 @@ use crate::mount::{XrayMountId, XraySkippedMount};
 use crate::path::{XrayLogicalPath, XrayPathCollision};
 use crate::search::{
   XrayDirectoryListing, XrayLookupScope, XrayMountedEntry, XrayReadHandle, XrayResolution, XraySearchKey,
-  XraySearchPath, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
+  XraySearchPath, XraySearchRecording, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
 };
 use crate::source::XrayOutsideEntries;
 use crate::vfs::XrayVfs;
@@ -24,13 +24,6 @@ pub struct XraySearch {
   search_paths: Arc<[XraySearchPath]>,
   /// Where every input a lookup or read resolves is recorded, none for a search that records nothing.
   recording: Option<XraySearchRecording>,
-}
-
-/// A record a search adds to, and the key each input it records is filed under.
-#[derive(Clone, Debug)]
-struct XraySearchRecording {
-  record: XrayInputRecord,
-  key: XraySearchKey,
 }
 
 impl XraySearch {

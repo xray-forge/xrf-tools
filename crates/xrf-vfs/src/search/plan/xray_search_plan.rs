@@ -3,37 +3,10 @@ use std::path::{Path, PathBuf};
 use xrf_error::XrfResult;
 
 use crate::mount::{XrayMountId, XrayMountMode, XrayMountPlan, XrayRootProbe, XraySkippedMount};
-use crate::search::{XrayLookupScope, XraySearch, XraySearchPath};
+use crate::search::plan::PlannedSearchPath;
+use crate::search::{XraySearch, XraySearchPath};
 use crate::source::XraySourceKind;
 use crate::vfs::XrayVfs;
-
-/// One declared place to search, before it has been mounted.
-#[derive(Clone, Debug)]
-struct PlannedSearchPath {
-  label: String,
-  plan: XrayMountPlan,
-  /// A root the caller named that is not there, which the search path reports as skipped instead of searching.
-  missing: Option<XraySkippedMount>,
-}
-
-impl PlannedSearchPath {
-  fn new(label: impl Into<String>, plan: XrayMountPlan) -> Self {
-    Self {
-      label: label.into(),
-      plan,
-      missing: None,
-    }
-  }
-
-  /// The search path this declaration mounted as, carrying every source it could not open.
-  fn to_step(&self, vfs: &XrayVfs, mounts: Vec<XrayMountId>) -> XraySearchPath {
-    let mut skipped: Vec<XraySkippedMount> = vfs.list_skipped_mounts_of(&self.plan);
-
-    skipped.extend(self.missing.iter().cloned());
-
-    XraySearchPath::planned(&self.label, XrayLookupScope::only(mounts), skipped)
-  }
-}
 
 /// An ordered search declared before anything is mounted, so the order survives the mounting.
 ///

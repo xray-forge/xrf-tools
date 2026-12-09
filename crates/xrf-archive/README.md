@@ -140,8 +140,9 @@ fields do not automatically constrain byte reads or copies; consumers must apply
 ## Reuse open volumes for multiple reads
 
 For a batch, call `project.open_volumes()` once. The returned `ArchiveOpenVolumes` borrows the project and holds one
-file handle per volume until it is dropped. `read_file_bytes` opens this set for each call; retaining it avoids
-reopening the volumes for every entry.
+file handle per volume until it is dropped, and fails before any read when a volume will not open. A single read needs
+only the volume its entry sits in: `read_file_bytes` opens that one for each call, as `project.open_volume_of(entry)`
+does for a descriptor in hand, and holds nothing open between calls.
 
 ```rust,no_run
 use xrf_archive::ArchiveProject;

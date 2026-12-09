@@ -209,6 +209,16 @@ impl ArchiveProject {
     ArchiveOpenVolumes::open(self)
   }
 
+  /// Opens only the volume an entry sits in, for as long as the returned value lives, to read that entry alone.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error when the entry names a volume outside this project, and an IO error when its volume
+  /// cannot be opened or its length cannot be read.
+  pub fn open_volume_of(&self, descriptor: &ArchiveFileDescriptor) -> XrfResult<ArchiveOpenVolumes<'_>> {
+    ArchiveOpenVolumes::open_one(self, descriptor)
+  }
+
   /// Reads one archived file into memory, decompressing it when it is stored compressed.
   ///
   /// # Errors
@@ -216,7 +226,9 @@ impl ArchiveProject {
   /// Returns a not-found error when the merged name table holds no such entry, and an error when a volume cannot be
   /// opened or the payload cannot be read or verified.
   pub fn read_file_bytes(&self, name: &str) -> XrfResult<Vec<u8>> {
-    self.open_volumes()?.read_bytes(self.get_file(name)?)
+    let descriptor: &ArchiveFileDescriptor = self.get_file(name)?;
+
+    self.open_volume_of(descriptor)?.read_bytes(descriptor)
   }
 
   /// Reads one archived file as text, if `policy` admits it.
@@ -233,7 +245,7 @@ impl ArchiveProject {
 
     ArchiveReadResult::decode(
       name,
-      &self.open_volumes()?.read_bytes(descriptor)?,
+      &self.open_volume_of(descriptor)?.read_bytes(descriptor)?,
       descriptor.size_real,
     )
   }
@@ -260,6 +272,7 @@ mod tests {
   use xrf_testing::GeneratedResources;
 
   use super::ArchiveProject;
+  use crate::volume::ArchiveFileDescriptor;
 
   #[test]
   fn a_name_one_volume_records_twice_keeps_the_later_row_and_shadows_the_earlier() {
@@ -296,6 +309,66 @@ mod tests {
       project.shadowed.iter().map(|entry| entry.crc).collect::<Vec<u32>>(),
       [1],
       "the earlier row is kept as shadowed"
+    );
+  }
+
+  /// Writes a volume without metadata holding one stored entry, its payload in a data chunk ahead of its name table.
+  fn write_stored_volume(path: &Path, name: &str, payload: &[u8]) {
+    let mut bytes: Vec<u8> = Vec::new();
+
+    bytes.write_u32(0).expect("data chunk id");
+    bytes.write_u32(payload.len() as u32).expect("data chunk size");
+    bytes.extend_from_slice(payload);
+
+    let mut descriptors: Vec<u8> = Vec::new();
+
+    descriptors.write_u16(16 + name.len() as u16).expect("header size");
+    descriptors.write_u32(payload.len() as u32).expect("size real");
+    descriptors.write_u32(payload.len() as u32).expect("size compressed");
+    descriptors
+      .write_u32(ArchiveFileDescriptor::crc_of(payload))
+      .expect("crc");
+    descriptors.extend_from_slice(name.as_bytes());
+    descriptors.write_u32(8).expect("offset");
+
+    bytes.write_u32(1).expect("table chunk id");
+    bytes.write_u32(descriptors.len() as u32).expect("table chunk size");
+    bytes.extend_from_slice(&descriptors);
+
+    fs::write(path, bytes).expect("volume written");
+  }
+
+  #[test]
+  fn reading_one_entry_opens_only_its_own_volume() {
+    let root: PathBuf = GeneratedResources::create_dir("archive_project/one_volume").expect("scratch root");
+
+    write_stored_volume(&root.join("base.db0"), "configs\\a.ltx", b"[a]");
+    write_stored_volume(&root.join("base.db1"), "configs\\b.ltx", b"[b]");
+
+    let project: ArchiveProject = ArchiveProject::new(&root).expect("the set opens");
+
+    fs::remove_file(root.join("base.db0")).expect("the other volume is removed");
+
+    assert_eq!(
+      project.read_file_bytes("configs\\b.ltx").expect("its own volume opens"),
+      b"[b]"
+    );
+    assert!(project.read_file_bytes("configs\\a.ltx").is_err(), "its volume is gone");
+    assert!(
+      project.open_volumes().is_err(),
+      "every volume is opened for a run over the set"
+    );
+
+    let descriptor: &ArchiveFileDescriptor = &project.files["configs\\b.ltx"];
+    let other: &ArchiveFileDescriptor = &project.files["configs\\a.ltx"];
+
+    assert!(
+      project
+        .open_volume_of(descriptor)
+        .expect("its own volume opens")
+        .read_bytes(other)
+        .is_err(),
+      "an entry of a volume left closed is refused, not read from another"
     );
   }
 

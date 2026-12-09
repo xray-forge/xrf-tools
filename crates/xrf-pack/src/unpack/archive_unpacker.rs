@@ -136,10 +136,9 @@ impl ArchiveUnpacker {
       fs::create_dir_all(parent)?;
     }
 
-    // One entry, so the volumes are opened for the length of this call: the same seam a whole unpack holds open,
-    // asked for one file.
+    // One entry, so only its volume is opened, for the length of this call.
     project
-      .open_volumes()?
+      .open_volume_of(descriptor)?
       .write_contents(&mut Self::create_target(destination.as_ref())?, descriptor)?;
 
     Ok(ArchiveExtractResult {

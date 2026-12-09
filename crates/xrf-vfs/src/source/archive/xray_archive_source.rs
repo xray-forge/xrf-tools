@@ -1,80 +1,30 @@
-use std::cmp::Reverse;
 use std::collections::BTreeMap;
-use std::collections::btree_map::Entry;
 use std::fmt;
 use std::fmt::{Debug, Formatter};
 use std::ops::Bound;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::path::Path;
 
 use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
-use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
 use crate::asset::{XrayAsset, XrayAssetContainer};
-use crate::path::{XrayCollisionSite, XrayLogicalPath, XrayPathCollision, is_component_prefix};
+use crate::path::{XrayLogicalPath, XrayPathCollision, is_component_prefix};
 use crate::search::{XrayShadowedCopy, XrayShadowingEntry};
+use crate::source::archive::{IndexKey, XrayArchiveIndex};
 use crate::source::{XrayAssetSource, XrayOutsideEntries, XraySourceKind, label_from_path};
 
 /// Mounts an archive volume set as a read-only asset source.
 pub struct XrayArchiveSource {
   label: String,
   project: ArchiveProject,
-  /// Normalized logical path to the key `project.files` stores.
-  entries: BTreeMap<String, IndexedEntry>,
+  /// Normalized logical path to the copy that answers for it.
+  entries: BTreeMap<String, ArchiveFileDescriptor>,
   collisions: Vec<XrayPathCollision>,
   /// Copies a later volume overrode, in engine-path order.
   shadowed: Vec<XrayShadowedCopy>,
   /// Files registered outside the gamedata directory, per volume in merge order.
   outside: Vec<XrayOutsideEntries>,
-}
-
-/// What one fold of a volume set onto engine identities produced.
-struct XrayArchiveIndex {
-  /// The copy each engine identity resolves to.
-  entries: BTreeMap<String, IndexedEntry>,
-  /// Copies no lookup reaches, because another entry of the same volume claims their identity.
-  collisions: Vec<XrayPathCollision>,
-  /// Copies a higher-ranked volume overrode, in engine-path order.
-  shadowed: Vec<XrayShadowedCopy>,
-  /// Files registered outside the gamedata directory, per volume in merge order.
-  outside: Vec<XrayOutsideEntries>,
-}
-
-/// Key an index uses for archived files.
-enum IndexKey<'a> {
-  /// Logical path under one installation's gamedata; files registered elsewhere have none.
-  Logical(&'a ArchiveDataRoot),
-  /// Project name, which every file has.
-  Name,
-}
-
-/// Place of an archived file relative to the gamedata directory.
-enum EntryPlace {
-  /// Inside it, at this engine identity.
-  Logical(String),
-  /// Outside it, at this normalized path relative to `$fs_root$`.
-  Outside(String),
-  /// Nowhere, since the authored name is not a valid X-Ray path.
-  Unnamed,
-}
-
-/// What one engine identity resolves to inside a volume set.
-struct IndexedEntry {
-  /// The archive's own name for the entry, shared with the descriptor that owns it rather than cloned.
-  name: Arc<str>,
-  /// Volume holding it, as a position in [`ArchiveProject::archives`].
-  volume: u32,
-}
-
-impl IndexedEntry {
-  fn of(descriptor: &ArchiveFileDescriptor, name: &Arc<str>) -> Self {
-    Self {
-      name: Arc::clone(name),
-      volume: descriptor.volume,
-    }
-  }
 }
 
 impl XrayArchiveSource {
@@ -112,7 +62,7 @@ impl XrayArchiveSource {
   /// Returns every engine path with several copies, and every unreachable copy, by project name, including files
   /// outside gamedata behind `$fs_root$\`.
   pub fn describe_overrides_of(project: &ArchiveProject) -> (Vec<XrayShadowingEntry>, Vec<XrayPathCollision>) {
-    let index: XrayArchiveIndex = Self::index(project, &IndexKey::Name);
+    let index: XrayArchiveIndex = XrayArchiveIndex::build(project, &IndexKey::Name);
     let mut overrides: Vec<XrayShadowingEntry> = Vec::new();
 
     // `shadowed` is already ordered by engine path, so the copies of one path arrive together and in precedence order.
@@ -122,17 +72,13 @@ impl XrayArchiveSource {
       match overrides.last_mut() {
         Some(previous) if previous.get_logical_path() == logical_path => previous.shadowed.push(copy),
         _ => {
-          let Some(winner) = index
-            .entries
-            .get(logical_path)
-            .and_then(|entry| project.files.get(&entry.name))
-          else {
+          let Some(winner) = index.entries.get(logical_path) else {
             continue;
           };
 
           let asset: XrayAsset = XrayAsset::new(
             XrayLogicalPath::from_normalized(logical_path.to_string()),
-            Self::resolve_volume_container(project, winner.volume),
+            XrayArchiveIndex::resolve_volume_container(project, winner.volume),
           );
           let mut entry: XrayShadowingEntry = XrayShadowingEntry::new(asset, u64::from(winner.size_real));
 
@@ -152,7 +98,7 @@ impl XrayArchiveSource {
       collisions,
       shadowed,
       outside,
-    } = Self::index(&project, &IndexKey::Logical(data_root));
+    } = XrayArchiveIndex::build(&project, &IndexKey::Logical(data_root));
 
     Self {
       label,
@@ -161,234 +107,6 @@ impl XrayArchiveSource {
       collisions,
       shadowed,
       outside,
-    }
-  }
-
-  /// Folds authored names to engine identities, ranking every copy of one identity and classifying what lost.
-  fn index(project: &ArchiveProject, key: &IndexKey<'_>) -> XrayArchiveIndex {
-    let mut entries: BTreeMap<String, IndexedEntry> = BTreeMap::new();
-    // Losers only, so an uncontested identity - which is nearly all of them - allocates nothing here at all.
-    let mut losers: Vec<(String, &ArchiveFileDescriptor)> = Vec::new();
-    // Keyed by volume so the report reads in merge order; empty for nearly every set.
-    let mut outside: BTreeMap<u32, XrayOutsideEntries> = BTreeMap::new();
-    let mut place = |descriptor: &ArchiveFileDescriptor| match Self::find_place(project, key, descriptor) {
-      EntryPlace::Logical(identity) => Some(identity),
-      EntryPlace::Outside(registered) => {
-        let volume: &mut XrayOutsideEntries = outside.entry(descriptor.volume).or_insert_with(|| XrayOutsideEntries {
-          volume: Self::resolve_volume_path(project, descriptor.volume),
-          count: 0,
-          directories: Vec::new(),
-        });
-        let first: &str = registered.split('\\').next().unwrap_or(&registered);
-
-        volume.count += 1;
-
-        if !volume.directories.iter().any(|directory| directory == first) {
-          volume.directories.push(first.to_string());
-        }
-
-        None
-      }
-      EntryPlace::Unnamed => None,
-    };
-
-    for (name, descriptor) in &project.files {
-      if descriptor.is_directory {
-        continue;
-      }
-
-      let Some(normalized) = place(descriptor) else {
-        continue;
-      };
-
-      match entries.entry(normalized) {
-        Entry::Vacant(slot) => {
-          slot.insert(IndexedEntry::of(descriptor, name));
-        }
-        Entry::Occupied(mut slot) => {
-          let incumbent: &ArchiveFileDescriptor = project
-            .files
-            .get(&slot.get().name)
-            .expect("an indexed name belongs to the table it was read from");
-
-          if descriptor.get_precedence() > incumbent.get_precedence() {
-            losers.push((slot.key().clone(), incumbent));
-            slot.insert(IndexedEntry::of(descriptor, name));
-          } else {
-            losers.push((slot.key().clone(), descriptor));
-          }
-        }
-      }
-    }
-
-    // What the name-table merge overwrote. Each is outranked by the entry that displaced it - same name within the
-    // project, so same mount, later volume - so one can never win its identity, and every one of them is a loser
-    // without being compared.
-    for descriptor in &project.shadowed {
-      if descriptor.is_directory {
-        continue;
-      }
-
-      if let Some(normalized) = place(descriptor) {
-        losers.push((normalized, descriptor));
-      }
-    }
-
-    let (collisions, shadowed) = Self::classify(project, &entries, losers);
-    let outside: Vec<XrayOutsideEntries> = outside
-      .into_values()
-      .map(|mut volume| {
-        volume.directories.sort();
-        volume
-      })
-      .collect();
-
-    XrayArchiveIndex {
-      entries,
-      collisions,
-      shadowed,
-      outside,
-    }
-  }
-
-  /// Sorts each contested identity into the copies a patch buried and the copies nothing can reach.
-  fn classify(
-    project: &ArchiveProject,
-    entries: &BTreeMap<String, IndexedEntry>,
-    losers: Vec<(String, &ArchiveFileDescriptor)>,
-  ) -> (Vec<XrayPathCollision>, Vec<XrayShadowedCopy>) {
-    let mut collisions: Vec<XrayPathCollision> = Vec::new();
-    let mut shadowed: Vec<XrayShadowedCopy> = Vec::new();
-    let mut contested: HashMap<String, Vec<&ArchiveFileDescriptor>> = HashMap::new();
-
-    for (logical_path, descriptor) in losers {
-      contested.entry(logical_path).or_default().push(descriptor);
-    }
-
-    for (logical_path, mut behind) in contested {
-      let Some(winner) = entries
-        .get(&logical_path)
-        .and_then(|entry| project.files.get(&entry.name))
-      else {
-        continue;
-      };
-
-      // Highest precedence first, so each copy is judged against the one directly ahead of it. The winner outranks
-      // every one of them by construction, so it leads without being sorted in.
-      behind.sort_by_key(|descriptor| Reverse(descriptor.get_precedence()));
-
-      for (index, loser) in behind.iter().enumerate() {
-        let ahead: &ArchiveFileDescriptor = if index == 0 { winner } else { behind[index - 1] };
-
-        if ahead.volume == loser.volume {
-          collisions.push(XrayPathCollision {
-            kept: Self::resolve_site(project, ahead),
-            logical_path: XrayLogicalPath::from_normalized(logical_path.clone()),
-            unreachable: Self::resolve_site(project, loser),
-          });
-        } else {
-          let asset: XrayAsset = XrayAsset::new(
-            XrayLogicalPath::from_normalized(logical_path.clone()),
-            Self::resolve_volume_container(project, loser.volume),
-          );
-
-          shadowed.push(XrayShadowedCopy::new(asset, u64::from(loser.size_real)));
-        }
-      }
-    }
-
-    // Sorted, so a report reads the same twice: the groups above come out of a `HashMap` in no order at all.
-    collisions.sort_by(|first, second| first.logical_path.as_str().cmp(second.logical_path.as_str()));
-    shadowed.sort_by(|first, second| first.asset.get_logical_path().cmp(second.asset.get_logical_path()));
-
-    (collisions, shadowed)
-  }
-
-  /// Returns where the engine registers an entry, keyed as `key` asks.
-  fn find_place(project: &ArchiveProject, key: &IndexKey<'_>, descriptor: &ArchiveFileDescriptor) -> EntryPlace {
-    match key {
-      IndexKey::Name => match XrayLogicalPath::normalize(&descriptor.name) {
-        Ok(name) => EntryPlace::Logical(name),
-        Err(error) => Self::skip(descriptor, &error),
-      },
-      IndexKey::Logical(data_root) => {
-        let volume: &ArchiveDescriptor = match project.get_volume_of(descriptor) {
-          Ok(volume) => volume,
-          Err(error) => return Self::skip(descriptor, &error),
-        };
-
-        // Nearly every volume mounts at gamedata itself, whose entries' logical paths are their authored names, unless
-        // a name is one no lookup spells.
-        let identity: XrfResult<String> =
-          if data_root.is_mounted_at(&volume.mount_prefix) && ArchiveDataRoot::is_spelled(&descriptor.authored_name) {
-            XrayLogicalPath::normalize(&descriptor.authored_name)
-          } else {
-            let registered: String = volume.join_registered_path(&descriptor.authored_name);
-
-            match data_root.find_below(&registered) {
-              Some(below) if !below.is_empty() => XrayLogicalPath::normalize(below),
-              // Registered at the gamedata directory itself, or where no lookup spells at all, as a doubled separator
-              // does: not outside gamedata, nowhere.
-              Some(_) => {
-                return Self::skip(
-                  descriptor,
-                  &XrfError::invalid(format!("it registers at the gamedata directory '{registered}' itself")),
-                );
-              }
-              None if !ArchiveDataRoot::is_spelled(&registered) => {
-                return Self::skip(
-                  descriptor,
-                  &XrfError::invalid(format!("it registers at '{registered}', which no lookup spells")),
-                );
-              }
-              None => {
-                return match XrayLogicalPath::normalize(&registered) {
-                  Ok(registered) => EntryPlace::Outside(registered),
-                  Err(error) => Self::skip(descriptor, &error),
-                };
-              }
-            }
-          };
-
-        match identity {
-          Ok(identity) => EntryPlace::Logical(identity),
-          Err(error) => Self::skip(descriptor, &error),
-        }
-      }
-    }
-  }
-
-  /// Logs and returns a skipped entry that no path can name.
-  fn skip(descriptor: &ArchiveFileDescriptor, error: &XrfError) -> EntryPlace {
-    log::warn!("Skipping archive entry '{}': {error}", descriptor.name);
-
-    EntryPlace::Unnamed
-  }
-
-  /// The volume one copy sits in, which is what a person needs to act on it.
-  fn resolve_volume_container(project: &ArchiveProject, volume: u32) -> XrayAssetContainer {
-    XrayAssetContainer::Archive {
-      path: Self::resolve_volume_path(project, volume),
-    }
-  }
-
-  /// Returns the file of volume `volume`, or the set's root when there is none.
-  fn resolve_volume_path(project: &ArchiveProject, volume: u32) -> PathBuf {
-    project
-      .archives
-      .get(volume as usize)
-      .map_or_else(|| project.root.clone(), |volume| volume.path.clone())
-  }
-
-  /// Where an authored entry sits, for a collision diagnostic.
-  fn resolve_site(project: &ArchiveProject, descriptor: &ArchiveFileDescriptor) -> XrayCollisionSite {
-    XrayCollisionSite::Archived {
-      name: descriptor.name.to_string(),
-      volume: project
-        .archives
-        .get(descriptor.volume as usize)
-        .map(|volume| volume.path.clone())
-        .unwrap_or_default(),
     }
   }
 
@@ -440,7 +158,7 @@ impl XrayAssetSource for XrayArchiveSource {
     self
       .entries
       .get(path)
-      .map(|entry| Self::resolve_volume_container(&self.project, entry.volume))
+      .map(|entry| XrayArchiveIndex::resolve_volume_container(&self.project, entry.volume))
   }
 
   fn read(&self, path: &str) -> XrfResult<Vec<u8>> {
@@ -452,16 +170,13 @@ impl XrayAssetSource for XrayArchiveSource {
       )));
     };
 
-    self.project.read_file_bytes(&entry.name)
+    // Only the entry's own volume is opened, so a read costs one open however many volumes the set holds.
+    self.project.open_volume_of(entry)?.read_bytes(entry)
   }
 
   /// Answers from the volume's name table, so no entry is decompressed to learn its size.
   fn get_size(&self, path: &str) -> Option<u64> {
-    self
-      .entries
-      .get(path)
-      .and_then(|entry| self.project.files.get(&entry.name))
-      .map(|descriptor| u64::from(descriptor.size_real))
+    self.entries.get(path).map(|entry| u64::from(entry.size_real))
   }
 
   /// Answers from the keyed name table, which already folded away directory records and unreachable duplicates.
@@ -476,11 +191,7 @@ impl XrayAssetSource for XrayArchiveSource {
 
   /// Answers from the volume's name table, which is where the packer recorded it and where the engine reads it back.
   fn get_recorded_crc(&self, path: &str) -> Option<u32> {
-    self
-      .entries
-      .get(path)
-      .and_then(|entry| self.project.files.get(&entry.name))
-      .map(|descriptor| descriptor.crc)
+    self.entries.get(path).map(|entry| entry.crc)
   }
 
   fn list_entries<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = String> + 'a> {

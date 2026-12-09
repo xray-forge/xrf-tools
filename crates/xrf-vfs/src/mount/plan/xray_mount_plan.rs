@@ -6,20 +6,10 @@ use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveProject};
 use xrf_error::XrfResult;
 use xrf_fs::format_path;
 
+use crate::mount::plan::VolumeScan;
 use crate::mount::{FsgameFile, XrayPlannedMount, XrayRootProbe};
 use crate::path::{normalize, normalize_base};
 use crate::source::XraySourceKind;
-
-/// What listing a declared directory said about the archive volumes it holds directly.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum VolumeScan {
-  /// The listing named at least one volume.
-  Present,
-  /// The listing succeeded and named none.
-  Absent,
-  /// The directory could not be listed, so what it holds is unknown.
-  Unreadable,
-}
 
 /// An ordered list of sources to mount, highest priority first: what one search path means before anything is opened.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

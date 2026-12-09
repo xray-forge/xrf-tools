@@ -1,7 +1,7 @@
 //! Mountable asset sources: the surface a mount reads, and the two sources the engine itself has.
 
+mod archive;
 mod directory;
-mod xray_archive_source;
 mod xray_asset_source;
 mod xray_file_stamp;
 mod xray_outside_entries;
@@ -10,8 +10,8 @@ mod xray_source_kind;
 #[cfg(test)]
 mod tests;
 
+pub use archive::XrayArchiveSource;
 pub(crate) use directory::XrayDirectorySource;
-pub use xray_archive_source::XrayArchiveSource;
 pub use xray_asset_source::{XrayAssetSource, label_from_path};
 pub use xray_file_stamp::XrayFileStamp;
 pub use xray_outside_entries::XrayOutsideEntries;
