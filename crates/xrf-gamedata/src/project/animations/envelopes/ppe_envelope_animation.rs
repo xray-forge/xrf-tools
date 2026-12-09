@@ -1,10 +1,12 @@
-use xrf_animation_envelope::AnimationEnvelope;
+use xrf_animation_envelope::AnimationChannel;
 use xrf_chunk::ChunkWriter;
 use xrf_error::XrfResult;
 use xrf_ppe::{PpeFile, PpeRefusedNoiseGranularity};
+use xrf_report::Finding;
 use xrf_vfs::XrayAssetType;
 
 use crate::project::animations::envelopes::envelope_animation::EnvelopeAnimation;
+use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
 impl EnvelopeAnimation for PpeFile {
@@ -35,16 +37,17 @@ impl EnvelopeAnimation for PpeFile {
     Ok(Some(writer.buffer))
   }
 
-  fn get_channels(&self) -> Vec<(String, &AnimationEnvelope)> {
-    self.get_named_envelopes()
+  fn get_channels(&self) -> Vec<AnimationChannel<'_>> {
+    Self::get_channels(self)
   }
 
-  fn find_playback_refusals(&self) -> Vec<(GamedataVerificationRule, String)> {
+  fn find_playback_refusals(&self, path: &str) -> Vec<Finding> {
     self
       .find_refused_noise_granularity()
       .map(|PpeRefusedNoiseGranularity { time, granularity }| {
-        (
+        GamedataFindingFactory::for_asset(
           GamedataVerificationRule::AnimationsPostProcessNoiseGranularity,
+          path,
           format!(
             "Noise granularity reaches {granularity:.3} at time {time:.3}, which the engine refuses at full strength"
           ),

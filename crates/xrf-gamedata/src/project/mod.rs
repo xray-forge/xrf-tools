@@ -9,6 +9,7 @@ pub(crate) mod gamedata_asset_sweep_outcome;
 pub(crate) mod gamedata_check;
 pub(crate) mod gamedata_check_result;
 pub(crate) mod gamedata_check_schedule;
+pub(crate) mod gamedata_config_visit;
 pub(crate) mod gamedata_finding_factory;
 pub(crate) mod gamedata_item_section;
 pub(crate) mod gamedata_project;

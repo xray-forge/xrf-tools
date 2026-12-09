@@ -49,6 +49,7 @@ and decides which encoding to read. Key times and `evaluate`'s argument are seco
 | `AnimationShape`         | The curve a span is drawn along, `SHAPE_*`                                   |
 | `AnimationBehavior`      | What the envelope does outside its keys, `BEH_*`                             |
 | `AnimationPlayback`      | Whether an animator plays once or looped; each format applies it to its time |
+| `AnimationChannel`       | One envelope a file carries, under the name an author knows its channel by   |
 
 The defaults are the engine's constructors: an envelope with no keys, constant either side (`CEnvelope`), and a key of
 zeros with the TCB shape (`st_Key`). Shapes and behaviours the engine does not name are kept as `Unknown(raw)`, so a

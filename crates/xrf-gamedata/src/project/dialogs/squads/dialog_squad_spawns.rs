@@ -7,6 +7,7 @@ use xrf_spawn::{ClsId, GraphLevel, SpawnFile};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::project::dialogs::squads::dialog_squad_member::DialogSquadMember;
+use crate::project::gamedata_config_visit::GamedataConfigVisit;
 use crate::project::gamedata_project::GamedataProject;
 
 /// The squads a tree's configs spawn and the ones it only declares, and what the NPCs they place need to be created.
@@ -49,7 +50,7 @@ impl DialogSquadSpawns {
     let mut spawned: OrderedMap<String, PathBuf> = Self::list_started(project);
 
     // A config that does not resolve is reported by the LTX check, not this one.
-    for (path, outcome) in project.visit_configs(job, |ltx, _| Self::list_named(ltx)) {
+    for GamedataConfigVisit { path, outcome } in project.visit_configs(job, |ltx, _| Self::list_named(ltx)) {
       for squad in outcome.unwrap_or_default() {
         spawned.entry(squad).or_insert_with(|| path.clone());
       }

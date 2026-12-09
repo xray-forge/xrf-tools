@@ -1,6 +1,7 @@
-use xrf_animation_envelope::AnimationEnvelope;
-use xrf_anm::{AnmChannel, AnmFile};
+use xrf_animation_envelope::AnimationChannel;
+use xrf_anm::AnmFile;
 use xrf_error::XrfResult;
+use xrf_report::Finding;
 use xrf_vfs::XrayAssetType;
 
 use crate::project::animations::envelopes::envelope_animation::EnvelopeAnimation;
@@ -35,15 +36,12 @@ impl EnvelopeAnimation for AnmFile {
     self.write_to_bytes().map(Some)
   }
 
-  fn get_channels(&self) -> Vec<(String, &AnimationEnvelope)> {
-    AnmChannel::ALL
-      .into_iter()
-      .map(|channel| (channel.get_name().to_owned(), self.get_channel(channel)))
-      .collect()
+  fn get_channels(&self) -> Vec<AnimationChannel<'_>> {
+    Self::get_channels(self)
   }
 
   // `CObjectAnimator` plays whatever finite transform a motion evaluates to.
-  fn find_playback_refusals(&self) -> Vec<(GamedataVerificationRule, String)> {
+  fn find_playback_refusals(&self, _: &str) -> Vec<Finding> {
     Vec::new()
   }
 }

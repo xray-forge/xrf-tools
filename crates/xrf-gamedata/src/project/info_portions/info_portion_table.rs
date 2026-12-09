@@ -13,6 +13,7 @@ use xrf_ltx::{Ltx, LtxResolution};
 use xrf_spawn::SpawnFile;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots, XraySearch};
 
+use crate::project::gamedata_config_visit::GamedataConfigVisit;
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::info_portions::info_portion_mention::InfoPortionMention;
 use crate::project::info_portions::info_portion_place::InfoPortionPlace;
@@ -229,7 +230,9 @@ impl InfoPortionTable {
   /// The info portions every config's condlists read, give, take and pass. A config that does not resolve is reported
   /// by the LTX check and counted here.
   fn add_configs(&mut self, project: &GamedataProject, job: &JobHandle) {
-    for (path, outcome) in project.visit_configs(job, |ltx, _| InfoPortionMention::list_in_ltx(ltx, None)) {
+    for GamedataConfigVisit { path, outcome } in
+      project.visit_configs(job, |ltx, _| InfoPortionMention::list_in_ltx(ltx, None))
+    {
       let Ok(mentions) = outcome else {
         self.unread_configs_count += 1;
         continue;

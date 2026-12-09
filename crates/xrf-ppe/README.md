@@ -55,8 +55,8 @@ accounts for every byte or fails.
 Accessors:
 
 - `get_colors` and `get_values` give the parameters under the names authors know them by.
-- `get_envelopes` walks every envelope in stored order; `get_named_envelopes` names each (`base color red`, the values,
-  then `PpeColorMap::INFLUENCE_NAME`).
+- `get_envelopes` walks every envelope in stored order; `get_channels` gives each as an `AnimationChannel` under its
+  name (`base color red`, the values, then `PpeColorMap::INFLUENCE_NAME`).
 - `get_length_seconds` is the longest first-to-last-key span, or zero. It does not add a channel's start time: an
   effect with keys at 0.5 s and 5.5 s lasts 5 s.
 - `get_keys_count` and `is_keyed` include the colour map influence. `PpeColor::get_keys_count` counts all three

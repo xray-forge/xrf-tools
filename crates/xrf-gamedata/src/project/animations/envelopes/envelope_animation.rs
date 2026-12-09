@@ -1,5 +1,6 @@
-use xrf_animation_envelope::AnimationEnvelope;
+use xrf_animation_envelope::AnimationChannel;
 use xrf_error::XrfResult;
+use xrf_report::Finding;
 use xrf_vfs::XrayAssetType;
 
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
@@ -43,9 +44,9 @@ pub(crate) trait EnvelopeAnimation: Sized {
   fn write_file(&self) -> XrfResult<Option<Vec<u8>>>;
 
   /// Every envelope it carries under the name an author knows its channel by, in the order the file stores them.
-  fn get_channels(&self) -> Vec<(String, &AnimationEnvelope)>;
+  fn get_channels(&self) -> Vec<AnimationChannel<'_>>;
 
-  /// What the engine refuses while it plays the file, each under its own rule and message: faults a file can carry
-  /// even when it reads, writes back and evaluates to finite numbers.
-  fn find_playback_refusals(&self) -> Vec<(GamedataVerificationRule, String)>;
+  /// What the engine refuses while it plays the file at `path`, each a finding under its own rule: faults a file can
+  /// carry even when it reads, writes back and evaluates to finite numbers.
+  fn find_playback_refusals(&self, path: &str) -> Vec<Finding>;
 }

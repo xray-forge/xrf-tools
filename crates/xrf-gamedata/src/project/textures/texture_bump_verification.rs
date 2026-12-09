@@ -18,13 +18,6 @@ impl TextureBumpVerification {
     Self::of(TextureBumpVerdict::Undeclared)
   }
 
-  pub(crate) fn bound(is_bump_missing: bool, is_companion_missing: bool) -> Self {
-    Self::of(TextureBumpVerdict::Bound {
-      is_bump_missing,
-      is_companion_missing,
-    })
-  }
-
   pub(crate) fn invalid() -> Self {
     Self::of(TextureBumpVerdict::InvalidDeclaration)
   }
@@ -39,7 +32,7 @@ impl TextureBumpVerification {
     self.with_finding(finding)
   }
 
-  fn of(verdict: TextureBumpVerdict) -> Self {
+  pub(crate) fn of(verdict: TextureBumpVerdict) -> Self {
     Self {
       verdict,
       has_trailing_bytes: false,

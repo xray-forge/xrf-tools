@@ -1,7 +1,7 @@
 use std::marker::PhantomData;
 
-use xrf_animation_envelope::AnimationEnvelope;
-use xrf_error::XrfResult;
+use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope};
+use xrf_error::{XrfError, XrfResult};
 use xrf_report::Finding;
 
 use crate::project::animations::envelopes::envelope_animation::EnvelopeAnimation;
@@ -57,20 +57,20 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
   /// from, which of its channels hold keys out of time order or evaluate to something other than a finite number, and
   /// what the engine refuses while it plays the file.
   fn verify_file(&self, path: &str) -> Vec<Finding> {
-    let read: XrfResult<(Vec<u8>, F)> = self
-      .project
-      .read_bytes(path)
-      .and_then(|bytes| F::read_file(bytes.clone()).map(|file| (bytes, file)));
-
-    let (bytes, file) = match read {
-      Ok(read) => read,
-      Err(error) => {
-        return vec![GamedataFindingFactory::for_asset(
-          F::READ_RULE,
-          path,
-          format!("Failed to read {}: {error}", F::NAME),
-        )];
-      }
+    let unread = |error: XrfError| {
+      vec![GamedataFindingFactory::for_asset(
+        F::READ_RULE,
+        path,
+        format!("Failed to read {}: {error}", F::NAME),
+      )]
+    };
+    let bytes: Vec<u8> = match self.project.read_bytes(path) {
+      Ok(bytes) => bytes,
+      Err(error) => return unread(error),
+    };
+    let file: F = match F::read_file(bytes.clone()) {
+      Ok(file) => file,
+      Err(error) => return unread(error),
     };
 
     let mut findings: Vec<Finding> = Vec::new();
@@ -89,27 +89,25 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
       )),
     }
 
-    for (channel, envelope) in file.get_channels() {
-      if let Some((before, time)) = Self::find_unordered_key(envelope) {
+    for AnimationChannel { name, envelope } in file.get_channels() {
+      if let Some(UnorderedKey { before, time }) = Self::find_unordered_key(envelope) {
         findings.push(GamedataFindingFactory::for_asset(
           F::KEY_ORDER_RULE,
           path,
-          format!("Channel '{channel}' has a key at time {time:.3} after one at time {before:.3}"),
+          format!("Channel '{name}' has a key at time {time:.3} after one at time {before:.3}"),
         ));
       }
 
-      if let Some((time, value)) = Self::find_non_finite_value(envelope) {
+      if let Some(EnvelopeSample { time, value }) = Self::find_non_finite_value(envelope) {
         findings.push(GamedataFindingFactory::for_asset(
           F::VALUE_RULE,
           path,
-          format!("Channel '{channel}' evaluates to {value} at time {time:.3}"),
+          format!("Channel '{name}' evaluates to {value} at time {time:.3}"),
         ));
       }
     }
 
-    for (rule, message) in file.find_playback_refusals() {
-      findings.push(GamedataFindingFactory::for_asset(rule, path, message));
-    }
+    findings.extend(file.find_playback_refusals(path));
 
     findings
   }
@@ -133,18 +131,21 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
   /// The time of the first key earlier than the one before it, after that earlier key's time. The engine finds a span
   /// by walking keys in file order, so a key out of order is played at the wrong time or not at all; keys at one time
   /// are in order.
-  fn find_unordered_key(envelope: &AnimationEnvelope) -> Option<(f32, f32)> {
+  fn find_unordered_key(envelope: &AnimationEnvelope) -> Option<UnorderedKey> {
     envelope
       .keys
       .windows(2)
       .find(|span| span[1].time < span[0].time)
-      .map(|span| (span[0].time, span[1].time))
+      .map(|span| UnorderedKey {
+        before: span[0].time,
+        time: span[1].time,
+      })
   }
 
   /// The first time, and the value there, at which a channel evaluates to something other than a finite number. It is
   /// sampled at each key, the middle of each span, and one span's reach either side of the keys, where the envelope's
   /// behaviours take over; a span shorter than a second reaches a second.
-  fn find_non_finite_value(envelope: &AnimationEnvelope) -> Option<(f32, f32)> {
+  fn find_non_finite_value(envelope: &AnimationEnvelope) -> Option<EnvelopeSample> {
     let (first, last) = (envelope.keys.first()?, envelope.keys.last()?);
     let reach: f32 = (last.time - first.time).max(1.0);
     let mut times: Vec<f32> = envelope
@@ -159,9 +160,26 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
 
     times
       .into_iter()
-      .map(|time| (time, envelope.evaluate(time)))
-      .find(|(_, value)| !value.is_finite())
+      .map(|time| EnvelopeSample {
+        time,
+        value: envelope.evaluate(time),
+      })
+      .find(|sample| !sample.value.is_finite())
   }
+}
+
+/// A key earlier than the one before it: the time it sits at, after the time of the key before it.
+#[derive(Debug, PartialEq)]
+struct UnorderedKey {
+  before: f32,
+  time: f32,
+}
+
+/// What a channel evaluates to at one time.
+#[derive(Debug, PartialEq)]
+struct EnvelopeSample {
+  time: f32,
+  value: f32,
 }
 
 #[cfg(test)]
@@ -169,7 +187,7 @@ mod tests {
   use xrf_animation_envelope::{AnimationBehavior, AnimationEnvelope, AnimationKey, AnimationShape};
   use xrf_anm::AnmFile;
 
-  use super::EnvelopeAnimationsVerifier;
+  use super::{EnvelopeAnimationsVerifier, EnvelopeSample, UnorderedKey};
 
   fn key(time: f32, value: f32) -> AnimationKey {
     AnimationKey {
@@ -207,7 +225,7 @@ mod tests {
         key(2.0, 1.0),
         key(1.0, 2.0)
       ])),
-      Some((2.0, 1.0))
+      Some(UnorderedKey { before: 2.0, time: 1.0 })
     );
     assert_eq!(
       EnvelopeAnimationsVerifier::<AnmFile>::find_unordered_key(&envelope(vec![key(1.0, 0.0), key(1.0, 2.0)])),
@@ -217,10 +235,13 @@ mod tests {
 
   #[test]
   fn a_non_finite_key_is_found_where_it_sits() {
-    let found: Option<(f32, f32)> =
+    let found: Option<EnvelopeSample> =
       EnvelopeAnimationsVerifier::<AnmFile>::find_non_finite_value(&envelope(vec![key(0.0, 1.0), key(2.0, f32::NAN)]));
 
-    assert!(matches!(found, Some((1.0, value)) if value.is_nan()), "{found:?}");
+    assert!(
+      matches!(found, Some(EnvelopeSample { time: 1.0, value }) if value.is_nan()),
+      "{found:?}"
+    );
   }
 
   // Two keys at one time leave the linear behaviour a slope over no time, which only the time past the keys reaches.
@@ -233,7 +254,10 @@ mod tests {
 
     assert_eq!(
       EnvelopeAnimationsVerifier::<AnmFile>::find_non_finite_value(&stacked),
-      Some((2.0, f32::INFINITY))
+      Some(EnvelopeSample {
+        time: 2.0,
+        value: f32::INFINITY
+      })
     );
   }
 

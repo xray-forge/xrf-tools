@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::time::Duration;
 
-use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationPlayback, AnimationShape};
+use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope, AnimationKey, AnimationPlayback, AnimationShape};
 use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_error::XrfResult;
 
@@ -278,8 +278,8 @@ fn a_payload_the_parameters_do_not_account_for_is_refused() -> XrfResult {
 #[test]
 fn each_envelope_is_named_as_an_author_knows_its_channel() -> XrfResult {
   let effect: PpeFile = PpeFile::read_from_bytes(new_effect_bytes(2))?;
-  let named: Vec<(String, &AnimationEnvelope)> = effect.get_named_envelopes();
-  let names: Vec<&str> = named.iter().map(|(name, _)| name.as_str()).collect();
+  let channels: Vec<AnimationChannel<'_>> = effect.get_channels();
+  let names: Vec<&str> = channels.iter().map(|channel| channel.name.as_ref()).collect();
 
   // Nine colour channels, seven scalars and the grading's influence, in the order `get_envelopes` walks them.
   assert_eq!(names.len(), effect.get_envelopes().count());
@@ -289,12 +289,12 @@ fn each_envelope_is_named_as_an_author_knows_its_channel() -> XrfResult {
   );
   assert_eq!(names[9], "gray value");
   assert_eq!(names.last(), Some(&"color map influence"));
-  assert_eq!(named[9].1, &effect.gray_value);
+  assert_eq!(channels[9].envelope, &effect.gray_value);
 
   let effect: PpeFile = PpeFile::read_from_bytes(new_effect_bytes(1))?;
 
   assert_eq!(
-    effect.get_named_envelopes().last().map(|(name, _)| name.as_str()),
+    effect.get_channels().last().map(|channel| channel.name.as_ref()),
     Some("noise fps")
   );
 

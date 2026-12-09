@@ -1,9 +1,10 @@
+use std::borrow::Cow;
 use std::fs::File;
 use std::path::Path;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use xrf_animation_envelope::{AnimationEnvelope, AnimationPlayback};
+use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope, AnimationPlayback};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
@@ -200,6 +201,17 @@ impl AnmFile {
   /// The envelope that animates one channel.
   pub const fn get_channel(&self, channel: AnmChannel) -> &AnimationEnvelope {
     &self.channels[channel.get_index()]
+  }
+
+  /// Every envelope under the name an author knows its channel by, in the engine's order.
+  pub fn get_channels(&self) -> Vec<AnimationChannel<'_>> {
+    AnmChannel::ALL
+      .into_iter()
+      .map(|channel| AnimationChannel {
+        name: Cow::Borrowed(channel.get_name()),
+        envelope: self.get_channel(channel),
+      })
+      .collect()
   }
 
   /// Frames the animation spans, `CCustomMotion::Length` (`xrCore/Animation/Motion.hpp`).

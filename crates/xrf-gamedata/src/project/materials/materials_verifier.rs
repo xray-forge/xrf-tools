@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -8,6 +8,7 @@ use xrf_ltx::Ltx;
 use xrf_spawn::{AlifeObjectInherited, SpawnFile};
 
 use crate::project::gamedata_check::GamedataCheck;
+use crate::project::gamedata_config_visit::GamedataConfigVisit;
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
@@ -174,7 +175,7 @@ impl MaterialsVerifier<'_> {
 
   /// Every config's material names, taken in the project's order.
   fn verify_configs(&self, library: &GameMtlFile, result: &mut GamedataMaterialsVerificationResult) {
-    let outcomes: Vec<(PathBuf, XrfResult<GamedataMaterialsVerificationResult>)> =
+    let visits: Vec<GamedataConfigVisit<GamedataMaterialsVerificationResult>> =
       self.project.visit_configs(&self.options.job, |ltx, reported| {
         let mut found: GamedataMaterialsVerificationResult = GamedataMaterialsVerificationResult::default();
 
@@ -184,8 +185,8 @@ impl MaterialsVerifier<'_> {
       });
 
     // Malformed ltx files are reported by the generic ltx check, not this one.
-    for (_, outcome) in outcomes {
-      if let Ok(found) = outcome {
+    for visit in visits {
+      if let Ok(found) = visit.outcome {
         result.checked_references_count += found.checked_references_count;
         result.invalid_references_count += found.invalid_references_count;
         result.findings.extend(found.findings);

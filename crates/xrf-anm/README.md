@@ -30,7 +30,8 @@ already in hand.
 
 `AnmChannel` is the engine's `EChannelType`: position x, y and z, then rotation heading, pitch and bank. `channels`
 holds one envelope per channel in that order, whatever order the file stores them in; index it with
-`AnmChannel::get_index`, or ask `get_channel`.
+`AnmChannel::get_index`, or ask `get_channel`. `get_channels` gives every envelope as an `AnimationChannel` under
+its channel's name.
 
 The reader accepts every version `COMotion::Load` reads:
 

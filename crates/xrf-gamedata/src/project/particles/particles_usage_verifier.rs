@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -10,6 +10,7 @@ use xrf_particles::ParticlesFile;
 use xrf_spawn::SpawnFile;
 
 use crate::project::gamedata_check::GamedataCheck;
+use crate::project::gamedata_config_visit::GamedataConfigVisit;
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
@@ -92,7 +93,7 @@ impl ParticlesUsageVerifier<'_> {
   /// Every config's particle names, taken in the project's order, each unknown one narrated as its config's findings
   /// are taken in.
   fn verify_configs(&self, particle_names: &HashSet<String>, result: &mut GamedataParticlesUsageVerificationResult) {
-    let outcomes: Vec<(PathBuf, XrfResult<GamedataParticlesUsageVerificationResult>)> =
+    let visits: Vec<GamedataConfigVisit<GamedataParticlesUsageVerificationResult>> =
       self.project.visit_configs(&self.options.job, |ltx, reported| {
         let mut found: GamedataParticlesUsageVerificationResult = GamedataParticlesUsageVerificationResult::default();
 
@@ -102,8 +103,8 @@ impl ParticlesUsageVerifier<'_> {
       });
 
     // Malformed ltx files are reported by the generic ltx check, not this one.
-    for (_, outcome) in outcomes {
-      if let Ok(found) = outcome {
+    for visit in visits {
+      if let Ok(found) = visit.outcome {
         result.checked_references_count += found.checked_references_count;
         result.invalid_references_count += found.invalid_references_count;
         result.findings.extend(found.findings);

@@ -18,6 +18,7 @@ use xrf_vfs::{
   XrayPathCollision, XrayReadTraceSummary, XrayRoots, XraySearch, XraySearchPlan, XraySkippedMount, XrayVfs,
 };
 
+use crate::project::gamedata_config_visit::GamedataConfigVisit;
 use crate::project::gamedata_project_read_options::GamedataProjectReadOptions;
 
 /// Root config the engine loads, and the one asset whose absence means this is not a usable project.
@@ -256,12 +257,12 @@ impl GamedataProject {
 /// Configs as checks read them.
 impl GamedataProject {
   /// Every config a check reads values from, scheme files left out, each resolved and handed to `visit` on its own
-  /// worker: one answer per config in the project's order, its reported path beside what `visit` made of it, or why
-  /// it would not resolve.
+  /// worker: one visit per config in the project's order, holding its reported path and what `visit` made of it, or
+  /// why it would not resolve.
   ///
   /// Merged in that order, the answers report as one config at a time would. Configs not reached before the run is
   /// cancelled are left out; the check still tests for cancellation itself.
-  pub(crate) fn visit_configs<R, F>(&self, job: &JobHandle, visit: F) -> Vec<(PathBuf, XrfResult<R>)>
+  pub(crate) fn visit_configs<R, F>(&self, job: &JobHandle, visit: F) -> Vec<GamedataConfigVisit<R>>
   where
     R: Send,
     F: Fn(&Ltx, &Path) -> R + Sync,
@@ -278,12 +279,15 @@ impl GamedataProject {
 
         // The physical path where there is one: a person reading a finding cannot open a logical path.
         let reported: PathBuf = self.ltx_project.path_of(path);
-        let visited: XrfResult<R> = self
+        let outcome: XrfResult<R> = self
           .ltx_project
           .read_resolution(path)
           .map(|resolved| visit(&resolved.ltx, &reported));
 
-        Some((reported, visited))
+        Some(GamedataConfigVisit {
+          path: reported,
+          outcome,
+        })
       })
       .collect()
   }

@@ -45,7 +45,7 @@ impl ArchivePatcher {
   /// Rejects invalid configuration, empty selections, non-gamedata archive entry points, and destinations
   /// inside either root. Propagates read and write errors.
   pub fn patch_opt(config: &ArchivePatchConfig, options: ArchivePatchOptions) -> XrfResult<ArchivePatchResult> {
-    Self::run(config, &options, true)
+    Self::run(config, &options, ArchivePatchIntent::Publish)
   }
 
   /// Compares without writing, with progress reporting and cancellation.
@@ -55,13 +55,13 @@ impl ArchivePatcher {
   /// Returns comparison and configuration errors described by [`Self::patch_opt`]. Skips destination
   /// containment and overwrite checks.
   pub fn compare_opt(config: &ArchivePatchConfig, options: ArchivePatchOptions) -> XrfResult<ArchivePatchResult> {
-    Self::run(config, &options, false)
+    Self::run(config, &options, ArchivePatchIntent::Compare)
   }
 
   fn run(
     config: &ArchivePatchConfig,
     options: &ArchivePatchOptions,
-    is_publishing: bool,
+    intent: ArchivePatchIntent,
   ) -> XrfResult<ArchivePatchResult> {
     config.validate_for_patching()?;
 
@@ -75,22 +75,22 @@ impl ArchivePatcher {
     );
     let scope: ArchivePatchScope = config.to_scope()?;
 
-    let (base, target) = Self::mount_sides(config)?;
+    let sides: ArchivePatchSides = Self::mount_sides(config)?;
 
-    if is_publishing {
-      Self::require_destination_outside(config, [&base, &target])?;
+    if intent == ArchivePatchIntent::Publish {
+      Self::require_destination_outside(config, &sides)?;
     }
 
     emitter.emit(ArchivePatchEvent::Settings {
       config,
-      base_root: base.get_root(),
-      target_root: target.get_root(),
+      base_root: sides.base.get_root(),
+      target_root: sides.target.get_root(),
     });
 
     let comparison: ArchivePatchComparison =
-      ArchivePatchComparison::of(&base, &target, &scope, job, options.is_verifying_payload)?;
+      ArchivePatchComparison::of(&sides.base, &sides.target, &scope, job, options.is_verifying_payload)?;
 
-    Self::require_both_sides_hold_entries(config, &comparison, [&base, &target], &scope)?;
+    Self::require_both_sides_hold_entries(config, &comparison, &sides, &scope)?;
     emitter.emit(ArchivePatchEvent::Comparison {
       added: &comparison.added,
       modified: &comparison.modified,
@@ -101,12 +101,12 @@ impl ArchivePatcher {
 
     let compare_duration: Duration = started_at.elapsed();
     let published_at: Instant = Instant::now();
-    let publication: ArchivePatchPublication = if !is_publishing || job.is_cancelled() {
+    let publication: ArchivePatchPublication = if intent == ArchivePatchIntent::Compare || job.is_cancelled() {
       ArchivePatchPublication::Compared
     } else if comparison.get_carried_count() == 0 {
       ArchivePatchPublication::Unnecessary
     } else {
-      ArchivePatchPublication::Published(Self::publish(config, &comparison, &target, options, &emitter)?)
+      ArchivePatchPublication::Published(Self::publish(config, &comparison, &sides.target, options, &emitter)?)
     };
 
     // Read before the lists move into the result, since it is derived from them.
@@ -153,14 +153,14 @@ impl ArchivePatcher {
   /// # Errors
   ///
   /// Propagates planning and mount errors, including a half that mounted nothing.
-  fn mount_sides(config: &ArchivePatchConfig) -> XrfResult<(ArchivePatchWorld, ArchivePatchWorld)> {
+  fn mount_sides(config: &ArchivePatchConfig) -> XrfResult<ArchivePatchSides> {
     let input: &Path = &config.input;
 
     match config.target.as_deref() {
-      Some(target) => Ok((
-        ArchivePatchWorld::mount(input, ArchivePatchRole::Base)?,
-        ArchivePatchWorld::mount(target, ArchivePatchRole::Target)?,
-      )),
+      Some(target) => Ok(ArchivePatchSides {
+        base: ArchivePatchWorld::mount(input, ArchivePatchRole::Base)?,
+        target: ArchivePatchWorld::mount(target, ArchivePatchRole::Target)?,
+      }),
       None => {
         let plan: XraySearchPlan = ArchivePatchWorld::plan(input, ArchivePatchRole::Base)?;
         let archived: XraySearchPlan = plan.of_kind(XraySourceKind::Archive);
@@ -175,14 +175,14 @@ impl ArchivePatcher {
           )));
         }
 
-        Ok((
-          ArchivePatchWorld::of_plan(&archived, input, ArchivePatchRole::Base)?,
-          ArchivePatchWorld::of_plan(
+        Ok(ArchivePatchSides {
+          base: ArchivePatchWorld::of_plan(&archived, input, ArchivePatchRole::Base)?,
+          target: ArchivePatchWorld::of_plan(
             &plan.of_kind(XraySourceKind::Directory),
             input,
             ArchivePatchRole::Target,
           )?,
-        ))
+        })
       }
     }
   }
@@ -238,8 +238,8 @@ impl ArchivePatcher {
   ///
   /// A split input is named as the game rather than by role, because both of its halves carry the same root and
   /// "inside the base root" would be describing a directory the caller never named.
-  fn require_destination_outside(config: &ArchivePatchConfig, worlds: [&ArchivePatchWorld; 2]) -> XrfResult<()> {
-    for world in worlds {
+  fn require_destination_outside(config: &ArchivePatchConfig, sides: &ArchivePatchSides) -> XrfResult<()> {
+    for world in sides.both() {
       if !world.contains(&config.destination) {
         continue;
       }
@@ -264,10 +264,10 @@ impl ArchivePatcher {
   fn require_both_sides_hold_entries(
     config: &ArchivePatchConfig,
     comparison: &ArchivePatchComparison,
-    worlds: [&ArchivePatchWorld; 2],
+    sides: &ArchivePatchSides,
     scope: &ArchivePatchScope,
   ) -> XrfResult<()> {
-    for world in worlds {
+    for world in sides.both() {
       if comparison.get_listed_count(world.get_role()) > 0 {
         continue;
       }
@@ -300,5 +300,25 @@ impl ArchivePatcher {
     }
 
     Ok(())
+  }
+}
+
+/// Whether a run publishes what it finds, or only reports it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ArchivePatchIntent {
+  Compare,
+  Publish,
+}
+
+/// The two worlds a run compares: the base a patch overrides, and the target it carries entries from.
+struct ArchivePatchSides {
+  base: ArchivePatchWorld,
+  target: ArchivePatchWorld,
+}
+
+impl ArchivePatchSides {
+  /// Both sides, the base first, for a rule that holds of each.
+  const fn both(&self) -> [&ArchivePatchWorld; 2] {
+    [&self.base, &self.target]
   }
 }

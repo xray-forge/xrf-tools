@@ -33,12 +33,10 @@ impl ArchivePackOmissions {
     }
   }
 
-  /// Record a directory the rules rejected, and whether the rule covered everything below it.
-  pub(crate) fn record_directory(&mut self, name: String, is_recursive: bool) {
+  /// Record a directory the rules rejected.
+  pub(crate) fn record_directory(&mut self, directory: ArchivePackExcludedDirectory) {
     if self.is_recording {
-      self
-        .directories
-        .push(ArchivePackExcludedDirectory { name, is_recursive });
+      self.directories.push(directory);
     }
   }
 
@@ -79,20 +77,29 @@ impl ArchivePackOmissions {
 #[cfg(test)]
 mod tests {
   use super::ArchivePackOmissions;
-  use crate::pack::source::ArchivePackSkipReason;
+  use crate::pack::source::{ArchivePackExcludedDirectory, ArchivePackSkipReason};
 
   fn omissions(is_recording: bool) -> ArchivePackOmissions {
     let mut omitted: ArchivePackOmissions = ArchivePackOmissions::new(is_recording);
 
     omitted.record_file(String::from("readme.txt"), ArchivePackSkipReason::SkipList);
     omitted.record_file(String::from("notes.md"), ArchivePackSkipReason::ExcludedExtension);
-    omitted.record_directory(String::from("text"), false);
+    omitted.record_directory(ArchivePackExcludedDirectory {
+      name: String::from("text"),
+      is_recursive: false,
+    });
 
     let mut pruned: ArchivePackOmissions = omitted.new_sibling();
 
-    pruned.record_directory(String::from("misc"), true);
+    pruned.record_directory(ArchivePackExcludedDirectory {
+      name: String::from("misc"),
+      is_recursive: true,
+    });
     // The same directory reached again through a second included root.
-    pruned.record_directory(String::from("misc"), true);
+    pruned.record_directory(ArchivePackExcludedDirectory {
+      name: String::from("misc"),
+      is_recursive: true,
+    });
     omitted.absorb(pruned);
 
     omitted.finish()

@@ -16,6 +16,7 @@ use crate::project::dialogs::dialog_phrase_graph::DialogPhraseGraph;
 use crate::project::dialogs::dialog_system_config::DialogSystemConfig;
 use crate::project::dialogs::verify_dialogs_result::GamedataDialogsVerificationResult;
 use crate::project::gamedata_check::GamedataCheck;
+use crate::project::gamedata_config_visit::GamedataConfigVisit;
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
@@ -409,13 +410,13 @@ impl DialogsVerifier<'_> {
   /// Every dialog a `meet` or `wounded` logic section names is declared, each named once however many configs include
   /// its section.
   fn verify_logic(&self, declared: &HashMap<&str, &Dialog>, result: &mut GamedataDialogsVerificationResult) {
-    let outcomes: Vec<(PathBuf, XrfResult<Vec<DialogLogicReference>>)> = self
+    let visits: Vec<GamedataConfigVisit<Vec<DialogLogicReference>>> = self
       .project
       .visit_configs(&self.options.job, |ltx, _| DialogLogicReference::list_in(ltx));
     let mut seen: HashSet<DialogLogicReference> = HashSet::new();
 
     // A config that does not resolve is reported by the LTX check, not this one.
-    for (path, outcome) in outcomes {
+    for GamedataConfigVisit { path, outcome } in visits {
       let Ok(references) = outcome else {
         continue;
       };

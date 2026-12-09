@@ -142,8 +142,10 @@ impl<'a> TextureBumpsVerifier<'a> {
         // fix, so the companion rule speaks only when the bump itself is in place.
         let is_bump_missing: bool = !bump.bump.is_declared_file();
         let is_companion_missing: bool = !is_bump_missing && !bump.companion.is_declared_file();
-        let mut verification: TextureBumpVerification =
-          TextureBumpVerification::bound(is_bump_missing, is_companion_missing);
+        let mut verification: TextureBumpVerification = TextureBumpVerification::of(TextureBumpVerdict::Bound {
+          is_bump_missing,
+          is_companion_missing,
+        });
 
         if let Some(bound) = Self::describe_substitution(&bump.bump) {
           return verification.with_finding(GamedataFindingFactory::for_asset(

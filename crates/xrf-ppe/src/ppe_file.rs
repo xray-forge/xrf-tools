@@ -1,8 +1,9 @@
+use std::borrow::Cow;
 use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_animation_envelope::AnimationEnvelope;
+use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
@@ -208,21 +209,24 @@ impl PpeFile {
 
   /// Every envelope the effect carries under the name an author knows it by, in the order the file stores them: each
   /// colour's channels as `base color red`, then the scalars, then the colour grading's influence.
-  pub fn get_named_envelopes(&self) -> Vec<(String, &AnimationEnvelope)> {
+  pub fn get_channels(&self) -> Vec<AnimationChannel<'_>> {
     let colors = self.get_colors().into_iter().flat_map(|(color, parameter)| {
       PpeColor::CHANNEL_NAMES
         .into_iter()
         .zip(parameter.channels())
-        .map(move |(channel, envelope)| (format!("{color} {channel}"), envelope))
+        .map(move |(channel, envelope)| AnimationChannel {
+          name: Cow::Owned(format!("{color} {channel}")),
+          envelope,
+        })
     });
-    let values = self
-      .get_values()
-      .into_iter()
-      .map(|(value, envelope)| (value.to_owned(), envelope));
-    let influence = self
-      .color_map
-      .as_ref()
-      .map(|color_map| (PpeColorMap::INFLUENCE_NAME.to_owned(), &color_map.influence));
+    let values = self.get_values().into_iter().map(|(value, envelope)| AnimationChannel {
+      name: Cow::Borrowed(value),
+      envelope,
+    });
+    let influence = self.color_map.as_ref().map(|color_map| AnimationChannel {
+      name: Cow::Borrowed(PpeColorMap::INFLUENCE_NAME),
+      envelope: &color_map.influence,
+    });
 
     colors.chain(values).chain(influence).collect()
   }

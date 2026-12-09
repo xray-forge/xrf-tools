@@ -9,6 +9,7 @@ use xrf_ltx::Ltx;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath};
 use xrf_xml::{XmlEngineSource, XmlSourceDocument};
 
+use crate::project::gamedata_config_visit::GamedataConfigVisit;
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
@@ -71,7 +72,7 @@ impl<'a> SoundReferencesVerifier<'a> {
     sound_roots: &HashSet<String>,
     result: &mut GamedataSoundReferencesVerificationResult,
   ) {
-    let outcomes: Vec<(PathBuf, XrfResult<GamedataSoundReferencesVerificationResult>)> =
+    let visits: Vec<GamedataConfigVisit<GamedataSoundReferencesVerificationResult>> =
       self.project.visit_configs(&self.options.job, |ltx, reported| {
         let mut found: GamedataSoundReferencesVerificationResult = Default::default();
 
@@ -80,8 +81,8 @@ impl<'a> SoundReferencesVerifier<'a> {
         found
       });
 
-    for (_, outcome) in outcomes {
-      if let Ok(found) = outcome {
+    for visit in visits {
+      if let Ok(found) = visit.outcome {
         result.merge(found);
       }
     }

@@ -14,7 +14,9 @@ use xrf_fs::format_path;
 use xrf_job::JobScope;
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
-use crate::pack::source::{ArchivePackEntry, ArchivePackNameTable, ArchivePackOmissions, ArchivePackSource};
+use crate::pack::source::{
+  ArchivePackEntry, ArchivePackExcludedDirectory, ArchivePackNameTable, ArchivePackOmissions, ArchivePackSource,
+};
 use crate::path::{normalize_archive_name, resolve_archive_name};
 
 /// What the walk has found so far, as it found it.
@@ -150,7 +152,10 @@ impl ArchivePackSourceCollector {
         return true;
       };
 
-      pruned.record_directory(name, true);
+      pruned.record_directory(ArchivePackExcludedDirectory {
+        name,
+        is_recursive: true,
+      });
 
       false
     }) {
@@ -167,7 +172,10 @@ impl ArchivePackSourceCollector {
         // when their own name is listed, which is a rule about the name rather than about a directory, so only a
         // directory is said to be an excluded one.
         if entry.file_type().is_dir() {
-          self.omitted.record_directory(name, false);
+          self.omitted.record_directory(ArchivePackExcludedDirectory {
+            name,
+            is_recursive: false,
+          });
         }
 
         continue;

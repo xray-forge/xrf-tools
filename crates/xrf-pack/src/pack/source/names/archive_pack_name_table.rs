@@ -28,14 +28,17 @@ impl ArchivePackNameTable {
     files: Vec<ArchivePackEntry>,
     directories: Vec<String>,
   ) -> XrfResult<Self> {
-    let (files, collisions) = Self::register_files(files)?;
+    let registered: ArchivePackNameRegistration = Self::register_files(files)?;
 
-    if !collisions.is_empty() {
-      return Err(ArchivePackNameCollision::describe_refusal(config, &collisions));
+    if !registered.collisions.is_empty() {
+      return Err(ArchivePackNameCollision::describe_refusal(
+        config,
+        &registered.collisions,
+      ));
     }
 
     Ok(Self {
-      files,
+      files: registered.rows,
       directories: Self::register_directories(directories)?,
     })
   }
@@ -49,7 +52,7 @@ impl ArchivePackNameTable {
   }
 
   /// Register the files by engine name: one row per name, and every name more than one file claims.
-  fn register_files(files: Vec<ArchivePackEntry>) -> XrfResult<(Vec<ArchivePackEntry>, Vec<ArchivePackNameCollision>)> {
+  fn register_files(files: Vec<ArchivePackEntry>) -> XrfResult<ArchivePackNameRegistration> {
     let mut keyed: Vec<(String, ArchivePackEntry)> = files
       .into_iter()
       .map(|file| Ok((Self::fold_engine_name(&file.name)?, file)))
@@ -152,10 +155,11 @@ impl ArchivePackNameRegistration {
     }
   }
 
-  fn finish(mut self) -> (Vec<ArchivePackEntry>, Vec<ArchivePackNameCollision>) {
+  /// Close the last name, leaving every row and every collision.
+  fn finish(mut self) -> Self {
     self.settle();
 
-    (self.rows, self.collisions)
+    self
   }
 }
 
