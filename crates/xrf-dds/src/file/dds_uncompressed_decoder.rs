@@ -104,11 +104,13 @@ impl Channel {
   /// This channel's value in the pixel, widened to eight bits.
   ///
   /// Scaled rather than shifted: five bits of white are `31`, and shifting them left by three gives `248` - a grey
-  /// that makes every light surface slightly dirty. Rounding division spreads the range evenly instead.
+  /// that makes every light surface slightly dirty. Rounding division spreads the range evenly instead, in `u64`, since
+  /// a channel may be all 32 bits of the pixel.
   fn sample(&self, pixel: u32) -> u8 {
-    let value: u32 = (pixel & self.mask) >> self.shift;
+    let value: u64 = u64::from((pixel & self.mask) >> self.shift);
+    let maximum: u64 = u64::from(self.maximum);
 
-    ((value * 255 + self.maximum / 2) / self.maximum) as u8
+    ((value * 255 + maximum / 2) / maximum) as u8
   }
 }
 
@@ -283,6 +285,27 @@ mod tests {
         [0x40, 0x40, 0x40, 255],
         [0x80, 0x80, 0x80, 255],
         [255, 255, 255, 255]
+      ]
+    );
+  }
+
+  #[test]
+  fn widens_a_channel_as_wide_as_the_pixel() {
+    // A header may give one channel all 32 bits, and its widening to a byte must not overflow on the way.
+    let payload: Vec<u8> = [0_u32, u32::MAX, 0x8000_0000, 0x7fff_ffff]
+      .iter()
+      .flat_map(|value| value.to_le_bytes())
+      .collect();
+    let image: RgbaImage = DdsUncompressedDecoder::decode(&dds(0x20000, 32, [u32::MAX, 0, 0, 0], &payload), 0)
+      .expect("expect 32-bit luminance to expand");
+
+    assert_eq!(
+      pixels(&image),
+      vec![
+        [0, 0, 0, 255],
+        [255, 255, 255, 255],
+        [128, 128, 128, 255],
+        [127, 127, 127, 255]
       ]
     );
   }

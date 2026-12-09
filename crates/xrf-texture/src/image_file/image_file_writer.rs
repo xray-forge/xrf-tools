@@ -1,8 +1,10 @@
 use std::path::Path;
 
-use image::{ImageFormat, RgbaImage};
+use image::codecs::png::PngEncoder;
+use image::{ExtendedColorType, ImageEncoder, RgbaImage};
 use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipmaps, ImageFormat as DDSImageFormat, Quality};
 use xrf_error::{MapXrfErr, XrfResult};
+use xrf_fs::StagedFile;
 
 use crate::image_file::ImageFileReshape;
 
@@ -31,8 +33,16 @@ impl ImageFileWriter {
       .write_to_path(path)
   }
 
+  /// Write an image as a png file, encoded whole first and then staged as a DDS is, so a failed write leaves the file
+  /// it was replacing.
   pub fn write_png(path: &Path, image: &RgbaImage) -> XrfResult {
-    image.save_with_format(path, ImageFormat::Png).map_invalid_err()
+    let mut bytes: Vec<u8> = Vec::new();
+
+    PngEncoder::new(&mut bytes)
+      .write_image(image.as_raw(), image.width(), image.height(), ExtendedColorType::Rgba8)
+      .map_invalid_err()?;
+
+    Ok(StagedFile::write(path, &bytes)?)
   }
 
   /// How the sheet about to be written at `path` differs from the one it replaces, if it does.
@@ -63,5 +73,30 @@ impl ImageFileWriter {
         mipmap_levels: metadata.mipmap_levels,
       },
     )
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::path::PathBuf;
+
+  use image::RgbaImage;
+  use xrf_fs::StagingFaults;
+  use xrf_testing::{GeneratedResources, RefusedPublication};
+
+  use super::ImageFileWriter;
+
+  /// A PNG write that fails part way leaves the file a caller had, and nothing staged beside it, as a DDS write does.
+  #[test]
+  fn keeps_the_previous_png_when_publication_fails() {
+    let path: PathBuf = GeneratedResources::create_dir("image_file_writer/publication")
+      .expect("expect a test directory")
+      .join("picture.png");
+
+    std::fs::write(&path, b"previous").expect("expect the previous file to be written");
+    StagingFaults::fail_next_write();
+
+    assert!(ImageFileWriter::write_png(&path, &RgbaImage::new(4, 4)).is_err());
+    RefusedPublication::assert_left_previous(&path, b"previous");
   }
 }

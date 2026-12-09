@@ -16,8 +16,9 @@ impl TextureEncodedDescriptor {
   ///
   /// # Errors
   ///
-  /// Returns an error for a volume, which no descriptor describes, and, where the caller names no format, for a layout
-  /// `ETFormat` has no member for, which a descriptor could only misname.
+  /// Returns an error for a volume, which no descriptor describes, for a cube map whose strip is wider than a `u32`,
+  /// and, where the caller names no format, for a layout `ETFormat` has no member for, which a descriptor could only
+  /// misname.
   pub fn of(metadata: &DdsMetadata, format: Option<ThmFormat>) -> XrfResult<ThmFile> {
     if metadata.is_volume {
       return Err(XrfError::invalid(
@@ -40,7 +41,12 @@ impl TextureEncodedDescriptor {
     param.flags.set(ThmTextureFlag::HasAlpha, format.has_alpha_channel());
 
     if metadata.is_cubemap {
-      param.width = metadata.width * 6;
+      param.width = metadata.width.checked_mul(6).ok_or_else(|| {
+        XrfError::invalid(format!(
+          "Cannot describe a cube map of {} texel faces, whose strip of six no descriptor width holds",
+          metadata.width
+        ))
+      })?;
       param.flags.set(ThmTextureFlag::GenerateMipMaps, false);
       file.texture_type = Some(ThmTextureType::CubeMap);
     }
@@ -139,6 +145,26 @@ mod tests {
     assert_eq!(file.texture_type, Some(ThmTextureType::Image));
     assert_eq!(file.bump, expected.bump);
     assert_eq!(file.version, Some(ThmFile::VERSION));
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_a_cube_whose_strip_is_wider_than_a_descriptor_holds() -> XrfResult {
+    let faces: Vec<DdsMipChain> = (0..6)
+      .map(|_| DdsMipChain::build(RgbaImage::new(4, 4), DdsMipmaps::Disabled))
+      .collect::<XrfResult<_>>()?;
+    let mut bytes: Vec<u8> = DdsEncoding::new(ImageFormat::BC1RgbaUnorm, Quality::Fast)
+      .encode_cube(&faces)?
+      .write_to_bytes()?;
+
+    // A header stating faces a billion texels wide, whose strip of six no `u32` width holds.
+    bytes[12..20].copy_from_slice(&[0x00, 0x00, 0x00, 0x30, 0x00, 0x00, 0x00, 0x30]);
+
+    let metadata: DdsMetadata = DdsFile::read_metadata_from_bytes(&bytes)?;
+
+    assert!(metadata.is_cubemap);
+    assert!(TextureEncodedDescriptor::of(&metadata, None).is_err());
 
     Ok(())
   }
