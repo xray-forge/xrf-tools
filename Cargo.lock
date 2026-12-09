@@ -10175,6 +10175,7 @@ version = "0.1.0"
 dependencies = [
  "ash",
  "bytemuck",
+ "criterion 0.8.2",
  "ddsfile",
  "image",
  "log",

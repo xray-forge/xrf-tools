@@ -52,6 +52,7 @@ windows = { workspace = true, features = [
 objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice"] }
 
 [dev-dependencies]
+criterion = { workspace = true }
 ddsfile = { workspace = true }
 naga = { workspace = true }
 # Rasterises the helper icons' pictures into their atlas, which the generator test writes.
@@ -62,6 +63,11 @@ xrf-job = { workspace = true, features = ["testing"] }
 xrf-light-anim = { workspace = true }
 xrf-testing = { workspace = true }
 xrf-vfs = { workspace = true }
+
+# The GPU's own time for standing the grass's shadow cards, over a level made in code.
+[[bench]]
+name = "grass_cards"
+harness = false
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.

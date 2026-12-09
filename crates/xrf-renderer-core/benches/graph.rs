@@ -1,5 +1,5 @@
 //! What one frame's graph costs the render thread before anything is recorded, over a frame declared here the size of a
-//! large level's: 115 passes in nine encode groups, drawing from 48 imported textures and 72 imported buffers into 60
+//! large level's: 114 passes in ten encode groups, drawing from 48 imported textures and 72 imported buffers into 66
 //! transients. Nothing needs a GPU: the passes record nothing.
 //!
 //! - **Declare.** The frame's resources and passes named, each pass with its accesses, its attachments and a recording.
