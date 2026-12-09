@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
 /// What a respawn point spawns, `ERPpointType` (`Common/LevelGameDef.h`).
-pub const RPOINT_TYPES: [(u8, &str); 3] = [(0, "actor spawn"), (1, "artefact spawn"), (2, "item spawn")];
+pub(crate) const RPOINT_TYPES: [(u8, &str); 3] = [(0, "actor spawn"), (1, "artefact spawn"), (2, "item spawn")];
 
 /// One respawn point of a level, from the `RPOINT_CHUNK` table.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

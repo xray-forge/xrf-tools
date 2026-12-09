@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use xrf_math::{Matrix4x4, Vector3d};
 
 /// The gametype word that admits every mode, which is what a single-player placement carries.
-pub const PS_STATIC_ALL_GAME_TYPES: u16 = u16::MAX;
+pub(crate) const PS_STATIC_ALL_GAME_TYPES: u16 = u16::MAX;
 
 /// One particle effect the level plants, from `CLevel::Load`'s static particle pass.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

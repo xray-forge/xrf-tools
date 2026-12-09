@@ -129,5 +129,5 @@ pub use crate::level::level_spawn_export::LevelSpawnExport;
 pub use crate::level::level_spawn_file::LevelSpawnFile;
 pub use crate::level::level_spawn_object::LevelSpawnObject;
 pub use crate::level::level_spawn_verbatim_group::LevelSpawnVerbatimGroup;
-pub use crate::spawn_file::*;
+pub use crate::spawn_file::SpawnFile;
 pub use crate::spawn_file_kind::SpawnFileKind;

@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
 /// Which of a modifier's values the engine mixes in, `EEnvModUsedParams` (`Common/LevelGameDef.h`).
-pub const ENV_MOD_PARAMETERS: [(u16, &str); 6] = [
+pub(crate) const ENV_MOD_PARAMETERS: [(u16, &str); 6] = [
   (1 << 0, "view distance"),
   (1 << 1, "fog colour"),
   (1 << 2, "fog density"),

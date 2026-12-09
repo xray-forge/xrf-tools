@@ -63,7 +63,7 @@ pub use crate::data::group::particle_group_effect::ParticleGroupEffect;
 pub use crate::data::group::particle_group_effect_flags::ParticleGroupEffectFlags;
 pub use crate::data::group::particle_group_effect_old::ParticleGroupEffectOld;
 pub use crate::data::particle_description::ParticleDescription;
-pub use crate::particles_file::*;
+pub use crate::particles_file::ParticlesFile;
 pub use crate::particles_file_issue::ParticlesFileIssue;
 pub use crate::simulation::instance::particle_effect_instance::ParticleEffectInstance;
 pub use crate::simulation::instance::particle_group_instance::ParticleGroupInstance;
