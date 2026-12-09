@@ -37,7 +37,7 @@ impl SequenceJob {
   pub(crate) const LATEST_SECONDS: f64 = 365.0 * 24.0 * 3600.0;
 
   /// Frames on their way back at most: the next waits, its clock held, rather than hold more of them.
-  const MOST_IN_FLIGHT: usize = 8;
+  pub(crate) const MOST_IN_FLIGHT: usize = 8;
 
   /// Validates a sequence.
   ///

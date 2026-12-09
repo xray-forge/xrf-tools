@@ -463,6 +463,12 @@ impl RenderViewport {
     }
   }
 
+  /// Whether its own picture is drawn this frame, which a capture or screenshot of it needs: neither while it captures a
+  /// map or cubemap in its place, nor while its sequence waits for frames on their way back.
+  pub(crate) fn is_drawing_own_picture(&self) -> bool {
+    !self.is_capturing() && self.get_sequence().is_none_or(SequenceJob::is_drawing)
+  }
+
   /// Whether its own view draws a sequence, whose frames are drawn whatever its window shows.
   pub(crate) fn is_capturing_sequence(&self) -> bool {
     self.get_sequence().is_some()

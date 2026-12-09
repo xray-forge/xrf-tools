@@ -47,8 +47,12 @@ impl RenderThread {
 
     for window in windows {
       for WindowViewport { id, rect, shown } in &window.drawn {
-        // A viewport capturing draws no frame of its own to capture; what it was asked waits.
-        let Some(viewport) = self.viewports.get_mut(id).filter(|viewport| !viewport.is_capturing()) else {
+        // What a viewport drawing no picture of its own was asked waits for the frame that does.
+        let Some(viewport) = self
+          .viewports
+          .get_mut(id)
+          .filter(|viewport| viewport.is_drawing_own_picture())
+        else {
           continue;
         };
 

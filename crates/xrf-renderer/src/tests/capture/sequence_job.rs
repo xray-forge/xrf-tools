@@ -1,9 +1,16 @@
 use std::sync::mpsc::{Receiver, channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::capture::sequence::sequence_job::SequenceJob;
+use crate::capture::sequence::sequence_shot::SequenceShot;
+use crate::context::gpu_context::GpuContext;
 use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
+use crate::contract::viewport::render_viewport_event::RenderViewportEvent;
+use crate::contract::viewport::render_viewport_id::RenderViewportId;
+use crate::host::render_event_sink::RenderEventSink;
+use crate::tests::support::test_context::create_test_context;
+use crate::viewport::render_viewport::RenderViewport;
 
 const SEQUENCE: RenderSequenceCapture = RenderSequenceCapture {
   at: 600.0,
@@ -132,4 +139,78 @@ fn a_reference_holds_its_time_over_a_frames_samples() {
   assert_eq!(job.get_reference(), Some((0, 4)));
   assert_eq!(job.get_kept_frame(), Some((0, Some(0), 600.25)));
   assert!(job.is_drawing());
+}
+
+struct Silent;
+
+impl RenderEventSink for Silent {
+  fn send(&self, _: RenderViewportEvent) -> bool {
+    true
+  }
+}
+
+// Ends the frame `viewport`'s sequence draws this turn, its copies submitted and left on their way back.
+fn draw_frame(viewport: &mut RenderViewport, context: &GpuContext, target: &wgpu::Texture) {
+  let sequence: &mut SequenceJob = viewport.get_sequence_mut().expect("the sequence draws on");
+  let frame = sequence.get_kept_frame().expect("every frame is read back");
+  let size: (u32, u32) = (target.width(), target.height());
+  let shot: SequenceShot =
+    SequenceShot::new(&context.device, target.format(), size, 0, size, frame).expect("a capture reads the format");
+  let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
+
+  shot.get_picture().encode(&mut encoder, target);
+  shot.encode_gbuffer_flags(&mut encoder, target);
+  context.queue.submit([encoder.finish()]);
+  sequence.advance(Some(shot));
+}
+
+// What a viewport is asked to capture meanwhile waits too, rather than be refused or show no level.
+#[test]
+fn its_viewport_draws_no_picture_while_it_waits_for_frames_back() {
+  let Some(context) = create_test_context("to read a sequence back") else {
+    return;
+  };
+  let target: wgpu::Texture = context.device.create_texture(&wgpu::TextureDescriptor {
+    label: Some("sequence frame"),
+    size: wgpu::Extent3d {
+      width: 4,
+      height: 4,
+      depth_or_array_layers: 1,
+    },
+    mip_level_count: 1,
+    sample_count: 1,
+    dimension: wgpu::TextureDimension::D2,
+    format: wgpu::TextureFormat::Rgba8Unorm,
+    usage: wgpu::TextureUsages::COPY_SRC,
+    view_formats: &[],
+    texture_binding_view_dimension: None,
+  });
+  let (job, _events) = start(RenderSequenceCapture {
+    warm_up_frames: 0,
+    frames: SequenceJob::MOST_IN_FLIGHT as u32 + 1,
+    ..SEQUENCE
+  });
+  let mut viewport: RenderViewport = RenderViewport::new(RenderViewportId(1), 1, Box::new(Silent), Instant::now());
+
+  assert!(viewport.is_drawing_own_picture());
+
+  viewport.start_sequence(job);
+
+  for _ in 0..SequenceJob::MOST_IN_FLIGHT {
+    assert!(viewport.is_drawing_own_picture());
+    draw_frame(&mut viewport, &context, &target);
+  }
+
+  assert!(
+    !viewport.is_drawing_own_picture(),
+    "its frames on their way back are full"
+  );
+
+  context
+    .device
+    .poll(wgpu::PollType::wait_indefinitely())
+    .expect("the GPU to finish");
+  viewport.get_sequence_mut().expect("a frame is left to draw").poll();
+
+  assert!(viewport.is_drawing_own_picture());
 }
