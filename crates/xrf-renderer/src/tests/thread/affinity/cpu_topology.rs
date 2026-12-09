@@ -63,7 +63,16 @@ fn places_nothing_where_every_processor_shares_one_cache_and_class() {
 }
 
 #[test]
-fn places_nothing_where_the_fastest_cores_are_fewer_than_half() {
+fn keeps_a_many_ccd_cpus_frame_threads_on_one_ccd_large_enough_to_record_on() {
+  let ccds: Vec<Vec<LogicalProcessor>> = (0..8)
+    .map(|ccd: u32| get_domain(ccd * 16, 16, 0, ccd * 16, 32 * MIB))
+    .collect();
+
+  assert_eq!(get_frame_cpu_sets(ccds), Some((0..16).collect()));
+}
+
+#[test]
+fn places_nothing_where_the_fastest_cores_are_fewer_than_half_and_too_few_to_record_on() {
   assert_eq!(
     get_frame_cpu_sets(vec![get_domain(0, 4, 1, 0, 12 * MIB), get_domain(4, 8, 0, 0, 12 * MIB)]),
     None

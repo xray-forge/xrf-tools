@@ -2929,7 +2929,8 @@ export type RenderTextureState =
 export enum ERenderThreadAffinity {
   /**
    * On the cores the machine's topology suits: its fastest class's cores under one last-level cache, as one CCD of a
-   * Ryzen with several or a hybrid Intel's performance cores; anywhere where every core shares one cache and class.
+   * Ryzen with several or a hybrid Intel's performance cores. Anywhere where every core shares one cache and class, or
+   * where those are too few to record a frame on.
    */
   AUTO = "auto",
   /** Anywhere the operating system schedules them. */

@@ -10,6 +10,10 @@ pub(crate) struct CpuTopology {
 }
 
 impl CpuTopology {
+  /// Logical processors enough to record a frame on: one CCD of a two-CCD Ryzen held the sky view's frames at their
+  /// median with all of them, so a cache domain this large is enough whatever share of the machine it is.
+  const RECORDING_PROCESSORS: usize = 16;
+
   pub(crate) fn new(processors: Vec<LogicalProcessor>) -> Self {
     Self { processors }
   }
@@ -31,8 +35,8 @@ impl CpuTopology {
 
   /// The CPU sets threads sharing a frame's memory are kept on: the fastest class's processors under one last-level
   /// cache, where they share the most processors, then the largest cache, then the lowest numbered. None where those are
-  /// every processor (one cache and one class: nothing to keep apart) or fewer than half of them, too few to record a
-  /// frame on beside what else runs.
+  /// every processor (one cache and one class: nothing to keep apart), or fewer than half of them and than
+  /// `RECORDING_PROCESSORS` (a hybrid's small performance cluster), too few to record a frame on beside what else runs.
   pub(crate) fn get_frame_cpu_sets(&self) -> Option<Vec<u32>> {
     let fastest: u8 = self
       .processors
@@ -54,8 +58,8 @@ impl CpuTopology {
       .into_values()
       .reduce(|best, next| if rank(&next) > rank(&best) { next } else { best })?;
     let count: usize = self.processors.len();
+    let is_enough: bool = domain.len() * 2 >= count || domain.len() >= Self::RECORDING_PROCESSORS;
 
-    (domain.len() < count && domain.len() * 2 >= count)
-      .then(|| domain.iter().map(|processor| processor.cpu_set).collect())
+    (domain.len() < count && is_enough).then(|| domain.iter().map(|processor| processor.cpu_set).collect())
   }
 }

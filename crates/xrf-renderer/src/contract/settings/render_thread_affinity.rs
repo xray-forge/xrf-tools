@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 pub enum RenderThreadAffinity {
   /// On the cores the machine's topology suits: its fastest class's cores under one last-level cache, as one CCD of a
   /// Ryzen with several or a hybrid Intel's performance cores. Anywhere where every core shares one cache and class, or
-  /// where those are fewer than half the machine's.
+  /// where those are too few to record a frame on.
   #[default]
   Auto,
   /// Anywhere the operating system schedules them.
