@@ -1,7 +1,7 @@
-use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
+use crate::object::decompile::geometry::index_chains::IndexChains;
 use crate::object::decompile::geometry::source::bone_influences::BoneInfluences;
 use crate::object::decompile::geometry::source::ogf_surface::OgfSurface;
 use crate::object::decompile::geometry::welded_face::WeldedFace;
@@ -28,7 +28,8 @@ impl WeldedMesh {
     let mut points: Vec<Vector3d> = Vec::new();
     let mut point_influences: Vec<BoneInfluences> = Vec::new();
     // The points at each position following each set of bones, told apart by their weights.
-    let mut points_of_key: HashMap<[u32; 3 + BoneInfluences::CAPACITY], Vec<u32>> = HashMap::new();
+    let corners: usize = surfaces.iter().map(|surface| surface.triangles.len() * 3).sum();
+    let mut points_of_key: IndexChains<[u32; 3 + BoneInfluences::CAPACITY]> = IndexChains::with_capacity(corners);
     let mut faces: Vec<WeldedFace> = Vec::new();
 
     for (surface_index, surface) in surfaces.iter().enumerate() {
@@ -36,10 +37,9 @@ impl WeldedMesh {
         let mut face_points: [u32; 3] = [0; 3];
 
         for (point, corner) in face_points.iter_mut().zip(corners) {
-          let candidates: &mut Vec<u32> = points_of_key.entry(corner.get_weld_key()).or_default();
-          let existing: Option<u32> = candidates
-            .iter()
-            .copied()
+          let key: [u32; 3 + BoneInfluences::CAPACITY] = corner.get_weld_key();
+          let existing: Option<u32> = points_of_key
+            .get(&key)
             .find(|candidate| point_influences[*candidate as usize].is_alike(&corner.influences));
 
           *point = match existing {
@@ -50,7 +50,7 @@ impl WeldedMesh {
 
               points.push(corner.position);
               point_influences.push(corner.influences);
-              candidates.push(added);
+              points_of_key.push(key, added);
 
               added
             }

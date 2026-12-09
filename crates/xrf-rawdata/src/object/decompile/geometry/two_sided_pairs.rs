@@ -1,5 +1,4 @@
-use xrf_collections::HashMap;
-
+use crate::object::decompile::geometry::index_chains::IndexChains;
 use crate::object::decompile::geometry::welded_face::WeldedFace;
 
 /// Folds the mirrored copies a two-sided surface's export wrote back into single faces.
@@ -35,10 +34,10 @@ impl TwoSidedPairs {
 
   /// Each face and its mirror, the face written first leading.
   fn find_pairs(faces: &[WeldedFace]) -> Vec<[usize; 2]> {
-    let mut faces_by_points: HashMap<[u32; 4], Vec<usize>> = HashMap::new();
+    let mut faces_by_points: IndexChains<[u32; 4]> = IndexChains::with_capacity(faces.len());
 
     for (index, face) in faces.iter().enumerate() {
-      faces_by_points.entry(Self::get_bucket(face)).or_default().push(index);
+      faces_by_points.push(Self::get_bucket(face), Self::number(index));
     }
 
     let mut is_paired: Vec<bool> = vec![false; faces.len()];
@@ -49,9 +48,9 @@ impl TwoSidedPairs {
         continue;
       }
 
-      let mirror: Option<usize> = faces_by_points[&Self::get_bucket(face)]
-        .iter()
-        .copied()
+      let mirror: Option<usize> = faces_by_points
+        .get(&Self::get_bucket(face))
+        .map(|other| other as usize)
         .find(|other| *other > index && !is_paired[*other] && face.is_mirrored_by(&faces[*other]));
 
       if let Some(mirror) = mirror {
@@ -67,21 +66,18 @@ impl TwoSidedPairs {
   /// Which member of each pair to keep, 0 or 1, so the kept faces run their shared edges in opposite directions with
   /// their neighbours.
   fn orient(faces: &[WeldedFace], pairs: &[[usize; 2]]) -> Vec<usize> {
-    let mut pair_of_face: HashMap<usize, usize> = HashMap::new();
+    let mut pair_of_face: Vec<Option<usize>> = vec![None; faces.len()];
 
     for (pair, members) in pairs.iter().enumerate() {
-      pair_of_face.insert(members[0], pair);
-      pair_of_face.insert(members[1], pair);
+      pair_of_face[members[0]] = Some(pair);
+      pair_of_face[members[1]] = Some(pair);
     }
 
-    let mut faces_of_edge: HashMap<[u32; 2], Vec<usize>> = HashMap::new();
+    let mut faces_of_edge: IndexChains<[u32; 2]> = IndexChains::with_capacity(faces.len() * 3);
 
     for (index, face) in faces.iter().enumerate() {
       for edge in 0..3 {
-        faces_of_edge
-          .entry(Self::get_edge_key(face, edge))
-          .or_default()
-          .push(index);
+        faces_of_edge.push(Self::get_edge_key(face, edge), Self::number(index));
       }
     }
 
@@ -93,10 +89,10 @@ impl TwoSidedPairs {
       let anchor: Option<usize> = (0..3).find_map(|edge| {
         let (start, end) = Self::get_edge(&faces[members[0]], edge);
 
-        faces_of_edge[&Self::get_edge_key(&faces[members[0]], edge)]
-          .iter()
-          .find(|neighbour| !pair_of_face.contains_key(*neighbour))
-          .and_then(|neighbour| Self::find_member_running(faces, members, &faces[*neighbour], start, end))
+        faces_of_edge
+          .get(&Self::get_edge_key(&faces[members[0]], edge))
+          .find(|neighbour| pair_of_face[*neighbour as usize].is_none())
+          .and_then(|neighbour| Self::find_member_running(faces, members, &faces[neighbour as usize], start, end))
       });
 
       if let Some(member) = anchor {
@@ -117,8 +113,8 @@ impl TwoSidedPairs {
         for edge in 0..3 {
           let (start, end) = Self::get_edge(face, edge);
 
-          for neighbour in &faces_of_edge[&Self::get_edge_key(face, edge)] {
-            let Some(other) = pair_of_face.get(neighbour).copied() else {
+          for neighbour in faces_of_edge.get(&Self::get_edge_key(face, edge)) {
+            let Some(other) = pair_of_face[neighbour as usize] else {
               continue;
             };
 
@@ -139,6 +135,11 @@ impl TwoSidedPairs {
     }
 
     kept.into_iter().map(|member| member.unwrap_or(0)).collect()
+  }
+
+  /// A face's index as the chains file it.
+  fn number(index: usize) -> u32 {
+    u32::try_from(index).expect("fewer faces than a u32 numbers")
   }
 
   /// The member of `members` that runs the edge from `start` to `end` opposite to `neighbour`, which shares it.

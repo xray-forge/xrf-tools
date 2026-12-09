@@ -1,5 +1,4 @@
-use xrf_collections::HashMap;
-
+use crate::object::decompile::geometry::index_chains::IndexChains;
 use crate::object::decompile::geometry::source::ogf_corner::OgfCorner;
 use crate::object::decompile::geometry::welded_face::WeldedFace;
 
@@ -13,17 +12,20 @@ pub(crate) struct RepeatedFaces;
 
 impl RepeatedFaces {
   pub(crate) fn drop_repeats(faces: Vec<WeldedFace>) -> Vec<WeldedFace> {
-    let mut kept_by_key: HashMap<(usize, [u32; 3]), Vec<[OgfCorner; 3]>> = HashMap::new();
+    // The kept faces' turned corners, filed by surface and turned points.
+    let mut kept: Vec<[OgfCorner; 3]> = Vec::with_capacity(faces.len());
+    let mut kept_by_key: IndexChains<(usize, [u32; 3])> = IndexChains::with_capacity(faces.len());
 
     faces
       .into_iter()
       .filter(|face| {
         let (points, corners) = Self::get_rotated(face);
-        let kept: &mut Vec<[OgfCorner; 3]> = kept_by_key.entry((face.surface, points)).or_default();
+        let key: (usize, [u32; 3]) = (face.surface, points);
 
-        if kept.contains(&corners) {
+        if kept_by_key.get(&key).any(|index| kept[index as usize] == corners) {
           false
         } else {
+          kept_by_key.push(key, u32::try_from(kept.len()).expect("fewer faces than a u32 numbers"));
           kept.push(corners);
           true
         }

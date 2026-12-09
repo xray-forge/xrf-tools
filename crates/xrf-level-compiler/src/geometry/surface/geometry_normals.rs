@@ -34,15 +34,21 @@ impl GeometryNormals {
     let mut positions: Vec<Vector3d> = Vec::with_capacity(mesh.vertices.len());
     let mut normals: Vec<Vector3d> = Vec::with_capacity(mesh.vertices.len());
 
-    for (vertex, faces) in around.iter().enumerate() {
-      let mut remaining: Vec<u32> = faces.clone();
+    // Kept across vertices, so grouping a vertex's few faces allocates nothing.
+    let mut scratch: NormalsScratch = NormalsScratch::default();
 
-      while !remaining.is_empty() {
-        let group: Vec<u32> = Self::get_group(&mesh.faces, &corners, &remaining);
+    for (vertex, faces) in around.iter().enumerate() {
+      scratch.remaining.clear();
+      scratch.remaining.extend_from_slice(faces);
+
+      while !scratch.remaining.is_empty() {
+        Self::find_group(&mesh.faces, &corners, &mut scratch);
+
+        let NormalsScratch { remaining, group, .. } = &mut scratch;
         let split: u32 = first_split + positions.len() as u32;
         let mut sum: Vector3d = Vector3d::ZERO;
 
-        for face in &group {
+        for face in group.iter() {
           sum = &sum + &face_normals[*face as usize];
 
           for corner in &mut corners[*face as usize] {
@@ -68,13 +74,21 @@ impl GeometryNormals {
     }
   }
 
-  /// The group the first of `faces` grows, in the order it takes them (`RecurseTri`), edges judged by the vertices
-  /// `corners` holds now.
-  fn get_group(all: &[GeometryFace], corners: &[[u32; 3]], faces: &[u32]) -> Vec<u32> {
-    let mut is_taken: Vec<bool> = vec![false; faces.len()];
-    let mut group: Vec<u32> = Vec::new();
-    // Each open call of the recursion: the face it grows from, and the next face it tests.
-    let mut calls: Vec<(usize, usize)> = vec![(0, 0)];
+  /// Into `scratch.group`, the group the first of `scratch.remaining` grows, in the order it takes them (`RecurseTri`),
+  /// edges judged by the vertices `corners` holds now.
+  fn find_group(all: &[GeometryFace], corners: &[[u32; 3]], scratch: &mut NormalsScratch) {
+    let NormalsScratch {
+      remaining: faces,
+      is_taken,
+      group,
+      calls,
+    } = scratch;
+
+    is_taken.clear();
+    is_taken.resize(faces.len(), false);
+    group.clear();
+    calls.clear();
+    calls.push((0, 0));
 
     while let Some((start, next)) = calls.last_mut() {
       let (start, test) = (*start, *next);
@@ -103,21 +117,22 @@ impl GeometryNormals {
         calls.push((test, 0));
       }
     }
-
-    group
   }
 
   /// The first edge `first` shares with `second` by their vertices, as each numbers it (`has_same_edge`).
   fn get_shared_edge(first: &[u32; 3], second: &[u32; 3]) -> Option<[usize; 2]> {
-    let ends = |face: &[u32; 3], edge: usize| -> [u32; 2] {
-      let [a, b] = GeometryFace::EDGES[edge].map(|corner| face[corner]);
+    let ends = |face: &[u32; 3]| -> [[u32; 2]; 3] {
+      GeometryFace::EDGES.map(|edge| {
+        let [a, b] = edge.map(|corner| face[corner]);
 
-      if a > b { [b, a] } else { [a, b] }
+        if a > b { [b, a] } else { [a, b] }
+      })
     };
+    let (own_ends, other_ends): ([[u32; 2]; 3], [[u32; 2]; 3]) = (ends(first), ends(second));
 
     (0..3).find_map(|own| {
       (0..3)
-        .find(|other| ends(first, own) == ends(second, *other))
+        .find(|other| own_ends[own] == other_ends[*other])
         .map(|other| [own, other])
     })
   }
@@ -136,4 +151,17 @@ impl GeometryNormals {
 
     Vector3d::new(cross.x / length, cross.y / length, cross.z / length).normalize()
   }
+}
+
+/// What grouping one vertex's faces works in, kept from vertex to vertex.
+#[derive(Default)]
+struct NormalsScratch {
+  /// The vertex's faces no group has taken yet.
+  remaining: Vec<u32>,
+  /// Which of `remaining` the group being grown has taken.
+  is_taken: Vec<bool>,
+  /// The group, in the order it took its faces.
+  group: Vec<u32>,
+  /// Each open call of the recursion: the face it grows from, and the next face it tests.
+  calls: Vec<(usize, usize)>,
 }
