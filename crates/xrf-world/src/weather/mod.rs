@@ -7,3 +7,4 @@ pub(crate) mod weather_ambients;
 pub(crate) mod weather_lighting;
 pub(crate) mod weather_load;
 pub(crate) mod weather_player;
+pub(crate) mod weather_request;

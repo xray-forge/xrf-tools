@@ -58,11 +58,9 @@ impl LevelConsoleDefaults {
   pub(crate) fn read(search: &XraySearch, roots: &XrayRoots) -> XrfResult<Self> {
     let shipped: Self = Self::read_shipped(search)?;
 
-    let Some((path, text)) = Self::read_user_console(roots) else {
+    let Some(text) = Self::read_user_console(roots) else {
       return Ok(shipped);
     };
-
-    LevelReport::console_read(&path);
 
     Ok(Self::parse(&text).over(shipped))
   }
@@ -132,7 +130,7 @@ impl LevelConsoleDefaults {
 
   /// Reads the `user.ltx` of the first installation the roots belong to, located through its `fsgame.ltx`. `None` for
   /// bare data folders or unrun games; an unreadable file is logged.
-  fn read_user_console(roots: &XrayRoots) -> Option<(PathBuf, String)> {
+  fn read_user_console(roots: &XrayRoots) -> Option<String> {
     // todo: Read an Enhanced Edition's `user.ltx`, which sits at its installation root while its fsgame file leaves
     // `$app_data_root$` for the engine to declare.
     let installation: PathBuf = roots.list_installations().into_iter().next()?;
@@ -155,7 +153,7 @@ impl LevelConsoleDefaults {
       .decode(&bytes)
       .inspect_err(|error| LevelReport::unreadable_console(&path, error))
       .ok()
-      .map(|text| (path, text))
+      .inspect(|_| LevelReport::console_read(&path))
   }
 
   /// Parses a console switch: `on`, `off`, `1` or `0`.

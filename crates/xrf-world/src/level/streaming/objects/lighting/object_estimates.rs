@@ -1,8 +1,9 @@
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
+use xrf_collections::HashMap;
 use xrf_math::Vector3d;
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer::{EngineSpace, LoaderReceiver, RenderWorkers};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
@@ -10,6 +11,10 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::level::streaming::objects::lighting::estimate_request::EstimateRequest;
 use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;
+use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
+use crate::level::streaming::objects::models::model_name::ModelName;
+use crate::level::streaming::objects::models::object_model::ObjectModel;
+use crate::level::streaming::objects::wanted_object::WantedObject;
 
 /// Estimates object lighting on the workers: reads the level's estimator once (`CROS_impl`, as for spawn objects), then
 /// runs each frame's requests in one job.
@@ -29,6 +34,9 @@ pub(crate) struct ObjectEstimates {
 }
 
 impl ObjectEstimates {
+  /// How far a movable object moves from where its lighting was estimated before it is estimated again, in metres.
+  const RELIGHT_DISTANCE: f32 = 1.0;
+
   /// Starts reading the level estimator from `source` on the workers.
   pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
@@ -46,14 +54,36 @@ impl ObjectEstimates {
     }
   }
 
-  /// Requests an object's lighting, answered by a later [`Self::take`].
-  pub(crate) fn request(&mut self, request: EstimateRequest) {
+  /// Requests the lighting of `object` where it stands now, with its model's `sphere`, answered by a later
+  /// [`Self::take`].
+  pub(crate) fn request(&mut self, object: &mut WantedObject, sphere: Vec4) {
     #[cfg(test)]
     {
       self.requested += 1;
     }
 
-    self.requests.push(request);
+    self.requests.push(EstimateRequest {
+      key: object.key,
+      transform: object.place.transform,
+      sphere,
+    });
+    object.estimated_at = object.place.transform.w_axis.truncate();
+  }
+
+  /// Requests a settled object's lighting again once it stands `RELIGHT_DISTANCE` or more from where it was last
+  /// estimated, one request at a time; its drawn lighting stays until the answer. A first-person object takes none,
+  /// nor one whose model is not in the scene.
+  pub(crate) fn relight(&mut self, object: &mut WantedObject, models: &HashMap<ModelName, ObjectModel>) {
+    let distance: f32 = object.place.transform.w_axis.truncate().distance(object.estimated_at);
+
+    if object.is_first_person() || object.lighting != ObjectLighting::Settled || distance < Self::RELIGHT_DISTANCE {
+      return;
+    }
+
+    if let Some(ObjectModel::Posted { sphere, .. }) = models.get(&object.model) {
+      self.request(object, *sphere);
+      object.lighting = ObjectLighting::Updating;
+    }
   }
 
   /// Returns the number of requests made so far.

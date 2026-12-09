@@ -3,23 +3,24 @@ use std::sync::Arc;
 use xrf_collections::{HashMap, HashSet};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_particles::ParticleLibrary;
 use xrf_renderer::{EngineSpace, ParticleEmitterProxy, PlacedEffect, PlacedLightProxy, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::host::object::world_host_effect::WorldHostEffect;
 use crate::host::object::world_host_light::WorldHostLight;
+use crate::level::effects::hosted_sockets::HostedSockets;
 use crate::level::effects::socket_effect::SocketEffect;
 use crate::level::effects::socket_places::SocketPlaces;
+use crate::level::effects::socket_systems::SocketSystems;
 
 /// The seeds the effects sockets start take, one after another, clear of the placed systems' and the ambient effects'.
 const FIRST_EFFECT_SEED: i32 = 1 << 25;
 
 /// What a host plays at its objects' sockets, as a weapon plays its shot at its fire point: each effect started once at
 /// an emitter of its own, placed in engine space where particles run, moved with its socket while it follows one and
-/// let go once its particles have died; and each
-/// light placed in the scene every frame its host stands it, taken out the first frame it does not.
+/// let go once its particles have died; and each light placed in the scene every frame its host stands it, taken out
+/// the first frame it does not.
 pub(crate) struct SocketEffects {
   playing: Vec<SocketEffect>,
   /// The placed lights standing, by their host's keys, and the buffer the next frame's are gathered in.
@@ -43,24 +44,21 @@ impl SocketEffects {
     }
   }
 
-  /// Lets go the effects whose particles died among `finished`, moves those following their sockets, starts the
-  /// effects `started` names where their sockets stand, and stands `lights` there. Effects start only where `library`
-  /// is given, the particles read and drawn; one at a socket standing nowhere starts nothing, and such a light goes.
+  /// Lets go the effects whose particles died, moves those following their sockets, starts the effects `hosted` names
+  /// where `places` finds their sockets, and stands its lights there. One at a socket standing nowhere starts nothing,
+  /// and such a light goes.
   pub(crate) fn advance(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
-    (emitters, finished, library): (
-      &mut ProxyAllocator<ParticleEmitterProxy>,
-      &[ProxyHandle<ParticleEmitterProxy>],
-      Option<&ParticleLibrary>,
-    ),
-    (started, lights, places): (&[WorldHostEffect], &[WorldHostLight], &mut SocketPlaces<'_>),
+    mut systems: SocketSystems<'_>,
+    hosted: HostedSockets<'_>,
+    places: &mut SocketPlaces<'_>,
   ) {
     self.playing.retain(|effect| {
-      let is_finished: bool = finished.contains(&effect.emitter);
+      let is_finished: bool = systems.finished.contains(&effect.emitter);
 
       if is_finished {
-        emitters.free(effect.emitter);
+        systems.emitters.free(effect.emitter);
         updates.push(RenderSceneUpdate::RemoveEmitter(effect.emitter));
       }
 
@@ -77,13 +75,11 @@ impl SocketEffects {
       }
     }
 
-    if let Some(library) = library {
-      for effect in started {
-        self.start(updates, (emitters, library), (effect, places));
-      }
+    for effect in hosted.effects {
+      self.start(updates, &mut systems, effect, places);
     }
 
-    self.stand(updates, lights, places);
+    self.stand(updates, hosted.lights, places);
   }
 
   /// Takes every effect playing out of the scene, its particles with it; the lights stay.
@@ -98,13 +94,19 @@ impl SocketEffects {
     }
   }
 
-  /// Plays `effect` at an emitter of its own where its socket stands; an effect the library lacks plays nothing.
+  /// Plays `effect` at an emitter of its own where its socket stands; without a library, or where it lacks the effect,
+  /// nothing plays.
   fn start(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
-    (emitters, library): (&mut ProxyAllocator<ParticleEmitterProxy>, &ParticleLibrary),
-    (effect, places): (&WorldHostEffect, &mut SocketPlaces<'_>),
+    systems: &mut SocketSystems<'_>,
+    effect: &WorldHostEffect,
+    places: &mut SocketPlaces<'_>,
   ) {
+    let Some(library) = systems.library else {
+      return;
+    };
+
     if library.get_effect(&effect.particles).is_none() && library.get_group(&effect.particles).is_none() {
       if self.unknown.insert(Arc::clone(&effect.particles)) {
         log::warn!(
@@ -119,7 +121,7 @@ impl SocketEffects {
     let Some(transform) = places.find(&effect.socket) else {
       return;
     };
-    let emitter: ProxyHandle<ParticleEmitterProxy> = emitters.allocate();
+    let emitter: ProxyHandle<ParticleEmitterProxy> = systems.emitters.allocate();
 
     self.played = self.played.wrapping_add(1);
     updates.push(RenderSceneUpdate::AddEmitter {

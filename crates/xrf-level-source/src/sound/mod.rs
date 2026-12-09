@@ -1,3 +1,4 @@
+mod level_music_parameters;
 mod level_sound_assets;
 mod level_sound_emitters;
 mod level_sound_file_entry;
@@ -10,6 +11,7 @@ mod level_world_sounds;
 mod sequence_sound_frame;
 mod sequence_sound_tee;
 
+pub(crate) use level_music_parameters::LevelMusicParameters;
 pub(crate) use level_sound_assets::LevelSoundAssets;
 pub(crate) use level_sound_emitters::LevelSoundEmitters;
 pub(crate) use level_sound_file_entry::LevelSoundFileEntry;

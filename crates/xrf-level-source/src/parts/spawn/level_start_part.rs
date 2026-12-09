@@ -6,7 +6,7 @@ use xrf_vfs::{XrayInputRecord, XraySearch};
 use xrf_visual::{SectorOutline, VisualBounds, convert_vector};
 
 use crate::level::{LevelSource, SelectedLevel};
-use crate::parts::{LevelSpawn, LevelSpawnPart, LevelStart, LevelStartOrigin};
+use crate::parts::{LevelSpawn, LevelSpawnPart, LevelStart, LevelStartCandidate, LevelStartOrigin};
 use crate::report::LevelReport;
 
 /// Change event name of the start part.
@@ -24,9 +24,6 @@ impl SessionPart for LevelStartPart {
 }
 
 impl LevelStartPart {
-  /// Actor eye height above the ground, in metres.
-  pub(crate) const ACTOR_EYE_HEIGHT: f32 = 1.7;
-
   /// Returns `parts` with `start` kept as the start part, decided from `inputs` at open.
   pub(crate) fn with(parts: SessionParts, start: Option<LevelStart>, inputs: XrayInputRecord) -> SessionParts {
     parts.with::<Self>(start, inputs)
@@ -69,7 +66,7 @@ impl LevelStartPart {
 
   /// Lists the engine-space eyes a level may open at: arrivals and the actor spawn.
   pub(crate) fn list_eyes(spawn: &LevelSpawn) -> Vec<Vector3d> {
-    Self::list_candidates(spawn).map(|(eye, _, _)| eye).collect()
+    Self::list_candidates(spawn).map(|candidate| candidate.eye).collect()
   }
 
   /// Picks the open-sky eye nearest the level's centre; `None` leaves the start to the viewer.
@@ -83,19 +80,16 @@ impl LevelStartPart {
     Self::list_candidates(spawn?)
       .zip(open)
       .filter_map(|(candidate, is_open)| is_open.then_some(candidate))
-      .min_by(|(left, _, _), (right, _, _)| Self::get_distance(left, x, z).total_cmp(&Self::get_distance(right, x, z)))
-      .map(|(eye, heading, origin)| LevelStart::of(&eye, heading, origin))
+      .min_by(|left, right| Self::get_distance(&left.eye, x, z).total_cmp(&Self::get_distance(&right.eye, x, z)))
+      .map(|candidate| candidate.to_start())
   }
 
-  /// Lists each arrival, then the actor spawn, as eye, heading and origin.
-  fn list_candidates(spawn: &LevelSpawn) -> impl Iterator<Item = (Vector3d, f32, LevelStartOrigin)> {
-    let arrivals = spawn.arrivals.iter().map(|arrival| {
-      (
-        Self::get_eye(&arrival.position),
-        arrival.angles.y,
-        LevelStartOrigin::Arrival,
-      )
-    });
+  /// Lists each arrival, then the actor spawn.
+  fn list_candidates(spawn: &LevelSpawn) -> impl Iterator<Item = LevelStartCandidate> {
+    let arrivals = spawn
+      .arrivals
+      .iter()
+      .map(|arrival| LevelStartCandidate::new(&arrival.position, arrival.angles.y, LevelStartOrigin::Arrival));
     let actors = spawn
       .list_kept()
       .filter(|object| {
@@ -105,19 +99,14 @@ impl LevelStartPart {
         )
       })
       .map(|actor| {
-        (
-          Self::get_eye(&actor.header.position),
+        LevelStartCandidate::new(
+          &actor.header.position,
           actor.header.direction.y,
           LevelStartOrigin::Actor,
         )
       });
 
     arrivals.chain(actors)
-  }
-
-  /// Returns the engine-space actor eye above `position`.
-  fn get_eye(position: &Vector3d) -> Vector3d {
-    Vector3d::new(position.x, position.y + Self::ACTOR_EYE_HEIGHT, position.z)
   }
 
   /// Returns a renderer-space extent's centre as engine `x` and `z`; the conversion is its own inverse.

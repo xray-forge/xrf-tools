@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{CameraFrame, StaticObjectProxy};
-use xrf_renderer_core::ProxyHandle;
+use xrf_renderer::CameraFrame;
 
 use crate::host::object::world_host_socket::WorldHostSocket;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::streaming::objects::level_objects::LevelObjects;
+use crate::level::streaming::objects::wanted_object::WantedObject;
 
 /// Where sockets stand this frame, once the scene's objects are posed, turned as their bones are: a world object's in
 /// the world, a first-person one's where the driving camera shows it through the first-person lens.
@@ -23,12 +23,11 @@ impl SocketPlaces<'_> {
   /// first-person object while the camera has no first-person lens. A first-person socket's turn is its bone's in the
   /// eye carried into the world, the lens's stretch left out.
   pub(crate) fn find(&mut self, socket: &WorldHostSocket) -> Option<Mat4> {
-    let (handle, is_first_person): (ProxyHandle<StaticObjectProxy>, bool) =
-      self.objects.find_socket_object(socket.object)?;
-    let place: Mat4 =
-      self.animation.find_bone(handle, &socket.bone, self.source)? * Mat4::from_translation(socket.offset);
+    let object: &WantedObject = self.objects.find_object(socket.object)?;
+    let bone: Mat4 = self.animation.find_bone(object.standing?, &socket.bone, self.source)?;
+    let place: Mat4 = bone * Mat4::from_translation(socket.offset);
 
-    if !is_first_person {
+    if !object.is_first_person() {
       return Some(place);
     }
 

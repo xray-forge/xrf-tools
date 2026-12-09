@@ -9,7 +9,7 @@ use xrf_world::{WorldLevelSounds, WorldMusicTrack};
 
 use crate::level::{LevelConfigs, SelectedLevel};
 use crate::objects::LevelObjectsDescription;
-use crate::sound::{LevelSoundEmitters, LevelSoundFiles, LevelSoundFilesPart};
+use crate::sound::{LevelMusicParameters, LevelSoundEmitters, LevelSoundFiles, LevelSoundFilesPart};
 
 /// Level sounds independent of weather (`CLevelSoundManager::Load`, `CCustomZone::Load`): emitters and the
 /// `music_tracks` its `game.ltx` section names.
@@ -25,20 +25,16 @@ impl LevelWorldSounds {
   /// Returns an error when the game's configs cannot be opened.
   pub(crate) fn read(level: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<WorldLevelSounds> {
     let objects: Option<LevelObjectsDescription> = LevelObjectsDescription::read(level, search).ok();
-    let (emitters, music): (LevelSoundEmitters, XrfResult<Vec<WorldMusicTrack>>) =
-      LevelSoundFilesPart::with_files(level, search, |files| {
-        (
-          LevelSoundEmitters::read(level, search, objects.as_ref(), files),
-          Self::read_music(level, search, files),
-        )
-      });
-    let music: Vec<WorldMusicTrack> = music?;
 
-    Ok(WorldLevelSounds {
-      engine: level.engine.engine,
-      statics: emitters.statics,
-      music,
-      zones: emitters.zones,
+    LevelSoundFilesPart::with_files(level, search, |files| {
+      let emitters: LevelSoundEmitters = LevelSoundEmitters::read(level, search, objects.as_ref(), files);
+
+      Ok(WorldLevelSounds {
+        engine: level.engine.engine,
+        statics: emitters.statics,
+        music: Self::read_music(level, search, files)?,
+        zones: emitters.zones,
+      })
     })
   }
 
@@ -80,10 +76,13 @@ impl LevelWorldSounds {
     )
   }
 
-  /// Reads a track as `SMusicTrack::Load` does: `from_hour, to_hour, volume, pause_from_s, pause_to_s` via
-  /// [`Self::scan_track`]. A pause with equal ends widens by one second.
+  /// Reads a track as `SMusicTrack::Load` does. A pause with equal ends widens by one second.
   fn read_track(track: &str, parameters: &str, files: &LevelSoundFiles<'_>) -> WorldMusicTrack {
-    let ([from_hour, to_hour], volume, mut pause) = Self::scan_track(parameters);
+    let LevelMusicParameters {
+      hours: [from_hour, to_hour],
+      volume,
+      mut pause,
+    } = LevelMusicParameters::scan(parameters);
 
     if pause[0] == pause[1] {
       pause[1] += 1;
@@ -101,103 +100,5 @@ impl LevelWorldSounds {
       volume,
       pause: [to_millis(pause[0], 1000), to_millis(pause[1], 1000)],
     }
-  }
-
-  /// Scans a track's hours, volume and pause seconds as `sscanf(params, "%d,%d,%f,%d,%d", ...)` does. Scanning stops at
-  /// the first value or comma that fails, leaving later values at their defaults (0, or 1 for volume); only leading
-  /// spaces are skipped.
-  pub(crate) fn scan_track(parameters: &str) -> ([i64; 2], f32, [i64; 2]) {
-    let mut hours: [i64; 2] = [0, 0];
-    let mut volume: f32 = 1.0;
-    let mut pause: [i64; 2] = [0, 0];
-
-    // Where a value stops the scan, it and those after it keep what they hold.
-    let _ = Self::scan_values(parameters, &mut hours, &mut volume, &mut pause);
-
-    (hours, volume, pause)
-  }
-
-  /// Stores each value of `parameters` in turn, stopping at the first that fails to scan.
-  fn scan_values(parameters: &str, hours: &mut [i64; 2], volume: &mut f32, pause: &mut [i64; 2]) -> Option<()> {
-    let mut rest: &str;
-
-    (hours[0], rest) = Self::scan_integer(parameters)?;
-    (hours[1], rest) = Self::scan_integer(rest.strip_prefix(',')?)?;
-    (*volume, rest) = Self::scan_float(rest.strip_prefix(',')?)?;
-    (pause[0], rest) = Self::scan_integer(rest.strip_prefix(',')?)?;
-    (pause[1], _) = Self::scan_integer(rest.strip_prefix(',')?)?;
-
-    Some(())
-  }
-
-  /// Scans `%d`: leading spaces, a sign, then at least one digit; values past `i64` saturate.
-  fn scan_integer(text: &str) -> Option<(i64, &str)> {
-    let text: &str = text.trim_start();
-    let signed: usize = usize::from(text.starts_with(['+', '-']));
-    let digits: usize = text[signed..].bytes().take_while(u8::is_ascii_digit).count();
-
-    if digits == 0 {
-      return None;
-    }
-
-    let (number, rest) = text.split_at(signed + digits);
-    let value: i64 = number
-      .parse::<i64>()
-      .unwrap_or(if number.starts_with('-') { i64::MIN } else { i64::MAX });
-
-    Some((value, rest))
-  }
-
-  /// Scans `%f`: leading spaces, a sign, digits with at most one point, and an optional exponent; or `inf`, `infinity`
-  /// or `nan` in any case.
-  fn scan_float(text: &str) -> Option<(f32, &str)> {
-    let text: &str = text.trim_start();
-    let bytes: &[u8] = text.as_bytes();
-    let mut end: usize = usize::from(text.starts_with(['+', '-']));
-
-    for word in ["infinity", "inf", "nan"] {
-      if text
-        .get(end..end + word.len())
-        .is_some_and(|it| it.eq_ignore_ascii_case(word))
-      {
-        let (number, rest) = text.split_at(end + word.len());
-
-        return number.parse::<f32>().ok().map(|value| (value, rest));
-      }
-    }
-
-    let integer: usize = bytes[end..].iter().take_while(|it| it.is_ascii_digit()).count();
-
-    end += integer;
-
-    let fraction: usize = if bytes.get(end) == Some(&b'.') {
-      bytes[end + 1..].iter().take_while(|it| it.is_ascii_digit()).count()
-    } else {
-      0
-    };
-
-    if bytes.get(end) == Some(&b'.') {
-      end += 1 + fraction;
-    }
-
-    if integer + fraction == 0 {
-      return None;
-    }
-
-    if matches!(bytes.get(end), Some(b'e' | b'E')) {
-      let sign: usize = usize::from(matches!(bytes.get(end + 1), Some(b'+' | b'-')));
-      let exponent: usize = bytes[end + 1 + sign..]
-        .iter()
-        .take_while(|it| it.is_ascii_digit())
-        .count();
-
-      if exponent > 0 {
-        end += 1 + sign + exponent;
-      }
-    }
-
-    let (number, rest) = text.split_at(end);
-
-    number.parse::<f32>().ok().map(|value| (value, rest))
   }
 }

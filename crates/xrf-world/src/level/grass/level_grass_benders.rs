@@ -1,15 +1,14 @@
 use std::time::Duration;
 
 use xrf_collections::HashMap;
-use xrf_math::glam::{Vec2, Vec3Swizzles};
-use xrf_renderer::{CameraFrame, RenderGrassBender};
+use xrf_renderer::RenderGrassBender;
 
-use crate::contract::settings::world_grass_settings::WorldGrassSettings;
 use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::level::grass::creature_bender::CreatureBender;
 use crate::level::grass::grass_bender_slot::GrassBenderSlot;
-use crate::level::grass::view_cone::ViewCone;
+use crate::level::grass::grass_view::GrassView;
+use crate::level::grass::hosted_grass::HostedGrass;
 
 /// The level's grass benders besides the camera, as monolith's `IGame_Persistent` keeps them: the creatures moving
 /// through the grass near the camera and in view, each claiming the slot a ring points at and checked again some
@@ -42,28 +41,27 @@ impl LevelGrassBenders {
     }
   }
 
-  /// Moves the benders on by a frame `step` long, seen through `camera`, as `settings` picks them: the creatures
-  /// `benders` names are kept or claim slots, those it no longer names free theirs, and `shots` push the grass. Returns
-  /// the slots as the grass draw bends by them, up to the last one held.
+  /// Moves the benders on by a frame `step` long as `view` picks them: the creatures `hosted` names are kept or claim
+  /// slots, those it no longer names free theirs, and its shots push the grass. Returns the slots as the grass draw
+  /// bends by them, up to the last one held.
   pub(crate) fn advance(
     &mut self,
-    (settings, camera, step): (&WorldGrassSettings, &CameraFrame, Duration),
-    (benders, shots): (&[WorldHostGrassBender], &[WorldHostGrassShot]),
+    view: &GrassView<'_>,
+    hosted: HostedGrass<'_>,
+    step: Duration,
   ) -> Vec<RenderGrassBender> {
-    let limit: usize = (settings.benders as usize).clamp(1, RenderGrassBender::LIMIT);
-    let view: ViewCone = ViewCone::of(camera);
-    let eye: Vec2 = camera.position.xz();
+    let limit: usize = view.get_limit();
 
     self.frame += 1;
     self.slots[limit..].fill(GrassBenderSlot::default());
-    self.forget_gone(benders);
+    self.forget_gone(hosted.benders);
 
-    for bender in benders {
-      self.update_creature(bender, (settings, eye, &view), limit);
+    for bender in hosted.benders {
+      self.update_creature(bender, view);
     }
 
-    for shot in shots {
-      self.add_shot(shot, (settings, eye), limit);
+    for shot in hosted.shots {
+      self.add_shot(shot, view);
     }
 
     let seconds: f32 = step.as_secs_f32();
@@ -109,12 +107,8 @@ impl LevelGrassBenders {
 
   /// Keeps a creature's slot where it stands, and every few frames checks it is near and in view, freeing its slot when
   /// not and claiming the ring's when it holds none, as `IGame_Persistent::GrassBendersUpdate` does.
-  fn update_creature(
-    &mut self,
-    bender: &WorldHostGrassBender,
-    (settings, eye, view): (&WorldGrassSettings, Vec2, &ViewCone),
-    limit: usize,
-  ) {
+  fn update_creature(&mut self, bender: &WorldHostGrassBender, view: &GrassView<'_>) {
+    let limit: usize = view.get_limit();
     let frame: u64 = self.frame;
     let wait: u64 = Self::get_check_wait(bender.key, frame);
     let creature: &mut CreatureBender = self.creatures.entry(bender.key).or_default();
@@ -138,9 +132,8 @@ impl LevelGrassBenders {
     let radius: f32 = creature
       .slot
       .map_or(1.0, |slot| (self.slots[slot].reach + 0.5).max(1.0));
-    let is_near: bool = bender.position.xz().distance_squared(eye) <= settings.distance * settings.distance;
 
-    if !is_near || !view.reaches((bender.position, radius)) {
+    if !view.is_near(bender.position) || !view.is_seen(bender.position, radius) {
       if let Some(slot) = creature.slot.take() {
         self.slots[slot] = GrassBenderSlot::default();
       }
@@ -165,33 +158,25 @@ impl LevelGrassBenders {
 
   /// Pushes the grass ahead of a shot near the camera, strengthening the push its weapon's last shot left or taking the
   /// first free slot, as `IGame_Persistent::GrassBendersAddShot` does.
-  fn add_shot(&mut self, shot: &WorldHostGrassShot, (settings, eye): (&WorldGrassSettings, Vec2), limit: usize) {
-    let strength: f32 = settings.shot_strength;
+  fn add_shot(&mut self, shot: &WorldHostGrassShot, view: &GrassView<'_>) {
+    let strength: f32 = view.settings.shot_strength;
+    let radius: f32 = view.settings.shot_radius;
 
-    if strength <= 0.0 || shot.position.xz().distance_squared(eye) > settings.distance * settings.distance {
+    if strength <= 0.0 || !view.is_near(shot.position) {
       return;
     }
 
-    let slots: &mut [GrassBenderSlot] = &mut self.slots[..limit];
+    let slots: &mut [GrassBenderSlot] = &mut self.slots[..view.get_limit()];
 
     if let Some(held) = slots.iter_mut().find(|slot| slot.key == Some(shot.key)) {
-      let target: f32 = held.target + strength;
-
       *held = GrassBenderSlot {
         time: held.time,
         reach: held.reach,
-        ..GrassBenderSlot::shot(
-          shot.key,
-          (shot.position, shot.direction),
-          (settings.shot_radius, held.strength, target),
-        )
+        strength: held.strength,
+        ..GrassBenderSlot::shot(shot, radius, held.target + strength)
       };
     } else if let Some(free) = slots.iter_mut().find(|slot| slot.radius == 0.0) {
-      *free = GrassBenderSlot::shot(
-        shot.key,
-        (shot.position, shot.direction),
-        (settings.shot_radius, 0.001, strength),
-      );
+      *free = GrassBenderSlot::shot(shot, radius, strength);
     }
   }
 

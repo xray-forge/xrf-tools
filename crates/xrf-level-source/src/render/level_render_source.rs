@@ -31,6 +31,7 @@ use crate::parts::{
   LevelSpawnVisualsPart, LevelSurfacesPart, LevelTextureReference, LevelTexturesPart, LevelWeatherPart,
   NamedSpawnVisual, PackedLevelDetails, PackedLevelLights, PackedLevelParticles,
 };
+use crate::render::spawn_model_pose::SpawnModelPose;
 use crate::render::{LevelAudio, LevelParticleCollider, LevelRenderParts};
 use crate::report::LevelReport;
 use crate::sound::{
@@ -375,11 +376,11 @@ impl WorldLevelSource for LevelRenderSource {
   }
 
   fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels> {
-    self.read_models(names, (pose, false))
+    self.read_models(names, SpawnModelPose::Baked(pose))
   }
 
   fn read_skinned_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
-    self.read_models(names, (None, true))
+    self.read_models(names, SpawnModelPose::Skinned)
   }
 
   fn read_animations(&self, visual: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
@@ -390,9 +391,8 @@ impl WorldLevelSource for LevelRenderSource {
 }
 
 impl LevelRenderSource {
-  /// Reads and poses a batch of spawned visuals in `pose`, or with a skinned one's skin kept and its skeleton beside it
-  /// when `is_skinned`, with the level lighting of objects using them.
-  fn read_models(&self, names: &[String], (pose, is_skinned): (Option<&str>, bool)) -> XrfResult<RenderSpawnModels> {
+  /// Reads a batch of spawned visuals standing as `pose` says, with the level lighting of objects using them.
+  fn read_models(&self, names: &[String], pose: SpawnModelPose<'_>) -> XrfResult<RenderSpawnModels> {
     let level: &SessionSnapshot<SelectedLevel> = &self.level;
     let search: XraySearch = self.search()?;
     let mut failures: Vec<RenderLoadFailure> = Vec::new();
@@ -400,8 +400,11 @@ impl LevelRenderSource {
     let read: Vec<NamedSpawnVisual<'_>> = LevelSpawnVisualsPart::with_reader(level, &search, |visuals| {
       names
         .iter()
-        .filter_map(
-          |name| match pose.map_or_else(|| visuals.get(name), |pose| visuals.get_posed(name, pose)) {
+        .filter_map(|name| {
+          match pose
+            .get_cycle()
+            .map_or_else(|| visuals.get(name), |cycle| visuals.get_posed(name, cycle))
+          {
             Ok(visual) => Some(NamedSpawnVisual {
               name: name.as_str(),
               visual,
@@ -414,8 +417,8 @@ impl LevelRenderSource {
 
               None
             }
-          },
-        )
+          }
+        })
         .collect()
     });
     let hemi = LevelHemiPart::get(level, &search)
@@ -432,7 +435,8 @@ impl LevelRenderSource {
       models: read
         .iter()
         .map(|NamedSpawnVisual { name, visual }| {
-          let skeleton: Option<RenderModelSkeleton> = is_skinned
+          let skeleton: Option<RenderModelSkeleton> = pose
+            .is_skinned()
             .then(|| RenderModelSkeleton::of_visual(&visual.package.description))
             .flatten();
 

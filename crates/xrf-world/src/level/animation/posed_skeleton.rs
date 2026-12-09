@@ -2,6 +2,8 @@ use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer::RenderModelSkeleton;
 use xrf_visual::VisualTransform;
 
+use crate::level::animation::skin_rows::SkinRows;
+
 /// Floats one bone's transform takes: its basis' three columns, then its translation, as a bake writes them.
 const FLOATS_PER_BONE: usize = VisualTransform::FLOATS;
 
@@ -41,7 +43,7 @@ impl PosedSkeleton {
   /// This frame's skin matrices as three rows a bone, from each bind to where `transforms` stand the bones in model
   /// space, or the bind pose without them or where they do not cover every bone; a hidden bone collapses everything
   /// hanging from it to the origin. Gives the last frame's rows beside them, this frame's again on the first.
-  pub(crate) fn pose(&mut self, transforms: Option<&[f32]>, hidden: &[u32]) -> (Vec<[Vec4; 3]>, Vec<[Vec4; 3]>) {
+  pub(crate) fn pose(&mut self, transforms: Option<&[f32]>, hidden: &[u32]) -> SkinRows {
     let source: &[f32] = match transforms {
       Some(transforms) if transforms.len() == self.bones * FLOATS_PER_BONE => transforms,
       _ => &self.binds,
@@ -71,7 +73,7 @@ impl PosedSkeleton {
     self.models = posed;
     self.is_settled = previous == current;
 
-    (current, previous)
+    SkinRows { current, previous }
   }
 
   /// Where this frame stands `bone`, in model space; none past the skeleton.

@@ -18,8 +18,10 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::loading::level_loader::LevelLoader;
 use crate::level::loading::loader_once::LoaderOnce;
+use crate::level::loading::packed_sector::PackedSector;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::objects::level_objects::LevelObjects;
+use crate::level::streaming::posted_sector::PostedSector;
 use crate::level::streaming::spawn_filter::SpawnFilter;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
@@ -41,8 +43,7 @@ pub(crate) struct LevelStreaming {
   light_campfires: Vec<u16>,
   light_motions: Vec<String>,
   sector_handles: ProxyAllocator<StaticSectorProxy>,
-  /// Each sector posted and still held, by its handle: its index and the bytes of its pack.
-  posted: HashMap<ProxyHandle<StaticSectorProxy>, (u32, u64)>,
+  posted: HashMap<ProxyHandle<StaticSectorProxy>, PostedSector>,
   /// The sectors that could not be read or taken in, and the drawables the packer left out of those that were.
   failed_sectors: Vec<RenderLoadFailure>,
   skipped: Vec<WorldSectorSkip>,
@@ -168,10 +169,10 @@ impl LevelStreaming {
     self.objects.forget_failed_models(animation, model_failures);
 
     for failure in failures {
-      if let Some((sector, _)) = self.posted.remove(&failure.handle) {
+      if let Some(posted) = self.posted.remove(&failure.handle) {
         self.sector_handles.free(failure.handle);
         self.failed_sectors.push(RenderLoadFailure {
-          name: sector.to_string(),
+          name: posted.sector.to_string(),
           reason: failure.reason,
         });
       }
@@ -226,7 +227,7 @@ impl LevelStreaming {
 
     for SectorLoad { sector, pack } in self.sectors.take(SECTORS_PER_FRAME) {
       match pack {
-        Ok((package, tally)) => {
+        Ok(PackedSector { package, tally }) => {
           let handle: ProxyHandle<StaticSectorProxy> = self.sector_handles.allocate();
 
           self
@@ -236,7 +237,13 @@ impl LevelStreaming {
               skip: skip.clone(),
             }));
           self.surfaces.merge(tally);
-          self.posted.insert(handle, (sector, package.buffer.len() as u64));
+          self.posted.insert(
+            handle,
+            PostedSector {
+              sector,
+              bytes: package.buffer.len() as u64,
+            },
+          );
           updates.push(RenderSceneUpdate::AddSector { handle, package });
         }
         Err(reason) => self.failed_sectors.push(RenderLoadFailure {
@@ -266,7 +273,7 @@ impl LevelStreaming {
         .with_if(LevelPart::Spawn, self.objects.is_done())
         .with_if(LevelPart::Lights, !self.lights.is_pending())
         .with_if(LevelPart::Grass, !self.grass.is_pending()),
-      bytes: self.posted.values().map(|(_, bytes)| bytes).sum(),
+      bytes: self.posted.values().map(|posted| posted.bytes).sum(),
     }
   }
 

@@ -16,6 +16,7 @@ use crate::weather::played_weather::PlayedWeather;
 use crate::weather::thunder::thunder_play::ThunderPlay;
 use crate::weather::weather_load::WeatherLoad;
 use crate::weather::weather_player::WeatherPlayer;
+use crate::weather::weather_request::WeatherRequest;
 
 /// How often a running clock's report is sent.
 const REPORT_INTERVAL: Duration = Duration::from_millis(100);
@@ -25,8 +26,7 @@ const REPORT_INTERVAL: Duration = Duration::from_millis(100);
 /// outlives the level it was made for, so one sent before the level is shown plays once it is.
 pub(crate) struct ViewportWeather {
   player: WeatherPlayer,
-  /// What was last asked to play, and how it takes over.
-  request: (WorldWeatherPlay, WorldWeatherTransition),
+  request: WeatherRequest,
   source: Option<Arc<dyn WorldLevelSource>>,
   /// What every weather of the shown level plays with, once read.
   level: Option<Arc<WorldLevelWeather>>,
@@ -49,7 +49,10 @@ impl ViewportWeather {
 
     Self {
       player: WeatherPlayer::default(),
-      request: (WorldWeatherPlay::None, WorldWeatherTransition::Cut),
+      request: WeatherRequest {
+        play: WorldWeatherPlay::None,
+        transition: WorldWeatherTransition::Cut,
+      },
       source: None,
       level: None,
       level_generation: 0,
@@ -107,13 +110,13 @@ impl ViewportWeather {
     // A cycle still read for the level before is dropped once it lands.
     self.level_generation += 1;
     self.level = Some(Arc::clone(level));
-    self.request.1 = WorldWeatherTransition::Cut;
+    self.request.transition = WorldWeatherTransition::Cut;
     self.start();
   }
 
   /// Plays something else from now on.
   pub(crate) fn play(&mut self, play: WorldWeatherPlay, transition: WorldWeatherTransition) {
-    self.request = (play, transition);
+    self.request = WeatherRequest { play, transition };
     self.request_generation += 1;
     self.start();
   }
@@ -218,7 +221,7 @@ impl ViewportWeather {
     let (Some(source), Some(level)) = (&self.source, &self.level) else {
       return;
     };
-    let (play, transition) = &self.request;
+    let WeatherRequest { play, transition } = &self.request;
 
     match play {
       WorldWeatherPlay::None => self.player.take(None, *transition),

@@ -5,7 +5,7 @@ use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_spawn::SpawnLevelArrival;
 use xrf_visual::VisualBounds;
 
-use crate::parts::{LevelSpawn, LevelStart, LevelStartOrigin, LevelStartPart};
+use crate::parts::{LevelSpawn, LevelStart, LevelStartCandidate, LevelStartOrigin, LevelStartPart};
 
 /// Creates renderer-space bounds 200 m across and 100 m along, centred on the origin.
 fn new_bounds() -> VisualBounds {
@@ -49,7 +49,7 @@ fn opens_at_the_arrival_nearest_the_level_centre() {
   // The engine's z runs the other way, and the eye stands above the ground.
   assert_eq!(
     start.position,
-    Vector3d::new(-10.0, 2.0 + LevelStartPart::ACTOR_EYE_HEIGHT, -5.0)
+    Vector3d::new(-10.0, 2.0 + LevelStartCandidate::ACTOR_EYE_HEIGHT, -5.0)
   );
 }
 
@@ -65,8 +65,8 @@ fn passes_over_an_arrival_with_something_over_it() {
   assert_eq!(
     LevelStartPart::list_eyes(&spawn),
     [
-      Vector3d::new(90.0, 2.0 + LevelStartPart::ACTOR_EYE_HEIGHT, 40.0),
-      Vector3d::new(-10.0, 2.0 + LevelStartPart::ACTOR_EYE_HEIGHT, 5.0)
+      Vector3d::new(90.0, 2.0 + LevelStartCandidate::ACTOR_EYE_HEIGHT, 40.0),
+      Vector3d::new(-10.0, 2.0 + LevelStartCandidate::ACTOR_EYE_HEIGHT, 5.0)
     ]
   );
 
@@ -74,7 +74,7 @@ fn passes_over_an_arrival_with_something_over_it() {
 
   assert_eq!(
     start.position,
-    Vector3d::new(90.0, 2.0 + LevelStartPart::ACTOR_EYE_HEIGHT, -40.0)
+    Vector3d::new(90.0, 2.0 + LevelStartCandidate::ACTOR_EYE_HEIGHT, -40.0)
   );
 }
 

@@ -36,11 +36,13 @@ pub(crate) struct AmbientWind {
   fall_end: Duration,
   /// `ambient_effect_wind_on`: rising or blowing, before the effect's life is up.
   is_on: bool,
-  /// `wind_blast_strength_start_value` and `_stop_value`.
-  strengths: (f32, f32),
+  /// `wind_blast_strength_start_value` and `_stop_value`: the strengths the blast moves between.
+  start_strength: f32,
+  stop_strength: f32,
   /// `wind_blast_start_time` and `wind_blast_stop_time`: the directions the blast turns between, as quaternions of no
   /// angle.
-  directions: (Vec4, Vec4),
+  start_direction: Vec4,
+  stop_direction: Vec4,
 }
 
 impl Default for AmbientWind {
@@ -55,8 +57,10 @@ impl Default for AmbientWind {
       end: Duration::ZERO,
       fall_end: Duration::ZERO,
       is_on: false,
-      strengths: (0.0, 0.0),
-      directions: (Vec4::ZERO, Vec4::ZERO),
+      start_strength: 0.0,
+      stop_strength: 0.0,
+      start_direction: Vec4::ZERO,
+      stop_direction: Vec4::ZERO,
     }
   }
 }
@@ -89,15 +93,14 @@ impl AmbientWind {
     self.end = time.saturating_add(life);
     self.fall_end = self.end.saturating_add(blast.out_time);
     self.is_on = true;
-    self.strengths = (self.gust.strength, blast.strength);
-    self.directions = (
-      if self.gust.strength == 0.0 {
-        toward
-      } else {
-        self.gust.direction.extend(0.0)
-      },
-      toward,
-    );
+    self.start_strength = self.gust.strength;
+    self.stop_strength = blast.strength;
+    self.start_direction = if self.gust.strength == 0.0 {
+      toward
+    } else {
+      self.gust.direction.extend(0.0)
+    };
+    self.stop_direction = toward;
   }
 
   /// The effect is stopped, or the camera indoors: no more gusts.
@@ -112,28 +115,33 @@ impl AmbientWind {
     }
 
     let t: f32 = Self::get_progress(time, self.start, self.rise_end);
-    let (from, to) = self.directions;
 
-    self.gust.direction = Self::slerp(from, to, t).truncate();
-    self.gust.strength = self.strengths.0 + t * (self.strengths.1 - self.strengths.0);
+    self.gust.direction = Self::slerp(self.start_direction, self.stop_direction, t).truncate();
+    self.gust.strength = self.get_strength(t);
   }
 
   /// The blast once the effect's life is up: falling from where it stands to nothing, and nothing once it has fallen.
   pub(crate) fn fall(&mut self, time: Duration) {
     if self.is_on && time >= self.end {
-      self.strengths = (self.gust.strength, 0.0);
+      self.start_strength = self.gust.strength;
+      self.stop_strength = 0.0;
       self.is_on = false;
     }
 
     if time >= self.end && time <= self.fall_end {
       let t: f32 = Self::get_progress(time, self.end, self.fall_end);
 
-      self.gust.strength = self.strengths.0 + t * (self.strengths.1 - self.strengths.0);
+      self.gust.strength = self.get_strength(t);
     }
 
     if time > self.fall_end && !self.fall_end.is_zero() {
       self.gust.strength = 0.0;
     }
+  }
+
+  /// The blast's strength a share `t` of the way between its two.
+  fn get_strength(&self, t: f32) -> f32 {
+    self.start_strength + t * (self.stop_strength - self.start_strength)
   }
 
   /// How far a moment stands between two, none where they are one.

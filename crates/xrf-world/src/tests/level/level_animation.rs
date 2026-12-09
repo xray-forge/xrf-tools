@@ -33,7 +33,7 @@ fn skinned(mixer: Option<AnimationMixer>) -> SkinnedObject {
     pairs: vec![(0, 0)],
   };
 
-  SkinnedObject::new(&skeleton, (&Arc::from("stalker"), Mat4::IDENTITY), mixer)
+  SkinnedObject::new(&skeleton, &Arc::from("stalker"), Mat4::IDENTITY).with_mixer(mixer)
 }
 
 /// A walk at its own speed from start `play`, falling back to an idle.

@@ -31,7 +31,7 @@ impl ViewCone {
   }
 
   /// Whether any of a sphere at `centre` of `radius` metres falls within the cone.
-  pub(crate) fn reaches(&self, (centre, radius): (Vec3, f32)) -> bool {
+  pub(crate) fn reaches(&self, centre: Vec3, radius: f32) -> bool {
     let offset: Vec3 = centre - self.apex;
     let distance: f32 = offset.length();
 

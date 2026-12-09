@@ -12,10 +12,6 @@ use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
-use crate::host::object::world_host_effect::WorldHostEffect;
-use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
-use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
-use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_level_source::WorldLevelSource;
@@ -27,6 +23,7 @@ use crate::level::effects::effects_frame::EffectsFrame;
 use crate::level::effects::level_effects::LevelEffects;
 use crate::level::effects::socket_places::SocketPlaces;
 use crate::level::engine_clock::EngineClock;
+use crate::level::grass::grass_view::GrassView;
 use crate::level::grass::level_grass_benders::LevelGrassBenders;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_slot::LoaderSlot;
@@ -197,7 +194,6 @@ impl WorldLevel {
       .animation
       .pose(&mut updates, self.streaming.get_source(), self.engine_clock.get_step());
 
-    let (started, lights): (&[WorldHostEffect], &[WorldHostLight]) = self.streaming.get_objects().list_sockets();
     let mut places: SocketPlaces<'_> = SocketPlaces {
       objects: self.streaming.get_objects(),
       animation: &mut self.animation,
@@ -207,8 +203,9 @@ impl WorldLevel {
 
     self.effects.play_sockets(
       &mut updates,
-      LevelEffects::is_playing(context.options),
-      (started, lights, &mut places),
+      context.options,
+      self.streaming.get_objects().list_sockets(),
+      &mut places,
     );
 
     // A sequence's first frame starts the ambient effects afresh, as it starts the sound's schedules.
@@ -223,11 +220,11 @@ impl WorldLevel {
       self.streaming.list_light_campfires(),
       self.streaming.list_light_motions(),
     );
-    let grass: (&[WorldHostGrassBender], &[WorldHostGrassShot]) = self.streaming.get_objects().list_grass();
     let grass_benders: Vec<RenderGrassBender> = if context.options.features.grass.bending.is_enabled {
       self.grass_benders.advance(
-        (&context.settings.grass, &context.camera, self.engine_clock.get_step()),
-        grass,
+        &GrassView::new(&context.settings.grass, &context.camera),
+        self.streaming.get_objects().list_grass(),
+        self.engine_clock.get_step(),
       )
     } else {
       self.grass_benders.clear();

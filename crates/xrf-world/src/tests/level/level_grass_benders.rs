@@ -9,6 +9,8 @@ use xrf_renderer::{CameraFrame, RenderGrassBender};
 use crate::contract::settings::world_grass_settings::WorldGrassSettings;
 use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
+use crate::level::grass::grass_view::GrassView;
+use crate::level::grass::hosted_grass::HostedGrass;
 use crate::level::grass::level_grass_benders::LevelGrassBenders;
 
 const STEP: Duration = Duration::from_millis(100);
@@ -21,9 +23,17 @@ fn creature(key: u64, position: Vec3) -> WorldHostGrassBender {
 fn advance(
   benders: &mut LevelGrassBenders,
   settings: &WorldGrassSettings,
-  (creatures, shots): (&[WorldHostGrassBender], &[WorldHostGrassShot]),
+  creatures: &[WorldHostGrassBender],
+  shots: &[WorldHostGrassShot],
 ) -> Vec<RenderGrassBender> {
-  benders.advance((settings, &CameraFrame::default(), STEP), (creatures, shots))
+  benders.advance(
+    &GrassView::new(settings, &CameraFrame::default()),
+    HostedGrass {
+      benders: creatures,
+      shots,
+    },
+    STEP,
+  )
 }
 
 #[test]
@@ -31,7 +41,7 @@ fn claims_a_slot_for_a_creature_ahead_and_eases_it_to_full_strength_by_the_setti
   let settings: WorldGrassSettings = WorldGrassSettings::default();
   let mut benders: LevelGrassBenders = LevelGrassBenders::new();
   let ahead: [WorldHostGrassBender; 1] = [creature(4, Vec3::new(0.0, 0.0, -5.0))];
-  let first: Vec<RenderGrassBender> = advance(&mut benders, &settings, (&ahead, &[]));
+  let first: Vec<RenderGrassBender> = advance(&mut benders, &settings, &ahead, &[]);
 
   assert_eq!(first.len(), 1);
   assert_eq!(first[0].position, Vec3::new(0.0, 0.0, -5.0));
@@ -43,7 +53,7 @@ fn claims_a_slot_for_a_creature_ahead_and_eases_it_to_full_strength_by_the_setti
   let mut last: Vec<RenderGrassBender> = Vec::new();
 
   for _ in 0..40 {
-    last = advance(&mut benders, &settings, (&moved, &[]));
+    last = advance(&mut benders, &settings, &moved, &[]);
   }
 
   assert_eq!(last[0].position, Vec3::new(1.0, 0.0, -5.0), "follows it between checks");
@@ -60,7 +70,7 @@ fn claims_nothing_for_a_creature_behind_the_camera_or_past_the_distance() {
     creature(2, Vec3::new(0.0, 0.0, -50.0)),
   ];
 
-  assert!(advance(&mut benders, &settings, (&out_of_reach, &[])).is_empty());
+  assert!(advance(&mut benders, &settings, &out_of_reach, &[]).is_empty());
 }
 
 #[test]
@@ -69,8 +79,8 @@ fn frees_a_gone_creatures_slot() {
   let mut benders: LevelGrassBenders = LevelGrassBenders::new();
   let ahead: [WorldHostGrassBender; 1] = [creature(4, Vec3::new(0.0, 0.0, -5.0))];
 
-  assert_eq!(advance(&mut benders, &settings, (&ahead, &[])).len(), 1);
-  assert!(advance(&mut benders, &settings, (&[], &[])).is_empty(), "gone");
+  assert_eq!(advance(&mut benders, &settings, &ahead, &[]).len(), 1);
+  assert!(advance(&mut benders, &settings, &[], &[]).is_empty(), "gone");
 }
 
 #[test]
@@ -101,7 +111,7 @@ fn takes_no_more_slots_than_the_settings_let_bend() {
   let three: Vec<WorldHostGrassBender> = (1..=3)
     .map(|key| creature(key, Vec3::new(key as f32, 0.0, -5.0)))
     .collect();
-  let bent: Vec<RenderGrassBender> = advance(&mut benders, &two, (&three, &[]));
+  let bent: Vec<RenderGrassBender> = advance(&mut benders, &two, &three, &[]);
 
   // The third tries the ring's first slot again, held by the first.
   assert_eq!(
@@ -119,7 +129,7 @@ fn pushes_the_grass_ahead_of_a_shot_over_its_radius_then_fades_it_out() {
     position: Vec3::new(0.0, 1.0, -1.5),
     direction: Vec3::NEG_Z,
   }];
-  let first: Vec<RenderGrassBender> = advance(&mut benders, &settings, (&[], &shot));
+  let first: Vec<RenderGrassBender> = advance(&mut benders, &settings, &[], &shot);
 
   assert_eq!(first.len(), 1);
   assert_eq!(first[0].direction, Some(Vec3::NEG_Z));
@@ -129,7 +139,7 @@ fn pushes_the_grass_ahead_of_a_shot_over_its_radius_then_fades_it_out() {
 
   let mut frames: u32 = 1;
 
-  while !advance(&mut benders, &settings, (&[], &[])).is_empty() {
+  while !advance(&mut benders, &settings, &[], &[]).is_empty() {
     frames += 1;
     assert!(frames < 20, "fades out");
   }

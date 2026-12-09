@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -6,7 +5,7 @@ use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{RenderSceneUpdate, RenderWorkers, StaticObjectProxy, StaticObjectTransform};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::{AnimatedSkeleton, AnimationClip};
+use xrf_visual::AnimatedSkeleton;
 
 use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::host::object::world_host_attachment::WorldHostAttachment;
@@ -14,6 +13,7 @@ use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::attached_object::AttachedObject;
 use crate::level::animation::model_animations::ModelAnimations;
+use crate::level::animation::skin_rows::SkinRows;
 use crate::level::animation::skinned_object::SkinnedObject;
 
 /// The skinned objects standing in a level's scene and how they are posed: each one's skeleton and place, and either
@@ -67,14 +67,15 @@ impl LevelAnimation {
     &mut self,
     object: ProxyHandle<StaticObjectProxy>,
     parent: ProxyHandle<StaticObjectProxy>,
-    (attachment, offset): (&WorldHostAttachment, Mat4),
+    attachment: &WorldHostAttachment,
+    offset: Mat4,
   ) {
     match self.attached.get_mut(&object) {
       Some(attached) if attached.is_same_bone(parent, &attachment.bone) => attached.offset = offset,
       _ => {
         self
           .attached
-          .insert(object, AttachedObject::new(parent, (&attachment.bone, offset)));
+          .insert(object, AttachedObject::new(parent, &attachment.bone, offset));
       }
     }
 
@@ -119,78 +120,14 @@ impl LevelAnimation {
     let mut is_moved: bool = false;
 
     for (handle, object) in objects.iter_mut() {
-      let mut is_newly_hidden: bool = false;
-
-      if object.hidden_bones.is_none()
-        && let Some(skeleton) = animations.get(source, &object.visual)
-      {
-        object.hidden_bones = Some(skeleton.list_hidden_bones(&object.bone_visibility));
-        object.posed = None;
-        is_newly_hidden = true;
-      }
-
-      let transforms: Option<Vec<f32>> = match object.mixer.as_mut() {
-        Some(mixer) => {
-          let skeleton: Option<&Arc<AnimatedSkeleton>> = animations.get(source, &object.visual);
-
-          for WorldHostCycle {
-            motion,
-            fallback,
-            rate,
-            play,
-            ..
-          } in object.cycles.drain(..)
-          {
-            let Some(clip) = skeleton.and_then(|skeleton| {
-              skeleton
-                .find_clip(&motion)
-                .or_else(|| fallback.and_then(|fallback| skeleton.find_clip(&fallback)))
-            }) else {
-              continue;
-            };
-            let last: Option<u64> = object.plays.insert(motion, play);
-
-            if last.is_some_and(|last| last != play) {
-              mixer.restart(&clip, rate);
-            } else {
-              mixer.play(&clip, rate);
-            }
-          }
-
-          if mixer.is_empty() && object.skeleton.is_settled() && !is_newly_hidden {
-            continue;
-          }
-
-          mixer.advance(step.as_secs_f32());
-          skeleton
-            .filter(|_| !mixer.is_empty())
-            .map(|skeleton| mixer.pose(skeleton))
-        }
-        None => {
-          let posed: Option<(Arc<AnimatedSkeleton>, AnimationClip)> = pose.motion.as_deref().and_then(|motion| {
-            let skeleton: &Arc<AnimatedSkeleton> = animations.get(source, &object.visual)?;
-
-            Some((Arc::clone(skeleton), skeleton.find_clip(motion)?))
-          });
-          let asked: (WorldModelPose, bool) = (pose.clone(), posed.is_some());
-
-          if object.posed.as_ref() == Some(&asked) && object.skeleton.is_settled() {
-            continue;
-          }
-
-          object.posed = Some(asked);
-          posed
-            .filter(|(_, clip)| pose.frame < clip.count_frames())
-            .map(|(skeleton, clip)| skeleton.pose_clip(&clip, AnimationClip::get_frame_time(pose.frame)))
-        }
+      let skeleton: Option<&Arc<AnimatedSkeleton>> = if object.needs_skeleton(pose) {
+        animations.get(source, &object.visual)
+      } else {
+        None
       };
-      let own: &[u32] = object.hidden_bones.as_deref().unwrap_or_default();
-      let hidden: Cow<'_, [u32]> = match object.mixer {
-        Some(_) => Cow::Borrowed(own),
-        None if own.is_empty() => Cow::Borrowed(&pose.hidden_bones),
-        None => Cow::Owned(pose.hidden_bones.iter().chain(own).copied().collect()),
+      let Some(SkinRows { current, previous }) = object.pose(skeleton, pose, step) else {
+        continue;
       };
-      let (current, previous) = object.skeleton.pose(transforms.as_deref(), &hidden);
 
       updates.push(RenderSceneUpdate::PoseObject {
         handle: *handle,

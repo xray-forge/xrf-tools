@@ -1,26 +1,32 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
-use xrf_chunk::InMemoryChunkDataSource;
 use xrf_engine_target::XrayEngineResolution;
 use xrf_error::XrfResult;
 use xrf_job::parallel;
-use xrf_level::LevelGeomSource;
-use xrf_ltx::{Ltx, LtxDialect, LtxResolution};
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_ltx::LtxDialect;
 use xrf_session::{SessionDerived, SessionParts, SessionSnapshot};
 use xrf_vfs::{XrayInputRecord, XrayRoots, XraySearch, XrayVfsHost};
 use xrf_visual::SectorOutline;
 
+use crate::level::drawn_reads::DrawnReads;
+use crate::level::recorded_read::RecordedRead;
+use crate::level::spawned_reads::SpawnedReads;
 use crate::level::{LevelBundle, LevelConfigs, LevelSource, SelectedLevel};
 use crate::parts::{
-  LevelGeometryPart, LevelMapDescription, LevelMapPart, LevelSectionsPart, LevelSpawn, LevelSpawnPart, LevelStart,
-  LevelStartPart, LevelSurfacesPart, LevelTextureReference, LevelTexturesPart,
+  LevelGeometryPart, LevelMapDescription, LevelMapPart, LevelSectionsPart, LevelSpawnPart, LevelStart, LevelStartPart,
+  LevelSurfacesPart, LevelTexturesPart,
 };
 use crate::report::LevelReport;
 
 /// Reads a compiled level through the shared asset state, on open and again after a commit changes its files.
 pub struct OpenedLevel;
+
+/// An open's reads: the level's bundle, its sectors' outlines, and every other read as a part.
+struct BundledReads {
+  bundle: LevelBundle,
+  outlines: Vec<SectorOutline>,
+  parts: SessionParts,
+}
 
 impl OpenedLevel {
   /// Reads the level `source` names through `search`, recording its bundle as inputs. Geometry, surfaces, textures,
@@ -40,8 +46,11 @@ impl OpenedLevel {
       roots: roots.clone(),
       dialect: Arc::clone(&dialect),
     };
-    let (bundle, outlines, parts): (LevelBundle, Vec<SectorOutline>, SessionParts) =
-      Self::open(&source, &search, &configs)?;
+    let BundledReads {
+      bundle,
+      outlines,
+      parts,
+    } = Self::open(&source, &search, &configs)?;
     let engine: XrayEngineResolution = engine(&search, &roots);
 
     Ok(SessionDerived {
@@ -74,109 +83,20 @@ impl OpenedLevel {
     )
   }
 
-  /// Reads the level, geometry and spawn in parallel, outlines sectors, decides the start, and keeps each read as a
-  /// part. `search` records only the bundle; parts record their own reads.
-  fn open(
-    source: &LevelSource,
-    search: &XraySearch,
-    configs: &LevelConfigs,
-  ) -> XrfResult<(LevelBundle, Vec<SectorOutline>, SessionParts)> {
-    let scope: XrayTextureScope = source.get_texture_scope();
-    let geometry_inputs: XrayInputRecord = XrayInputRecord::new();
-    let surfaces_inputs: XrayInputRecord = XrayInputRecord::new();
-    let textures_inputs: XrayInputRecord = XrayInputRecord::new();
-    let map_inputs: XrayInputRecord = XrayInputRecord::new();
-    let spawn_inputs: XrayInputRecord = XrayInputRecord::new();
-    let sections_inputs: XrayInputRecord = XrayInputRecord::new();
-    let start_inputs: XrayInputRecord = XrayInputRecord::new();
-    // Two parallel lines of reads: the level and its geometry, then its surfaces and textures; and the spawn, then its
-    // start places, beside the game's configs. The configs are the longest read, so they start at once rather than
-    // after the spawn; the renderer's first texture needs them, so they are read with the level, not after it.
-    let ((dressed, geometry), (spawn, open, sections)) = parallel::join(
-      || {
-        let (bundle, geometry) = parallel::join(
-          || {
-            xrf_profiler::scope!("level bundle");
-
-            LevelBundle::read(source, search)
-          },
-          || {
-            xrf_profiler::scope!("level geometry");
-
-            LevelGeometryPart::read(source, &search.clone().with_recording(&geometry_inputs))
-          },
-        );
-        let dressed: XrfResult<(LevelBundle, Vec<XraySurfaceDescriptor>, Vec<LevelTextureReference>)> =
-          bundle.map(|bundle| {
-            xrf_profiler::scope!("level surfaces and textures");
-
-            let surfaces: Vec<XraySurfaceDescriptor> =
-              LevelSurfacesPart::resolve(&bundle.level, &search.clone().with_recording(&surfaces_inputs), &scope);
-
-            // Textures resolve over the surfaces, so the surfaces' inputs invalidate them too.
-            textures_inputs.extend_from(&surfaces_inputs);
-
-            let textures: Vec<LevelTextureReference> = LevelTexturesPart::resolve(
-              &bundle.level,
-              &surfaces,
-              &search.clone().with_recording(&textures_inputs),
-              &scope,
-            );
-
-            (bundle, surfaces, textures)
-          });
-
-        (dressed, geometry)
-      },
-      || {
-        let (spawned, (resolved, read_in)) = parallel::join(
-          || -> (XrfResult<Arc<LevelSpawn>>, Vec<bool>) {
-            let spawn: XrfResult<Arc<LevelSpawn>> = {
-              xrf_profiler::scope!("level spawn");
-
-              LevelSpawnPart::read(source, &search.clone().with_recording(&spawn_inputs), configs)
-            };
-
-            // The start is found over the spawn, so its inputs invalidate it too.
-            start_inputs.extend_from(&spawn_inputs);
-
-            let open: Vec<bool> = spawn.as_deref().map_or_else(
-              |_| Vec::new(),
-              |found| {
-                xrf_profiler::scope!("level start");
-
-                LevelStartPart::find_open(source, &search.clone().with_recording(&start_inputs), found)
-              },
-            );
-
-            (spawn, open)
-          },
-          || -> (XrfResult<Arc<LtxResolution>>, Duration) {
-            xrf_profiler::scope!("level configs");
-
-            let started: Instant = Instant::now();
-            let resolved: XrfResult<Arc<LtxResolution>> =
-              LevelSectionsPart::resolve(source, &search.clone().with_recording(&sections_inputs), configs);
-
-            (resolved, started.elapsed())
-          },
-        );
-        let (spawn, open) = spawned;
-
-        // The sections kept are those the spawn names.
-        sections_inputs.extend_from(&spawn_inputs);
-
-        let sections: Option<XrfResult<Arc<Ltx>>> = spawn
-          .as_deref()
-          .ok()
-          .map(|found| resolved.map(|resolved| LevelSectionsPart::keep(source, &resolved, read_in, found)));
-
-        (spawn, open, sections)
-      },
+  /// Reads the level drawn and what stands in it in parallel, outlines its sectors, decides its start, and keeps each
+  /// read as a part. `search` records only the bundle; parts record their own reads.
+  fn open(source: &LevelSource, search: &XraySearch, configs: &LevelConfigs) -> XrfResult<BundledReads> {
+    let (drawn, spawned) = parallel::join(
+      || DrawnReads::read(source, search),
+      || SpawnedReads::read(source, search, configs),
     );
-    let (bundle, surfaces, textures): (LevelBundle, Vec<XraySurfaceDescriptor>, Vec<LevelTextureReference>) = dressed?;
-    // A level without its geometry draws nothing, so it does not open; one that loses it later keeps its part's failure.
-    let geometry: Arc<LevelGeomSource<InMemoryChunkDataSource>> = Arc::new(geometry?);
+    let DrawnReads {
+      bundle,
+      geometry,
+      surfaces,
+      textures,
+    } = drawn?;
+    let SpawnedReads { spawn, open, sections } = spawned;
     let outlines: Vec<SectorOutline> = bundle
       .level
       .get_sectors()
@@ -185,31 +105,34 @@ impl OpenedLevel {
       .map(|(index, sector)| SectorOutline::of(&bundle.visuals, index as u32, sector.root))
       .collect();
     let start: Option<LevelStart> = LevelStartPart::resolve(
-      spawn.as_deref().ok(),
+      spawn.value.as_deref().ok(),
       SectorOutline::merge_bounds(&outlines).as_ref(),
-      &open,
+      &open.value,
     );
 
     LevelReport::start(source, start.as_ref());
 
-    let mut parts: SessionParts = LevelSpawnPart::with(SessionParts::new(), spawn, spawn_inputs);
-
-    parts = LevelStartPart::with(parts, start, start_inputs);
-    parts = LevelGeometryPart::with(parts, geometry, geometry_inputs);
-    parts = LevelSurfacesPart::with(parts, Arc::new(surfaces), surfaces_inputs);
-    parts = LevelTexturesPart::with(parts, Arc::new(textures), textures_inputs);
-    let map: Option<LevelMapDescription> = {
+    let map: RecordedRead<Option<LevelMapDescription>> = {
       xrf_profiler::scope!("level map");
 
-      LevelMapPart::read(source, &search.clone().with_recording(&map_inputs))
+      RecordedRead::of(search, |search| LevelMapPart::read(source, search))
     };
+    let mut parts: SessionParts = LevelSpawnPart::with(SessionParts::new(), spawn.value, spawn.inputs);
 
-    parts = LevelMapPart::with(parts, map, map_inputs);
+    parts = LevelStartPart::with(parts, start, open.inputs);
+    parts = LevelGeometryPart::with(parts, geometry.value, geometry.inputs);
+    parts = LevelSurfacesPart::with(parts, Arc::new(surfaces.value), surfaces.inputs);
+    parts = LevelTexturesPart::with(parts, Arc::new(textures.value), textures.inputs);
+    parts = LevelMapPart::with(parts, map.value, map.inputs);
 
     if let Some(sections) = sections {
-      parts = LevelSectionsPart::with(parts, sections, sections_inputs);
+      parts = LevelSectionsPart::with(parts, sections.value, sections.inputs);
     }
 
-    Ok((bundle, outlines, parts))
+    Ok(BundledReads {
+      bundle,
+      outlines,
+      parts,
+    })
   }
 }

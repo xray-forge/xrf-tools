@@ -5,3 +5,4 @@ pub(crate) mod lighting;
 pub(crate) mod models;
 pub(crate) mod object_origin;
 pub(crate) mod wanted_object;
+pub(crate) mod wanted_objects;

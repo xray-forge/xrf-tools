@@ -1,6 +1,7 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer::RenderGrassBender;
 
+use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::level::grass::grass_bender_animation::GrassBenderAnimation;
 
 /// One of the level's grass bender slots, as `IGame_Persistent::grass_data` holds each, in renderer space. A free slot
@@ -40,21 +41,17 @@ impl GrassBenderSlot {
     }
   }
 
-  /// A shot's bender at `position` pushing along `direction` over `radius` metres, from `strength` towards `target`, as
+  /// A shot's bender pushing along it over `radius` metres towards strength `target`, just begun, as
   /// `IGame_Persistent::GrassBendersAddShot` sets it: a fade of three and a speed of twenty.
-  pub(crate) fn shot(
-    key: u64,
-    (position, direction): (Vec3, Vec3),
-    (radius, strength, target): (f32, f32, f32),
-  ) -> Self {
+  pub(crate) fn shot(shot: &WorldHostGrassShot, radius: f32, target: f32) -> Self {
     Self {
-      key: Some(key),
+      key: Some(shot.key),
       animation: GrassBenderAnimation::Explosion,
-      position,
-      direction: Some(direction),
+      position: shot.position,
+      direction: Some(shot.direction),
       radius,
       reach: 0.01,
-      strength,
+      strength: 0.001,
       target,
       fade: 3.0,
       speed: 20.0,

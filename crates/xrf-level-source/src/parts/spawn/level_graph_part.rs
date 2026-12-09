@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
-use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_session::{SessionPart, SessionSnapshot};
 use xrf_spawn::{SpawnFile, SpawnLevelGraph};
-use xrf_vfs::{XrayLogicalPath, XraySearch};
+use xrf_vfs::XraySearch;
 
 use crate::level::SelectedLevel;
-use crate::parts::LevelSpawnPart;
+use crate::parts::LevelSpawnChunks;
 
 /// Change event name of the graph part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
@@ -31,8 +30,7 @@ impl LevelGraphPart {
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<SpawnLevelGraph>> {
     current.parts.get_or_record::<Self>(search, |search| {
       let level: String = current.source.require_name()?;
-      let (path, chunks): (XrayLogicalPath, Vec<ChunkReader<InMemoryChunkDataSource>>) =
-        LevelSpawnPart::read_chunks(search)?;
+      let LevelSpawnChunks { path, chunks } = LevelSpawnChunks::read(search)?;
 
       SpawnFile::read_level_graph_from_chunks(&chunks, &level)
         .map(Arc::new)

@@ -22,3 +22,4 @@ pub use spawn::{
   LevelGraphPart, LevelHemiPart, LevelSectionsPart, LevelSpawn, LevelSpawnObjectHemi, LevelSpawnPart,
   LevelSpawnVisualsPart, LevelStart, LevelStartOrigin, LevelStartPart, NamedSpawnVisual,
 };
+pub(crate) use spawn::{LevelSpawnChunks, LevelStartCandidate, ResolvedConfigs};

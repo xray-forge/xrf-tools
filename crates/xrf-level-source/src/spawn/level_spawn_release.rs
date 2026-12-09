@@ -22,30 +22,38 @@ pub enum LevelSpawnRelease {
 }
 
 impl LevelSpawnRelease {
-  /// Release configs below `configs`, as `game_setup.script` passes them to `ini_file`, with the section listing names
-  /// and the release reason.
-  const RELEASES: [(&'static str, &'static str, Self); 2] = [
-    ("plugins\\new_game_setup.ltx", "remove_objects", Self::RemoveObjects),
-    (
-      "items\\settings\\dynamic_item_spawn.ltx",
-      "replace_items",
-      Self::ReplaceItems,
-    ),
-  ];
+  /// Every release, an object two of them list going by the first.
+  const ALL: [Self; 2] = [Self::RemoveObjects, Self::ReplaceItems];
+
+  /// The config listing it, below `configs`, as `game_setup.script` passes it to `ini_file`.
+  fn get_file(self) -> &'static str {
+    match self {
+      Self::RemoveObjects => "plugins\\new_game_setup.ltx",
+      Self::ReplaceItems => "items\\settings\\dynamic_item_spawn.ltx",
+    }
+  }
+
+  /// The section of it whose keys are the objects' names.
+  fn get_section(self) -> &'static str {
+    match self {
+      Self::RemoveObjects => "remove_objects",
+      Self::ReplaceItems => "replace_items",
+    }
+  }
 
   /// Reads the spawned objects a new game releases by name, with reasons; missing or unreadable lists are skipped.
   /// Lists resolve under `project`'s dialect, so DLTX `mod_` files count.
   pub fn read_new_game(project: &LtxProject) -> HashMap<String, Self> {
     let mut released: HashMap<String, Self> = HashMap::new();
 
-    for (file, section, release) in Self::RELEASES {
-      match Self::read_released(project, file, section) {
+    for release in Self::ALL {
+      match release.read_released(project) {
         Ok(names) => {
           for name in names {
             released.entry(name).or_insert(release);
           }
         }
-        Err(error) => LevelReport::unreadable_releases(file, &error),
+        Err(error) => LevelReport::unreadable_releases(release.get_file(), &error),
       }
     }
 
@@ -69,14 +77,17 @@ impl LevelSpawnRelease {
       .unwrap_or_default()
   }
 
-  /// Reads one list's names after dialect patches; empty when the game lacks the list.
-  fn read_released(project: &LtxProject, file: &str, section: &str) -> XrfResult<Vec<String>> {
-    let path: XrayLogicalPath = project.config_path(file)?;
+  /// Reads the names it lists after dialect patches; empty when the game lacks the list.
+  fn read_released(self, project: &LtxProject) -> XrfResult<Vec<String>> {
+    let path: XrayLogicalPath = project.config_path(self.get_file())?;
 
     if project.search().find(path.as_str())?.is_none() {
       return Ok(Vec::new());
     }
 
-    Ok(Self::list_released(&project.read_resolution(&path)?.ltx, section))
+    Ok(Self::list_released(
+      &project.read_resolution(&path)?.ltx,
+      self.get_section(),
+    ))
   }
 }

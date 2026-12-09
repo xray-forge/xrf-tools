@@ -1,15 +1,14 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
 use xrf_spawn::{AlifeObject, SpawnFile, SpawnLevelObjects};
-use xrf_vfs::{XrayInputRecord, XrayLogicalPath, XraySearch};
+use xrf_vfs::{XrayInputRecord, XraySearch};
 
 use crate::level::{LevelConfigs, LevelSource, SelectedLevel};
-use crate::parts::LevelSpawn;
+use crate::parts::{LevelSpawn, LevelSpawnChunks};
 use crate::report::LevelReport;
 use crate::spawn::LevelSpawnRelease;
 
@@ -27,12 +26,6 @@ impl SessionPart for LevelSpawnPart {
 }
 
 impl LevelSpawnPart {
-  /// Spawn directory (`$game_spawn$`).
-  const SPAWNS_DIRECTORY: &'static str = "spawns";
-
-  /// Game-wide spawn file.
-  const SPAWN_FILE: &'static str = "all.spawn";
-
   /// Returns the open level's spawned objects, read at open and kept.
   ///
   /// # Errors
@@ -58,30 +51,10 @@ impl LevelSpawnPart {
     Self::read_level(search, configs, &source.require_name()?).map(Arc::new)
   }
 
-  /// Reads the spawn's root chunks and the path it was read by.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the spawn cannot be named or read.
-  pub(crate) fn read_chunks(
-    search: &XraySearch,
-  ) -> XrfResult<(XrayLogicalPath, Vec<ChunkReader<InMemoryChunkDataSource>>)> {
-    let path: XrayLogicalPath = XrayLogicalPath::new(Self::SPAWNS_DIRECTORY)
-      .and_then(|directory| directory.join(Self::SPAWN_FILE))
-      .map_err(|error| XrfError::invalid(format!("Failed to name '{}': {error}", Self::SPAWN_FILE)))?;
-    let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = search
-      .read(path.as_str())
-      .and_then(ChunkReader::from_vec)
-      .and_then(|mut it| it.read_children())
-      .map_err(|error| XrfError::invalid(format!("Failed to read '{path}': {error}")))?;
-
-    Ok((path, chunks))
-  }
-
   /// Reads the objects on `level` at a new game, by game vertex level, reading only the objects chunk and graph header.
   fn read_level(search: &XraySearch, configs: &LevelConfigs, level: &str) -> XrfResult<LevelSpawn> {
     let started: Instant = Instant::now();
-    let (path, chunks): (XrayLogicalPath, Vec<ChunkReader<InMemoryChunkDataSource>>) = Self::read_chunks(search)?;
+    let LevelSpawnChunks { path, chunks } = LevelSpawnChunks::read(search)?;
     let read: SpawnLevelObjects = SpawnFile::read_level_objects_from_chunks(&chunks, level)
       .map_err(|error| XrfError::invalid(format!("Failed to read '{path}': {error}")))?;
 

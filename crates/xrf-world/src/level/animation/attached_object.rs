@@ -18,7 +18,7 @@ pub(crate) struct AttachedObject {
 }
 
 impl AttachedObject {
-  pub(crate) fn new(parent: ProxyHandle<StaticObjectProxy>, (bone, offset): (&Arc<str>, Mat4)) -> Self {
+  pub(crate) fn new(parent: ProxyHandle<StaticObjectProxy>, bone: &Arc<str>, offset: Mat4) -> Self {
     Self {
       parent,
       bone: Arc::clone(bone),

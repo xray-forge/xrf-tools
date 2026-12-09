@@ -3,10 +3,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 
 use xrf_renderer::{LoaderReceiver, RenderWorkers};
-use xrf_visual::SectorPackage;
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_in_flight_limit::LoaderInFlightLimit;
+use crate::level::loading::packed_sector::PackedSector;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
@@ -83,13 +83,12 @@ impl LevelLoader {
   }
 
   /// One sector packed, with what its surfaces draw.
-  fn pack(source: &dyn WorldLevelSource, sector: u32) -> Result<(SectorPackage, SurfaceTally), String> {
-    let pack: Result<(SectorPackage, SurfaceTally), String> = source
+  fn pack(source: &dyn WorldLevelSource, sector: u32) -> Result<PackedSector, String> {
+    let pack: Result<PackedSector, String> = source
       .pack_sector(sector)
-      .map(|package| {
-        let tally: SurfaceTally = SurfaceTally::measure(&package);
-
-        (package, tally)
+      .map(|package| PackedSector {
+        tally: SurfaceTally::measure(&package),
+        package,
       })
       .map_err(|error| error.to_string());
 

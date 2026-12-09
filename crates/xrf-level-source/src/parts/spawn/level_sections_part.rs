@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxResolution};
@@ -9,7 +9,7 @@ use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
 use xrf_vfs::{XrayInputRecord, XraySearch};
 
 use crate::level::{LevelConfigs, LevelSource, SelectedLevel};
-use crate::parts::{LevelSpawn, LevelSpawnPart};
+use crate::parts::{LevelSpawn, LevelSpawnPart, ResolvedConfigs};
 use crate::report::LevelReport;
 
 /// Change event name of the sections part.
@@ -62,10 +62,7 @@ impl LevelSectionsPart {
     configs: &LevelConfigs,
     spawn: &LevelSpawn,
   ) -> XrfResult<Arc<Ltx>> {
-    let started: Instant = Instant::now();
-    let resolved: Arc<LtxResolution> = Self::resolve(source, search, configs)?;
-
-    Ok(Self::keep(source, &resolved, started.elapsed(), spawn))
+    Ok(Self::keep(source, &Self::resolve(source, search, configs)?, spawn))
   }
 
   /// Resolves `system.ltx` with includes merged and parents resolved, in the level's dialect. It does not need the
@@ -78,23 +75,24 @@ impl LevelSectionsPart {
     source: &LevelSource,
     search: &XraySearch,
     configs: &LevelConfigs,
-  ) -> XrfResult<Arc<LtxResolution>> {
-    configs.open(search)?.system_ltx().map_err(|error| {
+  ) -> XrfResult<ResolvedConfigs> {
+    let started: Instant = Instant::now();
+    let resolution: Arc<LtxResolution> = configs.open(search)?.system_ltx().map_err(|error| {
       XrfError::invalid(format!(
         "Failed to read 'system.ltx' for {}: {error}",
         source.get_label()
       ))
+    })?;
+
+    Ok(ResolvedConfigs {
+      resolution,
+      read_in: started.elapsed(),
     })
   }
 
-  /// Keeps the sections `spawn`'s objects name, plus [`XrayReducedTextures::SECTION`], from `resolved`; `read_in` is
-  /// the resolve time.
-  pub(crate) fn keep(
-    source: &LevelSource,
-    resolved: &LtxResolution,
-    read_in: Duration,
-    spawn: &LevelSpawn,
-  ) -> Arc<Ltx> {
+  /// Keeps the sections `spawn`'s objects name, plus [`XrayReducedTextures::SECTION`], from `resolved`.
+  pub(crate) fn keep(source: &LevelSource, resolved: &ResolvedConfigs, spawn: &LevelSpawn) -> Arc<Ltx> {
+    let sections: &Ltx = &resolved.resolution.ltx;
     let names: BTreeSet<&str> = spawn
       .objects
       .iter()
@@ -105,7 +103,7 @@ impl LevelSectionsPart {
     let mut missing: Vec<&str> = Vec::new();
 
     for name in names {
-      match resolved.ltx.section(name) {
+      match sections.section(name) {
         Some(section) => {
           kept.entry(name.to_owned()).or_insert_with(|| section.clone());
         }
@@ -115,7 +113,7 @@ impl LevelSectionsPart {
       }
     }
 
-    LevelReport::sections(source, kept.len(), resolved.ltx.len(), read_in);
+    LevelReport::sections(source, kept.len(), sections.len(), resolved.read_in);
     LevelReport::missing_sections_named(source, &missing);
 
     Arc::new(kept)

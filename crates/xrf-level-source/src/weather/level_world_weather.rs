@@ -19,6 +19,9 @@ use crate::weather::render::{LevelLensFlares, LevelRain, LevelThunderbolts, Leve
 pub(crate) struct LevelWorldWeather;
 
 impl LevelWorldWeather {
+  /// Rain loop sound (`CEffect_Rain::snd_Ambient`).
+  const RAIN_SOUND: &'static str = "ambient\\rain";
+
   /// Reads the level's weather for the world, using the read catalog and reading the rest through `search`.
   pub(crate) fn read(
     level: &SessionSnapshot<SelectedLevel>,
@@ -76,9 +79,6 @@ impl LevelWorldWeather {
       thunder_sounds,
     }
   }
-
-  /// Rain loop sound (`CEffect_Rain::snd_Ambient`).
-  const RAIN_SOUND: &'static str = "ambient\\rain";
 
   /// Reads each bolt's `sound` by section, skipping bolts without one.
   fn read_thunder_sounds(

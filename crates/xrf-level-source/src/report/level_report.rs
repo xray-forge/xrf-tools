@@ -14,6 +14,7 @@ use xrf_visual::{LightsDescription, SectorDescription, SectorInstanceGroup, Sect
 use crate::level::{LevelEntry, LevelSource, SelectedLevel};
 use crate::objects::LevelObjectsDescription;
 use crate::parts::{LevelStart, LevelTextureReference};
+use crate::report::named_surface::NamedSurface;
 
 /// Log messages for reading and showing levels.
 pub struct LevelReport;
@@ -78,10 +79,7 @@ impl LevelReport {
   }
 
   /// Lists surfaces the table uses, each with its shader.
-  fn named_surfaces<'a>(
-    selected: &'a SelectedLevel,
-    surfaces: &'a [XraySurfaceDescriptor],
-  ) -> Vec<(&'a str, &'a XraySurfaceDescriptor)> {
+  fn named_surfaces<'a>(selected: &'a SelectedLevel, surfaces: &'a [XraySurfaceDescriptor]) -> Vec<NamedSurface<'a>> {
     let Some(shaders) = selected.level.shaders.as_ref() else {
       return Vec::new();
     };
@@ -91,7 +89,10 @@ impl LevelReport {
       .iter()
       .zip(surfaces)
       .filter_map(|(entry, surface)| match entry {
-        LevelShaderEntry::Reference(reference) => Some((reference.shader.as_str(), surface)),
+        LevelShaderEntry::Reference(reference) => Some(NamedSurface {
+          shader: reference.shader.as_str(),
+          surface,
+        }),
         LevelShaderEntry::Empty | LevelShaderEntry::Malformed(_) => None,
       })
       .collect()
@@ -136,21 +137,21 @@ impl LevelReport {
   }
 
   /// Logs how many surfaces read alpha, are detailed, or are unknown to both library and scripts.
-  fn surfaces(source: &LevelSource, surfaces: &[(&str, &XraySurfaceDescriptor)]) {
+  fn surfaces(source: &LevelSource, surfaces: &[NamedSurface<'_>]) {
     let alpha: usize = surfaces
       .iter()
-      .filter(|(_, surface)| surface.draw != XraySurfaceDraw::Opaque)
+      .filter(|named| named.surface.draw != XraySurfaceDraw::Opaque)
       .count();
-    let detailed: usize = surfaces.iter().filter(|(_, surface)| surface.detail.is_some()).count();
+    let detailed: usize = surfaces.iter().filter(|named| named.surface.detail.is_some()).count();
     let undescribed: Vec<&str> = surfaces
       .iter()
-      .filter(|(_, surface)| {
+      .filter(|named| {
         !matches!(
-          surface.declaration,
+          named.surface.declaration,
           XraySurfaceDeclaration::Described { .. } | XraySurfaceDeclaration::Scripted { .. }
         )
       })
-      .map(|(shader, _)| *shader)
+      .map(|named| named.shader)
       .collect();
 
     log::info!(
