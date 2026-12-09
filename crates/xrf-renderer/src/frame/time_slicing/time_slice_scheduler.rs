@@ -105,6 +105,11 @@ impl TimeSliceScheduler {
     self.frame
   }
 
+  /// Milliseconds of GPU time this frame's work that may wait fills.
+  pub(crate) fn get_budget(&self) -> f32 {
+    self.budget
+  }
+
   /// Milliseconds this frame's grants cost, as estimated: of what may wait, which the budget bounds, and of what must
   /// draw this frame.
   #[cfg(test)]
