@@ -8,9 +8,9 @@ use crate::feature::image::antialiasing::smaa_parameters::SmaaParameters;
 use crate::feature::image::antialiasing::smaa_pass::SmaaPass;
 use crate::feature::image::antialiasing::smaa_stage::SmaaStage;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_prepare::ViewPrepare;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
-use crate::scene::level::view::view_prepare::ViewPrepare;
 
 /// The antialiasing pass over the frame as drawn, FXAA or SMAA, while one smooths it.
 #[derive(Default)]

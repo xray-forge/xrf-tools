@@ -12,13 +12,13 @@ use crate::feature::tracing::view_tlas::sway::trace_sway_parameters::TraceSwayPa
 use crate::feature::tracing::view_tlas::sway::trace_sway_slot::TraceSwaySlot;
 use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_prepare::ViewPrepare;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::view::record::view_record::ViewRecord;
-use crate::scene::level::view::view_prepare::ViewPrepare;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;

@@ -24,6 +24,7 @@ use crate::feature::lighting::lights::visibility::light_binning_parameters::Ligh
 use crate::feature::lighting::lights::visibility::light_shadowing_parameters::LightShadowingParameters;
 use crate::feature::lighting::lights::visibility::light_visibility_parameters::LightVisibilityParameters;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::stats_readback::StatsReadback;
@@ -31,7 +32,6 @@ use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::lights::light_record::LightRecord;
 use crate::scene::level::lights::volumetric_light_record::VolumetricLightRecord;
 use crate::scene::level::lights::volumetric_lights_uniform::VolumetricLightsUniform;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// Clusters the view is cut into, and lights one holds at most.
 const LIGHT_CLUSTERS: u64 = LightsPass::LIGHT_CLUSTERS as u64;

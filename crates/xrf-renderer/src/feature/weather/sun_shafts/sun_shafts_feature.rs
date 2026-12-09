@@ -2,6 +2,7 @@ use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, Gr
 
 use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
 use crate::contract::view::render_view_options::RenderViewOptions;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::sun_shafts::sun_shafts_parameters::SunShaftsParameters;
 use crate::feature::weather::sun_shafts::sun_shafts_pass::{SunShaftsDraw, SunShaftsPass};
@@ -11,7 +12,6 @@ use crate::feature::weather::volumetric::volumetric_shafts::VolumetricShafts;
 use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::lighting::weather::render_lighting::RenderLighting;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// The sun's shafts, marched at half size through its shadow while the weather shafts it, and the composite that adds
 /// them, the shadowed lights' shafts or the froxel volume's froxels in their place over the scene and its high part.

@@ -10,7 +10,10 @@ use crate::contract::feature::tracing::render_reflection_probe_resolution::Rende
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_frame::ViewFrame;
+use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::weather::sky::deband::sky_deband::SkyDeband;
 use crate::feature::weather::sky::dome::sky_haze_parameters::SkyHazeParameters;
 use crate::feature::weather::sky::dome::sky_motion_parameters::SkyMotionParameters;
@@ -34,9 +37,6 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::view::record::view_record::ViewRecord;
-use crate::scene::level::view::view_frame::ViewFrame;
-use crate::scene::level::view::view_prepare::ViewPrepare;
 use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The sky a view draws and reflects: its textures as the weather holds them this frame, with the sun's sprite, the

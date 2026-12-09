@@ -21,10 +21,10 @@ use crate::feature::image::resolve::temporal::temporal_pass::TemporalPass;
 use crate::feature::image::resolve::temporal::temporal_resolve::TemporalResolve;
 use crate::feature::image::resolve::temporal::temporal_uniform::TemporalUniform;
 use crate::feature::image::resolve::upscale::upscale_uniform::UpscaleUniform;
+use crate::feature::view::view_prepare::ViewPrepare;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::scene::level::view::view_prepare::ViewPrepare;
 
 impl ResolveFeature {
   /// Takes this frame's resolve for targets `render` texels across, none before they are made, resolved and shown as

@@ -1,6 +1,6 @@
 use xrf_renderer_core::GraphTexture;
 
-use crate::scene::level::view::record::shadows_recorded::ShadowsRecorded;
+use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
 
 /// What the rain falls onto as the frame's graph holds it: the rain shadow map's depth, none where no cover is drawn,
 /// and the level surface's water, lowest heights and puddles.

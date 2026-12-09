@@ -4,14 +4,14 @@ use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
 use crate::feature::effects::translucency::translucent_draw::TranslucentDraw;
 use crate::feature::image::image_chain::ImageChain;
 use crate::feature::image::resolve::resolve_feature::ResolveFeature;
+use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::volumetric::shaft_inputs::ShaftInputs;
 use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::view::record::lighting_recorded::LightingRecorded;
-use crate::scene::level::view::record::shadows_recorded::ShadowsRecorded;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::level::view::scene_output::SceneOutput;
 use crate::scene::level::view::scene_view::SceneView;
 

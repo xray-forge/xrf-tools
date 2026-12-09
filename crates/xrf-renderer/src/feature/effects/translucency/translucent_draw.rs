@@ -2,11 +2,11 @@ use xrf_renderer_core::{GraphBuffer, StorageValue};
 
 use crate::feature::effects::translucency::translucency_parameters::TranslucencyParameters;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
+use crate::feature::view::record::lighting_handles::LightingHandles;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::record::lighting_handles::LightingHandles;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// What the translucent surfaces' passes draw with in a frame: the view and the bindless textures, the targets, the

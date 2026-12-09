@@ -13,11 +13,11 @@ use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::targets::texture_copy::add_layer_copy;
 use crate::frame::targets::texture_layer::TextureLayer;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// A cut's draw as a frame's graph knows it: the view it is drawn by, the buffer its draws' arguments stand in and where

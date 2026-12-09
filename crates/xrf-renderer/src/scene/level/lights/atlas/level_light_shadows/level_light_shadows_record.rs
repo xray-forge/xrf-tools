@@ -6,12 +6,12 @@ use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::scene::level::lights::atlas::level_light_shadows::{
   FACE_PASSES, FaceDraw, FaceDue, FaceSlot, LevelLightShadows,
 };
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 impl LevelLightShadows {
   /// Declares the faces this frame's `prepare` readied, each from its slot of the recording view's shadow culls: every

@@ -2,11 +2,11 @@ use xrf_renderer_core::GraphTexture;
 
 use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
+use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::record::lighting_handles::LightingHandles;
 
 /// What every phase of a view's frame records against: the passes, the view's binding and the texture group its
 /// surfaces sample, the view's targets and static scene as the graph holds them, the cull's parameters the views of

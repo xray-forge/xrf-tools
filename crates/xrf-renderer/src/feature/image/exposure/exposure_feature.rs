@@ -16,12 +16,12 @@ use crate::feature::image::exposure::exposure_step::ExposureStep;
 use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
 use crate::feature::image::exposure::histogram::exposure_histogram_parameters::ExposureHistogramParameters;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// The longest step between frames the adaptation takes, so a stall does not snap it to what one frame measured.
 const LONGEST_STEP: Duration = Duration::from_millis(250);

@@ -40,7 +40,7 @@ use crate::scene::level::load::level_load::LevelLoad;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::level_particles::LevelParticles;
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;
-use crate::scene::level::view::scene_asks::SceneAsks;
+use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;

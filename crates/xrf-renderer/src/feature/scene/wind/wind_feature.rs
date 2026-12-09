@@ -7,7 +7,7 @@ use crate::feature::view::view_restart::ViewRestart;
 use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::foliage_wind::FoliageWind;
-use crate::scene::level::view::view_time::ViewTime;
+use crate::scene::level::view_time::ViewTime;
 
 /// The sway amplitude the shadows are redrawn at while the flow-field foliage motion blows: its largest move a metre of
 /// reach, a tall crown's trunk swing over its height.

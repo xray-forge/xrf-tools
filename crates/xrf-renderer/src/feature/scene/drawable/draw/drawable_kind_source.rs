@@ -8,9 +8,9 @@ use crate::feature::scene::grass::cards::grass_card_handles::GrassCardHandles;
 use crate::feature::scene::grass::grass_view::GrassView;
 use crate::feature::scene::grass::level::grass_source::GrassSource;
 use crate::feature::scene::grass::trace::grass_trace_source::GrassTraceSource;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 

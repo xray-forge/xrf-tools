@@ -4,11 +4,11 @@ use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
 use crate::feature::tracing::scene_trace::scene_trace_pass::SceneTracePass;
+use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::weather::water::draw::traced_water::TracedWater;
 use crate::feature::weather::water::water_feature::WaterFeature;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::record::lighting_handles::LightingHandles;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// What a frame's water is drawn from: the view's targets as its graph imported them, the frame copied as it stood

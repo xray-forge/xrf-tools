@@ -5,7 +5,7 @@ use xrf_math::glam::Vec4;
 use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
 use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::grass_swing::GrassSwing;
-use crate::scene::level::view::view_time::ViewTime;
+use crate::scene::level::view_time::ViewTime;
 
 /// What a frame's step is taken as where the time ran back or leapt past a second, as `hw_Render` takes it.
 const STEP_FALLBACK: f32 = 0.03;

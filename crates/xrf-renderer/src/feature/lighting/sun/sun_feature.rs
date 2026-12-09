@@ -4,9 +4,9 @@ use crate::feature::lighting::contact_shadows::contact_shadows_recorded::Contact
 use crate::feature::lighting::sun::sun_draw::SunDraw;
 use crate::feature::lighting::sun::sun_parameters::SunParameters;
 use crate::feature::lighting::sun::sun_pass::SunPass;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::wet::wet_targets::WetTargets;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// The sun drawn into the light target over the G-buffer: shadowed by its cascades, or by its trace where that sees it,
 /// and by the contact shadows; how much of it each pixel sees, which combine's glint reads; and at the anchored levels

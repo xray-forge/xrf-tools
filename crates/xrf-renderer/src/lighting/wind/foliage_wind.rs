@@ -7,7 +7,7 @@ use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::view::view_time::ViewTime;
+use crate::scene::level::view_time::ViewTime;
 
 /// How far the flow-field foliage's flow fields have drifted.
 ///

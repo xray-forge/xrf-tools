@@ -2,7 +2,7 @@ use crate::camera::camera_view::CameraView;
 use crate::lighting::wind::ambient_gust::AmbientGust;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::view::view_time::ViewTime;
+use crate::scene::level::view_time::ViewTime;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 

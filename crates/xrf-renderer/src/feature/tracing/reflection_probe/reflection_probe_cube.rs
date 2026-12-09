@@ -20,6 +20,7 @@ use crate::feature::tracing::reflection_probe::reflection_probe_faces::Reflectio
 use crate::feature::tracing::reflection_probe::reflection_probe_parameters::ReflectionProbeParameters;
 use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;
 use crate::feature::tracing::reflection_probe::reflection_probe_uniform::ReflectionProbeUniform;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::frame::frame_encoder::FrameEncoder;
@@ -32,7 +33,6 @@ use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// The level around the camera as a cube, a face a frame, lit into the prefiltered sky cube's first mip, so a

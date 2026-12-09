@@ -4,10 +4,10 @@ use crate::contract::feature::image::resolve::render_antialiasing::RenderAntiali
 use crate::feature::image::antialiasing::antialiasing_feature::AntialiasingFeature;
 use crate::feature::image::camera::camera_feature::CameraFeature;
 use crate::feature::image::image_chain::ImageChain;
+use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_units::view_units;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::level_passes::LevelPasses;
-use crate::scene::level::view::view_prepare::ViewPrepare;
 
 /// The units turning a view's frame into the image it shows, each alone in that part of it: the antialiasing before the
 /// resolve, and the layers laid over the resolved image (the camera's). The present's distortion, the resolve, the

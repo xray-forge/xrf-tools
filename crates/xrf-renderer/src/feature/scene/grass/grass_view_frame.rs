@@ -3,7 +3,7 @@ use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 use crate::host::world::render_grass_bender::RenderGrassBender;
-use crate::scene::level::view::view_time::ViewTime;
+use crate::scene::level::view_time::ViewTime;
 
 /// What a view's grass plants and draws by this frame beside its settings: the camera, the static cull's discard, the
 /// wind, the puddles no tuft is planted in, how its cards cast shadows, and what bends it.

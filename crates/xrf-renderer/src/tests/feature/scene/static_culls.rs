@@ -16,6 +16,8 @@ use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
+use crate::feature::view::record::lighting_handles::LightingHandles;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
@@ -27,8 +29,6 @@ use crate::host::render_asset_source::RenderAssetSource;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::record::lighting_handles::LightingHandles;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::model::static_model::StaticModel;

@@ -21,6 +21,7 @@ use crate::feature::lighting::bitmask::vbao::vbao_uniform::VbaoUniform;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame_end::ViewFrameEnd;
+use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
@@ -28,7 +29,6 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::view_prepare::ViewPrepare;
 
 /// The visibility-bitmask search at half the frame's size, for VBAO's occlusion, the indirect light or both, RTAO
 /// tracing the occlusion in its place where asked: what it searches for this frame, what its passes read, and its

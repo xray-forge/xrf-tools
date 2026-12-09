@@ -1,11 +1,11 @@
 use xrf_renderer_core::{GraphBuffer, GraphBufferAccess, GraphDeclaration, StorageValue, StorageValueMut};
 
+use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::feature::weather::sky::irradiance::sky_irradiance_parameters::SkyIrradianceParameters;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::level_passes::LevelPasses;
-use crate::scene::level::view::record::lighting_handles::LightingHandles;
 
 /// Linear lighting's sky irradiance: the harmonics the GPU projects the sky into each frame, copied out without
 /// waiting, and the last that came back, which the lighting uniform carries to every pass lighting by the hemisphere.

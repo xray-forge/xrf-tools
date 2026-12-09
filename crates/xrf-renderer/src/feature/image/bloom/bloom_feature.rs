@@ -16,12 +16,12 @@ use crate::feature::image::bloom::mip_chain::mip_chain_bloom_parameters::MipChai
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_pass::MipChainBloomPass;
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_stage::MipChainBloomStage;
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_uniform::MipChainBloomUniform;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::level_passes::LevelPasses;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// The bloom, the engine's or the mip chain in its place: the engine's build and blurs at its fixed size, read by
 /// the present; or the mip chain from the resolved image, its finish handed to the present.

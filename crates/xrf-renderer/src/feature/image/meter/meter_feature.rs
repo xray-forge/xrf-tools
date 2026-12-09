@@ -4,9 +4,9 @@ use crate::contract::report::scene::render_meter_reading::RenderMeterReading;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::meter::meter_parameters::MeterParameters;
 use crate::feature::image::meter::meter_sample::MeterSample;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::readback::gpu_readback::GpuReadback;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// A view's spot meter, while it meters a lit view: the sample its pass writes, the readback the sample is copied into
 /// without waiting, and the last reading that came back.

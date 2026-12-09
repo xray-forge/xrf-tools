@@ -15,6 +15,7 @@ use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::water::draw::water_depth_parameters::WaterDepthParameters;
 use crate::feature::weather::water::draw::water_groups::WaterGroups;
 use crate::feature::weather::water::water_uniform::WaterUniform;
@@ -31,7 +32,6 @@ use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 use crate::scene::level::shadow::top_down_shape::TopDownShape;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// A square of the level around the camera seen straight down, as its shape lays it out: a depth whose every texel says

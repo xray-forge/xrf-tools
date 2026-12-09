@@ -33,8 +33,10 @@ use crate::feature::tracing::scene_trace::requests::trace_request_parameters::Tr
 use crate::feature::tracing::scene_trace::scene_trace_bindings::SceneTraceBindings;
 use crate::feature::tracing::scene_trace::scene_trace_request::SceneTraceRequest;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame_end::ViewFrameEnd;
+use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::wet::wet_feature::WetFeature;
@@ -43,8 +45,6 @@ use crate::frame::readback::stats_readback::StatsReadback;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::record::view_record::ViewRecord;
-use crate::scene::level::view::view_prepare::ViewPrepare;
 
 /// The screen-space reflections, while they are traced: their settings and trace this frame, what their passes read,
 /// and what they keep from frame to frame.

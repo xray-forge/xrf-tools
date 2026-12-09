@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::view::view_time::ViewTime;
+use crate::scene::level::view_time::ViewTime;
 
 /// Level time `seconds` after opening.
 pub(crate) fn at(seconds: f64) -> LevelTime {

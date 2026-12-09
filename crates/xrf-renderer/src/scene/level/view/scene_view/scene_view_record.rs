@@ -23,6 +23,9 @@ use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecor
 use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::tracing::view_tlas::view_tlas_feature::ViewTlasFeature;
+use crate::feature::view::record::lighting_handles::LightingHandles;
+use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::feature::weather::water::water_inputs::WaterInputs;
@@ -32,11 +35,8 @@ use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::view::record::lighting_handles::LightingHandles;
 use crate::scene::level::view::record::lighting_recorded::LightingRecorded;
 use crate::scene::level::view::record::readied_frame::ReadiedFrame;
-use crate::scene::level::view::record::shadows_recorded::ShadowsRecorded;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::level::view::scene_view::SceneView;
 
 impl SceneView {

@@ -8,6 +8,7 @@ use crate::feature::effects::over_scene::add_over_scene;
 use crate::feature::effects::particles::particle_batch::ParticleBatch;
 use crate::feature::effects::particles::particle_parameters::ParticleParameters;
 use crate::feature::effects::particles::particle_pass::ParticlePass;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::targets::screen_tiles::ScreenTiles;
@@ -16,7 +17,6 @@ use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_sprite::ParticleSprite;
 use crate::scene::level::particles::particle_surface::ParticleSurface;
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::texture::texture_cache::TextureCache;
 
 /// Quads the vertex buffer holds at first; it doubles past them.

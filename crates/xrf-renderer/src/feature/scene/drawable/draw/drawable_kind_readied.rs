@@ -9,9 +9,9 @@ use crate::feature::scene::grass::draw::grass_occlusion_parameters::GrassOcclusi
 use crate::feature::scene::grass::grass_view::GrassView;
 use crate::feature::scene::grass::level::grass_source::GrassSource;
 use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// A drawable kind as the frame readied it ahead of the static scene's depth, a variant a kind: what the scene group's
 /// later phases cull, stand and draw, and the shadows draw its casters from.

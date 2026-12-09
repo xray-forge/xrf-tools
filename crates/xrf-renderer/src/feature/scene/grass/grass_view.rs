@@ -40,6 +40,7 @@ use crate::feature::scene::grass::slots::grass_slot_light_uniform::GrassSlotLigh
 use crate::feature::scene::grass::trace::grass_trace_source::GrassTraceSource;
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 use crate::feature::scene::grass::trace::traced_grass::TracedGrass;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
@@ -48,7 +49,6 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::grass_wind::GrassWind;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
 /// Metres a detail slot spans, `dm_slot_size`.

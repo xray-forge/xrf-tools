@@ -7,8 +7,8 @@ use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::feature::scene::ai_map::ai_map_parameters::AiMapParameters;
 use crate::feature::scene::ai_map::ai_map_pass::AiMapPass;
 use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// A view's showing of the level's AI map over the ground, for its debug views.
 #[derive(Default)]

@@ -9,6 +9,8 @@ use crate::feature::effects::flares::flares_feature::FlaresFeature;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::effects::thunder::thunder_feature::ThunderFeature;
 use crate::feature::image::meter::meter_feature::MeterFeature;
+use crate::feature::view::record::view_record::ViewRecord;
+use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_units::view_units;
 use crate::feature::weather::fog::fog_feature::FogFeature;
 use crate::feature::weather::sun_shafts::sun_shafts_feature::SunShaftsFeature;
@@ -20,8 +22,6 @@ use crate::host::render_asset_source::RenderAssetSource;
 use crate::host::weather::render_level_weather::RenderLevelWeather;
 use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::scene::level::level_prepare::LevelPrepare;
-use crate::scene::level::view::record::view_record::ViewRecord;
-use crate::scene::level::view::view_prepare::ViewPrepare;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 
 /// The units laid over a view's lit frame before it is resolved, each alone in that part of it: the volumetric lights

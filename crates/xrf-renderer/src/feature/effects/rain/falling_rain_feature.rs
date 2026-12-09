@@ -18,8 +18,10 @@ use crate::feature::effects::rain::shadow::rain_shadow_shape::RainShadowShape;
 use crate::feature::effects::weather_built::WeatherBuilt;
 use crate::feature::effects::weather_model_buffers::WeatherModelBuffers;
 use crate::feature::image::image_chain::ImageChain;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::top_down_windows::TopDownWindows;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::host::weather::render_level_weather::RenderLevelWeather;
@@ -28,9 +30,7 @@ use crate::lighting::weather::render_rainfall::RenderRainfall;
 use crate::lighting::wind::ambient_gust::AmbientGust;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::view::record::view_record::ViewRecord;
-use crate::scene::level::view::view_prepare::ViewPrepare;
-use crate::scene::level::view::view_time::ViewTime;
+use crate::scene::level::view_time::ViewTime;
 use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The falling rain, while the weather rains and the view shows it: the splash's model built for the level's weather,

@@ -6,6 +6,7 @@ use crate::contract::feature::weather::water::render_water_mode::RenderWaterMode
 use crate::contract::feature::weather::water::render_water_settings::RenderWaterSettings;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
@@ -24,7 +25,6 @@ use crate::feature::weather::water::water_inputs::WaterInputs;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::pass::level_passes::LevelPasses;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// A view's water as it lasts between frames: its settings and what they make its uniforms this frame, how far the
 /// refractive water's maps have scrolled, and its reflection histories, kept only while it is asked to reflect.

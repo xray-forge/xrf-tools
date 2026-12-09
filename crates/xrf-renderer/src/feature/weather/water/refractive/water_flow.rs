@@ -1,6 +1,6 @@
 use crate::contract::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
 use crate::feature::weather::water::refractive::water_weather::WaterWeather;
-use crate::scene::level::view::view_time::ViewTime;
+use crate::scene::level::view_time::ViewTime;
 
 /// How far the refractive water's maps have scrolled and its rain ripples have run.
 ///

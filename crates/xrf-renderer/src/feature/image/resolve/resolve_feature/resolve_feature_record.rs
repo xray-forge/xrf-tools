@@ -24,11 +24,11 @@ use crate::feature::tracing::ray_guides::ray_guide_inputs::RayGuideInputs;
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
 use crate::feature::tracing::ray_guides::ray_guides_parameters::RayGuidesParameters;
 use crate::feature::tracing::ray_guides::ray_guides_pass::RayGuidesPass;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 impl ResolveFeature {
   /// Whether the temporal resolve's reactive weight reads the frame's copy as it stood before the water.

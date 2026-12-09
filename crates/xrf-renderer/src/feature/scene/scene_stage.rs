@@ -5,8 +5,8 @@ use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::feature::scene::ai_map::ai_map_view::AiMapView;
 use crate::feature::scene::calibration::calibration_feature::CalibrationFeature;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_units::view_units;
-use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// The units of a view's scene that draw in it alone: the calibration props and the AI map's debug views.
 #[derive(Default)]
