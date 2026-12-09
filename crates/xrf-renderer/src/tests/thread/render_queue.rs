@@ -8,21 +8,14 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use xrf_collections::HashMap;
-
 use crate::contract::viewport::render_retain_id::RenderRetainId;
 use crate::contract::viewport::render_viewport_event::RenderViewportEvent;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::host::render_event_sink::RenderEventSink;
 use crate::host::render_window_host::RenderWindowHost;
-use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;
-use crate::host::world::render_scene_frame::RenderSceneFrame;
-use crate::host::world::render_scene_id::RenderSceneId;
-use crate::host::world::render_world::RenderWorld;
-use crate::host::world::view::render_view_frame::RenderViewFrame;
-use crate::host::world::view::render_view_input::RenderViewInput;
 use crate::tests::support::test_libraries::NoLibraries;
 use crate::tests::support::test_workers::create_workers;
+use crate::tests::support::test_world::UndrawnWorld;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
 use crate::thread::queue::render_wait::RenderWait;
@@ -91,29 +84,6 @@ impl Drop for DroppedSink {
   fn drop(&mut self) {
     self.0.store(true, Ordering::Release);
   }
-}
-
-/// A world no frame is drawn of: a thread whose only viewport is hidden handles its commands without one.
-struct UndrawnWorld;
-
-impl RenderWorld for UndrawnWorld {
-  fn get_asked_scene(&self, _: RenderViewportId) -> Option<RenderSceneId> {
-    None
-  }
-
-  fn advance_view(&mut self, _: RenderViewportId, _: RenderViewInput<'_>) -> RenderViewFrame {
-    panic!("A test thread handling commands draws no frame");
-  }
-
-  fn advance_scenes(
-    &mut self,
-    _: Instant,
-    _: HashMap<RenderSceneId, RenderSceneFeedback>,
-  ) -> HashMap<RenderSceneId, RenderSceneFrame> {
-    panic!("A test thread handling commands draws no frame");
-  }
-
-  fn restart_scenes(&mut self) {}
 }
 
 fn create_queue() -> RenderQueue {

@@ -30,15 +30,19 @@ use crate::viewport::pick::pending_pick::PendingPick;
 use crate::viewport::render_viewport::RenderViewport;
 
 impl RenderThread {
-  pub(super) fn handle(&mut self, command: RenderCommand) {
+  pub(crate) fn handle(&mut self, command: RenderCommand) {
     match command {
       RenderCommand::Attach { id, host, sink } => {
         let window: u64 = host.get_key();
+        let mut viewport: RenderViewport = RenderViewport::new(id, window, sink, Instant::now());
+
+        // The others were told as it failed; the next try, which would tell this one, may be a minute away.
+        if let Some(failure) = self.get_standing_failure(window) {
+          viewport.fail(failure.get_reason());
+        }
 
         self.hosts.entry(window).or_insert(host);
-        self
-          .viewports
-          .insert(id, RenderViewport::new(id, window, sink, Instant::now()));
+        self.viewports.insert(id, viewport);
         self.idle_since = None;
         // An attach after a stop keeps the thread drawing; the stop's answer goes unsent.
         self.stopping = None;

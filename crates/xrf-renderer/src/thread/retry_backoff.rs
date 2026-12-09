@@ -39,6 +39,11 @@ impl RetryBackoff {
     is_new
   }
 
+  /// Why it last failed.
+  pub(crate) fn get_reason(&self) -> &str {
+    &self.reason
+  }
+
   /// Whether the wait since the last failure is over.
   pub(crate) fn is_due(&self) -> bool {
     self.failed.elapsed() >= self.wait

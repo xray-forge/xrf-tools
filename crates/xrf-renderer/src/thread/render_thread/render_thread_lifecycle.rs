@@ -226,8 +226,18 @@ impl RenderThread {
     }
   }
 
+  /// Why nothing is drawn into window `window` now: its GPU or else its swapchain failed to start and waits to be tried
+  /// again. None while a GPU starts, whose outcome is not known yet.
+  pub(super) fn get_standing_failure(&self, window: u64) -> Option<&RetryBackoff> {
+    match (&self.starting, &self.failure) {
+      (Some(_), _) => None,
+      (None, Some(failure)) => Some(failure),
+      (None, None) => self.window_failures.get(&window),
+    }
+  }
+
   /// Records a GPU start failure, logged once per reason and reported to every viewport, and backs off before retrying.
-  fn fail_start(&mut self, error: &XrfError) {
+  pub(crate) fn fail_start(&mut self, error: &XrfError) {
     let message: String = error.to_string();
     let is_new: bool = match &mut self.failure {
       Some(failure) => failure.fail(message.clone()),

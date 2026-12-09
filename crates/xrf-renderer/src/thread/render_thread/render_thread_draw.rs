@@ -85,7 +85,12 @@ impl RenderThread {
     match RenderWindow::new(context, Arc::clone(host)) {
       Ok(created) => {
         windows.insert(key, created);
-        self.window_failures.remove(&key);
+
+        if self.window_failures.remove(&key).is_some() {
+          for viewport in self.viewports.values_mut().filter(|it| it.get_window() == key) {
+            viewport.recover();
+          }
+        }
 
         true
       }
