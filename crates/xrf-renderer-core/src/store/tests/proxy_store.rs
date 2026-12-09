@@ -100,6 +100,40 @@ fn lists_a_record_changed_again_and_again_only_once_while_nothing_takes_it() {
   );
 }
 
+// Only a store with a mirror has its changes taken; the others come and go for as long as their scene lives.
+#[test]
+fn lists_no_more_records_than_it_held_while_items_come_and_go_and_nothing_takes_them() {
+  let mut store: ProxyStore<u32> = ProxyStore::new();
+  let kept: ProxyHandle<u32> = store.add(0);
+
+  for value in 0..1000 {
+    let first: ProxyHandle<u32> = store.add(value);
+    let second: ProxyHandle<u32> = store.add(value);
+
+    store.remove(first);
+    store.remove(second);
+  }
+
+  let added: ProxyHandle<u32> = store.add(1);
+  let changed: Vec<u32> = store.take_changed();
+
+  assert_eq!(changed, [0, 1]);
+  assert!(
+    changed.capacity() < 16,
+    "room for {} places was kept for three records at most",
+    changed.capacity()
+  );
+
+  store.remove(kept);
+
+  assert_eq!(store.get_index(added), Some(0));
+  assert_eq!(
+    store.take_changed(),
+    [0],
+    "a place taken is listed again once its record moves"
+  );
+}
+
 #[test]
 fn holds_items_at_the_handles_an_allocator_gave_out() {
   let mut allocator: ProxyAllocator<&str> = ProxyAllocator::new();

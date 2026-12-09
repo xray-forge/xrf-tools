@@ -13,9 +13,10 @@ pub struct ProxyStore<T> {
   free: Vec<u32>,
   /// Whether a `ProxyAllocator` gives the handles out, so no slot freed is reused here.
   is_allocated: bool,
-  /// Dense records added, changed or moved since the mirror last took them, each listed once while it is marked, so
-  /// a store no mirror takes from stays bounded.
+  /// Places of dense records added, changed or moved since the mirror last took them, each listed once while it is
+  /// marked, so a store no mirror takes from never lists more than it once held.
   changed: Vec<u32>,
+  /// Whether `changed` lists each place, kept past the last record for a place listed before its record went.
   marked: Vec<bool>,
 }
 
@@ -64,7 +65,6 @@ impl<T> ProxyStore<T> {
 
     self.items.push(item);
     self.owners.push(slot);
-    self.marked.push(false);
     self.mark(dense);
 
     ProxyHandle::new(slot, self.slots[slot as usize].generation)
@@ -101,7 +101,6 @@ impl<T> ProxyStore<T> {
     };
     self.items.push(item);
     self.owners.push(handle.slot);
-    self.marked.push(false);
     self.mark(dense);
   }
 
@@ -112,12 +111,9 @@ impl<T> ProxyStore<T> {
     let item: T = self.items.swap_remove(dense as usize);
 
     self.owners.swap_remove(dense as usize);
-    self.marked.swap_remove(dense as usize);
 
     if dense != last {
       self.slots[self.owners[dense as usize] as usize].dense = dense;
-      // Listed afresh at its new place: an entry at its old one falls past the end.
-      self.marked[dense as usize] = false;
       self.mark(dense);
     }
 
@@ -202,20 +198,25 @@ impl<T> ProxyStore<T> {
     let mut changed: Vec<u32> = std::mem::take(&mut self.changed);
     let count: u32 = self.items.len() as u32;
 
-    changed.retain(|dense| *dense < count);
-    changed.sort_unstable();
-    changed.dedup();
-
     for dense in &changed {
       self.marked[*dense as usize] = false;
     }
+
+    changed.retain(|dense| *dense < count);
+    changed.sort_unstable();
 
     changed
   }
 
   fn mark(&mut self, dense: u32) {
-    if !self.marked[dense as usize] {
-      self.marked[dense as usize] = true;
+    let index: usize = dense as usize;
+
+    if self.marked.len() <= index {
+      self.marked.resize(index + 1, false);
+    }
+
+    if !self.marked[index] {
+      self.marked[index] = true;
       self.changed.push(dense);
     }
   }
