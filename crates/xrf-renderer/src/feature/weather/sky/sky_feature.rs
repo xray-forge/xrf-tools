@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphTexture, StorageValue, UniformBinding,
@@ -61,10 +63,13 @@ pub(crate) struct SkyFeature {
   harmonics: SkyHarmonics,
   /// Whether the prefiltered cube was filled since it was made.
   is_filled: bool,
-  /// The refill offered this frame, whether this frame fills the cube, frames a refill has waited, and frames since
-  /// the last fill before the next is offered.
+  /// The refill offered this frame; the parts this frame fills, its first and how many; the refill under way, whether
+  /// cut in parts (the probe filling the first mip) and its parts filled; frames its next part has waited; and frames
+  /// since the last refill ended before the next is offered.
   refill: Option<TimeSliceTicket>,
-  is_refilled: bool,
+  refilled: Option<(u32, u32)>,
+  is_parted: bool,
+  parts_filled: u32,
   waited: u32,
   rested: u32,
 }
@@ -142,11 +147,11 @@ impl SkyFeature {
 
     // The prefiltered cube is the screen-space reflections' and specular's alone.
     self.refill = None;
-    self.is_refilled = false;
+    self.refilled = None;
 
     if !options.features.reflections.is_drawn() {
       self.prefilter = None;
-      self.is_filled = false;
+      self.empty_prefilter();
       self.unfiltered = Some(weather_textures.get_view(None, WeatherTextureKind::Cube).clone());
 
       return;
@@ -156,30 +161,40 @@ impl SkyFeature {
 
     if self.prefilter.as_ref().is_some_and(|it| it.probe != probe) {
       self.prefilter = None;
-      self.is_filled = false;
+      self.empty_prefilter();
     }
 
     self.prefilter.get_or_insert_with(|| SkyPrefilter::new(device, probe));
     self.unfiltered = None;
   }
 
-  /// Offers `scheduler` a refill of the prefiltered cube, while one is kept.
-  pub(crate) fn offer_refill(&mut self, scheduler: &mut TimeSliceScheduler) {
+  /// Offers `scheduler` a refill of the prefiltered cube, while one is kept: whole at once when it was never filled,
+  /// else the parts left of the refill under way, as many a frame as the budget fits. Where the reflection probe fills
+  /// the first mip (`is_probed`) a refill is cut in `SkyPrefilter::REFILL_PARTS`, else drawn whole; a refill begun the
+  /// other way starts again.
+  pub(crate) fn offer_refill(&mut self, scheduler: &mut TimeSliceScheduler, is_probed: bool) {
     if self.prefilter.is_none() {
       return;
     }
 
-    if self.is_filled && self.rested < Self::REFILL_WAIT_LEAST {
+    if self.is_parted != is_probed {
+      self.is_parted = is_probed;
+      self.parts_filled = 0;
+    }
+
+    if self.is_filled && self.parts_filled == 0 && self.rested < Self::REFILL_WAIT_LEAST {
       self.rested += 1;
 
       return;
     }
 
+    let parts: u32 = self.get_refill_parts();
+    let left: u32 = parts - self.parts_filled;
     let job: TimeSliceJob = if self.is_filled {
       TimeSliceJob::new_waiting(
         &SkyPrefilterPass::PASSES,
         Self::REFILL_SEED,
-        1.0,
+        left as f32 / parts as f32,
         self.waited,
         Self::REFILL_WAIT_MOST,
       )
@@ -187,19 +202,31 @@ impl SkyFeature {
       TimeSliceJob::new_now(&SkyPrefilterPass::PASSES, Self::REFILL_SEED, 1.0)
     };
 
-    self.refill = Some(scheduler.offer(job));
+    // A refill past its wait ends at once, as one drawn whole did.
+    self.refill = Some(scheduler.offer(job.in_parts(left, left)));
   }
 
-  /// Takes the refill `scheduler` granted; one not granted waits a frame more.
+  /// Takes the parts of the refill `scheduler` granted; a refill not granted its last part waits a frame more, and one
+  /// granted it rests.
   pub(crate) fn commit_refill(&mut self, scheduler: &TimeSliceScheduler) {
     let Some(ticket) = self.refill.take() else {
       return;
     };
+    let granted: u32 = scheduler.get_granted_parts(ticket);
 
-    self.is_refilled = scheduler.is_granted(ticket);
+    if granted == 0 {
+      self.waited += 1;
 
-    if self.is_refilled {
+      return;
+    }
+
+    self.refilled = Some((self.parts_filled, granted));
+    self.parts_filled += granted;
+
+    // Only the last part ends the wait, so a refill granted a part at a time still ends by its deadline.
+    if self.parts_filled >= self.get_refill_parts() {
       self.is_filled = true;
+      self.parts_filled = 0;
       self.waited = 0;
       self.rested = 0;
     } else {
@@ -207,11 +234,23 @@ impl SkyFeature {
     }
   }
 
-  /// Forgets a first fill this frame made, where its frame was not submitted: it fills again at once; and drops the
-  /// harmonics that frame copied out.
+  /// The parts a refill is cut in: `SkyPrefilter::REFILL_PARTS` where the reflection probe fills the first mip, else
+  /// one.
+  fn get_refill_parts(&self) -> u32 {
+    if self.is_parted { SkyPrefilter::REFILL_PARTS } else { 1 }
+  }
+
+  /// Forgets that the prefiltered cube holds anything: it fills whole at once when next kept.
+  fn empty_prefilter(&mut self) {
+    self.is_filled = false;
+    self.parts_filled = 0;
+  }
+
+  /// Forgets a refill this frame drew to, where its frame was not submitted: it fills whole again at once; and drops
+  /// the harmonics that frame copied out.
   pub(crate) fn abandon_frame(&mut self) {
-    if self.is_refilled {
-      self.is_filled = false;
+    if self.refilled.is_some() {
+      self.empty_prefilter();
     }
 
     if let Some(irradiance) = &self.irradiance {
@@ -426,15 +465,22 @@ impl SkyFeature {
         continue;
       }
 
-      if !self.is_refilled {
+      let Some(refilled) = self.refilled else {
+        continue;
+      };
+      let faces_filled: Range<u32> = SkyPrefilter::get_refill_faces(index, refilled, self.is_parted);
+
+      if faces_filled.is_empty() {
         continue;
       }
+
       let settings: UniformBinding<SkyPrefilterUniform> = runtime.push_uniform(&SkyPrefilterUniform::new(
         index as u32,
         prefilter.levels.len() as u32,
         level.size,
         prefilter.probe.get_size(),
         SkyPrefilterPass::SAMPLES,
+        faces_filled.start,
       ));
       let parameters: SkyPrefilterParameters<'_> = SkyPrefilterParameters {
         sky_cube_0: sky.sky_cube_0,
@@ -449,12 +495,17 @@ impl SkyFeature {
         settings,
         faces,
       };
-      let size: u32 = level.size;
+      let (size, face_count): (u32, u32) = (level.size, faces_filled.len() as u32);
 
       graph
         .add_compute_pass(SkyPrefilterPass::PASSES[index])
         .parameters(&parameters)
-        .record(move |context| passes.weather.sky_prefilter.record(context, size, &parameters));
+        .record(move |context| {
+          passes
+            .weather
+            .sky_prefilter
+            .record(context, size, face_count, &parameters);
+        });
     }
   }
 }

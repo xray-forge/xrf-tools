@@ -19,7 +19,9 @@ type FrameGrants = Vec<(&'static [&'static str], f32, f32)>;
 /// prepared. Grant order: jobs due now, whatever they cost, spending the budget so work that may wait fills only what
 /// they leave; then the one longest past its deadline, one a frame
 /// regardless of budget, unless due-now work already spent the budget and it is only just at its deadline, so two
-/// large draws do not share a frame; then the rest by nearest deadline while they fit.
+/// large draws do not share a frame; then the rest by nearest deadline while they fit. A job offered in parts is
+/// granted as many as fit, and the one past its deadline at least its least, so work larger than what is left of a
+/// frame's budget still draws some of itself there rather than waiting for a frame it fits whole.
 ///
 /// A job's cost is its units times the last cost per unit: from the timer where its passes are timed, else fitted from
 /// frame GPU times over each frame's grants, else its seed.
@@ -53,7 +55,8 @@ struct TimeSliceOffer {
   owner: TimeSliceOwner,
   job: TimeSliceJob,
   is_withdrawn: bool,
-  is_granted: bool,
+  /// The parts of it granted; none while it is not.
+  granted: u32,
 }
 
 impl TimeSliceScheduler {
@@ -105,11 +108,6 @@ impl TimeSliceScheduler {
     self.frame
   }
 
-  /// Milliseconds of GPU time this frame's work that may wait fills.
-  pub(crate) fn get_budget(&self) -> f32 {
-    self.budget
-  }
-
   /// Milliseconds this frame's grants cost, as estimated: of what may wait, which the budget bounds, and of what must
   /// draw this frame.
   #[cfg(test)]
@@ -128,7 +126,7 @@ impl TimeSliceScheduler {
       owner: self.owner,
       job,
       is_withdrawn: false,
-      is_granted: false,
+      granted: 0,
     });
 
     TimeSliceTicket {
@@ -141,15 +139,20 @@ impl TimeSliceScheduler {
   pub(crate) fn withdraw(&mut self, owner: TimeSliceOwner) {
     for offer in self.offers.iter_mut().filter(|offer| offer.owner == owner) {
       offer.is_withdrawn = true;
-      offer.is_granted = false;
+      offer.granted = 0;
     }
   }
 
   /// Decides the offers since the last round: every one that must be done, then the one most overdue unless the frame
   /// took one already (one only just at its deadline waits a frame where what must draw spent the budget), then the rest
-  /// most urgent first while they fit what is left of the budget.
+  /// most urgent first while they fit what is left of the budget; a job in parts as many of them as fit.
   pub(crate) fn grant(&mut self) {
-    let costs: Vec<f32> = self.offers.iter().map(|offer| self.get_cost(&offer.job)).collect();
+    // What a part of each job costs.
+    let costs: Vec<f32> = self
+      .offers
+      .iter()
+      .map(|offer| self.get_cost(&offer.job) / offer.job.parts as f32)
+      .collect();
     let open: Vec<usize> = (self.decided..self.offers.len())
       .filter(|index| !self.offers[*index].is_withdrawn)
       .collect();
@@ -162,8 +165,10 @@ impl TimeSliceScheduler {
       .collect();
 
     for index in now {
-      self.offers[index].is_granted = true;
-      self.now_spent += costs[index];
+      let parts: u32 = self.offers[index].job.parts;
+
+      self.offers[index].granted = parts;
+      self.now_spent += costs[index] * parts as f32;
     }
 
     // A frame whose must-draw work spent the budget already carries a large draw: a job just at its deadline waits for
@@ -191,14 +196,17 @@ impl TimeSliceScheduler {
       });
 
     if let Some(index) = overdue {
-      self.offers[index].is_granted = true;
-      self.spent += costs[index];
+      let job: &TimeSliceJob = &self.offers[index].job;
+      let parts: u32 = self.count_fitting(job.parts, costs[index]).max(job.parts_least);
+
+      self.offers[index].granted = parts;
+      self.spent += costs[index] * parts as f32;
       self.is_forced = true;
     }
 
     let mut waiting: Vec<usize> = open
       .into_iter()
-      .filter(|index| !self.offers[*index].is_granted)
+      .filter(|index| self.offers[*index].granted == 0)
       .collect();
 
     waiting.sort_by(|a, b| {
@@ -209,16 +217,24 @@ impl TimeSliceScheduler {
     });
 
     for index in waiting {
-      if self.spent + self.now_spent + costs[index] <= self.budget {
-        self.offers[index].is_granted = true;
-        self.spent += costs[index];
-      }
+      let parts: u32 = self.count_fitting(self.offers[index].job.parts, costs[index]);
+
+      self.offers[index].granted = parts;
+      self.spent += costs[index] * parts as f32;
     }
 
     let granted: FrameGrants = self.offers[self.decided..]
       .iter()
-      .filter(|offer| offer.is_granted)
-      .map(|offer| (offer.job.passes, offer.job.units, offer.job.seed))
+      .filter(|offer| offer.granted > 0)
+      .map(|offer| {
+        let job: &TimeSliceJob = &offer.job;
+
+        (
+          job.passes,
+          job.units * offer.granted as f32 / job.parts as f32,
+          job.seed,
+        )
+      })
       .collect();
 
     self.decided = self.offers.len();
@@ -233,9 +249,32 @@ impl TimeSliceScheduler {
     }
   }
 
-  /// Whether a job offered this frame was granted.
+  /// Whether a job offered this frame was granted, whole or some of its parts.
   pub(crate) fn is_granted(&self, ticket: TimeSliceTicket) -> bool {
-    ticket.frame == self.frame && self.offers.get(ticket.index).is_some_and(|offer| offer.is_granted)
+    self.get_granted_parts(ticket) > 0
+  }
+
+  /// The parts of a job offered this frame that were granted; none while it is not.
+  pub(crate) fn get_granted_parts(&self, ticket: TimeSliceTicket) -> u32 {
+    if ticket.frame != self.frame {
+      return 0;
+    }
+
+    self.offers.get(ticket.index).map_or(0, |offer| offer.granted)
+  }
+
+  /// Parts of `parts`, each costing `cost` milliseconds, that fit what is left of the budget.
+  fn count_fitting(&self, parts: u32, cost: f32) -> u32 {
+    let left: f32 = self.budget - self.spent - self.now_spent;
+
+    if left < 0.0 {
+      0
+    } else if cost <= 0.0 {
+      parts
+    } else {
+      // The last part that only just fits counts, against rounding in the sums.
+      ((left / cost + 1e-4).floor() as u32).min(parts)
+    }
   }
 
   /// Milliseconds a job costs: its units at what a unit of its passes last cost, or at its seed before any was

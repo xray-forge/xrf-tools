@@ -48,6 +48,78 @@ fn grants_the_most_urgent_within_the_budget() {
 }
 
 #[test]
+fn grants_as_many_parts_of_a_job_as_fit_what_is_left_of_the_budget() {
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+
+  scheduler.begin(0.5, &[], &[]);
+
+  // 0.2 of the budget to a whole job, then 0.3 left for parts of 0.1 each.
+  let whole: TimeSliceTicket = scheduler.offer(waiting(0.2, 3, 4));
+  let parted: TimeSliceTicket = scheduler.offer(waiting(1.6, 0, 4).in_parts(16, 4));
+  let after: TimeSliceTicket = scheduler.offer(waiting(0.05, 0, 8));
+
+  scheduler.grant();
+
+  assert!(scheduler.is_granted(whole));
+  assert_eq!(scheduler.get_granted_parts(parted), 3);
+  assert!(!scheduler.is_granted(after));
+  assert!((scheduler.get_spent().0 - 0.5).abs() < 1e-5);
+}
+
+#[test]
+fn grants_a_job_in_parts_none_where_not_one_part_fits_until_its_deadline() {
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+
+  scheduler.begin(0.05, &[], &[]);
+
+  let early: TimeSliceTicket = scheduler.offer(waiting(1.6, 1, 2).in_parts(16, 4));
+
+  scheduler.grant();
+
+  assert!(!scheduler.is_granted(early));
+
+  // Past its wait it takes its least, the pace whole bands would keep, though none fit.
+  scheduler.begin(0.05, &[], &[]);
+
+  let overdue: TimeSliceTicket = scheduler.offer(waiting(1.6, 2, 2).in_parts(16, 4));
+
+  scheduler.grant();
+
+  assert_eq!(scheduler.get_granted_parts(overdue), 4);
+
+  // And more where more fit.
+  scheduler.begin(0.75, &[], &[]);
+
+  let roomy: TimeSliceTicket = scheduler.offer(waiting(1.6, 2, 2).in_parts(16, 4));
+
+  scheduler.grant();
+
+  assert_eq!(scheduler.get_granted_parts(roomy), 7);
+}
+
+#[test]
+fn learns_a_job_in_parts_by_the_units_its_parts_drew() {
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+  let job = || TimeSliceJob::new_waiting(&OTHER, 0.01, 16.0, 0, 4).in_parts(16, 4);
+
+  scheduler.begin(0.04, &[], &[]);
+  scheduler.offer(job());
+  scheduler.grant();
+
+  let frame: u64 = scheduler.get_frame();
+  // Four parts of a unit each drew in 0.2 ms: 0.05 a unit, though the seed said 0.01.
+  let times: Vec<GraphTaggedTime> = vec![GraphTaggedTime {
+    tag: frame,
+    passes: vec!["other draw"],
+    gpu_time: 0.2,
+  }];
+
+  scheduler.begin(0.5, &times, &[]);
+
+  assert!((scheduler.get_cost(&job()) - 0.8).abs() < 1e-5);
+}
+
+#[test]
 fn takes_one_overdue_job_past_the_budget() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
 

@@ -1,5 +1,5 @@
 /// Work drawn once in so many frames, offered to the frame's `TimeSliceScheduler`: the passes that draw it, how much of
-/// it there is, and how long it may still wait.
+/// it there is, the equal parts it may be drawn in, and how long it may still wait.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TimeSliceJob {
   /// The passes that draw it, as the timer names them; the first names what its cost is learned under.
@@ -8,6 +8,10 @@ pub(crate) struct TimeSliceJob {
   pub seed: f32,
   /// How much it draws, in the units its cost is counted by: texels, or one where it is drawn whole.
   pub units: f32,
+  /// The equal parts its units split into, of which a frame may be granted any number; one where it is drawn whole.
+  pub parts: u32,
+  /// The parts a grant past its deadline gives at least, so a job in many parts keeps the pace it would whole.
+  pub parts_least: u32,
   /// Frames it has waited for a draw.
   pub waited: u32,
   /// Frames it may wait at most; none for a job drawn this frame whatever the budget.
@@ -21,6 +25,8 @@ impl TimeSliceJob {
       passes,
       seed,
       units,
+      parts: 1,
+      parts_least: 1,
       waited: 0,
       wait_most: 0,
     }
@@ -38,8 +44,22 @@ impl TimeSliceJob {
       passes,
       seed,
       units,
+      parts: 1,
+      parts_least: 1,
       waited,
       wait_most: wait_most.max(1),
+    }
+  }
+
+  /// The same job split into `parts` equal parts, a frame granted as many as fit what is left of its budget, and at
+  /// least `parts_least` once it waited as long as it may.
+  pub(crate) fn in_parts(self, parts: u32, parts_least: u32) -> Self {
+    let parts: u32 = parts.max(1);
+
+    Self {
+      parts,
+      parts_least: parts_least.clamp(1, parts),
+      ..self
     }
   }
 

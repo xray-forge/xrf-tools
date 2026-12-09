@@ -53,8 +53,8 @@ pub(crate) struct ReflectionProbeCube {
   /// Whether this frame lights a face, and whether it draws its geometry whole first.
   is_due: bool,
   is_redrawn: bool,
-  /// The band this frame draws of the face drawn again, as `commit` took it.
-  band_due: Option<u32>,
+  /// The band this frame draws of the face drawn again, as `commit` took it: its first part and its parts.
+  band_due: Option<(u32, u32)>,
   /// Whether it stands in the prefiltered cube's first mip this frame, drawn or kept: none while it rests, when the
   /// prefilter fills that mip with the sky.
   is_active: bool,
@@ -93,15 +93,14 @@ struct FaceDrawn {
   lit: u32,
 }
 
-/// A face drawn again band by band: which, from where, over what the scene held at its first band, the bands it is
-/// drawn in and those drawn, and the frames a band has waited.
+/// A face drawn again band by band: which, from where, over what the scene held at its first band, the parts drawn, and
+/// the frames since a band of at least its least parts.
 #[derive(Clone, Copy)]
 struct FaceRedraw {
   face: u32,
   position: Vec3,
   contents: usize,
-  count: u32,
-  bands: u32,
+  parts: u32,
   waited: u32,
 }
 
@@ -130,10 +129,10 @@ impl ReflectionProbeCube {
   const MOVED: f32 = 1.0;
   const SUN_TURNED: f32 = 0.9994;
   const REFRESH_FRAMES: u32 = 30;
-  /// Bands a face drawn again is drawn in, at most one a frame: as many as keep a band within the frame's budget for
-  /// work that may wait, between these; and frames a band waits at most.
-  pub(crate) const BANDS_LEAST: u32 = 4;
-  pub(crate) const BANDS_MOST: u32 = 16;
+  /// Equal column parts a face drawn again is cut in, a frame's band as many as the scheduler grants, the parts a band
+  /// past its wait draws at least (a quarter of the face, the pace four bands kept), and frames a band waits at most.
+  pub(crate) const PARTS: u32 = 16;
+  const PARTS_LEAST: u32 = 4;
   const BAND_WAIT_MOST: u32 = 2;
   /// Milliseconds a texel of a face drawn costs, and a face lit again, before the timer measured one.
   const DRAW_SEED: f32 = 1.1e-6;
@@ -215,7 +214,7 @@ impl ReflectionProbeCube {
     }
 
     // A face drawn whole into the spare takes its place, and is lit from it at once.
-    if let Some(redraw) = self.redraw.filter(|redraw| redraw.bands == redraw.count) {
+    if let Some(redraw) = self.redraw.filter(|redraw| redraw.parts == Self::PARTS) {
       if let Some(faces) = &mut self.faces {
         faces.swap(redraw.face);
       }
@@ -282,11 +281,7 @@ impl ReflectionProbeCube {
           face,
           position: camera,
           contents: scene.get_contents(),
-          count: Self::count_bands(
-            scheduler.get_cost(&Self::create_band_job(face, texels, 0)),
-            scheduler.get_budget(),
-          ),
-          bands: 0,
+          parts: 0,
           waited: 0,
         })
       });
@@ -294,7 +289,15 @@ impl ReflectionProbeCube {
     self.redraw = redraw;
 
     if let Some(redraw) = redraw {
-      let job: TimeSliceJob = Self::create_band_job(redraw.face, texels / redraw.count as f32, redraw.waited);
+      let left: u32 = Self::PARTS - redraw.parts;
+      let job: TimeSliceJob = TimeSliceJob::new_waiting(
+        &BAND_PASSES[redraw.face as usize],
+        Self::DRAW_SEED,
+        texels * left as f32 / Self::PARTS as f32,
+        redraw.waited,
+        Self::BAND_WAIT_MOST,
+      )
+      .in_parts(left, Self::PARTS_LEAST);
 
       self.offer = Some((scheduler.offer(job), CubeOffer::Band));
 
@@ -324,8 +327,8 @@ impl ReflectionProbeCube {
   }
 
   /// Readies what `scheduler` granted of this frame's offer: a face's camera, looking down its axis with the up a cube
-  /// texture's face lays its texels by, or a band's, the same narrowed to its columns; a band not granted waits a frame
-  /// more. `encoder` takes what readying it writes.
+  /// texture's face lays its texels by, or a band's of the parts granted, the same narrowed to their columns; a band not
+  /// granted waits a frame more. `encoder` takes what readying it writes.
   pub(crate) fn commit(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -340,7 +343,7 @@ impl ReflectionProbeCube {
     let Some((ticket, offer)) = self.offer.take() else {
       return;
     };
-    let is_granted: bool = scheduler.is_granted(ticket);
+    let granted: u32 = scheduler.get_granted_parts(ticket);
     let size: u32 = probe.get_size();
     let drawn: u32 = Self::get_drawn_size(size);
 
@@ -350,13 +353,14 @@ impl ReflectionProbeCube {
           return;
         };
 
-        if !is_granted {
+        if granted == 0 {
           redraw.waited += 1;
 
           return;
         }
 
-        let [x, y, width, height] = Self::get_band_region((redraw.bands, redraw.count), drawn);
+        let parts: (u32, u32) = (redraw.parts, granted);
+        let [x, y, width, height] = Self::get_band_region(parts, drawn);
         let whole: CameraView = Self::create_view(redraw.face, redraw.position);
         let band: CameraView = whole.narrow_to(
           Vec2::new(
@@ -379,16 +383,19 @@ impl ReflectionProbeCube {
 
         self.slot = Some(culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::Cascade));
         self.band_view.write(encoder, &camera);
-        self.band_due = Some(redraw.bands);
-        redraw.bands += 1;
-        redraw.waited = 0;
+        // A band short of its least still waits, so a face granted a part at a time keeps the least's pace.
+        let least: u32 = Self::PARTS_LEAST.min(Self::PARTS - redraw.parts);
+
+        self.band_due = Some(parts);
+        redraw.parts += granted;
+        redraw.waited = if granted >= least { 0 } else { redraw.waited + 1 };
       }
       CubeOffer::Face {
         face,
         is_redrawn,
         position,
       } => {
-        if !is_granted {
+        if granted == 0 {
           return;
         }
 
@@ -443,27 +450,14 @@ impl ReflectionProbeCube {
     }
   }
 
-  /// Bands to draw a face in whose whole draw is estimated at `cost` milliseconds, so a band fits `budget`.
-  pub(crate) fn count_bands(cost: f32, budget: f32) -> u32 {
-    ((cost / budget.max(f32::EPSILON)).ceil() as u32).clamp(Self::BANDS_LEAST, Self::BANDS_MOST)
-  }
-
-  /// A band of `face` of `texels` texels as the scheduler weighs it, after waiting `waited` frames.
-  fn create_band_job(face: u32, texels: f32, waited: u32) -> TimeSliceJob {
-    TimeSliceJob::new_waiting(
-      &BAND_PASSES[face as usize],
-      Self::DRAW_SEED,
-      texels,
-      waited,
-      Self::BAND_WAIT_MOST,
-    )
-  }
-
-  /// Band `band` of `count`'s region of a face `drawn` texels across: every row of its columns, the bands together
-  /// covering every column. Columns rather than rows, since a side face's cost runs along its horizon: the band of
-  /// rows holding it drew half its face's cost in one frame.
-  pub(crate) fn get_band_region((band, count): (u32, u32), drawn: u32) -> [u32; 4] {
-    let (first, last): (u32, u32) = (band * drawn / count, (band + 1) * drawn / count);
+  /// The region of a face `drawn` texels across that a band of `parts` of its `PARTS` from part `first` covers: every
+  /// row of their columns. Columns rather than rows, since a side face's cost runs along its horizon: the band of rows
+  /// holding it drew half its face's cost in one frame.
+  pub(crate) fn get_band_region((first, parts): (u32, u32), drawn: u32) -> [u32; 4] {
+    let (first, last): (u32, u32) = (
+      first * drawn / Self::PARTS,
+      (first + parts).min(Self::PARTS) * drawn / Self::PARTS,
+    );
 
     [first, 0, last - first, drawn]
   }
@@ -529,7 +523,7 @@ impl ReflectionProbeCube {
         record,
         &self.band_view,
         BAND_PASSES[redraw.face as usize][0],
-        (Some((band, redraw.count)), kept.get_spare_layer()),
+        (Some(band), kept.get_spare_layer()),
         targets,
       );
     }
@@ -590,8 +584,8 @@ impl ReflectionProbeCube {
   }
 
   /// Declares this frame's draw by `view` into `layer` of the faces' G-buffer `targets`, from its slot of the view's
-  /// shadow culls: the whole face, cleared, or one `band` of it with the count it is one of, the first band clearing the
-  /// rest.
+  /// shadow culls: the whole face, cleared, or a `band` of it by its first part and its parts, the first band clearing
+  /// the rest.
   fn add_draw_passes<'a>(
     &'a self,
     GraphDeclaration { graph, .. }: GraphDeclaration<'_, 'a>,

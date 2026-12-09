@@ -74,15 +74,17 @@ fn blurred_sky(direction: vec3<f32>, roughness: f32, samples: u32, mips_before: 
   return sum / max(weight, 1e-4);
 }
 
+// A dispatch fills the faces from the one the settings name (`shape.y`), so a refill may be cut across frames.
 @compute @workgroup_size(8, 8, 1)
 fn cs_prefilter(@builtin(global_invocation_id) id: vec3<u32>) {
   let size: u32 = u32(settings.level.w);
+  let face: u32 = id.z + u32(settings.shape.y);
 
-  if (any(id.xy >= vec2<u32>(size)) || id.z >= 6u) {
+  if (any(id.xy >= vec2<u32>(size)) || face >= 6u) {
     return;
   }
 
-  let direction: vec3<f32> = cube_face_direction(id.z, (vec2<f32>(id.xy) + 0.5) / f32(size));
+  let direction: vec3<f32> = cube_face_direction(face, (vec2<f32>(id.xy) + 0.5) / f32(size));
   let level: u32 = u32(settings.level.x);
   var colour: vec3<f32>;
 
@@ -98,5 +100,5 @@ fn cs_prefilter(@builtin(global_invocation_id) id: vec3<u32>) {
 
   // The sky stands at no distance; a blurred mip's alpha is unread, the first mip's being the reflection probe's
   // distances.
-  textureStore(faces, vec2<i32>(id.xy), i32(id.z), vec4<f32>(colour, 0.0));
+  textureStore(faces, vec2<i32>(id.xy), i32(face), vec4<f32>(colour, 0.0));
 }

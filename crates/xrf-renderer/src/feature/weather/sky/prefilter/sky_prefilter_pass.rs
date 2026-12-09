@@ -89,13 +89,19 @@ impl SkyPrefilterPass {
     &self.empty
   }
 
-  /// Fills one mip, `size` texels a side, six faces.
-  pub(crate) fn record(&self, context: &mut ComputeContext<'_>, size: u32, parameters: &SkyPrefilterParameters<'_>) {
+  /// Fills `faces` faces of one mip, `size` texels a side, from the face its settings name.
+  pub(crate) fn record(
+    &self,
+    context: &mut ComputeContext<'_>,
+    size: u32,
+    faces: u32,
+    parameters: &SkyPrefilterParameters<'_>,
+  ) {
     context.bind(parameters);
     context.get_pass().set_pipeline(&self.pipeline);
     context
       .get_pass()
-      .dispatch_workgroups(size.div_ceil(Self::WORKGROUP), size.div_ceil(Self::WORKGROUP), 6);
+      .dispatch_workgroups(size.div_ceil(Self::WORKGROUP), size.div_ceil(Self::WORKGROUP), faces);
   }
 
   fn create_pipeline(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<wgpu::ComputePipeline> {
