@@ -1,6 +1,5 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
-use std::collections::btree_map::Entry;
 use std::path::PathBuf;
 
 use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
@@ -32,19 +31,30 @@ impl XrayArchiveIndex {
   /// row that displaced it - same name within the project, so same identity, later row - so it loses here as it lost
   /// there, without a pass of its own.
   pub(super) fn build(project: &ArchiveProject, key: &IndexKey<'_>) -> Self {
-    let mut entries: BTreeMap<String, u32> = BTreeMap::new();
+    // Every placed copy as (engine identity, position), settled below once sorted.
+    let mut placed: Vec<(String, u32)> = Vec::new();
     // Losers only, so an uncontested identity - which is nearly all of them - allocates nothing here at all.
     let mut losers: Vec<XrayArchiveLoser> = Vec::new();
     // Keyed by volume so the report reads in merge order; empty for nearly every set.
     let mut outside: BTreeMap<u32, XrayOutsideEntries> = BTreeMap::new();
     let rows: &[ArchiveFileDescriptor] = project.list_entries();
+    // Whether each volume mounts at gamedata itself depends on the volume alone, so it is decided once per volume
+    // rather than once per entry it holds.
+    let at_data_root: Vec<bool> = match key {
+      IndexKey::Logical(data_root) => project
+        .list_archives()
+        .iter()
+        .map(|volume| data_root.is_mounted_at(&volume.mount_prefix))
+        .collect(),
+      IndexKey::Name => Vec::new(),
+    };
 
     for (position, descriptor) in (0u32..).zip(rows) {
       if descriptor.is_directory {
         continue;
       }
 
-      let normalized: String = match Self::find_place(project, key, descriptor) {
+      let normalized: String = match Self::find_place(project, key, &at_data_root, descriptor) {
         EntryPlace::Logical(identity) => identity,
         EntryPlace::Outside(registered) => {
           Self::count_outside(project, &mut outside, descriptor.volume, &registered);
@@ -53,28 +63,39 @@ impl XrayArchiveIndex {
         EntryPlace::Unnamed => continue,
       };
 
-      match entries.entry(normalized) {
-        Entry::Vacant(slot) => {
-          slot.insert(position);
-        }
-        Entry::Occupied(mut slot) => {
-          let incumbent: u32 = *slot.get();
-          // Rows arrive in merge order, so a later one outranks the incumbent; compared rather than assumed, since
-          // precedence is what the engine decides by.
-          let (winner, loser): (u32, u32) = if descriptor.get_precedence() > rows[incumbent as usize].get_precedence() {
-            (position, incumbent)
-          } else {
-            (incumbent, position)
-          };
+      placed.push((normalized, position));
+    }
 
+    // Sorted by identity and then by position, which is merge order, so every copy of one identity sits in one run and
+    // a later copy comes after an earlier one; the winners then come out in key order, which builds the map in bulk
+    // rather than by an ordered insert per identity.
+    placed.sort_unstable();
+
+    let mut winners: Vec<(String, u32)> = Vec::with_capacity(placed.len());
+
+    for (identity, position) in placed {
+      match winners.last_mut() {
+        Some((incumbent_identity, incumbent)) if *incumbent_identity == identity => {
+          // A later copy outranks the incumbent; compared rather than assumed, since precedence is what the engine
+          // decides by.
+          let (winner, loser): (u32, u32) =
+            if rows[position as usize].get_precedence() > rows[*incumbent as usize].get_precedence() {
+              (position, *incumbent)
+            } else {
+              (*incumbent, position)
+            };
+
+          *incumbent = winner;
           losers.push(XrayArchiveLoser {
-            logical_path: slot.key().clone(),
+            logical_path: identity,
             position: loser,
           });
-          slot.insert(winner);
         }
+        _ => winners.push((identity, position)),
       }
     }
+
+    let entries: BTreeMap<String, u32> = winners.into_iter().collect();
 
     let (collisions, shadowed) = Self::classify(project, &entries, losers);
     let outside: Vec<XrayOutsideEntries> = outside
@@ -168,8 +189,14 @@ impl XrayArchiveIndex {
     (collisions, shadowed)
   }
 
-  /// Returns where the engine registers an entry, keyed as `key` asks.
-  fn find_place(project: &ArchiveProject, key: &IndexKey<'_>, descriptor: &ArchiveFileDescriptor) -> EntryPlace {
+  /// Returns where the engine registers an entry, keyed as `key` asks; `at_data_root` says, per volume, whether it
+  /// mounts at gamedata itself.
+  fn find_place(
+    project: &ArchiveProject,
+    key: &IndexKey<'_>,
+    at_data_root: &[bool],
+    descriptor: &ArchiveFileDescriptor,
+  ) -> EntryPlace {
     match key {
       IndexKey::Name => match XrayLogicalPath::normalize(&descriptor.name) {
         Ok(name) => EntryPlace::Logical(name),
@@ -184,7 +211,7 @@ impl XrayArchiveIndex {
         // Nearly every volume mounts at gamedata itself, whose entries' logical paths are their authored names, unless
         // a name is one no lookup spells.
         let identity: XrfResult<String> =
-          if data_root.is_mounted_at(&volume.mount_prefix) && ArchiveDataRoot::is_spelled(&descriptor.authored_name) {
+          if at_data_root[descriptor.volume as usize] && ArchiveDataRoot::is_spelled(&descriptor.authored_name) {
             XrayLogicalPath::normalize(&descriptor.authored_name)
           } else {
             let registered: String = volume.join_registered_path(&descriptor.authored_name);

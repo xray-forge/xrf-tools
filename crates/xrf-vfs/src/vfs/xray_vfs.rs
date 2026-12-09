@@ -635,14 +635,9 @@ impl XrayVfs {
       // nothing - every loose tree, and every volume set no patch overrides.
       let hidden: HashMap<&str, Vec<&XrayShadowedCopy>> = Self::group_hidden(mount.get_source());
 
-      for source_path in mount.get_source().list_entries(source_prefix.as_deref()) {
-        let Ok(logical_path) = mount.to_logical_path(&source_path) else {
-          continue;
-        };
-
-        let Some(asset) = Self::locate_at(mount, &logical_path, &source_path) else {
-          continue;
-        };
+      for (source_path, container) in mount.get_source().list_located_entries(source_prefix.as_deref()) {
+        let logical_path: Cow<'_, str> = mount.to_listed_logical_path(&source_path);
+        let asset: XrayAsset = XrayAsset::new(XrayLogicalPath::from_normalized(logical_path.to_string()), container);
 
         visit(mount, &source_path, asset, None);
 

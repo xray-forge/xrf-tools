@@ -121,6 +121,23 @@ impl XrayArchiveSource {
   }
 
   /// The copy that answers for a normalized logical path, read through its position in the project.
+  /// Every engine identity under a component prefix, or all of them, with its row's position.
+  fn list_positions<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = (&'a String, &'a u32)> + 'a> {
+    let Some(prefix) = prefix else {
+      return Box::new(self.entries.iter());
+    };
+
+    // Ordered keys put everything under a prefix in one run starting at it, so a listing reads its own subtree
+    // instead of every entry the volume set holds.
+    Box::new(
+      self
+        .entries
+        .range::<str, _>((Bound::Included(prefix), Bound::Unbounded))
+        .take_while(move |(path, _)| path.starts_with(prefix))
+        .filter(move |(path, _)| is_component_prefix(path, prefix)),
+    )
+  }
+
   fn find_entry(&self, path: &str) -> Option<&ArchiveFileDescriptor> {
     self
       .entries
@@ -207,21 +224,22 @@ impl XrayAssetSource for XrayArchiveSource {
   }
 
   fn list_entries<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = String> + 'a> {
-    let Some(prefix) = prefix else {
-      return Box::new(self.entries.keys().cloned());
-    };
+    Box::new(self.list_positions(prefix).map(|(path, _)| path.clone()))
+  }
 
-    // Ordered keys put everything under a prefix in one run starting at it, so a listing reads its own subtree
-    // instead of every entry the volume set holds.
-    Box::new(
-      self
-        .entries
-        .range::<str, _>((Bound::Included(prefix), Bound::Unbounded))
-        .map(|(path, _)| path)
-        .take_while(move |path| path.starts_with(prefix))
-        .filter(move |path| is_component_prefix(path, prefix))
-        .cloned(),
-    )
+  fn list_located_entries<'a>(
+    &'a self,
+    prefix: Option<&'a str>,
+  ) -> Box<dyn Iterator<Item = (String, XrayAssetContainer)> + 'a> {
+    // Positions come with the keys, so each container is read off its row rather than found again by name.
+    Box::new(self.list_positions(prefix).filter_map(|(path, position)| {
+      let entry: &ArchiveFileDescriptor = self.project.get_entry(*position)?;
+
+      Some((
+        path.clone(),
+        XrayArchiveIndex::resolve_volume_container(&self.project, entry.volume),
+      ))
+    }))
   }
 
   fn get_collisions(&self) -> &[XrayPathCollision] {

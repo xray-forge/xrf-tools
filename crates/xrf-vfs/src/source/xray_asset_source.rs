@@ -85,8 +85,21 @@ pub trait XrayAssetSource: Debug + Send + Sync {
     )))
   }
 
-  /// Enumerates source-relative logical paths, optionally restricted to a component prefix.
+  /// Enumerates source-relative logical paths, each already normalized, optionally restricted to a component prefix.
   fn list_entries<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = String> + 'a>;
+
+  /// Enumerates source-relative logical paths with the container each one's bytes sit in, as [`Self::list_entries`]
+  /// and [`Self::locate`] would answer them, leaving out an entry the source cannot locate.
+  fn list_located_entries<'a>(
+    &'a self,
+    prefix: Option<&'a str>,
+  ) -> Box<dyn Iterator<Item = (String, XrayAssetContainer)> + 'a> {
+    Box::new(self.list_entries(prefix).filter_map(|path| {
+      let container: XrayAssetContainer = self.locate(&path)?;
+
+      Some((path, container))
+    }))
+  }
 
   /// How many engine identities this source answers for, before anything mounted in front of it shadows one.
   fn count_entries(&self) -> usize {

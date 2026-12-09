@@ -131,6 +131,21 @@ impl XrayMount {
     Ok(Cow::Owned(join(&self.base, source_path)?))
   }
 
+  /// Applies this mount's base to a path its source listed, which is already normalized, as the source contract has it
+  /// ([`XrayAssetSource::list_entries`]), so a listing does not validate every entry again.
+  pub(crate) fn to_listed_logical_path<'a>(&self, source_path: &'a str) -> Cow<'a, str> {
+    debug_assert!(
+      normalize(source_path).is_ok_and(|normalized| normalized == source_path),
+      "a source listed '{source_path}', which is not a normalized logical path"
+    );
+
+    if self.base.is_empty() {
+      Cow::Borrowed(source_path)
+    } else {
+      Cow::Owned(format!("{}\\{source_path}", self.base))
+    }
+  }
+
   /// Translates a scope prefix into the source's namespace.
   ///
   /// Returns `None` when the scope cannot overlap this mount, and `Some(None)` when every source entry qualifies.
