@@ -3,13 +3,12 @@ use std::sync::{Arc, Mutex};
 
 use xrf_error::XrfResult;
 
-use crate::dlss_quality::DlssQuality;
 #[cfg(xrf_dlss_sdk)]
 use crate::ngx::{ngx_application::NgxApplication, sdk::ngx_sdk::NgxSdk, sdk::ngx_sdk_guard::NgxSdkGuard};
-use crate::reconstruction::dlss_ray_preset::DlssRayPreset;
 use crate::reconstruction::dlss_ray_reconstructor::DlssRayReconstructor;
-use crate::upscaler::dlss_preset::DlssPreset;
+use crate::reconstruction::dlss_ray_settings::DlssRaySettings;
 use crate::upscaler::dlss_upscaler::DlssUpscaler;
+use crate::upscaler::dlss_upscaler_settings::DlssUpscalerSettings;
 
 /// DLSS started on a device: NGX, which each view makes its upscaler or ray reconstructor from.
 #[derive(Clone)]
@@ -90,58 +89,39 @@ impl Dlss {
     match self.never {}
   }
 
-  /// A ray reconstructor of one view into `output` pixels at a quality and preset, over colour of linear light already
-  /// exposed.
+  /// A ray reconstructor of one view, over colour of linear light already exposed.
   ///
   /// # Errors
   ///
   /// Returns NGX's error where the reconstructor cannot be made.
-  pub fn create_ray_reconstructor(
-    &self,
-    output: (u32, u32),
-    (quality, preset): (DlssQuality, DlssRayPreset),
-  ) -> XrfResult<DlssRayReconstructor> {
+  pub fn create_ray_reconstructor(&self, settings: DlssRaySettings) -> XrfResult<DlssRayReconstructor> {
     #[cfg(xrf_dlss_sdk)]
     {
-      DlssRayReconstructor::new(
-        (&self.sdk, &self.adapter),
-        (&self.device, &self.queue),
-        (output, quality, preset),
-      )
+      DlssRayReconstructor::new((&self.sdk, &self.adapter), (&self.device, &self.queue), settings)
     }
 
     #[cfg(not(xrf_dlss_sdk))]
     {
-      let _ = (output, quality, preset);
+      let _ = settings;
 
       match self.never {}
     }
   }
 
-  /// An upscaler of one view into `output` pixels at a quality and preset, over colour of linear light where
-  /// `is_hdr`.
+  /// An upscaler of one view.
   ///
   /// # Errors
   ///
   /// Returns NGX's error where the upscaler cannot be made.
-  pub fn create_upscaler(
-    &self,
-    output: (u32, u32),
-    (quality, preset): (DlssQuality, DlssPreset),
-    is_hdr: bool,
-  ) -> XrfResult<DlssUpscaler> {
+  pub fn create_upscaler(&self, settings: DlssUpscalerSettings) -> XrfResult<DlssUpscaler> {
     #[cfg(xrf_dlss_sdk)]
     {
-      DlssUpscaler::new(
-        (&self.sdk, &self.adapter),
-        (&self.device, &self.queue),
-        (output, quality, preset, is_hdr),
-      )
+      DlssUpscaler::new((&self.sdk, &self.adapter), (&self.device, &self.queue), settings)
     }
 
     #[cfg(not(xrf_dlss_sdk))]
     {
-      let _ = (output, quality, preset, is_hdr);
+      let _ = settings;
 
       match self.never {}
     }

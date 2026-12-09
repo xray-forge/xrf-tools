@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xrf_dlss::{Dlss, DlssPreset, DlssQuality, DlssRayPreset};
+use xrf_dlss::{Dlss, DlssRaySettings, DlssRenderRange, DlssUpscalerSettings};
 use xrf_math::glam::{Mat4, Vec2};
 
 use crate::camera::camera_view::CameraView;
@@ -15,7 +15,7 @@ use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
 use crate::feature::image::resolve::fsr::targets::fsr_targets::FsrTargets;
 use crate::feature::image::resolve::resolve::Resolve;
 use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
-use crate::feature::image::resolve::resolve_feature::{DlssKey, RayKey, ResolveFeature};
+use crate::feature::image::resolve::resolve_feature::ResolveFeature;
 use crate::feature::image::resolve::temporal::temporal_frame::TemporalFrame;
 use crate::feature::image::resolve::temporal::temporal_pass::TemporalPass;
 use crate::feature::image::resolve::temporal::temporal_resolve::TemporalResolve;
@@ -245,12 +245,12 @@ impl ResolveFeature {
     }: &ViewPrepare<'_>,
     (render, display): ((u32, u32), (u32, u32)),
   ) -> bool {
-    let is_hdr: bool = options.is_scene_linear();
-    let model: (DlssQuality, DlssPreset) = (
-      self.upscaling.scale.get_dlss_quality(),
-      self.upscaling.dlss_preset.to_dlss(),
-    );
-    let key: DlssKey = (display, model, is_hdr);
+    let settings: DlssUpscalerSettings = DlssUpscalerSettings {
+      output: display,
+      quality: self.upscaling.scale.get_dlss_quality(),
+      preset: self.upscaling.dlss_preset.to_dlss(),
+      is_hdr: options.is_scene_linear(),
+    };
 
     // NGX refusing an evaluation at run time refuses every one after it.
     if let Some(Resolve::Dlss(resolve)) = &mut self.resolve
@@ -258,10 +258,10 @@ impl ResolveFeature {
     {
       log::warn!("FSR resolves in DLSS's place: {error}");
       self.resolve = None;
-      self.refused = Some(key);
+      self.refused = Some(settings);
     }
 
-    if self.refused == Some(key) {
+    if self.refused == Some(settings) {
       return false;
     }
 
@@ -269,11 +269,11 @@ impl ResolveFeature {
       return false;
     };
 
-    if !matches!(&self.resolve, Some(Resolve::Dlss(resolve)) if resolve.upscaler.is_fitting(display, model, is_hdr)) {
+    if !matches!(&self.resolve, Some(Resolve::Dlss(resolve)) if resolve.upscaler.is_fitting(settings)) {
       // The last one goes first, and NGX releases it once the device has finished with it.
       self.resolve = None;
 
-      match dlss.create_upscaler(display, model, is_hdr) {
+      match dlss.create_upscaler(settings) {
         Ok(upscaler) => {
           self.resolve = Some(Resolve::Dlss(Box::new(DlssResolve {
             upscaler,
@@ -284,7 +284,7 @@ impl ResolveFeature {
         }
         Err(error) => {
           log::warn!("FSR resolves in DLSS's place: {error}");
-          self.refused = Some(key);
+          self.refused = Some(settings);
 
           return false;
         }
@@ -294,13 +294,15 @@ impl ResolveFeature {
     let Some(Resolve::Dlss(resolve)) = &self.resolve else {
       return false;
     };
-    let (min, max) = resolve.upscaler.get_render_range();
+    let range: DlssRenderRange = resolve.upscaler.get_render_range();
 
-    if !((min.0..=max.0).contains(&render.0) && (min.1..=max.1).contains(&render.1)) {
+    if !range.contains(render) {
       log::warn!(
-        "FSR resolves in DLSS's place: DLSS upscales from {min:?} to {max:?} into {display:?}, not from {render:?}"
+        "FSR resolves in DLSS's place: DLSS upscales from {:?} to {:?} into {display:?}, not from {render:?}",
+        range.min,
+        range.max
       );
-      self.refused = Some(key);
+      self.refused = Some(settings);
 
       return false;
     }
@@ -322,9 +324,11 @@ impl ResolveFeature {
     }: &ViewPrepare<'_>,
     (render, display): ((u32, u32), (u32, u32)),
   ) -> bool {
-    let quality: DlssQuality = self.upscaling.scale.get_dlss_quality();
-    let preset: DlssRayPreset = self.upscaling.ray_reconstruction_preset.to_dlss(self.is_light_linear);
-    let key: RayKey = (display, quality, preset);
+    let settings: DlssRaySettings = DlssRaySettings {
+      output: display,
+      quality: self.upscaling.scale.get_dlss_quality(),
+      preset: self.upscaling.ray_reconstruction_preset.to_dlss(self.is_light_linear),
+    };
 
     // NGX refusing an evaluation at run time refuses every one after it.
     if let Some(Resolve::RayReconstruction(resolve)) = &mut self.resolve
@@ -332,10 +336,10 @@ impl ResolveFeature {
     {
       log::warn!("DLSS upscales without reconstructing rays: {error}");
       self.resolve = None;
-      self.refused_rays = Some(key);
+      self.refused_rays = Some(settings);
     }
 
-    if self.refused_rays == Some(key) {
+    if self.refused_rays == Some(settings) {
       return false;
     }
 
@@ -344,14 +348,14 @@ impl ResolveFeature {
     };
     let is_fitting: bool = matches!(
       &self.resolve,
-      Some(Resolve::RayReconstruction(resolve)) if resolve.reconstructor.is_fitting(display, (quality, preset))
+      Some(Resolve::RayReconstruction(resolve)) if resolve.reconstructor.is_fitting(settings)
     );
 
     if !is_fitting {
       // The last one goes first, and NGX releases it once the device has finished with it.
       self.resolve = None;
 
-      match dlss.create_ray_reconstructor(display, (quality, preset)) {
+      match dlss.create_ray_reconstructor(settings) {
         Ok(reconstructor) => {
           self.resolve = Some(Resolve::RayReconstruction(Box::new(RayReconstructionResolve {
             reconstructor,
@@ -364,7 +368,7 @@ impl ResolveFeature {
         }
         Err(error) => {
           log::warn!("DLSS upscales without reconstructing rays: {error}");
-          self.refused_rays = Some(key);
+          self.refused_rays = Some(settings);
 
           return false;
         }
@@ -374,13 +378,15 @@ impl ResolveFeature {
     let Some(Resolve::RayReconstruction(resolve)) = &mut self.resolve else {
       return false;
     };
-    let (min, max) = resolve.reconstructor.get_render_range();
+    let range: DlssRenderRange = resolve.reconstructor.get_render_range();
 
-    if !((min.0..=max.0).contains(&render.0) && (min.1..=max.1).contains(&render.1)) {
+    if !range.contains(render) {
       log::warn!(
-        "DLSS upscales without reconstructing rays: it reconstructs from {min:?} to {max:?} into {display:?}, not from {render:?}"
+        "DLSS upscales without reconstructing rays: it reconstructs from {:?} to {:?} into {display:?}, not from {render:?}",
+        range.min,
+        range.max
       );
-      self.refused_rays = Some(key);
+      self.refused_rays = Some(settings);
 
       return false;
     }

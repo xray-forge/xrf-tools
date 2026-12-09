@@ -3,19 +3,15 @@ use std::sync::{Arc, Mutex};
 
 use xrf_error::XrfResult;
 
-use crate::dlss_quality::DlssQuality;
+use crate::dlss_render_range::DlssRenderRange;
 #[cfg(xrf_dlss_sdk)]
 use crate::ngx::{feature::ngx_super_resolution::NgxSuperResolution, sdk::ngx_sdk::NgxSdk};
 use crate::upscaler::dlss_inputs::DlssInputs;
-use crate::upscaler::dlss_preset::DlssPreset;
+use crate::upscaler::dlss_upscaler_settings::DlssUpscalerSettings;
 
-/// One view's DLSS super resolution: what it upscales into, at which quality and preset, and the render sizes it
-/// upscales from.
+/// One view's DLSS super resolution: what it is made for, and the render sizes it upscales from.
 pub struct DlssUpscaler {
-  output: (u32, u32),
-  quality: DlssQuality,
-  preset: DlssPreset,
-  is_hdr: bool,
+  settings: DlssUpscalerSettings,
   #[cfg(xrf_dlss_sdk)]
   feature: NgxSuperResolution,
   #[cfg(xrf_dlss_sdk)]
@@ -25,14 +21,13 @@ pub struct DlssUpscaler {
 }
 
 impl DlssUpscaler {
-  /// Whether it upscales into `output` pixels at a quality and preset over colour of linear light where `is_hdr`,
-  /// rather than another one being needed.
-  pub fn is_fitting(&self, output: (u32, u32), (quality, preset): (DlssQuality, DlssPreset), is_hdr: bool) -> bool {
-    self.output == output && self.quality == quality && self.preset == preset && self.is_hdr == is_hdr
+  /// Whether it is the upscaler of `settings`, rather than another one being needed.
+  pub fn is_fitting(&self, settings: DlssUpscalerSettings) -> bool {
+    self.settings == settings
   }
 
-  /// The smallest and the largest render size it upscales from.
-  pub fn get_render_range(&self) -> ((u32, u32), (u32, u32)) {
+  /// The render sizes it upscales from.
+  pub fn get_render_range(&self) -> DlssRenderRange {
     #[cfg(xrf_dlss_sdk)]
     {
       self.feature.render_range
@@ -62,13 +57,13 @@ impl DlssUpscaler {
     }
   }
 
-  /// NGX's super resolution for `output` pixels at a quality and preset: reversed depth and motion at the render
-  /// size, exposed by NGX itself over colour of linear light.
+  /// NGX's super resolution of `settings`: reversed depth and motion at the render size, exposed by NGX itself over
+  /// colour of linear light.
   #[cfg(xrf_dlss_sdk)]
   pub(crate) fn new(
     (sdk, adapter): (&Arc<Mutex<NgxSdk>>, &wgpu::Adapter),
     (device, queue): (&wgpu::Device, &wgpu::Queue),
-    (output, quality, preset, is_hdr): ((u32, u32), DlssQuality, DlssPreset, bool),
+    settings: DlssUpscalerSettings,
   ) -> XrfResult<Self> {
     use crate::ngx::bindings::*;
 
@@ -76,18 +71,15 @@ impl DlssUpscaler {
       NVSDK_NGX_DLSS_Feature_Flags_NVSDK_NGX_DLSS_Feature_Flags_DepthInverted
         | NVSDK_NGX_DLSS_Feature_Flags_NVSDK_NGX_DLSS_Feature_Flags_MVLowRes;
 
-    if is_hdr {
+    if settings.is_hdr {
       flags |= NVSDK_NGX_DLSS_Feature_Flags_NVSDK_NGX_DLSS_Feature_Flags_IsHDR
         | NVSDK_NGX_DLSS_Feature_Flags_NVSDK_NGX_DLSS_Feature_Flags_AutoExposure;
     }
 
-    let feature: NgxSuperResolution = NgxSuperResolution::new(sdk, (device, queue), (output, quality, preset), flags)?;
+    let feature: NgxSuperResolution = NgxSuperResolution::new(sdk, (device, queue), settings, flags)?;
 
     Ok(Self {
-      output,
-      quality,
-      preset,
-      is_hdr,
+      settings,
       feature,
       adapter: adapter.clone(),
     })

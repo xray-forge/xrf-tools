@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+#[cfg(any(windows, test))]
 pub(crate) mod nvapi;
 pub(crate) mod reflex;
 pub(crate) mod reflex_latency_report;

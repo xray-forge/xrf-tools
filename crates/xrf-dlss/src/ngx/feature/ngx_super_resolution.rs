@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use xrf_error::XrfResult;
 
-use crate::dlss_quality::DlssQuality;
+use crate::dlss_render_range::DlssRenderRange;
 #[cfg(windows)]
 use crate::ngx::backend::ngx_d3d12_resource::NgxD3d12Resource;
 use crate::ngx::backend::ngx_vulkan_resource::NgxVulkanResource;
@@ -11,12 +11,12 @@ use crate::ngx::feature::ngx_commands::NgxCommands;
 use crate::ngx::feature::ngx_feature::NgxFeature;
 use crate::ngx::sdk::ngx_sdk::NgxSdk;
 use crate::upscaler::dlss_inputs::DlssInputs;
-use crate::upscaler::dlss_preset::DlssPreset;
+use crate::upscaler::dlss_upscaler_settings::DlssUpscalerSettings;
 
 /// NGX's super resolution feature for one output, and the render sizes it upscales from.
 pub(crate) struct NgxSuperResolution {
   feature: NgxFeature,
-  pub(crate) render_range: ((u32, u32), (u32, u32)),
+  pub(crate) render_range: DlssRenderRange,
 }
 
 impl NgxSuperResolution {
@@ -30,12 +30,16 @@ impl NgxSuperResolution {
     NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_UltraQuality,
   ];
 
-  /// Makes the feature for `output` pixels at a quality and preset with `flags`, on a command buffer submitted at
-  /// once.
+  /// Makes the feature of `settings` with `flags`, on a command buffer submitted at once.
   pub(crate) fn new(
     sdk: &Arc<Mutex<NgxSdk>>,
     (device, queue): (&wgpu::Device, &wgpu::Queue),
-    (output, quality, preset): ((u32, u32), DlssQuality, DlssPreset),
+    DlssUpscalerSettings {
+      output,
+      quality,
+      preset,
+      ..
+    }: DlssUpscalerSettings,
     flags: NVSDK_NGX_DLSS_Feature_Flags,
   ) -> XrfResult<Self> {
     let value: NVSDK_NGX_PerfQuality_Value = quality.to_value();
@@ -75,7 +79,7 @@ impl NgxSuperResolution {
 
     Ok(Self {
       feature,
-      render_range: (min, max),
+      render_range: DlssRenderRange { min, max },
     })
   }
 

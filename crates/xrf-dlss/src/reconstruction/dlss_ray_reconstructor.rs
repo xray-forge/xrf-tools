@@ -3,18 +3,15 @@ use std::sync::{Arc, Mutex};
 
 use xrf_error::XrfResult;
 
-use crate::dlss_quality::DlssQuality;
+use crate::dlss_render_range::DlssRenderRange;
 #[cfg(xrf_dlss_sdk)]
 use crate::ngx::{feature::ngx_ray_reconstruction::NgxRayReconstruction, sdk::ngx_sdk::NgxSdk};
 use crate::reconstruction::dlss_ray_inputs::DlssRayInputs;
-use crate::reconstruction::dlss_ray_preset::DlssRayPreset;
+use crate::reconstruction::dlss_ray_settings::DlssRaySettings;
 
-/// One view's DLSS ray reconstruction: what it denoises and upscales into, at which quality, and the render sizes it
-/// upscales from.
+/// One view's DLSS ray reconstruction: what it is made for, and the render sizes it denoises and upscales from.
 pub struct DlssRayReconstructor {
-  output: (u32, u32),
-  quality: DlssQuality,
-  preset: DlssRayPreset,
+  settings: DlssRaySettings,
   #[cfg(xrf_dlss_sdk)]
   feature: NgxRayReconstruction,
   #[cfg(xrf_dlss_sdk)]
@@ -24,13 +21,13 @@ pub struct DlssRayReconstructor {
 }
 
 impl DlssRayReconstructor {
-  /// Whether it reconstructs into `output` pixels at a quality and preset, rather than another one being needed.
-  pub fn is_fitting(&self, output: (u32, u32), (quality, preset): (DlssQuality, DlssRayPreset)) -> bool {
-    self.output == output && self.quality == quality && self.preset == preset
+  /// Whether it is the reconstructor of `settings`, rather than another one being needed.
+  pub fn is_fitting(&self, settings: DlssRaySettings) -> bool {
+    self.settings == settings
   }
 
-  /// The smallest and the largest render size it upscales from.
-  pub fn get_render_range(&self) -> ((u32, u32), (u32, u32)) {
+  /// The render sizes it upscales from.
+  pub fn get_render_range(&self) -> DlssRenderRange {
     #[cfg(xrf_dlss_sdk)]
     {
       self.feature.render_range
@@ -64,26 +61,23 @@ impl DlssRayReconstructor {
     }
   }
 
-  /// NGX's ray reconstruction for `output` pixels at a quality and preset: reversed hardware depth and motion at the
-  /// render size, over colour of linear light already exposed, as ray reconstruction exposes nothing itself.
+  /// NGX's ray reconstruction of `settings`: reversed hardware depth and motion at the render size, over colour of
+  /// linear light already exposed, as ray reconstruction exposes nothing itself.
   #[cfg(xrf_dlss_sdk)]
   pub(crate) fn new(
     (sdk, adapter): (&Arc<Mutex<NgxSdk>>, &wgpu::Adapter),
     (device, queue): (&wgpu::Device, &wgpu::Queue),
-    (output, quality, preset): ((u32, u32), DlssQuality, DlssRayPreset),
+    settings: DlssRaySettings,
   ) -> XrfResult<Self> {
     use crate::ngx::bindings::*;
 
     let flags: NVSDK_NGX_DLSS_Feature_Flags = NVSDK_NGX_DLSS_Feature_Flags_NVSDK_NGX_DLSS_Feature_Flags_DepthInverted
       | NVSDK_NGX_DLSS_Feature_Flags_NVSDK_NGX_DLSS_Feature_Flags_MVLowRes
       | NVSDK_NGX_DLSS_Feature_Flags_NVSDK_NGX_DLSS_Feature_Flags_IsHDR;
-    let feature: NgxRayReconstruction =
-      NgxRayReconstruction::new(sdk, (device, queue), (output, quality, preset), flags)?;
+    let feature: NgxRayReconstruction = NgxRayReconstruction::new(sdk, (device, queue), settings, flags)?;
 
     Ok(Self {
-      output,
-      quality,
-      preset,
+      settings,
       feature,
       adapter: adapter.clone(),
     })

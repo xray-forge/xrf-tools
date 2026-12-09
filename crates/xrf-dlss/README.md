@@ -40,7 +40,12 @@ let (device, queue, dlss) = instance.request_device(&adapter, &device_descriptor
 
 // Other start-up work here runs while NGX starts.
 if let Some(dlss) = dlss.get() {
-  let upscaler = dlss.create_upscaler((1920, 1080), (DlssQuality::Quality, DlssPreset::Default), true)?;
+  let upscaler = dlss.create_upscaler(DlssUpscalerSettings {
+    output: (1920, 1080),
+    quality: DlssQuality::Quality,
+    preset: DlssPreset::Default,
+    is_hdr: true,
+  })?;
   let ngx: wgpu::CommandBuffer = upscaler.record(&mut encoder, &inputs)?;
 
   queue.submit([encoder.finish(), ngx]);
@@ -78,9 +83,9 @@ driver also support ray reconstruction.
 
 Each view makes its own feature:
 
-- `create_upscaler(output, (quality, preset), is_hdr)` makes a `DlssUpscaler` for super resolution. With `is_hdr`, the
+- `create_upscaler(DlssUpscalerSettings)` makes a `DlssUpscaler` for super resolution. With `is_hdr`, the
   colour is linear light and NGX applies exposure itself.
-- `create_ray_reconstructor(output, (quality, preset))` makes a `DlssRayReconstructor`, which denoises and upscales.
+- `create_ray_reconstructor(DlssRaySettings)` makes a `DlssRayReconstructor`, which denoises and upscales.
   Its colour must be linear light already exposed: ray reconstruction applies no exposure.
 
 | `DlssQuality`      | Render size per side |
@@ -95,7 +100,7 @@ The preset is a `DlssPreset` or `DlssRayPreset`. `Default` is NVIDIA's pick, whi
 
 Both feature types answer:
 
-- `get_render_range`: the smallest and largest render size they accept.
+- `get_render_range`: the render sizes they accept, a `DlssRenderRange`.
 - `is_fitting`: whether they still match a view's settings, or a new one is needed.
 - `record(encoder, inputs)`, each frame: writes the inputs' barriers into `encoder` and answers a command buffer of
   NGX's work. Submit it right after `encoder`'s commands and before anything recorded later.

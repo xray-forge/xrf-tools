@@ -37,5 +37,10 @@ fn numbers_the_markers_and_interface_ids_as_nvapi_does() {
   assert_eq!(ReflexMarker::SimulationStart as u32, 0);
   assert_eq!(ReflexMarker::PresentEnd as u32, 5);
   assert_eq!(ReflexMarker::InputSample as u32, 6);
+  assert_eq!(NvapiInterfaceId::INITIALIZE, 0x0150_e828);
+  assert_eq!(NvapiInterfaceId::UNLOAD, 0xd22b_dd7e);
+  assert_eq!(NvapiInterfaceId::D3D_SET_SLEEP_MODE, 0xac1c_a9e0);
   assert_eq!(NvapiInterfaceId::D3D_SLEEP, 0x852c_d1d2);
+  assert_eq!(NvapiInterfaceId::D3D_SET_LATENCY_MARKER, 0xd998_4c05);
+  assert_eq!(NvapiInterfaceId::D3D_GET_LATENCY, 0x1a58_7f9c);
 }

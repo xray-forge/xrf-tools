@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use wgpu::hal::api::Vulkan;
 use xrf_error::XrfResult;
 
-use crate::dlss_quality::DlssQuality;
+use crate::dlss_render_range::DlssRenderRange;
 #[cfg(windows)]
 use crate::ngx::backend::ngx_d3d12_resource::NgxD3d12Resource;
 use crate::ngx::backend::ngx_vulkan_resource::NgxVulkanResource;
@@ -13,13 +13,13 @@ use crate::ngx::feature::ngx_commands::NgxCommands;
 use crate::ngx::feature::ngx_feature::NgxFeature;
 use crate::ngx::sdk::ngx_sdk::NgxSdk;
 use crate::reconstruction::dlss_ray_inputs::DlssRayInputs;
-use crate::reconstruction::dlss_ray_preset::DlssRayPreset;
+use crate::reconstruction::dlss_ray_settings::DlssRaySettings;
 
 /// NGX's ray reconstruction feature for one output: denoising and upscaling in one network, over the guides a frame
 /// gives it, and the render sizes it upscales from.
 pub(crate) struct NgxRayReconstruction {
   feature: NgxFeature,
-  pub(crate) render_range: ((u32, u32), (u32, u32)),
+  pub(crate) render_range: DlssRenderRange,
 }
 
 impl NgxRayReconstruction {
@@ -34,12 +34,16 @@ impl NgxRayReconstruction {
     NVSDK_NGX_Parameter_RayReconstruction_Hint_Render_Preset_UltraQuality,
   ];
 
-  /// Makes the feature for `output` pixels at a quality and preset, over hardware depth and roughness packed into the
-  /// normals' fourth channel, with `flags`.
+  /// Makes the feature of `settings`, over hardware depth and roughness packed into the normals' fourth channel, with
+  /// `flags`.
   pub(crate) fn new(
     sdk: &Arc<Mutex<NgxSdk>>,
     (device, queue): (&wgpu::Device, &wgpu::Queue),
-    (output, quality, preset): ((u32, u32), DlssQuality, DlssRayPreset),
+    DlssRaySettings {
+      output,
+      quality,
+      preset,
+    }: DlssRaySettings,
     flags: NVSDK_NGX_DLSS_Feature_Flags,
   ) -> XrfResult<Self> {
     let value: NVSDK_NGX_PerfQuality_Value = quality.to_value();
@@ -91,7 +95,7 @@ impl NgxRayReconstruction {
 
     Ok(Self {
       feature,
-      render_range: (min, max),
+      render_range: DlssRenderRange { min, max },
     })
   }
 

@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xrf_dlss::{Dlss, DlssPreset, DlssQuality, DlssRayPreset};
+use xrf_dlss::{Dlss, DlssRaySettings, DlssUpscalerSettings};
 use xrf_math::glam::{Mat4, Vec2, Vec3};
 
 use crate::camera::camera_view::CameraView;
@@ -21,12 +21,6 @@ use crate::pass::view::view_motion::ViewMotion;
 
 mod resolve_feature_prepare;
 mod resolve_feature_record;
-
-/// What a DLSS upscaler is made for: its output, quality and preset, and whether the colour is linear light.
-type DlssKey = ((u32, u32), (DlssQuality, DlssPreset), bool);
-
-/// What a DLSS ray reconstructor is made for: its output and quality.
-type RayKey = ((u32, u32), DlssQuality, DlssRayPreset);
 
 /// How a view's frame becomes the image its viewport shows: the temporal resolve from the drawn size to the output's,
 /// then EASU's upscale or the box downscale to the viewport's, and RCAS's sharpening.
@@ -68,11 +62,10 @@ pub(crate) struct ResolveFeature {
   /// When the view was last prepared, and the time since the one before, which DLSS weighs its history by.
   prepared_at: Option<Instant>,
   frame_time: Duration,
-  /// The output, quality, preset and range DLSS last refused, which FSR resolves in its place until they change.
-  refused: Option<DlssKey>,
-  /// The output and quality ray reconstruction last refused, which super resolution upscales in its place until they
-  /// change.
-  refused_rays: Option<RayKey>,
+  /// What DLSS last refused, which FSR resolves in its place until it changes.
+  refused: Option<DlssUpscalerSettings>,
+  /// What ray reconstruction last refused, which super resolution upscales in its place until it changes.
+  refused_rays: Option<DlssRaySettings>,
   /// The sample of a reference this frame is drawn at, and the samples it takes: unresolved, at that place of the
   /// jitter's sequence.
   reference: Option<(u32, u32)>,

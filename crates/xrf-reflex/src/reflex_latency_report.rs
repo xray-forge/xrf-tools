@@ -1,4 +1,6 @@
+#[cfg(any(windows, test))]
 use crate::nvapi::nv_latency_frame_report::NvLatencyFrameReport;
+#[cfg(any(windows, test))]
 use crate::nvapi::nv_latency_result_params::NvLatencyResultParams;
 
 /// What the driver's latency report says of the recent frames it has whole.
@@ -10,6 +12,7 @@ pub struct ReflexLatencyReport {
   pub game_to_render_latency: f32,
 }
 
+#[cfg(any(windows, test))]
 impl ReflexLatencyReport {
   /// The report of the driver's `result`, its times in microseconds, over the frames it has both ends of; none where
   /// it has no such frame yet.
