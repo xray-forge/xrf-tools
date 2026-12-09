@@ -8549,7 +8549,6 @@ dependencies = [
 name = "xrf-directories"
 version = "0.1.0"
 dependencies = [
- "dirs",
  "xrf-testing",
 ]
 

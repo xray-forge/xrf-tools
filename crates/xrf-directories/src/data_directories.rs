@@ -1,6 +1,6 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use std::{env, fs};
 
 use crate::install_layout::InstallLayout;
 
@@ -26,7 +26,7 @@ impl DataDirectories {
   /// Creates directories for the application bundle `identifier`, such as `com.xrf.editor`, using the system's local
   /// data directory.
   pub fn for_identifier(identifier: &str) -> Self {
-    Self::new(dirs::data_local_dir().map(|directory| directory.join(identifier)))
+    Self::new(Self::locate_local_data().map(|directory| directory.join(identifier)))
   }
 
   /// Returns the application data directories, best first: `appdata` beside the executable when writable, then local
@@ -68,6 +68,29 @@ impl DataDirectories {
       .into_iter()
       .chain(local_data)
       .collect()
+  }
+
+  /// Returns the system's local data directory: `%LOCALAPPDATA%` on Windows, `~/Library/Application Support` on macOS,
+  /// and `$XDG_DATA_HOME`, else `~/.local/share`, elsewhere.
+  pub(crate) fn locate_local_data() -> Option<PathBuf> {
+    #[cfg(windows)]
+    let local_data: Option<PathBuf> = Self::absolute(env::var_os("LOCALAPPDATA").map(PathBuf::from));
+
+    #[cfg(target_os = "macos")]
+    let local_data: Option<PathBuf> =
+      Self::absolute(env::home_dir()).map(|home| home.join("Library").join("Application Support"));
+
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let local_data: Option<PathBuf> = Self::absolute(env::var_os("XDG_DATA_HOME").map(PathBuf::from))
+      .or_else(|| Self::absolute(env::home_dir()).map(|home| home.join(".local").join("share")));
+
+    local_data
+  }
+
+  /// Returns `path` when it is absolute. The XDG base directory specification has a relative value ignored, and an unset
+  /// variable read as empty is no directory at all.
+  pub(crate) fn absolute(path: Option<PathBuf>) -> Option<PathBuf> {
+    path.filter(|path| path.is_absolute())
   }
 
   /// Returns whether `directory` accepts a file, by writing and removing a probe file.

@@ -11,8 +11,9 @@ install, otherwise to the system's local data directory. The editor and the game
   such as the folder Tauri resolves its resources to. `locate_library(file)` finds a library in `bin/`, the only place
   looked: a development build stages its libraries into `target/<profile>/bin/`, so no checkout path is compiled in.
 - `DataDirectories::for_identifier(identifier)` takes the local data directory from the bundle identifier
-  (`com.xrf.editor`, `com.xrf.game`), so folders are known before anything else runs. `new(local_data)` sets it
-  directly.
+  (`com.xrf.editor`, `com.xrf.game`), so folders are known before anything else runs: the identifier's folder in
+  `%LOCALAPPDATA%` on Windows, `~/Library/Application Support` on macOS, and `$XDG_DATA_HOME` or `~/.local/share`
+  elsewhere. `new(local_data)` sets it directly.
 - `get_app_data_directories()` lists candidate data directories, best first. `get_logs_directories()` lists the `logs`
   folder in each; applications sharing an `appdata` share it.
 - `DataCache::Game` and `DataCache::Editor` name each application's caches, `cache/game` and `cache/editor` within a

@@ -20,6 +20,27 @@ fn falls_back_to_its_data_directory_where_the_executable_takes_no_files() {
 }
 
 #[test]
+fn takes_only_an_absolute_local_data_directory() {
+  let absolute: PathBuf = std::env::current_dir().expect("a working directory");
+
+  assert_eq!(DataDirectories::absolute(Some(absolute.clone())), Some(absolute));
+  assert_eq!(DataDirectories::absolute(Some(PathBuf::from("relative/data"))), None);
+  assert_eq!(DataDirectories::absolute(Some(PathBuf::new())), None);
+  assert_eq!(DataDirectories::absolute(None), None);
+}
+
+#[test]
+fn finds_the_system_local_data_directory() {
+  let local_data: PathBuf = DataDirectories::locate_local_data().expect("a user session to have local data");
+
+  assert!(local_data.is_absolute());
+  assert_eq!(
+    DataDirectories::for_identifier("com.xrf.test").get_local_data(),
+    Some(local_data.join("com.xrf.test").as_path())
+  );
+}
+
+#[test]
 fn keeps_its_logs_in_each_of_its_own_data_directories() {
   let directories: DataDirectories = DataDirectories::new(Some(PathBuf::from("data")));
 
