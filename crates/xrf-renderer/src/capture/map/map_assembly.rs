@@ -1,11 +1,11 @@
-use image::imageops::FilterType;
 use image::{RgbaImage, imageops};
 use xrf_error::{XrfError, XrfResult};
 
+use crate::capture::capture_reducer::CaptureReducer;
 use crate::capture::map::map_tile::MapTile;
 use crate::contract::capture::render_capture::RenderCapture;
 
-/// A level map put together from its tiles as each comes back, reduced by Lanczos as `CDemoRecord` resamples.
+/// A level map put together from its tiles as each comes back, reduced to its pixels (`CaptureReducer`).
 pub struct MapAssembly {
   map: RgbaImage,
 }
@@ -36,9 +36,8 @@ impl MapAssembly {
     let drawn: RgbaImage = RgbaImage::from_raw(width, height, drawn.pixels)
       .ok_or_else(|| XrfError::invalid(format!("A map tile's pixels do not fill {width} by {height}")))?;
     let margin: u32 = tile.margin;
-    let (across, down): (u32, u32) = (tile.placed.width + 2 * margin, tile.placed.height + 2 * margin);
     let reduced: RgbaImage = if tile.supersampling > 1 {
-      imageops::resize(&drawn, across, down, FilterType::Lanczos3)
+      CaptureReducer::reduce(&drawn, tile.supersampling)
     } else {
       drawn
     };

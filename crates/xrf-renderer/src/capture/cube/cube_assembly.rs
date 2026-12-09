@@ -1,7 +1,7 @@
-use image::imageops::FilterType;
 use image::{RgbaImage, imageops};
 use xrf_error::{XrfError, XrfResult};
 
+use crate::capture::capture_reducer::CaptureReducer;
 use crate::capture::cube::cube_face::CubeFace;
 use crate::contract::capture::render_capture::RenderCapture;
 
@@ -10,8 +10,8 @@ use crate::contract::capture::render_capture::RenderCapture;
 /// edge meets the face it touches in the cube.
 const PLACES: [(u32, u32); CubeFace::COUNT] = [(2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1)];
 
-/// A cubemap put together from its faces as each comes back, reduced by Lanczos, as a horizontal cross four faces
-/// across and three down, transparent where no face lies.
+/// A cubemap put together from its faces as each comes back, reduced to their pixels (`CaptureReducer`), as a
+/// horizontal cross four faces across and three down, transparent where no face lies.
 pub struct CubeAssembly {
   size: u32,
   cross: RgbaImage,
@@ -51,7 +51,7 @@ impl CubeAssembly {
     let drawn: RgbaImage = RgbaImage::from_raw(side, side, drawn.pixels)
       .ok_or_else(|| XrfError::invalid(format!("A cubemap's face's pixels do not fill {side} square")))?;
     let mut reduced: RgbaImage = if face.supersampling > 1 {
-      imageops::resize(&drawn, face.size, face.size, FilterType::Lanczos3)
+      CaptureReducer::reduce(&drawn, face.supersampling)
     } else {
       drawn
     };
