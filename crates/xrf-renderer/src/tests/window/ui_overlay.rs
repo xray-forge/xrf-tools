@@ -45,6 +45,20 @@ fn region_patches_the_image_and_widens_what_changed() {
 }
 
 #[test]
+fn whole_image_replaces_what_changed_of_a_larger_one_before_it() {
+  let mut ui_overlay: ViewportUiOverlay = ViewportUiOverlay::default();
+
+  change(
+    &mut ui_overlay,
+    vec![create_set(None, 8, 8, 0), create_set(None, 2, 4, 1)],
+    vec![],
+  );
+
+  assert_eq!(ui_overlay.images[&ATLAS].pixels.len(), 2 * 4 * 4);
+  assert_eq!(ui_overlay.changed[&ATLAS], UiOverlayRegion::new(0, 0, 2, 4));
+}
+
+#[test]
 fn changes_that_do_not_fit_are_left_out() {
   let mut ui_overlay: ViewportUiOverlay = ViewportUiOverlay::default();
 

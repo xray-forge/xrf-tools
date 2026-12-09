@@ -92,7 +92,10 @@ impl ViewportUiOverlay {
           is_nearest: set.is_nearest,
         },
       );
-      self.mark(set.id, UiOverlayRegion::new(0, 0, set.width, set.height));
+      // What changed of the image before it goes with it, as that may have been larger.
+      self
+        .changed
+        .insert(set.id, UiOverlayRegion::new(0, 0, set.width, set.height));
 
       return Ok(());
     };
