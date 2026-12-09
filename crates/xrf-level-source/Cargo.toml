@@ -13,7 +13,6 @@ image = { workspace = true, features = ["png", "tga"] }
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
-uuid = { workspace = true, features = ["serde", "v4"] }
 xrf-anm = { workspace = true }
 xrf-audio = { workspace = true }
 xrf-chunk = { workspace = true }
@@ -49,8 +48,6 @@ xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]
-# Reads back the spelling a type crosses IPC with.
-serde_json = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-ini = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }

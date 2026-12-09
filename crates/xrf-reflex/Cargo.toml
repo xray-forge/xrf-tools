@@ -9,7 +9,6 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-log = { workspace = true }
 wgpu = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]

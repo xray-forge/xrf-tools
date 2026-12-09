@@ -9815,9 +9815,7 @@ dependencies = [
  "image",
  "log",
  "serde",
- "serde_json",
  "specta",
- "uuid",
  "xrf-anm",
  "xrf-audio",
  "xrf-chunk",
@@ -10148,7 +10146,6 @@ name = "xrf-reflex"
 version = "0.1.0"
 dependencies = [
  "cc",
- "log",
  "wgpu",
  "windows",
 ]
