@@ -8,6 +8,9 @@ pub enum GamedataVerificationRule {
   AnimationsHudItem,
   #[display("animations.motion-collision")]
   AnimationsMotionCollision,
+  /// An object motion channel with a key earlier than the one before it, which the engine's span search misreads.
+  #[display("animations.object-motion-key-order")]
+  AnimationsObjectMotionKeyOrder,
   /// An object motion (`.anm`) that does not read.
   #[display("animations.object-motion-read")]
   AnimationsObjectMotionRead,
@@ -19,6 +22,9 @@ pub enum GamedataVerificationRule {
   AnimationsObjectMotionValue,
   #[display("animations.player-hud")]
   AnimationsPlayerHud,
+  /// A post-process effect channel with a key earlier than the one before it, which the engine's span search misreads.
+  #[display("animations.post-process-key-order")]
+  AnimationsPostProcessKeyOrder,
   /// A post-process effect whose noise granularity reaches zero or below while it plays, which the engine stops on.
   #[display("animations.post-process-noise-granularity")]
   AnimationsPostProcessNoiseGranularity,

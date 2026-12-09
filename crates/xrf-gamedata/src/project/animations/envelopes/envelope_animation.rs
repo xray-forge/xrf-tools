@@ -22,6 +22,9 @@ pub(crate) trait EnvelopeAnimation: Sized {
   /// The rule a file that does not write back to the bytes it was read from is reported under.
   const ROUND_TRIP_RULE: GamedataVerificationRule;
 
+  /// The rule a channel with a key earlier than the one before it is reported under.
+  const KEY_ORDER_RULE: GamedataVerificationRule;
+
   /// The rule a channel evaluating to something other than a finite number is reported under.
   const VALUE_RULE: GamedataVerificationRule;
 

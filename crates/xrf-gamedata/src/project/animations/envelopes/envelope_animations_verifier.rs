@@ -54,8 +54,8 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
   }
 
   /// What is wrong with one file: that it does not read, or else that it does not write back to the bytes it was read
-  /// from, which of its channels evaluate to something other than a finite number, and what the engine refuses while
-  /// it plays the file.
+  /// from, which of its channels hold keys out of time order or evaluate to something other than a finite number, and
+  /// what the engine refuses while it plays the file.
   fn verify_file(&self, path: &str) -> Vec<Finding> {
     let read: XrfResult<(Vec<u8>, F)> = self
       .project
@@ -90,6 +90,14 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
     }
 
     for (channel, envelope) in file.get_channels() {
+      if let Some((before, time)) = Self::find_unordered_key(envelope) {
+        findings.push(GamedataFindingFactory::for_asset(
+          F::KEY_ORDER_RULE,
+          path,
+          format!("Channel '{channel}' has a key at time {time:.3} after one at time {before:.3}"),
+        ));
+      }
+
       if let Some((time, value)) = Self::find_non_finite_value(envelope) {
         findings.push(GamedataFindingFactory::for_asset(
           F::VALUE_RULE,
@@ -120,6 +128,17 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
       written.len(),
       first_difference
     )
+  }
+
+  /// The time of the first key earlier than the one before it, after that earlier key's time. The engine finds a span
+  /// by walking keys in file order, so a key out of order is played at the wrong time or not at all; keys at one time
+  /// are in order.
+  fn find_unordered_key(envelope: &AnimationEnvelope) -> Option<(f32, f32)> {
+    envelope
+      .keys
+      .windows(2)
+      .find(|span| span[1].time < span[0].time)
+      .map(|span| (span[0].time, span[1].time))
   }
 
   /// The first time, and the value there, at which a channel evaluates to something other than a finite number. It is
@@ -176,6 +195,22 @@ mod tests {
     );
     assert_eq!(
       EnvelopeAnimationsVerifier::<AnmFile>::find_non_finite_value(&AnimationEnvelope::default()),
+      None
+    );
+  }
+
+  #[test]
+  fn a_key_earlier_than_the_one_before_it_is_out_of_order() {
+    assert_eq!(
+      EnvelopeAnimationsVerifier::<AnmFile>::find_unordered_key(&envelope(vec![
+        key(0.0, 0.0),
+        key(2.0, 1.0),
+        key(1.0, 2.0)
+      ])),
+      Some((2.0, 1.0))
+    );
+    assert_eq!(
+      EnvelopeAnimationsVerifier::<AnmFile>::find_unordered_key(&envelope(vec![key(1.0, 0.0), key(1.0, 2.0)])),
       None
     );
   }

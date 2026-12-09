@@ -18,6 +18,8 @@ impl EnvelopeAnimation for PpeFile {
 
   const ROUND_TRIP_RULE: GamedataVerificationRule = GamedataVerificationRule::AnimationsPostProcessRoundTrip;
 
+  const KEY_ORDER_RULE: GamedataVerificationRule = GamedataVerificationRule::AnimationsPostProcessKeyOrder;
+
   const VALUE_RULE: GamedataVerificationRule = GamedataVerificationRule::AnimationsPostProcessValue;
 
   fn read_file(bytes: Vec<u8>) -> XrfResult<Self> {

@@ -32,8 +32,9 @@ impl ArchiveVolumeSettings {
   /// Smallest volume size a caller may ask for.
   pub const VOLUME_SIZE_MIN: u64 = xrf_units::BYTES_PER_MEGABYTE;
 
-  /// Ceiling no configuration may pass, whatever it allows.
-  pub const VOLUME_SIZE_HARD_MAX: u64 = 32 * xrf_units::BYTES_PER_GIGABYTE;
+  /// Ceiling no configuration may pass, whatever it allows: a volume declares its data chunk's size and every entry's
+  /// offset in 32 bits, so no engine fork mounts a larger one.
+  pub const VOLUME_SIZE_HARD_MAX: u64 = u32::MAX as u64;
 
   /// Take an explicit volume size, refusing one outside the range the engine can mount.
   ///
@@ -97,8 +98,8 @@ impl ArchiveVolumeSettings {
 
     if size > Self::VOLUME_SIZE_HARD_MAX {
       return Err(XrfError::invalid(format!(
-        "Archive volume size must not exceed {} bytes, got {size}. Nothing lifts this bound; check the number for a \
-         stray digit.",
+        "Archive volume size must not exceed {} bytes, the most a volume's 32-bit sizes and offsets declare, got \
+         {size}. Nothing lifts this bound; check the number for a stray digit.",
         Self::VOLUME_SIZE_HARD_MAX
       )));
     }
@@ -197,6 +198,19 @@ mod tests {
     settings.max_volume_size = ArchiveVolumeSettings::VOLUME_SIZE_HARD_MAX;
 
     assert!(settings.validate().is_ok());
+  }
+
+  // A volume declares its data chunk's size and every entry's offset in 32 bits, so no fork mounts one past them.
+  #[test]
+  fn refuses_an_oversized_volume_its_32_bit_fields_cannot_declare() {
+    let past_the_fields: u64 = u64::from(u32::MAX) + 1;
+
+    assert!(
+      ArchiveVolumeSettings::default()
+        .with_oversized_volumes(true)
+        .with_max_volume_size(past_the_fields)
+        .is_err()
+    );
   }
 
   #[test]

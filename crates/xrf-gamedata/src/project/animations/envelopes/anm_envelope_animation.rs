@@ -17,6 +17,8 @@ impl EnvelopeAnimation for AnmFile {
 
   const ROUND_TRIP_RULE: GamedataVerificationRule = GamedataVerificationRule::AnimationsObjectMotionRoundTrip;
 
+  const KEY_ORDER_RULE: GamedataVerificationRule = GamedataVerificationRule::AnimationsObjectMotionKeyOrder;
+
   const VALUE_RULE: GamedataVerificationRule = GamedataVerificationRule::AnimationsObjectMotionValue;
 
   fn read_file(bytes: Vec<u8>) -> XrfResult<Self> {

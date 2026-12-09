@@ -169,7 +169,7 @@ descriptor table. Unlike xrCompress's `XRP_TARGET_SIZE`, the next file or the fi
 - It defaults to `ArchivePackConfig::VOLUME_SIZE_MAX`, the engine's `XRP_MAX_SIZE`, and may not go below
   `VOLUME_SIZE_MIN`.
 - For an engine fork with a higher limit, call `with_oversized_volumes(true)` before `with_max_volume_size`.
-  `VOLUME_SIZE_HARD_MAX` still applies.
+  `VOLUME_SIZE_HARD_MAX`, the most a volume's 32-bit sizes and offsets declare, still applies.
 - A cap too small for the headers, directory rows and one entry is rejected before writing.
 - A file that cannot fit in an empty volume is rejected with its name and the volume size it needs. Raise the cap,
   exclude the file, or ship it loose.

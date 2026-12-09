@@ -19,19 +19,13 @@ use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
 /// A two-second motion along x, as `COMotion::SaveMotion` frames one.
 fn new_motion_bytes(value: f32) -> Vec<u8> {
+  new_motion_along_x(vec![linear_key(0.0, 0.0), linear_key(2.0, value)])
+}
+
+/// A motion along x keyed at the given keys, in the order given.
+fn new_motion_along_x(keys: Vec<AnimationKey>) -> Vec<u8> {
   let line: AnimationEnvelope = AnimationEnvelope {
-    keys: vec![
-      AnimationKey {
-        shape: AnimationShape::Linear,
-        ..AnimationKey::default()
-      },
-      AnimationKey {
-        value,
-        time: 2.0,
-        shape: AnimationShape::Linear,
-        ..AnimationKey::default()
-      },
-    ],
+    keys,
     ..AnimationEnvelope::default()
   };
   let mut channels: [AnimationEnvelope; 6] = Default::default();
@@ -50,6 +44,15 @@ fn new_motion_bytes(value: f32) -> Vec<u8> {
   motion.write_to_bytes().unwrap()
 }
 
+fn linear_key(time: f32, value: f32) -> AnimationKey {
+  AnimationKey {
+    value,
+    time,
+    shape: AnimationShape::Linear,
+    ..AnimationKey::default()
+  }
+}
+
 /// A version 1 effect whose blur is keyed once at `value`.
 fn new_effect_bytes(value: f32) -> Vec<u8> {
   let mut effect: PpeFile = PpeFile::default();
@@ -64,15 +67,9 @@ fn new_effect_bytes(value: f32) -> Vec<u8> {
 
 /// A version 1 effect whose noise granularity falls from 1 to -1 over two seconds, passing zero at one.
 fn new_falling_grain_effect_bytes() -> Vec<u8> {
-  let key = |time: f32, value: f32| AnimationKey {
-    value,
-    time,
-    shape: AnimationShape::Linear,
-    ..AnimationKey::default()
-  };
   let mut effect: PpeFile = PpeFile::default();
 
-  effect.noise_granularity.keys = vec![key(0.0, 1.0), key(2.0, -1.0)];
+  effect.noise_granularity.keys = vec![linear_key(0.0, 1.0), linear_key(2.0, -1.0)];
 
   write_effect(&effect)
 }
@@ -143,6 +140,10 @@ fn reports_each_way_a_motion_or_effect_is_invalid_under_its_own_rule() {
       ("extra.anm", extra_chunk),
       ("nan.anm", new_motion_bytes(f32::NAN)),
       ("short.anm", truncated),
+      (
+        "unordered.anm",
+        new_motion_along_x(vec![linear_key(0.0, 0.0), linear_key(2.0, 6.0), linear_key(1.0, 3.0)]),
+      ),
       ("infinite.ppe", new_effect_bytes(f32::INFINITY)),
       ("grain.ppe", new_falling_grain_effect_bytes()),
     ],
@@ -165,7 +166,7 @@ fn reports_each_way_a_motion_or_effect_is_invalid_under_its_own_rule() {
   assert!(
     result
       .get_summary()
-      .ends_with("0/3 object motions valid, 0/2 post-process effects valid"),
+      .ends_with("0/4 object motions valid, 0/2 post-process effects valid"),
     "{}",
     result.get_summary()
   );
@@ -175,6 +176,7 @@ fn reports_each_way_a_motion_or_effect_is_invalid_under_its_own_rule() {
       ("anims/extra.anm", "animations.object-motion-round-trip"),
       ("anims/nan.anm", "animations.object-motion-value"),
       ("anims/short.anm", "animations.object-motion-read"),
+      ("anims/unordered.anm", "animations.object-motion-key-order"),
       ("anims/grain.ppe", "animations.post-process-noise-granularity"),
       ("anims/infinite.ppe", "animations.post-process-value"),
     ]
@@ -186,6 +188,10 @@ fn reports_each_way_a_motion_or_effect_is_invalid_under_its_own_rule() {
   );
   assert_eq!(
     result.get_findings()[3].message(),
+    "Channel 'position x' has a key at time 1.000 after one at time 2.000"
+  );
+  assert_eq!(
+    result.get_findings()[4].message(),
     "Noise granularity reaches 0.000 at time 1.000, which the engine refuses at full strength"
   );
 

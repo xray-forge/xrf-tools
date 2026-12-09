@@ -246,8 +246,8 @@ impl<'a> ArchiveVolumeWriter<'a> {
       self.descriptors.write_plain_to(&mut file)?
     };
 
-    // Patch the data chunk's size now that the payloads are behind it. The cap keeps a volume well inside what the
-    // field can declare, so this narrowing cannot lose a payload.
+    // Patch the data chunk's size now that the payloads are behind it. The cap never passes what the field can
+    // declare, so this narrowing cannot lose a payload.
     file.seek(SeekFrom::Start(self.layout.get_data_size_position()))?;
     file.write_all(&(data_size as u32).to_le_bytes())?;
     file.flush()?;
