@@ -77,6 +77,25 @@ impl RenderThread {
       .set_anisotropy(&gpu.context.device, self.settings.texture_filtering.get_anisotropy());
     gpu.textures.set_lod(self.settings.texture_lod);
 
+    let drawn: Vec<DrawnView> = self.list_drawn_views(windows);
+
+    self.begin_scenes(&drawn);
+
+    let prepared: Vec<PreparedView> = self.prepare_views(gpu, &drawn, encoder, phases);
+    let finishing: Instant = Instant::now();
+
+    self.settle_scenes(&prepared);
+
+    let readied: ReadiedViews = self.finish_views(gpu, prepared, encoder);
+
+    phases.prepare += finishing.elapsed();
+
+    readied
+  }
+
+  /// The viewports `windows` draw, those driving their scene first, so each scene's first view is its driver where the
+  /// frame draws it.
+  fn list_drawn_views(&self, windows: &[WindowFrame]) -> Vec<DrawnView> {
     let mut drawn: Vec<DrawnView> = windows
       .iter()
       .flat_map(|window| window.drawn.iter())
@@ -94,15 +113,19 @@ impl RenderThread {
         .is_some_and(|scene| scene.get_driver() == Some(view.id))
     });
 
-    // Each scene steps once a frame by its first view, which stands for the actor, before any view reads it; its
-    // effects step on the workers while the views are readied, and its settle waits for them.
+    drawn
+  }
+
+  /// Steps each scene once by its first view of `drawn`, which stands for the actor, before any view reads it; its
+  /// effects step on the workers while the views are readied, and its settle waits for them.
+  fn begin_scenes(&mut self, drawn: &[DrawnView]) {
     let mut simulated: Vec<RenderSceneId> = Vec::new();
 
     for DrawnView {
       id,
       rect,
       scene: scene_id,
-    } in &drawn
+    } in drawn
     {
       let (Some(scene_id), Some(viewport)) = (*scene_id, self.viewports.get(id)) else {
         continue;
@@ -122,14 +145,24 @@ impl RenderThread {
         simulated.push(scene_id);
       }
     }
+  }
 
+  /// Prepares each view of `drawn` from its scene, answering those showing one with what they ask of it. A view that
+  /// draws nothing this frame draws none of the time-sliced work it offered.
+  fn prepare_views(
+    &mut self,
+    gpu: &mut GpuState,
+    drawn: &[DrawnView],
+    encoder: &mut FrameEncoder,
+    phases: &mut FramePhases,
+  ) -> Vec<PreparedView> {
     let mut prepared: Vec<PreparedView> = Vec::new();
 
     for DrawnView {
       id,
       rect,
       scene: scene_id,
-    } in &drawn
+    } in drawn
     {
       let Some(viewport) = self.viewports.get_mut(id) else {
         continue;
@@ -151,7 +184,6 @@ impl RenderThread {
         rect,
       );
 
-      // A view that draws nothing this frame draws none of what it offered.
       if view.as_ref().is_none_or(|view| view.frame.is_none()) {
         self.time_slicer.withdraw(TimeSliceOwner::View(*id));
       }
@@ -159,13 +191,16 @@ impl RenderThread {
       prepared.extend(view);
     }
 
-    let finishing: Instant = Instant::now();
+    prepared
+  }
+
+  /// Finishes each view's frame once its scene settled, answering the frames and each scene's first view to ready one,
+  /// which records the scene's own work.
+  fn finish_views(&mut self, gpu: &GpuState, prepared: Vec<PreparedView>, encoder: &mut FrameEncoder) -> ReadiedViews {
     let mut readied: ReadiedViews = ReadiedViews {
       frames: Vec::new(),
       recorders: Vec::new(),
     };
-
-    self.settle_scenes(&prepared);
 
     for PreparedView {
       id,
@@ -198,8 +233,6 @@ impl RenderThread {
 
       readied.frames.push(frame);
     }
-
-    phases.prepare += finishing.elapsed();
 
     readied
   }

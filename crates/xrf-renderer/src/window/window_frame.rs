@@ -46,6 +46,24 @@ pub(crate) struct WindowFrame {
 }
 
 impl WindowFrame {
+  /// A frame of `window` drawing `drawn` and showing nothing, its image not yet taken.
+  pub(crate) fn new(key: u64, window: &RenderWindow, drawn: Vec<WindowViewport>) -> Self {
+    Self {
+      key,
+      target: window.get_target(),
+      is_shown: false,
+      width: 0,
+      height: 0,
+      is_copyable: window.is_copyable(),
+      drawn,
+      clear: wgpu::Color::TRANSPARENT,
+      is_backdrop_painted: false,
+      image: None,
+      acquire: Duration::ZERO,
+      acquire_ahead: Duration::ZERO,
+    }
+  }
+
   /// Whether it draws the viewport `id` this frame.
   pub(crate) fn is_drawn(&self, id: RenderViewportId) -> bool {
     self.drawn.iter().any(|drawn| drawn.id == id)

@@ -72,8 +72,25 @@ impl RenderThread {
         continue;
       };
       let target: DisplayTarget = window.get_target();
-      let is_copyable: bool = window.is_copyable();
+      // Its viewports, whose UI overlays it draws, are counted as drawn in it; none shows a picture yet.
+      let drawn: Vec<WindowViewport> = self
+        .viewports
+        .values()
+        .filter(|viewport| viewport.get_window() == key)
+        .map(|viewport| WindowViewport {
+          id: viewport.get_id(),
+          rect: viewport.get_layout().map(|layout| layout.rect).unwrap_or_default(),
+          shown: RenderRect::default(),
+        })
+        .collect();
 
+      windows.push(WindowFrame {
+        is_shown: true,
+        width,
+        height,
+        clear: self.get_window_backdrop(key).get_clear(),
+        ..WindowFrame::new(key, window, drawn)
+      });
       self.prepare_ui_overlays(
         &mut starting.surfaces.ui_overlay,
         FrameUpload {
@@ -85,31 +102,6 @@ impl RenderThread {
         key,
         target.format,
       );
-
-      windows.push(WindowFrame {
-        key,
-        target,
-        is_shown: true,
-        width,
-        height,
-        is_copyable,
-        // Its viewports, whose UI overlays it draws, are counted as drawn in it; none shows a picture yet.
-        drawn: self
-          .viewports
-          .values()
-          .filter(|viewport| viewport.get_window() == key)
-          .map(|viewport| WindowViewport {
-            id: viewport.get_id(),
-            rect: viewport.get_layout().map(|layout| layout.rect).unwrap_or_default(),
-            shown: RenderRect::default(),
-          })
-          .collect(),
-        clear: self.get_window_backdrop(key).get_clear(),
-        is_backdrop_painted: false,
-        image: None,
-        acquire: Duration::ZERO,
-        acquire_ahead: Duration::ZERO,
-      });
     }
 
     windows

@@ -177,46 +177,10 @@ impl RenderThread {
         continue;
       };
       let size: Option<(u32, u32)> = window.ready(&gpu.context, &frame_rate);
-      // A capture draws into a texture of its own, so its viewport is drawn however it is laid out and whether or not
-      // the window shows anything.
-      let drawn: Vec<WindowViewport> = self
-        .viewports
-        .values()
-        .filter(|viewport| viewport.get_window() == *key)
-        .filter_map(|viewport| {
-          let shown: Option<WindowViewport> = size.and_then(|(width, height)| {
-            Some(WindowViewport {
-              id: viewport.get_id(),
-              rect: viewport.get_layout()?.rect,
-              shown: viewport.get_drawn_rect(width, height)?,
-            })
-          });
-
-          shown.or_else(|| {
-            viewport.is_capturing().then(|| WindowViewport {
-              id: viewport.get_id(),
-              rect: RenderRect::default(),
-              shown: RenderRect::default(),
-            })
-          })
-        })
-        .collect();
+      let drawn: Vec<WindowViewport> = self.list_drawn_viewports(*key, size);
       let Some((width, height)) = size else {
         if !drawn.is_empty() {
-          windows.push(WindowFrame {
-            key: *key,
-            target,
-            is_shown: false,
-            width: 0,
-            height: 0,
-            is_copyable: window.is_copyable(),
-            drawn,
-            clear: wgpu::Color::TRANSPARENT,
-            is_backdrop_painted: false,
-            image: None,
-            acquire: Duration::ZERO,
-            acquire_ahead: Duration::ZERO,
-          });
+          windows.push(WindowFrame::new(*key, window, drawn));
         }
 
         continue;
@@ -252,6 +216,15 @@ impl RenderThread {
           .inspect(|()| self.frame_failures.succeed("The page's backdrop cannot be drawn"))
           .is_ok();
 
+      windows.push(WindowFrame {
+        is_shown: true,
+        width,
+        height,
+        clear: backdrop.get_clear(),
+        is_backdrop_painted,
+        ..WindowFrame::new(*key, window, drawn)
+      });
+
       // Each viewport's UI overlay, its host's own interface, drawn over the whole window.
       self.prepare_ui_overlays(
         &mut surfaces.ui_overlay,
@@ -264,24 +237,36 @@ impl RenderThread {
         *key,
         format,
       );
-
-      windows.push(WindowFrame {
-        key: *key,
-        target,
-        is_shown: true,
-        width,
-        height,
-        is_copyable: window.is_copyable(),
-        drawn,
-        clear: backdrop.get_clear(),
-        is_backdrop_painted,
-        image: None,
-        acquire: Duration::ZERO,
-        acquire_ahead: Duration::ZERO,
-      });
     }
 
     windows
+  }
+
+  /// The viewports window `key` draws at `size`, none of it while it shows nothing: each laid out in it, and each
+  /// capturing however it is laid out, since a capture draws into a texture of its own.
+  fn list_drawn_viewports(&self, key: u64, size: Option<(u32, u32)>) -> Vec<WindowViewport> {
+    self
+      .viewports
+      .values()
+      .filter(|viewport| viewport.get_window() == key)
+      .filter_map(|viewport| {
+        let shown: Option<WindowViewport> = size.and_then(|(width, height)| {
+          Some(WindowViewport {
+            id: viewport.get_id(),
+            rect: viewport.get_layout()?.rect,
+            shown: viewport.get_drawn_rect(width, height)?,
+          })
+        });
+
+        shown.or_else(|| {
+          viewport.is_capturing().then(|| WindowViewport {
+            id: viewport.get_id(),
+            rect: RenderRect::default(),
+            shown: RenderRect::default(),
+          })
+        })
+      })
+      .collect()
   }
 
   /// Takes the next image of every low-latency window (`RenderWindowHost::is_low_latency`) before the frame reads its
