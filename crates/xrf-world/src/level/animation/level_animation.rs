@@ -27,6 +27,8 @@ pub(crate) struct LevelAnimation {
   pose: WorldModelPose,
   /// Every object's bones as segments in renderer space, made again only when one moves, comes or goes.
   segments: Arc<[(Vec3, Vec3)]>,
+  /// Buffer the segments are collected in, kept between frames so collecting stops growing it.
+  collected: Vec<(Vec3, Vec3)>,
   is_segments_stale: bool,
 }
 
@@ -38,6 +40,7 @@ impl LevelAnimation {
       animations: ModelAnimations::new(workers),
       pose: WorldModelPose::default(),
       segments: Arc::from([]),
+      collected: Vec::new(),
       is_segments_stale: false,
     }
   }
@@ -140,7 +143,7 @@ impl LevelAnimation {
     is_moved |= self.place_attached(updates, source);
 
     if is_moved || self.is_segments_stale {
-      self.segments = self.collect_segments();
+      self.collect_segments();
       self.is_segments_stale = false;
     }
   }
@@ -217,19 +220,13 @@ impl LevelAnimation {
     Arc::clone(&self.segments)
   }
 
-  fn collect_segments(&self) -> Arc<[(Vec3, Vec3)]> {
-    self
-      .objects
-      .values()
-      .flat_map(|object| {
-        let place: Mat4 = object.transform;
+  fn collect_segments(&mut self) {
+    self.collected.clear();
 
-        object
-          .skeleton
-          .list_segments()
-          .into_iter()
-          .map(move |(child, parent)| (place.transform_point3(child), place.transform_point3(parent)))
-      })
-      .collect()
+    for object in self.objects.values() {
+      self.collected.extend(object.skeleton.iter_segments(object.transform));
+    }
+
+    self.segments = Arc::from(self.collected.as_slice());
   }
 }

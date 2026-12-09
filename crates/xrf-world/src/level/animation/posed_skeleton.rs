@@ -10,7 +10,6 @@ const FLOATS_PER_BONE: usize = VisualTransform::FLOATS;
 /// One skinned object's skeleton as the renderer poses it: its binds inverted once, the matrices it stood by the
 /// frame before, and where its bones stand now, for the overlay and what hangs from them.
 pub(crate) struct PosedSkeleton {
-  bones: usize,
   binds: Vec<f32>,
   inverse_binds: Vec<Mat4>,
   pairs: Vec<(u16, u16)>,
@@ -24,13 +23,9 @@ pub(crate) struct PosedSkeleton {
 
 impl PosedSkeleton {
   pub(crate) fn new(skeleton: &RenderModelSkeleton) -> Self {
-    let bones: usize = skeleton.binds.len() / FLOATS_PER_BONE;
-    let models: Vec<Mat4> = (0..bones)
-      .map(|bone| Self::read_matrix(&skeleton.binds, bone * FLOATS_PER_BONE))
-      .collect();
+    let models: Vec<Mat4> = skeleton.binds.as_chunks().0.iter().map(Self::read_matrix).collect();
 
     Self {
-      bones,
       inverse_binds: models.iter().map(Mat4::inverse).collect(),
       binds: skeleton.binds.clone(),
       pairs: skeleton.pairs.clone(),
@@ -45,20 +40,25 @@ impl PosedSkeleton {
   /// hanging from it to the origin. Gives the last frame's rows beside them, this frame's again on the first.
   pub(crate) fn pose(&mut self, transforms: Option<&[f32]>, hidden: &[u32]) -> SkinRows {
     let source: &[f32] = match transforms {
-      Some(transforms) if transforms.len() == self.bones * FLOATS_PER_BONE => transforms,
+      Some(transforms) if transforms.len() == self.models.len() * FLOATS_PER_BONE => transforms,
       _ => &self.binds,
     };
-    let posed: Vec<Mat4> = (0..self.bones)
-      .map(|bone| Self::read_matrix(source, bone * FLOATS_PER_BONE))
-      .collect();
-    let current: Vec<[Vec4; 3]> = posed
+
+    // The overlay keeps drawing hidden bones: it is the only thing left saying where a hidden part sits.
+    for (model, floats) in self.models.iter_mut().zip(source.as_chunks().0) {
+      *model = Self::read_matrix(floats);
+    }
+
+    let current: Vec<[Vec4; 3]> = self
+      .models
       .iter()
-      .enumerate()
-      .map(|(bone, matrix)| {
-        let skin: Mat4 = if hidden.contains(&(bone as u32)) {
+      .zip(&self.inverse_binds)
+      .zip(0_u32..)
+      .map(|((model, inverse_bind), bone)| {
+        let skin: Mat4 = if hidden.contains(&bone) {
           Mat4::ZERO
         } else {
-          *matrix * self.inverse_binds[bone]
+          *model * *inverse_bind
         };
 
         [skin.row(0), skin.row(1), skin.row(2)]
@@ -69,8 +69,6 @@ impl PosedSkeleton {
       .replace(current.clone())
       .unwrap_or_else(|| current.clone());
 
-    // The overlay keeps drawing hidden bones: it is the only thing left saying where a hidden part sits.
-    self.models = posed;
     self.is_settled = previous == current;
 
     SkinRows { current, previous }
@@ -86,34 +84,29 @@ impl PosedSkeleton {
     self.is_settled
   }
 
-  /// The segments the overlay draws, child then parent, where this frame stands the joints, in model space.
-  pub(crate) fn list_segments(&self) -> Vec<(Vec3, Vec3)> {
+  /// The segments the overlay draws, child then parent, where this frame stands the joints, the object at `place`.
+  pub(crate) fn iter_segments(&self, place: Mat4) -> impl Iterator<Item = (Vec3, Vec3)> {
+    let joint = move |bone: u16| -> Option<Vec3> {
+      let model: &Mat4 = self.models.get(usize::from(bone))?;
+
+      Some(place.transform_point3(model.w_axis.truncate()))
+    };
+
     self
       .pairs
       .iter()
-      .filter_map(|(child, parent)| {
-        let joint = |bone: u16| -> Option<Vec3> { Some(self.models.get(bone as usize)?.w_axis.truncate()) };
-
-        Some((joint(*child)?, joint(*parent)?))
-      })
-      .collect()
+      .filter_map(move |(child, parent)| Some((joint(*child)?, joint(*parent)?)))
   }
 
-  /// A bone's twelve floats as a matrix: its basis' three columns, then its translation.
-  fn read_matrix(values: &[f32], at: usize) -> Mat4 {
-    let read = |offset: usize| -> Vec3 {
-      Vec3::new(
-        values.get(at + offset).copied().unwrap_or(0.0),
-        values.get(at + offset + 1).copied().unwrap_or(0.0),
-        values.get(at + offset + 2).copied().unwrap_or(0.0),
-      )
-    };
+  /// A bone's floats as a matrix: its basis' three columns, then its translation.
+  fn read_matrix(floats: &[f32; FLOATS_PER_BONE]) -> Mat4 {
+    let [ix, iy, iz, jx, jy, jz, kx, ky, kz, x, y, z] = *floats;
 
     Mat4::from_cols(
-      read(0).extend(0.0),
-      read(3).extend(0.0),
-      read(6).extend(0.0),
-      read(9).extend(1.0),
+      Vec4::new(ix, iy, iz, 0.0),
+      Vec4::new(jx, jy, jz, 0.0),
+      Vec4::new(kx, ky, kz, 0.0),
+      Vec4::new(x, y, z, 1.0),
     )
   }
 }
