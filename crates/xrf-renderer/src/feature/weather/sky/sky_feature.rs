@@ -41,8 +41,9 @@ use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The sky a view draws and reflects: its textures as the weather holds them this frame, with the sun's sprite, the
 /// prefiltered cube the reflections and the screen-space specular read, filled again as the frame's scheduler grants it
-/// (at once when new, else after `REFILL_WAIT_LEAST` frames and within `REFILL_WAIT_MOST` more, as the sky and its
-/// light move slowly), the haze map the distance fades into, and under linear lighting the sky's irradiance.
+/// (at once when new; in parts, one a frame, while the reflection probe fills its first mip; else whole after
+/// `REFILL_WAIT_LEAST` frames and within `REFILL_WAIT_MOST` more, as the sky and its light move slowly), the haze map
+/// the distance fades into, and under linear lighting the sky's irradiance.
 #[derive(Default)]
 pub(crate) struct SkyFeature {
   views: Option<SkyViews>,
@@ -63,10 +64,10 @@ pub(crate) struct SkyFeature {
   harmonics: SkyHarmonics,
   /// Whether the prefiltered cube was filled since it was made.
   is_filled: bool,
-  /// The refill offered this frame; the parts this frame fills, its first and how many; the refill under way, whether
-  /// cut in parts (the probe filling the first mip) and its parts filled; frames its next part has waited; and frames
-  /// since the last refill ended before the next is offered.
-  refill: Option<TimeSliceTicket>,
+  /// The refill offered this frame and its parts offered; the parts this frame fills, its first and how many; the
+  /// refill under way, whether cut in parts (the probe filling the first mip) and its parts filled; frames since a
+  /// grant of all the parts offered; and frames since the last refill ended before the next is offered.
+  refill: Option<(TimeSliceTicket, u32)>,
   refilled: Option<(u32, u32)>,
   is_parted: bool,
   parts_filled: u32,
@@ -75,8 +76,12 @@ pub(crate) struct SkyFeature {
 }
 
 impl SkyFeature {
-  /// Frames a filled cube waits before a refill is offered, so spare budget does not refill a slow sky every frame.
+  /// Frames a filled cube waits before a refill whole is offered, so spare budget does not refill a slow sky every
+  /// frame.
   const REFILL_WAIT_LEAST: u32 = 4;
+  /// Parts of a refill in parts offered a frame: its cost spread over the frames a refill whole rested and waited,
+  /// rather than landing on one of them.
+  const REFILL_PACE: u32 = 1;
   /// Frames an offered refill of the prefiltered cube waits at most.
   const REFILL_WAIT_MOST: u32 = 4;
   /// Milliseconds a refill costs before the timer measured one.
@@ -168,10 +173,10 @@ impl SkyFeature {
     self.unfiltered = None;
   }
 
-  /// Offers `scheduler` a refill of the prefiltered cube, while one is kept: whole at once when it was never filled,
-  /// else the parts left of the refill under way, as many a frame as the budget fits. Where the reflection probe fills
-  /// the first mip (`is_probed`) a refill is cut in `SkyPrefilter::REFILL_PARTS`, else drawn whole; a refill begun the
-  /// other way starts again.
+  /// Offers `scheduler` a refill of the prefiltered cube, while one is kept: whole at once when it was never filled.
+  /// Where the reflection probe fills the first mip (`is_probed`) a refill is cut in `SkyPrefilter::REFILL_PARTS`,
+  /// offered `REFILL_PACE` a frame, one refill after another; else drawn whole after its rest. A refill begun the other
+  /// way starts again.
   pub(crate) fn offer_refill(&mut self, scheduler: &mut TimeSliceScheduler, is_probed: bool) {
     if self.prefilter.is_none() {
       return;
@@ -182,7 +187,7 @@ impl SkyFeature {
       self.parts_filled = 0;
     }
 
-    if self.is_filled && self.parts_filled == 0 && self.rested < Self::REFILL_WAIT_LEAST {
+    if self.is_filled && !self.is_parted && self.rested < Self::REFILL_WAIT_LEAST {
       self.rested += 1;
 
       return;
@@ -190,47 +195,58 @@ impl SkyFeature {
 
     let parts: u32 = self.get_refill_parts();
     let left: u32 = parts - self.parts_filled;
-    let job: TimeSliceJob = if self.is_filled {
-      TimeSliceJob::new_waiting(
+    let (job, offered): (TimeSliceJob, u32) = if self.is_filled && self.is_parted {
+      // A part a frame whatever the budget: waiting, the probe's bands, nearer their deadline, took the budget first
+      // and held a refill to a part every few frames.
+      let offered: u32 = Self::REFILL_PACE.min(left);
+      let units: f32 = offered as f32 / parts as f32;
+
+      (
+        TimeSliceJob::new_now(&SkyPrefilterPass::PASSES, Self::REFILL_SEED, units),
+        offered,
+      )
+    } else if self.is_filled {
+      let job: TimeSliceJob = TimeSliceJob::new_waiting(
         &SkyPrefilterPass::PASSES,
         Self::REFILL_SEED,
-        left as f32 / parts as f32,
+        1.0,
         self.waited,
         Self::REFILL_WAIT_MOST,
-      )
+      );
+
+      (job, left)
     } else {
-      TimeSliceJob::new_now(&SkyPrefilterPass::PASSES, Self::REFILL_SEED, 1.0)
+      (
+        TimeSliceJob::new_now(&SkyPrefilterPass::PASSES, Self::REFILL_SEED, 1.0),
+        left,
+      )
     };
 
-    // A refill past its wait ends at once, as one drawn whole did.
-    self.refill = Some(scheduler.offer(job.in_parts(left, left)));
+    // The parts offered past their wait draw at once, as a refill whole did.
+    self.refill = Some((scheduler.offer(job.in_parts(offered, offered)), offered));
   }
 
-  /// Takes the parts of the refill `scheduler` granted; a refill not granted its last part waits a frame more, and one
-  /// granted it rests.
+  /// Takes the parts of the refill `scheduler` granted: a refill granted fewer parts than it offered waits a frame more,
+  /// and one granted its last part rests.
   pub(crate) fn commit_refill(&mut self, scheduler: &TimeSliceScheduler) {
-    let Some(ticket) = self.refill.take() else {
+    let Some((ticket, offered)) = self.refill.take() else {
       return;
     };
     let granted: u32 = scheduler.get_granted_parts(ticket);
 
-    if granted == 0 {
-      self.waited += 1;
+    self.waited = if granted >= offered { 0 } else { self.waited + 1 };
 
+    if granted == 0 {
       return;
     }
 
     self.refilled = Some((self.parts_filled, granted));
     self.parts_filled += granted;
 
-    // Only the last part ends the wait, so a refill granted a part at a time still ends by its deadline.
     if self.parts_filled >= self.get_refill_parts() {
       self.is_filled = true;
       self.parts_filled = 0;
-      self.waited = 0;
       self.rested = 0;
-    } else {
-      self.waited += 1;
     }
   }
 
