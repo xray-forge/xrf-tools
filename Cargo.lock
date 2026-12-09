@@ -9131,6 +9131,7 @@ dependencies = [
 name = "xrf-environment"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "specta",
  "xrf-collections",
@@ -9899,12 +9900,14 @@ dependencies = [
 name = "xrf-ltx-inspect"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "specta",
  "xrf-collections",
  "xrf-error",
  "xrf-ltx",
  "xrf-ltx-project",
+ "xrf-testing",
  "xrf-vfs",
 ]
 
@@ -9912,6 +9915,7 @@ dependencies = [
 name = "xrf-ltx-project"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "specta",
  "xrf-collections",

@@ -24,6 +24,7 @@ xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-testing = { workspace = true }
 
@@ -35,6 +36,11 @@ typescript-bindings = [
   "xrf-engine-target/typescript-bindings",
   "xrf-ipc",
 ]
+
+# Reading a 20-cycle environment catalog and mixing a cycle a frame.
+[[bench]]
+name = "environment"
+harness = false
 
 [lints]
 workspace = true
