@@ -7,7 +7,7 @@ use crate::graph::execute::executed_group::ExecutedGroup;
 pub struct ExecutedGraph {
   pub commands: Vec<wgpu::CommandBuffer>,
   pub groups: Vec<ExecutedGroup>,
-  /// What wgpu's encoding cost the thread that executed the graph: the groups' `finish` summed where they recorded one
-  /// after another, and the whole span of their recording where they recorded in parallel, which overlaps it.
+  /// What recording the groups cost the thread that executed the graph, from the first's start to the last's end: less
+  /// than their sum, since they record in parallel.
   pub encode: Duration,
 }

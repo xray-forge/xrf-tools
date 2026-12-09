@@ -29,6 +29,7 @@ impl Default for FrameGraph<'_> {
 impl<'a> FrameGraph<'a> {
   /// The encode group passes fall in before any other begins.
   pub const DEFAULT_GROUP: &'static str = "frame";
+
   pub fn new() -> Self {
     Self {
       textures: Vec::new(),
@@ -106,12 +107,8 @@ impl<'a> FrameGraph<'a> {
       self.textures[texture.get_index()].usage |= access.get_usage();
     }
 
-    for color in pass.work.get_colors() {
-      self.textures[color.texture.get_index()].usage |= wgpu::TextureUsages::RENDER_ATTACHMENT;
-    }
-
-    if let Some(depth) = pass.work.get_depth() {
-      self.textures[depth.texture.get_index()].usage |= wgpu::TextureUsages::RENDER_ATTACHMENT;
+    for target in pass.work.list_targets() {
+      self.textures[target.texture.get_index()].usage |= wgpu::TextureUsages::RENDER_ATTACHMENT;
     }
 
     for (buffer, access) in &pass.buffers {

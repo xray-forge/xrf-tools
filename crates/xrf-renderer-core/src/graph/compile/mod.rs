@@ -9,6 +9,7 @@ mod graph_compiler;
 mod transient_slot;
 
 pub use compiled_graph::CompiledGraph;
+pub(crate) use compiled_pass::CompiledPass;
 pub use encode_group::EncodeGroup;
 pub use graph_compile_options::GraphCompileOptions;
 pub(crate) use graph_compiler::GraphCompiler;

@@ -4,7 +4,7 @@ use std::hash::Hash;
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::graph::access::{GraphColorAttachment, GraphDepthAttachment};
+use crate::graph::access::{GraphColorAttachment, GraphDepthAttachment, GraphTarget};
 use crate::graph::compile::compiled_graph::CompiledGraph;
 use crate::graph::compile::compiled_pass::CompiledPass;
 use crate::graph::compile::encode_group::EncodeGroup;
@@ -55,7 +55,7 @@ impl GraphCompiler {
 
     Self::validate_order(&kept, &textures, &buffers)?;
 
-    let (render_passes, render_pass_count) = Self::merge(&kept, options.is_merging);
+    let render_passes: Vec<Option<usize>> = Self::merge(&kept, options.is_merging);
     let freed: Vec<usize> = Self::list_freed(&render_passes);
     let texture_slots: Vec<Option<TransientSlot<TransientTextureKey>>> = Self::assign_slots(
       &kept,
@@ -101,7 +101,6 @@ impl GraphCompiler {
       buffers,
       passes,
       culled,
-      render_pass_count,
       groups: encode_groups,
       texture_slots,
       buffer_slots,
@@ -122,41 +121,22 @@ impl GraphCompiler {
       )));
     }
 
-    let named = colors
-      .iter()
-      .map(|color| (color.texture, color.is_mip_named, color.is_layer_named))
-      .chain(
-        depth
-          .iter()
-          .map(|depth| (depth.texture, depth.is_mip_named, depth.is_layer_named)),
-      );
-
-    for (texture, is_mip_named, is_layer_named) in named {
-      Self::validate_target(
-        pass,
-        &textures[texture.get_index()].descriptor,
-        (is_mip_named, is_layer_named),
-      )?;
+    for target in pass.work.list_targets() {
+      Self::validate_target(pass, target, &textures[target.texture.get_index()].descriptor)?;
     }
 
-    // Each attachment, and whether the pass may also sample it: only a depth it does not write.
-    let attachments: Vec<((GraphTexture, u32, u32), bool)> = colors
-      .iter()
-      .map(|color| ((color.texture, color.mip_level, color.array_layer), false))
-      .chain(
-        depth
-          .iter()
-          .map(|depth| ((depth.texture, depth.mip_level, depth.array_layer), depth.is_read_only)),
-      )
-      .collect();
-    let targets: Vec<(GraphTexture, u32, u32)> = attachments.iter().map(|(target, _)| *target).collect();
+    // A pass may also sample a depth it does not write, and no other attachment.
+    let sampleable: Option<GraphTarget> = depth
+      .as_ref()
+      .filter(|depth| depth.is_read_only)
+      .map(|depth| depth.target);
     let mut size: Option<(u32, u32)> = None;
 
-    for ((texture, mip_level, array_layer), is_sampleable) in &attachments {
-      let record: &GraphTextureRecord = &textures[texture.get_index()];
-      let descriptor = &record.descriptor;
+    for target in pass.work.list_targets() {
+      let descriptor: &GraphTextureDescriptor = &textures[target.texture.get_index()].descriptor;
+      let (mip_level, array_layer): (u32, u32) = (target.get_mip_level(), target.get_array_layer());
 
-      if *mip_level >= descriptor.mip_level_count || *array_layer >= descriptor.size.depth_or_array_layers {
+      if mip_level >= descriptor.mip_level_count || array_layer >= descriptor.size.depth_or_array_layers {
         return Err(XrfError::invalid(format!(
           "Raster pass '{}' draws into mip {mip_level} layer {array_layer} of '{}', which has {} mips and {} layers",
           pass.name, descriptor.label, descriptor.mip_level_count, descriptor.size.depth_or_array_layers
@@ -178,7 +158,7 @@ impl GraphCompiler {
         _ => size = Some(extent),
       }
 
-      for (_, access) in pass.textures.iter().filter(|(accessed, _)| accessed == texture) {
+      for (_, access) in pass.textures.iter().filter(|(accessed, _)| *accessed == target.texture) {
         if access.is_write() {
           return Err(XrfError::invalid(format!(
             "Raster pass '{}' writes its own attachment '{}' otherwise than by drawing",
@@ -186,7 +166,7 @@ impl GraphCompiler {
           )));
         }
 
-        if !is_sampleable {
+        if sampleable != Some(target) {
           return Err(XrfError::invalid(format!(
             "Raster pass '{}' reads its own attachment '{}', which it draws into",
             pass.name, descriptor.label
@@ -195,12 +175,12 @@ impl GraphCompiler {
       }
     }
 
-    for (index, (texture, mip_level, array_layer)) in targets.iter().enumerate() {
-      if targets[..index].contains(&(*texture, *mip_level, *array_layer)) {
+    for (index, target) in pass.work.list_targets().enumerate() {
+      if pass.work.list_targets().take(index).any(|earlier| earlier == target) {
         return Err(XrfError::invalid(format!(
           "Raster pass '{}' names attachment '{}' twice",
           pass.name,
-          textures[texture.get_index()].descriptor.label
+          textures[target.texture.get_index()].descriptor.label
         )));
       }
     }
@@ -242,22 +222,18 @@ impl GraphCompiler {
     alive
   }
 
-  /// Refuses a target on a texture of several mips or layers that does not name which (`named`: mip, layer).
+  /// Refuses a target on a texture of several mips or layers, `descriptor`'s, that does not name which.
   ///
   /// The graph never knows which part an imported view shows, so an unnamed target would be drawn into the first mip
   /// and layer while a pass reading the view sees its own.
-  fn validate_target(
-    pass: &GraphPass<'_>,
-    descriptor: &GraphTextureDescriptor,
-    (is_mip_named, is_layer_named): (bool, bool),
-  ) -> XrfResult {
+  fn validate_target(pass: &GraphPass<'_>, target: GraphTarget, descriptor: &GraphTextureDescriptor) -> XrfResult {
     let layers: u32 = match descriptor.dimension {
       wgpu::TextureDimension::D3 => 1,
       _ => descriptor.size.depth_or_array_layers,
     };
-    let unnamed: Option<&str> = if layers > 1 && !is_layer_named {
+    let unnamed: Option<&str> = if layers > 1 && target.array_layer.is_none() {
       Some("layer")
-    } else if descriptor.mip_level_count > 1 && !is_mip_named {
+    } else if descriptor.mip_level_count > 1 && target.mip_level.is_none() {
       Some("mip")
     } else {
       None
@@ -384,10 +360,10 @@ impl GraphCompiler {
     slots
   }
 
-  /// Gives each raster pass the render pass it draws in: the one before it in the same group when it targets the
-  /// same attachments, loads them rather than clearing, does not sample one of them, and shares no other resource with
-  /// a pass of that render pass that either writes, as nothing stands between their draws.
-  fn merge(passes: &[GraphPass<'_>], is_merging: bool) -> (Vec<Option<usize>>, usize) {
+  /// Gives each raster pass the render pass it draws in, numbered as they open: the one before it in the same group
+  /// when it targets the same attachments, loads them rather than clearing, does not sample one of them, and shares no
+  /// other resource with a pass of that render pass that either writes, as nothing stands between their draws.
+  fn merge(passes: &[GraphPass<'_>], is_merging: bool) -> Vec<Option<usize>> {
     let mut render_passes: Vec<Option<usize>> = vec![None; passes.len()];
     let mut count: usize = 0;
     let mut start: Option<usize> = None;
@@ -410,7 +386,7 @@ impl GraphCompiler {
       }
     }
 
-    (render_passes, count)
+    render_passes
   }
 
   fn is_mergeable(run: &[GraphPass<'_>], next: &GraphPass<'_>) -> bool {
@@ -422,16 +398,16 @@ impl GraphCompiler {
       && colors
         .iter()
         .zip(next_colors)
-        .all(|(color, next)| color.is_same_target(next) && matches!(next.load, wgpu::LoadOp::Load));
+        .all(|(color, next)| color.target == next.target && matches!(next.load, wgpu::LoadOp::Load));
     let is_same_depth: bool = match (depth, next_depth) {
       (None, None) => true,
       (Some(depth), Some(next)) => depth.is_same_target(next) && matches!(next.load, wgpu::LoadOp::Load),
       _ => false,
     };
-    let is_sampling_target: bool = next.textures.iter().any(|(texture, _)| {
-      colors.iter().any(|color| color.texture == *texture) || depth.is_some_and(|depth| depth.texture == *texture)
-    });
-
+    let is_sampling_target: bool = next
+      .textures
+      .iter()
+      .any(|(texture, _)| first.work.list_targets().any(|target| target.texture == *texture));
     let is_racing: bool = run.iter().any(|earlier| Self::is_racing(earlier, next));
 
     first.group == next.group && is_same_colors && is_same_depth && !is_sampling_target && !is_racing

@@ -3,6 +3,7 @@ use quote::quote;
 use syn::{Attribute, Data, DataStruct, DeriveInput, Error, Fields, GenericParam, LitInt};
 
 use crate::binding_numbering::BindingNumbering;
+use crate::bound_field::BoundField;
 use crate::parameter_binding::read_index;
 use crate::parameter_expansion::ParameterExpansion;
 use crate::parameter_field::ParameterField;
@@ -68,9 +69,14 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
         expansion.add_included(ident, &field.ty, &first, &quote!(#field_name));
       }
       ParameterField::Binding(binding) => {
-        let index: TokenStream = numbering.take(read_index(&field.attrs)?, ident)?;
+        let bound: BoundField<'_> = BoundField {
+          ident,
+          ty: &field.ty,
+          index: numbering.take(read_index(&field.attrs)?, ident)?,
+          name: quote!(#field_name),
+        };
 
-        expansion.add_binding(ident, &field.ty, &binding, &index, &quote!(#field_name))?;
+        expansion.add_binding(&bound, &binding)?;
       }
     }
   }

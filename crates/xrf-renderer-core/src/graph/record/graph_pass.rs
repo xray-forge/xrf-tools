@@ -31,12 +31,12 @@ impl GraphPass<'_> {
       .get_colors()
       .iter()
       .filter(|color| matches!(color.load, wgpu::LoadOp::Load))
-      .map(|color| color.texture);
+      .map(|color| color.target.texture);
     let depth = self
       .work
       .get_depth()
       .filter(|depth| depth.is_read_only || matches!(depth.load, wgpu::LoadOp::Load))
-      .map(|depth| depth.texture);
+      .map(|depth| depth.target.texture);
 
     accessed.chain(colors).chain(depth)
   }
@@ -48,12 +48,12 @@ impl GraphPass<'_> {
       .iter()
       .filter(|(_, access)| access.is_write())
       .map(|(texture, _)| *texture);
-    let colors = self.work.get_colors().iter().map(|color| color.texture);
+    let colors = self.work.get_colors().iter().map(|color| color.target.texture);
     let depth = self
       .work
       .get_depth()
       .filter(|depth| !depth.is_read_only)
-      .map(|depth| depth.texture);
+      .map(|depth| depth.target.texture);
 
     accessed.chain(colors).chain(depth)
   }
@@ -76,15 +76,11 @@ impl GraphPass<'_> {
 
   /// Every texture it names, accessed or drawn into.
   pub(crate) fn list_textures(&self) -> impl Iterator<Item = GraphTexture> + '_ {
-    let colors = self.work.get_colors().iter().map(|color| color.texture);
-    let depth = self.work.get_depth().map(|depth| depth.texture);
-
     self
       .textures
       .iter()
       .map(|(texture, _)| *texture)
-      .chain(colors)
-      .chain(depth)
+      .chain(self.work.list_targets().map(|target| target.texture))
   }
 
   pub(crate) fn list_buffers(&self) -> impl Iterator<Item = GraphBuffer> + '_ {

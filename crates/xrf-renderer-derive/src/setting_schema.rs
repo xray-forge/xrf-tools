@@ -34,14 +34,15 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
           ));
         }
       };
-      let (entries, holds): (Vec<TokenStream>, Vec<TokenStream>) = fields
-        .named
-        .iter()
-        .map(|field| describe_field(field, is_camel_case, &schema))
-        .collect::<syn::Result<Vec<Option<(TokenStream, TokenStream)>>>>()?
-        .into_iter()
-        .flatten()
-        .unzip();
+      let mut entries: Vec<TokenStream> = Vec::new();
+      let mut holds: Vec<TokenStream> = Vec::new();
+
+      for field in &fields.named {
+        if let Some(FieldCode { entry, hold }) = describe_field(field, is_camel_case, &schema)? {
+          entries.push(entry);
+          holds.push(hold);
+        }
+      }
 
       quote! {
         fn describe() -> #schema::render_setting_node::RenderSettingNode {
@@ -112,13 +113,16 @@ struct NumberBounds {
   wasted_above: Option<Expr>,
 }
 
-/// The insertion of one field's description into the struct's group under its serialized name, and the statement
-/// holding the field to it; none for a field skipped.
-fn describe_field(
-  field: &Field,
-  is_camel_case: bool,
-  schema: &TokenStream,
-) -> syn::Result<Option<(TokenStream, TokenStream)>> {
+/// The code one described field adds to its struct's methods.
+struct FieldCode {
+  /// The insertion of its description into the struct's group under its serialized name.
+  entry: TokenStream,
+  /// The statement holding the field to that description.
+  hold: TokenStream,
+}
+
+/// The code of one field, named as serde writes it; none for a field skipped.
+fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> syn::Result<Option<FieldCode>> {
   let ident: &Ident = field.ident.as_ref().expect("named fields");
   let key: String = match read_serde_string(&field.attrs, "rename")? {
     Some(renamed) => renamed.value(),
@@ -186,12 +190,12 @@ fn describe_field(
     ),
   };
 
-  Ok(Some((
-    quote! {
+  Ok(Some(FieldCode {
+    entry: quote! {
       group.insert(::std::string::String::from(#key), #node);
     },
     hold,
-  )))
+  }))
 }
 
 /// A field's `#[setting(..)]`: `skip`; `min = .., max = ..` with `integer`, `recommended = [.., ..]` and

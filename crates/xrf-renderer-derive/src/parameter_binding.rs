@@ -1,6 +1,6 @@
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
-use syn::{Attribute, Error, Expr, LitInt, Meta, Type};
+use syn::{Attribute, Error, LitInt, Meta};
 
 /// One field's binding, read from its attribute.
 pub(crate) enum ParameterBinding {
@@ -12,7 +12,7 @@ pub(crate) enum ParameterBinding {
   },
   StorageTexture {
     dimension: Dimension,
-    format: (TokenStream, &'static str),
+    format: StorageFormat,
     access: Access,
   },
   Sampler {
@@ -53,6 +53,12 @@ pub(crate) enum SamplerKind {
   Comparison,
 }
 
+/// A storage texture's format: the variant wgpu names it by, and the WGSL texel format.
+pub(crate) struct StorageFormat {
+  pub variant: Ident,
+  pub wgsl: &'static str,
+}
+
 /// The words a texture names its dimension by.
 const DIMENSIONS: &[&str] = &["d2", "d2_array", "cube", "cube_array", "d3"];
 /// The words a sampled texture names what it samples by.
@@ -73,6 +79,70 @@ const STORAGE_FORMATS: &[(&str, &str, &str)] = &[
   ("r32sint", "R32Sint", "r32sint"),
   ("rgba32uint", "Rgba32Uint", "rgba32uint"),
 ];
+
+impl Dimension {
+  /// The view dimension it binds as.
+  pub(crate) fn to_view(self) -> TokenStream {
+    let variant: TokenStream = match self {
+      Self::D2 => quote!(D2),
+      Self::D2Array => quote!(D2Array),
+      Self::Cube => quote!(Cube),
+      Self::CubeArray => quote!(CubeArray),
+      Self::D3 => quote!(D3),
+    };
+
+    quote!(::xrf_renderer_core::wgpu::TextureViewDimension::#variant)
+  }
+
+  /// What a WGSL texture type names it.
+  pub(crate) fn get_wgsl_name(self) -> &'static str {
+    match self {
+      Self::D2 => "2d",
+      Self::D2Array => "2d_array",
+      Self::Cube => "cube",
+      Self::CubeArray => "cube_array",
+      Self::D3 => "3d",
+    }
+  }
+}
+
+impl Sample {
+  /// The sample type it binds as.
+  pub(crate) fn to_type(self) -> TokenStream {
+    let variant: TokenStream = match self {
+      Self::Float => quote!(Float { filterable: true }),
+      Self::Unfilterable => quote!(Float { filterable: false }),
+      Self::Uint => quote!(Uint),
+      Self::Sint => quote!(Sint),
+      Self::Depth => quote!(Depth),
+    };
+
+    quote!(::xrf_renderer_core::wgpu::TextureSampleType::#variant)
+  }
+
+  /// The WGSL type of a texture of `dimension` sampled so.
+  pub(crate) fn format_texture(self, dimension: Dimension) -> String {
+    let name: &str = dimension.get_wgsl_name();
+
+    match self {
+      Self::Depth => format!("texture_depth_{name}"),
+      Self::Float | Self::Unfilterable => format!("texture_{name}<f32>"),
+      Self::Uint => format!("texture_{name}<u32>"),
+      Self::Sint => format!("texture_{name}<i32>"),
+    }
+  }
+}
+
+impl Access {
+  /// What a WGSL storage texture type names it.
+  pub(crate) fn get_wgsl_name(self) -> &'static str {
+    match self {
+      Self::Read => "read",
+      Self::Write => "write",
+      Self::ReadWrite => "read_write",
+    }
+  }
+}
 
 impl ParameterBinding {
   /// The binding `attr` declares, if it is a binding kind's attribute.
@@ -104,11 +174,13 @@ impl ParameterBinding {
         .iter()
         .find_map(|word| STORAGE_FORMATS.iter().find(|(spelling, _, _)| spelling == word))
         .ok_or_else(|| Error::new_spanned(attr, "a storage texture names its format, as `rgba16float`"))?;
-      let variant: Ident = Ident::new(format.1, proc_macro2::Span::call_site());
 
       Some(Self::StorageTexture {
         dimension: read_dimension(attr, &words)?,
-        format: (quote!(::xrf_renderer_core::wgpu::TextureFormat::#variant), format.2),
+        format: StorageFormat {
+          variant: Ident::new(format.1, proc_macro2::Span::call_site()),
+          wgsl: format.2,
+        },
         access: match () {
           _ if words.iter().any(|word| word == "read_write") => Access::ReadWrite,
           _ if words.iter().any(|word| word == "write") => Access::Write,
@@ -161,42 +233,6 @@ pub(crate) fn read_index(attrs: &[Attribute]) -> syn::Result<Option<u32>> {
   }
 
   Ok(index)
-}
-
-/// The length of a field typed as an array, `[T; N]`, which makes a texture a binding array of `N`.
-pub(crate) fn get_array_length(ty: &Type) -> Option<&Expr> {
-  match ty {
-    Type::Array(array) => Some(&array.len),
-    _ => None,
-  }
-}
-
-/// The view dimension and WGSL type of a sampled texture, a refusal spanned at its field's `ident`.
-pub(crate) fn texture_view(dimension: Dimension, sample: Sample, ident: &Ident) -> syn::Result<(TokenStream, String)> {
-  let (view, name): (TokenStream, &str) = match dimension {
-    Dimension::D2 => (quote!(::xrf_renderer_core::wgpu::TextureViewDimension::D2), "2d"),
-    Dimension::D2Array => (
-      quote!(::xrf_renderer_core::wgpu::TextureViewDimension::D2Array),
-      "2d_array",
-    ),
-    Dimension::Cube => (quote!(::xrf_renderer_core::wgpu::TextureViewDimension::Cube), "cube"),
-    Dimension::CubeArray => (
-      quote!(::xrf_renderer_core::wgpu::TextureViewDimension::CubeArray),
-      "cube_array",
-    ),
-    Dimension::D3 => (quote!(::xrf_renderer_core::wgpu::TextureViewDimension::D3), "3d"),
-  };
-  let wgsl: String = match sample {
-    Sample::Depth if matches!(dimension, Dimension::D3) => {
-      return Err(Error::new_spanned(ident, "A depth texture is not three-dimensional"));
-    }
-    Sample::Depth => format!("texture_depth_{name}"),
-    Sample::Float | Sample::Unfilterable => format!("texture_{name}<f32>"),
-    Sample::Uint => format!("texture_{name}<u32>"),
-    Sample::Sint => format!("texture_{name}<i32>"),
-  };
-
-  Ok((view, wgsl))
 }
 
 /// The words inside an attribute's parentheses, as `d2, float`.

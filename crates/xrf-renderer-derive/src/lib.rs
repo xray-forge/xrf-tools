@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 mod binding_numbering;
+mod bound_field;
 mod included_parameters;
 mod parameter_binding;
 mod parameter_expansion;

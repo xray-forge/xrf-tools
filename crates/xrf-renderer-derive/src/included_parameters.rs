@@ -3,6 +3,7 @@ use quote::quote;
 use syn::{Data, DataStruct, DeriveInput, Error, Fields};
 
 use crate::binding_numbering::BindingNumbering;
+use crate::bound_field::BoundField;
 use crate::parameter_binding::read_index;
 use crate::parameter_expansion::ParameterExpansion;
 use crate::parameter_field::ParameterField;
@@ -48,9 +49,14 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
         counts.push(quote!(<#ty as ::xrf_renderer_core::IncludedParameters>::COUNT));
       }
       ParameterField::Binding(binding) => {
-        let index: TokenStream = numbering.take(None, ident)?;
+        let bound: BoundField<'_> = BoundField {
+          ident,
+          ty: &field.ty,
+          index: numbering.take(None, ident)?,
+          name: wgsl_name,
+        };
 
-        expansion.add_binding(ident, &field.ty, &binding, &index, &wgsl_name)?;
+        expansion.add_binding(&bound, &binding)?;
         counts.push(quote!(1));
       }
     }

@@ -1,4 +1,4 @@
-use crate::graph::access::{GraphColorAttachment, GraphDepthAttachment};
+use crate::graph::access::{GraphColorAttachment, GraphDepthAttachment, GraphTarget};
 use crate::graph::execute::{ComputeContext, EncoderContext, RasterContext};
 
 /// A raster pass's recording, run inside the render pass the graph opens for it.
@@ -42,6 +42,15 @@ impl GraphPassWork<'_> {
       Self::Raster { depth, .. } => depth.as_ref(),
       _ => None,
     }
+  }
+
+  /// What it draws into: each colour in order, then the depth; nothing for a compute or encoder pass.
+  pub(crate) fn list_targets(&self) -> impl Iterator<Item = GraphTarget> + '_ {
+    self
+      .get_colors()
+      .iter()
+      .map(|color| color.target)
+      .chain(self.get_depth().map(|depth| depth.target))
   }
 
   pub(crate) fn is_raster(&self) -> bool {
