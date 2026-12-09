@@ -24,8 +24,24 @@ xrf-profiler = { workspace = true }
 xrf-renderer-derive = { workspace = true }
 
 [dev-dependencies]
-xrf-testing = { workspace = true }
+criterion = { workspace = true }
 serde_json = { workspace = true }
+xrf-testing = { workspace = true }
+
+# A frame-sized graph declared, compiled and described, without a GPU.
+[[bench]]
+name = "graph"
+harness = false
+
+# A span buffer's ranges and the runs of its writes.
+[[bench]]
+name = "alloc"
+harness = false
+
+# A scene's dense records changed and replaced.
+[[bench]]
+name = "store"
+harness = false
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
