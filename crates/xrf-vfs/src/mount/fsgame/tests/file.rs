@@ -212,6 +212,29 @@ fn resolves_every_declared_alias() {
 }
 
 #[test]
+fn rejects_a_line_the_engine_cannot_read() {
+  // `CLocatorAPI::_initialize` asserts every line that is not a comment holds three fields.
+  for line in ["$broken$ = true | false", "$broken$"] {
+    let contents: String = format!("$fs_root$ = false | false | .\\\n{line}\n");
+
+    assert!(FsgameFile::parse(root(), &contents).is_err(), "'{line}'");
+  }
+}
+
+#[test]
+fn rejects_an_alias_declared_twice() {
+  // The engine exits on a repeated alias, which it compares lowercased: "The file 'fsgame.ltx' is corrupted (it
+  // contains duplicated lines)".
+  assert!(
+    FsgameFile::parse(
+      root(),
+      "$game_data$ = true | true | $fs_root$ | gamedata\\\n$Game_Data$ = true | true | $fs_root$ | other\\\n"
+    )
+    .is_err()
+  );
+}
+
+#[test]
 fn rejects_contents_declaring_nothing() {
   assert!(
     FsgameFile::parse(

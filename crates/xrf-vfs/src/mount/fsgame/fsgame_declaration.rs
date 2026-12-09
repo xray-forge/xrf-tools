@@ -56,11 +56,12 @@ impl FsgameDeclaration {
     })
   }
 
-  /// Checks whether a line is a non-comment declaration candidate.
+  /// Whether a line is meant as a declaration: anything but a blank line or a `;` comment, which [`Self::parse`] then
+  /// reads or refuses.
   pub fn is_declaration(line: &str) -> bool {
     let line: &str = line.trim();
 
-    !line.is_empty() && !line.starts_with(';') && line.contains('=')
+    !line.is_empty() && !line.starts_with(';')
   }
 
   /// Returns the addition without trailing separators, or `None` when it is empty.

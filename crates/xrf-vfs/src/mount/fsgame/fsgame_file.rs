@@ -78,17 +78,26 @@ impl FsgameFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when no valid declarations remain.
+  /// Returns an error when a line that is not a comment is no declaration, when one alias is declared twice (compared
+  /// with ASCII letters folded), or when nothing is declared: the engine refuses each of these.
   pub fn parse(root: impl AsRef<Path>, contents: &str) -> XrfResult<Self> {
     let declarations: Vec<FsgameDeclaration> = contents
       .lines()
       .filter(|line| FsgameDeclaration::is_declaration(line))
-      .filter_map(|line| {
-        FsgameDeclaration::parse(line)
-          .inspect_err(|error| log::warn!("Skipping fsgame line: {error}"))
-          .ok()
-      })
-      .collect();
+      .map(FsgameDeclaration::parse)
+      .collect::<XrfResult<_>>()?;
+
+    for (index, declaration) in declarations.iter().enumerate() {
+      if declarations[..index]
+        .iter()
+        .any(|earlier| earlier.alias.eq_ignore_ascii_case(&declaration.alias))
+      {
+        return Err(XrfError::invalid(format!(
+          "fsgame declares '{}' twice, and the engine exits on a repeated alias",
+          declaration.alias
+        )));
+      }
+    }
 
     if declarations.is_empty() {
       return Err(XrfError::invalid("fsgame declares no aliases"));
