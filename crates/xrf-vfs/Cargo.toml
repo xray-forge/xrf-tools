@@ -27,6 +27,11 @@ typescript-bindings = ["specta", "xrf-collections/typescript-bindings", "xrf-ext
 name = "path_normalization"
 harness = false
 
+# Mounting, finding, reading and listing through a search over an archive set and a loose tree written by the bench.
+[[bench]]
+name = "search"
+harness = false
+
 [lints]
 workspace = true
 
