@@ -1,6 +1,6 @@
 use xrf_error::XrfError;
 
-use crate::capture::sequence::sequence_gbuffer_flags::SequenceGbufferFlags;
+use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
 use crate::contract::capture::render_capture::RenderCapture;
 
 /// What a sequence tells its caller as it goes.
@@ -13,7 +13,7 @@ pub enum SequenceEvent {
     sample: Option<u32>,
     time: f64,
     picture: RenderCapture,
-    flags: SequenceGbufferFlags,
+    flags: SequenceGBufferFlags,
   },
   /// Every frame was read back.
   Finished,

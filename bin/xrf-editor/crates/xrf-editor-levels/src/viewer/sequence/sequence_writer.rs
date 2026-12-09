@@ -6,7 +6,7 @@ use std::time::Duration;
 use image::RgbaImage;
 use xrf_editor_core::TauriResult;
 use xrf_job::parallel::prelude::*;
-use xrf_renderer::{RenderCapture, RenderSequenceCapture, SequenceEvent, SequenceGbufferFlags, SequenceJob};
+use xrf_renderer::{RenderCapture, RenderSequenceCapture, SequenceEvent, SequenceGBufferFlags, SequenceJob};
 
 use crate::viewer::sequence::{SequenceFiles, SequenceOutcome, SequenceSound, SequenceVideo};
 
@@ -61,9 +61,9 @@ pub(crate) struct SequenceWriter {
 impl SequenceWriter {
   /// The flags written, each to its channel of the flags' image.
   const FLAGS: [u8; 3] = [
-    SequenceGbufferFlags::PLANT,
-    SequenceGbufferFlags::GRASS,
-    SequenceGbufferFlags::MOVED,
+    SequenceGBufferFlags::PLANT,
+    SequenceGBufferFlags::GRASS,
+    SequenceGBufferFlags::MOVED,
   ];
 
   /// How long the renderer may tell nothing of a sequence before it counts as gone: a frame of the slowest view, read
@@ -181,7 +181,7 @@ impl SequenceWriter {
     sample: u32,
     time: f64,
     picture: RenderCapture,
-    flags: &SequenceGbufferFlags,
+    flags: &SequenceGBufferFlags,
   ) -> TauriResult {
     let due: SequenceSample = self.sum.as_ref().map_or_else(
       || SequenceSample {

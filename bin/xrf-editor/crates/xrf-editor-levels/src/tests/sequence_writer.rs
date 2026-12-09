@@ -4,7 +4,7 @@ use std::sync::mpsc::{Sender, channel};
 
 use image::RgbaImage;
 use xrf_error::XrfError;
-use xrf_renderer::{RenderCapture, RenderSequenceCapture, SequenceEvent, SequenceGbufferFlags};
+use xrf_renderer::{RenderCapture, RenderSequenceCapture, SequenceEvent, SequenceGBufferFlags};
 use xrf_testing::GeneratedResources;
 
 use crate::viewer::LevelViewerFolder;
@@ -45,7 +45,7 @@ fn send_sample(events: &Sender<SequenceEvent>, sample: Option<u32>, shade: u8, f
         pixels: [shade, shade, shade, 255].repeat(2),
         frame: 0,
       },
-      flags: SequenceGbufferFlags {
+      flags: SequenceGBufferFlags {
         width: 2,
         height: 1,
         flags: vec![flags; 2],
@@ -64,9 +64,9 @@ fn writes_a_references_frame_as_its_samples_mean_and_its_flags_shares() {
     &events,
     Some(0),
     100,
-    SequenceGbufferFlags::PLANT | SequenceGbufferFlags::GRASS,
+    SequenceGBufferFlags::PLANT | SequenceGBufferFlags::GRASS,
   );
-  send_sample(&events, Some(1), 201, SequenceGbufferFlags::PLANT);
+  send_sample(&events, Some(1), 201, SequenceGBufferFlags::PLANT);
   events.send(SequenceEvent::Finished).expect("the writer to listen");
 
   let outcome: SequenceOutcome = SequenceWriter::new(folder.clone(), &REFERENCE)
@@ -91,7 +91,7 @@ fn writes_a_sequences_frame_as_it_comes() {
   let folder: PathBuf = folder("frames");
   let (events, receiver) = channel();
 
-  send_sample(&events, None, 40, SequenceGbufferFlags::MOVED);
+  send_sample(&events, None, 40, SequenceGBufferFlags::MOVED);
   events.send(SequenceEvent::Finished).expect("the writer to listen");
 
   SequenceWriter::new(
@@ -148,7 +148,7 @@ fn removes_the_folder_of_a_sequence_that_fails_after_writing_frames() {
   let folder: PathBuf = folder("failed");
   let (events, receiver) = channel();
 
-  send_sample(&events, None, 40, SequenceGbufferFlags::MOVED);
+  send_sample(&events, None, 40, SequenceGBufferFlags::MOVED);
   events
     .send(SequenceEvent::Stopped {
       error: XrfError::invalid("gone"),
@@ -195,7 +195,7 @@ fn removes_the_folder_of_a_sequence_that_fails_while_writing_its_video() {
         pixels: vec![96; 128 * 72 * 4],
         frame: 0,
       },
-      flags: SequenceGbufferFlags {
+      flags: SequenceGBufferFlags {
         width: 2,
         height: 1,
         flags: vec![0; 2],

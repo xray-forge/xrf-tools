@@ -34,7 +34,7 @@ pub use crate::capture::map::map_tile::MapTile;
 pub use crate::capture::record::record_event::RecordEvent;
 pub use crate::capture::record::record_frame::RecordFrame;
 pub use crate::capture::sequence::sequence_event::SequenceEvent;
-pub use crate::capture::sequence::sequence_gbuffer_flags::SequenceGbufferFlags;
+pub use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
 pub use crate::capture::sequence::sequence_job::SequenceJob;
 pub use crate::context::backend_probe::probe_render_backends;
 pub use crate::contract::capture::render_capture::RenderCapture;

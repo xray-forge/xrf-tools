@@ -17,7 +17,7 @@ use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindin
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
-use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGbufferDraw, StaticGbufferPart};
+use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::readback::stats_readback::StatsReadback;
@@ -33,7 +33,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 /// What the camera's lens is scaled by for the frustum a sun cascade's trees are kept for: a third or so wider each way
 /// at the usual lenses, so a camera turning between the trees' redraws still finds their shadows drawn.
 const RECEIVER_WIDEN: f32 = 0.6;
-/// The first G-buffer draw's passes, a `StaticGbufferPart` each, the depth clearing the G-buffer; then the late
+/// The first G-buffer draw's passes, a `StaticGBufferPart` each, the depth clearing the G-buffer; then the late
 /// draw's, which has no impostors.
 const GBUFFER_PASSES: [&str; 3] = ["g-buffer depth", "g-buffer", "impostors"];
 const LATE_GBUFFER_PASSES: [&str; 2] = ["late g-buffer depth", "late g-buffer"];
@@ -302,7 +302,7 @@ impl StaticsFeature {
     let add_part = |graph: &mut FrameGraph<'a>,
                     name: &'static str,
                     draw_args: GraphBuffer,
-                    (part, is_clearing): (StaticGbufferPart, bool)| {
+                    (part, is_clearing): (StaticGBufferPart, bool)| {
       let color_load: wgpu::LoadOp<wgpu::Color> = if is_clearing {
         wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT)
       } else {
@@ -320,7 +320,7 @@ impl StaticsFeature {
         })
         .depth(GraphDepthAttachment::new(depth, depth_load))
         .buffer(draw_args, GraphBufferAccess::Indirect);
-      let builder = if part == StaticGbufferPart::Impostors {
+      let builder = if part == StaticGBufferPart::Impostors {
         draws.declare_impostored(builder)
       } else {
         draws.declare(builder)
@@ -333,7 +333,7 @@ impl StaticsFeature {
           context,
           StaticDrawBindings::new(view, &draws, textures),
           IndirectArgs::of(draw_args),
-          StaticGbufferDraw {
+          StaticGBufferDraw {
             is_inspected,
             is_prepassed,
             part,
@@ -344,9 +344,9 @@ impl StaticsFeature {
     // The first draw also draws the impostors, which no occlusion sets aside, and its depth clears the G-buffer.
     let add_draw = |graph: &mut FrameGraph<'a>, names: &[&'static str], draw_args: GraphBuffer, is_first: bool| {
       let parts = [
-        StaticGbufferPart::Depth,
-        StaticGbufferPart::Shading,
-        StaticGbufferPart::Impostors,
+        StaticGBufferPart::Depth,
+        StaticGBufferPart::Shading,
+        StaticGBufferPart::Impostors,
       ];
 
       for (index, (name, part)) in names.iter().zip(parts).enumerate() {

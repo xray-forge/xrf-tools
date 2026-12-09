@@ -8,7 +8,7 @@ use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawPara
 use crate::feature::scene::statics::draw::static_draw_permutation::StaticDrawPermutation;
 use crate::feature::scene::statics::draw::static_impostor_parameters::StaticImpostorParameters;
 use crate::feature::scene::statics::draw::static_mark_draw::StaticMarkDraw;
-use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGbufferDraw, StaticGbufferPart};
+use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
 use crate::frame::readback::pick_target::PickTarget;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::indirect_args::IndirectArgs;
@@ -136,15 +136,15 @@ impl StaticGBufferPass {
   }
 
   /// Draws the visible clusters an argument buffer lists into the pass's G-buffer, for the part `draw` names
-  /// (`StaticGbufferPart`).
+  /// (`StaticGBufferPart`).
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
     StaticDrawBindings { view, draws, textures }: StaticDrawBindings<'_>,
     IndirectArgs { buffer: args, offset }: IndirectArgs<'_>,
-    draw: StaticGbufferDraw,
+    draw: StaticGBufferDraw,
   ) {
-    let StaticGbufferDraw {
+    let StaticGBufferDraw {
       is_inspected,
       is_prepassed,
       part,
@@ -159,7 +159,7 @@ impl StaticGBufferPass {
     context.get_pass().set_bind_group(1, textures, &[]);
 
     match part {
-      StaticGbufferPart::Depth => {
+      StaticGBufferPart::Depth => {
         for (batch, prepass) in StaticBatch::list_deferred().zip(&drawing.prepasses) {
           if batch.class == StaticClass::CutOut || is_prepassed {
             context.bind(&draws.layouts[batch.layout.get_index()]);
@@ -168,7 +168,7 @@ impl StaticGBufferPass {
           }
         }
       }
-      StaticGbufferPart::Shading => {
+      StaticGBufferPart::Shading => {
         let shading: &[wgpu::RenderPipeline] = if is_prepassed {
           &drawing.prepassed_draws
         } else {
@@ -181,7 +181,7 @@ impl StaticGBufferPass {
           context.get_pass().draw_indirect(args, offset + batch.get_args_offset());
         }
       }
-      StaticGbufferPart::Impostors => {
+      StaticGBufferPart::Impostors => {
         context.bind(&draws.impostors);
         context.get_pass().set_pipeline(&self.impostor_pipelines.draw);
         context

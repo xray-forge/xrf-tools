@@ -15,7 +15,7 @@ use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindings;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
-use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGbufferDraw, StaticGbufferPart};
+use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
 use crate::feature::tracing::reflection_probe::reflection_probe_faces::ReflectionProbeFaces;
 use crate::feature::tracing::reflection_probe::reflection_probe_parameters::ReflectionProbeParameters;
 use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;
@@ -635,14 +635,14 @@ impl ReflectionProbeCube {
       StaticShadowPass::set_region(context, region);
 
       // The cut-outs' depth, then every surface's shading, in the one pass.
-      for part in [StaticGbufferPart::Depth, StaticGbufferPart::Shading] {
+      for part in [StaticGBufferPart::Depth, StaticGBufferPart::Shading] {
         passes.scene.gbuffer.record(
           context,
           StaticDrawBindings::new(view, &draws, textures),
           args,
-          StaticGbufferDraw {
+          StaticGBufferDraw {
             part,
-            ..StaticGbufferDraw::default()
+            ..StaticGBufferDraw::default()
           },
         );
       }

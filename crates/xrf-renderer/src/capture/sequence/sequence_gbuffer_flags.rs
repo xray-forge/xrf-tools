@@ -2,13 +2,13 @@
 /// (`shaders/common/gbuffer_flags.wgsl`), rows top to bottom at the size the scene was drawn at, which a temporal
 /// upscale draws smaller than the frame.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SequenceGbufferFlags {
+pub struct SequenceGBufferFlags {
   pub width: u32,
   pub height: u32,
   pub flags: Vec<u8>,
 }
 
-impl SequenceGbufferFlags {
+impl SequenceGBufferFlags {
   /// What is a plant: grass, a swaying tree's leaves however lit and moved, and the impostors standing for trees.
   pub const PLANT: u8 = 8;
   /// What moved by itself since the last frame, swayed by the wind.

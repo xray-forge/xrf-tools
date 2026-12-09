@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 
 use crate::capture::sequence::sequence_event::SequenceEvent;
-use crate::capture::sequence::sequence_gbuffer_flags::SequenceGbufferFlags;
+use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
 use crate::contract::capture::render_capture::RenderCapture;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::readback::gpu_readback::GpuReadback;
@@ -101,7 +101,7 @@ impl SequenceShot {
     }
 
     let picture: XrfResult<RenderCapture> = self.picture.take()?;
-    let flags: XrfResult<SequenceGbufferFlags> = self.material.take(|bytes| self.read_flags(bytes))?;
+    let flags: XrfResult<SequenceGBufferFlags> = self.material.take(|bytes| self.read_flags(bytes))?;
     let (index, sample, time) = self.frame;
 
     Some(picture.and_then(|picture| {
@@ -116,10 +116,10 @@ impl SequenceShot {
   }
 
   /// Each texel's alpha of the material target's copy, its rows `material_row` bytes apart.
-  fn read_flags(&self, bytes: &[u8]) -> SequenceGbufferFlags {
+  fn read_flags(&self, bytes: &[u8]) -> SequenceGBufferFlags {
     let (width, height): (u32, u32) = self.material_size;
 
-    SequenceGbufferFlags {
+    SequenceGBufferFlags {
       width,
       height,
       flags: bytes
