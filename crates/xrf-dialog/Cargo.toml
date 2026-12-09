@@ -24,8 +24,14 @@ xrf-xml = { workspace = true }
 typescript-bindings = ["specta", "xrf-translation/typescript-bindings", "xrf-vfs/typescript-bindings"]
 
 [dev-dependencies]
+criterion = { workspace = true }
 serde_json = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Reading a 400-dialog file, opening a 10-file project with its lines, and describing dialogs.
+[[bench]]
+name = "dialog"
+harness = false
 
 [lints]
 workspace = true

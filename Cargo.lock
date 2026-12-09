@@ -8100,6 +8100,7 @@ dependencies = [
 name = "xrf-character"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "xrf-collections",
  "xrf-error",
  "xrf-extension",
@@ -8529,6 +8530,7 @@ dependencies = [
 name = "xrf-dialog"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "serde_json",
  "specta",
@@ -10441,6 +10443,7 @@ dependencies = [
 name = "xrf-translation"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "log",
  "serde",
  "serde_json",

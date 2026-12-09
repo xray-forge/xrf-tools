@@ -34,7 +34,13 @@ typescript-bindings = [
 ]
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Verifying and describing a 60-file, eight-language translation project and its English tables.
+[[bench]]
+name = "project"
+harness = false
 
 [lints]
 workspace = true
