@@ -37,8 +37,8 @@ impl DecodedCursor {
     self.position as u64
   }
 
-  /// Writes the next frames, `step` source frames apart, into `out` in the sound's own channels, leaving frames past a
-  /// sound played once as they were. Answers `false` once the sound has played to its end without looping.
+  /// Writes the next frames, `step` source frames apart, into every frame of `out` in the sound's own channels, silence
+  /// past a sound played once. Answers `false` once the sound has played to its end without looping.
   pub(crate) fn render(&mut self, out: &mut [f32], step: f64) -> bool {
     let channels: usize = self.sound.get_channels().get_count();
     let frames: usize = self.sound.get_frames_count();
@@ -46,6 +46,8 @@ impl DecodedCursor {
     let mut at: usize = 0;
 
     if frames == 0 || self.position >= frames as f64 {
+      out.fill(0.0);
+
       return false;
     }
 
@@ -57,6 +59,8 @@ impl DecodedCursor {
       };
 
       if !self.wrap() {
+        out[at * channels..].fill(0.0);
+
         return false;
       }
     }

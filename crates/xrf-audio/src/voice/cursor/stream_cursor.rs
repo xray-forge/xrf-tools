@@ -49,13 +49,15 @@ impl StreamCursor {
     (self.reader.get_start_frame() + played) % frames_count
   }
 
-  /// Writes the next frames, `step` source frames apart, into `out` in the stream's own channels. Frames the decoder
-  /// thread has not produced yet are left as they were and the voice waits on them. Answers `false` once the stream
+  /// Writes the next frames, `step` source frames apart, into every frame of `out` in the stream's own channels. Frames
+  /// the decoder thread has not produced yet are silence and the voice waits on them. Answers `false` once the stream
   /// has drained and played out.
   pub(crate) fn render(&mut self, out: &mut [f32], step: f64) -> bool {
     let channels: usize = self.get_channels().get_count();
 
     if !self.fill() || !self.catch_up() {
+      out.fill(0.0);
+
       return !self.is_played_out();
     }
 
@@ -71,6 +73,8 @@ impl StreamCursor {
       }
 
       if !self.step(step) {
+        out[(at + 1) * channels..].fill(0.0);
+
         return !self.is_played_out();
       }
     }

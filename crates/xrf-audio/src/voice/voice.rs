@@ -191,7 +191,8 @@ impl Voice {
       let channels: usize = self.cursor.get_channels().get_count();
       let block: &mut [f32] = &mut block[..frames * channels];
 
-      block.fill(0.0);
+      // The source writes every frame from its start on; only those it waits through are silence here.
+      block[..waited * channels].fill(0.0);
 
       let is_playing: bool = self.cursor.render(&mut block[waited * channels..], step);
 

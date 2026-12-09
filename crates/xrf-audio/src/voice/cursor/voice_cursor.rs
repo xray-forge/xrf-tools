@@ -33,8 +33,8 @@ impl VoiceCursor {
     }
   }
 
-  /// Writes the next frames, resampled by `step`, into `out` in the source's channels; `false` once it has played
-  /// out.
+  /// Writes the next frames, resampled by `step`, into every frame of `out` in the source's channels, silence where
+  /// it has none; `false` once it has played out.
   #[inline]
   pub(crate) fn render(&mut self, out: &mut [f32], step: f64) -> bool {
     match self {
