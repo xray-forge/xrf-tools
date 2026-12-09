@@ -28,9 +28,17 @@ xrf-units = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-material = { workspace = true }
+xrf-ogf = { workspace = true }
+xrf-skeleton = { workspace = true }
+
+# One frame of a level's world: creatures posed, objects standing and merged, sounds played.
+[[bench]]
+name = "frame"
+harness = false
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
