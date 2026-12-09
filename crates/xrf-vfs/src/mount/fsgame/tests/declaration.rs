@@ -58,3 +58,23 @@ fn skips_comments_and_blank_lines() {
     "$arch_dir$ = false | false | $fs_root$ | db\\"
   ));
 }
+
+#[test]
+fn reads_a_flag_as_the_engine_reads_a_boolean() {
+  // `CInifile::isBool`: exactly `on`, `yes`, `true` or `1`, case and all.
+  for enabled in ["on", "yes", "true", "1"] {
+    let declaration: FsgameDeclaration =
+      FsgameDeclaration::parse(&format!("$x$ = {enabled} | {enabled} | $fs_root$")).expect("line parses");
+
+    assert!(declaration.is_recursive, "'{enabled}'");
+    assert!(declaration.is_notified, "'{enabled}'");
+  }
+
+  for disabled in ["TRUE", "True", "Yes", "false", "0", "off", ""] {
+    let declaration: FsgameDeclaration =
+      FsgameDeclaration::parse(&format!("$x$ = {disabled} | {disabled} | $fs_root$")).expect("line parses");
+
+    assert!(!declaration.is_recursive, "'{disabled}'");
+    assert!(!declaration.is_notified, "'{disabled}'");
+  }
+}

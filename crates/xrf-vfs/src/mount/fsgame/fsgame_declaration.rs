@@ -72,9 +72,9 @@ impl FsgameDeclaration {
       .filter(|addition| !addition.is_empty())
   }
 
-  /// Treats only `true`, case-insensitively, as an enabled flag.
+  /// Whether a flag is set, as `CInifile::isBool` reads it: exactly `on`, `yes`, `true` or `1`, case-sensitively.
   fn flag(field: &str) -> bool {
-    field.eq_ignore_ascii_case("true")
+    matches!(field, "on" | "yes" | "true" | "1")
   }
 
   fn optional(field: Option<&&str>) -> Option<String> {
