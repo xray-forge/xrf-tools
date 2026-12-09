@@ -9,6 +9,7 @@ use xrf_ltx_project::LtxProject;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::catalog::environment_catalog::EnvironmentCatalog;
+use crate::catalog::environment_cycle_read::EnvironmentCycleRead;
 use crate::catalog::environment_read_options::EnvironmentReadOptions;
 use crate::catalog::read::environment_config::EnvironmentConfig;
 use crate::catalog::read::environment_definitions::EnvironmentDefinitions;
@@ -140,7 +141,7 @@ impl<'a> EnvironmentReadPass<'a> {
   }
 
   /// One cycle or effect by name, and what its own config says about it; none where there is no such config.
-  pub(crate) fn run_cycle(mut self, id: &WeatherCycleId) -> XrfResult<Option<(WeatherCycle, Vec<EnvironmentFinding>)>> {
+  pub(crate) fn run_cycle(mut self, id: &WeatherCycleId) -> XrfResult<Option<EnvironmentCycleRead>> {
     let path: XrayLogicalPath = self
       .project
       .config_path(Self::directory_of(id.kind))?
@@ -153,7 +154,10 @@ impl<'a> EnvironmentReadPass<'a> {
 
     self.findings.sort();
 
-    Ok(Some((cycle, self.findings)))
+    Ok(Some(EnvironmentCycleRead {
+      cycle,
+      findings: self.findings,
+    }))
   }
 
   /// Where a kind of cycle is kept.

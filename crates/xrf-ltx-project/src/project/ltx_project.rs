@@ -101,7 +101,7 @@ impl LtxProject {
     prefix: Option<&str>,
     options: LtxProjectOptions,
   ) -> XrfResult<Self> {
-    let (search, prefix) = Self::narrow_search(search, prefix)?;
+    let NarrowedSearch { search, prefix } = Self::narrow_search(search, prefix)?;
 
     Self::assemble(root.as_ref().to_path_buf(), search, prefix, options)
   }
@@ -119,7 +119,7 @@ impl LtxProject {
     prefix: Option<&str>,
     options: LtxProjectOptions,
   ) -> XrfResult<Self> {
-    let (search, prefix) = Self::narrow_search(search, prefix)?;
+    let NarrowedSearch { search, prefix } = Self::narrow_search(search, prefix)?;
 
     Ok(Self {
       dialect: options.dialect,
@@ -132,13 +132,13 @@ impl LtxProject {
 
   /// A search narrowed to `prefix`, reading through the snapshot's own cache: what a project retains is what the
   /// snapshot's policy retains, shared with every other reader of its lineage.
-  fn narrow_search(search: &XraySearch, prefix: Option<&str>) -> XrfResult<(XraySearch, Option<XrayLogicalPath>)> {
+  fn narrow_search(search: &XraySearch, prefix: Option<&str>) -> XrfResult<NarrowedSearch> {
     let prefix: Option<&str> = prefix.filter(|prefix| !prefix.is_empty());
 
-    Ok((
-      search.clone().with_optional_prefix(prefix)?,
-      prefix.map(XrayLogicalPath::new).transpose()?,
-    ))
+    Ok(NarrowedSearch {
+      search: search.clone().with_optional_prefix(prefix)?,
+      prefix: prefix.map(XrayLogicalPath::new).transpose()?,
+    })
   }
 
   /// Creates an empty project for callers that need the project shape without mounted files.
@@ -541,4 +541,10 @@ impl LtxProject {
   pub fn system_ltx(&self) -> XrfResult<Arc<LtxResolution>> {
     self.read_resolution(&self.system_ltx_path()?)
   }
+}
+
+/// A search narrowed to a project's prefix, and the prefix as a logical path; none for the whole search.
+struct NarrowedSearch {
+  search: XraySearch,
+  prefix: Option<XrayLogicalPath>,
 }

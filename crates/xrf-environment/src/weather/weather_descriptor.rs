@@ -103,7 +103,11 @@ impl WeatherDescriptor {
         0.0
       }
     };
-    let (tree_speed, tree_rotation, tree_wave) = Self::read_tree_sway(section, engine);
+    let TreeSway {
+      speed: tree_speed,
+      rotation: tree_rotation,
+      wave: tree_wave,
+    } = Self::read_tree_sway(section, engine);
 
     Self {
       ambient: named(WeatherKey::Ambient),
@@ -229,18 +233,18 @@ impl WeatherDescriptor {
 
   /// The trees' sway speed, rotation and wave. Monolith reads none of them and sways by OpenXRay's defaults, which an
   /// empty section answers.
-  fn read_tree_sway(section: &EnvironmentSection<WeatherKey>, engine: XrayEngine) -> (f32, f32, [f32; 3]) {
+  fn read_tree_sway(section: &EnvironmentSection<WeatherKey>, engine: XrayEngine) -> TreeSway {
     let defaults: EnvironmentSection<WeatherKey> = EnvironmentSection::new("", "");
     let (section, engine) = match engine {
       XrayEngine::Vanilla => (section, engine),
       XrayEngine::Extended => (&defaults, XrayEngine::Vanilla),
     };
 
-    (
-      section.get_number(WeatherKey::TreesSpeed, engine),
-      section.get_number(WeatherKey::TreesRotation, engine),
-      section.get_vector(WeatherKey::TreesWave, engine),
-    )
+    TreeSway {
+      speed: section.get_number(WeatherKey::TreesSpeed, engine),
+      rotation: section.get_number(WeatherKey::TreesRotation, engine),
+      wave: section.get_vector(WeatherKey::TreesWave, engine),
+    }
   }
 
   /// OpenXRay reads Lost Alpha's `trees_amplitude` before Call of Chernobyl's `tree_amplitude_intensity`.
@@ -251,4 +255,11 @@ impl WeatherDescriptor {
       section.get_number(WeatherKey::TreeAmplitudeIntensity, engine)
     }
   }
+}
+
+/// How a keyframe sways the trees: their speed, rotation and wave.
+struct TreeSway {
+  speed: f32,
+  rotation: f32,
+  wave: [f32; 3],
 }

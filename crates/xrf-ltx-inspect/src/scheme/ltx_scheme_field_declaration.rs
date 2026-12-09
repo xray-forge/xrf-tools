@@ -15,8 +15,17 @@ pub struct LtxSchemeFieldDeclaration {
 }
 
 impl LtxSchemeFieldDeclaration {
-  /// One declared field, as a record something outside Rust can render; `is_any` for the scheme's catch-all.
-  pub(crate) fn of(declared: &LtxFieldScheme, is_any: bool) -> Self {
+  /// One field the scheme declares by name, as a record something outside Rust can render.
+  pub(crate) fn of_named(declared: &LtxFieldScheme) -> Self {
+    Self::of(declared, false)
+  }
+
+  /// The scheme's catch-all declaration, as a record something outside Rust can render.
+  pub(crate) fn of_any(declared: &LtxFieldScheme) -> Self {
+    Self::of(declared, true)
+  }
+
+  fn of(declared: &LtxFieldScheme, is_any: bool) -> Self {
     Self {
       data_type: declared.data_type.to_string(),
       is_any,

@@ -1,5 +1,5 @@
 use xrf_collections::HashMap;
-use xrf_ltx::{LtxDocument, LtxItem, LtxItemKind};
+use xrf_ltx::{LtxDocument, LtxItemKind};
 
 /// Where a statement sits inside one document.
 ///
@@ -13,7 +13,7 @@ impl LtxDocumentScan {
   /// A patch dialect lets several files carry the same header, so this answers about the document it was handed and the
   /// caller decides which document that is.
   pub(crate) fn find_section_header_line(document: &LtxDocument, section: &str) -> Option<u32> {
-    Self::find_section_header(document, section).map(|(_, item)| item.span.line)
+    Self::find_section_header(document, section).map(|index| document.get_items()[index].span.line)
   }
 
   /// The line one field was written on, inside the body of one section.
@@ -22,7 +22,7 @@ impl LtxDocumentScan {
   /// carry no section of their own. A field this section inherits rather than writes is not in that range, and answering
   /// `None` for it is the point - a caller anchors that to the header instead.
   pub(crate) fn find_section_key_line(document: &LtxDocument, section: &str, field: &str) -> Option<u32> {
-    let (start, _) = Self::find_section_header(document, section)?;
+    let start: usize = Self::find_section_header(document, section)?;
 
     for item in &document.get_items()[start + 1..] {
       match &item.kind {
@@ -59,15 +59,11 @@ impl LtxDocumentScan {
     parents
   }
 
-  /// The first header naming `section`, with its index among the document's statements.
-  fn find_section_header<'a>(document: &'a LtxDocument, section: &str) -> Option<(usize, &'a LtxItem)> {
-    document
-      .get_items()
-      .iter()
-      .enumerate()
-      .find(|(_, item)| match &item.kind {
-        LtxItemKind::Section { name, .. } => &**name == section,
-        _ => false,
-      })
+  /// The index among the document's statements of the first header naming `section`.
+  fn find_section_header(document: &LtxDocument, section: &str) -> Option<usize> {
+    document.get_items().iter().position(|item| match &item.kind {
+      LtxItemKind::Section { name, .. } => &**name == section,
+      _ => false,
+    })
   }
 }

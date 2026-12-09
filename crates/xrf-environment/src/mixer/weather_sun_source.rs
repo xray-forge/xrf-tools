@@ -3,6 +3,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use xrf_math::EPS_S;
 
 use crate::definition::sun::SunPosition;
+use crate::mixer::weather_dynamic_sun::WeatherDynamicSun;
 use crate::weather::{WeatherDescriptor, WeatherTime};
 
 /// Where a mix stands the sun.
@@ -19,7 +20,7 @@ pub enum WeatherSunSource<'a> {
 impl WeatherSunSource<'_> {
   /// `calculate_dynamic_sun_dir`: the direction at a time of day turned by an azimuth in radians, and how much of the
   /// sun's colour is left as it sets.
-  pub fn dynamic(time: f32, azimuth: f32) -> ([f32; 3], f32) {
+  pub fn dynamic(time: f32, azimuth: f32) -> WeatherDynamicSun {
     let day: f32 = WeatherTime::DAY as f32;
     let g: f32 = ((360.0 / 365.25) * (180.0 + time / day)).to_radians();
     let declination: f32 = (0.396_372 - 22.913_27 * g.cos() + 4.025_43 * g.sin() - 0.387_205 * (2.0 * g).cos()
@@ -56,7 +57,10 @@ impl WeatherSunSource<'_> {
     let heading: f32 = azimuth_cos.acos() + azimuth;
     let heading: f32 = if hour_angle < 0.0 { 2.0 * PI - heading } else { heading };
 
-    (WeatherDescriptor::direction_of(heading, -elevation), blend)
+    WeatherDynamicSun {
+      direction: WeatherDescriptor::direction_of(heading, -elevation),
+      blend,
+    }
   }
 
   /// `calculate_config_sun_dir`: the table's two hours around a time of day, lerped by the minute.

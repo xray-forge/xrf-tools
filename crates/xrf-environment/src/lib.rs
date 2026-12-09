@@ -11,7 +11,7 @@ pub(crate) mod weather;
 #[cfg(test)]
 mod tests;
 
-pub use crate::catalog::{EnvironmentCatalog, EnvironmentReadOptions, EnvironmentReader};
+pub use crate::catalog::{EnvironmentCatalog, EnvironmentCycleRead, EnvironmentReadOptions, EnvironmentReader};
 pub use crate::definition::ambient::{
   Ambient, AmbientEffect, AmbientEffectKey, AmbientKey, LevelAmbients, SoundChannel, SoundChannelKey,
 };
@@ -23,7 +23,8 @@ pub use crate::level::{
   AtmosfearCycle, LevelWeather, LevelWeatherOption, WeatherGraph, WeatherGraphState, WeatherGraphs,
 };
 pub use crate::mixer::{
-  WeatherMix, WeatherMixKeyframe, WeatherMixPoint, WeatherMixer, WeatherModifier, WeatherModifiersSum, WeatherSunSource,
+  WeatherDynamicSun, WeatherMix, WeatherMixKeyframe, WeatherMixPoint, WeatherMixer, WeatherModifier,
+  WeatherModifiersSum, WeatherSunSource,
 };
 pub use crate::playback::{WeatherEffectStart, WeatherEffectTimeline, WeatherPair, WeatherPlayedKeyframe};
 pub use crate::section::finding::{EnvironmentFinding, EnvironmentRule};

@@ -2,7 +2,7 @@ use xrf_engine_target::XrayEngine;
 
 use super::fixtures::{EnvironmentFixture, extended_keyframe, sun_table, vanilla_keyframe};
 use crate::definition::sun::SunPosition;
-use crate::mixer::{WeatherMix, WeatherMixPoint, WeatherMixer, WeatherModifier, WeatherSunSource};
+use crate::mixer::{WeatherDynamicSun, WeatherMix, WeatherMixPoint, WeatherMixer, WeatherModifier, WeatherSunSource};
 use crate::weather::WeatherDescriptor;
 
 /// A keyframe with some of its keys written otherwise.
@@ -243,12 +243,12 @@ fn keeps_monolith_fog_inside_its_far_plane() {
 
 #[test]
 fn sets_the_dynamic_sun_below_the_horizon_at_night() {
-  let (noon, noon_blend) = WeatherSunSource::dynamic(43_200.0, 0.0);
-  let (_, midnight_blend) = WeatherSunSource::dynamic(0.0, 0.0);
+  let noon: WeatherDynamicSun = WeatherSunSource::dynamic(43_200.0, 0.0);
+  let midnight: WeatherDynamicSun = WeatherSunSource::dynamic(0.0, 0.0);
 
-  assert!(noon[1] < -0.5);
-  assert_eq!(noon_blend, 1.0);
-  assert_eq!(midnight_blend, 0.0);
+  assert!(noon.direction[1] < -0.5);
+  assert_eq!(noon.blend, 1.0);
+  assert_eq!(midnight.blend, 0.0);
 }
 
 #[test]

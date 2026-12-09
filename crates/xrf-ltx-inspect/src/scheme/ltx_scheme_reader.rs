@@ -53,7 +53,7 @@ impl LtxSchemeReader {
         }
 
         fields.push(LtxSchemeFieldReport {
-          declared: Some(LtxSchemeFieldDeclaration::of(declared, false)),
+          declared: Some(LtxSchemeFieldDeclaration::of_named(declared)),
           resolved: Self::find_resolved(resolution, name, section, field),
           name: String::from(field),
         });
@@ -68,7 +68,7 @@ impl LtxSchemeReader {
       }
 
       fields.push(LtxSchemeFieldReport {
-        declared: any.map(|declared| LtxSchemeFieldDeclaration::of(declared, true)),
+        declared: any.map(LtxSchemeFieldDeclaration::of_any),
         resolved: Self::find_resolved(resolution, name, section, field),
         name: String::from(field),
       });

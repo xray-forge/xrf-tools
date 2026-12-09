@@ -1,6 +1,7 @@
 use xrf_engine_target::XrayEngine;
 use xrf_math::{EPS, Vector3d};
 
+use crate::mixer::weather_dynamic_sun::WeatherDynamicSun;
 use crate::mixer::weather_mix::WeatherMix;
 use crate::mixer::weather_mix_keyframe::WeatherMixKeyframe;
 use crate::mixer::weather_mix_point::WeatherMixPoint;
@@ -85,7 +86,10 @@ impl WeatherMixer<'_> {
         }
       }
     };
-    let (sun_color, sun_direction) = self.mix_sun([a, b], time, f);
+    let MixedSun {
+      color: sun_color,
+      direction: sun_direction,
+    } = self.mix_sun([a, b], time, f);
 
     WeatherMix {
       ambient_color: modify_vector(
@@ -141,7 +145,7 @@ impl WeatherMixer<'_> {
 
   /// The sun a mix stands, its colour and the direction its light travels: the keyframes' own directions blended,
   /// the astronomical sun, or Monolith's sun table.
-  fn mix_sun(&self, [a, b]: [&WeatherDescriptor; 2], time: f32, f: f32) -> ([f32; 3], [f32; 3]) {
+  fn mix_sun(&self, [a, b]: [&WeatherDescriptor; 2], time: f32, f: f32) -> MixedSun {
     let scalar = |a: f32, b: f32| (1.0 - f) * a + f * b;
     let color: [f32; 3] = std::array::from_fn(|axis| scalar(a.sun_color[axis], b.sun_color[axis]));
 
@@ -150,19 +154,25 @@ impl WeatherMixer<'_> {
         let down: [f32; 3] = [0.0, -1.0, 0.0];
         let [from, to] = [a.sun_direction.unwrap_or(down), b.sun_direction.unwrap_or(down)];
 
-        (
+        MixedSun {
           color,
-          Self::normalise(std::array::from_fn(|axis| scalar(from[axis], to[axis]))),
-        )
+          direction: Self::normalise(std::array::from_fn(|axis| scalar(from[axis], to[axis]))),
+        }
       }
       // The engine passes the mixed `exec_time`, which runs backwards across midnight; the time of day it stands for
       // is the same everywhere else.
       WeatherSunSource::Dynamic => {
-        let (direction, blend) = WeatherSunSource::dynamic(time, scalar(a.sun_azimuth, b.sun_azimuth));
+        let sun: WeatherDynamicSun = WeatherSunSource::dynamic(time, scalar(a.sun_azimuth, b.sun_azimuth));
 
-        (color.map(|channel| channel * blend), direction)
+        MixedSun {
+          color: color.map(|channel| channel * sun.blend),
+          direction: sun.direction,
+        }
       }
-      WeatherSunSource::Table(positions) => (color, WeatherSunSource::table(positions, time)),
+      WeatherSunSource::Table(positions) => MixedSun {
+        color,
+        direction: WeatherSunSource::table(positions, time),
+      },
     }
   }
 
@@ -230,4 +240,10 @@ impl WeatherMixer<'_> {
       [0.0, -1.0, 0.0]
     }
   }
+}
+
+/// The sun a mix stands: its colour, and the direction its light travels.
+struct MixedSun {
+  color: [f32; 3],
+  direction: [f32; 3],
 }

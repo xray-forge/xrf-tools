@@ -7,11 +7,11 @@ use xrf_ltx_project::LtxProject;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::catalog::environment_catalog::EnvironmentCatalog;
+use crate::catalog::environment_cycle_read::EnvironmentCycleRead;
 use crate::catalog::environment_read_options::EnvironmentReadOptions;
 use crate::catalog::read::environment_read_pass::EnvironmentReadPass;
 use crate::level::LevelWeather;
-use crate::section::finding::EnvironmentFinding;
-use crate::weather::{WeatherCycle, WeatherCycleId};
+use crate::weather::WeatherCycleId;
 
 /// Reads a game's environment configs as one engine reads them.
 pub struct EnvironmentReader;
@@ -49,7 +49,7 @@ impl EnvironmentReader {
     project: &LtxProject,
     cycle: &WeatherCycleId,
     options: &EnvironmentReadOptions,
-  ) -> XrfResult<Option<(WeatherCycle, Vec<EnvironmentFinding>)>> {
+  ) -> XrfResult<Option<EnvironmentCycleRead>> {
     EnvironmentReadPass::new(project, options).run_cycle(cycle)
   }
 
