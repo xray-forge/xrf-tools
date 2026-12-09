@@ -8586,6 +8586,7 @@ dependencies = [
 name = "xrf-editable-level"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "xrf-chunk",
  "xrf-collections",
  "xrf-error",
@@ -8599,6 +8600,7 @@ dependencies = [
 name = "xrf-editable-object"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "xrf-animation-envelope",
  "xrf-chunk",
  "xrf-collections",
