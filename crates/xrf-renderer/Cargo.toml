@@ -43,6 +43,8 @@ windows = { workspace = true, features = [
   "Win32_Graphics_Dxgi",
   "Win32_Storage_FileSystem",
   "Win32_System_Performance",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
 ] }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]

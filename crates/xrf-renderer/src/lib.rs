@@ -152,6 +152,7 @@ pub use crate::contract::settings::render_frame_rate::RenderFrameRate;
 pub use crate::contract::settings::render_graph_settings::RenderGraphSettings;
 pub use crate::contract::settings::render_low_latency::RenderLowLatency;
 pub use crate::contract::settings::render_settings::RenderSettings;
+pub use crate::contract::settings::render_thread_affinity::RenderThreadAffinity;
 pub use crate::contract::settings::schema::render_setting_field::{RenderSettingField, RenderSettingNumber};
 pub use crate::contract::settings::schema::render_setting_node::RenderSettingNode;
 pub use crate::contract::settings::schema::render_setting_schema::RenderSettingSchema;

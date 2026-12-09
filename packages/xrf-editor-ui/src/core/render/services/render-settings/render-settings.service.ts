@@ -3,6 +3,7 @@ import { BoundAction, comparer, Computed, Observable, reaction, RefObservable, r
 import { renderCommands } from "@xrf/ipc/commands/render";
 import {
   ERenderLowLatency,
+  ERenderThreadAffinity,
   RENDER_DEFAULT_TIME_SLICE_BUDGET,
   RenderBackendAvailability,
   RenderGraphSettings,
@@ -191,6 +192,7 @@ export class RenderSettingsService {
       isGpuTimed: this.isGpuTimed || this.gpuTimingHolds > 0,
       // The editor's windows are not low latency, so the renderer paces their frames itself whatever this asks.
       lowLatency: ERenderLowLatency.OFF,
+      threadAffinity: ERenderThreadAffinity.AUTO,
       timeSliceBudget: this.timeSliceBudget,
       // The one texture cache every viewport samples is filtered and loaded alike for all of them.
       textureFiltering: this.rendererFeatures.textureFiltering,

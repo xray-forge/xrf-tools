@@ -1,0 +1,71 @@
+use crate::thread::affinity::cpu_topology::CpuTopology;
+use crate::thread::affinity::logical_processor::LogicalProcessor;
+
+const MIB: u64 = 1024 * 1024;
+
+/// `count` processors from `first_set` on, of one class under one cache.
+fn get_domain(first_set: u32, count: u32, efficiency_class: u8, cache: u32, size: u64) -> Vec<LogicalProcessor> {
+  (first_set..first_set + count)
+    .map(|cpu_set| LogicalProcessor {
+      cpu_set,
+      efficiency_class,
+      last_level_cache: cache,
+      last_level_cache_size: size,
+    })
+    .collect()
+}
+
+fn get_frame_cpu_sets(domains: Vec<Vec<LogicalProcessor>>) -> Option<Vec<u32>> {
+  CpuTopology::new(domains.into_iter().flatten().collect()).get_frame_cpu_sets()
+}
+
+#[test]
+fn keeps_two_alike_caches_apart_on_the_larger() {
+  assert_eq!(
+    get_frame_cpu_sets(vec![
+      get_domain(0, 16, 0, 0, 32 * MIB),
+      get_domain(16, 16, 0, 16, 96 * MIB)
+    ]),
+    Some((16..32).collect())
+  );
+  assert_eq!(
+    get_frame_cpu_sets(vec![
+      get_domain(0, 16, 0, 0, 96 * MIB),
+      get_domain(16, 16, 0, 16, 32 * MIB)
+    ]),
+    Some((0..16).collect())
+  );
+}
+
+#[test]
+fn takes_the_first_of_two_caches_alike_in_every_way() {
+  assert_eq!(
+    get_frame_cpu_sets(vec![get_domain(0, 8, 0, 0, 32 * MIB), get_domain(8, 8, 0, 8, 32 * MIB)]),
+    Some((0..8).collect())
+  );
+}
+
+#[test]
+fn keeps_a_hybrid_cpus_frame_threads_on_its_performance_cores() {
+  assert_eq!(
+    get_frame_cpu_sets(vec![
+      get_domain(0, 16, 1, 0, 36 * MIB),
+      get_domain(16, 16, 0, 0, 36 * MIB)
+    ]),
+    Some((0..16).collect())
+  );
+}
+
+#[test]
+fn places_nothing_where_every_processor_shares_one_cache_and_class() {
+  assert_eq!(get_frame_cpu_sets(vec![get_domain(0, 16, 0, 0, 32 * MIB)]), None);
+  assert_eq!(get_frame_cpu_sets(Vec::new()), None);
+}
+
+#[test]
+fn places_nothing_where_the_fastest_cores_are_fewer_than_half() {
+  assert_eq!(
+    get_frame_cpu_sets(vec![get_domain(0, 4, 1, 0, 12 * MIB), get_domain(4, 8, 0, 0, 12 * MIB)]),
+    None
+  );
+}

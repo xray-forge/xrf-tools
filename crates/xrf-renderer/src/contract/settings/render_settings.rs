@@ -6,6 +6,7 @@ use crate::contract::settings::gpu::render_backend::RenderBackend;
 use crate::contract::settings::render_frame_rate::RenderFrameRate;
 use crate::contract::settings::render_graph_settings::RenderGraphSettings;
 use crate::contract::settings::render_low_latency::RenderLowLatency;
+use crate::contract::settings::render_thread_affinity::RenderThreadAffinity;
 use crate::contract::settings::schema::render_setting_schema::RenderSettingSchema;
 use crate::contract::view::render_texture_filtering::RenderTextureFiltering;
 
@@ -28,6 +29,9 @@ pub struct RenderSettings {
   /// Whether each pass of a frame is timed on the GPU, where the device writes timestamps between passes.
   #[setting(skip)]
   pub is_gpu_timed: bool,
+  /// Where the render thread and the pool its encode groups record on may run.
+  #[setting(skip)]
+  pub thread_affinity: RenderThreadAffinity,
   /// Which of the frame graph's mechanisms the frames compile with.
   #[setting(skip)]
   pub graph: RenderGraphSettings,
@@ -58,6 +62,7 @@ impl Default for RenderSettings {
       frame_rate: RenderFrameRate::default(),
       low_latency: RenderLowLatency::default(),
       is_gpu_timed: false,
+      thread_affinity: RenderThreadAffinity::default(),
       graph: RenderGraphSettings::default(),
       backend: None,
       gpu: None,

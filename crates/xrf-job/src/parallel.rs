@@ -4,4 +4,4 @@
 //! binaries' pools and `xrf_job::testing` (feature `testing`) the tests'. Everything else fans out through these
 //! items, which run on the pool installed around the caller, and never builds a pool of its own.
 
-pub use rayon::{ThreadPool, current_num_threads, current_thread_index, join, prelude, spawn};
+pub use rayon::{ThreadPool, broadcast, current_num_threads, current_thread_index, join, prelude, spawn};

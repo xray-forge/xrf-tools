@@ -18,6 +18,7 @@ export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   lowLatency: "off",
   textureFiltering: "anisotropic8",
   textureLod: 0,
+  threadAffinity: "auto",
   timeSliceBudget: 0.5,
 };
 
@@ -2663,6 +2664,8 @@ export type RenderSettings = {
   lowLatency: RenderLowLatency;
   /** Whether each pass of a frame is timed on the GPU, where the device writes timestamps between passes. */
   isGpuTimed: boolean;
+  /** Where the render thread and the pool its encode groups record on may run. */
+  threadAffinity: RenderThreadAffinity;
   /** Which of the frame graph's mechanisms the frames compile with. */
   graph: RenderGraphSettings;
   /**
@@ -2918,6 +2921,23 @@ export type RenderTextureState =
   | { kind: "missing" }
   /** Its file could not be read or laid out, and why. */
   | { kind: "failed"; reason: string };
+
+/**
+ * Where the renderer's frame threads may run: the render thread and the pool its encode groups record on, which share
+ * a frame's trackers and reference counts and pay most for them where those cache lines move between caches.
+ */
+export enum ERenderThreadAffinity {
+  /**
+   * On the cores the machine's topology suits: its fastest class's cores under one last-level cache, as one CCD of a
+   * Ryzen with several or a hybrid Intel's performance cores; anywhere where every core shares one cache and class.
+   */
+  AUTO = "auto",
+  /** Anywhere the operating system schedules them. */
+  OFF = "off",
+}
+
+/** Every `ERenderThreadAffinity` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type RenderThreadAffinity = `${ERenderThreadAffinity}`;
 
 /** Where a view's frame is tonemapped. */
 export enum ERenderTonemapMode {
