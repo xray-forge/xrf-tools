@@ -3,6 +3,6 @@
 pub struct WorldHostClock {
   /// Game seconds since midnight.
   pub time: f32,
-  /// Game seconds per real second; paces weather effects such as lens flare fades.
+  /// Game seconds per real second, nought while the host holds its day; paces weather effects and lens flare fades.
   pub rate: f32,
 }

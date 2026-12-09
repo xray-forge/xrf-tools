@@ -13,6 +13,7 @@ use xrf_visual::{LightAnimatorDescription, LightAnimatorKey};
 
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
+use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::weather::fade::weather_fade::WeatherFade;
 use crate::weather::played_weather::PlayedWeather;
@@ -161,23 +162,25 @@ fn fades_into_another_weather_once_its_skies_are_up() {
   assert!((sun_of(&done) - 1.5).abs() < 1e-6);
 }
 
+/// A plain cycle on a level whose effect `fx` lasts a minute.
+fn with_effect() -> PlayedWeather {
+  let effect: Vec<WeatherDescriptor> = vec![keyframe(0, 2.0), keyframe(60, 2.0)];
+
+  PlayedWeather::cycle(
+    vec![keyframe(0, 0.5), keyframe(NOON, 0.5)],
+    Arc::new(WorldLevelWeather {
+      effects: HashMap::from([("fx".to_owned(), effect)]),
+      ..Default::default()
+    }),
+  )
+}
+
 #[test]
 fn lays_an_effect_over_the_cycle_and_gives_the_cycle_back() {
   let start: Instant = Instant::now();
-  let effect: Vec<WeatherDescriptor> = vec![keyframe(0, 2.0), keyframe(60, 2.0)];
-  let level: WorldLevelWeather = WorldLevelWeather {
-    effects: HashMap::from([("fx".to_owned(), effect)]),
-    ..Default::default()
-  };
   let mut player: WeatherPlayer = WeatherPlayer::default();
 
-  player.take(
-    Some(PlayedWeather::cycle(
-      vec![keyframe(0, 0.5), keyframe(NOON, 0.5)],
-      Arc::new(level),
-    )),
-    WorldWeatherTransition::Cut,
-  );
+  player.take(Some(with_effect()), WorldWeatherTransition::Cut);
   player.seek(1000.0);
   player.advance(start, [0.0; 3], ThunderPlay::Held, |_| true);
   player.play_effect(Some("fx"));
@@ -202,6 +205,30 @@ fn lays_an_effect_over_the_cycle_and_gives_the_cycle_back() {
   }
 
   assert_eq!(player.report().unwrap().effect, None);
+}
+
+// The lead-in takes five real seconds at the rate the host runs its day, which a pause of the host does not shorten.
+#[test]
+fn leads_an_effect_in_by_the_rate_the_host_runs_its_day() {
+  let start: Instant = Instant::now();
+  let mut player: WeatherPlayer = WeatherPlayer::default();
+  let clock = |rate: f32| Some(WorldHostClock { time: 1000.0, rate });
+  let play = |player: &mut WeatherPlayer| -> f32 {
+    player.advance(start, [0.0; 3], ThunderPlay::Held, |_| true);
+    player.play_effect(Some("fx"));
+    player.advance(start, [0.0; 3], ThunderPlay::Held, |_| true);
+
+    player.report().unwrap().effect.unwrap().remaining
+  };
+
+  player.take(Some(with_effect()), WorldWeatherTransition::Cut);
+  player.follow_clock(clock(40.0));
+
+  assert!((play(&mut player) - (60.0 + 2.0 * 5.0 * 40.0)).abs() < 1e-3);
+
+  player.follow_clock(clock(0.0));
+
+  assert!((play(&mut player) - (60.0 + 2.0 * 5.0 * 40.0)).abs() < 1e-3);
 }
 
 #[test]

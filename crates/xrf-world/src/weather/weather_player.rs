@@ -45,6 +45,8 @@ pub(crate) struct WeatherPlayer {
   control: WorldWeatherControl,
   /// Host clock followed this frame instead of its own.
   followed: Option<WorldHostClock>,
+  /// The rate the host last ran its day at, which holding the day keeps; none while it runs none.
+  followed_rate: Option<f32>,
   /// Seconds since midnight.
   time: f32,
   effect: Option<PlayingEffect>,
@@ -76,6 +78,7 @@ impl Default for WeatherPlayer {
       weather: None,
       control: WorldWeatherControl::default(),
       followed: None,
+      followed_rate: None,
       time: NOON,
       effect: None,
       view: [0.0; 3],
@@ -177,8 +180,15 @@ impl WeatherPlayer {
     self.followed = clock;
 
     let Some(clock) = clock else {
+      self.followed_rate = None;
+
       return;
     };
+
+    if clock.rate > 0.0 {
+      self.followed_rate = Some(clock.rate);
+    }
+
     let ahead: f32 = (clock.time - self.time).rem_euclid(DAY);
 
     if ahead == 0.0 {
@@ -225,7 +235,7 @@ impl WeatherPlayer {
       cycle: &weather.keyframes,
       current,
       time: self.time,
-      factor: self.control.factor,
+      factor: self.followed_rate.unwrap_or(self.control.factor),
     }) else {
       return;
     };
