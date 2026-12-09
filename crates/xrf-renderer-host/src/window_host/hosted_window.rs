@@ -80,8 +80,9 @@ impl<W: HasWindowHandle> Deref for HostedWindow<W> {
 
 impl<W: HasWindowHandle> Drop for HostedWindow<W> {
   fn drop(&mut self) {
-    // Only this value hands out hosts, so a count of one is final: no host can come back to present into the window.
-    if Arc::strong_count(&self.host) > 1 {
+    // Only this value hands out hosts, so being the last holder is final: no host can come back to present into the
+    // window. `get_mut` also sees what the render thread did before it let the last one go, which a count does not.
+    if Arc::get_mut(&mut self.host).is_none() {
       log::error!("A window was let go while the renderer may still draw into it, so it is kept open until exit");
 
       return;

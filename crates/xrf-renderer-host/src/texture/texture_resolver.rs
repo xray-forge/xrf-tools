@@ -1,28 +1,12 @@
 use std::fs;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XrayTextureScope;
-use xrf_renderer::get_texture_name;
 use xrf_vfs::{XrayAssetContainer, XrayAssetType, XrayFileStamp, XrayRoots, XraySearch, XrayVfsHost};
 
+use crate::texture::located_textures::LocatedTextures;
 use crate::texture::resolved_texture::ResolvedTexture;
-
-/// Resolved texture reference: the file name the renderer reloads it by and its logical path, if any.
-struct LocatedTexture {
-  name: String,
-  logical_path: Option<String>,
-}
-
-impl LocatedTexture {
-  fn new(reference: &str, logical_path: Option<String>) -> Self {
-    Self {
-      name: get_texture_name(reference),
-      logical_path,
-    }
-  }
-}
 
 /// Resolver of a render source's texture references over its roots and texture scope. Files are resolved up front or on
 /// first request.
@@ -31,17 +15,21 @@ pub struct TextureResolver {
   scope: XrayTextureScope,
   /// Key separating this source's textures from others in the renderer cache.
   scope_key: String,
-  located: RwLock<HashMap<String, LocatedTexture>>,
+  located: RwLock<LocatedTextures>,
 }
 
 impl TextureResolver {
   /// Creates a resolver over `roots` and `scope`, with `known` references already resolved.
   pub fn new(roots: XrayRoots, scope: XrayTextureScope, known: impl IntoIterator<Item = ResolvedTexture>) -> Self {
+    let mut located: LocatedTextures = LocatedTextures::default();
+
+    located.extend(known);
+
     Self {
       scope_key: Self::format_scope_key(&roots, &scope),
       roots,
       scope,
-      located: RwLock::new(Self::locate_known(known).collect()),
+      located: RwLock::new(located),
     }
   }
 
@@ -52,21 +40,18 @@ impl TextureResolver {
 
   /// Adds references resolved elsewhere, such as a level's lights, details, particles and spawned models.
   pub fn extend(&self, known: impl IntoIterator<Item = ResolvedTexture>) {
-    self.write_located().extend(Self::locate_known(known));
+    self.write_located().extend(known);
   }
 
   /// Forgets how these file names resolved, so the next read resolves them again.
   pub fn forget(&self, names: &[String]) {
-    self.write_located().retain(|_, located| !names.contains(&located.name));
+    self.write_located().forget(names);
   }
 
   /// Returns a stamp of the loose file a texture was read from, from its size and modification time; `None` when
   /// unread, archived or gone.
   pub fn get_stamp(&self, host: &XrayVfsHost, reference: &str) -> Option<u64> {
-    let logical_path: String = self
-      .read_located()
-      .get(reference)
-      .and_then(|located| located.logical_path.clone())?;
+    let logical_path: String = self.read_located().get(reference)??.to_owned();
     let stamp: Option<XrayFileStamp> = match host
       .search(&self.roots)
       .ok()?
@@ -90,10 +75,14 @@ impl TextureResolver {
   ///
   /// Returns an error when the roots cannot be mounted or the file cannot be read.
   pub fn read(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    let known: Option<Option<String>> = self
-      .read_located()
-      .get(reference)
-      .map(|located| located.logical_path.clone());
+    let (known, epoch): (Option<Option<String>>, u64) = {
+      let located: RwLockReadGuard<'_, LocatedTextures> = self.read_located();
+
+      (
+        located.get(reference).map(|path| path.map(str::to_owned)),
+        located.get_epoch(),
+      )
+    };
 
     if known == Some(None) {
       return Ok(None);
@@ -105,9 +94,7 @@ impl TextureResolver {
       None => {
         let located: Option<String> = self.scope.locate_texture(&search, reference);
 
-        self
-          .write_located()
-          .insert(reference.to_owned(), LocatedTexture::new(reference, located.clone()));
+        self.write_located().keep(reference, located.clone(), epoch);
 
         located
       }
@@ -161,25 +148,12 @@ impl TextureResolver {
     key
   }
 
-  fn locate_known(known: impl IntoIterator<Item = ResolvedTexture>) -> impl Iterator<Item = (String, LocatedTexture)> {
-    known.into_iter().map(
-      |ResolvedTexture {
-         reference,
-         logical_path,
-       }| {
-        let located: LocatedTexture = LocatedTexture::new(&reference, logical_path);
-
-        (reference, located)
-      },
-    )
-  }
-
-  // The map changes only whole entry by whole entry, so one a panic left behind is still whole.
-  fn read_located(&self) -> RwLockReadGuard<'_, HashMap<String, LocatedTexture>> {
+  // What is located changes only whole entry by whole entry, so what a panic left behind is still whole.
+  fn read_located(&self) -> RwLockReadGuard<'_, LocatedTextures> {
     self.located.read().unwrap_or_else(PoisonError::into_inner)
   }
 
-  fn write_located(&self) -> RwLockWriteGuard<'_, HashMap<String, LocatedTexture>> {
+  fn write_located(&self) -> RwLockWriteGuard<'_, LocatedTextures> {
     self.located.write().unwrap_or_else(PoisonError::into_inner)
   }
 }
