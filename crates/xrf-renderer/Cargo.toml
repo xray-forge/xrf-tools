@@ -64,6 +64,11 @@ xrf-light-anim = { workspace = true }
 xrf-testing = { workspace = true }
 xrf-vfs = { workspace = true }
 
+# Putting a captured map's tiles and a cubemap's faces into their picture, over drawings made in code.
+[[bench]]
+name = "capture_assembly"
+harness = false
+
 # The GPU's own time for standing the grass's shadow cards, over a level made in code.
 [[bench]]
 name = "grass_cards"
