@@ -57,7 +57,7 @@ impl FileImportExport for ParticlesHeaderChunk {
     let ltx: Ltx = Ltx::read_from_path(path.as_ref().join("header.ltx"))?;
     let section: &Section = ltx
       .section("header")
-      .expect("Patrol section 'header' should be defined in ltx file");
+      .ok_or_else(|| XrfError::invalid("Particles header file holds no 'header' section"))?;
 
     let meta_type: String = section.read_field(META_TYPE_FIELD)?;
     let header_chunk: Self = Self {
@@ -92,7 +92,7 @@ impl FileImportExport for ParticlesHeaderChunk {
 mod tests {
   use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
-  use std::path::Path;
+  use std::path::{Path, PathBuf};
 
   use serde_json::to_string_pretty;
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
@@ -175,6 +175,21 @@ mod tests {
     let read: ParticlesHeaderChunk = ParticlesHeaderChunk::import(&export_directory)?;
 
     assert_eq!(read, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_an_unpacked_header_without_its_section() -> XrfResult {
+    let directory: PathBuf = GeneratedResources::sample_root(file!()).join("without_header");
+
+    std::fs::create_dir_all(&directory)?;
+    std::fs::write(directory.join("header.ltx"), "[other]\nversion = 1\n")?;
+
+    assert!(
+      ParticlesHeaderChunk::import(&directory).is_err(),
+      "a header file holding no header section is refused"
+    );
 
     Ok(())
   }

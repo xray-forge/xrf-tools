@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{FileImportExport, Ltx, LtxRecordWriter, LtxSectionWrite, LtxWrite, Section};
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -65,7 +65,7 @@ impl FileImportExport for SpawnHeaderChunk {
     let ltx: Ltx = Ltx::read_from_path(path.as_ref().join(Self::UNPACKED_FILE_NAME))?;
     let section: &Section = ltx
       .section("header")
-      .expect("Patrol section 'header' should be defined in ltx file");
+      .ok_or_else(|| XrfError::invalid("Spawn header file holds no 'header' section"))?;
 
     let header: Self = Self {
       version: section.read_field("version")?,
@@ -105,7 +105,7 @@ impl FileImportExport for SpawnHeaderChunk {
 mod tests {
   use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
-  use std::path::Path;
+  use std::path::{Path, PathBuf};
 
   use serde_json::to_string_pretty;
   use uuid::{Uuid, uuid};
@@ -179,6 +179,24 @@ mod tests {
     original.export(&export_directory)?;
 
     assert_eq!(SpawnHeaderChunk::import(&export_directory)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_an_unpacked_header_without_its_section() -> XrfResult {
+    let directory: PathBuf = GeneratedResources::sample_root(file!()).join("without_header");
+
+    std::fs::create_dir_all(&directory)?;
+    std::fs::write(
+      directory.join(SpawnHeaderChunk::UNPACKED_FILE_NAME),
+      "[other]\nversion = 1\n",
+    )?;
+
+    assert!(
+      SpawnHeaderChunk::import(&directory).is_err(),
+      "a header file holding no header section is refused"
+    );
 
     Ok(())
   }
