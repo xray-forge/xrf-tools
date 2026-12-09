@@ -9,7 +9,6 @@ use crate::contract::report::load::render_load_report::RenderLoadReport;
 use crate::contract::report::texture::render_texture_report::RenderTextureReport;
 use crate::contract::settings::gpu::render_backend::RenderBackend;
 use crate::contract::settings::render_settings::RenderSettings;
-use crate::contract::viewport::render_pick::RenderPick;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::host::render_event_sink::RenderEventSink;
 use crate::host::render_window_host::RenderWindowHost;
@@ -85,9 +84,7 @@ impl RenderThread {
 
         match self.viewports.get_mut(&id) {
           Some(viewport) => viewport.ask_pick(pick),
-          None => {
-            let _ = pick.reply.send(Ok(RenderPick { frame: 0, hit: None }));
-          }
+          None => pick.miss(0),
         }
       }
       RenderCommand::DescribeTextures { id, reply } => {
@@ -100,7 +97,7 @@ impl RenderThread {
         let described: Option<RenderFrameReport> = self
           .viewports
           .get(&id)
-          .and_then(RenderViewport::get_frame_report)
+          .and_then(|viewport| viewport.get_page().get_frame())
           .cloned();
 
         let _ = reply.send(described);
@@ -154,7 +151,7 @@ impl RenderThread {
 
     // The others were told as it failed; the next try, which would tell this one, may be a minute away.
     if let Some(failure) = self.get_standing_failure(window) {
-      viewport.fail(failure.get_reason());
+      viewport.get_page_mut().tell_failure(failure.get_reason());
     }
 
     self.hosts.entry(window).or_insert(host);

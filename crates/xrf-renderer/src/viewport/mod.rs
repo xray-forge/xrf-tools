@@ -5,4 +5,5 @@ pub(crate) mod reported_graph;
 pub(crate) mod reported_reflex;
 pub(crate) mod ui_overlay;
 pub(crate) mod viewport_overlays;
+pub(crate) mod viewport_page;
 pub(crate) mod viewport_parts;

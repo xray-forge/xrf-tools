@@ -75,7 +75,7 @@ impl RenderThread {
 
         if self.window_failures.remove(&key).is_some() {
           for viewport in self.viewports.values_mut().filter(|it| it.get_window() == key) {
-            viewport.recover();
+            viewport.get_page_mut().recover();
           }
         }
 
@@ -97,7 +97,7 @@ impl RenderThread {
         }
 
         for viewport in self.viewports.values_mut().filter(|it| it.get_window() == key) {
-          viewport.fail(&message);
+          viewport.get_page_mut().tell_failure(&message);
         }
 
         false

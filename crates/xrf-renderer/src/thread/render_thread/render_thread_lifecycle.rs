@@ -21,7 +21,7 @@ impl RenderThread {
   pub(super) fn forget_gone(&mut self) {
     let before: usize = self.viewports.len();
 
-    self.viewports.retain(|_, viewport| !viewport.is_gone());
+    self.viewports.retain(|_, viewport| !viewport.get_page().is_gone());
 
     if self.viewports.len() != before {
       self.forget_unused_windows();
@@ -213,7 +213,7 @@ impl RenderThread {
         self.failure = None;
 
         for viewport in self.viewports.values_mut() {
-          viewport.recover();
+          viewport.get_page_mut().recover();
         }
       }
       Err(error) => {
@@ -253,7 +253,7 @@ impl RenderThread {
     }
 
     for viewport in self.viewports.values_mut() {
-      viewport.fail(&message);
+      viewport.get_page_mut().tell_failure(&message);
     }
   }
 }

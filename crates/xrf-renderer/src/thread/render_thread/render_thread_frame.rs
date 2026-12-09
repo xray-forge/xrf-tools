@@ -461,7 +461,9 @@ impl RenderThread {
       if let Some(id) = viewport.get_shown_scene()
         && let Some(scene) = self.scenes.get(&id)
       {
-        viewport.report_load(scene.describe_load(id, &gpu.textures));
+        viewport
+          .get_page_mut()
+          .tell_load(scene.describe_load(id, &gpu.textures));
       }
     }
   }

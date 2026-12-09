@@ -12,3 +12,10 @@ pub(crate) struct PendingPick {
   pub is_through: bool,
   pub reply: Sender<XrfResult<RenderPick>>,
 }
+
+impl PendingPick {
+  /// Answers it as meeting nothing, as of its viewport's frame `frame`.
+  pub(crate) fn miss(self, frame: u64) {
+    let _ = self.reply.send(Ok(RenderPick { frame, hit: None }));
+  }
+}
