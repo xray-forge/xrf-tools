@@ -148,7 +148,8 @@ pub(crate) fn normalize(path: &str) -> XrfResult<Cow<'_, str>> {
     return Ok(Cow::Borrowed(path));
   }
 
-  let rewritten: String = path.replace('/', "\\").to_lowercase();
+  // ASCII only, as the engine's `xr_fs_strlwr` folds in the "C" locale.
+  let rewritten: String = path.replace('/', "\\").to_ascii_lowercase();
   let trimmed: &str = rewritten.trim_matches('\\');
 
   validate_components(trimmed, path)?;
@@ -163,7 +164,7 @@ fn is_canonical(path: &str) -> bool {
     && !path.ends_with('\\')
     && !path
       .chars()
-      .any(|character| character == '/' || character.is_uppercase())
+      .any(|character| character == '/' || character.is_ascii_uppercase())
 }
 
 /// Rejects a path whose components the engine cannot address.
@@ -233,6 +234,18 @@ mod tests {
   fn normalizes_case_and_separators() {
     assert_eq!(normalize("Configs/System.LTX").expect("valid"), "configs\\system.ltx");
     assert_eq!(normalize("\\configs\\").expect("valid"), "configs");
+  }
+
+  #[test]
+  fn folds_only_ascii_letters_as_the_engine_does() {
+    // `xr_fs_strlwr` is the C runtime's `_strlwr` in the "C" locale the engine never leaves, so a Cyrillic capital
+    // names another file than its lowercase, and a path holding one is already canonical.
+    assert_eq!(normalize("Textures\\Текстура.DDS").expect("valid"), "textures\\Текстура.dds");
+    assert_ne!(
+      normalize("textures\\Текстура.dds").expect("valid"),
+      normalize("textures\\текстура.dds").expect("valid")
+    );
+    assert!(matches!(normalize("textures\\Текстура.dds"), Ok(std::borrow::Cow::Borrowed(_))));
   }
 
   #[test]
