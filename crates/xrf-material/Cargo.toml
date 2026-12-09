@@ -20,6 +20,7 @@ xrf-thm = { workspace = true }
 xrf-shaders = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
@@ -29,3 +30,9 @@ fixtures = ["xrf-testing", "xrf-shaders/fixtures"]
 
 [lints]
 workspace = true
+
+# Describing 1,000 surfaces over a tree built from the crate's fixtures; run with `--features fixtures`.
+[[bench]]
+name = "surface"
+harness = false
+required-features = ["fixtures"]

@@ -11,5 +11,13 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 
+[dev-dependencies]
+criterion = { workspace = true }
+
+# Parsing a 9,000-line gameplay script and a renderer shader script.
+[[bench]]
+name = "script"
+harness = false
+
 [lints]
 workspace = true

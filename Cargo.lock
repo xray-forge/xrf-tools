@@ -9931,6 +9931,7 @@ dependencies = [
 name = "xrf-lua"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "full_moon",
  "xrf-collections",
  "xrf-error",
@@ -9951,6 +9952,7 @@ dependencies = [
 name = "xrf-material"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "specta",
  "xrf-chunk",
@@ -10278,6 +10280,7 @@ dependencies = [
 name = "xrf-shaders"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "xrf-chunk",
  "xrf-collections",

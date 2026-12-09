@@ -20,7 +20,24 @@ xrf-chunk = { workspace = true }
 fixtures = []
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Reading an 800-blender library built from the crate's fixtures; run with `--features fixtures`.
+[[bench]]
+name = "library"
+harness = false
+required-features = ["fixtures"]
+
+# Reading a renderer script's passes.
+[[bench]]
+name = "script"
+harness = false
+
+# Resolving 60 programs' includes through a shared header tree held in memory.
+[[bench]]
+name = "source"
+harness = false
 
 [lints]
 workspace = true
