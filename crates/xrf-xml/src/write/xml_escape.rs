@@ -11,10 +11,31 @@ impl XmlEscape {
   /// Escapes `&` and `<`, and the `>` of a `]]>`, the one sequence character data may not contain. Every other `>`
   /// stays raw. Pass a raw value: an existing entity is escaped again.
   pub fn text(value: &str) -> String {
-    value
-      .replace('&', "&amp;")
-      .replace('<', "&lt;")
-      .replace("]]>", "]]&gt;")
+    let mut escaped: String = String::with_capacity(value.len());
+
+    Self::push_text(&mut escaped, value);
+
+    escaped
+  }
+
+  /// [`Self::text`] written onto the end of `out`, in one pass and without allocating apart from `out`'s growth.
+  pub fn push_text(out: &mut String, value: &str) {
+    let mut written: usize = 0;
+
+    for (at, byte) in value.bytes().enumerate() {
+      let entity: &str = match byte {
+        b'&' => "&amp;",
+        b'<' => "&lt;",
+        b'>' if value.as_bytes()[..at].ends_with(b"]]") => "&gt;",
+        _ => continue,
+      };
+
+      out.push_str(&value[written..at]);
+      out.push_str(entity);
+      written = at + 1;
+    }
+
+    out.push_str(&value[written..]);
   }
 
   /// Escape a value for use inside a double-quoted attribute.
@@ -23,11 +44,35 @@ impl XmlEscape {
   /// since a parser reads a literal one in an attribute back as a space. The apostrophe is left raw because these
   /// writers quote attributes with `"`, so `'` carries no meaning inside one.
   pub fn attribute(value: &str) -> String {
-    Self::text(value)
-      .replace('"', "&quot;")
-      .replace('\t', "&#9;")
-      .replace('\n', "&#10;")
-      .replace('\r', "&#13;")
+    let mut escaped: String = String::with_capacity(value.len());
+
+    Self::push_attribute(&mut escaped, value);
+
+    escaped
+  }
+
+  /// [`Self::attribute`] written onto the end of `out`, in one pass and without allocating apart from `out`'s growth.
+  pub fn push_attribute(out: &mut String, value: &str) {
+    let mut written: usize = 0;
+
+    for (at, byte) in value.bytes().enumerate() {
+      let entity: &str = match byte {
+        b'&' => "&amp;",
+        b'<' => "&lt;",
+        b'>' if value.as_bytes()[..at].ends_with(b"]]") => "&gt;",
+        b'"' => "&quot;",
+        b'\t' => "&#9;",
+        b'\n' => "&#10;",
+        b'\r' => "&#13;",
+        _ => continue,
+      };
+
+      out.push_str(&value[written..at]);
+      out.push_str(entity);
+      written = at + 1;
+    }
+
+    out.push_str(&value[written..]);
   }
 }
 

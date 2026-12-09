@@ -17,6 +17,10 @@ use crate::specific_character::SpecificCharacter;
 pub struct Characters {
   characters: OrderedMap<String, SpecificCharacter>,
   profiles: OrderedMap<String, CharacterProfile>,
+  /// Every character a class profile may pick, by its index in `characters`, in read order.
+  random: Vec<usize>,
+  /// The same characters by class, for a profile naming one.
+  random_by_class: HashMap<String, Vec<usize>>,
 }
 
 impl Characters {
@@ -116,15 +120,7 @@ impl Characters {
       CharacterFileKind::Characters => root
         .children_named(SpecificCharacter::ELEMENT)
         .filter_map(|element| SpecificCharacter::read(element, logical_path))
-        .filter_map(|character| {
-          Self::insert(
-            &mut self.characters,
-            "Character",
-            character.get_id().to_owned(),
-            character,
-            logical_path,
-          )
-        })
+        .filter_map(|character| self.insert_character(character, logical_path))
         .collect(),
       CharacterFileKind::Profiles => root
         .children_named(CharacterProfile::ELEMENT)
@@ -140,6 +136,31 @@ impl Characters {
         })
         .collect(),
     }
+  }
+
+  /// Keeps the first declaration of a character, and files a random one under its class for the profiles picking by it.
+  fn insert_character(&mut self, character: SpecificCharacter, logical_path: &str) -> Option<CharacterFinding> {
+    let index: usize = self.characters.len();
+    let random: Option<Option<String>> = character.is_random().then(|| character.get_class().map(str::to_owned));
+    let finding: Option<CharacterFinding> = Self::insert(
+      &mut self.characters,
+      "Character",
+      character.get_id().to_owned(),
+      character,
+      logical_path,
+    );
+
+    if finding.is_none()
+      && let Some(class) = random
+    {
+      self.random.push(index);
+
+      if let Some(class) = class {
+        self.random_by_class.entry(class).or_default().push(index);
+      }
+    }
+
+    finding
   }
 
   /// Keeps the first declaration of an id, as the engine does, and returns a finding for repeats.
@@ -194,15 +215,14 @@ impl Characters {
       return self.characters.get(id).into_iter().collect();
     }
 
-    self
-      .characters
-      .values()
-      .filter(|character| character.is_random())
-      .filter(|character| {
-        profile
-          .get_class()
-          .is_none_or(|class| character.get_class() == Some(class))
-      })
+    let picked: &[usize] = match profile.get_class() {
+      Some(class) => self.random_by_class.get(class).map_or(&[], Vec::as_slice),
+      None => &self.random,
+    };
+
+    picked
+      .iter()
+      .filter_map(|index| self.characters.get_index(*index).map(|(_, character)| character))
       .collect()
   }
 

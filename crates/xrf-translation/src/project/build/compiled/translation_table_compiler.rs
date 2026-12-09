@@ -110,11 +110,11 @@ impl TranslationTableCompiler {
     );
 
     for TranslationTableEntry { id, text } in &entries {
-      rendered.push_str(&format!(
-        "\n  <string id=\"{}\">\n    <text>{}</text>\n  </string>",
-        XmlEscape::attribute(id),
-        XmlEscape::text(text)
-      ));
+      rendered.push_str("\n  <string id=\"");
+      XmlEscape::push_attribute(&mut rendered, id);
+      rendered.push_str("\">\n    <text>");
+      XmlEscape::push_text(&mut rendered, text);
+      rendered.push_str("</text>\n  </string>");
     }
 
     if !entries.is_empty() {
