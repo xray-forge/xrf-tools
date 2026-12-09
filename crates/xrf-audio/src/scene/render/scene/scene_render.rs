@@ -18,6 +18,7 @@ use crate::decode::stream::sound_stream_start::SoundStreamStart;
 use crate::decode::stream::stream_control::StreamControl;
 use crate::scene::host::audio_scene_geometry::AudioSceneGeometry;
 use crate::scene::render::bank::banked_sound::BankedSound;
+use crate::scene::render::bank::sound_bank::SoundBank;
 use crate::scene::render::emitter_loudness::EmitterLoudness;
 use crate::scene::render::listener_pan::ListenerPan;
 use crate::scene::render::scene::emitter::emitter_position::EmitterPosition;
@@ -152,15 +153,7 @@ impl SceneRender {
   /// Plays the scene on to the tick's mixer frame, its sounds read through `assets`, ending the plays the last frame
   /// did not name and handing the acoustics where the spatial ones are.
   pub(crate) fn tick(&mut self, mut tick: SceneTick<'_>, assets: &SceneAssets, generation: u64) {
-    self.emitters.retain(|_, rendered| {
-      let is_named: bool = rendered.seen == generation;
-
-      if !is_named && let Some(voice) = rendered.voice.take() {
-        tick.engine.let_go(voice.id);
-      }
-
-      is_named
-    });
+    self.let_go_unnamed(tick.engine, generation);
 
     let Some(now) = self.clock.get_time(tick.mixer_frame, tick.rate) else {
       return;
@@ -174,10 +167,36 @@ impl SceneRender {
 
     self.ticked_at = Some(now);
     self.presence = self.approach_presence(seconds);
+    self.rank(moment, tick.bank, assets);
+
+    if self.acoustics.is_running() {
+      self.acoustics.simulate(&self.listener, &self.simulated, now);
+    }
+
+    self.realize_ranked(&mut tick, now, seconds);
+    self.let_go_unranked(tick.engine);
+  }
+
+  /// Ends the plays the frame of `generation` no longer names, letting go of their voices.
+  fn let_go_unnamed(&mut self, engine: &mut AudioEngine, generation: u64) {
+    self.emitters.retain(|_, rendered| {
+      let is_named: bool = rendered.seen == generation;
+
+      if !is_named && let Some(voice) = rendered.voice.take() {
+        engine.let_go(voice.id);
+      }
+
+      is_named
+    });
+  }
+
+  /// Simulates every emitter on to `moment` and ranks the candidates, the loudest up to the engine's targets, marking
+  /// each ranked one and listing the spatial ones for the acoustics.
+  fn rank(&mut self, moment: TickTime, bank: &mut SoundBank, assets: &SceneAssets) {
     self.ranked.clear();
 
     for (id, rendered) in &mut self.emitters {
-      if rendered.simulate(&self.listener, moment, tick.bank, assets, &mut self.findings) {
+      if rendered.simulate(&self.listener, moment, bank, assets, &mut self.findings) {
         self.ranked.push(RankedEmitter {
           priority: rendered.culling.priority,
           id: *id,
@@ -218,11 +237,11 @@ impl SceneRender {
         }
       }
     }
+  }
 
-    if self.acoustics.is_running() {
-      self.acoustics.simulate(&self.listener, &self.simulated, now);
-    }
-
+  /// Gives each ranked emitter its voice, loudest first, the places heard through the HRTF going to those that hold
+  /// one and then to the loudest of the rest.
+  fn realize_ranked(&mut self, tick: &mut SceneTick<'_>, now: Duration, seconds: f32) {
     // Taken out for the while, so each emitter is realized against the scene it belongs to.
     let mut emitters: HashMap<u64, RenderedEmitter> = std::mem::take(&mut self.emitters);
     let ranked: Vec<RankedEmitter> = std::mem::take(&mut self.ranked);
@@ -271,24 +290,27 @@ impl SceneRender {
 
       held -= usize::from(is_held);
 
-      if self.realize(rendered, &mut tick, now, seconds, ears) {
+      if self.realize(rendered, tick, now, seconds, ears) {
         self.real_voices += 1;
         open -= usize::from(is_opened);
       }
     }
 
-    for rendered in emitters.values_mut() {
+    self.emitters = emitters;
+    self.ranked = ranked;
+  }
+
+  /// Lets go of the voices of emitters that fell out of the ranking or are done, and of how the acoustics heard them.
+  fn let_go_unranked(&mut self, engine: &mut AudioEngine) {
+    for rendered in self.emitters.values_mut() {
       if !rendered.is_ranked || rendered.is_done {
         rendered.spatial = None;
 
         if let Some(voice) = rendered.voice.take() {
-          tick.engine.let_go(voice.id);
+          engine.let_go(voice.id);
         }
       }
     }
-
-    self.emitters = emitters;
-    self.ranked = ranked;
   }
 
   /// The decay times of its room, each band's in seconds, where the host named its room the one heard and its acoustics
