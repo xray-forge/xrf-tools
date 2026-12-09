@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_math::glam::Mat4;
+use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{RenderModelSkeleton, RenderSceneUpdate, StaticObjectProxy};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
@@ -73,6 +73,32 @@ fn posts_a_pose_only_until_it_settles() {
     "and once more, as the last frame's"
   );
   assert_eq!(count_posed(&mut animation, &source), 0, "then it stands as asked");
+}
+
+// Only the skeleton overlay reads the segments, so they cost nothing until a viewport draws it.
+#[test]
+fn collects_segments_only_while_a_skeleton_is_drawn() {
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
+  let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
+  let mut handles: ProxyAllocator<StaticObjectProxy> = ProxyAllocator::new();
+  let object: ProxyHandle<StaticObjectProxy> = handles.allocate();
+
+  animation.add(object, skinned(None));
+  count_posed(&mut animation, &source);
+
+  assert!(animation.list_segments().is_empty());
+
+  // Moved while none were collected, then at rest.
+  animation.place(object, Mat4::from_translation(Vec3::X));
+  count_posed(&mut animation, &source);
+  animation.set_skeleton_drawn(true);
+
+  assert_eq!(count_posed(&mut animation, &source), 0, "nothing moves");
+  assert_eq!(*animation.list_segments(), [(Vec3::X, Vec3::X)]);
+
+  animation.set_skeleton_drawn(false);
+
+  assert!(animation.list_segments().is_empty());
 }
 
 // An animated object stands in its bind pose while its skeleton cannot be had, posted once, whatever cycles its host

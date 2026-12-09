@@ -33,6 +33,18 @@ impl ViewportOverlays {
     }
   }
 
+  /// Whether the set `scene` is drawn with, shown now or once it is shown, draws its skeletons.
+  pub(crate) fn has_skeleton(&self, scene: RenderSceneId) -> bool {
+    let overlays: &[RenderOverlay] = match &self.waiting {
+      Some((waiting, overlays)) if *waiting == scene => overlays,
+      _ => &self.overlays,
+    };
+
+    overlays
+      .iter()
+      .any(|overlay| matches!(overlay, RenderOverlay::Skeleton { .. }))
+  }
+
   /// Takes another set in place of the one it held, a version on.
   fn replace(&mut self, overlays: Vec<RenderOverlay>) {
     self.overlays = overlays;
@@ -87,6 +99,28 @@ mod tests {
 
     overlays.show(NEXT);
     assert_eq!(overlays.version, 2);
+  }
+
+  #[test]
+  fn says_which_scenes_are_drawn_with_a_skeleton() {
+    let mut overlays: ViewportOverlays = ViewportOverlays::default();
+
+    assert!(!overlays.has_skeleton(SHOWN));
+
+    overlays.set(given(1), Some(NEXT), Some(SHOWN));
+    assert!(!overlays.has_skeleton(SHOWN));
+    assert!(overlays.has_skeleton(NEXT), "a set waiting for its scene counts for it");
+
+    overlays.set(given(1), None, Some(SHOWN));
+    assert!(overlays.has_skeleton(SHOWN));
+    assert!(
+      overlays.has_skeleton(NEXT),
+      "a scene no set waits for is drawn with the one held"
+    );
+
+    overlays.set(given(0), Some(NEXT), Some(SHOWN));
+    assert!(overlays.has_skeleton(SHOWN));
+    assert!(!overlays.has_skeleton(NEXT));
   }
 
   #[test]

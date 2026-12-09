@@ -190,13 +190,26 @@ impl RenderThread {
       return HashMap::new();
     }
 
-    let feedback: HashMap<RenderSceneId, RenderSceneFeedback> = self
+    let mut feedback: HashMap<RenderSceneId, RenderSceneFeedback> = self
       .scenes
       .iter_mut()
       .map(|(id, scene)| (*id, scene.take_feedback()))
       .collect();
 
+    Self::mark_skeletons(&mut feedback, self.viewports.values());
+
     world.advance_scenes(now, feedback)
+  }
+
+  /// Tells in `feedback` the scenes any of `viewports` draws the skeletons of, one the world opened on this frame and no
+  /// scene stands for yet included, so its first frame draws them.
+  pub(crate) fn mark_skeletons<'v>(
+    feedback: &mut HashMap<RenderSceneId, RenderSceneFeedback>,
+    viewports: impl IntoIterator<Item = &'v RenderViewport>,
+  ) {
+    for scene in viewports.into_iter().flat_map(RenderViewport::list_skeleton_scenes) {
+      feedback.entry(scene).or_default().is_skeleton_drawn = true;
+    }
   }
 
   /// Opens the frame's encoder, which read its cameras at `now`, and grants its time-sliced work and streaming against

@@ -29,7 +29,8 @@ pub struct RenderSceneFrame {
   pub driver: Option<RenderViewportId>,
   pub updates: Vec<RenderSceneUpdate>,
   pub streaming: RenderStreamingProgress,
-  /// Every skinned object's bones as segments in renderer space, child then parent, which the skeleton overlay draws.
+  /// Every skinned object's bones as segments in renderer space, child then parent, which the skeleton overlay draws;
+  /// none while no viewport draws one (`RenderSceneFeedback::is_skeleton_drawn`).
   pub skeleton_segments: Arc<[(Vec3, Vec3)]>,
   /// The wind the ambient effects blow this frame, which the grass, the rain and the campfires read.
   pub gust: AmbientGust,

@@ -20,8 +20,8 @@ pub trait RenderWorld: Send {
   fn advance_view(&mut self, viewport: RenderViewportId, input: RenderViewInput<'_>) -> RenderViewFrame;
 
   /// Moves every scene on to the frame's `now`, after every viewport: streams it, poses it and plays its effects by its
-  /// driving viewport. `feedback` is what each scene told of the last frame; a scene the world no longer answers is
-  /// gone.
+  /// driving viewport. `feedback` is what each scene told of the last frame, one not made yet included where a viewport
+  /// asks for it; a scene the world no longer answers is gone.
   fn advance_scenes(
     &mut self,
     now: Instant,

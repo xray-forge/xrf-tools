@@ -156,6 +156,15 @@ impl RenderViewport {
     self.overlays.set(overlays, scene, shown);
   }
 
+  /// The scenes it draws the skeletons of: the one it shows and the one it asks to show, where the overlays each is
+  /// drawn with hold them.
+  pub(crate) fn list_skeleton_scenes(&self) -> impl Iterator<Item = RenderSceneId> + '_ {
+    [self.get_shown_scene(), self.world.scene]
+      .into_iter()
+      .flatten()
+      .filter(|scene| self.overlays.has_skeleton(*scene))
+  }
+
   /// Takes what of its level is selected from now on, none for nothing.
   pub(crate) fn select(&mut self, selection: Option<RenderSelection>) {
     self.selection = selection;

@@ -149,7 +149,8 @@ impl WorldLevel {
   }
 
   /// Takes what the level's scene told of the last frame, whether or not a viewport drives it now: the sectors and the
-  /// spawned models it could not take in of the posts before, the effects it finished, and whether it stood ready.
+  /// spawned models it could not take in of the posts before, the effects it finished, whether it stood ready, and
+  /// whether its skeletons are drawn.
   pub(crate) fn take_feedback(
     &mut self,
     RenderSceneFeedback {
@@ -157,6 +158,7 @@ impl WorldLevel {
       model_failures,
       finished_effects,
       has_stood_ready,
+      is_skeleton_drawn,
     }: RenderSceneFeedback,
   ) {
     self
@@ -164,6 +166,7 @@ impl WorldLevel {
       .take_failures(&mut self.animation, sector_failures, model_failures);
     self.effects.note_finished(finished_effects);
     self.has_stood_ready |= has_stood_ready;
+    self.animation.set_skeleton_drawn(is_skeleton_drawn);
   }
 
   /// The level's scene frame at `now` on the frames' clock, as its driving viewport gives it: its host's objects are

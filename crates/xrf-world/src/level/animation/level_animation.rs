@@ -25,7 +25,10 @@ pub(crate) struct LevelAnimation {
   attached: HashMap<ProxyHandle<StaticObjectProxy>, AttachedObject>,
   animations: ModelAnimations,
   pose: WorldModelPose,
-  /// Every object's bones as segments in renderer space, made again only when one moves, comes or goes.
+  /// Whether a viewport draws the objects' skeletons, which alone need the segments.
+  is_skeleton_drawn: bool,
+  /// Every object's bones as segments in renderer space, made again only when one moves, comes or goes; none while
+  /// no skeleton is drawn.
   segments: Arc<[(Vec3, Vec3)]>,
   /// Buffer the segments are collected in, kept between frames so collecting stops growing it.
   collected: Vec<(Vec3, Vec3)>,
@@ -39,6 +42,7 @@ impl LevelAnimation {
       attached: HashMap::new(),
       animations: ModelAnimations::new(workers),
       pose: WorldModelPose::default(),
+      is_skeleton_drawn: false,
       segments: Arc::from([]),
       collected: Vec::new(),
       is_segments_stale: false,
@@ -49,6 +53,22 @@ impl LevelAnimation {
   pub(crate) fn set_pose(&mut self, pose: &WorldModelPose) {
     if self.pose != *pose {
       self.pose = pose.clone();
+    }
+  }
+
+  /// Collects the objects' segments from the next `pose` on where `is_drawn`, though nothing moves by then, or none.
+  pub(crate) fn set_skeleton_drawn(&mut self, is_drawn: bool) {
+    if self.is_skeleton_drawn == is_drawn {
+      return;
+    }
+
+    self.is_skeleton_drawn = is_drawn;
+
+    if is_drawn {
+      self.is_segments_stale = true;
+    } else {
+      self.segments = Arc::from([]);
+      self.collected = Vec::new();
     }
   }
 
@@ -142,7 +162,7 @@ impl LevelAnimation {
 
     is_moved |= self.place_attached(updates, source);
 
-    if is_moved || self.is_segments_stale {
+    if self.is_skeleton_drawn && (is_moved || self.is_segments_stale) {
       self.collect_segments();
       self.is_segments_stale = false;
     }
@@ -215,7 +235,8 @@ impl LevelAnimation {
     Some(skinned.transform * skinned.skeleton.get_bone(index)?)
   }
 
-  /// Every skinned object's bones as segments in renderer space, child then parent, where this frame poses them.
+  /// Every skinned object's bones as segments in renderer space, child then parent, where this frame poses them; none
+  /// while no skeleton is drawn.
   pub(crate) fn list_segments(&self) -> Arc<[(Vec3, Vec3)]> {
     Arc::clone(&self.segments)
   }

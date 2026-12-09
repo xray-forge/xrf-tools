@@ -352,12 +352,14 @@ impl LevelScene {
   }
 
   /// Takes the feedback for the world since the last call: failed sectors and models, finished effects, readiness.
+  /// Whether its skeletons are drawn is its viewports' to add.
   pub(crate) fn take_feedback(&mut self) -> RenderSceneFeedback {
     RenderSceneFeedback {
       sector_failures: std::mem::take(&mut self.sector_failures),
       model_failures: std::mem::take(&mut self.model_failures),
       finished_effects: self.particles.take_finished(),
       has_stood_ready: self.load.has_stood_ready(),
+      is_skeleton_drawn: false,
     }
   }
 
