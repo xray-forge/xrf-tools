@@ -41,6 +41,7 @@ mod render_thread_capture;
 mod render_thread_commands;
 mod render_thread_draw;
 mod render_thread_frame;
+mod render_thread_jobs;
 mod render_thread_lifecycle;
 mod render_thread_reflex;
 mod render_thread_starting;
