@@ -2,6 +2,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use crate::capture::sequence::sequence_event::SequenceEvent;
+use crate::capture::sequence::sequence_frame::SequenceFrame;
 use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::context::gpu_context::GpuContext;
@@ -91,7 +92,14 @@ fn draws_its_lead_in_then_its_frames_a_step_apart() {
 
   job.advance(None);
 
-  assert_eq!(job.get_kept_frame(), Some((0, None, 600.5)));
+  assert_eq!(
+    job.get_kept_frame(),
+    Some(SequenceFrame {
+      index: 0,
+      sample: None,
+      time: 600.5
+    })
+  );
   assert_eq!(job.get_reference(), None);
 }
 
@@ -102,7 +110,7 @@ fn keeps_its_time_to_the_millisecond_hours_into_a_level() {
     warm_up_frames: 0,
     ..SEQUENCE
   });
-  let Some((_, _, time)) = job.get_kept_frame() else {
+  let Some(SequenceFrame { time, .. }) = job.get_kept_frame() else {
     panic!("its first frame is read back");
   };
 
@@ -137,7 +145,14 @@ fn a_reference_holds_its_time_over_a_frames_samples() {
   job.advance(None);
 
   assert_eq!(job.get_reference(), Some((0, 4)));
-  assert_eq!(job.get_kept_frame(), Some((0, Some(0), 600.25)));
+  assert_eq!(
+    job.get_kept_frame(),
+    Some(SequenceFrame {
+      index: 0,
+      sample: Some(0),
+      time: 600.25
+    })
+  );
   assert!(job.is_drawing());
 }
 
@@ -152,7 +167,7 @@ impl RenderEventSink for Silent {
 // Ends the frame `viewport`'s sequence draws this turn, its copies submitted and left on their way back.
 fn draw_frame(viewport: &mut RenderViewport, context: &GpuContext, target: &wgpu::Texture) {
   let sequence: &mut SequenceJob = viewport.get_sequence_mut().expect("the sequence draws on");
-  let frame = sequence.get_kept_frame().expect("every frame is read back");
+  let frame: SequenceFrame = sequence.get_kept_frame().expect("every frame is read back");
   let size: (u32, u32) = (target.width(), target.height());
   let shot: SequenceShot =
     SequenceShot::new(&context.device, target.format(), size, 0, size, frame).expect("a capture reads the format");

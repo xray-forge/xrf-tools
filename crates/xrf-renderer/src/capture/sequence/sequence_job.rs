@@ -4,6 +4,7 @@ use std::time::Duration;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::capture::sequence::sequence_event::SequenceEvent;
+use crate::capture::sequence::sequence_frame::SequenceFrame;
 use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
 
@@ -127,18 +128,18 @@ impl SequenceJob {
     sequence.at + f64::from(frame) * f64::from(sequence.step)
   }
 
-  /// Which of its frames read back this turn's is, with its sample and the scene's seconds, none for a warm-up's.
-  pub(crate) fn get_kept_frame(&self) -> Option<(u32, Option<u32>, f64)> {
+  /// Which of its frames read back this turn's is, none for a warm-up's.
+  pub(crate) fn get_kept_frame(&self) -> Option<SequenceFrame> {
     let SequenceStage::Drawing { frame, sample } = self.stage else {
       return None;
     };
     let index: u32 = frame.checked_sub(self.sequence.warm_up_frames)?;
 
-    Some((
+    Some(SequenceFrame {
       index,
-      self.sequence.temporal_samples.map(|_| sample),
-      self.get_time()?.as_secs_f64(),
-    ))
+      sample: self.sequence.temporal_samples.map(|_| sample),
+      time: self.get_time()?.as_secs_f64(),
+    })
   }
 
   /// Ends the frame drawn this turn, with `kept` the copy of it read back, and moves on to its next sample, its next
