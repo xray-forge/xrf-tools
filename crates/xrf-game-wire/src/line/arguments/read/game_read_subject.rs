@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::line::game_frame_section::GameFrameSection;
+use crate::line::arguments::read::game_frame_section::GameFrameSection;
 
 /// Read subject answered as JSON, named by `what`, through the developer panel's own read. Omitted counts take the
 /// panel's default; counts past bounds are refused (`check`).

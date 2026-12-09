@@ -2,19 +2,19 @@ use std::time::Duration;
 
 use serde_json::json;
 
-use crate::line::game_capture_mode::GameCaptureMode;
+use crate::line::arguments::game_capture_mode::GameCaptureMode;
+use crate::line::arguments::game_input::GameInput;
+use crate::line::arguments::game_pose_camera::GamePoseCamera;
+use crate::line::arguments::read::game_frame_section::GameFrameSection;
+use crate::line::arguments::read::game_read_subject::GameReadSubject;
+use crate::line::arguments::wait::game_wait_flow::GameWaitFlow;
+use crate::line::arguments::wait::game_wait_request::GameWaitRequest;
+use crate::line::arguments::wait::game_wait_until::GameWaitUntil;
 use crate::line::game_event::GameEvent;
-use crate::line::game_frame_section::GameFrameSection;
-use crate::line::game_input::GameInput;
 use crate::line::game_line::GameLine;
-use crate::line::game_pose_camera::GamePoseCamera;
-use crate::line::game_read_subject::GameReadSubject;
 use crate::line::game_request::GameRequest;
 use crate::line::game_request_kind::GameRequestKind;
 use crate::line::game_response::GameResponse;
-use crate::line::game_wait_flow::GameWaitFlow;
-use crate::line::game_wait_request::GameWaitRequest;
-use crate::line::game_wait_until::GameWaitUntil;
 
 #[test]
 fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {

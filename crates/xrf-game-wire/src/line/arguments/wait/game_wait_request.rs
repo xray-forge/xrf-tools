@@ -2,8 +2,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::line::arguments::wait::game_wait_until::GameWaitUntil;
 use crate::line::game_request_kind::GameRequestKind;
-use crate::line::game_wait_until::GameWaitUntil;
 
 /// Wait request: goal, timeout, and a console line run once armed, so its effects can meet the goal within one request.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

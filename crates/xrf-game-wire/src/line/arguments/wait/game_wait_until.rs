@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::line::game_wait_flow::GameWaitFlow;
+use crate::line::arguments::wait::game_wait_flow::GameWaitFlow;
 
 /// Wait goal, named by `goal`: a tick, a tick count, game seconds, a log record containing a text logged after the
 /// request, or the game's flow reaching a stage.

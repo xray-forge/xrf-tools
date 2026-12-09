@@ -2,11 +2,11 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::line::game_capture_mode::GameCaptureMode;
-use crate::line::game_input::GameInput;
-use crate::line::game_pose_camera::GamePoseCamera;
-use crate::line::game_read_subject::GameReadSubject;
-use crate::line::game_wait_request::GameWaitRequest;
+use crate::line::arguments::game_capture_mode::GameCaptureMode;
+use crate::line::arguments::game_input::GameInput;
+use crate::line::arguments::game_pose_camera::GamePoseCamera;
+use crate::line::arguments::read::game_read_subject::GameReadSubject;
+use crate::line::arguments::wait::game_wait_request::GameWaitRequest;
 
 /// Game request, named by the line's `kind`. [`Self::check`] holds every state-free bound and runs in both bridge and
 /// game, so both refuse the same requests in the same words. Limits refuse rather than clamp, and numbers must be
