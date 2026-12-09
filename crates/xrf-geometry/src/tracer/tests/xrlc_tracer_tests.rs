@@ -1,7 +1,8 @@
 use xrf_math::glam::Vec3;
 
 use crate::ray::ray::Ray;
-use crate::tracer::tests::fixtures::{BruteTracer, Sequence, every_hit, faces_in_box, soup, town};
+use crate::tests::test_random::TestRandom;
+use crate::tracer::tests::fixtures::{BruteTracer, every_hit, faces_in_box, soup, town};
 use crate::tracer::tracer::Tracer;
 use crate::tracer::xrlc::xrlc_child::XrlcChild;
 use crate::tracer::xrlc::xrlc_tracer::XrlcTracer;
@@ -25,10 +26,10 @@ fn assert_rays_agree(tracer: &XrlcTracer, brute: &BruteTracer, rays: &[Ray]) {
 
 #[test]
 fn answers_rays_through_a_soup_as_testing_every_face_would() {
-  let mut sequence: Sequence = Sequence(17);
-  let (tracer, brute) = both(soup(5_000, 30.0, &mut sequence));
+  let mut random: TestRandom = TestRandom::new(17);
+  let (tracer, brute) = both(soup(5_000, 30.0, &mut random));
   let rays: Vec<Ray> = (0..600)
-    .map(|_| Ray::new(sequence.point(30.0), sequence.direction(), sequence.next() * 40.0))
+    .map(|_| Ray::new(random.point(30.0), random.direction(), random.next() * 40.0))
     .collect();
 
   assert!(
@@ -71,19 +72,19 @@ fn answers_rays_along_the_axes_from_the_faces_of_whole_boxes_as_testing_every_fa
 
 #[test]
 fn finds_the_faces_in_a_box_and_along_a_line_as_testing_every_face_would() {
-  let mut sequence: Sequence = Sequence(19);
-  let (tracer, brute) = both(soup(5_000, 30.0, &mut sequence));
+  let mut random: TestRandom = TestRandom::new(19);
+  let (tracer, brute) = both(soup(5_000, 30.0, &mut random));
   let mut found: usize = 0;
 
   for _ in 0..200 {
-    let center: Vec3 = sequence.point(30.0);
-    let half: Vec3 = sequence.point(4.0);
+    let center: Vec3 = random.point(30.0);
+    let half: Vec3 = random.point(4.0);
     let faces: Vec<u32> = faces_in_box(&brute, center, half);
 
     found += faces.len();
     assert_eq!(faces_in_box(&tracer, center, half), faces, "around {center} by {half}");
 
-    let direction: Vec3 = sequence.direction();
+    let direction: Vec3 = random.direction();
 
     assert_eq!(
       tracer.get_face_nearest_along(center, direction, 2.0),

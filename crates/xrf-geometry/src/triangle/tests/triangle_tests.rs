@@ -3,6 +3,7 @@ use xrf_math::glam::Vec3;
 use crate::ray::facing::Facing;
 use crate::ray::ray::Ray;
 use crate::ray::ray_crossing::RayCrossing;
+use crate::tests::test_random::TestRandom;
 use crate::triangle::triangle::Triangle;
 
 // Its front faces up: `(p1 - p0) x (p2 - p0)` is `+y`.
@@ -160,20 +161,14 @@ fn cross_scalar(corners: [Vec3; 3], origin: Vec3, direction: Vec3, facing: Facin
 // Lighting rests on these crossings, so the SIMD layout must not move one by a bit.
 #[test]
 fn crosses_bit_for_bit_as_the_scalar_arithmetic_does() {
-  let mut state: u64 = 3;
-  let mut next = || {
-    state = state
-      .wrapping_mul(6_364_136_223_846_793_005)
-      .wrapping_add(1_442_695_040_888_963_407);
-
-    (state >> 40) as f32 / (1u64 << 24) as f32
-  };
+  let mut random: TestRandom = TestRandom::new(3);
   let mut crossed: usize = 0;
 
   for _ in 0..20_000 {
-    let corners: [Vec3; 3] = std::array::from_fn(|_| Vec3::new(next(), next(), next()) * 10.0);
-    let target: Vec3 = corners[0] + (corners[1] - corners[0]) * next() * 0.6 + (corners[2] - corners[0]) * next() * 0.6;
-    let origin: Vec3 = Vec3::new(next(), next(), next()) * 30.0 - Vec3::splat(10.0);
+    let corners: [Vec3; 3] = std::array::from_fn(|_| random.point(10.0));
+    let target: Vec3 =
+      corners[0] + (corners[1] - corners[0]) * random.next() * 0.6 + (corners[2] - corners[0]) * random.next() * 0.6;
+    let origin: Vec3 = random.point(30.0) - Vec3::splat(10.0);
     let direction: Vec3 = (target - origin).normalize_or(Vec3::Y);
 
     for facing in [Facing::Front, Facing::Both] {

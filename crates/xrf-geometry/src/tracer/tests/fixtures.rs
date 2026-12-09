@@ -2,6 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::ray::facing::Facing;
 use crate::ray::ray::Ray;
+use crate::tests::test_random::TestRandom;
 use crate::tracer::trace_hit::TraceHit;
 use crate::tracer::tracer::Tracer;
 use crate::triangle::triangle::Triangle;
@@ -77,41 +78,13 @@ impl Tracer for BruteTracer {
   }
 }
 
-/// A deterministic sequence in `[0, 1)`, so a fixture is the same every run.
-pub(crate) struct Sequence(pub(crate) u64);
-
-impl Sequence {
-  pub(crate) fn next(&mut self) -> f32 {
-    self.0 = self
-      .0
-      .wrapping_mul(6_364_136_223_846_793_005)
-      .wrapping_add(1_442_695_040_888_963_407);
-
-    (self.0 >> 40) as f32 / (1u64 << 24) as f32
-  }
-
-  /// A point in the cube from the origin to `size` along each axis.
-  pub(crate) fn point(&mut self, size: f32) -> Vec3 {
-    Vec3::new(self.next(), self.next(), self.next()) * size
-  }
-
-  /// A unit direction, any way.
-  pub(crate) fn direction(&mut self) -> Vec3 {
-    Vec3::new(self.next() - 0.5, self.next() - 0.5, self.next() - 0.5).normalize_or(Vec3::Y)
-  }
-}
-
 /// `count` small triangles strewn through a cube `size` metres across, wound every way.
-pub(crate) fn soup(count: usize, size: f32, sequence: &mut Sequence) -> Vec<Triangle> {
+pub(crate) fn soup(count: usize, size: f32, random: &mut TestRandom) -> Vec<Triangle> {
   (0..count)
     .map(|_| {
-      let at: Vec3 = sequence.point(size);
+      let at: Vec3 = random.point(size);
 
-      Triangle::new([
-        at + sequence.point(2.0),
-        at + sequence.point(2.0),
-        at + sequence.point(2.0),
-      ])
+      Triangle::new([at + random.point(2.0), at + random.point(2.0), at + random.point(2.0)])
     })
     .collect()
 }

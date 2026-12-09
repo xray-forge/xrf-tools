@@ -9,6 +9,9 @@ pub(crate) mod tracer;
 pub(crate) mod triangle;
 pub(crate) mod weld;
 
+#[cfg(test)]
+mod tests;
+
 pub use crate::fit::convex_hull_2d::ConvexHull2d;
 pub use crate::fit::symmetric_eigen::SymmetricEigen;
 pub use crate::mesh::mesh::Mesh;

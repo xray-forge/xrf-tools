@@ -1,8 +1,9 @@
 use xrf_math::glam::Vec3;
 
 use crate::ray::ray::Ray;
+use crate::tests::test_random::TestRandom;
 use crate::tracer::bvh_tracer::BvhTracer;
-use crate::tracer::tests::fixtures::{BruteTracer, Sequence, every_hit, faces_in_box, sorted, soup, town};
+use crate::tracer::tests::fixtures::{BruteTracer, every_hit, faces_in_box, sorted, soup, town};
 use crate::tracer::trace_hit::TraceHit;
 use crate::tracer::tracer::Tracer;
 use crate::triangle::triangle::Triangle;
@@ -47,17 +48,17 @@ fn assert_rays_agree(tracer: &BvhTracer, brute: &BruteTracer, rays: &[Ray]) {
 
 #[test]
 fn answers_every_ray_query_as_testing_every_face_would() {
-  let mut sequence: Sequence = Sequence(7);
-  let (tracer, brute) = both(soup(20_000, 30.0, &mut sequence));
+  let mut random: TestRandom = TestRandom::new(7);
+  let (tracer, brute) = both(soup(20_000, 30.0, &mut random));
   let mut rays: Vec<Ray> = (0..600)
-    .map(|_| Ray::new(sequence.point(30.0), sequence.direction(), sequence.next() * 40.0))
+    .map(|_| Ray::new(random.point(30.0), random.direction(), random.next() * 40.0))
     .collect();
 
   // One direction shared by rays from points a few metres apart, as one light's rays from one slot.
-  let shared: Vec3 = sequence.direction();
-  let corner: Vec3 = sequence.point(25.0);
+  let shared: Vec3 = random.direction();
+  let corner: Vec3 = random.point(25.0);
 
-  rays.extend((0..400).map(|_| Ray::new(corner + sequence.point(4.0), shared, 50.0)));
+  rays.extend((0..400).map(|_| Ray::new(corner + random.point(4.0), shared, 50.0)));
 
   assert!(
     rays.iter().filter(|ray| !every_hit(&brute, ray).is_empty()).count() > 100,
@@ -116,13 +117,13 @@ fn meets_a_block_along_its_face_from_an_origin_on_that_face() {
 
 #[test]
 fn finds_the_faces_in_a_box_as_testing_every_face_would() {
-  let mut sequence: Sequence = Sequence(11);
-  let (tracer, brute) = both(soup(20_000, 30.0, &mut sequence));
+  let mut random: TestRandom = TestRandom::new(11);
+  let (tracer, brute) = both(soup(20_000, 30.0, &mut random));
   let mut found: usize = 0;
 
   for _ in 0..500 {
-    let center: Vec3 = sequence.point(30.0);
-    let half: Vec3 = sequence.point(4.0);
+    let center: Vec3 = random.point(30.0);
+    let half: Vec3 = random.point(4.0);
     let faces: Vec<u32> = faces_in_box(&brute, center, half);
 
     found += faces.len();
@@ -151,13 +152,13 @@ fn finds_the_faces_in_a_box_as_testing_every_face_would() {
 
 #[test]
 fn names_the_face_nearest_along_a_line_as_testing_every_face_would() {
-  let mut sequence: Sequence = Sequence(13);
-  let (tracer, brute) = both(soup(20_000, 30.0, &mut sequence));
+  let mut random: TestRandom = TestRandom::new(13);
+  let (tracer, brute) = both(soup(20_000, 30.0, &mut random));
   let mut found: usize = 0;
 
   for _ in 0..500 {
-    let point: Vec3 = sequence.point(30.0);
-    let direction: Vec3 = sequence.direction();
+    let point: Vec3 = random.point(30.0);
+    let direction: Vec3 = random.direction();
     let face: Option<u32> = brute.get_face_nearest_along(point, direction, 2.0);
 
     found += usize::from(face.is_some());
