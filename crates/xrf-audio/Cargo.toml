@@ -21,8 +21,19 @@ xrf-units = { workspace = true }
 
 [dev-dependencies]
 assert_no_alloc = { version = "1.1.2", default-features = false, features = ["warn_debug", "warn_release"] }
+criterion = { workspace = true }
 xrf-sound = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
+
+# One mixer period with every voice of the pool playing, resampled, copied or skipped: the audio thread's cost.
+[[bench]]
+name = "mixer"
+harness = false
+
+# One control tick over a scene of 2048 emitters and the period it steers: a level's sound on the control thread.
+[[bench]]
+name = "scene"
+harness = false
 
 [features]
 # Acoustics through Steam Audio, linked as `.cargo/config.toml` sets it up and loaded when the audio starts; without it,
