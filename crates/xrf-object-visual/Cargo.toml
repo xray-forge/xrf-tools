@@ -17,11 +17,17 @@ xrf-rawdata = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-level = { workspace = true }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-vfs = { workspace = true }
+
+# Compiling a four-surface, 32,768-triangle editable object into a drawn model.
+[[bench]]
+name = "object_visual"
+harness = false
 
 [lints]
 workspace = true

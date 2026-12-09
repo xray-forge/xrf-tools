@@ -22,6 +22,7 @@ pub use crate::gamedata::game_spawn_request::GameSpawnRequest;
 pub use crate::gamedata::spawn_game_level::SpawnGameLevel;
 pub use crate::gamedata::spawn_level_files::SpawnLevelFiles;
 pub use crate::gamedata::spawn_listed_level::SpawnListedLevel;
+pub use crate::graph::spawn_graph_point::SpawnGraphPoint;
 pub use crate::graph::spawn_graph_points::SpawnGraphPoints;
 pub use crate::graph::spawn_level_game_graph::SpawnLevelGameGraph;
 pub use crate::map::spawn_ai_map::SpawnAiMap;

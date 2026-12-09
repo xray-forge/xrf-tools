@@ -9989,6 +9989,7 @@ dependencies = [
 name = "xrf-object-visual"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "xrf-chunk",
  "xrf-editable-object",
  "xrf-error",
@@ -10083,6 +10084,7 @@ dependencies = [
 name = "xrf-physics"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "log",
  "oxijolt",
  "xrf-error",
@@ -10350,6 +10352,7 @@ dependencies = [
 name = "xrf-spawn-builder"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "specta",
  "uuid",
