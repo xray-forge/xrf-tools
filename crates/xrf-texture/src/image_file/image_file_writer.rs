@@ -52,8 +52,9 @@ impl ImageFileWriter {
       return None;
     }
 
-    let metadata: DdsMetadata = match DdsFile::read_from_path(path) {
-      Ok(existing) => existing.metadata(),
+    // The header answers all three, so the payload is never read.
+    let metadata: DdsMetadata = match DdsFile::read_metadata_from_path(path) {
+      Ok(metadata) => metadata,
       Err(error) => {
         return Some(ImageFileReshape::Unreadable {
           reason: error.to_string(),

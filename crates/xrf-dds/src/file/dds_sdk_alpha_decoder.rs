@@ -8,6 +8,7 @@
 use ddsfile::{Dds, FourCC, PixelFormatFlags};
 use image::GrayImage;
 use xrf_error::{XrfError, XrfResult};
+use xrf_job::parallel::prelude::*;
 
 use crate::file::dds_block_layout::DdsBlockLayout;
 
@@ -84,22 +85,25 @@ impl DdsSdkAlphaDecoder {
       u128::from(blocks_wide) * u128::from(blocks_high) * block_bytes as u128,
     )?;
     let mut image: GrayImage = GrayImage::new(width, height);
-    let mut alphas: [u8; 16] = [0; 16];
+    let side: usize = DdsBlockLayout::SIDE as usize;
+    let row_bytes: usize = width as usize;
+    let pixels: &mut [u8] = &mut image;
 
-    for (index, block) in level.chunks_exact(block_bytes).enumerate() {
-      let left: u32 = index as u32 % blocks_wide * DdsBlockLayout::SIDE;
-      let top: u32 = index as u32 / blocks_wide * DdsBlockLayout::SIDE;
+    // A row of blocks on each worker: its blocks decoded in turn, each block's four rows of alpha written in place.
+    pixels
+      .par_chunks_mut(row_bytes * side)
+      .zip(level.par_chunks(blocks_wide as usize * block_bytes))
+      .for_each(|(rows, blocks)| {
+        let mut alphas: [u8; 16] = [0; 16];
 
-      decode_block(block, &mut alphas);
+        for (column, block) in blocks.chunks_exact(block_bytes).enumerate() {
+          decode_block(block, &mut alphas);
 
-      for (texel, alpha) in alphas.iter().enumerate() {
-        image.put_pixel(
-          left + texel as u32 % DdsBlockLayout::SIDE,
-          top + texel as u32 / DdsBlockLayout::SIDE,
-          image::Luma([*alpha]),
-        );
-      }
-    }
+          for (row, alpha_row) in alphas.chunks_exact(side).enumerate() {
+            rows[row * row_bytes + column * side..][..side].copy_from_slice(alpha_row);
+          }
+        }
+      });
 
     Ok(image)
   }

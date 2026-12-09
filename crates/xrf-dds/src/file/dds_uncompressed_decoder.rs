@@ -8,6 +8,7 @@
 use ddsfile::{Caps2, Dds, PixelFormatFlags};
 use image::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
+use xrf_job::parallel::prelude::*;
 
 use crate::mip::dds_mip_chain::DdsMipChain;
 
@@ -58,24 +59,28 @@ impl DdsUncompressedDecoder {
 
     let (width, height) = DdsMipChain::level_size(dds.get_width(), dds.get_height(), mipmap_level);
     let mut image: RgbaImage = RgbaImage::new(width, height);
+    let pixels: &mut [u8] = &mut image;
 
-    for (index, pixel) in dds.data[offset..offset + length]
-      .chunks_exact(layout.bytes_per_pixel)
-      .enumerate()
-    {
-      let mut packed: u32 = 0;
+    // Rows on every worker, each pixel expanded on its own.
+    pixels
+      .par_chunks_mut(width as usize * 4)
+      .zip(dds.data[offset..offset + length].par_chunks(width as usize * layout.bytes_per_pixel))
+      .for_each(|(row, packed_row)| {
+        for (texel, pixel) in row
+          .as_chunks_mut::<4>()
+          .0
+          .iter_mut()
+          .zip(packed_row.chunks_exact(layout.bytes_per_pixel))
+        {
+          // Little endian, as every DDS payload is: the first byte is the least significant part of the pixel.
+          let packed: u32 = pixel
+            .iter()
+            .rev()
+            .fold(0, |packed, value| (packed << 8) | u32::from(*value));
 
-      // Little endian, as every DDS payload is: the first byte is the least significant part of the pixel.
-      for (byte, value) in pixel.iter().enumerate() {
-        packed |= u32::from(*value) << (byte * 8);
-      }
-
-      image.put_pixel(
-        index as u32 % width,
-        index as u32 / width,
-        image::Rgba(layout.to_rgba(packed)),
-      );
-    }
+          *texel = layout.to_rgba(packed);
+        }
+      });
 
     Ok(image)
   }

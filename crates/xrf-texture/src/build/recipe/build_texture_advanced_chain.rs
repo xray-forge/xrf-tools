@@ -1,6 +1,7 @@
-use image::{Rgba, RgbaImage};
+use image::RgbaImage;
 use xrf_dds::DdsMipChain;
 use xrf_error::{XrfError, XrfResult};
+use xrf_job::parallel::prelude::*;
 
 use crate::build::recipe::build_texture_fade::BuildTextureFade;
 
@@ -67,31 +68,52 @@ impl BuildTextureAdvancedChain {
     let target: [f32; 4] = [f32::from(blue), f32::from(green), f32::from(red), f32::from(alpha)];
     let keep: f32 = 1.0 - blend;
 
-    RgbaImage::from_fn(above.width() / 2, above.height() / 2, |x, y| {
-      let texels: [&Rgba<u8>; 4] = [
-        above.get_pixel(2 * x, 2 * y),
-        above.get_pixel(2 * x + 1, 2 * y),
-        above.get_pixel(2 * x, 2 * y + 1),
-        above.get_pixel(2 * x + 1, 2 * y + 1),
-      ];
-      let mut channels: [f32; 4] =
-        [0, 1, 2, 3].map(|channel| texels.iter().map(|texel| u32::from(texel.0[channel])).sum::<u32>() as f32 / 4.0);
+    let (width, height): (u32, u32) = (above.width() / 2, above.height() / 2);
+    let above_row: usize = above.width() as usize * 4;
+    let mut reduced: RgbaImage = RgbaImage::new(width, height);
+    let pixels: &mut [u8] = &mut reduced;
 
-      if self.fade.is_fading_color {
-        for channel in 0..3 {
-          channels[channel] = channels[channel] * keep + target[channel] * blend;
+    // A row on each worker, from the two rows above it.
+    pixels
+      .par_chunks_mut(width as usize * 4)
+      .zip(above.as_raw().par_chunks(above_row * 2))
+      .for_each(|(row, pair)| {
+        let (upper, lower) = pair.split_at(above_row);
+
+        for ((texel, upper), lower) in row
+          .as_chunks_mut::<4>()
+          .0
+          .iter_mut()
+          .zip(upper.as_chunks::<8>().0)
+          .zip(lower.as_chunks::<8>().0)
+        {
+          let mut channels: [f32; 4] = std::array::from_fn(|channel| {
+            let sum: u32 = u32::from(upper[channel])
+              + u32::from(upper[4 + channel])
+              + u32::from(lower[channel])
+              + u32::from(lower[4 + channel]);
+
+            sum as f32 / 4.0
+          });
+
+          if self.fade.is_fading_color {
+            for channel in 0..3 {
+              channels[channel] = channels[channel] * keep + target[channel] * blend;
+            }
+          }
+
+          if self.fade.is_fading_alpha {
+            channels[3] = channels[3] * keep + target[3] * blend;
+          }
+
+          channels[3] += channels[3] / 8.0;
+
+          // `int(c)` then `clamp(c, 0, 255)`: truncated, not rounded.
+          *texel = channels.map(|value| (value as i32).clamp(0, 255) as u8);
         }
-      }
+      });
 
-      if self.fade.is_fading_alpha {
-        channels[3] = channels[3] * keep + target[3] * blend;
-      }
-
-      channels[3] += channels[3] / 8.0;
-
-      // `int(c)` then `clamp(c, 0, 255)`: truncated, not rounded.
-      Rgba(channels.map(|value| (value as i32).clamp(0, 255) as u8))
-    })
+    reduced
   }
 }
 

@@ -34,20 +34,31 @@ impl BumpNormalMap {
       .par_chunks_mut(row_length)
       .zip(0..height.height)
       .for_each(|(row, y)| {
-        for (pixel, x) in row.as_chunks_mut::<4>().0.iter_mut().zip(0..height.width) {
-          *pixel = Self::normal_at(height, i64::from(x), i64::from(y), scale).0;
+        let y: i64 = i64::from(y);
+        let rows: [&[u8]; 3] = [
+          height.get_row_wrapped(y - 1),
+          height.get_row_wrapped(y),
+          height.get_row_wrapped(y + 1),
+        ];
+
+        for (pixel, x) in row.as_chunks_mut::<4>().0.iter_mut().zip(0..height.width as usize) {
+          *pixel = Self::normal_at(rows, x, scale).0;
         }
       });
 
     normals
   }
 
-  /// The normal at one texel, as the bytes it is stored in.
-  fn normal_at(height: &GreyPlane, x: i64, y: i64, scale: f32) -> Rgba<u8> {
-    let du: f32 = (height.get_level_wrapped(x - 1, y) * -0.5 + height.get_level_wrapped(x + 1, y) * 0.5) * scale;
+  /// The normal at column `x` of the middle of `rows`, the rows above, at and below it, as the bytes it is stored in.
+  fn normal_at([above, row, below]: [&[u8]; 3], x: usize, scale: f32) -> Rgba<u8> {
+    // The columns either side, wrapped across the tile without a division.
+    let left: usize = if x == 0 { row.len() - 1 } else { x - 1 };
+    let right: usize = if x + 1 == row.len() { 0 } else { x + 1 };
+    let level = |row: &[u8], column: usize| GreyPlane::to_level(row[column]);
+    let du: f32 = (level(row, left) * -0.5 + level(row, right) * 0.5) * scale;
     // The v kernel reads the row below as positive, which is what puts the normal in the handedness the packed pair is
     // authored against.
-    let dv: f32 = (height.get_level_wrapped(x, y + 1) * 0.5 + height.get_level_wrapped(x, y - 1) * -0.5) * scale;
+    let dv: f32 = (level(below, x) * 0.5 + level(above, x) * -0.5) * scale;
     let magnitude: f32 = (du * du + dv * dv + 1.0).sqrt();
     let [red, green, blue] = BumpVector::pack(&Vector3d::new(-du / magnitude, -dv / magnitude, 1.0 / magnitude));
 

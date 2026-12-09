@@ -48,9 +48,16 @@ impl GreyPlane {
     self.bytes[y * self.width as usize + x]
   }
 
-  /// The byte at a coordinate as the convolver reads it, in `0..=1`.
-  pub(crate) fn get_level_wrapped(&self, x: i64, y: i64) -> f32 {
-    f32::from(self.get_wrapped(x, y)) * Self::BYTE_TO_FLOAT
+  /// One row's bytes, with a row outside the image taken from the opposite edge.
+  pub(crate) fn get_row_wrapped(&self, y: i64) -> &[u8] {
+    let y: usize = y.rem_euclid(i64::from(self.height)) as usize;
+
+    &self.bytes[y * self.width as usize..][..self.width as usize]
+  }
+
+  /// A byte as the convolver reads it, in `0..=1`.
+  pub(crate) fn to_level(byte: u8) -> f32 {
+    f32::from(byte) * Self::BYTE_TO_FLOAT
   }
 
   /// Every byte, row by row.
