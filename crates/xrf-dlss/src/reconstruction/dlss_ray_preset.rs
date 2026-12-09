@@ -15,16 +15,19 @@ pub enum DlssRayPreset {
 #[cfg(xrf_dlss_sdk)]
 impl DlssRayPreset {
   /// The value of NGX's ray reconstruction render preset hint.
-  pub(crate) fn to_hint(self) -> crate::ngx::bindings::NVSDK_NGX_RayReconstruction_Hint_Render_Preset {
+  pub(crate) fn to_hint(self) -> u32 {
     use crate::ngx::bindings::*;
 
-    match self {
+    let hint: NVSDK_NGX_RayReconstruction_Hint_Render_Preset = match self {
       Self::Default => {
         NVSDK_NGX_RayReconstruction_Hint_Render_Preset_NVSDK_NGX_RayReconstruction_Hint_Render_Preset_Default
       }
       Self::D => NVSDK_NGX_RayReconstruction_Hint_Render_Preset_NVSDK_NGX_RayReconstruction_Hint_Render_Preset_D,
       Self::E => NVSDK_NGX_RayReconstruction_Hint_Render_Preset_NVSDK_NGX_RayReconstruction_Hint_Render_Preset_E,
       Self::F => NVSDK_NGX_RayReconstruction_Hint_Render_Preset_NVSDK_NGX_RayReconstruction_Hint_Render_Preset_F,
-    }
+    };
+
+    // A C enum is signed on Windows and unsigned elsewhere; the hint's bits are the same.
+    u32::from_ne_bytes(hint.to_ne_bytes())
   }
 }

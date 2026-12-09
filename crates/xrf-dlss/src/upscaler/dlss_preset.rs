@@ -18,15 +18,18 @@ pub enum DlssPreset {
 #[cfg(xrf_dlss_sdk)]
 impl DlssPreset {
   /// The value of NGX's render preset hint.
-  pub(crate) fn to_hint(self) -> crate::ngx::bindings::NVSDK_NGX_DLSS_Hint_Render_Preset {
+  pub(crate) fn to_hint(self) -> u32 {
     use crate::ngx::bindings::*;
 
-    match self {
+    let hint: NVSDK_NGX_DLSS_Hint_Render_Preset = match self {
       Self::Default => NVSDK_NGX_DLSS_Hint_Render_Preset_NVSDK_NGX_DLSS_Hint_Render_Preset_Default,
       Self::J => NVSDK_NGX_DLSS_Hint_Render_Preset_NVSDK_NGX_DLSS_Hint_Render_Preset_J,
       Self::K => NVSDK_NGX_DLSS_Hint_Render_Preset_NVSDK_NGX_DLSS_Hint_Render_Preset_K,
       Self::L => NVSDK_NGX_DLSS_Hint_Render_Preset_NVSDK_NGX_DLSS_Hint_Render_Preset_L,
       Self::M => NVSDK_NGX_DLSS_Hint_Render_Preset_NVSDK_NGX_DLSS_Hint_Render_Preset_M,
-    }
+    };
+
+    // A C enum is signed on Windows and unsigned elsewhere; the hint's bits are the same.
+    u32::from_ne_bytes(hint.to_ne_bytes())
   }
 }
