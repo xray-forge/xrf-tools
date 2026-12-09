@@ -231,7 +231,14 @@ impl StaticTrace {
           .copied()
           .unwrap_or_else(|| Self::find_blas(&self.sectors, &self.models, *structure));
 
-        wgpu::TlasInstance::new(blas, *transform, index as u32, Self::MASK)
+        wgpu::TlasInstance::new(
+          blas,
+          *transform,
+          index as u32,
+          Self::MASK,
+          0,
+          wgpu::AccelerationStructureInstanceFlags::empty(),
+        )
       });
     }
   }
@@ -359,7 +366,14 @@ impl StaticTrace {
       self.tlas[index] = instances.get(index).map(|(structure, transform)| {
         let blas: &wgpu::Blas = Self::find_blas(&self.sectors, &self.models, *structure);
 
-        wgpu::TlasInstance::new(blas, *transform, index as u32, Self::MASK)
+        wgpu::TlasInstance::new(
+          blas,
+          *transform,
+          index as u32,
+          Self::MASK,
+          0,
+          wgpu::AccelerationStructureInstanceFlags::empty(),
+        )
       });
     }
 
@@ -610,7 +624,14 @@ impl StaticTrace {
 
   /// The placeholder as an instance of mask zero, which no ray's mask shares a bit with, so nothing ever meets it.
   fn create_placeholder_instance(placeholder: &wgpu::Blas) -> wgpu::TlasInstance {
-    wgpu::TlasInstance::new(placeholder, Self::IDENTITY, 0, 0)
+    wgpu::TlasInstance::new(
+      placeholder,
+      Self::IDENTITY,
+      0,
+      0,
+      0,
+      wgpu::AccelerationStructureInstanceFlags::empty(),
+    )
   }
 
   fn create_tlas(device: &wgpu::Device, instances: u32) -> wgpu::Tlas {

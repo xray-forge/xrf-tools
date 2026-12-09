@@ -160,7 +160,14 @@ impl RayGpuTracer {
       update_mode: wgpu::AccelerationStructureUpdateMode::Build,
     });
 
-    tlas[0] = Some(wgpu::TlasInstance::new(&blas, Self::IDENTITY, 0, 0xff));
+    tlas[0] = Some(wgpu::TlasInstance::new(
+      &blas,
+      Self::IDENTITY,
+      0,
+      0xff,
+      0,
+      wgpu::AccelerationStructureInstanceFlags::empty(),
+    ));
 
     let mut encoder: wgpu::CommandEncoder = gpu.create_command_encoder(&wgpu::CommandEncoderDescriptor {
       label: Some("ray model build"),

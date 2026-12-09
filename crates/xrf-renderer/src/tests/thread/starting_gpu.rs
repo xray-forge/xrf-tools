@@ -79,6 +79,7 @@ fn draw_ui_overlay(running: &RunningGpu, ui_overlay: &ViewportUiOverlay) -> [[u8
     format: FORMAT,
     usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
     view_formats: &[],
+    texture_binding_view_dimension: None,
   });
   // Rows padded to the copy's alignment.
   let row: u32 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;

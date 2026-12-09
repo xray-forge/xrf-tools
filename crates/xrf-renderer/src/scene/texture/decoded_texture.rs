@@ -245,6 +245,7 @@ impl DecodedTexture {
       format: self.format,
       usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | usage,
       view_formats: &[],
+      texture_binding_view_dimension: None,
     });
     let (block_width, block_height) = self.format.block_dimensions();
     let block_bytes: u32 = self.format.block_copy_size(None).unwrap_or(4);

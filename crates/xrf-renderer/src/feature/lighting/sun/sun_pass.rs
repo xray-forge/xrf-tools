@@ -84,6 +84,7 @@ impl SunPass {
             format: SunTracePass::FORMAT,
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
+            texture_binding_view_dimension: None,
           },
           Default::default(),
           &[u8::MAX],
@@ -108,6 +109,7 @@ impl SunPass {
           format: SunShadowMaps::FORMAT,
           usage: wgpu::TextureUsages::TEXTURE_BINDING,
           view_formats: &[],
+          texture_binding_view_dimension: None,
         })
         .create_view(&wgpu::TextureViewDescriptor {
           dimension: Some(wgpu::TextureViewDimension::D2Array),

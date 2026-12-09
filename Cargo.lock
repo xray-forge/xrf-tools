@@ -3501,8 +3501,8 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "naga"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -3526,8 +3526,8 @@ dependencies = [
 
 [[package]]
 name = "naga-types"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "bytemuck",
  "hashbrown 0.17.2",
@@ -7270,14 +7270,15 @@ dependencies = [
 
 [[package]]
 name = "wgpu"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "arrayvec",
  "bitflags",
  "bytemuck",
  "cfg-if",
  "cfg_aliases",
+ "concurrent-queue",
  "document-features",
  "hashbrown 0.17.2",
  "js-sys",
@@ -7297,8 +7298,8 @@ dependencies = [
 
 [[package]]
 name = "wgpu-core"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -7330,32 +7331,32 @@ dependencies = [
 
 [[package]]
 name = "wgpu-core-deps-apple"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "wgpu-hal",
 ]
 
 [[package]]
 name = "wgpu-core-deps-linux-android-bsd"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "wgpu-hal",
 ]
 
 [[package]]
 name = "wgpu-core-deps-windows"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "wgpu-hal",
 ]
 
 [[package]]
 name = "wgpu-hal"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "android_system_properties",
  "arrayvec",
@@ -7385,6 +7386,7 @@ dependencies = [
  "raw-window-handle",
  "raw-window-metal",
  "renderdoc-sys",
+ "scopeguard",
  "smallvec",
  "static_assertions",
  "thiserror 2.0.21",
@@ -7397,8 +7399,8 @@ dependencies = [
 
 [[package]]
 name = "wgpu-naga-bridge"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "naga",
  "wgpu-types",
@@ -7406,8 +7408,8 @@ dependencies = [
 
 [[package]]
 name = "wgpu-sync"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "cfg-if",
  "lock_api",
@@ -7419,8 +7421,8 @@ dependencies = [
 
 [[package]]
 name = "wgpu-types"
-version = "30.0.0"
-source = "git+https://github.com/xray-forge/xrf-wgpu?rev=bfd78f5c9ff0ab2e500e9429af0efb4df0157a62#bfd78f5c9ff0ab2e500e9429af0efb4df0157a62"
+version = "31.0.0"
+source = "git+https://github.com/xray-forge/xrf-wgpu?rev=a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c#a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c"
 dependencies = [
  "bitflags",
  "bytemuck",

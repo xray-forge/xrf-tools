@@ -30,6 +30,7 @@ fn present(context: &GpuContext) -> Presented {
     format: RecordShot::FORMAT,
     usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
     view_formats: &[],
+    texture_binding_view_dimension: None,
   });
   let pixels: Vec<u8> = (0..SIZE.1)
     .flat_map(|y| (0..SIZE.0).flat_map(move |x| [x as u8, y as u8, 200, 255]))

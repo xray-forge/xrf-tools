@@ -31,6 +31,7 @@ impl CoverPyramid {
       format: Self::FORMAT,
       usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
       view_formats: &[],
+      texture_binding_view_dimension: None,
     });
     let level_views: Vec<wgpu::TextureView> = (0..levels)
       .map(|level| {

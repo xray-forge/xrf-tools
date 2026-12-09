@@ -72,6 +72,7 @@ impl SkyPrefilter {
       format: Self::FORMAT,
       usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
       view_formats: &[],
+      texture_binding_view_dimension: None,
     });
     let cube: wgpu::TextureView = texture.create_view(&wgpu::TextureViewDescriptor {
       label: Some("sky prefiltered"),

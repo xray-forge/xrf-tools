@@ -35,6 +35,7 @@ impl BrdfTable {
           format: wgpu::TextureFormat::Rg32Float,
           usage: wgpu::TextureUsages::TEXTURE_BINDING,
           view_formats: &[],
+          texture_binding_view_dimension: None,
         },
         Default::default(),
         bytemuck::cast_slice(&Self::create_table()),

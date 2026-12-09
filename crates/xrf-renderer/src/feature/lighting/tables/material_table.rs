@@ -34,6 +34,7 @@ impl MaterialTable {
           format: wgpu::TextureFormat::Rg8Unorm,
           usage: wgpu::TextureUsages::TEXTURE_BINDING,
           view_formats: &[],
+          texture_binding_view_dimension: None,
         },
         Default::default(),
         &Self::create_lut(),

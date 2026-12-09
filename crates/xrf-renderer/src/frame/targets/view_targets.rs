@@ -116,6 +116,7 @@ impl ViewTargets {
           | wgpu::TextureUsages::TEXTURE_BINDING
           | wgpu::TextureUsages::COPY_SRC,
         view_formats: &[],
+        texture_binding_view_dimension: None,
       })
       .create_view(&Default::default())
   }
@@ -136,6 +137,7 @@ impl ViewTargets {
           format,
           usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | usage,
           view_formats: &[],
+          texture_binding_view_dimension: None,
         })
         .create_view(&Default::default())
     };
@@ -159,6 +161,7 @@ impl ViewTargets {
         | wgpu::TextureUsages::COPY_SRC
         | wgpu::TextureUsages::COPY_DST,
       view_formats: &[],
+      texture_binding_view_dimension: None,
     });
 
     Self {

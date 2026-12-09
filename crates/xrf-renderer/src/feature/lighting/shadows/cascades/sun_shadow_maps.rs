@@ -68,6 +68,7 @@ impl SunShadowMaps {
       format: Self::FORMAT,
       usage,
       view_formats: &[],
+      texture_binding_view_dimension: None,
     });
     let views: Vec<wgpu::TextureView> = (0..layers)
       .map(|layer| {

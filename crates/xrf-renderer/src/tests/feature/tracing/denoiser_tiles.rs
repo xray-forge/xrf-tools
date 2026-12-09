@@ -165,6 +165,7 @@ fn fs_test_shade() -> @location(0) vec4<f32> {{
       format,
       usage,
       view_formats: &[],
+      texture_binding_view_dimension: None,
     })
   };
   let mask: wgpu::Texture = texture(DenoiserTileMask::FORMAT, wgpu::TextureUsages::RENDER_ATTACHMENT);

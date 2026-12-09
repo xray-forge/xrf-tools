@@ -103,6 +103,7 @@ impl TransientPool {
         format: key.format,
         usage: key.usage,
         view_formats: &[],
+        texture_binding_view_dimension: None,
       });
       let view: wgpu::TextureView = texture.create_view(&wgpu::TextureViewDescriptor {
         dimension: Some(key.view_dimension),

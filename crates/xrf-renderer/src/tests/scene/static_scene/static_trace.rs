@@ -379,6 +379,7 @@ fn run_probes_through(
       format: wgpu::TextureFormat::Depth32Float,
       usage: wgpu::TextureUsages::TEXTURE_BINDING,
       view_formats: &[],
+      texture_binding_view_dimension: None,
     })
     .create_view(&Default::default());
   let sun_maps: wgpu::TextureView = device
@@ -395,6 +396,7 @@ fn run_probes_through(
       format: wgpu::TextureFormat::Depth32Float,
       usage: wgpu::TextureUsages::TEXTURE_BINDING,
       view_formats: &[],
+      texture_binding_view_dimension: None,
     })
     .create_view(&wgpu::TextureViewDescriptor {
       dimension: Some(wgpu::TextureViewDimension::D2Array),
@@ -595,6 +597,8 @@ fn build_view_tlas(
       instance.transform,
       instance.custom_index,
       instance.mask,
+      0,
+      wgpu::AccelerationStructureInstanceFlags::empty(),
     ));
   }
 

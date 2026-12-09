@@ -144,6 +144,7 @@ fn refuses_an_import_bound_to_a_mismatched_texture() {
     format: COLOR,
     usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
     view_formats: &[],
+    texture_binding_view_dimension: None,
   });
   let view: wgpu::TextureView = small.create_view(&wgpu::TextureViewDescriptor::default());
   let mut graph: FrameGraph<'_> = FrameGraph::new();

@@ -31,6 +31,7 @@ fn finds_the_key_of_the_same_bindings_and_no_other() {
         format: wgpu::TextureFormat::Rgba8Unorm,
         usage: wgpu::TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
+        texture_binding_view_dimension: None,
       })
       .create_view(&Default::default())
   };

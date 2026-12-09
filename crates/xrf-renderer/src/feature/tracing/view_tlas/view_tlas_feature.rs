@@ -178,6 +178,8 @@ impl ViewTlasFeature {
         kind.transform,
         kind.custom_index,
         kind.mask,
+        0,
+        wgpu::AccelerationStructureInstanceFlags::empty(),
       ));
     }
 
