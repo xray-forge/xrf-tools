@@ -123,20 +123,9 @@ impl EditableDetailObjectTool {
             "Expect the detail slots chunk to hold exactly the slots it counts",
             |chunk| {
               let count: u32 = chunk.read_u32()?;
-              let mut slots: Vec<[u32; Self::SLOT_WORDS]> =
-                chunk.reserve_declared(count.into(), (Self::SLOT_WORDS * 4) as u64, "detail slots")?;
+              let words: Vec<u32> = chunk.read_records(u64::from(count) * Self::SLOT_WORDS as u64, "detail slots")?;
 
-              for _ in 0..count {
-                let mut slot: [u32; Self::SLOT_WORDS] = [0; Self::SLOT_WORDS];
-
-                for word in &mut slot {
-                  *word = chunk.read_u32()?;
-                }
-
-                slots.push(slot);
-              }
-
-              Ok(slots)
+              Ok(words.as_chunks::<{ Self::SLOT_WORDS }>().0.to_vec())
             },
           )?);
         }
@@ -271,12 +260,7 @@ impl EditableDetailObjectTool {
     })?;
     chunk(Self::SLOTS_CHUNK_ID, &|writer| {
       writer.write_u32(u32::narrow(self.slots.len(), "detail slots")?)?;
-
-      for word in self.slots.as_flattened() {
-        writer.write_u32(*word)?;
-      }
-
-      Ok(())
+      writer.write_records(self.slots.as_flattened())
     })?;
     chunk(Self::BBOX_CHUNK_ID, &|writer| {
       for value in [self.bbox.min, self.bbox.max]

@@ -248,11 +248,7 @@ impl EditableMesh {
 
     if let Some(normals) = &self.corner_normals {
       sequence.push(Self::CORNER_NORMALS_CHUNK_ID, |writer| {
-        for normal in normals.iter().flatten() {
-          normal.write(writer)?;
-        }
-
-        Ok(())
+        writer.write_records(normals.as_flattened())
       })?;
     }
 
@@ -388,14 +384,9 @@ impl EditableMesh {
       )));
     }
 
-    let mut normals: Vec<[Vector3d; 3]> =
-      chunk.reserve_declared(size / TRIPLE_SIZE, TRIPLE_SIZE, "corner normal triples")?;
+    let normals: Vec<Vector3d> = chunk.read_records(size / TRIPLE_SIZE * 3, "corner normal triples")?;
 
-    for _ in 0..size / TRIPLE_SIZE {
-      normals.push([chunk.read_xr()?, chunk.read_xr()?, chunk.read_xr()?]);
-    }
-
-    Ok(normals)
+    Ok(normals.as_chunks::<3>().0.to_vec())
   }
 
   /// Reads the smoothing group chunk, which stores no count: `LoadMesh` reads a mask per face straight off it.

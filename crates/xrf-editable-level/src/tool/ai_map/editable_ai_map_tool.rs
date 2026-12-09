@@ -138,14 +138,8 @@ impl EditableAiMapTool {
             "Expect the AI map nodes chunk to hold exactly the nodes it counts",
             |chunk| {
               let count: u32 = chunk.read_u32()?;
-              let mut nodes: Vec<EditableAiMapNode> =
-                chunk.reserve_declared(count.into(), EditableAiMapNode::SERIALIZED_SIZE, "AI map nodes")?;
 
-              for _ in 0..count {
-                nodes.push(EditableAiMapNode::read(chunk)?);
-              }
-
-              Ok(nodes)
+              chunk.read_records(count.into(), "AI map nodes")
             },
           )?);
         }
@@ -242,13 +236,9 @@ impl EditableAiMapTool {
       Ok(())
     })?;
     chunk(Self::NODES_CHUNK_ID, &|writer| {
+      EditableAiMapNode::assert_links_fit(&self.nodes)?;
       writer.write_u32(u32::narrow(self.nodes.len(), "AI map nodes")?)?;
-
-      for node in &self.nodes {
-        node.write(writer)?;
-      }
-
-      Ok(())
+      writer.write_records(&self.nodes)
     })?;
     chunk(Self::INTERNAL_DATA_CHUNK_ID, &|writer| {
       writer.write_f32(self.vis_radius)?;
