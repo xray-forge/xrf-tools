@@ -10,7 +10,7 @@ use xrf_vfs::{XrayAsset, XraySearch};
 use crate::material::{XrayMaterialDescriptor, XrayMaterialResolver};
 use crate::surface::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceEmission, XraySurfaceFade,
-  XraySurfaceSampler,
+  XraySurfaceSampler, XraySurfaceScriptFile,
 };
 use crate::texture::XrayTextureScope;
 
@@ -48,21 +48,33 @@ impl XraySurfaceScript {
     )
   }
 
-  /// How a surface naming this shader is drawn, for a shader the roots answer with a script, its textures read within
-  /// `scope`.
+  /// The script the roots answer a shader of this name with, or `None` for a name with no script or one that does not
+  /// parse.
+  pub(crate) fn load(search: &XraySearch, shader_name: &str) -> Option<XraySurfaceScriptFile> {
+    let logical_path: String = Self::resolve_logical_path(shader_name);
+    let asset: XrayAsset = search.find(&logical_path).ok()??;
+    let script: Arc<XrayShaderScript> = search
+      .read_parsed(&asset, |bytes| {
+        XrayShaderScript::parse(&logical_path, &String::from_utf8_lossy(&bytes))
+      })
+      .ok()?;
+
+    Some(XraySurfaceScriptFile {
+      asset,
+      logical_path,
+      script,
+    })
+  }
+
+  /// How a surface drawn by the script `file` holds is drawn, its textures read within `scope`.
   pub(crate) fn describe(
     search: &XraySearch,
     scope: &XrayTextureScope,
-    shader_name: &str,
+    file: &XraySurfaceScriptFile,
     textures: &[String],
   ) -> Option<XraySurfaceDescriptor> {
-    let logical_path: String = Self::resolve_logical_path(shader_name);
-    let asset: XrayAsset = search.find(&logical_path).ok()??;
-    let source: Arc<String> = search
-      .read_parsed(&asset, |bytes| Ok(String::from_utf8_lossy(&bytes).into_owned()))
-      .ok()?;
-    let script: XrayShaderScript = XrayShaderScript::parse(&logical_path, &source).ok()?;
-    let base: Option<&XrayShaderPass> = Self::find_base_pass(&script, search, scope, textures);
+    let script: &XrayShaderScript = &file.script;
+    let base: Option<&XrayShaderPass> = Self::find_base_pass(script, search, scope, textures);
     let special: Option<&XrayShaderPass> = script.pass_of(XrayShaderPass::SPECIAL_FUNCTION);
     // `_lua_HasShader`: a script is the shader when it declares either; one with only a special pass draws nothing
     // into the scene itself.
@@ -77,7 +89,7 @@ impl XraySurfaceScript {
     Some(XraySurfaceDescriptor {
       shader: None,
       textures: Vec::new(),
-      library: Some(asset),
+      library: Some(file.asset.clone()),
       declaration: XraySurfaceDeclaration::Scripted {
         function: pass.function().unwrap_or_default().to_owned(),
         program: pass.vertex_shader().to_owned(),
@@ -85,7 +97,7 @@ impl XraySurfaceScript {
         is_blended: state.is_blended,
         is_depth_written: state.is_depth_written,
         is_wallmark: state.is_wallmark,
-        script: logical_path,
+        script: file.logical_path.clone(),
       },
       draw: base.map_or(XraySurfaceDraw::Invisible, |base| {
         Self::find_water_draw(base).unwrap_or_else(|| Self::get_draw(base.state()))

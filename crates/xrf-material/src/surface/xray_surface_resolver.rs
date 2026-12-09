@@ -13,14 +13,17 @@ use crate::surface::rule::{
 };
 use crate::surface::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDetail, XraySurfaceDraw, XraySurfaceScript,
+  XraySurfaceScripts,
 };
 use crate::texture::XrayTextureScope;
 
-/// Answers how a surface is drawn from the shader name it declares and the textures it dresses with.
+/// Answers how a surface is drawn from the shader name it declares and the textures it dresses with. It reads the
+/// shader library when opened, and each renderer script the first time a surface names it.
 pub struct XraySurfaceResolver {
   search: XraySearch,
   scope: XrayTextureScope,
   source: XraySurfaceSource,
+  scripts: XraySurfaceScripts,
 }
 
 impl XraySurfaceResolver {
@@ -36,6 +39,7 @@ impl XraySurfaceResolver {
         search: search.clone(),
         scope,
         source: XraySurfaceSource::Absent,
+        scripts: XraySurfaceScripts::default(),
       };
     };
 
@@ -49,6 +53,7 @@ impl XraySurfaceResolver {
           reason: error.to_string(),
         },
       },
+      scripts: XraySurfaceScripts::default(),
     }
   }
 
@@ -68,7 +73,11 @@ impl XraySurfaceResolver {
     // Before the library, because that is the order the engine asks in: a shader with a renderer script **is** that
     // script, and what `shaders.xr` calls its class never reaches the screen. Reading the class alone drew X-Ray's
     // additive glows and its wall marks as opaque black.
-    if let Some(scripted) = XraySurfaceScript::describe(&self.search, &self.scope, shader_name, textures) {
+    if let Some(scripted) = self
+      .scripts
+      .get(&self.search, shader_name)
+      .and_then(|file| XraySurfaceScript::describe(&self.search, &self.scope, &file, textures))
+    {
       return scripted;
     }
 

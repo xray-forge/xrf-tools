@@ -3,8 +3,8 @@
 //!
 //! The tree holds an 800-blender library, 200 base textures with their descriptors, and 40 renderer scripts. The 1,000
 //! surfaces described name library blenders (four in five) and scripted shaders (one in five), each dressed with a base
-//! texture. Every file is read once, before the first measurement, through the search's cache, so a figure is the
-//! resolution, not the disk. Built from the crate's own `fixtures` feature, so the bench runs with
+//! texture. The search keeps what the editor's keeps, configs and texture descriptors, so a descriptor is read once,
+//! before the first measurement, and a figure is the resolution, not the disk. Built from the crate's own `fixtures` feature, so the bench runs with
 //! `--features fixtures`.
 
 use std::hint::black_box;
@@ -14,7 +14,7 @@ use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceResolver, XrayTextureScope};
 use xrf_shaders::fixtures::ShaderBlenderFixture;
-use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
+use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
 /// Blenders the library holds.
 const BLENDERS: usize = 800;
@@ -88,7 +88,7 @@ fn surface(index: usize) -> (String, Vec<String>) {
 
 fn bench_surface(criterion: &mut Criterion) {
   let tree: FixtureTree = tree();
-  let mut vfs: XrayVfs = XrayVfs::new();
+  let mut vfs: XrayVfs = XrayVfs::new().with_cache_policy(XrayCachePolicy::configs().with(XrayAssetType::Thm));
   let id: XrayMountId = vfs.mount_directory("", tree.root()).expect("the tree mounts");
   let search: XraySearch = XraySearch::new(vfs).with_search_path("tree", XrayLookupScope::only([id]));
   let resolver: XraySurfaceResolver = XraySurfaceResolver::open(&search, XrayTextureScope::shared());
