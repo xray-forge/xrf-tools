@@ -21,9 +21,10 @@ other crate depends on the engine.
 ## Native library
 
 `oxijolt` builds without its `prebuilt` feature, so the build never downloads. `cargo make fetch-sdks`
-(`cli/sdks/fetch.mjs`) places oxijolt 1.6.0's Windows release archive, pinned by its hash, in `.sdks/jolt`, and
-`JOLTC_LIB_DIR` in `.cargo/config.toml` points the build there. The archive's manifest must match `oxijolt`'s features
-(`debug-renderer`); it is built with AVX2 and FMA. The crate is Windows-only for now, so the Linux CI job skips it.
+(`cli/sdks/fetch.mjs`) places oxijolt 1.6.0's release archive for this machine, Windows or Apple silicon, pinned by its
+hash, in `.sdks/jolt`, and `JOLTC_LIB_DIR` in `.cargo/config.toml` points the build there. The archive's manifest must
+match `oxijolt`'s features (`debug-renderer`); the Windows build needs AVX2 and FMA. The Linux CI job skips the crate,
+since no Linux archive is fetched.
 
 ## Checks
 
