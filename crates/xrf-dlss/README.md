@@ -68,6 +68,9 @@ Windows, with ray reconstruction's beside it). NGX also searches the SDK the bui
   without DLSS. Dropping the task also waits for the start.
 - Only wgpu failing to create the device is an error.
 
+`DlssTask::release_dropped`, called each frame, releases the upscalers and reconstructors views dropped, once the GPU
+has finished with them.
+
 `Dlss` is cheap to clone and shares NGX between a device's views. `has_ray_reconstruction` says whether the GPU and
 driver also support ray reconstruction.
 

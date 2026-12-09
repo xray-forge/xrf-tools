@@ -212,6 +212,11 @@ impl NgxSdk {
     self.release_finished();
   }
 
+  /// Whether a retired feature waits to be released, its work finished by the device.
+  pub(crate) fn has_finished(&self) -> bool {
+    self.retired.iter().any(NgxRetiredFeature::is_done)
+  }
+
   /// Releases the retired features whose work the device has finished, holding NGX's lock.
   pub(crate) fn release_finished(&mut self) {
     let api: NgxApi = self.api;

@@ -101,6 +101,10 @@ impl RenderThread {
 
     let is_presented: bool = self.draw_windows(now.elapsed(), span, encoder);
 
+    if let Some(running) = &self.running {
+      running.gpu.context.dlss.release_dropped();
+    }
+
     self.report_viewports(now);
     self.save_level_pipelines();
 

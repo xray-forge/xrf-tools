@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 
 use crate::dlss_quality::DlssQuality;
 #[cfg(xrf_dlss_sdk)]
-use crate::ngx::{ngx_application::NgxApplication, sdk::ngx_sdk::NgxSdk};
+use crate::ngx::{ngx_application::NgxApplication, sdk::ngx_sdk::NgxSdk, sdk::ngx_sdk_guard::NgxSdkGuard};
 use crate::reconstruction::dlss_ray_preset::DlssRayPreset;
 use crate::reconstruction::dlss_ray_reconstructor::DlssRayReconstructor;
 use crate::upscaler::dlss_preset::DlssPreset;
@@ -58,6 +58,20 @@ impl Dlss {
 
         None
       }
+    }
+  }
+
+  /// Releases the features views dropped, once the device has finished their work; NGX's lock is taken only then.
+  #[cfg(xrf_dlss_sdk)]
+  pub(crate) fn release_dropped(&self) {
+    let has_finished: bool = self
+      .sdk
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner)
+      .has_finished();
+
+    if has_finished {
+      NgxSdkGuard::lock(&self.sdk).release_finished();
     }
   }
 

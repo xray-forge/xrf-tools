@@ -75,6 +75,16 @@ impl DlssTask {
     self.started.get_or_init(|| self.join()).as_ref()
   }
 
+  /// Releases the upscalers and ray reconstructors views dropped, once the device has finished their work: called each
+  /// frame, so one dropped as a view turns DLSS off does not keep its GPU memory until DLSS runs again. Never waits for
+  /// the start, before which no view has one.
+  pub fn release_dropped(&self) {
+    #[cfg(xrf_dlss_sdk)]
+    if let Some(Some(dlss)) = self.started.get() {
+      dlss.release_dropped();
+    }
+  }
+
   fn join(&self) -> Option<Dlss> {
     let handle: JoinHandle<Option<Dlss>> = self.start.lock().unwrap_or_else(PoisonError::into_inner).take()?;
 

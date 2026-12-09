@@ -270,7 +270,7 @@ impl ResolveFeature {
     };
 
     if !matches!(&self.resolve, Some(Resolve::Dlss(resolve)) if resolve.upscaler.is_fitting(display, model, is_hdr)) {
-      // NGX makes and releases its upscalers with the device idle: the last one goes first.
+      // The last one goes first, and NGX releases it once the device has finished with it.
       self.resolve = None;
 
       match dlss.create_upscaler(display, model, is_hdr) {
@@ -348,7 +348,7 @@ impl ResolveFeature {
     );
 
     if !is_fitting {
-      // NGX makes and releases its features with the device idle: the last one goes first.
+      // The last one goes first, and NGX releases it once the device has finished with it.
       self.resolve = None;
 
       match dlss.create_ray_reconstructor(display, (quality, preset)) {
