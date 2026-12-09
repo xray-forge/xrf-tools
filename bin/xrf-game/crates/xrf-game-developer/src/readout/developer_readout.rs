@@ -3,18 +3,29 @@ use xrf_renderer::{RenderAntialiasing, RenderFrameReport};
 use crate::readout::developer_memory_line::DeveloperMemoryLine;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
-/// Renderer readout lines from a frame report, as xrf-editor's `RenderFrameReadout` builds them: frame rate and time,
-/// process and GPU memory (`DeveloperMemoryLine`), drawn size and antialiasing, and any scene scaling.
+/// Renderer readout lines from a frame report, as xrf-editor's `RenderFrameReadout` builds them, the game's history
+/// adding the 1% low: frame rate and its 1% low (else frame time), process and GPU memory (`DeveloperMemoryLine`), drawn
+/// size and antialiasing, and any scene scaling.
 pub struct DeveloperReadout;
 
 impl DeveloperReadout {
-  /// Returns the readout lines of `report` with `process` memory; one placeholder line before the first report.
-  pub fn get_lines(report: Option<&RenderFrameReport>, process: DeveloperProcessMemory) -> Vec<String> {
+  /// Returns the readout lines of `report` with `process` memory; one placeholder line before the first report. `p99` is
+  /// the 99th percentile milliseconds between presented frames over the last seconds, shown as the 1% low frame rate in
+  /// place of the frame time when told.
+  pub fn get_lines(
+    report: Option<&RenderFrameReport>,
+    p99: Option<f32>,
+    process: DeveloperProcessMemory,
+  ) -> Vec<String> {
     let Some(report) = report else {
       return vec![String::from("Waiting for a frame")];
     };
+    let rate: String = match p99 {
+      Some(p99) => format!("{:.0} fps · 1% low {:.0}", report.frames_per_second, 1000.0 / p99),
+      None => format!("{:.0} fps · {:.1} ms", report.frames_per_second, report.frame_time),
+    };
     let mut lines: Vec<String> = vec![
-      format!("{:.0} fps · {:.1} ms", report.frames_per_second, report.frame_time),
+      rate,
       DeveloperMemoryLine::of(process, &report.memory).describe(),
       format!(
         "{} × {} · {}",

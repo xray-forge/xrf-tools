@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
 use log::Level;
@@ -16,6 +16,7 @@ use xrf_world::WorldHostCamera;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
@@ -35,6 +36,7 @@ use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
+use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
@@ -363,8 +365,16 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       pace: status.get_sim_state().cloned(),
       ..GamePanelContext::of(context, now)
     };
+    // The 1% low over the span the `frame_times` line reads, so the two agree; copied under the render thread's lock and
+    // sorted after it is let go.
+    let times: Vec<f32> = panel_context
+      .frame_times
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .read(GameRenderCommands::SPAN);
     let mut lines: Vec<String> = DeveloperReadout::get_lines(
       panel_context.frame_report.as_deref(),
+      GameFrameTimesSummary::of(times).map(|summary| summary.p99),
       panel_context
         .process_memory
         .map(DeveloperProcessMemory::from)

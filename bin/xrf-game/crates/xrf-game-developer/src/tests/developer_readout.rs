@@ -35,10 +35,19 @@ fn process(committed: u64, working_set: u64) -> DeveloperProcessMemory {
 #[test]
 fn shows_the_processs_commit_and_working_set_and_the_gpus_memory_against_its_budget_under_the_frame_rate() {
   let report: RenderFrameReport = create_report(Some(GIB * 31 / 10), Some(GIB * 152 / 10), Some(GIB * 2));
-  let lines: Vec<String> = DeveloperReadout::get_lines(Some(&report), process(GIB * 18 / 10, GIB * 12 / 10));
+  let lines: Vec<String> = DeveloperReadout::get_lines(Some(&report), None, process(GIB * 18 / 10, GIB * 12 / 10));
 
   assert_eq!(lines[0], "81 fps · 12.3 ms");
   assert_eq!(lines[1], "Commit  1.8 GB · WS  1.2 GB · VRAM  3.1 / 15.2 GB");
+}
+
+#[test]
+fn shows_the_1_percent_low_frame_rate_in_place_of_the_frame_time_when_told() {
+  let report: RenderFrameReport = create_report(None, None, None);
+  let lines: Vec<String> = DeveloperReadout::get_lines(Some(&report), Some(12.5), process(GIB, GIB));
+
+  assert_eq!(lines[0], "81 fps · 1% low 80");
+  assert!(lines[1].starts_with("Commit"), "{}", lines[1]);
 }
 
 #[test]
@@ -47,11 +56,11 @@ fn shows_the_gpus_memory_alone_where_the_driver_tells_no_budget_and_the_renderer
   let renderer: RenderFrameReport = create_report(None, None, Some(GIB * 25 / 10));
 
   assert_eq!(
-    DeveloperReadout::get_lines(Some(&used), process(GIB, GIB / 2))[1],
+    DeveloperReadout::get_lines(Some(&used), None, process(GIB, GIB / 2))[1],
     "Commit  1.0 GB · WS  0.5 GB · VRAM  3.1 GB"
   );
   assert_eq!(
-    DeveloperReadout::get_lines(Some(&renderer), process(GIB, GIB / 2))[1],
+    DeveloperReadout::get_lines(Some(&renderer), None, process(GIB, GIB / 2))[1],
     "Commit  1.0 GB · WS  0.5 GB · Renderer GPU  2.5 GB"
   );
 }
@@ -59,7 +68,8 @@ fn shows_the_gpus_memory_alone_where_the_driver_tells_no_budget_and_the_renderer
 #[test]
 fn shows_a_dash_never_a_zero_for_a_figure_not_read() {
   let nothing: RenderFrameReport = create_report(None, None, None);
-  let line: String = DeveloperReadout::get_lines(Some(&nothing), DeveloperProcessMemory::default()).swap_remove(1);
+  let line: String =
+    DeveloperReadout::get_lines(Some(&nothing), None, DeveloperProcessMemory::default()).swap_remove(1);
 
   assert_eq!(line, "Commit    – GB · WS    – GB · VRAM    – GB");
   assert!(!line.contains('0'), "{line}");
@@ -70,7 +80,7 @@ fn shows_a_dash_never_a_zero_for_a_figure_not_read() {
   };
 
   assert_eq!(
-    DeveloperReadout::get_lines(Some(&nothing), committed_alone)[1],
+    DeveloperReadout::get_lines(Some(&nothing), None, committed_alone)[1],
     "Commit  1.0 GB · WS    – GB · VRAM    – GB",
     "a working set the system does not tell is a dash beside the commit"
   );
@@ -109,7 +119,7 @@ fn keeps_the_memory_lines_width_as_its_digits_change() {
 #[test]
 fn waits_for_the_first_report_before_any_figure() {
   assert_eq!(
-    DeveloperReadout::get_lines(None, process(GIB, GIB)),
+    DeveloperReadout::get_lines(None, Some(16.0), process(GIB, GIB)),
     ["Waiting for a frame"]
   );
 }
