@@ -18,7 +18,7 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::level::ambient::ambient_systems::AmbientSystems;
 use crate::level::ambient::level_ambient_effects::LevelAmbientEffects;
 use crate::level::effects::camera_hemi::CameraHemi;
-use crate::level::effects::campfire::Campfire;
+use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::campfire_state::CampfireState;
 use crate::level::effects::effect_clocks::EffectClocks;
 use crate::level::effects::effects_frame::EffectsFrame;
@@ -374,38 +374,37 @@ impl LevelEffects {
           disabled,
           enabling,
         } => {
-          let campfire: Campfire = *campfires.get(*id);
-          let at: Duration = campfires.get_now();
+          let campfire: CampfireFrame = campfires.get_frame(*id);
 
           match emitter.campfire_lit {
             // One placed out from the first plays its disabled effect once.
-            None if !campfire.is_lit() => emitter.play(updates, PlacedEffect::Disabled, disabled),
+            None if !campfire.is_lit => emitter.play(updates, PlacedEffect::Disabled, disabled),
             // A turn plays its effects (`GoEnabledState`, `GoDisabledState`); one that ended while nothing was placed,
             // the particles hidden, leaves only what the state it settled in keeps.
-            Some(was_lit) if was_lit != campfire.is_lit() => {
-              if campfire.is_lit() {
+            Some(was_lit) if was_lit != campfire.is_lit => {
+              if campfire.is_lit {
                 emitter.stop(updates, PlacedEffect::Disabled);
 
-                if campfire.is_turning() {
+                if campfire.is_turning {
                   emitter.play(updates, PlacedEffect::Enabling, enabling);
                 }
-              } else if campfire.is_turning() {
+              } else if campfire.is_turning {
                 emitter.play(updates, PlacedEffect::Disabled, disabled);
               }
             }
             _ => {}
           }
 
-          emitter.campfire_lit = Some(campfire.is_lit());
+          emitter.campfire_lit = Some(campfire.is_lit);
 
           // The zone's idle effect through the campfire's gates: played while lit and not stopped by its slow mode,
           // taking over from the enabling one; stopped while out, or while its slow mode stops it.
-          if campfire.is_lit() && !is_idle_stopped {
-            if campfire.can_play_idle(at) {
+          if campfire.is_lit && !is_idle_stopped {
+            if campfire.can_play_idle {
               emitter.play(updates, PlacedEffect::Idle, idle);
               emitter.stop(updates, PlacedEffect::Enabling);
             }
-          } else if campfire.can_stop_idle(at) {
+          } else if campfire.can_stop_idle {
             emitter.stop(updates, PlacedEffect::Idle);
           }
 
@@ -419,8 +418,8 @@ impl LevelEffects {
 /// The campfires, the zones' modes and the object motions as the last `advance` moved them on, which the zones' sounds
 /// follow as their particles do.
 impl ZoneStates for LevelEffects {
-  fn get_campfire(&mut self, id: u16) -> Campfire {
-    *self.campfires.get(id)
+  fn get_campfire(&mut self, id: u16) -> CampfireFrame {
+    self.campfires.get_frame(id)
   }
 
   fn is_idle_stopped(&self, id: u16) -> bool {

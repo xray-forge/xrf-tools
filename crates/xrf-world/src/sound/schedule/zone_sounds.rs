@@ -6,7 +6,7 @@ use xrf_math::glam::Vec3;
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_zone_sound::WorldZoneSound;
 use crate::host::sound::world_sound::WorldSound;
-use crate::level::effects::campfire::Campfire;
+use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::schedule::zone_states::ZoneStates;
@@ -82,21 +82,21 @@ impl ZoneSounds {
       };
 
       if record.is_campfire {
-        let campfire: Campfire = states.get_campfire(record.id);
+        let campfire: CampfireFrame = states.get_campfire(record.id);
 
         // `GoDisabledState` loops the disabled sound from the moment it goes out; `GoEnabledState` stops it.
-        if campfire.is_lit() {
+        if campfire.is_lit {
           stop(emitters, &mut zone.disabled);
         } else {
           start(emitters, &mut zone.disabled, record.disabled.as_ref());
         }
 
         // A turn holds the idle as it holds the particles; an out campfire takes no far switch, being disabled.
-        if campfire.is_lit() && !is_idle_stopped {
-          if campfire.can_play_idle(now) {
+        if campfire.is_lit && !is_idle_stopped {
+          if campfire.can_play_idle {
             start(emitters, &mut zone.idle, record.idle.as_ref());
           }
-        } else if campfire.can_stop_idle(now) {
+        } else if campfire.can_stop_idle {
           stop(emitters, &mut zone.idle);
         }
       } else if is_idle_stopped {

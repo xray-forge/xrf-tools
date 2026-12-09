@@ -3,6 +3,7 @@ use std::time::Duration;
 use xrf_collections::HashMap;
 
 use crate::level::effects::campfire::Campfire;
+use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::campfire_state::CampfireState;
 
 /// A level's campfires, by their spawned objects' ids, switched together as the view lights them or puts them out:
@@ -56,14 +57,17 @@ impl LevelCampfires {
     self.campfires.entry(id).or_insert_with(|| Campfire::new(state))
   }
 
+  /// How a campfire stands this frame.
+  pub(crate) fn get_frame(&mut self, id: u16) -> CampfireFrame {
+    let now: Duration = self.now;
+
+    self.get(id).get_frame(now)
+  }
+
   /// How much of a campfire's idle light shows this frame.
   pub(crate) fn get_light_share(&mut self, id: u16) -> f32 {
     let now: Duration = self.now;
 
     self.get(id).get_light_share(now)
-  }
-
-  pub(crate) fn get_now(&self) -> Duration {
-    self.now
   }
 }

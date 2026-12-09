@@ -17,7 +17,7 @@ use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
-use crate::level::effects::campfire::Campfire;
+use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::level_campfires::LevelCampfires;
 use crate::sound::level::level_sound::LevelSound;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
@@ -50,8 +50,8 @@ impl WorldSoundSink for KeepingSink {
 struct NoZones(LevelCampfires);
 
 impl ZoneStates for NoZones {
-  fn get_campfire(&mut self, id: u16) -> Campfire {
-    *self.0.get(id)
+  fn get_campfire(&mut self, id: u16) -> CampfireFrame {
+    self.0.get_frame(id)
   }
 
   fn is_idle_stopped(&self, _: u16) -> bool {

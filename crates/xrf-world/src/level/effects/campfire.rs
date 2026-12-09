@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::campfire_state::CampfireState;
 
 /// `CZoneCampfire`'s switching: lit or out, and the turn between them, over which its idle effect starts and stops
@@ -46,6 +47,16 @@ impl Campfire {
   /// Whether a turn is under way.
   pub(crate) fn is_turning(&self) -> bool {
     self.turn_end.is_some()
+  }
+
+  /// How it stands at `now`.
+  pub(crate) fn get_frame(&self, now: Duration) -> CampfireFrame {
+    CampfireFrame {
+      is_lit: self.is_lit(),
+      is_turning: self.is_turning(),
+      can_play_idle: self.can_play_idle(now),
+      can_stop_idle: self.can_stop_idle(now),
+    }
   }
 
   /// `UpdateWorkload`'s `k`: how much of its idle light shows, ramping up over a turn on and down over a turn off; all

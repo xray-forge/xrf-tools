@@ -8,7 +8,7 @@ use xrf_math::glam::Vec3;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_zone_sound::WorldZoneSound;
-use crate::level::effects::campfire::Campfire;
+use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::campfire_state::CampfireState;
 use crate::level::effects::level_campfires::LevelCampfires;
 use crate::sound::emitters::live_emitter::LiveEmitter;
@@ -26,8 +26,8 @@ struct States {
 }
 
 impl ZoneStates for States {
-  fn get_campfire(&mut self, id: u16) -> Campfire {
-    *self.campfires.get(id)
+  fn get_campfire(&mut self, id: u16) -> CampfireFrame {
+    self.campfires.get_frame(id)
   }
 
   fn is_idle_stopped(&self, id: u16) -> bool {
@@ -180,6 +180,30 @@ fn switches_a_campfires_sounds_as_it_is_put_out_and_lit_again() {
   assert_eq!(step(CampfireState::Out, 15_000), ["ambient\\fire_out"]);
   assert_eq!(step(CampfireState::Lit, 20_000), Vec::<String>::new());
   assert_eq!(step(CampfireState::Lit, 21_000), Vec::<String>::new());
+  assert_eq!(step(CampfireState::Lit, 22_100), ["ambient\\fire"]);
+}
+
+// The level's clock runs ahead of the engine's after a long frame: the idle still follows the campfire's own turn.
+#[test]
+fn stops_a_campfires_idle_by_its_turn_however_far_the_levels_clock_ran_ahead() {
+  let mut zones: ZoneSounds = ZoneSounds::new(vec![campfire()]);
+  let mut emitters: SoundEmitters = SoundEmitters::default();
+  let mut states: States = States::default();
+  let mut step = |state: CampfireState, millis: u64| -> Vec<String> {
+    let engine: Duration = Duration::from_millis(millis);
+    let level: Duration = engine + seconds(5);
+
+    states.campfires.prepare(state, engine);
+    zones.update(&mut emitters, XrayEngine::Vanilla, &mut states, level);
+    emitters.retire(level);
+
+    sounds_of(&emitters, level)
+  };
+
+  assert_eq!(step(CampfireState::Lit, 0), ["ambient\\fire"]);
+  assert_eq!(step(CampfireState::Out, 10_000), ["ambient\\fire", "ambient\\fire_out"]);
+  assert_eq!(step(CampfireState::Out, 10_600), ["ambient\\fire_out"]);
+  assert_eq!(step(CampfireState::Lit, 20_000), Vec::<String>::new());
   assert_eq!(step(CampfireState::Lit, 22_100), ["ambient\\fire"]);
 }
 
