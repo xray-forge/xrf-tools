@@ -8515,6 +8515,7 @@ dependencies = [
 name = "xrf-dds"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "ddsfile",
  "image",
  "image_dds",
@@ -10398,6 +10399,7 @@ dependencies = [
 name = "xrf-texture"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "image",
  "log",
  "serde",

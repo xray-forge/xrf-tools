@@ -14,8 +14,14 @@ xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-testing = { workspace = true }
 
 [lints]
 workspace = true
+
+# Reducing, encoding, decoding and comparing a synthetic picture, so the figure is the crate and not one texture.
+[[bench]]
+name = "dds"
+harness = false

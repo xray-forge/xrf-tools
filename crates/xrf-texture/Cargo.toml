@@ -21,6 +21,7 @@ xrf-math = { workspace = true }
 xrf-thm = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-testing = { workspace = true }
 
 [features]
@@ -29,3 +30,9 @@ typescript-bindings = ["specta", "xrf-job/typescript-bindings"]
 
 [lints]
 workspace = true
+
+# Generating a bump pair, reducing the descriptor's own chains and measuring synthetic pictures, so the figure is the
+# crate and not one texture.
+[[bench]]
+name = "texture"
+harness = false
