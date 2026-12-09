@@ -29,7 +29,7 @@ pub(crate) async fn archives_open_volumes(
     .await?;
 
   if let ArchiveSubject::Volumes { project, .. } = &**opened {
-    log::info!("Opened {} archive volume(s)", project.archives.len());
+    log::info!("Opened {} archive volume(s)", project.list_archives().len());
   }
 
   Ok(opened)

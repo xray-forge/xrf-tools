@@ -153,8 +153,7 @@ pub(crate) fn borrow_files(files: &[(String, Vec<u8>)]) -> Vec<(&str, &[u8])> {
 
 pub(crate) fn descriptor<'p>(project: &'p ArchiveProject, name: &str) -> &'p ArchiveFileDescriptor {
   project
-    .files
-    .get(name)
+    .find_file(name)
     .unwrap_or_else(|| panic!("archive lists '{name}'"))
 }
 

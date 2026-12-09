@@ -1,8 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
-use xrf_collections::HashMap;
+use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents};
 
 use crate::report::archive_compression::ArchiveCompression;
 use crate::report::archive_extension_usage::ArchiveExtensionUsage;
@@ -18,20 +17,10 @@ fn descriptor(name: &str, size_real: u32, size_compressed: u32, is_directory: bo
   descriptor
 }
 
-/// A volume set holding one of each thing a breakdown has to treat differently.
-fn project() -> ArchiveProject {
-  let files: Vec<ArchiveFileDescriptor> = vec![
-    descriptor("textures\\wpn\\ak74.dds", 4096, 2048, false),
-    descriptor("textures\\wpn\\pm.dds", 2048, 1024, false),
-    descriptor("configs\\system.ltx", 1000, 100, false),
-    descriptor("sounds\\ambient.ogg", 8192, 8192, false),
-    descriptor("readme", 0, 0, false),
-    descriptor("meshes\\actor.mdl", 512, 512, false),
-    descriptor("textures\\", 0, 0, true),
-  ];
-
-  ArchiveProject {
-    archives: vec![ArchiveDescriptor {
+/// A volume holding one of each thing a breakdown has to treat differently.
+fn textures_volume() -> ArchiveVolumeContents {
+  ArchiveVolumeContents {
+    descriptor: ArchiveDescriptor {
       created_at: None,
       modified_at: Some(1_700_000_000_000),
       entries: 7,
@@ -40,15 +29,22 @@ fn project() -> ArchiveProject {
       path: PathBuf::from("C:/game/db/textures.db0"),
       size_compressed: 11_876,
       size_real: 15_848,
-    }],
-    files: files
-      .into_iter()
-      .map(|descriptor| (Arc::clone(&descriptor.name), descriptor))
-      .collect::<HashMap<Arc<str>, ArchiveFileDescriptor>>(),
-    root: PathBuf::from("C:/game/db"),
-    shadowed: Vec::new(),
-    size_real: 15_848,
+    },
+    entries: vec![
+      descriptor("textures\\wpn\\ak74.dds", 4096, 2048, false),
+      descriptor("textures\\wpn\\pm.dds", 2048, 1024, false),
+      descriptor("configs\\system.ltx", 1000, 100, false),
+      descriptor("sounds\\ambient.ogg", 8192, 8192, false),
+      descriptor("readme", 0, 0, false),
+      descriptor("meshes\\actor.mdl", 512, 512, false),
+      descriptor("textures\\", 0, 0, true),
+    ],
   }
+}
+
+/// A volume set of [`textures_volume`] alone.
+fn project() -> ArchiveProject {
+  ArchiveProject::from_volumes(vec![textures_volume()], PathBuf::from("C:/game/db")).expect("the fixture merges")
 }
 
 fn row<'a>(rows: &'a [ArchiveExtensionUsage], extension: Option<&str>) -> &'a ArchiveExtensionUsage {
@@ -202,12 +198,9 @@ fn a_volume_set_answers_where_its_entries_come_from() {
 
 #[test]
 fn a_volume_set_reports_the_copies_its_merge_displaced() {
-  let mut project: ArchiveProject = project();
-
-  // A base volume behind the one the fixture already holds, and the copy a patch displaced in it.
-  project.archives.insert(
-    0,
-    ArchiveDescriptor {
+  // A base volume behind the textures volume, holding the copy a patch displaced in it.
+  let base: ArchiveVolumeContents = ArchiveVolumeContents {
+    descriptor: ArchiveDescriptor {
       created_at: None,
       modified_at: None,
       entries: 1,
@@ -217,15 +210,10 @@ fn a_volume_set_reports_the_copies_its_merge_displaced() {
       size_compressed: 100,
       size_real: 900,
     },
-  );
-
-  for descriptor in project.files.values_mut() {
-    descriptor.volume = 1;
-  }
-
-  project
-    .shadowed
-    .push(descriptor("configs\\system.ltx", 900, 100, false));
+    entries: vec![descriptor("configs\\system.ltx", 900, 100, false)],
+  };
+  let project: ArchiveProject =
+    ArchiveProject::from_volumes(vec![base, textures_volume()], PathBuf::from("C:/game/db")).expect("the set merges");
 
   let statistics: ArchiveStatistics = ArchiveStatistics::of_volumes(&project);
 

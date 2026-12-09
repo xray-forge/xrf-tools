@@ -114,8 +114,7 @@ pub(crate) fn patch_split(install: &Path, into: &Path) -> ArchivePatchResult {
 pub(crate) fn published_names(destination: &Path) -> Vec<String> {
   let project: ArchiveProject = ArchiveProject::new_shallow(destination).expect("the patch reads back");
   let mut names: Vec<String> = project
-    .files
-    .values()
+    .list_files()
     .filter(|descriptor| !descriptor.is_directory)
     .map(|descriptor| descriptor.name.to_string())
     .collect();

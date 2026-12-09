@@ -18,6 +18,6 @@ pub use archive_descriptor::ArchiveDescriptor;
 pub use archive_file_descriptor::ArchiveFileDescriptor;
 pub use archive_precedence::ArchivePrecedence;
 pub(crate) use archive_reader::ArchiveReader;
-pub(crate) use archive_volume_contents::ArchiveVolumeContents;
+pub use archive_volume_contents::ArchiveVolumeContents;
 pub(crate) use metadata::ArchiveEntryNaming;
 pub use metadata::{ArchiveDataRoot, ArchiveHeaderItem, ArchiveMetadata};

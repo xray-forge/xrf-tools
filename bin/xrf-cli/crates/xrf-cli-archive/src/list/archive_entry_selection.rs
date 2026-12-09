@@ -24,8 +24,7 @@ impl ArchiveEntrySelection {
   /// The records of `project` this selection keeps, ordered by name.
   pub(crate) fn select(self, project: &ArchiveProject) -> Vec<&ArchiveFileDescriptor> {
     let mut entries: Vec<&ArchiveFileDescriptor> = project
-      .files
-      .values()
+      .list_files()
       .filter(|entry| match self {
         Self::All => true,
         Self::Files => !entry.is_directory,

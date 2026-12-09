@@ -37,14 +37,14 @@ impl ArchiveResolution {
     Self {
       sources: vec![ArchiveResolutionSource {
         base: String::new(),
-        entries: project.files.values().filter(|file| !file.is_directory).count(),
+        entries: project.count_files(),
         kind: XraySourceKind::Archive,
-        label: label_from_path(&project.root),
+        label: label_from_path(project.get_root()),
         origin: Some(String::from("volumes")),
-        path: project.root.clone(),
-        search_path: label_from_path(&project.root),
+        path: project.get_root().to_path_buf(),
+        search_path: label_from_path(project.get_root()),
         volumes: project
-          .archives
+          .list_archives()
           .iter()
           .rev()
           .map(ArchiveResolutionVolume::from)
@@ -60,8 +60,7 @@ mod tests {
   use std::path::PathBuf;
   use std::sync::Arc;
 
-  use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
-  use xrf_collections::HashMap;
+  use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents};
   use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots, XraySourceKind};
 
   use super::ArchiveResolution;
@@ -90,18 +89,17 @@ mod tests {
 
   #[test]
   fn a_volume_set_is_searched_from_the_volume_that_wins_the_merge() {
-    let files = [descriptor("configs\\system.ltx", false), descriptor("configs\\", true)];
-
-    let resolution: ArchiveResolution = ArchiveResolution::of_volumes(&ArchiveProject {
-      archives: vec![volume("base.db0", 5), volume("patch.db1", 2)],
-      files: files
-        .into_iter()
-        .map(|descriptor| (Arc::clone(&descriptor.name), descriptor))
-        .collect::<HashMap<Arc<str>, ArchiveFileDescriptor>>(),
-      root: PathBuf::from("C:/game/db"),
-      shadowed: Vec::new(),
-      size_real: 0,
-    });
+    let base: ArchiveVolumeContents = ArchiveVolumeContents {
+      descriptor: volume("base.db0", 5),
+      entries: vec![descriptor("configs\\system.ltx", false), descriptor("configs\\", true)],
+    };
+    let patch: ArchiveVolumeContents = ArchiveVolumeContents {
+      descriptor: volume("patch.db1", 2),
+      entries: Vec::new(),
+    };
+    let project: ArchiveProject =
+      ArchiveProject::from_volumes(vec![base, patch], PathBuf::from("C:/game/db")).expect("the set merges");
+    let resolution: ArchiveResolution = ArchiveResolution::of_volumes(&project);
 
     let source = &resolution.sources[0];
 

@@ -50,17 +50,17 @@ impl ArchiveOriginsCollector {
   pub(crate) fn collect_volumes(project: &ArchiveProject) -> ArchiveOrigins {
     let mut collector: Self = Self::default();
 
-    for descriptor in project.files.values().filter(|descriptor| !descriptor.is_directory()) {
+    for descriptor in project.list_files().filter(|descriptor| !descriptor.is_directory()) {
       collector.add_winner(Self::volume_of(project, descriptor), false, descriptor.get_size_real());
     }
 
-    for descriptor in &project.shadowed {
+    for descriptor in project.list_shadowed() {
       collector.add_hidden(Self::volume_of(project, descriptor), false, descriptor.get_size_real());
     }
 
     // Reverse merge order, because a later volume wins the name table and so is the one a lookup reaches first.
     let sources: Vec<String> = project
-      .archives
+      .list_archives()
       .iter()
       .rev()
       .map(|volume| volume.path.display().to_string())
@@ -128,8 +128,8 @@ impl ArchiveOriginsCollector {
 
   /// The volume file one entry sits in, which is the grain a copy is attributed to.
   fn volume_of(project: &ArchiveProject, descriptor: &ArchiveFileDescriptor) -> String {
-    project.archives.get(descriptor.volume as usize).map_or_else(
-      || project.root.display().to_string(),
+    project.list_archives().get(descriptor.volume as usize).map_or_else(
+      || project.get_root().display().to_string(),
       |volume| volume.path.display().to_string(),
     )
   }

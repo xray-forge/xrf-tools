@@ -18,8 +18,9 @@ use crate::source::{XrayAssetSource, XrayOutsideEntries, XraySourceKind, label_f
 pub struct XrayArchiveSource {
   label: String,
   project: ArchiveProject,
-  /// Normalized logical path to the copy that answers for it.
-  entries: BTreeMap<String, ArchiveFileDescriptor>,
+  /// Normalized logical path to the position, in the project's [`ArchiveProject::list_entries`], of the copy that
+  /// answers for it.
+  entries: BTreeMap<String, u32>,
   collisions: Vec<XrayPathCollision>,
   /// Copies a later volume overrode, in engine-path order.
   shadowed: Vec<XrayShadowedCopy>,
@@ -72,7 +73,11 @@ impl XrayArchiveSource {
       match overrides.last_mut() {
         Some(previous) if previous.get_logical_path() == logical_path => previous.shadowed.push(copy),
         _ => {
-          let Some(winner) = index.entries.get(logical_path) else {
+          let Some(winner) = index
+            .entries
+            .get(logical_path)
+            .and_then(|position| project.get_entry(*position))
+          else {
             continue;
           };
 
@@ -114,6 +119,14 @@ impl XrayArchiveSource {
   pub fn get_project(&self) -> &ArchiveProject {
     &self.project
   }
+
+  /// The copy that answers for a normalized logical path, read through its position in the project.
+  fn find_entry(&self, path: &str) -> Option<&ArchiveFileDescriptor> {
+    self
+      .entries
+      .get(path)
+      .and_then(|position| self.project.get_entry(*position))
+  }
 }
 
 /// Written by hand rather than derived, because a derived one would print the whole name table - 17,188 assets for
@@ -123,7 +136,7 @@ impl Debug for XrayArchiveSource {
     formatter
       .debug_struct("XrayArchiveSource")
       .field("label", &self.label)
-      .field("root", &self.project.root)
+      .field("root", &self.project.get_root())
       .field("entries", &self.entries.len())
       .finish()
   }
@@ -145,7 +158,7 @@ impl XrayAssetSource for XrayArchiveSource {
   }
 
   fn get_root_path(&self) -> &Path {
-    &self.project.root
+    self.project.get_root()
   }
 
   fn contains(&self, path: &str) -> bool {
@@ -156,13 +169,12 @@ impl XrayAssetSource for XrayArchiveSource {
   /// caller comparing two copies of one path needs to see which files they are.
   fn locate(&self, path: &str) -> Option<XrayAssetContainer> {
     self
-      .entries
-      .get(path)
+      .find_entry(path)
       .map(|entry| XrayArchiveIndex::resolve_volume_container(&self.project, entry.volume))
   }
 
   fn read(&self, path: &str) -> XrfResult<Vec<u8>> {
-    let Some(entry) = self.entries.get(path) else {
+    let Some(entry) = self.find_entry(path) else {
       // Absent, not unreadable: the distinction lets a caller fall back rather than fail.
       return Err(XrfError::not_found(format!(
         "no archive entry '{path}' in {}",
@@ -176,7 +188,7 @@ impl XrayAssetSource for XrayArchiveSource {
 
   /// Answers from the volume's name table, so no entry is decompressed to learn its size.
   fn get_size(&self, path: &str) -> Option<u64> {
-    self.entries.get(path).map(|entry| u64::from(entry.size_real))
+    self.find_entry(path).map(|entry| u64::from(entry.size_real))
   }
 
   /// Answers from the keyed name table, which already folded away directory records and unreachable duplicates.
@@ -186,12 +198,12 @@ impl XrayAssetSource for XrayArchiveSource {
 
   /// The set's volumes as [`ArchiveProject`] merged them, so the last one is the one that won a shared name.
   fn list_volumes(&self) -> &[ArchiveDescriptor] {
-    &self.project.archives
+    self.project.list_archives()
   }
 
   /// Answers from the volume's name table, which is where the packer recorded it and where the engine reads it back.
   fn get_recorded_crc(&self, path: &str) -> Option<u32> {
-    self.entries.get(path).map(|entry| entry.crc)
+    self.find_entry(path).map(|entry| entry.crc)
   }
 
   fn list_entries<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = String> + 'a> {
@@ -230,8 +242,7 @@ mod tests {
   use std::path::{Path, PathBuf};
   use std::sync::Arc;
 
-  use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
-  use xrf_collections::HashMap;
+  use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents};
 
   use super::XrayArchiveSource;
   use crate::asset::XrayAssetContainer;
@@ -245,72 +256,36 @@ mod tests {
 
   /// A merged name table, as [`ArchiveProject`] hands one over: volumes in merge order, entries keyed as authored.
   fn project(volumes: &[&str], files: &[(&str, &str, u32)]) -> ArchiveProject {
-    let merged: (HashMap<Arc<str>, ArchiveFileDescriptor>, Vec<ArchiveFileDescriptor>) = merge(volumes, files);
+    project_mounted_at(volumes, &vec!["gamedata\\"; volumes.len()], files)
+  }
 
-    ArchiveProject {
-      archives: volumes
-        .iter()
-        .map(|volume| ArchiveDescriptor {
+  /// Merges the cases the way [`ArchiveProject`] does, its volumes mounted at `mount_prefixes` in `volumes` order.
+  fn project_mounted_at(volumes: &[&str], mount_prefixes: &[&str], files: &[(&str, &str, u32)]) -> ArchiveProject {
+    // Cases name their volume, which reads better than a position; each volume's rows keep the order the cases list
+    // them in, which is the order of their rows, however a case interleaves its volumes.
+    let contents: Vec<ArchiveVolumeContents> = volumes
+      .iter()
+      .zip(mount_prefixes)
+      .map(|(volume, mount_prefix)| ArchiveVolumeContents {
+        descriptor: ArchiveDescriptor {
           created_at: None,
           entries: 0,
           modified_at: None,
           output_root_path: PathBuf::from("gamedata"),
-          mount_prefix: String::from("gamedata\\"),
+          mount_prefix: String::from(*mount_prefix),
           path: PathBuf::from(*volume),
           size_compressed: 0,
           size_real: 0,
-        })
-        .collect(),
-      files: merged.0,
-      root: PathBuf::from("C:\\game\\db"),
-      shadowed: merged.1,
-      size_real: 0,
-    }
-  }
-
-  /// Merges the cases into a name table the way [`ArchiveProject`] does: volume by volume, keeping what is displaced.
-  fn merge(
-    volumes: &[&str],
-    files: &[(&str, &str, u32)],
-  ) -> (HashMap<Arc<str>, ArchiveFileDescriptor>, Vec<ArchiveFileDescriptor>) {
-    let mut table: HashMap<Arc<str>, ArchiveFileDescriptor> = HashMap::new();
-    let mut displaced: Vec<ArchiveFileDescriptor> = Vec::new();
-
-    // Cases name their volume, which reads better than a position; the project addresses it by position, so the
-    // fixture resolves one to the other exactly as reading a real set does.
-    let mut ordered: Vec<(u32, &str, u32)> = files
-      .iter()
-      .map(|(volume, name, size)| {
-        let index: u32 = volumes
+        },
+        entries: files
           .iter()
-          .position(|candidate| candidate == volume)
-          .expect("an entry names a volume of its own set") as u32;
-
-        (index, *name, *size)
+          .filter(|(owner, _, _)| owner == volume)
+          .map(|(_, name, size)| ArchiveFileDescriptor::new(0, Arc::from(*name), 0, *size, *size))
+          .collect(),
       })
       .collect();
 
-    // By volume, because a set is read in merge order however a case happens to list its entries. Stable, so a
-    // volume's entries keep the order the case lists them in, which is the order of their rows.
-    ordered.sort_by_key(|(index, _, _)| *index);
-
-    let mut rows: Vec<u32> = vec![0; volumes.len()];
-
-    for (index, name, size) in ordered {
-      let name: Arc<str> = Arc::from(name);
-      let row: &mut u32 = &mut rows[index as usize];
-      let descriptor: ArchiveFileDescriptor = ArchiveFileDescriptor::new(0, Arc::clone(&name), 0, size, size)
-        .in_volume(index)
-        .at_row(*row);
-
-      *row += 1;
-
-      if let Some(previous) = table.insert(name, descriptor) {
-        displaced.push(previous);
-      }
-    }
-
-    (table, displaced)
+    ArchiveProject::from_volumes(contents, PathBuf::from("C:\\game\\db")).expect("the cases merge")
   }
 
   fn source(volumes: &[&str], files: &[(&str, &str, u32)]) -> XrayArchiveSource {
@@ -512,13 +487,11 @@ mod tests {
     files: &[(&str, &str, u32)],
     data_root: &ArchiveDataRoot,
   ) -> XrayArchiveSource {
-    let mut project: ArchiveProject = project(volumes, files);
-
-    for (volume, mount_prefix) in project.archives.iter_mut().zip(mount_prefixes) {
-      volume.mount_prefix = String::from(*mount_prefix);
-    }
-
-    XrayArchiveSource::from_project(project, String::from("db"), data_root)
+    XrayArchiveSource::from_project(
+      project_mounted_at(volumes, mount_prefixes, files),
+      String::from("db"),
+      data_root,
+    )
   }
 
   #[test]
@@ -556,16 +529,8 @@ mod tests {
 
     for prefix in prefixes {
       for authored in names {
-        let mut project: ArchiveProject = project(&[BASE], &[]);
-
-        project.archives[0].mount_prefix = String::from(prefix);
-
-        let listed: String = project.archives[0].join_entry_name(authored).into_owned();
-        let mut descriptor: ArchiveFileDescriptor = ArchiveFileDescriptor::new(0, authored.into(), 0, 1, 1);
-
-        descriptor.name = listed.as_str().into();
-        project.files.insert(Arc::clone(&descriptor.name), descriptor);
-
+        let project: ArchiveProject = project_mounted_at(&[BASE], &[prefix], &[(BASE, authored, 1)]);
+        let listed: String = project.list_archives()[0].join_entry_name(authored).into_owned();
         let source: XrayArchiveSource =
           XrayArchiveSource::from_project(project, String::from("db"), &ArchiveDataRoot::default());
         let mounted: Vec<String> = source.list_entries(None).collect();

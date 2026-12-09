@@ -316,8 +316,7 @@ fn an_exact_name_override_across_volumes_is_precedence_rather_than_a_collision()
 
   assert_eq!(
     project
-      .files
-      .get("configs\\system.ltx")
+      .find_file("configs\\system.ltx")
       .expect("the surviving row")
       .volume,
     1,
@@ -326,12 +325,11 @@ fn an_exact_name_override_across_volumes_is_precedence_rather_than_a_collision()
 
   // Directory rows are displaced too - every volume records the directories it holds - and are not retained, or a
   // multi-volume set would carry one per shared directory while hiding nothing.
-  assert_eq!(project.shadowed.len(), 1, "the base copy, and no directory rows");
-  assert_eq!(
-    project.shadowed[0].volume, 0,
-    "the base volume, which the patch outranks"
-  );
-  assert_eq!(project.shadowed[0].size_real as usize, CONFIG.len());
+  let displaced: Vec<&ArchiveFileDescriptor> = project.list_shadowed().collect();
+
+  assert_eq!(displaced.len(), 1, "the base copy, and no directory rows");
+  assert_eq!(displaced[0].volume, 0, "the base volume, which the patch outranks");
+  assert_eq!(displaced[0].size_real as usize, CONFIG.len());
 
   // The copy the merge displaced, which the name table alone can no longer name.
   let shadowed: &[XrayShadowedCopy] = source.list_shadowed();

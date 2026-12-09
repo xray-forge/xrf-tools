@@ -39,9 +39,9 @@ pub struct ArchiveStatistics {
 impl ArchiveStatistics {
   /// Breaks down one volume set.
   pub fn of_volumes(project: &ArchiveProject) -> Self {
-    ArchiveStatisticsCollector::collect(project.files.values()).into_report(
-      project.archives.len() as u64,
-      Some(project.archives.iter().map(ArchiveVolumeSummary::from).collect()),
+    ArchiveStatisticsCollector::collect(project.list_files()).into_report(
+      project.list_archives().len() as u64,
+      Some(project.list_archives().iter().map(ArchiveVolumeSummary::from).collect()),
       ArchiveOriginsCollector::collect_volumes(project),
     )
   }

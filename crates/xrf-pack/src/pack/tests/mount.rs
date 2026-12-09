@@ -20,20 +20,20 @@ fn opening_one_volume_opens_only_that_volume() {
   let second: PathBuf = pack_volume(scope, "second", &[("configs\\second.ltx", CONFIG)], |_| {});
 
   assert_ne!(first, second, "the two volumes share a directory");
-  assert_eq!(open(&destination).archives.len(), 2, "the directory holds both");
+  assert_eq!(open(&destination).list_archives().len(), 2, "the directory holds both");
 
   let project: ArchiveProject = open(&first);
 
-  assert_eq!(project.archives.len(), 1);
-  assert_eq!(project.archives[0].path, first);
+  assert_eq!(project.list_archives().len(), 1);
+  assert_eq!(project.list_archives()[0].path, first);
 
   // The root is what a caller mounts to read an entry back out. Left as the parent directory it would reach the
   // sibling volume too, and an entry both hold would answer out of whichever one sorted last.
-  assert_eq!(project.root, first);
+  assert_eq!(project.get_root(), first);
 
   assert_eq!(read(&project, "configs\\first.ltx"), CONFIG);
   assert!(
-    !project.files.contains_key("configs\\second.ltx"),
+    project.find_file("configs\\second.ltx").is_none(),
     "the sibling volume's entries stay out of a project opened from one file"
   );
 }
@@ -94,11 +94,11 @@ fn a_volume_in_a_subdirectory_is_read_through_the_project_root() {
 
   let project: ArchiveProject = open(&destination);
 
-  assert_eq!(project.archives.len(), 2, "both volumes belong to the project");
-  assert_eq!(project.root, destination);
+  assert_eq!(project.list_archives().len(), 2, "both volumes belong to the project");
+  assert_eq!(project.get_root(), destination);
 
   for name in ["shaders\\r1\\clouds.vs", "textures\\act.dds"] {
-    let mounted: Vec<u8> = read_mounted(&project.root, name)
+    let mounted: Vec<u8> = read_mounted(project.get_root(), name)
       .unwrap_or_else(|| panic!("'{name}' is listed by the project, so it must resolve through its root"));
 
     assert_eq!(
@@ -139,6 +139,6 @@ fn carries_the_header_the_engine_mounts_by() {
   let project: ArchiveProject = open(&destination);
 
   // The reader takes the mount prefix out of that header, so reading it back proves the chunk landed.
-  assert_eq!(project.archives[0].output_root_path, Path::new("gamedata\\"));
-  assert_eq!(project.archives[0].mount_prefix, "gamedata\\");
+  assert_eq!(project.list_archives()[0].output_root_path, Path::new("gamedata\\"));
+  assert_eq!(project.list_archives()[0].mount_prefix, "gamedata\\");
 }

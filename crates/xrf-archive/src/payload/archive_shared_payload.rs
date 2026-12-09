@@ -26,7 +26,7 @@ struct LocatedName<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveSharedPayload {
-  /// Which volume holds the bytes, as a position in [`crate::ArchiveProject::archives`].
+  /// Which volume holds the bytes, as a position in [`crate::ArchiveProject::list_archives`].
   pub volume: u32,
   /// Byte offset of the payload inside its volume.
   pub offset: u32,

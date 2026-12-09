@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use xrf_collections::HashMap;
@@ -8,20 +8,24 @@ use xrf_vfs::XrayLogicalPath;
 /// written in another case or with other separators then costs one hash lookup rather than a walk of the name table.
 #[derive(Clone, Debug, Default)]
 pub struct ArchiveNameIndex {
-  names: OnceLock<HashMap<String, Arc<str>>>,
+  /// Engine identity to the position, in [`ArchiveProject::list_entries`], of the file the name table answers with.
+  positions: OnceLock<HashMap<String, u32>>,
 }
 
 impl ArchiveNameIndex {
   /// The file `project` lists for an engine path, however the path is spelled; none for a directory or a path it does
   /// not hold.
   pub fn find<'a>(&self, project: &'a ArchiveProject, path: &str) -> Option<&'a ArchiveFileDescriptor> {
-    let descriptor: &ArchiveFileDescriptor = match project.files.get(path) {
+    let descriptor: &ArchiveFileDescriptor = match project.find_file(path) {
       Some(descriptor) => descriptor,
       None => {
         let identity: XrayLogicalPath = XrayLogicalPath::new(path).ok()?;
-        let name: &Arc<str> = self.names.get_or_init(|| Self::index(project)).get(identity.as_str())?;
+        let position: u32 = *self
+          .positions
+          .get_or_init(|| Self::index(project))
+          .get(identity.as_str())?;
 
-        project.files.get(name)?
+        project.get_entry(position)?
       }
     };
 
@@ -34,12 +38,19 @@ impl ArchiveNameIndex {
     self.find(project, path).map_or(path, |descriptor| &descriptor.name)
   }
 
-  fn index(project: &ArchiveProject) -> HashMap<String, Arc<str>> {
-    project
-      .files
-      .iter()
+  /// Every row, directory records included, in merge order, so a later row overwrites what an earlier one indexed: a
+  /// row the name table displaced is overwritten by the one that displaced it, and of two spellings of one identity the
+  /// later answers, as the engine registers them.
+  fn index(project: &ArchiveProject) -> HashMap<String, u32> {
+    (0u32..)
+      .zip(project.list_entries())
       .filter(|(_, descriptor)| !descriptor.is_directory)
-      .filter_map(|(name, _)| Some((XrayLogicalPath::new(name).ok()?.as_str().to_owned(), Arc::clone(name))))
+      .filter_map(|(position, descriptor)| {
+        Some((
+          XrayLogicalPath::new(&descriptor.name).ok()?.as_str().to_owned(),
+          position,
+        ))
+      })
       .collect()
   }
 }

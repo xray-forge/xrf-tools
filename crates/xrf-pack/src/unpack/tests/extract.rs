@@ -173,7 +173,7 @@ fn read_file_bytes_decompresses_a_compressed_entry() {
   let directory: PathBuf = create_temporary_directory("compressed-bytes");
   let project: ArchiveProject = create_project(&directory, &[Entry::compressed("configs\\system.ltx", COMPRESSIBLE)]);
 
-  let descriptor = project.files.get("configs\\system.ltx").expect("descriptor");
+  let descriptor = project.find_file("configs\\system.ltx").expect("descriptor");
 
   assert!(
     descriptor.size_compressed < descriptor.size_real,

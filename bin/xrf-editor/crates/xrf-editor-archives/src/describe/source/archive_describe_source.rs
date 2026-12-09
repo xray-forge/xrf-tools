@@ -24,7 +24,7 @@ impl ArchiveDescribeSource<'_> {
   pub fn get_scope(&self) -> ArchiveDescribeScope {
     match self {
       Self::Volumes { project, .. } => ArchiveDescribeScope::Volumes {
-        volumes: project.archives.len(),
+        volumes: project.list_archives().len(),
       },
       Self::World { .. } => ArchiveDescribeScope::World,
     }

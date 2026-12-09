@@ -4,10 +4,8 @@ use std::fs;
 use std::io::Write;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
-use xrf_archive::{ArchiveCompressor, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
-use xrf_collections::HashMap;
+use xrf_archive::{ArchiveCompressor, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents};
 use xrf_error::XrfResult;
 use xrf_job::ExecutionRequest;
 use xrf_testing::GeneratedResources;
@@ -44,10 +42,10 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
   let source: PathBuf = directory.join("files.db0");
 
   let mut payload: Vec<u8> = Vec::new();
-  let mut files: HashMap<Arc<str>, ArchiveFileDescriptor> = HashMap::new();
+  let mut rows: Vec<ArchiveFileDescriptor> = Vec::with_capacity(entries.len());
 
   // Rows in the order the case lists them, as a volume's name table lists its entries.
-  for (row, entry) in entries.iter().enumerate() {
+  for entry in entries {
     let offset: u32 = payload.len() as u32;
 
     // A compressed entry stores fewer bytes than it yields, which is exactly the case the reader used
@@ -68,10 +66,9 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
       offset,
       stored.len() as u32,
       entry.contents.len() as u32,
-    )
-    .at_row(row as u32);
+    );
 
-    files.insert(entry.name.into(), descriptor);
+    rows.push(descriptor);
   }
 
   fs::File::create(&source)
@@ -79,24 +76,23 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
     .write_all(&payload)
     .expect("test archive payload");
 
-  ArchiveProject {
-    // The volume the entries were laid out in. A project describes its volumes and its entries address them by
-    // position, so a fixture that skipped this would be describing a set no reader could produce.
-    archives: vec![ArchiveDescriptor {
+  // The volume the entries were laid out in. A project describes its volumes and its entries address them by
+  // position, so a fixture that skipped this would be describing a set no reader could produce.
+  let volume: ArchiveVolumeContents = ArchiveVolumeContents {
+    descriptor: ArchiveDescriptor {
       created_at: None,
-      entries: files.len(),
+      entries: rows.len(),
       modified_at: None,
       output_root_path: PathBuf::new(),
       mount_prefix: String::from("gamedata\\"),
       path: source,
       size_compressed: payload.len() as u64,
       size_real: payload.len() as u64,
-    }],
-    files,
-    root: directory.into(),
-    shadowed: Vec::new(),
-    size_real: payload.len() as u64,
-  }
+    },
+    entries: rows,
+  };
+
+  ArchiveProject::from_volumes(vec![volume], directory.into()).expect("the fixture merges")
 }
 
 pub(crate) fn create_temporary_directory(name: &str) -> PathBuf {

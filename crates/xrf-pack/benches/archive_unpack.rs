@@ -111,7 +111,7 @@ fn bench_unpack(criterion: &mut Criterion) {
 
     // The archive has to hold what the shape asked for, or the figure describes a different tree than its label.
     assert_eq!(
-      project.files.values().filter(|file| !file.is_directory).count(),
+      project.count_files(),
       ENTRY_COUNT,
       "the synthetic archive holds every entry"
     );

@@ -35,8 +35,8 @@ impl GenericCommand for InfoCommand {
     let (compressed, unpacked): (String, String) =
       xrf_units::format_bytes_pair(project.sum_compressed_size(), project.get_real_size());
 
-    xrf_output::info!(output, "Archive root: {}", format_path(&project.root));
-    xrf_output::info!(output, "Volumes: {}", project.archives.len());
+    xrf_output::info!(output, "Archive root: {}", format_path(project.get_root()));
+    xrf_output::info!(output, "Volumes: {}", project.list_archives().len());
     xrf_output::info!(
       output,
       "Entries: {} file(s), {} directory record(s)",
@@ -45,7 +45,7 @@ impl GenericCommand for InfoCommand {
     );
     xrf_output::info!(output, "Size: {compressed} compressed, {unpacked} unpacked");
 
-    for archive in &project.archives {
+    for archive in project.list_archives() {
       let (compressed, unpacked): (String, String) =
         xrf_units::format_bytes_pair(archive.get_compressed_size(), archive.get_real_size());
 

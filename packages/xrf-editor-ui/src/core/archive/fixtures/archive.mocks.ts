@@ -2,7 +2,6 @@ import {
   ARCHIVE_READ_POLICY,
   ArchiveDescriptor,
   ArchiveFileDescriptor,
-  ArchiveProject,
   ArchiveReadPolicy,
   ArchiveSharedPayload,
 } from "@xrf/ipc/types/xrf-archive";
@@ -45,6 +44,7 @@ import {
   ArchiveParticlesGroup,
   ArchivePpeColor,
   ArchivePpeDescription,
+  ArchiveProject,
   ArchiveReference,
   ArchiveShaderCompilerDescription,
   ArchiveShadersBlender,

@@ -26,8 +26,8 @@ fn leaves_out_what_the_engine_rebuilds() {
 
   assert_eq!(result.files_total, 1, "only the config is packed");
   assert_eq!(result.files_skipped, 2);
-  assert!(project.files.contains_key("configs\\system.ltx"));
-  assert!(!project.files.contains_key("readme.txt"));
+  assert!(project.find_file("configs\\system.ltx").is_some());
+  assert!(project.find_file("readme.txt").is_none());
 }
 
 #[test]
@@ -53,7 +53,7 @@ fn an_excluded_directory_does_not_reach_the_neighbour_it_shares_a_prefix_with() 
   assert_eq!(read(&project, "configs_backup\\system.ltx"), CONFIG);
 
   for name in ["configs\\", "configs\\system.ltx", "configs\\weapons\\w_ak74.ltx"] {
-    assert!(!project.files.contains_key(name), "'{name}' is excluded");
+    assert!(project.find_file(name).is_none(), "'{name}' is excluded");
   }
 }
 
@@ -69,8 +69,7 @@ fn an_exclusion_names_its_directory_however_its_separators_are_spelled() {
   fn packed_files(scope: &str, configure: impl FnOnce(&mut ArchivePackConfig)) -> Vec<String> {
     let (_, destination) = pack(scope, &FILES, configure);
     let mut names: Vec<String> = open(&destination)
-      .files
-      .values()
+      .list_files()
       .filter(|entry| !entry.is_directory)
       .map(|entry| entry.name.to_string())
       .collect();
@@ -178,5 +177,5 @@ fn does_not_read_a_recursively_excluded_subtree() {
     1,
     "only the configuration outside the rule is packed"
   );
-  assert!(open(&destination).files.contains_key("configs\\system.ltx"));
+  assert!(open(&destination).find_file("configs\\system.ltx").is_some());
 }

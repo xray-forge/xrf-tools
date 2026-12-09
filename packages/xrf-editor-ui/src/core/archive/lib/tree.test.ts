@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ArchiveProject } from "@xrf/ipc/types/xrf-archive";
+import { ArchiveProject } from "@xrf/ipc/types/xrf-editor-archives";
 import { EPathEntryKind } from "@xrf/path";
 import { toDirectoryItemId, toFileItemId } from "@xrf/ui/tree";
 

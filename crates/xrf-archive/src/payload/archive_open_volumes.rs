@@ -12,7 +12,8 @@ use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor};
 /// Volumes of one project, open, positioned to serve the entries they hold: every volume, or the one an entry sits in.
 pub struct ArchiveOpenVolumes<'a> {
   project: &'a ArchiveProject,
-  /// One slot per volume, positionally matching [`ArchiveProject::archives`], holding a handle where it was opened.
+  /// One slot per volume, positionally matching [`ArchiveProject::list_archives`], holding a handle where it was
+  /// opened.
   files: Vec<Option<ArchiveOpenVolume>>,
 }
 
@@ -20,7 +21,7 @@ impl<'a> ArchiveOpenVolumes<'a> {
   /// Opens every volume, so a run over many entries fails before reading any when one of them will not open.
   pub(crate) fn open(project: &'a ArchiveProject) -> XrfResult<Self> {
     let files: Vec<Option<ArchiveOpenVolume>> = project
-      .archives
+      .list_archives()
       .iter()
       .map(|archive| ArchiveOpenVolume::open(&archive.path).map(Some))
       .collect::<XrfResult<_>>()?;
@@ -31,7 +32,7 @@ impl<'a> ArchiveOpenVolumes<'a> {
   /// Opens only the volume an entry sits in, for a read of that entry alone.
   pub(crate) fn open_one(project: &'a ArchiveProject, descriptor: &ArchiveFileDescriptor) -> XrfResult<Self> {
     let volume: &ArchiveDescriptor = project.get_volume_of(descriptor)?;
-    let mut files: Vec<Option<ArchiveOpenVolume>> = project.archives.iter().map(|_| None).collect();
+    let mut files: Vec<Option<ArchiveOpenVolume>> = project.list_archives().iter().map(|_| None).collect();
 
     files[descriptor.volume as usize] = Some(ArchiveOpenVolume::open(&volume.path)?);
 

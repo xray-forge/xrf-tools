@@ -39,7 +39,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `game/db` is a volume file or a directory of volumes, searched recursively.
 
 - Totals and breakdowns describe the files that win the merge.
-- Copies displaced by a later volume (`project.shadowed`) are counted only in `origins.hidden`.
+- Copies displaced by a later volume (`project.list_shadowed()`) are counted only in `origins.hidden`.
 - Names stay as authored. Use a mounted world when the report must follow the engine's path rules and install order.
 
 ## Summarize a mounted world

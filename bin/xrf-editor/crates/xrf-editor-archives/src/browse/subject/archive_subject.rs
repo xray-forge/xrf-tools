@@ -12,7 +12,7 @@ use xrf_pack::{
 use xrf_vfs::{XrayArchiveSource, XrayInputRecord, XrayMountMode, XrayRoots, XraySearch};
 
 use crate::browse::report::{ArchiveOverrideReport, ArchiveResolution};
-use crate::browse::subject::{ArchiveNameIndex, ArchiveWorld, ArchiveWorldEntry};
+use crate::browse::subject::{ArchiveNameIndex, ArchiveProjectView, ArchiveWorld, ArchiveWorldEntry};
 use crate::describe::{ArchiveDescribeSource, ArchiveFileDescription};
 
 /// What the explorer has open: a set of `.db` volumes, or a whole mounted world.
@@ -21,11 +21,13 @@ use crate::describe::{ArchiveDescribeSource, ArchiveFileDescription};
 /// (the visuals viewer, resolving a model's textures and shaders) mounts the same arrangement without the page knowing
 /// which kind is open.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Debug, Serialize)]
+#[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ArchiveSubject {
   /// The volumes at one path, merged into a single name table.
   Volumes {
+    #[serde(serialize_with = "ArchiveProjectView::serialize_project")]
+    #[cfg_attr(feature = "typescript-bindings", specta(type = ArchiveProjectView<'static>))]
     project: ArchiveProject,
     /// Every volume beneath the project's root, as the project was read.
     // todo: Serve a volume set's search from the volumes this subject already read, so the first model preview does not
@@ -48,7 +50,7 @@ impl ArchiveSubject {
   /// The volume set at `project`, its name table indexed on first need.
   pub fn of_volumes(project: ArchiveProject) -> Self {
     Self::Volumes {
-      roots: XrayRoots::one(project.root.clone(), XrayMountMode::Volumes),
+      roots: XrayRoots::one(project.get_root().to_path_buf(), XrayMountMode::Volumes),
       project,
       names: ArchiveNameIndex::default(),
     }

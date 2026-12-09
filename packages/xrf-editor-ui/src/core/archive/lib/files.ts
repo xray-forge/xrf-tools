@@ -1,9 +1,5 @@
-import {
-  ArchiveDescriptor,
-  ArchiveFileDescriptor,
-  ArchiveProject,
-  ArchiveSharedPayload,
-} from "@xrf/ipc/types/xrf-archive";
+import { ArchiveDescriptor, ArchiveFileDescriptor, ArchiveSharedPayload } from "@xrf/ipc/types/xrf-archive";
+import { ArchiveProject } from "@xrf/ipc/types/xrf-editor-archives";
 import { Nullable } from "@xrf/types";
 
 /**

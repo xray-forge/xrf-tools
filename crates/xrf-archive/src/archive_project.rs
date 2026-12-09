@@ -1,7 +1,6 @@
 use std::path::{Component, Components, Path, PathBuf};
 use std::sync::Arc;
 
-use serde::Serialize;
 use xrf_chunk::FormatWidth;
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
@@ -17,25 +16,28 @@ use crate::volume::{
 
 /// One volume set at a caller-given path, merged into a single name table. Entries merge by their registered path, so
 /// the same authored name under two entry points stays two entries ([`ArchiveDescriptor::join_entry_name`]).
-#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
+///
+/// Every row of every volume is held once and addressed by its position ([`Self::list_entries`]); the name table and
+/// the displaced copies are positions into that store, so a consumer keying the set another way keeps positions too.
+#[derive(Debug)]
 pub struct ArchiveProject {
-  /// Volumes in merge order: a later one wins the name table, so a caller searching them as separate sources must
-  /// search them in reverse to resolve an entry to the bytes this project's table names.
-  pub archives: Vec<ArchiveDescriptor>,
-  /// Entries keyed by their name within the project, which is the same allocation each descriptor carries as its
-  /// `name`.
-  #[cfg_attr(feature = "typescript-bindings", specta(type = HashMap<String, ArchiveFileDescriptor>))]
-  pub files: HashMap<Arc<str>, ArchiveFileDescriptor>,
-  /// Entries a later volume overwrote in the merge, in the order they were displaced.
-  pub shadowed: Vec<ArchiveFileDescriptor>,
-  /// The tightest path holding exactly these volumes: the volume itself when one file was read, the volumes' common
-  /// parent when a directory was walked. Mounting it reaches this project's entries and no others, which is what a
-  /// caller reading an entry's bytes back out of the filesystem needs.
-  pub root: PathBuf,
-  /// Bytes the merged name table's entries occupy once unpacked, summed when the set was read.
-  pub size_real: u64,
+  /// Volumes in merge order: a later one wins the name table.
+  archives: Vec<ArchiveDescriptor>,
+  /// Every row of every volume, each held once, in merge order - by volume, then by row - so a later position always
+  /// outranks an earlier one ([`ArchiveFileDescriptor::get_precedence`]).
+  entries: Vec<ArchiveFileDescriptor>,
+  /// Position in `entries` of the row each project name answers with, keyed by the same allocation that row carries as
+  /// its `name`.
+  names: HashMap<Arc<str>, u32>,
+  /// Whether the row at each position of `entries` is the one its name answers with, so the name table can be walked
+  /// in merge order, row after row, rather than in the hash table's order.
+  answers: Vec<bool>,
+  /// Positions in `entries` of the file rows a later row displaced in the merge, in the order they were displaced.
+  shadowed: Vec<u32>,
+  /// The tightest path holding exactly these volumes.
+  root: PathBuf,
+  /// Bytes the merged name table's entries occupy once unpacked, summed when the set was merged.
+  size_real: u64,
 }
 
 impl ArchiveProject {
@@ -57,9 +59,34 @@ impl ArchiveProject {
     Self::read_to_depth(path.as_ref(), 1)
   }
 
+  /// Merges volumes already in memory, in the order given, exactly as reading them from `root` would: each row is
+  /// attributed to its volume and position, named by its volume's entry point, and a later row takes a name an earlier
+  /// one holds.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error when the set holds more volumes, or more rows, than a `u32` position addresses.
+  pub fn from_volumes(volumes: Vec<ArchiveVolumeContents>, root: PathBuf) -> XrfResult<Self> {
+    // Sized for every row of every volume at once, so the store never moves the rows it already holds while it grows.
+    let rows: usize = volumes.iter().map(|volume| volume.entries.len()).sum();
+    let mut project: Self = Self {
+      archives: Vec::with_capacity(volumes.len()),
+      entries: Vec::with_capacity(rows),
+      names: HashMap::with_capacity(rows),
+      answers: Vec::with_capacity(rows),
+      shadowed: Vec::new(),
+      root,
+      size_real: 0,
+    };
+
+    for volume in volumes {
+      project.merge_volume(volume)?;
+    }
+
+    Ok(project.summed())
+  }
+
   fn read_to_depth(path: &Path, depth: usize) -> XrfResult<Self> {
-    let mut files: HashMap<Arc<str>, ArchiveFileDescriptor> = HashMap::new();
-    let mut shadowed: Vec<ArchiveFileDescriptor> = Vec::new();
     let is_single_volume: bool = path.is_file();
 
     if !is_single_volume {
@@ -67,46 +94,8 @@ impl ArchiveProject {
     }
 
     let volumes: Vec<PathBuf> = ArchiveVolumeDiscovery::discover(path, depth)?;
-    let mut archives: Vec<ArchiveDescriptor> = Vec::with_capacity(volumes.len());
 
-    for (index, volume) in volumes.iter().enumerate() {
-      log::debug!("Reading archive file: {}", format_path(volume));
-
-      // A set of more than `u32::MAX` volumes cannot be described by the format, and a silent narrowing here would
-      // attribute entries to the wrong file rather than refusing the set.
-      let index: u32 = u32::narrow(index, "archive volume count")?;
-      let ArchiveVolumeContents {
-        descriptor: archive,
-        entries,
-      } = ArchiveReader::from_path(volume)?.read_archive()?;
-      let naming: ArchiveEntryNaming = ArchiveEntryNaming::of(&archive);
-
-      // Volumes merge in order, so a later one overwrites an entry an earlier one registers at the same place. The
-      // displaced entry is kept rather than dropped: it is the copy a patch volume replaced, and nothing downstream can
-      // reconstruct it once the table has folded. Attributing each entry here is the only point that knows both the
-      // entry and which volume of the set it arrived from.
-      // Rows merge in the volume's order too, so a name one volume lists twice answers with its later row, as
-      // `CLocatorAPI::Register` overwrites it, and the earlier row is shadowed like any other displaced copy.
-      // Room for every row before the merge, so the table grows once per volume rather than doubling its way there;
-      // a patch volume's names that land on existing ones leave the reserve unused, which the next volume takes.
-      files.reserve(entries.len());
-
-      for entry in entries {
-        let entry: ArchiveFileDescriptor = entry.in_volume(index).named_by(&naming);
-
-        // A displaced directory row is not a hidden copy of anything: every volume records the directories it
-        // contains, so keeping those would retain one per shared directory per volume and say nothing.
-        if let Some(displaced) = files.insert(Arc::clone(&entry.name), entry)
-          && !displaced.is_directory
-        {
-          shadowed.push(displaced);
-        }
-      }
-
-      archives.push(archive);
-    }
-
-    if archives.is_empty() {
+    if volumes.is_empty() {
       return Err(XrfError::invalid(format!(
         "Unable to read archives at location {}",
         format_path(path)
@@ -120,15 +109,68 @@ impl ArchiveProject {
     } else {
       Self::root_from_volumes(&volumes)
     };
-    let size_real: u64 = files.values().map(|file| u64::from(file.size_real)).sum();
+    let contents: Vec<ArchiveVolumeContents> = volumes
+      .iter()
+      .map(|volume| {
+        log::debug!("Reading archive file: {}", format_path(volume));
 
-    Ok(Self {
-      archives,
-      files,
-      shadowed,
-      root,
-      size_real,
-    })
+        ArchiveReader::from_path(volume)?.read_archive()
+      })
+      .collect::<XrfResult<_>>()?;
+
+    Self::from_volumes(contents, root)
+  }
+
+  /// Appends one volume's rows to the store and folds them into the name table.
+  fn merge_volume(&mut self, contents: ArchiveVolumeContents) -> XrfResult {
+    let ArchiveVolumeContents {
+      descriptor: archive,
+      entries,
+    } = contents;
+
+    // A set of more than `u32::MAX` volumes or rows cannot be addressed by a descriptor, and a silent narrowing here
+    // would attribute entries to the wrong file or position rather than refusing the set.
+    let volume: u32 = u32::narrow(self.archives.len(), "archive volume count")?;
+    let first: u32 = u32::narrow(self.entries.len(), "archive row count")?;
+
+    u32::narrow(self.entries.len() + entries.len(), "archive row count")?;
+
+    let naming: ArchiveEntryNaming = ArchiveEntryNaming::of(&archive);
+
+    // Volumes merge in order, so a later one overwrites an entry an earlier one registers at the same place. The
+    // displaced entry is kept rather than dropped: it is the copy a patch volume replaced, and nothing downstream can
+    // reconstruct it once the table has folded. Attributing each entry here is the only point that knows both the
+    // entry and which volume of the set it arrived from.
+    // Rows merge in the volume's order too, so a name one volume lists twice answers with its later row, as
+    // `CLocatorAPI::Register` overwrites it, and the earlier row is shadowed like any other displaced copy.
+    for (row, entry) in (0u32..).zip(entries) {
+      // In range: the set's row count, this volume's included, was refused above if it passed `u32::MAX`.
+      let position: u32 = first + row;
+      let entry: ArchiveFileDescriptor = entry.in_volume(volume).at_row(row).named_by(&naming);
+
+      // A displaced directory row is not a hidden copy of anything: every volume records the directories it
+      // contains, so keeping those would retain one per shared directory per volume and say nothing.
+      if let Some(displaced) = self.names.insert(Arc::clone(&entry.name), position) {
+        self.answers[displaced as usize] = false;
+
+        if !self.entries[displaced as usize].is_directory {
+          self.shadowed.push(displaced);
+        }
+      }
+
+      self.entries.push(entry);
+      self.answers.push(true);
+    }
+
+    self.archives.push(archive);
+
+    Ok(())
+  }
+
+  /// The project with its unpacked size summed over the merged name table.
+  fn summed(mut self) -> Self {
+    self.size_real = self.list_files().map(|file| u64::from(file.size_real)).sum();
+    self
   }
 
   /// The volumes [`Self::new`] would read at a path, in the order it merges them.
@@ -156,6 +198,20 @@ impl ArchiveProject {
     })
   }
 
+  /// Volumes in merge order: a later one wins the name table, so a caller searching them as separate sources must
+  /// search them in reverse to resolve an entry to the bytes this project's table names. A descriptor's
+  /// [`ArchiveFileDescriptor::volume`] is a position here.
+  pub fn list_archives(&self) -> &[ArchiveDescriptor] {
+    &self.archives
+  }
+
+  /// The tightest path holding exactly these volumes: the volume itself when one file was read, the volumes' common
+  /// parent when a directory was walked. Mounting it reaches this project's entries and no others, which is what a
+  /// caller reading an entry's bytes back out of the filesystem needs.
+  pub fn get_root(&self) -> &Path {
+    &self.root
+  }
+
   /// Bytes the merged name table's entries occupy once unpacked.
   pub fn get_real_size(&self) -> u64 {
     self.size_real
@@ -163,17 +219,53 @@ impl ArchiveProject {
 
   /// Bytes the merged name table's entries occupy as stored.
   pub fn sum_compressed_size(&self) -> u64 {
-    self.files.values().map(|file| u64::from(file.size_compressed)).sum()
+    self.list_files().map(|file| u64::from(file.size_compressed)).sum()
+  }
+
+  /// Every row of every volume, displaced copies and directory records included, in merge order: by volume, then by
+  /// row. A row's index here is its position, which [`Self::get_entry`] reads back.
+  pub fn list_entries(&self) -> &[ArchiveFileDescriptor] {
+    &self.entries
+  }
+
+  /// The row at `position` of [`Self::list_entries`], or none past the end.
+  pub fn get_entry(&self, position: u32) -> Option<&ArchiveFileDescriptor> {
+    self.entries.get(position as usize)
+  }
+
+  /// The row the merged name table answers `name` with, if it holds the name.
+  pub fn find_file(&self, name: &str) -> Option<&ArchiveFileDescriptor> {
+    self.names.get(name).map(|position| &self.entries[*position as usize])
+  }
+
+  /// The rows the merged name table answers with, one per name, directory records included, in merge order.
+  pub fn list_files(&self) -> impl Iterator<Item = &ArchiveFileDescriptor> {
+    self
+      .entries
+      .iter()
+      .zip(&self.answers)
+      .filter_map(|(entry, answers)| answers.then_some(entry))
+  }
+
+  /// File rows a later row overwrote in the merge, in the order they were displaced. Displaced directory records are
+  /// left out.
+  pub fn list_shadowed(&self) -> impl ExactSizeIterator<Item = &ArchiveFileDescriptor> {
+    self.shadowed.iter().map(|position| &self.entries[*position as usize])
+  }
+
+  /// Names of the merged name table, files and directory records alike.
+  pub fn count_names(&self) -> usize {
+    self.names.len()
   }
 
   /// Entries of the merged name table that are files, leaving out the directory records a volume also lists.
   pub fn count_files(&self) -> usize {
-    self.files.values().filter(|entry| !entry.is_directory).count()
+    self.list_files().filter(|entry| !entry.is_directory).count()
   }
 
   /// Directory records of the merged name table, which name a folder rather than hold bytes.
   pub fn count_directories(&self) -> usize {
-    self.files.len() - self.count_files()
+    self.names.len() - self.count_files()
   }
 
   /// The deepest directory every volume sits under.
@@ -252,14 +344,13 @@ impl ArchiveProject {
 
   fn get_file(&self, name: &str) -> XrfResult<&ArchiveFileDescriptor> {
     self
-      .files
-      .get(name)
+      .find_file(name)
       .ok_or_else(|| XrfError::not_found(format!("Cannot read '{name}' - no such file in the archive.")))
   }
 
   /// The payloads more than one entry of this project locates, in volume and offset order.
   pub fn list_shared_payloads(&self) -> Vec<ArchiveSharedPayload> {
-    ArchiveSharedPayload::derive(self.files.values())
+    ArchiveSharedPayload::derive(self.list_files())
   }
 }
 
@@ -267,12 +358,13 @@ impl ArchiveProject {
 mod tests {
   use std::fs;
   use std::path::{Path, PathBuf};
+  use std::sync::Arc;
 
   use xrf_chunk::XrayWrite;
   use xrf_testing::GeneratedResources;
 
   use super::ArchiveProject;
-  use crate::volume::ArchiveFileDescriptor;
+  use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveVolumeContents};
 
   #[test]
   fn a_name_one_volume_records_twice_keeps_the_later_row_and_shadows_the_earlier() {
@@ -304,11 +396,75 @@ mod tests {
 
     let project: ArchiveProject = ArchiveProject::new(&path).expect("the volume opens");
 
-    assert_eq!(project.files["configs\\system.ltx"].crc, 2, "the later row answers");
     assert_eq!(
-      project.shadowed.iter().map(|entry| entry.crc).collect::<Vec<u32>>(),
+      project.find_file("configs\\system.ltx").expect("named").crc,
+      2,
+      "the later row answers"
+    );
+    assert_eq!(
+      project.list_shadowed().map(|entry| entry.crc).collect::<Vec<u32>>(),
       [1],
       "the earlier row is kept as shadowed"
+    );
+  }
+
+  #[test]
+  fn volumes_in_memory_merge_as_read_ones_do() {
+    let volume = |path: &str, mount_prefix: &str, names: &[&str]| ArchiveVolumeContents {
+      descriptor: ArchiveDescriptor {
+        created_at: None,
+        entries: names.len(),
+        modified_at: None,
+        output_root_path: PathBuf::new(),
+        mount_prefix: String::from(mount_prefix),
+        path: PathBuf::from(path),
+        size_compressed: 0,
+        size_real: 0,
+      },
+      entries: names
+        .iter()
+        .map(|name| ArchiveFileDescriptor::new(0, Arc::from(*name), 0, 1, 1))
+        .collect(),
+    };
+    let project: ArchiveProject = ArchiveProject::from_volumes(
+      vec![
+        volume("base.db0", "gamedata\\", &["configs\\", "configs\\system.ltx"]),
+        volume("patch.db1", "gamedata\\configs\\", &["system.ltx", "game.ltx"]),
+      ],
+      PathBuf::from("db"),
+    )
+    .expect("the set merges");
+
+    // Every row is kept once, in merge order, attributed to its volume and row and named where it registers.
+    let rows: Vec<(u32, u32, &str)> = project
+      .list_entries()
+      .iter()
+      .map(|entry| (entry.volume, entry.row, &*entry.name))
+      .collect();
+
+    assert_eq!(
+      rows,
+      [
+        (0, 0, "configs\\"),
+        (0, 1, "configs\\system.ltx"),
+        (1, 0, "configs\\system.ltx"),
+        (1, 1, "configs\\game.ltx")
+      ]
+    );
+    assert_eq!(
+      project.find_file("configs\\system.ltx").map(|entry| entry.volume),
+      Some(1)
+    );
+    assert_eq!(
+      project.list_shadowed().map(|entry| entry.volume).collect::<Vec<u32>>(),
+      [0],
+      "the base copy the patch displaced"
+    );
+    assert_eq!(project.count_names(), 3);
+    assert_eq!(
+      project.get_real_size(),
+      3,
+      "summed over the three names of the merged table"
     );
   }
 
@@ -359,8 +515,8 @@ mod tests {
       "every volume is opened for a run over the set"
     );
 
-    let descriptor: &ArchiveFileDescriptor = &project.files["configs\\b.ltx"];
-    let other: &ArchiveFileDescriptor = &project.files["configs\\a.ltx"];
+    let descriptor: &ArchiveFileDescriptor = project.find_file("configs\\b.ltx").expect("named");
+    let other: &ArchiveFileDescriptor = project.find_file("configs\\a.ltx").expect("named");
 
     assert!(
       project

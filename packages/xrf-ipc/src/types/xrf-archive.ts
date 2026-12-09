@@ -80,35 +80,8 @@ export type ArchiveFileDescriptor = {
   sizeCompressed: number;
   /** Payload bytes once unpacked. */
   sizeReal: number;
-  /** Which volume holds the payload, as a position in [`crate::ArchiveProject::archives`]. */
+  /** Which volume holds the payload, as a position in [`crate::ArchiveProject::list_archives`]. */
   volume: number;
-};
-
-/**
- * One volume set at a caller-given path, merged into a single name table. Entries merge by their registered path, so
- * the same authored name under two entry points stays two entries ([`ArchiveDescriptor::join_entry_name`]).
- */
-export type ArchiveProject = {
-  /**
-   * Volumes in merge order: a later one wins the name table, so a caller searching them as separate sources must
-   * search them in reverse to resolve an entry to the bytes this project's table names.
-   */
-  archives: Array<ArchiveDescriptor>;
-  /**
-   * Entries keyed by their name within the project, which is the same allocation each descriptor carries as its
-   * `name`.
-   */
-  files: { [key in string]: ArchiveFileDescriptor };
-  /** Entries a later volume overwrote in the merge, in the order they were displaced. */
-  shadowed: Array<ArchiveFileDescriptor>;
-  /**
-   * The tightest path holding exactly these volumes: the volume itself when one file was read, the volumes' common
-   * parent when a directory was walked. Mounting it reaches this project's entries and no others, which is what a
-   * caller reading an entry's bytes back out of the filesystem needs.
-   */
-  root: string;
-  /** Bytes the merged name table's entries occupy once unpacked, summed when the set was read. */
-  sizeReal: number;
 };
 
 /** What a viewer may read out of a mounted tree, by extension and size, passed to each read it gates. */
@@ -147,7 +120,7 @@ export type ArchiveReadResult = {
 
 /** Stored bytes that several file entries of one volume set locate at once. */
 export type ArchiveSharedPayload = {
-  /** Which volume holds the bytes, as a position in [`crate::ArchiveProject::archives`]. */
+  /** Which volume holds the bytes, as a position in [`crate::ArchiveProject::list_archives`]. */
   volume: number;
   /** Byte offset of the payload inside its volume. */
   offset: number;

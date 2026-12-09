@@ -16,7 +16,7 @@ fn main() -> xrf_error::XrfResult {
   let project = ArchiveProject::new("game/db")?;
   let bytes = project.read_file_bytes(r"configs\system.ltx")?;
 
-  println!("{} volumes, {} entries", project.archives.len(), project.files.len());
+  println!("{} volumes, {} entries", project.list_archives().len(), project.count_names());
   println!("Read {} unpacked bytes", bytes.len());
 
   Ok(())
@@ -37,7 +37,7 @@ directly named file is opened as a volume regardless of its extension. Opening f
 cannot be parsed or holds no file-descriptor chunk, or any entry below the directory cannot be walked; an unreadable
 subdirectory is an error rather than a set quietly missing its volumes. Discovery alone may return an empty list.
 
-`project.root` is the tightest path holding exactly these volumes: the volume itself when one file was named, otherwise
+`project.get_root()` is the tightest path holding exactly these volumes: the volume itself when one file was named, otherwise
 the volumes' common parent directory.
 
 ### Names and precedence
@@ -53,25 +53,33 @@ such as `$fs_root$\levels\l01_escape\level`. A name depends only on its own volu
 `entry.authored_name` keeps the name as the volume records it.
 
 Entry names are decoded from Windows-1251. Reads by name use an exact lookup: they do not fold case, replace
-separators, or add a volume's unpack root. Use a name from `project.files` when its spelling is unknown; use `xrf-vfs`
+separators, or add a volume's unpack root. Use a name from `project.list_files()` when its spelling is unknown; use `xrf-vfs`
 when the input is an engine logical path that needs normalization and resolution.
 
 ## Inspect entries and volumes
 
-The project exposes three collections:
+The project holds every row of every volume once, in merge order (by volume, then by row), and answers for it through
+these views:
 
-| Collection | Contents                                                                                      |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| `files`    | The merged name table, including file and directory entries; iteration order is unspecified   |
-| `archives` | Volume descriptors in merge order, including paths, timestamps, unpack roots, and size totals |
-| `shadowed` | File entries displaced by later volumes; displaced directory entries are excluded             |
+| Method                | Contents                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `list_files()`        | The merged name table, including file and directory entries, in merge order                   |
+| `find_file(name)`     | The row the merged name table answers a name with                                             |
+| `list_shadowed()`     | File entries displaced by later rows, in displacement order; directory entries are excluded   |
+| `list_entries()`      | Every row in merge order, displaced copies included; an index here is the row's position      |
+| `get_entry(position)` | The row at a position of `list_entries()`                                                     |
+| `list_archives()`     | Volume descriptors in merge order, including paths, timestamps, unpack roots, and size totals |
+
+A position never changes for the life of the project, so a consumer indexing the set another way (as `xrf-vfs` does by
+engine path) keeps positions rather than copies of the descriptors. `ArchiveProject::from_volumes` merges volumes
+already in memory exactly as opening them would, for tests and fixtures.
 
 Each `ArchiveFileDescriptor` carries its name, stored and unpacked sizes, CRC32, payload offset, and volume index.
 `project.get_volume_of(entry)` returns the corresponding `ArchiveDescriptor`. Keep descriptors with the project that
-owns them: a volume index refers to a position in that project's `archives` collection.
+owns them: a volume index refers to a position in that project's `list_archives()`.
 
 Use `entry.is_directory` to distinguish directory rows from files. Directory names end in a separator; a zero-byte entry
-without one is an empty file. Thus `project.files.len()` counts entries, including directories.
+without one is an empty file. Thus `project.count_names()` counts entries, including directories.
 
 Each volume records where it unpacks to:
 
@@ -151,7 +159,7 @@ fn main() -> xrf_error::XrfResult {
   let project = ArchiveProject::new("game/db")?;
   let volumes = project.open_volumes()?;
 
-  for entry in project.files.values() {
+  for entry in project.list_files() {
     if entry.is_directory || entry.size_real > 1024 {
       continue;
     }
@@ -164,7 +172,7 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-`volumes.read_bytes(entry)` can also read a descriptor from `project.shadowed` when an older copy is needed.
+`volumes.read_bytes(entry)` can also read a descriptor from `project.list_shadowed()` when an older copy is needed.
 `volumes.get_unpack_root_of(entry)` returns its volume's unpack root.
 
 To copy one entry into an already opened file, use `volumes.write_contents(&mut target, entry)`. Position the target at

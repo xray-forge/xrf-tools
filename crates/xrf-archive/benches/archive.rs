@@ -256,9 +256,9 @@ fn bench_open(criterion: &mut Criterion) {
     let root: PathBuf = create_volume_set(layout);
     let project: ArchiveProject = ArchiveProject::new(&root).expect("a synthetic set opens");
 
-    assert_eq!(project.archives.len(), VOLUME_COUNT + 1);
+    assert_eq!(project.list_archives().len(), VOLUME_COUNT + 1);
     assert_eq!(project.count_files(), VOLUME_COUNT * ENTRY_COUNT);
-    assert_eq!(project.shadowed.len(), PATCHED_COUNT);
+    assert_eq!(project.list_shadowed().len(), PATCHED_COUNT);
 
     group.bench_function(BenchmarkId::from_parameter(layout.label()), |bencher| {
       bencher.iter(|| ArchiveProject::new(black_box(&root)).expect("a synthetic set opens"));
@@ -275,7 +275,7 @@ fn bench_read(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("archive/read");
 
   for kind in PayloadKind::ALL {
-    let mut entries: Vec<&ArchiveFileDescriptor> = project.files.values().filter(|entry| kind.holds(entry)).collect();
+    let mut entries: Vec<&ArchiveFileDescriptor> = project.list_files().filter(|entry| kind.holds(entry)).collect();
 
     entries.sort_unstable_by_key(|entry| (entry.volume, entry.offset));
     entries.truncate(ENTRY_COUNT / 2);

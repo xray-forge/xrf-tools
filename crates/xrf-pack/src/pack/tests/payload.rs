@@ -21,8 +21,8 @@ fn compresses_configuration_and_stores_everything_else() {
   assert_eq!(result.files_compressed, 1, "only the config is worth compressing");
   assert_eq!(result.files_stored, 1);
 
-  let config: &ArchiveFileDescriptor = project.files.get("configs\\system.ltx").expect("config entry");
-  let texture: &ArchiveFileDescriptor = project.files.get("textures\\wall.dds").expect("texture entry");
+  let config: &ArchiveFileDescriptor = project.find_file("configs\\system.ltx").expect("config entry");
+  let texture: &ArchiveFileDescriptor = project.find_file("textures\\wall.dds").expect("texture entry");
 
   assert!(config.size_compressed < config.size_real, "the config shrank");
   assert_eq!(
@@ -64,12 +64,12 @@ fn writes_an_empty_file_as_a_zero_length_entry() {
     |_| {},
   );
   let project: ArchiveProject = open(&destination);
-  let empty: &ArchiveFileDescriptor = project.files.get("configs\\empty.ltx").expect("empty entry");
+  let empty: &ArchiveFileDescriptor = project.find_file("configs\\empty.ltx").expect("empty entry");
 
   assert_eq!(empty.size_real, 0);
   assert_eq!(empty.size_compressed, 0);
   assert!(!empty.is_directory, "a zero-byte file stays a file");
-  assert!(project.files.get("configs\\").expect("directory entry").is_directory);
+  assert!(project.find_file("configs\\").expect("directory entry").is_directory);
   // The neighbour must still be intact: an empty entry shares its offset with whatever follows.
   assert_eq!(read(&project, "configs\\system.ltx"), CONFIG);
 }

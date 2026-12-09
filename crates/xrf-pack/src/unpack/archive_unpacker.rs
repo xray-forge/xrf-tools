@@ -121,8 +121,7 @@ impl ArchiveUnpacker {
     destination: P,
   ) -> XrfResult<ArchiveExtractResult> {
     let descriptor: &ArchiveFileDescriptor = project
-      .files
-      .get(name)
+      .find_file(name)
       .ok_or_else(|| XrfError::not_found(format!("Cannot extract '{name}' - no such file in the archive.")))?;
 
     if descriptor.is_directory {
@@ -151,10 +150,10 @@ impl ArchiveUnpacker {
   /// Returns the entries a bulk write takes, lowest precedence first: every directory record, and the file the engine
   /// resolves for each path.
   fn resolve_entries(project: &ArchiveProject) -> Vec<&ArchiveFileDescriptor> {
-    let mut resolved: Vec<&ArchiveFileDescriptor> = Vec::with_capacity(project.files.len());
+    let mut resolved: Vec<&ArchiveFileDescriptor> = Vec::with_capacity(project.count_names());
     let mut winners: HashMap<String, &ArchiveFileDescriptor> = HashMap::new();
 
-    for descriptor in project.files.values() {
+    for descriptor in project.list_files() {
       if descriptor.is_directory {
         resolved.push(descriptor);
 
@@ -210,14 +209,14 @@ impl ArchiveUnpacker {
   ) -> ArchiveUnpackResult {
     ArchiveUnpackResult {
       archives: project
-        .archives
+        .list_archives()
         .iter()
         .map(|it| format_path(&it.path).to_string())
         .collect(),
       destination: format_path(destination).to_string(),
       duration: unpacked_at,
       outcome: summary.outcome,
-      files_total: project.files.len(),
+      files_total: project.count_names(),
       files_unpacked: summary.files,
       prepare_duration: summary.prepared_at,
       unpack_duration: unpacked_at.saturating_sub(summary.prepared_at),

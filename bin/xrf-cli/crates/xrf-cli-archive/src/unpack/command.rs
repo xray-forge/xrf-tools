@@ -81,7 +81,7 @@ impl GenericCommand for UnpackCommand {
     xrf_output::info!(
       output,
       "Summary: {} archive(s), {} file(s), {} directory record(s), {} compressed, {} real",
-      archive_project.archives.len(),
+      archive_project.list_archives().len(),
       archive_project.count_files(),
       archive_project.count_directories(),
       compressed_size,

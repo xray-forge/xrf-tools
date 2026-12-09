@@ -37,7 +37,7 @@ fn splits_volumes_at_the_configured_size() {
   let project: ArchiveProject = open(&destination);
 
   assert!(result.volumes.len() > 1, "the set spans several volumes");
-  assert_eq!(project.archives.len(), result.volumes.len());
+  assert_eq!(project.list_archives().len(), result.volumes.len());
 
   // A real set keeps its indices, starting at zero.
   assert_eq!(result.volumes[0].file_name().expect("name"), "packed.db0");

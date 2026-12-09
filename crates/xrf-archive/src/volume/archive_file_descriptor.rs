@@ -33,7 +33,7 @@ pub struct ArchiveFileDescriptor {
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub row: u32,
-  /// Which volume holds the payload, as a position in [`crate::ArchiveProject::archives`].
+  /// Which volume holds the payload, as a position in [`crate::ArchiveProject::list_archives`].
   pub volume: u32,
 }
 

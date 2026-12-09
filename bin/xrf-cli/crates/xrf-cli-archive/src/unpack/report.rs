@@ -28,7 +28,7 @@ pub(crate) struct ArchiveUnpackDryReport {
 impl ArchiveUnpackDryReport {
   pub(crate) fn new(project: &ArchiveProject, source: &str, destination: &str) -> Self {
     Self {
-      archives: project.archives.len(),
+      archives: project.list_archives().len(),
       destination: String::from(destination),
       directories: project.count_directories(),
       files: project.count_files(),

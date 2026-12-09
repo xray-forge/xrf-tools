@@ -44,13 +44,14 @@ fn distinct_entry_points_keep_both_files() {
 
   let project: ArchiveProject = open(&destination);
 
-  assert_eq!(project.archives.len(), 2);
+  assert_eq!(project.list_archives().len(), 2);
   assert_eq!(project.count_files(), 2, "one file per entry point");
-  assert!(project.shadowed.is_empty(), "neither file is a patch of the other");
+  assert_eq!(project.list_shadowed().len(), 0, "neither file is a patch of the other");
   assert_eq!(read(&project, "configs\\common.ltx"), CONFIGS);
   assert_eq!(read(&project, "scripts\\common.ltx"), SCRIPTS);
   assert_eq!(
-    &*project.files["configs\\common.ltx"].authored_name, "common.ltx",
+    &*project.find_file("configs\\common.ltx").expect("named").authored_name,
+    "common.ltx",
     "the row name stays as the volume records it"
   );
 
@@ -93,11 +94,11 @@ fn the_same_entry_point_still_uses_the_later_volume() {
   assert_eq!(project.count_files(), 1, "one mounted file");
   assert_eq!(read(&project, "configs\\common.ltx"), SCRIPTS, "the later volume wins");
   assert_eq!(
-    project.shadowed.len(),
+    project.list_shadowed().len(),
     1,
     "the earlier copy is the one the patch buried"
   );
-  assert_eq!(project.shadowed[0].volume, 0);
+  assert_eq!(project.list_shadowed().next().map(|copy| copy.volume), Some(0));
   assert_eq!(
     read_mounted(&destination, "configs\\common.ltx").as_deref(),
     Some(SCRIPTS)
@@ -115,7 +116,10 @@ fn a_volume_mounted_below_gamedata_is_found_at_its_engine_path() {
 
   // Named where it registers, alone in its set or not: the name never depends on the volumes beside it.
   assert_eq!(read(&project, "configs\\common.ltx"), CONFIGS);
-  assert_eq!(&*project.files["configs\\common.ltx"].authored_name, "common.ltx");
+  assert_eq!(
+    &*project.find_file("configs\\common.ltx").expect("named").authored_name,
+    "common.ltx"
+  );
   assert_eq!(
     read_mounted(&destination, "configs\\common.ltx").as_deref(),
     Some(CONFIGS)

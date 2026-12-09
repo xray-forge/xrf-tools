@@ -129,12 +129,11 @@ fn an_entry_naming_a_volume_outside_its_project_is_refused() {
   let directory: PathBuf = create_temporary_directory("entry-outside-project");
   let project: ArchiveProject = create_project(&directory, &[Entry::stored("configs\\system.ltx", b"[section]")]);
   let stray: ArchiveFileDescriptor = project
-    .files
-    .values()
+    .list_files()
     .next()
     .expect("an entry")
     .clone()
-    .in_volume(project.archives.len() as u32);
+    .in_volume(project.list_archives().len() as u32);
 
   let error: XrfError = project
     .get_volume_of(&stray)
