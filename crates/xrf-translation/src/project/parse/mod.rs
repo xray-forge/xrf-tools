@@ -2,6 +2,7 @@
 
 pub(crate) mod resolved_parse_scope;
 pub(crate) mod translation_merge_outcome;
+pub(crate) mod translation_merge_result;
 pub(crate) mod translation_merger;
 pub(crate) mod translation_parse_options;
 pub(crate) mod translation_parse_result;

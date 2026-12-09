@@ -10,6 +10,7 @@ use crate::project::describe::translation_source::TranslationSource;
 use crate::project::translation_editor::TranslationEditor;
 use crate::text::translation_edit::TranslationEdit;
 use crate::text::translation_variant::TranslationVariant;
+use crate::xml::translation_table_entry::TranslationTableEntry;
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
 fn set(id: &str, text: &str) -> TranslationEdit {
@@ -44,7 +45,7 @@ fn routes_an_xml_source_to_the_splice_writer() -> XrfResult {
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_a"), String::from("B"))]
+    vec![TranslationTableEntry::new("st_a", "B")]
   );
 
   Ok(())
@@ -72,7 +73,7 @@ fn routes_a_source_whatever_case_its_name_was_typed_in() -> XrfResult {
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_a"), String::from("B"))]
+    vec![TranslationTableEntry::new("st_a", "B")]
   );
 
   Ok(())

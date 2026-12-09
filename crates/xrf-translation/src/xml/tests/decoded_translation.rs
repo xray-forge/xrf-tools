@@ -4,6 +4,7 @@ use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 use xrf_text::XrayEncoding;
 
+use crate::xml::translation_table_entry::TranslationTableEntry;
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
 fn write_encoded(relative_path: &str, source: &str, encoding: XrayEncoding) -> XrfResult<PathBuf> {
@@ -19,7 +20,7 @@ fn a_language_directory_is_read_in_the_code_page_the_game_draws_it_with() -> Xrf
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_test"), String::from("Do następnego razu!"))]
+    vec![TranslationTableEntry::new("st_test", "Do następnego razu!")]
   );
 
   Ok(())
@@ -32,7 +33,7 @@ fn a_declaration_speaks_for_a_language_xrf_has_no_code_page_for() -> XrfResult {
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_test"), String::from("Příště"))]
+    vec![TranslationTableEntry::new("st_test", "Příště")]
   );
 
   Ok(())
@@ -45,7 +46,7 @@ fn a_gamedata_directory_supplies_the_encoding_when_nothing_else_does() -> XrfRes
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_test"), String::from("Привет"))]
+    vec![TranslationTableEntry::new("st_test", "Привет")]
   );
 
   Ok(())
@@ -58,7 +59,7 @@ fn a_file_saying_nothing_of_its_language_is_read_as_the_unprefixed_fonts_draw_it
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_test"), String::from("Привіт"))]
+    vec![TranslationTableEntry::new("st_test", "Привіт")]
   );
 
   Ok(())
@@ -78,7 +79,7 @@ fn a_byte_order_mark_outranks_the_language() -> XrfResult {
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_test"), String::from("Привет"))]
+    vec![TranslationTableEntry::new("st_test", "Привет")]
   );
 
   Ok(())

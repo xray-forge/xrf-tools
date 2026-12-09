@@ -1,6 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 
+use crate::xml::translation_table_entry::TranslationTableEntry;
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
 #[test]
@@ -13,8 +14,8 @@ fn returns_entries_in_file_order() -> XrfResult {
   assert_eq!(
     TranslationXmlReader::read(&path)?,
     vec![
-      (String::from("st_b"), String::from("B")),
-      (String::from("st_a"), String::from("A")),
+      TranslationTableEntry::new("st_b", "B"),
+      TranslationTableEntry::new("st_a", "A"),
     ]
   );
 
@@ -33,8 +34,8 @@ fn keeps_duplicates_instead_of_refusing_them() -> XrfResult {
   assert_eq!(
     TranslationXmlReader::read(&path)?,
     vec![
-      (String::from("st_dup"), String::from("first")),
-      (String::from("st_dup"), String::from("second")),
+      TranslationTableEntry::new("st_dup", "first"),
+      TranslationTableEntry::new("st_dup", "second"),
     ]
   );
 
@@ -51,7 +52,7 @@ fn skips_an_entry_with_no_text_element() -> XrfResult {
   // The engine skips these too, with a message rather than a failure.
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_ok"), String::from("ok"))]
+    vec![TranslationTableEntry::new("st_ok", "ok")]
   );
 
   Ok(())
@@ -67,7 +68,7 @@ fn reads_a_comment_banner_that_xml_forbids() -> XrfResult {
   // Shipped gamedata is full of these, and X-Ray's own reader accepts them.
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_a"), String::from("A"))]
+    vec![TranslationTableEntry::new("st_a", "A")]
   );
 
   Ok(())
@@ -82,7 +83,7 @@ fn resolves_entities_in_the_text() -> XrfResult {
 
   assert_eq!(
     TranslationXmlReader::read(&path)?,
-    vec![(String::from("st_a"), String::from("a & b"))]
+    vec![TranslationTableEntry::new("st_a", "a & b")]
   );
 
   Ok(())

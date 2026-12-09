@@ -9,6 +9,7 @@ use crate::json::translation_json_reader::TranslationJsonReader;
 use crate::json::translation_source_name::TranslationSourceName;
 use crate::language::translation_language::TranslationLanguage;
 use crate::project::build::compiled::translation_table_compiler::TranslationTableCompiler;
+use crate::project::build::translation_build_collision::TranslationBuildCollision;
 use crate::project::build::translation_build_targets::TranslationBuildTargets;
 use crate::project::describe::translation_finding::TranslationFinding;
 use crate::project::events::translation_emitter::TranslationEmitter;
@@ -223,7 +224,12 @@ impl TranslationVerifier {
 
     let names: Vec<String> = sources.iter().map(|(subject, _)| subject.clone()).collect();
 
-    if let Some((existing, source, target)) = TranslationBuildTargets::find_collision(&names, language)? {
+    if let Some(TranslationBuildCollision {
+      existing,
+      source,
+      target,
+    }) = TranslationBuildTargets::find_collision(&names, language)?
+    {
       findings.push(TranslationFinding::new(
         "translations.collision",
         Some(source),

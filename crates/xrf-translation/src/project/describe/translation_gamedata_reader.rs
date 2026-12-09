@@ -13,6 +13,7 @@ use crate::text::translation_entry::TranslationEntry;
 use crate::text::translation_variant::TranslationVariant;
 use crate::xml::decoded_translation::DecodedTranslation;
 use crate::xml::translation_identity::TranslationIdentity;
+use crate::xml::translation_table_entry::TranslationTableEntry;
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
 /// Reads a shipped text root, whose subdirectories are languages, the way `CStringTable` loads it.
@@ -101,7 +102,7 @@ impl TranslationGamedataReader {
     let logical_path: &str = asset.get_logical_path().as_str();
     let name: String = asset.get_logical_path().file_name().to_owned();
 
-    let entries: Vec<(String, String)> = match search
+    let entries: Vec<TranslationTableEntry> = match search
       .read_asset(asset)
       .and_then(|data| TranslationXmlReader::parse(Self::identity(asset, language), &data))
     {
@@ -127,7 +128,7 @@ impl TranslationGamedataReader {
       ),
     );
 
-    for (id, text) in entries {
+    for TranslationTableEntry { id, text } in entries {
       let entry: &mut TranslationEntry = file.entries.entry(id.clone()).or_default();
 
       // Last occurrence wins, because that is the one `CStringTable::Load` leaves in the table.

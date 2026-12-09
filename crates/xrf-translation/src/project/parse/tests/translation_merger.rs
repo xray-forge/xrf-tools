@@ -1,6 +1,8 @@
+use crate::project::parse::translation_merge_result::TranslationMergeResult;
 use crate::project::parse::translation_merger::TranslationMerger;
 use crate::text::translation_json::TranslationJson;
 use crate::text::translation_variant::TranslationVariant;
+use crate::xml::translation_table_entry::TranslationTableEntry;
 
 fn document(source: &str) -> TranslationJson {
   serde_json::from_str(source).expect("Expected valid test JSON")
@@ -8,9 +10,9 @@ fn document(source: &str) -> TranslationJson {
 
 #[test]
 fn an_absent_id_is_inserted() {
-  let (merged, outcome) = TranslationMerger::merge(
+  let TranslationMergeResult { json: merged, outcome } = TranslationMerger::merge(
     TranslationJson::default(),
-    &[(String::from("st_a"), String::from("A"))],
+    &[TranslationTableEntry::new("st_a", "A")],
     "eng",
     false,
   );
@@ -24,9 +26,9 @@ fn an_absent_id_is_inserted() {
 
 #[test]
 fn a_null_placeholder_is_filled() {
-  let (merged, outcome) = TranslationMerger::merge(
+  let TranslationMergeResult { json: merged, outcome } = TranslationMerger::merge(
     document(r#"{"st_a":{"eng":null}}"#),
-    &[(String::from("st_a"), String::from("A"))],
+    &[TranslationTableEntry::new("st_a", "A")],
     "eng",
     false,
   );
@@ -43,27 +45,27 @@ fn a_null_placeholder_is_filled() {
 fn existing_text_survives_a_conflict_unless_overwrite_is_asked_for() {
   let kept = TranslationMerger::merge(
     document(r#"{"st_a":{"eng":"Mine"}}"#),
-    &[(String::from("st_a"), String::from("Theirs"))],
+    &[TranslationTableEntry::new("st_a", "Theirs")],
     "eng",
     false,
   );
 
-  assert_eq!(kept.1.conflicted, 1);
+  assert_eq!(kept.outcome.conflicted, 1);
   assert_eq!(
-    kept.0["st_a"]["eng"],
+    kept.json["st_a"]["eng"],
     Some(TranslationVariant::String(String::from("Mine")))
   );
 
   let replaced = TranslationMerger::merge(
     document(r#"{"st_a":{"eng":"Mine"}}"#),
-    &[(String::from("st_a"), String::from("Theirs"))],
+    &[TranslationTableEntry::new("st_a", "Theirs")],
     "eng",
     true,
   );
 
-  assert_eq!(replaced.1.conflicted, 1);
+  assert_eq!(replaced.outcome.conflicted, 1);
   assert_eq!(
-    replaced.0["st_a"]["eng"],
+    replaced.json["st_a"]["eng"],
     Some(TranslationVariant::String(String::from("Theirs")))
   );
 }
@@ -72,9 +74,9 @@ fn existing_text_survives_a_conflict_unless_overwrite_is_asked_for() {
 fn an_array_and_the_string_it_joins_to_are_the_same_text() {
   // Re-importing what a previous run wrote must not read as a conflict, or every multi-line description in the tree
   // would report one on every run.
-  let (_, outcome) = TranslationMerger::merge(
+  let TranslationMergeResult { json: _, outcome } = TranslationMerger::merge(
     document(r#"{"st_a":{"eng":["first","second"]}}"#),
-    &[(String::from("st_a"), String::from("first\\nsecond"))],
+    &[TranslationTableEntry::new("st_a", "first\\nsecond")],
     "eng",
     false,
   );
@@ -85,9 +87,12 @@ fn an_array_and_the_string_it_joins_to_are_the_same_text() {
 
 #[test]
 fn multi_line_text_is_split_into_an_array() {
-  let (merged, _) = TranslationMerger::merge(
+  let TranslationMergeResult {
+    json: merged,
+    outcome: _,
+  } = TranslationMerger::merge(
     TranslationJson::default(),
-    &[(String::from("st_a"), String::from("first\\nsecond"))],
+    &[TranslationTableEntry::new("st_a", "first\\nsecond")],
     "eng",
     false,
   );
@@ -104,9 +109,9 @@ fn multi_line_text_is_split_into_an_array() {
 #[test]
 fn every_record_gains_a_placeholder_for_the_languages_the_file_carries() {
   // `st_b` has no Russian, and the file has Russian, so the gap becomes visible rather than absent.
-  let (merged, outcome) = TranslationMerger::merge(
+  let TranslationMergeResult { json: merged, outcome } = TranslationMerger::merge(
     document(r#"{"st_a":{"eng":"A","rus":"А"}}"#),
-    &[(String::from("st_b"), String::from("B"))],
+    &[TranslationTableEntry::new("st_b", "B")],
     "eng",
     false,
   );
@@ -120,14 +125,26 @@ fn every_record_gains_a_placeholder_for_the_languages_the_file_carries() {
 
 #[test]
 fn output_does_not_depend_on_the_order_the_languages_were_run_in() {
-  let english = &[(String::from("st_b"), String::from("B"))];
-  let russian = &[(String::from("st_a"), String::from("А"))];
+  let english = &[TranslationTableEntry::new("st_b", "B")];
+  let russian = &[TranslationTableEntry::new("st_a", "А")];
 
-  let (first, _) = TranslationMerger::merge(TranslationJson::default(), english, "eng", false);
-  let (english_then_russian, _) = TranslationMerger::merge(first, russian, "rus", false);
+  let TranslationMergeResult {
+    json: first,
+    outcome: _,
+  } = TranslationMerger::merge(TranslationJson::default(), english, "eng", false);
+  let TranslationMergeResult {
+    json: english_then_russian,
+    outcome: _,
+  } = TranslationMerger::merge(first, russian, "rus", false);
 
-  let (second, _) = TranslationMerger::merge(TranslationJson::default(), russian, "rus", false);
-  let (russian_then_english, _) = TranslationMerger::merge(second, english, "eng", false);
+  let TranslationMergeResult {
+    json: second,
+    outcome: _,
+  } = TranslationMerger::merge(TranslationJson::default(), russian, "rus", false);
+  let TranslationMergeResult {
+    json: russian_then_english,
+    outcome: _,
+  } = TranslationMerger::merge(second, english, "eng", false);
 
   assert_eq!(
     serde_json::to_string(&english_then_russian).unwrap(),
@@ -139,7 +156,10 @@ fn output_does_not_depend_on_the_order_the_languages_were_run_in() {
 fn a_hand_edited_file_is_sorted_even_when_nothing_merges_into_it() {
   // A tree somebody added records to by hand is normalized by the next run that touches the file, even when that run
   // merges nothing new into it.
-  let (merged, _) = TranslationMerger::merge(
+  let TranslationMergeResult {
+    json: merged,
+    outcome: _,
+  } = TranslationMerger::merge(
     document(r#"{"st_b":{"eng":"B"},"st_a":{"eng":"A"}}"#),
     &[],
     "eng",
@@ -151,9 +171,9 @@ fn a_hand_edited_file_is_sorted_even_when_nothing_merges_into_it() {
 
 #[test]
 fn text_that_already_matches_is_counted_rather_than_replaced() {
-  let (merged, outcome) = TranslationMerger::merge(
+  let TranslationMergeResult { json: merged, outcome } = TranslationMerger::merge(
     document(r#"{"st_a":{"eng":"A"}}"#),
-    &[(String::from("st_a"), String::from("A"))],
+    &[TranslationTableEntry::new("st_a", "A")],
     "eng",
     false,
   );

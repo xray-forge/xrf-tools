@@ -135,17 +135,17 @@ impl TranslationXmlWriter {
   fn ensure_loadable(path: &Path, existing: &[u8], written: &[u8]) -> XrfResult {
     let before: HashSet<&[u8]> = TranslationLineLimit::find_overlong(existing)
       .into_iter()
-      .map(|(_, line)| line)
+      .map(|line| line.bytes)
       .collect();
 
     match TranslationLineLimit::find_overlong(written)
       .into_iter()
-      .find(|(_, line)| !before.contains(line))
+      .find(|line| !before.contains(line.bytes))
     {
-      Some((number, line)) => Err(XrfError::invalid(format!(
+      Some(line) => Err(XrfError::invalid(format!(
         "Translation '{}' would not load: {}",
         format_path(path),
-        TranslationLineLimit::describe(number, line.len())
+        TranslationLineLimit::describe(line.number, line.bytes.len())
       ))),
       None => Ok(()),
     }

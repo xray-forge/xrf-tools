@@ -13,12 +13,13 @@ use crate::json::translation_json_render::TranslationJsonRender;
 use crate::project::events::translation_emitter::TranslationEmitter;
 use crate::project::events::translation_event::TranslationEvent;
 use crate::project::parse::resolved_parse_scope::ResolvedParseScope;
-use crate::project::parse::translation_merge_outcome::TranslationMergeOutcome;
+use crate::project::parse::translation_merge_result::TranslationMergeResult;
 use crate::project::parse::translation_merger::TranslationMerger;
 use crate::project::parse::translation_parse_options::TranslationParseOptions;
 use crate::project::parse::translation_parse_result::TranslationParseResult;
 use crate::text::translation_json::TranslationJson;
 use crate::xml::translation_identity::TranslationIdentity;
+use crate::xml::translation_table_entry::TranslationTableEntry;
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
 /// One file's entries while duplicates are being resolved, in the order the table declared them.
@@ -140,7 +141,7 @@ impl TranslationParser {
       directory_name: Some(language),
     };
 
-    let entries: Vec<(String, String)> = match search
+    let entries: Vec<TranslationTableEntry> = match search
       .read_asset(asset)
       .and_then(|data| TranslationXmlReader::parse_required(identity, &data))
     {
@@ -171,7 +172,7 @@ impl TranslationParser {
     result.stats.files_read += 1;
     result.stats.entries_read += entries.len() as u32;
 
-    let entries: Vec<(String, String)> = Self::deduplicate(entries, logical_path, result);
+    let entries: Vec<TranslationTableEntry> = Self::deduplicate(entries, logical_path, result);
     let relative: HostRelativePath = Self::target_path(scope, logical_path)?;
 
     // Imported all the same, because its text is what the run was pointed at; a build then writes it flat, where the
@@ -186,7 +187,7 @@ impl TranslationParser {
     let target: PathBuf = destination.resolve_file(&relative)?;
     let existing: TranslationJson = Self::read_existing(&target, result)?;
 
-    let (merged, outcome): (TranslationJson, TranslationMergeOutcome) =
+    let TranslationMergeResult { json: merged, outcome } =
       TranslationMerger::merge(existing, &entries, language, options.is_overwrite);
 
     outcome.record(&mut result.stats);
@@ -196,13 +197,13 @@ impl TranslationParser {
 
   /// Keep the last of a repeated id, which is the one `CStringTable::Load` leaves in the table.
   fn deduplicate(
-    entries: Vec<(String, String)>,
+    entries: Vec<TranslationTableEntry>,
     logical_path: &str,
     result: &mut TranslationParseResult,
-  ) -> Vec<(String, String)> {
+  ) -> Vec<TranslationTableEntry> {
     let mut deduplicated: StringTableEntries = StringTableEntries::default();
 
-    for (id, text) in entries {
+    for TranslationTableEntry { id, text } in entries {
       if deduplicated.insert(id.clone(), text).is_some() {
         result.record_finding(
           "translations.duplicate",
@@ -212,7 +213,10 @@ impl TranslationParser {
       }
     }
 
-    deduplicated.into_iter().collect()
+    deduplicated
+      .into_iter()
+      .map(|(id, text)| TranslationTableEntry { id, text })
+      .collect()
   }
 
   /// Whether a file was asked for, when the run was narrowed to one table.

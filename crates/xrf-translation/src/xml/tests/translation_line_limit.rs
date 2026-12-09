@@ -1,4 +1,5 @@
 use crate::xml::translation_line_limit::TranslationLineLimit;
+use crate::xml::translation_overlong_line::TranslationOverlongLine;
 
 #[test]
 fn a_line_at_the_limit_loads_and_one_past_it_does_not() {
@@ -6,7 +7,13 @@ fn a_line_at_the_limit_loads_and_one_past_it_does_not() {
   let past: Vec<u8> = vec![b'a'; TranslationLineLimit::MAX_BYTES + 1];
 
   assert!(TranslationLineLimit::find_overlong(&at).is_empty());
-  assert_eq!(TranslationLineLimit::find_overlong(&past), vec![(1, past.as_slice())]);
+  assert_eq!(
+    TranslationLineLimit::find_overlong(&past),
+    vec![TranslationOverlongLine {
+      number: 1,
+      bytes: past.as_slice(),
+    }]
+  );
 }
 
 #[test]
@@ -18,11 +25,11 @@ fn line_breaks_do_not_count_and_lines_are_numbered_by_line_feeds() {
   bytes.extend(vec![b'b'; TranslationLineLimit::MAX_BYTES + 1]);
   bytes.extend(b"\r\n</string_table>\r\n");
 
-  let overlong: Vec<(usize, &[u8])> = TranslationLineLimit::find_overlong(&bytes);
+  let overlong: Vec<TranslationOverlongLine<'_>> = TranslationLineLimit::find_overlong(&bytes);
 
   assert_eq!(overlong.len(), 1);
-  assert_eq!(overlong[0].0, 3);
-  assert_eq!(overlong[0].1.len(), TranslationLineLimit::MAX_BYTES + 1);
+  assert_eq!(overlong[0].number, 3);
+  assert_eq!(overlong[0].bytes.len(), TranslationLineLimit::MAX_BYTES + 1);
 }
 
 #[test]

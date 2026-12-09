@@ -3,6 +3,7 @@ use xrf_xml::{XmlElementSpan, XmlSourceDocument};
 
 use crate::xml::decoded_translation::DecodedTranslation;
 use crate::xml::translation_identity::TranslationIdentity;
+use crate::xml::translation_table_entry::TranslationTableEntry;
 
 /// Reads string tables into their entries, tolerating whatever the engine tolerates.
 pub(crate) struct TranslationXmlReader;
@@ -27,7 +28,7 @@ impl TranslationXmlReader {
   /// Returns an IO error when the file cannot be read, an invalid error when its bytes do not decode, and a parsing
   /// error when the document is malformed beyond what the engine accepts.
   #[cfg(test)]
-  pub(crate) fn read(path: &std::path::Path) -> XrfResult<Vec<(String, String)>> {
+  pub(crate) fn read(path: &std::path::Path) -> XrfResult<Vec<TranslationTableEntry>> {
     Self::parse_decoded(DecodedTranslation::read(path)?)
   }
 
@@ -40,7 +41,7 @@ impl TranslationXmlReader {
   ///
   /// Returns an invalid error when the bytes do not decode, and when the document is malformed beyond what the engine
   /// accepts.
-  pub(crate) fn parse(identity: TranslationIdentity<'_>, data: &[u8]) -> XrfResult<Vec<(String, String)>> {
+  pub(crate) fn parse(identity: TranslationIdentity<'_>, data: &[u8]) -> XrfResult<Vec<TranslationTableEntry>> {
     Self::parse_decoded(DecodedTranslation::decode(identity, data)?)
   }
 
@@ -56,7 +57,10 @@ impl TranslationXmlReader {
   ///
   /// Returns an invalid error when the bytes do not decode, when the document is malformed, and when its root is not
   /// `string_table`.
-  pub(crate) fn parse_required(identity: TranslationIdentity<'_>, data: &[u8]) -> XrfResult<Vec<(String, String)>> {
+  pub(crate) fn parse_required(
+    identity: TranslationIdentity<'_>,
+    data: &[u8],
+  ) -> XrfResult<Vec<TranslationTableEntry>> {
     let decoded: DecodedTranslation = DecodedTranslation::decode(identity, data)?;
     let document: XmlSourceDocument = XmlSourceDocument::parse(decoded.text)?;
     let root: &XmlElementSpan = document.get_root();
@@ -73,13 +77,13 @@ impl TranslationXmlReader {
   }
 
   /// Pull the entries out of a decoded string table.
-  fn parse_decoded(decoded: DecodedTranslation) -> XrfResult<Vec<(String, String)>> {
+  fn parse_decoded(decoded: DecodedTranslation) -> XrfResult<Vec<TranslationTableEntry>> {
     let document: XmlSourceDocument = XmlSourceDocument::parse(decoded.text)?;
 
     Ok(Self::collect_entries(document.get_root()))
   }
 
-  fn collect_entries(root: &XmlElementSpan) -> Vec<(String, String)> {
+  fn collect_entries(root: &XmlElementSpan) -> Vec<TranslationTableEntry> {
     root
       .children_named(Self::STRING_ELEMENT)
       .filter_map(|element| {
@@ -87,7 +91,7 @@ impl TranslationXmlReader {
         // An entry with no text element is skipped by the engine too, with a message.
         let text: &XmlElementSpan = element.find_child(Self::TEXT_ELEMENT)?;
 
-        Some((id.to_owned(), text.get_text().to_owned()))
+        Some(TranslationTableEntry::new(id, text.get_text()))
       })
       .collect()
   }

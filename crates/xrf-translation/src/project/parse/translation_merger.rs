@@ -2,9 +2,11 @@ use std::collections::BTreeSet;
 
 use crate::json::translation_json_canon::TranslationJsonCanon;
 use crate::project::parse::translation_merge_outcome::TranslationMergeOutcome;
+use crate::project::parse::translation_merge_result::TranslationMergeResult;
 use crate::text::translation_entry::TranslationEntry;
 use crate::text::translation_json::TranslationJson;
 use crate::text::translation_variant::TranslationVariant;
+use crate::xml::translation_table_entry::TranslationTableEntry;
 
 /// Merges one language's string table into the JSON source a target file already holds.
 pub(crate) struct TranslationMerger;
@@ -20,14 +22,14 @@ impl TranslationMerger {
   /// silently replaced them would destroy exactly the work this format exists to hold.
   pub(crate) fn merge(
     existing: TranslationJson,
-    incoming: &[(String, String)],
+    incoming: &[TranslationTableEntry],
     language: &str,
     is_overwrite: bool,
-  ) -> (TranslationJson, TranslationMergeOutcome) {
+  ) -> TranslationMergeResult {
     let mut merged: TranslationJson = existing;
     let mut outcome: TranslationMergeOutcome = TranslationMergeOutcome::default();
 
-    for (id, text) in incoming {
+    for TranslationTableEntry { id, text } in incoming {
       let value: TranslationVariant = TranslationVariant::from_table_text(text);
       let entry: &mut TranslationEntry = merged.entry(id.clone()).or_default();
 
@@ -65,7 +67,7 @@ impl TranslationMerger {
     // and compares bytes, which also catches a file whose records were already right and whose formatting was not.
     TranslationJsonCanon::sort(&mut merged);
 
-    (merged, outcome)
+    TranslationMergeResult { json: merged, outcome }
   }
 
   /// Give every record an explicit `null` for each language the file carries but it does not have.

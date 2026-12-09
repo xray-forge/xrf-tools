@@ -9,6 +9,7 @@ use xrf_vfs::XrayRoots;
 
 use crate::json::translation_source_name::TranslationSourceName;
 use crate::language::translation_language::TranslationLanguage;
+use crate::project::build::translation_build_collision::TranslationBuildCollision;
 use crate::project::build::translation_build_options::TranslationBuildOptions;
 
 /// Where a build writes, and the builds it refuses before writing anything.
@@ -48,7 +49,11 @@ impl TranslationBuildTargets {
   /// Returns an invalid error naming both sources and the target they collide on.
   pub(crate) fn validate(sources: &[String], options: &TranslationBuildOptions) -> XrfResult {
     match Self::find_collision(sources, options.language)? {
-      Some((existing, source, target)) => Err(XrfError::invalid(format!(
+      Some(TranslationBuildCollision {
+        existing,
+        source,
+        target,
+      }) => Err(XrfError::invalid(format!(
         "Translation sources '{existing}' and '{source}' both build to '{}', which the game loads by name alone",
         format_path(&options.output_dir.join(target.as_path())),
       ))),
@@ -64,7 +69,7 @@ impl TranslationBuildTargets {
   pub(crate) fn find_collision(
     sources: &[String],
     language: TranslationLanguage,
-  ) -> XrfResult<Option<(String, String, HostRelativePath)>> {
+  ) -> XrfResult<Option<TranslationBuildCollision>> {
     let mut target_sources: HashMap<String, &str> = HashMap::new();
 
     for source in sources {
@@ -76,7 +81,11 @@ impl TranslationBuildTargets {
         if let Some(existing) = target_sources.insert(target_key, source)
           && existing != source
         {
-          return Ok(Some((existing.to_owned(), source.clone(), target)));
+          return Ok(Some(TranslationBuildCollision {
+            existing: existing.to_owned(),
+            source: source.clone(),
+            target,
+          }));
         }
       }
     }

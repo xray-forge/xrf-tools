@@ -7,6 +7,7 @@ use crate::language::translation_language::TranslationLanguage;
 use crate::project::describe::translation_finding::TranslationFinding;
 use crate::text::translation_json::TranslationJson;
 use crate::xml::translation_line_limit::TranslationLineLimit;
+use crate::xml::translation_table_entry::TranslationTableEntry;
 
 /// Renders one language's string table from a multi-language source, as the game will load it.
 pub(crate) struct TranslationTableCompiler;
@@ -27,8 +28,8 @@ impl TranslationTableCompiler {
     language: TranslationLanguage,
     is_sorted: bool,
   ) -> XrfResult<Vec<u8>> {
-    for (id, text) in Self::entries(source, language) {
-      if let Some((field, character)) = Self::find_unencodable(&id, &text, language) {
+    for TranslationTableEntry { id, text } in Self::entries(source, language) {
+      if let Some(UnencodableField { field, character }) = Self::find_unencodable(&id, &text, language) {
         return Err(XrfError::invalid(format!(
           "Translation '{subject}' entry '{id}' {field} cannot be encoded as {}: {}",
           language.get_encoding_label(),
@@ -40,11 +41,11 @@ impl TranslationTableCompiler {
     let rendered: String = Self::render(source, language, is_sorted);
     let bytes: Vec<u8> = language.get_encoding().encode(&rendered)?;
 
-    if let Some((number, line)) = TranslationLineLimit::find_overlong(&bytes).first() {
+    if let Some(line) = TranslationLineLimit::find_overlong(&bytes).first() {
       return Err(XrfError::invalid(format!(
         "Translation '{subject}' entry '{}' would not load in '{language}': {}",
-        Self::id_at_line(&rendered, *number).unwrap_or_default(),
-        TranslationLineLimit::describe(*number, line.len())
+        Self::id_at_line(&rendered, line.number).unwrap_or_default(),
+        TranslationLineLimit::describe(line.number, line.bytes.len())
       )));
     }
 
@@ -60,8 +61,8 @@ impl TranslationTableCompiler {
   ) -> Vec<TranslationFinding> {
     let mut findings: Vec<TranslationFinding> = Vec::new();
 
-    for (id, text) in Self::entries(source, language) {
-      if let Some((field, character)) = Self::find_unencodable(&id, &text, language) {
+    for TranslationTableEntry { id, text } in Self::entries(source, language) {
+      if let Some(UnencodableField { field, character }) = Self::find_unencodable(&id, &text, language) {
         findings.push(TranslationFinding::new(
           "translations.unencodable",
           Some(subject.to_owned()),
@@ -78,14 +79,14 @@ impl TranslationTableCompiler {
     // Lossy, because an unencodable character is already reported above and still takes its bytes on the line.
     let bytes: Vec<u8> = language.get_encoding().encode_lossy(&rendered);
 
-    for (number, line) in TranslationLineLimit::find_overlong(&bytes) {
+    for line in TranslationLineLimit::find_overlong(&bytes) {
       findings.push(TranslationFinding::new(
         "translations.overlong",
         Some(subject.to_owned()),
         format!(
           "'{}' in '{language}' would not load: its table's {}",
-          Self::id_at_line(&rendered, number).unwrap_or_default(),
-          TranslationLineLimit::describe(number, line.len())
+          Self::id_at_line(&rendered, line.number).unwrap_or_default(),
+          TranslationLineLimit::describe(line.number, line.bytes.len())
         ),
       ));
     }
@@ -96,11 +97,11 @@ impl TranslationTableCompiler {
   /// The table as text, before it is encoded: each entry a `<string id="…">` holding its `<text>`, indented by two
   /// spaces a level and escaped as XRF writes XML by hand ([`XmlEscape`]).
   pub(crate) fn render(source: &TranslationJson, language: TranslationLanguage, is_sorted: bool) -> String {
-    let mut entries: Vec<(String, String)> = Self::entries(source, language).collect();
+    let mut entries: Vec<TranslationTableEntry> = Self::entries(source, language).collect();
 
     // The canonical source order, so a sorted table lists its entries the way the source does once formatted.
     if is_sorted {
-      entries.sort_by(|(first, _), (second, _)| natural_cmp(first, second));
+      entries.sort_by(|first, second| natural_cmp(&first.id, &second.id));
     }
 
     let mut rendered: String = format!(
@@ -108,7 +109,7 @@ impl TranslationTableCompiler {
       language.get_encoding_label()
     );
 
-    for (id, text) in &entries {
+    for TranslationTableEntry { id, text } in &entries {
       rendered.push_str(&format!(
         "\n  <string id=\"{}\">\n    <text>{}</text>\n  </string>",
         XmlEscape::attribute(id),
@@ -125,7 +126,7 @@ impl TranslationTableCompiler {
   }
 
   /// Every entry's id and the text this language's table holds for it.
-  fn entries(source: &TranslationJson, language: TranslationLanguage) -> impl Iterator<Item = (String, String)> {
+  fn entries(source: &TranslationJson, language: TranslationLanguage) -> impl Iterator<Item = TranslationTableEntry> {
     let language_key: String = language.to_string();
 
     source.iter().map(move |(id, entry)| {
@@ -134,14 +135,15 @@ impl TranslationTableCompiler {
         .and_then(Option::as_ref)
         .map_or_else(|| id.clone(), |variant| variant.to_single_line());
 
-      (id.clone(), text)
+      TranslationTableEntry::new(id.clone(), text)
     })
   }
 
   /// The first character of an entry its language's code page cannot hold, and whether it is in the id or the text.
-  fn find_unencodable(id: &str, text: &str, language: TranslationLanguage) -> Option<(&'static str, char)> {
+  fn find_unencodable(id: &str, text: &str, language: TranslationLanguage) -> Option<UnencodableField> {
     [("id", id), ("text", text)].into_iter().find_map(|(field, value)| {
-      TranslationCodePage::find_unencodable(value, language.get_encoding()).map(|character| (field, character))
+      TranslationCodePage::find_unencodable(value, language.get_encoding())
+        .map(|character| UnencodableField { field, character })
     })
   }
 
@@ -163,4 +165,10 @@ impl TranslationTableCompiler {
           .map(|(id, _)| id.to_owned())
       })
   }
+}
+
+/// The first character of an entry its language's code page cannot hold, and whether it sits in the `id` or the `text`.
+struct UnencodableField {
+  field: &'static str,
+  character: char,
 }
