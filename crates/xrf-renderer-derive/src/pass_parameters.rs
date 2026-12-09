@@ -4,7 +4,7 @@ use syn::{Attribute, Data, DataStruct, DeriveInput, Error, Fields, GenericParam,
 
 use crate::binding_numbering::BindingNumbering;
 use crate::bound_field::BoundField;
-use crate::parameter_binding::read_index;
+use crate::parameter_binding::{ParameterBinding, read_index};
 use crate::parameter_expansion::ParameterExpansion;
 use crate::parameter_field::ParameterField;
 
@@ -69,10 +69,14 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
         expansion.add_included(ident, &field.ty, &first, &quote!(#field_name));
       }
       ParameterField::Binding(binding) => {
+        let given: Option<u32> = read_index(&field.attrs)?;
         let bound: BoundField<'_> = BoundField {
           ident,
           ty: &field.ty,
-          index: numbering.take(read_index(&field.attrs)?, ident)?,
+          index: match &binding {
+            ParameterBinding::Uniform => numbering.take_uniform(given, ident)?,
+            _ => numbering.take(given, ident)?,
+          },
           name: quote!(#field_name),
         };
 

@@ -8,6 +8,8 @@ use syn::{Error, Type};
 pub(crate) struct BindingNumbering {
   taken: Vec<u32>,
   next: u32,
+  /// The index of the uniform taken last, of those numbered here.
+  uniform: Option<u32>,
   after: Option<TokenStream>,
 }
 
@@ -17,6 +19,7 @@ impl BindingNumbering {
     Self {
       taken: Vec::new(),
       next: 0,
+      uniform: None,
       after: None,
     }
   }
@@ -26,6 +29,7 @@ impl BindingNumbering {
     Self {
       taken: Vec::new(),
       next: 0,
+      uniform: None,
       after: Some(first),
     }
   }
@@ -60,6 +64,29 @@ impl BindingNumbering {
     self.taken.push(index);
 
     Ok(quote!(#index))
+  }
+
+  /// The index of the uniform field `ident` declares, past every uniform before it: the uniforms' offsets are given in
+  /// the fields' order and wgpu reads them in the bindings', so out of order each would take another's.
+  pub(crate) fn take_uniform(&mut self, given: Option<u32>, ident: &Ident) -> syn::Result<TokenStream> {
+    // Past an included struct every index is past those numbered here.
+    let is_numbered: bool = self.after.is_none();
+    let index: TokenStream = self.take(given, ident)?;
+
+    if is_numbered {
+      let place: Option<u32> = self.taken.last().copied();
+
+      if self.uniform > place {
+        return Err(Error::new_spanned(
+          ident,
+          "a uniform is numbered past every uniform before it, the order their offsets are given in",
+        ));
+      }
+
+      self.uniform = place;
+    }
+
+    Ok(index)
   }
 
   /// The first index of the run the struct `ty` takes, included one past every index before it.

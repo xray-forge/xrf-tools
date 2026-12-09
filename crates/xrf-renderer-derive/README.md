@@ -222,6 +222,7 @@ The trybuild cases in `tests/ui` are refused forms, each with the diagnostic it 
 - a misaligned member, or a tuple struct;
 - a storage array with mismatched stride;
 - a binding index used twice, a repeated group, or a field numbered by hand after an included struct;
+- a uniform numbered below one before it, whose dynamic offsets wgpu would swap;
 - a field both included and bound;
 - a generic parameter struct;
 - a contradicting texture word, or a 3D depth texture;

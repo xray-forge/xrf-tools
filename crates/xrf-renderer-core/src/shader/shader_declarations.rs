@@ -19,12 +19,20 @@ impl ShaderDeclarations {
   }
 
   /// Adds a struct's own declaration, once; its members' are added first by its `ShaderType::declare`.
+  ///
+  /// # Panics
+  ///
+  /// Panics on a struct declared otherwise under a name already added: the shader would read one laid out as the other.
   pub fn declare_struct<T: ShaderStruct>(&mut self) {
     let name: String = T::get_wgsl_name();
+    let text: String = T::get_wgsl_declaration();
 
-    if !self.names.contains(&name) {
-      self.names.push(name);
-      self.texts.push(T::get_wgsl_declaration());
+    match self.names.iter().position(|added| *added == name) {
+      Some(index) => assert_eq!(self.texts[index], text, "two structs are named `{name}` in WGSL"),
+      None => {
+        self.names.push(name);
+        self.texts.push(text);
+      }
     }
   }
 

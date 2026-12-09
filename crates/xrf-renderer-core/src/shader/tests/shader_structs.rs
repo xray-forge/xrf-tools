@@ -70,6 +70,22 @@ fn declares_a_held_struct_first_and_once() {
   assert!(wgsl.find("struct Light").unwrap() < wgsl.find("struct Frame").unwrap());
 }
 
+/// Another struct WGSL would know as [`FogUniform`].
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
+#[shader(name = "Fog")]
+struct MistUniform {
+  density: f32,
+}
+
+#[test]
+#[should_panic(expected = "two structs are named `Fog` in WGSL")]
+fn refuses_two_structs_of_one_wgsl_name() {
+  ShaderDeclarations::new()
+    .declare::<FogUniform>()
+    .declare::<MistUniform>();
+}
+
 #[test]
 fn agrees_with_naga_in_both_address_spaces() {
   ShaderLayoutVerifier::verify::<Light>(ShaderAddressSpace::Uniform).unwrap();

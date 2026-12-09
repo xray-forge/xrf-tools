@@ -12,10 +12,10 @@ pub trait PassParameters {
   /// What the bind group cache knows its layout by: the struct's path.
   const LAYOUT_KEY: &'static str;
 
-  /// Its layout entries, in binding order.
+  /// Its layout entries, in field order.
   fn get_layout_entries() -> Vec<wgpu::BindGroupLayoutEntry>;
 
-  /// Each binding's index, in binding order.
+  /// Each binding's index, in field order.
   fn list_binding_indices() -> Vec<u32> {
     Self::get_layout_entries().iter().map(|entry| entry.binding).collect()
   }
@@ -49,7 +49,7 @@ pub trait PassParameters {
     })
   }
 
-  /// `@group(G) @binding(i) var …;` for each binding, in binding order: a field's named as the field is, an included
+  /// `@group(G) @binding(i) var …;` for each binding, in field order: a field's named as the field is, an included
   /// struct's as the field and its own name joined.
   fn list_wgsl_bindings() -> Vec<String>;
 
@@ -65,9 +65,9 @@ pub trait PassParameters {
 
   fn list_buffer_accesses(&self) -> Vec<(GraphBuffer, GraphBufferAccess)>;
 
-  /// What each binding binds this frame, in binding order.
+  /// What each binding binds this frame, in field order.
   fn list_bindings<'r>(&'r self, resources: &dyn PassResources<'r>) -> Vec<PassBinding<'r>>;
 
-  /// The uniforms' offsets into their upload ring, in binding order.
+  /// The uniforms' offsets into their upload ring, in binding order, as wgpu reads them.
   fn list_dynamic_offsets(&self) -> Vec<u32>;
 }

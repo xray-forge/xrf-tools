@@ -248,7 +248,8 @@ impl GraphCompiler {
     }
   }
 
-  /// No surviving pass reads a transient before a pass before it, or it itself, has written it.
+  /// No surviving pass reads a transient that no pass before it has written. Its own write does not count: the graph
+  /// does not know which of the two it does first.
   fn validate_order(
     passes: &[GraphPass<'_>],
     textures: &[GraphTextureRecord],

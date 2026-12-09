@@ -1,0 +1,5 @@
+error: a uniform is numbered past every uniform before it, the order their offsets are given in
+  --> tests/ui/uniforms_out_of_order.rs:13:3
+   |
+13 |   early: UniformBinding<Vec4>,
+   |   ^^^^^
