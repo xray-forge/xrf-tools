@@ -113,9 +113,17 @@ impl LevelLights {
     }
   }
 
-  /// The texture slots the projectors sample.
-  pub(crate) fn get_projectors(&self) -> &[u32] {
-    &self.projectors
+  /// The texture slots its lights sample: their projectors, and the noise and projector of their shafts; none of them
+  /// before its lights are read.
+  pub(crate) fn list_texture_slots(&self) -> impl Iterator<Item = u32> + '_ {
+    let (noise, projector) = self.volume_textures;
+
+    self
+      .projectors
+      .iter()
+      .copied()
+      .chain([noise, projector])
+      .filter(|slot| *slot != TextureCache::MISSING_SLOT)
   }
 
   /// Where the level's campfires burn, lit or out, by `x` and `z`.
@@ -123,7 +131,7 @@ impl LevelLights {
     &self.fires
   }
 
-  /// Takes a level's lights in place of any it held, asking for every projector they name.
+  /// Takes a level's lights in place of any it held, asking for every projector they name and for their shafts' textures.
   pub(crate) fn add_lights(
     &mut self,
     lights: LightsDescription,
