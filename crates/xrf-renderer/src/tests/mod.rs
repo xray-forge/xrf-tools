@@ -11,4 +11,5 @@ pub(crate) mod scene;
 pub(crate) mod shader;
 pub(crate) mod support;
 pub(crate) mod thread;
+pub(crate) mod view;
 pub(crate) mod window;

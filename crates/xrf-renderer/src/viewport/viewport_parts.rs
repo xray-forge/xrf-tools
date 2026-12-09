@@ -4,7 +4,7 @@ use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::host::world::view::render_view_frame::RenderViewFrame;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::scene_view::SceneView;
+use crate::view::scene_view::SceneView;
 use crate::viewport::viewport_overlays::ViewportOverlays;
 
 /// A viewport taken apart for readying its frame (`RenderViewport::split`): what it is drawn with, read-only, and its

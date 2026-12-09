@@ -13,6 +13,7 @@ pub(crate) mod pass;
 pub(crate) mod scene;
 pub(crate) mod shader;
 pub(crate) mod thread;
+pub(crate) mod view;
 pub(crate) mod viewport;
 pub(crate) mod window;
 

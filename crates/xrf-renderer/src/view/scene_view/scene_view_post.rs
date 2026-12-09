@@ -11,9 +11,9 @@ use crate::feature::weather::volumetric::shaft_inputs::ShaftInputs;
 use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::view::record::lighting_recorded::LightingRecorded;
-use crate::scene::level::view::scene_output::SceneOutput;
-use crate::scene::level::view::scene_view::SceneView;
+use crate::view::record::lighting_recorded::LightingRecorded;
+use crate::view::record::scene_output::SceneOutput;
+use crate::view::scene_view::SceneView;
 
 impl SceneView {
   /// The post group: the translucent surfaces and the particles, the reflections' source for the next frame, the light

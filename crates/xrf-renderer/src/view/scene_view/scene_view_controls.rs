@@ -7,7 +7,7 @@ use crate::camera::camera_view::CameraView;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::pass::view::view_motion::ViewMotion;
-use crate::scene::level::view::scene_view::SceneView;
+use crate::view::scene_view::SceneView;
 
 impl SceneView {
   /// Holds its exposure where it stands, metered no more, or lets it adapt again.

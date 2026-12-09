@@ -19,7 +19,6 @@ use crate::feature::scene::grass::grass_view_frame::GrassViewFrame;
 use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::feature::tracing::sun_trace::sun_trace_feature::SunTraceFeature;
-use crate::feature::view::scene_features::SceneFeatures;
 use crate::feature::view::top_down_windows::TopDownWindows;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::weather::fog::fog_feature::FogFeature;
@@ -36,10 +35,11 @@ use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::lights::asks::light_asks::LightAsks;
 use crate::scene::level::lights::asks::light_gates::LightGates;
 use crate::scene::level::lights::asks::lights_frame::LightsFrame;
-use crate::scene::level::view::scene_view::SceneView;
 use crate::scene::level::view_time::ViewTime;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::texture::texture_cache::TextureCache;
+use crate::view::scene_features::SceneFeatures;
+use crate::view::scene_view::SceneView;
 
 impl SceneView {
   /// The units the weather drives: the shadows' maps, the effects laid over the lit frame (whose flares give the sky its

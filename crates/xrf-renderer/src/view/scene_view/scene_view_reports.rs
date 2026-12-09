@@ -4,11 +4,11 @@ use crate::contract::report::frame::render_pool_use::RenderPoolUse;
 use crate::contract::report::scene::render_static_report::RenderStaticReport;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::present::present_uniform::PresentUniform;
-use crate::feature::view::scene_features::SceneFeatures;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::view::scene_view::SceneView;
-use crate::scene::level::view::view_reports::ViewReports;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
+use crate::view::scene_features::SceneFeatures;
+use crate::view::scene_view::SceneView;
+use crate::view::view_reports::ViewReports;
 
 impl SceneView {
   /// Asks for the counts recorded with the frame just submitted, which `take_reports` reads once they are back.

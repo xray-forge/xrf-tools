@@ -35,9 +35,9 @@ use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::view::record::lighting_recorded::LightingRecorded;
-use crate::scene::level::view::record::readied_frame::ReadiedFrame;
-use crate::scene::level::view::scene_view::SceneView;
+use crate::view::record::lighting_recorded::LightingRecorded;
+use crate::view::record::readied_frame::ReadiedFrame;
+use crate::view::scene_view::SceneView;
 
 impl SceneView {
   /// Declares the direct light: the lights binned into the view's clusters, the sun with its contact shadows drawn into

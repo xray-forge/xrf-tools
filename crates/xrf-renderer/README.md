@@ -116,8 +116,10 @@ Their passes are built once for every view and grouped the same way; each holds 
 | `<group>_passes.rs`    | The group's passes                                                                              |
 | `<group>_stage.rs`     | The group's stage, where it has one                                                             |
 | `<group>/<feature>/`   | One feature (such as `image/bloom/`): unit, passes, parameters, uniforms, the types it produces |
+| `src/feature/view/`    | What a unit answers (`ViewFeature`) and is handed (`ViewPrepare`, `ViewFrame`, `ViewRecord`)    |
 | `src/pass/`            | What no single feature produces: the view binding, the pipeline source, the lighting uniform    |
-| `src/scene/level/`     | The scene's own state and its views                                                             |
+| `src/scene/level/`     | The scene's own state, shared by its views                                                      |
+| `src/view/`            | A viewport's view of a scene: composes the units, which import nothing of it                    |
 
 ### Where a feature plugs in
 
@@ -134,7 +136,7 @@ Their passes are built once for every view and grouped the same way; each holds 
 5. Put the setting in `contract/`, and an applied readout in the stage's `describe`.
 
 **A feature recording in several phases:** a unit in `SceneFeatures`, called from the view's aspects
-(`scene/level/view/scene_view/`) in frame order.
+(`view/scene_view/`) in frame order.
 
 **New level data:** the host reads it through `xrf-world`'s `WorldLevelSource` and hands it over as a
 `RenderSceneUpdate`, which `LevelScene` applies.

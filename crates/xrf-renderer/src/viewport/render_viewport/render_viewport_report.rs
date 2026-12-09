@@ -20,8 +20,8 @@ use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::view::scene_view::SceneView;
-use crate::scene::level::view::view_reports::ViewReports;
+use crate::view::scene_view::SceneView;
+use crate::view::view_reports::ViewReports;
 use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::reported_reflex::ReportedReflex;
 

@@ -17,7 +17,7 @@ use crate::host::render_event_sink::RenderEventSink;
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::host::world::view::render_view_frame::RenderViewFrame;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::view::scene_view::SceneView;
+use crate::view::scene_view::SceneView;
 use crate::viewport::capture::capture_in_flight::CaptureInFlight;
 use crate::viewport::capture::pending_screenshot::PendingScreenshot;
 use crate::viewport::pick::pending_pick::PendingPick;

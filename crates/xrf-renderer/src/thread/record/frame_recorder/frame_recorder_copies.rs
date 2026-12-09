@@ -15,8 +15,8 @@ use crate::pass::window::overlay_draw::OverlayDraw;
 use crate::pass::window::overlay_parameters::OverlayParameters;
 use crate::pass::window::overlay_pass::OverlayPass;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
-use crate::scene::level::view::scene_output::SceneOutput;
 use crate::thread::copies::frame_copies::FrameCopies;
+use crate::view::record::scene_output::SceneOutput;
 
 impl<'a> FrameRecorder<'_, 'a> {
   /// Declares what `copies` takes of the viewports' frames themselves: screenshots, captures' shots, sequences' frames

@@ -69,7 +69,7 @@ pub(crate) struct LevelScene {
   pub environments: (u64, Vec<String>),
   clock: LevelClock,
   pub lights: LevelLights,
-  pub(super) particles: LevelParticles,
+  pub particles: LevelParticles,
   /// Milliseconds the last sector taken in took to put into the scene.
   sector_time: f32,
   /// What its load reports, from how far the world streamed it.
