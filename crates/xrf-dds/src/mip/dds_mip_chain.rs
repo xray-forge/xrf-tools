@@ -110,9 +110,12 @@ impl DdsMipChain {
 
   /// The size of one mip level of a base this size, which halves on each axis and never falls below one pixel.
   ///
-  /// The one rule for it, shared by building a chain and by reading one back out of a payload.
+  /// The one rule for it, shared by building a chain and by reading one back out of a payload. Any level a header can
+  /// name has a size: past the side's last bit it is one texel.
   pub(crate) fn level_size(width: u32, height: u32, level: u32) -> (u32, u32) {
-    ((width >> level).max(1), (height >> level).max(1))
+    let halve = |side: u32| side.checked_shr(level).unwrap_or(0).max(1);
+
+    (halve(width), halve(height))
   }
 
   /// Levels a texture of this size carries, counting the base.
@@ -142,6 +145,14 @@ mod tests {
   /// The red channel of one level, which for [`steps`] is the whole picture.
   fn reds(chain: &DdsMipChain, level: usize) -> Vec<u8> {
     chain.levels()[level].pixels().map(|pixel| pixel.0[0]).collect()
+  }
+
+  #[test]
+  fn sizes_a_level_past_every_halving_as_one_texel() {
+    // A header may claim more levels than a `u32` side has bits, and asking for one must answer, not overflow a shift.
+    assert_eq!(DdsMipChain::level_size(4096, 2048, 12), (1, 1));
+    assert_eq!(DdsMipChain::level_size(u32::MAX, 1, 32), (1, 1));
+    assert_eq!(DdsMipChain::level_size(u32::MAX, u32::MAX, 40), (1, 1));
   }
 
   #[test]
