@@ -127,11 +127,19 @@ impl VisualClusterTable {
     (centre, Self::get_reach(points, centre).max(radius))
   }
 
+  /// The point farthest from `from`, the last of several as far, each point's distance taken once.
   fn get_farthest(points: &[[f32; 3]], from: [f32; 3]) -> [f32; 3] {
-    *points
-      .iter()
-      .max_by(|left, right| Self::get_distance(**left, from).total_cmp(&Self::get_distance(**right, from)))
-      .unwrap_or(&from)
+    let mut farthest: Option<([f32; 3], f32)> = None;
+
+    for point in points {
+      let distance: f32 = Self::get_distance(*point, from);
+
+      if farthest.is_none_or(|(_, longest)| distance.total_cmp(&longest).is_ge()) {
+        farthest = Some((*point, distance));
+      }
+    }
+
+    farthest.map_or(from, |(point, _)| point)
   }
 
   /// How far the farthest point stands from a centre.

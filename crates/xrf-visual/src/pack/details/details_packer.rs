@@ -1,6 +1,7 @@
 use std::ops::RangeInclusive;
 
 use xrf_collections::HashMap;
+use xrf_job::parallel::prelude::*;
 use xrf_level::{
   DETAIL_SLOT_METERS, DetailModel, LevelCformFace, LevelCformGeometry, LevelDetailsFile, LevelDetailsHeader,
   LevelDetailsSlot,
@@ -19,7 +20,7 @@ use crate::pack::visual_conversion::{convert_vector, reverse_triangle_winding};
 pub struct DetailsPacker<'a> {
   details: &'a LevelDetailsFile,
   collision: &'a LevelCformGeometry,
-  is_passable: &'a dyn Fn(u16) -> bool,
+  is_passable: &'a (dyn Fn(u16) -> bool + Sync),
 }
 
 impl<'a> DetailsPacker<'a> {
@@ -30,13 +31,16 @@ impl<'a> DetailsPacker<'a> {
   /// slot boxes grow by.
   const FOOTPRINT_MARGIN: f32 = 0.01;
 
+  /// Triangles one job tests: enough that a level's half million make a few hundred jobs.
+  const BIN_BLOCK: usize = 4096;
+
   /// # Arguments
   ///
   /// * `is_passable` - Whether a game material, by its id, lets a planting fall through it (`flPassable`).
   pub fn new(
     details: &'a LevelDetailsFile,
     collision: &'a LevelCformGeometry,
-    is_passable: &'a dyn Fn(u16) -> bool,
+    is_passable: &'a (dyn Fn(u16) -> bool + Sync),
   ) -> Self {
     Self {
       details,
@@ -120,14 +124,33 @@ impl<'a> DetailsPacker<'a> {
   }
 
   /// Each cell's triangles, found by walking every solid triangle over the cells its footprint covers rather than
-  /// every cell over every triangle.
+  /// every cell over every triangle. Blocks of triangles are tested on the job pool; their hits fill the bins in
+  /// triangle order, so a cell lists its triangles as one walk would.
   fn bin(&self) -> Vec<Vec<u32>> {
-    let header: &LevelDetailsHeader = &self.details.header;
-    let size_x: i64 = i64::from(header.size_x);
     let boxes: Vec<Option<DetailsSlotBox>> = self.list_planted_boxes();
+    let hits: Vec<Vec<(usize, u32)>> = self
+      .collision
+      .get_faces()
+      .par_chunks(Self::BIN_BLOCK)
+      .enumerate()
+      .map(|(block, faces)| self.list_hits(&boxes, block * Self::BIN_BLOCK, faces))
+      .collect();
     let mut bins: Vec<Vec<u32>> = vec![Vec::new(); boxes.len()];
 
-    for (index, face) in self.collision.get_faces().iter().enumerate() {
+    for (cell, face) in hits.into_iter().flatten() {
+      bins[cell].push(face);
+    }
+
+    bins
+  }
+
+  /// The cells each of `faces`, the first numbered `first`, overlaps a planted slot of, with its number, in order.
+  fn list_hits(&self, boxes: &[Option<DetailsSlotBox>], first: usize, faces: &[LevelCformFace]) -> Vec<(usize, u32)> {
+    let header: &LevelDetailsHeader = &self.details.header;
+    let size_x: i64 = i64::from(header.size_x);
+    let mut hits: Vec<(usize, u32)> = Vec::new();
+
+    for (index, face) in (first..).zip(faces) {
       if (self.is_passable)(face.material) {
         continue;
       }
@@ -148,13 +171,13 @@ impl<'a> DetailsPacker<'a> {
           let cell: usize = (z * size_x + x) as usize;
 
           if boxes[cell].is_some_and(|slot| slot.overlaps(&triangle)) {
-            bins[cell].push(index as u32);
+            hits.push((cell, index as u32));
           }
         }
       }
     }
 
-    bins
+    hits
   }
 
   /// Each cell's slot box, decoded once however many triangles cross it, or `None` for a cell planting nothing.

@@ -10508,6 +10508,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-geometry",
+ "xrf-job",
  "xrf-level",
  "xrf-light-anim",
  "xrf-ltx",

@@ -6,7 +6,8 @@ use crate::simulation::domain::particle_random::ParticleRandom;
 
 /// `noise.cpp`: Perlin gradient noise, its tables filled from `srand(1)` as `noise3Init` fills them.
 pub(crate) struct ParticleNoise {
-  permutation: [usize; Self::TABLE + Self::TABLE + 2],
+  /// Lattice indices below [`Self::TABLE`], as bytes so every sum of two indexes the tables without a bounds check.
+  permutation: [u8; Self::TABLE + Self::TABLE + 2],
   gradients: [[f32; 3]; Self::TABLE + Self::TABLE + 2],
 }
 
@@ -29,7 +30,7 @@ impl ParticleNoise {
     let table: usize = Self::TABLE;
     let signed_table: i32 = i32::try_from(table).expect("the lattice period fits the engine's `int`");
     let mut random: ParticleRandom = ParticleRandom::new(1);
-    let mut permutation: [usize; Self::TABLE + Self::TABLE + 2] = [0; Self::TABLE + Self::TABLE + 2];
+    let mut permutation: [u8; Self::TABLE + Self::TABLE + 2] = [0; Self::TABLE + Self::TABLE + 2];
     let mut gradients: [[f32; 3]; Self::TABLE + Self::TABLE + 2] = [[0.0; 3]; Self::TABLE + Self::TABLE + 2];
 
     for gradient in gradients.iter_mut().take(table) {
@@ -55,7 +56,7 @@ impl ParticleNoise {
       *gradient = [vector[0] / length, vector[1] / length, vector[2] / length];
     }
 
-    for (index, slot) in permutation.iter_mut().take(table).enumerate() {
+    for (index, slot) in (0..=u8::MAX).zip(permutation.iter_mut()) {
       *slot = index;
     }
 
@@ -96,13 +97,13 @@ impl ParticleNoise {
     let (by0, by1, ry0, ry1) = Self::setup(point.y);
     let (bz0, bz1, rz0, rz1) = Self::setup(point.z);
 
-    let i: usize = self.permutation[bx0];
-    let j: usize = self.permutation[bx1];
+    let i: usize = usize::from(self.permutation[bx0]);
+    let j: usize = usize::from(self.permutation[bx1]);
 
-    let b00: usize = self.permutation[i + by0];
-    let b10: usize = self.permutation[j + by0];
-    let b01: usize = self.permutation[i + by1];
-    let b11: usize = self.permutation[j + by1];
+    let b00: usize = usize::from(self.permutation[i + by0]);
+    let b10: usize = usize::from(self.permutation[j + by0]);
+    let b01: usize = usize::from(self.permutation[i + by1]);
+    let b11: usize = usize::from(self.permutation[j + by1]);
 
     let sx: f32 = Self::s_curve(rx0);
     let sy: f32 = Self::s_curve(ry0);
