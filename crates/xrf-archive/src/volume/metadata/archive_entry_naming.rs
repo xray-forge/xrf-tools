@@ -5,7 +5,7 @@ use crate::volume::{ArchiveDataRoot, ArchiveDescriptor};
 /// Naming of one volume's entries in a project ([`ArchiveDescriptor::join_entry_name`]), relative to the default
 /// gamedata ([`ArchiveDataRoot`]).
 pub(crate) struct ArchiveEntryNaming {
-  /// Volume mount prefix in lower case.
+  /// Volume mount prefix with ASCII letters folded, as the engine registers it.
   prefix: String,
   /// Name prefix shared by all entries when the mount prefix decides it; empty at gamedata itself.
   shared: Option<String>,
@@ -14,7 +14,7 @@ pub(crate) struct ArchiveEntryNaming {
 impl ArchiveEntryNaming {
   /// Creates the naming of `volume` from its mount prefix.
   pub(crate) fn of(volume: &ArchiveDescriptor) -> Self {
-    let prefix: String = volume.mount_prefix.to_lowercase();
+    let prefix: String = volume.mount_prefix.to_ascii_lowercase();
     let is_whole_directories: bool = prefix.ends_with('\\') && ArchiveDataRoot::is_spelled(&prefix);
     let shared: Option<String> = is_whole_directories.then(|| {
       ArchiveDataRoot::default().find_below(&prefix).map_or_else(

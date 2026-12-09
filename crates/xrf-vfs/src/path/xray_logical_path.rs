@@ -240,12 +240,18 @@ mod tests {
   fn folds_only_ascii_letters_as_the_engine_does() {
     // `xr_fs_strlwr` is the C runtime's `_strlwr` in the "C" locale the engine never leaves, so a Cyrillic capital
     // names another file than its lowercase, and a path holding one is already canonical.
-    assert_eq!(normalize("Textures\\Текстура.DDS").expect("valid"), "textures\\Текстура.dds");
+    assert_eq!(
+      normalize("Textures\\Текстура.DDS").expect("valid"),
+      "textures\\Текстура.dds"
+    );
     assert_ne!(
       normalize("textures\\Текстура.dds").expect("valid"),
       normalize("textures\\текстура.dds").expect("valid")
     );
-    assert!(matches!(normalize("textures\\Текстура.dds"), Ok(std::borrow::Cow::Borrowed(_))));
+    assert!(matches!(
+      normalize("textures\\Текстура.dds"),
+      Ok(std::borrow::Cow::Borrowed(_))
+    ));
   }
 
   #[test]

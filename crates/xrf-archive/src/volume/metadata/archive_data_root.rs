@@ -9,14 +9,14 @@ pub struct ArchiveDataRoot {
 }
 
 impl ArchiveDataRoot {
-  /// Creates gamedata at `directory` below `$fs_root$`, with either separator, compared in lower case.
+  /// Creates gamedata at `directory` below `$fs_root$`, with either separator, compared with ASCII letters folded.
   pub fn at(directory: &str) -> Self {
     let directory: String = directory
       .split(['\\', '/'])
       .filter(|part| !part.is_empty())
       .collect::<Vec<&str>>()
       .join("\\")
-      .to_lowercase();
+      .to_ascii_lowercase();
 
     Self {
       below_fs_root: Some(directory),
@@ -29,7 +29,7 @@ impl ArchiveDataRoot {
   }
 
   /// Returns the part of `registered` below this root, empty for the root itself. `None` when it lies elsewhere or is
-  /// not spellable ([`Self::is_spelled`]); directories compare in lower case.
+  /// not spellable ([`Self::is_spelled`]); directories compare with ASCII letters folded.
   pub fn find_below<'a>(&self, registered: &'a str) -> Option<&'a str> {
     let directory: &str = self.below_fs_root.as_deref()?;
     let mut rest: &str = registered;
@@ -37,7 +37,7 @@ impl ArchiveDataRoot {
     for part in directory.split('\\').filter(|part| !part.is_empty()) {
       let (first, tail) = rest.split_once(['\\', '/'])?;
 
-      if !first.chars().flat_map(char::to_lowercase).eq(part.chars()) {
+      if !first.to_ascii_lowercase().eq(part) {
         return None;
       }
 
@@ -115,18 +115,20 @@ mod tests {
   }
 
   #[test]
+  fn a_declared_root_folds_only_ascii_letters() {
+    // The engine's `xr_fs_strlwr` folds only ASCII, so `Данные` and `данные` are two directories to it.
+    let root: ArchiveDataRoot = ArchiveDataRoot::at("Данные\\Sub\\");
+
+    assert_eq!(root.find_below("Данные\\sub\\a.ltx"), Some("a.ltx"));
+    assert_eq!(root.find_below("данные\\sub\\a.ltx"), None);
+  }
+
+  #[test]
   fn a_declared_root_holds_what_registers_below_it() {
     let root: ArchiveDataRoot = ArchiveDataRoot::at("Data\\Sub\\");
 
     assert_eq!(root.find_below("data\\sub\\configs\\x.ltx"), Some("configs\\x.ltx"));
     assert_eq!(root.find_below("data\\configs\\x.ltx"), None);
-  }
-
-  #[test]
-  fn a_root_beyond_ascii_folds_as_it_is_stored() {
-    let root: ArchiveDataRoot = ArchiveDataRoot::at("Данные");
-
-    assert_eq!(root.find_below("ДАННЫЕ\\configs\\x.ltx"), Some("configs\\x.ltx"));
   }
 
   #[test]

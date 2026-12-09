@@ -55,7 +55,13 @@ impl ArchiveDescriptor {
   pub fn join_registered_path(&self, authored_name: &str) -> String {
     let mut registered: String = String::with_capacity(self.mount_prefix.len() + authored_name.len());
 
-    registered.extend(self.mount_prefix.chars().flat_map(char::to_lowercase));
+    // ASCII only, as `CLocatorAPI::Register` lowers the path with `xr_fs_strlwr` in the "C" locale.
+    registered.extend(
+      self
+        .mount_prefix
+        .chars()
+        .map(|character| character.to_ascii_lowercase()),
+    );
     registered.push_str(authored_name);
 
     registered
@@ -120,6 +126,15 @@ mod tests {
       mounted_at("gamedata").join_registered_path("configs\\system.ltx"),
       "gamedataconfigs\\system.ltx",
       "an entry point without a trailing separator is concatenated, as the engine concatenates it"
+    );
+  }
+
+  #[test]
+  fn folds_only_ascii_letters_of_the_mount_prefix() {
+    // `CLocatorAPI::Register` lowers the registered path with `xr_fs_strlwr`, which folds only ASCII in the "C" locale.
+    assert_eq!(
+      mounted_at("Моды\\Levels\\").join_registered_path("l01_escape\\level"),
+      "Моды\\levels\\l01_escape\\level"
     );
   }
 
