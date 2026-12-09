@@ -20,12 +20,7 @@ export type TranslationBuildLanguageSummary = {
 
 /** What a build produced, across every language it built. */
 export type TranslationBuildResult = {
-  /**
-   * Whether the run compiled every source or was stopped between them.
-   *
-   * A stopped build leaves the string tables it had already written valid and the rest simply absent, which is a
-   * state running it again resolves.
-   */
+  /** Whether the run compiled every source or was stopped between them. */
   outcome: JobOutcome;
   duration: number;
   /** Sources read, whatever they built into. */
@@ -94,21 +89,11 @@ export type TranslationFinding = {
  * and a finding would spend a subject, a rule id and a message carrying one bit each over a single rule.
  */
 export type TranslationFormatResult = {
-  /**
-   * Whether the run reached the end of the set or was stopped between files.
-   *
-   * A stopped rewrite leaves the files it had already formatted formatted and the rest untouched, which is a state
-   * running it again resolves. Nothing is removed and nothing is half-written.
-   */
+  /** Whether the run reached the end of the set or was stopped between files. */
   outcome: JobOutcome;
   /** Everything the run took, measured from when its caller created the job handle. */
   duration: number;
-  /**
-   * How much of `duration` had already passed when the per-file work began.
-   *
-   * Walking the paths and selecting sources out of them happens before a single file is read, and on a cold filesystem
-   * or a large tree that is most of the wait. Named rather than folded away, so the split stays readable.
-   */
+  /** How much of `duration` had already passed when the per-file work began. */
   startupDuration: number;
   /** Sources that were not canonical: rewritten by a normal run, reported by a check. */
   invalidFiles: number;
@@ -142,31 +127,15 @@ export type TranslationLanguage = `${ETranslationLanguage}`;
  * finding is what makes a per-file breakdown unnecessary.
  */
 export type TranslationParseResult = {
-  /**
-   * Whether the run read every table or was stopped between them.
-   *
-   * Each source is written whole through a staged replace, so a stopped import leaves the ones already written
-   * complete and the rest untouched.
-   */
+  /** Whether the run read every table or was stopped between them. */
   outcome: JobOutcome;
   duration: number;
   /** The language this run filed every entry under. */
   language: string;
-  /**
-   * Whether the run computed its answer without writing it.
-   *
-   * A dry run's whole result is what it would have written, so the counts below mean "would" rather
-   * than "did" whenever this is set.
-   */
+  /** Whether the run computed its answer without writing it. */
   isDryRun: boolean;
   stats: TranslationParseStats;
-  /**
-   * The findings, in the shape every other XRF command reports them in.
-   *
-   * Sealed by `finalize` once the run is over, so the crate's own result is
-   * what both the CLI and the editor deposit — neither has to restate the shape, and they
-   * cannot drift apart by restating it differently.
-   */
+  /** The findings, in the shape every other XRF command reports them in. */
   report: Report;
 };
 
@@ -286,10 +255,6 @@ export type TranslationVerifyResult = {
   /**
    * What the game would refuse or mangle: a character a language's code page cannot hold, a line past what its XML
    * reader takes, an id two sources define, two sources building to one table.
-   *
-   * Listed in full however the run was asked to report, because there are few of them and each one is a table the
-   * game shows wrong or will not load. Unlike a missing translation, which the game shows as its id, every one fails
-   * the run.
    */
   engineFindings: Array<TranslationFinding>;
 };

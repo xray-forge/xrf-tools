@@ -28,12 +28,7 @@ export type EquipmentSprite = {
 };
 
 export type EquipmentSpritePackResult = {
-  /**
-   * Whether the run drew every section or was stopped between them.
-   *
-   * The sheet is one image written once at the end, so a stopped run leaves nothing behind: the counts describe what
-   * it had drawn in memory, and no file was replaced.
-   */
+  /** Whether the run drew every section or was stopped between them. */
   outcome: JobOutcome;
   duration: number;
   savedAt: string;

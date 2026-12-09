@@ -40,22 +40,11 @@ export enum ELtxFindingKind {
 export type LtxFindingKind = `${ELtxFindingKind}`;
 
 export type LtxProjectFormatResult = {
-  /**
-   * Whether the run reached the end of the set or was stopped between files.
-   *
-   * A stopped rewrite leaves the files it had already formatted formatted and the rest untouched, which is a state
-   * running it again resolves. Nothing is removed and nothing is half-written.
-   */
+  /** Whether the run reached the end of the set or was stopped between files. */
   outcome: JobOutcome;
   /** Everything the run took, measured from when its caller created the job handle. */
   duration: number;
-  /**
-   * How much of `duration` had already passed when the per-file work began.
-   *
-   * Mounting the roots, indexing the virtual filesystem, assembling the project and resolving its includes all happen
-   * before a single file is read, and on a cold filesystem they dominate: a run reporting only its own loop told the
-   * user one second where they had waited fifteen. Named rather than folded away, so the split stays readable.
-   */
+  /** How much of `duration` had already passed when the per-file work began. */
   startupDuration: number;
   invalidFiles: number;
   toFormat: Array<string>;
@@ -75,13 +64,7 @@ export type LtxProjectVerifyResult = {
   checkedSections: number;
   /** Everything the run took, measured from when its caller created the job handle. */
   duration: number;
-  /**
-   * How much of `duration` had already passed when the per-file work began.
-   *
-   * Mounting the roots, indexing the virtual filesystem, assembling the project and resolving its includes all happen
-   * before a single file is read, and on a cold filesystem they dominate: a run reporting only its own loop told the
-   * user one second where they had waited fifteen. Named rather than folded away, so the split stays readable.
-   */
+  /** How much of `duration` had already passed when the per-file work began. */
   startupDuration: number;
   /** Everything wrong with the project, every one of which fails the verification. */
   findings: Array<LtxFinding>;
