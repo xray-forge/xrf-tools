@@ -200,16 +200,16 @@ xrf-xml = { path = "crates/xrf-xml" }
 # lie, which naga otherwise copies whole at every call; the whole family comes from the fork so one copy of each crate is
 # built. Trunk still calls itself 31.0.0, which the requirements above match.
 [patch.crates-io]
-naga = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
-naga-types = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
-wgpu = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
-wgpu-core = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
-wgpu-core-deps-linux-android-bsd = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
-wgpu-core-deps-windows = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
-wgpu-hal = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
-wgpu-naga-bridge = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
-wgpu-sync = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
-wgpu-types = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "a8bd0d9b36a049ebdc5b1ea3dab77d26e4f37e0c" }
+naga = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
+naga-types = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
+wgpu = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
+wgpu-core = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
+wgpu-core-deps-linux-android-bsd = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
+wgpu-core-deps-windows = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
+wgpu-hal = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
+wgpu-naga-bridge = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
+wgpu-sync = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
+wgpu-types = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "8dc0fbe1f2d80db233a2d51e070befc71413ee1f" }
 
 # Size-optimised: level 3 measured 3.7% faster for 36-40% larger binaries.
 [profile.release]
