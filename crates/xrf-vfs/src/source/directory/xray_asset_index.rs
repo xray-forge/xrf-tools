@@ -22,6 +22,9 @@ pub(crate) struct XrayAssetIndex {
 }
 
 impl XrayAssetIndex {
+  /// Suffixes `ignore_name` drops a loose file or directory by, matched against its lowercased path.
+  const ENGINE_IGNORED_SUFFIXES: [&str; 4] = [".sln", ".pdb", ".ipdb", ".iobj"];
+
   /// Builds a logical-path index over a directory index.
   ///
   /// # Errors
@@ -66,9 +69,6 @@ impl XrayAssetIndex {
       ignored,
     })
   }
-
-  /// Suffixes `ignore_name` drops a loose file or directory by, matched against its lowercased path.
-  const ENGINE_IGNORED_SUFFIXES: [&'static str; 4] = [".sln", ".pdb", ".ipdb", ".iobj"];
 
   /// Whether the engine registers a normalized path as a loose file, as `CLocatorAPI::ProcessOne` decides it: not
   /// under or at a name `ignore_name` drops, and not a volume, which it opens as an archive when the extension `strext`
