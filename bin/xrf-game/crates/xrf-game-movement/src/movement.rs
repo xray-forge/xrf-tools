@@ -69,7 +69,7 @@ impl Movement {
         let is_out_of_level: bool = mover.walk.character.is_some()
           && physics
             .get_level_bounds()
-            .is_some_and(|(lowest, _)| mover.get_feet().y < lowest.y - Self::FALL_OUT_DEPTH);
+            .is_some_and(|bounds| mover.get_feet().y < bounds.min.y - Self::FALL_OUT_DEPTH);
 
         if is_out_of_level && !mover.is_teleported {
           match mover.walk.ground_feet {

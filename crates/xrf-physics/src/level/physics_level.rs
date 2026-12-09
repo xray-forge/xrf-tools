@@ -5,7 +5,7 @@ use oxijolt::{CompoundChild, DroppedTriangles, MeshSettings, Quat, Shape, Vec3};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level::{LevelCformFace, LevelCformGeometry};
-use xrf_math::{Vector3d, glam};
+use xrf_math::{Aabb, Vector3d};
 
 use crate::level::face_kind::FaceKind;
 
@@ -24,7 +24,7 @@ pub struct PhysicsLevel {
   /// Faces the engine dropped as too small or thin.
   dropped: usize,
   /// The box around every vertex of the collision, `ObjectSpace.GetBoundingVolume`.
-  pub(crate) bounds: (glam::Vec3, glam::Vec3),
+  pub(crate) bounds: Aabb,
 }
 
 impl PhysicsLevel {
@@ -82,14 +82,11 @@ impl PhysicsLevel {
   }
 
   /// The box around `vertices`, empty at the origin for none.
-  fn find_bounds(vertices: &[Vector3d<f32>]) -> (glam::Vec3, glam::Vec3) {
-    vertices
-      .iter()
-      .map(glam::Vec3::from)
-      .fold(None, |bounds: Option<(glam::Vec3, glam::Vec3)>, vertex| {
-        Some(bounds.map_or((vertex, vertex), |(low, high)| (low.min(vertex), high.max(vertex))))
-      })
-      .unwrap_or_default()
+  fn find_bounds(vertices: &[Vector3d<f32>]) -> Aabb {
+    Aabb::from_points(vertices).unwrap_or(Aabb {
+      min: Vector3d::ZERO,
+      max: Vector3d::ZERO,
+    })
   }
 
   /// Returns how many faces were left out as passable.

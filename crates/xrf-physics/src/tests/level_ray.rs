@@ -1,4 +1,5 @@
 use xrf_math::glam::Vec3;
+use xrf_math::{Aabb, Vector3d};
 
 use crate::character::character_controller_settings::CharacterControllerSettings;
 use crate::level::level_ray_hit::LevelRayHit;
@@ -106,7 +107,10 @@ fn never_hits_a_character() {
 fn keeps_the_box_around_the_level() {
   assert_eq!(
     build_walls().get_level_bounds(),
-    Some((Vec3::new(-20.0, 0.0, -20.0), Vec3::new(20.0, 3.0, 20.0)))
+    Some(Aabb {
+      min: Vector3d::new(-20.0, 0.0, -20.0),
+      max: Vector3d::new(20.0, 3.0, 20.0),
+    })
   );
   assert_eq!(PhysicsWorld::new().expect("a world").get_level_bounds(), None);
 }

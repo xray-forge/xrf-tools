@@ -1,5 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_game_objects::ObjectId;
+use xrf_math::Aabb;
 use xrf_math::glam::Vec3;
 use xrf_physics::LevelRayHit;
 
@@ -54,7 +55,7 @@ impl Ballistics<'_> {
         continue;
       }
 
-      if !self.advance(bullet, (time, context.physics.get_level_bounds())) {
+      if !self.advance(bullet, time, context.physics.get_level_bounds()) {
         return Ok(false);
       }
 
@@ -226,7 +227,7 @@ impl Ballistics<'_> {
   /// `try_update_bullet`: moves `bullet` to its trajectory's point at `time`, counting the way it flew, unless that
   /// takes it past its range or it stood out of the level's box, open above. Its speed and heading become its
   /// trajectory's at the life time it left, as X-Ray takes them. Answers whether it flies on.
-  fn advance(&self, bullet: &mut Bullet, (time, bounds): (f32, Option<(Vec3, Vec3)>)) -> bool {
+  fn advance(&self, bullet: &mut Bullet, time: f32, bounds: Option<Aabb>) -> bool {
     let config: &BallisticsConfig = self.get_config();
     let position: Vec3 = bullet.trajectory.get_position(config, time);
 
@@ -236,7 +237,7 @@ impl Ballistics<'_> {
       return false;
     }
 
-    if let Some((low, high)) = bounds {
+    if let Some(Aabb { min: low, max: high }) = bounds {
       let at: Vec3 = bullet.position;
 
       if at.x < low.x || at.x > high.x || at.y < low.y || at.z < low.z || at.z > high.z {

@@ -6,6 +6,7 @@ use oxijolt::{
   GroundState as JoltGroundState, Quat, QueryFilter, RayCast, RayCastHit, Shape, WorldSettings,
 };
 use xrf_error::{XrfError, XrfResult};
+use xrf_math::Aabb;
 use xrf_math::glam::Vec3;
 
 use crate::character::character_controller_entry::CharacterControllerEntry;
@@ -29,7 +30,7 @@ pub struct PhysicsWorld {
   /// Character entries by raw character id.
   characters: BTreeMap<u32, CharacterControllerEntry>,
   /// The box around the level's collision; `None` without a level.
-  level_bounds: Option<(Vec3, Vec3)>,
+  level_bounds: Option<Aabb>,
 }
 
 impl PhysicsWorld {
@@ -60,9 +61,9 @@ impl PhysicsWorld {
     })
   }
 
-  /// Returns the box around the level's collision, lowest corner first, which a bullet leaving it below or to a side
+  /// Returns the box around the level's collision, which a bullet leaving it below or to a side
   /// stops at; `None` without a level.
-  pub fn get_level_bounds(&self) -> Option<(Vec3, Vec3)> {
+  pub fn get_level_bounds(&self) -> Option<Aabb> {
     self.level_bounds
   }
 
