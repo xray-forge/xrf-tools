@@ -35,12 +35,9 @@ impl MotionConverter {
     let mut is_lengthened: bool = false;
     let mut converted: Vec<EditableMotion> = Vec::with_capacity(bank.motions.len());
 
-    for (index, motion) in bank.motions.iter().enumerate() {
-      let definition: Option<&SkeletonMotionDefinition> = bank
-        .motions
-        .iter()
-        .map(|motion| &motion.definition)
-        .find(|definition| usize::from(definition.motion) == index);
+    // `motions_value::load` pairs each payload with the definition at its place, as the bank holds them, whatever the
+    // definition's `motion` field says.
+    for motion in &bank.motions {
       let (runs, frames): (Vec<SkeletonBoneMotion>, u32) = Self::decode_runs(&motion.payload, bone_names.len())?;
 
       is_lengthened |= frames != motion.payload.count;
@@ -48,7 +45,7 @@ impl MotionConverter {
         &motion.payload,
         &runs,
         frames,
-        definition,
+        &motion.definition,
         &bone_of_run,
         bone_names,
       )?);
@@ -130,7 +127,7 @@ impl MotionConverter {
     motion: &SkeletonMotionPayload,
     runs: &[SkeletonBoneMotion],
     frames: u32,
-    definition: Option<&SkeletonMotionDefinition>,
+    definition: &SkeletonMotionDefinition,
     bone_of_run: &[usize],
     bone_names: &[String],
   ) -> XrfResult<EditableMotion> {
@@ -154,35 +151,21 @@ impl MotionConverter {
       bones[bone] = Some(Self::convert_bone(&bone_names[bone], keys, frames as usize));
     }
 
-    // `CSMotion`'s own defaults, for a motion no definition describes.
-    let mut converted: EditableMotion = EditableMotion {
-      name: motion.label.clone(),
+    Ok(EditableMotion {
+      name: definition.name.clone(),
       frame_start: 0,
       frame_end,
       fps: Self::FPS,
       version: EditableMotion::CURRENT_VERSION,
-      flags: 0,
-      bone_or_part: u16::MAX,
-      speed: 1.0,
-      accrue: 2.0,
-      falloff: 2.0,
-      power: 1.0,
+      flags: definition.flags as u8,
+      bone_or_part: definition.bone_or_part,
+      speed: definition.speed,
+      accrue: definition.accrue,
+      falloff: definition.falloff,
+      power: definition.power,
       bones: bones.into_iter().flatten().collect(),
-      marks: Vec::new(),
-    };
-
-    if let Some(definition) = definition {
-      converted.name = definition.name.clone();
-      converted.flags = definition.flags as u8;
-      converted.bone_or_part = definition.bone_or_part;
-      converted.speed = definition.speed;
-      converted.accrue = definition.accrue;
-      converted.falloff = definition.falloff;
-      converted.power = definition.power;
-      converted.marks = definition.marks.clone();
-    }
-
-    Ok(converted)
+      marks: definition.marks.clone(),
+    })
   }
 
   /// A bone's channels through its keys: the rotation as the bone angles `setXYZi` takes, each angle carried on by

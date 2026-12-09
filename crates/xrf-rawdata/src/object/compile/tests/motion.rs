@@ -276,3 +276,34 @@ fn refuses_a_frame_range_or_rate_that_times_no_motion_before_sampling() -> XrfRe
 
   Ok(())
 }
+
+// `motions_value::load` pairs definition `n` with payload `n`, whatever the definition's `motion` field says; an edit that
+// leaves the fields alone, as the bank's do when they never matched the ordinals, must not swap the motions' names.
+#[test]
+fn decompiles_each_motion_with_the_definition_at_its_place() -> XrfResult {
+  let mut closing: EditableMotion = opening(0);
+
+  closing.name = String::from("close");
+
+  let mut object: EditableObjectFile = authored()?;
+
+  object.motion_references = None;
+  object.embedded_motions = Some(EditableMotion::write_list(&[opening(0), closing])?);
+
+  let mut file: OgfFile = compile(&object)?;
+  let bank: &mut SkeletonMotionBank = file.motions.as_mut().expect("Expect motions");
+
+  bank.motions[0].definition.motion = 1;
+  bank.motions[1].definition.motion = 0;
+
+  let names: Vec<String> = ObjectDecompiler::decompile(&file)?
+    .object
+    .get_embedded_motions()?
+    .into_iter()
+    .map(|motion| motion.name)
+    .collect();
+
+  assert_eq!(names, ["open", "close"]);
+
+  Ok(())
+}
