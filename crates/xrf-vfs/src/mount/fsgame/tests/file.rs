@@ -235,6 +235,20 @@ fn rejects_an_alias_declared_twice() {
 }
 
 #[test]
+fn finds_an_alias_however_its_letters_are_cased() {
+  // `CLocatorAPI::_initialize` lowercases each alias and each root column before storing or looking one up.
+  let file: FsgameFile = FsgameFile::parse(
+    root(),
+    "$Game_Data$ = true | true | $FS_Root$ | gamedata\\\n$chained$ = true | true | $GAME_DATA$ | configs\\\n",
+  )
+  .expect("contents parse");
+
+  assert!(file.find_declaration("$game_data$").is_some());
+  assert_eq!(file.resolve("$game_data$"), Some(root().join("gamedata")));
+  assert_eq!(file.resolve("$chained$"), Some(root().join("gamedata").join("configs")));
+}
+
+#[test]
 fn rejects_contents_declaring_nothing() {
   assert!(
     FsgameFile::parse(

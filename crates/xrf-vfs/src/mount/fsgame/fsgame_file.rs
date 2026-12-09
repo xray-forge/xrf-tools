@@ -119,9 +119,9 @@ impl FsgameFile {
     &self.declarations
   }
 
-  /// Finds an alias by its exact spelling.
+  /// Finds an alias with ASCII letters folded, as the engine lowercases every alias it stores or looks up.
   pub fn find_declaration(&self, alias: &str) -> Option<&FsgameDeclaration> {
-    self.declarations.iter().find(|it| it.alias == alias)
+    self.declarations.iter().find(|it| it.alias.eq_ignore_ascii_case(alias))
   }
 
   /// Resolves one alias, or returns `None` when its chain is undeclared or cyclic.
@@ -131,7 +131,7 @@ impl FsgameFile {
     let mut current: &str = alias;
 
     for _ in 0..=self.declarations.len() {
-      let base: Option<PathBuf> = if current == Self::ROOT_ALIAS {
+      let base: Option<PathBuf> = if current.eq_ignore_ascii_case(Self::ROOT_ALIAS) {
         Some(self.root.clone())
       } else {
         self.to_declared_root(current)
