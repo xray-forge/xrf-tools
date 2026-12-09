@@ -1,5 +1,7 @@
 use xrf_shaders::ShaderBlender;
 
+use crate::surface::rule::XraySurfaceAlphaReference;
+
 /// The three authored values every alpha rule reads out of a blender.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct XraySurfaceAlpha {
@@ -11,10 +13,18 @@ pub(crate) struct XraySurfaceAlpha {
 impl XraySurfaceAlpha {
   /// Reads the knobs a rule names: a switch the file omits as off and a reference it omits as `default`, which is what
   /// each class's constructor starts both from before its `Load` reads them.
-  pub(crate) fn read(blender: &ShaderBlender, switch: Option<&str>, reference: Option<(&str, u8)>) -> Self {
+  pub(crate) fn read(
+    blender: &ShaderBlender,
+    switch: Option<&str>,
+    reference: Option<XraySurfaceAlphaReference>,
+  ) -> Self {
     Self {
       is_used: switch.map(|property| blender.boolean(property).unwrap_or(false)),
-      reference: reference.map(|(property, default)| blender.integer(property).map_or(default, Self::clamp_reference)),
+      reference: reference.map(|reference| {
+        blender
+          .integer(reference.property)
+          .map_or(reference.default, Self::clamp_reference)
+      }),
       is_strict_sorting: blender.is_strict_sorting(),
     }
   }

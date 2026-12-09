@@ -1,7 +1,7 @@
 use xrf_shaders::{ShaderBlender, ShaderBlenderClass};
 
 use crate::surface::XraySurfaceDraw;
-use crate::surface::rule::{XrayParticleBlending, XrayScreenSetBlending, XraySurfaceAlpha};
+use crate::surface::rule::{XrayParticleBlending, XrayScreenSetBlending, XraySurfaceAlpha, XraySurfaceAlphaReference};
 
 /// The alpha rule a blender class follows: which knobs it reads, and what the deferred renderer compiles from them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -188,10 +188,15 @@ impl XraySurfaceRule {
   }
 
   /// The class's alpha reference and the value its class starts from, or `None` for a rule whose classes write none.
-  fn reference(self) -> Option<(&'static str, u8)> {
+  fn reference(self) -> Option<XraySurfaceAlphaReference> {
+    let starting = |default: u8| XraySurfaceAlphaReference {
+      property: Self::REFERENCE,
+      default,
+    };
+
     match self {
-      Self::Model | Self::Particle | Self::ScreenSet => Some((Self::REFERENCE, Self::DEFAULT_REFERENCE)),
-      Self::LevelAref => Some((Self::REFERENCE, Self::LEVEL_DEFAULT_REFERENCE)),
+      Self::Model | Self::Particle | Self::ScreenSet => Some(starting(Self::DEFAULT_REFERENCE)),
+      Self::LevelAref => Some(starting(Self::LEVEL_DEFAULT_REFERENCE)),
       Self::EnvironmentMapped | Self::Tree | Self::Detail | Self::Opaque => None,
     }
   }

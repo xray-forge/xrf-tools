@@ -113,7 +113,8 @@ impl XrayMaterialResolver {
       );
     }
 
-    let (declaration, bump) = Self::classify_bump(search, scope, file.bump.as_ref());
+    let declaration: XrayMaterialDeclaration = Self::declare_bump(file.bump.as_ref());
+    let bump: Option<XrayMaterialBump> = Self::resolve_bump(search, scope, &declaration, file.bump.as_ref());
     let outcome: XrayBumpOutcome = bump.as_ref().map_or(XrayBumpOutcome::Flat, |bump| {
       XrayBumpOutcome::of_pair(&bump.bump.resolution, &bump.companion.resolution)
     });
@@ -153,51 +154,60 @@ impl XrayMaterialResolver {
       })
   }
 
-  /// The bump chunk as the engine reads it, and the pair it binds when there is one to bind.
-  fn classify_bump(
-    search: &XraySearch,
-    scope: &XrayTextureScope,
-    chunk: Option<&ThmBumpChunk>,
-  ) -> (XrayMaterialDeclaration, Option<XrayMaterialBump>) {
+  /// The bump chunk as the engine reads it.
+  fn declare_bump(chunk: Option<&ThmBumpChunk>) -> XrayMaterialDeclaration {
     let Some(chunk) = chunk else {
-      return (XrayMaterialDeclaration::NoBumpChunk, None);
+      return XrayMaterialDeclaration::NoBumpChunk;
     };
 
     let Some(mode) = XrayBumpMode::of(chunk.mode) else {
-      return (
-        XrayMaterialDeclaration::Disabled {
-          mode: chunk.mode.into(),
-        },
-        None,
-      );
+      return XrayMaterialDeclaration::Disabled {
+        mode: chunk.mode.into(),
+      };
     };
 
     if chunk.name.is_empty() {
-      return (XrayMaterialDeclaration::EmptyName { mode }, None);
+      return XrayMaterialDeclaration::EmptyName { mode };
     }
 
-    (
-      XrayMaterialDeclaration::Declared {
-        mode,
-        name: chunk.name.clone(),
-      },
-      Some(XrayMaterialBump {
-        mode,
-        virtual_height: chunk.virtual_height,
-        bump: Self::resolve_input(search, scope, chunk.name.clone(), false),
-        companion: Self::resolve_input(search, scope, XrayBumpNaming::companion_of(&chunk.name), true),
-      }),
-    )
+    XrayMaterialDeclaration::Declared {
+      mode,
+      name: chunk.name.clone(),
+    }
   }
 
-  /// Resolves one bound input, substituting what `texture_load` would for its name.
+  /// The pair the renderer binds for a declared bump, `None` for any other declaration.
+  fn resolve_bump(
+    search: &XraySearch,
+    scope: &XrayTextureScope,
+    declaration: &XrayMaterialDeclaration,
+    chunk: Option<&ThmBumpChunk>,
+  ) -> Option<XrayMaterialBump> {
+    let XrayMaterialDeclaration::Declared { mode, name } = declaration else {
+      return None;
+    };
+    let companion: String = XrayBumpNaming::companion_of(name);
+
+    Some(XrayMaterialBump {
+      mode: *mode,
+      virtual_height: chunk?.virtual_height,
+      bump: Self::resolve_input(search, scope, name.clone(), XrayBumpFallback::for_bump(name)),
+      companion: Self::resolve_input(
+        search,
+        scope,
+        companion.clone(),
+        XrayBumpFallback::for_companion(&companion),
+      ),
+    })
+  }
+
+  /// Resolves one bound input, substituting `fallback` as `texture_load` would for its name.
   fn resolve_input(
     search: &XraySearch,
     scope: &XrayTextureScope,
     reference: String,
-    is_companion: bool,
+    fallback: XrayBumpFallback,
   ) -> XrayMaterialBumpInput {
-    let fallback: XrayBumpFallback = XrayBumpFallback::for_input(&reference, is_companion);
     let resolution: XrayResolution = scope
       .resolve_bump_input(search, &reference, fallback.reference())
       .unwrap_or_else(|error| XrayResolution::Rejected {

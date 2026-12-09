@@ -3,7 +3,6 @@
 use std::path::PathBuf;
 
 use xrf_editor_core::assets::{AssetMountState, AssetSource};
-use xrf_material::XrayMaterialDescriptor;
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_thm::{ThmFile, ThmTextureFlags};
 use xrf_vfs::{XrayRoots, XraySearch};
@@ -47,8 +46,9 @@ fn a_description_carries_the_texture_the_material_and_both_bound_halves() {
     description
       .material
       .as_ref()
-      .and_then(XrayMaterialDescriptor::declared_bump_pair),
-    Some((BUMP, COMPANION))
+      .and_then(|material| material.bump.as_ref())
+      .map(|bump| [bump.bump.reference.as_str(), bump.companion.reference.as_str()]),
+    Some([BUMP, COMPANION])
   );
 }
 

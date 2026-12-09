@@ -12,17 +12,24 @@ pub enum XrayBumpFallback {
 }
 
 impl XrayBumpFallback {
-  /// The fallback the renderer picks for one input, by the name it was asked for.
-  ///
-  /// The companion's name is the bump's with `#` appended, so it carries the marker whenever the bump does; the flag
-  /// only selects which dummy, since `texture_load` tests `_bump#` before `_bump`.
-  pub fn for_input(reference: &str, is_companion: bool) -> Self {
-    if !XrayBumpNaming::carries_marker(reference) {
-      Self::NotExisting
-    } else if is_companion {
-      Self::DummyCompanion
+  /// The fallback the renderer picks for a bump named `reference`: the dummy bump for a name carrying the bump marker,
+  /// else the missing texture.
+  pub fn for_bump(reference: &str) -> Self {
+    Self::marked_or_missing(reference, Self::DummyBump)
+  }
+
+  /// The fallback the renderer picks for a bump's companion named `reference`. The companion's name is the bump's with
+  /// `#` appended, so it carries the marker whenever the bump does; `texture_load` tests `_bump#` before `_bump`.
+  pub fn for_companion(reference: &str) -> Self {
+    Self::marked_or_missing(reference, Self::DummyCompanion)
+  }
+
+  /// `dummy` for a name carrying the bump marker, else the missing texture.
+  fn marked_or_missing(reference: &str, dummy: Self) -> Self {
+    if XrayBumpNaming::carries_marker(reference) {
+      dummy
     } else {
-      Self::DummyBump
+      Self::NotExisting
     }
   }
 

@@ -1,10 +1,7 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-use crate::library::{
-  ShaderBlenderPropertyKind, ShaderBlenderPropertyValue, ShaderBlenderToken, read_shader_fixed_string,
-  write_shader_fixed_string,
-};
+use crate::library::{ShaderBlenderPropertyKind, ShaderBlenderPropertyValue, ShaderBlenderToken, ShaderFixedString};
 
 /// One property of a blender: what it is called, and what the author left in it.
 #[derive(Clone, Debug, PartialEq)]
@@ -120,11 +117,11 @@ impl ShaderBlenderProperty {
   }
 
   fn read_text<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<String> {
-    read_shader_fixed_string(reader, ShaderBlenderPropertyKind::TEXT_SIZE, "blender property value")
+    ShaderFixedString::read(reader, ShaderBlenderPropertyKind::TEXT_SIZE, "blender property value")
   }
 
   fn write_text(writer: &mut ChunkWriter, value: &str) -> XrfResult {
-    write_shader_fixed_string(
+    ShaderFixedString::write(
       writer,
       value,
       ShaderBlenderPropertyKind::TEXT_SIZE,

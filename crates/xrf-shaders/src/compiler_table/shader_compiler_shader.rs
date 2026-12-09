@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use xrf_chunk::{ChunkDataSource, ChunkReader, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
@@ -53,20 +54,27 @@ impl ShaderCompilerShader {
   /// Bytes one record occupies, which is what makes the file a plain array.
   pub const SERIALIZED_SIZE: u64 = Self::NAME_SIZE as u64 + 4 * 4;
 
-  /// Splits a name field into the name and the bytes trailing it.
+  /// Reads one record: the name field, split into the name and the bytes trailing its terminator, then the flags and
+  /// the three lighting values.
   ///
   /// # Errors
   ///
-  /// Returns an error when the field carries no terminator, or is not a Windows-1251 string.
-  pub fn read_name(bytes: &[u8]) -> XrfResult<(String, Vec<u8>)> {
-    let Some(end) = bytes.iter().position(|byte| *byte == 0) else {
+  /// Returns an error when the record is short, or its name field carries no terminator or is not a Windows-1251
+  /// string.
+  pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    let field: Vec<u8> = reader.read_bytes(Self::NAME_SIZE)?;
+    let Some(end) = field.iter().position(|byte| *byte == 0) else {
       return Err(XrfError::invalid("Compiler shader name is not null terminated"));
     };
 
-    Ok((
-      XrayEncoding::WINDOWS_1251.decode_field(&bytes[..end])?,
-      bytes[end..].to_vec(),
-    ))
+    Ok(Self {
+      name: XrayEncoding::WINDOWS_1251.decode_field(&field[..end])?,
+      name_trailing: field[end..].to_vec(),
+      flags: reader.read_u32()?,
+      vertex_translucency: reader.read_f32()?,
+      vertex_ambient: reader.read_f32()?,
+      lightmap_density: reader.read_f32()?,
+    })
   }
 
   /// Rebuilds the name field out of the name and what trailed it.

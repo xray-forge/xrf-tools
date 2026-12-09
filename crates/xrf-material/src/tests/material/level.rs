@@ -11,7 +11,7 @@ use crate::material::{
   XrayMaterialDetail, XrayMaterialResolver,
 };
 use crate::surface::{XraySurfaceDescriptor, XraySurfaceResolver};
-use crate::tests::material_search::{BASE, BUMP, COMPANION, located_path, search_over, used_bump};
+use crate::tests::material_search::{BASE, BUMP, COMPANION, bump_pair, located_path, search_over, used_bump};
 use crate::texture::XrayTextureScope;
 
 const LEVEL: &str = "k00_marsh";
@@ -86,7 +86,7 @@ fn a_level_without_its_own_descriptor_reads_the_shared_one() {
   );
 
   assert_eq!(descriptor_path(&descriptor), Some(SHARED_DESCRIPTOR));
-  assert_eq!(descriptor.declared_bump_pair(), Some((BUMP, COMPANION)));
+  assert_eq!(bump_pair(&descriptor), Some([BUMP, COMPANION]));
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn a_level_descriptor_the_type_gate_skips_leaves_the_shared_one_standing() {
   );
 
   assert_eq!(descriptor_path(&descriptor), Some(SHARED_DESCRIPTOR));
-  assert_eq!(descriptor.declared_bump_pair(), Some((BUMP, COMPANION)));
+  assert_eq!(bump_pair(&descriptor), Some([BUMP, COMPANION]));
   assert_eq!(descriptor.material, 2.0);
 }
 

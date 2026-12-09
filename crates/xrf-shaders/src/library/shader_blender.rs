@@ -1,7 +1,7 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-use crate::library::{ShaderBlenderClass, ShaderBlenderProperty, read_shader_fixed_string, write_shader_fixed_string};
+use crate::library::{ShaderBlenderClass, ShaderBlenderProperty, ShaderFixedString};
 
 /// One compiled blender of `shaders.xr`: what a shader name resolves to.
 #[derive(Clone, Debug, PartialEq)]
@@ -119,8 +119,8 @@ impl ChunkReadWrite for ShaderBlender {
   /// Reads one blender chunk whole: its description, then every property up to the chunk's end.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let class: ShaderBlenderClass = ShaderBlenderClass::from_raw(reader.read_u64()?);
-    let name: String = read_shader_fixed_string(reader, Self::NAME_SIZE, "blender name")?;
-    let computer: String = read_shader_fixed_string(reader, Self::COMPUTER_SIZE, "blender computer name")?;
+    let name: String = ShaderFixedString::read(reader, Self::NAME_SIZE, "blender name")?;
+    let computer: String = ShaderFixedString::read(reader, Self::COMPUTER_SIZE, "blender computer name")?;
     let time: u32 = reader.read_u32()?;
     let version: u16 = reader.read_u16()?;
 
@@ -147,8 +147,8 @@ impl ChunkReadWrite for ShaderBlender {
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u64(self.class.raw())?;
-    write_shader_fixed_string(writer, &self.name, Self::NAME_SIZE, "blender name")?;
-    write_shader_fixed_string(writer, &self.computer, Self::COMPUTER_SIZE, "blender computer name")?;
+    ShaderFixedString::write(writer, &self.name, Self::NAME_SIZE, "blender name")?;
+    ShaderFixedString::write(writer, &self.computer, Self::COMPUTER_SIZE, "blender computer name")?;
     writer.write_u32(self.time)?;
     writer.write_u16(self.version)?;
     writer.write_u16(0)?;

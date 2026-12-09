@@ -4,7 +4,7 @@ use xrf_thm::{ThmTextureFlag, ThmTextureType};
 
 use crate::fixtures::{FixtureTree, ThmFixture};
 use crate::material::{XrayBumpNaming, XrayMaterialDescriptor};
-use crate::tests::material_search::{BASE, BUMP, COMPANION, describe, used_bump};
+use crate::tests::material_search::{BASE, BUMP, COMPANION, bump_pair, describe, used_bump};
 
 #[test]
 fn a_declared_bump_is_named_and_a_flat_material_names_none() {
@@ -21,8 +21,8 @@ fn a_declared_bump_is_named_and_a_flat_material_names_none() {
       .with_descriptor(BASE, &ThmFixture::image()),
   );
 
-  assert_eq!(declared.declared_bump_pair(), Some((BUMP, COMPANION)));
-  assert_eq!(flat.declared_bump_pair(), None);
+  assert_eq!(bump_pair(&declared), Some([BUMP, COMPANION]));
+  assert_eq!(bump_pair(&flat), None);
   assert!(!declared.is_engine_skipped() && !declared.is_unreadable() && !declared.is_detail_associated());
 }
 
@@ -41,11 +41,7 @@ fn a_skipped_type_and_an_unreadable_file_are_told_apart() {
 
   assert!(skipped.is_engine_skipped() && !skipped.is_unreadable());
   assert!(unreadable.is_unreadable() && !unreadable.is_engine_skipped());
-  assert_eq!(
-    skipped.declared_bump_pair(),
-    None,
-    "a skipped declaration binds nothing"
-  );
+  assert_eq!(bump_pair(&skipped), None, "a skipped declaration binds nothing");
 }
 
 #[test]

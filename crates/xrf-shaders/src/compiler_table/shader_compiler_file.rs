@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
@@ -71,17 +71,7 @@ impl ShaderCompilerFile {
       reader.reserve_declared(count, ShaderCompilerShader::SERIALIZED_SIZE, "compiler shaders")?;
 
     for _ in 0..count {
-      let (name, name_trailing) =
-        ShaderCompilerShader::read_name(&reader.read_bytes(ShaderCompilerShader::NAME_SIZE)?)?;
-
-      shaders.push(ShaderCompilerShader {
-        name,
-        name_trailing,
-        flags: reader.read_u32()?,
-        vertex_translucency: reader.read_f32()?,
-        vertex_ambient: reader.read_f32()?,
-        lightmap_density: reader.read_f32()?,
-      });
+      shaders.push(ShaderCompilerShader::read(reader)?);
     }
 
     reader.assert_read("Expect all data to be read from compiler shader library")?;

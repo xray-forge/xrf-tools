@@ -29,6 +29,14 @@ pub(crate) fn used_bump() -> ThmFixture {
   ThmFixture::image().with_bump(ThmBumpMode::Use, BUMP)
 }
 
+/// The references the renderer will try to bind, bump then companion, when the declaration is one it reads.
+pub(crate) fn bump_pair(descriptor: &XrayMaterialDescriptor) -> Option<[&str; 2]> {
+  descriptor
+    .bump
+    .as_ref()
+    .map(|bump| [bump.bump.reference.as_str(), bump.companion.reference.as_str()])
+}
+
 pub(crate) fn located_path(resolution: &XrayResolution) -> Option<&str> {
   resolution.get_asset().map(|asset| asset.get_logical_path().as_str())
 }

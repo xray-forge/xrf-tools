@@ -24,9 +24,9 @@ impl TextureMaterialSummary {
   pub(crate) fn of(reference: String, material: &XrayMaterialDescriptor) -> Self {
     Self {
       reference,
-      bump: material.declared_bump_pair().map(|(bump, companion)| TextureBumpPair {
-        bump: bump.to_owned(),
-        companion: companion.to_owned(),
+      bump: material.bump.as_ref().map(|bump| TextureBumpPair {
+        bump: bump.bump.reference.clone(),
+        companion: bump.companion.reference.clone(),
       }),
       badges: TextureBadges::of(material),
     }
