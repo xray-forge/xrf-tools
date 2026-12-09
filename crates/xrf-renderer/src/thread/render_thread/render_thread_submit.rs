@@ -188,6 +188,7 @@ impl RenderThread {
       mut shots,
       mut sequences,
       records,
+      ..
     }: FrameCopies,
   ) {
     for RecordCopy { viewport, shot } in records {

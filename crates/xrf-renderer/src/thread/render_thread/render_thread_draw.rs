@@ -1,14 +1,11 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use wgpu::util::StagingBelt;
 use xrf_collections::{HashMap, HashSet};
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 use xrf_reflex::ReflexMarker;
-use xrf_renderer_core::{
-  ExecutedGraph, ExecutedGroup, FrameGraph, GraphBindings, GraphDeclaration, GraphOwner, GraphReport, PipelineCache,
-};
+use xrf_renderer_core::{ExecutedGraph, ExecutedGroup, GraphReport, PipelineCache};
 
 use super::RenderThread;
 use crate::capture::record::record_shot::RecordShot;
@@ -16,7 +13,6 @@ use crate::context::gpu_context::GpuContext;
 use crate::contract::settings::render_frame_rate::RenderFrameRate;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
-use crate::feature::image::present::present_parameters::PresentParameters;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 #[cfg(debug_assertions)]
@@ -28,29 +24,20 @@ use crate::frame::timing::pacing::frame_pacing::FramePacing;
 use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::window::backdrop_uniform::BackdropUniform;
-use crate::pass::window::overlay_parameters::OverlayParameters;
 use crate::pass::window::ui_overlay_pass::UiOverlayPass;
-use crate::scene::level::view::scene_output::SceneOutput;
-use crate::scene::level::view::scene_view::SceneView;
-use crate::thread::copies::capture_copy::CaptureCopy;
-use crate::thread::copies::capture_retry::CaptureRetry;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
+use crate::thread::record::frame_recorder::FrameRecorder;
 use crate::thread::retry_backoff::RetryBackoff;
 use crate::thread::views::readied_view::ReadiedView;
 use crate::thread::views::readied_views::ReadiedViews;
 use crate::thread::views::scene_recorder::SceneRecorder;
 use crate::viewport::render_viewport::RenderViewport;
-use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
-use crate::window::composed_overlays::ComposedOverlays;
-use crate::window::composed_view::ComposedView;
 use crate::window::display_target::DisplayTarget;
 use crate::window::render_window::RenderWindow;
-use crate::window::window_backdrop::WindowBackdrop;
 use crate::window::window_frame::WindowFrame;
-use crate::window::window_passes::WindowPasses;
 use crate::window::window_viewport::WindowViewport;
 
 impl RenderThread {
@@ -391,6 +378,7 @@ impl RenderThread {
     let device: &wgpu::Device = &running.gpu.context.device;
     let mut copies: FrameCopies = FrameCopies {
       captures: self.take_captures(device, &windows),
+      retried: Vec::new(),
       shots: self.take_capture_shots(device, &windows),
       sequences: self.take_sequence_shots(device, &windows, &frames),
       records: self.take_record_shots(device, &frames, started),
@@ -407,11 +395,9 @@ impl RenderThread {
     running.runtime.timer.set_tag(self.time_slicer.get_frame());
 
     let recording: Instant = Instant::now();
-    let mut retried: Vec<CaptureRetry> = Vec::new();
-    let recorded: XrfResult<ExecutedGraph> =
-      self.record_frame(running, &mut windows, &frames, &mut copies, &mut retried, started);
+    let recorded: XrfResult<ExecutedGraph> = self.record_frame(running, &mut windows, &frames, &mut copies, started);
 
-    self.retry_captures(retried);
+    self.retry_captures(std::mem::take(&mut copies.retried));
 
     let executed: ExecutedGraph = match recorded {
       Ok(executed) => {
@@ -555,18 +541,16 @@ impl RenderThread {
     }
   }
 
-  /// Records the frame's graph and executes it: each viewport's frame, its passes timed as its own; each window's
-  /// image, acquired once every view's work is recorded (the wait for it, while the GPU still draws the last frame,
-  /// comes after the frame's own work on the render thread) unless a low-latency window's was taken ahead of the frame,
-  /// a capture of a window that gave no image put back for the next frame; then each window composed and the captures
-  /// copied out of it.
+  /// Records the frame's graph and executes it: each viewport's frame; each window's image, acquired once every view's
+  /// work is recorded (the wait for it, while the GPU still draws the last frame, comes after the frame's own work on the
+  /// render thread) unless a low-latency window's was taken ahead of the frame; then each window composed and what
+  /// `copies` takes copied out, its captures of a window that gave no image set aside for the next frame.
   fn record_frame(
     &mut self,
     running: &mut RunningGpu,
     windows: &mut [WindowFrame],
     frames: &[ReadiedView],
     copies: &mut FrameCopies,
-    retried: &mut Vec<CaptureRetry>,
     started: Instant,
   ) -> XrfResult<ExecutedGraph> {
     xrf_profiler::scope!("record");
@@ -574,186 +558,21 @@ impl RenderThread {
     let RunningGpu {
       gpu, runtime, surfaces, ..
     } = running;
-    let gpu: &GpuState = gpu;
-    let surfaces: &WindowSurfaces = surfaces;
-    let FrameCopies {
-      captures,
-      shots,
-      sequences,
-      records,
-    } = copies;
-
-    // Each window's image as the composition draws into it, once acquired.
+    // What the recorded passes draw into, so they outlive the recorder.
     let mut targets: Vec<Option<wgpu::TextureView>> = Vec::with_capacity(windows.len());
-    let mut graph: FrameGraph<'_> = FrameGraph::new();
-    let mut bindings: GraphBindings<'_> = GraphBindings::new();
-    let mut outputs: HashMap<RenderViewportId, SceneOutput> = HashMap::with_capacity(frames.len());
-    let mut is_resized: bool = false;
+    let mut recorder: FrameRecorder<'_, '_> = FrameRecorder::new(&self.viewports, gpu, runtime);
 
-    for ReadiedView {
-      viewport: id, frame, ..
-    } in frames
-    {
-      let Some(viewport) = self.viewports.get(id) else {
-        continue;
-      };
-      let Some((scene_id, view, binding)) = viewport.get_drawn_view() else {
-        continue;
-      };
-      let Some(scene) = self.scenes.get(&scene_id) else {
-        continue;
-      };
-
-      graph.begin_owner(viewport.get_graph_owner());
-      is_resized |= view.is_resized();
-
-      let output: Option<SceneOutput> = view.record(
-        scene,
-        GraphDeclaration::new(&mut graph, &mut bindings, &mut *runtime),
-        gpu.get_level_passes(&self.shaders),
-        binding,
-        &gpu.textures,
-        frame,
-      );
-
-      outputs.extend(output.map(|output| (*id, output)));
-    }
-
-    for window in windows.iter_mut() {
-      // A window showing nothing draws its viewports' captures alone and takes no image to compose them into.
-      if let Some(surface) = surfaces.swapchains.get(&window.key).filter(|_| window.is_shown) {
-        window.acquire(surface);
-      }
-
-      targets.push(
-        window
-          .image
-          .as_ref()
-          .map(|image| image.texture.create_view(&Default::default())),
-      );
-    }
-    // A screenshot is drawn apart from its window, so it needs no image of it, only a scene drawn.
-    let (kept, refused): (Vec<CaptureCopy>, Vec<CaptureCopy>) =
-      std::mem::take(captures).into_iter().partition(|copy| {
-        copy.capture.is_screenshot()
-          || windows
-            .iter()
-            .any(|window| window.image.is_some() && window.is_drawn(copy.viewport))
-      });
-    let (kept, undrawn): (Vec<CaptureCopy>, Vec<CaptureCopy>) = kept
-      .into_iter()
-      .partition(|copy| !copy.capture.is_screenshot() || outputs.contains_key(&copy.viewport));
-
-    *captures = kept;
-
-    // A window that gave no image this frame, minimised or out of time, is captured on the next frame it presents.
-    retried.extend(refused.into_iter().map(|copy| CaptureRetry {
-      viewport: copy.viewport,
-      reply: copy.reply,
-    }));
-
-    for copy in undrawn {
-      let _ = copy.reply.send(Err(XrfError::invalid(format!(
-        "Viewport {} draws no scene to take a screenshot of",
-        copy.viewport.0
-      ))));
-    }
-
-    graph.begin_owner(GraphOwner::Frame);
-
-    for (window, target) in windows.iter().zip(&targets) {
-      let (Some(target), Some(grid)) = (target, gpu.get_grid(window.target.format)) else {
-        continue;
-      };
-      // A viewport capturing is left to the backdrop: its frames are the capture's shots.
-      let composed: Vec<ComposedView<'_>> = window
-        .drawn
-        .iter()
-        .filter(|drawn| !self.viewports.get(&drawn.id).is_some_and(RenderViewport::is_capturing))
-        .filter_map(|drawn| Self::compose_view(&self.viewports, gpu, *drawn, outputs.get(&drawn.id)))
-        .collect();
-      let backdrop: Option<&WindowBackdrop> = surfaces
-        .swapchains
-        .get(&window.key)
-        .and_then(RenderWindow::get_backdrop)
-        .filter(|_| window.is_backdrop_painted);
-      let ui_overlays: Vec<&ViewportUiOverlay> = self
-        .viewports
-        .values()
-        .filter(|viewport| viewport.get_window() == window.key)
-        .map(RenderViewport::get_ui_overlay)
-        .filter(|ui_overlay| ui_overlay.is_drawn())
-        .collect();
-
-      window.declare(
-        GraphDeclaration::new(&mut graph, &mut bindings, &mut *runtime),
-        target,
-        backdrop,
-        composed,
-        ui_overlays,
-        WindowPasses {
-          backdrop: &gpu.backdrop,
-          present: &gpu.present,
-          overlay: &gpu.overlay,
-          grid,
-          ui_overlay: &surfaces.ui_overlay,
-        },
-        captures
-          .iter()
-          .filter(|copy| !copy.capture.is_screenshot() && window.is_drawn(copy.viewport))
-          .map(|copy| &copy.capture),
-      );
-    }
-
-    for copy in captures.iter().filter(|copy| copy.capture.is_screenshot()) {
-      Self::declare_screenshot(
-        GraphDeclaration::new(&mut graph, &mut bindings, &mut *runtime),
-        gpu,
-        &self.viewports,
-        copy.viewport,
-        &copy.capture,
-        outputs.get(&copy.viewport),
-      );
-    }
-
-    for copy in shots.iter() {
-      Self::declare_capture_shot(
-        GraphDeclaration::new(&mut graph, &mut bindings, &mut *runtime),
-        gpu,
-        &self.viewports,
-        copy.viewport,
-        &copy.capture,
-        outputs.get(&copy.viewport),
-      );
-    }
-
-    for copy in sequences.iter() {
-      Self::declare_sequence_shot(
-        GraphDeclaration::new(&mut graph, &mut bindings, &mut *runtime),
-        gpu,
-        &self.viewports,
-        copy.viewport,
-        &copy.shot,
-        outputs.get(&copy.viewport),
-      );
-    }
-
-    for copy in records.iter() {
-      Self::declare_record_shot(
-        GraphDeclaration::new(&mut graph, &mut bindings, &mut *runtime),
-        gpu,
-        &self.viewports,
-        copy.viewport,
-        &copy.shot,
-        outputs.get(&copy.viewport),
-      );
-    }
+    recorder.record_views(frames, &self.scenes, &self.shaders);
+    targets.extend(Self::acquire_images(surfaces, windows));
+    copies.keep_captures(windows, |viewport| recorder.is_drawn(viewport));
+    recorder.declare_windows(windows, &targets, surfaces, &copies.captures);
+    recorder.declare_copies(copies);
 
     let graph_report: &mut Option<(Instant, GraphReport)> = &mut self.graph_report;
     #[cfg(debug_assertions)]
     let jitter_guard: &mut JitterGuard = &mut self.jitter_guard;
 
-    let executed: XrfResult<ExecutedGraph> = graph.compile(&self.settings.graph.to_options()).and_then(|compiled| {
+    recorder.execute(&self.settings.graph.to_options(), |compiled| {
       if graph_report
         .as_ref()
         .is_none_or(|(described, _)| started.duration_since(*described) >= FrameStatistics::REPORT_INTERVAL)
@@ -764,68 +583,24 @@ impl RenderThread {
         jitter_guard.watch(&report);
         *graph_report = Some((started, report));
       }
-
-      compiled.execute((&gpu.context.device, &gpu.context.queue), runtime, &bindings)
-    });
-
-    // One graph draws every viewport, so after a resize its unused resources are freed now rather than frames later,
-    // which a window drag can slow to a few a second.
-    if is_resized {
-      runtime.forget_unused();
-    }
-
-    executed
-  }
-
-  /// A viewport as its window composes it: its picture from the frame it left (`output`) and its overlays over it, or
-  /// its grid where it drew none; over its whole rectangle, cropped to the part the window shows.
-  fn compose_view<'a>(
-    viewports: &'a BTreeMap<RenderViewportId, RenderViewport>,
-    gpu: &'a GpuState,
-    WindowViewport { id, rect, shown }: WindowViewport,
-    output: Option<&SceneOutput>,
-  ) -> Option<ComposedView<'a>> {
-    let viewport: &RenderViewport = viewports.get(&id)?;
-    let level: Option<&SceneView> = viewport.get_shown_view();
-
-    Some(ComposedView {
-      binding: viewport.get_binding()?,
-      present: output.map(|output| Self::get_present_parameters(gpu, output)),
-      overlays: output
-        .zip(level.and_then(SceneView::get_overlays))
-        .map(|(output, overlays)| ComposedOverlays {
-          parameters: OverlayParameters {
-            depth_target: output.targets.depth,
-            present: output.present,
-            lighting: output.lighting,
-          },
-          overlays,
-        }),
-      helpers: output.and(level).map(SceneView::get_helper_draws).unwrap_or_default(),
-      rect,
-      shown,
     })
   }
 
-  /// What the present pass reads of a viewport's frame (`output`).
-  pub(super) fn get_present_parameters<'a>(gpu: &'a GpuState, output: &SceneOutput) -> PresentParameters<'a> {
-    PresentParameters {
-      scene: output.scene,
-      depth_target: output.targets.depth,
-      albedo_target: output.targets.albedo,
-      normal_target: output.targets.normal,
-      material_target: output.targets.material,
-      light_target: output.targets.light,
-      occlusion_target: output.targets.occlusion[0],
-      present: output.present,
-      upscaled: output.shown,
-      motion_target: output.targets.motion,
-      bloom_target: output.bloom,
-      bloom_sampler: gpu.present.get_bloom_sampler(),
-      indirect_light: output.indirect_light,
-      reflections: output.reflections,
-      reflection_ends: output.reflection_ends,
-      mark_target: output.marks,
-    }
+  /// Takes the image of each of `windows`, answering what the composition draws into for each, none where the surface
+  /// gave none. A window showing nothing draws its viewports' captures alone and takes none.
+  fn acquire_images(surfaces: &WindowSurfaces, windows: &mut [WindowFrame]) -> Vec<Option<wgpu::TextureView>> {
+    windows
+      .iter_mut()
+      .map(|window| {
+        if let Some(surface) = surfaces.swapchains.get(&window.key).filter(|_| window.is_shown) {
+          window.acquire(surface);
+        }
+
+        window
+          .image
+          .as_ref()
+          .map(|image| image.texture.create_view(&Default::default()))
+      })
+      .collect()
   }
 }
