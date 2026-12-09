@@ -58,6 +58,17 @@ impl EditableLightObject {
   /// `$sun`'s index: the level compiler's sun layer.
   pub const SUN_CONTROL: u32 = 2;
 
+  /// `ELight::ltPoint`, the only kind the build exports.
+  pub const POINT: u32 = 1;
+
+  /// The light tool's sections: `[lcontrols]`, each control's name by its index, and `[main]`.
+  pub const CONTROLS_SECTION: &'static str = "lcontrols";
+  pub const MAIN_SECTION: &'static str = "main";
+
+  /// The light tool's `[main]` key of the sun's direction, pitch then heading in radians, which the build points the
+  /// sun along (`SceneBuilder::BuildSun`).
+  pub const SUN_DIRECTION_KEY: &'static str = "sun_shadow_dir";
+
   /// A new light as `CLight::Construct` makes one: a white point light affecting static lighting under `$static`.
   pub fn new(object: EditableCustomObject) -> Self {
     Self {
@@ -77,17 +88,6 @@ impl EditableLightObject {
       fuzzy: None,
     }
   }
-
-  /// `ELight::ltPoint`, the only kind the build exports.
-  pub const POINT: u32 = 1;
-
-  /// The light tool's sections: `[lcontrols]`, each control's name by its index, and `[main]`.
-  pub const CONTROLS_SECTION: &'static str = "lcontrols";
-  pub const MAIN_SECTION: &'static str = "main";
-
-  /// The light tool's `[main]` key of the sun's direction, pitch then heading in radians, which the build points the
-  /// sun along (`SceneBuilder::BuildSun`).
-  pub const SUN_DIRECTION_KEY: &'static str = "sun_shadow_dir";
 
   /// A new light tool's sun direction, -25 and 292 degrees converted in double precision as `deg2rad` does: GSC's
   /// scenes hold `-0.436332, 5.096362`.

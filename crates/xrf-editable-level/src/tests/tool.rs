@@ -1,6 +1,6 @@
 use xrf_chunk::{ChunkLayout, ChunkReader, ChunkWriter, XrayWrite};
 use xrf_error::XrfResult;
-use xrf_math::{Aabb, AiNodePosition, Sphere, Vector3d};
+use xrf_math::{Aabb, AiNodePosition, Vector3d};
 
 use crate::part::editable_binary_part::EditableBinaryPart;
 use crate::part::editable_level_part::EditableLevelPart;
@@ -14,6 +14,7 @@ use crate::tool::detail_object::editable_detail_header::EditableDetailHeader;
 use crate::tool::detail_object::editable_detail_object::EditableDetailObject;
 use crate::tool::detail_object::editable_detail_object_tool::EditableDetailObjectTool;
 use crate::tool::wallmark::editable_wallmark::EditableWallmark;
+use crate::tool::wallmark::editable_wallmark_bounds::EditableWallmarkBounds;
 use crate::tool::wallmark::editable_wallmark_slot::EditableWallmarkSlot;
 use crate::tool::wallmark::editable_wallmark_tool::EditableWallmarkTool;
 use crate::tool::wallmark::editable_wallmark_vertex::EditableWallmarkVertex;
@@ -33,7 +34,7 @@ fn fan() -> Vec<EditableWallmarkVertex> {
 
 fn mark(width: f32) -> EditableWallmark {
   let vertices: Vec<EditableWallmarkVertex> = fan();
-  let (bbox, bounds) = EditableWallmark::get_bounds(&vertices).unwrap();
+  let EditableWallmarkBounds { bbox, bounds } = EditableWallmark::get_bounds(&vertices).unwrap();
 
   EditableWallmark {
     flags: 0,
@@ -449,7 +450,7 @@ fn unpacks_a_nodes_position_as_the_editor_does() {
 
 #[test]
 fn bounds_a_fan_as_the_editor_places_a_decal() {
-  let (bbox, bounds) = EditableWallmark::get_bounds(&fan()).unwrap();
+  let EditableWallmarkBounds { bbox, bounds } = EditableWallmark::get_bounds(&fan()).unwrap();
   let fan_box: Aabb = Aabb {
     min: Vector3d::ZERO,
     max: Vector3d::new(2.0, 1.0, 0.5),
@@ -462,5 +463,5 @@ fn bounds_a_fan_as_the_editor_places_a_decal() {
     fan_box.get_bounding_sphere(),
     "the sphere about the box before it grows"
   );
-  assert_eq!(EditableWallmark::get_bounds(&[]), None::<(Aabb, Sphere)>);
+  assert_eq!(EditableWallmark::get_bounds(&[]), None);
 }

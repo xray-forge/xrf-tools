@@ -4,7 +4,7 @@ use xrf_collections::HashMap;
 use xrf_editable_level::{
   EditableFogVolumeObject, EditableGlowObject, EditableGroupTool, EditableLightObject, EditableParticleObject,
   EditablePortalObject, EditableSceneObject, EditableSectorObject, EditableShapeObject, EditableSoundEnvironmentObject,
-  EditableSoundSourceObject, EditableSpawnPointObject, EditableToolObjects, EditableWayObject,
+  EditableSoundSourceObject, EditableSpawnPointObject, EditableToolObjects, EditableToolObjectsRead, EditableWayObject,
 };
 use xrf_editor_core::session::{SessionPart, SessionSnapshot};
 use xrf_error::{XrfError, XrfResult};
@@ -88,8 +88,10 @@ impl SceneObjectsPart {
     scene: &SelectedScene,
     objects: &XraySearch,
   ) -> XrfResult<SceneToolRead> {
-    let (read, part_error): (EditableToolObjects<O>, Option<XrfError>) =
-      EditableToolObjects::read_keeping_members(&scene.scene, scene.guid)?;
+    let EditableToolObjectsRead {
+      objects: read,
+      part_error,
+    }: EditableToolObjectsRead<O> = EditableToolObjects::read_keeping_members(&scene.scene, scene.guid)?;
 
     if read.members.is_empty() && (part_error.is_some() || scene.scene.get_tool(O::TOOL_NAME).is_none()) {
       return Ok((None, part_error));

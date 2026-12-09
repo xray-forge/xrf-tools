@@ -1,4 +1,4 @@
-use xrf_editable_level::{EditableSceneObject, EditableToolObjects};
+use xrf_editable_level::{EditableSceneObject, EditableToolObjects, EditableToolObjectsRead};
 use xrf_vfs::XraySearch;
 
 use crate::scene::{
@@ -19,7 +19,8 @@ impl SceneDrawnObjects {
   /// the scene's objects are, through `objects`. Empty where the groups' members do not read, the members alone where
   /// the tool's own part does not; the scene's objects report either.
   pub(crate) fn read(scene: &SelectedScene, objects: &XraySearch) -> Self {
-    let Ok((read, _)) = EditableToolObjects::<EditableSceneObject>::read_keeping_members(&scene.scene, scene.guid)
+    let Ok(EditableToolObjectsRead { objects: read, .. }) =
+      EditableToolObjects::<EditableSceneObject>::read_keeping_members(&scene.scene, scene.guid)
     else {
       return Self::default();
     };

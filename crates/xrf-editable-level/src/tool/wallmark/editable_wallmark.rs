@@ -2,6 +2,7 @@ use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
 
+use crate::tool::wallmark::editable_wallmark_bounds::EditableWallmarkBounds;
 use crate::tool::wallmark::editable_wallmark_items::EditableWallmarkItems;
 use crate::tool::wallmark::editable_wallmark_vertex::EditableWallmarkVertex;
 
@@ -38,17 +39,17 @@ impl EditableWallmark {
 
   /// The box and sphere `AddWallmark` gives a fan: the sphere about the fan's box, then the box grown by
   /// [`Self::BOX_GROWTH`]. None for a fan of no vertices.
-  pub fn get_bounds(vertices: &[EditableWallmarkVertex]) -> Option<(Aabb, Sphere)> {
+  pub fn get_bounds(vertices: &[EditableWallmarkVertex]) -> Option<EditableWallmarkBounds> {
     let fan: Aabb = Aabb::from_points(vertices.iter().map(|vertex| vertex.position))?;
     let growth: Vector3d = Vector3d::new(Self::BOX_GROWTH, Self::BOX_GROWTH, Self::BOX_GROWTH);
 
-    Some((
-      Aabb {
+    Some(EditableWallmarkBounds {
+      bbox: Aabb {
         min: &fan.min - &growth,
         max: &fan.max + &growth,
       },
-      fan.get_bounding_sphere(),
-    ))
+      bounds: fan.get_bounding_sphere(),
+    })
   }
 
   /// One decal of a slot, as `LoadStream` reads it from `items`, which decides whether its size and turn are stored.

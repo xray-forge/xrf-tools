@@ -1,7 +1,7 @@
 use xrf_editable_level::{EditableWallmark, EditableWallmarkSlot, EditableWallmarkTool, EditableWallmarkVertex};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelWallmark, LevelWallmarkSlot, LevelWallmarkVertex, LevelWallmarksFile};
-use xrf_math::Sphere;
+use xrf_math::{Aabb, Sphere};
 
 /// A level's baked decals, between the scene's `wallmark.part` and `level.wallmarks`, which the build writes through
 /// `ESceneWallmarkTool::Export`.
@@ -37,8 +37,9 @@ impl LevelWallmarkConversion {
                 v: vertex.v,
               })
               .collect();
-            let (bbox, _) = EditableWallmark::get_bounds(&vertices)
-              .ok_or_else(|| XrfError::invalid(format!("Wall mark {index} of slot {slot_index} has no vertex")))?;
+            let bbox: Aabb = EditableWallmark::get_bounds(&vertices)
+              .ok_or_else(|| XrfError::invalid(format!("Wall mark {index} of slot {slot_index} has no vertex")))?
+              .bbox;
 
             Ok(EditableWallmark {
               flags: 0,

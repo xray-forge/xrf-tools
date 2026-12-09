@@ -36,9 +36,9 @@ impl EditableWayObject {
     format!("{}{point:4}_{link:4}", Self::LINK_PREFIX)
   }
 
-  /// A link key's point and link numbers, as `sscanf("link_wp_%4d_%4d")` reads them: each at most four digits after
-  /// the padding.
-  fn parse_link_key(key: &str) -> Option<(usize, usize)> {
+  /// A link key's point number, as `sscanf("link_wp_%4d_%4d")` reads it: at most four digits after the padding, and
+  /// the link number after it the same.
+  fn parse_link_point(key: &str) -> Option<usize> {
     let (point, link) = key.strip_prefix(Self::LINK_PREFIX)?.split_once('_')?;
     let number = |field: &str| -> Option<usize> {
       let digits: &str = field.trim_start();
@@ -48,7 +48,7 @@ impl EditableWayObject {
         .flatten()
     };
 
-    Some((number(point)?, number(link)?))
+    number(link).and(number(point))
   }
 
   /// Whether every link leads to another point of the way: `CWayPoint::CreateLink` drops a link to its own point, a link
@@ -138,7 +138,7 @@ impl EditableToolObject for EditableWayObject {
 
     for key in keys {
       let link_error = || XrfError::invalid(format!("Way [{}] link {key} is malformed", section.get_name()));
-      let (point, _) = Self::parse_link_key(key).ok_or_else(link_error)?;
+      let point: usize = Self::parse_link_point(key).ok_or_else(link_error)?;
       let target: Vector2d = EditableLevelValue::read_vector2(section, key)?;
       let to: usize = usize::try_from(target.x.floor() as i64).map_err(|_| link_error())?;
 

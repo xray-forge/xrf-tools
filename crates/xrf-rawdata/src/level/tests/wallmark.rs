@@ -70,7 +70,7 @@ fn wall_marks_come_back_to_the_same_file_through_the_part() -> XrfResult {
   );
   assert_eq!(mark.flags, 0, "no decal GSC saved is selected");
   assert_eq!((mark.width, mark.height, mark.rotation), (1.0, 1.0, 0.0), "the brush's");
-  assert_eq!(mark.bbox, EditableWallmark::get_bounds(&mark.vertices).unwrap().0);
+  assert_eq!(mark.bbox, EditableWallmark::get_bounds(&mark.vertices).unwrap().bbox);
   assert_eq!(bytes_of(&LevelWallmarkConversion::export(&read))?, bytes_of(&file)?);
 
   Ok(())

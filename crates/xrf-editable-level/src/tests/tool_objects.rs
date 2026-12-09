@@ -13,6 +13,7 @@ use crate::scene::editable_group_tool::EditableGroupTool;
 use crate::scene::editable_level_scene::EditableLevelScene;
 use crate::scene::editable_scene_tool::EditableSceneTool;
 use crate::scene::editable_tool_objects::EditableToolObjects;
+use crate::scene::editable_tool_objects_read::EditableToolObjectsRead;
 use crate::tests::fixtures::GUID;
 
 fn scene_object(name: &str) -> EditableSceneObject {
@@ -103,7 +104,10 @@ fn keeps_the_groups_members_where_the_tools_own_part_does_not_read() -> XrfResul
 
   assert!(EditableToolObjects::<EditableSceneObject>::read(&scene, GUID).is_err());
 
-  let (read, error) = EditableToolObjects::<EditableSceneObject>::read_keeping_members(&scene, GUID)?;
+  let EditableToolObjectsRead {
+    objects: read,
+    part_error: error,
+  } = EditableToolObjects::<EditableSceneObject>::read_keeping_members(&scene, GUID)?;
 
   assert!(error.is_some(), "the own part's error kept beside the members");
   assert_eq!(read.part, EditableObjectPart::new(GUID, Vec::new()));

@@ -53,6 +53,7 @@ pub use crate::scene::editable_scene_part_source::EditableScenePartSource;
 pub use crate::scene::editable_scene_read::EditableSceneRead;
 pub use crate::scene::editable_scene_tool::EditableSceneTool;
 pub use crate::scene::editable_tool_objects::EditableToolObjects;
+pub use crate::scene::editable_tool_objects_read::EditableToolObjectsRead;
 pub use crate::tool::ai_map::editable_ai_map_node::EditableAiMapNode;
 pub use crate::tool::ai_map::editable_ai_map_params::EditableAiMapParams;
 pub use crate::tool::ai_map::editable_ai_map_tool::EditableAiMapTool;
@@ -61,6 +62,7 @@ pub use crate::tool::detail_object::editable_detail_header::EditableDetailHeader
 pub use crate::tool::detail_object::editable_detail_object::EditableDetailObject;
 pub use crate::tool::detail_object::editable_detail_object_tool::EditableDetailObjectTool;
 pub use crate::tool::wallmark::editable_wallmark::EditableWallmark;
+pub use crate::tool::wallmark::editable_wallmark_bounds::EditableWallmarkBounds;
 pub use crate::tool::wallmark::editable_wallmark_slot::EditableWallmarkSlot;
 pub use crate::tool::wallmark::editable_wallmark_tool::EditableWallmarkTool;
 pub use crate::tool::wallmark::editable_wallmark_vertex::EditableWallmarkVertex;

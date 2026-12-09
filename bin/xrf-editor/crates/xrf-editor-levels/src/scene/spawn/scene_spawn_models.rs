@@ -1,4 +1,6 @@
-use xrf_editable_level::{EditableSpawnPointKind, EditableSpawnPointObject, EditableToolObjects};
+use xrf_editable_level::{
+  EditableSpawnPointKind, EditableSpawnPointObject, EditableToolObjects, EditableToolObjectsRead,
+};
 use xrf_level_source::SpawnVisualReader;
 use xrf_rawdata::LevelSpawnDataFields;
 
@@ -22,7 +24,8 @@ impl SceneSpawnModels {
       return Self::default();
     }
 
-    let Ok((read, _)) = EditableToolObjects::<EditableSpawnPointObject>::read_keeping_members(&scene.scene, scene.guid)
+    let Ok(EditableToolObjectsRead { objects: read, .. }) =
+      EditableToolObjects::<EditableSpawnPointObject>::read_keeping_members(&scene.scene, scene.guid)
     else {
       return Self::default();
     };

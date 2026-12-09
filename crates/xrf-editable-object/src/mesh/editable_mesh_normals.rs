@@ -169,15 +169,15 @@ impl<'a> FanWalk<'a> {
   /// Whether the walk crosses from one face to another: the same face, or one sharing an edge both call soft, their
   /// back-face bits agreeing.
   fn is_connected(faces: &[EditableFace], flags: &[u32], from_face: usize, to_face: usize) -> bool {
-    let Some((from_edge, to_edge)) = Self::find_shared_edge(&faces[from_face], &faces[to_face]) else {
+    let Some(shared) = Self::find_shared_edge(&faces[from_face], &faces[to_face]) else {
       return false;
     };
     let (from_flags, to_flags): (u32, u32) = (flags[from_face], flags[to_face]);
 
     from_face == to_face
       || (from_flags & EditableMesh::BACK_FACE_SMOOTHING_FLAG == to_flags & EditableMesh::BACK_FACE_SMOOTHING_FLAG
-        && EditableMeshNormals::is_soft_edge(from_flags, from_edge)
-        && EditableMeshNormals::is_soft_edge(to_flags, to_edge))
+        && EditableMeshNormals::is_soft_edge(from_flags, shared.first)
+        && EditableMeshNormals::is_soft_edge(to_flags, shared.second))
   }
 
   /// Edge `index` of `face` by its points, the lesser first.
@@ -188,11 +188,20 @@ impl<'a> FanWalk<'a> {
   }
 
   /// The first edge of `first` that `second` also has, by point, and its index in each (`has_same_edge`).
-  fn find_shared_edge(first: &EditableFace, second: &EditableFace) -> Option<(usize, usize)> {
+  fn find_shared_edge(first: &EditableFace, second: &EditableFace) -> Option<SharedEdge> {
     (0..3).find_map(|own| {
       (0..3)
         .find(|other| Self::get_edge(first, own) == Self::get_edge(second, *other))
-        .map(|other| (own, other))
+        .map(|other| SharedEdge {
+          first: own,
+          second: other,
+        })
     })
   }
+}
+
+/// An edge two faces share, by its index in each face's corners.
+struct SharedEdge {
+  first: usize,
+  second: usize,
 }

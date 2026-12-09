@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_editable_level::{
   EditableFogVolumeObject, EditableGlowObject, EditableLightObject, EditableParticleObject, EditablePortalObject,
   EditableShapeObject, EditableSoundEnvironmentObject, EditableSoundSourceObject, EditableSpawnPointObject,
-  EditableToolObjects, EditableWayObject,
+  EditableToolObjects, EditableToolObjectsRead, EditableWayObject,
 };
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
@@ -157,7 +157,9 @@ impl SceneHelperRead<'_> {
   fn read_tool<O: SceneHelpedObject>(&self, objects: &mut Vec<RenderHelperObject>) -> u32 {
     let Self { scene, entry, models } = self;
     // The scene's objects report a part that does not read; its groups' members are helped still.
-    let Ok((read, _)) = EditableToolObjects::<O>::read_keeping_members(&scene.scene, scene.guid) else {
+    let Ok(EditableToolObjectsRead { objects: read, .. }) =
+      EditableToolObjects::<O>::read_keeping_members(&scene.scene, scene.guid)
+    else {
       return 0;
     };
     let mut count: u32 = 0;

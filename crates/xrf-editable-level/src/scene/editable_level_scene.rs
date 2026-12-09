@@ -100,8 +100,8 @@ impl EditableLevelScene {
           guid: None,
           finding: None,
         };
-        let (part, found) = match Self::read_part(source, &mut file, class_id) {
-          Ok(read) => read,
+        let part: EditableLevelPart = match Self::read_part(source, &mut file, class_id) {
+          Ok(part) => part,
           Err(error) => {
             file.finding = Some(error.to_string());
             files.push(file);
@@ -109,14 +109,15 @@ impl EditableLevelScene {
           }
         };
 
-        if found != guid {
+        if let Some(found) = file.guid
+          && found != guid
+        {
           return Err(XrfError::invalid(format!(
             "Level part {} carries GUID {}:{}, not its scene's {}:{}",
             file.name, found.g0, found.g1, guid.g0, guid.g1
           )));
         }
 
-        file.guid = Some(found);
         files.push(file);
         tool.parts.push(part);
       }
@@ -132,20 +133,21 @@ impl EditableLevelScene {
     })
   }
 
-  /// Reads `file` from `source` as a part, its data chunk `class_id`'s, recording its size, and the GUID it carries.
+  /// Reads `file` from `source` as a part, its data chunk `class_id`'s, recording its size and the GUID it carries.
   fn read_part(
     source: &impl EditableScenePartSource,
     file: &mut EditableScenePartFile,
     class_id: Option<u32>,
-  ) -> XrfResult<(EditableLevelPart, EditableLevelGuid)> {
+  ) -> XrfResult<EditableLevelPart> {
     let bytes: Vec<u8> = source.read_file(&file.name)?;
 
     file.size = bytes.len() as u64;
 
     let part: EditableLevelPart = EditableLevelPart::read_from_bytes(bytes, class_id)?;
-    let guid: EditableLevelGuid = part.get_guid()?;
 
-    Ok((part, guid))
+    file.guid = Some(part.get_guid()?);
+
+    Ok(part)
   }
 
   /// Writes the `.level` and every tool's parts into the directory beside it, leaving any other file there as it is.

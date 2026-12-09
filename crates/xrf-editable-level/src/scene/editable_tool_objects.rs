@@ -1,4 +1,4 @@
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 
 use crate::level::editable_level_guid::EditableLevelGuid;
 use crate::object::editable_tool_object::EditableToolObject;
@@ -6,6 +6,7 @@ use crate::part::editable_object_part::EditableObjectPart;
 use crate::scene::editable_group_member::EditableGroupMember;
 use crate::scene::editable_group_tool::EditableGroupTool;
 use crate::scene::editable_level_scene::EditableLevelScene;
+use crate::scene::editable_tool_objects_read::EditableToolObjectsRead;
 
 /// One object tool's objects in a scene as the editor loads them: group members of the tool's class first, since the
 /// group tool (class 0) loads first, then the tool's own part.
@@ -42,18 +43,21 @@ impl<O: EditableToolObject> EditableToolObjects<O> {
   pub fn read_keeping_members(
     scene: &EditableLevelScene,
     guid: EditableLevelGuid,
-  ) -> XrfResult<(Self, Option<XrfError>)> {
+  ) -> XrfResult<EditableToolObjectsRead<O>> {
     let members: Vec<EditableGroupMember<O>> = Self::read_members(scene)?;
 
     Ok(match Self::read_part(scene, guid) {
-      Ok(part) => (Self { members, part }, None),
-      Err(error) => (
-        Self {
+      Ok(part) => EditableToolObjectsRead {
+        objects: Self { members, part },
+        part_error: None,
+      },
+      Err(error) => EditableToolObjectsRead {
+        objects: Self {
           members,
           part: EditableObjectPart::new(guid, Vec::new()),
         },
-        Some(error),
-      ),
+        part_error: Some(error),
+      },
     })
   }
 
