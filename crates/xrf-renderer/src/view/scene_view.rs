@@ -147,9 +147,9 @@ impl SceneView {
   }
 
   /// Sizes the targets to the viewport and readies every unit's frame, in the order each reads what an earlier one
-  /// decided: the resolve's decisions, the weather and the sky, the scene, the view's own units, then the lighting.
-  /// Answers what it asks of the scene, which settles every view's asks before each finishes its frame
-  /// (`finish_prepare`).
+  /// decided: the resolve's decisions, the weather and the sky, the lighting the passes read, the scene, the view's own
+  /// units, then the lighting's stage. Answers what it asks of the scene, which settles every view's asks before each
+  /// finishes its frame (`finish_prepare`).
   pub(crate) fn prepare(
     &mut self,
     scene: &LevelScene,
@@ -174,6 +174,7 @@ impl SceneView {
 
     let lighting_frame: LightingFrame = self.prepare_weather(scene, frame, &level, now);
 
+    self.prepare_lighting(frame, &lighting_frame, &level);
     self
       .features
       .overlays
@@ -182,7 +183,7 @@ impl SceneView {
     let lights: LightAsks = self.prepare_scene(scene, frame, &lighting_frame, &level);
 
     self.prepare_view(scene, encoder, frame, &level);
-    self.prepare_lighting(frame, &lighting_frame, &level);
+    self.stages.lighting.prepare(frame, &self.shared);
 
     SceneAsks { lights }
   }

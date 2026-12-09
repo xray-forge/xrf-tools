@@ -272,19 +272,16 @@ impl SceneView {
     self.stages.image.prepare(frame);
   }
 
-  /// The lighting the passes read, the height fog's height fog faded out indoors, and the lighting's stage, which
-  /// reads it.
+  /// Makes the lighting the passes read, its height fog faded out indoors, before the scene's units, which ask whether
+  /// the sun shines this frame.
   pub(super) fn prepare_lighting(
     &mut self,
     frame: &ViewPrepare<'_>,
     lighting_frame: &LightingFrame,
     level: &LevelPrepare,
   ) {
-    let (options, view) = (frame.options, frame.view);
-
-    self.shared.lighting = LightingUniform::new(frame.lighting, view.view, options, lighting_frame);
+    self.shared.lighting = LightingUniform::new(frame.lighting, frame.view.view, frame.options, lighting_frame);
     self.shared.lighting.height_fog.w *= FogFeature::get_indoor_share(level.camera_hemi);
-    self.stages.lighting.prepare(frame, &self.shared);
   }
 
   /// Writes where the rain shadow map and the level's surface now stand into what reads them, once `commit_time_sliced`
