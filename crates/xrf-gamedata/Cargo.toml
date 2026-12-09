@@ -60,6 +60,11 @@ xrf-testing = { workspace = true }
 name = "bone_matching"
 harness = false
 
+# Opening a 400-weapon tree and running its ltx and weapons checks alone.
+[[bench]]
+name = "verify"
+harness = false
+
 [features]
 # Emits TypeScript mirrors of the types a command takes or answers. Nothing in a normal build turns this on.
 typescript-bindings = ["specta", "xrf-report/typescript-bindings"]
