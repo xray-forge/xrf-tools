@@ -26,6 +26,12 @@ use crate::pack::visual_conversion::{convert_declared_bounds, convert_uvs, conve
 pub struct VisualPacker {}
 
 impl VisualPacker {
+  /// The model type a built mesh is packed as: `MT_NORMAL`, drawn whole as it is stored.
+  const BUILT_MODEL_TYPE: u8 = 0;
+
+  /// The OGF version a built visual describes itself as, the one every visual the engine loads carries.
+  const BUILT_VERSION: u8 = 4;
+
   /// Converts an OGF visual into a description and one interleaved byte buffer.
   pub fn pack(file: &OgfFile) -> VisualPackage {
     let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
@@ -79,12 +85,6 @@ impl VisualPacker {
       buffer: builder.into_buffer(),
     }
   }
-
-  /// The model type a built mesh is packed as: `MT_NORMAL`, drawn whole as it is stored.
-  const BUILT_MODEL_TYPE: u8 = 0;
-
-  /// The OGF version a built visual describes itself as, the one every visual the engine loads carries.
-  const BUILT_VERSION: u8 = 4;
 
   /// Packs meshes built rather than read, a submesh each, in the order given, as an OGF visual packs.
   pub fn pack_meshes(meshes: &[VisualMesh]) -> VisualPackage {

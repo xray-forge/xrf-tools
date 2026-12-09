@@ -48,20 +48,6 @@ impl LevelGeomVertexElement {
     usage_index: 0,
   };
 
-  /// Bytes one vertex of `declaration` occupies in `stream`, measured wide: an element's offset and size both come from
-  /// the file. `None` for a declaration naming a type no `D3DDECLTYPE` names.
-  pub fn get_vertex_size(declaration: &[Self], stream: u16) -> Option<u32> {
-    let mut size: u32 = 0;
-
-    for element in declaration {
-      if element.is_fed_from(stream) {
-        size = size.max(u32::from(element.get_kind_size()?) + u32::from(element.offset));
-      }
-    }
-
-    Some(size)
-  }
-
   /// `D3DDECLUSAGE` names by value.
   const USAGE_NAMES: [&'static str; 14] = [
     "POSITION",
@@ -100,6 +86,20 @@ impl LevelGeomVertexElement {
     "FLOAT16_2",
     "FLOAT16_4",
   ];
+
+  /// Bytes one vertex of `declaration` occupies in `stream`, measured wide: an element's offset and size both come from
+  /// the file. `None` for a declaration naming a type no `D3DDECLTYPE` names.
+  pub fn get_vertex_size(declaration: &[Self], stream: u16) -> Option<u32> {
+    let mut size: u32 = 0;
+
+    for element in declaration {
+      if element.is_fed_from(stream) {
+        size = size.max(u32::from(element.get_kind_size()?) + u32::from(element.offset));
+      }
+    }
+
+    Some(size)
+  }
 
   /// Its `D3DDECLUSAGE` by name, or `USAGE(<value>)` for one the enumeration does not name.
   pub fn get_usage_name(&self) -> String {

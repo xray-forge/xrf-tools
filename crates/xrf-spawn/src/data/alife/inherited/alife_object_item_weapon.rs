@@ -37,13 +37,13 @@ pub struct AlifeObjectItemWeapon {
 }
 
 impl AlifeObjectItemWeapon {
+  /// `elapsed_grenades` where the packet does not store it: no grenades of the first type.
+  pub(crate) const DEFAULT_ELAPSED_GRENADES: u8 = 0;
+
   /// The condition the engine reads from the update packet.
   pub fn get_update_condition(&self) -> f32 {
     AlifeObjectItem::dequantize_condition(self.update_condition)
   }
-
-  /// `elapsed_grenades` where the packet does not store it: no grenades of the first type.
-  pub(crate) const DEFAULT_ELAPSED_GRENADES: u8 = 0;
 
   /// Refuse loaded grenades the layout has no place for unless they are the constructor's none.
   fn assert_grenades_fit(&self, layout: SpawnLayout) -> XrfResult {

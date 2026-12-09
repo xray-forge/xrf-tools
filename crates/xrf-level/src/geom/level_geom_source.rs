@@ -62,8 +62,8 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
   /// # Errors
   ///
   /// Returns an error when a required chunk is absent or the geometry's shape cannot be read.
-  pub fn open_from_chunk<S: ChunkDataSource>(reader: &mut ChunkReader<S>) -> XrfResult<LevelGeomSource<S>> {
-    LevelGeomSource::open_from_children(&reader.read_children()?)
+  pub fn open_from_chunk(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    Self::open_from_children(&reader.read_children()?)
   }
 
   /// Opens render geometry from children already read from it.
