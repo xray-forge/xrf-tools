@@ -26,7 +26,12 @@ impl EnvFlag {
 
   /// Its state in this process: whether it is set, and the value that applies.
   pub fn to_reading(self) -> EnvFlagReading {
-    let value: Option<String> = self.get_raw();
+    self.to_reading_of(self.get_raw())
+  }
+
+  /// Its state while set to `raw`. A blank value reads as unset, as it does to every typed flag.
+  pub(crate) fn to_reading_of(self, raw: Option<String>) -> EnvFlagReading {
+    let value: Option<String> = raw.filter(|raw| !raw.trim().is_empty());
 
     EnvFlagReading {
       name: self.name,
