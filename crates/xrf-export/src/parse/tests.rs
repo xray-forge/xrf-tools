@@ -73,6 +73,76 @@ fn parses_direct_object_and_asserted_externs_with_docs() {
   assert_eq!(checkers.type_name, "Record<EAchievement, () => boolean>");
 }
 
+/// A description may wrap: every line up to the next tag belongs to the tag before it.
+#[test]
+fn reads_every_line_of_a_documented_tag() {
+  let root: PathBuf = create_test_root("wrapped-docs");
+
+  write_source(
+    &root,
+    "externs.ts",
+    r#"
+      /**
+       * Gives an item.
+       *
+       * @param section - the item to give,
+       *   or nothing at all
+       * @param count
+       * @returns whether anything
+       *   was given
+       */
+      extern("effects.give", (section: string, count: number): boolean => true);
+    "#,
+  );
+
+  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let ExternExport::Callable(callable) = &parsed.manifest.exports["effects.give"] else {
+    panic!("Expected callable extern");
+  };
+  let documentation = callable.doc.as_ref().expect("the declaration is documented");
+
+  assert_eq!(documentation.description.as_deref(), Some("Gives an item."));
+  assert_eq!(documentation.returns.as_deref(), Some("whether anything\nwas given"));
+  assert_eq!(
+    callable.params[0].doc.as_deref(),
+    Some("the item to give,\nor nothing at all")
+  );
+  assert_eq!(callable.params[1].doc, None, "a name alone describes nothing");
+}
+
+/// Only the JSDoc block right above a declaration is about it.
+#[test]
+fn leaves_other_comments_out_of_the_documentation() {
+  let root: PathBuf = create_test_root("other-comments");
+
+  write_source(
+    &root,
+    "header.ts",
+    "/**\n * What this file holds.\n */\n\n/** Gives an item. */\nextern(\"effects.give\", (): void => {});",
+  );
+  write_source(
+    &root,
+    "directive.ts",
+    "/** Takes an item. */\n/* eslint-disable-next-line */\nextern(\"effects.take\", (): void => {});",
+  );
+  write_source(
+    &root,
+    "plain.ts",
+    "/* Not a JSDoc block. */\nextern(\"effects.drop\", (): void => {});",
+  );
+
+  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let description = |name: &str| {
+    parsed.manifest.exports[name]
+      .documentation()
+      .and_then(|documentation| documentation.description.as_deref())
+  };
+
+  assert_eq!(description("effects.give"), Some("Gives an item."));
+  assert_eq!(description("effects.take"), Some("Takes an item."));
+  assert_eq!(description("effects.drop"), None);
+}
+
 #[test]
 fn parses_externs_from_a_script_without_module_syntax() {
   let root: PathBuf = create_test_root("script-extern");

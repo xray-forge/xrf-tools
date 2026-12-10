@@ -68,6 +68,10 @@ Calls that only share a root, like every `xr_effects.*` effect, each add a name 
 - `ExternExport::Callable`: parameters, return type, optional JSDoc description and `@returns`, per-parameter docs.
 - `ExternExport::Value`: its asserted type.
 
+Only the JSDoc block nearest above a declaration documents it; a file header or a plain comment does not. A tag's text
+runs to the next tag, over as many lines as it takes. A property of an object literal falls back to the call's own
+block.
+
 Typing rules:
 
 - A callable parameter or return without a type annotation is recorded as `unknown`.
