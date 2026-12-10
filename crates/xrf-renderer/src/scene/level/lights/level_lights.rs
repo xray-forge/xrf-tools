@@ -411,7 +411,7 @@ impl LevelLights {
     self.shadows.abandon_frame();
   }
 
-  /// Declares the culls and draws of the shadow faces this frame's `prepare_shadows` readied, what the drawable `kinds`
+  /// Declares the culls and draws of the shadow faces this frame's `commit_shadows` readied, what the drawable `kinds`
   /// cast over those casting from them.
   pub(crate) fn add_shadow_passes<'a>(
     &'a self,

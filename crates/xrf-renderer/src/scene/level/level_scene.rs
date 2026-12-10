@@ -3,7 +3,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_collections::{HashMap, HashSet};
-use xrf_error::XrfResult;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::SectorPackage;
@@ -16,10 +15,7 @@ use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
-use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
-use crate::host::level::part::render_level_part::RenderLevelPart;
 use crate::host::level::render_level_source::RenderLevelSource;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::host::world::feedback::render_model_failure::RenderModelFailure;
@@ -28,7 +24,6 @@ use crate::host::world::feedback::render_sector_failure::RenderSectorFailure;
 use crate::host::world::render_grass_bender::RenderGrassBender;
 use crate::host::world::render_scene_frame::RenderSceneFrame;
 use crate::host::world::render_scene_id::RenderSceneId;
-use crate::host::world::render_scene_update::RenderSceneUpdate;
 use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::lighting::wind::ambient_gust::AmbientGust;
 use crate::scene::level::level_clock::LevelClock;
@@ -39,7 +34,6 @@ use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::load::level_load::LevelLoad;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::level_particles::LevelParticles;
-use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
@@ -50,6 +44,9 @@ use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 use crate::thread::queue::render_workers::RenderWorkers;
+
+mod level_scene_sectors;
+mod level_scene_updates;
 
 /// A level as the renderer holds it, whatever views draw it: its static geometry, grass, lights and the effects and
 /// motions living in it, and the models its weather draws. The world streams it in and owns the files and their
@@ -105,9 +102,6 @@ pub(crate) struct LevelScene {
   waited: u32,
 }
 
-/// What taking a sector in is named as a job: nothing the timer measures, so its cost stays its seed.
-static SECTOR_PASSES: [&str; 1] = ["sector add"];
-
 impl LevelScene {
   /// Makes the scene of `source` on its first frame, its clock begun at `opened` (`RenderSceneFrame::opened`).
   pub(crate) fn new(
@@ -153,12 +147,6 @@ impl LevelScene {
       source,
     }
   }
-
-  /// Sectors offered at most a frame once the level stands; milliseconds a byte of one costs to take in (its geometry
-  /// written and, traced, its acceleration structure built), and frames one waits at most.
-  const SECTORS_OFFERED: usize = 8;
-  const SECTOR_SEED: f32 = 1e-7;
-  const SECTOR_WAIT_MOST: u32 = 4;
 
   /// Takes a frame the world gave it: applies what it posted, the sectors as `scheduler` grants them, keeps what its
   /// effects and motions do, moves the lights its motions carry, readies the static draws, and asks for the cubes its
@@ -214,29 +202,17 @@ impl LevelScene {
       }
     }
 
-    self.apply(
-      StaticItemContext {
-        device,
-        queue,
-        encoder: &mut *encoder,
-        textures: &mut *textures,
-        source: &assets,
-      },
-      updates,
-    );
+    let mut context: StaticItemContext<'_> = StaticItemContext {
+      device,
+      queue,
+      encoder: &mut *encoder,
+      textures: &mut *textures,
+      source: &assets,
+    };
 
-    let failures: Vec<RenderSectorFailure> = self.add_sectors(
-      StaticItemContext {
-        device,
-        queue,
-        encoder: &mut *encoder,
-        textures: &mut *textures,
-        source: &assets,
-      },
-      scheduler,
-    );
+    self.apply(&mut context, updates);
+    self.add_sectors(&mut context, scheduler);
 
-    self.sector_failures.extend(failures);
     // Refilled in place, so a frame allocates nothing once the list is as long as it gets.
     let mut slots: Vec<u32> = std::mem::take(&mut self.texture_slots);
 
@@ -382,205 +358,6 @@ impl LevelScene {
   /// What the level still waits for before it is ready, said for a log.
   pub(crate) fn describe_pending(&self, textures: &TextureCache) -> String {
     self.load.describe_pending(&self.texture_slots, textures)
-  }
-
-  /// Takes in the sectors waiting as `scheduler` grants them, in a round of their own: every one while the level opens,
-  /// so it opens as fast as it streams; once it stands, the first `SECTORS_OFFERED` by their bytes, each waiting at
-  /// most `SECTOR_WAIT_MOST` frames. Answers those it could not take in.
-  fn add_sectors(
-    &mut self,
-    StaticItemContext {
-      device,
-      queue,
-      encoder,
-      textures,
-      source: assets,
-    }: StaticItemContext<'_>,
-    scheduler: &mut TimeSliceScheduler,
-  ) -> Vec<RenderSectorFailure> {
-    if self.pending.is_empty() {
-      return Vec::new();
-    }
-
-    let is_opening: bool = self.is_opening();
-    let count: usize = if is_opening {
-      self.pending.len()
-    } else {
-      self.pending.len().min(Self::SECTORS_OFFERED)
-    };
-    let tickets: Vec<TimeSliceTicket> = self
-      .pending
-      .iter()
-      .take(count)
-      .map(|(_, package)| {
-        let bytes: f32 = package.buffer.len() as f32;
-
-        scheduler.offer(if is_opening {
-          TimeSliceJob::new_now(&SECTOR_PASSES, Self::SECTOR_SEED, bytes)
-        } else {
-          TimeSliceJob::new_waiting(
-            &SECTOR_PASSES,
-            Self::SECTOR_SEED,
-            bytes,
-            self.waited,
-            Self::SECTOR_WAIT_MOST,
-          )
-        })
-      })
-      .collect();
-
-    scheduler.grant();
-
-    let offered: Vec<(ProxyHandle<StaticSectorProxy>, SectorPackage)> = self.pending.drain(..count).collect();
-    let mut failures: Vec<RenderSectorFailure> = Vec::new();
-    let mut kept: Vec<(ProxyHandle<StaticSectorProxy>, SectorPackage)> = Vec::new();
-
-    for ((handle, package), ticket) in offered.into_iter().zip(tickets) {
-      if !scheduler.is_granted(ticket) {
-        kept.push((handle, package));
-
-        continue;
-      }
-
-      let started: Instant = Instant::now();
-      let added: XrfResult = self.statics.add_sector(
-        &mut StaticItemContext {
-          device,
-          queue,
-          encoder: &mut *encoder,
-          textures: &mut *textures,
-          source: assets,
-        },
-        self.source.get_surfaces(),
-        handle,
-        &package,
-      );
-
-      self.sector_time = started.elapsed().as_secs_f32() * 1000.0;
-
-      if let Err(error) = added {
-        failures.push(RenderSectorFailure {
-          handle,
-          reason: error.to_string(),
-        });
-      }
-    }
-
-    self.waited = if kept.is_empty() { 0 } else { self.waited + 1 };
-
-    for item in kept.into_iter().rev() {
-      self.pending.push_front(item);
-    }
-
-    failures
-  }
-
-  /// Applies what the world posted this frame, in the order posted, the sectors queued to be taken in.
-  fn apply(
-    &mut self,
-    StaticItemContext {
-      device,
-      queue,
-      encoder,
-      textures,
-      source: assets,
-    }: StaticItemContext<'_>,
-    updates: Vec<RenderSceneUpdate>,
-  ) {
-    for update in updates {
-      match update {
-        RenderSceneUpdate::AddSector { handle, package } => self.pending.push_back((handle, package)),
-        RenderSceneUpdate::AddModel { handle, model } => {
-          if let Err(error) = self.statics.add_model(
-            &mut StaticItemContext {
-              device,
-              queue,
-              encoder: &mut *encoder,
-              textures: &mut *textures,
-              source: assets,
-            },
-            handle,
-            &model,
-          ) {
-            log::warn!("Native viewport could not add a spawned model: {error}");
-
-            self.model_failures.push(RenderModelFailure {
-              handle,
-              reason: error.to_string(),
-            });
-          }
-        }
-        RenderSceneUpdate::RemoveModel(handle) => {
-          self.statics.remove_model(handle);
-        }
-        // The objects of a model refused are told back with it: the world takes them out.
-        RenderSceneUpdate::AddObject { model, .. }
-          if self.model_failures.iter().any(|failure| failure.handle == model) => {}
-        RenderSceneUpdate::AddObject { handle, model, place } => {
-          if let Err(error) = self.statics.add_object(device, queue, handle, model, &place) {
-            log::warn!(
-              "Native viewport could not stand spawned object {}: {error}",
-              place.object
-            );
-          }
-        }
-        RenderSceneUpdate::RemoveObject(handle) => {
-          self.statics.remove_object(handle);
-        }
-        RenderSceneUpdate::UpdateTransforms(updates) => self.statics.update_transforms(&updates),
-        RenderSceneUpdate::UpdateLighting(updates) => self.statics.update_lighting(&updates),
-        RenderSceneUpdate::SetPart(part) => match part {
-          RenderLevelPart::Lights(lights) => self.lights.add_lights(lights, textures, assets),
-          RenderLevelPart::Grass(details) => self.grass.replace(device, details, &mut *textures, assets),
-          RenderLevelPart::Helpers(helpers) => {
-            self.helpers = LevelHelpers::new(helpers, self.helpers.version + 1);
-          }
-          RenderLevelPart::Particles(definitions) => {
-            self
-              .particles
-              .add_definitions(device, &mut *textures, assets, definitions);
-          }
-          RenderLevelPart::AiMap(map) => {
-            self.ai_map = map.and_then(|map| AiMapLevel::new(device, &map));
-
-            if let Some(level) = &self.ai_map {
-              log::info!("Native viewport AI map {} nodes", level.get_node_count());
-            }
-          }
-        },
-        RenderSceneUpdate::AddEmitter {
-          handle,
-          transform,
-          seed,
-        } => self.particles.add_emitter(handle, transform, seed),
-        RenderSceneUpdate::RemoveEmitter(handle) => self.particles.remove_emitter(handle),
-        RenderSceneUpdate::PlayEffect { handle, effect, name } => {
-          self.particles.play(handle, effect, &name, self.engine_time);
-        }
-        RenderSceneUpdate::StopEffect {
-          handle,
-          effect,
-          is_deferred,
-        } => self.particles.stop(handle, effect, ParticleStop::of(is_deferred)),
-        RenderSceneUpdate::MoveEmitter {
-          handle,
-          transform,
-          velocity,
-        } => self.particles.move_emitter(handle, transform, velocity),
-        RenderSceneUpdate::CarryEffect {
-          handle,
-          effect,
-          velocity,
-        } => self.particles.carry(handle, effect, velocity),
-        RenderSceneUpdate::SetLight { handle, light } => self.lights.set_placed(handle, light),
-        RenderSceneUpdate::RemoveLight(handle) => self.lights.remove_placed(handle),
-        RenderSceneUpdate::PoseObject {
-          handle,
-          current,
-          previous,
-        } => self.statics.write_pose(handle, &current, &previous),
-      }
-    }
   }
 
   /// What became of every texture the level's surfaces sample, then each the grass samples that none of them does.
