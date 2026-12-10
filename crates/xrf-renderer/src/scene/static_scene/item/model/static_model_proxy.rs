@@ -4,6 +4,7 @@ use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
+use crate::scene::static_scene::item::model::static_model_slot::StaticModelSlot;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
 /// One spawned model as the scene holds it, once whatever objects stand as it: the ranges its geometry, clusters, slots
@@ -11,8 +12,8 @@ use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometr
 #[derive(Debug)]
 pub struct StaticModelProxy {
   pub spans: StaticSpans,
-  /// Each slot it is cut into, its clusters, its batch and its surface passes: a row an object stands as each.
-  pub slots: Vec<(u32, u32, StaticBatch, u32)>,
+  /// The slots it is cut into: a row an object stands as each.
+  pub slots: Vec<StaticModelSlot>,
   /// The runs of clusters its translucent parts are cut into, as first cluster and count, in their parts' order.
   pub sorted: Vec<(u32, u32)>,
   /// What of it drawn by passes of their own its parts bring into sight.
@@ -30,4 +31,19 @@ pub struct StaticModelProxy {
   /// Its deferred parts as the level's acceleration structures take them; none for a skinned model, whose bind pose
   /// would reflect where its bones do not stand it.
   pub trace_geometries: Vec<StaticTraceGeometry>,
+}
+
+impl StaticModelProxy {
+  /// Entries of each visible list an object standing as it may need.
+  pub(crate) fn count_capacities(&self) -> [u32; StaticBatch::LIST_COUNT] {
+    let mut capacities: [u32; StaticBatch::LIST_COUNT] = [0; StaticBatch::LIST_COUNT];
+
+    for slot in &self.slots {
+      for list in slot.batch.list_draw_lists(slot.passes) {
+        capacities[list] += slot.clusters;
+      }
+    }
+
+    capacities
+  }
 }

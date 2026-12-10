@@ -1,6 +1,8 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::ShaderStruct;
 
+use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
+
 /// One place of a listed slot: culled on its own, then drawn as its slot's clusters.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
@@ -31,6 +33,15 @@ impl StaticRow {
   /// The most slide windows a band word counts, its sixteen bits' worth; a mesh with more is graded as if it had
   /// these.
   pub const MAX_WINDOWS: u32 = 0xFFFF;
+
+  /// The band word bits a spawned object's row sets by how it moves.
+  pub(crate) const fn get_mobility_flags(mobility: StaticModelMobility) -> u32 {
+    match mobility {
+      StaticModelMobility::Static => 0,
+      StaticModelMobility::Movable => Self::MOVABLE,
+      StaticModelMobility::FirstPerson => Self::FIRST_PERSON,
+    }
+  }
 
   /// A progressive band, of the bands its mesh has, in four bits each, and the windows they share in sixteen.
   pub const fn pack_band(band: u32, bands: u32, windows: u32) -> u32 {
