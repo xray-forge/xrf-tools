@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, UVec4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderModel, RenderObject, StaticLayout, StaticModel, StaticModelMobility, StaticModelPart,
-  StaticModelPlace, StaticObjectLighting, StaticObjectTransform,
+  RenderAssetSource, RenderModel, RenderObject, StaticLayout, StaticMeshCluster, StaticModel, StaticModelMobility,
+  StaticModelPart, StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::SectorSurface;
@@ -27,8 +27,12 @@ fn create_model() -> StaticModel {
     words: vec![0; StaticLayout::STRIDE as usize * 3],
     indices: vec![0, 1, 2],
     parts: vec![StaticModelPart {
-      indices: (0, 3),
-      clusters: vec![(0, 1, Vec4::new(0.0, 0.0, 0.0, 1.0))],
+      indices: 0..3,
+      clusters: vec![StaticMeshCluster {
+        first_index: 0,
+        triangles: 1,
+        sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
+      }],
       surface: SectorSurface {
         shader_id: 0,
         shader_name: Some(String::from("models/part")),
@@ -421,11 +425,17 @@ fn updates_a_movable_object_s_lighting_which_a_later_transform_update_keeps() {
   scene.update_lighting(&[
     StaticObjectLighting {
       handle: movable,
-      lighting: Some(([1.0; 6], 0.25)),
+      lighting: Some(StaticObjectHemisphere {
+        cube: [1.0; 6],
+        sky: 0.25,
+      }),
     },
     StaticObjectLighting {
       handle: static_object,
-      lighting: Some(([1.0; 6], 0.25)),
+      lighting: Some(StaticObjectHemisphere {
+        cube: [1.0; 6],
+        sky: 0.25,
+      }),
     },
   ]);
 

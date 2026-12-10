@@ -4,6 +4,7 @@ use xrf_visual::{SectorSurface, VisualClusters, VisualDrawRange, VisualGeometry,
 
 use crate::model::section_bytes::read_pods;
 use crate::model::static_layout::StaticLayout;
+use crate::model::static_mesh_cluster::StaticMeshCluster;
 use crate::model::static_model_part::StaticModelPart;
 use crate::model::static_model_skin::StaticModelSkin;
 use crate::model::static_vertex_words::StaticVertexWords;
@@ -77,7 +78,7 @@ impl StaticModel {
       words.extend(packed);
       indices.extend(drawn.iter().map(|it| u32::from(*it) + vertex_base));
       parts.push(StaticModelPart {
-        indices: (index_base, level.count),
+        indices: index_base..index_base + level.count,
         clusters: if !is_skinned {
           Self::list_clusters(
             geometry,
@@ -163,7 +164,7 @@ impl StaticModel {
     (start, count): (u32, u32),
     base: u32,
     sphere: Vec4,
-  ) -> Vec<(u32, u32, Vec4)> {
+  ) -> Vec<StaticMeshCluster> {
     let Some(clusters) = &geometry.clusters else {
       return Self::list_reaching_clusters(count, base, sphere);
     };
@@ -177,7 +178,11 @@ impl StaticModel {
       return ranges[run]
         .iter()
         .zip(run_spheres)
-        .map(|(range, sphere)| (range[0] - start + base, range[1], *sphere))
+        .map(|(range, sphere)| StaticMeshCluster {
+          first_index: range[0] - start + base,
+          triangles: range[1],
+          sphere: *sphere,
+        })
         .collect();
     }
 
@@ -186,7 +191,7 @@ impl StaticModel {
 
   /// A level's indices cut into clusters in order, each culled by the model's whole sphere widened: what a geometry
   /// that moves, or was never cut, is drawn by.
-  fn list_reaching_clusters(count: u32, base: u32, sphere: Vec4) -> Vec<(u32, u32, Vec4)> {
+  fn list_reaching_clusters(count: u32, base: u32, sphere: Vec4) -> Vec<StaticMeshCluster> {
     let reach: Vec4 = sphere.truncate().extend(sphere.w * SKINNED_REACH);
     let triangles: u32 = count / 3;
 
@@ -194,11 +199,11 @@ impl StaticModel {
       .map(|cluster| {
         let first: u32 = cluster * VisualClusters::MAX_TRIANGLES;
 
-        (
-          base + first * 3,
-          (triangles - first).min(VisualClusters::MAX_TRIANGLES),
-          reach,
-        )
+        StaticMeshCluster {
+          first_index: base + first * 3,
+          triangles: (triangles - first).min(VisualClusters::MAX_TRIANGLES),
+          sphere: reach,
+        }
       })
       .collect()
   }

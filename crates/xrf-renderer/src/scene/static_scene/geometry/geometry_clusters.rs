@@ -3,7 +3,7 @@ use std::ops::Range;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::read_pods;
+use xrf_renderer_contract::{StaticMeshCluster, read_pods};
 use xrf_visual::{SectorGeometry, VisualClusters};
 
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
@@ -39,11 +39,11 @@ impl<'a> GeometryClusters<'a> {
     }
   }
 
-  /// The clusters covering an index range, as `(first index, triangles, sphere)`.
+  /// The clusters covering an index range.
   ///
   /// Uses the packer's clusters where they tile the range exactly, else cuts runs of `CLUSTER_TRIANGLES` with spheres
   /// from their vertices. Trailing indices of a damaged range that form no whole triangle are left out.
-  pub(crate) fn cut(&self, start: u32, count: u32) -> Vec<(u32, u32, Vec4)> {
+  pub(crate) fn cut(&self, start: u32, count: u32) -> Vec<StaticMeshCluster> {
     // A pack whose spheres are fewer than its ranges is cut anew, as one without clusters is.
     if let Some(run) = self.find_run(start, count)
       && let Some(run_spheres) = self.spheres.get(run.clone())
@@ -51,7 +51,11 @@ impl<'a> GeometryClusters<'a> {
       return self.ranges[run]
         .iter()
         .zip(run_spheres)
-        .map(|(range, sphere)| (range[0], range[1], *sphere))
+        .map(|(range, sphere)| StaticMeshCluster {
+          first_index: range[0],
+          triangles: range[1],
+          sphere: *sphere,
+        })
         .collect();
     }
 
@@ -75,7 +79,11 @@ impl<'a> GeometryClusters<'a> {
           .filter_map(|index| positions.get(*index as usize).copied().map(Vec3::from_array))
           .collect();
 
-        (first, triangles, Self::bound_points(&points))
+        StaticMeshCluster {
+          first_index: first,
+          triangles,
+          sphere: Self::bound_points(&points),
+        }
       })
       .collect()
   }

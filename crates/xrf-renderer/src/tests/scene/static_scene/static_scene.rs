@@ -3,8 +3,8 @@ use std::sync::Arc;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderModel, RenderObject, RenderSelectionTarget, StaticLayout, StaticModel, StaticModelMobility,
-  StaticModelPart, StaticModelPlace,
+  RenderAssetSource, RenderModel, RenderObject, RenderSelectionTarget, StaticLayout, StaticMeshCluster, StaticModel,
+  StaticModelMobility, StaticModelPart, StaticModelPlace,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::SectorSurface;
@@ -24,8 +24,12 @@ fn create_model(parts: usize) -> StaticModel {
     indices: vec![0, 1, 2],
     parts: (0..parts)
       .map(|index| StaticModelPart {
-        indices: (0, 3),
-        clusters: vec![(0, 1, Vec4::new(0.0, 0.0, 0.0, 1.0))],
+        indices: 0..3,
+        clusters: vec![StaticMeshCluster {
+          first_index: 0,
+          triangles: 1,
+          sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
+        }],
         surface: SectorSurface {
           shader_id: 0,
           shader_name: Some(format!("models/part_{index}")),

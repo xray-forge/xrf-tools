@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::{RenderSector, StaticLayout, StaticVertexWords, read_pods};
+use xrf_renderer_contract::{RenderSector, StaticLayout, StaticMeshCluster, StaticVertexWords, read_pods};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::{SectorGeometry, SectorPackage, SectorSurface};
 
@@ -164,8 +164,8 @@ impl StaticScene {
           layout: StaticLayout::Baked,
           class,
         };
-        let cut: Vec<(u32, u32, Vec4)> = clusters.cut(section.draw.start, section.draw.count);
-        let cluster_spheres: Vec<Vec4> = cut.iter().map(|(_, _, sphere)| *sphere).collect();
+        let cut: Vec<StaticMeshCluster> = clusters.cut(section.draw.start, section.draw.count);
+        let cluster_spheres: Vec<Vec4> = cut.iter().map(|cluster| cluster.sphere).collect();
         let sphere: Vec4 = Self::bound_spheres(&cluster_spheres);
 
         sections.push(sphere);

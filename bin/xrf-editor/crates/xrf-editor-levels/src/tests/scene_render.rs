@@ -197,7 +197,7 @@ fn compiles_a_shared_library_object_once_and_lights_every_object_standing_as_it(
     models
       .lighting
       .iter()
-      .map(|lighting| (lighting.object, lighting.cube, lighting.sky))
+      .map(|lighting| (lighting.object, lighting.hemisphere.cube, lighting.hemisphere.sky))
       .collect::<Vec<_>>(),
     [(drawn_id(0), [1.0; 6], 1.0), (drawn_id(2), [1.0; 6], 1.0)],
     "both tables under the open sky"

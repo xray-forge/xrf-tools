@@ -13,6 +13,7 @@ use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
   RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
+  StaticObjectHemisphere,
 };
 use xrf_renderer_host::{ResolvedTexture, TextureResolver};
 use xrf_session::SessionSnapshot;
@@ -460,8 +461,10 @@ impl LevelRenderSource {
         .into_iter()
         .map(|object| RenderSpawnLighting {
           object: object.index,
-          cube: object.cube,
-          sky: object.sky,
+          hemisphere: StaticObjectHemisphere {
+            cube: object.cube,
+            sky: object.sky,
+          },
         })
         .collect(),
       failures,

@@ -8,7 +8,7 @@ use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderModelSkeleton, RenderSpawnCategory, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
-  RenderSpawnObject,
+  RenderSpawnObject, StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_visual::{AnimatedSkeleton, LightsDescription, SectorPackage, VisualPackage, VisualPoser};
@@ -138,8 +138,7 @@ impl WorldLevelSource for VisualRenderSource {
       // Open sky on every side: no level stands around it to shade its hemisphere.
       lighting: vec![RenderSpawnLighting {
         object: Self::MODEL_OBJECT,
-        cube: [1.0; 6],
-        sky: 1.0,
+        hemisphere: StaticObjectHemisphere::OPEN,
       }],
       failures: Vec::new(),
     })

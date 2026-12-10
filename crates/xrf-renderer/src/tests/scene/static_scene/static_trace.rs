@@ -3,8 +3,8 @@ use std::sync::Arc;
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticLayout, StaticModel, StaticModelMobility,
-  StaticModelPart, StaticModelPlace, StaticObjectTransform,
+  RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticLayout, StaticMeshCluster, StaticModel,
+  StaticModelMobility, StaticModelPart, StaticModelPlace, StaticObjectTransform,
 };
 use xrf_renderer_core::{PassParameters, ProxyAllocator, ProxyHandle};
 use xrf_testing::TestSkip;
@@ -117,8 +117,12 @@ fn create_model() -> StaticModel {
     words,
     indices: vec![0, 1, 2],
     parts: vec![StaticModelPart {
-      indices: (0, 3),
-      clusters: vec![(0, 1, Vec4::new(0.0, 0.0, 0.0, 1.5))],
+      indices: 0..3,
+      clusters: vec![StaticMeshCluster {
+        first_index: 0,
+        triangles: 1,
+        sphere: Vec4::new(0.0, 0.0, 0.0, 1.5),
+      }],
       surface: SectorSurface {
         shader_id: 0,
         shader_name: Some(String::from("models/model")),

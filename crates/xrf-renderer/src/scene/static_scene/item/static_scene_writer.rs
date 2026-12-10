@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::{StaticLayout, StaticMeshCluster};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
@@ -94,7 +94,7 @@ impl StaticSceneWriter {
   pub(crate) fn put_slot(
     &mut self,
     base: &StaticGeometryBase,
-    clusters: Vec<(u32, u32, Vec4)>,
+    clusters: Vec<StaticMeshCluster>,
     StaticSlotDraw {
       kind,
       batch,
@@ -106,7 +106,12 @@ impl StaticSceneWriter {
     let slot: u32 = self.slots.len() as u32;
     let first_cluster: u32 = self.clusters.len() as u32;
 
-    for (first_index, triangles, sphere) in clusters {
+    for StaticMeshCluster {
+      first_index,
+      triangles,
+      sphere,
+    } in clusters
+    {
       self.clusters.push(StaticCluster {
         first_index: base.index_start + first_index,
         triangles,

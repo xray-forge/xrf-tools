@@ -353,7 +353,7 @@ fn reads_a_spawn_points_model_once_and_lights_each_standing_as_it_by_the_open_sk
     models
       .lighting
       .iter()
-      .map(|lighting| (lighting.object, lighting.cube, lighting.sky))
+      .map(|lighting| (lighting.object, lighting.hemisphere.cube, lighting.hemisphere.sky))
       .collect::<Vec<_>>(),
     [(drawn_id(0), [1.0; 6], 1.0), (drawn_id(1), [1.0; 6], 1.0)]
   );
