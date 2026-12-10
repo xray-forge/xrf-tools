@@ -96,6 +96,4 @@ impl RtgiFeature {
   }
 }
 
-impl ViewFeature for RtgiFeature {
-  fn release(&mut self) {}
-}
+impl ViewFeature for RtgiFeature {}

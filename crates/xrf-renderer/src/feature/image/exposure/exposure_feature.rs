@@ -448,9 +448,6 @@ impl ExposureFeature {
 }
 
 impl ViewFeature for ExposureFeature {
-  /// Nothing to let go of on its own: its state goes with it.
-  fn release(&mut self) {}
-
   /// Its motion restarted, its adaptation starts again from nothing: the next frame it meters takes its measure whole,
   /// as a first frame does, its rate back where a new view's starts, rather than easing from the scale the frames
   /// before left. What a view draws from a restart then follows from its frames since alone, as two sequences from one

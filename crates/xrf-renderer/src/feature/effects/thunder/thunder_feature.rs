@@ -130,8 +130,4 @@ impl ThunderFeature {
   }
 }
 
-impl ViewFeature for ThunderFeature {
-  fn release(&mut self) {
-    *self = Self::default();
-  }
-}
+impl ViewFeature for ThunderFeature {}

@@ -336,10 +336,4 @@ impl StaticsFeature {
   }
 }
 
-impl ViewFeature for StaticsFeature {
-  fn release(&mut self) {
-    self.camera = None;
-    self.pyramid = None;
-    self.history = None;
-  }
-}
+impl ViewFeature for StaticsFeature {}

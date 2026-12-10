@@ -446,10 +446,6 @@ impl ReflectionFeature {
 }
 
 impl ViewFeature for ReflectionFeature {
-  fn release(&mut self) {
-    self.history = None;
-  }
-
   /// What this frame wrote becomes what the next reads, while they are traced: the view's depth target this frame drew
   /// into kept, and the one kept handed back for the view to draw into next.
   fn end_frame(&mut self, end: &mut ViewFrameEnd<'_>) {

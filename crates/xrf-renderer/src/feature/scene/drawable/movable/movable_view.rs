@@ -157,12 +157,4 @@ impl MovableView {
   }
 }
 
-impl ViewFeature for MovableView {
-  fn release(&mut self) {
-    self.reach = None;
-    self.count = 0;
-    self.culled = [None; RENDER_MAX_SHADOW_CASCADES];
-    self.readied = [false; RENDER_MAX_SHADOW_CASCADES];
-    self.is_culled = [false; RENDER_MAX_SHADOW_CASCADES];
-  }
-}
+impl ViewFeature for MovableView {}

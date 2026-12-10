@@ -306,11 +306,7 @@ impl HelpersFeature {
   }
 }
 
-impl ViewFeature for HelpersFeature {
-  fn release(&mut self) {
-    *self = Self::default();
-  }
-}
+impl ViewFeature for HelpersFeature {}
 
 /// What a part of a view's helpers was built from.
 #[derive(Debug)]

@@ -308,16 +308,17 @@ impl GrassView {
         .map_or(0, |build| build.size.capacity),
     }
   }
-}
 
-impl ViewFeature for GrassView {
+  /// Lets go of everything it holds, made again once it is asked for.
   fn release(&mut self) {
     self.build = None;
     self.puddles = None;
     self.planted = None;
     self.cards = None;
   }
+}
 
+impl ViewFeature for GrassView {
   /// Its motion restarted, the engine's sway starts again from nothing, as at a view's first frame; a cut leaves it,
   /// which follows the time and not the camera. Either forgets last frame's benders, the camera's among them, so a
   /// bent tuft is not moved from where it stood before the jump.

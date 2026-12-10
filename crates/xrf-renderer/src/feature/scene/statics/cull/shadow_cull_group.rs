@@ -7,8 +7,7 @@ use crate::feature::scene::statics::cull::shadow_cull_uniform::{SHADOW_CULL_VIEW
 /// buffer `region` bytes a slot, as large as one storage binding holds, and what the cull is told of each view culled
 /// into them this frame.
 pub(crate) struct ShadowCullGroup {
-  /// Its slots' visible lists: made by the first `reserve` that adds a slot to it, grown by doubling, and let go of by
-  /// `release`.
+  /// Its slots' visible lists: made by the first `reserve` that adds a slot to it, and grown by doubling.
   lists: Option<wgpu::Buffer>,
   /// The `region` the lists were last laid out by, none while they hold nothing.
   laid_out: Option<u64>,
@@ -79,12 +78,6 @@ impl ShadowCullGroup {
         mapped_at_creation: false,
       }),
     );
-  }
-
-  /// Lets go of the lists, made again by the next `reserve` that adds a slot to the group.
-  pub(crate) fn release(&mut self) {
-    self.lists = None;
-    self.laid_out = None;
   }
 
   /// Views culled into it this frame.

@@ -215,11 +215,4 @@ impl LightsFeature {
   }
 }
 
-impl ViewFeature for LightsFeature {
-  fn release(&mut self) {
-    self.records.clear();
-    self.volumes.clear();
-    self.volume_slices.clear();
-    self.count = 0;
-  }
-}
+impl ViewFeature for LightsFeature {}

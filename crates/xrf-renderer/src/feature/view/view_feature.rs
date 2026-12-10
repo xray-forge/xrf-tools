@@ -1,11 +1,8 @@
 use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 
-/// What every feature unit of a view answers alike: release, the end of a frame, and a restart.
+/// What every feature unit of a view answers alike: the end of a frame, and a restart.
 pub(crate) trait ViewFeature {
-  /// Lets go of everything it holds, as when its view goes.
-  fn release(&mut self);
-
   /// Ends a frame its graph recorded: what the frame wrote becomes what the next reads. Nothing for a unit keeping no
   /// history.
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {}

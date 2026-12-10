@@ -6,7 +6,7 @@ macro_rules! view_units {
       /// How many units it holds.
       pub(crate) const UNIT_COUNT: usize = [$(stringify!($unit)),+].len();
 
-      /// Every unit, to let go of or change alike.
+      /// Every unit, to end a frame of or start over alike.
       pub(crate) fn list_mut(
         &mut self,
       ) -> [&mut dyn $crate::feature::view::view_feature::ViewFeature; Self::UNIT_COUNT] {

@@ -150,6 +150,4 @@ impl SunShaftsFeature {
   }
 }
 
-impl ViewFeature for SunShaftsFeature {
-  fn release(&mut self) {}
-}
+impl ViewFeature for SunShaftsFeature {}

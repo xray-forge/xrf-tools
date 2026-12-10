@@ -310,9 +310,8 @@ impl LevelShadows {
       self.cascades[band.index].prefetch = None;
     }
   }
-}
 
-impl ViewFeature for LevelShadows {
+  /// Lets go of everything it holds, made again once it is asked for.
   fn release(&mut self) {
     self.maps = None;
     self.statics = None;
@@ -323,3 +322,5 @@ impl ViewFeature for LevelShadows {
     }
   }
 }
+
+impl ViewFeature for LevelShadows {}

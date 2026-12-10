@@ -258,14 +258,6 @@ impl FlaresFeature {
 }
 
 impl ViewFeature for FlaresFeature {
-  /// Lets go of its views of the weather's textures too, which would hold them past the weather textures' own
-  /// eviction.
-  fn release(&mut self) {
-    self.state = None;
-    self.textures.clear();
-    self.is_drawn = false;
-  }
-
   /// A motion restart settles the fade (`LensFlareFade::settle`) and eases the sun's visibility from none again, as at
   /// a view's first frame; a cut leaves them, the visibility easing to the new place.
   fn restart(&mut self, restart: ViewRestart) {

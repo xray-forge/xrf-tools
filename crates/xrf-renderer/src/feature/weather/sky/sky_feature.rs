@@ -516,10 +516,4 @@ impl SkyFeature {
   }
 }
 
-impl ViewFeature for SkyFeature {
-  fn release(&mut self) {
-    self.prefilter = None;
-    self.irradiance = None;
-    self.deband = None;
-  }
-}
+impl ViewFeature for SkyFeature {}

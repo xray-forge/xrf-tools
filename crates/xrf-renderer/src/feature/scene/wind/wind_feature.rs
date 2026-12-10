@@ -69,8 +69,6 @@ impl WindFeature {
 }
 
 impl ViewFeature for WindFeature {
-  fn release(&mut self) {}
-
   /// A motion restart starts the foliage's drift and the trees' sway over, as at a view's first frame; a cut leaves
   /// them, as they follow the time, not the camera.
   fn restart(&mut self, restart: ViewRestart) {

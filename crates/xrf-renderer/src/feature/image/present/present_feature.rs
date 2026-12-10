@@ -126,6 +126,4 @@ impl PresentFeature {
   }
 }
 
-impl ViewFeature for PresentFeature {
-  fn release(&mut self) {}
-}
+impl ViewFeature for PresentFeature {}

@@ -388,10 +388,6 @@ impl FallingRainFeature {
 }
 
 impl ViewFeature for FallingRainFeature {
-  fn release(&mut self) {
-    *self = Self::default();
-  }
-
   /// A motion restart starts the clock, the drops' square and the eased pace and lean over, as at a view's first frame;
   /// a cut leaves them.
   fn restart(&mut self, restart: ViewRestart) {

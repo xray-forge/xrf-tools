@@ -9,7 +9,6 @@ use crate::context::gpu_context::GpuContext;
 use crate::feature::scene::drawable::movable::movable_view::MovableView;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
-use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::scene::static_scene::static_scene_transforms::{Scene, at, stand};
@@ -198,10 +197,10 @@ fn culls_again_once_the_fit_the_detail_or_the_scene_changed() {
   );
 }
 
-// Another light's shadows may have the lists made anew in a frame no cascade is drawn in, and the next frame finds them
-// standing again, with nothing in them.
+// The scene's visible list may grow, and be as it was again, over frames no cascade is drawn in: the lists were laid
+// out anew twice since, with nothing in them.
 #[test]
-fn culls_again_once_its_lists_were_made_anew_while_the_cascade_was_not_drawn() {
+fn culls_again_once_its_lists_were_laid_out_anew_while_the_cascade_was_not_drawn() {
   let Some(context) = create_test_context("to cull movable objects") else {
     return;
   };
@@ -214,14 +213,16 @@ fn culls_again_once_its_lists_were_made_anew_while_the_cascade_was_not_drawn() {
   assert_eq!(frames.commit(&settings, &params, &UNDRAWN), [false; 4]);
   assert!(!frames.commit_third(view(true))[2], "its lists stood");
 
-  frames.culls.release();
+  frames.culls.begin(frames.scene.scene.cull.get_list_bytes() * 1024);
+  frames.culls.add_slot();
+  frames.culls.reserve(&frames.context.device);
   frames.commit(&settings, &params, &UNDRAWN);
 
-  assert!(frames.commit_third(view(true))[2], "its lists were made anew");
+  assert!(frames.commit_third(view(true))[2], "its lists were laid out anew");
 }
 
 #[test]
-fn culls_again_after_an_abandoned_frame_a_release_or_a_cut_let_go() {
+fn culls_again_after_an_abandoned_frame_or_a_cut_let_go() {
   let Some(context) = create_test_context("to cull movable objects") else {
     return;
   };
@@ -235,10 +236,6 @@ fn culls_again_after_an_abandoned_frame_a_release_or_a_cut_let_go() {
     "the frame that culled was never submitted"
   );
   assert!(!frames.commit_third(view(true))[2]);
-
-  frames.movable.release();
-
-  assert!(frames.commit_third(view(true))[2], "released");
 
   // Two cascades asked for: cascade 2's cut lets its lists go, and culls into new ones once asked for again.
   let two: RenderShadowSettings = RenderShadowSettings {

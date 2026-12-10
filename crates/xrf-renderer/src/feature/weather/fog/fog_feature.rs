@@ -130,8 +130,4 @@ impl FogFeature {
   }
 }
 
-impl ViewFeature for FogFeature {
-  fn release(&mut self) {
-    *self = Self::default();
-  }
-}
+impl ViewFeature for FogFeature {}

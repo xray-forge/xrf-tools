@@ -314,10 +314,4 @@ impl TranslucencyFeature {
   }
 }
 
-impl ViewFeature for TranslucencyFeature {
-  fn release(&mut self) {
-    self.sorted = None;
-    self.sorted_count = 0;
-    self.sorted_runs.clear();
-  }
-}
+impl ViewFeature for TranslucencyFeature {}

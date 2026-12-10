@@ -265,10 +265,6 @@ impl WaterFeature {
 }
 
 impl ViewFeature for WaterFeature {
-  fn release(&mut self) {
-    self.reflection = None;
-  }
-
   /// The reflection this frame wrote becomes the history, or the history is forgotten where no water drew.
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     let Some(reflection) = self.reflection.as_mut() else {

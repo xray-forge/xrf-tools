@@ -299,10 +299,6 @@ impl WetFeature {
 }
 
 impl ViewFeature for WetFeature {
-  fn release(&mut self) {
-    self.views = None;
-  }
-
   /// A motion restart starts the drift over, as at a view's first frame; a cut leaves it, as it follows the time, not
   /// the camera.
   fn restart(&mut self, restart: ViewRestart) {

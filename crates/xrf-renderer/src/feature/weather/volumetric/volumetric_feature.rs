@@ -245,11 +245,6 @@ impl VolumetricFeature {
 }
 
 impl ViewFeature for VolumetricFeature {
-  fn release(&mut self) {
-    self.uniform = None;
-    self.froxels = None;
-  }
-
   /// The froxels' grids this frame wrote become the ones the next reads, while they draw.
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     if let (Some(_), Some(froxels)) = (self.uniform, &mut self.froxels) {

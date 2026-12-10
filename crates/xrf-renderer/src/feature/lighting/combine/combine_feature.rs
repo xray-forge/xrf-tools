@@ -124,6 +124,4 @@ impl CombineFeature {
   }
 }
 
-impl ViewFeature for CombineFeature {
-  fn release(&mut self) {}
-}
+impl ViewFeature for CombineFeature {}

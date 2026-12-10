@@ -122,6 +122,4 @@ impl ContactShadowFeature {
   }
 }
 
-impl ViewFeature for ContactShadowFeature {
-  fn release(&mut self) {}
-}
+impl ViewFeature for ContactShadowFeature {}

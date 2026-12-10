@@ -411,8 +411,4 @@ impl ViewTlasFeature {
   }
 }
 
-impl ViewFeature for ViewTlasFeature {
-  fn release(&mut self) {
-    self.trace = None;
-  }
-}
+impl ViewFeature for ViewTlasFeature {}

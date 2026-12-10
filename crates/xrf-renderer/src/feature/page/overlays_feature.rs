@@ -117,10 +117,4 @@ impl OverlaysFeature {
   }
 }
 
-impl ViewFeature for OverlaysFeature {
-  fn release(&mut self) {
-    self.overlays = None;
-    self.overlays_box = None;
-    self.selection = None;
-  }
-}
+impl ViewFeature for OverlaysFeature {}

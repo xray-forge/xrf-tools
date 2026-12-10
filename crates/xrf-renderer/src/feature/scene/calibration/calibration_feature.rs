@@ -52,8 +52,4 @@ impl CalibrationFeature {
   }
 }
 
-impl ViewFeature for CalibrationFeature {
-  fn release(&mut self) {
-    self.props = None;
-  }
-}
+impl ViewFeature for CalibrationFeature {}

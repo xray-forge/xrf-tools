@@ -400,11 +400,6 @@ impl ViewFeature for BitmaskFeature {
     }
   }
 
-  fn release(&mut self) {
-    self.occlusion = None;
-    self.light = None;
-  }
-
   /// A motion restart starts the accumulations over as if just made, noise included; a cut only drops their history,
   /// which no longer matches the place, the noise turning on.
   fn restart(&mut self, restart: ViewRestart) {

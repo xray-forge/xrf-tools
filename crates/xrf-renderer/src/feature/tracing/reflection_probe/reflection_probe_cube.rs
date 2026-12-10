@@ -201,8 +201,4 @@ impl ReflectionProbeCube {
   }
 }
 
-impl ViewFeature for ReflectionProbeCube {
-  fn release(&mut self) {
-    self.rest();
-  }
-}
+impl ViewFeature for ReflectionProbeCube {}

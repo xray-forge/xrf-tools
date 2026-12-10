@@ -241,9 +241,4 @@ impl ParticlesView {
   }
 }
 
-impl ViewFeature for ParticlesView {
-  fn release(&mut self) {
-    self.clear();
-    self.vertex_buffer = None;
-  }
-}
+impl ViewFeature for ParticlesView {}

@@ -300,12 +300,6 @@ impl ResolveFeature {
 }
 
 impl ViewFeature for ResolveFeature {
-  fn release(&mut self) {
-    self.resolve = None;
-    self.shown_size = None;
-    self.is_upscaled = false;
-  }
-
   /// The resolve's history this frame wrote becomes the one the next reads.
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     if let Some(resolve) = &mut self.resolve {

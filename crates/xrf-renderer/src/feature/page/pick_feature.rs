@@ -236,10 +236,4 @@ struct HelperPick<'a> {
   per_instance: u32,
 }
 
-impl ViewFeature for PickFeature {
-  fn release(&mut self) {
-    self.target = None;
-    self.view = None;
-    self.view_layout = None;
-  }
-}
+impl ViewFeature for PickFeature {}

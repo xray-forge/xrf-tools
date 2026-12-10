@@ -303,8 +303,4 @@ impl BloomFeature {
   }
 }
 
-impl ViewFeature for BloomFeature {
-  fn release(&mut self) {
-    *self = Self::default();
-  }
-}
+impl ViewFeature for BloomFeature {}

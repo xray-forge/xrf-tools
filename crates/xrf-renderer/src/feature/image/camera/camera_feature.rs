@@ -184,8 +184,4 @@ impl CameraFeature {
   }
 }
 
-impl ViewFeature for CameraFeature {
-  fn release(&mut self) {
-    *self = Self::default();
-  }
-}
+impl ViewFeature for CameraFeature {}

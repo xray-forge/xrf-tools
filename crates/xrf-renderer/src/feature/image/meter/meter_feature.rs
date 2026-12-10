@@ -112,11 +112,12 @@ impl MeterFeature {
 
     self.reading
   }
-}
 
-impl ViewFeature for MeterFeature {
+  /// Lets go of everything it holds, made again once it is asked for.
   fn release(&mut self) {
     self.sample = None;
     self.reading = None;
   }
 }
+
+impl ViewFeature for MeterFeature {}

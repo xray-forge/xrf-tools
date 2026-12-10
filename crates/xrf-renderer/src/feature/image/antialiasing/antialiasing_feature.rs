@@ -124,8 +124,4 @@ impl AntialiasingFeature {
   }
 }
 
-impl ViewFeature for AntialiasingFeature {
-  fn release(&mut self) {
-    *self = Self::default();
-  }
-}
+impl ViewFeature for AntialiasingFeature {}

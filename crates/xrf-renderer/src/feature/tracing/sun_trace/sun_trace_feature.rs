@@ -77,6 +77,4 @@ impl SunTraceFeature {
   }
 }
 
-impl ViewFeature for SunTraceFeature {
-  fn release(&mut self) {}
-}
+impl ViewFeature for SunTraceFeature {}

@@ -24,7 +24,7 @@ impl ViewStages {
     }
   }
 
-  /// Every stage's units, to let go of or change alike.
+  /// Every stage's units, to end a frame of or start over alike.
   pub(crate) fn list_mut(&mut self) -> impl Iterator<Item = &mut dyn ViewFeature> {
     let Self {
       scene,

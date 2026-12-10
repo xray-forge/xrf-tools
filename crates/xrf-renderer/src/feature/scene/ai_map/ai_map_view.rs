@@ -73,8 +73,4 @@ impl AiMapView {
   }
 }
 
-impl ViewFeature for AiMapView {
-  fn release(&mut self) {
-    self.field = None;
-  }
-}
+impl ViewFeature for AiMapView {}

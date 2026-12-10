@@ -94,6 +94,4 @@ impl AmbientOcclusionFeature {
   }
 }
 
-impl ViewFeature for AmbientOcclusionFeature {
-  fn release(&mut self) {}
-}
+impl ViewFeature for AmbientOcclusionFeature {}

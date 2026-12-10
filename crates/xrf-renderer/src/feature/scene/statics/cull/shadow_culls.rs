@@ -262,10 +262,4 @@ impl ShadowCulls {
   }
 }
 
-impl ViewFeature for ShadowCulls {
-  fn release(&mut self) {
-    for group in &mut self.groups {
-      group.release();
-    }
-  }
-}
+impl ViewFeature for ShadowCulls {}

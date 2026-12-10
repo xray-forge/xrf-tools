@@ -94,6 +94,4 @@ impl SunFeature {
   }
 }
 
-impl ViewFeature for SunFeature {
-  fn release(&mut self) {}
-}
+impl ViewFeature for SunFeature {}
