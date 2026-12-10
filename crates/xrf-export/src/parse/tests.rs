@@ -383,30 +383,41 @@ fn resolves_local_function_references() {
   assert_eq!(callback.returns, "boolean");
 }
 
+/// What a test declares is never published, in whatever case its file name was recorded.
 #[test]
 fn excludes_test_sources() {
-  assert!(!ExternManifestParser::is_source_path(Path::new(
-    "declarations/example.test.ts"
-  )));
-  assert!(!ExternManifestParser::is_source_path(Path::new(
-    "declarations/example.spec.ts"
-  )));
-  assert!(!ExternManifestParser::is_source_path(Path::new(
-    "declarations/__test__/example.ts"
-  )));
-  assert!(ExternManifestParser::is_source_path(Path::new(
-    "declarations/example.ts"
-  )));
+  let root: PathBuf = create_test_root("test-sources");
+
+  for (name, key) in [
+    ("example.test.ts", "by_suffix.test"),
+    ("example.spec.ts", "by_suffix.spec"),
+    ("Recorded.TEST.ts", "by_suffix.upper"),
+    ("__test__/example.ts", "by_directory.nested"),
+    ("example.ts", "published.lower"),
+    ("other/Example.TS", "published.upper"),
+    ("other/myts", "by_extension.none"),
+  ] {
+    write_source(&root, name, &format!("extern(\"{key}\", (): void => {{}});"));
+  }
+
+  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+
+  assert_eq!(
+    parsed.manifest.exports.keys().collect::<Vec<&String>>(),
+    ["published.lower", "published.upper"]
+  );
 }
 
+/// A root chosen inside the tests publishes nothing: what they declare is theirs.
 #[test]
-fn reads_the_extension_whatever_case_the_host_recorded_it_in() {
-  // A declaration a Windows tool wrote back as `Example.TS` still contributes.
-  assert!(ExternManifestParser::is_source_path(Path::new(
-    "declarations/Example.TS"
-  )));
-  // Still not every name ending in the letters: the splitter takes the token after the final dot.
-  assert!(!ExternManifestParser::is_source_path(Path::new("declarations/myts")));
+fn publishes_nothing_from_a_root_in_a_test_directory() {
+  let root: PathBuf = create_test_root("root-in-tests").join("__test__/declarations");
+
+  write_source(&root, "example.ts", "extern(\"callbacks.run\", (): void => {});");
+
+  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+
+  assert!(parsed.manifest.exports.is_empty());
 }
 
 #[test]
