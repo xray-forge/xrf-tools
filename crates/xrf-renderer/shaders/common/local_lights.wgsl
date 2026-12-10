@@ -203,8 +203,28 @@ fn face_rect(record: LightRecord, face: u32) -> vec4<f32> {
   return rect;
 }
 
-// A point's place in a shadowed light's map: the face it stands in, a point light's its direction's longest axis, its
-// faces standing in the world, a spot's its one, in view space; moved along its normal by a texel of the face.
+// The face of a point light's map a point `world` of the light, along the world's axes, stands in: its direction's
+// longest axis.
+fn shadow_face(world: vec3<f32>) -> u32 {
+  let size: vec3<f32> = abs(world);
+
+  if (size.x >= size.y && size.x >= size.z) {
+    return select(1u, 0u, world.x > 0.0);
+  } else if (size.y >= size.z) {
+    return select(3u, 2u, world.y > 0.0);
+  }
+
+  return select(5u, 4u, world.z > 0.0);
+}
+
+// How much of a shadowed light its map lets through where nothing shadows it, at a point `world` of the light along the
+// world's axes: its face's fade, a point light's faces fading each on its own, as the engine's omni parts do.
+fn shadow_fade(record: LightRecord, world: vec3<f32>) -> f32 {
+  return face_rect(record, select(shadow_face(world), 0u, record.axis.w > -1.0)).w;
+}
+
+// A point's place in a shadowed light's map: the face it stands in, a point light's standing in the world
+// (`shadow_face`), a spot's its one, in view space; moved along its normal by a texel of the face.
 fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, is_spot: bool, is_soft: bool) -> ShadowPlace {
   var face: u32 = 0u;
   var right: vec3<f32> = record.right.xyz;
@@ -217,16 +237,8 @@ fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, is_
   if (!is_spot) {
     let to_world: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
     let world: vec3<f32> = to_world * to_point;
-    let size: vec3<f32> = abs(world);
 
-    if (size.x >= size.y && size.x >= size.z) {
-      face = select(1u, 0u, world.x > 0.0);
-    } else if (size.y >= size.z) {
-      face = select(3u, 2u, world.y > 0.0);
-    } else {
-      face = select(5u, 4u, world.z > 0.0);
-    }
-
+    face = shadow_face(world);
     right = POINT_RIGHTS[face];
     up = POINT_UPS[face];
     axis = POINT_DIRECTIONS[face];
@@ -252,7 +264,6 @@ fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, is_
   // In texels of the atlas: the face maps into its square a texel in; each tap is kept inside the square.
   let corner: vec2<f32> = rect.xy / ATLAS_TEXEL;
 
-  // A point's faces fade each on its own, as the engine's omni parts do.
   return ShadowPlace(corner + 1.0 + uv * (side - 2.0), corner + 0.5, corner + side - 0.5, moved, rect.w);
 }
 

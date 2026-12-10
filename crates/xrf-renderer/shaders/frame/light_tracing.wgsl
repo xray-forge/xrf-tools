@@ -19,8 +19,8 @@ const LIFT_PER_METRE: f32 = 0.002;
 // Metres a plant's ray starts towards its light past it, clear of its own leaf's card and its neighbours'.
 const PLANT_LIFT: f32 = 0.3;
 
-// Whether a ray from a pixel reaches a point of its light's bulb, `drawn` placing the point: none where something
-// solid stands between them.
+// How much of a shadowed light a pixel sees, as far as the light's map has faded (`shadow_fade`): all of it where a ray
+// reaches a point of the light's bulb, `drawn` placing the point, and none where something solid stands between them.
 fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2<f32>) -> f32 {
   let to_world: mat4x4<f32> = transpose(camera.view);
   let distance: f32 = -pixel.position.z;
@@ -46,13 +46,15 @@ fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2
   // Its light's near plane short of it, as the atlas's faces leave out what stands nearer the light.
   let reach: f32 = length_to - max(record.shadow.x, 0.0);
 
+  let fade: f32 = shadow_fade(record, point - light);
+
   if (reach <= 0.0) {
-    return 1.0;
+    return fade;
   }
 
   let cone: SceneCone = SceneCone(camera_pixel_footprint(distance), bulb / max(length_to, 1e-3));
 
-  return select(1.0, 0.0, trace_scene_blocked(origin, toward / length_to, reach, cone, SCENE_NO_INSTANCE));
+  return select(fade, 0.0, trace_scene_blocked(origin, toward / length_to, reach, cone, SCENE_NO_INSTANCE));
 }
 
 @compute @workgroup_size(8, 8)
