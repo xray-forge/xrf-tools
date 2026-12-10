@@ -232,8 +232,10 @@ impl EquipmentSpritePacker {
         }
       }
       Some(custom_path) => {
-        // Handle custom gamedata source.
-        if let Some(gamedata) = &options.gamedata {
+        // Handle custom gamedata source; an extension is found beside the config either way.
+        if let Some(gamedata) = &options.gamedata
+          && !custom_path.starts_with(LTX_PATH_EXTENSION_MARKER)
+        {
           if custom_path.starts_with(LTX_PATH_GAMEDATA_MARKER) {
             Self::resolve_logical_path(
               gamedata,
