@@ -510,14 +510,12 @@ fn bounds_a_waiting_cascade_s_turn_by_its_stagger() {
 
         scheduler.begin(0.0, &[], &[]);
 
-        let ticket: TimeSliceTicket = scheduler.offer(LevelShadows::get_cascade_job(
-          index,
-          CascadeDraw::Swaying,
-          false,
+        let ticket: TimeSliceTicket = scheduler.offer_waited(
+          LevelShadows::get_cascade_job(index, CascadeDraw::Swaying, false),
           waited,
-        ));
+        );
         let cached: Option<TimeSliceTicket> =
-          is_cached.then(|| scheduler.offer(LevelShadows::get_cascade_job(index, CascadeDraw::Cached, true, 0)));
+          is_cached.then(|| scheduler.offer(LevelShadows::get_cascade_job(index, CascadeDraw::Cached, true)));
 
         scheduler.grant();
 
@@ -677,7 +675,7 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
     let chosen: Option<(CascadeDraw, bool)> = state.choose();
 
     if chosen.is_none() {
-      cascade.waited = 0;
+      cascade.turn.rest();
     }
 
     // As the offer and the commit take it: its own draw, else its kept layer's copy where offered beside it.
@@ -687,20 +685,20 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
 
       scheduler.begin(0.0, &[], &[]);
 
-      let ticket: TimeSliceTicket = scheduler.offer(LevelShadows::get_cascade_job(index, draw, is_now, cascade.waited));
+      cascade
+        .turn
+        .offer(&mut scheduler, LevelShadows::get_cascade_job(index, draw, is_now));
+
       let cached: Option<TimeSliceTicket> = (!is_now && state.is_cached_while_waiting())
-        .then(|| scheduler.offer(LevelShadows::get_cascade_job(index, CascadeDraw::Cached, true, 0)));
+        .then(|| scheduler.offer(LevelShadows::get_cascade_job(index, CascadeDraw::Cached, true)));
 
       scheduler.grant();
 
-      if scheduler.is_granted(ticket) {
-        cascade.waited = 0;
-
+      if cascade.turn.take(&scheduler) > 0 {
         return Some(draw);
       }
 
-      cascade.waited += 1;
-      waited_most = waited_most.max(cascade.waited);
+      waited_most = waited_most.max(cascade.turn.get_waited());
 
       let drawn: Option<CascadeDraw> = cached
         .filter(|cached| scheduler.is_granted(*cached))
@@ -805,7 +803,10 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
       assert_eq!(overlay, None, "frame {frame}: none left behind");
     }
 
-    assert!(cascade.waited <= (1 << index) + 1, "frame {frame}: within its stagger");
+    assert!(
+      cascade.turn.get_waited() <= (1 << index) + 1,
+      "frame {frame}: within its stagger"
+    );
   }
 
   assert!(slices_kept > 0, "the sway swept into the kept layer");

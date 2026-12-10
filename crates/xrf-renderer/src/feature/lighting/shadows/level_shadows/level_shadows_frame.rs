@@ -7,7 +7,7 @@ use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{
-  BANDS, BandDue, BandOffer, CascadeDue, CascadeOffer, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
+  BANDS, BandDue, CascadeDue, CascadeOffer, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
 };
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
@@ -125,8 +125,8 @@ impl LevelShadows {
       self.commit_cascade(encoder, frame, (scheduler, &mut *culls), &offer);
     }
 
-    for offer in std::mem::take(&mut self.band_offers) {
-      self.commit_band(encoder, frame, (scheduler, &mut *culls), &offer);
+    for index in std::mem::take(&mut self.band_offers) {
+      self.commit_band(encoder, frame, (scheduler, &mut *culls), index);
     }
   }
 
@@ -146,13 +146,9 @@ impl LevelShadows {
     let landed: Vec<DrawableKind> = self.list_landed(offer.index).map(|casters| casters.kind).collect();
     let cascade: &mut ShadowCascadeView = &mut self.cascades[offer.index];
 
-    let (draw, fit): (CascadeDraw, SunCascade) = if scheduler.is_granted(offer.ticket) {
-      cascade.waited = 0;
-
+    let (draw, fit): (CascadeDraw, SunCascade) = if cascade.turn.take(scheduler) > 0 {
       (offer.draw, offer.fit)
     } else {
-      cascade.waited += 1;
-
       match offer.cached.filter(|ticket| scheduler.is_granted(*ticket)) {
         Some(_) => (CascadeDraw::Cached, cascade.drawn_fit),
         None => return,
@@ -220,7 +216,7 @@ impl LevelShadows {
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
     (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
-    &BandOffer { index, ticket }: &BandOffer,
+    index: usize,
   ) {
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
     let cascade: &mut ShadowCascadeView = &mut self.cascades[index];
@@ -228,9 +224,7 @@ impl LevelShadows {
       return;
     };
 
-    if !scheduler.is_granted(ticket) {
-      prefetch.waited += 1;
-
+    if prefetch.turn.take(scheduler) == 0 {
       return;
     }
 
@@ -244,7 +238,6 @@ impl LevelShadows {
       slot: Self::ready_rows(encoder, frame, culls, view, &prefetch.fit, rows, resolution),
     });
     prefetch.bands += 1;
-    prefetch.waited = 0;
   }
 
   /// Readies the cut of `rows` of a map `resolution` texels across drawn at `fit` (`ready`).

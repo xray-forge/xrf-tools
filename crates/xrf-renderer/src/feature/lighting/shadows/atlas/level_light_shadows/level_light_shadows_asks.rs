@@ -16,6 +16,7 @@ use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileAllocator;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::lighting::lamp::light_shadow_size::{
   LIGHT_SHADOW_MIN_SIZE, LIGHT_SHADOW_POINT_CONE, LIGHT_SHADOW_POINT_FACES, LIGHT_SHADOW_WIDENING,
@@ -285,7 +286,7 @@ impl LevelLightShadows {
             drawn: None,
             drawn_static: None,
             drawn_at: LevelTime::default(),
-            waited: 0,
+            turn: TimeSliceTurn::default(),
             casting: DrawableKinds::default(),
           })
           .collect();

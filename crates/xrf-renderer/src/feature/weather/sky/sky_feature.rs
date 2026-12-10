@@ -28,7 +28,7 @@ use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_units::LightUnits;
 use crate::lighting::weather::render_sky::RenderSky;
@@ -64,14 +64,13 @@ pub(crate) struct SkyFeature {
   harmonics: SkyHarmonics,
   /// Whether the prefiltered cube was filled since it was made.
   is_filled: bool,
-  /// The refill offered this frame and its parts offered; the parts this frame fills, its first and how many; the
-  /// refill under way, whether cut in parts (the probe filling the first mip) and its parts filled; frames since a
-  /// grant of all the parts offered; and frames since the last refill ended before the next is offered.
-  refill: Option<(TimeSliceTicket, u32)>,
+  /// The refills' turn; the parts this frame fills, its first and how many; the refill under way, whether cut in parts
+  /// (the probe filling the first mip) and its parts filled; and frames since the last refill ended before the next is
+  /// offered.
+  refill: TimeSliceTurn,
   refilled: Option<(u32, u32)>,
   is_parted: bool,
   parts_filled: u32,
-  waited: u32,
   rested: u32,
 }
 
@@ -151,7 +150,6 @@ impl SkyFeature {
     }
 
     // The prefiltered cube is the screen-space reflections' and specular's alone.
-    self.refill = None;
     self.refilled = None;
 
     if !options.features.reflections.is_drawn() {
@@ -210,7 +208,6 @@ impl SkyFeature {
         &SkyPrefilterPass::PASSES,
         Self::REFILL_SEED,
         1.0,
-        self.waited,
         Self::REFILL_WAIT_MOST,
       );
 
@@ -223,18 +220,13 @@ impl SkyFeature {
     };
 
     // The parts offered past their wait draw at once, as a refill whole did.
-    self.refill = Some((scheduler.offer(job.in_parts(offered, offered)), offered));
+    self.refill.offer(scheduler, job.in_parts(offered, offered));
   }
 
   /// Takes the parts of the refill `scheduler` granted: a refill granted fewer parts than it offered waits a frame more,
   /// and one granted its last part rests.
   pub(crate) fn commit_refill(&mut self, scheduler: &TimeSliceScheduler) {
-    let Some((ticket, offered)) = self.refill.take() else {
-      return;
-    };
-    let granted: u32 = scheduler.get_granted_parts(ticket);
-
-    self.waited = if granted >= offered { 0 } else { self.waited + 1 };
+    let granted: u32 = self.refill.take(scheduler);
 
     if granted == 0 {
       return;

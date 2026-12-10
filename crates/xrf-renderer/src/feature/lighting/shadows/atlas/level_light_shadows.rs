@@ -12,7 +12,6 @@ use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileA
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
-use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_MIN_SIZE;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
@@ -59,13 +58,6 @@ struct FaceCandidate {
   order: FaceOrder,
   key: FaceKey,
   wait_most: u32,
-}
-
-/// A face offered to this frame's scheduler, by its ticket.
-#[derive(Clone, Copy, Debug)]
-struct FaceOffer {
-  key: FaceKey,
-  ticket: TimeSliceTicket,
 }
 
 /// A face this frame draws: its camera of `views`, its slot of the view's shadow culls, its square, how it is drawn and
@@ -144,7 +136,7 @@ pub(crate) struct LevelLightShadows {
   /// longest ago first.
   candidates: Vec<FaceCandidate>,
   /// The faces offered this frame.
-  queue: Vec<FaceOffer>,
+  queue: Vec<FaceKey>,
   /// The faces this frame draws, as `prepare` readied them.
   due: Vec<FaceDue>,
   /// The lights whose faces this frame draws, by their light and square.

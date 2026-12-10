@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -18,6 +18,7 @@ use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
+use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::host::level::render_level_source::RenderLevelSource;
 use crate::host::render_asset_source::RenderAssetSource;
@@ -100,9 +101,8 @@ pub(crate) struct LevelScene {
   /// The sectors and the spawned models it could not take in since the world was last told.
   sector_failures: Vec<RenderSectorFailure>,
   model_failures: Vec<RenderModelFailure>,
-  /// The sectors the world posted that wait to be taken in, in the order posted, and the frames the first has waited.
-  pending: VecDeque<(ProxyHandle<StaticSectorProxy>, SectorPackage)>,
-  waited: u32,
+  /// The sectors the world posted that wait to be taken in, in the order posted.
+  pending: TimeSliceQueue<(ProxyHandle<StaticSectorProxy>, SectorPackage)>,
 }
 
 impl LevelScene {
@@ -145,8 +145,7 @@ impl LevelScene {
       engine_time: Duration::ZERO,
       sector_failures: Vec::new(),
       model_failures: Vec::new(),
-      pending: VecDeque::new(),
-      waited: 0,
+      pending: TimeSliceQueue::new(),
       source,
     }
   }

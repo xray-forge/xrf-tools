@@ -3,8 +3,7 @@ use xrf_math::glam::Vec4;
 
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::{
-  FACE_BUDGET, FACE_PASSES, FACE_SEED, FaceCandidate, FaceDraw, FaceDrawn, FaceDue, FaceKey, FaceOffer, FaceSet,
-  LevelLightShadows,
+  FACE_BUDGET, FACE_PASSES, FACE_SEED, FaceCandidate, FaceDraw, FaceDrawn, FaceDue, FaceKey, FaceSet, LevelLightShadows,
 };
 use crate::feature::lighting::shadows::atlas::light_shadow_entry::LightShadowEntry;
 use crate::feature::lighting::shadows::atlas::light_shadow_face::LightShadowFace;
@@ -40,20 +39,18 @@ impl LevelLightShadows {
     self.queue.clear();
 
     for FaceCandidate { key, wait_most, .. } in faces {
-      let Some(state) = self.get_face(key) else {
+      let Some(state) = self.get_face_mut(key) else {
         continue;
       };
       let texels: f32 = (state.tile.size as f32).powi(2);
       let job: TimeSliceJob = if wait_most == 0 {
         TimeSliceJob::new_now(&FACE_PASSES, FACE_SEED, texels)
       } else {
-        TimeSliceJob::new_waiting(&FACE_PASSES, FACE_SEED, texels, state.waited, wait_most)
+        TimeSliceJob::new_waiting(&FACE_PASSES, FACE_SEED, texels, wait_most)
       };
 
-      self.queue.push(FaceOffer {
-        key,
-        ticket: scheduler.offer(job),
-      });
+      state.turn.offer(scheduler, job);
+      self.queue.push(key);
     }
   }
 
@@ -92,8 +89,7 @@ impl LevelLightShadows {
       return;
     }
 
-    for FaceOffer { key, ticket } in std::mem::take(&mut self.queue) {
-      let is_granted: bool = scheduler.is_granted(ticket);
+    for key in std::mem::take(&mut self.queue) {
       let Some(entry) = self.entries.get_mut(&key.handle) else {
         continue;
       };
@@ -109,13 +105,9 @@ impl LevelLightShadows {
         continue;
       };
 
-      if !is_granted {
-        state.waited += 1;
-
+      if state.turn.take(scheduler) == 0 {
         continue;
       }
-
-      state.waited = 0;
 
       let camera: CameraUniform = CameraUniform::new(
         &state.view,
@@ -171,13 +163,13 @@ impl LevelLightShadows {
   }
 
   /// A face of a light's shown set or its next.
-  fn get_face(&self, FaceKey { handle, set, face }: FaceKey) -> Option<&LightShadowFace> {
-    let entry: &LightShadowEntry = self.entries.get(&handle)?;
-    let set: &LightShadowSet = match set {
-      FaceSet::Shown => entry.shown.as_ref(),
-      FaceSet::Next => entry.next.as_ref(),
+  fn get_face_mut(&mut self, FaceKey { handle, set, face }: FaceKey) -> Option<&mut LightShadowFace> {
+    let entry: &mut LightShadowEntry = self.entries.get_mut(&handle)?;
+    let set: &mut LightShadowSet = match set {
+      FaceSet::Shown => entry.shown.as_mut(),
+      FaceSet::Next => entry.next.as_mut(),
     }?;
 
-    set.faces.get(face)
+    set.faces.get_mut(face)
   }
 }

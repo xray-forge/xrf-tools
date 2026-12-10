@@ -12,7 +12,7 @@ impl LevelScene {
   pub(super) fn apply(&mut self, context: &mut StaticItemContext<'_>, updates: Vec<RenderSceneUpdate>) {
     for update in updates {
       match update {
-        RenderSceneUpdate::AddSector { handle, package } => self.pending.push_back((handle, package)),
+        RenderSceneUpdate::AddSector { handle, package } => self.pending.push((handle, package)),
         RenderSceneUpdate::AddModel { handle, model } => {
           if let Err(error) = self.statics.add_model(context, handle, &model) {
             log::warn!("Native viewport could not add a spawned model: {error}");

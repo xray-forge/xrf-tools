@@ -1,0 +1,57 @@
+use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+
+/// One owner's turn at work drawn once in so many frames: its offer this frame and the frames it has waited. Owned
+/// beside what it draws, so a wait ends with it. A frame it offers it either `take`s what was granted, or draws none;
+/// a frame it wants nothing it `rest`s.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct TimeSliceTurn {
+  /// This frame's offer, until what it was granted is taken.
+  ticket: Option<TimeSliceTicket>,
+  /// The parts of it that end the wait.
+  parts_least: u32,
+  /// Frames it has waited for them.
+  waited: u32,
+}
+
+impl TimeSliceTurn {
+  /// Offers `scheduler` the job wanted this frame, as long waited for as the turn has.
+  pub(crate) fn offer(&mut self, scheduler: &mut TimeSliceScheduler, job: TimeSliceJob) {
+    self.ticket = Some(scheduler.offer_waited(job, self.waited));
+    self.parts_least = job.parts_least;
+  }
+
+  /// Wants nothing this frame: what it wants next starts its wait afresh.
+  pub(crate) fn rest(&mut self) {
+    *self = Self::default();
+  }
+
+  /// Takes the parts `scheduler` granted of this frame's offer, none where it offered none. Fewer than the job's least
+  /// leave it waiting a frame more, so work granted a part at a time keeps the pace its least gives it.
+  pub(crate) fn take(&mut self, scheduler: &TimeSliceScheduler) -> u32 {
+    // One left from an earlier frame, whose view drew nothing after it offered, is no offer of this one.
+    let Some(ticket) = self
+      .ticket
+      .take()
+      .filter(|ticket| ticket.frame == scheduler.get_frame())
+    else {
+      return 0;
+    };
+    let granted: u32 = scheduler.get_granted_parts(ticket);
+
+    self.waited = if granted >= self.parts_least {
+      0
+    } else {
+      self.waited + 1
+    };
+
+    granted
+  }
+
+  /// Frames it has waited.
+  #[cfg(test)]
+  pub(crate) fn get_waited(&self) -> u32 {
+    self.waited
+  }
+}

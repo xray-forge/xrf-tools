@@ -1,4 +1,3 @@
-use std::collections::VecDeque;
 use std::time::Instant;
 
 use xrf_error::XrfResult;
@@ -7,7 +6,6 @@ use xrf_visual::SectorPackage;
 
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::host::world::feedback::render_sector_failure::RenderSectorFailure;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
@@ -27,49 +25,24 @@ impl LevelScene {
   /// so it opens as fast as it streams; once it stands, the first `SECTORS_OFFERED` by their bytes, each waiting at
   /// most `SECTOR_WAIT_MOST` frames. Those it could not take in are kept for the world to be told of.
   pub(super) fn add_sectors(&mut self, context: &mut StaticItemContext<'_>, scheduler: &mut TimeSliceScheduler) {
-    if self.pending.is_empty() {
-      return;
-    }
-
     let is_opening: bool = self.is_opening();
-    let count: usize = if is_opening {
+    let most: usize = if is_opening {
       self.pending.len()
     } else {
-      self.pending.len().min(Self::SECTORS_OFFERED)
+      Self::SECTORS_OFFERED
     };
-    let tickets: Vec<TimeSliceTicket> = self
-      .pending
-      .iter()
-      .take(count)
-      .map(|(_, package)| {
+    let granted: Vec<(ProxyHandle<StaticSectorProxy>, SectorPackage)> =
+      self.pending.take_granted(scheduler, most, |(_, package)| {
         let bytes: f32 = package.buffer.len() as f32;
 
-        scheduler.offer(if is_opening {
+        if is_opening {
           TimeSliceJob::new_now(&SECTOR_PASSES, Self::SECTOR_SEED, bytes)
         } else {
-          TimeSliceJob::new_waiting(
-            &SECTOR_PASSES,
-            Self::SECTOR_SEED,
-            bytes,
-            self.waited,
-            Self::SECTOR_WAIT_MOST,
-          )
-        })
-      })
-      .collect();
+          TimeSliceJob::new_waiting(&SECTOR_PASSES, Self::SECTOR_SEED, bytes, Self::SECTOR_WAIT_MOST)
+        }
+      });
 
-    scheduler.grant();
-
-    let later: VecDeque<(ProxyHandle<StaticSectorProxy>, SectorPackage)> = self.pending.split_off(count);
-    let offered: VecDeque<(ProxyHandle<StaticSectorProxy>, SectorPackage)> = std::mem::take(&mut self.pending);
-
-    for ((handle, package), ticket) in offered.into_iter().zip(tickets) {
-      if !scheduler.is_granted(ticket) {
-        self.pending.push_back((handle, package));
-
-        continue;
-      }
-
+    for (handle, package) in granted {
       let started: Instant = Instant::now();
       let added: XrfResult = self
         .statics
@@ -84,8 +57,5 @@ impl LevelScene {
         });
       }
     }
-
-    self.waited = if self.pending.is_empty() { 0 } else { self.waited + 1 };
-    self.pending.extend(later);
   }
 }

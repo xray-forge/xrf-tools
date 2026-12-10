@@ -8,16 +8,16 @@ use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSpl
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::{
-  BAND_PASSES, BAND_WAIT_MOST, BANDED_FROM, BANDS, BandOffer, CascadeOffer, CascadeRequest, CascadeSplit, KEPT_PASSES,
-  KEPT_SEED, LandedCasters, LevelShadows, NEAR_BLEND, NEAR_BLENDED, PREFETCH_HOLD, RECEIVED_MOVE_MOST,
-  RECEIVED_TURN_MOST, SEEN_GRID, SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SWEEP_MOST,
-  SWEEP_SLICES, SWEEP_TURNS, SeenPoint, WHOLE_PASSES, WHOLE_SEEDS,
+  BAND_PASSES, BAND_WAIT_MOST, BANDED_FROM, BANDS, CascadeOffer, CascadeRequest, CascadeSplit, KEPT_PASSES, KEPT_SEED,
+  LandedCasters, LevelShadows, NEAR_BLEND, NEAR_BLENDED, PREFETCH_HOLD, RECEIVED_MOVE_MOST, RECEIVED_TURN_MOST,
+  SEEN_GRID, SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SWEEP_MOST, SWEEP_SLICES,
+  SWEEP_TURNS, SeenPoint, WHOLE_PASSES, WHOLE_SEEDS,
 };
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::pass::view::view_binding::ViewBinding;
@@ -116,11 +116,9 @@ impl LevelShadows {
           .band
           .get_or_insert_with(|| ViewBinding::new(device, view_layout));
 
-        let ticket: Option<TimeSliceTicket> = Self::offer_band(index, cascade, frame, scheduler);
-
-        self
-          .band_offers
-          .extend(ticket.map(|ticket| BandOffer { index, ticket }));
+        if Self::offer_band(index, cascade, frame, scheduler) {
+          self.band_offers.push(index);
+        }
       }
     }
   }
@@ -220,7 +218,7 @@ impl LevelShadows {
           .sway
           .is_redrawn_every(frame.sway.reach, fit.texel, cascade.drawn_at, interval))
     {
-      cascade.waited = 0;
+      cascade.turn.rest();
 
       return None;
     }
@@ -303,7 +301,7 @@ impl LevelShadows {
       due,
     };
     let Some((draw, is_urgent)) = state.choose() else {
-      cascade.waited = 0;
+      cascade.turn.rest();
 
       return None;
     };
@@ -332,7 +330,7 @@ impl LevelShadows {
   /// it where that is drawn in its place while it waits.
   fn offer(
     index: usize,
-    cascade: &ShadowCascadeView,
+    cascade: &mut ShadowCascadeView,
     frame: &ShadowFrame<'_>,
     scheduler: &mut TimeSliceScheduler,
     CascadeRequest {
@@ -349,20 +347,23 @@ impl LevelShadows {
       || !frame.settings.is_staggered
       || !cascade.cascade.is_held_by(&cascade.drawn_fit);
 
+    cascade
+      .turn
+      .offer(scheduler, Self::get_cascade_job(index, draw, is_now));
+
     CascadeOffer {
       index,
-      ticket: scheduler.offer(Self::get_cascade_job(index, draw, is_now, cascade.waited)),
       draw,
       fit,
       contents: frame.scene.get_contents(),
       cached: (!is_now && is_cached_while_waiting)
-        .then(|| scheduler.offer(Self::get_cascade_job(index, CascadeDraw::Cached, true, 0))),
+        .then(|| scheduler.offer(Self::get_cascade_job(index, CascadeDraw::Cached, true))),
     }
   }
 
-  /// The job a cascade's `draw` is offered as: at once where `is_now`, else within its stagger of `2^index` frames,
-  /// having waited `waited`; a run of a sweep's slices as its share of a whole redraw of the trees.
-  pub(crate) fn get_cascade_job(index: usize, draw: CascadeDraw, is_now: bool, waited: u32) -> TimeSliceJob {
+  /// The job a cascade's `draw` is offered as: at once where `is_now`, else within its stagger of `2^index` frames; a
+  /// run of a sweep's slices as its share of a whole redraw of the trees.
+  pub(crate) fn get_cascade_job(index: usize, draw: CascadeDraw, is_now: bool) -> TimeSliceJob {
     let (passes, seed, units): (&'static [&'static str], f32, f32) = match draw {
       CascadeDraw::Full => (&WHOLE_PASSES[index], WHOLE_SEEDS[index], 1.0),
       CascadeDraw::Static => (&STATIC_PASSES[index], WHOLE_SEEDS[index], 1.0),
@@ -378,7 +379,7 @@ impl LevelShadows {
     if is_now {
       TimeSliceJob::new_now(passes, seed, units)
     } else {
-      TimeSliceJob::new_waiting(passes, seed, units, waited, 1 << index)
+      TimeSliceJob::new_waiting(passes, seed, units, 1 << index)
     }
   }
 
@@ -401,13 +402,14 @@ impl LevelShadows {
 
   /// Offers a band of a far cascade's next static layer, drawn ahead once its fit strayed past `PREFETCH_HOLD` of what
   /// its static layer holds, at the fit it strayed to; started again where the fit strays as far from that or the scene
-  /// changes under it. None while its static layer holds well, or is drawn again whole this frame.
+  /// changes under it. Answers whether it did: not while its static layer holds well, or is drawn
+  /// again whole this frame.
   fn offer_band(
     index: usize,
     cascade: &mut ShadowCascadeView,
     frame: &ShadowFrame<'_>,
     scheduler: &mut TimeSliceScheduler,
-  ) -> Option<TimeSliceTicket> {
+  ) -> bool {
     let scene = frame.scene;
     let current: SunCascade = cascade.cascade;
     let is_static_drawn: bool = cascade.drawn_static.is_some() && current.is_held_by(&cascade.static_fit);
@@ -415,14 +417,14 @@ impl LevelShadows {
     if !is_static_drawn || current.is_held_within(&cascade.static_fit, PREFETCH_HOLD) {
       cascade.prefetch = None;
 
-      return None;
+      return false;
     }
 
     let started: ShadowPrefetch = ShadowPrefetch {
       fit: current,
       contents: scene.get_contents(),
       bands: 0,
-      waited: 0,
+      turn: TimeSliceTurn::default(),
     };
     let prefetch: &mut ShadowPrefetch = cascade.prefetch.get_or_insert(started);
     let frustum: CameraFrustum = prefetch.fit.view.get_frustum();
@@ -431,7 +433,7 @@ impl LevelShadows {
       || scene.is_changed_since(prefetch.contents, |sphere| frustum.reaches(sphere))
     {
       *prefetch = ShadowPrefetch {
-        waited: prefetch.waited,
+        turn: prefetch.turn,
         ..started
       };
     }
@@ -440,11 +442,12 @@ impl LevelShadows {
       &BAND_PASSES[index],
       WHOLE_SEEDS[index] / BANDS as f32,
       1.0,
-      prefetch.waited,
       BAND_WAIT_MOST,
     );
 
-    Some(scheduler.offer(job))
+    prefetch.turn.offer(scheduler, job);
+
+    true
   }
 
   /// How far in from its map's edge a cascade drawn by `projection` holds a point, past the edge the sun's pass keeps

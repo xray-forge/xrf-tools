@@ -26,7 +26,7 @@ use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::toroidal_scroll::toroidal_scroll_parameters::ToroidalScrollParameters;
 use crate::pass::toroidal_scroll::toroidal_scroll_uniform::ToroidalScrollUniform;
@@ -50,12 +50,11 @@ pub(crate) struct TopDownMap {
   /// Whether this frame draws it, as `commit` took it, and how.
   is_due: bool,
   draw: TopDownDraw,
-  /// The draw offered this frame, where it wants one: where it is centred, what the scene holds for it, and how.
-  offer: Option<(TimeSliceTicket, (Vec3, usize), TopDownDraw)>,
+  /// The draw offered this frame, where it wants one, and the turn it is offered on.
+  offer: Option<TopDownOffer>,
+  turn: TimeSliceTurn,
   /// Frames since it was last drawn, which a change of what the scene holds alone waits out.
   since: u32,
-  /// Frames it has waited for a draw it wants.
-  waited: u32,
   shape: TopDownShape,
 }
 
@@ -67,6 +66,14 @@ type TopDownRegion<'a> = (
   u64,
   [StaticDrawParameters; StaticLayout::COUNT],
 );
+
+/// A draw a map offers: where it is centred, what the scene holds for it, and how it is drawn.
+#[derive(Clone, Copy, Debug)]
+struct TopDownOffer {
+  center: Vec3,
+  contents: usize,
+  draw: TopDownDraw,
+}
 
 /// How a map due this frame is drawn.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -126,8 +133,8 @@ impl TopDownMap {
       is_due: false,
       draw: TopDownDraw::Whole,
       offer: None,
+      turn: TimeSliceTurn::default(),
       since: 0,
-      waited: 0,
       shape,
     }
   }
@@ -209,7 +216,6 @@ impl TopDownMap {
       (position.z / step).round() * step,
     );
     let scene = frame.scene;
-    let state: (Vec3, usize) = (center, scene.get_contents());
     let half: f32 = self.shape.width / 2.0;
 
     self.is_due = false;
@@ -225,7 +231,7 @@ impl TopDownMap {
     });
 
     if !is_moved && (!is_changed || self.since < self.shape.content_delay) {
-      self.waited = 0;
+      self.turn.rest();
 
       return;
     }
@@ -255,10 +261,15 @@ impl TopDownMap {
     let job: TimeSliceJob = if self.drawn.is_none() {
       TimeSliceJob::new_now(passes, self.shape.seed, units)
     } else {
-      TimeSliceJob::new_waiting(passes, self.shape.seed, units, self.waited, Self::WAIT_MOST)
+      TimeSliceJob::new_waiting(passes, self.shape.seed, units, Self::WAIT_MOST)
     };
 
-    self.offer = Some((scheduler.offer(job), state, draw));
+    self.turn.offer(scheduler, job);
+    self.offer = Some(TopDownOffer {
+      center,
+      contents: scene.get_contents(),
+      draw,
+    });
   }
 
   /// Readies the draw `offer` offered, where `scheduler` granted it, each region it draws a view of `culls`; one not
@@ -269,13 +280,11 @@ impl TopDownMap {
     frame: &ShadowFrame<'_>,
     (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
-    let Some((ticket, (center, contents), draw)) = self.offer.take() else {
+    let Some(TopDownOffer { center, contents, draw }) = self.offer.take() else {
       return;
     };
 
-    if !scheduler.is_granted(ticket) {
-      self.waited += 1;
-
+    if self.turn.take(scheduler) == 0 {
       return;
     }
 
@@ -311,7 +320,6 @@ impl TopDownMap {
     self.draw = draw;
     self.drawn = Some((center, contents));
     self.since = 0;
-    self.waited = 0;
   }
 
   /// Forgets that this frame drew it, where its frame was not submitted: it draws again.

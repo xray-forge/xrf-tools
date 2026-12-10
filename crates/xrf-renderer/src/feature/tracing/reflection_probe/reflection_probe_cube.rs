@@ -9,6 +9,7 @@ use crate::feature::tracing::reflection_probe::reflection_probe_faces::Reflectio
 use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::pass::view::view_binding::ViewBinding;
 
 mod reflection_probe_cube_frame;
@@ -44,7 +45,7 @@ pub(crate) struct ReflectionProbeCube {
   /// Frames prepared since it was made.
   frame: u32,
   /// What this frame offered.
-  offer: Option<(TimeSliceTicket, CubeOffer)>,
+  offer: Option<CubeOffer>,
 }
 
 /// The passes that draw a face whole, a band of each face, and that light one again, as the timer names them; the view's
@@ -80,20 +81,22 @@ struct FaceDrawn {
 }
 
 /// A face drawn again band by band: which, from where, over what the scene held at its first band, the parts drawn, and
-/// the frames since a band of at least its least parts.
+/// the bands' turn.
 #[derive(Clone, Copy)]
 struct FaceRedraw {
   face: u32,
   position: Vec3,
   contents: usize,
   parts: u32,
-  waited: u32,
+  turn: TimeSliceTurn,
 }
 
-/// What a frame offers: a face drawn whole or lit again, from where; or the next band of the face drawn again.
+/// What a frame offers: a face drawn whole or lit again at once, from where; or the next band of the face drawn again,
+/// on its turn.
 #[derive(Clone, Copy)]
 enum CubeOffer {
   Face {
+    ticket: TimeSliceTicket,
     face: u32,
     is_redrawn: bool,
     position: Vec3,

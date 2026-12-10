@@ -5,6 +5,7 @@ use xrf_renderer_core::GraphTaggedTime;
 
 use crate::contract::settings::render_settings::RENDER_DEFAULT_TIME_SLICE_BUDGET;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
+use crate::frame::time_slicing::time_slice_offer::TimeSliceOffer;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::timing::span::frame_span::FrameSpan;
@@ -49,14 +50,6 @@ pub(crate) struct TimeSliceScheduler {
   /// Milliseconds this frame's grants of what may wait cost, and of what must draw.
   spent: f32,
   now_spent: f32,
-}
-
-struct TimeSliceOffer {
-  owner: TimeSliceOwner,
-  job: TimeSliceJob,
-  is_withdrawn: bool,
-  /// The parts of it granted; none while it is not.
-  granted: u32,
 }
 
 impl TimeSliceScheduler {
@@ -122,9 +115,15 @@ impl TimeSliceScheduler {
 
   /// Offers a job for this frame, granted or not once `grant` decides.
   pub(crate) fn offer(&mut self, job: TimeSliceJob) -> TimeSliceTicket {
+    self.offer_waited(job, 0)
+  }
+
+  /// Offers a job that has `waited` so many frames for its draw, as its turn or its queue counts them.
+  pub(crate) fn offer_waited(&mut self, job: TimeSliceJob, waited: u32) -> TimeSliceTicket {
     self.offers.push(TimeSliceOffer {
       owner: self.owner,
       job,
+      waited,
       is_withdrawn: false,
       granted: 0,
     });
@@ -178,16 +177,12 @@ impl TimeSliceScheduler {
       .iter()
       .copied()
       .filter(|index| {
-        let job: &TimeSliceJob = &self.offers[*index].job;
+        let offer: &TimeSliceOffer = &self.offers[*index];
 
-        !self.is_forced && job.is_overdue() && (!is_heavy || job.is_late())
+        !self.is_forced && offer.is_overdue() && (!is_heavy || offer.is_late())
       })
       .fold(None, |most: Option<usize>, index| {
-        let past = |index: usize| {
-          let job: &TimeSliceJob = &self.offers[index].job;
-
-          job.waited - job.wait_most
-        };
+        let past = |index: usize| self.offers[index].get_overrun();
 
         match most {
           Some(most) if past(most) >= past(index) => Some(most),
@@ -209,12 +204,7 @@ impl TimeSliceScheduler {
       .filter(|index| self.offers[*index].granted == 0)
       .collect();
 
-    waiting.sort_by(|a, b| {
-      self.offers[*b]
-        .job
-        .get_urgency()
-        .total_cmp(&self.offers[*a].job.get_urgency())
-    });
+    waiting.sort_by(|a, b| self.offers[*b].get_urgency().total_cmp(&self.offers[*a].get_urgency()));
 
     for index in waiting {
       let parts: u32 = self.count_fitting(self.offers[index].job.parts, costs[index]);

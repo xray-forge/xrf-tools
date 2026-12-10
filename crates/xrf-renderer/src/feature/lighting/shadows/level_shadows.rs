@@ -98,21 +98,14 @@ const PREFETCH_HOLD: f32 = 0.5;
 /// Static layers kept: one a cascade, and a second for each drawn ahead.
 const STATIC_LAYERS: u32 = (2 * RENDER_MAX_SHADOW_CASCADES - BANDED_FROM) as u32;
 
-/// A cascade's draw offered this frame: which, its ticket, how it would be drawn, the fit it is drawn at, and what the
+/// A cascade's draw offered this frame on its turn: which, how it would be drawn, the fit it is drawn at, and what the
 /// scene holds; and the ticket of its kept layer's copy with its dynamic casters, drawn in its place where it waits.
 struct CascadeOffer {
   index: usize,
-  ticket: TimeSliceTicket,
   draw: CascadeDraw,
   fit: SunCascade,
   contents: usize,
   cached: Option<TimeSliceTicket>,
-}
-
-/// A band of a far cascade's next static layer offered this frame: of which cascade, and its ticket.
-struct BandOffer {
-  index: usize,
-  ticket: TimeSliceTicket,
 }
 
 /// A cascade drawn this frame: which, how, and its cut's slot of the view's shadow culls where it is culled.
@@ -181,7 +174,7 @@ pub(crate) struct LevelShadows {
   cascades: Vec<ShadowCascadeView>,
   /// The cascades' draws offered this frame, and their bands drawn ahead, by cascade.
   offers: Vec<CascadeOffer>,
-  band_offers: Vec<BandOffer>,
+  band_offers: Vec<usize>,
   /// The cascades and the bands this frame draws, as `commit_cascades` took them.
   due: Vec<CascadeDue>,
   bands: Vec<BandDue>,

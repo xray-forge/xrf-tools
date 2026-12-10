@@ -5,13 +5,14 @@ use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::frame::timing::span::frame_span::FrameSpan;
 
 static PASSES: [&str; 2] = ["job cull", "job draw"];
 static OTHER: [&str; 1] = ["other draw"];
 
-fn waiting(cost: f32, waited: u32, wait_most: u32) -> TimeSliceJob {
-  TimeSliceJob::new_waiting(&PASSES, cost, 1.0, waited, wait_most)
+fn waiting(cost: f32, wait_most: u32) -> TimeSliceJob {
+  TimeSliceJob::new_waiting(&PASSES, cost, 1.0, wait_most)
 }
 
 #[test]
@@ -36,9 +37,9 @@ fn grants_the_most_urgent_within_the_budget() {
 
   scheduler.begin(0.5, &[], &[]);
 
-  let relaxed: TimeSliceTicket = scheduler.offer(waiting(0.3, 0, 8));
-  let urgent: TimeSliceTicket = scheduler.offer(waiting(0.3, 2, 4));
-  let small: TimeSliceTicket = scheduler.offer(waiting(0.1, 0, 8));
+  let relaxed: TimeSliceTicket = scheduler.offer_waited(waiting(0.3, 8), 0);
+  let urgent: TimeSliceTicket = scheduler.offer_waited(waiting(0.3, 4), 2);
+  let small: TimeSliceTicket = scheduler.offer_waited(waiting(0.1, 8), 0);
 
   scheduler.grant();
 
@@ -54,9 +55,9 @@ fn grants_as_many_parts_of_a_job_as_fit_what_is_left_of_the_budget() {
   scheduler.begin(0.5, &[], &[]);
 
   // 0.2 of the budget to a whole job, then 0.3 left for parts of 0.1 each.
-  let whole: TimeSliceTicket = scheduler.offer(waiting(0.2, 3, 4));
-  let parted: TimeSliceTicket = scheduler.offer(waiting(1.6, 0, 4).in_parts(16, 4));
-  let after: TimeSliceTicket = scheduler.offer(waiting(0.05, 0, 8));
+  let whole: TimeSliceTicket = scheduler.offer_waited(waiting(0.2, 4), 3);
+  let parted: TimeSliceTicket = scheduler.offer_waited(waiting(1.6, 4).in_parts(16, 4), 0);
+  let after: TimeSliceTicket = scheduler.offer_waited(waiting(0.05, 8), 0);
 
   scheduler.grant();
 
@@ -72,7 +73,7 @@ fn grants_a_job_in_parts_none_where_not_one_part_fits_until_its_deadline() {
 
   scheduler.begin(0.05, &[], &[]);
 
-  let early: TimeSliceTicket = scheduler.offer(waiting(1.6, 1, 2).in_parts(16, 4));
+  let early: TimeSliceTicket = scheduler.offer_waited(waiting(1.6, 2).in_parts(16, 4), 1);
 
   scheduler.grant();
 
@@ -81,7 +82,7 @@ fn grants_a_job_in_parts_none_where_not_one_part_fits_until_its_deadline() {
   // Past its wait it takes its least, the pace whole bands would keep, though none fit.
   scheduler.begin(0.05, &[], &[]);
 
-  let overdue: TimeSliceTicket = scheduler.offer(waiting(1.6, 2, 2).in_parts(16, 4));
+  let overdue: TimeSliceTicket = scheduler.offer_waited(waiting(1.6, 2).in_parts(16, 4), 2);
 
   scheduler.grant();
 
@@ -90,7 +91,7 @@ fn grants_a_job_in_parts_none_where_not_one_part_fits_until_its_deadline() {
   // And more where more fit.
   scheduler.begin(0.75, &[], &[]);
 
-  let roomy: TimeSliceTicket = scheduler.offer(waiting(1.6, 2, 2).in_parts(16, 4));
+  let roomy: TimeSliceTicket = scheduler.offer_waited(waiting(1.6, 2).in_parts(16, 4), 2);
 
   scheduler.grant();
 
@@ -100,7 +101,7 @@ fn grants_a_job_in_parts_none_where_not_one_part_fits_until_its_deadline() {
 #[test]
 fn learns_a_job_in_parts_by_the_units_its_parts_drew() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
-  let job = || TimeSliceJob::new_waiting(&OTHER, 0.01, 16.0, 0, 4).in_parts(16, 4);
+  let job = || TimeSliceJob::new_waiting(&OTHER, 0.01, 16.0, 4).in_parts(16, 4);
 
   scheduler.begin(0.04, &[], &[]);
   scheduler.offer(job());
@@ -125,9 +126,9 @@ fn takes_one_overdue_job_past_the_budget() {
 
   scheduler.begin(0.0, &[], &[]);
 
-  let late: TimeSliceTicket = scheduler.offer(waiting(1.0, 4, 4));
-  let later: TimeSliceTicket = scheduler.offer(waiting(1.0, 9, 4));
-  let waiting_job: TimeSliceTicket = scheduler.offer(waiting(1.0, 1, 4));
+  let late: TimeSliceTicket = scheduler.offer_waited(waiting(1.0, 4), 4);
+  let later: TimeSliceTicket = scheduler.offer_waited(waiting(1.0, 4), 9);
+  let waiting_job: TimeSliceTicket = scheduler.offer_waited(waiting(1.0, 4), 1);
 
   scheduler.grant();
 
@@ -143,7 +144,7 @@ fn defers_a_job_just_at_its_deadline_off_a_frame_what_must_draw_spent() {
   scheduler.begin(0.5, &[], &[]);
   scheduler.offer(TimeSliceJob::new_now(&OTHER, 0.8, 1.0));
 
-  let due: TimeSliceTicket = scheduler.offer(waiting(0.8, 2, 2));
+  let due: TimeSliceTicket = scheduler.offer_waited(waiting(0.8, 2), 2);
 
   scheduler.grant();
 
@@ -157,7 +158,7 @@ fn forces_a_job_a_frame_past_its_deadline_whatever_the_frame_carries() {
   scheduler.begin(0.5, &[], &[]);
   scheduler.offer(TimeSliceJob::new_now(&OTHER, 0.8, 1.0));
 
-  let late: TimeSliceTicket = scheduler.offer(waiting(0.8, 3, 2));
+  let late: TimeSliceTicket = scheduler.offer_waited(waiting(0.8, 2), 3);
 
   scheduler.grant();
 
@@ -167,7 +168,7 @@ fn forces_a_job_a_frame_past_its_deadline_whatever_the_frame_carries() {
 #[test]
 fn steps_a_late_job_off_the_large_draw_it_met() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
-  let mut waited: u32 = 0;
+  let mut turn: TimeSliceTurn = TimeSliceTurn::default();
   let mut drawn: Vec<u32> = Vec::new();
 
   // A must-draw every fourth frame, and an over-budget job that may wait two frames: the second lands when due,
@@ -179,15 +180,11 @@ fn steps_a_late_job_off_the_large_draw_it_met() {
       scheduler.offer(TimeSliceJob::new_now(&OTHER, 0.8, 1.0));
     }
 
-    let ticket: TimeSliceTicket = scheduler.offer(waiting(0.8, waited, 2));
-
+    turn.offer(&mut scheduler, waiting(0.8, 2));
     scheduler.grant();
 
-    if scheduler.is_granted(ticket) {
+    if turn.take(&scheduler) > 0 {
       drawn.push(frame);
-      waited = 0;
-    } else {
-      waited += 1;
     }
   }
 
@@ -279,14 +276,14 @@ fn shares_a_frame_s_budget_and_its_overdue_job_across_rounds() {
 
   scheduler.begin(0.5, &[], &[]);
 
-  let streamed: TimeSliceTicket = scheduler.offer(waiting(0.3, 0, 8));
-  let late: TimeSliceTicket = scheduler.offer(waiting(0.1, 4, 4));
+  let streamed: TimeSliceTicket = scheduler.offer_waited(waiting(0.3, 8), 0);
+  let late: TimeSliceTicket = scheduler.offer_waited(waiting(0.1, 4), 4);
 
   scheduler.grant();
 
-  let drawn: TimeSliceTicket = scheduler.offer(waiting(0.2, 0, 8));
-  let later: TimeSliceTicket = scheduler.offer(waiting(1.0, 9, 4));
-  let small: TimeSliceTicket = scheduler.offer(waiting(0.1, 0, 8));
+  let drawn: TimeSliceTicket = scheduler.offer_waited(waiting(0.2, 8), 0);
+  let later: TimeSliceTicket = scheduler.offer_waited(waiting(1.0, 4), 9);
+  let small: TimeSliceTicket = scheduler.offer_waited(waiting(0.1, 8), 0);
 
   scheduler.grant();
 
@@ -305,8 +302,8 @@ fn spends_the_budget_on_what_must_draw_first() {
   scheduler.begin(0.5, &[], &[]);
   scheduler.offer(TimeSliceJob::new_now(&OTHER, 0.3, 1.0));
 
-  let large: TimeSliceTicket = scheduler.offer(waiting(0.3, 0, 8));
-  let small: TimeSliceTicket = scheduler.offer(waiting(0.1, 0, 8));
+  let large: TimeSliceTicket = scheduler.offer_waited(waiting(0.3, 8), 0);
+  let small: TimeSliceTicket = scheduler.offer_waited(waiting(0.1, 8), 0);
 
   scheduler.grant();
 
@@ -318,7 +315,7 @@ fn spends_the_budget_on_what_must_draw_first() {
 fn fits_a_job_s_cost_to_the_frames_gpu_times() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
   // Seeded at a tenth of a millisecond, it costs half a millisecond over a 5 ms frame, every third frame.
-  let job: TimeSliceJob = waiting(0.1, 0, 2);
+  let job: TimeSliceJob = waiting(0.1, 2);
   let mut spans: Vec<FrameSpan> = Vec::new();
 
   for frame in 0..600 {

@@ -1,9 +1,6 @@
-use std::collections::VecDeque;
-
 use crate::contract::report::texture::render_texture_state::RenderTextureState;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
@@ -69,7 +66,7 @@ impl TextureCache {
       held.stamp = stamp;
 
       match texture {
-        Ok(Some(texture)) => self.uploads.push_back(TextureUpload {
+        Ok(Some(texture)) => self.uploads.push(TextureUpload {
           slot,
           generation,
           texture,
@@ -89,49 +86,28 @@ impl TextureCache {
     let mut spent: u64 = 0;
 
     while spent < UPLOAD_BYTES
-      && let Some(TextureUpload { slot, texture, .. }) = self.uploads.pop_front()
+      && let Some(TextureUpload { slot, texture, .. }) = self.uploads.pop()
     {
       spent += texture.get_size();
       self.upload(device, queue, slot, &texture);
     }
-
-    self.waited = 0;
   }
 
   /// Uploads those of the first `UPLOADS_OFFERED` that `scheduler` grants, in a round of their own; the others keep
   /// their places.
   fn upload_granted(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, scheduler: &mut TimeSliceScheduler) {
-    if self.uploads.is_empty() {
-      return;
+    let granted: Vec<TextureUpload> = self.uploads.take_granted(scheduler, UPLOADS_OFFERED, |upload| {
+      TimeSliceJob::new_waiting(
+        &UPLOAD_PASSES,
+        UPLOAD_SEED,
+        upload.texture.get_size() as f32,
+        UPLOAD_WAIT_MOST,
+      )
+    });
+
+    for upload in granted {
+      self.upload(device, queue, upload.slot, &upload.texture);
     }
-
-    let later: VecDeque<TextureUpload> = self.uploads.split_off(self.uploads.len().min(UPLOADS_OFFERED));
-    let offered: VecDeque<TextureUpload> = std::mem::take(&mut self.uploads);
-    let tickets: Vec<TimeSliceTicket> = offered
-      .iter()
-      .map(|upload| {
-        scheduler.offer(TimeSliceJob::new_waiting(
-          &UPLOAD_PASSES,
-          UPLOAD_SEED,
-          upload.texture.get_size() as f32,
-          self.waited,
-          UPLOAD_WAIT_MOST,
-        ))
-      })
-      .collect();
-
-    scheduler.grant();
-
-    for (upload, ticket) in offered.into_iter().zip(tickets) {
-      if scheduler.is_granted(ticket) {
-        self.upload(device, queue, upload.slot, &upload.texture);
-      } else {
-        self.uploads.push_back(upload);
-      }
-    }
-
-    self.waited = if self.uploads.is_empty() { 0 } else { self.waited + 1 };
-    self.uploads.extend(later);
   }
 
   /// Uploads a loaded texture into its slot: a sequence's frames played into it from then on.

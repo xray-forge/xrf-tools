@@ -4,6 +4,7 @@ use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::SWEEP_SLICES;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
@@ -21,8 +22,8 @@ pub(crate) struct ShadowCascadeView {
   pub drawn_at: LevelTime,
   /// The fit its map was last drawn at, which a fit strayed too far from draws again whatever its stagger.
   pub drawn_fit: SunCascade,
-  /// Frames it has waited for a draw it wants.
-  pub waited: u32,
+  /// Its turn at the draws it wants.
+  pub turn: TimeSliceTurn,
   /// Whether its map holds dynamic casters (the grass's cards, movable objects), standing where they stood when drawn:
   /// it draws again once nothing moving lands in it, so none of it stays behind.
   pub has_drawn_moving: bool,
@@ -58,7 +59,7 @@ impl ShadowCascadeView {
       drawn: None,
       drawn_at: LevelTime::default(),
       drawn_fit: SunCascade::default(),
-      waited: 0,
+      turn: TimeSliceTurn::default(),
       has_drawn_moving: false,
       is_kept: false,
       drawn_dynamic: None,

@@ -1,5 +1,5 @@
 /// Work drawn once in so many frames, offered to the frame's `TimeSliceScheduler`: the passes that draw it, how much of
-/// it there is, the equal parts it may be drawn in, and how long it may still wait.
+/// it there is, the equal parts it may be drawn in, and how long it may wait.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TimeSliceJob {
   /// The passes that draw it, as the timer names them; the first names what its cost is learned under.
@@ -12,8 +12,6 @@ pub(crate) struct TimeSliceJob {
   pub parts: u32,
   /// The parts a grant past its deadline gives at least, so a job in many parts keeps the pace it would whole.
   pub parts_least: u32,
-  /// Frames it has waited for a draw.
-  pub waited: u32,
   /// Frames it may wait at most; none for a job drawn this frame whatever the budget.
   pub wait_most: u32,
 }
@@ -27,26 +25,18 @@ impl TimeSliceJob {
       units,
       parts: 1,
       parts_least: 1,
-      waited: 0,
       wait_most: 0,
     }
   }
 
-  /// A job that may wait up to `wait_most` frames, having waited `waited`.
-  pub(crate) fn new_waiting(
-    passes: &'static [&'static str],
-    seed: f32,
-    units: f32,
-    waited: u32,
-    wait_most: u32,
-  ) -> Self {
+  /// A job that may wait up to `wait_most` frames.
+  pub(crate) fn new_waiting(passes: &'static [&'static str], seed: f32, units: f32, wait_most: u32) -> Self {
     Self {
       passes,
       seed,
       units,
       parts: 1,
       parts_least: 1,
-      waited,
       wait_most: wait_most.max(1),
     }
   }
@@ -65,20 +55,5 @@ impl TimeSliceJob {
 
   pub(crate) fn is_now(&self) -> bool {
     self.wait_most == 0
-  }
-
-  /// Whether it waited as long as it may.
-  pub(crate) fn is_overdue(&self) -> bool {
-    !self.is_now() && self.waited >= self.wait_most
-  }
-
-  /// Whether it waited a frame past its limit; such a job is never deferred again.
-  pub(crate) fn is_late(&self) -> bool {
-    !self.is_now() && self.waited > self.wait_most
-  }
-
-  /// How near its deadline it stands: the share of its wait it will have used by this frame's end.
-  pub(crate) fn get_urgency(&self) -> f32 {
-    (self.waited + 1) as f32 / self.wait_most.max(1) as f32
   }
 }

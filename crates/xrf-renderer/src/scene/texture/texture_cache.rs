@@ -1,5 +1,5 @@
 use std::borrow::Borrow;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
@@ -10,6 +10,7 @@ use xrf_collections::{HashMap, HashSet};
 use crate::contract::report::texture::render_texture_group::RenderTextureGroup;
 use crate::contract::report::texture::render_texture_report::RenderTextureReport;
 use crate::contract::report::texture::render_texture_state::RenderTextureState;
+use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
@@ -59,13 +60,11 @@ pub(crate) struct TextureCache {
   /// Behind a lock only so the cache is shared by the passes a frame records; read with `&mut self`, never locked.
   receiver: LoaderReceiver<TextureLoad>,
   /// Loaded, waiting for a frame's upload budget.
-  uploads: VecDeque<TextureUpload>,
+  uploads: TimeSliceQueue<TextureUpload>,
   /// The slots whose texture is a sequence, by slot, each playing into its slot's texture.
   sequences: HashMap<u32, PlayedSequence>,
   /// What the sequences' clock counts from, as the engine's continual clock counts from its start.
   started: Instant,
-  /// Frames the first upload waiting has waited.
-  waited: u32,
   capacity: u32,
   is_dirty: bool,
   environments: EnvironmentSlots,
@@ -130,10 +129,9 @@ impl TextureCache {
       free: Vec::new(),
       sender,
       receiver,
-      uploads: VecDeque::new(),
+      uploads: TimeSliceQueue::new(),
       sequences: HashMap::new(),
       started: Instant::now(),
-      waited: 0,
       capacity,
       is_dirty: false,
       environments: EnvironmentSlots::default(),

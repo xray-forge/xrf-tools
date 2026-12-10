@@ -15,6 +15,7 @@ use crate::feature::tracing::reflection_probe::reflection_probe_faces::Reflectio
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::pass::view::camera_uniform::CameraUniform;
 
 impl ReflectionProbeCube {
@@ -97,14 +98,12 @@ impl ReflectionProbeCube {
     };
     let job: TimeSliceJob = TimeSliceJob::new_now(&DRAW_PASSES, Self::DRAW_SEED, texels);
 
-    self.offer = Some((
-      scheduler.offer(job),
-      CubeOffer::Face {
-        face,
-        is_redrawn: true,
-        position: camera,
-      },
-    ));
+    self.offer = Some(CubeOffer::Face {
+      ticket: scheduler.offer(job),
+      face,
+      is_redrawn: true,
+      position: camera,
+    });
 
     true
   }
@@ -137,11 +136,11 @@ impl ReflectionProbeCube {
             position: camera,
             contents: scene.get_contents(),
             parts: 0,
-            waited: 0,
+            turn: TimeSliceTurn::default(),
           })
       });
 
-    let Some(redraw) = self.redraw else {
+    let Some(redraw) = &mut self.redraw else {
       return false;
     };
     let left: u32 = ReflectionProbeBand::PARTS - redraw.parts;
@@ -149,12 +148,12 @@ impl ReflectionProbeCube {
       &BAND_PASSES[redraw.face as usize],
       Self::DRAW_SEED,
       texels * left as f32 / ReflectionProbeBand::PARTS as f32,
-      redraw.waited,
       Self::BAND_WAIT_MOST,
     )
     .in_parts(left, Self::PARTS_LEAST);
 
-    self.offer = Some((scheduler.offer(job), CubeOffer::Band));
+    redraw.turn.offer(scheduler, job);
+    self.offer = Some(CubeOffer::Band);
 
     true
   }
@@ -186,14 +185,12 @@ impl ReflectionProbeCube {
   fn offer_light(&mut self, scheduler: &mut TimeSliceScheduler, face: u32, position: Vec3) {
     let job: TimeSliceJob = TimeSliceJob::new_now(&LIGHT_PASSES, Self::LIGHT_SEED, 1.0);
 
-    self.offer = Some((
-      scheduler.offer(job),
-      CubeOffer::Face {
-        face,
-        is_redrawn: false,
-        position,
-      },
-    ));
+    self.offer = Some(CubeOffer::Face {
+      ticket: scheduler.offer(job),
+      face,
+      is_redrawn: false,
+      position,
+    });
   }
 
   /// Readies what `scheduler` granted of this frame's offer: a face's camera, looking down its axis with the up a cube
@@ -210,21 +207,21 @@ impl ReflectionProbeCube {
 
     self.slot = None;
 
-    let Some((ticket, offer)) = self.offer.take() else {
+    let Some(offer) = self.offer.take() else {
       return;
     };
-    let granted: u32 = scheduler.get_granted_parts(ticket);
     let size: u32 = probe.get_size();
     let drawn: u32 = Self::get_drawn_size(size);
 
     match offer {
-      CubeOffer::Band => self.commit_band(encoder, frame, culls, drawn, granted),
+      CubeOffer::Band => self.commit_band(encoder, frame, (scheduler, culls), drawn),
       CubeOffer::Face {
+        ticket,
         face,
         is_redrawn,
         position,
       } => {
-        if granted == 0 {
+        if !scheduler.is_granted(ticket) {
           return;
         }
 
@@ -266,23 +263,22 @@ impl ReflectionProbeCube {
     }
   }
 
-  /// Readies a band of the face drawn again, as many parts as were `granted` of a face `drawn` texels across; none where
-  /// it waits a frame more.
+  /// Readies a band of the face drawn again, as many parts as `scheduler` granted of a face `drawn` texels across; none
+  /// where it waits a frame more.
   fn commit_band(
     &mut self,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    culls: &mut ShadowCulls,
+    (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
     drawn: u32,
-    granted: u32,
   ) {
     let Some(redraw) = self.redraw.as_mut() else {
       return;
     };
 
-    if granted == 0 {
-      redraw.waited += 1;
+    let granted: u32 = redraw.turn.take(scheduler);
 
+    if granted == 0 {
       return;
     }
 
@@ -312,11 +308,7 @@ impl ReflectionProbeCube {
     self.slot = Some(culls.add(encoder, &frame.scene.cull, &camera.planes, ShadowCull::Cascade));
     self.band_view.write(encoder, &camera);
 
-    // A band short of its least still waits, so a face granted a part at a time keeps the least's pace.
-    let least: u32 = Self::PARTS_LEAST.min(ReflectionProbeBand::PARTS - redraw.parts);
-
     self.band_due = Some(band);
     redraw.parts += granted;
-    redraw.waited = if granted >= least { 0 } else { redraw.waited + 1 };
   }
 }

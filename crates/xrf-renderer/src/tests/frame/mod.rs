@@ -8,4 +8,6 @@ mod history;
 mod jitter_guard;
 mod screen_tiles;
 mod time_slice_budget;
+mod time_slice_queue;
 mod time_slice_scheduler;
+mod time_slice_turn;
