@@ -24,10 +24,30 @@ impl ExternManifestParser {
   /// Returns an IO error when the root or a source cannot be read, and an invalid error when a source does not parse,
   /// a declaration states no readable contract, or two declarations write over each other.
   pub fn parse_directory(declarations_root: &Path) -> XrfResult<ParsedExternManifest> {
+    let files: Vec<DeclarationFile> = DeclarationTree::list_files(declarations_root)?;
     let mut statements: Vec<ExternStatement> = Vec::new();
+    // One per directory, since every source of a directory belongs to the same TypeScript project.
+    let mut symbol_resolvers: BTreeMap<&Path, TypeScriptSymbolResolver> = BTreeMap::new();
 
-    for file in &DeclarationTree::list_files(declarations_root)? {
-      statements.extend(Self::parse_file(file)?);
+    for file in &files {
+      let parsed: TypeScriptSource = TypeScriptSource::parse_text(&file.location, &file.text)?;
+      let directory: &Path = file
+        .location
+        .parent()
+        .expect("TypeScript source path has a parent directory");
+
+      if !symbol_resolvers.contains_key(directory) {
+        symbol_resolvers.insert(directory, TypeScriptSymbolResolver::discover(directory)?);
+      }
+
+      statements.extend(
+        ExternDeclarationParser::new(DeclarationSource {
+          file,
+          parsed: &parsed,
+          symbol_resolver: &symbol_resolvers[directory],
+        })
+        .parse()?,
+      );
     }
 
     let mut parsed: Vec<ParsedExtern> = statements
@@ -49,24 +69,6 @@ impl ExternManifestParser {
       manifest: ExternManifest { exports },
       parsed,
     })
-  }
-
-  /// Every `extern(...)` call one source makes, in source order.
-  fn parse_file(file: &DeclarationFile) -> XrfResult<Vec<ExternStatement>> {
-    let parsed: TypeScriptSource = TypeScriptSource::parse_file(&file.location)?;
-    let symbol_resolver: TypeScriptSymbolResolver = TypeScriptSymbolResolver::discover(
-      file
-        .location
-        .parent()
-        .expect("TypeScript source path has a parent directory"),
-    )?;
-
-    ExternDeclarationParser::new(DeclarationSource {
-      file,
-      parsed: &parsed,
-      symbol_resolver: &symbol_resolver,
-    })
-    .parse()
   }
 
   /// Refuses a name declared twice, among declarations sorted by name.
