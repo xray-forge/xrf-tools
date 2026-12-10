@@ -4,6 +4,7 @@ pub(crate) mod fsr;
 pub(crate) mod resolve;
 pub(crate) mod resolve_decisions;
 pub(crate) mod resolve_feature;
+pub(crate) mod resolve_sizes;
 pub(crate) mod temporal;
 pub(crate) mod temporal_jitter;
 pub(crate) mod upscale;
