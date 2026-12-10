@@ -1,10 +1,11 @@
+use std::path::Path;
 use std::sync::Arc;
 
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_export::{ExportsProject, ExportsProjectParser};
+use xrf_export::ExportsProject;
 
 use crate::project::ExportsProjects;
 
@@ -22,9 +23,7 @@ pub(crate) async fn exports_open_project(
 
   projects
     .open_on_pool(&execution, session_id, "Opening an exports project", move || {
-      ExportsProjectParser::new()
-        .parse_project_from_path(&project_path)
-        .map_err(String::from)
+      ExportsProject::open(Path::new(&project_path)).map_err(String::from)
     })
     .await
 }

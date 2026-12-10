@@ -8,7 +8,7 @@ use xrf_testing::GeneratedResources;
 use crate::manifest::ExternManifest;
 use crate::project::{
   ExportContractDescriptor, ExportDescriptor, ExportReturnDescriptor, ExportSourceContent, ExportSourceDescriptor,
-  ExportsProject, ExportsProjectParser,
+  ExportsProject,
 };
 use crate::render::ExternFormat;
 
@@ -186,7 +186,7 @@ fn parses_all_project_exports_from_the_project_root() {
   write_source(&root, "node_modules/invalid.ts", "this is not TypeScript {{{");
   write_source(&root, "target/invalid.ts", "this is not TypeScript {{{");
 
-  let project = ExportsProjectParser::new().parse_project_from_path(&root).unwrap();
+  let project = ExportsProject::open(&root).unwrap();
 
   assert_eq!(project.root, root);
   assert_eq!(project.declarations.len(), 5);
@@ -221,7 +221,7 @@ fn projects_complete_callable_and_value_contracts() {
     "#,
   );
 
-  let project = ExportsProjectParser::new().parse_project_from_path(&root).unwrap();
+  let project = ExportsProject::open(&root).unwrap();
   let json: Value = json!(project);
 
   assert_eq!(json["root"], root.to_string_lossy().as_ref());
@@ -266,7 +266,7 @@ fn types_object_values_declared_with_const_assertions() {
     "#,
   );
 
-  let project = ExportsProjectParser::new().parse_project_from_path(&root).unwrap();
+  let project = ExportsProject::open(&root).unwrap();
   let json: Value = json!(project);
 
   assert_eq!(json["declarations"][0]["kind"], "value");
@@ -295,7 +295,7 @@ fn types_object_values_declared_with_satisfies_or_parentheses() {
     "#,
   );
 
-  let project = ExportsProjectParser::new().parse_project_from_path(&root).unwrap();
+  let project = ExportsProject::open(&root).unwrap();
   let json: Value = json!(project);
 
   assert_eq!(json["declarations"][0]["kind"], "value");
@@ -314,7 +314,7 @@ fn carries_the_manifest_its_declarations_were_projected_from() {
     "export {};\nextern(\"xr_effects.run\", (): void => {});\nextern(\"settings\", rawValue as number);\n",
   );
 
-  let project = ExportsProjectParser::new().parse_project_from_path(&root).unwrap();
+  let project = ExportsProject::open(&root).unwrap();
 
   // What a surface publishes has to describe what it is showing, name for name: both are ordered by name, so the
   // artifact and the tree beside it can be read against each other.
@@ -339,7 +339,7 @@ fn carries_the_manifest_its_declarations_were_projected_from() {
 fn keeps_an_empty_project_open() {
   let root: PathBuf = create_test_root("empty");
 
-  let project = ExportsProjectParser::new().parse_project_from_path(&root).unwrap();
+  let project = ExportsProject::open(&root).unwrap();
 
   assert_eq!(project.root, root);
   assert!(project.declarations.is_empty());
@@ -357,7 +357,7 @@ fn records_the_last_line_of_a_declaration_and_reads_it_back() {
     "export {};\nextern(\"xr_effects.run\", (): void => {\n  const first: number = 1;\n\n  log(first);\n});\nconst tail: number = 2;\n",
   );
 
-  let project = ExportsProjectParser::new().parse_project_from_path(&root).unwrap();
+  let project = ExportsProject::open(&root).unwrap();
   let declaration = project
     .declarations
     .iter()
@@ -388,7 +388,7 @@ fn records_the_span_of_one_property_inside_an_object_extern() {
     "export {};\nextern(\"xr_effects\", {\n  first: (): void => {\n    log(1);\n  },\n  second: (): void => {},\n});\n",
   );
 
-  let project = ExportsProjectParser::new().parse_project_from_path(&root).unwrap();
+  let project = ExportsProject::open(&root).unwrap();
   let source = project.read_declaration_source("xr_effects.first").unwrap();
 
   assert_eq!(source.content, "  first: (): void => {\n    log(1);\n  },");

@@ -78,7 +78,7 @@ impl GenericCommand for ExportCommand {
     }
 
     // Writing judges nothing, so invalid declarations are simply work the command cannot do.
-    let parsed: ParsedExternManifest = ExternManifestParser::new().parse_directory(declarations_root)?;
+    let parsed: ParsedExternManifest = ExternManifestParser::parse_directory(declarations_root)?;
     let externs: usize = parsed.manifest.exports.len();
 
     parsed.manifest.write(path, format, line_endings)?;
@@ -113,24 +113,23 @@ impl ExportCommand {
     let output: OutputOptions = context.get_output().clone();
     let started_at: Instant = Instant::now();
 
-    let (externs, finding): (usize, Option<Finding>) =
-      match ExternManifestParser::new().parse_directory(declarations_root) {
-        Err(error @ XrfError::Io { .. }) => return Err(error.into()),
-        // Declarations that never parsed exported nothing, and the count says so.
-        Err(error) => (
-          0,
-          Some(Self::finding(Self::RULE_DECLARATIONS, declarations_root, &error)),
-        ),
-        Ok(parsed) => {
-          let externs: usize = parsed.manifest.exports.len();
+    let (externs, finding): (usize, Option<Finding>) = match ExternManifestParser::parse_directory(declarations_root) {
+      Err(error @ XrfError::Io { .. }) => return Err(error.into()),
+      // Declarations that never parsed exported nothing, and the count says so.
+      Err(error) => (
+        0,
+        Some(Self::finding(Self::RULE_DECLARATIONS, declarations_root, &error)),
+      ),
+      Ok(parsed) => {
+        let externs: usize = parsed.manifest.exports.len();
 
-          match parsed.manifest.verify_artifact(path, format, line_endings) {
-            Ok(()) => (externs, None),
-            Err(error @ XrfError::Io { .. }) => return Err(error.into()),
-            Err(error) => (externs, Some(Self::finding(Self::RULE_ARTIFACT, path, &error))),
-          }
+        match parsed.manifest.verify_artifact(path, format, line_endings) {
+          Ok(()) => (externs, None),
+          Err(error @ XrfError::Io { .. }) => return Err(error.into()),
+          Err(error) => (externs, Some(Self::finding(Self::RULE_ARTIFACT, path, &error))),
         }
-      };
+      }
+    };
     let findings: Vec<Finding> = finding.into_iter().collect();
     let report: Report = Report::new(vec![CheckReport::new(
       CheckId::of_static(Self::CHECK),

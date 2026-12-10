@@ -11,6 +11,6 @@ pub use crate::manifest::{
 pub use crate::parse::{ExternManifestParser, ExternSourceLocation, ParsedExtern, ParsedExternManifest};
 pub use crate::project::{
   ExportContractDescriptor, ExportDescriptor, ExportParameterDescriptor, ExportReturnDescriptor, ExportSourceContent,
-  ExportSourceDescriptor, ExportsProject, ExportsProjectParser,
+  ExportSourceDescriptor, ExportsProject,
 };
 pub use crate::render::ExternFormat;

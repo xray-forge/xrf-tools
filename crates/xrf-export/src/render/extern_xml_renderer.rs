@@ -24,7 +24,7 @@ impl ExternXmlRenderer {
   }
 
   fn append_export(result: &mut String, export: &ExternExport, depth: usize) {
-    Self::append_documentation(result, export.documentation(), depth);
+    Self::append_documentation(result, export.get_documentation(), depth);
 
     match export {
       ExternExport::Callable(callable) => {

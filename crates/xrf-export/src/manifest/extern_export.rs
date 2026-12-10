@@ -4,8 +4,7 @@ use crate::manifest::extern_callable::ExternCallable;
 use crate::manifest::extern_documentation::ExternDocumentation;
 use crate::manifest::extern_value::ExternValue;
 
-/// One exported value. The JSON representation remains compatible with the
-/// existing tracked `extern.json` artifact.
+/// One exported value. The JSON representation remains compatible with the existing tracked `extern.json` artifact.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum ExternExport {
@@ -14,14 +13,16 @@ pub enum ExternExport {
 }
 
 impl ExternExport {
-  pub fn source(&self) -> &str {
+  /// The source declaring it, relative to the declarations root.
+  pub fn get_source(&self) -> &str {
     match self {
       Self::Callable(value) => &value.source,
       Self::Value(value) => &value.source,
     }
   }
 
-  pub fn documentation(&self) -> Option<&ExternDocumentation> {
+  /// What its JSDoc says, where it says anything.
+  pub fn get_documentation(&self) -> Option<&ExternDocumentation> {
     match self {
       Self::Callable(value) => value.doc.as_ref(),
       Self::Value(value) => value.doc.as_ref(),

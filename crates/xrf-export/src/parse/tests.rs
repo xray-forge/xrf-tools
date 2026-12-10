@@ -42,7 +42,7 @@ fn parses_direct_object_and_asserted_externs_with_docs() {
     "#,
   );
 
-  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root).unwrap();
   let callback = parsed.manifest.exports.get("callbacks.run").unwrap();
   let ExternExport::Callable(callback) = callback else {
     panic!("Expected callable extern");
@@ -95,7 +95,7 @@ fn reads_every_line_of_a_documented_tag() {
     "#,
   );
 
-  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root).unwrap();
   let ExternExport::Callable(callable) = &parsed.manifest.exports["effects.give"] else {
     panic!("Expected callable extern");
   };
@@ -131,10 +131,10 @@ fn leaves_other_comments_out_of_the_documentation() {
     "/* Not a JSDoc block. */\nextern(\"effects.drop\", (): void => {});",
   );
 
-  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root).unwrap();
   let description = |name: &str| {
     parsed.manifest.exports[name]
-      .documentation()
+      .get_documentation()
       .and_then(|documentation| documentation.description.as_deref())
   };
 
@@ -153,7 +153,7 @@ fn parses_externs_from_a_script_without_module_syntax() {
     "extern(\"xr_effects.give_item\", (section: string): void => {});",
   );
 
-  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root).unwrap();
   let ExternExport::Callable(callable) = parsed.manifest.exports.get("xr_effects.give_item").unwrap() else {
     panic!("Expected callable extern");
   };
@@ -168,8 +168,7 @@ fn uses_unknown_for_missing_callable_types_and_rejects_duplicate_names() {
   let root: PathBuf = create_test_root("invalid");
   write_source(&root, "missing.ts", "export {}; extern(\"test\", (value) => true);");
 
-  let parser = ExternManifestParser::new();
-  let parsed = parser.parse_directory(&root).unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root).unwrap();
 
   let ExternExport::Callable(callable) = parsed.manifest.exports.get("test").unwrap() else {
     panic!("Expected callable extern");
@@ -185,7 +184,7 @@ fn uses_unknown_for_missing_callable_types_and_rejects_duplicate_names() {
   );
 
   // A duplicate is content the parser judged, so it must not arrive as an `Io` failure.
-  let error: XrfError = parser.parse_directory(&root).unwrap_err();
+  let error: XrfError = ExternManifestParser::parse_directory(&root).unwrap_err();
 
   assert!(
     error
@@ -205,7 +204,7 @@ fn rejects_calls_that_write_over_each_other() {
   write_source(&root, "pda.ts", "extern(\"pda\", { open: (): void => {} });");
   write_source(&root, "pda_extra.ts", "extern(\"pda.close\", (): void => {});");
 
-  let error: XrfError = ExternManifestParser::new().parse_directory(&root).unwrap_err();
+  let error: XrfError = ExternManifestParser::parse_directory(&root).unwrap_err();
 
   assert!(matches!(error, XrfError::Invalid { .. }), "{error}");
   assert!(
@@ -217,14 +216,14 @@ fn rejects_calls_that_write_over_each_other() {
 
   write_source(&root, "pda_extra.ts", "extern(\"pda\", { close: (): void => {} });");
 
-  let error: XrfError = ExternManifestParser::new().parse_directory(&root).unwrap_err();
+  let error: XrfError = ExternManifestParser::parse_directory(&root).unwrap_err();
 
   assert!(error.to_string().contains("writes over extern 'pda'"), "{error}");
 
   // An empty object writes nothing the manifest lists, and still replaces the whole table.
   write_source(&root, "pda_extra.ts", "extern(\"pda\", {});");
 
-  assert!(ExternManifestParser::new().parse_directory(&root).is_err());
+  assert!(ExternManifestParser::parse_directory(&root).is_err());
 }
 
 // One module runs its calls in order: a later one may add to the table an earlier object made, but one written before
@@ -240,8 +239,7 @@ fn orders_the_calls_of_one_module_as_it_runs_them() {
   );
 
   assert_eq!(
-    ExternManifestParser::new()
-      .parse_directory(&root)
+    ExternManifestParser::parse_directory(&root)
       .unwrap()
       .manifest
       .exports
@@ -255,7 +253,7 @@ fn orders_the_calls_of_one_module_as_it_runs_them() {
     "extern(\"pda.close\", (): void => {}); extern(\"pda\", { open: (): void => {} });",
   );
 
-  assert!(ExternManifestParser::new().parse_directory(&root).is_err());
+  assert!(ExternManifestParser::parse_directory(&root).is_err());
 
   write_source(
     &root,
@@ -263,7 +261,7 @@ fn orders_the_calls_of_one_module_as_it_runs_them() {
     "extern(\"pda\", (): void => {}); extern(\"pda.close\", (): void => {});",
   );
 
-  assert!(ExternManifestParser::new().parse_directory(&root).is_err());
+  assert!(ExternManifestParser::parse_directory(&root).is_err());
 }
 
 // Names that only share a root are written into the one table side by side, which is what dotted externs are for.
@@ -278,7 +276,7 @@ fn keeps_dotted_externs_that_share_only_a_root() {
     "extern(\"xr_effects.take_item\", (): void => {}); extern(\"xr_effects_extra\", 1 as number);",
   );
 
-  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root).unwrap();
 
   assert_eq!(parsed.manifest.exports.len(), 3);
 }
@@ -288,10 +286,7 @@ fn reports_malformed_typescript_instead_of_panicking() {
   let root: PathBuf = create_test_root("malformed");
   write_source(&root, "broken.ts", "export {}; extern(\"test\", (): boolean => );");
 
-  let error: String = ExternManifestParser::new()
-    .parse_directory(&root)
-    .unwrap_err()
-    .to_string();
+  let error: String = ExternManifestParser::parse_directory(&root).unwrap_err().to_string();
 
   assert!(
     error.starts_with("Invalid error: Failed to parse TypeScript "),
@@ -305,10 +300,7 @@ fn explains_an_unresolved_function_reference() {
   let root: PathBuf = create_test_root("function-reference");
   write_source(&root, "callbacks.ts", "export {}; extern(\"callbacks.run\", run);");
 
-  let error = ExternManifestParser::new()
-    .parse_directory(&root)
-    .unwrap_err()
-    .to_string();
+  let error = ExternManifestParser::parse_directory(&root).unwrap_err().to_string();
 
   assert!(
     error.contains("function reference `run` for extern 'callbacks.run' needs a type"),
@@ -358,9 +350,7 @@ fn resolves_imported_functions_in_extern_objects() {
     "#,
   );
 
-  let parsed = ExternManifestParser::new()
-    .parse_directory(&root.join("src/engine/declarations"))
-    .unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root.join("src/engine/declarations")).unwrap();
   let ExternExport::Callable(callback) = parsed.manifest.exports.get("callbacks.run").unwrap() else {
     panic!("Expected callable extern");
   };
@@ -421,9 +411,7 @@ fn resolves_imports_through_the_most_specific_path_alias() {
     "#,
   );
 
-  let parsed = ExternManifestParser::new()
-    .parse_directory(&root.join("src/declarations"))
-    .unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root.join("src/declarations")).unwrap();
   let ExternExport::Callable(callback) = parsed.manifest.exports.get("callbacks.run").unwrap() else {
     panic!("Expected callable extern");
   };
@@ -448,7 +436,7 @@ fn resolves_local_function_references() {
     "#,
   );
 
-  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root).unwrap();
   let ExternExport::Callable(callback) = parsed.manifest.exports.get("callbacks.run").unwrap() else {
     panic!("Expected callable extern");
   };
@@ -475,7 +463,7 @@ fn excludes_test_sources() {
     write_source(&root, name, &format!("extern(\"{key}\", (): void => {{}});"));
   }
 
-  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root).unwrap();
 
   assert_eq!(
     parsed.manifest.exports.keys().collect::<Vec<&String>>(),
@@ -490,7 +478,7 @@ fn publishes_nothing_from_a_root_in_a_test_directory() {
 
   write_source(&root, "example.ts", "extern(\"callbacks.run\", (): void => {});");
 
-  let parsed = ExternManifestParser::new().parse_directory(&root).unwrap();
+  let parsed = ExternManifestParser::parse_directory(&root).unwrap();
 
   assert!(parsed.manifest.exports.is_empty());
 }
@@ -500,7 +488,7 @@ fn rejects_a_missing_source_root() {
   let root: PathBuf = GeneratedResources::path("extern-parser/missing");
 
   // A root that cannot be walked is the environment refusing, never a declaration to report on.
-  let error: XrfError = ExternManifestParser::new().parse_directory(&root).unwrap_err();
+  let error: XrfError = ExternManifestParser::parse_directory(&root).unwrap_err();
 
   assert!(error.to_string().contains("is not a directory"), "{error}");
   assert!(matches!(error, XrfError::Io { .. }), "{error}");
@@ -513,7 +501,7 @@ fn rejects_a_source_it_cannot_read() {
 
   fs::write(root.join("externs.ts"), b"export {}; extern(\"x\", () => {}); \xff").unwrap();
 
-  let error: XrfError = ExternManifestParser::new().parse_directory(&root).unwrap_err();
+  let error: XrfError = ExternManifestParser::parse_directory(&root).unwrap_err();
 
   assert!(error.to_string().contains("Failed to read extern source"), "{error}");
   assert!(matches!(error, XrfError::Io { .. }), "{error}");
