@@ -96,10 +96,12 @@ impl ViewTlasFeature {
     }
 
     let previous: Option<ViewTlas> = self.trace.take();
-    let mut kept: HashMap<(u32, u32), wgpu::Blas> = previous
+    // A structure holds only the size it was made for, and a sector streamed into another's place may start its trees
+    // where the other's started: one is kept for the whole geometry it was made over.
+    let mut kept: HashMap<(u32, StaticTraceGeometry), wgpu::Blas> = previous
       .iter()
       .flat_map(|trace| &trace.swayed)
-      .map(|swayed| ((swayed.index, swayed.geometry.first_index), swayed.blas.clone()))
+      .map(|swayed| ((swayed.index, swayed.geometry), swayed.blas.clone()))
       .collect();
     let swayed: Vec<SwayedInstance> = chosen
       .iter()
@@ -107,7 +109,7 @@ impl ViewTlasFeature {
         index: swaying.index,
         geometry: swaying.geometry,
         blas: kept
-          .remove(&(swaying.index, swaying.geometry.first_index))
+          .remove(&(swaying.index, swaying.geometry))
           .unwrap_or_else(|| Self::create_blas(device, &swaying.geometry)),
       })
       .collect();
