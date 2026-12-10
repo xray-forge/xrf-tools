@@ -9832,7 +9832,6 @@ dependencies = [
  "xrf-audio",
  "xrf-chunk",
  "xrf-collections",
- "xrf-dds",
  "xrf-dltx",
  "xrf-engine-target",
  "xrf-environment",
