@@ -11,6 +11,9 @@ use xrf_visual::{LightDescription, LightKind, LightSource, LightsDescription};
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
 use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
+use crate::feature::lighting::lights::asks::light_asks::LightAsks;
+use crate::feature::lighting::lights::asks::light_gates::LightGates;
+use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
 use crate::feature::lighting::shadows::atlas::light_shadow_ask::LightShadowAsk;
@@ -22,9 +25,6 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::lights::asks::light_asks::LightAsks;
-use crate::scene::level::lights::asks::light_gates::LightGates;
-use crate::scene::level::lights::asks::lights_frame::LightsFrame;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -255,7 +255,8 @@ fn lets_every_face_go_once_the_levels_lights_are_read_again() {
 
   read(&mut lights);
 
-  let asks: LightAsks = lights.pick(
+  let asks: LightAsks = LightAsks::pick(
+    &lights,
     LightsFrame {
       camera: CameraView::new(
         Vec3::ZERO,

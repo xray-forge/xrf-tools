@@ -1,8 +1,8 @@
+use crate::feature::lighting::lights::asks::light_asks::LightAsks;
+use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::lighting::shadows::atlas::light_shadow_ask::LightShadowAsk;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
-use crate::scene::level::lights::asks::light_asks::LightAsks;
-use crate::scene::level::lights::asks::lights_frame::LightsFrame;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::static_scene::static_scene::StaticScene;
 

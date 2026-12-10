@@ -13,6 +13,9 @@ use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;
 use crate::feature::effects::rain::shadow::rain_shadow_map::RainShadowMap;
 use crate::feature::image::present::present_inputs::PresentInputs;
+use crate::feature::lighting::lights::asks::light_asks::LightAsks;
+use crate::feature::lighting::lights::asks::light_gates::LightGates;
+use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 use crate::feature::scene::drawable::draw::drawable_kind_source::DrawableKindSource;
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::grass::grass_view_frame::GrassViewFrame;
@@ -32,9 +35,6 @@ use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::level_prepare::LevelPrepare;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::lights::asks::light_asks::LightAsks;
-use crate::scene::level::lights::asks::light_gates::LightGates;
-use crate::scene::level::lights::asks::lights_frame::LightsFrame;
 use crate::scene::level::view_time::ViewTime;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -213,7 +213,8 @@ impl SceneView {
         * lighting_frame.exposure.pre_exposure.current,
       time: time.now,
     };
-    let lights: LightAsks = scene.lights.pick(
+    let lights: LightAsks = LightAsks::pick(
+      &scene.lights,
       frame_lights,
       LightGates {
         campfire_shares: &scene.campfire_shares,

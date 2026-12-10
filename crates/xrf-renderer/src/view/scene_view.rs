@@ -8,6 +8,7 @@ use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::present::display::display_mode::DisplayMode;
+use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
 use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
 use crate::feature::view::record::view_record::ViewRecord;
@@ -32,7 +33,6 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_prepare::LevelPrepare;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::lights::asks::light_asks::LightAsks;
 use crate::scene::level::page::helpers::view::helper_marks_pass::HelperMarksPass;
 use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -205,12 +205,10 @@ impl SceneView {
   ) {
     xrf_profiler::scope!("finish view");
 
-    scene.lights.write(
-      &mut *encoder,
-      &mut self.features.lights,
-      &scene.light_shadows,
-      &asks.lights,
-    );
+    self
+      .features
+      .lights
+      .write_lights(&mut *encoder, &scene.lights, &scene.light_shadows, &asks.lights);
     scene
       .particles
       .fill(&self.shared.camera, options, &mut self.features.particles);

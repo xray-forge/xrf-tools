@@ -3,7 +3,7 @@ use xrf_visual::{LightDescription, LightKind};
 
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_POINT_FACES;
-use crate::scene::level::lights::asks::light_key::LightKey;
+use crate::scene::level::lights::light_key::LightKey;
 
 /// A light standing in a view this frame.
 pub(crate) struct LightInView {

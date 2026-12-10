@@ -17,6 +17,9 @@ use crate::feature::lighting::lights::draw::lights_draw::LightsDraw;
 use crate::feature::lighting::lights::lights_parameters::LightsParameters;
 use crate::feature::lighting::lights::lights_pass::LightsPass;
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
+use crate::feature::lighting::lights::records::light_record::LightRecord;
+use crate::feature::lighting::lights::records::volumetric_light_record::VolumetricLightRecord;
+use crate::feature::lighting::lights::records::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::feature::lighting::lights::tracing::light_trace_bindings::LightTraceBindings;
 use crate::feature::lighting::lights::tracing::light_trace_uniform::LightTraceUniform;
 use crate::feature::lighting::lights::tracing::light_tracing_parameters::LightTracingParameters;
@@ -29,9 +32,8 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::stats_readback::StatsReadback;
 use crate::pass::level_passes::LevelPasses;
-use crate::scene::level::lights::light_record::LightRecord;
-use crate::scene::level::lights::volumetric_light_record::VolumetricLightRecord;
-use crate::scene::level::lights::volumetric_lights_uniform::VolumetricLightsUniform;
+
+mod lights_feature_records;
 
 /// Clusters the view is cut into, and lights one holds at most.
 const LIGHT_CLUSTERS: u64 = LightsPass::LIGHT_CLUSTERS as u64;
@@ -40,8 +42,8 @@ const LIGHT_CLUSTER_CAPACITY: u64 = LightsPass::LIGHT_CLUSTER_CAPACITY as u64;
 /// The bytes after the clusters' counts the binning counts its overflow in, as a readback copies them.
 const OVERFLOW_BYTES: u64 = 16;
 
-/// A level's local lights as one view lights its frame with them: the nearest in its camera, written out by the scene's
-/// `LevelLights::prepare` in its view space, the clusters the lights pass bins them into, and what they came to.
+/// A level's local lights as one view lights its frame with them: the nearest in its camera, written out
+/// in its view space, the clusters the lights pass bins them into, and what they came to.
 pub(crate) struct LightsFeature {
   /// The lights as the view asks for them this frame.
   settings: RenderLightsSettings,

@@ -2,10 +2,10 @@ use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::ShaderStruct;
 use xrf_visual::{LightDescription, LightKind};
 
+use crate::feature::lighting::lights::asks::light_in_view::LightInView;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::lighting::lamp::light_bulb::get_bulb_radius;
 use crate::lighting::lamp::light_shadow_size::get_light_shadow_scale;
-use crate::scene::level::lights::asks::light_in_view::LightInView;
 use crate::scene::texture::texture_cache::TextureCache;
 
 /// One local light standing in view this frame, in view space, as `shaders/common/light_clusters.wgsl` declares it.

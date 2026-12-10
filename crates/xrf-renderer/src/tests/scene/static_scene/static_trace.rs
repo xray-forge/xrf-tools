@@ -9,6 +9,7 @@ use xrf_visual::SectorSurface;
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_requirements::can_trace;
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
+use crate::feature::lighting::lights::records::light_record::LightRecord;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
@@ -18,7 +19,6 @@ use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
 use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
 use crate::host::render_asset_source::RenderAssetSource;
-use crate::scene::level::lights::light_record::LightRecord;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::model::static_model::StaticModel;
 use crate::scene::static_scene::item::model::static_model_part::StaticModelPart;

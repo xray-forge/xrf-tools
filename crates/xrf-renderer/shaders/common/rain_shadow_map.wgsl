@@ -1,8 +1,8 @@
 #import "common/noise"
 
-// Top-down maps of the level around the camera, as `feature/lighting/shadows/top_down/top_down_map.rs` draws them straight down: for
-// each column, how high the first thing over it stands. The rain shadow map is one; the level's surface without its
-// trees is another.
+// Top-down maps of the level around the camera, as `feature/lighting/shadows/top_down/top_down_map.rs` draws them
+// straight down: for each column, how high the first thing over it stands. The rain shadow map is one; the level's
+// surface without its trees is another.
 
 // Metres a point may stand under the first thing over its column and still take the rain: the depth's own error, never
 // an overhang's height, as the engine's comparison has a few millimetres, so a pipe or a wall's top just under a

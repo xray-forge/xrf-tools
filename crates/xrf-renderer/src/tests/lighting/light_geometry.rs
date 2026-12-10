@@ -10,11 +10,12 @@ use xrf_visual::{
 
 use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
 use crate::contract::feature::weather::render_light_shafts::RenderLightShafts;
+use crate::feature::lighting::lights::lights_feature::LightsFeature;
+use crate::feature::lighting::lights::records::light_shafts::LightShafts;
 use crate::lighting::lamp::light_animation::{get_animated_color, get_interpolated_color};
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::lighting::lamp::light_bulb::get_bulb_radius;
 use crate::lighting::lamp::light_shadow_size::get_light_shadow_tile_size;
-use crate::scene::level::lights::level_lights::LevelLights;
 use crate::tests::support::test_time::at;
 
 // Under the inverse square a light gives a point `r²/d²` of its colour, so an idle light whose range strays each frame
@@ -25,7 +26,7 @@ fn an_idle_lights_jitter_leaves_its_inverse_square_strength_alone() {
   let range: f32 = 4.0;
   let distance: f32 = 1.5;
   let given =
-    |jittered: f32| LevelLights::get_jitter_hold(range, jittered) * jittered * jittered / (distance * distance);
+    |jittered: f32| LightsFeature::get_jitter_hold(range, jittered) * jittered * jittered / (distance * distance);
 
   for jittered in [3.0_f32, 4.0, 5.0] {
     assert!(
@@ -34,8 +35,8 @@ fn an_idle_lights_jitter_leaves_its_inverse_square_strength_alone() {
     );
   }
 
-  assert_eq!(LevelLights::get_jitter_hold(range, range), 1.0);
-  assert_eq!(LevelLights::get_jitter_hold(range, 0.0), 1.0);
+  assert_eq!(LightsFeature::get_jitter_hold(range, range), 1.0);
+  assert_eq!(LightsFeature::get_jitter_hold(range, 0.0), 1.0);
 }
 
 fn point() -> LightDescription {
@@ -140,7 +141,7 @@ fn light_shafts_scatter_what_the_engines_slices_add_a_metre() {
     ..point()
   };
   let density = |light: &LightDescription, eye: Vec3, engine: XrayEngine| {
-    LevelLights::find_shafts(
+    LightShafts::find(
       light,
       &LightBasis::of(light),
       eye,
@@ -177,7 +178,7 @@ fn light_shafts_follow_the_views_choice_and_strength() {
     ..point()
   };
   let density = |light: &LightDescription, settings: RenderLightsSettings| {
-    LevelLights::find_shafts(
+    LightShafts::find(
       light,
       &LightBasis::of(light),
       Vec3::ZERO,
