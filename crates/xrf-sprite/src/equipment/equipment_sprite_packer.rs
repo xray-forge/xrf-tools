@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use image::{DynamicImage, GenericImage, ImageBuffer, Rgba};
+use image::{DynamicImage, GenericImage, RgbaImage};
 use xrf_collections::HashMap;
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
@@ -15,6 +15,7 @@ use crate::equipment::{
   LTX_PATH_GAMEDATA_MARKER_PREFIX, RESOURCES_DIRECTORY, TEXTURES_DIRECTORY,
 };
 use crate::report::{SpriteListener, SpriteNotice};
+use crate::sheet::{SpriteRect, SpriteSheet};
 
 pub struct EquipmentSpritePacker {}
 
@@ -33,8 +34,11 @@ impl EquipmentSpritePacker {
     let mut count: u32 = 0;
     let mut outcome: xrf_job::JobOutcome = xrf_job::JobOutcome::Completed;
     let mut skipped_sections: Vec<&str> = Vec::new();
-    let mut image: ImageBuffer<Rgba<u8>, Vec<u8>> =
-      InventorySpriteDescriptor::create_equipment_sprite_base_for_ltx(&options.ltx)?;
+    let mut image: RgbaImage = SpriteSheet::create(
+      InventorySpriteDescriptor::new_list_from_ltx(&options.ltx)
+        .iter()
+        .map(InventorySpriteDescriptor::get_rect),
+    )?;
 
     // Variants such as `_nimble`, `_snag` and the `pri_a15_` quest copies inherit their base weapon's
     // grid position, so several sections legitimately share one slot with inheritance.
@@ -67,17 +71,17 @@ impl EquipmentSpritePacker {
         continue;
       };
 
-      let (x, y, _, _) = sprite_descriptor.get_boundaries();
+      let rect: SpriteRect = sprite_descriptor.get_rect();
 
       Self::claim_slot(
         &mut on_notice,
         &mut occupied_slots,
-        (x, y),
+        (rect.x, rect.y),
         &sprite_descriptor.section,
         &sprite,
       );
 
-      image.copy_from(&sprite, x, y).map_invalid_err()?;
+      image.copy_from(&sprite, rect.x, rect.y).map_invalid_err()?;
       count += 1;
     }
 
@@ -89,7 +93,7 @@ impl EquipmentSpritePacker {
     }
 
     if outcome == xrf_job::JobOutcome::Completed {
-      Self::assert_every_section_has_an_icon(&options, &skipped_sections)?;
+      Self::ensure_icons_were_read(&options, count, &skipped_sections)?;
 
       if let Some(replaced) = ImageFileWriter::compare_replaced_dds(
         &options.output_path,
@@ -160,9 +164,14 @@ impl EquipmentSpritePacker {
     occupied_slots.insert(slot, (String::from(section), bytes));
   }
 
-  /// Fail once with every section that declares inventory grid coordinates but has no icon to pack.
-  fn assert_every_section_has_an_icon(options: &EquipmentSpritePackOptions, skipped_sections: &[&str]) -> XrfResult {
-    if !options.is_strict || skipped_sections.is_empty() {
+  /// Refuses a strict run any of whose sections has no icon, naming each one, and any run that read none: writing
+  /// that sheet would blank the one already there.
+  fn ensure_icons_were_read(
+    options: &EquipmentSpritePackOptions,
+    packed_count: u32,
+    skipped_sections: &[&str],
+  ) -> XrfResult {
+    if skipped_sections.is_empty() || (!options.is_strict && packed_count > 0) {
       return Ok(());
     }
 
@@ -179,10 +188,10 @@ impl EquipmentSpritePacker {
     sprite: &InventorySpriteDescriptor,
     on_notice: &mut impl FnMut(SpriteNotice),
   ) -> XrfResult<Option<DynamicImage>> {
-    let (_, _, w, h) = sprite.get_boundaries();
+    let rect: SpriteRect = sprite.get_rect();
     let sprite_path: PathBuf = Self::read_sprite_path(options, sprite)?;
 
-    match Self::read_sprite_from_path(&sprite_path, w, h) {
+    match Self::read_sprite_from_path(&sprite_path, rect.w, rect.h) {
       Ok(icon) => Ok(Some(icon)),
       Err(error) => {
         on_notice(SpriteNotice::IconUnreadable {

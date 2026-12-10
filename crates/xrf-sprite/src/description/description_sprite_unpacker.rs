@@ -13,6 +13,7 @@ use crate::description::{
   DescriptionSpriteOptions, DescriptionSpriteResult, TextureFileDescriptor, XmlDescriptionCollection,
 };
 use crate::report::{SpriteListener, SpriteNotice};
+use crate::sheet::SpriteRect;
 
 pub struct DescriptionSpriteUnpacker {}
 
@@ -107,7 +108,7 @@ impl DescriptionSpriteUnpacker {
           reason: error.to_string(),
         });
 
-        return Ok(DescriptionSpriteResult::skipped());
+        return Ok(DescriptionSpriteResult::skipped(0));
       }
     };
 
@@ -118,9 +119,10 @@ impl DescriptionSpriteUnpacker {
     let mut skipped: u32 = 0;
 
     for (sprite, sprite_path) in file.sprites.iter().zip(&sprite_paths) {
-      let (max_x, max_y) = sprite.get_dimension_boundaries();
+      let rect: SpriteRect = sprite.get_rect();
+      let (max_x, max_y): (u32, u32) = (rect.get_right(), rect.get_bottom());
 
-      if max_x > dds.width() || max_y > dds.height() {
+      if !rect.is_within(dds.width(), dds.height()) {
         if options.is_strict {
           return Err(XrfError::invalid(format!(
             "Unexpected texture '{}' (x:{}, y:{}) boundaries are bigger than source DDS file ({}x{} - {})",
@@ -151,7 +153,7 @@ impl DescriptionSpriteUnpacker {
       // cost space.
       ImageFileWriter::write_dds(
         &destination.prepare_file(sprite_path)?,
-        &dds.view(sprite.x, sprite.y, sprite.w, sprite.h).to_image(),
+        &dds.view(rect.x, rect.y, rect.w, rect.h).to_image(),
         options.dds_compression_format,
         DdsMipmaps::Disabled,
       )?;
@@ -209,7 +211,7 @@ mod tests {
     assert_eq!(
       DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &mut |_| {})
         .expect("non-strict unpacking to skip an unreadable sheet"),
-      DescriptionSpriteResult::skipped()
+      DescriptionSpriteResult::skipped(0)
     );
     assert!(
       !options

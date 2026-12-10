@@ -13,7 +13,8 @@ pub struct DescriptionSpriteResult {
   pub duration: Duration,
   /// Described files written: a packed sheet, or an unpacked sheet's folder of sprites.
   pub files: u32,
-  /// Described files passed over because their sheet could not be read.
+  /// Described files passed over: an unpacked one whose sheet could not be read, a packed one none of whose sprites
+  /// could.
   pub skipped_files: u32,
   /// Sprites placed into a sheet, or written out of one.
   pub sprites: u32,
@@ -32,10 +33,11 @@ impl DescriptionSpriteResult {
     }
   }
 
-  /// One file passed over whole.
-  pub(crate) fn skipped() -> Self {
+  /// One file passed over whole, `skipped_sprites` of its sprites having been looked for.
+  pub(crate) fn skipped(skipped_sprites: u32) -> Self {
     Self {
       skipped_files: 1,
+      skipped_sprites,
       ..Self::default()
     }
   }

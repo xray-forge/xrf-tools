@@ -6,6 +6,7 @@ use xrf_xml::XmlElement;
 use crate::description::{
   XML_ATTRIBUTE_HEIGHT, XML_ATTRIBUTE_ID, XML_ATTRIBUTE_WIDTH, XML_ATTRIBUTE_X, XML_ATTRIBUTE_Y,
 };
+use crate::sheet::SpriteRect;
 
 /// Description of single texture sprite.
 pub struct TextureSpriteDescriptor {
@@ -61,10 +62,14 @@ impl TextureSpriteDescriptor {
     w > 0 && h > 0
   }
 
-  /// Where the sprite ends on each axis, saturating, so a description naming a rect past `u32` is caught as out of
-  /// bounds rather than wrapping back inside the sheet.
-  pub fn get_dimension_boundaries(&self) -> (u32, u32) {
-    (self.x.saturating_add(self.w), self.y.saturating_add(self.h))
+  /// Where the sprite sits on its sheet.
+  pub(crate) fn get_rect(&self) -> SpriteRect {
+    SpriteRect {
+      x: self.x,
+      y: self.y,
+      w: self.w,
+      h: self.h,
+    }
   }
 
   /// The file this sprite is stored as on its own, named for its id as spelled.

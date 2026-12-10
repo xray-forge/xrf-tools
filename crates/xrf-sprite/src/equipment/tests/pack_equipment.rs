@@ -224,9 +224,11 @@ fn refuses_a_custom_icon_path_it_cannot_resolve() {
 }
 
 #[test]
-fn strict_missing_icon_error_preserves_destination() {
-  for existing in [false, true] {
-    let mut options = options("missing-icon", 1, existing);
+fn a_run_without_a_readable_icon_preserves_destination() {
+  // Strict or not: with nothing to draw, the sheet would be written blank.
+  for (existing, is_strict) in [(false, false), (false, true), (true, false), (true, true)] {
+    let mut options = options(&format!("missing-icon-{is_strict}"), 1, existing);
+    options.is_strict = is_strict;
     fs::remove_file(options.source.join("icon_0.png")).unwrap();
     let path: PathBuf = options.output_path.clone();
     let before: Option<Vec<u8>> = path.exists().then(|| fs::read(&path).unwrap());

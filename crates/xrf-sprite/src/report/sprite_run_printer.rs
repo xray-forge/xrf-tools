@@ -76,6 +76,9 @@ impl SpriteRunPrinter {
       SpriteNotice::SheetUnreadable { path, reason } => {
         format!("Skip file {}, not able to read: {reason}", format_path(path))
       }
+      SpriteNotice::SheetWithoutSprites { name } => {
+        format!("Skip sheet {name}, none of its sprites could be read")
+      }
       SpriteNotice::SheetReshaped {
         path,
         width,
