@@ -1,7 +1,8 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet};
 
-use crate::feature::weather::sky::deband::sky_deband_parameters::{SkyDebandCubeParameters, SkyDebandFlatParameters};
+use crate::feature::weather::sky::deband::sky_deband_cube_parameters::SkyDebandCubeParameters;
+use crate::feature::weather::sky::deband::sky_deband_flat_parameters::SkyDebandFlatParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
 /// Smooths the sky's textures where their stored steps band into float copies (`frame/sky_deband_cube.wgsl`,

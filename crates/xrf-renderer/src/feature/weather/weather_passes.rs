@@ -112,9 +112,8 @@ impl WeatherPasses {
   pub(crate) fn declare_shaders(modules: &mut GeneratedModules) -> XrfResult<()> {
     use crate::feature::weather::fog::fog_scattering_parameters::FogScatteringParameters;
     use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
-    use crate::feature::weather::sky::deband::sky_deband_parameters::{
-      SkyDebandCubeParameters, SkyDebandFlatParameters,
-    };
+    use crate::feature::weather::sky::deband::sky_deband_cube_parameters::SkyDebandCubeParameters;
+    use crate::feature::weather::sky::deband::sky_deband_flat_parameters::SkyDebandFlatParameters;
     use crate::feature::weather::sky::dome::sky_behind_parameters::SkyBehindParameters;
     use crate::feature::weather::sky::dome::sky_haze_parameters::SkyHazeParameters;
     use crate::feature::weather::sky::dome::sky_motion_parameters::SkyMotionParameters;

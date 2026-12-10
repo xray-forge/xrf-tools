@@ -1,8 +1,18 @@
 use std::ops::Range;
 
 use xrf_renderer_contract::RenderReflectionProbeResolution;
+use xrf_renderer_core::{GraphBuffer, GraphDeclaration, GraphTexture, StorageValue, UniformBinding};
 
+use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::sky::prefilter::sky_prefilter_level::SkyPrefilterLevel;
+use crate::feature::weather::sky::prefilter::sky_prefilter_parameters::SkyPrefilterParameters;
+use crate::feature::weather::sky::prefilter::sky_prefilter_pass::SkyPrefilterPass;
+use crate::feature::weather::sky::prefilter::sky_prefilter_uniform::SkyPrefilterUniform;
+use crate::feature::weather::sky::prefilter::sky_refill::SkyRefill;
+use crate::feature::weather::sky::prefilter::sky_refill_parts::SkyRefillParts;
+use crate::feature::weather::sky::sky_parameters::SkyParameters;
+use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// The sky as drawn, prefiltered by roughness into a cube's mips: the first mip the sky itself, each after it the sky
 /// blurred by the lobe of a rougher surface, so a reflection that meets nothing reads the cube at the mip its
@@ -15,6 +25,8 @@ pub(crate) struct SkyPrefilter {
   pub levels: Vec<SkyPrefilterLevel>,
   /// The size it was made at, which a changed setting remakes it for.
   pub probe: RenderReflectionProbeResolution,
+  /// When its mips are filled again.
+  pub refill: SkyRefill,
 }
 
 impl SkyPrefilter {
@@ -23,37 +35,6 @@ impl SkyPrefilter {
   pub(crate) const MOST_LEVELS: u32 = 9;
   /// A cube's faces.
   pub(crate) const FACES: u32 = 6;
-  /// Parts a refill is cut in where the reflection probe fills the first mip, each as many texels, a mip a quarter of
-  /// the one before: the second mip's faces one a part; then the third mip's first four faces; then its last two with
-  /// every mip past it. So each mip is whole before a part reads it to blur the next.
-  pub(crate) const REFILL_PARTS: u32 = Self::FACES + 2;
-  /// The third mip's faces its first part of the two past the second mip's fills.
-  const THIRD_FIRST_FACES: u32 = 4;
-
-  /// The faces of mip `level` that `parts` parts of a refill, from part `first`, fill: of a refill cut in
-  /// `REFILL_PARTS` where `is_parted`, the first mip none (the probe's) and the rest in the parts' order; of a refill
-  /// whole, every mip's.
-  pub(crate) fn get_refill_faces(level: usize, (first, parts): (u32, u32), is_parted: bool) -> Range<u32> {
-    let last: u32 = (first + parts).min(Self::REFILL_PARTS);
-
-    match (is_parted, level) {
-      (false, _) => 0..Self::FACES,
-      (true, 0) => 0..0,
-      (true, 1) => first.min(Self::FACES)..last.min(Self::FACES),
-      (true, 2) => Self::get_third_faces(first)..Self::get_third_faces(last),
-      (true, _) if first < Self::REFILL_PARTS && last == Self::REFILL_PARTS => 0..Self::FACES,
-      (true, _) => 0..0,
-    }
-  }
-
-  /// The third mip's faces filled before part `part` of a refill cut in `REFILL_PARTS`.
-  fn get_third_faces(part: u32) -> u32 {
-    match part.saturating_sub(Self::FACES) {
-      0 => 0,
-      1 => Self::THIRD_FIRST_FACES,
-      _ => Self::FACES,
-    }
-  }
 
   /// A cube `probe` texels a side with its mips, the first the reflection probe as drawn, or the sky; the last at
   /// roughness one.
@@ -102,6 +83,84 @@ impl SkyPrefilter {
       })
       .collect();
 
-    Self { cube, levels, probe }
+    Self {
+      cube,
+      levels,
+      probe,
+      refill: SkyRefill::default(),
+    }
+  }
+
+  /// Adds the passes filling it this frame, a mip each: the first the reflection probe's face drawn this frame,
+  /// the level around the camera lit with the sky behind, or the sky's cubes alone as the sky is drawn where none is;
+  /// each after it from the mips before it over its roughness's lobe.
+  pub(crate) fn add_passes<'a>(
+    &'a self,
+    GraphDeclaration {
+      graph,
+      bindings,
+      runtime,
+    }: GraphDeclaration<'_, 'a>,
+    record: ViewRecord<'a>,
+    sky: &SkyParameters<'a>,
+    reflection_probe: Option<&'a ReflectionProbeCube>,
+  ) {
+    let ViewRecord { passes, lit, .. } = record;
+    let (lighting, exposure): (UniformBinding<LightingUniform>, GraphBuffer) = (lit.lighting, lit.exposure);
+    let refilled: Option<SkyRefillParts> = self.refill.get_drawn();
+    let empty: GraphTexture = bindings.import_view(
+      &mut *graph,
+      "sky prefilter none",
+      passes.weather.sky_prefilter.get_empty(),
+    );
+
+    for (index, level) in self.levels.iter().enumerate() {
+      let source: GraphTexture = level.source.as_ref().map_or(empty, |before| {
+        bindings.import_view(&mut *graph, "sky prefilter before", before)
+      });
+      let faces: GraphTexture = bindings.import_view(&mut *graph, "sky prefilter level", &level.target);
+
+      if let (0, Some(cube)) = (index, reflection_probe) {
+        cube.add_passes(GraphDeclaration::new(graph, bindings, runtime), record, sky, faces);
+
+        continue;
+      }
+
+      let Some(refilled) = refilled else {
+        continue;
+      };
+      let faces_filled: Range<u32> = refilled.get_faces(index);
+
+      if faces_filled.is_empty() {
+        continue;
+      }
+
+      let settings: UniformBinding<SkyPrefilterUniform> =
+        runtime.push_uniform(&SkyPrefilterUniform::new(self, index, faces_filled.start));
+      let parameters: SkyPrefilterParameters<'_> = SkyPrefilterParameters {
+        sky_cube_0: sky.sky_cube_0,
+        sky_cube_1: sky.sky_cube_1,
+        sky_clouds_0: sky.sky_clouds_0,
+        sky_clouds_1: sky.sky_clouds_1,
+        sky_clamp: sky.sky_clamp,
+        sky_repeat: sky.sky_repeat,
+        source,
+        lighting,
+        exposure: StorageValue::new(exposure),
+        settings,
+        faces,
+      };
+      let (size, face_count): (u32, u32) = (level.size, faces_filled.len() as u32);
+
+      graph
+        .add_compute_pass(SkyPrefilterPass::PASSES[index])
+        .parameters(&parameters)
+        .record(move |context| {
+          passes
+            .weather
+            .sky_prefilter
+            .record(context, size, face_count, &parameters);
+        });
+    }
   }
 }

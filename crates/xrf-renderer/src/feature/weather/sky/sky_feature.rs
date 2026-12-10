@@ -1,12 +1,8 @@
-use std::ops::Range;
-
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{
   RenderAppliedReport, RenderLightLevel, RenderReflectionProbeResolution, RenderSky, WeatherTextureKind,
 };
-use xrf_renderer_core::{
-  FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphTexture, StorageValue, UniformBinding,
-};
+use xrf_renderer_core::{FrameGraph, GraphColorAttachment, GraphDeclaration, StorageValue};
 
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
@@ -20,28 +16,20 @@ use crate::feature::weather::sky::dome::sky_motion_parameters::SkyMotionParamete
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::feature::weather::sky::irradiance::sky_irradiance::SkyIrradiance;
 use crate::feature::weather::sky::prefilter::sky_prefilter::SkyPrefilter;
-use crate::feature::weather::sky::prefilter::sky_prefilter_parameters::SkyPrefilterParameters;
-use crate::feature::weather::sky::prefilter::sky_prefilter_pass::SkyPrefilterPass;
-use crate::feature::weather::sky::prefilter::sky_prefilter_uniform::SkyPrefilterUniform;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_units::LightUnits;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 
 /// The sky a view draws and reflects: its textures as the weather holds them this frame, with the sun's sprite, the
 /// prefiltered cube the reflections and the screen-space specular read, filled again as the frame's scheduler grants it
-/// (at once when new; in parts, one a frame, while the reflection probe fills its first mip; else whole after
-/// `REFILL_WAIT_LEAST` frames and within `REFILL_WAIT_MOST` more, as the sky and its light move slowly), the haze map
-/// the distance fades into, and under linear lighting the sky's irradiance.
+/// (`SkyRefill`), the haze map the distance fades into, and under linear lighting the sky's irradiance.
 #[derive(Default)]
 pub(crate) struct SkyFeature {
   views: Option<SkyViews>,
@@ -60,29 +48,9 @@ pub(crate) struct SkyFeature {
   /// The harmonics this frame lights the hemisphere by: the last the irradiance read back, none under the engine's
   /// light.
   harmonics: SkyHarmonics,
-  /// Whether the prefiltered cube was filled since it was made.
-  is_filled: bool,
-  /// The refills' turn; the parts this frame fills, its first and how many; the refill under way, whether cut in parts
-  /// (the probe filling the first mip) and its parts filled; and frames since the last refill ended before the next is
-  /// offered.
-  refill: TimeSliceTurn,
-  refilled: Option<(u32, u32)>,
-  is_parted: bool,
-  parts_filled: u32,
-  rested: u32,
 }
 
 impl SkyFeature {
-  /// Frames a filled cube waits before a refill whole is offered, so spare budget does not refill a slow sky every
-  /// frame.
-  const REFILL_WAIT_LEAST: u32 = 4;
-  /// Parts of a refill in parts offered a frame: its cost spread over the frames a refill whole rested and waited,
-  /// rather than landing on one of them.
-  const REFILL_PACE: u32 = 1;
-  /// Frames an offered refill of the prefiltered cube waits at most.
-  const REFILL_WAIT_MOST: u32 = 4;
-  /// Milliseconds a refill costs before the timer measured one.
-  const REFILL_SEED: f32 = 0.2;
   /// The clouds' two layers' drift a second, `xy` the first's and `zw` the second's: the ways `setHP(PI_DIV_4, 0)` and
   /// `setHP(PI_DIV_4 + PI_DIV_8, 0)` as `RenderClouds` packs them into bytes, times `CLOUD_SPEED0` and `CLOUD_SPEED1`
   /// (`shared/cloudconfig.h`), on `timers.z`, which runs a tenth as fast.
@@ -126,12 +94,10 @@ impl SkyFeature {
     self.is_hazing = options.mode.is_lit && options.show.is_sky_visible && options.show.is_sky_hazed;
 
     if SkyDeband::is_asked(options) {
-      self.deband.get_or_insert_with(SkyDeband::default).prepare(
-        device,
-        weather_textures,
-        sky,
-        options.show.is_clouded,
-      );
+      self
+        .deband
+        .get_or_insert_with(SkyDeband::default)
+        .prepare(device, weather_textures, sky, options);
     } else {
       self.deband = None;
     }
@@ -148,11 +114,8 @@ impl SkyFeature {
     }
 
     // The prefiltered cube is the screen-space reflections' and specular's alone.
-    self.refilled = None;
-
     if !options.features.reflections.is_drawn() {
       self.prefilter = None;
-      self.empty_prefilter();
       self.unfiltered = Some(weather_textures.get_view(None, WeatherTextureKind::Cube).clone());
 
       return;
@@ -160,103 +123,35 @@ impl SkyFeature {
 
     let probe: RenderReflectionProbeResolution = options.features.reflections.probe;
 
-    if self.prefilter.as_ref().is_some_and(|it| it.probe != probe) {
-      self.prefilter = None;
-      self.empty_prefilter();
-    }
-
-    self.prefilter.get_or_insert_with(|| SkyPrefilter::new(device, probe));
+    self.prefilter.take_if(|it| it.probe != probe);
+    self
+      .prefilter
+      .get_or_insert_with(|| SkyPrefilter::new(device, probe))
+      .refill
+      .begin_frame();
     self.unfiltered = None;
   }
 
-  /// Offers `scheduler` a refill of the prefiltered cube, while one is kept: whole at once when it was never filled.
-  /// Where the reflection probe fills the first mip (`is_probed`) a refill is cut in `SkyPrefilter::REFILL_PARTS`,
-  /// offered `REFILL_PACE` a frame, one refill after another; else drawn whole after its rest. A refill begun the other
-  /// way starts again.
+  /// Offers `scheduler` a refill of the prefiltered cube, while one is kept (`SkyRefill::offer`), the reflection probe
+  /// filling its first mip where `is_probed`.
   pub(crate) fn offer_refill(&mut self, scheduler: &mut TimeSliceScheduler, is_probed: bool) {
-    if self.prefilter.is_none() {
-      return;
+    if let Some(prefilter) = &mut self.prefilter {
+      prefilter.refill.offer(scheduler, is_probed);
     }
-
-    if self.is_parted != is_probed {
-      self.is_parted = is_probed;
-      self.parts_filled = 0;
-    }
-
-    if self.is_filled && !self.is_parted && self.rested < Self::REFILL_WAIT_LEAST {
-      self.rested += 1;
-
-      return;
-    }
-
-    let parts: u32 = self.get_refill_parts();
-    let left: u32 = parts - self.parts_filled;
-    let (job, offered): (TimeSliceJob, u32) = if self.is_filled && self.is_parted {
-      // A part a frame whatever the budget: waiting, the probe's bands, nearer their deadline, took the budget first
-      // and held a refill to a part every few frames.
-      let offered: u32 = Self::REFILL_PACE.min(left);
-      let units: f32 = offered as f32 / parts as f32;
-
-      (
-        TimeSliceJob::new_now(&SkyPrefilterPass::PASSES, Self::REFILL_SEED, units),
-        offered,
-      )
-    } else if self.is_filled {
-      let job: TimeSliceJob = TimeSliceJob::new_waiting(
-        &SkyPrefilterPass::PASSES,
-        Self::REFILL_SEED,
-        1.0,
-        Self::REFILL_WAIT_MOST,
-      );
-
-      (job, left)
-    } else {
-      (
-        TimeSliceJob::new_now(&SkyPrefilterPass::PASSES, Self::REFILL_SEED, 1.0),
-        left,
-      )
-    };
-
-    // The parts offered past their wait draw at once, as a refill whole did.
-    self.refill.offer(scheduler, job.in_parts(offered, offered));
   }
 
-  /// Takes the parts of the refill `scheduler` granted: a refill granted fewer parts than it offered waits a frame more,
-  /// and one granted its last part rests.
+  /// Takes the parts of the refill `scheduler` granted (`SkyRefill::commit`).
   pub(crate) fn commit_refill(&mut self, scheduler: &TimeSliceScheduler) {
-    let granted: u32 = self.refill.take(scheduler);
-
-    if granted == 0 {
-      return;
-    }
-
-    self.refilled = Some((self.parts_filled, granted));
-    self.parts_filled += granted;
-
-    if self.parts_filled >= self.get_refill_parts() {
-      self.is_filled = true;
-      self.parts_filled = 0;
-      self.rested = 0;
+    if let Some(prefilter) = &mut self.prefilter {
+      prefilter.refill.commit(scheduler);
     }
   }
 
-  /// The parts a refill is cut in: `SkyPrefilter::REFILL_PARTS` where the reflection probe fills the first mip, else
-  /// one.
-  fn get_refill_parts(&self) -> u32 {
-    if self.is_parted { SkyPrefilter::REFILL_PARTS } else { 1 }
-  }
-
-  /// Forgets that the prefiltered cube holds anything: it fills whole at once when next kept.
-  fn empty_prefilter(&mut self) {
-    self.is_filled = false;
-    self.parts_filled = 0;
-  }
-
-  /// Forgets a refill this frame drew to, where its frame was not submitted: it fills whole again at once; and drops
-  /// the harmonics that frame copied out.
+  /// Forgets what this frame drew, where its frame was not submitted: the prefiltered cube's refill, the harmonics it
+  /// copied out and the smoothed textures.
   pub(crate) fn abandon_frame(&mut self) {
-    if self.refilled.is_some() {
-      self.empty_prefilter();
+    if let Some(prefilter) = &mut self.prefilter {
+      prefilter.refill.abandon_frame();
     }
 
     if let Some(irradiance) = &self.irradiance {
@@ -393,11 +288,10 @@ impl SkyFeature {
     }
 
     if let Some(prefilter) = &self.prefilter {
-      self.add_prefilter_passes(
+      prefilter.add_passes(
         GraphDeclaration::new(graph, bindings, runtime),
         record,
         &sky,
-        prefilter,
         reflection_probe,
       );
     }
@@ -433,85 +327,6 @@ impl SkyFeature {
     match &self.deband {
       Some(deband) => deband.add_passes(graph, bindings, passes, sky),
       None => sky,
-    }
-  }
-
-  /// Adds the passes filling the prefiltered sky cube this frame, a mip each: the first the reflection probe's face
-  /// drawn this frame, the level around the camera lit with the sky behind, or the sky's cubes alone as the sky is
-  /// drawn where none is; each after it from the mips before it over its roughness's lobe.
-  fn add_prefilter_passes<'a>(
-    &'a self,
-    GraphDeclaration {
-      graph,
-      bindings,
-      runtime,
-    }: GraphDeclaration<'_, 'a>,
-    record: ViewRecord<'a>,
-    sky: &SkyParameters<'a>,
-    prefilter: &'a SkyPrefilter,
-    reflection_probe: Option<&'a ReflectionProbeCube>,
-  ) {
-    let ViewRecord { passes, lit, .. } = record;
-    let (lighting, exposure): (UniformBinding<LightingUniform>, GraphBuffer) = (lit.lighting, lit.exposure);
-    let empty: GraphTexture = bindings.import_view(
-      &mut *graph,
-      "sky prefilter none",
-      passes.weather.sky_prefilter.get_empty(),
-    );
-
-    for (index, level) in prefilter.levels.iter().enumerate() {
-      let source: GraphTexture = level.source.as_ref().map_or(empty, |before| {
-        bindings.import_view(&mut *graph, "sky prefilter before", before)
-      });
-      let faces: GraphTexture = bindings.import_view(&mut *graph, "sky prefilter level", &level.target);
-
-      if let (0, Some(cube)) = (index, reflection_probe) {
-        cube.add_passes(GraphDeclaration::new(graph, bindings, runtime), record, sky, faces);
-
-        continue;
-      }
-
-      let Some(refilled) = self.refilled else {
-        continue;
-      };
-      let faces_filled: Range<u32> = SkyPrefilter::get_refill_faces(index, refilled, self.is_parted);
-
-      if faces_filled.is_empty() {
-        continue;
-      }
-
-      let settings: UniformBinding<SkyPrefilterUniform> = runtime.push_uniform(&SkyPrefilterUniform::new(
-        index as u32,
-        prefilter.levels.len() as u32,
-        level.size,
-        prefilter.probe.get_size(),
-        SkyPrefilterPass::SAMPLES,
-        faces_filled.start,
-      ));
-      let parameters: SkyPrefilterParameters<'_> = SkyPrefilterParameters {
-        sky_cube_0: sky.sky_cube_0,
-        sky_cube_1: sky.sky_cube_1,
-        sky_clouds_0: sky.sky_clouds_0,
-        sky_clouds_1: sky.sky_clouds_1,
-        sky_clamp: sky.sky_clamp,
-        sky_repeat: sky.sky_repeat,
-        source,
-        lighting,
-        exposure: StorageValue::new(exposure),
-        settings,
-        faces,
-      };
-      let (size, face_count): (u32, u32) = (level.size, faces_filled.len() as u32);
-
-      graph
-        .add_compute_pass(SkyPrefilterPass::PASSES[index])
-        .parameters(&parameters)
-        .record(move |context| {
-          passes
-            .weather
-            .sky_prefilter
-            .record(context, size, face_count, &parameters);
-        });
     }
   }
 }
