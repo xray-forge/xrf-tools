@@ -1,30 +1,19 @@
 //! What standing the grass's shadow cards takes the GPU each frame the grass casts shadows (`shaders/grass/cards.wgsl`),
-//! by the GPU's own stamps at the pass's two ends, on each backend the machine has hardware for.
+//! by the GPU's own stamps at the pass's two ends.
 //!
 //! The level is made here: a ring of 49 slots a side planted with 8 to 25 tufts a slot, four models of 12 to 28
 //! triangles, standing as cards to 50 m, two tufts in three waving in the engine's wind and four benders among them. It
 //! is dry, so no tuft is measured against a puddle. The pass is the renderer's: the shipped module with the pipeline
 //! cache's own runtime checks, its three dispatches recorded together.
-//!
-//! A time holds for its machine, GPU, backend and power state alone. Every backend is timed the same way, a backend that
-//! writes no timestamps skipped and told.
-
-#![expect(
-  clippy::print_stderr,
-  reason = "what a time was taken on is told beside it, where Criterion writes its own notes"
-)]
-
-mod gpu;
 
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use criterion::{Criterion, criterion_group, criterion_main};
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
+use criterion::Criterion;
 use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_core::{ComputePipelineDescription, PipelineCache, ShaderSource};
 
-use crate::gpu::{GpuPassTimer, ShaderRecord, ShippedBinding, ShippedShader};
+use crate::gpu::{GpuPassTimer, ShaderRecord, ShippedBindings, ShippedShader};
 
 /// Slots the ring reaches each way from the eye's, the default radius of 49 m, and the slots a side of it.
 const REACH: i32 = 24;
@@ -50,7 +39,7 @@ const GROUND_UP: f32 = 512.0 * 1024.0 + 512.0;
 /// The grass cards' pass over a level made here, ready to record.
 struct GrassCards {
   pipelines: Vec<wgpu::ComputePipeline>,
-  groups: Vec<wgpu::BindGroup>,
+  bindings: ShippedBindings,
   /// Workgroups of each pipeline's dispatch.
   sizes: [u32; 3],
   count: wgpu::Buffer,
@@ -78,11 +67,9 @@ impl GrassCards {
     );
 
     let cache: PipelineCache = PipelineCache::new();
-    let (layouts, groups): (Vec<wgpu::BindGroupLayout>, Vec<wgpu::BindGroup>) = ShippedShader::declare_groups(&code)
-      .iter()
-      .map(|group| Self::bind(timer, group, &buffers))
-      .unzip();
-    let layouts: Vec<Option<&wgpu::BindGroupLayout>> = layouts.iter().map(Some).collect();
+    // Without puddles, whose map is left a texel of nothing.
+    let bindings: ShippedBindings =
+      ShippedBindings::new(timer, &code, wgpu::ShaderStages::COMPUTE, &buffers, &BTreeMap::new());
 
     Self {
       pipelines: Self::ENTRIES
@@ -92,79 +79,16 @@ impl GrassCards {
             .get_compute_pipeline(
               &timer.device,
               &ShippedShader,
-              &ComputePipelineDescription::new(entry, Self::MODULE, entry).with_bind_group_layouts(&layouts),
+              &ComputePipelineDescription::new(entry, Self::MODULE, entry)
+                .with_bind_group_layouts(&bindings.list_layouts()),
             )
             .expect("the shipped grass cards compile")
         })
         .collect(),
-      groups,
+      bindings,
       sizes,
       count: buffers["card_count"].clone(),
     }
-  }
-
-  /// The layout of one of the shader's groups, and the buffers of its names bound in it; a name the level gives
-  /// nothing is bound to room the cards leave alone.
-  fn bind(
-    timer: &GpuPassTimer,
-    group: &BTreeMap<u32, ShippedBinding>,
-    buffers: &BTreeMap<&'static str, wgpu::Buffer>,
-  ) -> (wgpu::BindGroupLayout, wgpu::BindGroup) {
-    let device: &wgpu::Device = &timer.device;
-    let spare: Vec<wgpu::Buffer> = group
-      .iter()
-      .map(|_| Self::create(timer, "unread", &[0; 1024]))
-      .collect();
-    let puddles: wgpu::TextureView = device
-      .create_texture(&wgpu::TextureDescriptor {
-        label: Some("no puddles"),
-        size: wgpu::Extent3d::default(),
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: wgpu::TextureFormat::Rgba8Unorm,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING,
-        texture_binding_view_dimension: None,
-        view_formats: &[],
-      })
-      .create_view(&wgpu::TextureViewDescriptor::default());
-    let layout: wgpu::BindGroupLayout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-      label: Some("grass cards"),
-      entries: &group
-        .iter()
-        .map(|(binding, declared)| wgpu::BindGroupLayoutEntry {
-          binding: *binding,
-          visibility: wgpu::ShaderStages::COMPUTE,
-          ty: declared.ty,
-          count: None,
-        })
-        .collect::<Vec<wgpu::BindGroupLayoutEntry>>(),
-    });
-    let bound: wgpu::BindGroup = device.create_bind_group(&wgpu::BindGroupDescriptor {
-      label: Some("grass cards"),
-      layout: &layout,
-      entries: &group
-        .iter()
-        .zip(&spare)
-        .map(|((binding, declared), spare)| wgpu::BindGroupEntry {
-          binding: *binding,
-          resource: match declared.ty {
-            wgpu::BindingType::Texture { .. } => wgpu::BindingResource::TextureView(&puddles),
-            _ => buffers.get(declared.name.as_str()).unwrap_or(spare).as_entire_binding(),
-          },
-        })
-        .collect::<Vec<wgpu::BindGroupEntry<'_>>>(),
-    });
-
-    (layout, bound)
-  }
-
-  fn create(timer: &GpuPassTimer, label: &str, contents: &[u8]) -> wgpu::Buffer {
-    timer.device.create_buffer_init(&BufferInitDescriptor {
-      label: Some(label),
-      contents,
-      usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_SRC,
-    })
   }
 
   /// The level, the planting and the cards' own room, by the names the shader binds them under.
@@ -210,33 +134,45 @@ impl GrassCards {
     let puddles: ShaderRecord = ShippedShader::declare_record(code, "GrassPuddles");
     let models: Models = Models::new(code);
     let ring: Ring = Ring::plant();
-    let room = |label: &str, words: u32| Self::create(timer, label, &vec![0; words as usize * 4]);
+    let room = |label: &str, words: u32| ShippedBindings::create_buffer(timer, label, &vec![0; words as usize * 4]);
 
     BTreeMap::from([
-      ("params", Self::create(timer, "params", params.get_bytes())),
-      ("wind", Self::create(timer, "wind", wind.get_bytes())),
+      (
+        "params",
+        ShippedBindings::create_buffer(timer, "params", params.get_bytes()),
+      ),
+      ("wind", ShippedBindings::create_buffer(timer, "wind", wind.get_bytes())),
       (
         "puddle_window",
-        Self::create(timer, "puddle window", puddles.get_bytes()),
+        ShippedBindings::create_buffer(timer, "puddle window", puddles.get_bytes()),
       ),
-      ("models", Self::create(timer, "models", &models.records)),
+      (
+        "models",
+        ShippedBindings::create_buffer(timer, "models", &models.records),
+      ),
       (
         "positions",
-        Self::create(timer, "positions", bytemuck::cast_slice(&models.positions)),
+        ShippedBindings::create_buffer(timer, "positions", bytemuck::cast_slice(&models.positions)),
       ),
-      ("uvs", Self::create(timer, "uvs", bytemuck::cast_slice(&models.uvs))),
+      (
+        "uvs",
+        ShippedBindings::create_buffer(timer, "uvs", bytemuck::cast_slice(&models.uvs)),
+      ),
       (
         "indices",
-        Self::create(timer, "indices", bytemuck::cast_slice(&models.indices)),
+        ShippedBindings::create_buffer(timer, "indices", bytemuck::cast_slice(&models.indices)),
       ),
-      ("keys", Self::create(timer, "keys", bytemuck::cast_slice(&ring.keys))),
+      (
+        "keys",
+        ShippedBindings::create_buffer(timer, "keys", bytemuck::cast_slice(&ring.keys)),
+      ),
       (
         "shapes",
-        Self::create(timer, "shapes", bytemuck::cast_slice(&ring.shapes)),
+        ShippedBindings::create_buffer(timer, "shapes", bytemuck::cast_slice(&ring.shapes)),
       ),
       (
         "cached",
-        Self::create(timer, "cached", bytemuck::cast_slice(&ring.cached)),
+        ShippedBindings::create_buffer(timer, "cached", bytemuck::cast_slice(&ring.cached)),
       ),
       ("card_vertices", room("card vertices", CAPACITY * VERTEX_WORDS)),
       ("card_triangles", room("card triangles", CAPACITY * TRIANGLE_WORDS)),
@@ -246,7 +182,7 @@ impl GrassCards {
   }
 
   fn record(&self, pass: &mut wgpu::ComputePass<'_>) {
-    for (index, group) in self.groups.iter().enumerate() {
+    for (index, group) in self.bindings.groups.iter().enumerate() {
       pass.set_bind_group(index as u32, group, &[]);
     }
 
@@ -363,14 +299,14 @@ impl Ring {
   }
 }
 
-fn bench(criterion: &mut Criterion) {
+pub(crate) fn bench(criterion: &mut Criterion, timers: &[GpuPassTimer]) {
   let mut group = criterion.benchmark_group("grass_cards");
 
   group.sample_size(50).measurement_time(Duration::from_secs(4));
 
-  for timer in GpuPassTimer::list() {
-    let cards: GrassCards = GrassCards::new(&timer, CARD_REACH);
-    let near: GrassCards = GrassCards::new(&timer, CARD_REACH / 4.0);
+  for timer in timers {
+    let cards: GrassCards = GrassCards::new(timer, CARD_REACH);
+    let near: GrassCards = GrassCards::new(timer, CARD_REACH / 4.0);
     let time = |cards: &GrassCards, count: u64| timer.time(count, &|pass| cards.record(pass));
 
     // A quarter of the reach stands a small share of the tufts, so a time that does not fall with it is no measure.
@@ -395,6 +331,3 @@ fn bench(criterion: &mut Criterion) {
 
   group.finish();
 }
-
-criterion_group!(benches, bench);
-criterion_main!(benches);

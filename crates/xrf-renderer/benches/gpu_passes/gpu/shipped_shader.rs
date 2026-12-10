@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::num::NonZeroU32;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer::EmbeddedShaders;
@@ -41,7 +42,7 @@ impl ShippedShader {
       .split_once(&format!("\nstruct {name} {{"))
       .unwrap_or_else(|| panic!("the shader declares no struct '{name}'"));
 
-    ShaderRecord::parse(rest.split_once('}').expect("a struct is closed").0)
+    ShaderRecord::parse(code, rest.split_once('}').expect("a struct is closed").0)
   }
 
   /// The layout of each bind group `code` declares and the names bound in it, by their places.
@@ -65,17 +66,26 @@ impl ShippedShader {
         has_dynamic_offset: false,
         min_binding_size: None,
       };
+      let picture = |sample_type: wgpu::TextureSampleType| wgpu::BindingType::Texture {
+        sample_type,
+        view_dimension: wgpu::TextureViewDimension::D2,
+        multisampled: false,
+      };
       let (name, ty) = named.split_once(':').expect("a variable has a type");
+      let ty: &str = ty.trim().trim_end_matches(';');
+      let count: Option<NonZeroU32> = ty.starts_with("binding_array<").then_some(NonZeroU32::MIN);
       let ty: wgpu::BindingType = match space {
         "uniform" => buffer(wgpu::BufferBindingType::Uniform),
         "storage, read" => buffer(wgpu::BufferBindingType::Storage { read_only: true }),
         "storage, read_write" => buffer(wgpu::BufferBindingType::Storage { read_only: false }),
-        "" if ty.trim() == "texture_2d<f32>;" => wgpu::BindingType::Texture {
-          sample_type: wgpu::TextureSampleType::Float { filterable: true },
-          view_dimension: wgpu::TextureViewDimension::D2,
-          multisampled: false,
+        _ => match ty {
+          "texture_2d<f32>" | "binding_array<texture_2d<f32>>" => {
+            picture(wgpu::TextureSampleType::Float { filterable: true })
+          }
+          "texture_depth_2d" => picture(wgpu::TextureSampleType::Depth),
+          "sampler" => wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+          _ => panic!("a bench binds no '{line}'"),
         },
-        _ => panic!("a bench binds no '{line}'"),
       };
       let group: usize = group.parse().expect("a group is numbered");
 
@@ -88,6 +98,7 @@ impl ShippedShader {
         ShippedBinding {
           name: name.to_owned(),
           ty,
+          count,
         },
       );
     }

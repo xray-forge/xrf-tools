@@ -5,8 +5,10 @@ use std::time::Duration;
 use xrf_renderer_core::GpuInstanceFlags;
 use xrf_testing::TestSkip;
 
-/// Times compute passes on one GPU by what the GPU itself stamps where each begins and ends, so neither recording nor
-/// waiting is counted.
+use crate::gpu::raster_target::RasterTarget;
+
+/// Times passes on one GPU by what the GPU itself stamps where they begin and end, so neither recording nor waiting is
+/// counted.
 pub(crate) struct GpuPassTimer {
   pub device: wgpu::Device,
   pub queue: wgpu::Queue,
@@ -25,6 +27,10 @@ impl GpuPassTimer {
   /// Passes one submission records one after another, which keeps the GPU at work between them.
   const BATCH: u32 = 16;
   const BYTES: u64 = Self::BATCH as u64 * 2 * wgpu::QUERY_SIZE as u64;
+
+  /// What the static scene's draws read their textures by, where the adapter has them.
+  pub(crate) const TEXTURE_ARRAYS: wgpu::Features = wgpu::Features::TEXTURE_BINDING_ARRAY
+    .union(wgpu::Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING);
 
   /// A timer on every backend the machine has hardware for, those writing no timestamps left out and told.
   pub(crate) fn list() -> Vec<Self> {
@@ -58,7 +64,7 @@ impl GpuPassTimer {
     let (device, queue): (wgpu::Device, wgpu::Queue) =
       pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         label: Some("gpu pass bench"),
-        required_features: wgpu::Features::TIMESTAMP_QUERY,
+        required_features: wgpu::Features::TIMESTAMP_QUERY | (adapter.features() & Self::TEXTURE_ARRAYS),
         required_limits: adapter.limits(),
         ..Default::default()
       }))
@@ -106,13 +112,51 @@ impl GpuPassTimer {
   /// Panics where a pass has no stamp at an end, keeps one of a batch before, or ends before it begins: its time would
   /// mean nothing.
   pub(crate) fn time(&self, count: u64, record: &dyn Fn(&mut wgpu::ComputePass<'_>)) -> Duration {
+    self.sum_batches(count, |batch| self.time_batch(batch, record))
+  }
+
+  /// What `count` passes drawing into `target`, recorded by `record`, took the GPU together: from where a batch of them
+  /// begins to where it ends, since a GPU starts a pass's vertices while the last one's texels are still drawn.
+  ///
+  /// # Panics
+  ///
+  /// As `time` does.
+  pub(crate) fn time_draws(
+    &self,
+    count: u64,
+    target: &RasterTarget,
+    record: &dyn Fn(&mut wgpu::RenderPass<'_>),
+  ) -> Duration {
+    self.sum_batches(count, |batch| {
+      let mut encoder: wgpu::CommandEncoder = self.device.create_command_encoder(&Default::default());
+
+      for index in 0..batch {
+        let is_end: bool = index == 0 || index == batch - 1;
+
+        record(&mut target.begin(
+          &mut encoder,
+          is_end.then_some(wgpu::RenderPassTimestampWrites {
+            query_set: &self.stamps,
+            beginning_of_pass_write_index: (index == 0).then_some(0),
+            end_of_pass_write_index: (index == batch - 1).then_some(1),
+          }),
+        ));
+      }
+
+      self.queue.submit([encoder.finish()]);
+      self.read_stamps(1)
+    })
+  }
+
+  /// What `count` passes took, `time_batch` answering the ticks a batch of them did.
+  fn sum_batches(&self, count: u64, time_batch: impl Fn(u32) -> u64) -> Duration {
     let mut left: u64 = count;
     let mut ticks: u64 = 0;
 
     while left > 0 {
       let batch: u32 = left.min(u64::from(Self::BATCH)) as u32;
 
-      ticks += self.time_batch(batch, record);
+      ticks += time_batch(batch);
       left -= u64::from(batch);
     }
 
@@ -135,13 +179,18 @@ impl GpuPassTimer {
     }
 
     self.queue.submit([encoder.finish()]);
+    self.read_stamps(batch)
+  }
+
+  /// The ticks between the two stamps of each of the first `pairs` the passes just submitted wrote, together.
+  fn read_stamps(&self, pairs: u32) -> u64 {
     self.wait();
 
     // Resolved only once the passes are done: in the submission writing them, Metal resolves the last pass's stamps
     // before it writes them, and answers those of the batch before.
     let mut encoder: wgpu::CommandEncoder = self.device.create_command_encoder(&Default::default());
 
-    encoder.resolve_query_set(&self.stamps, 0..batch * 2, &self.resolved, 0);
+    encoder.resolve_query_set(&self.stamps, 0..pairs * 2, &self.resolved, 0);
     encoder.copy_buffer_to_buffer(&self.resolved, 0, &self.read, 0, Self::BYTES);
     self.queue.submit([encoder.finish()]);
 
@@ -152,7 +201,7 @@ impl GpuPassTimer {
       .as_chunks::<2>()
       .0
       .iter()
-      .take(batch as usize)
+      .take(pairs as usize)
       .map(|[begun, ended]| {
         assert!(
           *begun > before && ended > begun,

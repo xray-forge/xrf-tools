@@ -74,9 +74,10 @@ harness = false
 name = "static_model"
 harness = false
 
-# The GPU's own time for standing the grass's shadow cards, over a level made in code.
+# The GPU's own time for the renderer's heavy passes, over inputs made in code.
 [[bench]]
-name = "grass_cards"
+name = "gpu_passes"
+path = "benches/gpu_passes/main.rs"
 harness = false
 
 [features]
