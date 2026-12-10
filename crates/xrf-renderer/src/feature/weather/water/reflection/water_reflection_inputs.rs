@@ -13,8 +13,9 @@ pub(crate) struct WaterReflectionInputs<'a> {
   /// The empty texture standing in for what is not drawn.
   pub nothing: GraphTexture,
   pub reflection: &'a WaterReflection,
-  /// The two histories as the frame's graph holds them, written then read.
-  pub histories: [GraphTexture; 2],
+  /// The history this frame writes, and the last one's, which it reads.
+  pub written: GraphTexture,
+  pub read: GraphTexture,
   /// What its blur is drawn by: nothing where none of the water shows this frame.
   pub args: WaterIndirectArgs,
 }
