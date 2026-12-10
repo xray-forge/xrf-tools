@@ -23,6 +23,10 @@ impl SessionPart for SceneSpawnVisualsPart {
 
   // Built empty, so its build never reaches Rayon; each visual is read later into its own pool-aware cell.
   const IS_POOLED: bool = false;
+
+  fn to_detached(visuals: &Self::Value) -> Self::Value {
+    Arc::new(visuals.as_ref().to_detached())
+  }
 }
 
 impl SceneSpawnVisualsPart {

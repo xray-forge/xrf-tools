@@ -38,6 +38,20 @@ impl SpawnVisuals {
     cell.get_or_init(read).clone()
   }
 
+  /// Returns a cache of the visuals read so far, sharing no slot a reader of this one fills later.
+  pub fn to_detached(&self) -> Self {
+    let cells: HashMap<SpawnVisualKey, Cell> = self
+      .lock()
+      .iter()
+      .filter(|(_, cell)| cell.get().is_some())
+      .map(|(key, cell)| (key.clone(), Arc::clone(cell)))
+      .collect();
+
+    Self {
+      cells: Mutex::new(cells),
+    }
+  }
+
   /// Locks the cells, ignoring poisoning since the lock only guards inserting empty cells.
   fn lock(&self) -> MutexGuard<'_, HashMap<SpawnVisualKey, Cell>> {
     self.cells.lock().unwrap_or_else(PoisonError::into_inner)

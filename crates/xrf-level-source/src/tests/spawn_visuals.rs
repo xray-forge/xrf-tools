@@ -43,3 +43,35 @@ fn reads_a_visual_once_a_motion_however_many_ask_and_apart_for_another_motion() 
     "posed by its own idle, the visual is another read"
   );
 }
+
+#[test]
+fn a_detached_cache_keeps_the_visuals_read_and_none_its_source_reads_later() {
+  let visuals: SpawnVisuals = SpawnVisuals::new();
+  let reads: AtomicU32 = AtomicU32::new(0);
+  let ask = |visuals: &SpawnVisuals, name: &str| {
+    let answer = visuals.get_or_read(key(name, "idle"), || {
+      reads.fetch_add(1, Ordering::SeqCst);
+
+      Err(XrfError::not_found("no such visual in a test"))
+    });
+
+    assert!(answer.is_err());
+  };
+
+  ask(&visuals, "before");
+
+  let detached: SpawnVisuals = visuals.to_detached();
+
+  ask(&visuals, "after");
+  ask(&detached, "before");
+
+  assert_eq!(reads.load(Ordering::SeqCst), 2, "a visual read before is kept");
+
+  ask(&detached, "after");
+
+  assert_eq!(
+    reads.load(Ordering::SeqCst),
+    3,
+    "one its source read later is read again"
+  );
+}

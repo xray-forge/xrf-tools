@@ -22,6 +22,8 @@ struct SessionPartSlot {
   name: &'static str,
   /// Returns whether the type-erased cell holds a value.
   is_built: fn(&(dyn Any + Send + Sync)) -> bool,
+  /// Returns the type-erased cell the next snapshot keeps, or `None` while this one is empty.
+  to_detached: fn(&(dyn Any + Send + Sync)) -> Option<Arc<dyn Any + Send + Sync>>,
 }
 
 /// Part value, empty until built.
@@ -46,6 +48,7 @@ impl SessionParts {
       inputs,
       name: K::NAME,
       is_built: SessionPartCell::<K::Value>::is_built_erased,
+      to_detached: SessionPartCell::<K::Value>::to_detached_erased::<K>,
     });
 
     self
@@ -56,18 +59,20 @@ impl SessionParts {
   pub fn to_current(&self, vfs: &XrayVfs) -> (Self, Vec<&'static str>) {
     let mut carried: HashMap<TypeId, SessionPartSlot> = HashMap::new();
     let mut stale: Vec<&'static str> = Vec::new();
+    // Copied out first, so no reader of the old snapshot waits while the inputs are checked.
+    let slots: Vec<(TypeId, SessionPartSlot)> = self.lock().iter().map(|(key, slot)| (*key, slot.clone())).collect();
 
-    for (key, slot) in self.lock().iter() {
-      if (slot.is_built)(slot.cell.as_ref()) && slot.inputs.is_current_in(vfs) {
-        carried.insert(
-          *key,
-          SessionPartSlot {
-            inputs: slot.inputs.to_detached(),
-            ..slot.clone()
-          },
-        );
-      } else {
-        stale.push(slot.name);
+    for (key, slot) in slots {
+      // The value before its inputs: a read files its inputs first, so the copy names every input of the value it is kept
+      // with, whatever a reader still on the old snapshot adds meanwhile.
+      let cell: Option<Arc<dyn Any + Send + Sync>> = (slot.to_detached)(slot.cell.as_ref());
+      let inputs: XrayInputRecord = slot.inputs.to_detached();
+
+      match cell {
+        Some(cell) if inputs.is_current_in(vfs) => {
+          carried.insert(key, SessionPartSlot { cell, inputs, ..slot });
+        }
+        _ => stale.push(slot.name),
       }
     }
 
@@ -178,6 +183,7 @@ impl SessionParts {
         inputs: XrayInputRecord::new(),
         name: K::NAME,
         is_built: SessionPartCell::<K::Value>::is_built_erased,
+        to_detached: SessionPartCell::<K::Value>::to_detached_erased::<K>,
       })
       .clone();
 
@@ -229,6 +235,19 @@ impl<V: Send + Sync + 'static> SessionPartCell<V> {
       Some(Self::Pooled(cell)) => cell.get().is_some(),
       None => unreachable!("a part's cell is filed under its own key"),
     }
+  }
+
+  /// Returns a cell holding what part `K` hands the next snapshot of `cell`'s value, or `None` while `cell` is empty.
+  fn to_detached_erased<K: SessionPart<Value = V>>(cell: &(dyn Any + Send + Sync)) -> Option<Arc<dyn Any + Send + Sync>>
+  where
+    V: Clone,
+  {
+    let Some(cell) = cell.downcast_ref::<Self>() else {
+      unreachable!("a part's cell is filed under its own key");
+    };
+    let value: V = K::to_detached(&cell.get()?);
+
+    Some(Arc::new(Self::Plain(OnceLock::from(value))))
   }
 }
 

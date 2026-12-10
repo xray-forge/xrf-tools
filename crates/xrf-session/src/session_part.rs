@@ -10,4 +10,12 @@ pub trait SessionPart: 'static {
   /// Whether the part builds on its own thread as [`xrf_job::PoolOnceLock`] does, so pool workers can wait on a Rayon
   /// build without deadlock.
   const IS_POOLED: bool = true;
+
+  /// Returns the value the next snapshot keeps in place of `value`, sharing nothing a reader of the old one still fills.
+  ///
+  /// Shared as it is unless overridden. A value filled after its build, one key at a time, must be copied here: a reader
+  /// left on the old snapshot would otherwise file what that snapshot holds where the new one looks it up.
+  fn to_detached(value: &Self::Value) -> Self::Value {
+    value.clone()
+  }
 }
