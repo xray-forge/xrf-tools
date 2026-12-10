@@ -35,7 +35,7 @@ impl ExternHtmlRenderer {
           Self::escape(name),
           Self::escape(&export.get_contract()),
           Self::render_documentation(export),
-          Self::escape(export.source())
+          Self::escape(export.get_source())
         ));
       }
 
@@ -51,7 +51,7 @@ impl ExternHtmlRenderer {
     match name.split_once('.') {
       Some((namespace, _)) => namespace.to_owned(),
       None => {
-        let source: &str = export.source();
+        let source: &str = export.get_source();
 
         source
           .rsplit_once('/')
@@ -66,7 +66,7 @@ impl ExternHtmlRenderer {
   fn render_documentation(export: &ExternExport) -> String {
     let mut parts: Vec<String> = Vec::new();
 
-    if let Some(documentation) = export.documentation() {
+    if let Some(documentation) = export.get_documentation() {
       if let Some(description) = &documentation.description {
         parts.push(Self::escape(description));
       }

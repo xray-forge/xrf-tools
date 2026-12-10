@@ -17,7 +17,7 @@ use xrf_export::{ExternFormat, ExternManifestParser, ParsedExternManifest};
 
 fn main() -> xrf_error::XrfResult {
   let root: &Path = Path::new("src/engine/declarations");
-  let parsed: ParsedExternManifest = ExternManifestParser::new().parse_directory(root)?;
+  let parsed: ParsedExternManifest = ExternManifestParser::parse_directory(root)?;
   let json: String = parsed.manifest.render(ExternFormat::Json, None)?;
 
   println!("{} exports", parsed.manifest.exports.len());
@@ -80,7 +80,7 @@ Typing rules:
 
 For the editor:
 
-- `ExportsProjectParser::parse_project_from_path` builds an `ExportsProject`: the same parse as serializable
+- `ExportsProject::open` reads a declarations root into an `ExportsProject`: the same parse as serializable
   `ExportDescriptor`s, plus the manifest, so the editor can write the file without parsing again.
 - `ExportsProject::read_declaration_source(name)` returns a declaration's source lines. It reads only files the project
   already parsed, and returns whatever lines remain if a file has since shrunk.

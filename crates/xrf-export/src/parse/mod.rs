@@ -2,6 +2,8 @@
 //! make, and the names those calls write together.
 
 pub(crate) mod declaration;
+pub(crate) mod declaration_file;
+pub(crate) mod declaration_tree;
 pub(crate) mod extern_manifest_parser;
 pub(crate) mod extern_source_location;
 pub(crate) mod parsed_extern;

@@ -4,7 +4,6 @@
 pub(crate) mod descriptor;
 pub(crate) mod export_source_content;
 pub(crate) mod exports_project;
-pub(crate) mod exports_project_parser;
 
 #[cfg(test)]
 mod tests;
@@ -14,4 +13,3 @@ pub use crate::project::descriptor::{
 };
 pub use crate::project::export_source_content::ExportSourceContent;
 pub use crate::project::exports_project::ExportsProject;
-pub use crate::project::exports_project_parser::ExportsProjectParser;

@@ -1,10 +1,11 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
 use crate::manifest::ExternManifest;
+use crate::parse::{ExternManifestParser, ParsedExternManifest};
 use crate::project::descriptor::{ExportDescriptor, ExportSourceDescriptor};
 use crate::project::export_source_content::ExportSourceContent;
 
@@ -23,6 +24,21 @@ pub struct ExportsProject {
 }
 
 impl ExportsProject {
+  /// Parse every extern under `root` into its application-facing form, sorted by name.
+  ///
+  /// # Errors
+  ///
+  /// Returns what [`ExternManifestParser::parse_directory`] does.
+  pub fn open(root: &Path) -> XrfResult<Self> {
+    let ParsedExternManifest { manifest, parsed } = ExternManifestParser::parse_directory(root)?;
+
+    Ok(Self {
+      root: root.to_path_buf(),
+      declarations: parsed.into_iter().map(ExportDescriptor::from).collect(),
+      manifest,
+    })
+  }
+
   /// Read back the source that declares one extern.
   ///
   /// Resolved from the name rather than from a path supplied by the caller: this Interface may only read
