@@ -22,6 +22,8 @@ struct AppCacheEntry {
   path: PathBuf,
   bytes: u64,
   last_used: SystemTime,
+  /// Whether it is a staged write whose process ended before publishing it, which nothing will read.
+  is_leftover: bool,
 }
 
 impl AppCache {
@@ -31,6 +33,8 @@ impl AppCache {
   const LAST_PRUNE_FILE: &'static str = ".tidied";
   /// Interval between prunes.
   const PRUNE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+  /// Age past which a staged write is a leftover of a process that ended while writing, not a write under way.
+  const STAGED_WRITE_AGE: Duration = Duration::from_secs(60 * 60);
 
   /// Returns whether `name` is a bookkeeping file at the caches' root rather than client data.
   pub fn is_own_file(name: &str) -> bool {
@@ -58,7 +62,8 @@ impl AppCache {
     let Some(lock) = self.try_lock() else {
       return AppCacheEviction::default();
     };
-    let eviction: AppCacheEviction = Self::prune_entries(self.list_entries(), policy, SystemTime::now());
+    let now: SystemTime = SystemTime::now();
+    let eviction: AppCacheEviction = Self::prune_entries(self.list_entries(now), policy, now);
 
     if let Err(error) = StagedFile::write(&self.root.join(Self::LAST_PRUNE_FILE), &[]) {
       log::warn!("Could not note when the caches were pruned: {error}");
@@ -120,8 +125,8 @@ impl AppCache {
     }
   }
 
-  /// Removes entries unused past the policy's age, then the least recently used until the rest fit the size limit. An
-  /// entry that cannot be removed counts as kept.
+  /// Removes leftover staged writes and entries unused past the policy's age, then the least recently used until the
+  /// rest fit the size limit. An entry that cannot be removed counts as kept.
   fn prune_entries(mut entries: Vec<AppCacheEntry>, policy: AppCachePolicy, now: SystemTime) -> AppCacheEviction {
     let unused: Duration = Duration::from_secs(u64::from(policy.unused_days) * 24 * 60 * 60);
     let mut eviction: AppCacheEviction = AppCacheEviction {
@@ -129,15 +134,16 @@ impl AppCache {
       ..AppCacheEviction::default()
     };
 
-    // Oldest use first, so the size limit takes the least recently used.
-    entries.sort_by_key(|entry| entry.last_used);
+    // Leftovers first, so none is held against the size limit while an entry goes in its place; then the oldest use
+    // first, so the limit takes the least recently used.
+    entries.sort_by_key(|entry| (!entry.is_leftover, entry.last_used));
 
     let mut held: u64 = entries.iter().map(|entry| entry.bytes).sum();
 
     for entry in entries {
       let is_stale: bool = now.duration_since(entry.last_used).is_ok_and(|age| age > unused);
 
-      if (is_stale || held > policy.size_limit) && Self::remove(&entry.path) {
+      if (entry.is_leftover || is_stale || held > policy.size_limit) && Self::remove(&entry.path) {
         held -= entry.bytes;
         eviction.removed_entries += 1;
         eviction.removed_bytes += entry.bytes;
@@ -150,8 +156,8 @@ impl AppCache {
     eviction
   }
 
-  /// Lists every client entry, skipping bookkeeping files and staged writes.
-  fn list_entries(&self) -> Vec<AppCacheEntry> {
+  /// Lists every client entry and leftover staged write, skipping bookkeeping files and the writes under way at `now`.
+  fn list_entries(&self, now: SystemTime) -> Vec<AppCacheEntry> {
     let Ok(clients) = fs::read_dir(&self.root) else {
       return Vec::new();
     };
@@ -174,11 +180,23 @@ impl AppCache {
 
         if metadata.is_dir() {
           pending.push(child.path());
-        } else if !StagedFile::is_sibling(&child.file_name()) {
+
+          continue;
+        }
+
+        let last_used: SystemTime = metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+        let is_staged: bool = StagedFile::is_sibling(&child.file_name());
+        let is_leftover: bool = is_staged
+          && now
+            .duration_since(last_used)
+            .is_ok_and(|age| age > Self::STAGED_WRITE_AGE);
+
+        if !is_staged || is_leftover {
           entries.push(AppCacheEntry {
             path: child.path(),
             bytes: metadata.len(),
-            last_used: metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH),
+            last_used,
+            is_leftover,
           });
         }
       }
