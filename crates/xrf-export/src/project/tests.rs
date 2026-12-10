@@ -2,6 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
+use xrf_error::XrfError;
 use xrf_testing::GeneratedResources;
 
 use crate::manifest::ExternManifest;
@@ -118,7 +119,10 @@ fn reports_a_declaration_whose_file_is_gone() {
     vec![descriptor("gone", "removed.ts", 1, 1)],
   );
 
-  assert!(project.read_declaration_source("gone").is_err());
+  let error: XrfError = project.read_declaration_source("gone").unwrap_err();
+
+  assert!(matches!(error, XrfError::Io { .. }), "{error}");
+  assert!(error.to_string().contains("removed.ts"), "{error}");
 }
 
 fn write_source(root: &Path, name: &str, source: &str) {

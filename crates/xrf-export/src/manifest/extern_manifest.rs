@@ -63,7 +63,12 @@ impl ExternManifest {
   /// Returns an IO error when the artifact cannot be read, an invalid error when a JSON one does not read as a
   /// manifest, and an invalid error when it describes another.
   pub fn verify_artifact(&self, path: &Path, format: ExternFormat, line_endings: Option<LineEndings>) -> XrfResult {
-    let existing: String = fs::read_to_string(path)?;
+    let existing: String = fs::read_to_string(path).map_err(|error| {
+      XrfError::io(
+        format!("Failed to read the extern artifact '{}': {error}", format_path(path)),
+        error.kind(),
+      )
+    })?;
     let is_current: bool = match format {
       ExternFormat::Json => {
         let written: Self = serde_json::from_str(&existing).map_err(|error| {

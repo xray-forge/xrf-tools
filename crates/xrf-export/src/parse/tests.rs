@@ -187,7 +187,12 @@ fn uses_unknown_for_missing_callable_types_and_rejects_duplicate_names() {
   // A duplicate is content the parser judged, so it must not arrive as an `Io` failure.
   let error: XrfError = parser.parse_directory(&root).unwrap_err();
 
-  assert!(error.to_string().contains("Duplicate extern"), "{error}");
+  assert!(
+    error
+      .to_string()
+      .contains("Duplicate extern 'test' declared at missing.ts:1:12 and missing.ts:1:49"),
+    "{error}"
+  );
   assert!(matches!(error, XrfError::Invalid { .. }), "{error}");
 }
 

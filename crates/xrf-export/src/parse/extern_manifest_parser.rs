@@ -95,20 +95,22 @@ impl ExternManifestParser {
 
     parsed.sort_by(|left, right| left.name.cmp(&right.name));
 
-    let mut exports: BTreeMap<String, ExternExport> = BTreeMap::new();
-
-    for declaration in &parsed {
-      if let Some(existing) = exports.insert(declaration.name.clone(), declaration.export.clone()) {
+    // Sorted by name, so two declarations of one name are neighbours.
+    for pair in parsed.windows(2) {
+      if pair[0].name == pair[1].name {
         return Err(XrfError::invalid(format!(
-          "Duplicate extern '{}' declared in '{}' and '{}'.",
-          declaration.name,
-          existing.source(),
-          declaration.export.source(),
+          "Duplicate extern '{}' declared at {} and {}.",
+          pair[0].name, pair[0].location, pair[1].location,
         )));
       }
     }
 
     Self::check_overlaps(&statements)?;
+
+    let exports: BTreeMap<String, ExternExport> = parsed
+      .iter()
+      .map(|declaration| (declaration.name.clone(), declaration.export.clone()))
+      .collect();
 
     Ok(ParsedExternManifest {
       manifest: ExternManifest { exports },
