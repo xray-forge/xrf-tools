@@ -127,7 +127,25 @@ impl RasterTarget {
   /// The share of its texels a pass recorded by `record` draws over: in its first colour where it has one, else in its
   /// depth.
   pub(crate) fn measure_cover(&self, timer: &GpuPassTimer, record: &dyn Fn(&mut wgpu::RenderPass<'_>)) -> f32 {
-    let texture: &wgpu::Texture = self.colors.first().unwrap_or_else(|| self.get_depth());
+    self.measure_cover_of(timer, self.colors.first().unwrap_or_else(|| self.get_depth()), record)
+  }
+
+  /// The share of its texels a pass recorded by `record` draws over in its colour `index`.
+  pub(crate) fn measure_color_cover(
+    &self,
+    timer: &GpuPassTimer,
+    index: usize,
+    record: &dyn Fn(&mut wgpu::RenderPass<'_>),
+  ) -> f32 {
+    self.measure_cover_of(timer, &self.colors[index], record)
+  }
+
+  fn measure_cover_of(
+    &self,
+    timer: &GpuPassTimer,
+    texture: &wgpu::Texture,
+    record: &dyn Fn(&mut wgpu::RenderPass<'_>),
+  ) -> f32 {
     let (width, height): (u32, u32) = (texture.width(), texture.height());
     let texel: u32 = texture
       .format()

@@ -8,13 +8,13 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use criterion::Criterion;
-use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_math::glam::{Mat4, Vec4};
 use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderPermutation, ShaderSource};
 use xrf_testing::TestSkip;
 
 use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, ShippedShader};
 use crate::static_clusters::{CLUSTERS, ClusterUse, ClusterView, StaticClusters, Surfaces};
-use crate::sun_cascades::{RESOLUTION, SUN, WIDTHS, draw_cascades};
+use crate::sun_cascades::{SUN, declare_cascades, draw_cascades};
 
 /// The texels the cascades' filter reaches each way, which the pipeline fixes.
 #[derive(Clone, Copy)]
@@ -77,31 +77,13 @@ impl SunLight {
 
   /// The camera, the sun and the cascades as their maps were drawn, by the names the shader binds them under.
   fn fill(timer: &GpuPassTimer, code: &str, matrices: [Mat4; 4]) -> BTreeMap<&'static str, wgpu::Buffer> {
-    let ClusterView {
-      view,
-      projection,
-      size: [width, height],
-    } = ClusterView::look_ahead();
-    let camera: ShaderRecord = ShippedShader::declare_record(code, "Camera")
-      .with("view_projection", &[projection * view])
-      .with("inverse_view_projection", &[(projection * view).inverse()])
-      .with("view", &[view])
-      .with("projection", &[projection])
-      .with("inverse_projection", &[projection.inverse()])
-      .with("position", &[Vec4::W])
-      .with("viewport", &[Vec4::new(width as f32, height as f32, 0.0, 0.0)]);
+    let view: ClusterView = ClusterView::look_ahead();
+    let camera: ShaderRecord = view.declare_camera(code);
     let lighting: ShaderRecord = ShippedShader::declare_record(code, "Lighting")
-      .with("to_sun", &[view.transform_vector3(-SUN.normalize()).extend(0.0)])
+      .with("to_sun", &[view.view.transform_vector3(-SUN.normalize()).extend(0.0)])
       .with("sun", &[Vec4::ONE])
       .with("pre_exposure", &[Vec4::ONE]);
-    let shadows: ShaderRecord = ShippedShader::declare_record(code, "Shadows")
-      .with("matrices", &matrices)
-      .with("texels", &WIDTHS.map(|width| width / RESOLUTION as f32))
-      .with("forward", &[Vec3::NEG_Z.extend(0.0)])
-      .with("count", &[WIDTHS.len() as u32])
-      .with("resolution", &[RESOLUTION as f32])
-      .with("bias", &[1.5_f32])
-      .with("blends", &[Vec4::splat(0.25)]);
+    let shadows: ShaderRecord = declare_cascades(code, matrices);
 
     BTreeMap::from(
       [

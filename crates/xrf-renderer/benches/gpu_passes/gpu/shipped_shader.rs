@@ -82,9 +82,16 @@ impl ShippedShader {
         "storage, read_write" => buffer(wgpu::BufferBindingType::Storage { read_only: false }),
         _ => match ty {
           "texture_2d<f32>" | "binding_array<texture_2d<f32>>" => picture(filtered, wgpu::TextureViewDimension::D2),
+          "texture_2d_array<f32>" => picture(filtered, wgpu::TextureViewDimension::D2Array),
+          "texture_cube<f32>" => picture(filtered, wgpu::TextureViewDimension::Cube),
           "texture_3d<f32>" => picture(filtered, wgpu::TextureViewDimension::D3),
           "texture_depth_2d" => picture(wgpu::TextureSampleType::Depth, wgpu::TextureViewDimension::D2),
           "texture_depth_2d_array" => picture(wgpu::TextureSampleType::Depth, wgpu::TextureViewDimension::D2Array),
+          "texture_storage_3d<rgba16float, write>" => wgpu::BindingType::StorageTexture {
+            access: wgpu::StorageTextureAccess::WriteOnly,
+            format: wgpu::TextureFormat::Rgba16Float,
+            view_dimension: wgpu::TextureViewDimension::D3,
+          },
           "sampler" => wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
           "sampler_comparison" => wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
           _ => panic!("a bench binds no '{line}'"),

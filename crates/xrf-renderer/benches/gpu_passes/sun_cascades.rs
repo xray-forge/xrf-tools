@@ -9,23 +9,23 @@ use std::time::Duration;
 
 use criterion::Criterion;
 use xrf_math::glam;
-use xrf_math::glam::{Mat4, Vec3};
+use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderSource};
 use xrf_testing::TestSkip;
 
-use crate::gpu::{GpuPassTimer, RasterTarget, ShippedBindings, ShippedShader};
+use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, ShippedShader};
 use crate::static_clusters::{CLUSTERS, ClusterUse, ClusterView, StaticClusters, Surfaces};
 
 /// Texels a side of a cascade's map, and the metres across each of the default cascades is.
-pub(crate) const RESOLUTION: u32 = 2048;
-pub(crate) const WIDTHS: [f32; 4] = [20.0, 40.0, 160.0, 480.0];
+const RESOLUTION: u32 = 2048;
+const WIDTHS: [f32; 4] = [20.0, 40.0, 160.0, 480.0];
 /// Where the sun's light travels.
 pub(crate) const SUN: Vec3 = Vec3::new(-0.4, -0.8, -0.5);
 /// Metres towards the sun from a cascade's middle its map reaches, and as many away from it.
 const REACH: f32 = 400.0;
 
 /// The level as a cascade `width` metres across sees it, from the sun and ahead of the eye.
-pub(crate) fn look_from_sun(width: f32) -> ClusterView {
+fn look_from_sun(width: f32) -> ClusterView {
   let middle: Vec3 = Vec3::NEG_Z * width * 0.4;
   let half: f32 = width / 2.0;
 
@@ -222,4 +222,16 @@ pub(crate) fn draw_cascades(timer: &GpuPassTimer) -> (wgpu::TextureView, [Mat4; 
     }),
     matrices,
   )
+}
+
+/// The cascades as the passes lit by the sun read them, drawn by `matrices`.
+pub(crate) fn declare_cascades(code: &str, matrices: [Mat4; 4]) -> ShaderRecord {
+  ShippedShader::declare_record(code, "Shadows")
+    .with("matrices", &matrices)
+    .with("texels", &WIDTHS.map(|width| width / RESOLUTION as f32))
+    .with("forward", &[Vec3::NEG_Z.extend(0.0)])
+    .with("count", &[WIDTHS.len() as u32])
+    .with("resolution", &[RESOLUTION as f32])
+    .with("bias", &[1.5_f32])
+    .with("blends", &[Vec4::splat(0.25)])
 }

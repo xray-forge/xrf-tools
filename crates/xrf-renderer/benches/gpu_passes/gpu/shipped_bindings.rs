@@ -8,7 +8,7 @@ use crate::gpu::shipped_shader::ShippedShader;
 
 /// The bind groups of a shipped shader and their layouts, over what a bench fills by the names the shader binds it
 /// under; a name the bench gives nothing is bound to zeroes, a texel of nothing, a linear sampler or the comparison the
-/// shadows' maps are gathered by.
+/// shadows' maps are gathered by. A picture a shader writes is always the bench's.
 pub(crate) struct ShippedBindings {
   pub layouts: Vec<wgpu::BindGroupLayout>,
   pub groups: Vec<wgpu::BindGroup>,
@@ -81,7 +81,9 @@ impl ShippedBindings {
                 wgpu::BindingType::Texture { .. } if declared.count.is_some() => {
                   wgpu::BindingResource::TextureViewArray(views)
                 }
-                wgpu::BindingType::Texture { .. } => wgpu::BindingResource::TextureView(views[0]),
+                wgpu::BindingType::Texture { .. } | wgpu::BindingType::StorageTexture { .. } => {
+                  wgpu::BindingResource::TextureView(views[0])
+                }
                 wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison) => {
                   wgpu::BindingResource::Sampler(&compare)
                 }
@@ -138,6 +140,16 @@ impl ShippedBindings {
       })
       .collect();
 
+    Self::create_texels(timer, [width, height], wgpu::TextureFormat::Rgba8Unorm, &texels)
+  }
+
+  /// A picture `width` texels across and `height` down holding `texels` as its `format` takes them.
+  pub(crate) fn create_texels<T: bytemuck::Pod>(
+    timer: &GpuPassTimer,
+    [width, height]: [u32; 2],
+    format: wgpu::TextureFormat,
+    texels: &[T],
+  ) -> wgpu::TextureView {
     timer
       .device
       .create_texture_with_data(
@@ -152,13 +164,13 @@ impl ShippedBindings {
           mip_level_count: 1,
           sample_count: 1,
           dimension: wgpu::TextureDimension::D2,
-          format: wgpu::TextureFormat::Rgba8Unorm,
+          format,
           usage: wgpu::TextureUsages::TEXTURE_BINDING,
           texture_binding_view_dimension: None,
           view_formats: &[],
         },
         wgpu::util::TextureDataOrder::LayerMajor,
-        bytemuck::cast_slice(&texels),
+        bytemuck::cast_slice(texels),
       )
       .create_view(&wgpu::TextureViewDescriptor::default())
   }
@@ -180,7 +192,14 @@ impl ShippedBindings {
     device
       .create_texture(&wgpu::TextureDescriptor {
         label: Some("nothing"),
-        size: wgpu::Extent3d::default(),
+        size: wgpu::Extent3d {
+          depth_or_array_layers: if view_dimension == wgpu::TextureViewDimension::Cube {
+            6
+          } else {
+            1
+          },
+          ..Default::default()
+        },
         mip_level_count: 1,
         sample_count: 1,
         dimension: view_dimension.compatible_texture_dimension(),

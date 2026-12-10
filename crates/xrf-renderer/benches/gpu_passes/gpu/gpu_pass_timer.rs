@@ -32,6 +32,9 @@ impl GpuPassTimer {
   pub(crate) const TEXTURE_ARRAYS: wgpu::Features = wgpu::Features::TEXTURE_BINDING_ARRAY
     .union(wgpu::Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING);
 
+  /// What a picture of whole floats is bound by as any other is, where the adapter has it.
+  pub(crate) const WHOLE_FLOATS: wgpu::Features = wgpu::Features::FLOAT32_FILTERABLE;
+
   /// A timer on every backend the machine has hardware for, those writing no timestamps left out and told.
   pub(crate) fn list() -> Vec<Self> {
     Self::BACKENDS.into_iter().filter_map(Self::open).collect()
@@ -64,7 +67,8 @@ impl GpuPassTimer {
     let (device, queue): (wgpu::Device, wgpu::Queue) =
       pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         label: Some("gpu pass bench"),
-        required_features: wgpu::Features::TIMESTAMP_QUERY | (adapter.features() & Self::TEXTURE_ARRAYS),
+        required_features: wgpu::Features::TIMESTAMP_QUERY
+          | (adapter.features() & (Self::TEXTURE_ARRAYS | Self::WHOLE_FLOATS)),
         required_limits: adapter.limits(),
         ..Default::default()
       }))

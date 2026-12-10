@@ -8,15 +8,11 @@ use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderPermutation, ShaderSource};
 
+use crate::cluster_sheets::ClusterSheets;
 use crate::gpu::{GpuPassTimer, RasterTarget, ShaderRecord, ShippedBindings, ShippedShader};
 
 /// Clusters of each kind drawn.
 pub(crate) const CLUSTERS: u32 = 4096;
-/// Quads a cluster's sheet is a side, two triangles each: the 128 a cluster holds.
-const SHEET: u32 = 8;
-const CLUSTER_VERTICES: u32 = SHEET * SHEET * 6;
-/// Metres from the eye the clusters stand, the nearest and the farthest.
-const DISTANCE: [f32; 2] = [6.0, 120.0];
 /// The surface flags the shader reads (`shaders/static/records.wgsl`).
 const HAS_BASE: u32 = 1;
 const IS_CUT_OUT: u32 = 32;
@@ -61,6 +57,27 @@ impl ClusterView {
       size: RasterTarget::FRAME,
     }
   }
+
+  /// The camera as a shader reads it, standing still since the frame before.
+  pub(crate) fn declare_camera(&self, code: &str) -> ShaderRecord {
+    let Self {
+      view,
+      projection,
+      size: [width, height],
+    } = *self;
+    let view_projection: Mat4 = projection * view;
+
+    ShippedShader::declare_record(code, "Camera")
+      .with("view_projection", &[view_projection])
+      .with("inverse_view_projection", &[view_projection.inverse()])
+      .with("view", &[view])
+      .with("projection", &[projection])
+      .with("inverse_projection", &[projection.inverse()])
+      .with("position", &[view.inverse().w_axis])
+      .with("viewport", &[Vec4::new(width as f32, height as f32, 0.0, 0.0)])
+      .with("motion_current", &[view_projection])
+      .with("motion_previous", &[view_projection])
+  }
 }
 
 /// Which of the level's surfaces a draw takes: the vertex entry its layout is read by, and its depth's fragment entries.
@@ -71,9 +88,9 @@ pub(crate) struct Surfaces {
   fragment: &'static str,
   shadow_fragment: Option<&'static str>,
   /// Metres a cluster's sheet is a side.
-  side: f32,
+  pub side: f32,
   /// What a short of its base coordinate is out of.
-  coordinate: f32,
+  pub coordinate: f32,
   flags: u32,
 }
 
@@ -105,7 +122,35 @@ pub(crate) struct StaticClusters {
 impl StaticClusters {
   const MODULE: &'static str = "static/gbuffer";
 
+  /// The level's clusters of `surfaces`, standing about the eye.
   pub(crate) fn new(timer: &GpuPassTimer, surfaces: Surfaces, cluster_use: ClusterUse, view: ClusterView) -> Self {
+    Self::draw(
+      timer,
+      surfaces,
+      cluster_use,
+      view,
+      &ClusterSheets::stand(surfaces, CLUSTERS),
+    )
+  }
+
+  /// Flat ground at `height`, one cluster of it, as the frame's depth draws it.
+  pub(crate) fn new_ground(timer: &GpuPassTimer, view: ClusterView, height: f32) -> Self {
+    Self::draw(
+      timer,
+      Surfaces::WALLS,
+      ClusterUse::Frame,
+      view,
+      &ClusterSheets::lay(height),
+    )
+  }
+
+  fn draw(
+    timer: &GpuPassTimer,
+    surfaces: Surfaces,
+    cluster_use: ClusterUse,
+    view: ClusterView,
+    sheets: &ClusterSheets,
+  ) -> Self {
     let code: String = ShippedShader
       .compose(Self::MODULE)
       .expect("the shipped static draws compose");
@@ -114,11 +159,18 @@ impl StaticClusters {
 
       [128, if blade.length() < 0.4 { 255 } else { 0 }]
     });
+    let mut buffers: BTreeMap<&'static str, wgpu::Buffer> = sheets.fill(timer, &code, surfaces.flags);
+
+    buffers.insert(
+      "camera",
+      ShippedBindings::create_buffer(timer, "camera", view.declare_camera(&code).get_bytes()),
+    );
+
     let bindings: ShippedBindings = ShippedBindings::new(
       timer,
       &code,
       wgpu::ShaderStages::VERTEX_FRAGMENT,
-      &Self::fill(timer, &code, surfaces, view),
+      &buffers,
       &BTreeMap::from([("textures", leaf)]),
     );
     let description: RenderPipelineDescription =
@@ -155,128 +207,10 @@ impl StaticClusters {
     Self { pipeline, bindings }
   }
 
-  /// The camera and the level's clusters, by the names the shader binds them under.
-  fn fill(
-    timer: &GpuPassTimer,
-    code: &str,
-    surfaces: Surfaces,
-    ClusterView {
-      view,
-      projection,
-      size: [width, height],
-    }: ClusterView,
-  ) -> BTreeMap<&'static str, wgpu::Buffer> {
-    let camera: ShaderRecord = ShippedShader::declare_record(code, "Camera")
-      .with("view_projection", &[projection * view])
-      .with("view", &[view])
-      .with("projection", &[projection])
-      .with("viewport", &[Vec4::new(width as f32, height as f32, 0.0, 0.0)]);
-    let place: ShaderRecord = ShippedShader::declare_record(code, "Place")
-      .with("transform", &[Mat4::IDENTITY])
-      .with("info", &[Vec4::X]);
-    let surface: ShaderRecord = ShippedShader::declare_record(code, "Surface")
-      .with("tiling", &[1.0_f32])
-      .with("alpha_reference", &[0.5_f32])
-      .with("flags", &[surfaces.flags]);
-    let sheets: Sheets = Sheets::stand(code, surfaces);
-    let lists: Vec<[u32; 2]> = (0..CLUSTERS).map(|cluster| [cluster, 0]).collect();
-
-    BTreeMap::from(
-      [
-        ("camera", camera.get_bytes()),
-        ("places", place.get_bytes()),
-        ("surfaces", surface.get_bytes()),
-        ("clusters", &sheets.clusters),
-        ("words", bytemuck::cast_slice(&sheets.words)),
-        ("indices", bytemuck::cast_slice(&sheets.indices)),
-        ("lists", bytemuck::cast_slice(&lists)),
-      ]
-      .map(|(name, contents)| (name, ShippedBindings::create_buffer(timer, name, contents))),
-    )
-  }
-
   /// Draws the first `clusters` of them.
   pub(crate) fn record(&self, pass: &mut wgpu::RenderPass<'_>, clusters: u32) {
     self.bindings.bind(pass);
     pass.set_pipeline(&self.pipeline);
-    pass.draw(0..CLUSTER_VERTICES, 0..clusters);
-  }
-}
-
-/// The clusters' records and the arenas their vertices and indices lie in, each cluster a sheet of its own.
-#[derive(Default)]
-struct Sheets {
-  clusters: Vec<u8>,
-  words: Vec<[u32; 8]>,
-  indices: Vec<u32>,
-}
-
-impl Sheets {
-  fn stand(code: &str, surfaces: Surfaces) -> Self {
-    let mut sheets: Self = Self::default();
-    let mut random: u32 = 0x2545_f491;
-    let mut next = || -> f32 {
-      random ^= random << 13;
-      random ^= random >> 17;
-      random ^= random << 5;
-
-      (random >> 8) as f32 / 16_777_216.0
-    };
-
-    for _ in 0..CLUSTERS {
-      let way: f32 = (next() - 0.5) * 1.6;
-      let distance: f32 = DISTANCE[0] + (DISTANCE[1] - DISTANCE[0]) * next();
-      let middle: Vec3 = Vec3::new(way.sin(), (next() - 0.5) * 0.8, -way.cos()) * distance;
-
-      sheets.push(code, surfaces, middle, next() * std::f32::consts::TAU);
-    }
-
-    sheets
-  }
-
-  /// A cluster standing about `middle`, turned by `yaw`.
-  fn push(&mut self, code: &str, surfaces: Surfaces, middle: Vec3, yaw: f32) {
-    let first: u32 = self.words.len() as u32;
-    let along: Vec3 = Vec3::new(yaw.cos(), 0.0, yaw.sin()) * surfaces.side;
-
-    self.clusters.extend_from_slice(
-      ShippedShader::declare_record(code, "Cluster")
-        .with("first_index", &[self.indices.len() as u32])
-        .with("triangles", &[SHEET * SHEET * 2])
-        .with("vertex_start", &[first])
-        .get_bytes(),
-    );
-
-    for down in 0..=SHEET {
-      for across in 0..=SHEET {
-        let at: Vec2 = Vec2::new(across as f32, down as f32) / SHEET as f32;
-        let place: Vec3 = middle + along * (at.x - 0.5) + Vec3::Y * surfaces.side * (0.5 - at.y);
-        let [u, v] = (at * surfaces.coordinate)
-          .to_array()
-          .map(|share| u32::from((share as i16).cast_unsigned()));
-
-        // Directions straight along an axis, whose fourth bytes carry no fraction of the coordinate.
-        self.words.push([
-          place.x.to_bits(),
-          place.y.to_bits(),
-          place.z.to_bits(),
-          0x0080_ff80,
-          0x00ff_8080,
-          0x0080_80ff,
-          u | (v << 16),
-          0,
-        ]);
-      }
-    }
-
-    for down in 0..SHEET {
-      for across in 0..SHEET {
-        let corner: u32 = down * (SHEET + 1) + across;
-
-        self
-          .indices
-          .extend([0, SHEET + 1, 1, 1, SHEET + 1, SHEET + 2].map(|step| corner + step));
-      }
-    }
+    pass.draw(0..ClusterSheets::VERTICES, 0..clusters);
   }
 }
