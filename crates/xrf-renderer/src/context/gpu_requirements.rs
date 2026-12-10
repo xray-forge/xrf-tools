@@ -11,6 +11,11 @@ pub(crate) const REQUIRED_FEATURES: wgpu::Features = wgpu::Features::TEXTURE_COM
   .union(wgpu::Features::FLOAT32_FILTERABLE)
   .union(wgpu::Features::DUAL_SOURCE_BLENDING);
 
+/// Storage textures the renderer writes from one shader at most: a depth pyramid's tile levels, each workgroup writing
+/// every level of its tile (`DepthPyramidPass::TILE_LEVELS`). D3D12 gives 16 from resource binding tier 2 (2 at tier 1
+/// on feature level 11_0), Metal at least 8, desktop Vulkan far more; a GPU short of it is refused.
+pub(crate) const REQUIRED_STORAGE_TEXTURES_PER_STAGE: u32 = 7;
+
 /// What the renderer uses where present: GPU timings of each pass.
 pub(crate) const OPTIONAL_FEATURES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY
   .union(wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS)
@@ -34,6 +39,11 @@ pub(crate) fn get_ray_query_features(features: wgpu::Features) -> wgpu::Features
 /// The required features an adapter lacks, empty when it has every one.
 pub(crate) fn get_missing_features(features: wgpu::Features) -> wgpu::Features {
   REQUIRED_FEATURES.difference(features)
+}
+
+/// Whether an adapter of `limits` binds as many storage textures to a shader as the renderer writes from one.
+pub(crate) fn has_required_limits(limits: &wgpu::Limits) -> bool {
+  limits.max_storage_textures_per_shader_stage >= REQUIRED_STORAGE_TEXTURES_PER_STAGE
 }
 
 /// Whether `device` traces rays against the scene's geometry.
