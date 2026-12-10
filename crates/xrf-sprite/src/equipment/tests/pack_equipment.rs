@@ -232,6 +232,44 @@ fn notices_two_icons_claiming_one_slot_by_its_cell() {
 }
 
 #[test]
+fn resolves_a_custom_icon_path_by_its_marker() {
+  let mut options = options("custom-icon", 1, false);
+  let configs: PathBuf = PathBuf::from("engine").join("configs");
+  let resources: PathBuf = configs.join("..").join("..").join("resources");
+  let extension: PathBuf = configs.join("..").join("extensions").join("mod").join("ak.dds");
+
+  options.ltx.directory = Some(configs);
+
+  for (gamedata, custom, expected) in [
+    (None, "ui\\ak.dds", resources.join("textures").join("ui").join("ak.dds")),
+    (None, "~\\ui\\ak.dds", resources.join("ui").join("ak.dds")),
+    (None, "#\\mod\\ak.dds", extension.clone()),
+    (
+      Some("data"),
+      "ui\\ak.dds",
+      PathBuf::from("data").join("textures").join("ui").join("ak.dds"),
+    ),
+    (
+      Some("data"),
+      "~\\ui\\ak.dds",
+      PathBuf::from("data").join("ui").join("ak.dds"),
+    ),
+    (Some("data"), "#\\mod\\ak.dds", extension),
+  ] {
+    options.gamedata = gamedata.map(PathBuf::from);
+    options.ltx.with_section("icon_0").set("$inventory_icon_path", custom);
+
+    let descriptors: Vec<InventorySpriteDescriptor> = InventorySpriteDescriptor::new_list_from_ltx(&options.ltx);
+
+    assert_eq!(
+      EquipmentSpritePacker::read_sprite_path(&options, &descriptors[0]).expect("a resolvable path"),
+      expected,
+      "{custom} with gamedata {gamedata:?}"
+    );
+  }
+}
+
+#[test]
 fn refuses_a_custom_icon_path_it_cannot_resolve() {
   // A marker without its separator, or a relative path in a config read from no directory: an error, not a panic.
   for (custom, is_from_directory) in [("~ui\\icon", true), ("#ui\\icon", true), ("ui\\icon", false)] {
