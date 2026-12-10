@@ -7,7 +7,8 @@ use xrf_job::parallel::ThreadPool;
 type FrameTaskWork<T> = Box<dyn FnOnce(bool) -> T + Send>;
 
 /// Work a frame waits for, run by whichever reaches it first: a worker free to take it, or the thread joining it, so
-/// the loaders queued ahead of it on the pool cannot hold the frame.
+/// work queued ahead of it on the pool (the application's loaders, where the frame runs on theirs) cannot hold the
+/// frame.
 pub(crate) struct FrameTask<T> {
   work: Arc<Mutex<Option<FrameTaskWork<T>>>>,
   receiver: Receiver<T>,

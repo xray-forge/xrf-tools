@@ -43,7 +43,7 @@ fn hold_workers(workers: &RenderWorkers) -> Vec<mpsc::Sender<()>> {
 fn a_task_no_worker_took_runs_on_the_thread_joining_it() {
   let workers: RenderWorkers = create_workers();
   let releases: Vec<mpsc::Sender<()>> = hold_workers(&workers);
-  let task: FrameTask<(bool, Option<String>)> = workers.spawn_frame_task(report);
+  let task: FrameTask<(bool, Option<String>)> = FrameTask::start(workers.get_pool(), report);
   let (is_parallel, thread) = task.join().expect("the task answers");
 
   drop(releases);
@@ -56,7 +56,7 @@ fn a_task_no_worker_took_runs_on_the_thread_joining_it() {
 fn a_task_a_worker_took_is_waited_for() {
   let workers: RenderWorkers = create_workers();
   let (taken_sender, taken) = mpsc::channel::<()>();
-  let task: FrameTask<(bool, Option<String>)> = workers.spawn_frame_task(move |is_parallel| {
+  let task: FrameTask<(bool, Option<String>)> = FrameTask::start(workers.get_pool(), move |is_parallel| {
     let _ = taken_sender.send(());
 
     std::thread::sleep(Duration::from_millis(20));
@@ -78,7 +78,7 @@ fn a_task_dropped_before_a_worker_took_it_never_runs() {
   let workers: RenderWorkers = create_workers();
   let releases: Vec<mpsc::Sender<()>> = hold_workers(&workers);
   let (ran_sender, ran) = mpsc::channel::<()>();
-  let task: FrameTask<()> = workers.spawn_frame_task(move |_| {
+  let task: FrameTask<()> = FrameTask::start(workers.get_pool(), move |_| {
     let _ = ran_sender.send(());
   });
 

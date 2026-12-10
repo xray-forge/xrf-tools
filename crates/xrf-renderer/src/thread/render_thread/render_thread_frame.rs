@@ -267,7 +267,6 @@ impl RenderThread {
           &gpu.context.queue,
           &gpu.view_layout,
           Arc::clone(&frame.source),
-          &self.workers,
           frame.opened,
         )
       });

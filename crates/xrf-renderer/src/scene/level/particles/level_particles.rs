@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use wgpu::util::DeviceExt;
 use xrf_collections::HashMap;
+use xrf_job::parallel::ThreadPool;
 use xrf_job::parallel::prelude::*;
 use xrf_material::{XraySurfaceDraw, XraySurfaceSampler};
 use xrf_math::glam::{Mat4, Vec3};
@@ -32,7 +33,6 @@ use crate::scene::level::particles::placed::placed_objects::PlacedObjects;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 use crate::thread::frame_task::FrameTask;
-use crate::thread::queue::render_workers::RenderWorkers;
 
 /// The sampler a distorting effect's `l_special` pass binds its distortion map to.
 const DISTORTION_SAMPLER: &str = "s_distort";
@@ -49,7 +49,6 @@ pub(crate) struct LevelParticles {
   step: Option<FrameTask<ParticleStep>>,
   /// The effects that stopped playing this frame, told back to the world.
   finished: Vec<(ProxyHandle<ParticleEmitterProxy>, PlacedEffect)>,
-  workers: RenderWorkers,
   /// Each surface's record, which every view's particle pass reads.
   surface_buffer: wgpu::Buffer,
   report: ParticlesTally,
@@ -86,13 +85,12 @@ impl LevelParticles {
   /// Objects a worker steps at least: fewer would cost more waking it than it saves.
   const STEPPED_PER_WORKER: usize = 8;
 
-  pub(crate) fn new(device: &wgpu::Device, workers: &RenderWorkers) -> Self {
+  pub(crate) fn new(device: &wgpu::Device) -> Self {
     Self {
       systems: None,
       emitters: ProxyStore::new(),
       step: None,
       finished: Vec::new(),
-      workers: workers.clone(),
       surface_buffer: device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("particle surfaces"),
         size: size_of::<ParticleSurfaceRecord>() as u64,
@@ -258,10 +256,16 @@ impl LevelParticles {
     std::mem::take(&mut self.finished)
   }
 
-  /// Starts stepping every playing effect on the workers to engine time `time`, as the actor's `view` sees them.
+  /// Starts stepping every playing effect on the frame's `pool` to engine time `time`, as the actor's `view` sees them.
   ///
   /// Engine time never runs back, unlike the level's clock. Does nothing while particles are not drawn.
-  pub(crate) fn start_simulation(&mut self, view: &CameraView, options: &RenderViewOptions, time: Duration) {
+  pub(crate) fn start_simulation(
+    &mut self,
+    view: &CameraView,
+    options: &RenderViewOptions,
+    time: Duration,
+    pool: &ThreadPool,
+  ) {
     self.settle();
 
     let Some(level) = self.systems.as_ref() else {
@@ -280,7 +284,7 @@ impl LevelParticles {
     let (library, profile, collider) = (Arc::clone(&level.library), level.profile, level.collider.clone());
     let mut emitters: ProxyStore<ParticleEmitterProxy> = std::mem::take(&mut self.emitters);
 
-    self.step = Some(self.workers.spawn_frame_task(move |is_parallel: bool| {
+    let step = move |is_parallel: bool| {
       xrf_profiler::scope!("particles");
 
       let started: Instant = Instant::now();
@@ -344,7 +348,9 @@ impl LevelParticles {
         report,
         time: started.elapsed().as_secs_f32() * 1000.0,
       }
-    }));
+    };
+
+    self.step = Some(FrameTask::start(pool, step));
   }
 
   /// Joins the step offered to the workers, if one was, and takes back its emitters and what stopped: before any view

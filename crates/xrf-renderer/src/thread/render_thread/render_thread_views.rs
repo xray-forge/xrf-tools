@@ -141,6 +141,7 @@ impl RenderThread {
           &Self::get_camera_view(viewport, rect),
           viewport.get_options(),
           &lighting,
+          self.frame_threads.get_pool(),
         );
         simulated.push(scene_id);
       }

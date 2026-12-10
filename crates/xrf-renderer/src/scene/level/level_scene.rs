@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_collections::{HashMap, HashSet};
+use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::SectorPackage;
@@ -43,7 +44,6 @@ use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
-use crate::thread::queue::render_workers::RenderWorkers;
 
 mod level_scene_sectors;
 mod level_scene_updates;
@@ -109,7 +109,6 @@ impl LevelScene {
     queue: &wgpu::Queue,
     view_layout: &wgpu::BindGroupLayout,
     source: Arc<dyn RenderLevelSource>,
-    workers: &RenderWorkers,
     opened: Instant,
   ) -> Self {
     // Taken first, so the load is timed from the start of making the scene.
@@ -120,7 +119,7 @@ impl LevelScene {
       grass: LevelGrass::default(),
       ai_map: None,
       lights: LevelLights::new(device, view_layout),
-      particles: LevelParticles::new(device, workers),
+      particles: LevelParticles::new(device),
       statics,
       trace: None,
       environments: (0, Vec::new()),
@@ -253,11 +252,18 @@ impl LevelScene {
 
   /// Begins this frame's step by the actor's view, once before any view prepares.
   ///
-  /// Starts the particle step on the workers, joined in [`Self::settle`], and advances the wetness by that view's rain.
-  pub(crate) fn begin_frame(&mut self, actor: &CameraView, options: &RenderViewOptions, lighting: &RenderLighting) {
+  /// Starts the particle step on the frame's `pool`, joined in [`Self::settle`], and advances the wetness by that view's
+  /// rain.
+  pub(crate) fn begin_frame(
+    &mut self,
+    actor: &CameraView,
+    options: &RenderViewOptions,
+    lighting: &RenderLighting,
+    pool: &ThreadPool,
+  ) {
     let time: LevelTime = self.get_time();
 
-    self.particles.start_simulation(actor, options, self.engine_time);
+    self.particles.start_simulation(actor, options, self.engine_time, pool);
     self.wetness.advance(lighting, &options.features.rain, time);
   }
 

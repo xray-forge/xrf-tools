@@ -2,8 +2,6 @@ use std::sync::Arc;
 
 use xrf_job::parallel::ThreadPool;
 
-use crate::thread::frame_task::FrameTask;
-
 /// The pool the renderer's loaders read and decode on: the application's own, handed in, so a level opening beside
 /// other work shares one width rather than adding a pool the size of the machine.
 #[derive(Clone)]
@@ -26,11 +24,8 @@ impl RenderWorkers {
     self.pool.spawn(work);
   }
 
-  /// Offers work a frame waits for to the pool, which the thread joining it runs itself where no worker took it yet.
-  pub(crate) fn spawn_frame_task<T: Send + 'static>(
-    &self,
-    work: impl FnOnce(bool) -> T + Send + 'static,
-  ) -> FrameTask<T> {
-    FrameTask::start(&self.pool, work)
+  /// The pool itself, for the frame's work where the frame's own pool did not start.
+  pub(crate) fn get_pool(&self) -> &ThreadPool {
+    &self.pool
   }
 }
