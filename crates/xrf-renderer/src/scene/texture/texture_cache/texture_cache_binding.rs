@@ -1,4 +1,9 @@
-use crate::scene::texture::texture_cache::{CHECKER_SIZE, CHECKER_SQUARE, TextureCache};
+use crate::scene::texture::texture_cache::TextureCache;
+use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
+
+/// Texels a side of the checker standing in for a base texture that cannot be had, and of each of its squares.
+const CHECKER_SIZE: u32 = 16;
+const CHECKER_SQUARE: u32 = 2;
 
 impl TextureCache {
   /// Magenta and near black squares, as the WebGPU viewers stand in for a texture they cannot have.
@@ -79,7 +84,7 @@ impl TextureCache {
 
     self.anisotropy = anisotropy;
     self.sampler = Self::create_sampler(device, anisotropy);
-    self.bind_group = Self::create_bind_group(device, &self.layout, &self.sampler, &self.views);
+    self.bind_group = Self::create_bind_group(device, &self.layout, &self.sampler, &self.slots);
   }
 
   /// Trilinear, anisotropic up to `anisotropy`, repeating, as the engine samples a level's surfaces.
@@ -102,10 +107,10 @@ impl TextureCache {
     device: &wgpu::Device,
     layout: &wgpu::BindGroupLayout,
     sampler: &wgpu::Sampler,
-    views: &[wgpu::TextureView],
+    slots: &[TextureSlot],
   ) -> wgpu::BindGroup {
     // Only the slots asked for: the array is partially bound, and every view bound is tracked by each pass binding it.
-    let bound: Vec<&wgpu::TextureView> = views.iter().collect();
+    let bound: Vec<&wgpu::TextureView> = slots.iter().map(|slot| &slot.view).collect();
 
     device.create_bind_group(&wgpu::BindGroupDescriptor {
       label: Some("textures"),

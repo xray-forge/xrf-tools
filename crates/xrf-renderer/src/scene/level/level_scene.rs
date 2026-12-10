@@ -200,16 +200,16 @@ impl LevelScene {
 
     let assets: Arc<dyn RenderAssetSource> = Arc::clone(&self.source) as Arc<dyn RenderAssetSource>;
 
-    if self.environments.0 != textures.get_environments_generation() {
+    if self.environments.0 != textures.get_environments().get_generation() {
       self.environments = (
-        textures.get_environments_generation(),
-        textures.list_environments().to_vec(),
+        textures.get_environments().get_generation(),
+        textures.get_environments().list().to_vec(),
       );
     }
 
     // Only the cubes this scene samples are kept loaded; another scene's are bound as placeholders here.
     for slot in &self.statics.surfaces.environment_slots {
-      if let Some(reference) = textures.get_environment(*slot) {
+      if let Some(reference) = textures.get_environments().get(*slot) {
         weather_textures.request(reference, WeatherTextureKind::Cube, &assets);
       }
     }

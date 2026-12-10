@@ -400,7 +400,7 @@ impl RenderThread {
       .collect();
 
     gpu.textures.retain(&sampled);
-    gpu.textures.retain_environments(&environments);
+    gpu.textures.get_environments_mut().retain(&environments);
   }
 
   /// Delivers what earlier frames' reads asked for, without waiting on this frame's work, and reports each viewport:

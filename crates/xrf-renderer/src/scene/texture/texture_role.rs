@@ -47,6 +47,15 @@ impl TextureRole {
   pub(crate) const HEIGHT_SUFFIX: &'static str = "_height";
   pub(crate) const BUMP_SUFFIX: &'static str = "_bump";
 
+  /// The bump a terrain detail's height is derived from, by the height's reference.
+  pub(crate) fn get_heights_bump(reference: &str) -> String {
+    format!(
+      "{}{}",
+      reference.strip_suffix(Self::HEIGHT_SUFFIX).unwrap_or(reference),
+      Self::BUMP_SUFFIX
+    )
+  }
+
   /// The colour it is drawn as while its texture loads.
   pub(crate) const fn get_neutral(self) -> [u8; 4] {
     match self {

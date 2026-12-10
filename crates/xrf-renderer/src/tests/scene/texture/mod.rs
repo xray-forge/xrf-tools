@@ -1,4 +1,5 @@
 mod decoded_texture;
+mod environment_slots;
 mod height_field;
 mod hex_tiling;
 mod texture_cache;

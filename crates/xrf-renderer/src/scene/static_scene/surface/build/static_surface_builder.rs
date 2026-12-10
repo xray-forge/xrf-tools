@@ -91,7 +91,7 @@ impl StaticSurfaceBuilder {
 
     texture_slots[StaticSurface::ENVIRONMENT] = plan
       .environment
-      .map_or(0, |reference| textures.request_environment(reference));
+      .map_or(0, |reference| textures.get_environments_mut().request(reference));
 
     if let Some(lightmap) = plan.lightmap {
       texture_slots[StaticSurface::LIGHTMAP] = textures.request(lightmap, TextureRole::Hemi, source);

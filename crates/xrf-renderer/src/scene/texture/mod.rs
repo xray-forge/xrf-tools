@@ -1,4 +1,5 @@
 pub(crate) mod decoded_texture;
+pub(crate) mod environment_slots;
 pub(crate) mod fourier_direction;
 pub(crate) mod height_field;
 pub(crate) mod loaded_texture;
