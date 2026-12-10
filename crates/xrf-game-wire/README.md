@@ -107,8 +107,8 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
 
 `GameLaunch` has one field per game command-line option a bridge may pass: `root`, `spawn` (passed as `--start`),
 `mode` (`fly` or `walk`, `GameLaunchMode`), `seed`, `replay`, `record`, `paused`, `fast_forward`, `exit_at_end`,
-`preset`, `set` (a list of `path=value`) and `window_input` (`on` or `off`, `GameLaunchWindowInput`). Unset fields take the game's defaults; with
-neither `spawn` nor `replay` the game opens on its menu.
+`preset`, `set` (a list of `path=value`) and `window_input` (`on` or `off`, `GameLaunchWindowInput`). Unset fields take
+the game's defaults; with neither `spawn` nor `replay` the game opens on its menu.
 
 `GameLaunch::check` refuses a start before any process runs:
 

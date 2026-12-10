@@ -25,7 +25,6 @@ bytes = "1.12.1"
 # `string` accepts owned values for the builder, which the CLI's version text is: it is composed at runtime.
 clap = { version = "4.6.6", features = ["derive", "default", "string"] }
 colored = "3.1.1"
-env_logger = { version = "0.11.11", default-features = false, features = ["auto-color", "humantime"] }
 fileslice = { version = "0.8.0", default-features = false }
 image = { version = "0.25.10", default-features = false }
 libm = "0.2.16"

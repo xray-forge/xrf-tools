@@ -50,9 +50,9 @@ text.
 
 ## Lines and time
 
-`LogLayout` formats lines like env_logger's default format with millisecond stamps (`LogTimestamp`), so a log and its
-companions line up. `ProcessStart::stamp()`, called first in `main`, records the process start for `get_started_at` and
-`get_uptime`.
+`LogLayout` formats every log's lines, the process's and its companions', so they line up and read back alike. It is
+env_logger's default format with millisecond stamps (`LogTimestamp`). `ProcessStart::stamp()`, called first in `main`,
+records the process start for `get_started_at` and `get_uptime`.
 
 ## Checks
 

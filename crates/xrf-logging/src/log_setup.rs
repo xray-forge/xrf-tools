@@ -3,12 +3,10 @@ use std::panic;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use env_logger::{Builder, Logger, Target};
-use log::{LevelFilter, SetLoggerError};
+use log::SetLoggerError;
 
 use crate::file::log_run::LogRun;
 use crate::levels::log_levels::LogLevels;
-use crate::line::log_layout::LogLayout;
 use crate::log_sink::LogSink;
 use crate::panic::log_panic::LogPanic;
 use crate::tail::log_tail::LogTail;
@@ -77,18 +75,9 @@ impl LogSetup {
   /// Installs the process logger with `levels`, writing to the console and `file`, feeding `tail` and `watches`, and
   /// logging panics.
   fn start(levels: Arc<LogLevels>, file: Option<File>, tail: Option<Arc<LogTail>>, watches: Option<Arc<LogWatches>>) {
-    // Of no environment: `RUST_LOG` is the levels' to read, and a style would put escape codes into the file.
-    let mut builder: Builder = Builder::new();
-
-    LogLayout::configure(&mut builder);
-    // The levels decide before the logger is called, so it lets through whatever reaches it.
-    builder.filter_level(LevelFilter::Trace);
-    builder.target(Target::Pipe(Box::new(LogSink::new(file))));
-
-    let logger: Logger = builder.build();
     let installed: Result<(), SetLoggerError> = log::set_boxed_logger(Box::new(LogTee {
-      logger,
       levels: Arc::clone(&levels),
+      sink: LogSink::new(file),
       tail,
       watches,
     }));
@@ -101,14 +90,13 @@ impl LogSetup {
     Self::log_panics();
   }
 
-  /// Logs panics with thread and backtrace, flushed, before the default hook runs, so release builds without a console
-  /// still record them.
+  /// Logs panics with thread and backtrace before the default hook runs, so release builds without a console still
+  /// record them.
   fn log_panics() {
     let default = panic::take_hook();
 
     panic::set_hook(Box::new(move |info| {
       log::error!("{}", LogPanic::capture(info));
-      log::logger().flush();
       default(info);
     }));
   }
