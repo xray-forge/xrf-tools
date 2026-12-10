@@ -51,7 +51,6 @@ export function SettingsRendererReflections(): ReactElement {
             "traceRoughness",
             "isDryTraced",
             "isRayBudgeted",
-            "isGrassReflected",
           ]}
           group={reflections}
           features={features}

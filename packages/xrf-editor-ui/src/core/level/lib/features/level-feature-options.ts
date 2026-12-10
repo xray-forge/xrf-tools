@@ -302,7 +302,6 @@ const LEVEL_GROUP_KEYS: {
     distance: true,
     intensity: true,
     isDryTraced: true,
-    isGrassReflected: true,
     isRayBudgeted: true,
     isTraced: true,
     isWaterFullyTraced: true,

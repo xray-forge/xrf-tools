@@ -1,4 +1,3 @@
-use xrf_renderer_contract::RenderReflectionSettings;
 use xrf_renderer_core::{FrameGraph, GraphDeclaration, GraphTexture, UniformBinding};
 
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
@@ -60,15 +59,6 @@ impl<'a> DrawableKindReadied<'a> {
         cards,
       } => *cards = view.add_cards(declaration, *source, *planting),
       Self::Movable { .. } => {}
-    }
-  }
-
-  /// Whether the reflections walk their rays over its depth, so it draws before they keep it: the movable objects
-  /// always, drawn with the static scene.
-  pub(crate) fn is_reflected(&self, settings: &RenderReflectionSettings) -> bool {
-    match self {
-      Self::Grass { .. } => settings.is_grass_reflected,
-      Self::Movable { .. } => true,
     }
   }
 

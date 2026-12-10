@@ -6,6 +6,7 @@ use crate::feature::weather::water::draw::water_draw::WaterDraw;
 use crate::feature::weather::water::draw::water_frame_handles::WaterFrameHandles;
 use crate::feature::weather::water::draw::water_pass::WaterPass;
 use crate::feature::weather::water::reflection::water_reflected::WaterReflected;
+use crate::feature::weather::water::reflection::water_reflection::WaterReflection;
 use crate::feature::weather::water::reflection::water_reflection_inputs::WaterReflectionInputs;
 use crate::feature::weather::water::refractive::refractive_water_parameters::RefractiveWaterParameters;
 use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
@@ -35,7 +36,9 @@ impl WaterPass {
       .unwrap_or_else(|| self.indirect.add_scene_copy(graph, draw.targets, args));
     let refractive: UniformBinding<RefractiveWaterUniform> = runtime.push_uniform(water.get_refractive_uniform());
     let mut import = |label: &'static str, view: &'a wgpu::TextureView| bindings.import_view(graph, label, view);
-    let reflection: Option<WaterReflectionInputs<'a>> = water.get_reflection().map(|reflection| {
+    // Reflected only over the frame's nearest depth, which the scene phase reduces wherever the water reflects.
+    let reflected: Option<(&'a WaterReflection, GraphTexture)> = water.get_reflection().zip(draw.nearest_depth);
+    let reflection: Option<WaterReflectionInputs<'a>> = reflected.map(|(reflection, nearest_depth)| {
       let [written, read]: [GraphTexture; 2] = reflection
         .histories
         .get_sides()
@@ -48,6 +51,7 @@ impl WaterPass {
         written,
         read,
         args,
+        nearest_depth,
       }
     });
 

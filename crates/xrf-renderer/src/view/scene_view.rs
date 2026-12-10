@@ -10,7 +10,6 @@ use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
 use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_frame::ViewFrame;
@@ -38,6 +37,7 @@ use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::readied_frame::ReadiedFrame;
 use crate::view::record::scene_output::SceneOutput;
+use crate::view::record::scene_recorded::SceneRecorded;
 use crate::view::scene_features::SceneFeatures;
 use crate::view::view_pick::ViewPick;
 use crate::view::view_stages::ViewStages;
@@ -335,8 +335,7 @@ impl SceneView {
 
     graph.begin_group("scene");
 
-    let kinds: Vec<DrawableKindReadied<'a>> =
-      self.record_scene(scene, GraphDeclaration::new(graph, bindings, runtime), record);
+    let drawn: SceneRecorded<'a> = self.record_scene(scene, GraphDeclaration::new(graph, bindings, runtime), record);
 
     graph.begin_group("shadows");
 
@@ -344,7 +343,7 @@ impl SceneView {
       scene,
       GraphDeclaration::new(graph, bindings, runtime),
       record,
-      &kinds,
+      &drawn.kinds,
       frame,
     );
 
@@ -384,7 +383,7 @@ impl SceneView {
       scene,
       GraphDeclaration::new(graph, bindings, runtime),
       record,
-      &kinds,
+      &drawn,
       wet,
       rings,
     );

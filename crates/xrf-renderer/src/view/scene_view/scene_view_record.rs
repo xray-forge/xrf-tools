@@ -1,5 +1,4 @@
-use xrf_renderer_contract::RenderReflectionSettings;
-use xrf_renderer_core::{FrameGraph, GraphDeclaration, GraphTexture, UniformBinding};
+use xrf_renderer_core::{GraphDeclaration, GraphTexture, UniformBinding};
 
 use crate::feature::effects::rain::shadow::rain_shadow_textures::RainShadowTextures;
 use crate::feature::image::resolve::before_water_readers::BeforeWaterReaders;
@@ -18,6 +17,7 @@ use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclus
 use crate::feature::tracing::ray_guides::ray_guide_inputs::RayGuideInputs;
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
+use crate::feature::tracing::reflections::reflection_inputs::ReflectionInputs;
 use crate::feature::tracing::reflections::reflection_source::ReflectionSource;
 use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecorded;
 use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
@@ -33,12 +33,12 @@ use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
 use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
-use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::readied_frame::ReadiedFrame;
+use crate::view::record::scene_recorded::SceneRecorded;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {
@@ -118,9 +118,9 @@ impl SceneView {
   }
 
   /// The scene's group, in the phases every drawable kind draws by: the distortion cleared, the kinds readied, the
-  /// static scene culled and drawn into the G-buffer, the kinds culled against its depth and their casters stood, those
-  /// the reflections walk over drawn before the reflections keep their depth and the rest after, the wall marks and the
-  /// sky's motion. Answers the kinds as the frame readied them.
+  /// static scene culled and drawn into the G-buffer, the kinds culled against its depth, their casters stood and drawn,
+  /// the nearest depth's pyramid reduced over them all, the wall marks and the sky's motion. Answers the kinds as the
+  /// frame readied them and the pyramid.
   pub(super) fn record_scene<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -130,7 +130,7 @@ impl SceneView {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
-  ) -> Vec<DrawableKindReadied<'a>> {
+  ) -> SceneRecorded<'a> {
     let ViewRecord {
       passes,
       view,
@@ -177,31 +177,29 @@ impl SceneView {
 
     self.features.statics.add_stats_pass(&mut *graph, &statics);
 
-    // The depth the reflections walk their rays over, kept once the kinds they walk over are drawn, before the rest.
-    let reflections: RenderReflectionSettings = self.features.reflections.get_settings();
-    let add_draws = |graph: &mut FrameGraph<'a>, is_reflected: bool| {
-      for kind in kinds
-        .iter()
-        .filter(|kind| is_drawn && kind.is_reflected(&reflections) == is_reflected)
-      {
-        kind.add_draw(graph, handles, view, textures);
+    if is_drawn {
+      for kind in &kinds {
+        kind.add_draw(&mut *graph, handles, view, textures);
       }
-    };
+    }
 
-    add_draws(&mut *graph, true);
-    self.features.reflections.add_pyramid_passes(
-      GraphDeclaration::new(graph, bindings, runtime),
-      passes,
-      handles.depth,
-    );
-    add_draws(&mut *graph, false);
+    // The depth the reflections and the water walk their rays over, every opaque kind in it, while either does.
+    let is_walked: bool = self.features.reflections.get_trace().is_some() || self.features.water.is_reflecting();
+    let nearest_depth: Option<GraphTexture> = is_walked
+      .then(|| {
+        self
+          .features
+          .nearest_depth
+          .add_passes(GraphDeclaration::new(graph, bindings, runtime), passes, handles.depth)
+      })
+      .flatten();
 
     if is_drawn {
       self.features.statics.add_wallmark_passes(&mut *graph, record);
       self.features.sky.add_motion_pass(&mut *graph, passes, view, handles);
     }
 
-    kinds
+    SceneRecorded { kinds, nearest_depth }
   }
 
   /// The shadows' group: the cull of every shadow view, then the sun's cascades with what the drawable `kinds` cast, the
@@ -280,11 +278,12 @@ impl SceneView {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
-    kinds: &[DrawableKindReadied<'a>],
+    SceneRecorded { kinds, nearest_depth }: &SceneRecorded<'a>,
     wet: WetTargets,
     rings: GraphTexture,
   ) -> LightingRecorded<'a> {
     let ViewRecord { handles, statics, .. } = record;
+    let nearest_depth: Option<GraphTexture> = *nearest_depth;
     // Each kind's part of the scene's trace, where the view traces it, recorded whether or not the kind readied: the
     // trace's shaders bind it regardless.
     let mut kinds_traced: Vec<DrawableKindTraced> = Vec::new();
@@ -373,10 +372,13 @@ impl SceneView {
       reflections = self.features.reflections.add_passes(
         GraphDeclaration::new(graph, bindings, runtime),
         record,
-        wet,
-        source,
-        &sky,
-        traced,
+        ReflectionInputs {
+          wet,
+          source,
+          sky,
+          scene_trace: traced,
+          nearest_depth,
+        },
       );
 
       // The sky as drawn: its textures smoothed where they band, while the debanding smooths.
@@ -423,13 +425,6 @@ impl SceneView {
       before_water,
     );
 
-    // The reflections' pyramid holds the depth the water finds where no kind drew after it was reduced.
-    let reflection_settings: RenderReflectionSettings = self.features.reflections.get_settings();
-    let reflections_pyramid: Option<&DepthPyramid> = self
-      .features
-      .reflections
-      .get_pyramid()
-      .filter(|_| kinds.iter().all(|kind| kind.is_reflected(&reflection_settings)));
     let depth_with_water: Option<GraphTexture> = self.features.water.add_passes(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
@@ -442,7 +437,7 @@ impl SceneView {
         sun_seen,
         sky,
         traced,
-        reflections_pyramid,
+        nearest_depth,
       },
     );
 

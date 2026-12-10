@@ -1,12 +1,11 @@
 use crate::feature::tracing::scene_trace::requests::trace_request_list::TraceRequestList;
 use crate::feature::tracing::scene_trace::requests::water_rays::WaterRays;
 use crate::feature::weather::water::reflection::water_visibility::WaterVisibility;
-use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
 use crate::frame::targets::view_targets::ViewTargets;
 
-/// The refractive water's reflection, its histories, what it leaves the scene pass, and its depth pyramid.
+/// The refractive water's reflection, its histories and what it leaves the scene pass.
 pub(crate) struct WaterReflection {
   /// Two histories at the drawn size, one written each frame over the other it reads.
   pub histories: History<FrameTexture>,
@@ -14,9 +13,6 @@ pub(crate) struct WaterReflection {
   pub requests: TraceRequestList,
   /// The records left to the scene pass while every pixel is asked to trace; a stub otherwise (`fit_trace`).
   pub rays: WaterRays,
-  /// The frame's nearest depth as the water finds it, with the grass the water reflects, where the surfaces' pyramid
-  /// was reduced before some kind drew (`WaterDraw::reflections_pyramid`).
-  pub pyramid: DepthPyramid,
   /// The size it was made at, the targets' drawn size.
   pub size: (u32, u32),
   /// Whether any of the water it reflects shows, which every pixel's trace waits for.
@@ -49,7 +45,6 @@ impl WaterReflection {
       }),
       requests: TraceRequestList::new(device, "water reflection", 0),
       rays: WaterRays::new(device, "water reflection", 0),
-      pyramid: DepthPyramid::new_nearest(device, size.0, size.1, DepthPyramid::RAY_LEVELS),
       size,
       visibility: WaterVisibility::new(device),
     }

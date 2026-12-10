@@ -119,11 +119,10 @@ impl GamePreset {
     view.rain.mode = RenderRainMode::Puddles;
     view.rain.drops = RenderRainDropsMode::RefractiveDrops;
     // Traced where the GPU traces rays, at the default half size, roughness and interval (a missed pixel traced every
-    // other frame), and the grass reflected too. The rays go their full 200 m, so a river shows the trees past a bridge
-    // as far as they stand, at no cost measured over 150 m.
+    // other frame). The rays go their full 200 m, so a river shows the trees past a bridge as far as they stand, at no
+    // cost measured over 150 m.
     view.reflections.distance = 200.0;
     view.reflections.mode = RenderReflectionMode::ScreenSpace;
-    view.reflections.is_grass_reflected = true;
     view.reflections.is_traced = true;
     view.reflections.probe = RenderReflectionProbeResolution::R1024;
     view.reflections.steps = 96;

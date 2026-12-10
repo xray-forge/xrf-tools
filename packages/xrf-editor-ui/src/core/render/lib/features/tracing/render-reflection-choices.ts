@@ -113,12 +113,6 @@ export const RENDER_REFLECTION_SETTINGS: TRenderSettings<TRenderReflectionSettin
     isInert: isEngineReflection,
     label: "Trace dry surfaces",
   },
-  isGrassReflected: {
-    control: ERenderSettingControl.CHECKBOX,
-    description: "Grass stands in the reflections and stops the rays behind it.",
-    isInert: isEngineReflection,
-    label: "Reflect grass",
-  },
   isRayBudgeted: {
     control: ERenderSettingControl.CHECKBOX,
     description:

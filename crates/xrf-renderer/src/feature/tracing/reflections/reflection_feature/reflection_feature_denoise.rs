@@ -48,7 +48,7 @@ impl ReflectionFeature {
     tiles: DenoiserTileList,
     history: &ReflectionHistory,
   ) -> GraphTexture {
-    let (traced, frame): ((u32, u32), (u32, u32)) = (history.size, (history.pyramid.width, history.pyramid.height));
+    let (traced, frame): ((u32, u32), (u32, u32)) = (history.size, history.frame_size);
     let (width, height): (u32, u32) = traced;
     let clear =
       |target: GraphTexture, color: wgpu::Color| GraphColorAttachment::new(target, wgpu::LoadOp::Clear(color));

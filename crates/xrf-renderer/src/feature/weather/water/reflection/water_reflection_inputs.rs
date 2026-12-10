@@ -16,4 +16,6 @@ pub(crate) struct WaterReflectionInputs<'a> {
   pub read: GraphTexture,
   /// What its blur is drawn by: nothing where none of the water shows this frame.
   pub args: WaterIndirectArgs,
+  /// The frame's nearest depth reduced once every opaque kind drew, which its rays walk.
+  pub nearest_depth: GraphTexture,
 }

@@ -152,7 +152,6 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     distance: 150.0,
     intensity: 1.0,
     isDryTraced: false,
-    isGrassReflected: false,
     isRayBudgeted: true,
     isTraced: false,
     isWaterFullyTraced: true,
@@ -409,7 +408,6 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     distance: { isInteger: false, kind: "number", max: 200.0, min: 5.0, recommended: null, wastedAbove: null },
     intensity: { isInteger: false, kind: "number", max: 4.0, min: 0.0, recommended: null, wastedAbove: null },
     isDryTraced: { kind: "flag" },
-    isGrassReflected: { kind: "flag" },
     isRayBudgeted: { kind: "flag" },
     isTraced: { kind: "flag" },
     isWaterFullyTraced: { kind: "flag" },
@@ -2434,11 +2432,6 @@ export type RenderReflectionSettings = {
    * picture shows them.
    */
   skyGain: number | null;
-  /**
-   * Whether the rays meet the grass: walked over the depth as the grass left it, rather than as it stood before the
-   * grass drew, so blades and tufts stand in the reflections as solid as they draw, and stop rays behind them.
-   */
-  isGrassReflected: boolean;
   /**
    * The roughness past which a surface is not traced and reflects the prefiltered sky alone, the traced reflection
    * fading into it over the last third: 0.6 by default, 0.4 as Unreal's Lumen traces.

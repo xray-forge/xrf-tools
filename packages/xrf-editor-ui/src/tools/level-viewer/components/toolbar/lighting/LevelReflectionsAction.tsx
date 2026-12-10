@@ -107,7 +107,6 @@ export function LevelReflectionsAction({
             "traceRoughness",
             "isDryTraced",
             "isRayBudgeted",
-            "isGrassReflected",
           ]}
           group={value}
           features={drawn}
