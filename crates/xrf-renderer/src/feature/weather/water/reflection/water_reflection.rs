@@ -14,8 +14,8 @@ pub(crate) struct WaterReflection {
   pub requests: TraceRequestList,
   /// The records left to the scene pass while every pixel is asked to trace; a stub otherwise (`fit_trace`).
   pub rays: WaterRays,
-  /// The frame's nearest depth as the water finds it, with the grass the water reflects; its own, as the surfaces'
-  /// pyramid is built before the grass draws.
+  /// The frame's nearest depth as the water finds it, with the grass the water reflects, where the surfaces' pyramid
+  /// was reduced before some kind drew (`WaterDraw::reflections_pyramid`).
   pub pyramid: DepthPyramid,
   /// The size it was made at, the targets' drawn size.
   pub size: (u32, u32),
