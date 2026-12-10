@@ -2,7 +2,7 @@ use xrf_math::EPS_S;
 use xrf_math::glam::{Mat4, UVec4, Vec2, Vec3, Vec4};
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
-  GraphTexture,
+  GraphTexture, RasterPassBuilder,
 };
 
 use crate::camera::camera_view::CameraView;
@@ -13,6 +13,7 @@ use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullPara
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
 use crate::feature::scene::statics::cull::static_view_cull::StaticViewCull;
+use crate::feature::scene::statics::draw::static_draw_args::StaticDrawArgs;
 use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindings;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
@@ -226,12 +227,8 @@ impl StaticsFeature {
   }
 
   /// The draw arguments a forward pass replays: the early phase's, and the late phase's where occlusion culls.
-  pub(crate) fn list_draw_args(&self, scene: &StaticSceneHandles) -> Vec<GraphBuffer> {
-    if self.cull.is_occluding != 0 {
-      vec![scene.args, scene.late]
-    } else {
-      vec![scene.args]
-    }
+  pub(crate) fn get_draw_args(&self, scene: &StaticSceneHandles) -> StaticDrawArgs {
+    StaticDrawArgs::new(scene.args, (self.cull.is_occluding != 0).then_some(scene.late))
   }
 
   /// Declares the overdraw's count where the view shows it: the frame's draws replayed into `light`, which the sun and
@@ -254,16 +251,15 @@ impl StaticsFeature {
     }
 
     let draws: StaticDraws = scene.get_camera_draws();
-    let draw_args: Vec<GraphBuffer> = self.list_draw_args(scene);
-    let builder = draw_args.iter().fold(
+    let args: StaticDrawArgs = self.get_draw_args(scene);
+    let builder: RasterPassBuilder<'_, 'a> = args.declare(
       graph
         .add_raster_pass("overdraw")
         .color(GraphColorAttachment::new(light, wgpu::LoadOp::Load)),
-      |builder, args| builder.buffer(*args, GraphBufferAccess::Indirect),
     );
 
     draws.declare(builder).record(move |context| {
-      let args: Vec<&wgpu::Buffer> = draw_args.iter().map(|args| context.get_buffer(*args)).collect();
+      let args: Vec<&wgpu::Buffer> = args.resolve(context);
 
       passes
         .scene
@@ -447,21 +443,18 @@ impl StaticsFeature {
       return;
     }
 
-    let args: Vec<GraphBuffer> = self.list_draw_args(scene);
+    let args: StaticDrawArgs = self.get_draw_args(scene);
     let layouts: [StaticDrawParameters; StaticLayout::COUNT] = scene.get_camera_draws().layouts;
 
     StaticDraws::declare_layouts(
       args
-        .iter()
-        .fold(graph.add_raster_pass("wall marks"), |builder, args| {
-          builder.buffer(*args, GraphBufferAccess::Indirect)
-        })
+        .declare(graph.add_raster_pass("wall marks"))
         .color(GraphColorAttachment::new(targets.albedo, wgpu::LoadOp::Load))
         .depth(GraphDepthAttachment::new_read_only(targets.depth)),
       &layouts,
     )
     .record(move |context| {
-      let args: Vec<&wgpu::Buffer> = args.iter().map(|args| context.get_buffer(*args)).collect();
+      let args: Vec<&wgpu::Buffer> = args.resolve(context);
 
       passes
         .effects

@@ -1,6 +1,7 @@
 use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 
 use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
+use crate::feature::effects::translucency::translucency_feature::TranslucencyFeature;
 use crate::feature::effects::translucency::translucent_draw::TranslucentDraw;
 use crate::feature::image::image_chain::ImageChain;
 use crate::feature::image::resolve::resolve_feature::ResolveFeature;
@@ -56,7 +57,7 @@ impl SceneView {
       .filter(|_| is_drawn && self.features.sky.get_views().is_some())
       .map(|sky| {
         (
-          TranslucentDraw::new(record, self.features.statics.list_draw_args(&statics)),
+          TranslucentDraw::new(record, self.features.statics.get_draw_args(&statics)),
           sky,
         )
       });
@@ -74,13 +75,11 @@ impl SceneView {
     }
 
     if let Some((draw, sky)) = &translucent_draw {
-      self.features.translucency.add_after_particles(
-        GraphDeclaration::new(graph, bindings, runtime),
-        passes,
-        draw,
-        *sky,
-        lit,
-      );
+      let translucency: &TranslucencyFeature = &self.features.translucency;
+
+      translucency.add_sorted(GraphDeclaration::new(graph, bindings, runtime), passes, draw, *sky);
+      translucency.add_glass(GraphDeclaration::new(graph, bindings, runtime), passes, draw, *sky, lit);
+      translucency.add_distortion(graph, passes, draw, *sky);
     }
 
     // What a reflection reads a frame later: the scene with the water and the particles drawn, before the sun shafts,

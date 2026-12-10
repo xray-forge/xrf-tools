@@ -427,7 +427,7 @@ impl SceneView {
       WaterInputs {
         views: water_views,
         before_water,
-        args: self.features.statics.list_draw_args(&statics),
+        args: self.features.statics.get_draw_args(&statics),
         guides: ray_guides,
         rings,
         sun_seen,

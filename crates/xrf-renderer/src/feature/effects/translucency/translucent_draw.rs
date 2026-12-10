@@ -1,6 +1,7 @@
-use xrf_renderer_core::{GraphBuffer, StorageValue};
+use xrf_renderer_core::StorageValue;
 
 use crate::feature::effects::translucency::translucency_parameters::TranslucencyParameters;
+use crate::feature::scene::statics::draw::static_draw_args::StaticDrawArgs;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::view::record::view_record::ViewRecord;
@@ -12,20 +13,20 @@ use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 /// What the translucent surfaces' passes draw with in a frame: the view and the bindless textures, the targets, the
 /// static scene's handles and the camera's layout draws, its draw arguments (the early phase's, and the late phase's
 /// where occlusion culls), and the parameters every one of them binds.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub(crate) struct TranslucentDraw<'a> {
   pub view: &'a ViewBinding,
   pub textures: &'a wgpu::BindGroup,
   pub handles: ViewTargetHandles,
   pub statics: StaticSceneHandles,
   pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
-  pub args: Vec<GraphBuffer>,
+  pub args: StaticDrawArgs,
   pub translucency: TranslucencyParameters<'a>,
 }
 
 impl<'a> TranslucentDraw<'a> {
   /// The draws of a frame's `record`, from the cull's argument buffers `args`.
-  pub(crate) fn new(record: ViewRecord<'a>, args: Vec<GraphBuffer>) -> Self {
+  pub(crate) fn new(record: ViewRecord<'a>, args: StaticDrawArgs) -> Self {
     let lit: LightingHandles<'a> = record.lit;
 
     Self {

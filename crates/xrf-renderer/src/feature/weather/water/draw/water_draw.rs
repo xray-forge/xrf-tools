@@ -1,6 +1,7 @@
-use xrf_renderer_core::{GraphBuffer, GraphTexture};
+use xrf_renderer_core::GraphTexture;
 
 use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
+use crate::feature::scene::statics::draw::static_draw_args::StaticDrawArgs;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
 use crate::feature::tracing::scene_trace::scene_trace_pass::SceneTracePass;
@@ -25,7 +26,7 @@ pub(crate) struct WaterDraw<'a> {
   /// Each layout's draws of the camera's visible list.
   pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
   /// The cull's argument buffers, each drawn from.
-  pub args: Vec<GraphBuffer>,
+  pub args: StaticDrawArgs,
   pub lit: LightingHandles<'a>,
   pub skies: [&'a wgpu::TextureView; 2],
   pub sky_sampler: &'a wgpu::Sampler,

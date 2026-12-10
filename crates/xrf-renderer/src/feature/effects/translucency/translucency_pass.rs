@@ -1,6 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext, RenderPipelineDescription};
 
+use crate::feature::effects::translucency::sorted_run::SortedRun;
 use crate::feature::effects::translucency::translucency_parameters::TranslucencyParameters;
 use crate::feature::effects::translucency::translucency_pipelines::TranslucencyPipelines;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
@@ -119,8 +120,8 @@ impl TranslucencyPass {
     }
   }
 
-  /// Draws the view's sorted translucent clusters back to front: each run of them alike in layout, as `(layout, first
-  /// entry, count)`, by its layout's program over the sorted list `sorted` reads.
+  /// Draws the view's sorted translucent clusters back to front: each run of them by its layout's program over the
+  /// sorted list `sorted` reads.
   pub(crate) fn record_sorted(
     &self,
     context: &mut RasterContext<'_>,
@@ -131,11 +132,11 @@ impl TranslucencyPass {
     }: StaticLayoutBindings<'_>,
     translucency: &TranslucencyParameters<'_>,
     sky: &SkyParameters<'_>,
-    runs: &[(StaticLayout, u32, u32)],
+    runs: &[SortedRun],
   ) {
     Self::bind_common(context, view, textures, translucency, sky);
 
-    for (layout, first, count) in runs {
+    for SortedRun { layout, first, count } in runs {
       // The translucent batches run in layout order, one a layout, so a layout's program is its batch's.
       context.bind(&sorted[layout.get_index()]);
       context

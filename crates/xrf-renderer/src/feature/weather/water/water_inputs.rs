@@ -1,5 +1,6 @@
-use xrf_renderer_core::{GraphBuffer, GraphTexture};
+use xrf_renderer_core::GraphTexture;
 
+use crate::feature::scene::statics::draw::static_draw_args::StaticDrawArgs;
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
@@ -13,7 +14,7 @@ use crate::feature::weather::sky::sky_views::SkyViews;
 pub(crate) struct WaterInputs<'a> {
   pub views: Option<&'a SkyViews>,
   pub before_water: Option<GraphTexture>,
-  pub args: Vec<GraphBuffer>,
+  pub args: StaticDrawArgs,
   pub guides: Option<RayGuides>,
   pub rings: GraphTexture,
   pub sun_seen: GraphTexture,

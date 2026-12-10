@@ -1,12 +1,12 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{
-  FrameGraph, GraphBindings, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration,
-  GraphDepthAttachment, GraphRuntime, GraphTexture, GraphTextureDescriptor, PassParameters, PipelineSet, RasterContext,
-  RasterPassBuilder, RenderPipelineDescription, StorageArray, StorageArrayMut, StorageValue, StorageValueMut,
-  UniformBinding,
+  FrameGraph, GraphBindings, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, GraphRuntime,
+  GraphTexture, GraphTextureDescriptor, PassParameters, PipelineSet, RasterContext, RasterPassBuilder,
+  RenderPipelineDescription, StorageArray, StorageArrayMut, StorageValue, StorageValueMut, UniformBinding,
 };
 
 use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
+use crate::feature::scene::statics::draw::static_draw_args::StaticDrawArgs;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::tracing::scene_trace::reflection_scene_parameters::ReflectionSceneParameters;
 use crate::feature::tracing::scene_trace::requests::trace_request_handles::TraceRequestHandles;
@@ -53,7 +53,7 @@ struct WaterFrameHandles<'a> {
   uniform: UniformBinding<WaterUniform>,
   skies: [GraphTexture; 2],
   nearest: GraphTexture,
-  args: Vec<GraphBuffer>,
+  args: StaticDrawArgs,
   groups: WaterGroups<'a>,
   drawn: Option<WaterIndirectArgs>,
 }
@@ -191,7 +191,7 @@ impl WaterPass {
         height,
         ViewTargets::DEPTH,
       )),
-      args: draw.args.clone(),
+      args: draw.args,
       groups: WaterGroups {
         view: draw.view,
         textures: draw.textures,
@@ -217,7 +217,7 @@ impl WaterPass {
           water_drawn: StorageArrayMut::new(drawn.buffer),
         },
         None,
-        &frame.args,
+        frame.args,
         frame.groups,
         |it| &it.depth_drawn,
       ),
@@ -225,7 +225,7 @@ impl WaterPass {
         depth_pass,
         WaterDepthParameters { water: frame.uniform },
         None,
-        &frame.args,
+        frame.args,
         frame.groups,
         |it| &it.depth,
       ),
@@ -248,7 +248,7 @@ impl WaterPass {
         Self::begin_surface_pass(graph, &draw),
         parameters,
         None,
-        &frame.args,
+        frame.args,
         frame.groups,
         |it| &it.engine,
       );
@@ -340,7 +340,7 @@ impl WaterPass {
           .color(GraphColorAttachment::new(guides.hit_distance, wgpu::LoadOp::Load)),
         parameters,
         None,
-        &frame.args,
+        frame.args,
         frame.groups,
         |it| it.refractive_guided.as_ref().unwrap_or(&it.refractive),
       ),
@@ -348,7 +348,7 @@ impl WaterPass {
         Self::begin_surface_pass(graph, draw),
         parameters,
         None,
-        &frame.args,
+        frame.args,
         frame.groups,
         |it| &it.refractive,
       ),
@@ -431,7 +431,7 @@ impl WaterPass {
         .depth(GraphDepthAttachment::new_read_only(draw.targets.depth)),
       parameters,
       Some(listed.to_listed()),
-      &frame.args,
+      frame.args,
       frame.groups,
       |it| &it.reflection,
     );
@@ -508,7 +508,7 @@ impl WaterPass {
         ..parameters
       },
       None,
-      &frame.args,
+      frame.args,
       frame.groups,
       |it| &it.reflection_resolve,
     );
@@ -570,27 +570,19 @@ impl WaterPass {
     builder: RasterPassBuilder<'_, 'a>,
     parameters: P,
     listed: Option<TraceRequestParameters>,
-    args: &[GraphBuffer],
+    args: StaticDrawArgs,
     groups: WaterGroups<'a>,
     pick: impl Fn(&WaterPipelines) -> &wgpu::RenderPipeline + Send + 'a,
   ) {
-    let args: Vec<GraphBuffer> = args.to_vec();
     let builder: RasterPassBuilder<'_, 'a> = match &listed {
       Some(listed) => builder.parameters(&parameters).parameters(listed),
       None => builder.parameters(&parameters),
     };
 
     args
-      .iter()
-      .fold(
-        StaticDraws::declare_layouts(builder, &groups.layouts),
-        |builder, args| builder.buffer(*args, GraphBufferAccess::Indirect),
-      )
+      .declare(StaticDraws::declare_layouts(builder, &groups.layouts))
       .record(move |context| {
-        let args: Vec<IndirectArgs<'_>> = args
-          .iter()
-          .map(|args| IndirectArgs::of(context.get_buffer(*args)))
-          .collect();
+        let args: Vec<IndirectArgs<'_>> = args.resolve(context).into_iter().map(IndirectArgs::of).collect();
 
         context.bind(&parameters);
 

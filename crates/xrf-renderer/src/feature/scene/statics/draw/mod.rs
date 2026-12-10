@@ -1,3 +1,4 @@
+pub(crate) mod static_draw_args;
 pub(crate) mod static_draw_bindings;
 pub(crate) mod static_draw_parameters;
 pub(crate) mod static_draw_permutation;
