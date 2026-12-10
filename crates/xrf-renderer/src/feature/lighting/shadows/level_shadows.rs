@@ -16,6 +16,7 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
 
+mod level_shadows_cascade;
 mod level_shadows_frame;
 mod level_shadows_offers;
 mod level_shadows_record;
@@ -108,6 +109,30 @@ struct CascadeOffer {
   cached: Option<TimeSliceTicket>,
 }
 
+/// A band of a far cascade's next static layer offered this frame: of which cascade, and its ticket.
+struct BandOffer {
+  index: usize,
+  ticket: TimeSliceTicket,
+}
+
+/// A cascade drawn this frame: which, how, and its cut's slot of the view's shadow culls where it is culled.
+#[derive(Clone, Copy)]
+struct CascadeDue {
+  index: usize,
+  draw: CascadeDraw,
+  slot: Option<u32>,
+}
+
+/// A band of a far cascade's next static layer drawn this frame: of which cascade, which of its `BANDS`, the static
+/// layer it goes into, and its cut's slot of the view's shadow culls.
+#[derive(Clone, Copy)]
+struct BandDue {
+  index: usize,
+  band: u32,
+  layer: u32,
+  slot: u32,
+}
+
 /// The draw a cascade asks for: how it is drawn, the fit it is drawn at, whether it is drawn at once whatever its
 /// stagger, and whether its kept layer's copy with its dynamic casters is drawn in its place while it waits.
 struct CascadeRequest {
@@ -156,11 +181,10 @@ pub(crate) struct LevelShadows {
   cascades: Vec<ShadowCascadeView>,
   /// The cascades' draws offered this frame, and their bands drawn ahead, by cascade.
   offers: Vec<CascadeOffer>,
-  band_offers: Vec<(usize, TimeSliceTicket)>,
-  /// The cascades this frame draws, as `commit_cascades` took them, how, and their cut's slot of the view's shadow culls
-  /// where they are culled; and the bands, by cascade, band, layer and slot.
-  due: Vec<(usize, CascadeDraw, Option<u32>)>,
-  bands: Vec<(usize, u32, u32, u32)>,
+  band_offers: Vec<BandOffer>,
+  /// The cascades and the bands this frame draws, as `commit_cascades` took them.
+  due: Vec<CascadeDue>,
+  bands: Vec<BandDue>,
   /// The dynamic casters this frame, by kind, and the cascades they land in: by reach, each the sun's pass samples
   /// somewhere in their reach the camera sees, so their shadows end where they end (the grass's where the cards fade
   /// out) and not at the edge of a cascade the view turns; by bounds, each whose map can show any of them.
@@ -187,7 +211,7 @@ impl LevelShadows {
   pub(crate) fn get_drawn_cascades(&self, kind: DrawableKind) -> [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] {
     let mut drawn: [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
 
-    for (index, draw, _) in &self.due {
+    for CascadeDue { index, draw, .. } in &self.due {
       if *draw != CascadeDraw::Full && self.list_landed(*index).any(|casters| casters.kind == kind) {
         drawn[*index] = Some(self.cascades[*index].drawn_fit.view);
       }
@@ -286,12 +310,12 @@ impl LevelShadows {
   /// Forgets that the cascades this frame drew were drawn, where its frame was not submitted: each draws again, and a
   /// static layer drawn ahead starts again.
   pub(crate) fn abandon_frame(&mut self) {
-    for (index, ..) in std::mem::take(&mut self.due) {
-      self.cascades[index].abandon();
+    for due in std::mem::take(&mut self.due) {
+      self.cascades[due.index].abandon();
     }
 
-    for (index, ..) in std::mem::take(&mut self.bands) {
-      self.cascades[index].prefetch = None;
+    for band in std::mem::take(&mut self.bands) {
+      self.cascades[band.index].prefetch = None;
     }
   }
 }

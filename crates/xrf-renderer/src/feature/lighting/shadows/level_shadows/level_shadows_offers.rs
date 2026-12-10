@@ -8,10 +8,10 @@ use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSpl
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::{
-  BAND_PASSES, BAND_WAIT_MOST, BANDED_FROM, BANDS, CascadeOffer, CascadeRequest, CascadeSplit, KEPT_PASSES, KEPT_SEED,
-  LevelShadows, NEAR_BLEND, NEAR_BLENDED, PREFETCH_HOLD, RECEIVED_MOVE_MOST, RECEIVED_TURN_MOST, SEEN_GRID,
-  SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SWEEP_MOST, SWEEP_SLICES, SWEEP_TURNS,
-  SeenPoint, WHOLE_PASSES, WHOLE_SEEDS,
+  BAND_PASSES, BAND_WAIT_MOST, BANDED_FROM, BANDS, BandOffer, CascadeOffer, CascadeRequest, CascadeSplit, KEPT_PASSES,
+  KEPT_SEED, LandedCasters, LevelShadows, NEAR_BLEND, NEAR_BLENDED, PREFETCH_HOLD, RECEIVED_MOVE_MOST,
+  RECEIVED_TURN_MOST, SEEN_GRID, SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SWEEP_MOST,
+  SWEEP_SLICES, SWEEP_TURNS, SeenPoint, WHOLE_PASSES, WHOLE_SEEDS,
 };
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
@@ -24,6 +24,8 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 
 impl LevelShadows {
+  /// Fits the first `count` cascades and offers `scheduler` the draws they want this frame, with the dynamic casters
+  /// landing in them and the bands of the far ones' next static layers.
   pub(super) fn offer_cascades(
     &mut self,
     device: &wgpu::Device,
@@ -46,24 +48,7 @@ impl LevelShadows {
       self.cascades.push(ShadowCascadeView::new(device, view_layout, index));
     }
 
-    // The points of each kind's reach the camera sees, as the sun's pass shades them (`sun_shadow`): the cascades tile
-    // the view, the far ones starting where the near ones end, so each shades a part of it. A kind landing by its
-    // bounds samples none.
-    let mut sampled: Vec<Vec<SeenPoint>> = self
-      .dynamic
-      .iter()
-      .map(|landed| match landed.casters.culling {
-        ShadowCasterCulling::Reach => Self::sample_seen(frame.camera, landed.casters.reach + landed.casters.standing)
-          .into_iter()
-          .map(|point| SeenPoint {
-            point,
-            shaded_by: None,
-            is_blended: false,
-          })
-          .collect(),
-        ShadowCasterCulling::Bounds => Vec::new(),
-      })
-      .collect();
+    let mut sampled: Vec<Vec<SeenPoint>> = self.sample_landing(frame.camera);
 
     for (index, cascade) in self.cascades.iter_mut().take(count).enumerate() {
       let width: f32 = frame.settings.get_cascade_width(index);
@@ -80,44 +65,14 @@ impl LevelShadows {
 
       Self::swap_prefetched(index, cascade);
 
-      let projection: Mat4 = cascade.cascade.view.get_view_projection();
-      let has_next: bool = index + 1 < count;
-      // Every fit the cascade may draw at this frame: its own, its static layer's and its last draw's, where drawn.
-      let current: CameraFrustum = cascade.cascade.view.get_frustum();
-      let fits: [CameraFrustum; 3] = [
-        current,
-        cascade
-          .drawn_static
-          .map_or(current, |_| cascade.static_fit.view.get_frustum()),
-        cascade.drawn.map_or(current, |_| cascade.drawn_fit.view.get_frustum()),
-      ];
-
-      // A kind landing by its bounds lands in a cascade wherever any of its casters can be drawn into the map.
-      for landed in self
-        .dynamic
-        .iter_mut()
-        .filter(|landed| landed.casters.culling == ShadowCasterCulling::Bounds)
-      {
-        landed.cascades[index] = Self::is_cast_into(&fits, scene.list_movable().map(|(_, object)| object.sphere));
-      }
-
-      // A kind landing by its reach lands in a cascade where the cascade first shades a point of its reach, or blends
-      // into it from the one nearer, while its reach draws into the cascade at all.
-      for (landed, points) in self.dynamic.iter_mut().zip(&mut sampled) {
-        let is_reached: bool = index < Self::get_reached_count(frame.settings, landed.casters.reach);
-
-        for seen in points.iter_mut() {
-          match (seen.shaded_by, Self::get_cascade_inset(projection, seen.point)) {
-            (None, Some(inset)) => {
-              landed.cascades[index] = is_reached;
-              seen.shaded_by = Some(index);
-              seen.is_blended = has_next && inset < blends[index];
-            }
-            (Some(at), Some(_)) if seen.is_blended && at + 1 == index => landed.cascades[index] = is_reached,
-            _ => {}
-          }
-        }
-      }
+      Self::land_casters(
+        &mut self.dynamic,
+        &mut sampled,
+        frame,
+        cascade,
+        index,
+        (index + 1 < count).then(|| blends[index]),
+      );
 
       let has_moving: bool = self.dynamic.iter().any(|landed| landed.cascades[index]);
       // Its last draw of what lands in it still stands where nothing it drew changed within the box it drew at.
@@ -163,7 +118,77 @@ impl LevelShadows {
 
         let ticket: Option<TimeSliceTicket> = Self::offer_band(index, cascade, frame, scheduler);
 
-        self.band_offers.extend(ticket.map(|ticket| (index, ticket)));
+        self
+          .band_offers
+          .extend(ticket.map(|ticket| BandOffer { index, ticket }));
+      }
+    }
+  }
+
+  /// The points of each kind's reach the camera sees, as the sun's pass shades them (`sun_shadow`): the cascades tile
+  /// the view, the far ones starting where the near ones end, so each shades a part of it. A kind landing by its
+  /// bounds samples none.
+  fn sample_landing(&self, camera: &CameraView) -> Vec<Vec<SeenPoint>> {
+    self
+      .dynamic
+      .iter()
+      .map(|landed| match landed.casters.culling {
+        ShadowCasterCulling::Reach => Self::sample_seen(camera, landed.casters.reach + landed.casters.standing)
+          .into_iter()
+          .map(|point| SeenPoint {
+            point,
+            shaded_by: None,
+            is_blended: false,
+          })
+          .collect(),
+        ShadowCasterCulling::Bounds => Vec::new(),
+      })
+      .collect()
+  }
+
+  /// Marks which of the `dynamic` casters land in cascade `index`, fitted for this frame and blending into the next over
+  /// `blend` of its map where there is one: a kind landing by its bounds wherever any of its casters can be drawn into
+  /// the map; one landing by its reach where the cascade first shades a point of it (`sampled`), or blends into it from
+  /// the one nearer, while its reach draws into the cascade at all.
+  fn land_casters(
+    dynamic: &mut [LandedCasters],
+    sampled: &mut [Vec<SeenPoint>],
+    frame: &ShadowFrame<'_>,
+    cascade: &ShadowCascadeView,
+    index: usize,
+    blend: Option<f32>,
+  ) {
+    let projection: Mat4 = cascade.cascade.view.get_view_projection();
+    // Every fit the cascade may draw at this frame: its own, its static layer's and its last draw's, where drawn.
+    let current: CameraFrustum = cascade.cascade.view.get_frustum();
+    let fits: [CameraFrustum; 3] = [
+      current,
+      cascade
+        .drawn_static
+        .map_or(current, |_| cascade.static_fit.view.get_frustum()),
+      cascade.drawn.map_or(current, |_| cascade.drawn_fit.view.get_frustum()),
+    ];
+
+    for landed in dynamic
+      .iter_mut()
+      .filter(|landed| landed.casters.culling == ShadowCasterCulling::Bounds)
+    {
+      landed.cascades[index] = Self::is_cast_into(&fits, frame.scene.list_movable().map(|(_, object)| object.sphere));
+    }
+
+    for (landed, points) in dynamic.iter_mut().zip(sampled) {
+      let is_reached: bool = index < Self::get_reached_count(frame.settings, landed.casters.reach);
+
+      for seen in points {
+        match (seen.shaded_by, Self::get_cascade_inset(projection, seen.point)) {
+          (None, Some(inset)) => {
+            landed.cascades[index] = is_reached;
+            seen.shaded_by = Some(index);
+            seen.is_blended = blend.is_some_and(|blend| inset < blend);
+          }
+          (Some(at), Some(_)) if seen.is_blended && at + 1 == index => landed.cascades[index] = is_reached,
+          _ => {}
+        }
       }
     }
   }

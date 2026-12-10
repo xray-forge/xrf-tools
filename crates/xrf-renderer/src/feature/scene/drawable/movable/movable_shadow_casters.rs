@@ -80,7 +80,7 @@ impl<'a> MovableShadowCasters<'a> {
         offset,
       };
 
-      passes.lighting.shadow.record_some(
+      passes.lighting.shadow.record_casters(
         context,
         StaticLayoutBindings::new(view, &layouts, textures),
         args,

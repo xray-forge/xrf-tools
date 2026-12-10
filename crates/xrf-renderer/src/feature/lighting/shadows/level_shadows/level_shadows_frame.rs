@@ -7,7 +7,7 @@ use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{
-  BANDS, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
+  BANDS, BandDue, BandOffer, CascadeDue, CascadeOffer, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
 };
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
@@ -51,6 +51,24 @@ impl LevelShadows {
     }));
     self.values.blends = Self::get_cascade_blends(settings.blend);
 
+    self.fit_layers(device, frame, count);
+
+    // A sun of no colour lights nothing its shadow could take away: no cascade is drawn, the maps keeping their last.
+    if count > 0 && frame.is_sunlit {
+      self.offer_cascades(device, view_layout, frame, count, scheduler);
+    }
+
+    let look: Vec3 = -frame.camera.view.inverse().z_axis.truncate();
+
+    self.values.forward = look.extend(0.0);
+    self.values.filter_reach = settings.get_filter();
+    self.values.resolution = self.maps.as_ref().map_or(1, |maps| maps.resolution) as f32;
+    self.values.bias = settings.bias;
+  }
+
+  /// Makes the static and kept layers the first `count` cascades are drawn over this frame, letting go of those nothing
+  /// is drawn over.
+  fn fit_layers(&mut self, device: &wgpu::Device, frame: &ShadowFrame<'_>, count: usize) {
     // The static layers pay only while the trees sway or any dynamic casters cast: still, a cascade draws again only
     // where its static layer would.
     let is_moving: bool = frame.sway.amplitude * frame.sway.reach > 0.0 || !frame.casters.is_empty();
@@ -72,7 +90,7 @@ impl LevelShadows {
     let kept_count: usize = frame
       .casters
       .iter()
-      .map(|casters| Self::get_reached_count(settings, casters.reach))
+      .map(|casters| Self::get_reached_count(frame.settings, casters.reach))
       .max()
       .unwrap_or(0);
 
@@ -93,18 +111,6 @@ impl LevelShadows {
       }
       _ => {}
     }
-
-    // A sun of no colour lights nothing its shadow could take away: no cascade is drawn, the maps keeping their last.
-    if count > 0 && frame.is_sunlit {
-      self.offer_cascades(device, view_layout, frame, count, scheduler);
-    }
-
-    let look: Vec3 = -frame.camera.view.inverse().z_axis.truncate();
-
-    self.values.forward = look.extend(0.0);
-    self.values.filter_reach = settings.get_filter();
-    self.values.resolution = self.maps.as_ref().map_or(1, |maps| maps.resolution) as f32;
-    self.values.bias = settings.bias;
   }
 
   /// Readies the cascades and bands `scheduler` granted to be culled and drawn, each a view of the view's shadow
@@ -115,135 +121,171 @@ impl LevelShadows {
     frame: &ShadowFrame<'_>,
     (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
-    let scene = frame.scene;
+    for offer in std::mem::take(&mut self.offers) {
+      self.commit_cascade(encoder, frame, (scheduler, &mut *culls), &offer);
+    }
+
+    for offer in std::mem::take(&mut self.band_offers) {
+      self.commit_band(encoder, frame, (scheduler, &mut *culls), &offer);
+    }
+  }
+
+  /// Readies an offered cascade's draw; one that waits its turn has its kept layer's copy drawn in its place, where
+  /// that was offered, at the fit the kept layer was drawn at.
+  fn commit_cascade(
+    &mut self,
+    encoder: &mut FrameEncoder,
+    frame: &ShadowFrame<'_>,
+    (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
+    offer: &CascadeOffer,
+  ) {
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
-    // A cut readied to be culled and drawn by `view`, culled with the frame's others: answers its slot.
-    let ready =
-      |culls: &mut ShadowCulls, binding: &ViewBinding, encoder: &mut FrameEncoder, view: &CameraView, rect| {
-        let camera: CameraUniform = CameraUniform::new(view, rect, Vec4::ZERO);
+    let whole: [u32; 4] = [0, 0, resolution, resolution];
+    let has_moving: bool = self.has_moving(offer.index);
+    let has_kept: bool = self.kept.is_some();
+    let landed: Vec<DrawableKind> = self.list_landed(offer.index).map(|casters| casters.kind).collect();
+    let cascade: &mut ShadowCascadeView = &mut self.cascades[offer.index];
 
-        binding.write(encoder, &camera);
+    let (draw, fit): (CascadeDraw, SunCascade) = if scheduler.is_granted(offer.ticket) {
+      cascade.waited = 0;
 
-        culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::Cascade)
-      };
-    let whole: RenderRect = RenderRect {
-      x: 0,
-      y: 0,
-      width: resolution,
-      height: resolution,
+      (offer.draw, offer.fit)
+    } else {
+      cascade.waited += 1;
+
+      match offer.cached.filter(|ticket| scheduler.is_granted(*ticket)) {
+        Some(_) => (CascadeDraw::Cached, cascade.drawn_fit),
+        None => return,
+      }
     };
 
-    for offer in std::mem::take(&mut self.offers) {
-      let has_moving: bool = self.has_moving(offer.index);
-      let has_kept: bool = self.kept.is_some();
-      let landed: Vec<DrawableKind> = self.list_landed(offer.index).map(|casters| casters.kind).collect();
-      let cascade: &mut ShadowCascadeView = &mut self.cascades[offer.index];
+    let slot: Option<u32> = match draw {
+      // A kept layer's copy culls nothing, so it takes no slot; its view stays the fit's.
+      CascadeDraw::Cached => {
+        cascade.view.write(encoder, &Self::create_camera(&fit.view, whole));
 
-      // A draw that waits its turn has its kept layer's copy drawn in its place, where that was offered, at the fit the
-      // kept layer was drawn at.
-      let (draw, fit): (CascadeDraw, SunCascade) = if scheduler.is_granted(offer.ticket) {
-        cascade.waited = 0;
+        None
+      }
+      // A band's view sees its rows alone, so the dynamic casters drawn over the whole map take a view of their own.
+      CascadeDraw::Banded(first, last) => {
+        let rows: [u32; 4] = Self::get_slices_region((first, last), SWEEP_SLICES, resolution);
+        let slot: u32 = Self::ready_rows(encoder, frame, &mut *culls, &cascade.view, &fit, rows, resolution);
 
-        (offer.draw, offer.fit)
-      } else {
-        cascade.waited += 1;
-
-        match offer.cached.filter(|ticket| scheduler.is_granted(*ticket)) {
-          Some(_) => (CascadeDraw::Cached, cascade.drawn_fit),
-          None => continue,
-        }
-      };
-
-      let slot: Option<u32> = match draw {
-        // A kept layer's copy culls nothing, so it takes no slot; its view stays the fit's.
-        CascadeDraw::Cached => {
+        if has_moving {
           cascade
-            .view
-            .write(encoder, &CameraUniform::new(&fit.view, whole, Vec4::ZERO));
-
-          None
+            .dynamic_view
+            .write(encoder, &Self::create_camera(&fit.view, whole));
         }
-        // A band's view sees its rows alone, so the dynamic casters drawn over the whole map take a view of their own.
-        CascadeDraw::Banded(first, last) => {
-          let [x, y, width, height] = Self::get_slices_region((first, last), SWEEP_SLICES, resolution);
-          let slot: u32 = ready(
-            culls,
-            &cascade.view,
-            encoder,
-            &fit.get_rows_view((y, y + height), resolution),
-            RenderRect {
-              x: x.cast_signed(),
-              y: y.cast_signed(),
-              width,
-              height,
-            },
-          );
 
-          if has_moving {
-            cascade
-              .dynamic_view
-              .write(encoder, &CameraUniform::new(&fit.view, whole, Vec4::ZERO));
-          }
-
-          Some(slot)
-        }
-        _ => Some(ready(culls, &cascade.view, encoder, &fit.view, whole)),
-      };
-
-      self.due.push((offer.index, draw, slot));
-      cascade.note_drawn(draw, fit, offer.contents, frame.sway.time, (has_moving, has_kept));
-      cascade.drawn_dynamic = cascade.has_drawn_moving.then(|| (scene.get_movable_contents(), landed));
-
-      // Swaying or kept trees are drawn only where their shadows can fall in view, so they follow the camera.
-      if matches!(draw, CascadeDraw::Static | CascadeDraw::Swaying) {
-        cascade.received_at = (cascade.is_kept || frame.settings.is_swaying(offer.index))
-          .then(|| (frame.camera.position, frame.camera.get_look()));
-      } else if draw == CascadeDraw::Full {
-        cascade.received_at = None;
+        Some(slot)
       }
-
-      if let Some(slot) = slot {
-        culls.set_received(slot, cascade.received_at.is_some());
-      }
-
-      self.values.matrices[offer.index] = fit.view.get_view_projection();
-      self.values.texels[offer.index] = fit.texel;
-    }
-
-    for (index, ticket) in std::mem::take(&mut self.band_offers) {
-      let cascade: &mut ShadowCascadeView = &mut self.cascades[index];
-      let (Some(prefetch), Some(band)) = (cascade.prefetch.as_mut(), cascade.band.as_ref()) else {
-        continue;
-      };
-
-      if !scheduler.is_granted(ticket) {
-        prefetch.waited += 1;
-
-        continue;
-      }
-
-      let [x, y, width, height] = Self::get_slices_region((prefetch.bands, prefetch.bands + 1), BANDS, resolution);
-      let slot: u32 = ready(
-        culls,
-        band,
+      CascadeDraw::Full | CascadeDraw::Static | CascadeDraw::Swaying => Some(Self::ready(
         encoder,
-        &prefetch.fit.get_rows_view((y, y + height), resolution),
-        RenderRect {
-          x: x.cast_signed(),
-          y: y.cast_signed(),
-          width,
-          height,
-        },
-      );
+        frame,
+        &mut *culls,
+        &cascade.view,
+        &Self::create_camera(&fit.view, whole),
+      )),
+    };
 
-      self.bands.push((
-        index,
-        prefetch.bands,
-        Self::get_hidden_layer(index, cascade.static_layer),
-        slot,
-      ));
-      prefetch.bands += 1;
-      prefetch.waited = 0;
+    self.due.push(CascadeDue {
+      index: offer.index,
+      draw,
+      slot,
+    });
+    cascade.note_drawn(draw, fit, offer.contents, frame.sway.time, (has_moving, has_kept));
+    cascade.drawn_dynamic = cascade
+      .has_drawn_moving
+      .then(|| (frame.scene.get_movable_contents(), landed));
+
+    // Swaying or kept trees are drawn only where their shadows can fall in view, so they follow the camera.
+    if matches!(draw, CascadeDraw::Static | CascadeDraw::Swaying) {
+      cascade.received_at = (cascade.is_kept || frame.settings.is_swaying(offer.index))
+        .then(|| (frame.camera.position, frame.camera.get_look()));
+    } else if draw == CascadeDraw::Full {
+      cascade.received_at = None;
     }
+
+    if let Some(slot) = slot {
+      culls.set_received(slot, cascade.received_at.is_some());
+    }
+
+    self.values.matrices[offer.index] = fit.view.get_view_projection();
+    self.values.texels[offer.index] = fit.texel;
+  }
+
+  /// Readies an offered band of a far cascade's next static layer, its next undrawn.
+  fn commit_band(
+    &mut self,
+    encoder: &mut FrameEncoder,
+    frame: &ShadowFrame<'_>,
+    (scheduler, culls): (&TimeSliceScheduler, &mut ShadowCulls),
+    &BandOffer { index, ticket }: &BandOffer,
+  ) {
+    let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
+    let cascade: &mut ShadowCascadeView = &mut self.cascades[index];
+    let (Some(prefetch), Some(view)) = (cascade.prefetch.as_mut(), cascade.band.as_ref()) else {
+      return;
+    };
+
+    if !scheduler.is_granted(ticket) {
+      prefetch.waited += 1;
+
+      return;
+    }
+
+    let band: u32 = prefetch.bands;
+    let rows: [u32; 4] = Self::get_slices_region((band, band + 1), BANDS, resolution);
+
+    self.bands.push(BandDue {
+      index,
+      band,
+      layer: Self::get_hidden_layer(index, cascade.static_layer),
+      slot: Self::ready_rows(encoder, frame, culls, view, &prefetch.fit, rows, resolution),
+    });
+    prefetch.bands += 1;
+    prefetch.waited = 0;
+  }
+
+  /// Readies the cut of `rows` of a map `resolution` texels across drawn at `fit` (`ready`).
+  fn ready_rows(
+    encoder: &mut FrameEncoder,
+    frame: &ShadowFrame<'_>,
+    culls: &mut ShadowCulls,
+    view: &ViewBinding,
+    fit: &SunCascade,
+    rows: [u32; 4],
+    resolution: u32,
+  ) -> u32 {
+    let [_, top, _, height] = rows;
+    let camera: CameraUniform = Self::create_camera(&fit.get_rows_view((top, top + height), resolution), rows);
+
+    Self::ready(encoder, frame, culls, view, &camera)
+  }
+
+  /// Readies a cut to be culled with the frame's others and drawn, both by `camera`, written into `view`: answers its
+  /// slot of the `culls`.
+  fn ready(
+    encoder: &mut FrameEncoder,
+    frame: &ShadowFrame<'_>,
+    culls: &mut ShadowCulls,
+    view: &ViewBinding,
+    camera: &CameraUniform,
+  ) -> u32 {
+    view.write(encoder, camera);
+
+    culls.add(encoder, &frame.scene.cull, &camera.planes, ShadowCull::Cascade)
+  }
+
+  /// The camera a `region` of a map is drawn by as `view` sees it.
+  fn create_camera(view: &CameraView, [x, y, width, height]: [u32; 4]) -> CameraUniform {
+    let viewport: RenderRect = RenderRect {
+      x: x.cast_signed(),
+      y: y.cast_signed(),
+      width,
+      height,
+    };
+
+    CameraUniform::new(view, viewport, Vec4::ZERO)
   }
 }

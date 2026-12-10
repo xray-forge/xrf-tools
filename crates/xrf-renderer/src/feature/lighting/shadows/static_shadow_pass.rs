@@ -25,7 +25,7 @@ pub(crate) struct StaticShadowPass {
   layout: wgpu::BindGroupLayout,
   texture_layout: wgpu::BindGroupLayout,
   pipelines: PipelineSet<StaticShadowPipelines>,
-  writer_layouts: [wgpu::BindGroupLayout; 2],
+  writer_layouts: DepthWriterLayouts,
 }
 
 impl StaticShadowPass {
@@ -40,10 +40,10 @@ impl StaticShadowPass {
   ) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
-    let writer_layouts: [wgpu::BindGroupLayout; 2] = [
-      ShadowTileRestoreParameters::create_layout(device),
-      ToroidalScrollParameters::create_layout(device),
-    ];
+    let writer_layouts: DepthWriterLayouts = DepthWriterLayouts {
+      restore: ShadowTileRestoreParameters::create_layout(device),
+      shift: ToroidalScrollParameters::create_layout(device),
+    };
     let pipelines: StaticShadowPipelines =
       Self::create_pipelines(source, view_layout, layout, texture_layout, &writer_layouts)?;
 
@@ -72,17 +72,6 @@ impl StaticShadowPass {
     }
   }
 
-  /// Draws the `casters` a list holds of the kinds asked for.
-  pub(crate) fn record_some(
-    &self,
-    context: &mut RasterContext<'_>,
-    draw: StaticLayoutBindings<'_>,
-    args: IndirectArgs<'_>,
-    casters: ShadowCasters,
-  ) {
-    self.record_casters(context, draw, args, casters);
-  }
-
   /// Clears one region of the map the pass draws into (a light face's tile, a band of a cascade), or restores it from
   /// the static atlas where `restore` is given, and draws the `casters` its list holds into it, the rest of the map
   /// kept: its arguments start at their offset.
@@ -99,7 +88,7 @@ impl StaticShadowPass {
 
     match restore {
       Some(restore) => {
-        context.get_pass().set_pipeline(&self.pipelines.writers[0]);
+        context.get_pass().set_pipeline(&self.pipelines.restore);
         context.bind(restore);
       }
       None => context.get_pass().set_pipeline(&self.pipelines.clear),
@@ -112,7 +101,7 @@ impl StaticShadowPass {
   /// Shifts the whole of a top-down map that moved from its copy, each texel taking its old self's depth where the map
   /// covered it before.
   pub(crate) fn record_shift(&self, context: &mut RasterContext<'_>, shift: &ToroidalScrollParameters) {
-    context.get_pass().set_pipeline(&self.pipelines.writers[1]);
+    context.get_pass().set_pipeline(&self.pipelines.shift);
     context.bind(shift);
     context.get_pass().draw(0..3, 0..1);
   }
@@ -131,7 +120,7 @@ impl StaticShadowPass {
   }
 
   /// Draws the `casters` a list holds of the kinds asked for, each batch's arguments from the offset `args` start at.
-  fn record_casters(
+  pub(crate) fn record_casters(
     &self,
     context: &mut RasterContext<'_>,
     StaticLayoutBindings {
@@ -163,7 +152,7 @@ impl StaticShadowPass {
     view_layout: &wgpu::BindGroupLayout,
     layout: &wgpu::BindGroupLayout,
     texture_layout: &wgpu::BindGroupLayout,
-    writer_layouts: &[wgpu::BindGroupLayout; 2],
+    writer_layouts: &DepthWriterLayouts,
   ) -> XrfResult<StaticShadowPipelines> {
     let batches: Vec<wgpu::RenderPipeline> = StaticBatch::list_deferred()
       .map(|batch| {
@@ -195,29 +184,25 @@ impl StaticShadowPass {
         .with_depth_stencil(Self::get_overwritten_depth()),
     )?;
 
-    let writers: [wgpu::RenderPipeline; 2] = [
-      Self::create_depth_writer(
+    Ok(StaticShadowPipelines {
+      batches,
+      clear,
+      restore: Self::create_depth_writer(
         source,
         "frame/shadow_tile_restore",
         "shadow tile restore",
         "vs_fullscreen",
         "fs_restore",
-        &writer_layouts[0],
+        &writer_layouts.restore,
       )?,
-      Self::create_depth_writer(
+      shift: Self::create_depth_writer(
         source,
         "frame/toroidal_scroll",
         "toroidal scroll",
         "vs_fullscreen",
         "fs_shift",
-        &writer_layouts[1],
+        &writer_layouts.shift,
       )?,
-    ];
-
-    Ok(StaticShadowPipelines {
-      batches,
-      clear,
-      writers,
     })
   }
 
@@ -264,7 +249,14 @@ struct StaticShadowPipelines {
   batches: Vec<wgpu::RenderPipeline>,
   /// Clears a tile of an atlas to the far plane, leaving the rest of it.
   clear: wgpu::RenderPipeline,
-  /// Restores a tile of the light atlas from the static atlas, leaving the rest of it; and shifts a top-down map that
-  /// moved, from its copy.
-  writers: [wgpu::RenderPipeline; 2],
+  /// Restores a tile of the light atlas from the static atlas, leaving the rest of it.
+  restore: wgpu::RenderPipeline,
+  /// Shifts a top-down map that moved, from its copy.
+  shift: wgpu::RenderPipeline,
+}
+
+/// What each pipeline writing a map's depth from a texture binds.
+struct DepthWriterLayouts {
+  restore: wgpu::BindGroupLayout,
+  shift: wgpu::BindGroupLayout,
 }
