@@ -1,6 +1,6 @@
 /// Philox4x64-10 counter-based generator (Random123, C++26 `std::philox4x64`): a keyed bijection from a 256-bit counter
 /// to 256 random bits. It keeps no state, so the same key and counter give the same bits everywhere.
-pub struct Philox4x64;
+pub(crate) struct Philox4x64;
 
 impl Philox4x64 {
   /// Round count for 64-bit words, as in Random123 and C++26.
@@ -13,7 +13,7 @@ impl Philox4x64 {
   const KEY_STEPS: [u64; 2] = [0x9e37_79b9_7f4a_7c15, 0xbb67_ae85_84ca_a73b];
 
   /// Returns the four random words of `counter` under `key`.
-  pub fn generate(counter: [u64; 4], key: [u64; 2]) -> [u64; 4] {
+  pub(crate) fn generate(counter: [u64; 4], key: [u64; 2]) -> [u64; 4] {
     let mut words: [u64; 4] = counter;
     let mut key: [u64; 2] = key;
 

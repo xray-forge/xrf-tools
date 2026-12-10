@@ -24,23 +24,13 @@ pub fn get_path_extension(path: &Path) -> Option<&str> {
     .and_then(get_file_extension)
 }
 
-/// Whether `name` carries `extension`, compared without case.
-///
-/// `extension` is undotted, the spelling [`get_file_extension`] answers with, and it is compared against that answer
-/// rather than against the end of the name. A byte suffix such as `".xml"` needs its dot only to keep `notes.myxml`
-/// from passing as XML, which is the splitter's job anyway, and it refuses the engine's leading-dot names, which are
-/// nothing but their extension. One rule, and it is the splitter's.
-pub(crate) fn has_extension(name: &str, extension: &str) -> bool {
-  get_file_extension(name).is_some_and(|found| found.eq_ignore_ascii_case(extension))
-}
-
 #[cfg(test)]
 mod tests {
   use std::path::{Path, PathBuf};
 
   use xrf_testing::HostFilesystem;
 
-  use super::{get_file_extension, get_path_extension, has_extension};
+  use super::{get_file_extension, get_path_extension};
 
   #[test]
   fn an_extension_is_whatever_follows_the_last_dot_of_the_last_segment() {
@@ -70,22 +60,6 @@ mod tests {
   fn an_empty_extension_is_what_a_trailing_dot_leaves() {
     // Not a name anything ships, but the splitter has to answer something rather than panic on the slice.
     assert_eq!(get_file_extension("readme."), Some(""));
-    assert!(!has_extension("readme.", "ltx"));
-  }
-
-  #[test]
-  fn compares_an_extension_without_case() {
-    assert!(has_extension("configs\\system.ltx", "ltx"));
-    assert!(has_extension("configs\\SYSTEM.LTX", "ltx"));
-    assert!(has_extension("configs\\system.ltx", "LTX"));
-  }
-
-  #[test]
-  fn refuses_a_name_that_merely_ends_with_the_extension() {
-    // What a dotted suffix test needs its dot for; the splitter refuses these without one.
-    assert!(!has_extension("notes.myxml", "xml"));
-    assert!(!has_extension("xml", "xml"));
-    assert!(!has_extension("configs\\myltx", "ltx"));
   }
 
   #[test]
@@ -118,11 +92,5 @@ mod tests {
     name.push(".dds");
 
     assert_eq!(get_path_extension(Path::new(&name)), None);
-  }
-
-  #[test]
-  fn a_name_that_is_its_own_extension_carries_it() {
-    assert!(has_extension(".s", "s"));
-    assert!(has_extension("shaders\\r1\\.s", "s"));
   }
 }

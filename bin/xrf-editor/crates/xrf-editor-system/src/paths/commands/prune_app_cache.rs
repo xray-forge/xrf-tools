@@ -18,7 +18,11 @@ pub(crate) async fn system_prune_app_cache(
   // Every entry is listed, and some removed, which grows with the caches.
   execution
     .run_blocking("Pruning the application's caches", move || {
-      cache.prune(policy, is_forced)
+      if is_forced {
+        cache.prune(policy)
+      } else {
+        cache.prune_if_due(policy)
+      }
     })
     .await
 }

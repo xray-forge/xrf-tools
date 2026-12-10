@@ -13,9 +13,9 @@ pub enum EnvFlagValue {
 
 impl EnvFlagValue {
   /// Values a switch accepts for on, in any case.
-  pub const SWITCH_ON: [&'static str; 4] = ["1", "true", "on", "yes"];
+  const SWITCH_ON: [&'static str; 4] = ["1", "true", "on", "yes"];
   /// Values a switch accepts for off, in any case.
-  pub const SWITCH_OFF: [&'static str; 4] = ["0", "false", "off", "no"];
+  const SWITCH_OFF: [&'static str; 4] = ["0", "false", "off", "no"];
 
   /// Parses `raw`: `on` or `off` for a switch, the table's spelling for a choice, the trimmed text for a path or text.
   /// None if the value is invalid.

@@ -10,8 +10,8 @@ use crate::app_cache_policy::AppCachePolicy;
 use crate::app_cache_store::AppCacheStore;
 
 /// Application caches, one folder per client, pruned together. A prune removes entries unused past the policy's age,
-/// then the least recently used until all caches fit the size limit. It runs at most once a day unless forced, and only
-/// while no other instance holds the caches.
+/// then the least recently used until all caches fit the size limit. It runs only while no other instance holds the
+/// caches.
 #[derive(Clone, Debug)]
 pub struct AppCache {
   root: PathBuf,
@@ -52,13 +52,17 @@ impl AppCache {
     AppCacheStore::new(name, self.root.join(name))
   }
 
-  /// Prunes the caches by `policy` when a prune is due or `is_forced`. Skips the prune when another instance holds the
-  /// lock.
-  pub fn prune(&self, policy: AppCachePolicy, is_forced: bool) -> AppCacheEviction {
-    if !is_forced && !self.is_prune_due() {
-      return AppCacheEviction::default();
+  /// Prunes the caches by `policy` where none ran within the day.
+  pub fn prune_if_due(&self, policy: AppCachePolicy) -> AppCacheEviction {
+    if self.is_prune_due() {
+      self.prune(policy)
+    } else {
+      AppCacheEviction::default()
     }
+  }
 
+  /// Prunes the caches by `policy` now. Skips the prune when another instance holds the lock.
+  pub fn prune(&self, policy: AppCachePolicy) -> AppCacheEviction {
     let Some(lock) = self.try_lock() else {
       return AppCacheEviction::default();
     };

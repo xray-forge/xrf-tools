@@ -11,9 +11,6 @@ impl InstallLayout {
   /// Native libraries folder, flat, as X-Ray's own `bin\` holds its libraries.
   pub const BINARIES_DIRECTORY: &'static str = "bin";
 
-  /// Licence and notice folder.
-  pub const LICENSES_DIRECTORY: &'static str = "licenses";
-
   /// Creates the layout of the install rooted at `root`.
   pub fn new(root: PathBuf) -> Self {
     Self { root }
