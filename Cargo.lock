@@ -9184,6 +9184,7 @@ dependencies = [
 name = "xrf-extension"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "serde_json",
  "specta",
@@ -10125,6 +10126,9 @@ dependencies = [
 [[package]]
 name = "xrf-random"
 version = "0.1.0"
+dependencies = [
+ "criterion 0.8.2",
+]
 
 [[package]]
 name = "xrf-rawdata"
