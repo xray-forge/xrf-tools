@@ -109,7 +109,7 @@ impl<R: BufRead> Iterator for LogRecords<R> {
 
       match LogRecordHead::parse(&line.text) {
         Some(head) => {
-          let record: LogRecord = LogRecord::new(&head, line.start, self.offset, &line.text);
+          let record: LogRecord = LogRecord::new(head, line.start, self.offset, line.text);
 
           if let Some(done) = self.pending.replace(record) {
             return Some(done);
