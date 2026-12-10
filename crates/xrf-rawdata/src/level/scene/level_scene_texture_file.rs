@@ -48,7 +48,7 @@ impl LevelSceneTextureFile {
   /// # Errors
   ///
   /// Returns an invalid error when the name, taken from a library object's surface or a scene, names no file below the
-  /// root: one climbing out of it with `..`, carrying a drive, or empty.
+  /// root: one climbing out of it with `..`, carrying a drive, holding a name Windows reserves, or empty.
   pub fn get_named_path(textures_root: &Path, name: &str) -> XrfResult<PathBuf> {
     let relative: HostRelativePath = HostRelativePath::new_file(name, "Texture name")?;
 

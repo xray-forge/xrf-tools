@@ -20,7 +20,8 @@ impl CompilerTextures {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the name names no file below the root: one carrying a drive, or empty.
+  /// Returns an invalid error when the name names no file below the root: one carrying a drive, holding a name Windows
+  /// reserves, or empty.
   pub(crate) fn get_path(root: &Path, name: &str, extension: &str) -> XrfResult<PathBuf> {
     Ok(root.join(HostRelativePath::new_file(name, "Texture name")?.with_extension(extension)))
   }

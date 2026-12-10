@@ -4,7 +4,7 @@ use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::host_path::{HostFileName, format_path};
+use crate::host_path::{HostFileName, HostNameFault, format_path};
 
 /// A path taken from data, spelled as authored, that cannot leave the root it is joined to; empty names the root.
 #[derive(Clone, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -15,7 +15,7 @@ impl HostRelativePath {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming the first component that is `.`, `..`, or holds a colon.
+  /// Returns an invalid error naming the first component [`HostFileName::new`] would refuse, and why.
   pub fn new(name: &str, what: &str) -> XrfResult<Self> {
     // One string with the host separator, as `PathBuf::push` would join them, never longer than the name. The name is
     // cut at separator bytes, which are ASCII and so character boundaries: a two-character pattern loops per character.
@@ -35,11 +35,8 @@ impl HostRelativePath {
         continue;
       }
 
-      if !HostFileName::is_one_component(component) {
-        return Err(XrfError::invalid(format!(
-          "{what} '{name}' contains '{component}', which would leave its destination"
-        )));
-      }
+      HostNameFault::check(component)
+        .map_err(|fault| XrfError::invalid(format!("{what} '{name}' contains '{component}', which {fault}")))?;
 
       if !path.is_empty() {
         path.push(MAIN_SEPARATOR);
@@ -80,7 +77,7 @@ impl HostRelativePath {
   /// The same path with its last extension replaced or set; the extension is a caller constant, never data.
   pub fn with_extension(&self, extension: &str) -> Self {
     debug_assert!(
-      HostFileName::is_one_component(&format!("name.{extension}")),
+      HostNameFault::check(&format!("name.{extension}")).is_ok(),
       "extension '{extension}' is not part of one file name"
     );
 
@@ -155,7 +152,7 @@ mod tests {
   }
 
   #[test]
-  fn refuses_a_component_that_would_leave_its_destination() {
+  fn refuses_the_path_for_any_component_that_is_not_one_name() {
     for name in [
       "..",
       "..\\outside",
@@ -165,6 +162,10 @@ mod tests {
       "C:\\outside",
       "C:outside",
       "configs\\system.ltx:stream",
+      "configs\\nul.ltx",
+      "aux/system.ltx",
+      "configs.\\system.ltx",
+      "configs\\system.ltx ",
     ] {
       assert!(
         HostRelativePath::new(name, "Name").is_err(),

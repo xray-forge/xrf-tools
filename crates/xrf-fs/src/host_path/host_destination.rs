@@ -6,7 +6,7 @@ use std::path::{Component, Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::host_path::{HostFileName, HostLinkPolicy, HostRelativePath, format_path};
+use crate::host_path::{HostLinkPolicy, HostNameFault, HostRelativePath, format_path};
 
 /// A destination root that data-named writes only ever grow downwards from.
 pub struct HostDestination {
@@ -115,8 +115,8 @@ impl HostDestination {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when `parent` is not below the root, `name` is not one file name, or a link the policy
-  /// refuses already occupies it.
+  /// Returns an invalid error when `parent` is not below the root, `name` is not one `HostFileName::new` takes, or a
+  /// link the policy refuses already occupies it.
   pub fn create_file_in(&self, parent: &Path, name: &OsStr) -> XrfResult<File> {
     // Lexical and free: a parent reaching the root from anywhere else, or climbing back out of it, is refused rather
     // than trusted.
@@ -134,12 +134,14 @@ impl HostDestination {
       )));
     }
 
-    if !name.to_str().is_some_and(HostFileName::is_one_component) {
+    let Some(name) = name.to_str() else {
       return Err(XrfError::invalid(format!(
-        "Refusing to write '{}': it is not one file name",
+        "Refusing to write '{}': it is not valid Unicode",
         format_path(name)
       )));
-    }
+    };
+
+    HostNameFault::check(name).map_err(|fault| XrfError::invalid(format!("Refusing to write '{name}': it {fault}")))?;
 
     let path: PathBuf = parent.join(name);
 

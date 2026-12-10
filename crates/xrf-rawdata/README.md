@@ -596,8 +596,8 @@ authored:
 Each file goes through a `HostDestination` at its root (the scene's directory, the objects root, the textures root).
 `write_to_path` follows links below them; `write_to_path_with` takes the link policy, which
 `LevelDecompileRequest::link_policy` sets (the CLI's `--refuse-links`). It writes nothing where the scene's
-`check_writable` refuses, a name from the data would leave its root, or a link the policy refuses stands where a file
-goes.
+`check_writable` refuses, a name from the data would leave its root or is one Windows reserves, or a link the policy
+refuses stands where a file goes.
 
 The sidecar holds the front-end the options name, each source's SHA-256, each written file and its sources, and what
 the decompile chose rather than read (`LevelSceneInference`). An inference is recorded only for a part holding what it

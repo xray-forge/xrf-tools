@@ -212,8 +212,8 @@ impl EditableLevelScene {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when a tool's name is not one file name: empty, `.`, `..`, or holding a separator or a
-  /// colon, which would write outside the part directory.
+  /// Returns an invalid error when a tool's name is not one [`HostFileName`] takes, which would write outside the part
+  /// directory or, on Windows, to a device.
   pub fn get_part_paths(&self, level_path: &Path) -> XrfResult<Vec<PathBuf>> {
     let directory: PathBuf = Self::get_parts_directory(level_path);
     let mut paths: Vec<PathBuf> = Vec::new();

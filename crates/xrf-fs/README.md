@@ -26,8 +26,12 @@ through these types:
 
 - `HostFileName::new(name, what)` is one path component.
 - `HostRelativePath::new(name, what)` splits on either separator and drops empty components.
-- Both keep the authored spelling and refuse `.`, `..` and any colon on every host: Linux reads `..\x` and `C:\x` as one
-  ordinary name, which would escape on Windows. `what` names the value in the error.
+- Both keep the authored spelling and refuse the same names on every host, since a name harmless on Linux may not be on
+  Windows. `what` names the value in the error, which says why it was refused:
+  - `.`, `..` and any colon: Linux reads `..\x` and `C:\x` as one ordinary name, which would escape on Windows;
+  - a name Windows reserves for a device, in any case and with any extension (`NUL`, `con.ltx`, `COM1` to `COM9`): a
+    write goes to the device and is lost, or blocks;
+  - a name ending in a dot or a space: Windows drops it, so the file takes another name.
 - `HostDestination::new(root, policy)` writes below a root, one component at a time:
   - `create_directory`, `create_file`;
   - `prepare_file`, which creates the parents and returns the path;
@@ -52,6 +56,7 @@ fn main() -> xrf_error::XrfResult {
   );
   assert!(HostRelativePath::new("..\\outside", "Entry").is_err());
   assert!(HostFileName::new("C:outside", "Sprite").is_err());
+  assert!(HostFileName::new("nul.dds", "Sprite").is_err());
 
   Ok(())
 }

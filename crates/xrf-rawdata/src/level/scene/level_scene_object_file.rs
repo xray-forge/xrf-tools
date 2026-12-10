@@ -33,7 +33,7 @@ impl LevelSceneObjectFile {
   /// # Errors
   ///
   /// Returns an invalid error when the reference, taken from a scene or a library, names no file below the root: one
-  /// climbing out of it with `..`, carrying a drive, or empty.
+  /// climbing out of it with `..`, carrying a drive, holding a name Windows reserves, or empty.
   pub fn get_reference_path(objects_root: &Path, reference: &str) -> XrfResult<PathBuf> {
     let relative: HostRelativePath = HostRelativePath::new_file(reference, "Object reference")?;
 
