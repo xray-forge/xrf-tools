@@ -76,7 +76,7 @@ impl EquipmentSpritePacker {
       Self::claim_slot(
         &mut on_notice,
         &mut occupied_slots,
-        (rect.x, rect.y),
+        (sprite_descriptor.x, sprite_descriptor.y),
         &sprite_descriptor.section,
         &sprite,
       );

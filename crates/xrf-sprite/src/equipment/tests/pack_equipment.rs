@@ -207,6 +207,31 @@ fn completed_pack_publishes_every_icon() {
 }
 
 #[test]
+fn notices_two_icons_claiming_one_slot_by_its_cell() {
+  let mut options = options("slot-conflict", 3, false);
+  let recorder: SpriteNoticeRecorder = SpriteNoticeRecorder::default();
+
+  // The second icon moves onto the third's slot; only their art differs, and sharing a slot with the same art is fine.
+  options.ltx.with_section("icon_1").set("inv_grid_x", "2");
+  RgbaImage::from_pixel(50, 50, Rgba([255, 0, 0, 255]))
+    .save(options.source.join("icon_2.png"))
+    .unwrap();
+  options.listener = recorder.new_listener();
+
+  EquipmentSpritePacker::pack_sprites(options).unwrap();
+
+  assert_eq!(
+    recorder.list_notices(),
+    [SpriteNotice::SlotConflict {
+      x: 2,
+      y: 0,
+      previous: String::from("icon_1"),
+      section: String::from("icon_2"),
+    }]
+  );
+}
+
+#[test]
 fn refuses_a_custom_icon_path_it_cannot_resolve() {
   // A marker without its separator, or a relative path in a config read from no directory: an error, not a panic.
   for (custom, is_from_directory) in [("~ui\\icon", true), ("#ui\\icon", true), ("ui\\icon", false)] {

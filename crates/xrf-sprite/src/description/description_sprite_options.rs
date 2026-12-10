@@ -7,7 +7,7 @@ use crate::report::SpriteListener;
 
 /// What a texture description run packs or unpacks, in either direction.
 pub struct DescriptionSpriteOptions {
-  /// Where progress goes, and for packing, where cancellation comes from.
+  /// Where progress goes; a run over many files does not stop part way.
   pub job: xrf_job::JobHandle,
   /// What hears the run's notices as it meets them, or nothing.
   pub listener: Option<SpriteListener>,

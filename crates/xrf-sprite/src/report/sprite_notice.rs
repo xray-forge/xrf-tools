@@ -15,7 +15,8 @@ pub enum SpriteNotice {
     section: String,
     reason: String,
   },
-  /// Two sections claim one grid slot with different icons, so the one packed last is the one the sheet keeps.
+  /// Two sections claim one slot with different icons, so the one packed last is the one the sheet keeps; `x` and `y`
+  /// are its cell, as a config declares it.
   SlotConflict {
     x: u32,
     y: u32,
@@ -24,11 +25,10 @@ pub enum SpriteNotice {
   },
   /// An equipment icon whose slot lies outside the sheet it is cut from, left unwritten.
   IconOutsideSheet { section: String },
-  /// A described sprite that could not be read, left out of its sheet.
+  /// A described sprite that could not be read, left out of the sheet named.
   SpriteUnreadable {
-    id: String,
-    file: String,
-    sheet: PathBuf,
+    path: PathBuf,
+    sheet: String,
     reason: String,
   },
   /// A described sprite reaching past the sheet it is cut from, left unwritten.
