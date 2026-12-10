@@ -25,9 +25,10 @@ pub struct ArchiveStatistics {
   pub folders: Vec<ArchiveFolderUsage>,
   /// The size distribution, in ascending band order, with empty bands omitted.
   pub sizes: Vec<ArchiveSizeBand>,
-  /// The largest files, largest first.
+  /// The largest files, largest first, equal sizes by name.
   pub largest: Vec<ArchiveLargestEntry>,
-  /// What the payloads compress to, for a volume set. `None` for a world, which records no stored size.
+  /// What the payloads compress to, for a volume set. `None` unless every file has a stored size, as no file of a
+  /// world does.
   pub compression: Option<ArchiveCompression>,
   /// One entry per volume, in merge order. `None` for a world, whose sources are mounts rather than volumes.
   pub volumes: Option<Vec<ArchiveVolumeSummary>>,

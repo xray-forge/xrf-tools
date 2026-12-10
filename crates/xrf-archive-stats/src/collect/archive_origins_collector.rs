@@ -29,7 +29,7 @@ impl ArchiveOriginsCollector {
   pub(crate) fn collect_world<E: ArchiveWorldStatisticsEntry>(entries: &[E], sources: &[String]) -> ArchiveOrigins {
     let mut collector: Self = Self::default();
 
-    for entry in entries {
+    for entry in entries.iter().filter(|entry| !entry.is_directory()) {
       let container: &XrayAssetContainer = entry.get_container();
 
       collector.add_winner(

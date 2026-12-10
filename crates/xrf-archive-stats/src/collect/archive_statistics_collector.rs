@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use xrf_collections::HashMap;
 use xrf_extension::XrayExtension;
 
@@ -44,11 +46,9 @@ pub(crate) struct ArchiveStatisticsCollector {
   /// Every file's unpacked size, kept sorted at the end so the median needs no second walk.
   sizes: Vec<u64>,
   largest: Vec<ArchiveLargestEntry>,
-  total: ArchiveMeasure,
+  total: ArchiveGroup,
   directories: u64,
   empty_files: u64,
-  /// Stored bytes of every file that supplied a stored size, or `None` while none has.
-  size_compressed: Option<u64>,
   stored_uncompressed: u64,
 }
 
@@ -98,7 +98,7 @@ impl ArchiveStatisticsCollector {
     let size: u64 = entry.get_size_real();
     let stored: Option<u64> = entry.get_size_compressed();
 
-    self.total.add(size);
+    self.total.add(size, stored);
     self.sizes.push(size);
     self.bands[ArchiveSizeBand::index_of(size)].add(size);
 
@@ -106,14 +106,10 @@ impl ArchiveStatisticsCollector {
       self.empty_files += 1;
     }
 
-    if let Some(stored) = stored {
-      self.size_compressed = Some(self.size_compressed.unwrap_or_default() + stored);
-
-      // Equal sizes is how the format says "stored uncompressed". Not a defect: Anomaly stores every `geom`, `cform`
-      // and `ai` payload this way.
-      if stored == size {
-        self.stored_uncompressed += 1;
-      }
+    // Equal sizes is how the format says "stored uncompressed". Not a defect: Anomaly stores every `geom`, `cform` and
+    // `ai` payload this way.
+    if stored == Some(size) {
+      self.stored_uncompressed += 1;
     }
 
     self
@@ -132,15 +128,17 @@ impl ArchiveStatisticsCollector {
   }
 
   /// Keeps the running largest entries, bounded, rather than sorting every name once the walk is over.
+  ///
+  /// Equal sizes are ordered by name as every other part of the report is, so the same files are named whatever order
+  /// the walk met them in.
   fn keep_if_largest(&mut self, name: &str, size_real: u64, size_compressed: Option<u64>) {
-    if self.largest.len() == LARGEST_ENTRIES
-      && let Some(smallest) = self.largest.last()
-      && size_real <= smallest.size_real
-    {
+    let at: usize = self
+      .largest
+      .partition_point(|held| (Reverse(held.size_real), held.name.as_str()) < (Reverse(size_real), name));
+
+    if at == LARGEST_ENTRIES {
       return;
     }
-
-    let at: usize = self.largest.partition_point(|held| held.size_real > size_real);
 
     self.largest.insert(
       at,
@@ -155,13 +153,15 @@ impl ArchiveStatisticsCollector {
 
   /// Reads the overview off a walk whose sizes are already sorted.
   fn to_overview(&self, sources: u64) -> ArchiveOverview {
+    let total: ArchiveMeasure = self.total.measure;
+
     ArchiveOverview {
-      total: self.total,
+      total,
       sources,
       directories: self.directories,
       empty_files: self.empty_files,
       largest_file: self.sizes.last().copied().unwrap_or_default(),
-      mean_file: self.total.size_real.checked_div(self.total.files).unwrap_or_default(),
+      mean_file: total.size_real.checked_div(total.files).unwrap_or_default(),
       median_file: self.sizes.get(self.sizes.len() / 2).copied().unwrap_or_default(),
     }
   }
@@ -181,9 +181,9 @@ impl ArchiveStatisticsCollector {
   }
 
   fn to_compression(&self) -> Option<ArchiveCompression> {
-    self.size_compressed.map(|size_compressed| ArchiveCompression {
+    self.total.size_compressed.map(|size_compressed| ArchiveCompression {
       size_compressed,
-      size_real: self.total.size_real,
+      size_real: self.total.measure.size_real,
       stored_uncompressed: self.stored_uncompressed,
     })
   }
@@ -310,6 +310,26 @@ mod tests {
 
     assert_eq!(group.size_compressed, None, "and a later member cannot bring it back");
     assert_eq!(group.measure.files, 4);
+  }
+
+  /// The order entries arrive in decides neither which equal sizes are named nor how they are listed.
+  #[test]
+  fn largest_entries_of_one_size_are_ordered_by_name() {
+    let names: Vec<String> = (0..LARGEST_ENTRIES + 5)
+      .map(|index| format!("file_{index:02}"))
+      .collect();
+    let list = |names: &mut dyn Iterator<Item = &String>| -> Vec<String> {
+      let mut collector: ArchiveStatisticsCollector = ArchiveStatisticsCollector::default();
+
+      for name in names {
+        collector.keep_if_largest(name, 1024, None);
+      }
+
+      collector.largest.into_iter().map(|entry| entry.name).collect()
+    };
+
+    assert_eq!(list(&mut names.iter()), names[..LARGEST_ENTRIES]);
+    assert_eq!(list(&mut names.iter().rev()), names[..LARGEST_ENTRIES]);
   }
 
   #[test]
