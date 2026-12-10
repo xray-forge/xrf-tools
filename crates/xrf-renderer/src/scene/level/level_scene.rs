@@ -373,6 +373,12 @@ impl LevelScene {
     self.load.is_ready(self.list_texture_slots(), textures)
   }
 
+  /// Whether the level has yet to stand ready once. What it asks for after that, as a spawned model's textures, comes
+  /// into a level being played, however unready it makes it.
+  pub(crate) fn is_opening(&self) -> bool {
+    !self.load.has_stood_ready()
+  }
+
   /// What the level still waits for before it is ready, said for a log.
   pub(crate) fn describe_pending(&self, textures: &TextureCache) -> String {
     self.load.describe_pending(&self.texture_slots, textures)
@@ -396,7 +402,7 @@ impl LevelScene {
       return Vec::new();
     }
 
-    let is_opening: bool = !self.is_ready(textures);
+    let is_opening: bool = self.is_opening();
     let count: usize = if is_opening {
       self.pending.len()
     } else {

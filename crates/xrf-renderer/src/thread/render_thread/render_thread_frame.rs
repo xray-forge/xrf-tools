@@ -363,7 +363,7 @@ impl RenderThread {
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
     };
-    let is_opening: bool = self.scenes.values().any(|scene| !scene.is_ready(&gpu.textures));
+    let is_opening: bool = self.scenes.values().any(LevelScene::is_opening);
 
     xrf_profiler::scope!("texture uploads");
 
