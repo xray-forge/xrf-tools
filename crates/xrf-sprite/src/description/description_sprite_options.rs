@@ -9,7 +9,7 @@ use crate::report::SpriteListener;
 pub struct DescriptionSpriteOptions {
   /// Where progress goes; a run over many files does not stop part way.
   pub job: xrf_job::JobHandle,
-  /// What hears the run's notices as it meets them, or nothing.
+  /// What hears the run's notices, or nothing.
   pub listener: Option<SpriteListener>,
   pub description: PathBuf,
   pub base: PathBuf,

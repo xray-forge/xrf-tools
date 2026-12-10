@@ -1,88 +1,54 @@
 use std::path::PathBuf;
-use std::time::Instant;
 
-use image::{GenericImageView, RgbaImage};
-use xrf_dds::{DdsFile, DdsMipmaps};
+use image::RgbaImage;
+use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{HostDestination, HostRelativePath, WrittenFiles, format_path};
-use xrf_job::JobScope;
-use xrf_job::parallel::prelude::*;
-use xrf_texture::ImageFileWriter;
 
 use crate::description::{
-  DescriptionSpriteOptions, DescriptionSpriteResult, TextureFileDescriptor, XmlDescriptionCollection,
+  DescriptionSpriteOptions, DescriptionSpriteResult, DescriptionSpriteRun, TextureFileDescriptor,
 };
 use crate::job_phases::SPRITE_PHASE_UNPACK_DESCRIPTIONS;
 use crate::report::SpriteNotice;
-use crate::sheet::SpriteRect;
+use crate::sheet::{SpriteCutter, SpriteRect};
 
 pub struct DescriptionSpriteUnpacker {}
 
 impl DescriptionSpriteUnpacker {
   /// Cuts the sprites out of the sheets the description declares, every one or those `options` names, and answers
-  /// what was written, handing whatever it passed over to the options' listener.
+  /// what was written, handing whatever it passed over to the options' listener in selection order once all are done.
   ///
-  /// The sheets are cut in parallel, so their notices are handed out once every sheet is done, in selection order
-  /// rather than in the order the workers finished; a run that fails hands out only what reading the description met.
+  /// # Errors
+  ///
+  /// Returns an error when a description or a name is refused, or a sprite is already there unforced, all before the
+  /// first sprite is written; when a sheet cannot be read or holds less than is described in strict mode; or when a
+  /// sprite cannot be written.
   pub fn unpack_xml_descriptions(options: &DescriptionSpriteOptions) -> XrfResult<DescriptionSpriteResult> {
-    let started_at: Instant = Instant::now();
-    let description: XmlDescriptionCollection = XmlDescriptionCollection::read(options)?;
-    let selected: Vec<&TextureFileDescriptor> = description.select_files(options)?;
+    DescriptionSpriteRun::run(
+      options,
+      SPRITE_PHASE_UNPACK_DESCRIPTIONS,
+      |selected| {
+        let mut outputs: WrittenFiles = WrittenFiles::new(&options.output_path);
 
-    // Every name is checked, and every sprite already there refused unforced, before the first sprite is written, so a
-    // refusal leaves no partial output behind.
-    let mut outputs: WrittenFiles = WrittenFiles::new(&options.output_path);
+        for file in selected {
+          for path in file.to_sprite_paths()? {
+            outputs = outputs.with_file(&path.to_string());
+          }
+        }
 
-    for file in &selected {
-      for path in file.to_sprite_paths()? {
-        outputs = outputs.with_file(&path.to_string());
-      }
-    }
-
-    outputs.ensure_free(options.is_forced)?;
-
-    let unpacking: JobScope = options
-      .job
-      .enter(SPRITE_PHASE_UNPACK_DESCRIPTIONS, Some(selected.len() as u64));
-
-    // Reduction keeps the indexed order, so the notices come out as the sheets were selected however wide the run is.
-    let (result, notices): (DescriptionSpriteResult, Vec<SpriteNotice>) = selected
-      .par_iter()
-      .map(|file| {
-        let mut notices: Vec<SpriteNotice> = Vec::new();
-        let unpacked: DescriptionSpriteResult =
-          Self::unpack_xml_description(options, file, &mut |notice| notices.push(notice))?;
-
-        unpacking.advance();
-
-        Ok::<(DescriptionSpriteResult, Vec<SpriteNotice>), XrfError>((unpacked, notices))
-      })
-      .try_reduce(
-        || (DescriptionSpriteResult::default(), Vec::new()),
-        |(left, mut left_notices), (right, right_notices)| {
-          left_notices.extend(right_notices);
-
-          Ok((left.merged(right), left_notices))
-        },
-      )?;
-
-    for notice in &notices {
-      notice.hand_to(options.listener.as_ref());
-    }
-
-    Ok(DescriptionSpriteResult {
-      duration: started_at.elapsed(),
-      ..result
-    })
+        outputs.ensure_free(options.is_forced)
+      },
+      |file, notices| Self::unpack_xml_description(options, file, notices),
+    )
   }
 
   /// Cuts the sprites out of one described sheet, answering how many were written and how many did not fit; a sheet
   /// that cannot be read is passed over whole outside strict mode.
-  pub(crate) fn unpack_xml_description(
+  fn unpack_xml_description(
     options: &DescriptionSpriteOptions,
     file: &TextureFileDescriptor,
-    on_notice: &mut impl FnMut(SpriteNotice),
+    notices: &mut Vec<SpriteNotice>,
   ) -> XrfResult<DescriptionSpriteResult> {
     let relative_path: HostRelativePath = file.to_host_relative_path()?;
     let sprite_paths: Vec<HostRelativePath> = file.to_sprite_paths()?;
@@ -100,7 +66,7 @@ impl DescriptionSpriteUnpacker {
         )));
       }
       Err(error) => {
-        on_notice(SpriteNotice::SheetUnreadable {
+        notices.push(SpriteNotice::SheetUnreadable {
           path: full_name,
           reason: error.to_string(),
         });
@@ -112,6 +78,11 @@ impl DescriptionSpriteUnpacker {
     destination.create_root()?;
     destination.create_directory(&relative_path)?;
 
+    let cutter: SpriteCutter<'_> = SpriteCutter {
+      sheet: &dds,
+      destination: &destination,
+      format: options.dds_compression_format,
+    };
     let mut written: u32 = 0;
     let mut skipped: u32 = 0;
 
@@ -119,7 +90,7 @@ impl DescriptionSpriteUnpacker {
       let rect: SpriteRect = sprite.rect;
       let (max_x, max_y): (u32, u32) = (rect.get_right(), rect.get_bottom());
 
-      if !rect.is_within(dds.width(), dds.height()) {
+      if !cutter.holds(rect) {
         if options.is_strict {
           return Err(XrfError::invalid(format!(
             "Sprite '{}' ends at {max_x}:{max_y}, outside its sheet of {}x{} ({})",
@@ -130,7 +101,7 @@ impl DescriptionSpriteUnpacker {
           )));
         }
 
-        on_notice(SpriteNotice::SpriteOutsideSheet {
+        notices.push(SpriteNotice::SpriteOutsideSheet {
           id: sprite.id.clone(),
           max_x,
           max_y,
@@ -144,14 +115,7 @@ impl DescriptionSpriteUnpacker {
         continue;
       }
 
-      // Unpacked sprites are packing input read at their base level, so a mip chain would only
-      // cost space.
-      ImageFileWriter::write_dds(
-        &destination.prepare_file(sprite_path)?,
-        &dds.view(rect.x, rect.y, rect.w, rect.h).to_image(),
-        options.dds_compression_format,
-        DdsMipmaps::Disabled,
-      )?;
+      cutter.cut(rect, sprite_path)?;
 
       written += 1;
     }
@@ -204,7 +168,7 @@ mod tests {
     let file: TextureFileDescriptor = TextureFileDescriptor::new(r"ui\missing");
 
     assert_eq!(
-      DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &mut |_| {})
+      DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &mut Vec::new())
         .expect("non-strict unpacking to skip an unreadable sheet"),
       DescriptionSpriteResult::skipped(0)
     );
@@ -221,7 +185,7 @@ mod tests {
     let options: DescriptionSpriteOptions = options_for_missing_source(true);
     let file: TextureFileDescriptor = TextureFileDescriptor::new(r"ui\missing");
 
-    assert!(DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &mut |_| {}).is_err());
+    assert!(DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &mut Vec::new()).is_err());
     assert!(
       !options
         .output_path

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_cli_core::arguments::{InputArgument, LinkPolicyArgument};
+use xrf_cli_core::arguments::{InputArgument, JobsArgument, LinkPolicyArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_dds::ImageFormat;
@@ -53,7 +53,7 @@ impl GenericCommand for PackDescriptionCommand {
           .action(ArgAction::SetTrue),
       );
 
-    LinkPolicyArgument::declare(command)
+    LinkPolicyArgument::declare(JobsArgument::declare(command))
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

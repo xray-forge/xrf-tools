@@ -1,15 +1,12 @@
-use image::GenericImageView;
-use xrf_dds::DdsMipmaps;
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
-use xrf_fs::{HostDestination, HostRelativePath};
+use xrf_fs::HostDestination;
 use xrf_job::JobScope;
-use xrf_texture::ImageFileWriter;
 
 use crate::equipment::{EquipmentSprite, EquipmentSpriteUnpackOptions};
 use crate::job_phases::SPRITE_PHASE_UNPACK_EQUIPMENT;
 use crate::report::SpriteNotice;
-use crate::sheet::SpriteRect;
+use crate::sheet::{SpriteCutter, SpriteRect};
 
 pub struct EquipmentSpriteUnpacker {}
 
@@ -26,6 +23,11 @@ impl EquipmentSpriteUnpacker {
     }
 
     let destination: HostDestination = HostDestination::new(&options.output_path, options.link_policy);
+    let cutter: SpriteCutter<'_> = SpriteCutter {
+      sheet: &options.source,
+      destination: &destination,
+      format: options.dds_compression_format,
+    };
 
     destination.create_root()?;
 
@@ -36,7 +38,7 @@ impl EquipmentSpriteUnpacker {
     for sprite in &sprites {
       options.job.set_detail(Some(sprite.section.clone()));
 
-      if Self::unpack_sprite(&options, &destination, sprite)? {
+      if Self::unpack_sprite(&options, &cutter, sprite)? {
         count += 1;
       }
 
@@ -51,32 +53,23 @@ impl EquipmentSpriteUnpacker {
   /// Cuts one icon out of the sheet, answering whether it was written; one outside the sheet is noticed and skipped.
   fn unpack_sprite(
     options: &EquipmentSpriteUnpackOptions,
-    destination: &HostDestination,
+    cutter: &SpriteCutter<'_>,
     sprite: &EquipmentSprite,
   ) -> XrfResult<bool> {
     let rect: SpriteRect = sprite.get_rect();
-    let relative_path: HostRelativePath = sprite.to_host_file_name(XrayExtension::Dds)?.into();
 
-    // todo: Respect custom icon path from LTX file here (sprite.custom_icon).
-
-    if !rect.is_within(options.source.width(), options.source.height()) {
+    if !cutter.holds(rect) {
       SpriteNotice::IconOutsideSheet {
         section: sprite.section.clone(),
       }
       .hand_to(options.listener.as_ref());
 
-      Ok(false)
-    } else {
-      // Unpacked icons are packing input read at their base level, so a mip chain would only cost
-      // space.
-      ImageFileWriter::write_dds(
-        &destination.prepare_file(&relative_path)?,
-        &options.source.view(rect.x, rect.y, rect.w, rect.h).to_image(),
-        options.dds_compression_format,
-        DdsMipmaps::Disabled,
-      )?;
-
-      Ok(true)
+      return Ok(false);
     }
+
+    // todo: Respect custom icon path from LTX file here (sprite.custom_icon).
+    cutter.cut(rect, &sprite.to_host_file_name(XrayExtension::Dds)?.into())?;
+
+    Ok(true)
   }
 }
