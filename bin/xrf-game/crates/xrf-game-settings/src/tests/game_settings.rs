@@ -58,14 +58,14 @@ fn changes_a_number_a_flag_and_a_variant_over_the_preset() {
   let settings: GameSettings = high().merge(&[
     over("view.shadows.resolution", "1024"),
     over("view.grass.is_shadowed", "off"),
-    over("view.display_transform", "pbr_neutral"),
+    over("view.display_transform", "agx"),
     over("view.grass.radius", "120"),
     over("window.mode", "windowed"),
   ]);
 
   assert_eq!(settings.view.shadows.resolution, 1024);
   assert!(!settings.view.grass.is_shadowed);
-  assert_eq!(settings.view.display_transform, RenderDisplayTransform::PbrNeutral);
+  assert_eq!(settings.view.display_transform, RenderDisplayTransform::Agx);
   assert!((settings.view.grass.radius - 120.0).abs() < 1e-6);
   assert_eq!(settings.window.mode, GameWindowMode::Windowed);
 }
@@ -145,13 +145,18 @@ fn names_a_preset_in_any_case_and_refuses_one_the_game_lacks() {
 }
 
 #[test]
-fn sways_ultra_s_tree_shadows_twice_as_often_as_high_s_and_changes_nothing_else() {
+fn sways_ultra_s_tree_shadows_in_every_cascade_twice_as_often_as_high_s_and_changes_nothing_else() {
   let (high, mut ultra): (GameSettings, GameSettings) =
     (GamePreset::High.get_settings(), GamePreset::Ultra.get_settings());
 
+  assert_eq!(
+    (high.view.shadows.sway_cascades, ultra.view.shadows.sway_cascades),
+    (2, 4)
+  );
   assert_eq!(high.view.shadows.sway_rates, [30.0, 30.0, 15.0, 15.0]);
   assert_eq!(ultra.view.shadows.sway_rates, [60.0, 60.0, 30.0, 30.0]);
 
+  ultra.view.shadows.sway_cascades = high.view.shadows.sway_cascades;
   ultra.view.shadows.sway_rates = high.view.shadows.sway_rates.clone();
 
   assert_eq!(ultra, high);

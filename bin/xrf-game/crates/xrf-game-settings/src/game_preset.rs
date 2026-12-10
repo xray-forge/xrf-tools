@@ -2,11 +2,11 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 use xrf_renderer_contract::{
-  RENDER_MAX_CONTACT_SHADOW_LIGHTS, RENDER_MAX_SHADOW_FILTER, RenderAmbientOcclusionMethod, RenderAntialiasing,
-  RenderBloomMode, RenderContactShadowMode, RenderDebandingMode, RenderFogMode, RenderFoliageMode, RenderGlassMode,
+  RenderAmbientOcclusionMethod, RenderAntialiasing, RenderBloomMode, RenderColorSpace, RenderContactShadowMode,
+  RenderDebandingMode, RenderDisplayTransform, RenderFogMode, RenderFoliageMode, RenderGlassMode,
   RenderIndirectLightMode, RenderLightShadowFilter, RenderLowLatency, RenderParallaxMode, RenderRainDropsMode,
   RenderRainMode, RenderReflectionMode, RenderReflectionProbeResolution, RenderTerrainTiling, RenderTextureFiltering,
-  RenderTonemapMode, RenderTraceSize, RenderViewFeatures, RenderVolumetricMode, RenderWaterMode,
+  RenderTonemapMode, RenderViewFeatures, RenderVolumetricMode, RenderWaterMode,
 };
 
 use crate::game_settings::GameSettings;
@@ -15,10 +15,12 @@ use crate::game_settings::GameSettings;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum GamePreset {
-  /// Every enhanced mode at high quality, except ray reconstruction and traced occlusion.
+  /// Every enhanced mode in linear light, each at the cheapest quality measured to look as its best, except ray
+  /// reconstruction and traced occlusion.
   #[default]
   High,
-  /// High, its trees' shadows swaying twice as often: the nearest two cascades at 60 a second, the far two at 30.
+  /// High, its trees' shadows swaying in every cascade and twice as often: the nearest two at 60 a second, the far two
+  /// at 30.
   Ultra,
 }
 
@@ -61,6 +63,7 @@ impl GamePreset {
   fn get_ultra() -> GameSettings {
     let mut settings: GameSettings = Self::get_high();
 
+    settings.view.shadows.sway_cascades = RenderViewFeatures::default().shadows.sway_cascades;
     settings.view.shadows.sway_rates = vec![60.0, 60.0, 30.0, 30.0];
 
     settings
@@ -80,18 +83,24 @@ impl GamePreset {
     // The temporal resolve the cut-outs' hashed alpha and the jitter are for: DLSS at the window's size, which a GPU
     // or build without it resolves with FSR.
     view.antialiasing = RenderAntialiasing::Dlss;
+    // Linear light, the weathers' and the lamps' authored levels shown through Khronos' PBR Neutral, which keeps their
+    // hues where the engine's curve bends them.
+    view.color_space = RenderColorSpace::Linear;
+    view.display_transform = RenderDisplayTransform::PbrNeutral;
     // The sky's bands smoothed in its own textures, which leaves the rest of the frame as drawn.
     view.debanding.mode = RenderDebandingMode::Smoothed;
     view.mip_chain_bloom.mode = RenderBloomMode::MipChain;
     view.fog.mode = RenderFogMode::Height;
     view.glass.mode = RenderGlassMode::Refractive;
-    // The flow-field foliage motion, each tuft stood along its ground's slope, planted to 300 m and casting its own
-    // shadows in the sun's three nearest cascades out to 75 m.
+    // The flow-field foliage motion, each tuft stood along its ground's slope, planted to 250 m (at 150 m, GAMMA's
+    // extreme, the far slopes seen from a rise stand bare; 250 m costs a tenth to a quarter of a millisecond more) and
+    // casting its own shadows in the sun's two nearest cascades out to 75 m, where a third cascade's cards cost more
+    // than they show.
     view.grass.foliage.mode = RenderFoliageMode::FlowField;
     view.grass.is_aligned = true;
     view.grass.is_shadowed = true;
-    view.grass.radius = 300.0;
-    view.grass.shadow_cascades = 3;
+    view.grass.radius = 250.0;
+    view.grass.shadow_cascades = 2;
     view.grass.shadow_radius = 75.0;
     view.indirect_light.mode = RenderIndirectLightMode::ScreenSpace;
     view.indirect_light.steps = 2;
@@ -104,25 +113,26 @@ impl GamePreset {
     // and the thresholds are squared, so half the engine's `r_ssaLOD_A` and `r_ssaLOD_B`.
     view.lod.ssa_a /= 2.0;
     view.lod.ssa_b /= 2.0;
+    // The terrain marched over its details' heights at the default steps, which looked as 16 did.
     view.parallax.mode = RenderParallaxMode::Occlusion;
-    view.parallax.steps = 32;
     // Wet surfaces that build up and dry, puddles, and drops bending the scene behind them.
     view.rain.mode = RenderRainMode::Puddles;
     view.rain.drops = RenderRainDropsMode::RefractiveDrops;
-    // Traced at the frame's size up to the default roughness, and where the GPU traces rays every frame, the grass
-    // reflected too.
+    // Traced where the GPU traces rays, at the default half size, roughness and interval (a missed pixel traced every
+    // other frame), and the grass reflected too. The rays go their full 200 m, so a river shows the trees past a bridge
+    // as far as they stand, at no cost measured over 150 m.
+    view.reflections.distance = 200.0;
     view.reflections.mode = RenderReflectionMode::ScreenSpace;
     view.reflections.is_grass_reflected = true;
     view.reflections.is_traced = true;
     view.reflections.probe = RenderReflectionProbeResolution::R1024;
     view.reflections.steps = 96;
-    view.reflections.trace_interval = 1;
     view.reflections.trace_roughness = defaults.reflections.trace_roughness;
-    view.reflections.trace_size = RenderTraceSize::Full;
+    // Contact shadows under the cascades at the default steps and lights, at half the frame's size, which flickered no
+    // more than the full size under DLSS and costs 0.7 ms less at 4K; the cascades' default filter; the trees swaying
+    // in the near two cascades alone, which Ultra sways in all four.
     view.shadows.contact.mode = RenderContactShadowMode::ScreenSpace;
-    view.shadows.contact.lights = RENDER_MAX_CONTACT_SHADOW_LIGHTS;
-    view.shadows.contact.steps = 32;
-    view.shadows.filter = RENDER_MAX_SHADOW_FILTER;
+    view.shadows.sway_cascades = 2;
     // The terrain's details hex tiled, so no repeat of the ground lines up with the next.
     view.terrain.tiling = RenderTerrainTiling::HexTiling;
     // The physical light levels' sun in the atmosphere's colour alone.
