@@ -168,7 +168,6 @@ describe("level feature options", () => {
     const reflections = {
       distance: 80,
       intensity: 1.5,
-      isGrassReflected: true,
       isTraced: false,
       probe: "r512",
       reach: 300,

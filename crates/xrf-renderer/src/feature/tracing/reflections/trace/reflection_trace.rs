@@ -15,7 +15,6 @@ pub(crate) struct ReflectionTrace {
 }
 
 impl ReflectionTrace {
-  pub(crate) const PYRAMID_PASS: &'static str = "reflection pyramid";
   pub(crate) const TRACE_PASS: &'static str = "reflection trace";
   pub(crate) const SCENE_PASS: &'static str = "reflection scene";
   pub(crate) const REPROJECT_PASS: &'static str = "reflection reproject";

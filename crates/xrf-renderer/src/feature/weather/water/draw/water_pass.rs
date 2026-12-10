@@ -46,9 +46,6 @@ pub(crate) struct WaterPass {
 }
 
 impl WaterPass {
-  /// The pass reducing the frame's depth into the pyramid the reflection's rays walk over.
-  pub(crate) const PYRAMID_PASS: &'static str = "water pyramid";
-
   /// # Errors
   ///
   /// Returns an error when the shader does not compose or compile.

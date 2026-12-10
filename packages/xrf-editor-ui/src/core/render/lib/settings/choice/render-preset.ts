@@ -174,11 +174,9 @@ const ENHANCED_PRESET: IRenderFeatureSettings = {
   parallax: { ...BASE_PRESET.parallax, steps: 32 },
   // Drops bending the scene behind them, their landings ringing the water and the puddles.
   rain: { ...BASE_PRESET.rain, drops: ERenderRainDropsMode.REFRACTIVE_DROPS },
-  // Traced at the frame's size up to the default roughness, and where the GPU traces rays every frame, the grass
-  // reflected too.
+  // Traced at the frame's size up to the default roughness, and where the GPU traces rays every frame.
   reflections: {
     ...BASE_PRESET.reflections,
-    isGrassReflected: true,
     isTraced: true,
     probe: ERenderReflectionProbeResolution.R1024,
     steps: 96,

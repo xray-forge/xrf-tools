@@ -3,7 +3,6 @@ use xrf_renderer_core::{
   GraphTextureDescriptor, StorageArray, StorageArrayMut, StorageValue, StorageValueMut,
 };
 
-use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
 use crate::feature::tracing::scene_trace::reflection_scene_parameters::ReflectionSceneParameters;
 use crate::feature::tracing::scene_trace::requests::trace_request_handles::TraceRequestHandles;
 use crate::feature::tracing::scene_trace::requests::water_ray_parameters::WaterRayParameters;
@@ -22,7 +21,6 @@ use crate::feature::weather::water::reflection::water_reflection::WaterReflectio
 use crate::feature::weather::water::reflection::water_reflection_inputs::WaterReflectionInputs;
 use crate::feature::weather::water::reflection::water_reflection_parameters::WaterReflectionParameters;
 use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
-use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::frame::targets::screen_tiles::ScreenTiles;
 
 impl WaterPass {
@@ -47,29 +45,9 @@ impl WaterPass {
       written,
       read,
       args: _,
+      nearest_depth,
     } = inputs;
     let (width, height) = draw.targets.size;
-
-    // The frame's depth as it stands now, the grass in it, reduced to its nearest for the rays to walk over: the
-    // screen-space reflections' where it holds that depth at this size, its own reduced again otherwise.
-    let pyramid: &'a DepthPyramid = match draw
-      .reflections_pyramid
-      .filter(|it| (it.width, it.height) == (reflection.pyramid.width, reflection.pyramid.height))
-    {
-      Some(shared) => shared,
-      None => {
-        draw.depth_pyramid.add_passes(
-          &mut *graph,
-          &mut *bindings,
-          Self::PYRAMID_PASS,
-          (&reflection.pyramid, draw.targets.depth),
-          PyramidReduction::Nearest,
-        );
-
-        &reflection.pyramid
-      }
-    };
-    let nearest_depth: GraphTexture = bindings.import_view(graph, "water nearest depth", &pyramid.view);
     let current: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
       "water reflection current",
       width,

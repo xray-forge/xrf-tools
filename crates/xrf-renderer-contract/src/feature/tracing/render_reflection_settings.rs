@@ -39,9 +39,6 @@ pub struct RenderReflectionSettings {
   /// picture shows them.
   #[setting(min = 0.5, max = 3)]
   pub sky_gain: f32,
-  /// Whether the rays meet the grass: walked over the depth as the grass left it, rather than as it stood before the
-  /// grass drew, so blades and tufts stand in the reflections as solid as they draw, and stop rays behind them.
-  pub is_grass_reflected: bool,
   /// The roughness past which a surface is not traced and reflects the prefiltered sky alone, the traced reflection
   /// fading into it over the last third: 0.6 by default, 0.4 as Unreal's Lumen traces.
   #[setting(min = 0.2, max = 1, recommended = [0.4, 0.7])]
@@ -91,7 +88,6 @@ impl Default for RenderReflectionSettings {
       steps: Self::STEPS,
       probe: RenderReflectionProbeResolution::R512,
       sky_gain: 1.25,
-      is_grass_reflected: false,
       trace_roughness: Self::TRACE_ROUGHNESS,
       is_dry_traced: false,
       is_ray_budgeted: true,

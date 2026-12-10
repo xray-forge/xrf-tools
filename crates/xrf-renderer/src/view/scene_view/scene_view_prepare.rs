@@ -236,8 +236,8 @@ impl SceneView {
     lights
   }
 
-  /// The view's own units: the reflections, the view's TLAS, the translucent surfaces in the `level`'s sight, the
-  /// scene's stage and the image's.
+  /// The view's own units: the reflections and the nearest depth's pyramid they and the water walk, the view's TLAS, the
+  /// translucent surfaces in the `level`'s sight, the scene's stage and the image's.
   pub(super) fn prepare_view(
     &mut self,
     scene: &LevelScene,
@@ -249,6 +249,15 @@ impl SceneView {
       .features
       .reflections
       .prepare(frame, self.shared.resolve, &self.features.wet);
+    // Kept while the water is asked to reflect, though none is in sight, as its reflection's histories are.
+    let is_walked: bool =
+      self.features.reflections.get_trace().is_some() || self.features.water.get_reflection().is_some();
+
+    self
+      .features
+      .nearest_depth
+      .prepare(frame.device, frame.drawn, is_walked);
+
     let mut trace_instances: Vec<DrawableTraceInstance<'_>> = Vec::new();
 
     for kind in DrawableKindSource::list(&self.features.grass, &self.features.movable, scene, frame.passes) {

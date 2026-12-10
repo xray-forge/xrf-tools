@@ -13,6 +13,7 @@ use crate::feature::page::overlays_feature::OverlaysFeature;
 use crate::feature::page::pick_feature::PickFeature;
 use crate::feature::scene::drawable::movable::movable_view::MovableView;
 use crate::feature::scene::grass::grass_view::GrassView;
+use crate::feature::scene::pyramid::nearest_depth_feature::NearestDepthFeature;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::scene::wind::wind_feature::WindFeature;
@@ -62,6 +63,8 @@ pub(crate) struct SceneFeatures {
   pub exposure: ExposureFeature,
   pub rain: FallingRainFeature,
   pub resolve: ResolveFeature,
+  /// The frame's nearest depth once every opaque kind drew, which the reflections and the water walk their rays over.
+  pub nearest_depth: NearestDepthFeature,
   pub reflections: ReflectionFeature,
   pub water: WaterFeature,
   pub translucency: TranslucencyFeature,
@@ -94,6 +97,7 @@ impl SceneFeatures {
       exposure: ExposureFeature::new(device, queue),
       rain: FallingRainFeature::default(),
       resolve: ResolveFeature::default(),
+      nearest_depth: NearestDepthFeature::default(),
       reflections: ReflectionFeature::default(),
       water: WaterFeature::default(),
       translucency: TranslucencyFeature::default(),
@@ -119,6 +123,7 @@ view_units!(SceneFeatures {
   exposure,
   rain,
   resolve,
+  nearest_depth,
   reflections,
   water,
   translucency,

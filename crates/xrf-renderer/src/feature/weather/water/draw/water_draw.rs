@@ -1,7 +1,6 @@
 use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::GraphTexture;
 
-use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
 use crate::feature::scene::statics::draw::static_draw_args::StaticDrawArgs;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
@@ -9,7 +8,6 @@ use crate::feature::tracing::scene_trace::scene_trace_pass::SceneTracePass;
 use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::weather::water::draw::traced_water::TracedWater;
 use crate::feature::weather::water::water_feature::WaterFeature;
-use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
 
@@ -32,11 +30,9 @@ pub(crate) struct WaterDraw<'a> {
   pub skies: [&'a wgpu::TextureView; 2],
   pub sky_sampler: &'a wgpu::Sampler,
   pub water: &'a WaterFeature,
-  /// What reduces the frame's depth into the pyramid the reflection's rays walk over.
-  pub depth_pyramid: &'a DepthPyramidPass,
-  /// The screen-space reflections' pyramid where every kind drew before it was reduced, so it holds the frame's depth
-  /// as the water finds it and the reflection walks it in place of its own.
-  pub reflections_pyramid: Option<&'a DepthPyramid>,
+  /// The frame's nearest depth reduced once every opaque kind drew, which the reflection's rays walk; none where the
+  /// water does not reflect.
+  pub nearest_depth: Option<GraphTexture>,
   pub scene_trace: &'a SceneTracePass,
   pub traced: Option<TracedWater<'a>>,
   /// The refractive drops' rings, which the refractive water ripples by; a texel of nothing without them.

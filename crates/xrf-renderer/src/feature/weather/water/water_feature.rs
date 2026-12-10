@@ -68,7 +68,7 @@ impl WaterFeature {
       sun_seen,
       sky,
       traced,
-      reflections_pyramid,
+      nearest_depth,
     }: WaterInputs<'a>,
   ) -> Option<GraphTexture> {
     let traced: Option<TracedWater<'a>> = sky.zip(traced).map(|(sky, scene)| TracedWater { sky, scene });
@@ -85,8 +85,7 @@ impl WaterFeature {
       skies: [&views.cubes[0], &views.cubes[1]],
       sky_sampler: passes.sky.get_clamp(),
       water: self,
-      depth_pyramid: &passes.scene.pyramid,
-      reflections_pyramid,
+      nearest_depth,
       scene_trace: &passes.tracing.scene_trace,
       traced,
       rings,
@@ -217,6 +216,11 @@ impl WaterFeature {
   /// Whether the refractive water draws, reading the scene before it to refract.
   pub(crate) fn is_refractive(&self) -> bool {
     self.is_drawn && self.settings.mode == RenderWaterMode::Refractive
+  }
+
+  /// Whether the refractive water draws and reflects, walking the frame's nearest depth.
+  pub(crate) fn is_reflecting(&self) -> bool {
+    self.is_refractive() && self.reflection.is_some()
   }
 
   /// The tiles of the frame the water in sight may touch.

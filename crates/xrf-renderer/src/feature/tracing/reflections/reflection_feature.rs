@@ -6,11 +6,11 @@ use xrf_renderer_core::{
 
 use crate::context::gpu_requirements::can_trace;
 use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
-use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
 use crate::feature::tracing::reflections::draw::reflection_parameters::ReflectionParameters;
 use crate::feature::tracing::reflections::draw::reflection_pass::ReflectionPass;
 use crate::feature::tracing::reflections::history::reflection_frame_handles::ReflectionFrameHandles;
 use crate::feature::tracing::reflections::history::reflection_history::ReflectionHistory;
+use crate::feature::tracing::reflections::reflection_inputs::ReflectionInputs;
 use crate::feature::tracing::reflections::reflection_source::ReflectionSource;
 use crate::feature::tracing::reflections::reflection_uniform::ReflectionUniform;
 use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecorded;
@@ -32,10 +32,7 @@ use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::wet::wet_feature::WetFeature;
-use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::frame::readback::stats_readback::StatsReadback;
-use crate::frame::targets::depth_pyramid::DepthPyramid;
-use crate::pass::level_passes::LevelPasses;
 
 mod reflection_feature_denoise;
 
@@ -151,32 +148,6 @@ impl ReflectionFeature {
     });
   }
 
-  /// Reduces the frame's `depth` as it stands now (before or after the grass drew) to its nearest, level by level, the
-  /// first level the depth itself: what the rays are walked over, so a bush's billboards stand in for the volume they
-  /// are and never stop a ray going for what lies behind them. Nothing where they are not traced.
-  pub(crate) fn add_pyramid_passes<'a>(
-    &'a self,
-    GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
-    passes: LevelPasses<'a>,
-    depth: GraphTexture,
-  ) {
-    let (Some(_), Some(history)) = (self.trace, &self.history) else {
-      return;
-    };
-    passes.scene.pyramid.add_passes(
-      graph,
-      bindings,
-      ReflectionTrace::PYRAMID_PASS,
-      (&history.pyramid, depth),
-      PyramidReduction::Nearest,
-    );
-  }
-
-  /// The pyramid `add_pyramid_passes` reduces the frame's depth into, while they are traced.
-  pub(crate) fn get_pyramid(&self) -> Option<&DepthPyramid> {
-    self.trace.and(self.history.as_ref()).map(|history| &history.pyramid)
-  }
-
   /// The last frame's scene and depth they keep, read by this frame's hits: the scene copied again after the particles
   /// draw, the depth the target the last frame drew into.
   pub(crate) fn import_source<'a>(
@@ -192,7 +163,7 @@ impl ReflectionFeature {
   /// Declares the screen-space reflections while they are traced: every glossy pixel's ray walked over the nearest
   /// depth's pyramid, then, denoised, the last frame's reflection reprojected, an eighth-size average, the trace
   /// filtered across the surface and resolved over time into the view's history. Answers what they hand on, none where
-  /// they are not traced.
+  /// they are not traced or no pyramid was reduced.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -201,10 +172,13 @@ impl ReflectionFeature {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
-    wet: WetTargets,
-    source: Option<ReflectionSource>,
-    sky: &SkyParameters<'a>,
-    scene_trace: Option<TracedScene<'a>>,
+    ReflectionInputs {
+      wet,
+      source,
+      sky,
+      scene_trace,
+      nearest_depth,
+    }: ReflectionInputs<'a>,
   ) -> Option<ReflectionsRecorded> {
     self.trace?;
 
@@ -220,15 +194,13 @@ impl ReflectionFeature {
       scene: source_scene,
       depth: source_depth,
     } = source?;
-    let sky: SkyParameters<'a> = *sky;
+    let nearest_depth: GraphTexture = nearest_depth?;
     let reflection: UniformBinding<ReflectionUniform> = runtime.push_uniform(&self.uniform);
     let blue_noise: GraphTexture = bindings.import_view(
       graph,
       "reflection blue noise",
       &passes.weather.water.get_maps().blue_noise,
     );
-    let nearest_depth: GraphTexture = bindings.import_view(graph, "nearest depth pyramid", &history.pyramid.view);
-
     let (width, height) = history.size;
     let mut create = |label: &'static str, (width, height): (u32, u32), format: wgpu::TextureFormat| -> GraphTexture {
       graph.create_texture(GraphTextureDescriptor::new_2d(label, width, height, format))

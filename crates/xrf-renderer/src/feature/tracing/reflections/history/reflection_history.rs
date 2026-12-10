@@ -2,23 +2,22 @@ use crate::feature::tracing::reflections::history::reflection_frame::ReflectionF
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::feature::tracing::scene_trace::requests::trace_request_list::TraceRequestList;
 use crate::feature::view::view_restart::ViewRestart;
-use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
 use crate::frame::targets::view_targets::ViewTargets;
 
 /// What the screen-space reflections keep from one frame to the next: what their denoiser writes each frame for the
 /// next, a side read while the other is written, none while DLSS ray reconstruction takes the trace raw; at the
-/// frame's size, the frame's depth reduced to its nearest, which each frame rebuilds from the depth as it stood before
-/// the grass drew, and the last frame's scene as it stood before the sun shafts and the flares, with the depth target
-/// it was drawn over, which a hit reads its colour from; and the rays the trace leaves to the scene pass.
+/// frame's size, the last frame's scene as it stood before the sun shafts and the flares, with the depth target it was
+/// drawn over, which a hit reads its colour from; and the rays the trace leaves to the scene pass.
 pub(crate) struct ReflectionHistory {
   pub frames: Option<History<ReflectionFrame>>,
   /// Frames swapped since it was made, which turns each pixel's noise from one frame to the next.
   pub frame: u32,
   /// The size it traces at.
   pub size: (u32, u32),
-  pub pyramid: DepthPyramid,
+  /// The size of the frame it was made over, drawn.
+  pub frame_size: (u32, u32),
   pub scene: FrameTexture,
   /// The view's depth target the last frame drew into, which it keeps while the view draws into the other.
   pub depth: wgpu::TextureView,
@@ -103,7 +102,7 @@ impl ReflectionHistory {
       }),
       frame: 0,
       size,
-      pyramid: DepthPyramid::new_nearest(device, frame_size.0, frame_size.1, DepthPyramid::RAY_LEVELS),
+      frame_size,
       scene: create("reflection source scene", frame_size, ViewTargets::SCENE, copied),
       depth: ViewTargets::create_depth(device, frame_size),
       is_source_valid: false,
@@ -114,7 +113,7 @@ impl ReflectionHistory {
   /// Whether it is traced as `trace` traces over a frame of `frame_size`, denoised or not as it asks.
   pub(crate) fn is_sized(&self, trace: ReflectionTrace, frame_size: (u32, u32)) -> bool {
     self.size == Self::get_traced_size(trace, frame_size)
-      && (self.pyramid.width, self.pyramid.height) == frame_size
+      && self.frame_size == frame_size
       && self.frames.is_some() != trace.is_raw
   }
 
