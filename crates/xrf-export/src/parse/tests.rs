@@ -452,11 +452,13 @@ fn excludes_test_sources() {
   let root: PathBuf = create_test_root("test-sources");
 
   for (name, key) in [
-    ("example.test.ts", "by_suffix.test"),
-    ("example.spec.ts", "by_suffix.spec"),
-    ("Recorded.TEST.ts", "by_suffix.upper"),
+    ("example.test.ts", "by_name.test"),
+    ("example.test.helper.ts", "by_name.helper"),
+    ("example.spec.ts", "by_name.spec"),
+    ("Recorded.TEST.ts", "by_name.upper"),
     ("__test__/example.ts", "by_directory.nested"),
     ("example.ts", "published.lower"),
+    ("latest.ts", "published.latest"),
     ("other/Example.TS", "published.upper"),
     ("other/myts", "by_extension.none"),
   ] {
@@ -467,7 +469,7 @@ fn excludes_test_sources() {
 
   assert_eq!(
     parsed.manifest.exports.keys().collect::<Vec<&String>>(),
-    ["published.lower", "published.upper"]
+    ["published.latest", "published.lower", "published.upper"]
   );
 }
 
