@@ -714,6 +714,16 @@ fn the_rays_climb_the_pyramid_as_high_as_rust_makes_it() {
 }
 
 #[test]
+fn the_pyramid_tiles_span_the_levels_rust_binds() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/pyramid", "TILE_LEVELS"),
+    DepthPyramidPass::TILE_LEVELS
+  );
+}
+
+#[test]
 fn the_water_ray_records_fill_the_room_rust_makes() {
   let library: ShaderLibrary = ShaderLibrary::default();
 
@@ -743,14 +753,7 @@ fn the_compute_entries_run_the_workgroups_rust_dispatches() {
   let entries: [(&str, &[&str], [u32; 3]); 19] = [
     (
       "frame/pyramid",
-      &[
-        "cs_reduce_depth",
-        "cs_reduce_level",
-        "cs_copy_nearest",
-        "cs_reduce_nearest",
-        "cs_reduce_cover",
-        "cs_reduce_cover_level",
-      ],
+      &["cs_reduce_cover", "cs_reduce_cover_level"],
       square(DepthPyramidPass::WORKGROUP),
     ),
     ("frame/exposure", &["cs_measure"], line(ExposurePass::MEASURE_WORKGROUP)),

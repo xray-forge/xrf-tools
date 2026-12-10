@@ -15,7 +15,8 @@ use xrf_renderer_core::{GpuAdapters, GpuInstanceFlags, RenderGpu};
 use crate::context::gpu_instance_use::GpuInstanceUse;
 use crate::context::gpu_libraries::GpuLibraries;
 use crate::context::gpu_requirements::{
-  OPTIONAL_FEATURES, REQUIRED_FEATURES, can_trace, get_missing_features, get_ray_query_features,
+  OPTIONAL_FEATURES, REQUIRED_FEATURES, REQUIRED_STORAGE_TEXTURES_PER_STAGE, can_trace, get_missing_features,
+  get_ray_query_features, has_required_limits,
 };
 use crate::context::library_versions::read_file_version;
 
@@ -231,13 +232,19 @@ impl GpuContext {
     let info: wgpu::AdapterInfo = adapter.get_info();
     let missing: wgpu::Features = get_missing_features(adapter.features());
 
-    if missing.is_empty() {
-      Ok(info)
-    } else {
+    if !missing.is_empty() {
       Err(XrfError::unsupported(format!(
         "The GPU '{}' lacks what the renderer needs: {missing:?}",
         info.name
       )))
+    } else if !has_required_limits(&adapter.limits()) {
+      Err(XrfError::unsupported(format!(
+        "The GPU '{}' binds {} storage textures to a shader, the renderer writes {REQUIRED_STORAGE_TEXTURES_PER_STAGE}",
+        info.name,
+        adapter.limits().max_storage_textures_per_shader_stage
+      )))
+    } else {
+      Ok(info)
     }
   }
 
