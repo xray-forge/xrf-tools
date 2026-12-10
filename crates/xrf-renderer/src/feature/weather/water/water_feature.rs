@@ -212,13 +212,6 @@ impl WaterFeature {
     self.is_drawn && self.is_full_trace_asked && !self.is_fully_traced
   }
 
-  /// Drops whether the water showed, as a frame that was never submitted copied it out.
-  pub(crate) fn abandon_visibility(&self) {
-    if let Some(reflection) = &self.reflection {
-      reflection.visibility.abandon();
-    }
-  }
-
   /// Whether the refractive water draws, reading the scene before it to refract.
   pub(crate) fn is_refractive(&self) -> bool {
     self.is_drawn && self.settings.mode == RenderWaterMode::Refractive
@@ -271,6 +264,13 @@ impl ViewFeature for WaterFeature {
       reflection.histories.swap();
     } else {
       reflection.histories.invalidate();
+    }
+  }
+
+  /// Drops whether the water showed, as the frame copied it out.
+  fn abandon_frame(&mut self) {
+    if let Some(reflection) = &self.reflection {
+      reflection.visibility.abandon();
     }
   }
 

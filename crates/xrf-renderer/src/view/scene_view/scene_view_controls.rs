@@ -4,6 +4,7 @@ use xrf_dlss::Dlss;
 use xrf_math::glam::{Mat4, Vec2};
 use xrf_renderer_contract::{CameraView, RenderViewOptions};
 
+use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::pass::view::view_motion::ViewMotion;
 use crate::view::scene_view::SceneView;
@@ -48,9 +49,14 @@ impl SceneView {
 
   /// Passes `restart` to every unit of the view.
   fn restart_units(&mut self, restart: ViewRestart) {
-    for unit in self.features.list_mut().into_iter().chain(self.stages.list_mut()) {
+    for unit in self.list_units_mut() {
       unit.restart(restart);
     }
+  }
+
+  /// Every unit of the view.
+  fn list_units_mut(&mut self) -> impl Iterator<Item = &mut dyn ViewFeature> {
+    self.features.list_mut().into_iter().chain(self.stages.list_mut())
   }
 
   /// Where the next frame's samples sit within their pixels, in drawn pixels, `y` down, on a GPU that has DLSS where
@@ -67,28 +73,8 @@ impl SceneView {
   /// Drops what a frame that was never submitted copied out for reading back, its counts and its pick, and forgets the
   /// time-sliced work it drew, which draws again.
   pub(crate) fn abandon_frame(&mut self) {
-    self.features.statics.abandon_stats();
-    self.features.statics.abandon_frame();
-    self.features.resolve.abandon_frame();
-    self.features.grass.abandon_stats();
-    self.features.water.abandon_visibility();
-    self.features.lights.abandon_report();
-    self.features.reflections.abandon_demand();
-    self.stages.effects.abandon_frame();
-    self.features.exposure.abandon_readback();
-    self.features.pick.abandon();
-    // What the frame drew of the time-sliced work was never drawn.
-    self.features.shadows.abandon_frame();
-    self.features.movable.abandon_frame();
-    self.features.reflection_probe.abandon_frame();
-    self.features.sky.abandon_frame();
-
-    if let Some(rain_shadow_map) = &mut self.features.rain_shadow_map {
-      rain_shadow_map.abandon_frame();
-    }
-
-    if let Some(level_surface) = &mut self.features.level_surface {
-      level_surface.abandon_frame();
+    for unit in self.list_units_mut() {
+      unit.abandon_frame();
     }
   }
 }

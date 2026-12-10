@@ -6,6 +6,7 @@ use crate::feature::lighting::shadows::top_down::top_down_map::TopDownMap;
 use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::record::view_record::ViewRecord;
+use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
@@ -98,13 +99,6 @@ impl LevelSurface {
   ) {
     self.map.commit(encoder, frame, (scheduler, &mut *culls));
     self.water.commit(encoder, frame, (scheduler, culls));
-  }
-
-  /// Forgets what this frame drew, where its frame was not submitted: drawn again, and the sites placed again.
-  pub(crate) fn abandon_frame(&mut self) {
-    self.map.abandon_frame();
-    self.water.abandon_frame();
-    self.fires.abandon_frame();
   }
 
   pub(crate) fn get_window(&self) -> SurfaceWindow {
@@ -295,5 +289,14 @@ impl LevelSurface {
           .puddle_sites
           .record(context, shape.resolution, cells, &heights, &placing);
       });
+  }
+}
+
+impl ViewFeature for LevelSurface {
+  /// Forgets what the frame drew: drawn again, and the sites placed again.
+  fn abandon_frame(&mut self) {
+    self.map.abandon_frame();
+    self.water.abandon_frame();
+    self.fires.abandon_frame();
   }
 }

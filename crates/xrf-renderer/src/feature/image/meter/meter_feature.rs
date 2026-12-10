@@ -87,13 +87,6 @@ impl MeterFeature {
       });
   }
 
-  /// Drops the sample a frame that was never submitted copied out.
-  pub(crate) fn abandon(&self) {
-    if let Some((_, readback)) = &self.sample {
-      readback.abandon();
-    }
-  }
-
   /// The latest reading, refreshed once a sample is back; none while it does not meter or before its first.
   pub(crate) fn take_reading(&mut self) -> Option<RenderMeterReading> {
     let (_, readback) = self.sample.as_ref()?;
@@ -119,6 +112,13 @@ impl ViewFeature for MeterFeature {
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     if let Some((_, readback)) = &self.sample {
       readback.request();
+    }
+  }
+
+  /// Drops the sample the frame copied out.
+  fn abandon_frame(&mut self) {
+    if let Some((_, readback)) = &self.sample {
+      readback.abandon();
     }
   }
 }

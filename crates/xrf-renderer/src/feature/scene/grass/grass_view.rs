@@ -283,12 +283,6 @@ impl GrassView {
     })
   }
 
-  /// Drops the copies made with a frame that was never submitted.
-  pub(crate) fn abandon_stats(&self) {
-    self.stats.abandon();
-    self.card_demand.abandon();
-  }
-
   /// What a recent frame drew: the cull's latest total read back, and the most the lists hold.
   pub(crate) fn take_report(&mut self) -> RenderDrawableReport {
     let [drawn, ..] = self.stats.take();
@@ -318,6 +312,12 @@ impl ViewFeature for GrassView {
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     self.stats.request();
     self.card_demand.request();
+  }
+
+  /// Drops the copies the frame made.
+  fn abandon_frame(&mut self) {
+    self.stats.abandon();
+    self.card_demand.abandon();
   }
 
   /// Its motion restarted, the engine's sway starts again from nothing, as at a view's first frame; a cut leaves it,

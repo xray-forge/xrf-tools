@@ -299,18 +299,6 @@ impl LevelShadows {
     }
   }
 
-  /// Forgets that the cascades this frame drew were drawn, where its frame was not submitted: each draws again, and a
-  /// static layer drawn ahead starts again.
-  pub(crate) fn abandon_frame(&mut self) {
-    for due in std::mem::take(&mut self.due) {
-      self.cascades[due.index].abandon();
-    }
-
-    for band in std::mem::take(&mut self.bands) {
-      self.cascades[band.index].prefetch = None;
-    }
-  }
-
   /// Lets go of everything it holds, made again once it is asked for.
   fn release(&mut self) {
     self.maps = None;
@@ -323,4 +311,15 @@ impl LevelShadows {
   }
 }
 
-impl ViewFeature for LevelShadows {}
+impl ViewFeature for LevelShadows {
+  /// Forgets that the cascades the frame drew were drawn: each draws again, and a static layer drawn ahead starts again.
+  fn abandon_frame(&mut self) {
+    for due in std::mem::take(&mut self.due) {
+      self.cascades[due.index].abandon();
+    }
+
+    for band in std::mem::take(&mut self.bands) {
+      self.cascades[band.index].prefetch = None;
+    }
+  }
+}

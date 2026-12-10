@@ -175,18 +175,6 @@ impl ResolveFeature {
     self.texture_bias
   }
 
-  /// Forgets the cameras a frame that was never submitted kept as the next frame's previous, the motion's and the
-  /// jittered camera's, and resets the resolve, so the next frame reprojects nothing and resolves itself alone rather
-  /// than over a history its motion no longer leads back to.
-  pub(crate) fn abandon_frame(&mut self) {
-    self.motion_previous = None;
-    self.view_projection_previous = None;
-
-    if let Some(resolve) = &mut self.resolve {
-      resolve.reset();
-    }
-  }
-
   /// Whether the camera cut away since the last frame: moved or turned further in one frame than any camera travels,
   /// a teleport or a jump, after which no history leads anywhere true. Keeps this frame's camera for the next.
   pub(crate) fn is_cut(&mut self, view: &CameraView) -> bool {
@@ -304,6 +292,18 @@ impl ViewFeature for ResolveFeature {
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     if let Some(resolve) = &mut self.resolve {
       resolve.swap();
+    }
+  }
+
+  /// Forgets the cameras the frame kept as the next frame's previous, the motion's and the jittered camera's, and resets
+  /// the resolve, so the next frame reprojects nothing and resolves itself alone rather than over a history its motion
+  /// no longer leads back to.
+  fn abandon_frame(&mut self) {
+    self.motion_previous = None;
+    self.view_projection_previous = None;
+
+    if let Some(resolve) = &mut self.resolve {
+      resolve.reset();
     }
   }
 

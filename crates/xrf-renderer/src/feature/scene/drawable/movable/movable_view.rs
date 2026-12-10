@@ -115,15 +115,6 @@ impl MovableView {
     }
   }
 
-  /// Forgets what the slots were culled by, where the frame was not submitted: a cull it held never ran.
-  pub(crate) fn abandon_frame(&mut self) {
-    for (culled, is_culled) in self.culled.iter_mut().zip(self.is_culled) {
-      if is_culled {
-        *culled = None;
-      }
-    }
-  }
-
   /// Returns the movable sun casters through the readied slots of the view's shadow culls; `None` when none was
   /// readied.
   pub(crate) fn get_shadow_casters<'a>(
@@ -157,4 +148,13 @@ impl MovableView {
   }
 }
 
-impl ViewFeature for MovableView {}
+impl ViewFeature for MovableView {
+  /// Forgets what the slots were culled by: a cull the frame held never ran.
+  fn abandon_frame(&mut self) {
+    for (culled, is_culled) in self.culled.iter_mut().zip(self.is_culled) {
+      if is_culled {
+        *culled = None;
+      }
+    }
+  }
+}

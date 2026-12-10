@@ -212,13 +212,6 @@ impl PickFeature {
       None => Some(Ok([0; 4])),
     }
   }
-
-  /// Drops the pick a frame that was never submitted copied out.
-  pub(crate) fn abandon(&self) {
-    if let Some(target) = &self.target {
-      target.abandon();
-    }
-  }
 }
 
 /// What a helper pick draws of one kind, wires or icons: its vertex entry, how its instances are read, and how many
@@ -236,4 +229,11 @@ struct HelperPick<'a> {
   per_instance: u32,
 }
 
-impl ViewFeature for PickFeature {}
+impl ViewFeature for PickFeature {
+  /// Drops the pick the frame copied out.
+  fn abandon_frame(&mut self) {
+    if let Some(target) = &self.target {
+      target.abandon();
+    }
+  }
+}
