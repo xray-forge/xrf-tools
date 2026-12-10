@@ -1,8 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::context::gpu_memory_budget::GpuMemoryBudget;
 use crate::contract::report::frame::render_memory_section::RenderMemorySection;
-use crate::frame::readback::gpu_memory::GpuMemory;
 
 /// What the renderer holds on the GPU, and what the GPU's own memory holds and allows.
 ///
@@ -30,22 +28,4 @@ pub struct RenderMemoryReport {
   /// What it holds allocated by the names the resources were made under, the largest first; none listed in a frame
   /// report and where the backend reports none.
   pub sections: Vec<RenderMemorySection>,
-}
-
-impl RenderMemoryReport {
-  /// The report of `memory`, with `peak_allocated` the most allocated seen so far.
-  pub(crate) fn of(memory: &GpuMemory, peak_allocated: Option<u64>) -> Self {
-    let budget: Option<GpuMemoryBudget> = memory.budget;
-
-    Self {
-      total: budget.map(|budget| budget.total),
-      budget: budget.map(|budget| budget.budget),
-      used: budget.map(|budget| budget.used),
-      allocated: memory.allocated,
-      resources: memory.resources,
-      reserved: memory.reserved,
-      peak_allocated,
-      sections: memory.sections.clone(),
-    }
-  }
 }

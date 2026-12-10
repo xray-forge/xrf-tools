@@ -1,6 +1,7 @@
 mod bloom;
 mod camera_lens;
 mod display_transform;
+mod dlss_modes;
 mod exposure_readback;
 mod exposure_restart;
 mod exposure_strike;

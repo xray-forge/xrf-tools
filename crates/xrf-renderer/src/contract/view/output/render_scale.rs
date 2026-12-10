@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use xrf_dlss::DlssQuality;
 use xrf_renderer_derive::RenderSettingSchema;
 
 /// How much smaller than the viewport the scene is drawn and then upscaled: the upscalers' quality modes, by the ratio
@@ -32,18 +31,6 @@ impl RenderScale {
       Self::Balanced => 1.7,
       Self::Performance => 2.0,
       Self::UltraPerformance => 3.0,
-    }
-  }
-
-  /// The DLSS quality mode drawing at about the same share: Ultra Quality draws within Quality's range, DLSS offering
-  /// no mode of its own for it.
-  pub fn get_dlss_quality(self) -> DlssQuality {
-    match self {
-      Self::Native => DlssQuality::Native,
-      Self::UltraQuality | Self::Quality => DlssQuality::Quality,
-      Self::Balanced => DlssQuality::Balanced,
-      Self::Performance => DlssQuality::Performance,
-      Self::UltraPerformance => DlssQuality::UltraPerformance,
     }
   }
 

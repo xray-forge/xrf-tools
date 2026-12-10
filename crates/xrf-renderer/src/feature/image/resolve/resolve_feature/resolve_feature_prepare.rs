@@ -7,6 +7,7 @@ use crate::camera::camera_view::CameraView;
 use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
 use crate::contract::feature::image::resolve::render_upscaling_settings::RenderUpscalingSettings;
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
+use crate::feature::image::resolve::dlss::dlss_modes::DlssModes;
 use crate::feature::image::resolve::dlss::dlss_resolve::DlssResolve;
 use crate::feature::image::resolve::dlss::ngx_evaluation::NgxEvaluation;
 use crate::feature::image::resolve::dlss::ray_reconstruction_resolve::RayReconstructionResolve;
@@ -245,10 +246,14 @@ impl ResolveFeature {
     }: &ViewPrepare<'_>,
     (render, display): ((u32, u32), (u32, u32)),
   ) -> bool {
+    let modes: DlssModes = DlssModes {
+      upscaling: self.upscaling,
+      is_light_linear: self.is_light_linear,
+    };
     let settings: DlssUpscalerSettings = DlssUpscalerSettings {
       output: display,
-      quality: self.upscaling.scale.get_dlss_quality(),
-      preset: self.upscaling.dlss_preset.to_dlss(),
+      quality: modes.get_quality(),
+      preset: modes.get_preset(),
       is_hdr: options.is_scene_linear(),
     };
 
@@ -324,10 +329,14 @@ impl ResolveFeature {
     }: &ViewPrepare<'_>,
     (render, display): ((u32, u32), (u32, u32)),
   ) -> bool {
+    let modes: DlssModes = DlssModes {
+      upscaling: self.upscaling,
+      is_light_linear: self.is_light_linear,
+    };
     let settings: DlssRaySettings = DlssRaySettings {
       output: display,
-      quality: self.upscaling.scale.get_dlss_quality(),
-      preset: self.upscaling.ray_reconstruction_preset.to_dlss(self.is_light_linear),
+      quality: modes.get_quality(),
+      preset: modes.get_ray_preset(),
     };
 
     // NGX refusing an evaluation at run time refuses every one after it.

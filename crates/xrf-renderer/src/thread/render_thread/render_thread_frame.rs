@@ -469,6 +469,6 @@ impl RenderThread {
       *peak_allocated = Some(peak_allocated.map_or(allocated, |peak| peak.max(allocated)));
     }
 
-    RenderMemoryReport::of(memory, *peak_allocated)
+    memory.report(*peak_allocated)
   }
 }

@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use xrf_dlss::DlssPreset;
 use xrf_renderer_derive::RenderSettingSchema;
 
 /// Which of DLSS's models upscales: NVIDIA's pick for each quality, or one for every quality.
@@ -19,17 +18,4 @@ pub enum RenderDlssPreset {
   L,
   /// NVIDIA's model for Performance.
   M,
-}
-
-impl RenderDlssPreset {
-  /// The render preset hint NGX takes for it.
-  pub fn to_dlss(self) -> DlssPreset {
-    match self {
-      Self::Default => DlssPreset::Default,
-      Self::J => DlssPreset::J,
-      Self::K => DlssPreset::K,
-      Self::L => DlssPreset::L,
-      Self::M => DlssPreset::M,
-    }
-  }
 }

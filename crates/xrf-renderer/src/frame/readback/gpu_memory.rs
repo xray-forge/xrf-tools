@@ -1,6 +1,7 @@
 use xrf_collections::HashMap;
 
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
+use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
 use crate::contract::report::frame::render_memory_section::RenderMemorySection;
 
 /// What the renderer holds on the GPU and what the GPU's own memory holds and allows, where the backend and driver say.
@@ -57,6 +58,20 @@ impl GpuMemory {
           .map(|allocation| (allocation.name.as_str(), allocation.size)),
       ),
       ..counted
+    }
+  }
+
+  /// Its report, with `peak_allocated` the most allocated seen so far.
+  pub(crate) fn report(&self, peak_allocated: Option<u64>) -> RenderMemoryReport {
+    RenderMemoryReport {
+      total: self.budget.map(|budget| budget.total),
+      budget: self.budget.map(|budget| budget.budget),
+      used: self.budget.map(|budget| budget.used),
+      allocated: self.allocated,
+      resources: self.resources,
+      reserved: self.reserved,
+      peak_allocated,
+      sections: self.sections.clone(),
     }
   }
 

@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use xrf_dlss::DlssRayPreset;
 use xrf_renderer_derive::RenderSettingSchema;
 
 /// Which of DLSS ray reconstruction's models denoises and upscales: NVIDIA's pick, or one for every quality.
@@ -17,19 +16,4 @@ pub enum RenderRayReconstructionPreset {
   E,
   /// DLSS 4.5's second-generation transformer model, NVIDIA's pick now.
   F,
-}
-
-impl RenderRayReconstructionPreset {
-  /// The render preset hint NGX takes for it, the light physical or not (`is_light_linear`): F, NVIDIA's pick, breaks
-  /// linear lighting's dark canopy against a bright sky into single-colour blotches, the darker the input the more,
-  /// which D and E take clean; D keeps a moving sun's glint on water as a burn for seconds, which E clears at once.
-  pub fn to_dlss(self, is_light_linear: bool) -> DlssRayPreset {
-    match self {
-      Self::Default if is_light_linear => DlssRayPreset::E,
-      Self::Default => DlssRayPreset::Default,
-      Self::D => DlssRayPreset::D,
-      Self::E => DlssRayPreset::E,
-      Self::F => DlssRayPreset::F,
-    }
-  }
 }

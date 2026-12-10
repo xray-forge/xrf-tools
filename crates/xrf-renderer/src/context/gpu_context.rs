@@ -21,6 +21,8 @@ use crate::contract::settings::gpu::render_backend::RenderBackend;
 use crate::contract::settings::gpu::render_backend_availability::RenderBackendAvailability;
 use crate::contract::settings::gpu::render_gpu_description::RenderGpuDescription;
 
+mod gpu_context_report;
+
 /// Process-wide GPU, owned by the render thread. Clones share the device, so passes can be built on another thread
 /// while the render thread draws window layers.
 #[derive(Clone)]

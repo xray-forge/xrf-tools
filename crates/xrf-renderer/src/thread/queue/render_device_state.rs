@@ -32,7 +32,7 @@ impl RenderDeviceState {
   pub(crate) fn publish(&self, context: Option<(&GpuContext, Option<&Dlss>)>) {
     let mut device: MutexGuard<'_, Option<RenderDeviceReport>> = self.lock();
     let is_same: bool = match (device.as_ref(), context) {
-      (Some(device), Some((context, dlss))) => device.is_of(context, dlss),
+      (Some(device), Some((context, dlss))) => context.is_reported_by(device, dlss),
       (None, None) => true,
       _ => false,
     };
@@ -41,7 +41,7 @@ impl RenderDeviceState {
       return;
     }
 
-    let next: Option<RenderDeviceReport> = context.map(|(context, dlss)| RenderDeviceReport::of(context, dlss));
+    let next: Option<RenderDeviceReport> = context.map(|(context, dlss)| context.report(dlss));
 
     device.clone_from(&next);
     drop(device);
