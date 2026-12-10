@@ -18,11 +18,20 @@ xrf-error = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 xrf-testing = { workspace = true }
 
 [features]
 # Log filters spelled as `RUST_LOG` spells them, for a dependent crate's tests. Nothing in a normal build turns this on.
 fixtures = []
+
+[[bench]]
+name = "logging"
+harness = false
+
+[[bench]]
+name = "reading"
+harness = false
 
 [lints]
 workspace = true
