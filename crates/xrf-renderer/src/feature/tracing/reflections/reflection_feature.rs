@@ -429,13 +429,6 @@ impl ReflectionFeature {
     }
   }
 
-  /// Asks for the rays asked recorded with the frame just submitted.
-  pub(crate) fn request_demand(&self) {
-    if let Some(demand) = &self.demand {
-      demand.request();
-    }
-  }
-
   /// Drops the rays asked recorded with a frame that was never submitted.
   pub(crate) fn abandon_demand(&self) {
     if let Some(demand) = &self.demand {
@@ -445,9 +438,14 @@ impl ReflectionFeature {
 }
 
 impl ViewFeature for ReflectionFeature {
-  /// What this frame wrote becomes what the next reads, while they are traced: the view's depth target this frame drew
-  /// into kept, and the one kept handed back for the view to draw into next.
+  /// Asks for the rays asked as this frame copied them out. What it wrote becomes what the next reads, while they are
+  /// traced: the view's depth target this frame drew into kept, and the one kept handed back for the view to draw into
+  /// next.
   fn end_frame(&mut self, end: &mut ViewFrameEnd<'_>) {
+    if let Some(demand) = &self.demand {
+      demand.request();
+    }
+
     if let (Some(_), Some(history), Some(depth)) = (self.trace, &mut self.history, end.depth.as_deref_mut()) {
       history.swap(depth);
     }

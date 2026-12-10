@@ -236,7 +236,6 @@ impl RenderThread {
       };
 
       level.end_frame();
-      level.request_stats();
 
       if let (Some(slot), Some(pick)) = (frame.pick_slot, pick) {
         level.request_pick(slot);

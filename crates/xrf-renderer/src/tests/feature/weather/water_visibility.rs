@@ -95,10 +95,9 @@ fn reads_the_marked_word_back_and_clears_it() {
   assert!(pollster::block_on(scope.pop()).is_none());
 }
 
-// A view whose frames end without asking for their copy, as a capture's, draws its water as seen however the reads
-// before left it, so it never draws the cheaper reflection over water that shows.
+// A frame never submitted frees its copy, so the next is read back as any other.
 #[test]
-fn counts_the_water_seen_once_a_copy_goes_unasked() {
+fn reads_back_again_after_an_abandoned_frame() {
   let Some(context) = create_test_context("to read back with") else {
     return;
   };
@@ -106,32 +105,13 @@ fn counts_the_water_seen_once_a_copy_goes_unasked() {
   let mut runtime: GraphRuntime = GraphRuntime::new(&context.device, &context.queue);
   let mut visibility: WaterVisibility = WaterVisibility::new(&context.device);
 
-  for _ in 0..WaterVisibilityHold::HOLD_READS {
-    read_back(&context, &mut runtime, &mut visibility);
-  }
-
-  assert!(!visibility.is_visible(), "no pixel marked the word");
-
   submit_copy(&context, &mut runtime, &visibility);
-  context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
-  visibility.take_readback();
-
-  assert!(visibility.is_visible(), "a copy never asked for counts the water seen");
-
-  for _ in 0..WaterVisibilityHold::HOLD_READS {
-    submit_copy(&context, &mut runtime, &visibility);
-    visibility.take_readback();
-  }
-
-  assert!(visibility.is_visible(), "frames that are never read back keep it seen");
-
-  // An abandoned frame frees its copy for the next, which reads back as any other.
   visibility.abandon();
 
   for _ in 0..WaterVisibilityHold::HOLD_READS {
     read_back(&context, &mut runtime, &mut visibility);
   }
 
-  assert!(!visibility.is_visible(), "frames read back again decide it");
+  assert!(!visibility.is_visible(), "every read since came back");
   assert!(pollster::block_on(scope.pop()).is_none());
 }

@@ -24,6 +24,8 @@ use crate::feature::scene::grass::level::grass_level::GrassLevel;
 use crate::feature::scene::grass::level::grass_source::GrassSource;
 use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
+use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
@@ -272,7 +274,7 @@ impl GrassFrames {
       context.queue.submit(commands);
     }
 
-    grass.request_stats();
+    grass.end_frame(&mut ViewFrameEnd { depth: None });
   }
 }
 

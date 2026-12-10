@@ -16,6 +16,7 @@ use crate::feature::image::exposure::histogram::exposure_histogram_parameters::E
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::readback::gpu_readback::GpuReadback;
@@ -320,11 +321,6 @@ impl ExposureFeature {
     self.last.map_or(Duration::ZERO, |last| (now - last).min(LONGEST_STEP))
   }
 
-  /// Asks for the scale copied out with the frame just submitted.
-  pub(crate) fn request_readback(&self) {
-    self.readback.request();
-  }
-
   /// Drops the scale a frame that was never submitted copied out.
   pub(crate) fn abandon_readback(&self) {
     self.readback.abandon();
@@ -448,6 +444,11 @@ impl ExposureFeature {
 }
 
 impl ViewFeature for ExposureFeature {
+  /// Asks for the state this frame copied out.
+  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+    self.readback.request();
+  }
+
   /// Its motion restarted, its adaptation starts again from nothing: the next frame it meters takes its measure whole,
   /// as a first frame does, its rate back where a new view's starts, rather than easing from the scale the frames
   /// before left. What a view draws from a restart then follows from its frames since alone, as two sequences from one

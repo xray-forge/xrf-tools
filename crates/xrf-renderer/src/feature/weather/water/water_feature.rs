@@ -212,13 +212,6 @@ impl WaterFeature {
     self.is_drawn && self.is_full_trace_asked && !self.is_fully_traced
   }
 
-  /// Asks for whether the water showed, as the frame just submitted copied it out.
-  pub(crate) fn request_visibility(&self) {
-    if let Some(reflection) = &self.reflection {
-      reflection.visibility.request();
-    }
-  }
-
   /// Drops whether the water showed, as a frame that was never submitted copied it out.
   pub(crate) fn abandon_visibility(&self) {
     if let Some(reflection) = &self.reflection {
@@ -265,11 +258,14 @@ impl WaterFeature {
 }
 
 impl ViewFeature for WaterFeature {
-  /// The reflection this frame wrote becomes the history, or the history is forgotten where no water drew.
+  /// Asks for whether the water showed, as this frame copied it out; the reflection it wrote becomes the history, or
+  /// the history is forgotten where no water drew.
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     let Some(reflection) = self.reflection.as_mut() else {
       return;
     };
+
+    reflection.visibility.request();
 
     if self.is_drawn {
       reflection.histories.swap();

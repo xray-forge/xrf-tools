@@ -5,10 +5,12 @@ use xrf_renderer_contract::{RenderColorSpace, RenderViewOptions};
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
+use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::tests::support::test_context::create_test_context;
 
 /// Puts a state metering `adapted` into the exposure's state and copies it out as a frame does, asking for it back.
-fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &ExposureFeature, adapted: f32) {
+fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &mut ExposureFeature, adapted: f32) {
   let state: ExposureState = ExposureState {
     adapted,
     used: adapted,
@@ -20,7 +22,7 @@ fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &ExposureFeatu
   queue.write_buffer(&exposure.state, 0, bytemuck::bytes_of(&state));
   exposure.record_readback(&mut encoder, &exposure.state);
   queue.submit([encoder.finish()]);
-  exposure.request_readback();
+  exposure.end_frame(&mut ViewFrameEnd { depth: None });
 }
 
 /// A change of colour space starts the physical exposure afresh: a state copied out under the other model, back by the
@@ -45,7 +47,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
   let metered: f32 = start * 4096.0;
 
   // Back by the switch to the engine's light.
-  copy_out(device, queue, &exposure, metered);
+  copy_out(device, queue, &mut exposure, metered);
   wait();
   exposure.prepare(queue, &engine, false, now);
 
@@ -55,7 +57,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
   );
 
   // Still on its way across both switches, back only after them.
-  copy_out(device, queue, &exposure, metered);
+  copy_out(device, queue, &mut exposure, metered);
   exposure.prepare(queue, &engine, false, now);
   exposure.prepare(queue, &physical, false, now);
   wait();
@@ -66,7 +68,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
   assert_eq!(decided.metering.land, None);
 
   // Copied out under linear lighting since.
-  copy_out(device, queue, &exposure, metered);
+  copy_out(device, queue, &mut exposure, metered);
   wait();
 
   let decided: ExposureDecisions = exposure.prepare(queue, &physical, false, now);

@@ -17,6 +17,7 @@ use crate::feature::scene::grass::level::grass_level::GrassLevel;
 use crate::feature::scene::grass::slots::grass_slot_light_uniform::GrassSlotLightUniform;
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 use crate::frame::readback::stats_readback::StatsReadback;
@@ -282,12 +283,6 @@ impl GrassView {
     })
   }
 
-  /// Asks for the cull's total and the cards' demand copied out with the frame just submitted.
-  pub(crate) fn request_stats(&self) {
-    self.stats.request();
-    self.card_demand.request();
-  }
-
   /// Drops the copies made with a frame that was never submitted.
   pub(crate) fn abandon_stats(&self) {
     self.stats.abandon();
@@ -319,6 +314,12 @@ impl GrassView {
 }
 
 impl ViewFeature for GrassView {
+  /// Asks for the cull's total and the cards' demand this frame copied out.
+  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+    self.stats.request();
+    self.card_demand.request();
+  }
+
   /// Its motion restarted, the engine's sway starts again from nothing, as at a view's first frame; a cut leaves it,
   /// which follows the time and not the camera. Either forgets last frame's benders, the camera's among them, so a
   /// bent tuft is not moved from where it stood before the jump.

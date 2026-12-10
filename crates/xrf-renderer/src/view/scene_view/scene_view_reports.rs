@@ -10,18 +10,6 @@ use crate::view::scene_view::SceneView;
 use crate::view::view_reports::ViewReports;
 
 impl SceneView {
-  /// Asks for the counts recorded with the frame just submitted, which `take_reports` reads once they are back.
-  pub(crate) fn request_stats(&self) {
-    self.features.statics.request_stats();
-    self.features.grass.request_stats();
-    self.features.water.request_visibility();
-    self.features.lights.request_report();
-    self.features.reflections.request_demand();
-    self.stages.effects.request_readbacks();
-    self.features.exposure.request_readback();
-    self.features.sky.request_readback();
-  }
-
   /// Takes what it reports of its recent frames: the counts read back since the last report, its scene's particles'
   /// simulation, whose mean only the scene's driving view starts again (`is_driving`), and what it draws with as
   /// resolved from `options`.

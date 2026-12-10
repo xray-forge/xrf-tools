@@ -9,6 +9,7 @@ use crate::feature::tracing::reflection_probe::reflection_probe_cube::Reflection
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame::ViewFrame;
+use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::weather::sky::deband::sky_deband::SkyDeband;
 use crate::feature::weather::sky::dome::sky_haze_parameters::SkyHazeParameters;
@@ -160,13 +161,6 @@ impl SkyFeature {
 
     if let Some(deband) = &mut self.deband {
       deband.abandon_frame();
-    }
-  }
-
-  /// Asks for the harmonics copied out with the frame just submitted.
-  pub(crate) fn request_readback(&self) {
-    if let Some(irradiance) = &self.irradiance {
-      irradiance.request();
     }
   }
 
@@ -331,4 +325,11 @@ impl SkyFeature {
   }
 }
 
-impl ViewFeature for SkyFeature {}
+impl ViewFeature for SkyFeature {
+  /// Asks for the harmonics this frame copied out.
+  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+    if let Some(irradiance) = &self.irradiance {
+      irradiance.request();
+    }
+  }
+}

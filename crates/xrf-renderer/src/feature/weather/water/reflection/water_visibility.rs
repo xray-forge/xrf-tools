@@ -6,8 +6,7 @@ use crate::frame::readback::gpu_readback::GpuReadback;
 
 /// Whether any of a view's water shows, by the GPU's own depth rather than the frustum: every pixel of the reflection
 /// drawn in front of the scene marks a word (`water_seen` in `static/water_reflection`), copied out and read back
-/// without waiting, a frame or more late, and held a while after it last showed water (`WaterVisibilityHold`). A view
-/// whose frames end without asking for their copy counts its water seen (`take_readback`).
+/// without waiting, a frame or more late, and held a while after it last showed water (`WaterVisibilityHold`).
 pub(crate) struct WaterVisibility {
   /// The word the reflection's pixels mark: nought, or one once any drew since it was last copied out.
   pub seen: wgpu::Buffer,
@@ -34,15 +33,8 @@ impl WaterVisibility {
   }
 
   /// Takes the word a recent frame copied out, where it is back: marked, or not read at all, counts as seen; nothing
-  /// back leaves the hold as it stands. A copy an earlier frame recorded and never asked for means the view's frames
-  /// are not read back (a capture's), so its water counts as seen whatever it showed before.
+  /// back leaves the hold as it stands.
   pub(crate) fn take_readback(&mut self) {
-    if self.readback.is_recorded() {
-      self.hold.see();
-
-      return;
-    }
-
     let read: Option<XrfResult<Option<u32>>> = self
       .readback
       .take(|bytes| bytes.first_chunk::<4>().map(|word| u32::from_le_bytes(*word)));
