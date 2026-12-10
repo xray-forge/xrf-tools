@@ -27,7 +27,7 @@ pub(crate) struct GlassPass {
   pipelines: PipelineSet<Vec<wgpu::RenderPipeline>>,
   /// The copy's dispatch worked out and the copy itself: their groups, then their pipelines.
   copy_layouts: [wgpu::BindGroupLayout; 2],
-  copy_pipelines: PipelineSet<[wgpu::ComputePipeline; 2]>,
+  copy_pipelines: PipelineSet<GlassCopyPipelines>,
   /// Reads the frame's copy between its texels, clamped at its edges.
   scene_sampler: wgpu::Sampler,
 }
@@ -106,7 +106,7 @@ impl GlassPass {
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
 
-    pass.set_pipeline(&self.copy_pipelines[0]);
+    pass.set_pipeline(&self.copy_pipelines.dispatch);
     pass.dispatch_workgroups(1, 1, 1);
   }
 
@@ -121,7 +121,7 @@ impl GlassPass {
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
 
-    pass.set_pipeline(&self.copy_pipelines[1]);
+    pass.set_pipeline(&self.copy_pipelines.copy);
     pass.dispatch_workgroups_indirect(dispatch, 0);
   }
 
@@ -162,7 +162,7 @@ impl GlassPass {
   fn create_copy_pipelines(
     source: PipelineSource<'_>,
     [dispatch_layout, copy_layout]: &[wgpu::BindGroupLayout; 2],
-  ) -> XrfResult<[wgpu::ComputePipeline; 2]> {
+  ) -> XrfResult<GlassCopyPipelines> {
     let list = |layout: StaticLayout| StaticBatch::get_pass_list(layout, StaticSurfacePass::Glass);
     let permutation: GlassCopyPermutation = GlassCopyPermutation {
       glass_list_baked: list(StaticLayout::Baked),
@@ -170,8 +170,8 @@ impl GlassPass {
       glass_list_model: list(StaticLayout::Model),
     };
 
-    Ok([
-      source.get_compute_pipeline(
+    Ok(GlassCopyPipelines {
+      dispatch: source.get_compute_pipeline(
         &ComputePipelineDescription::new(
           "glass copy dispatch",
           GlassCopyPermutation::MODULE,
@@ -180,11 +180,11 @@ impl GlassPass {
         .with_permutation(&permutation)
         .with_bind_group_layouts(&[Some(dispatch_layout)]),
       )?,
-      source.get_compute_pipeline(
+      copy: source.get_compute_pipeline(
         &ComputePipelineDescription::new("glass copy", "frame/glass_copy", "cs_glass_copy")
           .with_bind_group_layouts(&[Some(copy_layout)]),
       )?,
-    ])
+    })
   }
 
   fn create_pipelines(
@@ -224,4 +224,10 @@ impl GlassPass {
       })
       .collect()
   }
+}
+
+/// The glass copy's pipelines: its dispatch worked out, and the copy.
+struct GlassCopyPipelines {
+  dispatch: wgpu::ComputePipeline,
+  copy: wgpu::ComputePipeline,
 }

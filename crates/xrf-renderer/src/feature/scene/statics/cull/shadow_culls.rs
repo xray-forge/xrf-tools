@@ -2,11 +2,11 @@ use xrf_math::glam::Vec4;
 use xrf_renderer_core::{FrameGraph, GraphBindings, GraphBuffer, GraphDeclaration, StorageArrayMut};
 
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
+use crate::feature::scene::statics::cull::shadow_cull_dispatch::ShadowCullDispatch;
 use crate::feature::scene::statics::cull::shadow_cull_group::ShadowCullGroup;
 use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
 use crate::feature::scene::statics::cull::shadow_cull_parameters::ShadowCullParameters;
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
-use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
 use crate::feature::scene::statics::cull::static_cull_pass::StaticCullPass;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::view::view_feature::ViewFeature;
@@ -214,7 +214,7 @@ impl ShadowCulls {
     handles: ShadowCullHandles,
     (cull, params): (&'a StaticCullPass, &'a StaticCullUniform),
   ) {
-    let culled: Vec<(StaticCullParameters, ShadowCullParameters, bool)> = self
+    let culled: Vec<ShadowCullDispatch> = self
       .groups
       .iter()
       .zip(handles.lists)
@@ -224,16 +224,16 @@ impl ShadowCulls {
         let lists: GraphBuffer = lists?;
         let size: u64 = self.region * u64::from(self.get_group_slots(index));
 
-        Some((
-          scene.get_cull_parameters(
+        Some(ShadowCullDispatch {
+          lists: scene.get_cull_parameters(
             StorageArrayMut::new_range(lists, 0, size),
             StorageArrayMut::new(handles.args),
           ),
-          ShadowCullParameters {
+          views: ShadowCullParameters {
             shadow_views: runtime.push_uniform(group.get_uniform()),
           },
-          group.has_static(),
-        ))
+          has_static: group.has_static(),
+        })
       })
       .collect();
 
@@ -243,12 +243,12 @@ impl ShadowCulls {
 
     culled
       .iter()
-      .fold(graph.add_compute_pass(Self::PASS), |builder, (parameters, views, _)| {
-        builder.parameters(parameters).parameters(views)
+      .fold(graph.add_compute_pass(Self::PASS), |builder, group| {
+        builder.parameters(&group.lists).parameters(&group.views)
       })
       .record(move |context| {
-        for (parameters, views, has_static) in &culled {
-          cull.record_shadows(context, parameters, views, params, *has_static);
+        for group in &culled {
+          cull.record_shadows(context, group, params);
         }
       });
   }

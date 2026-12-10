@@ -1,19 +1,21 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{
   ComputePipelineDescription, FrameGraph, GraphColorAttachment, GraphTexture, GraphTextureDescriptor, PassParameters,
-  PipelineSet, RasterContext, RenderPipelineDescription,
+  PipelineSet, RasterContext,
 };
 
 use crate::feature::effects::rain::draw::rain_counts::RainCounts;
+use crate::feature::effects::rain::draw::rain_layouts::RainLayouts;
 use crate::feature::effects::rain::draw::rain_parameters::RainParameters;
+use crate::feature::effects::rain::draw::rain_pipelines::RainPipelines;
 use crate::feature::effects::rain::drops::rain_blur_parameters::RainBlurParameters;
+use crate::feature::effects::rain::drops::rain_blur_pipelines::RainBlurPipelines;
 use crate::feature::effects::rain::drops::rain_drop_maps::RainDropMaps;
 use crate::feature::effects::rain::drops::rain_look_parameters::RainLookParameters;
 use crate::feature::effects::rain::rings::rain_rings::RainRings;
 use crate::feature::effects::rain::rings::rain_rings_draw::RainRingsDraw;
 use crate::feature::effects::rain::rings::rain_rings_reduce_parameters::RainRingsReduceParameters;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
@@ -31,13 +33,10 @@ pub(crate) struct RainPass {
   sampler: wgpu::Sampler,
   /// The drop maps' sampler: anisotropic, so a drop keeps its length's detail however thin it is drawn.
   map_sampler: wgpu::Sampler,
-  /// The engine's streaks and splashes and the refractive splashes, in the scene; the refractive streaks over the shown
-  /// image; and the refractive drops' rings.
-  pipelines: PipelineSet<[wgpu::RenderPipeline; 5]>,
+  pipelines: PipelineSet<RainPipelines>,
   /// The rings' first level reduced into the rest.
   reduce: PipelineSet<wgpu::ComputePipeline>,
-  /// The image's blocks at an eighth of its size, then their blur, then the image copied whole.
-  blur: PipelineSet<[wgpu::RenderPipeline; 3]>,
+  blur: PipelineSet<RainBlurPipelines>,
   maps: RainDropMaps,
   /// A texel covering nothing, bound where the scene's refractive passes read no blurred image.
   nothing: wgpu::TextureView,
@@ -89,9 +88,16 @@ impl RainPass {
     Ok(Self {
       pipelines: PipelineSet::new(
         source.cache,
-        Self::create_pipelines(source, view_layout, &layout, &look_layout)?,
+        RainPipelines::create(
+          source,
+          RainLayouts {
+            view: view_layout,
+            rain: &layout,
+            look: &look_layout,
+          },
+        )?,
       ),
-      blur: PipelineSet::new(source.cache, Self::create_blur(source, &blur_layout)?),
+      blur: PipelineSet::new(source.cache, RainBlurPipelines::create(source, &blur_layout)?),
       reduce: PipelineSet::new(source.cache, Self::create_reduce(source, &reduce_layout)?),
       maps: RainDropMaps::new(device, queue, &nothing),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
@@ -125,11 +131,18 @@ impl RainPass {
   /// the last ones where a reload is refused.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     let drawn: XrfResult = self.pipelines.refresh(source.cache, || {
-      Self::create_pipelines(source, &self.view_layout, &self.layout, &self.look_layout)
+      RainPipelines::create(
+        source,
+        RainLayouts {
+          view: &self.view_layout,
+          rain: &self.layout,
+          look: &self.look_layout,
+        },
+      )
     });
     let blurred: XrfResult = self
       .blur
-      .refresh(source.cache, || Self::create_blur(source, &self.blur_layout));
+      .refresh(source.cache, || RainBlurPipelines::create(source, &self.blur_layout));
     let reduced: XrfResult = self
       .reduce
       .refresh(source.cache, || Self::create_reduce(source, &self.reduce_layout));
@@ -168,9 +181,10 @@ impl RainPass {
     size: (u32, u32),
   ) -> GraphTexture {
     let small: (u32, u32) = (size.0.div_ceil(Self::BLUR_SCALE), size.1.div_ceil(Self::BLUR_SCALE));
-    let blocks: GraphTexture = self.add_fullscreen(&mut *graph, "rain refraction blocks", &self.blur[0], image, small);
+    let blocks: GraphTexture =
+      self.add_fullscreen(&mut *graph, "rain refraction blocks", &self.blur.blocks, image, small);
 
-    self.add_fullscreen(&mut *graph, "rain refraction", &self.blur[1], blocks, small)
+    self.add_fullscreen(&mut *graph, "rain refraction", &self.blur.blur, blocks, small)
   }
 
   /// Declares `image`, of `size`, copied whole into a layer of the refractive streaks' own, which it answers.
@@ -180,7 +194,7 @@ impl RainPass {
     image: GraphTexture,
     size: (u32, u32),
   ) -> GraphTexture {
-    self.add_fullscreen(&mut *graph, "rain layer", &self.blur[2], image, size)
+    self.add_fullscreen(&mut *graph, "rain layer", &self.blur.copy, image, size)
   }
 
   /// Declares the refractive drops' rings drawn into the rain's rings' first level, the near drops' each alone, then
@@ -202,7 +216,7 @@ impl RainPass {
         let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
         pass.set_bind_group(0, &view.bind_group, &[]);
-        pass.set_pipeline(&self.pipelines[4]);
+        pass.set_pipeline(&self.pipelines.rings);
         pass.draw(0..near * Self::RING_VERTICES, 0..1);
       });
 
@@ -279,9 +293,9 @@ impl RainPass {
       Some(look) => {
         context.bind(look);
 
-        (None, &self.pipelines[2])
+        (None, &self.pipelines.refractive_splashes)
       }
-      None => (Some(&self.pipelines[0]), &self.pipelines[1]),
+      None => (Some(&self.pipelines.streaks), &self.pipelines.splashes),
     };
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
@@ -313,103 +327,8 @@ impl RainPass {
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
     pass.set_bind_group(0, &view.bind_group, &[]);
-    pass.set_pipeline(&self.pipelines[3]);
+    pass.set_pipeline(&self.pipelines.refractive_streaks);
     pass.draw(0..streaks * 6, 0..1);
-  }
-
-  fn create_pipelines(
-    source: PipelineSource<'_>,
-    view_layout: &wgpu::BindGroupLayout,
-    layout: &wgpu::BindGroupLayout,
-    look_layout: &wgpu::BindGroupLayout,
-  ) -> XrfResult<[wgpu::RenderPipeline; 5]> {
-    // `blend(true, srcalpha, invsrcalpha)`, the alpha kept under it.
-    let blended = |format: wgpu::TextureFormat| wgpu::ColorTargetState {
-      format,
-      blend: Some(wgpu::BlendState {
-        color: wgpu::BlendComponent {
-          src_factor: wgpu::BlendFactor::SrcAlpha,
-          dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-          operation: wgpu::BlendOperation::Add,
-        },
-        alpha: wgpu::BlendComponent {
-          src_factor: wgpu::BlendFactor::One,
-          dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-          operation: wgpu::BlendOperation::Add,
-        },
-      }),
-      write_mask: wgpu::ColorWrites::ALL,
-    };
-    // The distortion under an refractive streak or splash taken towards its own by its cover, the target's alpha kept.
-    let distorting: wgpu::ColorTargetState = wgpu::ColorTargetState {
-      format: ViewTargets::DISTORTION,
-      blend: Some(wgpu::BlendState {
-        color: wgpu::BlendComponent {
-          src_factor: wgpu::BlendFactor::SrcAlpha,
-          dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-          operation: wgpu::BlendOperation::Add,
-        },
-        alpha: wgpu::BlendComponent {
-          src_factor: wgpu::BlendFactor::Zero,
-          dst_factor: wgpu::BlendFactor::One,
-          operation: wgpu::BlendOperation::Add,
-        },
-      }),
-      write_mask: wgpu::ColorWrites::ALL,
-    };
-    let engine_targets: [Option<wgpu::ColorTargetState>; 1] = [Some(blended(ViewTargets::SCENE))];
-    let splash_targets: [Option<wgpu::ColorTargetState>; 2] = [Some(blended(ViewTargets::SCENE)), Some(distorting)];
-    let over_targets: [Option<wgpu::ColorTargetState>; 1] = [Some(blended(Self::LAYER))];
-    // Each ring added over the others, all four of its values.
-    let added: wgpu::BlendComponent = wgpu::BlendComponent {
-      src_factor: wgpu::BlendFactor::One,
-      dst_factor: wgpu::BlendFactor::One,
-      operation: wgpu::BlendOperation::Add,
-    };
-    let ring_targets: [Option<wgpu::ColorTargetState>; 1] = [Some(wgpu::ColorTargetState {
-      format: RainRings::FORMAT,
-      blend: Some(wgpu::BlendState {
-        color: added,
-        alpha: added,
-      }),
-      write_mask: wgpu::ColorWrites::ALL,
-    })];
-    let engine: [Option<&wgpu::BindGroupLayout>; 2] = [Some(view_layout), Some(layout)];
-    let drops: [Option<&wgpu::BindGroupLayout>; 3] = [Some(view_layout), Some(layout), Some(look_layout)];
-    // Both sides, as the engine's `CULL_NONE`; tested against the scene's depth, where one is attached.
-    let create = |(vertex, fragment): (&'static str, &'static str),
-                  (layouts, targets): (&[Option<&wgpu::BindGroupLayout>], &[Option<wgpu::ColorTargetState>]),
-                  is_depth_tested: bool|
-     -> XrfResult<wgpu::RenderPipeline> {
-      let description: RenderPipelineDescription = RenderPipelineDescription::new("rain", "frame/rain", vertex)
-        .with_fragment(fragment)
-        .with_bind_group_layouts(layouts)
-        .with_targets(targets.to_vec());
-
-      source.get_render_pipeline(&if is_depth_tested {
-        description.with_depth_stencil(wgpu::DepthStencilState {
-          format: ViewTargets::DEPTH,
-          depth_write_enabled: Some(false),
-          depth_compare: Some(wgpu::CompareFunction::Greater),
-          stencil: Default::default(),
-          bias: Default::default(),
-        })
-      } else {
-        description
-      })
-    };
-
-    Ok([
-      create(("vs_streak", "fs_streak"), (&engine, &engine_targets), true)?,
-      create(("vs_splash", "fs_splash"), (&engine, &engine_targets), true)?,
-      create(("vs_splash", "fs_splash_refractive"), (&drops, &splash_targets), true)?,
-      create(
-        ("vs_streak_over", "fs_streak_refractive"),
-        (&drops, &over_targets),
-        false,
-      )?,
-      create(("vs_ring", "fs_ring"), (&engine, &ring_targets), false)?,
-    ])
   }
 
   fn create_reduce(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<wgpu::ComputePipeline> {
@@ -417,17 +336,5 @@ impl RainPass {
       &ComputePipelineDescription::new("rain rings reduce", "frame/rain_rings", "cs_reduce_rings")
         .with_bind_group_layouts(&[Some(layout)]),
     )
-  }
-
-  fn create_blur(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<[wgpu::RenderPipeline; 3]> {
-    let create = |fragment: &'static str| {
-      create_fullscreen_pipeline(source, "frame/rain_blur", fragment, &[Some(layout)], Self::LAYER)
-    };
-
-    Ok([
-      create("fs_rain_block")?,
-      create("fs_rain_blur")?,
-      create("fs_rain_copy")?,
-    ])
   }
 }

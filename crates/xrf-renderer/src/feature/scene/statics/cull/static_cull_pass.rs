@@ -1,6 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet};
 
+use crate::feature::scene::statics::cull::shadow_cull_dispatch::ShadowCullDispatch;
 use crate::feature::scene::statics::cull::shadow_cull_parameters::ShadowCullParameters;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
@@ -12,19 +13,6 @@ use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 
 /// The module the cull's pipelines are made of.
 const MODULE: &str = "static/cull";
-
-/// The camera's entry points, in the order its pipelines are held.
-const CAMERA_ENTRIES: [&str; 6] = [
-  "cs_cull_impostors",
-  "cs_cull_singles",
-  "cs_cull_rows",
-  "cs_clamp_counts",
-  "cs_cull_late",
-  "cs_clamp_late",
-];
-
-/// The entry points culling several shadow views in one dispatch a phase, in the order its pipelines are held.
-const SHADOW_ENTRIES: [&str; 3] = ["cs_cull_shadow_singles", "cs_cull_shadow_rows", "cs_clamp_shadows"];
 
 /// Decides each frame which clusters are drawn, into every batch's run of the visible list: for the camera an early
 /// phase before the first draw, and a late one testing what the early phase set aside against the depth that draw left;
@@ -85,10 +73,10 @@ impl StaticCullPass {
     pass.set_bind_group(0, &view.bind_group, &[]);
 
     for (pipeline, count) in [
-      (&self.pipelines.camera[0], params.impostor_count),
-      (&self.pipelines.camera[1], params.cluster_count),
-      (&self.pipelines.camera[2], params.row_count),
-      (&self.pipelines.camera[3], StaticBatch::LIST_COUNT as u32),
+      (&self.pipelines.impostors, params.impostor_count),
+      (&self.pipelines.singles, params.cluster_count),
+      (&self.pipelines.rows, params.row_count),
+      (&self.pipelines.clamp, StaticBatch::LIST_COUNT as u32),
     ] {
       if count > 0 {
         pass.set_pipeline(pipeline);
@@ -97,27 +85,25 @@ impl StaticCullPass {
     }
   }
 
-  /// Culls every cluster and row into each shadow view of a group at once (`ShadowCulls::add_cull_pass`), each view's
-  /// range of the lists and arguments `parameters` bind, then clamps each view's batch counts to their runs. The single
-  /// draws are static, so where no view keeps what is static (`has_static`) the rows are walked alone.
+  /// Culls every cluster and row into each shadow view of a `group` at once (`ShadowCulls::add_cull_pass`), each view's
+  /// range of the lists and arguments it binds, then clamps each view's batch counts to their runs. The single draws are
+  /// static, so where no view keeps what is static the rows are walked alone.
   pub(crate) fn record_shadows(
     &self,
     context: &mut ComputeContext<'_>,
-    parameters: &StaticCullParameters,
-    views: &ShadowCullParameters,
+    group: &ShadowCullDispatch,
     params: &StaticCullUniform,
-    has_static: bool,
   ) {
-    context.bind(parameters);
-    context.bind(views);
+    context.bind(&group.lists);
+    context.bind(&group.views);
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
-    let singles: u32 = if has_static { params.cluster_count } else { 0 };
+    let singles: u32 = if group.has_static { params.cluster_count } else { 0 };
 
     for (pipeline, count) in [
-      (&self.pipelines.shadows[0], singles),
-      (&self.pipelines.shadows[1], params.row_count),
-      (&self.pipelines.shadows[2], StaticBatch::LIST_COUNT as u32),
+      (&self.pipelines.shadow_singles, singles),
+      (&self.pipelines.shadow_rows, params.row_count),
+      (&self.pipelines.clamp_shadows, StaticBatch::LIST_COUNT as u32),
     ] {
       if count > 0 {
         pass.set_pipeline(pipeline);
@@ -156,9 +142,9 @@ impl StaticCullPass {
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
 
     pass.set_bind_group(0, &view.bind_group, &[]);
-    pass.set_pipeline(&self.pipelines.camera[4]);
+    pass.set_pipeline(&self.pipelines.late);
     pass.dispatch_workgroups_indirect(dispatch, 0);
-    pass.set_pipeline(&self.pipelines.camera[5]);
+    pass.set_pipeline(&self.pipelines.clamp_late);
     pass.dispatch_workgroups((StaticBatch::LIST_COUNT as u32).div_ceil(Self::WORKGROUP), 1, 1);
   }
 
@@ -183,29 +169,31 @@ impl StaticCullPass {
         ]),
       )
     };
-    let [impostors, singles, rows, clamp, late, clamp_late] = CAMERA_ENTRIES;
-    let [shadow_singles, shadow_rows, shadow_clamp] = SHADOW_ENTRIES;
 
     Ok(StaticCullPipelines {
-      camera: [
-        create(impostors)?,
-        create(singles)?,
-        create(rows)?,
-        create(clamp)?,
-        create(late)?,
-        create(clamp_late)?,
-      ],
-      shadows: [
-        create_shadow(shadow_singles)?,
-        create_shadow(shadow_rows)?,
-        create_shadow(shadow_clamp)?,
-      ],
+      impostors: create("cs_cull_impostors")?,
+      singles: create("cs_cull_singles")?,
+      rows: create("cs_cull_rows")?,
+      clamp: create("cs_clamp_counts")?,
+      late: create("cs_cull_late")?,
+      clamp_late: create("cs_clamp_late")?,
+      shadow_singles: create_shadow("cs_cull_shadow_singles")?,
+      shadow_rows: create_shadow("cs_cull_shadow_rows")?,
+      clamp_shadows: create_shadow("cs_clamp_shadows")?,
     })
   }
 }
 
-/// The cull's pipelines: the camera's phases, then the singles, the rows and the clamp of several shadow views at once.
+/// The cull's pipelines: the camera's early phases, its late ones, and those culling several shadow views in one
+/// dispatch each.
 struct StaticCullPipelines {
-  camera: [wgpu::ComputePipeline; 6],
-  shadows: [wgpu::ComputePipeline; 3],
+  impostors: wgpu::ComputePipeline,
+  singles: wgpu::ComputePipeline,
+  rows: wgpu::ComputePipeline,
+  clamp: wgpu::ComputePipeline,
+  late: wgpu::ComputePipeline,
+  clamp_late: wgpu::ComputePipeline,
+  shadow_singles: wgpu::ComputePipeline,
+  shadow_rows: wgpu::ComputePipeline,
+  clamp_shadows: wgpu::ComputePipeline,
 }

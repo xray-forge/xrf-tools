@@ -1,4 +1,5 @@
 pub(crate) mod shadow_cull;
+pub(crate) mod shadow_cull_dispatch;
 pub(crate) mod shadow_cull_group;
 pub(crate) mod shadow_cull_handles;
 pub(crate) mod shadow_cull_parameters;
