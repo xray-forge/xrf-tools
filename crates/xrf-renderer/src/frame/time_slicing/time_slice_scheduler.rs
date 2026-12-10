@@ -1,31 +1,26 @@
-use std::collections::VecDeque;
-
-use xrf_collections::HashMap;
 use xrf_renderer_contract::RENDER_DEFAULT_TIME_SLICE_BUDGET;
 use xrf_renderer_core::GraphTaggedTime;
 
+use crate::frame::time_slicing::time_slice_costs::TimeSliceCosts;
+use crate::frame::time_slicing::time_slice_grant::TimeSliceGrant;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_offer::TimeSliceOffer;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::timing::span::frame_span::FrameSpan;
 
-/// What a frame was granted: each job's passes, the units it drew and what a unit cost before any was learned.
-type FrameGrants = Vec<(&'static [&'static str], f32, f32)>;
-
 /// Grants the time-sliced and streaming work of every view and scene against one GPU budget, so each frame carries a
 /// similar share: owners offer due jobs, the scheduler grants, owners do what was granted.
 ///
 /// A frame decides in rounds sharing the budget: streaming as scenes take their updates, then draws once every view
 /// prepared. Grant order: jobs due now, whatever they cost, spending the budget so work that may wait fills only what
-/// they leave; then the one longest past its deadline, one a frame
-/// regardless of budget, unless due-now work already spent the budget and it is only just at its deadline, so two
-/// large draws do not share a frame; then the rest by nearest deadline while they fit. A job offered in parts is
-/// granted as many as fit, and the one past its deadline at least its least, so work larger than what is left of a
-/// frame's budget still draws some of itself there rather than waiting for a frame it fits whole.
+/// they leave; then the one longest past its deadline, one a frame regardless of budget, unless due-now work already
+/// spent the budget and it is only just at its deadline, so two large draws do not share a frame; then the rest by
+/// nearest deadline while they fit. A job offered in parts is granted as many as fit, and the one past its deadline at
+/// least its least, so work larger than what is left of a frame's budget still draws some of itself there rather than
+/// waiting for a frame it fits whole.
 ///
-/// A job's cost is its units times the last cost per unit: from the timer where its passes are timed, else fitted from
-/// frame GPU times over each frame's grants, else its seed.
+/// What a job costs is learned from the frames read back (`TimeSliceCosts`).
 pub(crate) struct TimeSliceScheduler {
   /// Milliseconds of GPU time a frame's work that may wait fills.
   budget: f32,
@@ -39,29 +34,14 @@ pub(crate) struct TimeSliceScheduler {
   decided: usize,
   /// Whether this frame took a job past its deadline over the budget.
   is_forced: bool,
-  /// Milliseconds a unit costs, by a job's first pass, as measured.
-  rates: HashMap<&'static str, f32>,
-  /// The units a job draws as a rule, by its first pass, which the fit to the frames' GPU times weighs it by.
-  typical_units: HashMap<&'static str, f32>,
-  /// Milliseconds the GPU spends on a frame apart from what it was granted, as the fit finds it.
-  baseline: Option<f32>,
-  /// What each recent frame was granted, by the jobs' passes and units, for the timer to measure.
-  granted: VecDeque<(u64, FrameGrants)>,
+  /// What the jobs cost, by which they fit the budget.
+  costs: TimeSliceCosts,
   /// Milliseconds this frame's grants of what may wait cost, and of what must draw.
   spent: f32,
   now_spent: f32,
 }
 
 impl TimeSliceScheduler {
-  /// Frames whose grants are kept for the timer, which reads a frame back a few frames late.
-  const KEPT_FRAMES: usize = 8;
-  /// How far one measurement moves a learned cost.
-  const LEARNING: f32 = 0.25;
-  /// How far one frame's GPU time moves the fit's costs and baseline: a normalised least-mean-squares step.
-  const FIT_STEP: f32 = 0.2;
-  /// How far one frame moves a job's typical units.
-  const UNITS_STEP: f32 = 0.1;
-
   pub(crate) fn new() -> Self {
     Self {
       budget: RENDER_DEFAULT_TIME_SLICE_BUDGET,
@@ -70,10 +50,7 @@ impl TimeSliceScheduler {
       offers: Vec::new(),
       decided: 0,
       is_forced: false,
-      rates: HashMap::new(),
-      typical_units: HashMap::new(),
-      baseline: None,
-      granted: VecDeque::new(),
+      costs: TimeSliceCosts::default(),
       spent: 0.0,
       now_spent: 0.0,
     }
@@ -84,8 +61,8 @@ impl TimeSliceScheduler {
   /// (`spans`, by the frame's tag) where its passes were not timed. What is offered next is the scenes' own until a
   /// view is named.
   pub(crate) fn begin(&mut self, budget: f32, times: &[GraphTaggedTime], spans: &[FrameSpan]) {
-    self.learn(times);
-    self.fit(times, spans);
+    self.costs.learn(times);
+    self.costs.fit(times, spans);
     self.budget = budget.max(0.0);
     self.frame += 1;
     self.owner = TimeSliceOwner::Scenes;
@@ -151,7 +128,7 @@ impl TimeSliceScheduler {
     let costs: Vec<f32> = self
       .offers
       .iter()
-      .map(|offer| self.get_cost(&offer.job) / offer.job.parts as f32)
+      .map(|offer| self.costs.get_cost(&offer.job) / offer.job.parts as f32)
       .collect();
     let open: Vec<usize> = (self.decided..self.offers.len())
       .filter(|index| !self.offers[*index].is_withdrawn)
@@ -217,30 +194,11 @@ impl TimeSliceScheduler {
       self.spent += costs[index] * parts as f32;
     }
 
-    let granted: FrameGrants = self.offers[self.decided..]
-      .iter()
-      .filter(|offer| offer.granted > 0)
-      .map(|offer| {
-        let job: &TimeSliceJob = &offer.job;
-
-        (
-          job.passes,
-          job.units * offer.granted as f32 / job.parts as f32,
-          job.seed,
-        )
-      })
-      .collect();
-
+    self.costs.note_grants(
+      self.frame,
+      self.offers[self.decided..].iter().filter_map(TimeSliceGrant::of),
+    );
     self.decided = self.offers.len();
-
-    match self.granted.back_mut() {
-      Some((frame, grants)) if *frame == self.frame => grants.extend(granted),
-      _ => self.granted.push_back((self.frame, granted)),
-    }
-
-    while self.granted.len() > Self::KEPT_FRAMES {
-      self.granted.pop_front();
-    }
   }
 
   /// Whether a job offered this frame was granted, whole or some of its parts.
@@ -271,119 +229,10 @@ impl TimeSliceScheduler {
     }
   }
 
-  /// Milliseconds a job costs: its units at what a unit of its passes last cost, or at its seed before any was
-  /// measured.
+  /// Milliseconds a job costs, as learned.
+  #[cfg(test)]
   pub(crate) fn get_cost(&self, job: &TimeSliceJob) -> f32 {
-    let rate: f32 = job
-      .passes
-      .first()
-      .and_then(|pass| self.rates.get(pass))
-      .copied()
-      .unwrap_or(job.seed);
-
-    job.units * rate
-  }
-
-  /// Moves each job's cost towards what its passes cost a unit in each frame read back: a pass the graph merged with
-  /// others counts where every one merged is the job's own.
-  fn learn(&mut self, times: &[GraphTaggedTime]) {
-    for (frame, granted) in &self.granted {
-      let frame_times: Vec<&GraphTaggedTime> = times.iter().filter(|time| time.tag == *frame).collect();
-
-      if frame_times.is_empty() {
-        continue;
-      }
-
-      let mut jobs: Vec<(&'static [&'static str], f32)> = Vec::new();
-
-      for (passes, units, _) in granted {
-        match jobs.iter_mut().find(|(seen, _)| seen.first() == passes.first()) {
-          Some((_, total)) => *total += units,
-          None => jobs.push((passes, *units)),
-        }
-      }
-
-      for (passes, units) in jobs {
-        let Some(key) = passes.first() else {
-          continue;
-        };
-        let measured: Vec<f32> = frame_times
-          .iter()
-          .filter(|time| time.passes.iter().all(|part| passes.contains(part)))
-          .map(|time| time.gpu_time)
-          .collect();
-
-        if measured.is_empty() || units <= 0.0 {
-          continue;
-        }
-
-        let rate: f32 = measured.iter().sum::<f32>() / units;
-        let learned: &mut f32 = self.rates.entry(key).or_insert(rate);
-
-        *learned += (rate - *learned) * Self::LEARNING;
-      }
-    }
-  }
-}
-
-impl TimeSliceScheduler {
-  /// Fits each granted job's cost to the GPU's milliseconds on the frames read back whose passes were not timed: a
-  /// frame's time is its baseline and its jobs' costs, each job weighed by its units against its typical ones, and each
-  /// frame's error moves the baseline and the costs of the jobs it was granted by a normalised least-mean-squares step.
-  /// Jobs granted together share the error until the scheduler grants them apart.
-  fn fit(&mut self, times: &[GraphTaggedTime], spans: &[FrameSpan]) {
-    for &FrameSpan {
-      tag: frame, gpu: span, ..
-    } in spans
-    {
-      if times.iter().any(|time| time.tag == frame) {
-        continue;
-      }
-
-      let Some((_, granted)) = self.granted.iter().find(|(tag, _)| *tag == frame) else {
-        continue;
-      };
-      let mut jobs: Vec<(&'static str, f32, f32)> = Vec::new();
-
-      for &(passes, units, seed) in granted {
-        let Some(key) = passes.first().copied() else {
-          continue;
-        };
-
-        match jobs.iter_mut().find(|(seen, ..)| *seen == key) {
-          Some((_, total, _)) => *total += units,
-          None => jobs.push((key, units, seed)),
-        }
-      }
-
-      // Each job's units against its typical ones, and its typical draw's cost.
-      let weighed: Vec<(&'static str, f32, f32, f32)> = jobs
-        .iter()
-        .filter(|(_, units, _)| *units > 0.0)
-        .map(|&(key, units, seed)| {
-          let typical: f32 = *self
-            .typical_units
-            .entry(key)
-            .and_modify(|typical| *typical += (units - *typical) * Self::UNITS_STEP)
-            .or_insert(units);
-          let rate: f32 = self.rates.get(key).copied().unwrap_or(seed);
-
-          (key, units / typical, rate * typical, typical)
-        })
-        .collect();
-      let predicted: f32 = weighed.iter().map(|(_, share, draw, _)| share * draw).sum();
-      let baseline: f32 = *self.baseline.get_or_insert(span - predicted);
-      let error: f32 = span - baseline - predicted;
-      let norm: f32 = 1.0 + weighed.iter().map(|(_, share, ..)| share * share).sum::<f32>();
-
-      self.baseline = Some(baseline + Self::FIT_STEP * error / norm);
-
-      for (key, share, draw, typical) in weighed {
-        let fitted: f32 = (draw + Self::FIT_STEP * error * share / norm).max(0.0);
-
-        self.rates.insert(key, fitted / typical);
-      }
-    }
+    self.costs.get_cost(job)
   }
 }
 
