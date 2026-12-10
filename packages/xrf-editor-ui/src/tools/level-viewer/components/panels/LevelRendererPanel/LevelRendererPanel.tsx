@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderFrameReport, RenderMemoryReport } from "@xrf/ipc/types/xrf-renderer";
 import { EditorPanelEmpty } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
@@ -9,8 +9,10 @@ import { ILevelTextureReport } from "@/core/level/lib/texture/level-texture-repo
 import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelResidencyService } from "@/core/level/services/level-residency";
+import { usePolledCommand } from "@/core/operations/lib/use-polled-command";
 import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { RenderDeviceService } from "@/core/render/services/render-device";
+import { RenderMemoryService } from "@/core/render/services/render-memory";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { LevelRendererAppliedSection } from "@/tools/level-viewer/components/panels/LevelRendererPanel/LevelRendererAppliedSection";
@@ -38,8 +40,11 @@ export function LevelRendererPanel({
   const nativeViewportService: NativeViewportService = useInjection(NativeViewportService);
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
   const deviceService: RenderDeviceService = useInjection(RenderDeviceService);
+  const memoryService: RenderMemoryService = useInjection(RenderMemoryService);
 
   const frame: RenderFrameReport = nativeViewportService.frame;
+  // Walked while the panel shows, for the reserve and sections a frame report leaves out; its totals until it answers.
+  const memory: RenderMemoryReport = usePolledCommand(memoryService.memory) ?? frame.memory;
   const textures: ILevelTextureReport = (residencyService.resident.value ?? EMPTY_LEVEL_RESIDENT).textures;
 
   if (!loadService.level.value) {
@@ -52,8 +57,8 @@ export function LevelRendererPanel({
 
   return (
     <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Renderer"}>
-      <LevelRendererResidentSection load={nativeViewportService.load} memory={frame.memory} />
-      <LevelRendererMemorySection memory={frame.memory} />
+      <LevelRendererResidentSection load={nativeViewportService.load} memory={memory} />
+      <LevelRendererMemorySection memory={memory} />
       <LevelRendererAppliedSection applied={nativeViewportService.applied} requested={drawingService.options} />
 
       <LevelRendererFrameSection frame={frame} device={deviceService.device} />

@@ -123,6 +123,7 @@ pub use crate::contract::report::device::render_device_report::RenderDeviceRepor
 pub use crate::contract::report::frame::render_frame_phases::RenderFramePhases;
 pub use crate::contract::report::frame::render_frame_report::RenderFrameReport;
 pub use crate::contract::report::frame::render_group_cost::RenderGroupCost;
+pub use crate::contract::report::frame::render_memory_detail::RenderMemoryDetail;
 pub use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
 pub use crate::contract::report::frame::render_memory_section::RenderMemorySection;
 pub use crate::contract::report::frame::render_pass_cost::RenderPassCost;

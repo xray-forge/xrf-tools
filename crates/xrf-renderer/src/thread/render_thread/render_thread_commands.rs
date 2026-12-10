@@ -4,12 +4,14 @@ use std::time::Instant;
 use super::RenderThread;
 use crate::capture::capture_plan::CapturePlan;
 use crate::contract::report::frame::render_frame_report::RenderFrameReport;
+use crate::contract::report::frame::render_memory_detail::RenderMemoryDetail;
 use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
 use crate::contract::report::load::render_load_report::RenderLoadReport;
 use crate::contract::report::texture::render_texture_report::RenderTextureReport;
 use crate::contract::settings::gpu::render_backend::RenderBackend;
 use crate::contract::settings::render_settings::RenderSettings;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
+use crate::frame::readback::gpu_memory::GpuMemory;
 use crate::host::render_event_sink::RenderEventSink;
 use crate::host::render_window_host::RenderWindowHost;
 use crate::host::world::render_scene_id::RenderSceneId;
@@ -102,8 +104,8 @@ impl RenderThread {
 
         let _ = reply.send(described);
       }
-      RenderCommand::DescribeMemory { reply } => {
-        let _ = reply.send(self.describe_memory());
+      RenderCommand::DescribeMemory { detail, reply } => {
+        let _ = reply.send(self.describe_memory(detail));
       }
       RenderCommand::LocateSpawnObject { id, object, reply } => {
         let sphere: Option<[f32; 4]> = self
@@ -214,16 +216,21 @@ impl RenderThread {
     Some(self.scenes.get(&asked)?.describe_load(asked, &running.gpu.textures))
   }
 
-  /// What the running GPU's allocator holds, none while no GPU runs.
-  fn describe_memory(&mut self) -> Option<RenderMemoryReport> {
+  /// What the running GPU holds, read to `detail`; none while no GPU runs.
+  fn describe_memory(&mut self, detail: RenderMemoryDetail) -> Option<RenderMemoryReport> {
     let running: &RunningGpu = self.running.as_ref()?;
+    let (adapter, device): (&wgpu::Adapter, &wgpu::Device) =
+      (&running.gpu.context.adapter, &running.gpu.context.device);
+    let memory: GpuMemory = match detail {
+      RenderMemoryDetail::Totals => GpuMemory::count(adapter, device),
+      RenderMemoryDetail::Sections => {
+        xrf_profiler::scope!("walk memory");
 
-    Some(RenderMemoryReport::of(Self::read_allocator_report(
-      &mut self.allocator_report,
-      &running.gpu.context.adapter,
-      &running.gpu.context.device,
-      Instant::now(),
-    )))
+        GpuMemory::walk(adapter, device)
+      }
+    };
+
+    Some(Self::report_memory(&mut self.peak_allocated, &memory))
   }
 
   /// The scene a viewport asks to show now, as its world says it, ahead of the frame that catches up with it: so a poll

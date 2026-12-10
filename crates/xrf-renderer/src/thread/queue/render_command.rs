@@ -16,6 +16,7 @@ use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
 use crate::contract::overlay::render_overlay::RenderOverlay;
 use crate::contract::overlay::render_selection::RenderSelection;
 use crate::contract::report::frame::render_frame_report::RenderFrameReport;
+use crate::contract::report::frame::render_memory_detail::RenderMemoryDetail;
 use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
 use crate::contract::report::load::render_load_report::RenderLoadReport;
 use crate::contract::report::texture::render_texture_report::RenderTextureReport;
@@ -106,8 +107,10 @@ pub enum RenderCommand {
     id: RenderViewportId,
     reply: Sender<Option<RenderFrameReport>>,
   },
-  /// Says what the renderer holds on the GPU and what the GPU's own memory holds of the process; none without a GPU.
+  /// Says what the renderer holds on the GPU and what the GPU's own memory holds of the process, read to `detail`;
+  /// none without a GPU.
   DescribeMemory {
+    detail: RenderMemoryDetail,
     reply: Sender<Option<RenderMemoryReport>>,
   },
   /// Finds a spawned object's bounding sphere in a viewport's level, none until its model is in the scene.

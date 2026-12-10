@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_game_wire::GameFrameSection;
 use xrf_renderer::{
   RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableReport,
-  RenderFrameReport, RenderGraphReport, RenderLightsReport, RenderStaticReport,
+  RenderFrameReport, RenderGraphReport, RenderLightsReport, RenderMemoryReport, RenderStaticReport,
 };
 
 use crate::memory::game_process_memory::GameProcessMemory;
@@ -220,6 +220,18 @@ impl<'a> GameFrameReading<'a> {
       backend: device.map(|device| device.backend),
       adapter: device.map(|device| device.adapter.as_str()),
       ..self
+    }
+  }
+
+  /// Puts `memory`, the renderer's walked answer with its reserve and sections, in place of the frame report's totals
+  /// where the `memory` section was asked and a report came; left as it was otherwise.
+  pub(crate) fn with_memory(self, memory: Option<&'a RenderMemoryReport>) -> Self {
+    match memory.filter(|_| self.memory.is_some()) {
+      Some(memory) => Self {
+        memory: Some(GameGpuMemoryReading::of(memory)),
+        ..self
+      },
+      None => self,
     }
   }
 }

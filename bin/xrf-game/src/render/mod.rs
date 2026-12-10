@@ -5,6 +5,7 @@ pub(crate) mod game_frame_times;
 pub(crate) mod game_frame_times_summary;
 pub(crate) mod game_gpu_memory_reading;
 pub(crate) mod game_group_cost_reading;
+pub(crate) mod game_memory_view;
 pub(crate) mod game_particles_reading;
 pub(crate) mod game_pass_cost_reading;
 pub(crate) mod game_pick_view;

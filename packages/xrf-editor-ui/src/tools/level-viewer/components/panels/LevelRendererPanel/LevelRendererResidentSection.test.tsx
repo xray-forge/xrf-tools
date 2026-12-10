@@ -9,6 +9,7 @@ const MEMORY: RenderMemoryReport = {
   budget: 14 * 1024 ** 3,
   peakAllocated: 3 * 1024 ** 3,
   reserved: 3 * 1024 ** 3,
+  resources: 1_200,
   sections: [],
   total: 16 * 1024 ** 3,
   used: 4 * 1024 ** 3,

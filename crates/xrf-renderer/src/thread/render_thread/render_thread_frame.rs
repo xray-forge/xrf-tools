@@ -5,7 +5,8 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
 
-use super::{ALLOCATOR_REPORT_EVERY, RenderThread, TEXTURE_SWEEP};
+use super::{RenderThread, TEXTURE_SWEEP};
+use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::readback::gpu_memory::GpuMemory;
@@ -403,7 +404,7 @@ impl RenderThread {
   }
 
   /// Delivers what earlier frames' reads asked for, without waiting on this frame's work, and reports each viewport:
-  /// its readbacks answered, its frame with the allocator's totals and the graph, and its scene's load.
+  /// its readbacks answered, its frame with the GPU memory's totals and the graph, and its scene's load.
   fn report_viewports(&mut self, now: Instant) {
     let Some(RunningGpu {
       gpu, runtime, reflex, ..
@@ -414,18 +415,13 @@ impl RenderThread {
     let _ = gpu.context.device.poll(wgpu::PollType::Poll);
 
     // The windows' own passes belong to every viewport, so they go to each viewport reporting, not only the first.
-    // Only a due report reads the allocator, which lists every allocation.
     let is_any_due: bool = self.viewports.values().any(|viewport| viewport.is_report_due(now));
-    let allocator: Option<&GpuMemory> = if is_any_due {
-      Self::read_allocator_report(
-        &mut self.allocator_report,
-        &gpu.context.adapter,
-        &gpu.context.device,
-        now,
+    let memory: Option<RenderMemoryReport> = is_any_due.then(|| {
+      Self::report_memory(
+        &mut self.peak_allocated,
+        &GpuMemory::count(&gpu.context.adapter, &gpu.context.device),
       )
-    } else {
-      None
-    };
+    });
 
     xrf_profiler::scope!("frame report");
 
@@ -448,7 +444,7 @@ impl RenderThread {
       viewport.answer_readbacks(&self.scenes);
       viewport.report(
         now,
-        allocator,
+        memory.as_ref(),
         &mut self.scenes,
         ReportedGraph {
           timer: &mut runtime.timer,
@@ -467,26 +463,12 @@ impl RenderThread {
     }
   }
 
-  /// What the GPU allocator holds: its last answer while younger than `ALLOCATOR_REPORT_EVERY`, else asked again and
-  /// kept, its peak carried on.
-  pub(super) fn read_allocator_report<'a>(
-    report: &'a mut Option<(Instant, Option<GpuMemory>)>,
-    adapter: &wgpu::Adapter,
-    device: &wgpu::Device,
-    now: Instant,
-  ) -> Option<&'a GpuMemory> {
-    if report
-      .as_ref()
-      .is_none_or(|(asked, _)| now.duration_since(*asked) >= ALLOCATOR_REPORT_EVERY)
-    {
-      xrf_profiler::scope!("allocator report");
-
-      let last: Option<&GpuMemory> = report.as_ref().and_then(|(_, held)| held.as_ref());
-      let held: Option<GpuMemory> = GpuMemory::read(adapter, device, last);
-
-      *report = Some((now, held));
+  /// The report of `memory`, `peak_allocated` carried on by what it holds allocated.
+  pub(super) fn report_memory(peak_allocated: &mut Option<u64>, memory: &GpuMemory) -> RenderMemoryReport {
+    if let Some(allocated) = memory.allocated {
+      *peak_allocated = Some(peak_allocated.map_or(allocated, |peak| peak.max(allocated)));
     }
 
-    report.as_ref().and_then(|(_, held)| held.as_ref())
+    RenderMemoryReport::of(memory, *peak_allocated)
   }
 }

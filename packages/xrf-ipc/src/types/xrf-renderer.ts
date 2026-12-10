@@ -2034,7 +2034,12 @@ export type RenderMapCapture = {
   isGrassed: boolean;
 };
 
-/** What the renderer holds on the GPU, and what the GPU's own memory holds and allows. */
+/**
+ * What the renderer holds on the GPU, and what the GPU's own memory holds and allows.
+ *
+ * A frame report carries the totals alone; the reserve and the sections, which walk every allocation, come only in a
+ * memory report asked for with its sections.
+ */
 export type RenderMemoryReport = {
   /**
    * Bytes of the GPU's own memory, of it what the system lets this process hold now, and what the process holds there,
@@ -2044,16 +2049,22 @@ export type RenderMemoryReport = {
   budget: number | null;
   used: number | null;
   /**
-   * Bytes the GPU allocator holds allocated for everything the renderer made, textures, buffers and targets of every
-   * viewport, and those it reserved in its blocks; none where the backend reports none.
+   * Bytes allocated for everything the renderer made, textures, buffers and targets of every viewport; none where the
+   * backend counts none.
    */
   allocated: number | null;
+  /**
+   * Buffers and textures the renderer holds, so one a level leaves behind shows as a count that does not come back
+   * down; none where the backend counts none.
+   */
+  resources: number | null;
+  /** Bytes the GPU allocator reserved in its blocks; none in a frame report and where the backend reports none. */
   reserved: number | null;
-  /** The most it held allocated since the renderer started; none where the backend reports none. */
+  /** The most allocated at any report or ask since the renderer started; none where the backend counts none. */
   peakAllocated: number | null;
   /**
-   * What it holds allocated by the names the resources were made under, the largest first; none listed where the
-   * backend reports none.
+   * What it holds allocated by the names the resources were made under, the largest first; none listed in a frame
+   * report and where the backend reports none.
    */
   sections: Array<RenderMemorySection>;
 };

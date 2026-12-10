@@ -4,7 +4,7 @@ use std::time::Duration;
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::{RenderAnswer, Renderer};
-use xrf_renderer::RenderMemoryReport;
+use xrf_renderer::{RenderMemoryDetail, RenderMemoryReport};
 
 use crate::diagnostics::memory::{GpuMemoryUsage, MemoryUsage, WebviewProcess, WebviewProcessProbe};
 
@@ -19,8 +19,9 @@ pub(crate) async fn system_get_memory_usage(
   probe: State<'_, WebviewProcessProbe>,
   renderer: State<'_, Renderer>,
 ) -> TauriResult<Option<MemoryUsage>> {
-  // Asked first, so the render thread answers while the webview's processes are listed.
-  let answer: Receiver<Option<RenderMemoryReport>> = renderer.describe_memory();
+  // Asked first, so the render thread answers while the webview's processes are listed; the totals alone, as a poll
+  // must not walk every allocation.
+  let answer: Receiver<Option<RenderMemoryReport>> = renderer.describe_memory(RenderMemoryDetail::Totals);
   let processes: Vec<WebviewProcess> = probe.list().await?;
   // No render thread lets the reply go, and a busy one is not waited on past the timeout: both read as no GPU.
   let report: Option<RenderMemoryReport> =

@@ -61,7 +61,7 @@ export type GpuMemoryUsage = {
   used: number | null;
   /** Bytes the system lets the process hold there now; none where the driver says nothing. */
   budget: number | null;
-  /** Bytes the renderer's GPU allocator holds allocated; none where the backend reports none. */
+  /** Bytes allocated for everything the renderer made; none where the backend counts none. */
   allocated: number | null;
 };
 

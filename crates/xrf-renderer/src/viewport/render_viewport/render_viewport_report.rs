@@ -13,7 +13,6 @@ use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
 use crate::contract::report::frame::render_pass_cost::RenderPassCost;
 use crate::contract::report::graph::render_graph_report::RenderGraphReport;
 use crate::contract::viewport::render_rect::RenderRect;
-use crate::frame::readback::gpu_memory::GpuMemory;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_summary::FrameSummary;
 use crate::frame::timing::span::frame_span::FrameSpan;
@@ -50,14 +49,14 @@ impl RenderViewport {
     self.statistics.is_due(now)
   }
 
-  /// Reports the frames since the last report, once one is due: `allocator` what the GPU allocator and the GPU's own
-  /// memory hold, `scenes` every scene, its own among them, `timer` what the frames' passes cost, its own taken from
+  /// Reports the frames since the last report, once one is due: `memory` the totals the renderer holds on the GPU and
+  /// what the GPU's own memory holds and allows, `scenes` every scene, its own among them, `timer` what the frames' passes cost, its own taken from
   /// it, `composition` what the windows' own passes cost this report round, and `graph` what the frame graph made of
   /// the latest described frame.
   pub(crate) fn report(
     &mut self,
     now: Instant,
-    allocator: Option<&GpuMemory>,
+    memory: Option<&RenderMemoryReport>,
     scenes: &mut HashMap<RenderSceneId, LevelScene>,
     ReportedGraph {
       timer,
@@ -155,7 +154,7 @@ impl RenderViewport {
       drawables,
       sector_time,
       graph: graph.map(|graph| Box::new(RenderGraphReport::of(graph, self.get_graph_owner()))),
-      memory: RenderMemoryReport::of(allocator),
+      memory: memory.cloned().unwrap_or_default(),
       meter,
       job: self.get_job(),
     };

@@ -1,9 +1,12 @@
+use std::cell::Cell;
+use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsRequest, DeveloperProcessMemory};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_renderer::{RenderFrameReport, RenderSettingField};
+use xrf_renderer::{RenderFrameReport, RenderMemoryReport, RenderSettingField};
 
 use crate::console::game_console::GameConsole;
 use crate::developer::game_graphics_panel::GameGraphicsPanel;
@@ -14,6 +17,7 @@ use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::render::game_memory_view::GameMemoryView;
 use crate::tests::fixtures::{console, create_lent, lend_play};
 use crate::timing::game_main_times::GameMainTimes;
 
@@ -84,6 +88,73 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
       .get_settings()
       .is_sorted_by(|left, right| left.path <= right.path)
   );
+}
+
+/// A memory view counting its asks, each answered with `allocated` bytes.
+struct CountedView {
+  asks: Cell<u32>,
+  allocated: u64,
+}
+
+impl GameMemoryView for CountedView {
+  fn describe_memory(&self) -> Receiver<Option<RenderMemoryReport>> {
+    let (reply, answer) = mpsc::channel();
+
+    self.asks.set(self.asks.get() + 1);
+    // The receiver holds the answer whatever becomes of the sender.
+    let _ = reply.send(Some(RenderMemoryReport {
+      allocated: Some(self.allocated),
+      ..RenderMemoryReport::default()
+    }));
+
+    answer
+  }
+}
+
+#[test]
+fn walks_the_gpu_memory_only_while_its_section_shows_and_at_most_twice_a_second() {
+  let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let view: CountedView = CountedView {
+    asks: Cell::new(0),
+    allocated: 7,
+  };
+  let start: Instant = Instant::now();
+  let fill = |panel: &mut GameGraphicsPanel, after: Duration| {
+    panel.fill(&GamePanelContext {
+      memory_view: &view,
+      now: start + after,
+      ..create_lent(&store, &frame_times)
+    });
+  };
+
+  fill(&mut panel, Duration::ZERO);
+  assert_eq!(view.asks.get(), 0, "a closed section asks nothing");
+
+  panel.get_view_mut().get_graphics_mut().note_memory_shown();
+  fill(&mut panel, Duration::ZERO);
+  assert_eq!(view.asks.get(), 1, "a shown section asks");
+
+  panel.get_view_mut().get_graphics_mut().note_memory_shown();
+  fill(&mut panel, Duration::from_millis(100));
+  assert_eq!(view.asks.get(), 1, "not again within its period");
+  assert_eq!(
+    panel
+      .get_view_mut()
+      .get_graphics_mut()
+      .get_memory()
+      .and_then(|memory| memory.allocated),
+    Some(7),
+    "the answer handed over"
+  );
+
+  panel.get_view_mut().get_graphics_mut().note_memory_shown();
+  fill(&mut panel, Duration::from_millis(600));
+  assert_eq!(view.asks.get(), 2, "again once its period passed");
+
+  fill(&mut panel, Duration::from_millis(1_200));
+  assert_eq!(view.asks.get(), 2, "a section closed since asks nothing");
 }
 
 #[test]

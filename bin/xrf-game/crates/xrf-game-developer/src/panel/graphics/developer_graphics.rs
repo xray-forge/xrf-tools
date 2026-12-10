@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_renderer::{RenderDeviceReport, RenderFrameReport};
+use xrf_renderer::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
 
 use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
 use crate::panel::graphics::developer_graphics_request::DeveloperGraphicsRequest;
@@ -9,13 +9,18 @@ use crate::panel::table::developer_table::DeveloperTable;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
 /// Graphics panel data filled by the game: frame strip, latest renderer frame report (`DeveloperGraphicsTables`), the
-/// GPU drawn on, process memory, loop tick and main thread timings, render, view and upscaling settings, and GPU pass
-/// timing. Setting requests queue for `take_asked`. It uses no egui types, so tests need none.
+/// GPU drawn on, the renderer's GPU memory walked by section while the panel shows it, process memory, loop tick and
+/// main thread timings, render, view and upscaling settings, and GPU pass timing. Setting requests queue for
+/// `take_asked`. It uses no egui types, so tests need none.
 #[derive(Debug, Default)]
 pub struct DeveloperGraphics {
   strip: DeveloperFrameStrip,
   report: Option<Arc<RenderFrameReport>>,
   device: Option<RenderDeviceReport>,
+  /// The renderer's GPU memory with its reserve and sections, the latest the game was answered; none before.
+  memory: Option<RenderMemoryReport>,
+  /// Whether the memory section was drawn since the game last took it, so it asks for the sections only while shown.
+  is_memory_shown: bool,
   process: DeveloperProcessMemory,
   ticks: DeveloperTable,
   main: DeveloperTable,
@@ -52,6 +57,26 @@ impl DeveloperGraphics {
   /// Shows `device` from the next build.
   pub fn set_device(&mut self, device: Option<RenderDeviceReport>) {
     self.device = device;
+  }
+
+  /// Returns the renderer's GPU memory walked by section, `None` before the first answer.
+  pub fn get_memory(&self) -> Option<&RenderMemoryReport> {
+    self.memory.as_ref()
+  }
+
+  /// Shows `memory`, walked by section, from the next build.
+  pub fn set_memory(&mut self, memory: Option<RenderMemoryReport>) {
+    self.memory = memory;
+  }
+
+  /// Notes the memory section drawn in this build.
+  pub fn note_memory_shown(&mut self) {
+    self.is_memory_shown = true;
+  }
+
+  /// Takes whether the memory section was drawn since the last take.
+  pub fn take_memory_shown(&mut self) -> bool {
+    std::mem::take(&mut self.is_memory_shown)
   }
 
   /// Returns process memory figures, each `None` when unreadable.

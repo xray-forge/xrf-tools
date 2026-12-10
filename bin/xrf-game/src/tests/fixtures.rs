@@ -38,7 +38,7 @@ use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
-use xrf_renderer::{RenderCapture, RenderPick};
+use xrf_renderer::{RenderCapture, RenderMemoryReport, RenderPick};
 use xrf_spawn::{
   ClsId, GraphEdge, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk,
   SpawnPatrolsChunk, U32Bytes,
@@ -63,6 +63,7 @@ use crate::read::presentation_status::game_presentation_status_game::GamePresent
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
@@ -142,6 +143,17 @@ impl GamePickView for StubView {
   }
 }
 
+impl GameMemoryView for StubView {
+  fn describe_memory(&self) -> Receiver<Option<RenderMemoryReport>> {
+    let (reply, answer) = mpsc::channel();
+
+    // The receiver holds the answer whatever becomes of the sender.
+    let _ = reply.send(None);
+
+    answer
+  }
+}
+
 impl GameSoundView for StubView {
   fn report_sound(&self) -> Option<WorldSceneSound> {
     None
@@ -163,6 +175,7 @@ pub(crate) fn create_lent<'a>(
     frame_times,
     weather_view: &StubView,
     pick_view: &StubView,
+    memory_view: &StubView,
     sound_view: &StubView,
     game_loop: None,
     pace: None,

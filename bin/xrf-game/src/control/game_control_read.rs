@@ -1,16 +1,19 @@
-use std::sync::PoisonError;
+use std::sync::{Arc, PoisonError};
 use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
+use xrf_game_console::Pending;
 use xrf_game_objects::ObjectId;
 use xrf_game_wire::{GameFrameSection, GameReadSubject};
+use xrf_renderer::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
 
 use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::game_console_state::GameConsoleState;
 use crate::control::game_read_reply::GameReadReply;
 use crate::developer::game_audio_panel::GameAudioPanel;
 use crate::developer::game_panel_context::GamePanelContext;
+use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_reading::GameAlifeReading;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
@@ -57,6 +60,9 @@ impl GameControlRead {
 
   /// Answer when the loop stopped before replying.
   pub(crate) const LOST: &'static str = "the game loop did not answer: it stopped before it read";
+
+  /// Answer when the renderer stopped before it walked its allocator.
+  const RENDERER_LOST: &'static str = "the renderer did not answer: it stopped before it read its memory";
 
   /// Minimum gap between sound reads: four a second, as the audio panel reads.
   const SOUND_PERIOD: Duration = Duration::from_millis(250);
@@ -112,7 +118,7 @@ impl GameControlRead {
         },
         |report| Self::encode(&report),
       ),
-      GameReadSubject::Frame { sections, seconds } => GameReadReply::Now(Self::read_frame(context, sections, seconds)),
+      GameReadSubject::Frame { sections, seconds } => Self::read_frame(context, sections, seconds),
       GameReadSubject::Weather => GameReadReply::Now(Self::read_weather(context)),
       GameReadSubject::Sound { voices } => GameReadReply::Now(self.read_sound(context, voices)),
     }
@@ -133,14 +139,16 @@ impl GameControlRead {
   }
 
   /// Reads the latest frame report's `sections` (all but the longest by default) with frame times summed and listed
-  /// over `seconds`; every field is null with a reason before the first report.
+  /// over `seconds`; every field is null with a reason before the first report. The `memory` section waits for the
+  /// renderer's walk of its allocator, which frame reports leave out, and keeps the report's totals where none comes.
   fn read_frame(
     context: &GamePanelContext<'_>,
     sections: Option<Vec<GameFrameSection>>,
     seconds: Option<f32>,
-  ) -> Result<Value, String> {
+  ) -> GameReadReply {
     let span: Duration = seconds.map_or(GameRenderCommands::SPAN, Duration::from_secs_f32);
     let sections: Vec<GameFrameSection> = sections.unwrap_or_else(|| GameFrameSection::DEFAULT.to_vec());
+    let is_memory_asked: bool = sections.contains(&GameFrameSection::Memory);
     let times: Vec<f32> =
       if sections.contains(&GameFrameSection::Times) || sections.contains(&GameFrameSection::Intervals) {
         // Copied under the lock the render thread takes, summed after it is let go.
@@ -153,15 +161,26 @@ impl GameControlRead {
         Vec::new()
       };
 
-    Self::encode(
-      &GameFrameReading::of(
-        context.frame_report.as_deref(),
-        times,
-        context.process_memory,
-        &sections,
+    let report: Option<Arc<RenderFrameReport>> = context.frame_report.clone();
+    let process: Option<GameProcessMemory> = context.process_memory;
+    let device: Option<RenderDeviceReport> = context.device.clone();
+    let encode = move |memory: Option<RenderMemoryReport>| {
+      Self::encode(
+        &GameFrameReading::of(report.as_deref(), times, process, &sections)
+          .with_device(device.as_ref())
+          .with_memory(memory.as_ref()),
       )
-      .with_device(context.device.as_ref()),
-    )
+    };
+
+    if context.frame_report.is_none() || !is_memory_asked {
+      return GameReadReply::Now(encode(None));
+    }
+
+    GameReadReply::Later(Pending::new(
+      context.memory_view.describe_memory(),
+      encode,
+      Self::RENDERER_LOST,
+    ))
   }
 
   /// Reads up to `rows` A-Life events after `after_tick`, newest first, as the panel shows them; fails when no game

@@ -3,14 +3,21 @@ use xrf_collections::HashMap;
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
 use crate::contract::report::frame::render_memory_section::RenderMemorySection;
 
-/// What the GPU allocator holds, asked of it now and then: allocated and reserved, the most it held allocated since
-/// the renderer started, and what it holds allocated by the names the resources were made under; with what the GPU's
-/// own memory holds and allows, where its driver says.
+/// What the renderer holds on the GPU and what the GPU's own memory holds and allows, where the backend and driver say.
+///
+/// Its totals come from wgpu's running counters, kept as resources are made and freed, so they cost a few reads and are
+/// taken with every frame report. Its reserve and sections walk every allocation the allocator holds, copying their
+/// names under the lock every resource made or freed takes (a third of a millisecond at a level's few thousand): they
+/// are read only when asked for, never in the frame.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct GpuMemory {
-  pub allocated: u64,
-  pub reserved: u64,
-  pub peak: u64,
+  /// Bytes allocated for the renderer's buffers, textures and acceleration structures.
+  pub allocated: Option<u64>,
+  /// Buffers and textures the renderer holds.
+  pub resources: Option<u64>,
+  /// Bytes the allocator reserved in its blocks; none unless walked.
+  pub reserved: Option<u64>,
+  /// What it holds allocated by the names the resources were made under; none listed unless walked.
   pub sections: Vec<RenderMemorySection>,
   pub budget: Option<GpuMemoryBudget>,
 }
@@ -21,24 +28,52 @@ impl GpuMemory {
   /// The section the rest are summed into.
   pub(crate) const OTHER: &'static str = "Other";
 
-  /// What the allocator holds now, its peak carried on from `last`, and the adapter's memory; none where the backend
-  /// reports nothing.
-  pub(crate) fn read(adapter: &wgpu::Adapter, device: &wgpu::Device, last: Option<&Self>) -> Option<Self> {
-    let report: wgpu::AllocatorReport = device.generate_allocator_report()?;
-    let allocated: u64 = report.total_allocated_bytes;
+  /// The totals as wgpu counts them and the adapter's memory: cheap enough for every frame report.
+  pub(crate) fn count(adapter: &wgpu::Adapter, device: &wgpu::Device) -> Self {
+    let (allocated, resources): (Option<u64>, Option<u64>) = Self::read_counters(adapter, device);
 
-    Some(Self {
+    Self {
       allocated,
-      reserved: report.total_reserved_bytes,
-      peak: last.map_or(allocated, |last| last.peak.max(allocated)),
+      resources,
+      reserved: None,
+      sections: Vec::new(),
+      budget: GpuMemoryBudget::read(adapter),
+    }
+  }
+
+  /// The totals, and the allocator walked for its reserve and its allocations by name: for a reader that asks.
+  pub(crate) fn walk(adapter: &wgpu::Adapter, device: &wgpu::Device) -> Self {
+    let counted: Self = Self::count(adapter, device);
+    let Some(report) = device.generate_allocator_report() else {
+      return counted;
+    };
+
+    Self {
+      reserved: Some(report.total_reserved_bytes),
       sections: Self::list_sections(
         report
           .allocations
           .iter()
           .map(|allocation| (allocation.name.as_str(), allocation.size)),
       ),
-      budget: GpuMemoryBudget::read(adapter),
-    })
+      ..counted
+    }
+  }
+
+  /// Bytes allocated and the buffers and textures held, as wgpu's counters keep them; none on a backend that counts
+  /// no memory (Metal counts only its indirect command buffers, GL nothing).
+  fn read_counters(adapter: &wgpu::Adapter, device: &wgpu::Device) -> (Option<u64>, Option<u64>) {
+    if !matches!(adapter.get_info().backend, wgpu::Backend::Dx12 | wgpu::Backend::Vulkan) {
+      return (None, None);
+    }
+
+    let hal: wgpu::HalCounters = device.get_internal_counters().hal;
+    let read = |counter: &wgpu::wgt::InternalCounter| u64::try_from(counter.read()).unwrap_or(0);
+
+    (
+      Some(read(&hal.buffer_memory) + read(&hal.texture_memory) + read(&hal.acceleration_structure_memory)),
+      Some(read(&hal.buffers) + read(&hal.textures)),
+    )
   }
 
   /// The allocations summed by their name, a trailing number and the space before it dropped so that the sides of a

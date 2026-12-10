@@ -12,6 +12,7 @@ import {
   RenderLevelHit,
   RenderLibraries,
   RenderLoadReport,
+  RenderMemoryReport,
   RenderOverlay,
   RenderRetainId,
   RenderSelection,
@@ -42,6 +43,7 @@ export enum ERenderCommand {
   DESCRIBE_FRAME = "plugin:render|describe_frame",
   DESCRIBE_LIBRARIES = "plugin:render|describe_libraries",
   DESCRIBE_LOAD = "plugin:render|describe_load",
+  DESCRIBE_MEMORY = "plugin:render|describe_memory",
   DESCRIBE_FINDINGS = "plugin:render|describe_findings",
   DESCRIBE_TEXTURE_LOADS = "plugin:render|describe_texture_loads",
   DETACH_VIEWPORT = "plugin:render|detach_viewport",
@@ -98,6 +100,12 @@ export const renderCommands = {
    */
   describeLoad: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<RenderLoadReport | null>(ERenderCommand.DESCRIBE_LOAD, { viewport }),
+  /**
+   * Say what the renderer holds on the GPU with its allocator walked for its reserve and its allocations by name, for a
+   * view showing them while it shows them: the walk costs the frame it runs in a third of a millisecond, so frame
+   * reports carry the totals alone. None while the renderer runs no GPU.
+   */
+  describeMemory: () => __TAURI_INVOKE<RenderMemoryReport | null>(ERenderCommand.DESCRIBE_MEMORY),
   /** Say what a viewport's level could not draw: drawables the packer left out, sectors and spawned models unread. */
   describeFindings: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<WorldLevelFindings>(ERenderCommand.DESCRIBE_FINDINGS, { viewport }),
@@ -216,6 +224,7 @@ export interface IRenderCommandSignatures {
   [ERenderCommand.DESCRIBE_FRAME]: IIpcCommandSignature<typeof renderCommands.describeFrame, ["viewport"]>;
   [ERenderCommand.DESCRIBE_LIBRARIES]: IIpcCommandSignature<typeof renderCommands.describeLibraries, []>;
   [ERenderCommand.DESCRIBE_LOAD]: IIpcCommandSignature<typeof renderCommands.describeLoad, ["viewport"]>;
+  [ERenderCommand.DESCRIBE_MEMORY]: IIpcCommandSignature<typeof renderCommands.describeMemory, []>;
   [ERenderCommand.DESCRIBE_FINDINGS]: IIpcCommandSignature<typeof renderCommands.describeFindings, ["viewport"]>;
   [ERenderCommand.DESCRIBE_TEXTURE_LOADS]: IIpcCommandSignature<
     typeof renderCommands.describeTextureLoads,

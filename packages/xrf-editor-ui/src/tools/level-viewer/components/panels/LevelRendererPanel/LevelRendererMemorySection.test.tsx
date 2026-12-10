@@ -9,6 +9,7 @@ const MEMORY: RenderMemoryReport = {
   budget: null,
   peakAllocated: 1200,
   reserved: 2000,
+  resources: 4,
   sections: [
     { bytes: 600, count: 3, name: "level texture" },
     { bytes: 400, count: 1, name: "graph transient" },

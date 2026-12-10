@@ -8,9 +8,9 @@ use xrf_editor_core::TauriResult;
 use xrf_error::XrfResult;
 use xrf_renderer::{
   CaptureEvent, RecordEvent, RenderCapture, RenderCommand, RenderCubeCapture, RenderDeviceReport, RenderEventSink,
-  RenderFrameReport, RenderLevelHit, RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryReport,
-  RenderOverlay, RenderPick, RenderQueue, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection,
-  RenderSequenceCapture, RenderSettings, RenderTextureReport, RenderViewOptions, RenderViewportId,
+  RenderFrameReport, RenderLevelHit, RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryDetail,
+  RenderMemoryReport, RenderOverlay, RenderPick, RenderQueue, RenderRetainId, RenderSceneId, RenderScreenshot,
+  RenderSelection, RenderSequenceCapture, RenderSettings, RenderTextureReport, RenderViewOptions, RenderViewportId,
   RenderViewportLayout, RenderWait, RenderWindowHost, SequenceEvent,
 };
 use xrf_renderer_host::ShaderOverrides;
@@ -156,10 +156,10 @@ impl Renderer {
     RenderAnswer::await_viewport(answer, id, "frame").await
   }
 
-  /// What the renderer holds on the GPU and what the GPU's own memory holds of the process, answered at once; the reply
-  /// is let go unanswered while no render thread runs, and none while it runs without a GPU.
-  pub fn describe_memory(&self) -> Receiver<Option<RenderMemoryReport>> {
-    self.ask(|reply| RenderCommand::DescribeMemory { reply })
+  /// What the renderer holds on the GPU and what the GPU's own memory holds of the process, read to `detail` and
+  /// answered at once; the reply is let go unanswered while no render thread runs, and none while it runs without a GPU.
+  pub fn describe_memory(&self, detail: RenderMemoryDetail) -> Receiver<Option<RenderMemoryReport>> {
+    self.ask(|reply| RenderCommand::DescribeMemory { detail, reply })
   }
 
   /// The graphics libraries the renderer ships with.

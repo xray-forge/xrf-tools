@@ -1,4 +1,4 @@
-use xrf_renderer::{RenderDeviceReport, RenderFrameReport, RenderSettingField};
+use xrf_renderer::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport, RenderSettingField};
 
 use crate::panel::developer_combo::DeveloperCombo;
 use crate::panel::developer_combo_empty::DeveloperComboEmpty;
@@ -232,11 +232,16 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
       });
     });
     DeveloperSection::show(ui, "Memory", false, |ui| {
+      self.graphics.note_memory_shown();
+
       let process: DeveloperProcessMemory = self.graphics.get_process_memory();
+      let memory: Option<&RenderMemoryReport> = self.graphics.get_memory();
 
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
+        let tables: DeveloperGraphicsTables<'_> = tables.with_memory(memory);
+
         DeveloperTableView::show(ui, &tables.with_process(process).get_memory(), Self::NO_REPORT);
-        DeveloperTableView::show(ui, &tables.get_memory_sections(), "No section reported");
+        DeveloperTableView::show(ui, &tables.get_memory_sections(), "No section read yet");
       });
     });
     DeveloperSection::show(ui, "Render graph", false, |ui| {

@@ -170,6 +170,7 @@ fn takes_the_driver_and_allocator_figures_of_the_renderer_report() {
     budget: Some(8),
     used: Some(7),
     allocated: Some(6),
+    resources: Some(3),
     reserved: Some(5),
     peak_allocated: Some(4),
     sections: Vec::new(),

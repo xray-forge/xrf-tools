@@ -11,7 +11,6 @@ use crate::contract::viewport::render_retain_id::RenderRetainId;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
-use crate::frame::readback::gpu_memory::GpuMemory;
 use crate::frame::time_slicing::time_slice_budget::TimeSliceBudget;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_clock::FrameClock;
@@ -62,9 +61,6 @@ const IDLE_STOP: Duration = Duration::from_secs(5);
 /// How often the textures no scene samples any more are freed.
 const TEXTURE_SWEEP: Duration = Duration::from_secs(2);
 
-/// How often the GPU allocator is asked what it holds, for the viewports' and the application's memory reports.
-const ALLOCATOR_REPORT_EVERY: Duration = Duration::from_millis(500);
-
 /// The render thread: owns the GPU and every viewport, and is the only place GPU work happens.
 pub(crate) struct RenderThread {
   receiver: Receiver<RenderCommand>,
@@ -96,9 +92,8 @@ pub(crate) struct RenderThread {
   /// out of the release builds.
   #[cfg(debug_assertions)]
   jitter_guard: JitterGuard,
-  /// What the GPU allocator held when it was last asked: a report lists every allocation, so it is asked at most every
-  /// `ALLOCATOR_REPORT_EVERY`.
-  allocator_report: Option<(Instant, Option<GpuMemory>)>,
+  /// The most the renderer held allocated on the GPU at any memory report or ask since it started.
+  peak_allocated: Option<u64>,
   /// What every view and scene draws once in so many frames, granted once a frame within the budget the frames'
   /// headroom leaves.
   time_slicer: TimeSliceScheduler,
@@ -173,7 +168,7 @@ impl RenderThread {
       graph_report: None,
       #[cfg(debug_assertions)]
       jitter_guard: JitterGuard::default(),
-      allocator_report: None,
+      peak_allocated: None,
       time_slicer: TimeSliceScheduler::new(),
       time_slice_budget: TimeSliceBudget::default(),
       failure: None,

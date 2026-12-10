@@ -20,6 +20,7 @@ import { KeymapService } from "@/core/keybinds/services/keymap.service";
 import { ErrorCaptureService } from "@/core/notifications/services/error-capture";
 import { NotificationsService } from "@/core/notifications/services/notifications";
 import { RenderDeviceService } from "@/core/render/services/render-device";
+import { RenderMemoryService } from "@/core/render/services/render-memory";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { HOME_SCREEN } from "@/core/routing/home-screen";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
@@ -49,6 +50,7 @@ export const ROOT_BINDINGS: ReadonlyArray<Binding> = [
   KeymapService,
   NotificationsService,
   RenderDeviceService,
+  RenderMemoryService,
   RenderSettingsService,
   RuntimeUsageService,
   SessionChangesService,

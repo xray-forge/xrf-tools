@@ -51,7 +51,7 @@ trybuild = "1.0.121"
 uuid = "1.26.1"
 walkdir = "2.5.0"
 windows = "0.62.2"
-wgpu = { version = "31.0.0", default-features = false, features = ["std", "dx12", "vulkan", "metal", "wgsl"] }
+wgpu = { version = "31.0.0", default-features = false, features = ["std", "dx12", "vulkan", "metal", "wgsl", "counters"] }
 xrf-animation-envelope = { path = "crates/xrf-animation-envelope" }
 xrf-editor-archives = { path = "bin/xrf-editor/crates/xrf-editor-archives" }
 xrf-editor-audio = { path = "bin/xrf-editor/crates/xrf-editor-audio" }

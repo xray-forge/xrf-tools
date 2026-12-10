@@ -133,7 +133,7 @@ impl RenderThread {
     self.let_gpu_go();
 
     // What its allocator held went with it, so a GPU started again reports its own, its peak from nothing.
-    self.allocator_report = None;
+    self.peak_allocated = None;
 
     // Its scenes went with it; the world streams each in again, from the start, into scenes made again, which the
     // viewports showing them wait for whole.

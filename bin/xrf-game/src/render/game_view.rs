@@ -14,9 +14,9 @@ use xrf_game_settings::GameSettings;
 use xrf_level_source::LevelObjectKind;
 use xrf_renderer::{
   RenderCapture, RenderCommand, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions,
-  RenderLoadReport, RenderOverlay, RenderPick, RenderQueue, RenderRect, RenderSceneId, RenderScreenshot,
-  RenderSelection, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost,
-  RenderWorkers, RenderWorld,
+  RenderLoadReport, RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderQueue, RenderRect,
+  RenderSceneId, RenderScreenshot, RenderSelection, RenderViewOptions, RenderViewportId, RenderViewportLayout,
+  RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::{DiskCacheStore, RendererLibraries};
 use xrf_world::{
@@ -26,6 +26,7 @@ use xrf_world::{
 
 use crate::render::game_draw_view::GameDrawView;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
 use crate::render::game_render_sink::GameRenderSink;
 use crate::render::game_world_sink::GameWorldSink;
@@ -331,6 +332,19 @@ impl GameView {
   /// waits at most one frame.
   fn lock_world(&self) -> MutexGuard<'_, World> {
     self.world.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+}
+
+impl GameMemoryView for GameView {
+  fn describe_memory(&self) -> Receiver<Option<RenderMemoryReport>> {
+    let (reply, answer) = mpsc::channel();
+
+    self.queue.send(RenderCommand::DescribeMemory {
+      detail: RenderMemoryDetail::Sections,
+      reply,
+    });
+
+    answer
   }
 }
 

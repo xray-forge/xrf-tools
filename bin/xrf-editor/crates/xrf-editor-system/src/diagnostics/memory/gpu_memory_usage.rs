@@ -11,7 +11,7 @@ pub(crate) struct GpuMemoryUsage {
   pub used: Option<u64>,
   /// Bytes the system lets the process hold there now; none where the driver says nothing.
   pub budget: Option<u64>,
-  /// Bytes the renderer's GPU allocator holds allocated; none where the backend reports none.
+  /// Bytes allocated for everything the renderer made; none where the backend counts none.
   pub allocated: Option<u64>,
 }
 

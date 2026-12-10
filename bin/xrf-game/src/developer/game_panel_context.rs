@@ -11,6 +11,7 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_running::GameRunning;
 use crate::sound::game_sound_server::GameSoundServer;
@@ -20,7 +21,7 @@ use crate::timing::game_main_times::GameMainTimes;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// State lent to panel sources for one build: settings, frame times, weather, pick and sound views, the running loop
+/// State lent to panel sources for one build: settings, frame times, weather, pick, memory and sound views, the running loop
 /// with pace, weather, audio and A-Life history, the inspected object, frame report and device, process memory, main
 /// thread times, the view click and the clock. No source waits longer than a short lock or the audio's answer.
 /// Presentation state outside panels (view target, window input, drawings) is read from the layer context by its own
@@ -34,6 +35,8 @@ pub(crate) struct GamePanelContext<'a> {
   pub weather_view: &'a dyn GameWeatherView,
   /// Pick view, asked only by panels that pick.
   pub pick_view: &'a dyn GamePickView,
+  /// Memory view, asked only by readers showing the GPU memory's sections.
+  pub memory_view: &'a dyn GameMemoryView,
   /// Sound view, read only by panels showing level sound.
   pub sound_view: &'a dyn GameSoundView,
   /// Running game loop; `None` without a game.
@@ -74,6 +77,7 @@ impl<'a> GamePanelContext<'a> {
       frame_times: context.view.get_frame_times(),
       weather_view: context.view,
       pick_view: context.view,
+      memory_view: context.view,
       sound_view: context.view,
       game_loop: running.map(GameRunning::get_loop),
       pace: None,

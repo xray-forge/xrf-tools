@@ -16,6 +16,8 @@ pub struct DeveloperGraphicsTables<'a> {
   report: &'a RenderFrameReport,
   process: DeveloperProcessMemory,
   device: Option<&'a RenderDeviceReport>,
+  /// The renderer's GPU memory walked by section, shown in place of the report's totals; none before it is read.
+  memory: Option<&'a RenderMemoryReport>,
 }
 
 impl<'a> DeveloperGraphicsTables<'a> {
@@ -31,7 +33,13 @@ impl<'a> DeveloperGraphicsTables<'a> {
       report,
       process: DeveloperProcessMemory::default(),
       device: None,
+      memory: None,
     }
+  }
+
+  /// Adds `memory`, the renderer's GPU memory walked by section, shown in place of the report's totals where read.
+  pub fn with_memory(self, memory: Option<&'a RenderMemoryReport>) -> Self {
+    Self { memory, ..self }
   }
 
   /// Adds `process` memory, each figure `None` when unreadable.
@@ -224,10 +232,10 @@ impl<'a> DeveloperGraphicsTables<'a> {
   }
 
   /// Returns memory in mebibytes: process committed and resident, as the readout shows, GPU usage against budget, and
-  /// the renderer allocator. A dash marks unread or unreported figures.
+  /// the renderer's own, its reserve only once walked. A dash marks unread or unreported figures.
   pub fn get_memory(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("memory", &["MiB"]);
-    let memory: &RenderMemoryReport = &self.report.memory;
+    let memory: &RenderMemoryReport = self.get_gpu_memory();
 
     for (name, bytes) in [
       ("process commit", self.process.committed),
@@ -248,11 +256,11 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// Returns renderer allocator memory by resource name, largest first.
+  /// Returns renderer allocator memory by resource name, largest first; empty until the memory is walked.
   pub fn get_memory_sections(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("section", &["MiB", "count"]);
 
-    for section in &self.report.memory.sections {
+    for section in &self.get_gpu_memory().sections {
       table.push(vec![
         section.name.clone(),
         Self::format_size(section.bytes),
@@ -312,6 +320,11 @@ impl<'a> DeveloperGraphicsTables<'a> {
   /// Formats milliseconds for the tables.
   fn format_time(time: f32) -> String {
     format!("{time:.2}")
+  }
+
+  /// The GPU memory shown: the walked memory once read, the report's totals before.
+  fn get_gpu_memory(&self) -> &'a RenderMemoryReport {
+    self.memory.unwrap_or(&self.report.memory)
   }
 
   /// Formats `bytes` as mebibytes for the tables.

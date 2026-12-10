@@ -12,6 +12,7 @@ macro_rules! for_each_render_domain {
         describe_frame => crate::commands::queries::describe_frame::render_describe_frame,
         describe_libraries => crate::commands::renderer::describe_libraries::render_describe_libraries,
         describe_load => crate::commands::queries::describe_load::render_describe_load,
+        describe_memory => crate::commands::renderer::describe_memory::render_describe_memory,
         describe_findings => crate::commands::queries::describe_findings::render_describe_findings,
         describe_texture_loads => crate::commands::queries::describe_texture_loads::render_describe_texture_loads,
         detach_viewport => crate::commands::viewport::detach_viewport::render_detach_viewport,

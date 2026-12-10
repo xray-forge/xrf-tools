@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -51,6 +52,7 @@ use crate::read::presentation_status::game_presentation_status_game::GamePresent
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::render::game_memory_view::GameMemoryView;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::sound::game_sound_heard::GameSoundHeard;
@@ -60,7 +62,8 @@ use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
-  CommandCount, LEVEL, create_lent, latest_frame, presentation_status, presentation_status_game, record, state,
+  CommandCount, LEVEL, StubView, create_lent, latest_frame, presentation_status, presentation_status_game, record,
+  state,
 };
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_part::GameMainPart;
@@ -889,18 +892,8 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
       used: Some(3_000_000_000),
       budget: Some(15_000_000_000),
       allocated: Some(2_500_000_000),
-      sections: vec![
-        RenderMemorySection {
-          name: String::from("Texture"),
-          bytes: 2_000_000_000,
-          count: 900,
-        },
-        RenderMemorySection {
-          name: String::from("Other"),
-          bytes: 500_000_000,
-          count: 120,
-        },
-      ],
+      // Counted as resources are made, never summed from sections, which a frame report leaves out.
+      resources: Some(1_020),
       ..RenderMemoryReport::default()
     },
     ..RenderFrameReport::default()
@@ -921,7 +914,7 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
       "gpuUsedBytes": 3_000_000_000_u64,
       "gpuBudgetBytes": 15_000_000_000_u64,
       "rendererAllocatedBytes": 2_500_000_000_u64,
-      "rendererAllocations": 1020,
+      "rendererResources": 1020,
     })
   );
   assert_eq!(
@@ -932,7 +925,7 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
       "gpuUsedBytes": null,
       "gpuBudgetBytes": null,
       "rendererAllocatedBytes": null,
-      "rendererAllocations": null,
+      "rendererResources": null,
     }),
     "a figure not read is null, never a zero"
   );
@@ -1316,6 +1309,71 @@ fn answers_the_frame_reads_memory_section_with_the_processs_commit_and_working_s
 }
 
 #[test]
+fn answers_the_frame_reads_memory_section_with_the_renderers_walk_and_its_totals_where_none_comes() {
+  let report: RenderFrameReport = RenderFrameReport {
+    memory: RenderMemoryReport {
+      allocated: Some(5),
+      ..RenderMemoryReport::default()
+    },
+    ..RenderFrameReport::default()
+  };
+  let walked: RenderMemoryReport = RenderMemoryReport {
+    allocated: Some(6),
+    reserved: Some(8),
+    sections: vec![RenderMemorySection {
+      name: String::from("Texture"),
+      bytes: 6,
+      count: 2,
+    }],
+    ..RenderMemoryReport::default()
+  };
+  let lending: Lending = Lending::new();
+  let read = |memory_view: &dyn GameMemoryView, sections: Vec<GameFrameSection>| {
+    answer(GameControlRead::default().read(
+      GameReadSubject::Frame {
+        sections: Some(sections),
+        seconds: None,
+      },
+      &GamePanelContext {
+        frame_report: Some(Arc::new(report.clone())),
+        memory_view,
+        ..lending.lend(None)
+      },
+      never_shown,
+    ))
+    .expect("a frame reading")
+  };
+  let shown: Value = read(&WalkedView(walked), vec![GameFrameSection::Memory]);
+
+  assert_eq!(
+    shown["memory"]["allocatedBytes"], 6,
+    "the walk's, newer than the report's"
+  );
+  assert_eq!(shown["memory"]["reservedBytes"], 8);
+  assert_eq!(shown["memory"]["sections"][0]["name"], "Texture");
+
+  // The stub view answers that no GPU runs: the report's totals stand, with no section.
+  let unwalked: Value = read(&StubView, vec![GameFrameSection::Memory]);
+
+  assert_eq!(unwalked["memory"]["allocatedBytes"], 5);
+  assert_eq!(unwalked["memory"]["sections"], json!([]));
+}
+
+/// A memory view answering one walked report.
+struct WalkedView(RenderMemoryReport);
+
+impl GameMemoryView for WalkedView {
+  fn describe_memory(&self) -> Receiver<Option<RenderMemoryReport>> {
+    let (reply, answer) = mpsc::channel();
+
+    // The receiver holds the answer whatever becomes of the sender.
+    let _ = reply.send(Some(self.0.clone()));
+
+    answer
+  }
+}
+
+#[test]
 fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   let graphed: RenderFrameReport = RenderFrameReport {
     gpu_time: Some(5.0),
@@ -1474,10 +1532,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
     .expect("a sound reading")
   };
 
-  assert_eq!(
-    list_keys(&sound(&heard)),
-    list_keys(&sound(&crate::tests::fixtures::StubView))
-  );
+  assert_eq!(list_keys(&sound(&heard)), list_keys(&sound(&StubView)));
 
   let history: GameAlifeHistory = told_history();
   let untold: GameAlifeHistory = GameAlifeHistory::default();
@@ -1619,6 +1674,7 @@ fn report_everything() -> RenderFrameReport {
       budget: Some(7),
       used: Some(6),
       allocated: Some(5),
+      resources: Some(2),
       reserved: Some(4),
       peak_allocated: Some(5),
       sections: vec![RenderMemorySection {
