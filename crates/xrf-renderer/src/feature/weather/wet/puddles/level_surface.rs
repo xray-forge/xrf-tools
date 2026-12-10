@@ -9,6 +9,7 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 use crate::feature::weather::wet::puddles::lowest_heights_parameters::LowestHeightsParameters;
+use crate::feature::weather::wet::puddles::puddle_fires::PuddleFires;
 use crate::feature::weather::wet::puddles::puddle_keep_inputs::PuddleKeepInputs;
 use crate::feature::weather::wet::puddles::puddle_keep_parameters::PuddleKeepParameters;
 use crate::feature::weather::wet::puddles::puddle_sites_parameters::PuddleSitesParameters;
@@ -30,10 +31,7 @@ pub(crate) struct LevelSurface {
   pub lowest: wgpu::TextureView,
   sites: wgpu::TextureView,
   pub puddles: wgpu::TextureView,
-  /// The level's fires, by `x` and `z`, which the sites keep clear of.
-  fires: Vec<Vec2>,
-  /// Whether the fires changed this frame, which places the sites again.
-  is_fire_due: bool,
+  fires: PuddleFires,
 }
 
 impl LevelSurface {
@@ -72,8 +70,7 @@ impl LevelSurface {
       lowest: create("level surface lowest", shape.resolution, Self::HEIGHT_FORMAT),
       sites: create("puddle sites", cells, Self::SITES_FORMAT),
       puddles: create("puddles", cells, Self::SITES_FORMAT),
-      fires: Vec::new(),
-      is_fire_due: false,
+      fires: PuddleFires::new(),
     }
   }
 
@@ -88,11 +85,7 @@ impl LevelSurface {
   pub(crate) fn offer(&mut self, frame: &ShadowFrame<'_>, fires: &[Vec2], scheduler: &mut TimeSliceScheduler) {
     self.map.offer(frame, scheduler);
     self.water.offer(frame, scheduler);
-    self.is_fire_due = self.fires != fires;
-
-    if self.is_fire_due {
-      self.fires = fires.to_vec();
-    }
+    self.fires.offer(fires);
   }
 
   /// Readies the draws `scheduler` granted, their regions views of `culls`; `encoder` takes what readying them writes.
@@ -110,11 +103,7 @@ impl LevelSurface {
   pub(crate) fn abandon_frame(&mut self) {
     self.map.abandon_frame();
     self.water.abandon_frame();
-
-    if self.is_fire_due {
-      self.is_fire_due = false;
-      self.fires.clear();
-    }
+    self.fires.abandon_frame();
   }
 
   pub(crate) fn get_window(&self) -> SurfaceWindow {
@@ -233,7 +222,7 @@ impl LevelSurface {
 
     // Sites are placed again whenever either map is drawn: the two are drawn on frames of their own, and sites placed
     // over a water map not yet drawn where the level's water has streamed in would stand under it.
-    if self.map.is_due() || self.water.is_due() || self.is_fire_due {
+    if self.map.is_due() || self.water.is_due() || self.fires.is_due() {
       self.add_placing_passes(GraphDeclaration::new(graph, bindings, runtime), record, water_depth);
     }
 
@@ -278,7 +267,7 @@ impl LevelSurface {
       window,
       shape,
       water_window: self.get_water_window(),
-      fires: self.get_nearest_fires(Vec2::new(window.x, window.y)),
+      fires: self.fires.get_nearest(Vec2::new(window.x, window.y)),
     });
     let heights: LowestHeightsParameters = LowestHeightsParameters {
       surface,
@@ -304,26 +293,5 @@ impl LevelSurface {
           .puddle_sites
           .record(context, shape.resolution, cells, &heights, &placing);
       });
-  }
-
-  /// The fires nearest a centre, as many as the sites' uniform holds, two a vector, far off where there are fewer.
-  fn get_nearest_fires(&self, centre: Vec2) -> [Vec4; PuddleSitesUniform::FIRE_PAIRS] {
-    let mut nearest: Vec<Vec2> = self.fires.clone();
-    let mut pairs: [Vec4; PuddleSitesUniform::FIRE_PAIRS] =
-      [Vec4::splat(PuddleSitesUniform::NO_FIRE); PuddleSitesUniform::FIRE_PAIRS];
-
-    nearest.sort_by(|a, b| a.distance_squared(centre).total_cmp(&b.distance_squared(centre)));
-
-    for (index, fire) in nearest.iter().take(PuddleSitesUniform::FIRE_PAIRS * 2).enumerate() {
-      let pair: &mut Vec4 = &mut pairs[index / 2];
-
-      if index % 2 == 0 {
-        (pair.x, pair.y) = (fire.x, fire.y);
-      } else {
-        (pair.z, pair.w) = (fire.x, fire.y);
-      }
-    }
-
-    pairs
   }
 }

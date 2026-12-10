@@ -1,4 +1,5 @@
 mod fog_scattering;
+mod puddle_fires;
 mod sky_debanding;
 mod sky_refill_parts;
 mod water_flow;
