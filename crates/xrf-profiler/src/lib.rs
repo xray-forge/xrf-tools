@@ -1,10 +1,12 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod gpu_timeline;
+pub(crate) mod gpu_zone;
 
 pub use profiling::{finish_frame, scope};
 
 pub use crate::gpu_timeline::GpuTimeline;
+pub use crate::gpu_zone::GpuZone;
 
 /// Whether this build streams to Tracy: work done only to describe a zone (naming it, gathering its stamps) can skip
 /// itself when not, and the check folds away.

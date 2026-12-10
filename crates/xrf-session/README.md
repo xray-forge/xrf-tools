@@ -30,7 +30,7 @@ it on its own thread so pool workers can wait on it.
 - `get` returns a part only if already built.
 - `with` keeps a part the opening already read.
 - `to_current(vfs)` creates the next snapshot's store with every built part whose inputs are current in `vfs`, and
-  returns the names of parts not carried.
+  names the parts not carried.
 
 A carried part shares its value with the old snapshot. One filled after its build, a key at a time, must override
 `SessionPart::to_detached` with a copy: a reader left on the old snapshot would otherwise file old answers in the new one.

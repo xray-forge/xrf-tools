@@ -1,5 +1,4 @@
 use std::fmt::{Display, Formatter, Result as FmtResult};
-use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
@@ -16,9 +15,6 @@ pub enum XrayEngine {
 }
 
 impl XrayEngine {
-  /// Every engine, in declaration order.
-  pub const ALL: &'static [Self] = &[Self::Vanilla, Self::Extended];
-
   /// The name the engine is spelled with on a command line and in a setting.
   pub const fn as_str(self) -> &'static str {
     match self {
@@ -34,44 +30,17 @@ impl Display for XrayEngine {
   }
 }
 
-impl FromStr for XrayEngine {
-  type Err = String;
-
-  fn from_str(value: &str) -> Result<Self, Self::Err> {
-    Self::ALL
-      .iter()
-      .copied()
-      .find(|engine| engine.as_str() == value)
-      .ok_or_else(|| {
-        let expected: Vec<&str> = Self::ALL.iter().map(|engine| engine.as_str()).collect();
-
-        format!("Unknown engine '{value}', expected one of: {}", expected.join(", "))
-      })
-  }
-}
-
 #[cfg(test)]
 mod tests {
   use super::XrayEngine;
 
   #[test]
-  fn spells_each_engine_as_it_parses_and_serializes() {
-    for engine in XrayEngine::ALL {
-      assert_eq!(engine.as_str().parse::<XrayEngine>(), Ok(*engine));
+  fn spells_each_engine_as_it_serializes() {
+    for engine in [XrayEngine::Vanilla, XrayEngine::Extended] {
       assert_eq!(
-        serde_json::to_string(engine).expect("an engine serializes"),
+        serde_json::to_string(&engine).expect("an engine serializes"),
         format!("\"{engine}\"")
       );
     }
-  }
-
-  #[test]
-  fn refuses_an_engine_it_does_not_name() {
-    assert_eq!(
-      "anomaly".parse::<XrayEngine>(),
-      Err(String::from(
-        "Unknown engine 'anomaly', expected one of: vanilla, extended"
-      ))
-    );
   }
 }

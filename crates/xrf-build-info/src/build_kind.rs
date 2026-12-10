@@ -1,7 +1,7 @@
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 /// Why a binary exists, which is the difference a downloaded artifact cannot show on its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum BuildKind {
@@ -15,7 +15,7 @@ pub enum BuildKind {
 
 impl BuildKind {
   /// The spelling `XRF_BUILD_KIND` records and serialization writes.
-  pub fn as_str(&self) -> &'static str {
+  pub const fn as_str(self) -> &'static str {
     match self {
       Self::Local => "local",
       Self::Development => "development",

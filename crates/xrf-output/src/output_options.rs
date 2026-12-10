@@ -69,7 +69,7 @@ impl OutputOptions {
 
   /// Sends a message captured earlier.
   pub fn write_record(&self, record: &OutputRecord) {
-    self.output.write(record.get_channel(), &record.get_message());
+    self.output.write(record.get_kind(), &record.get_message());
   }
 
   pub const fn get_verbosity(&self) -> OutputVerbosity {
@@ -96,7 +96,7 @@ mod tests {
     output
       .list_records()
       .into_iter()
-      .map(|record| format!("{:?}:{}", record.get_channel(), record.get_message()))
+      .map(|record| format!("{:?}:{}", record.get_kind(), record.get_message()))
       .collect()
   }
 
