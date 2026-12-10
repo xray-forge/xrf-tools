@@ -338,16 +338,19 @@ impl TextureCache {
     self.is_dirty = true;
   }
 
-  /// Stands something in for a texture that cannot be had: a checker for a base, so the gap is seen, else neutral.
+  /// Stands something in for a texture that cannot be had, in place of any it showed before: a checker for a base, so
+  /// the gap is seen, else its role's neutral.
   fn stand_in(&mut self, slot: u32, state: RenderTextureState) {
+    let role: TextureRole = self.roles[slot as usize];
+
     self.blue_free[slot as usize] = false;
     self.sequences.remove(&slot);
-
-    if self.roles[slot as usize] == TextureRole::Base {
-      self.views[slot as usize] = self.checker.clone();
-      self.is_dirty = true;
-    }
-
+    self.views[slot as usize] = if role == TextureRole::Base {
+      self.checker.clone()
+    } else {
+      self.neutral[role as usize].clone()
+    };
     self.states[slot as usize] = state;
+    self.is_dirty = true;
   }
 }

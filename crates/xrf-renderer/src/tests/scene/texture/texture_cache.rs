@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -473,4 +474,55 @@ fn reloads_a_texture_a_reopened_source_finds_changed_on_disk() {
     &(Arc::clone(&changed) as Arc<dyn RenderAssetSource>),
   );
   assert_eq!(wait_reads(&mut cache, &context, &|| changed.get_reads(), 1, WAIT), 1);
+}
+
+/// Answers every texture with a DXT1 one until told its file is broken, then with a failure.
+struct BreakingSource {
+  is_broken: AtomicBool,
+}
+
+impl RenderAssetSource for BreakingSource {
+  fn get_texture_scope(&self) -> &str {
+    "test"
+  }
+
+  fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
+    if self.is_broken.load(Ordering::Acquire) {
+      return Err(XrfError::invalid("broken"));
+    }
+
+    DistortionSource.read_texture(reference)
+  }
+}
+
+#[test]
+fn lets_go_of_what_a_slot_showed_once_its_changed_file_cannot_be_read() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let breaking: Arc<BreakingSource> = Arc::new(BreakingSource {
+    is_broken: AtomicBool::new(false),
+  });
+  let source: Arc<dyn RenderAssetSource> = Arc::clone(&breaking) as Arc<dyn RenderAssetSource>;
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let slot: u32 = cache.request("ston_bump", TextureRole::Bump, &source);
+
+  assert!(matches!(
+    settle(&mut cache, &context, slot),
+    RenderTextureState::Loaded { .. }
+  ));
+
+  let shown: wgpu::BindGroup = cache.get_bind_group().clone();
+
+  breaking.is_broken.store(true, Ordering::Release);
+  cache.reload(&[String::from("ston_bump")]);
+
+  let started: Instant = Instant::now();
+
+  while !matches!(settle(&mut cache, &context, slot), RenderTextureState::Failed { .. }) {
+    assert!(started.elapsed() < WAIT, "the broken file is read");
+    std::thread::sleep(Duration::from_millis(5));
+  }
+
+  assert_ne!(*cache.get_bind_group(), shown, "the neutral takes the slot");
 }
