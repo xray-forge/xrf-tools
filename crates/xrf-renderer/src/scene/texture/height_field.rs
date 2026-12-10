@@ -14,6 +14,10 @@ const LEAST_FACING: f32 = 0.2;
 /// does not flatten the rest.
 const OUTLIER_SHARE: f32 = 0.01;
 
+/// Lines of a texture transformed together: enough to fill a vector register or two, and few enough that reading as
+/// many rows of a wide texture at once, which a cache keeps in the same few places, does not evict them.
+const LANES: usize = 8;
+
 /// Heights integrated from a tiling normal map, and scaled to the unit range.
 pub(crate) struct HeightField;
 
@@ -67,19 +71,19 @@ impl HeightField {
 
     // The forward difference's own frequency response, so the heights' differences give back the slopes exactly.
     let mut surface: (Vec<f32>, Vec<f32>) = (vec![0.0; slopes.len()], vec![0.0; slopes.len()]);
+    let across: Vec<(f32, f32)> = (0..width).map(|column| Self::difference(column, width)).collect();
 
     for row in 0..height {
       let (across_y, along_y): (f32, f32) = Self::difference(row, height);
       let waves_y: f32 = Self::get_waves(row, height);
 
-      for column in 0..width {
+      for (column, &(across_x, along_x)) in across.iter().enumerate() {
         let index: usize = row * width + column;
 
         if index == 0 {
           continue;
         }
 
-        let (across_x, along_x): (f32, f32) = Self::difference(column, width);
         let weight: f32 = across_x * across_x + along_x * along_x + across_y * across_y + along_y * along_y;
 
         if weight <= f32::EPSILON {
@@ -146,13 +150,16 @@ impl HeightField {
   /// How far slopes `x` and `y`, `y` taken with `sign`, are from any surface's: the sum of their curl's squares over
   /// the wrapped texture.
   fn get_curl(width: usize, height: usize, slopes: &[(f32, f32)], sign: f32) -> f32 {
-    let at = |column: usize, row: usize| slopes[(row % height) * width + column % width];
+    let line = |row: usize| &slopes[(row % height) * width..][..width];
     let mut sum: f32 = 0.0;
 
     for row in 0..height {
+      let (above, here, below) = (line(row + height - 1), line(row), line(row + 1));
+
       for column in 0..width {
-        let down: f32 = at(column, row + 1).0 - at(column, row + height - 1).0;
-        let across: f32 = (at(column + 1, row).1 - at(column + width - 1, row).1) * sign;
+        let (before, after): (usize, usize) = ((column + width - 1) % width, (column + 1) % width);
+        let down: f32 = below[column].0 - above[column].0;
+        let across: f32 = (here[after].1 - here[before].1) * sign;
 
         sum += (down - across) * (down - across);
       }
@@ -184,26 +191,20 @@ impl HeightField {
     let across: Vec<(f32, f32)> = Self::create_twiddles(width, direction);
     let down: Vec<(f32, f32)> = Self::create_twiddles(height, direction);
 
-    for row in 0..height {
-      let span = row * width..(row + 1) * width;
+    for row in (0..height).step_by(LANES) {
+      let rows: usize = (height - row).min(LANES);
 
-      Self::transform(&mut real[span.clone()], &mut imaginary[span], &across);
+      Self::transform_lines((real, imaginary), &across, rows, |index, lane| {
+        (row + lane) * width + index
+      });
     }
 
-    let (mut column_real, mut column_imaginary): (Vec<f32>, Vec<f32>) = (vec![0.0; height], vec![0.0; height]);
+    for column in (0..width).step_by(LANES) {
+      let columns: usize = (width - column).min(LANES);
 
-    for column in 0..width {
-      for row in 0..height {
-        column_real[row] = real[row * width + column];
-        column_imaginary[row] = imaginary[row * width + column];
-      }
-
-      Self::transform(&mut column_real, &mut column_imaginary, &down);
-
-      for row in 0..height {
-        real[row * width + column] = column_real[row];
-        imaginary[row * width + column] = column_imaginary[row];
-      }
+      Self::transform_lines((real, imaginary), &down, columns, |index, lane| {
+        index * width + column + lane
+      });
     }
 
     if direction == FourierDirection::Inverse {
@@ -211,6 +212,33 @@ impl HeightField {
 
       real.iter_mut().for_each(|it| *it *= scale);
       imaginary.iter_mut().for_each(|it| *it *= scale);
+    }
+  }
+
+  /// Transforms up to `LANES` lines of a texture together, each value of a line where `at` finds it by its index and
+  /// its line: copied side by side, so one step of the transform is the same arithmetic over a whole row of them.
+  fn transform_lines(
+    (real, imaginary): (&mut [f32], &mut [f32]),
+    twiddles: &[(f32, f32)],
+    lines: usize,
+    at: impl Fn(usize, usize) -> usize,
+  ) {
+    let mut side: Vec<([f32; LANES], [f32; LANES])> = vec![([0.0; LANES], [0.0; LANES]); twiddles.len() * 2];
+
+    for (index, (reals, imaginaries)) in side.iter_mut().enumerate() {
+      for lane in 0..lines {
+        reals[lane] = real[at(index, lane)];
+        imaginaries[lane] = imaginary[at(index, lane)];
+      }
+    }
+
+    Self::transform(&mut side, twiddles);
+
+    for (index, (reals, imaginaries)) in side.iter().enumerate() {
+      for lane in 0..lines {
+        real[at(index, lane)] = reals[lane];
+        imaginary[at(index, lane)] = imaginaries[lane];
+      }
     }
   }
 
@@ -230,18 +258,17 @@ impl HeightField {
       .collect()
   }
 
-  /// A one dimensional radix-2 Cooley-Tukey transform in place, unscaled, by the `twiddles` of its length, a power of
-  /// two.
-  fn transform(real: &mut [f32], imaginary: &mut [f32], twiddles: &[(f32, f32)]) {
-    let size: usize = real.len();
+  /// A one dimensional radix-2 Cooley-Tukey transform in place, unscaled, of `LANES` lines side by side, by the
+  /// `twiddles` of their length, a power of two.
+  fn transform(values: &mut [([f32; LANES], [f32; LANES])], twiddles: &[(f32, f32)]) {
+    let size: usize = values.len();
     let bits: u32 = size.trailing_zeros();
 
     for index in 0..size {
       let reversed: usize = index.reverse_bits() >> (usize::BITS - bits);
 
       if reversed > index {
-        real.swap(index, reversed);
-        imaginary.swap(index, reversed);
+        values.swap(index, reversed);
       }
     }
 
@@ -249,19 +276,23 @@ impl HeightField {
 
     while span <= size {
       let half: usize = span / 2;
-      let stride: usize = size / span;
 
-      for start in (0..size).step_by(span) {
-        for offset in 0..half {
-          let (twiddle_real, twiddle_imaginary): (f32, f32) = twiddles[offset * stride];
-          let (even, odd): (usize, usize) = (start + offset, start + offset + half);
-          let odd_real: f32 = real[odd] * twiddle_real - imaginary[odd] * twiddle_imaginary;
-          let odd_imaginary: f32 = real[odd] * twiddle_imaginary + imaginary[odd] * twiddle_real;
+      for block in values.chunks_exact_mut(span) {
+        let (evens, odds) = block.split_at_mut(half);
+        let turns = twiddles.iter().step_by(size / span);
 
-          real[odd] = real[even] - odd_real;
-          imaginary[odd] = imaginary[even] - odd_imaginary;
-          real[even] += odd_real;
-          imaginary[even] += odd_imaginary;
+        for (((even_real, even_imaginary), (odd_real, odd_imaginary)), &(cosine, sine)) in
+          evens.iter_mut().zip(odds).zip(turns)
+        {
+          for lane in 0..LANES {
+            let turned_real: f32 = odd_real[lane] * cosine - odd_imaginary[lane] * sine;
+            let turned_imaginary: f32 = odd_real[lane] * sine + odd_imaginary[lane] * cosine;
+
+            odd_real[lane] = even_real[lane] - turned_real;
+            odd_imaginary[lane] = even_imaginary[lane] - turned_imaginary;
+            even_real[lane] += turned_real;
+            even_imaginary[lane] += turned_imaginary;
+          }
         }
       }
 
