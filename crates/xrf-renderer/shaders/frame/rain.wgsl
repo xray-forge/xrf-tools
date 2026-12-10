@@ -338,6 +338,13 @@ fn vs_streak_over(@builtin(vertex_index) vertex_index: u32) -> RainVarying {
   return streak_vertex(vertex_index, camera.motion_current);
 }
 
+// How many falls back the splash a streak may show is, by its fall's age and landing and the rain's pace: none once it
+// landed, else one while the last fall's splash could last, as a drop landing late in its period falls again before its
+// splash ends.
+fn splashing_back(age: f32, landing: f32, pace: f32) -> u32 {
+  return select(0u, 1u, age < landing && age < SPLASH_TIME * pace);
+}
+
 // `CEffect_Rain::Hit`: half the drops that land leave a splash (the refractive, `splash_look.w` of them), turned at
 // random and shrinking to nothing; the refractive splash opens from `SPLASH_OPENING` of its size to all of it instead,
 // as it fades.
@@ -347,7 +354,12 @@ fn vs_splash(@builtin(vertex_index) vertex_index: u32) -> RainVarying {
   let index: u32 = splash_indices[vertex_index % rain.splash_indices];
   let position: vec4<f32> = splash_vertices[index * 2u];
   let coordinate: vec4<f32> = splash_vertices[index * 2u + 1u];
-  let fall: Fall = fall_of(streak);
+  var fall: Fall = fall_of(streak);
+
+  if (splashing_back(fall.age, fall.landing, rain.pace) != 0u) {
+    fall = fall_back(streak, 1u);
+  }
+
   let since: f32 = (fall.age - fall.landing) / rain.pace;
   let life: f32 = saturate(since / SPLASH_TIME);
   let scale: f32 = select(1.0 - life, mix(SPLASH_OPENING, 1.0, life), rain.is_refractive != 0u);
