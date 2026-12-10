@@ -65,11 +65,11 @@ Test-only and benchmark-only variables, such as `XRF_BENCH_CORPUS`, stay with th
 ## Report the variables
 
 - `EnvFlags::list_readings` returns an `EnvFlagReading` for every runtime and pass-through variable, set or not, in
-  `ALL`'s order: the `value` as set, the `applied` value in the table's spelling, `is_set`, and `is_refused` (set but
-  invalid). The editor logs the set ones at startup and lists them in Settings, About.
+  `ALL`'s order: the `value` as set, the `applied` value in the table's spelling, `is_set` (a blank value counts as
+  unset), and `is_refused` (set but invalid). The editor logs the set ones at startup and lists them in Settings,
+  About.
 - `EnvFlags::list_read_by` returns the runtime and pass-through variables one binary reads; `xrf-cli --help` ends with
   them.
-- `EnvFlags::format_markdown` renders `ENVIRONMENT.md`.
 
 The `typescript-bindings` feature derives Specta types for `EnvFlagKind` and `EnvFlagReading`.
 

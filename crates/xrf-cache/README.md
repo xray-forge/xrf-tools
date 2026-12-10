@@ -9,10 +9,10 @@ build the same caches over its own folder.
 `AppCache::new(root)` manages a folder that holds caches only: a prune deletes files in its client folders, so `root`
 must never hold saved files, logs or exports. `get_store(name)` returns the `AppCacheStore` for `root/<name>`.
 
-`prune(policy, is_forced)` removes entries unused for longer than the policy allows, then the least recently used ones
+`prune(policy)` removes entries unused for longer than the policy allows, then the least recently used ones
 until the rest fit the size limit. It returns an `AppCacheEviction` with what was removed and kept.
 
-- A prune runs at most once a day unless forced. The modification time of `.tidied` records the last run.
+- `prune_if_due(policy)` prunes at most once a day. The modification time of `.tidied` records the last run.
 - A prune takes a non-blocking lock (`.lock`) and skips when another instance holds it. Entries that cannot be removed
   are kept.
 - A prune also removes what a process left of a write it never finished, once that is an hour old.

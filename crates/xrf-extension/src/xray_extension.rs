@@ -3,7 +3,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::file_extension::{get_path_extension, has_extension};
+use crate::file_extension::{get_file_extension, get_path_extension};
 
 /// Declares the vocabulary once, so the spelling, the serialized name and the parser cannot drift apart.
 macro_rules! declare_xray_extensions {
@@ -182,12 +182,17 @@ impl XrayExtension {
   /// Whether `name` carries this extension: the token after its final dot, compared undotted and ASCII
   /// case-insensitively.
   pub fn matches(self, name: &str) -> bool {
-    has_extension(name, self.as_str())
+    self.is_spelled_by(get_file_extension(name))
   }
 
   /// Whether `path`'s file name carries this extension, compared the way [`Self::matches`] compares one.
   pub fn matches_path(self, path: &Path) -> bool {
-    get_path_extension(path).is_some_and(|found| found.eq_ignore_ascii_case(self.as_str()))
+    self.is_spelled_by(get_path_extension(path))
+  }
+
+  /// Whether a splitter's answer spells this extension, in any case.
+  fn is_spelled_by(self, extension: Option<&str>) -> bool {
+    extension.is_some_and(|extension| extension.eq_ignore_ascii_case(self.as_str()))
   }
 }
 
@@ -381,6 +386,9 @@ mod tests {
     assert!(!XrayExtension::Ltx.matches("configs\\system.xml"));
     // The splitter's rule, reached through the variant: a name merely ending in the spelling is not that extension.
     assert!(!XrayExtension::Xml.matches("notes.myxml"));
+    assert!(!XrayExtension::Xml.matches("xml"));
+    assert!(!XrayExtension::Ltx.matches("configs\\myltx"));
+    assert!(!XrayExtension::Ltx.matches("readme."));
     assert!(!XrayExtension::Ltx.matches("system"));
   }
 

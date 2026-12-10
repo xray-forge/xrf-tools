@@ -5,6 +5,7 @@ use xrf_collections::HashSet;
 
 use crate::env_flag_kind::EnvFlagKind;
 use crate::env_flags::EnvFlags;
+use crate::tests::environment_document::EnvironmentDocument;
 
 #[test]
 fn names_every_variable_once() {
@@ -44,7 +45,7 @@ fn reports_only_what_a_running_binary_reads() {
 
 #[test]
 fn documents_every_variable_under_its_kind() {
-  let document: String = EnvFlags::format_markdown();
+  let document: String = EnvironmentDocument::format();
 
   for flag in EnvFlags::ALL {
     assert!(
@@ -59,7 +60,7 @@ fn documents_every_variable_under_its_kind() {
 #[test]
 fn keeps_the_document_up_to_date() {
   let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../ENVIRONMENT.md");
-  let expected: String = EnvFlags::format_markdown();
+  let expected: String = EnvironmentDocument::format();
   let current: String = fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
 
   if current != expected {

@@ -1,5 +1,3 @@
-use std::fmt::Write;
-
 use crate::choice_flag::ChoiceFlag;
 use crate::env_flag::EnvFlag;
 use crate::env_flag_kind::EnvFlagKind;
@@ -220,25 +218,6 @@ impl EnvFlags {
     *Self::LIBCLANG_PATH.get_flag(),
   ];
 
-  /// The document's sections: each kind with its title and summary.
-  const SECTIONS: [(EnvFlagKind, &'static str, &'static str); 3] = [
-    (
-      EnvFlagKind::Runtime,
-      "Runtime",
-      "Read by a running binary. Set them in the environment that starts it.",
-    ),
-    (
-      EnvFlagKind::PassThrough,
-      "Passed through",
-      "Read by third-party libraries. The application logs them at startup along with its own.",
-    ),
-    (
-      EnvFlagKind::Build,
-      "Build",
-      "Read during the build, by a build script or CI.",
-    ),
-  ];
-
   /// The state of every variable a running binary reads, set or not, in `ALL`'s order.
   pub fn list_readings() -> Vec<EnvFlagReading> {
     Self::ALL
@@ -254,39 +233,6 @@ impl EnvFlags {
       .iter()
       .filter(|flag| flag.kind.is_read_at_run() && flag.readers.contains(&reader))
       .collect()
-  }
-
-  /// The `ENVIRONMENT.md` document for every variable.
-  pub fn format_markdown() -> String {
-    let mut document: String = format!(
-      "# Environment variables\n\n\
-       Every environment variable the workspace reads. This file is generated from `EnvFlags::ALL` in \
-       `crates/xrf-env-flags`: edit the table there, and its test rewrites this file.\n\n\
-       Runtime switches accept {}. Runtime choices accept their names in any case. An unrecognised value is logged \
-       as a warning, and the default applies. Passed-through and build variables follow their own readers' rules, \
-       described with each. The application logs every variable that is set at startup and lists them in Settings, \
-       About.\n",
-      EnvFlagValue::Switch.describe()
-    );
-
-    for (kind, title, summary) in Self::SECTIONS {
-      let _ = write!(document, "\n## {title}\n\n{summary}\n");
-
-      for flag in Self::ALL.iter().filter(|flag| flag.kind == kind) {
-        let _ = write!(document, "\n### `{}`\n\n{}\n\n", flag.name, flag.description);
-        let _ = writeln!(document, "- Takes: {}.", flag.value.describe());
-        let _ = writeln!(document, "- Default: {}.", flag.default);
-
-        let readers: Vec<String> = flag.readers.iter().map(|reader| format!("`{reader}`")).collect();
-        let _ = writeln!(document, "- Read by: {}.", readers.join(", "));
-
-        if let Some(condition) = flag.condition {
-          let _ = writeln!(document, "- Only in: {condition}.");
-        }
-      }
-    }
-
-    document
   }
 
   /// One of wgpu's instance flags, read as any switch and applied when a GPU user creates its instance; `default` is

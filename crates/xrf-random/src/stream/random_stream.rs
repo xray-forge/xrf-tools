@@ -46,11 +46,6 @@ impl RandomStream {
     word
   }
 
-  /// Returns the next 32 random bits, the high half of a word.
-  pub fn next_u32(&mut self) -> u32 {
-    (self.next_u64() >> 32) as u32
-  }
-
   /// Returns a number in `[0, 1)` on a grid of 2⁻²⁴.
   pub fn next_f32(&mut self) -> f32 {
     (self.next_u64() >> 40) as f32 * (1.0 / (1_u32 << 24) as f32)
