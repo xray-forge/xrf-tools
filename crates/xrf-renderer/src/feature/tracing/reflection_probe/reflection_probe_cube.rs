@@ -1,8 +1,8 @@
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec2, Vec3};
 use xrf_renderer_core::{
-  GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, GraphTexture,
-  GraphTextureDescriptor, StorageValue, UniformBinding,
+  BindGroupCache, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
+  GraphTexture, GraphTextureDescriptor, StorageValue, UniformBinding,
 };
 
 use crate::camera::camera_frustum::CameraFrustum;
@@ -82,6 +82,13 @@ static BAND_PASSES: [[&str; 1]; 6] = [
 ];
 static LIGHT_PASSES: [&str; 1] = [ReflectionProbePass::RESOLVE_PASS];
 
+// A face is lit again at most `REFRESH_FRAMES` and a spacing after it was last: its pass's bind groups and views must
+// outlast that, or each light makes them again on the frame it runs.
+const _: () = assert!(
+  ((ReflectionProbeCube::REFRESH_FRAMES + ReflectionProbeCube::REFRESH_SPACING) as u64)
+    < BindGroupCache::MAX_IDLE_FRAMES
+);
+
 /// Where a face was drawn from: the camera, what the scene held and its size; and the sun's direction and the frame it
 /// was last lit with.
 #[derive(Clone, Copy)]
@@ -129,6 +136,9 @@ impl ReflectionProbeCube {
   const MOVED: f32 = 1.0;
   const SUN_TURNED: f32 = 0.9994;
   const REFRESH_FRAMES: u32 = 30;
+  /// Frames between two faces lit, so the six are lit in turn across `REFRESH_FRAMES` rather than on consecutive frames,
+  /// whose run overruns a GPU-bound frame's budget long enough to slow its presents for a dozen more.
+  const REFRESH_SPACING: u32 = Self::REFRESH_FRAMES / 6;
   /// Equal column parts a face drawn again is cut in, a frame's band as many as the scheduler grants, the parts a band
   /// past its wait draws at least (a quarter of the face, the pace four bands kept), and frames a band waits at most.
   pub(crate) const PARTS: u32 = 16;
@@ -185,8 +195,8 @@ impl ReflectionProbeCube {
   /// Offers `scheduler` this frame's face, if one is due: a face drawn again band by band and now whole first, lit from
   /// where it was drawn; then one never drawn at this size, whole; then the next band of the face drawn again, or the
   /// first band of one the camera or the scene left behind, each after the last in turn, seen from where the
-  /// viewport's camera stands; else one the sun turned from, then the one lit longest ago past `REFRESH_FRAMES`, lit
-  /// again from where they were drawn.
+  /// viewport's camera stands; else, `REFRESH_SPACING` frames past the last face lit, one the sun turned from, then the
+  /// one lit longest ago past `REFRESH_FRAMES`, lit again from where they were drawn.
   pub(crate) fn offer(
     &mut self,
     device: &wgpu::Device,
@@ -305,6 +315,11 @@ impl ReflectionProbeCube {
     }
 
     let age = |face: u32| self.drawn[face as usize].map_or(0, |it| self.frame.wrapping_sub(it.lit));
+
+    if (0..6).any(|face| self.drawn[face as usize].is_some() && age(face) < Self::REFRESH_SPACING) {
+      return;
+    }
+
     let turned: Option<u32> = order()
       .find(|face| self.drawn[*face as usize].is_some_and(|it: FaceDrawn| it.to_sun.dot(to_sun) < Self::SUN_TURNED));
     let aged: Option<u32> = (0..6)

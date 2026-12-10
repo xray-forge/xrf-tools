@@ -36,8 +36,10 @@ impl Default for BindGroupCache {
 }
 
 impl BindGroupCache {
-  /// Frames an unused bind group is kept for before it is dropped.
-  pub const MAX_IDLE_FRAMES: u64 = 30;
+  /// Frames an unused bind group is kept for before it is dropped: past the longest a pass recurs at, so a pass run
+  /// every so many frames finds its group again rather than making it on the frame it runs. Longer than the transient
+  /// pool's, as a group is small; it keeps what it binds alive no longer than this.
+  pub const MAX_IDLE_FRAMES: u64 = 120;
 
   pub fn new() -> Self {
     Self {

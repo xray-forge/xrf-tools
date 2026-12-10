@@ -1,6 +1,7 @@
 use xrf_collections::HashMap;
 
 use crate::graph::access::GraphTarget;
+use crate::param::BindGroupCache;
 
 /// Views of one mip and layer of the textures render passes draw into, kept across frames by the texture they view: a
 /// view no frame asked for in longer than the cache's patience is dropped, and its hold on the texture with it.
@@ -25,8 +26,8 @@ struct CachedView {
 }
 
 impl AttachmentViewCache {
-  /// Frames an unused view is kept for before it is dropped.
-  pub const MAX_IDLE_FRAMES: u64 = 30;
+  /// Frames an unused view is kept for before it is dropped: as long as the bind groups made over it.
+  pub const MAX_IDLE_FRAMES: u64 = BindGroupCache::MAX_IDLE_FRAMES;
 
   /// Starts a frame: drops the views the frames before it left unused for too long.
   pub(crate) fn begin_frame(&mut self) {
