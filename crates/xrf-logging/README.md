@@ -44,7 +44,8 @@ text.
 - `LogRun::create_companion(suffix)` creates a companion file beside the log, such as the editor's
   `xrf-editor.<start>.<process>.ui.log`.
 - A directory keeps the last `LogRun::KEPT_RUNS` runs of each application, pruning a log with its companions. Only
-  exact run names are pruned, and files held by a running instance stay. On Windows logs open without delete sharing.
+  exact run names are pruned, and files held by a running instance stay, their run's log with them, for a later run to
+  prune. On Windows logs open without delete sharing.
 - Records are written unbuffered, so a log read after a freeze or crash holds everything before it.
 
 ## Lines and time

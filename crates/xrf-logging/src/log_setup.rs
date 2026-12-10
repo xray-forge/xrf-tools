@@ -77,7 +77,8 @@ impl LogSetup {
   /// Installs the process logger with `levels`, writing to the console and `file`, feeding `tail` and `watches`, and
   /// logging panics.
   fn start(levels: Arc<LogLevels>, file: Option<File>, tail: Option<Arc<LogTail>>, watches: Option<Arc<LogWatches>>) {
-    let mut builder: Builder = env_logger::builder();
+    // Of no environment: `RUST_LOG` is the levels' to read, and a style would put escape codes into the file.
+    let mut builder: Builder = Builder::new();
 
     LogLayout::configure(&mut builder);
     // The levels decide before the logger is called, so it lets through whatever reaches it.

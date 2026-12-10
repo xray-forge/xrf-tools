@@ -84,8 +84,15 @@ impl LogRun {
     let excess: usize = runs.len().saturating_sub(Self::KEPT_RUNS - 1);
 
     for run in runs.into_iter().take(excess) {
-      for name in names.iter().filter(|name| run.is_own_file(name)) {
-        let _ = fs::remove_file(directory.join(name));
+      let log: String = run.format_log();
+      let is_alone: bool = names
+        .iter()
+        .filter(|name| run.is_own_file(name) && **name != log)
+        .all(|name| fs::remove_file(directory.join(name)).is_ok());
+
+      // The log goes last, as the next run finds this one by it.
+      if is_alone {
+        let _ = fs::remove_file(directory.join(log));
       }
     }
   }

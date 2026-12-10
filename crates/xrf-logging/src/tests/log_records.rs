@@ -118,6 +118,16 @@ fn reads_a_line_of_bytes_that_are_no_text_in_its_place() {
 }
 
 #[test]
+fn keeps_a_line_of_the_longest_length_whole() {
+  let head: String = line(Level::Info, "xrf_game", format_args!(""));
+  let text: String = "x".repeat(LogRecords::<Cursor<&[u8]>>::LONGEST_LINE + 1 - head.len());
+  let (records, _) = read(&line(Level::Info, "xrf_game", format_args!("{text}")), 0);
+
+  assert_eq!(records.len(), 1);
+  assert_eq!(records[0].get_text(), text, "its line ending is none of its bytes");
+}
+
+#[test]
 fn cuts_a_huge_line_and_a_record_of_too_many_lines_saying_so() {
   let huge: String = "x".repeat(LogRecords::<Cursor<&[u8]>>::LONGEST_LINE * 2);
   let many: String = (0..LogRecord::MOST_LINES + 10)
@@ -135,7 +145,7 @@ fn cuts_a_huge_line_and_a_record_of_too_many_lines_saying_so() {
   assert!(
     records[0]
       .to_string()
-      .ends_with(&format!("of its {} bytes]", log.find('\n').expect("a line") + 1))
+      .ends_with(&format!("of its {} bytes]", log.find('\n').expect("a line")))
   );
   assert_eq!(records[1].count_lines(), LogRecord::MOST_LINES + 1);
   assert!(records[1].to_string().ends_with("[11 more lines left out]"));

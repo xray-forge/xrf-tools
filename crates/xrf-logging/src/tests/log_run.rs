@@ -246,6 +246,38 @@ fn prunes_a_runs_companion_with_its_log() {
   );
 }
 
+// A run is found by its log, so a log removed before its companion would leave the companion for good.
+#[test]
+fn keeps_a_run_whose_companion_cannot_be_removed_for_a_later_run_to_prune() {
+  let directory: PathBuf = fresh("companion_held");
+  let held: PathBuf = directory.join(run(0, 1).format_companion(COMPANION));
+
+  // A folder by the companion's name is no file to remove, as one another program holds is not.
+  fs::create_dir_all(&held).expect("the companion's place is taken");
+
+  for second in 0..LogRun::KEPT_RUNS as u64 + 2 {
+    create_run(&directory, run(second, 1));
+  }
+
+  assert!(
+    list_names(&directory).contains(&run(0, 1).format_log()),
+    "its log stays with it"
+  );
+  assert!(
+    !list_names(&directory).contains(&run(1, 1).format_log()),
+    "the next goes"
+  );
+
+  fs::remove_dir(&held).expect("the companion is let go");
+  create_run(&directory, run(LogRun::KEPT_RUNS as u64 + 2, 1));
+
+  assert!(
+    !list_names(&directory).contains(&run(0, 1).format_log()),
+    "a later run takes it"
+  );
+  assert_eq!(list_runs(&directory).len(), LogRun::KEPT_RUNS);
+}
+
 // The run that started first is the one most likely to have met the bug its log is kept for.
 #[cfg(windows)]
 #[test]

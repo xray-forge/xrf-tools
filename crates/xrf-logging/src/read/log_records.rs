@@ -76,6 +76,9 @@ impl<R: BufRead> LogRecords<R> {
       return Ok(None);
     }
 
+    // The ending is none of the line's bytes: a line of just the longest length is whole.
+    length -= usize::from(is_ended);
+
     let mut text: String = String::from_utf8_lossy(&self.line).into_owned();
 
     text.truncate(text.trim_end_matches(['\n', '\r']).len());
