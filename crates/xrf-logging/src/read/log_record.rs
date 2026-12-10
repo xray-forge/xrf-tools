@@ -11,13 +11,12 @@ use crate::read::log_record_head::LogRecordHead;
 pub struct LogRecord {
   start: u64,
   end: u64,
-  timestamp: String,
-  level: Level,
-  target: String,
-  /// Message with continuation lines unindented.
-  text: String,
+  /// The first line's parts.
+  head: LogRecordHead,
   /// Record lines as written.
   written: String,
+  /// Message with continuation lines unindented, where it has any; else it is the first line's text.
+  further: Option<String>,
   lines: usize,
   /// Number of lines cut past `MOST_LINES`.
   cut: usize,
@@ -27,16 +26,14 @@ impl LogRecord {
   /// Maximum lines kept per record; backtraces fit, large dumps are cut.
   pub const MOST_LINES: usize = 400;
 
-  /// Creates the record `head` starts, its first line spanning `start` to `end`.
-  pub(crate) fn new(head: &LogRecordHead<'_>, start: u64, end: u64, line: &str) -> Self {
+  /// Creates the record whose first line is `line`, of `head`, spanning `start` to `end`.
+  pub(crate) fn new(head: LogRecordHead, start: u64, end: u64, line: String) -> Self {
     Self {
       start,
       end,
-      timestamp: head.timestamp.to_owned(),
-      level: head.level,
-      target: head.target.to_owned(),
-      text: head.text.to_owned(),
-      written: line.to_owned(),
+      head,
+      written: line,
+      further: None,
       lines: 1,
       cut: 0,
     }
@@ -52,8 +49,12 @@ impl LogRecord {
       return;
     }
 
-    self.text.push('\n');
-    self.text.push_str(line.strip_prefix(LogLayout::INDENT).unwrap_or(line));
+    let text: &mut String = self
+      .further
+      .get_or_insert_with(|| self.written[self.head.text..].to_owned());
+
+    text.push('\n');
+    text.push_str(line.strip_prefix(LogLayout::INDENT).unwrap_or(line));
     self.written.push('\n');
     self.written.push_str(line);
     self.lines += 1;
@@ -71,22 +72,22 @@ impl LogRecord {
 
   /// Returns the logged timestamp.
   pub fn get_timestamp(&self) -> &str {
-    &self.timestamp
+    &self.written[self.head.timestamp.clone()]
   }
 
   /// Returns the level.
   pub fn get_level(&self) -> Level {
-    self.level
+    self.head.level
   }
 
   /// Returns the target, the logging module path unless named.
   pub fn get_target(&self) -> &str {
-    &self.target
+    &self.written[self.head.target.clone()]
   }
 
   /// Returns the full message, continuation lines unindented.
   pub fn get_text(&self) -> &str {
-    &self.text
+    self.further.as_deref().unwrap_or(&self.written[self.head.text..])
   }
 
   /// Returns the number of shown lines, including the cut note.

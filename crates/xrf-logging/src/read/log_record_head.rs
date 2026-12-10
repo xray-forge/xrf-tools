@@ -1,14 +1,19 @@
+use std::ops::Range;
+
 use log::Level;
 
-/// Parsed first line of a record as `LogLayout` writes it: `[<time> <level> <target>] <text>`, level padded to five.
-pub(crate) struct LogRecordHead<'a> {
-  pub(crate) timestamp: &'a str,
+/// Parts of a record's first line as `LogLayout` writes it: `[<time> <level> <target>] <text>`, level padded to five,
+/// each by its place in the line.
+#[derive(Clone, Debug)]
+pub(crate) struct LogRecordHead {
+  pub(crate) timestamp: Range<usize>,
   pub(crate) level: Level,
-  pub(crate) target: &'a str,
-  pub(crate) text: &'a str,
+  pub(crate) target: Range<usize>,
+  /// Where the text starts; it runs to the line's end.
+  pub(crate) text: usize,
 }
 
-impl<'a> LogRecordHead<'a> {
+impl LogRecordHead {
   /// Padded level width.
   const LEVEL_WIDTH: usize = 5;
 
@@ -17,7 +22,7 @@ impl<'a> LogRecordHead<'a> {
 
   /// Parses `line` as a record head; `None` for continuation lines, which are indented. The target runs to the first `]
   /// ` after the level, spaces included.
-  pub(crate) fn parse(line: &'a str) -> Option<Self> {
+  pub(crate) fn parse(line: &str) -> Option<Self> {
     let (timestamp, rest) = line.strip_prefix('[')?.split_once(' ')?;
 
     if !timestamp.starts_with(|first: char| first.is_ascii_digit()) {
@@ -29,12 +34,13 @@ impl<'a> LogRecordHead<'a> {
     let (target, text) = rest
       .split_once(Self::HEAD_END)
       .or_else(|| rest.strip_suffix(']').map(|target| (target, "")))?;
+    let target_start: usize = line.len() - rest.len();
 
     Some(Self {
-      timestamp,
+      timestamp: 1..1 + timestamp.len(),
       level,
-      target,
-      text,
+      target: target_start..target_start + target.len(),
+      text: line.len() - text.len(),
     })
   }
 }
