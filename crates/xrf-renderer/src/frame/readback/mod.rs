@@ -1,3 +1,4 @@
+pub(crate) mod copied_rows;
 pub(crate) mod frame_capture;
 pub(crate) mod gpu_memory;
 pub(crate) mod gpu_readback;

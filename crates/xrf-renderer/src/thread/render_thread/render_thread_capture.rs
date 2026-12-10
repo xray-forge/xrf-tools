@@ -111,7 +111,7 @@ impl RenderThread {
           Ok(capture) => shots.push(ShotCopy {
             viewport: *id,
             capture: match shot.is_covered() {
-              true => capture.with_coverage(device, shot.get_drawn_size()),
+              true => capture.with_coverage(device),
               false => capture,
             },
           }),

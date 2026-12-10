@@ -6,8 +6,8 @@ use xrf_error::XrfError;
 
 use crate::capture::record::record_event::RecordEvent;
 use crate::capture::record::record_frame::RecordFrame;
-use crate::capture::record::record_layout::RecordLayout;
 use crate::capture::record::record_shot::RecordShot;
+use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::gpu_readback::GpuReadback;
 
 /// A ring buffer's state: free, copied into this frame, awaiting readback (with its present time once known), or held
@@ -25,7 +25,7 @@ enum RecordSlot {
 ///
 /// A due frame finding no free buffer is dropped and counted, so the render thread never waits on a recording.
 pub(crate) struct RecordJob {
-  layout: RecordLayout,
+  rows: CopiedRows,
   readbacks: Vec<Arc<GpuReadback>>,
   slots: [RecordSlot; Self::RING],
   /// When the first frame was due, which indices count from, and the last index taken or dropped.
@@ -43,7 +43,7 @@ impl RecordJob {
   /// A recording at `size` pixels, reporting to `events`.
   pub(crate) fn new(size: (u32, u32), events: Sender<RecordEvent>) -> Self {
     Self {
-      layout: RecordLayout::new(size),
+      rows: CopiedRows::new(size),
       readbacks: Vec::new(),
       slots: [RecordSlot::Free; Self::RING],
       started: None,
@@ -72,10 +72,8 @@ impl RecordJob {
     self.last = Some(index);
 
     if self.readbacks.is_empty() {
-      let size: u64 = self.layout.get_buffer_size();
-
       self.readbacks = (0..Self::RING)
-        .map(|_| Arc::new(GpuReadback::new(device, "record frame", size)))
+        .map(|_| Arc::new(self.rows.create_readback(device, "record frame")))
         .collect();
     }
 
@@ -87,7 +85,7 @@ impl RecordJob {
 
     self.slots[slot] = RecordSlot::Drawn { index };
 
-    Some(RecordShot::new(slot, Arc::clone(&self.readbacks[slot]), self.layout))
+    Some(RecordShot::new(slot, Arc::clone(&self.readbacks[slot]), self.rows))
   }
 
   /// After submission, requests `shot`'s copy back, or frees its buffer where nothing was copied.
@@ -154,7 +152,7 @@ impl RecordJob {
 
       let frame: RecordFrame = RecordFrame::new(
         Arc::clone(&self.readbacks[slot]),
-        self.layout,
+        self.rows,
         index,
         presented,
         self.dropped,
