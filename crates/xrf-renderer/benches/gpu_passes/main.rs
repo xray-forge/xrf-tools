@@ -12,6 +12,7 @@
 
 mod cluster_sheets;
 mod froxels;
+mod fsr;
 mod gpu;
 mod grass_cards;
 mod rain;
@@ -37,6 +38,7 @@ fn bench(criterion: &mut Criterion) {
   wet::bench(criterion, &timers);
   water::bench(criterion, &timers);
   froxels::bench(criterion, &timers);
+  fsr::bench(criterion, &timers);
 }
 
 criterion_group!(benches, bench);
