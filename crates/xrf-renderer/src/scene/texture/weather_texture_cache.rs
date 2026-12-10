@@ -21,14 +21,22 @@ const PLACEHOLDER_VOLUME: [u8; 4] = [128, 128, 128, 128];
 /// The mean of `default_clear`'s noon irradiance, which a sky cube shows until its file is up.
 const PLACEHOLDER_SKY: [u8; 4] = [128, 130, 140, 255];
 
-/// What a texture load came to, by its source's scope and its reference, sent from a loader thread.
-type SkyTextureLoad = (String, String, Result<Option<DecodedTexture>, String>);
+/// What a texture load came to, sent from a loader thread: the texture, by its source's scope and its reference, and
+/// the number the load was asked under.
+struct SkyTextureLoad {
+  scope: String,
+  reference: String,
+  number: u64,
+  texture: Result<Option<DecodedTexture>, String>,
+}
 
 /// One weather texture: its view once up, whether its load settled, and the source it was read from.
 struct SkyTextureEntry {
   kind: WeatherTextureKind,
   source: Arc<dyn RenderAssetSource>,
   view: Option<(wgpu::TextureView, WeatherTextureUpload)>,
+  /// The number its last load was asked under: an earlier one still on its way is dropped when it lands.
+  asked: u64,
   /// Whether it is up, or given up on for good.
   is_settled: bool,
   /// The frame it was last asked for.
@@ -46,6 +54,8 @@ pub(crate) struct WeatherTextureCache {
   placeholder_flat: wgpu::TextureView,
   placeholder_volume: wgpu::TextureView,
   frame: u64,
+  /// Loads so far, which numbers each load.
+  loads: u64,
   /// Uploads so far, which numbers each upload.
   uploads: u64,
   workers: RenderWorkers,
@@ -75,6 +85,7 @@ impl WeatherTextureCache {
         wgpu::TextureViewDimension::D2Array,
       ),
       frame: 0,
+      loads: 0,
       uploads: 0,
       workers: workers.clone(),
     }
@@ -87,14 +98,10 @@ impl WeatherTextureCache {
     kind: WeatherTextureKind,
     source: &Arc<dyn RenderAssetSource>,
   ) -> bool {
-    let scope: &str = source.get_texture_scope();
+    let (scope, frame): (&str, u64) = (source.get_texture_scope(), self.frame);
 
-    if let Some(entry) = self
-      .entries
-      .get_mut(scope)
-      .and_then(|entries| entries.get_mut(reference))
-    {
-      entry.used = self.frame;
+    if let Some(entry) = self.get_entry_mut(scope, reference) {
+      entry.used = frame;
 
       // Asked again by a source opened since, as a level reopened: the file may have changed meanwhile, so it is read
       // again, the texture shown until it lands.
@@ -115,8 +122,9 @@ impl WeatherTextureCache {
         kind,
         source: Arc::clone(source),
         view: None,
+        asked: 0,
         is_settled: false,
-        used: self.frame,
+        used: frame,
       },
     );
     self.load(reference, source);
@@ -146,22 +154,35 @@ impl WeatherTextureCache {
     }
   }
 
-  /// Reads and decodes a texture on a loader thread.
-  fn load(&self, reference: &str, source: &Arc<dyn RenderAssetSource>) {
+  /// Reads and decodes an entry's texture on a loader thread, in place of any load of it still on its way.
+  fn load(&mut self, reference: &str, source: &Arc<dyn RenderAssetSource>) {
     let (sender, source, reference) = (self.sender.clone(), Arc::clone(source), reference.to_owned());
     let scope: String = source.get_texture_scope().to_owned();
 
+    self.loads += 1;
+
+    let number: u64 = self.loads;
+
+    if let Some(entry) = self.get_entry_mut(&scope, &reference) {
+      entry.asked = number;
+    }
+
     self.workers.spawn(move || {
-      let load: Result<Option<DecodedTexture>, String> = source
+      let texture: Result<Option<DecodedTexture>, String> = source
         .read_texture(&reference)
         .and_then(|bytes| bytes.map(|bytes| DecodedTexture::from_dds(&bytes)).transpose())
         .map_err(|error| error.to_string());
 
-      if let Err(error) = &load {
+      if let Err(error) = &texture {
         log::warn!("Weather texture '{reference}' cannot be drawn: {error}");
       }
 
-      let _ = sender.send((scope, reference, load));
+      let _ = sender.send(SkyTextureLoad {
+        scope,
+        reference,
+        number,
+        texture,
+      });
     });
   }
 
@@ -219,18 +240,25 @@ impl WeatherTextureCache {
   pub(crate) fn update(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
     self.frame += 1;
 
-    while let Ok((scope, reference, load)) = self.receiver.try_recv() {
+    while let Ok(SkyTextureLoad {
+      scope,
+      reference,
+      number,
+      texture,
+    }) = self.receiver.try_recv()
+    {
       let Some(entry) = self
         .entries
         .get_mut(&scope)
         .and_then(|entries| entries.get_mut(&reference))
+        .filter(|entry| entry.asked == number)
       else {
         continue;
       };
 
       entry.is_settled = true;
 
-      match load {
+      match texture {
         Ok(Some(texture)) if !texture.is_within(&device.limits()) => {
           log::warn!("Weather texture '{reference}' is larger than the device holds");
         }
@@ -260,6 +288,10 @@ impl WeatherTextureCache {
 
   fn get_entry(&self, scope: &str, reference: &str) -> Option<&SkyTextureEntry> {
     self.entries.get(scope)?.get(reference)
+  }
+
+  fn get_entry_mut(&mut self, scope: &str, reference: &str) -> Option<&mut SkyTextureEntry> {
+    self.entries.get_mut(scope)?.get_mut(reference)
   }
 
   /// Whether a texture read is the kind it is drawn as.
