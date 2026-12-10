@@ -179,7 +179,7 @@ impl ShaderLibrary {
     let root: PathBuf = Self::get_source_root();
     let mut changed: Vec<&'static str> = Vec::new();
 
-    for (name, _) in EmbeddedShaders::list() {
+    for name in EmbeddedShaders::list_names() {
       let path: PathBuf = EmbeddedShaders::get_file(&root, name);
       let stamp: Option<SystemTime> = std::fs::metadata(&path).and_then(|it| it.modified()).ok();
 

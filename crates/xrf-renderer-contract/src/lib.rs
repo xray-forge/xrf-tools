@@ -131,6 +131,7 @@ pub use crate::host::render_asset_source::{RenderAssetSource, get_texture_name};
 pub use crate::host::render_cache_store::RenderCacheStore;
 pub use crate::host::render_device_sink::RenderDeviceSink;
 pub use crate::host::render_event_sink::RenderEventSink;
+pub use crate::host::render_shader_file::RenderShaderFile;
 pub use crate::host::render_window_host::RenderWindowHost;
 pub use crate::host::weather::flares::render_flare::RenderFlare;
 pub use crate::host::weather::flares::render_lens_flare::RenderLensFlare;

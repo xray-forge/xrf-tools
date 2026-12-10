@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
+use xrf_renderer_contract::RenderShaderFile;
 
 /// The WGSL modules compiled into the renderer, as the build script lists them from the crate's `shaders/` folder: each
 /// by the name an `#import` gives it, its path under `shaders/` without the extension. An application overrides one
@@ -8,9 +9,6 @@ use xrf_error::XrfResult;
 pub struct EmbeddedShaders;
 
 impl EmbeddedShaders {
-  /// Extension of a module's file.
-  pub const EXTENSION: &'static str = "wgsl";
-
   const MODULES: &'static [(&'static str, &'static str)] = include!(concat!(env!("OUT_DIR"), "/shader_modules.rs"));
 
   /// Every module's name and source.
@@ -18,9 +16,14 @@ impl EmbeddedShaders {
     Self::MODULES
   }
 
-  /// The file of module `name` under `folder`: its name's path with the module extension.
+  /// Every module's name.
+  pub fn list_names() -> impl Iterator<Item = &'static str> {
+    Self::MODULES.iter().map(|(name, _)| *name)
+  }
+
+  /// The file of module `name` under `folder` (`RenderShaderFile`).
   pub fn get_file(folder: &Path, name: &str) -> PathBuf {
-    folder.join(format!("{name}.{}", Self::EXTENSION))
+    folder.join(RenderShaderFile::get_path(name))
   }
 
   /// Writes every module under `folder` as its file (`get_file`), creating folders as needed; answers how many.

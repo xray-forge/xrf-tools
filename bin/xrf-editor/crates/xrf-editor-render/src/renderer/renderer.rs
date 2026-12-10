@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use xrf_editor_core::TauriResult;
 use xrf_error::XrfResult;
-use xrf_renderer::{CaptureEvent, RecordEvent, RenderCommand, RenderQueue, RenderWait, SequenceEvent};
+use xrf_renderer::{CaptureEvent, EmbeddedShaders, RecordEvent, RenderCommand, RenderQueue, RenderWait, SequenceEvent};
 use xrf_renderer_contract::{
   RenderCapture, RenderCubeCapture, RenderDeviceReport, RenderEventSink, RenderFrameReport, RenderLevelHit,
   RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryDetail, RenderMemoryReport, RenderOverlay,
@@ -267,10 +267,11 @@ impl Renderer {
   /// (`ShaderOverrides`), replacing the overrides of the tree shown before: every viewport draws with those of the
   /// tree shown last. Overrides that do not read leave the embedded modules drawing, warned of.
   pub fn override_shaders(&self, search: &XraySearch) {
-    let modules: BTreeMap<String, String> = ShaderOverrides::read(search).unwrap_or_else(|error| {
-      log::warn!("The shader overrides did not read, so the embedded shaders draw: {error}");
-      BTreeMap::new()
-    });
+    let modules: BTreeMap<String, String> = ShaderOverrides::read(search, EmbeddedShaders::list_names())
+      .unwrap_or_else(|error| {
+        log::warn!("The shader overrides did not read, so the embedded shaders draw: {error}");
+        BTreeMap::new()
+      });
 
     self.queue.send(RenderCommand::ShaderOverrides { modules });
   }

@@ -33,9 +33,9 @@ types such as SDL's. It supports Win32 and AppKit windows, the latter made on th
 
 ## Shader overrides
 
-`ShaderOverrides::read(&search)` reads the renderer's shader sources a game tree holds under `shaders\xrf`, through
-the tree as any game file is read, archives included. Each file mirrors an embedded module's path
-(`EmbeddedShaders`). The result goes to the renderer as `RenderCommand::ShaderOverrides`. Files the same as their
+`ShaderOverrides::read(&search, names)` reads the renderer's shader sources a game tree holds under `shaders\xrf`, through
+the tree as any game file is read, archives included. Each file mirrors the path of a module the
+caller names (`EmbeddedShaders::list_names`). The result goes to the renderer as `RenderCommand::ShaderOverrides`. Files the same as their
 embedded module, as the shipped sources are, are not counted as overrides, and a file named after no module is
 ignored.
 

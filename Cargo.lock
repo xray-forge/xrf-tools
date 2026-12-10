@@ -10293,7 +10293,6 @@ dependencies = [
  "xrf-directories",
  "xrf-error",
  "xrf-material",
- "xrf-renderer",
  "xrf-renderer-contract",
  "xrf-testing",
  "xrf-vfs",
