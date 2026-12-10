@@ -25,7 +25,8 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-`TypeScriptSource::parse_file` reads the path from disk.
+`TypeScriptSource::parse_file` reads the path from disk. `TypeScriptSource::parse_text` takes text already read from it,
+and uses the path only to name the file in errors.
 
 - Keep the source map with the AST: spans resolve to file positions only through it.
 - SWC keeps comments apart from the program tree, so they come back separately.

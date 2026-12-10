@@ -1,3 +1,6 @@
+use std::borrow::Cow;
+use std::path::Path;
+
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use xrf_collections::HashMap;
 use xrf_vfs::XrayAssetContainer;
@@ -18,15 +21,16 @@ struct SourceTally {
 
 /// Where a subject's files come from, and what its own ordering hides.
 #[derive(Default)]
-pub(crate) struct ArchiveOriginsCollector {
+pub(crate) struct ArchiveOriginsCollector<'a> {
   origins: ArchiveOrigins,
-  tallies: HashMap<String, SourceTally>,
+  /// Each source by the name the report gives it, borrowed from whichever entry names it.
+  tallies: HashMap<Cow<'a, str>, SourceTally>,
 }
 
-impl ArchiveOriginsCollector {
+impl<'a> ArchiveOriginsCollector<'a> {
   /// Where a mounted world's winning entries come from, and the copies each one hides, with `sources` in search
   /// priority order.
-  pub(crate) fn collect_world<E: ArchiveWorldStatisticsEntry>(entries: &[E], sources: &[String]) -> ArchiveOrigins {
+  pub(crate) fn collect_world<E: ArchiveWorldStatisticsEntry>(entries: &'a [E], sources: &[String]) -> ArchiveOrigins {
     let mut collector: Self = Self::default();
 
     for entry in entries.iter().filter(|entry| !entry.is_directory()) {
@@ -47,7 +51,7 @@ impl ArchiveOriginsCollector {
   }
 
   /// Where a volume set's entries come from, and what its own merge hides.
-  pub(crate) fn collect_volumes(project: &ArchiveProject) -> ArchiveOrigins {
+  pub(crate) fn collect_volumes(project: &'a ArchiveProject) -> ArchiveOrigins {
     let mut collector: Self = Self::default();
 
     for descriptor in project.list_files().filter(|descriptor| !descriptor.is_directory()) {
@@ -70,7 +74,7 @@ impl ArchiveOriginsCollector {
   }
 
   /// Counts one entry a lookup reaches against the source serving it.
-  fn add_winner(&mut self, source: String, is_loose: bool, size: u64) {
+  fn add_winner(&mut self, source: Cow<'a, str>, is_loose: bool, size: u64) {
     if is_loose {
       self.origins.loose.add(size);
     } else {
@@ -81,13 +85,13 @@ impl ArchiveOriginsCollector {
   }
 
   /// Counts one copy no lookup reaches against the source holding it.
-  fn add_hidden(&mut self, source: String, is_loose: bool, size: u64) {
+  fn add_hidden(&mut self, source: Cow<'a, str>, is_loose: bool, size: u64) {
     self.origins.hidden.add(size);
     self.tally(source, is_loose).hides.add(size);
   }
 
   /// The running tally for a source, created on first sight.
-  fn tally(&mut self, source: String, is_loose: bool) -> &mut SourceTally {
+  fn tally(&mut self, source: Cow<'a, str>, is_loose: bool) -> &mut SourceTally {
     let tally: &mut SourceTally = self.tallies.entry(source).or_default();
 
     tally.is_loose = is_loose;
@@ -101,8 +105,8 @@ impl ArchiveOriginsCollector {
     let mut unnamed: Vec<String> = self
       .tallies
       .keys()
-      .filter(|source| !named.contains(source))
-      .cloned()
+      .filter(|source| !named.iter().any(|name| name == *source))
+      .map(|source| source.to_string())
       .collect();
 
     // Sorted, because a hash map hands them over in whatever order it pleases and a report has to be reproducible.
@@ -112,7 +116,7 @@ impl ArchiveOriginsCollector {
     self.origins.sources = named
       .into_iter()
       .map(|source| {
-        let tally: SourceTally = self.tallies.remove(&source).unwrap_or_default();
+        let tally: SourceTally = self.tallies.remove(source.as_str()).unwrap_or_default();
 
         ArchiveSourceUsage {
           source,
@@ -127,19 +131,22 @@ impl ArchiveOriginsCollector {
   }
 
   /// The volume file one entry sits in, which is the grain a copy is attributed to.
-  fn volume_of(project: &ArchiveProject, descriptor: &ArchiveFileDescriptor) -> String {
-    project.list_archives().get(descriptor.volume as usize).map_or_else(
-      || project.get_root().display().to_string(),
-      |volume| volume.path.display().to_string(),
-    )
+  fn volume_of(project: &'a ArchiveProject, descriptor: &ArchiveFileDescriptor) -> Cow<'a, str> {
+    project
+      .list_archives()
+      .get(descriptor.volume as usize)
+      .map_or(project.get_root(), |volume| volume.path.as_path())
+      .to_string_lossy()
   }
 
   /// The source a container names, as the world's own mount list spells it.
-  fn source_of(container: &XrayAssetContainer) -> String {
-    match container {
-      XrayAssetContainer::Directory { root, .. } => root.display().to_string(),
-      XrayAssetContainer::Archive { path } => path.display().to_string(),
-    }
+  fn source_of(container: &'a XrayAssetContainer) -> Cow<'a, str> {
+    let path: &Path = match container {
+      XrayAssetContainer::Directory { root, .. } => root,
+      XrayAssetContainer::Archive { path } => path,
+    };
+
+    path.to_string_lossy()
   }
 
   fn is_loose(container: &XrayAssetContainer) -> bool {

@@ -18,6 +18,11 @@ impl ArchiveMeasure {
     self.size_real += size_real;
   }
 
+  /// Mean bytes per entry, rounded down, or zero where nothing was counted.
+  pub(crate) fn to_mean(self) -> u64 {
+    self.size_real.checked_div(self.files).unwrap_or_default()
+  }
+
   /// Whether nothing was counted, which a consumer reads as a row worth omitting.
   pub fn is_empty(&self) -> bool {
     self.files == 0

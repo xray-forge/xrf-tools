@@ -1,10 +1,11 @@
 use std::borrow::Cow;
+use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 
 use swc_common::comments::SingleThreadedComments;
 use swc_common::sync::Lrc;
-use swc_common::{SourceFile, SourceMap, Spanned};
+use swc_common::{FileName, SourceFile, SourceMap, Spanned};
 use swc_ecma_ast::Program;
 use swc_ecma_parser::error::Error as SyntaxError;
 use swc_ecma_parser::lexer::Lexer;
@@ -25,13 +26,23 @@ impl TypeScriptSource {
   /// Caller-supplied input decides both failures, so neither aborts: a source that cannot be read is
   /// an `XrfError::Io` and any syntax diagnostic an `XrfError::Invalid` naming the position it holds.
   pub fn parse_file(path: &Path) -> XrfResult<Self> {
-    let source_map: Lrc<SourceMap> = Default::default();
-    let source_file: Rc<SourceFile> = source_map.load_file(path).map_err(|error| {
+    let text: String = fs::read_to_string(path).map_err(|error| {
       XrfError::io(
         format!("Failed to read TypeScript file {}: {error}.", format_path(path)),
         error.kind(),
       )
     })?;
+
+    Self::parse_text(path, &text)
+  }
+
+  /// Parse the text a caller already read from the TypeScript source at `path`, which diagnostics name.
+  ///
+  /// Any syntax diagnostic is an `XrfError::Invalid` naming the position it holds.
+  pub fn parse_text(path: &Path, text: &str) -> XrfResult<Self> {
+    let source_map: Lrc<SourceMap> = Default::default();
+    let source_file: Rc<SourceFile> =
+      source_map.new_source_file(Lrc::new(FileName::Real(path.into())), text.to_string());
     let comments: SingleThreadedComments = Default::default();
 
     let lexer: Lexer<'_> = Lexer::new(

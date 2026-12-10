@@ -46,7 +46,18 @@ impl DeclarationTree {
         )
       })?;
 
-      if Self::is_source_path(entry.path()) && Self::contains_extern_call(entry.path())? {
+      if !Self::is_source_path(entry.path()) {
+        continue;
+      }
+
+      let text: String = fs::read_to_string(entry.path()).map_err(|error| {
+        XrfError::io(
+          format!("Failed to read extern source '{}': {error}", format_path(entry.path())),
+          error.kind(),
+        )
+      })?;
+
+      if Self::contains_extern_call(&text) {
         let relative: &Path = entry
           .path()
           .strip_prefix(root)
@@ -55,6 +66,7 @@ impl DeclarationTree {
         files.push(DeclarationFile {
           path: format_portable_path(relative),
           location: entry.into_path(),
+          text,
         });
       }
     }
@@ -90,18 +102,9 @@ impl DeclarationTree {
   }
 
   /// Whether a source's text holds a call of `extern`, which spares parsing one that does not.
-  fn contains_extern_call(path: &Path) -> XrfResult<bool> {
-    let source: String = fs::read_to_string(path).map_err(|error| {
-      XrfError::io(
-        format!("Failed to read extern source '{}': {error}", format_path(path)),
-        error.kind(),
-      )
-    })?;
-
-    Ok(
-      source
-        .match_indices(ExternDeclarationParser::CALLEE)
-        .any(|(offset, callee)| source[offset + callee.len()..].trim_start().starts_with('(')),
-    )
+  fn contains_extern_call(text: &str) -> bool {
+    text
+      .match_indices(ExternDeclarationParser::CALLEE)
+      .any(|(offset, callee)| text[offset + callee.len()..].trim_start().starts_with('('))
   }
 }

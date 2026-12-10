@@ -39,11 +39,11 @@ impl ArchiveGroup {
 
 /// Everything one walk of a subject's entries accumulates.
 #[derive(Default)]
-pub(crate) struct ArchiveStatisticsCollector {
-  extensions: HashMap<Option<String>, ArchiveGroup>,
-  folders: HashMap<Option<String>, ArchiveGroup>,
+pub(crate) struct ArchiveStatisticsCollector<'a> {
+  extensions: HashMap<Option<&'a str>, ArchiveGroup>,
+  folders: HashMap<Option<&'a str>, ArchiveGroup>,
   bands: [ArchiveMeasure; ArchiveSizeBand::FLOORS.len()],
-  /// Every file's unpacked size, kept sorted at the end so the median needs no second walk.
+  /// Every file's unpacked size, kept so the median needs no second walk.
   sizes: Vec<u64>,
   largest: Vec<ArchiveLargestEntry>,
   total: ArchiveGroup,
@@ -52,9 +52,9 @@ pub(crate) struct ArchiveStatisticsCollector {
   stored_uncompressed: u64,
 }
 
-impl ArchiveStatisticsCollector {
+impl<'a> ArchiveStatisticsCollector<'a> {
   /// Accumulates every entry of a subject.
-  pub(crate) fn collect<'a, E: ArchiveStatisticsEntry + 'a>(entries: impl Iterator<Item = &'a E>) -> Self {
+  pub(crate) fn collect<E: ArchiveStatisticsEntry + 'a>(entries: impl Iterator<Item = &'a E>) -> Self {
     let mut collector: Self = Self::default();
 
     for entry in entries {
@@ -67,18 +67,24 @@ impl ArchiveStatisticsCollector {
   /// Turns the walk into the report, completed by what only the subject itself knows: how many sources it counts,
   /// its volumes, and where its files come from.
   pub(crate) fn into_report(
-    mut self,
+    self,
     sources: u64,
     volumes: Option<Vec<ArchiveVolumeSummary>>,
     origins: ArchiveOrigins,
   ) -> ArchiveStatistics {
-    self.sizes.sort_unstable();
-
     ArchiveStatistics {
       // Read before the walk is taken apart: these borrow what the moves below consume.
-      overview: self.to_overview(sources),
       compression: self.to_compression(),
       sizes: self.to_size_bands(),
+      overview: ArchiveOverview {
+        total: self.total.measure,
+        sources,
+        directories: self.directories,
+        empty_files: self.empty_files,
+        largest_file: self.largest.first().map(|entry| entry.size_real).unwrap_or_default(),
+        mean_file: self.total.measure.to_mean(),
+        median_file: Self::find_median(self.sizes),
+      },
       extensions: Self::list_extension_usage(self.extensions),
       folders: Self::list_folder_usage(self.folders),
       largest: self.largest,
@@ -87,7 +93,7 @@ impl ArchiveStatisticsCollector {
     }
   }
 
-  fn add<E: ArchiveStatisticsEntry>(&mut self, entry: &E) {
+  fn add<E: ArchiveStatisticsEntry>(&mut self, entry: &'a E) {
     if entry.is_directory() {
       self.directories += 1;
 
@@ -114,15 +120,10 @@ impl ArchiveStatisticsCollector {
 
     self
       .extensions
-      .entry(Self::extension_of(name).map(str::to_string))
+      .entry(Self::extension_of(name))
       .or_default()
       .add(size, stored);
-
-    self
-      .folders
-      .entry(Self::folder_of(name).map(str::to_string))
-      .or_default()
-      .add(size, stored);
+    self.folders.entry(Self::folder_of(name)).or_default().add(size, stored);
 
     self.keep_if_largest(name, size, stored);
   }
@@ -151,19 +152,15 @@ impl ArchiveStatisticsCollector {
     self.largest.truncate(LARGEST_ENTRIES);
   }
 
-  /// Reads the overview off a walk whose sizes are already sorted.
-  fn to_overview(&self, sources: u64) -> ArchiveOverview {
-    let total: ArchiveMeasure = self.total.measure;
-
-    ArchiveOverview {
-      total,
-      sources,
-      directories: self.directories,
-      empty_files: self.empty_files,
-      largest_file: self.sizes.last().copied().unwrap_or_default(),
-      mean_file: total.size_real.checked_div(total.files).unwrap_or_default(),
-      median_file: self.sizes.get(self.sizes.len() / 2).copied().unwrap_or_default(),
+  /// The middle size, the upper of the two where there is an even count, or zero where there are none.
+  fn find_median(mut sizes: Vec<u64>) -> u64 {
+    if sizes.is_empty() {
+      return 0;
     }
+
+    let middle: usize = sizes.len() / 2;
+
+    *sizes.select_nth_unstable(middle).1
   }
 
   fn to_size_bands(&self) -> Vec<ArchiveSizeBand> {
@@ -188,23 +185,21 @@ impl ArchiveStatisticsCollector {
     })
   }
 
-  fn list_extension_usage(groups: HashMap<Option<String>, ArchiveGroup>) -> Vec<ArchiveExtensionUsage> {
+  fn list_extension_usage(groups: HashMap<Option<&str>, ArchiveGroup>) -> Vec<ArchiveExtensionUsage> {
     Self::sort_heaviest_first(groups)
       .map(|(extension, group)| ArchiveExtensionUsage {
-        is_declared: extension
-          .as_deref()
-          .is_some_and(|spelling| XrayExtension::parse(spelling).is_some()),
-        extension,
+        is_declared: extension.is_some_and(|spelling| XrayExtension::parse(spelling).is_some()),
+        extension: extension.map(str::to_string),
         measure: group.measure,
         size_compressed: group.size_compressed,
       })
       .collect()
   }
 
-  fn list_folder_usage(groups: HashMap<Option<String>, ArchiveGroup>) -> Vec<ArchiveFolderUsage> {
+  fn list_folder_usage(groups: HashMap<Option<&str>, ArchiveGroup>) -> Vec<ArchiveFolderUsage> {
     Self::sort_heaviest_first(groups)
       .map(|(folder, group)| ArchiveFolderUsage {
-        folder,
+        folder: folder.map(str::to_string),
         measure: group.measure,
         size_compressed: group.size_compressed,
       })
@@ -213,9 +208,9 @@ impl ArchiveStatisticsCollector {
 
   /// Heaviest first, with the key breaking ties so two readings of one subject order equal groups the same way.
   fn sort_heaviest_first(
-    groups: HashMap<Option<String>, ArchiveGroup>,
-  ) -> impl Iterator<Item = (Option<String>, ArchiveGroup)> {
-    let mut groups: Vec<(Option<String>, ArchiveGroup)> = groups.into_iter().collect();
+    groups: HashMap<Option<&str>, ArchiveGroup>,
+  ) -> impl Iterator<Item = (Option<&str>, ArchiveGroup)> {
+    let mut groups: Vec<(Option<&str>, ArchiveGroup)> = groups.into_iter().collect();
 
     groups.sort_by(|(first_key, first), (second_key, second)| {
       second
@@ -319,7 +314,7 @@ mod tests {
       .map(|index| format!("file_{index:02}"))
       .collect();
     let list = |names: &mut dyn Iterator<Item = &String>| -> Vec<String> {
-      let mut collector: ArchiveStatisticsCollector = ArchiveStatisticsCollector::default();
+      let mut collector: ArchiveStatisticsCollector<'_> = ArchiveStatisticsCollector::default();
 
       for name in names {
         collector.keep_if_largest(name, 1024, None);
@@ -334,7 +329,7 @@ mod tests {
 
   #[test]
   fn the_largest_entries_stay_bounded_and_ordered() {
-    let mut collector: ArchiveStatisticsCollector = ArchiveStatisticsCollector::default();
+    let mut collector: ArchiveStatisticsCollector<'_> = ArchiveStatisticsCollector::default();
 
     for size in 0..(LARGEST_ENTRIES as u64 + 5) {
       collector.keep_if_largest(&format!("file_{size}"), size, None);

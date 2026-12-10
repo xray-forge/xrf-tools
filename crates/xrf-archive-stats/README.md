@@ -187,7 +187,8 @@ The report does not look for unreachable names or collisions within a source; th
 
 ## Cost
 
-Two passes over the entries and one sorted size per winning file, for the median. No payload is read.
+Two passes over the entries, borrowing their names, and one kept size per winning file, for the median. No payload is
+read.
 
 Report types serialize with camelCase field names. The `typescript-bindings` feature adds Specta metadata for the
 frontend bindings.
