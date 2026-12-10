@@ -118,6 +118,7 @@ pub use crate::host::level::spawn::model::render_model_skeleton::RenderModelSkel
 pub use crate::host::level::spawn::model::render_spawn_model::RenderSpawnModel;
 pub use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 pub use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
+pub use crate::host::level::spawn::model::static_object_hemisphere::StaticObjectHemisphere;
 pub use crate::host::level::spawn::model::static_object_lighting::StaticObjectLighting;
 pub use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
 pub use crate::host::level::spawn::render_level_spawn::RenderLevelSpawn;
@@ -186,6 +187,7 @@ pub use crate::loading::loader_receiver::LoaderReceiver;
 pub use crate::loading::render_workers::RenderWorkers;
 pub use crate::model::section_bytes::{get_section_bytes, read_pods};
 pub use crate::model::static_layout::StaticLayout;
+pub use crate::model::static_mesh_cluster::StaticMeshCluster;
 pub use crate::model::static_model::StaticModel;
 pub use crate::model::static_model_part::StaticModelPart;
 pub use crate::model::static_vertex_words::StaticVertexWords;

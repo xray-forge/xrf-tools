@@ -1,4 +1,4 @@
-use xrf_math::glam;
+use xrf_renderer_contract::StaticMeshCluster;
 use xrf_visual::{SectorGeometry, VisualClusters, VisualSection};
 
 use crate::scene::static_scene::geometry::geometry_clusters::GeometryClusters;
@@ -45,9 +45,9 @@ fn cuts_a_range_into_its_whole_triangles_alone() {
   };
   let clusters: GeometryClusters<'_> = GeometryClusters::new(&geometry, &buffer);
 
-  let cut: Vec<(u32, u32, glam::Vec4)> = clusters.cut(0, 5);
+  let cut: Vec<StaticMeshCluster> = clusters.cut(0, 5);
 
   assert_eq!(cut.len(), 1);
-  assert_eq!((cut[0].0, cut[0].1), (0, 1));
+  assert_eq!((cut[0].first_index, cut[0].triangles), (0, 1));
   assert!(clusters.cut(0, 2).is_empty(), "no whole triangle, no cluster");
 }

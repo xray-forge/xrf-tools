@@ -594,7 +594,7 @@ impl LevelObjects {
             object.lighting = ObjectLighting::Settled;
           }
           ObjectOrigin::Spawn(_) => {
-            object.place.lighting = spawn_lighting.get(&object.place.object).map(|lit| (lit.cube, lit.sky));
+            object.place.lighting = spawn_lighting.get(&object.place.object).map(|lit| lit.hemisphere);
             object.estimate = object.place.lighting;
             object.lighting = ObjectLighting::Settled;
           }

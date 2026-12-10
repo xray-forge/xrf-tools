@@ -3,8 +3,8 @@ use std::sync::Arc;
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  CameraView, RenderAssetSource, RenderRect, RenderViewOptions, StaticLayout, StaticModel, StaticModelMobility,
-  StaticModelPart, StaticModelPlace,
+  CameraView, RenderAssetSource, RenderRect, RenderViewOptions, StaticLayout, StaticMeshCluster, StaticModel,
+  StaticModelMobility, StaticModelPart, StaticModelPlace,
 };
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator,
@@ -44,8 +44,12 @@ fn create_model() -> StaticModel {
     words: vec![0; StaticLayout::STRIDE as usize * 3],
     indices: vec![0, 1, 2],
     parts: vec![StaticModelPart {
-      indices: (0, 3),
-      clusters: vec![(0, 1, Vec4::new(0.0, 0.0, 0.0, 1.0))],
+      indices: 0..3,
+      clusters: vec![StaticMeshCluster {
+        first_index: 0,
+        triangles: 1,
+        sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
+      }],
       surface: SectorSurface {
         shader_id: 0,
         shader_name: Some(String::from("models/part")),

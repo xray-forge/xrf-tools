@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Mat4, UVec4};
-use xrf_renderer_contract::{RenderModel, StaticLayout, StaticModel};
+use xrf_renderer_contract::{RenderModel, StaticLayout, StaticModel, StaticObjectHemisphere};
 use xrf_renderer_core::ProxyHandle;
 
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
@@ -74,8 +74,8 @@ impl StaticScene {
       if class.is_deferred() && model.skin.is_none() {
         let traced: StaticTraceGeometry = writer.put_densities(StaticTraceGeometry {
           layout: StaticLayout::Model,
-          first_index: base.index_start + part.indices.0,
-          index_count: part.indices.1,
+          first_index: base.index_start + part.indices.start,
+          index_count: part.indices.len() as u32,
           vertex_start: base.vertex_start,
           vertex_count,
           surface,
@@ -202,8 +202,8 @@ impl StaticScene {
 
   /// A spawned object's lighting as a place holds it: each cube face a byte, `+x +y +z -x` in `x`, `-y -z` in `y`, the
   /// sky share's bits in `z`, and `w` marking it.
-  pub(super) fn pack_cube((faces, sky): ([f32; 6], f32)) -> UVec4 {
-    let bytes: [u32; 6] = faces.map(|face| (face.clamp(0.0, 1.0) * 255.0).round() as u32);
+  pub(super) fn pack_cube(StaticObjectHemisphere { cube, sky }: StaticObjectHemisphere) -> UVec4 {
+    let bytes: [u32; 6] = cube.map(|face| (face.clamp(0.0, 1.0) * 255.0).round() as u32);
 
     UVec4::new(
       bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24),

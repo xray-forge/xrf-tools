@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_renderer_contract::{RenderSceneUpdate, StaticObjectLighting};
+use xrf_renderer_contract::{RenderSceneUpdate, StaticObjectHemisphere, StaticObjectLighting};
 
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;
@@ -41,8 +41,10 @@ impl LightingBlend {
       let Some(object) = wanted.find_mut(key) else {
         continue;
       };
-      let lighting: Option<([f32; 6], f32)> =
-        estimate.map(|estimate| (estimate.cube.to_renderer_space().faces, estimate.sky));
+      let lighting: Option<StaticObjectHemisphere> = estimate.map(|estimate| StaticObjectHemisphere {
+        cube: estimate.cube.to_renderer_space().faces,
+        sky: estimate.sky,
+      });
 
       match object.lighting {
         // A movable object takes the estimate wherever it stands by now: it would never settle while it moves.
@@ -84,7 +86,7 @@ impl LightingBlend {
       let Some(object) = wanted.find_mut(*key) else {
         return false;
       };
-      let blended: Option<([f32; 6], f32)> = match (object.place.lighting, object.estimate) {
+      let blended: Option<StaticObjectHemisphere> = match (object.place.lighting, object.estimate) {
         (Some(drawn), Some(estimate)) => Some(Self::blend(drawn, estimate, share)),
         (_, estimate) => estimate,
       };
@@ -109,17 +111,18 @@ impl LightingBlend {
   }
 
   /// Moves `drawn` lighting `share` of the way to `estimate`, landing on it once every term is within `EPSILON`.
-  fn blend(drawn: ([f32; 6], f32), estimate: ([f32; 6], f32), share: f32) -> ([f32; 6], f32) {
-    let (faces, sky) = drawn;
-    let (estimate_faces, estimate_sky) = estimate;
-    let faces: [f32; 6] = std::array::from_fn(|face| faces[face] + (estimate_faces[face] - faces[face]) * share);
-    let sky: f32 = sky + (estimate_sky - sky) * share;
-    let is_near: bool = (sky - estimate_sky).abs() < Self::EPSILON
-      && faces
+  fn blend(drawn: StaticObjectHemisphere, estimate: StaticObjectHemisphere, share: f32) -> StaticObjectHemisphere {
+    let blended: StaticObjectHemisphere = StaticObjectHemisphere {
+      cube: std::array::from_fn(|face| drawn.cube[face] + (estimate.cube[face] - drawn.cube[face]) * share),
+      sky: drawn.sky + (estimate.sky - drawn.sky) * share,
+    };
+    let is_near: bool = (blended.sky - estimate.sky).abs() < Self::EPSILON
+      && blended
+        .cube
         .iter()
-        .zip(&estimate_faces)
+        .zip(&estimate.cube)
         .all(|(face, estimate)| (face - estimate).abs() < Self::EPSILON);
 
-    if is_near { estimate } else { (faces, sky) }
+    if is_near { estimate } else { blended }
   }
 }

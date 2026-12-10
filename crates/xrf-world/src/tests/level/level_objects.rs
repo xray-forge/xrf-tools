@@ -11,7 +11,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
   LevelPart, RenderLevelSpawn, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory,
   RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorkers, RenderWorld, StaticModelMobility,
-  StaticModelPlace, StaticObjectLighting, StaticObjectTransform,
+  StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
 use xrf_visual::{BoneVisibility, HemiEstimator};
 
@@ -591,7 +591,7 @@ fn stands_first_person_objects_unestimated_and_leaves_an_attached_one_to_its_par
 }
 
 /// One object's lighting, as a place holds it.
-type Lighting = Option<([f32; 6], f32)>;
+type Lighting = Option<StaticObjectHemisphere>;
 
 /// Hosted objects streamed from `LevelObjects` alone, each frame a chosen step after the last.
 struct Streamed {
@@ -779,15 +779,14 @@ fn draws_a_first_estimate_whole_and_blends_toward_a_later_one_by_x_ray_s_rule() 
   assert!(list_lighting_updates(&answered).is_empty());
   assert_eq!(drawn, open);
   assert!(
-    sheltered.is_some_and(|(_, sky)| sky < open.unwrap().1),
+    sheltered.is_some_and(|lighting| lighting.sky < open.unwrap().sky),
     "the roof hides some of the sky: {sheltered:?} under, {open:?} open"
   );
 
   // Each tenth of a second moves a tenth of the way, until within half a byte it lands.
   let step: Duration = Duration::from_millis(100);
   let share: f32 = 0.1;
-  let ((target_faces, target_sky), mut expected): (([f32; 6], f32), ([f32; 6], f32)) =
-    (sheltered.unwrap(), open.unwrap());
+  let (target, mut expected): (StaticObjectHemisphere, StaticObjectHemisphere) = (sheltered.unwrap(), open.unwrap());
   let mut frames: usize = 0;
 
   loop {
@@ -798,26 +797,26 @@ fn draws_a_first_estimate_whole_and_blends_toward_a_later_one_by_x_ray_s_rule() 
     }
 
     frames += 1;
-    expected = (
-      std::array::from_fn(|face| expected.0[face] + (target_faces[face] - expected.0[face]) * share),
-      expected.1 + (target_sky - expected.1) * share,
-    );
+    expected = StaticObjectHemisphere {
+      cube: std::array::from_fn(|face| expected.cube[face] + (target.cube[face] - expected.cube[face]) * share),
+      sky: expected.sky + (target.sky - expected.sky) * share,
+    };
 
-    let (faces, sky): ([f32; 6], f32) = lit[0].lighting.unwrap();
+    let drawn: StaticObjectHemisphere = lit[0].lighting.unwrap();
 
     assert_eq!(lit.len(), 1);
     assert!(frames < 100, "it settles");
 
-    if (faces, sky) == (target_faces, target_sky) {
-      let is_near: bool = (expected.1 - target_sky).abs() < 0.5 / 255.0
-        && (0..6).all(|face| (expected.0[face] - target_faces[face]).abs() < 0.5 / 255.0);
+    if drawn == target {
+      let is_near: bool = (expected.sky - target.sky).abs() < 0.5 / 255.0
+        && (0..6).all(|face| (expected.cube[face] - target.cube[face]).abs() < 0.5 / 255.0);
 
       assert!(is_near, "it lands only within half a byte: {expected:?}");
 
-      expected = (target_faces, target_sky);
+      expected = target;
     } else {
-      assert!((sky - expected.1).abs() < 1e-6, "{sky} for {}", expected.1);
-      assert!((0..6).all(|face| (faces[face] - expected.0[face]).abs() < 1e-6));
+      assert!((drawn.sky - expected.sky).abs() < 1e-6, "{drawn:?} for {expected:?}");
+      assert!((0..6).all(|face| (drawn.cube[face] - expected.cube[face]).abs() < 1e-6));
     }
   }
 

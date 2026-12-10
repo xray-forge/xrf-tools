@@ -12,6 +12,7 @@ use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope}
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderLoadFailure, RenderSpawnCategory, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
+  StaticObjectHemisphere,
 };
 use xrf_renderer_host::{ResolvedTexture, TextureResolver};
 use xrf_vfs::XraySearch;
@@ -100,8 +101,7 @@ impl SceneRenderSource {
   fn light_open(object: SceneRenderId) -> RenderSpawnLighting {
     RenderSpawnLighting {
       object: object.0,
-      cube: [1.0; 6],
-      sky: 1.0,
+      hemisphere: StaticObjectHemisphere::OPEN,
     }
   }
 

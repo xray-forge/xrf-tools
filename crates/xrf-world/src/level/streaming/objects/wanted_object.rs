@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  RenderObject, RenderSpawnObject, StaticModelMobility, StaticModelPlace, StaticObjectTransform,
+  RenderObject, RenderSpawnObject, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectTransform,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::BoneVisibility;
@@ -23,7 +23,7 @@ pub(crate) struct WantedObject {
   pub place: StaticModelPlace,
   pub lighting: ObjectLighting,
   /// Latest settled lighting, which the drawn one blends toward.
-  pub estimate: Option<([f32; 6], f32)>,
+  pub estimate: Option<StaticObjectHemisphere>,
   /// Where its latest lighting estimate was requested, in renderer space.
   pub estimated_at: Vec3,
   /// Scene handle while placed.
