@@ -547,11 +547,25 @@ impl RenderThread {
     let mut targets: Vec<Option<wgpu::TextureView>> = Vec::with_capacity(windows.len());
     let mut recorder: FrameRecorder<'_, '_> = FrameRecorder::new(&self.viewports, gpu, runtime);
 
-    recorder.record_views(frames, &self.scenes, &self.shaders);
-    targets.extend(Self::acquire_images(surfaces, windows));
-    copies.keep_captures(windows, |viewport| recorder.is_drawn(viewport));
-    recorder.declare_windows(windows, &targets, surfaces, &copies.captures);
-    recorder.declare_copies(copies);
+    {
+      xrf_profiler::scope!("record views");
+
+      recorder.record_views(frames, &self.scenes, &self.shaders);
+    }
+
+    {
+      xrf_profiler::scope!("acquire images");
+
+      targets.extend(Self::acquire_images(surfaces, windows));
+    }
+
+    {
+      xrf_profiler::scope!("declare windows");
+
+      copies.keep_captures(windows, |viewport| recorder.is_drawn(viewport));
+      recorder.declare_windows(windows, &targets, surfaces, &copies.captures);
+      recorder.declare_copies(copies);
+    }
 
     let graph_report: &mut Option<(Instant, GraphReport)> = &mut self.graph_report;
     #[cfg(debug_assertions)]

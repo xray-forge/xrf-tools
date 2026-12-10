@@ -186,8 +186,15 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
       is_resized,
       ..
     } = self;
-    let executed: XrfResult<ExecutedGraph> = graph.compile(options).and_then(|compiled| {
+    let compiled: XrfResult<CompiledGraph<'a>> = {
+      xrf_profiler::scope!("compile graph");
+
+      graph.compile(options)
+    };
+    let executed: XrfResult<ExecutedGraph> = compiled.and_then(|compiled| {
       describe(&compiled);
+
+      xrf_profiler::scope!("execute graph");
 
       pool.install(|| compiled.execute((&gpu.context.device, &gpu.context.queue), runtime, &bindings))
     });

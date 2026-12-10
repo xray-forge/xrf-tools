@@ -96,22 +96,37 @@ impl CompiledGraph<'_> {
     } = runtime;
 
     // The frame's uniforms go up first, so the buffer they are bound from is the one they lie in.
-    uploads.flush(device, queue);
-    pool.begin_frame();
-    bind_groups.begin_frame();
-    attachment_views.begin_frame();
+    {
+      xrf_profiler::scope!("flush uploads");
 
-    for (key, count) in Self::count_slots(&self.texture_slots) {
-      pool.reserve_textures(device, key, count);
+      uploads.flush(device, queue);
     }
 
-    for (key, count) in Self::count_slots(&self.buffer_slots) {
-      pool.reserve_buffers(device, key, count);
+    {
+      xrf_profiler::scope!("reserve resources");
+
+      pool.begin_frame();
+      bind_groups.begin_frame();
+      attachment_views.begin_frame();
+
+      for (key, count) in Self::count_slots(&self.texture_slots) {
+        pool.reserve_textures(device, key, count);
+      }
+
+      for (key, count) in Self::count_slots(&self.buffer_slots) {
+        pool.reserve_buffers(device, key, count);
+      }
     }
 
-    let mut resources: GraphResources<'_> = GraphResources::resolve(&self, pool, bindings, uploads.get_buffer())?;
+    let resources: GraphResources<'_> = {
+      xrf_profiler::scope!("resolve resources");
 
-    resources.view_attachments(&self, attachment_views);
+      let mut resources: GraphResources<'_> = GraphResources::resolve(&self, pool, bindings, uploads.get_buffer())?;
+
+      resources.view_attachments(&self, attachment_views);
+
+      resources
+    };
 
     let recorder: GroupRecorder<'_> = GroupRecorder {
       device,
