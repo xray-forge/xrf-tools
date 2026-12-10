@@ -5,7 +5,7 @@ use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometr
 /// An instanced mesh as the level's acceleration structures take it: its geometry once, and where each of its places
 /// stands it, as a top-level instance's transform, those places running on from `first_place`.
 #[derive(Clone, Debug)]
-pub struct StaticTraceGroup {
+pub(crate) struct StaticTraceGroup {
   pub geometry: StaticTraceGeometry,
   pub first_place: u32,
   /// Each place's transform, three rows of the matrix's first three columns and its translation.
@@ -14,14 +14,14 @@ pub struct StaticTraceGroup {
 
 impl StaticTraceGroup {
   /// A matrix as an instance's transform: rows of its linear part, each closed by the translation's coordinate.
-  pub fn pack_transform(matrix: &Mat4) -> [f32; 12] {
+  pub(crate) fn pack_transform(matrix: &Mat4) -> [f32; 12] {
     let rows: [Vec4; 3] = [matrix.row(0), matrix.row(1), matrix.row(2)];
 
     std::array::from_fn(|at| rows[at / 4][at % 4])
   }
 
   /// Inverse of [`Self::pack_transform`].
-  pub fn unpack_transform(transform: &[f32; 12]) -> Mat4 {
+  pub(crate) fn unpack_transform(transform: &[f32; 12]) -> Mat4 {
     Mat4::from_cols(
       Vec4::new(transform[0], transform[4], transform[8], 0.0),
       Vec4::new(transform[1], transform[5], transform[9], 0.0),

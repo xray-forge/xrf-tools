@@ -25,6 +25,7 @@ use crate::host::render_asset_source::RenderAssetSource;
 use crate::host::world::feedback::render_model_failure::RenderModelFailure;
 use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;
 use crate::host::world::feedback::render_sector_failure::RenderSectorFailure;
+use crate::host::world::handle::render_sector::RenderSector;
 use crate::host::world::render_grass_bender::RenderGrassBender;
 use crate::host::world::render_scene_frame::RenderSceneFrame;
 use crate::host::world::render_scene_id::RenderSceneId;
@@ -40,7 +41,6 @@ use crate::scene::level::particles::level_particles::LevelParticles;
 use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -102,7 +102,7 @@ pub(crate) struct LevelScene {
   sector_failures: Vec<RenderSectorFailure>,
   model_failures: Vec<RenderModelFailure>,
   /// The sectors the world posted that wait to be taken in, in the order posted.
-  pending: TimeSliceQueue<(ProxyHandle<StaticSectorProxy>, SectorPackage)>,
+  pending: TimeSliceQueue<(ProxyHandle<RenderSector>, SectorPackage)>,
 }
 
 impl LevelScene {

@@ -13,12 +13,12 @@ use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
 use crate::host::level::spawn::model::static_object_lighting::StaticObjectLighting;
 use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
 use crate::host::render_asset_source::RenderAssetSource;
+use crate::host::world::handle::render_model::RenderModel;
+use crate::host::world::handle::render_object::RenderObject;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::model::static_model::StaticModel;
 use crate::scene::static_scene::item::model::static_model_part::StaticModelPart;
-use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
-use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
@@ -63,17 +63,17 @@ fn rows_of(transform: Mat4) -> [Vec4; 3] {
 /// Scene with one model, a static object at 10 m along `x` and a movable one at 20 m.
 pub(crate) struct Scene {
   pub scene: StaticScene,
-  pub static_object: ProxyHandle<StaticObjectProxy>,
-  pub movable: ProxyHandle<StaticObjectProxy>,
+  pub static_object: ProxyHandle<RenderObject>,
+  pub movable: ProxyHandle<RenderObject>,
 }
 
 pub(crate) fn stand(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut FrameEncoder) -> Scene {
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut scene: StaticScene = StaticScene::new(device, queue);
-  let (mut models, mut objects): (ProxyAllocator<StaticModelProxy>, ProxyAllocator<StaticObjectProxy>) =
+  let (mut models, mut objects): (ProxyAllocator<RenderModel>, ProxyAllocator<RenderObject>) =
     (ProxyAllocator::new(), ProxyAllocator::new());
-  let model: ProxyHandle<StaticModelProxy> = models.allocate();
+  let model: ProxyHandle<RenderModel> = models.allocate();
   let (static_object, movable) = (objects.allocate(), objects.allocate());
 
   scene

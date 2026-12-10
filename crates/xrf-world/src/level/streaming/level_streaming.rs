@@ -4,8 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_collections::HashMap;
 use xrf_renderer::{
   LevelPart, LevelParts, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
-  RenderModelFailure, RenderSceneUpdate, RenderSectorFailure, RenderStreamingProgress, RenderWorkers,
-  StaticSectorProxy,
+  RenderModelFailure, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderStreamingProgress, RenderWorkers,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::LightsDescription;
@@ -42,8 +41,8 @@ pub(crate) struct LevelStreaming {
   /// The campfires and the object motions the lights follow, by the campfires' ids and the motions' names.
   light_campfires: Vec<u16>,
   light_motions: Vec<String>,
-  sector_handles: ProxyAllocator<StaticSectorProxy>,
-  posted: HashMap<ProxyHandle<StaticSectorProxy>, PostedSector>,
+  sector_handles: ProxyAllocator<RenderSector>,
+  posted: HashMap<ProxyHandle<RenderSector>, PostedSector>,
   /// The sectors that could not be read or taken in, and the drawables the packer left out of those that were.
   failed_sectors: Vec<RenderLoadFailure>,
   skipped: Vec<WorldSectorSkip>,
@@ -228,7 +227,7 @@ impl LevelStreaming {
     for SectorLoad { sector, pack } in self.sectors.take(SECTORS_PER_FRAME) {
       match pack {
         Ok(PackedSector { package, tally }) => {
-          let handle: ProxyHandle<StaticSectorProxy> = self.sector_handles.allocate();
+          let handle: ProxyHandle<RenderSector> = self.sector_handles.allocate();
 
           self
             .skipped

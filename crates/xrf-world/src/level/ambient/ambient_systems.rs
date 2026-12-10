@@ -1,6 +1,6 @@
 use xrf_engine_target::XrayEngine;
 use xrf_particles::ParticleLibrary;
-use xrf_renderer::ParticleEmitterProxy;
+use xrf_renderer::RenderEmitter;
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 /// What an update of the effects reads besides the frame's ambients: the effects and groups the level has and the
@@ -8,6 +8,6 @@ use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 pub(crate) struct AmbientSystems<'a> {
   pub library: &'a ParticleLibrary,
   pub engine: XrayEngine,
-  pub emitters: &'a mut ProxyAllocator<ParticleEmitterProxy>,
-  pub finished: &'a [ProxyHandle<ParticleEmitterProxy>],
+  pub emitters: &'a mut ProxyAllocator<RenderEmitter>,
+  pub finished: &'a [ProxyHandle<RenderEmitter>],
 }

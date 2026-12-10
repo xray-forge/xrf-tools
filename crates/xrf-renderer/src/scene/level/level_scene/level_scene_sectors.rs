@@ -7,9 +7,9 @@ use xrf_visual::SectorPackage;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::host::world::feedback::render_sector_failure::RenderSectorFailure;
+use crate::host::world::handle::render_sector::RenderSector;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 
 /// What taking a sector in is named as a job: nothing the timer measures, so its cost stays its seed.
 static SECTOR_PASSES: [&str; 1] = ["sector add"];
@@ -31,7 +31,7 @@ impl LevelScene {
     } else {
       Self::SECTORS_OFFERED
     };
-    let granted: Vec<(ProxyHandle<StaticSectorProxy>, SectorPackage)> =
+    let granted: Vec<(ProxyHandle<RenderSector>, SectorPackage)> =
       self.pending.take_granted(scheduler, most, |(_, package)| {
         let bytes: f32 = package.buffer.len() as f32;
 

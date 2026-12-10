@@ -2,8 +2,8 @@ use xrf_collections::HashSet;
 use xrf_math::glam::Mat4;
 use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
 
+use crate::host::world::handle::render_model::RenderModel;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
-use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace::trace_listing::TraceListing;
@@ -28,12 +28,12 @@ impl StaticTrace {
       .list_trace_sectors()
       .filter(|(_, sections, groups)| !sections.is_empty() || !groups.is_empty())
       .collect();
-    let objects: Vec<(ProxyHandle<StaticModelProxy>, u32, &Mat4)> = statics.list_trace_objects().collect();
-    let movable: Vec<(ProxyHandle<StaticModelProxy>, u32, &Mat4)> = statics.list_traced_movable().collect();
-    let standing: HashSet<ProxyHandle<StaticModelProxy>> =
+    let objects: Vec<(ProxyHandle<RenderModel>, u32, &Mat4)> = statics.list_trace_objects().collect();
+    let movable: Vec<(ProxyHandle<RenderModel>, u32, &Mat4)> = statics.list_traced_movable().collect();
+    let standing: HashSet<ProxyHandle<RenderModel>> =
       objects.iter().chain(&movable).map(|(model, ..)| *model).collect();
     // Only the models an object stands as: one whose objects all left the scene takes no memory.
-    let models: Vec<(ProxyHandle<StaticModelProxy>, &[StaticTraceGeometry])> = statics
+    let models: Vec<(ProxyHandle<RenderModel>, &[StaticTraceGeometry])> = statics
       .list_trace_models()
       .filter(|(model, _)| standing.contains(model))
       .collect();
@@ -123,7 +123,7 @@ impl StaticTrace {
     &mut self,
     device: &wgpu::Device,
     sectors: &[(u32, &'s [StaticTraceGeometry], &'s [StaticTraceGroup])],
-    models: &[(ProxyHandle<StaticModelProxy>, &'s [StaticTraceGeometry])],
+    models: &[(ProxyHandle<RenderModel>, &'s [StaticTraceGeometry])],
   ) -> Vec<TracePendingBuild<'s>> {
     let mut pending: Vec<TracePendingBuild<'s>> = Vec::new();
     let mut create = |structure: TraceStructure, geometries: &'s [StaticTraceGeometry]| -> wgpu::Blas {

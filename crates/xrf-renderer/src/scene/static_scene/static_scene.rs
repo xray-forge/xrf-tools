@@ -6,6 +6,9 @@ use crate::contract::report::frame::render_pool_use::RenderPoolUse;
 use crate::contract::report::scene::render_static_report::RenderStaticReport;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
+use crate::host::world::handle::render_model::RenderModel;
+use crate::host::world::handle::render_object::RenderObject;
+use crate::host::world::handle::render_sector::RenderSector;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
@@ -40,8 +43,8 @@ pub(crate) struct StaticScene {
   pub geometry: StaticGeometry,
   pub surfaces: StaticSurfaces,
   pub cull: StaticCullScratch,
-  sectors: ProxyStore<StaticSectorProxy>,
-  models: ProxyStore<StaticModelProxy>,
+  sectors: ProxyStore<StaticSectorProxy, RenderSector>,
+  models: ProxyStore<StaticModelProxy, RenderModel>,
   objects: StaticObjects,
   /// The bounding sphere of every place that sways and its reach, which a light's shadow looks for in its range.
   swaying: Vec<(Vec4, f32)>,
@@ -57,8 +60,8 @@ pub(crate) struct StaticScene {
   transform_updates: usize,
   /// Movable objects updated this frame and the previous one; those not updated again get last frame's transform
   /// settled onto their current one.
-  updated: Vec<ProxyHandle<StaticObjectProxy>>,
-  previously_updated: Vec<ProxyHandle<StaticObjectProxy>>,
+  updated: Vec<ProxyHandle<RenderObject>>,
+  previously_updated: Vec<ProxyHandle<RenderObject>>,
   /// Frames prepared so far, used to stamp a movable object's last update.
   frame: u64,
 }
@@ -103,7 +106,7 @@ impl StaticScene {
   /// counts as its change.
   pub(crate) fn write_pose(
     &mut self,
-    handle: ProxyHandle<StaticObjectProxy>,
+    handle: ProxyHandle<RenderObject>,
     current: &[[Vec4; 3]],
     previous: &[[Vec4; 3]],
   ) {
@@ -151,9 +154,7 @@ impl StaticScene {
 
   /// Every spawned model the scene's objects stand as that the level's acceleration structures take, with its traced
   /// parts.
-  pub(crate) fn list_trace_models(
-    &self,
-  ) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, &[StaticTraceGeometry])> {
+  pub(crate) fn list_trace_models(&self) -> impl Iterator<Item = (ProxyHandle<RenderModel>, &[StaticTraceGeometry])> {
     self
       .models
       .iter()
@@ -162,7 +163,7 @@ impl StaticScene {
   }
 
   /// Lists every static spawned object traced in the scene's top level: model, place and transform.
-  pub(crate) fn list_trace_objects(&self) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
+  pub(crate) fn list_trace_objects(&self) -> impl Iterator<Item = (ProxyHandle<RenderModel>, u32, &Mat4)> {
     self.list_traced(
       self
         .objects
@@ -173,15 +174,15 @@ impl StaticScene {
 
   /// Lists every movable traced object: model, place and transform. A view's top level places them each frame; the
   /// scene's leaves them out.
-  pub(crate) fn list_traced_movable(&self) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
+  pub(crate) fn list_traced_movable(&self) -> impl Iterator<Item = (ProxyHandle<RenderModel>, u32, &Mat4)> {
     self.list_traced(self.objects.list_movable())
   }
 
   /// Lists the traced ones of `objects`: model, place and transform.
   fn list_traced<'s>(
     &'s self,
-    objects: impl Iterator<Item = (ProxyHandle<StaticObjectProxy>, &'s StaticObjectProxy)> + 's,
-  ) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &'s Mat4)> + 's {
+    objects: impl Iterator<Item = (ProxyHandle<RenderObject>, &'s StaticObjectProxy)> + 's,
+  ) -> impl Iterator<Item = (ProxyHandle<RenderModel>, u32, &'s Mat4)> + 's {
     objects
       .filter(|(_, object)| {
         self

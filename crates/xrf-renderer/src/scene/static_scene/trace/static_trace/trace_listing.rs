@@ -2,8 +2,8 @@ use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_core::ProxyHandle;
 
+use crate::host::world::handle::render_model::RenderModel;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
-use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
@@ -28,9 +28,9 @@ impl TraceListing {
   /// top-level instance names, are listed too.
   pub(super) fn list(
     sectors: &[(u32, &[StaticTraceGeometry], &[StaticTraceGroup])],
-    models: &[(ProxyHandle<StaticModelProxy>, &[StaticTraceGeometry])],
-    objects: &[(ProxyHandle<StaticModelProxy>, u32, &Mat4)],
-    movable: &[(ProxyHandle<StaticModelProxy>, u32, &Mat4)],
+    models: &[(ProxyHandle<RenderModel>, &[StaticTraceGeometry])],
+    objects: &[(ProxyHandle<RenderModel>, u32, &Mat4)],
+    movable: &[(ProxyHandle<RenderModel>, u32, &Mat4)],
   ) -> Self {
     let mut table: Vec<StaticTraceInstance> = Vec::new();
     let mut records: Vec<StaticTraceRecord> = Vec::new();
@@ -72,7 +72,7 @@ impl TraceListing {
       }
     }
 
-    let mut first_records: HashMap<ProxyHandle<StaticModelProxy>, u32> = HashMap::with_capacity(models.len());
+    let mut first_records: HashMap<ProxyHandle<RenderModel>, u32> = HashMap::with_capacity(models.len());
 
     for (model, geometries) in models {
       first_records.insert(*model, records.len() as u32);

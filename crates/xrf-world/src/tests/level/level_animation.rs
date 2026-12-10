@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderModelSkeleton, RenderSceneUpdate, StaticObjectProxy};
+use xrf_renderer::{RenderModelSkeleton, RenderObject, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
 
@@ -53,8 +53,8 @@ fn walk(play: u64) -> WorldHostCycle {
 fn posts_a_pose_only_until_it_settles() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
   let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
-  let mut handles: ProxyAllocator<StaticObjectProxy> = ProxyAllocator::new();
-  let object: ProxyHandle<StaticObjectProxy> = handles.allocate();
+  let mut handles: ProxyAllocator<RenderObject> = ProxyAllocator::new();
+  let object: ProxyHandle<RenderObject> = handles.allocate();
 
   animation.add(object, skinned(None));
 
@@ -80,8 +80,8 @@ fn posts_a_pose_only_until_it_settles() {
 fn collects_segments_only_while_a_skeleton_is_drawn() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
   let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
-  let mut handles: ProxyAllocator<StaticObjectProxy> = ProxyAllocator::new();
-  let object: ProxyHandle<StaticObjectProxy> = handles.allocate();
+  let mut handles: ProxyAllocator<RenderObject> = ProxyAllocator::new();
+  let object: ProxyHandle<RenderObject> = handles.allocate();
 
   animation.add(object, skinned(None));
   count_posed(&mut animation, &source);
@@ -107,8 +107,8 @@ fn collects_segments_only_while_a_skeleton_is_drawn() {
 fn stands_an_animated_object_without_a_skeleton_in_its_bind_pose_once() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
   let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
-  let mut handles: ProxyAllocator<StaticObjectProxy> = ProxyAllocator::new();
-  let object: ProxyHandle<StaticObjectProxy> = handles.allocate();
+  let mut handles: ProxyAllocator<RenderObject> = ProxyAllocator::new();
+  let object: ProxyHandle<RenderObject> = handles.allocate();
 
   animation.add(object, skinned(Some(AnimationMixer::default())));
   animation.cue(object, walk(0));

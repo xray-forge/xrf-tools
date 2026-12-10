@@ -4,9 +4,10 @@ use xrf_renderer_core::{ProxyHandle, Span};
 
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
+use crate::host::world::handle::render_model::RenderModel;
+use crate::host::world::handle::render_object::RenderObject;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
-use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
@@ -23,8 +24,8 @@ impl StaticScene {
     &mut self,
     device: &wgpu::Device,
     queue: &wgpu::Queue,
-    handle: ProxyHandle<StaticObjectProxy>,
-    model: ProxyHandle<StaticModelProxy>,
+    handle: ProxyHandle<RenderObject>,
+    model: ProxyHandle<RenderModel>,
     place: &StaticModelPlace,
   ) -> XrfResult {
     if self.objects.is_held(handle) {
@@ -93,7 +94,7 @@ impl StaticScene {
     self.cull.add_capacities(&capacities);
     self.note_object_change(place.mobility, placed);
 
-    let replaced: Option<ProxyHandle<StaticObjectProxy>> = self.objects.insert(
+    let replaced: Option<ProxyHandle<RenderObject>> = self.objects.insert(
       handle,
       StaticObjectProxy {
         object: place.object,
@@ -120,7 +121,7 @@ impl StaticScene {
   }
 
   /// Takes a spawned object out of the scene: its place, bone matrices and rows; false for one already gone.
-  pub(crate) fn remove_object(&mut self, handle: ProxyHandle<StaticObjectProxy>) -> bool {
+  pub(crate) fn remove_object(&mut self, handle: ProxyHandle<RenderObject>) -> bool {
     let Some(object) = self.objects.remove(handle) else {
       return false;
     };

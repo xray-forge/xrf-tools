@@ -1,6 +1,6 @@
 use xrf_renderer_core::ProxyHandle;
 
-use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
+use crate::host::world::handle::render_model::RenderModel;
 
 /// What a bottom-level structure is built over.
 #[derive(Clone, Copy, Debug)]
@@ -9,5 +9,5 @@ pub(super) enum TraceStructure {
   Baked(u32),
   /// One of a sector's instanced meshes, by the sector's index and the mesh's.
   Group(u32, usize),
-  Model(ProxyHandle<StaticModelProxy>),
+  Model(ProxyHandle<RenderModel>),
 }

@@ -2,16 +2,16 @@ use xrf_math::glam::{Mat4, UVec4, Vec4};
 use xrf_renderer_core::{ProxyHandle, Span};
 
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
+use crate::host::world::handle::render_model::RenderModel;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
-use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 
 /// Spawned object drawn as a model: its place, bone matrices when skinned or movable, and a row per model slot.
 #[derive(Debug)]
-pub struct StaticObjectProxy {
+pub(crate) struct StaticObjectProxy {
   /// The object, by its index among the level's spawned objects.
   pub object: u32,
-  pub model: ProxyHandle<StaticModelProxy>,
+  pub model: ProxyHandle<RenderModel>,
   pub place: Span,
   /// Bone arena rows and bone count: this and last frame's matrices, three rows per bone, when skinned; then, when
   /// movable, last frame's transform as three more rows.

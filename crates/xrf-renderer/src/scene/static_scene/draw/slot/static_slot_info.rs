@@ -1,6 +1,6 @@
 /// What one slot is a part of, kept on the CPU to turn a pick back into what the page names.
 #[derive(Clone, Copy, Debug)]
-pub struct StaticSlotInfo {
+pub(crate) struct StaticSlotInfo {
   pub sector: u32,
   pub shader_id: u16,
   /// The sector's instanced mesh, by its index in the pack, or none for its baked geometry.
@@ -11,5 +11,5 @@ pub struct StaticSlotInfo {
 
 impl StaticSlotInfo {
   /// What a slot of a spawned model names for its sector: none.
-  pub const NO_SECTOR: u32 = u32::MAX;
+  pub(crate) const NO_SECTOR: u32 = u32::MAX;
 }

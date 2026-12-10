@@ -19,13 +19,13 @@ use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
 use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
 use crate::host::render_asset_source::RenderAssetSource;
+use crate::host::world::handle::render_model::RenderModel;
+use crate::host::world::handle::render_object::RenderObject;
+use crate::host::world::handle::render_sector::RenderSector;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::model::static_model::StaticModel;
 use crate::scene::static_scene::item::model::static_model_part::StaticModelPart;
-use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
-use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -164,8 +164,8 @@ fn traces_a_sector_through_its_records() {
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut scene: StaticScene = StaticScene::new(device, queue);
-  let mut sectors: ProxyAllocator<StaticSectorProxy> = ProxyAllocator::new();
-  let handle: ProxyHandle<StaticSectorProxy> = sectors.allocate();
+  let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
+  let handle: ProxyHandle<RenderSector> = sectors.allocate();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   scene
@@ -492,11 +492,11 @@ fn traces_spawned_objects_where_they_stand() {
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut scene: StaticScene = StaticScene::new(device, queue);
-  let mut sectors: ProxyAllocator<StaticSectorProxy> = ProxyAllocator::new();
-  let mut models: ProxyAllocator<StaticModelProxy> = ProxyAllocator::new();
-  let mut objects: ProxyAllocator<StaticObjectProxy> = ProxyAllocator::new();
-  let model: ProxyHandle<StaticModelProxy> = models.allocate();
-  let standing: [ProxyHandle<StaticObjectProxy>; 2] = [objects.allocate(), objects.allocate()];
+  let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
+  let mut models: ProxyAllocator<RenderModel> = ProxyAllocator::new();
+  let mut objects: ProxyAllocator<RenderObject> = ProxyAllocator::new();
+  let model: ProxyHandle<RenderModel> = models.allocate();
+  let standing: [ProxyHandle<RenderObject>; 2] = [objects.allocate(), objects.allocate()];
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   scene
@@ -618,10 +618,10 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut scene: StaticScene = StaticScene::new(device, queue);
-  let mut models: ProxyAllocator<StaticModelProxy> = ProxyAllocator::new();
-  let mut objects: ProxyAllocator<StaticObjectProxy> = ProxyAllocator::new();
-  let model: ProxyHandle<StaticModelProxy> = models.allocate();
-  let (static_object, movable): (ProxyHandle<StaticObjectProxy>, ProxyHandle<StaticObjectProxy>) =
+  let mut models: ProxyAllocator<RenderModel> = ProxyAllocator::new();
+  let mut objects: ProxyAllocator<RenderObject> = ProxyAllocator::new();
+  let model: ProxyHandle<RenderModel> = models.allocate();
+  let (static_object, movable): (ProxyHandle<RenderObject>, ProxyHandle<RenderObject>) =
     (objects.allocate(), objects.allocate());
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 

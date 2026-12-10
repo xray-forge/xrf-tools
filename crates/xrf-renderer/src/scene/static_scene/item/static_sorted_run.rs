@@ -6,7 +6,7 @@ use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 /// particles, as the engine draws its `mapSorted` surfaces: a sector section's, standing at the origin, or one place's
 /// of an instanced mesh.
 #[derive(Clone, Copy, Debug)]
-pub struct StaticSortedRun {
+pub(crate) struct StaticSortedRun {
   /// Its bounding sphere in the world.
   pub sphere: Vec4,
   /// The place it stands at, counted from its item's own first while it is gathered; none for the origin.

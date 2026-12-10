@@ -4,7 +4,7 @@ use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// The ranges one scene item holds of the static scene's span buffers, none where it put nothing in one.
 #[derive(Debug, Default)]
-pub struct StaticSpans {
+pub(crate) struct StaticSpans {
   pub words: [Option<Span>; StaticLayout::COUNT],
   pub indices: Option<Span>,
   /// Its clusters and their spheres.
@@ -20,12 +20,12 @@ pub struct StaticSpans {
 
 impl StaticSpans {
   /// Where a range starts, zero for one not held, which is what a record's local index is moved by.
-  pub fn get_offset(span: Option<&Span>) -> u32 {
+  pub(crate) fn get_offset(span: Option<&Span>) -> u32 {
     span.map_or(0, Span::get_offset)
   }
 
   /// Whether a range holds an element of the buffer, by its index there.
-  pub fn contains(span: Option<&Span>, index: u32) -> bool {
+  pub(crate) fn contains(span: Option<&Span>, index: u32) -> bool {
     span.is_some_and(|span| (span.get_offset()..span.get_offset() + span.get_count()).contains(&index))
   }
 }

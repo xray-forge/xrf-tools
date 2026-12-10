@@ -5,8 +5,8 @@ use std::vec::Drain;
 
 use xrf_collections::HashMap;
 use xrf_renderer::{
-  LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModelFailure, RenderSceneUpdate, RenderSpawnLighting,
-  RenderWorkers, StaticModelProxy, StaticObjectProxy, StaticObjectTransform, take_answer,
+  LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject,
+  RenderSceneUpdate, RenderSpawnLighting, RenderWorkers, StaticObjectTransform, take_answer,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
@@ -51,8 +51,8 @@ pub(crate) struct LevelObjects {
   reader: ModelReader,
   /// Level source lighting of its spawned objects by index, from model batches.
   spawn_lighting: HashMap<u32, RenderSpawnLighting>,
-  model_handles: ProxyAllocator<StaticModelProxy>,
-  object_handles: ProxyAllocator<StaticObjectProxy>,
+  model_handles: ProxyAllocator<RenderModel>,
+  object_handles: ProxyAllocator<RenderObject>,
   /// Spawn groups hidden from the scene.
   hidden_groups: HiddenSpawnGroups,
   /// Individually hidden objects by pick name, ascending.
@@ -484,9 +484,9 @@ impl LevelObjects {
   /// Drops a placed object's handle and stops posing it when the scene removes it implicitly, with its model or never
   /// having taken it.
   fn let_go(
-    handles: &mut ProxyAllocator<StaticObjectProxy>,
+    handles: &mut ProxyAllocator<RenderObject>,
     animation: &mut LevelAnimation,
-    handle: ProxyHandle<StaticObjectProxy>,
+    handle: ProxyHandle<RenderObject>,
   ) {
     animation.remove(handle);
     handles.free(handle);
@@ -494,10 +494,10 @@ impl LevelObjects {
 
   /// Drops a placed object and tells the scene to remove it.
   fn take_out(
-    handles: &mut ProxyAllocator<StaticObjectProxy>,
+    handles: &mut ProxyAllocator<RenderObject>,
     animation: &mut LevelAnimation,
     updates: &mut Vec<RenderSceneUpdate>,
-    handle: ProxyHandle<StaticObjectProxy>,
+    handle: ProxyHandle<RenderObject>,
   ) {
     Self::let_go(handles, animation, handle);
     updates.push(RenderSceneUpdate::RemoveObject(handle));
@@ -513,7 +513,7 @@ impl LevelObjects {
       .extend(lighting.into_iter().map(|lit| (lit.object, lit)));
 
     for ModelLoad { model, name, skeleton } in loads {
-      let handle: ProxyHandle<StaticModelProxy> = self.model_handles.allocate();
+      let handle: ProxyHandle<RenderModel> = self.model_handles.allocate();
 
       self.models.insert(
         name,
@@ -609,7 +609,7 @@ impl LevelObjects {
         continue;
       }
 
-      let handle: ProxyHandle<StaticObjectProxy> = object_handles.allocate();
+      let handle: ProxyHandle<RenderObject> = object_handles.allocate();
 
       object.standing = Some(handle);
       updates.push(RenderSceneUpdate::AddObject {

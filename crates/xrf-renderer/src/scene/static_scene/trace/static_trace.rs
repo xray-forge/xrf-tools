@@ -5,8 +5,8 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
 
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
+use crate::host::world::handle::render_model::RenderModel;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
-use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::trace_sector::TraceSector;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;
@@ -42,7 +42,7 @@ pub(crate) struct StaticTrace {
   /// Each sector's structures, by its index in the level.
   sectors: HashMap<u32, TraceSector>,
   /// Each traced model's structure, of those objects stand as.
-  models: HashMap<ProxyHandle<StaticModelProxy>, wgpu::Blas>,
+  models: HashMap<ProxyHandle<RenderModel>, wgpu::Blas>,
   /// The scene's contents and the generations of the arenas read, as last built over.
   built: Option<(usize, [u64; StaticLayout::COUNT + 1])>,
   /// When the top level was last built, which a change that only adds waits on.
@@ -262,7 +262,7 @@ impl StaticTrace {
   /// A built bottom-level structure, of the sectors' or the models'.
   fn find_blas<'b>(
     sectors: &'b HashMap<u32, TraceSector>,
-    models: &'b HashMap<ProxyHandle<StaticModelProxy>, wgpu::Blas>,
+    models: &'b HashMap<ProxyHandle<RenderModel>, wgpu::Blas>,
     structure: TraceStructure,
   ) -> &'b wgpu::Blas {
     match structure {

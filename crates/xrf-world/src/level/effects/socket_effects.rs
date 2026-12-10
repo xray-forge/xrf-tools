@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_collections::{HashMap, HashSet};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{EngineSpace, ParticleEmitterProxy, PlacedEffect, PlacedLightProxy, RenderSceneUpdate};
+use xrf_renderer::{EngineSpace, PlacedEffect, RenderEmitter, RenderPlacedLight, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::{LightDescription, LightKind, LightSource};
 
@@ -24,9 +24,9 @@ const FIRST_EFFECT_SEED: i32 = 1 << 25;
 pub(crate) struct SocketEffects {
   playing: Vec<SocketEffect>,
   /// The placed lights standing, by their host's keys, and the buffer the next frame's are gathered in.
-  lights: HashMap<u64, ProxyHandle<PlacedLightProxy>>,
-  standing: HashMap<u64, ProxyHandle<PlacedLightProxy>>,
-  light_handles: ProxyAllocator<PlacedLightProxy>,
+  lights: HashMap<u64, ProxyHandle<RenderPlacedLight>>,
+  standing: HashMap<u64, ProxyHandle<RenderPlacedLight>>,
+  light_handles: ProxyAllocator<RenderPlacedLight>,
   played: i32,
   /// The effects found in no library, each told once.
   unknown: HashSet<Arc<str>>,
@@ -83,11 +83,7 @@ impl SocketEffects {
   }
 
   /// Takes every effect playing out of the scene, its particles with it; the lights stay.
-  pub(crate) fn release(
-    &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    emitters: &mut ProxyAllocator<ParticleEmitterProxy>,
-  ) {
+  pub(crate) fn release(&mut self, updates: &mut Vec<RenderSceneUpdate>, emitters: &mut ProxyAllocator<RenderEmitter>) {
     for effect in self.playing.drain(..) {
       emitters.free(effect.emitter);
       updates.push(RenderSceneUpdate::RemoveEmitter(effect.emitter));
@@ -121,7 +117,7 @@ impl SocketEffects {
     let Some(transform) = places.find(&effect.socket) else {
       return;
     };
-    let emitter: ProxyHandle<ParticleEmitterProxy> = systems.emitters.allocate();
+    let emitter: ProxyHandle<RenderEmitter> = systems.emitters.allocate();
 
     self.played = self.played.wrapping_add(1);
     updates.push(RenderSceneUpdate::AddEmitter {
@@ -148,7 +144,7 @@ impl SocketEffects {
       let Some(transform) = places.find(&light.socket) else {
         continue;
       };
-      let handle: ProxyHandle<PlacedLightProxy> = match self.lights.remove(&light.key) {
+      let handle: ProxyHandle<RenderPlacedLight> = match self.lights.remove(&light.key) {
         Some(handle) => handle,
         None => self.light_handles.allocate(),
       };

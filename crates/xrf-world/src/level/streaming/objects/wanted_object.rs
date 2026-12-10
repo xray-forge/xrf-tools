@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{
-  RenderSpawnObject, StaticModelMobility, StaticModelPlace, StaticObjectProxy, StaticObjectTransform,
-};
+use xrf_renderer::{RenderObject, RenderSpawnObject, StaticModelMobility, StaticModelPlace, StaticObjectTransform};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::BoneVisibility;
 
@@ -27,7 +25,7 @@ pub(crate) struct WantedObject {
   /// Where its latest lighting estimate was requested, in renderer space.
   pub estimated_at: Vec3,
   /// Scene handle while placed.
-  pub standing: Option<ProxyHandle<StaticObjectProxy>>,
+  pub standing: Option<ProxyHandle<RenderObject>>,
   /// The parent bone it hangs from, its transform then from that bone; it stands only once its parent does.
   pub attachment: Option<WorldHostAttachment>,
   /// The bones shown or hidden over its skinned visual's, in order; empty for every bone shown.

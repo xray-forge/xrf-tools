@@ -10,7 +10,7 @@ use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometr
 /// One spawned model as the scene holds it, once whatever objects stand as it: the ranges its geometry, clusters, slots
 /// and skin take, and what an object standing as it needs.
 #[derive(Debug)]
-pub struct StaticModelProxy {
+pub(crate) struct StaticModelProxy {
   pub spans: StaticSpans,
   /// The slots it is cut into: a row an object stands as each.
   pub slots: Vec<StaticModelSlot>,

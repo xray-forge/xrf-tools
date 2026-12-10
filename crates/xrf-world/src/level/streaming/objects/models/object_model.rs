@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer::{RenderModelSkeleton, StaticModelProxy};
+use xrf_renderer::{RenderModel, RenderModelSkeleton};
 use xrf_renderer_core::ProxyHandle;
 
 /// State of a visual some scene object uses: reading, in the scene, or refused.
@@ -8,7 +8,7 @@ pub(crate) enum ObjectModel {
   Reading,
   /// In the scene at its handle, with its local bounding sphere and, when skinned, its posing skeleton.
   Posted {
-    handle: ProxyHandle<StaticModelProxy>,
+    handle: ProxyHandle<RenderModel>,
     sphere: Vec4,
     skeleton: Option<RenderModelSkeleton>,
   },

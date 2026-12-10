@@ -3,7 +3,7 @@ use std::time::Duration;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::ParticleLibrary;
-use xrf_renderer::{AmbientGust, ParticleEmitterProxy, PlacedEffect, RenderSceneUpdate, WeatherRandom};
+use xrf_renderer::{AmbientGust, PlacedEffect, RenderEmitter, RenderSceneUpdate, WeatherRandom};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::contract::weather::world_ambient_effect_report::WorldAmbientEffectReport;
@@ -43,7 +43,7 @@ pub(crate) struct LevelAmbientEffects {
 
 /// The effect playing: its emitter, the names it is reported by, and whether it was stopped.
 struct PlayingEffect {
-  emitter: ProxyHandle<ParticleEmitterProxy>,
+  emitter: ProxyHandle<RenderEmitter>,
   name: String,
   particles: String,
   is_stopping: bool,
@@ -135,11 +135,7 @@ impl LevelAmbientEffects {
 
   /// Starts afresh, as at the level's first frame: what plays leaves the scene, the next effect is due at once, and the
   /// random draws and the wind start over.
-  pub(crate) fn restart(
-    &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    emitters: &mut ProxyAllocator<ParticleEmitterProxy>,
-  ) {
+  pub(crate) fn restart(&mut self, updates: &mut Vec<RenderSceneUpdate>, emitters: &mut ProxyAllocator<RenderEmitter>) {
     self.release(updates, emitters);
     *self = Self::default();
   }
@@ -163,11 +159,7 @@ impl LevelAmbientEffects {
   }
 
   /// Takes the effect playing out of the scene, its particles with it.
-  pub(crate) fn release(
-    &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    emitters: &mut ProxyAllocator<ParticleEmitterProxy>,
-  ) {
+  pub(crate) fn release(&mut self, updates: &mut Vec<RenderSceneUpdate>, emitters: &mut ProxyAllocator<RenderEmitter>) {
     if let Some(playing) = self.playing.take() {
       emitters.free(playing.emitter);
       updates.push(RenderSceneUpdate::RemoveEmitter(playing.emitter));
@@ -239,7 +231,7 @@ impl LevelAmbientEffects {
       self.next_time - now
     );
 
-    let emitter: ProxyHandle<ParticleEmitterProxy> = systems.emitters.allocate();
+    let emitter: ProxyHandle<RenderEmitter> = systems.emitters.allocate();
 
     updates.push(RenderSceneUpdate::AddEmitter {
       handle: emitter,

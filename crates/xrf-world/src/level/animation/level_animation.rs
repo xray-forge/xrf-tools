@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderSceneUpdate, RenderWorkers, StaticObjectProxy, StaticObjectTransform};
+use xrf_renderer::{RenderObject, RenderSceneUpdate, RenderWorkers, StaticObjectTransform};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::AnimatedSkeleton;
 
@@ -20,9 +20,9 @@ use crate::level::animation::skinned_object::SkinnedObject;
 /// the cycles its host plays on it, mixed every frame, or the pose asked of the scene, which an object posts only until
 /// it stands as asked. Objects hanging from a bone of one follow it.
 pub(crate) struct LevelAnimation {
-  objects: HashMap<ProxyHandle<StaticObjectProxy>, SkinnedObject>,
+  objects: HashMap<ProxyHandle<RenderObject>, SkinnedObject>,
   /// Objects hanging from a skinned object's bone, by their own handle.
-  attached: HashMap<ProxyHandle<StaticObjectProxy>, AttachedObject>,
+  attached: HashMap<ProxyHandle<RenderObject>, AttachedObject>,
   animations: ModelAnimations,
   pose: WorldModelPose,
   /// Whether a viewport draws the objects' skeletons, which alone need the segments.
@@ -73,12 +73,12 @@ impl LevelAnimation {
   }
 
   /// Poses an object newly standing in the scene.
-  pub(crate) fn add(&mut self, object: ProxyHandle<StaticObjectProxy>, skinned: SkinnedObject) {
+  pub(crate) fn add(&mut self, object: ProxyHandle<RenderObject>, skinned: SkinnedObject) {
     self.objects.insert(object, skinned);
     self.is_segments_stale = true;
   }
 
-  pub(crate) fn remove(&mut self, object: ProxyHandle<StaticObjectProxy>) {
+  pub(crate) fn remove(&mut self, object: ProxyHandle<RenderObject>) {
     self.is_segments_stale |= self.objects.remove(&object).is_some();
     self.attached.remove(&object);
   }
@@ -88,8 +88,8 @@ impl LevelAnimation {
   /// offset changes unless the bone or parent does.
   pub(crate) fn attach(
     &mut self,
-    object: ProxyHandle<StaticObjectProxy>,
-    parent: ProxyHandle<StaticObjectProxy>,
+    object: ProxyHandle<RenderObject>,
+    parent: ProxyHandle<RenderObject>,
     attachment: &WorldHostAttachment,
     offset: Mat4,
   ) {
@@ -108,7 +108,7 @@ impl LevelAnimation {
   }
 
   /// Moves an object's bones along with it to where `transform` stands it.
-  pub(crate) fn place(&mut self, object: ProxyHandle<StaticObjectProxy>, transform: Mat4) {
+  pub(crate) fn place(&mut self, object: ProxyHandle<RenderObject>, transform: Mat4) {
     if let Some(skinned) = self.objects.get_mut(&object) {
       skinned.transform = transform;
       self.is_segments_stale = true;
@@ -117,7 +117,7 @@ impl LevelAnimation {
 
   /// Plays a cycle on an animated object from this frame as its host names it, from its start when its `play` differs
   /// from the start it last played under; ignored for one its host does not animate.
-  pub(crate) fn cue(&mut self, object: ProxyHandle<StaticObjectProxy>, cycle: WorldHostCycle) {
+  pub(crate) fn cue(&mut self, object: ProxyHandle<RenderObject>, cycle: WorldHostCycle) {
     if let Some(skinned) = self.objects.get_mut(&object).filter(|skinned| skinned.mixer.is_some()) {
       skinned.cycles.push(cycle);
     }
@@ -225,7 +225,7 @@ impl LevelAnimation {
   /// without such a bone.
   pub(crate) fn find_bone(
     &mut self,
-    object: ProxyHandle<StaticObjectProxy>,
+    object: ProxyHandle<RenderObject>,
     bone: &str,
     source: &Arc<dyn WorldLevelSource>,
   ) -> Option<Mat4> {

@@ -6,12 +6,12 @@ use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 
 /// What plays at an emitter, an object a [`PlacedEffect`], each with whether its end was told to the world.
 #[derive(Default)]
-pub struct PlacedObjects([Option<(ParticleObject, bool)>; PlacedEffect::COUNT]);
+pub(crate) struct PlacedObjects([Option<(ParticleObject, bool)>; PlacedEffect::COUNT]);
 
 impl PlacedObjects {
   /// Plays an effect where the emitter stands unless it already plays, as a zone makes its idle object only once; an
   /// effect the library lacks plays nothing.
-  pub fn play(
+  pub(crate) fn play(
     &mut self,
     effect: PlacedEffect,
     name: &str,
@@ -41,7 +41,7 @@ impl PlacedObjects {
   }
 
   /// Stops an effect as `stop` asks.
-  pub fn stop(&mut self, effect: PlacedEffect, stop: ParticleStop) {
+  pub(crate) fn stop(&mut self, effect: PlacedEffect, stop: ParticleStop) {
     let slot: &mut Option<(ParticleObject, bool)> = &mut self.0[effect.get_index()];
 
     match slot {
@@ -55,7 +55,7 @@ impl PlacedObjects {
   }
 
   /// Moves every effect's sources where the emitter now stands, taking on its velocity (`UpdateParent`).
-  pub fn move_to(&mut self, transform: &Mat4, velocity: Vec3) {
+  pub(crate) fn move_to(&mut self, transform: &Mat4, velocity: Vec3) {
     for (object, _) in self.0.iter_mut().flatten() {
       object.update_parent(transform, velocity);
     }
@@ -63,7 +63,7 @@ impl PlacedObjects {
 
   /// Moves one effect's sources at a velocity where the emitter stands, as `CZoneCampfire::shedule_Update` carries its
   /// idle particles by the wind.
-  pub fn carry(&mut self, effect: PlacedEffect, transform: &Mat4, velocity: Vec3) {
+  pub(crate) fn carry(&mut self, effect: PlacedEffect, transform: &Mat4, velocity: Vec3) {
     if let Some((object, _)) = &mut self.0[effect.get_index()] {
       object.update_parent(transform, velocity);
     }
@@ -71,7 +71,7 @@ impl PlacedObjects {
 
   /// The effects that stopped playing since they were last asked for, each told once; they stay, so playing one again
   /// does nothing until it is stopped.
-  pub fn take_finished(&mut self) -> Vec<PlacedEffect> {
+  pub(crate) fn take_finished(&mut self) -> Vec<PlacedEffect> {
     let mut finished: Vec<PlacedEffect> = Vec::new();
 
     for (index, slot) in self.0.iter_mut().enumerate() {
@@ -87,11 +87,11 @@ impl PlacedObjects {
     finished
   }
 
-  pub fn iter(&self) -> impl Iterator<Item = &ParticleObject> {
+  pub(crate) fn iter(&self) -> impl Iterator<Item = &ParticleObject> {
     self.0.iter().flatten().map(|(object, _)| object)
   }
 
-  pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut ParticleObject> {
+  pub(crate) fn iter_mut(&mut self) -> impl Iterator<Item = &mut ParticleObject> {
     self.0.iter_mut().flatten().map(|(object, _)| object)
   }
 }

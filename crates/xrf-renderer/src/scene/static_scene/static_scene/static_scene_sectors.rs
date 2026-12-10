@@ -4,8 +4,8 @@ use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::{SectorGeometry, SectorPackage, SectorSurface};
 
+use crate::host::world::handle::render_sector::RenderSector;
 use crate::scene::section_bytes::read_pods;
-use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
@@ -39,7 +39,7 @@ impl StaticScene {
     &mut self,
     context: &mut StaticItemContext<'_>,
     descriptors: &[XraySurfaceDescriptor],
-    handle: ProxyHandle<StaticSectorProxy>,
+    handle: ProxyHandle<RenderSector>,
     package: &SectorPackage,
   ) -> XrfResult {
     if self.sectors.is_held(handle) {
@@ -73,7 +73,9 @@ impl StaticScene {
     writer.relocate(&spans);
     self.geometry.write(&spans, &writer);
 
-    let rows: Vec<ProxyHandle<StaticRow>> = writer.rows.iter().map(|row| self.geometry.add_row(*row)).collect();
+    for row in &writer.rows {
+      self.geometry.add_row(*row);
+    }
 
     let sphere: Vec4 = Self::bound_spheres(
       &sections
@@ -92,7 +94,7 @@ impl StaticScene {
 
     self.cull.add_capacities(&writer.capacities);
     self.sway_reach = swaying.iter().map(|(_, reach)| *reach).fold(self.sway_reach, f32::max);
-    self.swaying.extend_from_slice(&swaying);
+    self.swaying.extend(swaying);
     self.note_change(sphere);
 
     self.sectors.insert(
@@ -101,8 +103,6 @@ impl StaticScene {
         sphere,
         sector: description.sector,
         spans,
-        rows,
-        capacities: writer.capacities,
         slot_infos: writer.slot_infos,
         cluster_slots: writer.cluster_slots,
         impostor_shaders: writer.impostor_shaders,
@@ -110,7 +110,6 @@ impl StaticScene {
         trace_groups: writer.trace_groups,
         sorted_runs: writer.sorted_runs,
         sights: writer.sights,
-        swaying,
       },
     );
 

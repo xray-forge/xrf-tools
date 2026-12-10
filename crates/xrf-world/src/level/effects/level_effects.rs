@@ -6,7 +6,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::ParticleLibrary;
 use xrf_renderer::{
-  AmbientGust, LevelParts, ParticleEmitterProxy, PlacedEffect, RenderLevelPart, RenderLevelParticles, RenderMotionPose,
+  AmbientGust, LevelParts, PlacedEffect, RenderEmitter, RenderLevelPart, RenderLevelParticles, RenderMotionPose,
   RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderViewOptions, RenderWorkers,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
@@ -42,9 +42,9 @@ pub(crate) struct LevelEffects {
   systems: Option<EffectSystems>,
   /// How lit the camera stands, read with the level and kept whether or not its particles read.
   hemi: CameraHemi,
-  emitters: ProxyAllocator<ParticleEmitterProxy>,
+  emitters: ProxyAllocator<RenderEmitter>,
   /// The emitters whose effects finished and that the ambient effects have not yet been told of.
-  finished: Vec<ProxyHandle<ParticleEmitterProxy>>,
+  finished: Vec<ProxyHandle<RenderEmitter>>,
   ambient: LevelAmbientEffects,
   /// What a host plays at its objects' sockets.
   sockets: SocketEffects,
@@ -156,7 +156,7 @@ impl LevelEffects {
   }
 
   /// Takes the effects the scene finished, which the ambient effects are told of on their next update.
-  pub(crate) fn note_finished(&mut self, finished: Vec<(ProxyHandle<ParticleEmitterProxy>, PlacedEffect)>) {
+  pub(crate) fn note_finished(&mut self, finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>) {
     self.finished.extend(finished.into_iter().map(|(handle, _)| handle));
   }
 
@@ -323,7 +323,7 @@ impl LevelEffects {
       .into_iter()
       .zip(1_i32..)
       .map(|(placement, seed)| {
-        let handle: ProxyHandle<ParticleEmitterProxy> = self.emitters.allocate();
+        let handle: ProxyHandle<RenderEmitter> = self.emitters.allocate();
         let transform: Mat4 = Mat4::from_cols_array(&placement.transform);
 
         updates.push(RenderSceneUpdate::AddEmitter {

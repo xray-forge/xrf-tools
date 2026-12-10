@@ -8,6 +8,7 @@ use xrf_renderer_core::{ProxyHandle, ProxyStore};
 use xrf_visual::{LightAnimatorDescription, LightDescription, LightsDescription};
 
 use crate::host::render_asset_source::RenderAssetSource;
+use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 use crate::host::world::render_motion_pose::RenderMotionPose;
 use crate::scene::level::lights::light_key::LightKey;
 use crate::scene::level::lights::light_volume_textures::LightVolumeTextures;
@@ -29,7 +30,7 @@ pub(crate) struct LevelLights {
   /// Raised whenever the level's lights are taken anew, their handles handed out again from the first.
   generation: u64,
   /// The lights the world placed, by the handles it allocated; a level's lights taken anew leave them standing.
-  placed: ProxyStore<PlacedLightProxy>,
+  placed: ProxyStore<PlacedLightProxy, RenderPlacedLight>,
   /// Those a motion carries, which move each frame.
   moving: Vec<ProxyHandle<LightDescription>>,
   /// The animations replacing lights' colours, by the index a light names.
@@ -120,7 +121,7 @@ impl LevelLights {
   }
 
   /// Places or replaces a light the world placed under `handle`, unshadowed whatever it asks.
-  pub(crate) fn set_placed(&mut self, handle: ProxyHandle<PlacedLightProxy>, light: LightDescription) {
+  pub(crate) fn set_placed(&mut self, handle: ProxyHandle<RenderPlacedLight>, light: LightDescription) {
     let light: LightDescription = LightDescription {
       is_shadowed: false,
       ..light
@@ -136,7 +137,7 @@ impl LevelLights {
   }
 
   /// Takes out a light the world placed; nothing for one gone.
-  pub(crate) fn remove_placed(&mut self, handle: ProxyHandle<PlacedLightProxy>) {
+  pub(crate) fn remove_placed(&mut self, handle: ProxyHandle<RenderPlacedLight>) {
     self.placed.remove(handle);
   }
 

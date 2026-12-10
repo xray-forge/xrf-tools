@@ -23,6 +23,7 @@ use crate::feature::effects::particles::particles_view::ParticlesView;
 use crate::host::level::particles::placed_effect::PlacedEffect;
 use crate::host::level::particles::render_particle_definitions::RenderParticleDefinitions;
 use crate::host::render_asset_source::RenderAssetSource;
+use crate::host::world::handle::render_emitter::RenderEmitter;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_sprite::ParticleSprite;
 use crate::scene::level::particles::particle_surface::ParticleSurface;
@@ -44,11 +45,11 @@ const DISTORTION_SAMPLER: &str = "s_distort";
 pub(crate) struct LevelParticles {
   systems: Option<LevelSystems>,
   /// Empty while a step holds them: whatever reads or changes them settles the step first.
-  emitters: ProxyStore<ParticleEmitterProxy>,
+  emitters: ProxyStore<ParticleEmitterProxy, RenderEmitter>,
   /// The step offered to the workers, which answers the emitters it took.
   step: Option<FrameTask<ParticleStep>>,
   /// The effects that stopped playing this frame, told back to the world.
-  finished: Vec<(ProxyHandle<ParticleEmitterProxy>, PlacedEffect)>,
+  finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>,
   /// Each surface's record, which every view's particle pass reads.
   surface_buffer: wgpu::Buffer,
   report: ParticlesTally,
@@ -67,8 +68,8 @@ struct LevelSystems {
 
 /// A step's outcome: the emitters it stepped, the effects that stopped, what they came to and what it took.
 struct ParticleStep {
-  emitters: ProxyStore<ParticleEmitterProxy>,
-  finished: Vec<(ProxyHandle<ParticleEmitterProxy>, PlacedEffect)>,
+  emitters: ProxyStore<ParticleEmitterProxy, RenderEmitter>,
+  finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>,
   report: RenderParticlesReport,
   time: f32,
 }
@@ -178,7 +179,7 @@ impl LevelParticles {
   }
 
   /// Places an emitter at the handle the world allocated, nothing playing at it yet.
-  pub(crate) fn add_emitter(&mut self, handle: ProxyHandle<ParticleEmitterProxy>, transform: Mat4, seed: i32) {
+  pub(crate) fn add_emitter(&mut self, handle: ProxyHandle<RenderEmitter>, transform: Mat4, seed: i32) {
     self.settle();
     self.emitters.insert(
       handle,
@@ -191,19 +192,13 @@ impl LevelParticles {
   }
 
   /// Takes an emitter out with whatever plays at it.
-  pub(crate) fn remove_emitter(&mut self, handle: ProxyHandle<ParticleEmitterProxy>) {
+  pub(crate) fn remove_emitter(&mut self, handle: ProxyHandle<RenderEmitter>) {
     self.settle();
     self.emitters.remove(handle);
   }
 
   /// Plays an effect at an emitter from engine time `time`, unless it already plays there or no definitions are loaded.
-  pub(crate) fn play(
-    &mut self,
-    handle: ProxyHandle<ParticleEmitterProxy>,
-    effect: PlacedEffect,
-    name: &str,
-    time: Duration,
-  ) {
+  pub(crate) fn play(&mut self, handle: ProxyHandle<RenderEmitter>, effect: PlacedEffect, name: &str, time: Duration) {
     self.settle();
 
     let now: u64 = time.as_millis() as u64;
@@ -222,7 +217,7 @@ impl LevelParticles {
   }
 
   /// Stops an effect playing at an emitter, as `stop` asks.
-  pub(crate) fn stop(&mut self, handle: ProxyHandle<ParticleEmitterProxy>, effect: PlacedEffect, stop: ParticleStop) {
+  pub(crate) fn stop(&mut self, handle: ProxyHandle<RenderEmitter>, effect: PlacedEffect, stop: ParticleStop) {
     self.settle();
 
     if let Some(emitter) = self.emitters.get_mut(handle) {
@@ -231,7 +226,7 @@ impl LevelParticles {
   }
 
   /// Moves an emitter and every effect playing at it, their sources taking on its velocity.
-  pub(crate) fn move_emitter(&mut self, handle: ProxyHandle<ParticleEmitterProxy>, transform: Mat4, velocity: Vec3) {
+  pub(crate) fn move_emitter(&mut self, handle: ProxyHandle<RenderEmitter>, transform: Mat4, velocity: Vec3) {
     self.settle();
 
     if let Some(emitter) = self.emitters.get_mut(handle) {
@@ -241,7 +236,7 @@ impl LevelParticles {
   }
 
   /// Moves one effect's sources at a velocity where its emitter stands.
-  pub(crate) fn carry(&mut self, handle: ProxyHandle<ParticleEmitterProxy>, effect: PlacedEffect, velocity: Vec3) {
+  pub(crate) fn carry(&mut self, handle: ProxyHandle<RenderEmitter>, effect: PlacedEffect, velocity: Vec3) {
     self.settle();
 
     if let Some(emitter) = self.emitters.get_mut(handle) {
@@ -250,7 +245,7 @@ impl LevelParticles {
   }
 
   /// The effects that stopped playing since the last call, for the world.
-  pub(crate) fn take_finished(&mut self) -> Vec<(ProxyHandle<ParticleEmitterProxy>, PlacedEffect)> {
+  pub(crate) fn take_finished(&mut self) -> Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)> {
     self.settle();
 
     std::mem::take(&mut self.finished)
@@ -282,7 +277,7 @@ impl LevelParticles {
     let eye: Vec3 = EngineSpace::mirror(view.position);
     let frustum: CameraFrustum = view.get_frustum();
     let (library, profile, collider) = (Arc::clone(&level.library), level.profile, level.collider.clone());
-    let mut emitters: ProxyStore<ParticleEmitterProxy> = std::mem::take(&mut self.emitters);
+    let mut emitters: ProxyStore<ParticleEmitterProxy, RenderEmitter> = std::mem::take(&mut self.emitters);
 
     let step = move |is_parallel: bool| {
       xrf_profiler::scope!("particles");
@@ -317,7 +312,7 @@ impl LevelParticles {
       } else {
         due.iter_mut().map(advance).sum()
       };
-      let mut finished: Vec<(ProxyHandle<ParticleEmitterProxy>, PlacedEffect)> = Vec::new();
+      let mut finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)> = Vec::new();
       let mut report: RenderParticlesReport = RenderParticlesReport {
         simulated,
         ..RenderParticlesReport::default()

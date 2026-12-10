@@ -1,7 +1,7 @@
 use std::slice::{Iter, IterMut};
 use std::vec::Drain;
 
-use xrf_renderer::StaticObjectProxy;
+use xrf_renderer::RenderObject;
 use xrf_renderer_core::ProxyHandle;
 
 use crate::host::object::world_object_key::WorldObjectKey;
@@ -53,7 +53,7 @@ impl WantedObjects {
   }
 
   /// The scene handle of the object at `key` while it stands.
-  pub(crate) fn find_standing(&self, key: WorldObjectKey) -> Option<ProxyHandle<StaticObjectProxy>> {
+  pub(crate) fn find_standing(&self, key: WorldObjectKey) -> Option<ProxyHandle<RenderObject>> {
     self.find(key)?.standing
   }
 

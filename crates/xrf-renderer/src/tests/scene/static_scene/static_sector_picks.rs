@@ -5,9 +5,9 @@ use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use crate::contract::overlay::render_selection_target::RenderSelectionTarget;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::host::render_asset_source::RenderAssetSource;
+use crate::host::world::handle::render_sector::RenderSector;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
-use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::scene::static_scene::sector_fixture::create_sector;
@@ -39,11 +39,11 @@ fn picks_each_sector_through_where_it_was_put() {
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut scene: StaticScene = StaticScene::new(device, queue);
-  let mut sectors: ProxyAllocator<StaticSectorProxy> = ProxyAllocator::new();
+  let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   for sector in [7, 9] {
-    let handle: ProxyHandle<StaticSectorProxy> = sectors.allocate();
+    let handle: ProxyHandle<RenderSector> = sectors.allocate();
 
     scene
       .add_sector(

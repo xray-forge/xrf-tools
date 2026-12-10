@@ -4,7 +4,7 @@ use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 /// vertices of its layout's arena, and the surface a hit on it is shaded with. A sector's baked section, or an
 /// instanced mesh's whole detail, in its own space.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub struct StaticTraceGeometry {
+pub(crate) struct StaticTraceGeometry {
   pub layout: StaticLayout,
   /// Its first index, in the shared index arena.
   pub first_index: u32,
@@ -21,7 +21,7 @@ pub struct StaticTraceGeometry {
 
 impl StaticTraceGeometry {
   /// Its size as a structure over it takes it: indexed positions, opaque unless cut out.
-  pub fn get_size(&self) -> wgpu::BlasTriangleGeometrySizeDescriptor {
+  pub(crate) fn get_size(&self) -> wgpu::BlasTriangleGeometrySizeDescriptor {
     wgpu::BlasTriangleGeometrySizeDescriptor {
       vertex_format: wgpu::VertexFormat::Float32x3,
       vertex_count: self.vertex_count,

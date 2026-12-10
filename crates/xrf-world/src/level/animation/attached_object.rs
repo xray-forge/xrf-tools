@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use xrf_math::glam::Mat4;
-use xrf_renderer::StaticObjectProxy;
+use xrf_renderer::RenderObject;
 use xrf_renderer_core::ProxyHandle;
 
 /// An object standing in a level's scene that hangs from a bone of another, `item_transform = parent * bone * offset`
 /// as X-Ray places a hud item on its hands: the bone, the offset from it, and the transform last posted.
 pub(crate) struct AttachedObject {
-  pub(crate) parent: ProxyHandle<StaticObjectProxy>,
+  pub(crate) parent: ProxyHandle<RenderObject>,
   pub(crate) bone: Arc<str>,
   /// From the bone, in renderer space.
   pub(crate) offset: Mat4,
@@ -18,7 +18,7 @@ pub(crate) struct AttachedObject {
 }
 
 impl AttachedObject {
-  pub(crate) fn new(parent: ProxyHandle<StaticObjectProxy>, bone: &Arc<str>, offset: Mat4) -> Self {
+  pub(crate) fn new(parent: ProxyHandle<RenderObject>, bone: &Arc<str>, offset: Mat4) -> Self {
     Self {
       parent,
       bone: Arc::clone(bone),
@@ -29,7 +29,7 @@ impl AttachedObject {
   }
 
   /// Whether it hangs from the same bone of the same parent.
-  pub(crate) fn is_same_bone(&self, parent: ProxyHandle<StaticObjectProxy>, bone: &str) -> bool {
+  pub(crate) fn is_same_bone(&self, parent: ProxyHandle<RenderObject>, bone: &str) -> bool {
     self.parent == parent && *self.bone == *bone
   }
 }

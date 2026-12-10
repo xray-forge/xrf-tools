@@ -10,11 +10,11 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
 use crate::host::render_asset_source::RenderAssetSource;
+use crate::host::world::handle::render_model::RenderModel;
+use crate::host::world::handle::render_object::RenderObject;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::model::static_model::StaticModel;
 use crate::scene::static_scene::item::model::static_model_part::StaticModelPart;
-use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
-use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -66,9 +66,9 @@ fn stands_objects_as_a_model_and_takes_them_out_again() {
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut scene: StaticScene = StaticScene::new(device, queue);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
-  let (mut models, mut objects): (ProxyAllocator<StaticModelProxy>, ProxyAllocator<StaticObjectProxy>) =
+  let (mut models, mut objects): (ProxyAllocator<RenderModel>, ProxyAllocator<RenderObject>) =
     (ProxyAllocator::new(), ProxyAllocator::new());
-  let model: ProxyHandle<StaticModelProxy> = models.allocate();
+  let model: ProxyHandle<RenderModel> = models.allocate();
 
   scene
     .add_model(
@@ -84,9 +84,9 @@ fn stands_objects_as_a_model_and_takes_them_out_again() {
     )
     .unwrap();
 
-  let standing: Vec<ProxyHandle<StaticObjectProxy>> = (1..=3)
+  let standing: Vec<ProxyHandle<RenderObject>> = (1..=3)
     .map(|object| {
-      let handle: ProxyHandle<StaticObjectProxy> = objects.allocate();
+      let handle: ProxyHandle<RenderObject> = objects.allocate();
 
       scene.add_object(device, queue, handle, model, &place(object)).unwrap();
 
@@ -169,9 +169,9 @@ fn lists_every_translucent_part_of_a_model_to_be_drawn_sorted() {
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut scene: StaticScene = StaticScene::new(device, queue);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
-  let (mut models, mut objects): (ProxyAllocator<StaticModelProxy>, ProxyAllocator<StaticObjectProxy>) =
+  let (mut models, mut objects): (ProxyAllocator<RenderModel>, ProxyAllocator<RenderObject>) =
     (ProxyAllocator::new(), ProxyAllocator::new());
-  let model: ProxyHandle<StaticModelProxy> = models.allocate();
+  let model: ProxyHandle<RenderModel> = models.allocate();
   let mut parts: StaticModel = create_model(3);
 
   parts.parts[1].descriptor = Some(blended(false));
@@ -209,9 +209,9 @@ fn tells_a_cache_only_of_changes_within_what_it_covers() {
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut scene: StaticScene = StaticScene::new(device, queue);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
-  let (mut models, mut objects): (ProxyAllocator<StaticModelProxy>, ProxyAllocator<StaticObjectProxy>) =
+  let (mut models, mut objects): (ProxyAllocator<RenderModel>, ProxyAllocator<RenderObject>) =
     (ProxyAllocator::new(), ProxyAllocator::new());
-  let model: ProxyHandle<StaticModelProxy> = models.allocate();
+  let model: ProxyHandle<RenderModel> = models.allocate();
 
   scene
     .add_model(
@@ -235,7 +235,7 @@ fn tells_a_cache_only_of_changes_within_what_it_covers() {
   assert!(!scene.is_changed_since(before - 1, near));
 
   // An object stood at 20 m along x is within the near volume and not the far one.
-  let handle: ProxyHandle<StaticObjectProxy> = objects.allocate();
+  let handle: ProxyHandle<RenderObject> = objects.allocate();
 
   scene.add_object(device, queue, handle, model, &place(2)).unwrap();
 

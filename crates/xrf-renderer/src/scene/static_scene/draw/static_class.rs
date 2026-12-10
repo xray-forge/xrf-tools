@@ -1,6 +1,6 @@
 /// How a static draw is shaded, which is what splits draws into batches beside their layout.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub enum StaticClass {
+pub(crate) enum StaticClass {
   /// Every texel written into the G-buffer.
   Opaque,
   /// Texels at or below the surface's alpha reference killed.
@@ -17,7 +17,7 @@ pub enum StaticClass {
 }
 
 impl StaticClass {
-  pub const ALL: [Self; 6] = [
+  pub(crate) const ALL: [Self; 6] = [
     Self::Opaque,
     Self::CutOut,
     Self::Water,
@@ -26,7 +26,7 @@ impl StaticClass {
     Self::Sorted,
   ];
 
-  pub const fn get_index(self) -> usize {
+  pub(crate) const fn get_index(self) -> usize {
     match self {
       Self::Opaque => 0,
       Self::CutOut => 1,
@@ -38,12 +38,12 @@ impl StaticClass {
   }
 
   /// Whether it is translucent, drawn over the lit frame in the cull's order or the view's sorted one.
-  pub const fn is_translucent(self) -> bool {
+  pub(crate) const fn is_translucent(self) -> bool {
     matches!(self, Self::Translucent | Self::Sorted)
   }
 
   /// Whether it is drawn into the G-buffer and casts shadows.
-  pub const fn is_deferred(self) -> bool {
+  pub(crate) const fn is_deferred(self) -> bool {
     matches!(self, Self::Opaque | Self::CutOut)
   }
 }

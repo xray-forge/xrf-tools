@@ -9,7 +9,7 @@ use xrf_particles::{
   ParticleEffect, ParticleEffectSprite, ParticleEngineProfile, ParticleInstance, ParticleLibrary, ParticleObject,
   ParticleUpdateContext, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk,
 };
-use xrf_renderer::{ParticleEmitterProxy, RenderSceneUpdate};
+use xrf_renderer::{RenderEmitter, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
@@ -98,9 +98,9 @@ struct AmbientScene {
   library: ParticleLibrary,
   profile: ParticleEngineProfile,
   effects: LevelAmbientEffects,
-  allocator: ProxyAllocator<ParticleEmitterProxy>,
-  emitters: HashMap<ProxyHandle<ParticleEmitterProxy>, SceneEmitter>,
-  finished: Vec<ProxyHandle<ParticleEmitterProxy>>,
+  allocator: ProxyAllocator<RenderEmitter>,
+  emitters: HashMap<ProxyHandle<RenderEmitter>, SceneEmitter>,
+  finished: Vec<ProxyHandle<RenderEmitter>>,
 }
 
 /// An emitter as the scene holds it: where it stands, its seed, and its idle effect with whether its end was told.
@@ -126,7 +126,7 @@ impl AmbientScene {
   /// plays as the particles do.
   fn update(&mut self, frame: AmbientFrame<'_>, outdoors: Option<Vec3>, now: u64) {
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
-    let finished: Vec<ProxyHandle<ParticleEmitterProxy>> = std::mem::take(&mut self.finished);
+    let finished: Vec<ProxyHandle<RenderEmitter>> = std::mem::take(&mut self.finished);
 
     self.effects.update(
       &mut updates,

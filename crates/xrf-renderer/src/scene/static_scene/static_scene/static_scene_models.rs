@@ -2,6 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Mat4, UVec4};
 use xrf_renderer_core::ProxyHandle;
 
+use crate::host::world::handle::render_model::RenderModel;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
@@ -33,7 +34,7 @@ impl StaticScene {
   pub(crate) fn add_model(
     &mut self,
     context: &mut StaticItemContext<'_>,
-    handle: ProxyHandle<StaticModelProxy>,
+    handle: ProxyHandle<RenderModel>,
     model: &StaticModel,
   ) -> XrfResult {
     if self.models.is_held(handle) {
@@ -175,7 +176,7 @@ impl StaticScene {
 
   /// Takes a model out of the scene with every object standing as it, its ranges cleared and freed; false for one
   /// already gone.
-  pub(crate) fn remove_model(&mut self, handle: ProxyHandle<StaticModelProxy>) -> bool {
+  pub(crate) fn remove_model(&mut self, handle: ProxyHandle<RenderModel>) -> bool {
     if !self.models.contains(handle) {
       return false;
     }

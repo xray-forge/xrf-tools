@@ -6,29 +6,29 @@ use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 /// What of the scene drawn by passes of its own a view may see: the water, and the surfaces of each surface pass, one
 /// bit each, a surface pass's by its index and the water's after them.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct StaticSight(u32);
+pub(crate) struct StaticSight(u32);
 
 impl StaticSight {
   const WATER: u32 = 1 << StaticSurfacePass::COUNT;
 
   /// Everything there is to see, past which a search stops.
-  pub const ALL: Self = Self(Self::WATER | (Self::WATER - 1));
+  pub(crate) const ALL: Self = Self(Self::WATER | (Self::WATER - 1));
 
   /// What a slot of a class whose surface takes part in surface `passes` (`StaticSurfacePass::mask_of`) brings into
   /// sight.
-  pub fn of(class: StaticClass, passes: u32) -> Self {
+  pub(crate) fn of(class: StaticClass, passes: u32) -> Self {
     Self(passes | if class == StaticClass::Water { Self::WATER } else { 0 })
   }
 
-  pub fn is_empty(self) -> bool {
+  pub(crate) fn is_empty(self) -> bool {
     self.0 == 0
   }
 
-  pub fn is_water(self) -> bool {
+  pub(crate) fn is_water(self) -> bool {
     self.0 & Self::WATER != 0
   }
 
-  pub fn has_pass(self, pass: StaticSurfacePass) -> bool {
+  pub(crate) fn has_pass(self, pass: StaticSurfacePass) -> bool {
     self.0 & (1 << pass.get_index()) != 0
   }
 }

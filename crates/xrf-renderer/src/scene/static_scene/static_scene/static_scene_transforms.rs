@@ -3,6 +3,7 @@ use xrf_renderer_core::ProxyHandle;
 
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
+use crate::host::world::handle::render_object::RenderObject;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
@@ -126,7 +127,7 @@ impl StaticScene {
   }
 
   /// Lists every movable object by handle.
-  pub(crate) fn list_movable(&self) -> impl Iterator<Item = (ProxyHandle<StaticObjectProxy>, &StaticObjectProxy)> {
+  pub(crate) fn list_movable(&self) -> impl Iterator<Item = (ProxyHandle<RenderObject>, &StaticObjectProxy)> {
     self.objects.list_movable()
   }
 
