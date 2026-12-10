@@ -42,6 +42,8 @@ pub enum SpriteNotice {
   },
   /// A described sheet that could not be read, passed over whole.
   SheetUnreadable { path: PathBuf, reason: String },
+  /// A described sheet none of whose sprites could be read, left as it is rather than written blank.
+  SheetWithoutSprites { name: String },
   /// A sheet written over one of another shape, or over one that could not be read to compare; the new shape is given.
   SheetReshaped {
     path: PathBuf,

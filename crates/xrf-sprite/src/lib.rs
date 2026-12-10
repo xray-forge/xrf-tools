@@ -3,6 +3,7 @@
 mod description;
 mod equipment;
 mod report;
+mod sheet;
 
 pub mod job_phases;
 

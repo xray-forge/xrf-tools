@@ -7,6 +7,7 @@ use xrf_texture::ImageFileWriter;
 
 use crate::equipment::{EquipmentSpriteUnpackOptions, InventorySpriteDescriptor};
 use crate::report::{SpriteListener, SpriteNotice};
+use crate::sheet::SpriteRect;
 
 pub struct EquipmentSpriteUnpacker {}
 
@@ -58,12 +59,12 @@ impl EquipmentSpriteUnpacker {
     sprite: &InventorySpriteDescriptor,
     on_notice: &mut impl FnMut(SpriteNotice),
   ) -> XrfResult<bool> {
-    let (x, y, w, h) = sprite.get_boundaries();
+    let rect: SpriteRect = sprite.get_rect();
     let relative_path: HostRelativePath = sprite.to_host_file_name(XrayExtension::Dds)?.into();
 
     // todo: Respect custom icon path from LTX file here (sprite.custom_icon).
 
-    if x.saturating_add(w) > options.source.width() || y.saturating_add(h) > options.source.height() {
+    if !rect.is_within(options.source.width(), options.source.height()) {
       on_notice(SpriteNotice::IconOutsideSheet {
         section: sprite.section.clone(),
       });
@@ -74,7 +75,7 @@ impl EquipmentSpriteUnpacker {
       // space.
       ImageFileWriter::write_dds(
         &destination.prepare_file(&relative_path)?,
-        &options.source.view(x, y, w, h).to_image(),
+        &options.source.view(rect.x, rect.y, rect.w, rect.h).to_image(),
         options.dds_compression_format,
         DdsMipmaps::Disabled,
       )?;
