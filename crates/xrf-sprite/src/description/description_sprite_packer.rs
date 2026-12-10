@@ -4,7 +4,7 @@ use image::{GenericImage, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{HostDestination, HostRelativePath, format_path};
+use xrf_fs::{HostDestination, HostRelativePath, StagedBatch, format_path};
 use xrf_texture::ImageFileWriter;
 
 use crate::description::{
@@ -36,7 +36,7 @@ impl DescriptionSpritePacker {
 
         Ok(())
       },
-      |file, notices| Self::pack_xml_description(options, file, notices),
+      |file, outputs, notices| Self::pack_xml_description(options, file, outputs, notices),
     )
   }
 
@@ -45,6 +45,7 @@ impl DescriptionSpritePacker {
   fn pack_xml_description(
     options: &DescriptionSpriteOptions,
     file: &TextureFileDescriptor,
+    outputs: &StagedBatch,
     notices: &mut Vec<SpriteNotice>,
   ) -> XrfResult<DescriptionSpriteResult> {
     let relative_path: HostRelativePath = file.to_host_relative_path()?;
@@ -118,12 +119,10 @@ impl DescriptionSpritePacker {
       });
     }
 
-    ImageFileWriter::write_dds(
-      &destination,
-      &result,
-      options.dds_compression_format,
-      ImageFileWriter::UI_MIPMAPS,
-    )?;
+    let sheet: DdsFile =
+      ImageFileWriter::encode_dds(&result, options.dds_compression_format, ImageFileWriter::UI_MIPMAPS)?;
+
+    outputs.stage(&destination, &sheet.write_to_bytes()?)?;
 
     Ok(DescriptionSpriteResult::written(placed, skipped))
   }

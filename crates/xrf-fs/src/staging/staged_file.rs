@@ -1,11 +1,12 @@
 use std::ffi::{OsStr, OsString};
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{Error as IoError, ErrorKind, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::host_path::format_path;
+use crate::staging::DriveFlush;
 #[cfg(feature = "staging-faults")]
 use crate::staging::StagingFaults;
 
@@ -18,6 +19,8 @@ static SIBLING_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 pub struct StagedFile {
   target: PathBuf,
   staged: PathBuf,
+  /// Whether the target was there when this was staged.
+  is_replacement: bool,
   is_published: bool,
 }
 
@@ -61,35 +64,62 @@ impl StagedFile {
   ///
   /// Returns an IO error, leaving nothing at `staged`, when the file cannot be created, written or synced.
   pub fn stage_with(target: &Path, staged: &Path, write: impl FnOnce(&mut File) -> IoResult<()>) -> IoResult<Self> {
-    let result: IoResult<()> = (|| -> IoResult<()> {
-      let mut staged_file: File = OpenOptions::new().write(true).create_new(true).open(staged)?;
+    let (staged_file, file): (Self, File) = Self::create(target, staged, write)?;
 
-      write(&mut staged_file)?;
+    file.sync_all()?;
 
-      #[cfg(feature = "staging-faults")]
-      if let Some(error) = StagingFaults::take_write_failure() {
-        return Err(error);
-      }
+    Ok(staged_file)
+  }
 
-      // Only a replacement inherits permissions; a new file takes the platform default.
-      if let Ok(metadata) = fs::metadata(target) {
-        staged_file.set_permissions(metadata.permissions())?;
-      }
+  /// Stages `contents` as one of many files published together: a replacement is handed to the drive and durable once
+  /// the batch flushes it, and a new file, which replaces nothing, is not waited for.
+  pub(crate) fn stage_for_batch(target: &Path, contents: &[u8]) -> IoResult<Self> {
+    let staged: PathBuf = Self::name_sibling(target, "tmp")?;
+    let (staged_file, file): (Self, File) = Self::create(target, &staged, |file| file.write_all(contents))?;
 
-      staged_file.sync_all()
-    })();
+    if staged_file.is_replacement {
+      DriveFlush::hand_over(&file)?;
+    }
 
-    if let Err(error) = result {
-      let _ = fs::remove_file(staged);
+    Ok(staged_file)
+  }
+
+  /// Creates the file at `staged` and writes it, to be synced by the caller; dropping what it answers removes it.
+  fn create(target: &Path, staged: &Path, write: impl FnOnce(&mut File) -> IoResult<()>) -> IoResult<(Self, File)> {
+    // Only a replacement inherits permissions; a new file takes the platform default.
+    let replaced: Option<Metadata> = fs::metadata(target).ok();
+    let mut file: File = OpenOptions::new().write(true).create_new(true).open(staged)?;
+    // From here on a failure removes the file, which is closed first.
+    let staged_file: Self = Self {
+      target: target.to_path_buf(),
+      staged: staged.to_path_buf(),
+      is_replacement: replaced.is_some(),
+      is_published: false,
+    };
+
+    if let Err(error) = Self::fill(&mut file, replaced.as_ref(), write) {
+      drop(file);
 
       return Err(error);
     }
 
-    Ok(Self {
-      target: target.to_path_buf(),
-      staged: staged.to_path_buf(),
-      is_published: false,
-    })
+    Ok((staged_file, file))
+  }
+
+  /// Writes a staged file's content and gives it the permissions of the file it replaces.
+  fn fill(file: &mut File, replaced: Option<&Metadata>, write: impl FnOnce(&mut File) -> IoResult<()>) -> IoResult<()> {
+    write(file)?;
+
+    #[cfg(feature = "staging-faults")]
+    if let Some(error) = StagingFaults::take_write_failure() {
+      return Err(error);
+    }
+
+    if let Some(metadata) = replaced {
+      file.set_permissions(metadata.permissions())?;
+    }
+
+    Ok(())
   }
 
   /// Stages a file already written elsewhere on `target`'s volume by moving it beside `target` under a
@@ -103,27 +133,23 @@ impl StagedFile {
 
     fs::rename(written, &staged)?;
 
-    let result: IoResult<()> = (|| -> IoResult<()> {
-      let file: File = OpenOptions::new().write(true).open(&staged)?;
-
-      if let Ok(metadata) = fs::metadata(target) {
-        file.set_permissions(metadata.permissions())?;
-      }
-
-      file.sync_all()
-    })();
-
-    if let Err(error) = result {
-      let _ = fs::remove_file(&staged);
-
-      return Err(error);
-    }
-
-    Ok(Self {
+    let replaced: Option<Metadata> = fs::metadata(target).ok();
+    // From here on a failure removes the file, which is closed first.
+    let staged_file: Self = Self {
       target: target.to_path_buf(),
       staged,
+      is_replacement: replaced.is_some(),
       is_published: false,
-    })
+    };
+    let file: File = OpenOptions::new().write(true).open(&staged_file.staged)?;
+
+    if let Some(metadata) = replaced {
+      file.set_permissions(metadata.permissions())?;
+    }
+
+    file.sync_all()?;
+
+    Ok(staged_file)
   }
 
   /// A unique hidden sibling of `path` for `purpose` (`tmp`, `staged`, `replaced`), named `.<name>.xrf-<purpose>-…` so a
@@ -161,27 +187,17 @@ impl StagedFile {
       .is_some_and(|name| name.starts_with('.') && name.contains(".xrf-"))
   }
 
-  /// Flushes the directory entry a rename produced, so the replacement survives a power loss too.
-  ///
-  /// Windows has no directory handle to sync and its renames are already ordered, so there is nothing to do there.
+  /// Flushes the directory entry a rename produced, so the replacement survives a power loss too, as far as the
+  /// platform lets it.
   pub fn sync_parent_directory(path: &Path) {
-    if cfg!(windows) {
-      return;
-    }
-
-    if let Some(parent) = Self::find_parent_directory(path)
-      && let Err(error) = File::open(parent).and_then(|directory| directory.sync_all())
-    {
-      log::debug!(
-        "Could not sync directory '{}' after replacing a file: {error}",
-        format_path(parent)
-      );
+    if let Some(parent) = Self::find_parent_directory(path) {
+      DriveFlush::sync_directories(&[parent]);
     }
   }
 
   /// The directory holding `path`, as a path that opens: a bare file name's parent is empty, which names the current
   /// directory though `File::open` finds nothing there. `None` for a root, which has no parent.
-  fn find_parent_directory(path: &Path) -> Option<&Path> {
+  pub(crate) fn find_parent_directory(path: &Path) -> Option<&Path> {
     path.parent().map(|parent| {
       if parent.as_os_str().is_empty() {
         Path::new(".")
@@ -199,13 +215,28 @@ impl StagedFile {
     &self.staged
   }
 
+  /// Whether the target was there when this was staged.
+  pub(crate) fn is_replacement(&self) -> bool {
+    self.is_replacement
+  }
+
   /// Moves the staged content over its target in one rename, so the target holds the old content or the new one at
   /// every instant, then syncs the directory entry.
   ///
   /// # Errors
   ///
   /// Returns an IO error, with the staged file removed and the target as it was, when the rename fails.
-  pub fn publish(mut self) -> IoResult<()> {
+  pub fn publish(self) -> IoResult<()> {
+    let target: PathBuf = self.target.clone();
+
+    self.move_into_place()?;
+    Self::sync_parent_directory(&target);
+
+    Ok(())
+  }
+
+  /// The rename of [`Self::publish`], for a caller that syncs the directory entries of many together.
+  pub(crate) fn move_into_place(mut self) -> IoResult<()> {
     #[cfg(feature = "staging-faults")]
     if let Some(error) = StagingFaults::take_publish_failure() {
       return Err(error);
@@ -216,8 +247,6 @@ impl StagedFile {
     fs::rename(&self.staged, &self.target)?;
 
     self.is_published = true;
-
-    Self::sync_parent_directory(&self.target);
 
     Ok(())
   }

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_testing::GeneratedResources;
 
-use crate::staging::StagedFile;
+use crate::staging::{StagedBatch, StagedFile};
 
 /// An empty directory of this case's own, since every assertion here is about what a destination holds.
 fn get_test_directory(name: &str) -> IoResult<PathBuf> {
@@ -168,6 +168,82 @@ fn keeps_the_previous_file_when_the_staged_write_fails() -> IoResult<()> {
     vec![String::from("config.json")],
     "the staged file is cleaned up"
   );
+
+  Ok(())
+}
+
+#[test]
+fn changes_no_file_of_a_batch_before_it_is_published() -> IoResult<()> {
+  let directory: PathBuf = get_test_directory("batch")?;
+  let nested: PathBuf = directory.join("nested");
+  let replaced: PathBuf = directory.join("replaced.txt");
+  let created: PathBuf = nested.join("created.txt");
+  let batch: StagedBatch = StagedBatch::default();
+
+  fs::create_dir(&nested)?;
+  fs::write(&replaced, b"previous")?;
+  batch.stage(&replaced, b"current")?;
+  batch.stage(&created, b"first")?;
+  batch.stage(&created, b"second")?;
+
+  assert_eq!(fs::read(&replaced)?, b"previous");
+  assert!(!created.exists());
+
+  batch.publish()?;
+
+  assert_eq!(fs::read(&replaced)?, b"current");
+  assert_eq!(fs::read(&created)?, b"second", "the one staged last stays");
+  assert_eq!(list_names(&nested)?, vec![String::from("created.txt")]);
+  assert_eq!(list_names(&directory)?.len(), 2);
+
+  Ok(())
+}
+
+#[test]
+fn removes_what_an_unpublished_batch_staged() -> IoResult<()> {
+  let directory: PathBuf = get_test_directory("batch-dropped")?;
+  let batch: StagedBatch = StagedBatch::default();
+
+  fs::write(directory.join("replaced.txt"), b"previous")?;
+  batch.stage(&directory.join("replaced.txt"), b"current")?;
+  batch.stage(&directory.join("created.txt"), b"current")?;
+
+  let error: String = batch
+    .stage(&directory.join("missing").join("file.txt"), b"current")
+    .expect_err("a file in no directory cannot be staged")
+    .to_string();
+
+  assert!(error.contains("file.txt"), "{error}");
+  drop(batch);
+  assert_eq!(list_names(&directory)?, vec![String::from("replaced.txt")]);
+  assert_eq!(fs::read(directory.join("replaced.txt"))?, b"previous");
+
+  Ok(())
+}
+
+#[cfg(feature = "staging-faults")]
+#[test]
+fn names_the_file_a_batch_could_not_replace_and_keeps_the_rest() -> IoResult<()> {
+  use crate::staging::StagingFaults;
+
+  let directory: PathBuf = get_test_directory("batch-refused")?;
+  let paths: [PathBuf; 3] = ["a.txt", "b.txt", "c.txt"].map(|name| directory.join(name));
+  let batch: StagedBatch = StagedBatch::default();
+
+  for path in &paths {
+    fs::write(path, b"previous")?;
+    batch.stage(path, b"current")?;
+  }
+
+  StagingFaults::fail_publish_after(1);
+
+  let error: String = batch.publish().expect_err("the second is refused").to_string();
+
+  assert!(error.contains("b.txt"), "{error}");
+  assert_eq!(fs::read(&paths[0])?, b"current");
+  assert_eq!(fs::read(&paths[1])?, b"previous");
+  assert_eq!(fs::read(&paths[2])?, b"previous");
+  assert_eq!(list_names(&directory)?.len(), 3);
 
   Ok(())
 }

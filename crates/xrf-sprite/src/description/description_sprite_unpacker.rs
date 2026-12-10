@@ -4,7 +4,7 @@ use image::RgbaImage;
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{HostDestination, HostRelativePath, WrittenFiles, format_path};
+use xrf_fs::{HostDestination, HostRelativePath, StagedBatch, WrittenFiles, format_path};
 
 use crate::description::{
   DescriptionSpriteOptions, DescriptionSpriteResult, DescriptionSpriteRun, TextureFileDescriptor,
@@ -29,17 +29,17 @@ impl DescriptionSpriteUnpacker {
       options,
       SPRITE_PHASE_UNPACK_DESCRIPTIONS,
       |selected| {
-        let mut outputs: WrittenFiles = WrittenFiles::new(&options.output_path);
+        let mut written: WrittenFiles = WrittenFiles::new(&options.output_path);
 
         for file in selected {
           for path in file.to_sprite_paths()? {
-            outputs = outputs.with_file(&path.to_string());
+            written = written.with_file(&path.to_string());
           }
         }
 
-        outputs.ensure_free(options.is_forced)
+        written.ensure_free(options.is_forced)
       },
-      |file, notices| Self::unpack_xml_description(options, file, notices),
+      |file, outputs, notices| Self::unpack_xml_description(options, file, outputs, notices),
     )
   }
 
@@ -48,6 +48,7 @@ impl DescriptionSpriteUnpacker {
   fn unpack_xml_description(
     options: &DescriptionSpriteOptions,
     file: &TextureFileDescriptor,
+    outputs: &StagedBatch,
     notices: &mut Vec<SpriteNotice>,
   ) -> XrfResult<DescriptionSpriteResult> {
     let relative_path: HostRelativePath = file.to_host_relative_path()?;
@@ -81,6 +82,7 @@ impl DescriptionSpriteUnpacker {
     let cutter: SpriteCutter<'_> = SpriteCutter {
       sheet: &dds,
       destination: &destination,
+      outputs,
       format: options.dds_compression_format,
     };
     let mut written: u32 = 0;
@@ -132,7 +134,8 @@ mod tests {
   use image::RgbaImage;
   use xrf_dds::{DdsMipmaps, ImageFormat};
   use xrf_error::XrfError;
-  use xrf_testing::GeneratedResources;
+  use xrf_fs::StagedBatch;
+  use xrf_testing::{GeneratedResources, RefusedPublication};
   use xrf_texture::ImageFileWriter;
 
   use super::DescriptionSpriteUnpacker;
@@ -168,7 +171,7 @@ mod tests {
     let file: TextureFileDescriptor = TextureFileDescriptor::new(r"ui\missing");
 
     assert_eq!(
-      DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &mut Vec::new())
+      DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &StagedBatch::default(), &mut Vec::new())
         .expect("non-strict unpacking to skip an unreadable sheet"),
       DescriptionSpriteResult::skipped(0)
     );
@@ -185,7 +188,10 @@ mod tests {
     let options: DescriptionSpriteOptions = options_for_missing_source(true);
     let file: TextureFileDescriptor = TextureFileDescriptor::new(r"ui\missing");
 
-    assert!(DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &mut Vec::new()).is_err());
+    assert!(
+      DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &StagedBatch::default(), &mut Vec::new())
+        .is_err()
+    );
     assert!(
       !options
         .output_path
@@ -382,5 +388,35 @@ mod tests {
         .sprites,
       2
     );
+  }
+
+  #[test]
+  fn changes_no_sprite_when_a_later_sheet_fails() {
+    let options: DescriptionSpriteOptions = options_for_sheet("all-or-nothing", &["ui_icon"], true);
+    let sprite: PathBuf = root_of(&options).join("out").join("sheet").join("ui_icon.dds");
+    let options: DescriptionSpriteOptions = DescriptionSpriteOptions {
+      is_forced: true,
+      ..options
+    };
+    let description = |other: &str| {
+      let texture: &str = "<texture id=\"ui_icon\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" />";
+
+      fs::write(
+        &options.description,
+        format!("<w><file name=\"sheet\">{texture}</file>{other}</w>"),
+      )
+      .expect("description");
+    };
+
+    fs::create_dir_all(sprite.parent().expect("a sheet folder")).expect("sheet folder");
+    fs::write(&sprite, SENTINEL).expect("an earlier sprite");
+
+    description("<file name=\"missing\"><texture id=\"a\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" /></file>");
+    assert!(DescriptionSpriteUnpacker::unpack_xml_descriptions(&options).is_err());
+    RefusedPublication::assert_left_previous(&sprite, SENTINEL);
+
+    description("");
+    DescriptionSpriteUnpacker::unpack_xml_descriptions(&options).expect("unpack");
+    assert_ne!(fs::read(&sprite).expect("the sprite"), SENTINEL);
   }
 }

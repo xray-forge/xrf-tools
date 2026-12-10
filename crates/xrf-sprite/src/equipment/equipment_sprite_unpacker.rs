@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
-use xrf_fs::HostDestination;
+use xrf_fs::{HostDestination, StagedBatch};
 use xrf_job::JobScope;
 
 use crate::equipment::{EquipmentSprite, EquipmentSpriteUnpackOptions};
@@ -12,7 +12,11 @@ pub struct EquipmentSpriteUnpacker {}
 
 impl EquipmentSpriteUnpacker {
   /// Cuts every declared icon out of the sheet into a file named by its section, answering how many it wrote and
-  /// handing each one it passed over to the options' listener.
+  /// handing each one it passed over to the options' listener. No file changes until every icon is cut.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a section is no file name, or when an icon cannot be encoded or written.
   pub fn unpack_sprites(options: EquipmentSpriteUnpackOptions) -> XrfResult<u32> {
     let mut count: u32 = 0;
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(&options.ltx);
@@ -23,9 +27,11 @@ impl EquipmentSpriteUnpacker {
     }
 
     let destination: HostDestination = HostDestination::new(&options.output_path, options.link_policy);
+    let outputs: StagedBatch = StagedBatch::default();
     let cutter: SpriteCutter<'_> = SpriteCutter {
       sheet: &options.source,
       destination: &destination,
+      outputs: &outputs,
       format: options.dds_compression_format,
     };
 
@@ -46,11 +52,12 @@ impl EquipmentSpriteUnpacker {
     }
 
     options.job.set_detail(None);
+    outputs.publish()?;
 
     Ok(count)
   }
 
-  /// Cuts one icon out of the sheet, answering whether it was written; one outside the sheet is noticed and skipped.
+  /// Cuts one icon out of the sheet, answering whether it did; one outside the sheet is noticed and skipped.
   fn unpack_sprite(
     options: &EquipmentSpriteUnpackOptions,
     cutter: &SpriteCutter<'_>,

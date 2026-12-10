@@ -95,8 +95,8 @@ A sheet may be at most 32,768 pixels a side, in either family.
 
 Description packing and unpacking and equipment unpacking name files after content (sprite IDs, section names). They
 check every name before the first write, and write below their output through their options' `link_policy`, so a
-refused name leaves no partial output. Unpacking replaces a sprite already there by a staged write, and puts a new one
-straight into place.
+refused name leaves no partial output. A description run and an equipment unpack put their files in place together, once
+every one is written, so a run that fails before then changes none.
 
 ## Errors
 

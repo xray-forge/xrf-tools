@@ -7,8 +7,9 @@ The host filesystem as XRF crates touch it:
 - staged file publication;
 - the files a run writes, and the rule for replacing them.
 
-It depends only on `xrf-error` among XRF crates, so any crate can use it. Engine logical paths and mounted lookup are
-[xrf-vfs](../xrf-vfs/README.md)'s; file extensions are [xrf-extension](../xrf-extension/README.md)'s.
+It depends only on `xrf-error` and `xrf-collections` among XRF crates, so any crate can use it. Engine logical paths
+and mounted lookup are [xrf-vfs](../xrf-vfs/README.md)'s; file extensions are
+[xrf-extension](../xrf-extension/README.md)'s.
 
 Everything is exported flat from the crate root (`xrf_fs::StagedFile`, `xrf_fs::HostDestination`). The sources are
 grouped like the sections below: `binary/`, `host_path/`, `staging/` and `written/`.
@@ -86,7 +87,34 @@ A staged write leaves the destination holding either the previous file or the ne
 - Neither is create-only: both replace an existing file, so the caller enforces any overwrite policy.
 - Both return `std::io::Result`, so the caller can name the artifact and keep the `ErrorKind`.
 
-### Several files together
+### Many files in one run
+
+A command that unpacks thousands of files stages them all in one `StagedBatch`, from as many workers as it likes, and
+publishes it at the end:
+
+```rust,no_run
+use std::path::Path;
+
+use xrf_fs::StagedBatch;
+
+fn main() -> std::io::Result<()> {
+  let batch: StagedBatch = StagedBatch::default();
+
+  batch.stage(Path::new("output/first.txt"), b"1\n")?;
+  batch.stage(Path::new("output/second.txt"), b"2\n")?;
+
+  batch.publish()
+}
+```
+
+- No target changes before `publish`; a batch dropped before it removes what it staged.
+- Replaced files are durable before the first one is renamed, as with `StagedFile`. On macOS the drive is flushed once
+  for all of them, where a sync apiece takes about 3 to 5 ms; other platforms still sync each.
+- A file that was not there is not synced, so a power loss soon after can leave it incomplete.
+- Errors name the file. A refused rename leaves those before it replaced and the rest as they were; to put all back,
+  commit through [xrf-vfs](../xrf-vfs/README.md).
+
+### Several files, each published by the caller
 
 - Stage each with `StagedFile::stage(target, sibling, contents)`, naming the sibling with
   `StagedFile::name_sibling(target, purpose)`.
