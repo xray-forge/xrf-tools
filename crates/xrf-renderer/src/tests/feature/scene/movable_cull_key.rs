@@ -15,6 +15,7 @@ fn culled() -> MovableCullKey {
     lod_origin: Vec4::new(5.0, 2.0, -3.0, 1.0),
     contents: 9,
     list_bytes: 4096,
+    lists: 3,
     movable_contents: 30,
   }
 }
@@ -47,7 +48,7 @@ fn culls_again_once_a_movable_change_reaches_its_view() {
 
 #[test]
 fn culls_again_once_any_input_it_reads_changed() {
-  let changed: [(&str, MovableCullKey); 9] = [
+  let changed: [(&str, MovableCullKey); 10] = [
     (
       "the cascade's fit",
       MovableCullKey {
@@ -111,6 +112,7 @@ fn culls_again_once_any_input_it_reads_changed() {
         ..culled()
       },
     ),
+    ("the lists made anew", MovableCullKey { lists: 4, ..culled() }),
   ];
 
   for (input, key) in changed {

@@ -5,8 +5,8 @@ use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform
 use crate::scene::static_scene::static_scene::StaticScene;
 
 /// Everything a cascade's cull of the movable rows reads, which its lists are kept by: the cascade's view, what of the
-/// view's cull uniform the movable rows are tested by, how the scene's rows and lists are laid out, and the movable
-/// changes logged when it ran.
+/// view's cull uniform the movable rows are tested by, how the scene's rows and lists are laid out, which lists it
+/// filled, and the movable changes logged when it ran.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct MovableCullKey {
   /// The cascade's view and projection, whose planes keep a row.
@@ -24,13 +24,16 @@ pub(crate) struct MovableCullKey {
   pub contents: usize,
   /// Bytes of the lists, which the cut's are made as large as.
   pub list_bytes: u64,
+  /// The lists it filled (`ShadowCulls::get_generation`).
+  pub lists: u64,
   /// The scene's movable changes when it ran, asked since.
   pub movable_contents: usize,
 }
 
 impl MovableCullKey {
-  /// The key of a cull this frame through `view`, with the view's cull uniform `params`, over `statics`.
-  pub(crate) fn new(view: &CameraView, params: &StaticCullUniform, statics: &StaticScene) -> Self {
+  /// The key of a cull this frame through `view`, with the view's cull uniform `params`, over `statics` and into the
+  /// lists numbered `lists`.
+  pub(crate) fn new(view: &CameraView, params: &StaticCullUniform, statics: &StaticScene, lists: u64) -> Self {
     Self {
       view_projection: view.get_view_projection(),
       row_count: params.row_count,
@@ -41,6 +44,7 @@ impl MovableCullKey {
       lod_origin: params.lod_origin,
       contents: statics.get_contents(),
       list_bytes: statics.cull.get_list_bytes(),
+      lists,
       movable_contents: statics.get_movable_contents(),
     }
   }
@@ -57,6 +61,7 @@ impl MovableCullKey {
       && self.lod_origin == culled.lod_origin
       && self.contents == culled.contents
       && self.list_bytes == culled.list_bytes
+      && self.lists == culled.lists
       && !is_changed_since(culled.movable_contents)
   }
 }

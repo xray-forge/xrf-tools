@@ -22,7 +22,7 @@ use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 ///
 /// Every shadow view is culled this way, so the rules a shadow keeps casters by live once, in `static/cull`'s
 /// `cs_cull_shadow_*`, and a view's kind is data (`ShadowCull`), not a variant of the shader. A slot no view culls into
-/// this frame keeps what an earlier frame's cull left in it while its group's lists stand (`is_kept`).
+/// this frame keeps what an earlier frame's cull left in it while its group's lists stand (`get_generation`).
 pub(crate) struct ShadowCulls {
   groups: [ShadowCullGroup; Self::GROUPS],
   /// Bytes a slot's visible list takes: the scene's visible list, aligned.
@@ -86,7 +86,7 @@ impl ShadowCulls {
   }
 
   /// Adds a slot no view culls into unless `cull` is asked to; answers it. The first slots of a frame keep their place
-  /// from frame to frame, so an owner adding its slots first finds what its last cull left in them (`is_kept`).
+  /// from frame to frame, so an owner adding its slots first finds what its last cull left in them (`get_generation`).
   ///
   /// # Panics
   ///
@@ -155,10 +155,10 @@ impl ShadowCulls {
     }
   }
 
-  /// Whether `slot` still holds what an earlier frame's cull into it left: its group's lists stood as they were through
-  /// this frame's `reserve`.
-  pub(crate) fn is_kept(&self, slot: u32) -> bool {
-    self.groups[slot as usize / SHADOW_CULL_VIEWS].is_kept()
+  /// Which lists `slot` lies in, once this frame's were reserved: it holds what an earlier cull into it left while this
+  /// answers what it did after that cull, whatever frames passed between.
+  pub(crate) fn get_generation(&self, slot: u32) -> u64 {
+    self.groups[slot as usize / SHADOW_CULL_VIEWS].get_generation()
   }
 
   /// Views culled this frame, which a test reads the slots of back.

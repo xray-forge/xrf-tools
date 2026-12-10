@@ -84,7 +84,7 @@ impl MovableView {
   }
 
   /// Readies the slot of each cascade this frame draws the movable objects into, through the view it draws at (`drawn`)
-  /// once `culls` were reserved: its kept lists where nothing its last cull read changed and `culls` kept the slot, else
+  /// once `culls` were reserved: its kept lists where they still stand and nothing their last cull read changed, else
   /// a cull into it with the view's cull uniform `params`, its arguments reset through `encoder`.
   pub(crate) fn commit(
     &mut self,
@@ -98,14 +98,13 @@ impl MovableView {
         continue;
       };
       let slot: u32 = index as u32;
-      let key: MovableCullKey = MovableCullKey::new(view, params, statics);
+      let key: MovableCullKey = MovableCullKey::new(view, params, statics, culls.get_generation(slot));
       let frustum: CameraFrustum = view.get_frustum();
-      let is_held: bool = culls.is_kept(slot)
-        && self.culled[index].is_some_and(|culled| {
-          key.is_held_by(&culled, |since| {
-            statics.is_movable_changed_since(since, |sphere| frustum.reaches(sphere))
-          })
-        });
+      let is_held: bool = self.culled[index].is_some_and(|culled| {
+        key.is_held_by(&culled, |since| {
+          statics.is_movable_changed_since(since, |sphere| frustum.reaches(sphere))
+        })
+      });
 
       if !is_held {
         culls.cull(encoder, &statics.cull, slot, &frustum.planes, ShadowCull::Movable);

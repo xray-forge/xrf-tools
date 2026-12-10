@@ -37,6 +37,9 @@ fn third(view: CameraView) -> [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] {
   [None, None, Some(view), None]
 }
 
+/// No cascade drawn this frame, each showing what an earlier one drew.
+const UNDRAWN: [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
+
 /// The view cull uniform over `scene`, its detail measured from `origin`.
 fn params(scene: &StaticScene, origin: Vec3) -> StaticCullUniform {
   StaticCullUniform {
@@ -195,6 +198,28 @@ fn culls_again_once_the_fit_the_detail_or_the_scene_changed() {
     frames.commit(&settings, &detail, &third(moved))[2],
     "the scene's rows moved"
   );
+}
+
+// Another light's shadows may have the lists made anew in a frame no cascade is drawn in, and the next frame finds them
+// standing again, with nothing in them.
+#[test]
+fn culls_again_once_its_lists_were_made_anew_while_the_cascade_was_not_drawn() {
+  let Some(context) = create_test_context("to cull movable objects") else {
+    return;
+  };
+  let mut frames: Frames = Frames::new(context);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let params: StaticCullUniform = params(&frames.scene.scene, view(true).position);
+
+  frames.commit_third(view(true));
+
+  assert_eq!(frames.commit(&settings, &params, &UNDRAWN), [false; 4]);
+  assert!(!frames.commit_third(view(true))[2], "its lists stood");
+
+  frames.culls.release();
+  frames.commit(&settings, &params, &UNDRAWN);
+
+  assert!(frames.commit_third(view(true))[2], "its lists were made anew");
 }
 
 #[test]

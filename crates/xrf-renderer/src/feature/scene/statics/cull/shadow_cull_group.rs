@@ -12,9 +12,8 @@ pub(crate) struct ShadowCullGroup {
   lists: Option<wgpu::Buffer>,
   /// The `region` the lists were last laid out by, none while they hold nothing.
   laid_out: Option<u64>,
-  /// Whether this frame's `reserve` left the lists as they stood, so a slot no view culls into keeps what an earlier
-  /// cull left in it.
-  is_kept: bool,
+  /// How many times the lists were made or laid out anew, each leaving nothing an earlier cull put in them.
+  generation: u64,
   uniform: ShadowCullUniform,
 }
 
@@ -58,13 +57,15 @@ impl ShadowCullGroup {
     let most: u64 = region * SHADOW_CULL_VIEWS as u64;
     let size: u64 = (region * u64::from(slots)).max(Self::LISTS_LEAST);
     let held: u64 = self.lists.as_ref().map_or(0, wgpu::Buffer::size);
-    let is_laid_out: bool = self.laid_out == Some(region);
+
+    if size <= held && self.laid_out == Some(region) {
+      return;
+    }
 
     self.laid_out = Some(region);
+    self.generation += 1;
 
     if size <= held {
-      self.is_kept = is_laid_out;
-
       return;
     }
 
@@ -78,14 +79,12 @@ impl ShadowCullGroup {
         mapped_at_creation: false,
       }),
     );
-    self.is_kept = false;
   }
 
   /// Lets go of the lists, made again by the next `reserve` that adds a slot to the group.
   pub(crate) fn release(&mut self) {
     self.lists = None;
     self.laid_out = None;
-    self.is_kept = false;
   }
 
   /// Views culled into it this frame.
@@ -105,9 +104,10 @@ impl ShadowCullGroup {
       .any(|range| range.z & ShadowCull::MOVABLE == 0)
   }
 
-  /// Whether this frame's `reserve` left its lists as they stood.
-  pub(crate) fn is_kept(&self) -> bool {
-    self.is_kept
+  /// Which lists `reserve` last left: while it answers the same, a slot no view culls into keeps what an earlier cull
+  /// left in it.
+  pub(crate) fn get_generation(&self) -> u64 {
+    self.generation
   }
 
   /// Its lists, where a `reserve` made them.
@@ -121,7 +121,7 @@ impl Default for ShadowCullGroup {
     Self {
       lists: None,
       laid_out: None,
-      is_kept: false,
+      generation: 0,
       uniform: bytemuck::Zeroable::zeroed(),
     }
   }
