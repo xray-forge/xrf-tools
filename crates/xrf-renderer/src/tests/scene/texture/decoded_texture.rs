@@ -154,3 +154,39 @@ fn finds_blue_by_a_blocks_endpoints_or_a_texels_channel() {
   assert!(create_flat(wgpu::TextureFormat::Bgra8Unorm, opaque_red).has_blue());
   assert!(create_flat(wgpu::TextureFormat::R8Unorm, vec![0; 16]).has_blue());
 }
+
+// The GPU makes no such texture: asked for one, it answers an error no slot hears of.
+#[test]
+fn refuses_a_cube_or_volume_no_texture_is_made_of() {
+  let refuse = |size: (u32, u32), depth: Option<u32>, caps2: Caps2| {
+    let mut dds: Dds = create_dxt1(size, depth, 1, Some(caps2));
+
+    dds.data = vec![0; 8 * 64];
+
+    DecodedTexture::from_dds(&encode_dds(&dds))
+      .err()
+      .map(|error| error.to_string())
+      .unwrap_or_default()
+  };
+  let cube: Caps2 = Caps2::CUBEMAP | Caps2::CUBEMAP_ALLFACES;
+
+  assert!(refuse((8, 4), None, cube).contains("no square faces"));
+  assert!(refuse((6, 6), None, cube).contains("not whole"));
+  assert!(refuse((6, 4), Some(2), Caps2::VOLUME).contains("not whole"));
+  assert_eq!(refuse((4, 4), None, cube), "", "a cube of whole blocks is read");
+}
+
+#[test]
+fn holds_a_texture_to_the_layers_a_device_makes() {
+  let limits: wgpu::Limits = wgpu::Limits::default();
+  let mut texture: DecodedTexture = create_flat(wgpu::TextureFormat::Rgba8Unorm, vec![0; 4]);
+
+  texture.layers = limits.max_texture_array_layers;
+  assert!(texture.is_within(&limits));
+
+  texture.layers += 1;
+  assert!(
+    !texture.is_within(&limits),
+    "a sequence of more frames than the device's layers"
+  );
+}

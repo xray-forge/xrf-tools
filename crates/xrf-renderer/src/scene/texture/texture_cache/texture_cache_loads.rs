@@ -294,8 +294,8 @@ impl TextureCache {
 
     if !texture.is_within(&limits) {
       let reason: String = format!(
-        "{} by {} texels, past the {} a side the device holds",
-        texture.width, texture.height, limits.max_texture_dimension_2d
+        "{} by {} texels in {} layers, past the {} a side and {} layers the device holds",
+        texture.width, texture.height, texture.layers, limits.max_texture_dimension_2d, limits.max_texture_array_layers
       );
 
       self.stand_in(slot, RenderTextureState::Failed { reason });

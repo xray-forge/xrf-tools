@@ -37,9 +37,11 @@ impl DecodedTexture {
     u32::BITS - width.max(height).max(1).leading_zeros()
   }
 
-  /// Whether a device can hold it, its sides within the largest two dimensional texture the device makes.
+  /// Whether a device can hold it, its sides and its layers within the largest two dimensional texture the device makes.
   pub(crate) fn is_within(&self, limits: &wgpu::Limits) -> bool {
-    self.width <= limits.max_texture_dimension_2d && self.height <= limits.max_texture_dimension_2d
+    self.width <= limits.max_texture_dimension_2d
+      && self.height <= limits.max_texture_dimension_2d
+      && self.layers <= limits.max_texture_array_layers
   }
 
   /// Bytes the upload carries, which is what an upload budget spends.
@@ -284,7 +286,8 @@ impl DecodedTexture {
   ///
   /// # Errors
   ///
-  /// Returns an error for a file that does not parse, or a layout neither stored nor expandable.
+  /// Returns an error for a file that does not parse, a layout neither stored nor expandable, or a cube or volume no
+  /// texture is made of: a cube's faces not square, or either's sides not whole blocks.
   pub(crate) fn from_dds(bytes: &[u8]) -> XrfResult<Self> {
     let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
     let metadata: DdsMetadata = file.metadata();
@@ -292,7 +295,22 @@ impl DecodedTexture {
       .mipmap_levels
       .clamp(1, Self::get_chain_length(metadata.width, metadata.height));
 
+    if metadata.is_cubemap && metadata.width != metadata.height {
+      return Err(XrfError::invalid(format!(
+        "A cube of {} by {} texels has no square faces",
+        metadata.width, metadata.height
+      )));
+    }
+
     match Self::find_block_format(&metadata.format) {
+      Some(format) if (metadata.is_volume || metadata.is_cubemap) && !Self::is_whole_blocks(&metadata, format) => {
+        Err(XrfError::invalid(format!(
+          "A cube or volume of {} by {} texels is not whole {} blocks",
+          metadata.width,
+          metadata.height,
+          metadata.get_format_label()
+        )))
+      }
       Some(format) if metadata.is_volume => Self::from_volume_blocks(&file, &metadata, format),
       Some(format) if metadata.is_cubemap => Self::from_cube_blocks(&file, &metadata, format, levels),
       None if metadata.is_cubemap => match Self::find_texel_cube_format(&metadata.format) {
@@ -303,14 +321,16 @@ impl DecodedTexture {
         ))),
       },
       // A block texture's base must be whole blocks to upload as stored; a smaller one is expanded instead.
-      Some(format)
-        if metadata.width.is_multiple_of(format.block_dimensions().0)
-          && metadata.height.is_multiple_of(format.block_dimensions().1) =>
-      {
-        Self::from_blocks(&file, &metadata, format, levels)
-      }
+      Some(format) if Self::is_whole_blocks(&metadata, format) => Self::from_blocks(&file, &metadata, format, levels),
       _ => Self::from_pixels(&file, &metadata, levels),
     }
+  }
+
+  /// Whether a file's largest level is whole blocks of a format, which a texture of the format must be.
+  fn is_whole_blocks(metadata: &DdsMetadata, format: wgpu::TextureFormat) -> bool {
+    let (block_width, block_height) = format.block_dimensions();
+
+    metadata.width.is_multiple_of(block_width) && metadata.height.is_multiple_of(block_height)
   }
 
   fn from_blocks(file: &DdsFile, metadata: &DdsMetadata, format: wgpu::TextureFormat, levels: u32) -> XrfResult<Self> {
