@@ -15,6 +15,7 @@ use crate::feature::image::resolve::fsr::targets::fsr_targets::FsrTargets;
 use crate::feature::image::resolve::resolve::Resolve;
 use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
 use crate::feature::image::resolve::resolve_feature::ResolveFeature;
+use crate::feature::image::resolve::resolve_sizes::ResolveSizes;
 use crate::feature::image::resolve::temporal::temporal_frame::TemporalFrame;
 use crate::feature::image::resolve::temporal::temporal_pass::TemporalPass;
 use crate::feature::image::resolve::temporal::temporal_resolve::TemporalResolve;
@@ -78,20 +79,20 @@ impl ResolveFeature {
 
     match (render, self.temporal) {
       (Some(render), Some(RenderAntialiasing::Fsr)) => {
-        self.prepare_fsr(frame, (render, display));
+        self.prepare_fsr(frame, ResolveSizes { render, display });
       }
       (Some(render), Some(RenderAntialiasing::Dlss)) => {
         let is_reconstructing: bool =
           upscaling.is_ray_reconstructed && is_linear && dlss.is_some_and(Dlss::has_ray_reconstruction);
 
-        if !(is_reconstructing && self.prepare_ray_reconstruction(frame, (render, display)))
-          && !self.prepare_dlss(frame, (render, display))
+        if !(is_reconstructing && self.prepare_ray_reconstruction(frame, ResolveSizes { render, display }))
+          && !self.prepare_dlss(frame, ResolveSizes { render, display })
         {
           self.temporal = Some(RenderAntialiasing::Fsr);
-          self.prepare_fsr(frame, (render, display));
+          self.prepare_fsr(frame, ResolveSizes { render, display });
         }
       }
-      (Some(render), Some(_)) => self.prepare_temporal(device, view, (render, display)),
+      (Some(render), Some(_)) => self.prepare_temporal(device, view, ResolveSizes { render, display }),
       _ => self.resolve = None,
     }
 
@@ -134,7 +135,7 @@ impl ResolveFeature {
     &mut self,
     device: &wgpu::Device,
     view: &CameraView,
-    (render, display): ((u32, u32), (u32, u32)),
+    ResolveSizes { render, display }: ResolveSizes,
   ) {
     let is_fitting: bool = matches!(
       &self.resolve,
@@ -197,7 +198,7 @@ impl ResolveFeature {
     &ViewPrepare {
       device, view, options, ..
     }: &ViewPrepare<'_>,
-    (render, display): ((u32, u32), (u32, u32)),
+    ResolveSizes { render, display }: ResolveSizes,
   ) {
     let is_hdr: bool = options.is_scene_linear();
 
@@ -242,7 +243,7 @@ impl ResolveFeature {
       options,
       ..
     }: &ViewPrepare<'_>,
-    (render, display): ((u32, u32), (u32, u32)),
+    ResolveSizes { render, display }: ResolveSizes,
   ) -> bool {
     let modes: DlssModes = DlssModes {
       upscaling: self.upscaling,
@@ -325,7 +326,7 @@ impl ResolveFeature {
       view,
       ..
     }: &ViewPrepare<'_>,
-    (render, display): ((u32, u32), (u32, u32)),
+    ResolveSizes { render, display }: ResolveSizes,
   ) -> bool {
     let modes: DlssModes = DlssModes {
       upscaling: self.upscaling,

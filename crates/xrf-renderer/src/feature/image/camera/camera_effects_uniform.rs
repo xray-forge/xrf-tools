@@ -2,6 +2,8 @@ use xrf_math::glam::{Mat4, Vec2, Vec4};
 use xrf_renderer_contract::{CameraView, RenderCameraSettings};
 use xrf_renderer_core::ShaderStruct;
 
+use crate::feature::image::resolve::resolve_sizes::ResolveSizes;
+
 /// What the camera effects' stages read, as WGSL's `CameraEffects`: the shown and the drawn frame's sizes, how the
 /// stored depth turns into metres, the lens, the focus and the shutter.
 #[repr(C)]
@@ -38,12 +40,14 @@ impl CameraEffectsUniform {
   /// The widest circle of confusion's radius, as a share of the frame's height.
   const FOCUS_RADIUS_SHARE: f32 = 0.02;
 
-  /// The camera `settings` set over a frame drawn `drawn` texels across and shown `shown` pixels across, through
-  /// `view`'s lens.
+  /// The camera `settings` set over a frame of the two sizes, as drawn and as shown, through `view`'s lens.
   pub(crate) fn new(
     settings: &RenderCameraSettings,
     view: &CameraView,
-    (drawn, shown): ((u32, u32), (u32, u32)),
+    ResolveSizes {
+      render: drawn,
+      display: shown,
+    }: ResolveSizes,
   ) -> Self {
     let projection: Mat4 = view.projection;
     let is_orthographic: bool = view.is_orthographic();

@@ -6,6 +6,7 @@ use xrf_math::glam::{Mat4, Vec2, Vec4};
 use xrf_renderer_contract::{CameraView, RenderCameraSettings};
 
 use crate::feature::image::camera::camera_effects_uniform::CameraEffectsUniform;
+use crate::feature::image::resolve::resolve_sizes::ResolveSizes;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 
 fn run(answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec4>> {
@@ -106,7 +107,14 @@ fn the_lens_takes_its_focal_length_from_the_view_and_its_sensor() {
     is_defocused: true,
     ..RenderCameraSettings::default()
   };
-  let uniform: CameraEffectsUniform = CameraEffectsUniform::new(&settings, &view(), ((1920, 1080), (1920, 1080)));
+  let uniform: CameraEffectsUniform = CameraEffectsUniform::new(
+    &settings,
+    &view(),
+    ResolveSizes {
+      render: (1920, 1080),
+      display: (1920, 1080),
+    },
+  );
   // A full frame's 24 mm across a half view of 30°: 12 mm over tan 30°.
   let focal: f32 = 0.012 / 30f32.to_radians().tan();
 
@@ -119,8 +127,14 @@ fn the_lens_takes_its_focal_length_from_the_view_and_its_sensor() {
 
 #[test]
 fn every_effect_is_off_by_default_and_parallel_rays_never_blur_out_of_focus() {
-  let off: CameraEffectsUniform =
-    CameraEffectsUniform::new(&RenderCameraSettings::default(), &view(), ((1920, 1080), (1920, 1080)));
+  let off: CameraEffectsUniform = CameraEffectsUniform::new(
+    &RenderCameraSettings::default(),
+    &view(),
+    ResolveSizes {
+      render: (1920, 1080),
+      display: (1920, 1080),
+    },
+  );
   let orthographic: CameraView =
     CameraView::new_orthographic(glam::Vec3::ZERO, Mat4::IDENTITY, (50.0, 50.0), 0.1, 500.0);
   let mapped: CameraEffectsUniform = CameraEffectsUniform::new(
@@ -130,7 +144,10 @@ fn every_effect_is_off_by_default_and_parallel_rays_never_blur_out_of_focus() {
       ..RenderCameraSettings::default()
     },
     &orthographic,
-    ((1024, 1024), (1024, 1024)),
+    ResolveSizes {
+      render: (1024, 1024),
+      display: (1024, 1024),
+    },
   );
 
   assert!(!off.is_focused() && !off.is_motion_blurred() && !off.is_lensed());
@@ -144,7 +161,14 @@ fn a_motion_tile_spans_whole_blocks_and_reaches_the_longest_blur() {
     is_motion_blurred: true,
     ..RenderCameraSettings::default()
   };
-  let uniform: CameraEffectsUniform = CameraEffectsUniform::new(&settings, &view(), ((1416, 965), (2830, 1930)));
+  let uniform: CameraEffectsUniform = CameraEffectsUniform::new(
+    &settings,
+    &view(),
+    ResolveSizes {
+      render: (1416, 965),
+      display: (2830, 1930),
+    },
+  );
   let tile: u32 = uniform.get_motion_tile_size();
 
   assert_eq!(tile % CameraEffectsUniform::MOTION_BLOCK, 0);

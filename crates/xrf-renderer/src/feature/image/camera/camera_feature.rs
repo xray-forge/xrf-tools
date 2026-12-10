@@ -9,6 +9,7 @@ use crate::feature::image::camera::camera_effects_stage::CameraEffectsStage;
 use crate::feature::image::camera::camera_effects_uniform::CameraEffectsUniform;
 use crate::feature::image::camera::camera_frame::CameraFrame;
 use crate::feature::image::image_chain::ImageChain;
+use crate::feature::image::resolve::resolve_sizes::ResolveSizes;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
@@ -70,7 +71,14 @@ impl CameraFeature {
   ) -> Option<GraphTexture> {
     let CameraFrame { settings, view } = self.frame.as_ref()?;
     let pipelines: &[wgpu::RenderPipeline; CameraEffectsStage::COUNT] = self.pipelines.get()?;
-    let uniform: CameraEffectsUniform = CameraEffectsUniform::new(settings, view, (handles.size, size));
+    let uniform: CameraEffectsUniform = CameraEffectsUniform::new(
+      settings,
+      view,
+      ResolveSizes {
+        render: handles.size,
+        display: size,
+      },
+    );
 
     // A switch on that draws nothing, the depth of field through a lens of parallel rays, leaves the image as it is.
     if !uniform.is_focused() && !uniform.is_motion_blurred() && !uniform.is_lensed() {
