@@ -14,9 +14,14 @@ specta = { workspace = true, optional = true }
 typescript-bindings = ["specta"]
 
 [dev-dependencies]
+criterion = { workspace = true }
 serde_json = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-testing = { workspace = true }
+
+[[bench]]
+name = "extension"
+harness = false
 
 [lints]
 workspace = true
