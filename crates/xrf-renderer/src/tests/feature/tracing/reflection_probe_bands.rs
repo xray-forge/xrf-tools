@@ -1,8 +1,8 @@
-use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
+use crate::feature::tracing::reflection_probe::reflection_probe_band::ReflectionProbeBand;
 
 #[test]
 fn covers_every_column_of_a_face_once_whatever_bands_its_parts_are_granted_in() {
-  let parts: u32 = ReflectionProbeCube::PARTS;
+  let parts: u32 = ReflectionProbeBand::PARTS;
 
   for drawn in [512, 1000, 1024] {
     // One part a band, four, all at once, and an uneven run of grants.
@@ -10,7 +10,7 @@ fn covers_every_column_of_a_face_once_whatever_bands_its_parts_are_granted_in() 
       let (mut first, mut next): (u32, u32) = (0, 0);
 
       for granted in grants {
-        let [x, y, width, height] = ReflectionProbeCube::get_band_region((first, granted), drawn);
+        let [x, y, width, height] = ReflectionProbeBand { first, parts: granted }.get_region(drawn);
 
         assert_eq!((y, height), (0, drawn), "{drawn} {first} {granted}");
         assert_eq!(x, next, "{drawn} {first} {granted}");
