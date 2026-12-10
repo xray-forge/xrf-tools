@@ -6,7 +6,6 @@ use xrf_error::XrfResult;
 
 use super::typescript_project::TypeScriptProject;
 use super::typescript_symbol::TypeScriptSymbol;
-use crate::swc_common::SourceMap;
 use crate::swc_ecma_ast::{ExportSpecifier, ImportSpecifier, ModuleDecl, ModuleItem, NamedExport, Program};
 use crate::typescript_source::TypeScriptSource;
 
@@ -30,26 +29,18 @@ impl TypeScriptSymbolResolver {
   ///
   /// Returns `None` when the name resolves to no declaration with a readable contract; an error reading or parsing a
   /// module the resolution reaches is an error.
-  pub fn resolve_symbol(
-    &self,
-    source_file: &Path,
-    source_map: &SourceMap,
-    program: &Program,
-    local_name: &str,
-  ) -> XrfResult<Option<TypeScriptSymbol>> {
-    self.resolve_binding(source_file, source_map, program, local_name, &mut BTreeSet::new())
+  pub fn resolve_symbol(&self, source: &TypeScriptSource, local_name: &str) -> XrfResult<Option<TypeScriptSymbol>> {
+    self.resolve_binding(source, local_name, &mut BTreeSet::new())
   }
 
   /// Resolve the type of a named property on a referenced object literal.
   pub fn resolve_member_type(
     &self,
-    source_file: &Path,
-    source_map: &SourceMap,
-    program: &Program,
+    source: &TypeScriptSource,
     object_name: &str,
     property_name: &str,
   ) -> XrfResult<Option<String>> {
-    let symbol: Option<TypeScriptSymbol> = self.resolve_symbol(source_file, source_map, program, object_name)?;
+    let symbol: Option<TypeScriptSymbol> = self.resolve_symbol(source, object_name)?;
 
     Ok(symbol.and_then(|symbol| symbol.property_type(property_name).map(String::from)))
   }
@@ -57,21 +48,19 @@ impl TypeScriptSymbolResolver {
   /// Resolve a name bound in one module, by its own declaration or by an import.
   fn resolve_binding(
     &self,
-    source_file: &Path,
-    source_map: &SourceMap,
-    program: &Program,
+    source: &TypeScriptSource,
     name: &str,
     visited: &mut BTreeSet<(PathBuf, String)>,
   ) -> XrfResult<Option<TypeScriptSymbol>> {
-    if let Some(symbol) = TypeScriptSymbol::find_declared(program, name, source_map) {
+    if let Some(symbol) = TypeScriptSymbol::find_declared(source, name) {
       return Ok(Some(symbol));
     }
 
-    let Some((specifier, export_name)) = Self::find_import(program, name) else {
+    let Some((specifier, export_name)) = Self::find_import(&source.program, name) else {
       return Ok(None);
     };
 
-    match self.project.resolve_module_path(source_file, &specifier) {
+    match self.project.resolve_module_path(&source.path, &specifier) {
       Some(module_path) => self.resolve_export(&module_path, &export_name, visited),
       None => Ok(None),
     }
@@ -121,13 +110,7 @@ impl TypeScriptSymbolResolver {
                 None => Ok(None),
               }
             }
-            None => self.resolve_binding(
-              module_path,
-              &source.source_map,
-              &source.program,
-              &original_name,
-              visited,
-            ),
+            None => self.resolve_binding(&source, &original_name, visited),
           };
         }
         _ => {}
@@ -243,7 +226,7 @@ mod tests {
 
     TypeScriptSymbolResolver::discover(root)
       .unwrap()
-      .resolve_symbol(&path, &source.source_map, &source.program, name)
+      .resolve_symbol(&source, name)
       .unwrap()
   }
 

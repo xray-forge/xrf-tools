@@ -26,7 +26,7 @@ fn main() -> xrf_error::XrfResult {
 ```
 
 `TypeScriptSource::parse_file` reads the path from disk. `TypeScriptSource::parse_text` takes text already read from it,
-and uses the path only to name the file in errors.
+or text that never was a file: the path names it in errors, and is where its relative imports resolve from.
 
 - Keep the source map with the AST: spans resolve to file positions only through it.
 - SWC keeps comments apart from the program tree, so they come back separately.
@@ -34,6 +34,7 @@ and uses the path only to name the file in errors.
 
 | Value                          | Contents                             |
 | ------------------------------ | ------------------------------------ |
+| `TypeScriptSource::path`       | Where it was read from               |
 | `TypeScriptSource::program`    | Parsed module or script              |
 | `TypeScriptSource::comments`   | Comments indexed by source positions |
 | `TypeScriptSource::source_map` | File and span information            |
@@ -50,7 +51,6 @@ and uses the path only to name the file in errors.
 
 | Function            | Answers                                                                                  |
 | ------------------- | ---------------------------------------------------------------------------------------- |
-| `render`            | The tree's text, each unsupported node as `unsupported`, with a logged warning           |
 | `render_canonical`  | The tree's text, or the source text, whitespace collapsed, where any node is unsupported |
 | `render_annotation` | `render_canonical` of an optional annotation, `unknown` where none is written            |
 
@@ -69,8 +69,8 @@ without a name or annotation are unsupported. A source the map cannot give back 
 
 ### Lookup
 
-`resolve_symbol(source_file, source_map, program, name)` returns a `TypeScriptSymbol` for a name used in a parsed file,
-looking in this order:
+`resolve_symbol(source, name)` returns a `TypeScriptSymbol` for a name used in a parsed `TypeScriptSource`, looking in
+this order:
 
 1. **A declaration in the file itself**, exported or not.
 2. **A named import of it.** A specifier marked `type` is skipped. The module specifier resolves:

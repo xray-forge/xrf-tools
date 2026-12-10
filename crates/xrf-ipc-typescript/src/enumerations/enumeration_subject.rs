@@ -151,12 +151,12 @@ mod tests {
   use std::borrow::Cow;
 
   use serde::Serialize;
+  use specta::Types;
   use specta::datatype::{DataType, Enum, Field, NamedDataType, Variant};
-  use specta::{Format, Types};
-  use xrf_error::{XrfError, XrfResult};
+  use xrf_error::XrfResult;
 
   use super::EnumerationSubject;
-  use crate::typescript::format::TypeScriptFormat;
+  use crate::typescript::TypeScriptFormat;
 
   /// One enum datatype holding exactly these variants.
   fn enumeration(variants: Vec<(Cow<'static, str>, Variant)>) -> DataType {
@@ -239,10 +239,7 @@ mod tests {
 
     <Setting as specta::Type>::definition(&mut collected);
 
-    let types: Types = TypeScriptFormat::default()
-      .map_types(&collected)
-      .map_err(|error| XrfError::serialization(error.to_string()))?
-      .into_owned();
+    let types: Types = TypeScriptFormat::map(&collected)?;
     let named: &NamedDataType = types
       .into_sorted_iter()
       .find(|named| named.name == "Setting")

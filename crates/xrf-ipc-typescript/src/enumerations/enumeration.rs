@@ -4,7 +4,7 @@ use specta::datatype::NamedDataType;
 
 use crate::enumerations::enumeration_member::EnumerationMember;
 use crate::enumerations::enumeration_subject::EnumerationSubject;
-use crate::typescript::syntax::{render_docs, render_string};
+use crate::typescript::TypeScriptSyntax;
 
 /// One type's enum: what it stands for, and the members it declares in Rust declaration order.
 pub(crate) struct Enumeration {
@@ -29,7 +29,10 @@ impl Enumeration {
 
     match &self.subject {
       EnumerationSubject::Identities => {
-        let mut declaration: String = self.render_enum(&name, render_docs(&named.docs, named.deprecated.as_ref(), ""));
+        let mut declaration: String = self.render_enum(
+          &name,
+          TypeScriptSyntax::render_docs(&named.docs, named.deprecated.as_ref(), ""),
+        );
 
         let _ = writeln!(declaration);
         let _ = writeln!(
@@ -59,9 +62,18 @@ impl Enumeration {
     let _ = writeln!(declaration, "export enum {name} {{");
 
     for member in &self.members {
-      declaration.push_str(&render_docs(&member.docs, member.deprecated.as_ref(), "  "));
+      declaration.push_str(&TypeScriptSyntax::render_docs(
+        &member.docs,
+        member.deprecated.as_ref(),
+        "  ",
+      ));
 
-      let _ = writeln!(declaration, "  {} = {},", member.name, render_string(&member.value));
+      let _ = writeln!(
+        declaration,
+        "  {} = {},",
+        member.name,
+        TypeScriptSyntax::render_string(&member.value)
+      );
     }
 
     let _ = writeln!(declaration, "}}");

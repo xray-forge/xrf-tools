@@ -11,7 +11,8 @@ use crate::constant_attribute::ConstantAttribute;
 /// registering its name, doc comment and value; see the crate's README.
 #[proc_macro_attribute]
 pub fn constant(arguments: TokenStream, item: TokenStream) -> TokenStream {
-  ConstantAttribute::expand(arguments.into(), item.into())
+  ConstantAttribute::read(arguments.into(), item.into())
+    .map(|attribute| attribute.expand())
     .unwrap_or_else(Error::into_compile_error)
     .into()
 }

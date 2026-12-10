@@ -8685,7 +8685,6 @@ dependencies = [
  "xrf-logging",
  "xrf-profiler",
  "xrf-renderer",
- "xrf-testing",
 ]
 
 [[package]]

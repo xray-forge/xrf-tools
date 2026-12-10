@@ -5,7 +5,7 @@ use specta::datatype::DataType;
 use xrf_error::{XrfError, XrfResult};
 use xrf_ipc::IpcConstant;
 
-use crate::input::TypeModules;
+use crate::render::TypeOwnership;
 
 /// Every constant marked `#[xrf_ipc::constant]`, by the bindings module it lands in, each beside its type's definition.
 pub(crate) struct CollectedConstants {
@@ -20,20 +20,16 @@ impl CollectedConstants {
   /// # Errors
   ///
   /// On a constant no workspace crate declares, and on two of one name in one module.
-  pub(crate) fn collect(type_modules: &TypeModules, types: &mut Types) -> XrfResult<Self> {
-    Self::of(IpcConstant::list(), type_modules, types)
+  pub(crate) fn collect(types: &mut Types) -> XrfResult<Self> {
+    Self::of(IpcConstant::list(), types)
   }
 
   /// The same over `constants` rather than every one registered.
-  fn of(
-    constants: impl IntoIterator<Item = &'static IpcConstant>,
-    type_modules: &TypeModules,
-    types: &mut Types,
-  ) -> XrfResult<Self> {
+  fn of(constants: impl IntoIterator<Item = &'static IpcConstant>, types: &mut Types) -> XrfResult<Self> {
     let mut modules: BTreeMap<String, Vec<(&IpcConstant, DataType)>> = BTreeMap::new();
 
     for constant in constants {
-      let module: String = type_modules.module_of(constant.module_path).ok_or_else(|| {
+      let module: String = TypeOwnership::find_module(constant.module_path).ok_or_else(|| {
         XrfError::invalid(format!(
           "Constant `{}` is declared in `{}`, outside the workspace, and has no module to live in",
           constant.name, constant.module_path
@@ -86,7 +82,6 @@ mod tests {
   use xrf_ipc::IpcConstant;
 
   use super::CollectedConstants;
-  use crate::input::TypeModules;
 
   static FIRST: IpcConstant = IpcConstant {
     module_path: "xrf_fixture::limits",
@@ -106,7 +101,7 @@ mod tests {
 
   #[test]
   fn refuses_two_constants_of_one_name_in_one_module() {
-    let error: String = CollectedConstants::of([&FIRST, &SECOND], &TypeModules::default(), &mut Types::default())
+    let error: String = CollectedConstants::of([&FIRST, &SECOND], &mut Types::default())
       .err()
       .map(|error| error.to_string())
       .unwrap_or_default();

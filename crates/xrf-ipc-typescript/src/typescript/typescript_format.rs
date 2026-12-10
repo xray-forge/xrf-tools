@@ -3,6 +3,7 @@ use std::borrow::Cow;
 use specta::datatype::{DataType, Primitive};
 use specta::{Format, Type, Types};
 use specta_util::Remapper;
+use xrf_error::{XrfError, XrfResult};
 
 /// Serde shape plus the numeric remapping the frontend expects.
 ///
@@ -29,6 +30,21 @@ impl Default for TypeScriptFormat {
       );
 
     Self { remapper }
+  }
+}
+
+impl TypeScriptFormat {
+  /// The collected `types` as the frontend is declared them.
+  ///
+  /// # Errors
+  ///
+  /// When a type's Serde attributes describe a shape the format cannot map.
+  pub(crate) fn map(types: &Types) -> XrfResult<Types> {
+    Self::default().map_types(types).map(Cow::into_owned).map_err(|error| {
+      XrfError::serialization(format!(
+        "Failed to apply the TypeScript format to the collected types: {error}"
+      ))
+    })
   }
 }
 

@@ -1,6 +1,6 @@
 use swc_common::{SourceMap, SourceMapper, Spanned};
 use swc_ecma_ast::{
-  Pat, TsEntityName, TsFnOrConstructorType, TsFnParam, TsFnType, TsImportType, TsKeywordTypeKind, TsLit,
+  Ident, Pat, TsEntityName, TsFnOrConstructorType, TsFnParam, TsFnType, TsImportType, TsKeywordTypeKind, TsLit,
   TsTupleElement, TsType, TsTypeAnn, TsTypeOperatorOp, TsTypeParamInstantiation, TsTypeQueryExpr,
   TsUnionOrIntersectionType,
 };
@@ -15,32 +15,12 @@ impl TypeScriptTypeRenderer {
   /// What a type renders as where none is written, or where its source cannot be read back.
   pub const UNKNOWN: &'static str = "unknown";
 
-  /// What a node outside the supported syntax renders as.
-  pub const UNSUPPORTED: &'static str = "unsupported";
-
-  /// Render a type from its tree alone, writing each unsupported node as `unsupported`.
-  ///
-  /// A type holding an unsupported node is logged as a warning.
-  pub fn render(ts_type: &TsType) -> String {
-    let mut is_supported: bool = true;
-    let text: String = Self::write(ts_type, &mut is_supported);
-
-    if !is_supported {
-      log::warn!("Rendered a TypeScript type holding unsupported syntax as: {text}");
-    }
-
-    text
-  }
-
   /// Render a type canonically, or as its source text, whitespace collapsed, where the tree holds unsupported syntax.
   ///
-  /// The source keeps what the tree rendering would lose, such as a type literal or a mapped type, whole. A type whose
-  /// source the map cannot give back renders as `unknown`.
+  /// The source keeps whole what the tree rendering has no text for, such as a type literal or a mapped type. A type
+  /// whose source the map cannot give back renders as `unknown`.
   pub fn render_canonical(ts_type: &TsType, source_map: &SourceMap) -> String {
-    let mut is_supported: bool = true;
-    let text: String = Self::write(ts_type, &mut is_supported);
-
-    if is_supported {
+    if let Some(text) = Self::write(ts_type) {
       return text;
     }
 
@@ -62,26 +42,23 @@ impl TypeScriptTypeRenderer {
     )
   }
 
-  /// Write one node, clearing `is_supported` where it or a node inside it renders as `unsupported`.
-  fn write(ts_type: &TsType, is_supported: &mut bool) -> String {
-    match ts_type {
+  /// The text of one node, `None` where it or a node inside it is outside the supported syntax.
+  fn write(ts_type: &TsType) -> Option<String> {
+    Some(match ts_type {
       TsType::TsKeywordType(keyword_type) => String::from(Self::write_keyword(keyword_type.kind)),
-      TsType::TsTypeRef(type_ref) => {
-        let name: String = Self::write_entity_name(&type_ref.type_name);
-
-        match &type_ref.type_params {
-          Some(type_params) => format!("{name}<{}>", Self::write_type_arguments(type_params, is_supported)),
-          None => name,
-        }
-      }
-      TsType::TsArrayType(array_type) => format!("Array<{}>", Self::write(&array_type.elem_type, is_supported)),
+      TsType::TsTypeRef(type_ref) => format!(
+        "{}{}",
+        Self::write_entity_name(&type_ref.type_name),
+        Self::write_type_arguments(type_ref.type_params.as_deref())?
+      ),
+      TsType::TsArrayType(array_type) => format!("Array<{}>", Self::write(&array_type.elem_type)?),
       TsType::TsUnionOrIntersectionType(TsUnionOrIntersectionType::TsUnionType(union)) => {
-        format!("({})", Self::write_joined(&union.types, " | ", is_supported))
+        format!("({})", Self::write_joined(&union.types, " | ")?)
       }
       TsType::TsUnionOrIntersectionType(TsUnionOrIntersectionType::TsIntersectionType(intersection)) => {
-        format!("({})", Self::write_joined(&intersection.types, " & ", is_supported))
+        format!("({})", Self::write_joined(&intersection.types, " & ")?)
       }
-      TsType::TsLitType(literal_type) => Self::write_literal(&literal_type.lit, is_supported),
+      TsType::TsLitType(literal_type) => Self::write_literal(&literal_type.lit)?,
       TsType::TsTypeOperator(type_operator) => {
         let operator: &str = match type_operator.op {
           TsTypeOperatorOp::KeyOf => "keyof",
@@ -89,35 +66,35 @@ impl TypeScriptTypeRenderer {
           TsTypeOperatorOp::ReadOnly => "readonly",
         };
 
-        format!("{operator} {}", Self::write(&type_operator.type_ann, is_supported))
+        format!("{operator} {}", Self::write(&type_operator.type_ann)?)
       }
       TsType::TsTypeQuery(type_query) => {
         let name: String = match &type_query.expr_name {
           TsTypeQueryExpr::TsEntityName(entity_name) => Self::write_entity_name(entity_name),
-          TsTypeQueryExpr::Import(import_type) => Self::write_import(import_type, is_supported),
+          TsTypeQueryExpr::Import(import_type) => Self::write_import(import_type)?,
         };
 
-        match &type_query.type_args {
-          Some(type_args) => format!("typeof {name}<{}>", Self::write_type_arguments(type_args, is_supported)),
-          None => format!("typeof {name}"),
-        }
+        format!(
+          "typeof {name}{}",
+          Self::write_type_arguments(type_query.type_args.as_deref())?
+        )
       }
       TsType::TsFnOrConstructorType(TsFnOrConstructorType::TsFnType(function_type)) => {
-        Self::write_function(function_type, is_supported)
+        Self::write_function(function_type)?
       }
       TsType::TsTupleType(tuple_type) => {
         let elements: Vec<String> = tuple_type
           .elem_types
           .iter()
-          .map(|element| Self::write_tuple_element(element, is_supported))
-          .collect();
+          .map(Self::write_tuple_element)
+          .collect::<Option<Vec<String>>>()?;
 
         format!("[{}]", elements.join(", "))
       }
-      TsType::TsOptionalType(optional_type) => format!("{}?", Self::write(&optional_type.type_ann, is_supported)),
-      TsType::TsRestType(rest_type) => format!("...{}", Self::write(&rest_type.type_ann, is_supported)),
+      TsType::TsOptionalType(optional_type) => format!("{}?", Self::write(&optional_type.type_ann)?),
+      TsType::TsRestType(rest_type) => format!("...{}", Self::write(&rest_type.type_ann)?),
       TsType::TsParenthesizedType(parenthesized_type) => {
-        let text: String = Self::write(&parenthesized_type.type_ann, is_supported);
+        let text: String = Self::write(&parenthesized_type.type_ann)?;
 
         match parenthesized_type.type_ann.as_ref() {
           // Written in its own parentheses already.
@@ -125,93 +102,86 @@ impl TypeScriptTypeRenderer {
           _ => format!("({text})"),
         }
       }
-      TsType::TsImportType(import_type) => Self::write_import(import_type, is_supported),
-      _ => Self::write_unsupported(is_supported),
-    }
+      TsType::TsImportType(import_type) => Self::write_import(import_type)?,
+      _ => return None,
+    })
   }
 
-  fn write_unsupported(is_supported: &mut bool) -> String {
-    *is_supported = false;
-
-    String::from(Self::UNSUPPORTED)
-  }
-
-  fn write_joined(types: &[Box<TsType>], separator: &str, is_supported: &mut bool) -> String {
-    types
-      .iter()
-      .map(|ts_type| Self::write(ts_type, is_supported))
-      .collect::<Vec<String>>()
-      .join(separator)
+  fn write_joined(types: &[Box<TsType>], separator: &str) -> Option<String> {
+    Some(
+      types
+        .iter()
+        .map(|ts_type| Self::write(ts_type))
+        .collect::<Option<Vec<String>>>()?
+        .join(separator),
+    )
   }
 
   /// A tuple's element under its label where it has one: `name: T`, `name?: T` or `...name: T`.
-  fn write_tuple_element(element: &TsTupleElement, is_supported: &mut bool) -> String {
-    let type_name: String = Self::write(&element.ty, is_supported);
+  fn write_tuple_element(element: &TsTupleElement) -> Option<String> {
+    let type_name: String = Self::write(&element.ty)?;
 
     match &element.label {
-      None => type_name,
-      Some(Pat::Ident(label)) => {
-        let optional: &str = if label.id.optional { "?" } else { "" };
-
-        format!("{}{optional}: {type_name}", label.id.sym)
-      }
-      Some(Pat::Rest(rest)) if let Pat::Ident(label) = rest.arg.as_ref() => {
-        format!("...{}: {type_name}", label.id.sym)
-      }
-      Some(_) => Self::write_unsupported(is_supported),
+      None => Some(type_name),
+      Some(Pat::Ident(label)) => Some(Self::write_named(&label.id, &type_name)),
+      Some(Pat::Rest(rest)) => match rest.arg.as_ref() {
+        Pat::Ident(label) => Some(format!("...{}", Self::write_named(&label.id, &type_name))),
+        _ => None,
+      },
+      Some(_) => None,
     }
   }
 
-  fn write_type_arguments(type_params: &TsTypeParamInstantiation, is_supported: &mut bool) -> String {
-    Self::write_joined(&type_params.params, ", ", is_supported)
+  /// `name: Type`, or `name?: Type` for an optional one.
+  fn write_named(name: &Ident, type_name: &str) -> String {
+    format!("{}{}: {type_name}", name.sym, if name.optional { "?" } else { "" })
   }
 
-  fn write_function(function_type: &TsFnType, is_supported: &mut bool) -> String {
+  /// `<A, B>` for the arguments of a generic type, nothing for none.
+  fn write_type_arguments(arguments: Option<&TsTypeParamInstantiation>) -> Option<String> {
+    match arguments {
+      Some(arguments) => Some(format!("<{}>", Self::write_joined(&arguments.params, ", ")?)),
+      None => Some(String::new()),
+    }
+  }
+
+  fn write_function(function_type: &TsFnType) -> Option<String> {
     // A generic function type's parameters are written in terms of its type parameters, which the text would drop.
     if function_type.type_params.is_some() {
-      return Self::write_unsupported(is_supported);
+      return None;
     }
 
     let params: Vec<String> = function_type
       .params
       .iter()
       .map(|parameter| match parameter {
-        TsFnParam::Ident(binding) => {
-          let optional: &str = if binding.id.optional { "?" } else { "" };
-          let type_name: String = match &binding.type_ann {
-            Some(annotation) => Self::write(&annotation.type_ann, is_supported),
-            None => Self::write_unsupported(is_supported),
-          };
-
-          format!("{}{optional}: {type_name}", binding.id.sym)
-        }
-        _ => Self::write_unsupported(is_supported),
+        TsFnParam::Ident(binding) => Some(Self::write_named(
+          &binding.id,
+          &Self::write(&binding.type_ann.as_ref()?.type_ann)?,
+        )),
+        _ => None,
       })
-      .collect();
+      .collect::<Option<Vec<String>>>()?;
 
-    format!(
+    Some(format!(
       "({}) => {}",
       params.join(", "),
-      Self::write(&function_type.type_ann.type_ann, is_supported)
-    )
+      Self::write(&function_type.type_ann.type_ann)?
+    ))
   }
 
-  fn write_import(import_type: &TsImportType, is_supported: &mut bool) -> String {
+  fn write_import(import_type: &TsImportType) -> Option<String> {
     let qualifier: String = import_type
       .qualifier
       .as_ref()
       .map(|qualifier| format!(".{}", Self::write_entity_name(qualifier)))
       .unwrap_or_default();
-    let arguments: String = import_type
-      .type_args
-      .as_ref()
-      .map(|type_args| format!("<{}>", Self::write_type_arguments(type_args, is_supported)))
-      .unwrap_or_default();
 
-    format!(
-      "import({}){qualifier}{arguments}",
-      Self::quote(&import_type.arg.value.to_string_lossy())
-    )
+    Some(format!(
+      "import({}){qualifier}{}",
+      Self::quote(&import_type.arg.value.to_string_lossy()),
+      Self::write_type_arguments(import_type.type_args.as_deref())?
+    ))
   }
 
   fn write_entity_name(name: &TsEntityName) -> String {
@@ -223,14 +193,14 @@ impl TypeScriptTypeRenderer {
     }
   }
 
-  fn write_literal(literal: &TsLit, is_supported: &mut bool) -> String {
-    match literal {
+  fn write_literal(literal: &TsLit) -> Option<String> {
+    Some(match literal {
       TsLit::Str(value) => Self::quote(&value.value.to_string_lossy()),
       TsLit::Bool(value) => value.value.to_string(),
       TsLit::Number(value) => value.value.to_string(),
       TsLit::BigInt(value) => format!("{}n", value.value),
-      TsLit::Tpl(_) => Self::write_unsupported(is_supported),
-    }
+      TsLit::Tpl(_) => return None,
+    })
   }
 
   /// A string as a double-quoted TypeScript literal, whichever quotes the source used.
@@ -268,8 +238,8 @@ mod tests {
   use super::TypeScriptTypeRenderer;
   use crate::typescript_source::TypeScriptSource;
 
-  /// Each exported type alias of `source`, rendered from its tree and canonically.
-  fn render(name: &str, source: &str) -> Vec<(String, String)> {
+  /// Each exported type alias of `source`, rendered canonically.
+  fn render(name: &str, source: &str) -> Vec<String> {
     let path: PathBuf = GeneratedResources::create_dir(&format!("typescript-type-renderer/{name}"))
       .unwrap()
       .join("types.ts");
@@ -291,12 +261,7 @@ mod tests {
         },
         _ => None,
       })
-      .map(|ts_type: &TsType| {
-        (
-          TypeScriptTypeRenderer::render(ts_type),
-          TypeScriptTypeRenderer::render_canonical(ts_type, &source.source_map),
-        )
-      })
+      .map(|ts_type: &TsType| TypeScriptTypeRenderer::render_canonical(ts_type, &source.source_map))
       .collect()
   }
 
@@ -307,9 +272,9 @@ mod tests {
       "export type A = string[];\nexport type B = Array<string>;\nexport type C = import('./x').Y<number>;",
     );
 
-    assert_eq!(rendered[0].1, "Array<string>");
-    assert_eq!(rendered[1].1, "Array<string>");
-    assert_eq!(rendered[2].1, "import(\"./x\").Y<number>");
+    assert_eq!(rendered[0], "Array<string>");
+    assert_eq!(rendered[1], "Array<string>");
+    assert_eq!(rendered[2], "import(\"./x\").Y<number>");
   }
 
   #[test]
@@ -319,9 +284,9 @@ mod tests {
       "export type A = (string | number)[];\nexport type B = Array<string | number>;\nexport type C = (() => void)[];",
     );
 
-    assert_eq!(rendered[0].1, "Array<(string | number)>");
-    assert_eq!(rendered[1].1, "Array<(string | number)>");
-    assert_eq!(rendered[2].1, "Array<(() => void)>");
+    assert_eq!(rendered[0], "Array<(string | number)>");
+    assert_eq!(rendered[1], "Array<(string | number)>");
+    assert_eq!(rendered[2], "Array<(() => void)>");
   }
 
   #[test]
@@ -331,8 +296,8 @@ mod tests {
       "export type A = [name: string, count?: number, ...rest: string[]];\nexport type B = [string, number?, ...string[]];",
     );
 
-    assert_eq!(rendered[0].1, "[name: string, count?: number, ...rest: Array<string>]");
-    assert_eq!(rendered[1].1, "[string, number?, ...Array<string>]");
+    assert_eq!(rendered[0], "[name: string, count?: number, ...rest: Array<string>]");
+    assert_eq!(rendered[1], "[string, number?, ...Array<string>]");
   }
 
   #[test]
@@ -342,32 +307,15 @@ mod tests {
       "export type A = { id:   string } | null;\nexport type B = <T>(value: T) => T;\nexport type C = `a${string}`;",
     );
 
-    assert_eq!(
-      rendered[0],
-      (
-        String::from("(unsupported | null)"),
-        String::from("{ id: string } | null")
-      )
-    );
-    assert_eq!(rendered[1].1, "<T>(value: T) => T");
-    assert_eq!(rendered[2].1, "`a${string}`");
-  }
-
-  #[test]
-  fn keeps_a_type_named_like_the_placeholder_canonical() {
-    let rendered = render(
-      "placeholder-name",
-      "export type A = unsupportedHandler[];\nexport type B = \"unsupported\";",
-    );
-
-    assert_eq!(rendered[0].1, "Array<unsupportedHandler>");
-    assert_eq!(rendered[1].1, "\"unsupported\"");
+    assert_eq!(rendered[0], "{ id: string } | null");
+    assert_eq!(rendered[1], "<T>(value: T) => T");
+    assert_eq!(rendered[2], "`a${string}`");
   }
 
   #[test]
   fn escapes_quotes_in_string_literal_types() {
     let rendered = render("quotes", "export type A = 'say \"hi\"';");
 
-    assert_eq!(rendered[0].1, "\"say \\\"hi\\\"\"");
+    assert_eq!(rendered[0], "\"say \\\"hi\\\"\"");
   }
 }

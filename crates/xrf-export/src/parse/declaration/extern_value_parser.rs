@@ -51,12 +51,7 @@ impl<'a> ExternValueParser<'a> {
 
   /// The declared contract of a name this source uses.
   fn resolve_symbol(&self, name: &str) -> XrfResult<Option<TypeScriptSymbol>> {
-    self.source.symbol_resolver.resolve_symbol(
-      &self.source.file.location,
-      self.source.get_source_map(),
-      &self.source.parsed.program,
-      name,
-    )
+    self.source.symbol_resolver.resolve_symbol(self.source.parsed, name)
   }
 
   /// The type of a property read off a named object literal.
@@ -65,13 +60,10 @@ impl<'a> ExternValueParser<'a> {
       return Ok(None);
     };
 
-    self.source.symbol_resolver.resolve_member_type(
-      &self.source.file.location,
-      self.source.get_source_map(),
-      &self.source.parsed.program,
-      object.sym.as_ref(),
-      property.sym.as_ref(),
-    )
+    self
+      .source
+      .symbol_resolver
+      .resolve_member_type(self.source.parsed, object.sym.as_ref(), property.sym.as_ref())
   }
 
   /// A callable extern of this source, each parameter with its own description.

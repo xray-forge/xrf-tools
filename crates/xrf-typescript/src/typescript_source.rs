@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use swc_common::comments::SingleThreadedComments;
@@ -15,6 +15,8 @@ use xrf_fs::format_path;
 
 /// A parsed TypeScript file together with the metadata needed for diagnostics.
 pub struct TypeScriptSource {
+  /// Where it was read from, which its relative imports start at.
+  pub path: PathBuf,
   pub comments: SingleThreadedComments,
   pub program: Program,
   pub source_map: Lrc<SourceMap>,
@@ -64,6 +66,7 @@ impl TypeScriptSource {
     }
 
     Ok(Self {
+      path: path.to_path_buf(),
       comments,
       program,
       source_map,
