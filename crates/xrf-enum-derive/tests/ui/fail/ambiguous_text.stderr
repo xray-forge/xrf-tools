@@ -1,0 +1,5 @@
+error: reads the same text as `English`, letter case aside
+ --> tests/ui/fail/ambiguous_text.rs:9:3
+  |
+9 |   Shouted,
+  |   ^^^^^^^

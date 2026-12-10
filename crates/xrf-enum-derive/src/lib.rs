@@ -3,6 +3,7 @@
 use proc_macro::TokenStream;
 use proc_macro2::{Ident, TokenStream as TokenStream2};
 use quote::quote;
+use syn::ext::IdentExt;
 use syn::{Data, DataEnum, DeriveInput, Error, Fields, LitStr, Variant, parse_macro_input};
 
 /// Implements `Display`, writing each variant's `#[display("text")]`, or its name; see the crate's README.
@@ -12,7 +13,7 @@ pub fn enum_display_derive(input: TokenStream) -> TokenStream {
     let (names, texts) = split(variants);
     let enum_name: &Ident = &input.ident;
 
-    quote! {
+    Ok(quote! {
         impl ::core::fmt::Display for #enum_name {
             fn fmt(&self, formatter: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                 formatter.write_str(match self {
@@ -20,7 +21,7 @@ pub fn enum_display_derive(input: TokenStream) -> TokenStream {
                 })
             }
         }
-    }
+    })
   })
 }
 
@@ -32,7 +33,9 @@ pub fn enum_from_str_derive(input: TokenStream) -> TokenStream {
     let enum_name: &Ident = &input.ident;
     let unknown: String = format!("Invalid `{enum_name}` string representation: '{{}}'");
 
-    quote! {
+    assert_distinct(variants)?;
+
+    Ok(quote! {
         impl ::core::str::FromStr for #enum_name {
             type Err = ::xrf_error::XrfError;
 
@@ -44,7 +47,7 @@ pub fn enum_from_str_derive(input: TokenStream) -> TokenStream {
                 ::core::result::Result::Err(::xrf_error::XrfError::invalid(::std::format!(#unknown, text)))
             }
         }
-    }
+    })
   })
 }
 
@@ -55,12 +58,12 @@ pub fn enum_variants_derive(input: TokenStream) -> TokenStream {
     let (names, _) = split(variants);
     let enum_name: &Ident = &input.ident;
 
-    quote! {
+    Ok(quote! {
         impl #enum_name {
             /// Every variant, in declaration order.
             pub const VARIANTS: &'static [Self] = &[#(Self::#names),*];
         }
-    }
+    })
   })
 }
 
@@ -74,12 +77,12 @@ struct TextVariant {
 fn expand(
   input: TokenStream,
   derive: &str,
-  generate: impl FnOnce(&DeriveInput, &[TextVariant]) -> TokenStream2,
+  generate: impl FnOnce(&DeriveInput, &[TextVariant]) -> syn::Result<TokenStream2>,
 ) -> TokenStream {
   let input: DeriveInput = parse_macro_input!(input as DeriveInput);
 
   read_variants(&input, derive)
-    .map(|variants| generate(&input, &variants))
+    .and_then(|variants| generate(&input, &variants))
     .unwrap_or_else(Error::into_compile_error)
     .into()
 }
@@ -132,7 +135,7 @@ fn read_variant(variant: &Variant) -> syn::Result<TextVariant> {
     .filter(|attribute| attribute.path().is_ident("display"));
   let text: String = match texts.next() {
     Some(attribute) => attribute.parse_args::<LitStr>()?.value(),
-    None => variant.ident.to_string(),
+    None => variant.ident.unraw().to_string(),
   };
 
   if let Some(duplicate) = texts.next() {
@@ -143,6 +146,23 @@ fn read_variant(variant: &Variant) -> syn::Result<TextVariant> {
     name: variant.ident.clone(),
     text,
   })
+}
+
+/// Refuses two variants whose texts read alike, since parsing would always answer the first.
+fn assert_distinct(variants: &[TextVariant]) -> syn::Result<()> {
+  for (index, variant) in variants.iter().enumerate() {
+    if let Some(first) = variants[..index]
+      .iter()
+      .find(|first| first.text.eq_ignore_ascii_case(&variant.text))
+    {
+      return Err(Error::new_spanned(
+        &variant.name,
+        format!("reads the same text as `{}`, letter case aside", first.name),
+      ));
+    }
+  }
+
+  Ok(())
 }
 
 fn split(variants: &[TextVariant]) -> (Vec<&Ident>, Vec<&str>) {

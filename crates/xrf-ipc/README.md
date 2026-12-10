@@ -31,8 +31,9 @@ fn main() {
 ```
 
 Declared in `xrf-renderer-contract`, that constant is generated into
-`packages/xrf-ipc/src/types/xrf-renderer-contract.ts`, under its doc, as `export const RENDER_MAX_SHADOW_FILTER: number = 3;`. The attribute's own rules, including functions that
-compute a value, are in [xrf-ipc-derive](../xrf-ipc-derive/README.md).
+`packages/xrf-ipc/src/types/xrf-renderer-contract.ts`, under its doc, as
+`export const RENDER_MAX_SHADOW_FILTER: number = 3;`. The attribute's own rules, including functions that compute a
+value, are in [xrf-ipc-derive](../xrf-ipc-derive/README.md).
 
 ## Requirements
 

@@ -29,7 +29,7 @@ impl CommandModuleWriter {
   ///
   /// # Errors
   ///
-  /// On a plugin with no typed commands, a wrapper naming a type declared outside the workspace, and when the module
+  /// On a plugin with no typed commands, two folding to one enum member, a wrapper naming a type declared outside the workspace, and when the module
   /// cannot be written.
   pub(crate) fn write(
     path: &Path,
@@ -47,6 +47,8 @@ impl CommandModuleWriter {
         format_path(path)
       )));
     }
+
+    Self::assert_distinct(path, commands.iter().map(|command| command.name.as_str()))?;
 
     let symbols: PluginSymbols = PluginSymbols::new(plugin);
     let wrappers: String = enumerations.rewrite_parameters(&exported.wrappers)?;
@@ -569,6 +571,19 @@ mod tests {
     });
 
     assert!(error.contains("declares `read_bytes` twice"), "{error}");
+  }
+
+  #[test]
+  fn a_typed_command_declared_twice_fails_rather_than_writing_one_member_twice() {
+    let error: String = refusal("twice.ts", |path, ownership, enumerations| {
+      let mut commands: PluginCommands = exported(false);
+
+      commands.commands.push(commands.commands[0].clone());
+
+      CommandModuleWriter::write(path, "fixture", &commands, ownership, enumerations, &IMPORTS)
+    });
+
+    assert!(error.contains("declares `open_thing` twice"), "{error}");
   }
 
   #[test]

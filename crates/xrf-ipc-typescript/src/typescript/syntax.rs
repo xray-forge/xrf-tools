@@ -31,7 +31,10 @@ pub(crate) fn render_docs(docs: &str, deprecated: Option<&Deprecated>, indent: &
       .map(str::trim)
       .filter(|note| !note.is_empty())
     {
-      Some(note) => block.push_str(&format!("{indent} * @deprecated {note}\n")),
+      Some(note) => block.push_str(&format!(
+        "{indent} * @deprecated {}\n",
+        escape_docs(note).replace('\n', &format!("\n{indent} * "))
+      )),
       None => block.push_str(&format!("{indent} * @deprecated\n")),
     }
   }
@@ -50,7 +53,7 @@ fn escape_docs(text: &str) -> Cow<'_, str> {
 
 /// A wire spelling as a TypeScript string literal.
 pub(crate) fn render_string(value: &str) -> String {
-  format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+  serde_json::Value::from(value).to_string()
 }
 
 /// A serialized value as a TypeScript literal: JSON, with an object's keys left bare where they are identifiers, as the
@@ -85,7 +88,7 @@ fn render_key(key: &str) -> String {
   if is_identifier {
     key.to_owned()
   } else {
-    serde_json::Value::from(key).to_string()
+    render_string(key)
   }
 }
 
@@ -93,7 +96,11 @@ fn render_key(key: &str) -> String {
 mod tests {
   use serde_json::json;
 
-  use super::{escape_docs, render_string, render_value};
+  use std::borrow::Cow;
+
+  use specta::datatype::Deprecated;
+
+  use super::{escape_docs, render_docs, render_string, render_value};
 
   #[test]
   fn a_value_is_written_as_its_literal_with_bare_keys_where_they_can_be() {
@@ -118,5 +125,18 @@ mod tests {
     // Engine paths are spellings too, and a backslash that reached the output raw would escape what follows it.
     assert_eq!(render_string("act\\arm"), "\"act\\\\arm\"");
     assert_eq!(render_string("say \"no\""), "\"say \\\"no\\\"\"");
+    assert_eq!(render_string("two\nlines"), "\"two\\nlines\"");
+  }
+
+  #[test]
+  fn a_deprecation_note_cannot_terminate_its_comment_nor_leave_it() {
+    let mut deprecated: Deprecated = Deprecated::new();
+
+    deprecated.note = Some(Cow::Borrowed("use */ the other,\nwhich stays"));
+
+    assert_eq!(
+      render_docs(" Old.", Some(&deprecated), ""),
+      "/**\n *  Old.\n * @deprecated use *\\/ the other,\n * which stays\n */\n"
+    );
   }
 }

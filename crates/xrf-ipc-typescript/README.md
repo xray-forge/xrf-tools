@@ -62,7 +62,7 @@ The runtime beside the mirror must provide:
 
 ### What `generate` does
 
-It deletes and rewrites `types/` and `commands/` under `output`, in a fixed order:
+It deletes every `.ts` file in `types/` and `commands/` under `output` and writes them anew, in a fixed order:
 
 1. Export the commands, collecting the types they reference and rendering their wrappers.
 2. Write the type modules, which settles which module declares what.
@@ -71,9 +71,9 @@ It deletes and rewrites `types/` and `commands/` under `output`, in a fixed orde
 
 It fails when the output cannot be written or an invariant breaks:
 
-- a type owned by two modules, or type modules importing each other;
+- two types of one name, in one module or in two, or type modules importing each other;
 - a referenced type declared outside the workspace;
-- two surfaces or declarations with one name;
+- two surfaces, or two commands or routes of a plugin, with one name;
 - a builder configured differently from what its wrappers are rendered for.
 
 Whatever it wrote before failing stays for the next run to replace.
@@ -196,7 +196,8 @@ A `switch` over enum members narrows the union but does not prove it exhaustive:
 ## Verify a committed mirror
 
 `IpcBindingsGenerator::verify` generates into a scratch tree, parses every exported declaration of both trees into a
-canonical form (so the frontend formatter's layout does not matter), and compares them.
+canonical form (so neither the frontend formatter's layout nor the order of a union's members matters), and compares
+them.
 
 - `SurfaceDrift::is_breaking` is true when a declaration was removed or changed shape. Additions alone are listed in
   `describe` as context.
