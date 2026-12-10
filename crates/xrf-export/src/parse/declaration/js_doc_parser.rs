@@ -28,7 +28,10 @@ impl<'a> JsDocParser<'a> {
   pub(crate) fn parse(&self, position: BytePos) -> Option<ExternDocumentation> {
     let raw: String = self.read_raw(position)?;
     let description: Option<String> = Self::read_description(&raw);
-    let returns: Option<String> = Self::read_tag(&raw, Self::RETURNS_TAG);
+    let returns: Option<String> = Self::list_tags(&raw, Self::RETURNS_TAG)
+      .into_iter()
+      .next()
+      .filter(|text| !text.is_empty());
 
     (description.is_some() || returns.is_some()).then_some(ExternDocumentation { description, returns })
   }
@@ -42,41 +45,28 @@ impl<'a> JsDocParser<'a> {
       return BTreeMap::new();
     };
 
-    let mut result: BTreeMap<String, String> = BTreeMap::new();
+    Self::list_tags(&raw, Self::PARAM_TAG)
+      .iter()
+      .filter_map(|text| {
+        let (name, description) = text.split_once(char::is_whitespace)?;
+        let description: String = Self::normalize_text(description);
 
-    for line in Self::list_lines(&raw) {
-      let Some(value) = line.strip_prefix(Self::PARAM_TAG) else {
-        continue;
-      };
-
-      let mut parts = value.trim().splitn(2, char::is_whitespace);
-
-      let Some(name) = parts.next().filter(|value| !value.is_empty()) else {
-        continue;
-      };
-
-      let Some(description) = parts.next().map(Self::normalize_text).filter(|value| !value.is_empty()) else {
-        continue;
-      };
-
-      result.insert(name.into(), description);
-    }
-
-    result
+        (!description.is_empty()).then(|| (name.into(), description))
+      })
+      .collect()
   }
 
-  /// The block comments leading a position, joined.
+  /// The JSDoc block nearest above a position, without its delimiters.
+  ///
+  /// Any other comment above a declaration, a linter's directive or a plain `/* ... */`, documents nothing, and of
+  /// two JSDoc blocks the first is something else's, such as the file's own header. TypeScript reads them the same.
   fn read_raw(&self, position: BytePos) -> Option<String> {
-    Some(
-      self
-        .comments
-        .get_leading(position)?
-        .into_iter()
-        .filter(|comment| comment.kind == CommentKind::Block)
-        .map(|comment| comment.text.to_string())
-        .collect::<Vec<String>>()
-        .join("\n"),
-    )
+    self
+      .comments
+      .get_leading(position)?
+      .into_iter()
+      .rfind(|comment| comment.kind == CommentKind::Block && comment.text.starts_with('*'))
+      .map(|comment| comment.text.to_string())
   }
 
   /// The text before the first tag.
@@ -90,24 +80,28 @@ impl<'a> JsDocParser<'a> {
     (!value.is_empty()).then_some(value)
   }
 
-  /// A tag's text, its own line and every line after it up to the next tag.
-  fn read_tag(raw: &str, tag: &str) -> Option<String> {
+  /// The text of every use of a tag, each its own line and every line after it up to the next tag.
+  fn list_tags(raw: &str, tag: &str) -> Vec<String> {
     let lines: Vec<String> = Self::list_lines(raw);
-    let start: usize = lines.iter().position(|line| line.starts_with(tag))?;
+    let mut texts: Vec<String> = Vec::new();
 
-    let mut value: Vec<String> = vec![Self::normalize_text(&lines[start][tag.len()..])];
+    for (index, line) in lines.iter().enumerate() {
+      let Some(first) = line.strip_prefix(tag) else {
+        continue;
+      };
+      let text: Vec<&str> = std::iter::once(first)
+        .chain(
+          lines[index + 1..]
+            .iter()
+            .map(String::as_str)
+            .take_while(|line| !line.starts_with('@')),
+        )
+        .collect();
 
-    for line in lines.iter().skip(start + 1) {
-      if line.starts_with('@') {
-        break;
-      }
-
-      value.push(line.clone());
+      texts.push(Self::normalize_text(&text.join(Self::get_line_ending(raw))));
     }
 
-    let result: String = value.join(Self::get_line_ending(raw)).trim().to_string();
-
-    (!result.is_empty()).then_some(result)
+    texts
   }
 
   /// Each line of a block with its `*` margin taken off.
