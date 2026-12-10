@@ -235,7 +235,7 @@ impl TranslationParser {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the logical path has no file name or would leave the output directory.
+  /// Returns an invalid error when the logical path has no file name or is no host path below the output directory.
   fn target_path(scope: &ResolvedParseScope, logical_path: &str) -> XrfResult<HostRelativePath> {
     let relative: HostRelativePath = HostRelativePath::new(
       logical_path

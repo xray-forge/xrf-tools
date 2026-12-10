@@ -25,7 +25,7 @@ impl TextureFileDescriptor {
   ///
   /// # Errors
   ///
-  /// Returns an error when the sheet name is not a logical path or would leave the root.
+  /// Returns an error when the sheet name is not a logical path, or is no host path below the root.
   pub(crate) fn to_host_relative_path(&self) -> XrfResult<HostRelativePath> {
     HostRelativePath::new(XrayLogicalPath::new(&self.name)?.as_str(), "Texture sheet name")
   }
@@ -34,7 +34,7 @@ impl TextureFileDescriptor {
   ///
   /// # Errors
   ///
-  /// Returns an error when the sheet name or any sprite id would leave the root.
+  /// Returns an error when the sheet name is no host path below the root, or a sprite id is not one host file name.
   pub(crate) fn to_sprite_paths(&self) -> XrfResult<Vec<HostRelativePath>> {
     let sheet: HostRelativePath = self.to_host_relative_path()?;
 

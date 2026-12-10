@@ -3,10 +3,13 @@ use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
 
+use crate::host_path::HostNameFault;
+
 /// One file name taken from data, spelled as authored, that cannot leave the directory it is joined to.
 ///
 /// Both separators and the colon are refused on every host: Linux reads `..\outside` and `C:\outside` as one ordinary
-/// component, which would carry the escape to the host that recognizes it.
+/// component, which would carry the escape to the host that recognizes it. So are the names Windows reserves for a
+/// device and the closing dot or space it drops, where a write would go elsewhere without an error.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct HostFileName(String);
 
@@ -15,15 +18,12 @@ impl HostFileName {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the name is empty, `.`, `..`, or holds a separator or a colon.
+  /// Returns an invalid error when the name is empty, `.` or `..`, holds a separator or a colon, names a Windows
+  /// device with or without an extension (`NUL`, `com1.ltx`), or ends in a dot or a space.
   pub fn new(name: &str, what: &str) -> XrfResult<Self> {
-    if Self::is_one_component(name) {
-      Ok(Self(name.to_string()))
-    } else {
-      Err(XrfError::invalid(format!(
-        "{what} '{name}' must be a single file name, without a separator, a drive, or a traversal"
-      )))
-    }
+    HostNameFault::check(name).map_err(|fault| XrfError::invalid(format!("{what} '{name}' {fault}")))?;
+
+    Ok(Self(name.to_string()))
   }
 
   /// The same name with `.extension` appended; the extension is a caller constant, never data.
@@ -31,7 +31,7 @@ impl HostFileName {
     let name: String = format!("{}.{extension}", self.0);
 
     debug_assert!(
-      Self::is_one_component(&name),
+      HostNameFault::check(&name).is_ok(),
       "extension '{extension}' is not part of one file name"
     );
 
@@ -40,15 +40,6 @@ impl HostFileName {
 
   pub fn as_str(&self) -> &str {
     &self.0
-  }
-
-  /// Whether `name` is one ordinary component on every host: what [`Self::new`] accepts, for a caller checking a name
-  /// it does not keep.
-  pub(crate) fn is_one_component(name: &str) -> bool {
-    // With neither separator nor colon, a name is one component on every host unless it is empty, `.` or `..`: no
-    // prefix, root or second component is left to parse. One byte scan, as a three-character `contains` loops per
-    // character.
-    !matches!(name, "" | "." | "..") && !name.bytes().any(|byte| matches!(byte, b'\\' | b'/' | b':'))
   }
 }
 
@@ -66,6 +57,8 @@ impl Display for HostFileName {
 
 #[cfg(test)]
 mod tests {
+  use xrf_error::XrfError;
+
   use super::HostFileName;
 
   #[test]
@@ -83,28 +76,24 @@ mod tests {
   }
 
   #[test]
-  fn rejects_a_name_that_would_leave_its_destination() {
-    // A rooted or drive-qualified name does not escape the destination so much as discard it: `join` returns it
-    // whole. The Windows spellings are refused on Linux too, where they would otherwise write innocent file names
-    // and escape on the host that reads them back.
-    for name in [
-      "",
-      ".",
-      "..",
-      "..\\outside",
-      "../outside",
-      "nested\\name",
-      "nested/name",
-      "\\rooted",
-      "/rooted",
-      "C:\\outside",
-      "C:outside",
-      "name:stream",
+  fn says_which_value_was_refused_and_why() {
+    for (name, message) in [
+      (
+        "C:\\outside",
+        "Sprite 'C:\\outside' must be a single file name, without a separator, a drive, or a traversal",
+      ),
+      (
+        "nul.dds",
+        "Sprite 'nul.dds' must not be a name Windows reserves for a device",
+      ),
+      (
+        "icon.",
+        "Sprite 'icon.' must not end in a dot or a space, which Windows drops",
+      ),
     ] {
-      assert!(
-        HostFileName::new(name, "Name").is_err(),
-        "'{name}' must not name a file"
-      );
+      let error: XrfError = HostFileName::new(name, "Sprite").expect_err("a refused name");
+
+      assert!(error.to_string().ends_with(message), "{error}");
     }
   }
 

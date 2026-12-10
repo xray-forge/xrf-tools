@@ -13,7 +13,7 @@ const SEPARATORS: [char; 2] = ['\\', '/'];
 ///
 /// # Errors
 ///
-/// Returns an invalid error when a component would leave the destination.
+/// Returns an invalid error when a component would leave the destination, or Windows would write it elsewhere.
 pub(crate) fn parse_host_relative(name: &str) -> XrfResult<HostRelativePath> {
   HostRelativePath::new(name, "Archive entry path")
 }
