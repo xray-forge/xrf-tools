@@ -9,6 +9,7 @@ use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{
   BANDS, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
 };
+use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
@@ -17,7 +18,6 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 
 impl LevelShadows {
   /// Fits the cascades, offers those wanting a draw to `scheduler` while the sun lights anything, and takes what the

@@ -2,9 +2,9 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::LightDescription;
 
+use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::lighting::lamp::light_basis::LightBasis;
-use crate::scene::level::shadow::shadow_sway::ShadowSway;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 /// A shadowed light asking for its faces this frame: the light, how it stands, where the camera stands and looks,

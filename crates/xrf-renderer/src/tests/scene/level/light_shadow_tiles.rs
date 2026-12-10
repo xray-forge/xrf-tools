@@ -7,6 +7,8 @@ use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
+use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
+use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -15,8 +17,6 @@ use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::lights::atlas::level_light_shadows::LevelLightShadows;
 use crate::scene::level::lights::atlas::light_face_rank::LightFaceRank;
 use crate::scene::level::lights::atlas::light_shadow_ask::LightShadowAsk;
-use crate::scene::level::shadow::shadow_frame::ShadowFrame;
-use crate::scene::level::shadow::shadow_sway::ShadowSway;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_random::TestRandom;

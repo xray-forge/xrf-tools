@@ -1,4 +1,4 @@
-use crate::scene::level::shadow::top_down_shape::TopDownShape;
+use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
 
 /// A rain shadow map's texels across and the metres it reaches down, as the rain and the wetting read it.
 #[derive(Clone, Copy, Debug)]

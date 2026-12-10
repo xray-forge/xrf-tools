@@ -1,4 +1,6 @@
 use crate::feature::effects::rain::shadow::rain_shadow_map::RainShadowMap;
+use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
+use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
@@ -6,8 +8,6 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::shadow::shadow_frame::ShadowFrame;
-use crate::scene::level::shadow::shadow_sway::ShadowSway;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::view::scene_features::SceneFeatures;
 use crate::view::scene_view::SceneView;

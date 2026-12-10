@@ -11,4 +11,3 @@ mod puddle_fill;
 mod rain_wetness;
 mod selection;
 mod shadow_tile_allocator;
-mod top_down_map;

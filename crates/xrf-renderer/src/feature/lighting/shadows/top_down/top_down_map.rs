@@ -9,7 +9,9 @@ use crate::camera::camera_view::CameraView;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
+use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::static_shadow_pass::StaticShadowPass;
+use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
@@ -30,8 +32,6 @@ use crate::pass::toroidal_scroll::toroidal_scroll_parameters::ToroidalScrollPara
 use crate::pass::toroidal_scroll::toroidal_scroll_uniform::ToroidalScrollUniform;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::shadow::shadow_frame::ShadowFrame;
-use crate::scene::level::shadow::top_down_shape::TopDownShape;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// A square of the level around the camera seen straight down, as its shape lays it out: a depth whose every texel says

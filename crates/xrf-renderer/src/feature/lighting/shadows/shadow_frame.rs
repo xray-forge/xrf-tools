@@ -2,8 +2,8 @@ use xrf_math::glam::{Vec3, Vec4};
 
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
+use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
-use crate::scene::level::shadow::shadow_sway::ShadowSway;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 /// What a level's frame hands its shadows as they ready: the scene and camera, the settings, the sun, the sway and what

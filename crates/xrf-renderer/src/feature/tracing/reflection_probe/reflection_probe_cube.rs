@@ -9,6 +9,7 @@ use crate::camera::camera_frustum::CameraFrustum;
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 use crate::contract::viewport::render_rect::RenderRect;
+use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::static_shadow_pass::StaticShadowPass;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
@@ -32,7 +33,6 @@ use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// The level around the camera as a cube, a face a frame, lit into the prefiltered sky cube's first mip, so a

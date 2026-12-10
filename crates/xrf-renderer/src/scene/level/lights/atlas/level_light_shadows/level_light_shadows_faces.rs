@@ -2,6 +2,7 @@ use xrf_collections::HashSet;
 use xrf_math::glam::Vec4;
 
 use crate::contract::viewport::render_rect::RenderRect;
+use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
@@ -16,7 +17,6 @@ use crate::scene::level::lights::atlas::level_light_shadows::{
 use crate::scene::level::lights::atlas::light_shadow_entry::LightShadowEntry;
 use crate::scene::level::lights::atlas::light_shadow_face::LightShadowFace;
 use crate::scene::level::lights::atlas::light_shadow_set::LightShadowSet;
-use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 
 impl LevelLightShadows {
   /// Offers `scheduler` the faces wanting a draw this frame, the nearest lights' first, each once however many views

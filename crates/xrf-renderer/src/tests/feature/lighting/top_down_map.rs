@@ -1,4 +1,4 @@
-use crate::scene::level::shadow::top_down_map::TopDownMap;
+use crate::feature::lighting::shadows::top_down::top_down_map::TopDownMap;
 
 #[test]
 fn draws_the_columns_a_map_moved_into() {

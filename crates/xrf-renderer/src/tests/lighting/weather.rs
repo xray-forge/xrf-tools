@@ -5,6 +5,7 @@ use crate::feature::effects::rain::rain_fall::RainFall;
 use crate::feature::effects::rain::rain_frame::RainFrame;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::rain_rings::RainRings;
+use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::lighting::weather::render_fog::RenderFog;
 use crate::lighting::weather::render_rainfall::RenderRainfall;
@@ -12,7 +13,6 @@ use crate::lighting::wind::ambient_gust::AmbientGust;
 use crate::lighting::wind::render_tree_wind::RenderTreeWind;
 use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::shadow::shadow_sway::ShadowSway;
 use crate::tests::support::test_time::at;
 
 #[test]

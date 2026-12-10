@@ -1,6 +1,6 @@
 #import "common/noise"
 
-// Top-down maps of the level around the camera, as `scene/level/shadow/top_down_map.rs` draws them straight down: for
+// Top-down maps of the level around the camera, as `feature/lighting/shadows/top_down/top_down_map.rs` draws them straight down: for
 // each column, how high the first thing over it stands. The rain shadow map is one; the level's surface without its
 // trees is another.
 

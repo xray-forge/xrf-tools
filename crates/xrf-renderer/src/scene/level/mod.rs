@@ -8,6 +8,5 @@ pub(crate) mod load;
 pub(crate) mod page;
 pub(crate) mod particles;
 pub(crate) mod scene_asks;
-pub(crate) mod shadow;
 pub(crate) mod view_time;
 pub(crate) mod wetness;

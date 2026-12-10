@@ -9,6 +9,8 @@ use xrf_visual::{LightAnimatorDescription, LightDescription, LightSource, LightV
 
 use crate::camera::camera_frustum::CameraFrustum;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
+use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
+use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::record::view_record::ViewRecord;
@@ -26,8 +28,6 @@ use crate::scene::level::lights::atlas::level_light_shadows::LevelLightShadows;
 use crate::scene::level::lights::atlas::light_shadow_ask::LightShadowAsk;
 use crate::scene::level::lights::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::scene::level::lights::placed_light_proxy::PlacedLightProxy;
-use crate::scene::level::shadow::shadow_frame::ShadowFrame;
-use crate::scene::level::shadow::shadow_sway::ShadowSway;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;

@@ -1,6 +1,9 @@
 use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_core::{GraphDeclaration, GraphTexture, UniformBinding};
 
+use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
+use crate::feature::lighting::shadows::top_down::top_down_map::TopDownMap;
+use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::water::water_uniform::WaterUniform;
@@ -16,9 +19,6 @@ use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::level_passes::LevelPasses;
-use crate::scene::level::shadow::shadow_frame::ShadowFrame;
-use crate::scene::level::shadow::top_down_map::TopDownMap;
-use crate::scene::level::shadow::top_down_shape::TopDownShape;
 
 /// The level's surface around the camera, which the puddled rain places its puddles on: its top-down map without its
 /// trees, its water over the same square, and what is placed from them each time they are drawn, kept until they are
