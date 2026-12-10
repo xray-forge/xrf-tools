@@ -1,3 +1,5 @@
+mod statics_feature_gbuffer;
+
 use xrf_math::EPS_S;
 use xrf_math::glam::{Mat4, UVec4, Vec2, Vec3, Vec4};
 use xrf_renderer_core::{
@@ -8,8 +10,6 @@ use xrf_renderer_core::{
 use crate::camera::camera_view::CameraView;
 use crate::contract::view::output::render_debug_view::RenderDebugView;
 use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
-use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
 use crate::feature::scene::statics::cull::static_view_cull::StaticViewCull;
@@ -18,14 +18,12 @@ use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindin
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
-use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::readback::stats_readback::StatsReadback;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
-use crate::pass::build::indirect_args::IndirectArgs;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
@@ -34,10 +32,6 @@ use crate::scene::static_scene::static_scene::StaticScene;
 /// What the camera's lens is scaled by for the frustum a sun cascade's trees are kept for: a third or so wider each way
 /// at the usual lenses, so a camera turning between the trees' redraws still finds their shadows drawn.
 const RECEIVER_WIDEN: f32 = 0.6;
-/// The first G-buffer draw's passes, a `StaticGBufferPart` each, the depth clearing the G-buffer; then the late
-/// draw's, which has no impostors.
-const GBUFFER_PASSES: [&str; 3] = ["g-buffer depth", "g-buffer", "impostors"];
-const LATE_GBUFFER_PASSES: [&str; 2] = ["late g-buffer depth", "late g-buffer"];
 
 /// The static scene as the view culls and draws it, with the depth pyramid the next frame's occlusion is tested
 /// against.
@@ -266,146 +260,6 @@ impl StaticsFeature {
         .gbuffer
         .record_overdraw(context, StaticDrawBindings::new(view, &draws, textures), &args);
     });
-  }
-
-  /// Declares the scene's culls and G-buffer draws: what last frame's depth does not hide, culled and drawn; then,
-  /// while it culls occlusion, this frame's depth reduced and what the first draw does not hide of the rest culled and
-  /// drawn.
-  pub(crate) fn add_gbuffer_passes<'a>(
-    &'a self,
-    GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
-    ViewRecord {
-      passes,
-      view,
-      textures,
-      handles: targets,
-      statics,
-      ..
-    }: ViewRecord<'a>,
-  ) {
-    let scene: &StaticSceneHandles = &statics;
-    let Some(pyramid) = &self.pyramid else {
-      return;
-    };
-    let params: &'a StaticCullUniform = &self.cull;
-    let cull: StaticCullParameters = scene.get_camera_cull();
-    let draws: StaticDraws = scene.get_camera_draws();
-    let gbuffer: [GraphTexture; 5] = targets.get_gbuffer();
-    let depth: GraphTexture = targets.depth;
-    let is_inspected: bool = self.is_inspected;
-    let is_prepassed: bool = self.is_prepassed;
-    // A pass a part, so the frame times them apart.
-    let add_part = |graph: &mut FrameGraph<'a>,
-                    name: &'static str,
-                    draw_args: GraphBuffer,
-                    (part, is_clearing): (StaticGBufferPart, bool)| {
-      let color_load: wgpu::LoadOp<wgpu::Color> = if is_clearing {
-        wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT)
-      } else {
-        wgpu::LoadOp::Load
-      };
-      let depth_load: wgpu::LoadOp<f32> = if is_clearing {
-        wgpu::LoadOp::Clear(0.0)
-      } else {
-        wgpu::LoadOp::Load
-      };
-      let builder = gbuffer
-        .iter()
-        .fold(graph.add_raster_pass(name), |builder, texture| {
-          builder.color(GraphColorAttachment::new(*texture, color_load))
-        })
-        .depth(GraphDepthAttachment::new(depth, depth_load))
-        .buffer(draw_args, GraphBufferAccess::Indirect);
-      let builder = if part == StaticGBufferPart::Impostors {
-        draws.declare_impostored(builder)
-      } else {
-        draws.declare(builder)
-      };
-
-      builder.record(move |context| {
-        let draw_args: &wgpu::Buffer = context.get_buffer(draw_args);
-
-        passes.scene.gbuffer.record(
-          context,
-          StaticDrawBindings::new(view, &draws, textures),
-          IndirectArgs::of(draw_args),
-          StaticGBufferDraw {
-            is_inspected,
-            is_prepassed,
-            part,
-          },
-        );
-      });
-    };
-    // The first draw also draws the impostors, which no occlusion sets aside, and its depth clears the G-buffer.
-    let add_draw = |graph: &mut FrameGraph<'a>, names: &[&'static str], draw_args: GraphBuffer, is_first: bool| {
-      let parts = [
-        StaticGBufferPart::Depth,
-        StaticGBufferPart::Shading,
-        StaticGBufferPart::Impostors,
-      ];
-
-      for (index, (name, part)) in names.iter().zip(parts).enumerate() {
-        add_part(&mut *graph, name, draw_args, (part, is_first && index == 0));
-      }
-    };
-
-    // The view's arguments start each frame's cull empty, from the scene's templates.
-    let reset: [GraphBuffer; 4] = [scene.args_template, scene.args, scene.late_template, scene.late];
-
-    graph
-      .add_encoder_pass("cull reset")
-      .buffer(reset[0], GraphBufferAccess::CopySource)
-      .buffer(reset[1], GraphBufferAccess::CopyDestination)
-      .buffer(reset[2], GraphBufferAccess::CopySource)
-      .buffer(reset[3], GraphBufferAccess::CopyDestination)
-      .record(move |context| {
-        let [args_template, args, late_template, late] = reset.map(|buffer| context.get_buffer(buffer));
-        let encoder: &mut wgpu::CommandEncoder = context.get_encoder();
-
-        encoder.copy_buffer_to_buffer(args_template, 0, args, 0, StaticCullScratch::ARGS_SIZE);
-        encoder.copy_buffer_to_buffer(late_template, 0, late, 0, StaticCullScratch::LATE_SIZE);
-      });
-    graph
-      .add_compute_pass("cull")
-      .parameters(&cull)
-      .record(move |context| passes.scene.cull.record_early(context, view, &cull, params));
-    add_draw(graph, &GBUFFER_PASSES, scene.args, true);
-
-    if self.cull.is_occluding == 0 {
-      return;
-    }
-
-    let (late, late_dispatch): (GraphBuffer, GraphBuffer) = (scene.late, scene.late_dispatch);
-    passes.scene.pyramid.add_passes(
-      &mut *graph,
-      &mut *bindings,
-      "depth pyramid",
-      (pyramid, depth),
-      PyramidReduction::Farthest,
-    );
-    graph
-      .add_encoder_pass("late cull dispatch")
-      .buffer(late, GraphBufferAccess::CopySource)
-      .buffer(late_dispatch, GraphBufferAccess::CopyDestination)
-      .record(move |context| {
-        let (late, dispatch) = (context.get_buffer(late), context.get_buffer(late_dispatch));
-
-        passes
-          .scene
-          .cull
-          .record_late_dispatch(context.get_encoder(), late, dispatch);
-      });
-    graph
-      .add_compute_pass("late cull")
-      .buffer(late_dispatch, GraphBufferAccess::Indirect)
-      .parameters(&cull)
-      .record(move |context| {
-        let dispatch: &wgpu::Buffer = context.get_buffer(late_dispatch);
-
-        passes.scene.cull.record_late(context, view, &cull, dispatch);
-      });
-    add_draw(graph, &LATE_GBUFFER_PASSES, late, false);
   }
 
   /// Adds the cull's counts read back, for a report a frame or more later: an effect the graph cannot see.
