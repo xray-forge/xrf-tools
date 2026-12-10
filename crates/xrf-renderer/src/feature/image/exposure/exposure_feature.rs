@@ -19,7 +19,7 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::jitter_guard::JitterGuard;
-use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::value_readback::ValueReadback;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 
 /// The longest step between frames the adaptation takes, so a stall does not snap it to what one frame measured.
@@ -54,7 +54,7 @@ pub(crate) struct ExposureFeature {
   /// The scale linear lighting holds while it does not adapt, as last written.
   held: Option<f32>,
   /// The state copied out without waiting, whose scale linear lighting's next frames write their light at.
-  readback: GpuReadback,
+  readback: ValueReadback<ExposureState>,
   /// Whether the copy on its way was made before the colour space changed, so what it brings is dropped.
   is_readback_stale: bool,
   /// The scale this frame's light is written at, and the last frame's.
@@ -102,7 +102,7 @@ impl ExposureFeature {
       is_measuring: false,
       is_linear: false,
       held: None,
-      readback: GpuReadback::new(device, "exposure readback", size_of::<ExposureState>() as u64),
+      readback: ValueReadback::new(device, "exposure readback"),
       is_readback_stale: false,
       pre_exposure: PreExposure::NONE,
       metering: ExposureMetering::default(),
@@ -325,9 +325,7 @@ impl ExposureFeature {
   /// scale it holds writes the light right, since the passes divide it out again (`frame_scale`); the latest keeps the
   /// light near the range it is shown in.
   fn take_readback(&mut self) -> Option<ExposureState> {
-    let state: XrfResult<ExposureState> = self
-      .readback
-      .take(|bytes| bytemuck::pod_read_unaligned::<ExposureState>(&bytes[..size_of::<ExposureState>()]))?;
+    let state: XrfResult<ExposureState> = self.readback.take()?;
 
     if std::mem::take(&mut self.is_readback_stale) {
       return None;
@@ -412,16 +410,7 @@ impl ExposureFeature {
   /// Copies the exposure's state out of its buffer (`source`) with the frame `encoder` records, unless a copy is still
   /// on its way.
   pub(crate) fn record_readback(&self, encoder: &mut wgpu::CommandEncoder, source: &wgpu::Buffer) {
-    if self.readback.is_free() {
-      encoder.copy_buffer_to_buffer(
-        source,
-        0,
-        self.readback.get_buffer(),
-        0,
-        size_of::<ExposureState>() as u64,
-      );
-      self.readback.mark_recorded();
-    }
+    self.readback.record(encoder, source, 0);
   }
 
   /// Writes the state's scale and the scale the last frame used as `scale`.

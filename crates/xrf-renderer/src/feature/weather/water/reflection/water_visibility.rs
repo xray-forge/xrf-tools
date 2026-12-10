@@ -1,8 +1,7 @@
-use xrf_error::XrfResult;
 use xrf_renderer_core::{FrameGraph, GraphBuffer, GraphBufferAccess};
 
 use crate::feature::weather::water::reflection::water_visibility_hold::WaterVisibilityHold;
-use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::value_readback::ValueReadback;
 
 /// Whether any of a view's water shows, by the GPU's own depth rather than the frustum: every pixel of the reflection
 /// drawn in front of the scene marks a word (`water_seen` in `static/water_reflection`), copied out and read back
@@ -10,24 +9,21 @@ use crate::frame::readback::gpu_readback::GpuReadback;
 pub(crate) struct WaterVisibility {
   /// The word the reflection's pixels mark: nought, or one once any drew since it was last copied out.
   pub seen: wgpu::Buffer,
-  readback: GpuReadback,
+  readback: ValueReadback<u32>,
   hold: WaterVisibilityHold,
 }
 
 impl WaterVisibility {
-  /// Bytes the marked word takes.
-  const SEEN_BYTES: u64 = size_of::<u32>() as u64;
-
   /// A word marked by no pixel yet, the water counting as seen as at a first frame.
   pub(crate) fn new(device: &wgpu::Device) -> Self {
     Self {
       seen: device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("water seen"),
-        size: Self::SEEN_BYTES,
+        size: size_of::<u32>() as u64,
         usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
       }),
-      readback: GpuReadback::new(device, "water seen readback", Self::SEEN_BYTES),
+      readback: ValueReadback::new(device, "water seen readback"),
       hold: WaterVisibilityHold::default(),
     }
   }
@@ -35,12 +31,8 @@ impl WaterVisibility {
   /// Takes the word a recent frame copied out, where it is back: marked, or not read at all, counts as seen; nothing
   /// back leaves the hold as it stands.
   pub(crate) fn take_readback(&mut self) {
-    let read: Option<XrfResult<Option<u32>>> = self
-      .readback
-      .take(|bytes| bytes.first_chunk::<4>().map(|word| u32::from_le_bytes(*word)));
-
-    match read {
-      Some(Ok(Some(0))) => self.hold.see_nothing(),
+    match self.readback.take() {
+      Some(Ok(0)) => self.hold.see_nothing(),
       Some(_) => self.hold.see(),
       None => {}
     }
@@ -65,16 +57,12 @@ impl WaterVisibility {
       .buffer(seen, GraphBufferAccess::CopyDestination)
       .keep()
       .record(move |context| {
-        if !self.readback.is_free() {
-          return;
-        }
-
         let seen: &wgpu::Buffer = context.get_buffer(seen);
         let encoder: &mut wgpu::CommandEncoder = context.get_encoder();
 
-        encoder.copy_buffer_to_buffer(seen, 0, self.readback.get_buffer(), 0, Self::SEEN_BYTES);
-        encoder.clear_buffer(seen, 0, None);
-        self.readback.mark_recorded();
+        if self.readback.record(encoder, seen, 0) {
+          encoder.clear_buffer(seen, 0, None);
+        }
       });
   }
 

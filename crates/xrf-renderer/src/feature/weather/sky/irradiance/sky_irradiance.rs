@@ -4,39 +4,34 @@ use crate::feature::view::record::lighting_handles::LightingHandles;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::feature::weather::sky::irradiance::sky_irradiance_parameters::SkyIrradianceParameters;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
-use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::value_readback::ValueReadback;
 use crate::pass::level_passes::LevelPasses;
 
 /// Linear lighting's sky irradiance: the harmonics the GPU projects the sky into each frame, copied out without
 /// waiting, and the last that came back, which the lighting uniform carries to every pass lighting by the hemisphere.
 pub(crate) struct SkyIrradiance {
   buffer: wgpu::Buffer,
-  readback: GpuReadback,
+  readback: ValueReadback<SkyHarmonics>,
   harmonics: SkyHarmonics,
 }
 
 impl SkyIrradiance {
   pub(crate) fn new(device: &wgpu::Device) -> Self {
-    let size: u64 = size_of::<SkyHarmonics>() as u64;
-
     Self {
       buffer: device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("sky harmonics"),
-        size,
+        size: size_of::<SkyHarmonics>() as u64,
         usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
         mapped_at_creation: false,
       }),
-      readback: GpuReadback::new(device, "sky harmonics readback", size),
+      readback: ValueReadback::new(device, "sky harmonics readback"),
       harmonics: SkyHarmonics::default(),
     }
   }
 
   /// The harmonics last read back, refreshed from a copy back since the last frame; none projected before the first.
   pub(crate) fn take_harmonics(&mut self) -> SkyHarmonics {
-    if let Some(Ok(harmonics)) = self
-      .readback
-      .take(|bytes| bytemuck::pod_read_unaligned::<SkyHarmonics>(&bytes[..size_of::<SkyHarmonics>()]))
-    {
+    if let Some(Ok(harmonics)) = self.readback.take() {
       self.harmonics = harmonics;
     }
 
@@ -75,14 +70,9 @@ impl SkyIrradiance {
       .buffer(buffer, GraphBufferAccess::CopySource)
       .keep()
       .record(move |context| {
-        if self.readback.is_free() {
-          let source: &wgpu::Buffer = context.get_buffer(buffer);
+        let source: &wgpu::Buffer = context.get_buffer(buffer);
 
-          context
-            .get_encoder()
-            .copy_buffer_to_buffer(source, 0, self.readback.get_buffer(), 0, source.size());
-          self.readback.mark_recorded();
-        }
+        self.readback.record(context.get_encoder(), source, 0);
       });
   }
 
