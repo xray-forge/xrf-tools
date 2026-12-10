@@ -14,5 +14,12 @@ path = "src/lib.rs"
 serde = { workspace = true }
 serde_json = { workspace = true }
 
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "line"
+harness = false
+
 [lints]
 workspace = true
