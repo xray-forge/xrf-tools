@@ -66,11 +66,13 @@ impl ShippedShader {
         has_dynamic_offset: false,
         min_binding_size: None,
       };
-      let picture = |sample_type: wgpu::TextureSampleType| wgpu::BindingType::Texture {
-        sample_type,
-        view_dimension: wgpu::TextureViewDimension::D2,
-        multisampled: false,
-      };
+      let picture =
+        |sample_type: wgpu::TextureSampleType, view_dimension: wgpu::TextureViewDimension| wgpu::BindingType::Texture {
+          sample_type,
+          view_dimension,
+          multisampled: false,
+        };
+      let filtered: wgpu::TextureSampleType = wgpu::TextureSampleType::Float { filterable: true };
       let (name, ty) = named.split_once(':').expect("a variable has a type");
       let ty: &str = ty.trim().trim_end_matches(';');
       let count: Option<NonZeroU32> = ty.starts_with("binding_array<").then_some(NonZeroU32::MIN);
@@ -79,11 +81,12 @@ impl ShippedShader {
         "storage, read" => buffer(wgpu::BufferBindingType::Storage { read_only: true }),
         "storage, read_write" => buffer(wgpu::BufferBindingType::Storage { read_only: false }),
         _ => match ty {
-          "texture_2d<f32>" | "binding_array<texture_2d<f32>>" => {
-            picture(wgpu::TextureSampleType::Float { filterable: true })
-          }
-          "texture_depth_2d" => picture(wgpu::TextureSampleType::Depth),
+          "texture_2d<f32>" | "binding_array<texture_2d<f32>>" => picture(filtered, wgpu::TextureViewDimension::D2),
+          "texture_3d<f32>" => picture(filtered, wgpu::TextureViewDimension::D3),
+          "texture_depth_2d" => picture(wgpu::TextureSampleType::Depth, wgpu::TextureViewDimension::D2),
+          "texture_depth_2d_array" => picture(wgpu::TextureSampleType::Depth, wgpu::TextureViewDimension::D2Array),
           "sampler" => wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+          "sampler_comparison" => wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
           _ => panic!("a bench binds no '{line}'"),
         },
       };

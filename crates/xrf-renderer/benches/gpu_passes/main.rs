@@ -13,7 +13,10 @@
 mod gpu;
 mod grass_cards;
 mod rain;
+mod static_clusters;
 mod static_depth;
+mod sun;
+mod sun_cascades;
 
 use criterion::{Criterion, criterion_group, criterion_main};
 
@@ -25,6 +28,8 @@ fn bench(criterion: &mut Criterion) {
   grass_cards::bench(criterion, &timers);
   static_depth::bench(criterion, &timers);
   rain::bench(criterion, &timers);
+  sun_cascades::bench(criterion, &timers);
+  sun::bench(criterion, &timers);
 }
 
 criterion_group!(benches, bench);

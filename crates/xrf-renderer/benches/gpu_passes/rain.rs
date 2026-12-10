@@ -60,7 +60,7 @@ impl RainDraw {
     vertices: u32,
   ) -> Self {
     let code: String = ShippedShader.compose(Self::MODULE).expect("the shipped rain composes");
-    let drop: wgpu::TextureView = ShippedBindings::create_picture(timer, 64, |_, _| [128, 255]);
+    let drop: wgpu::TextureView = ShippedBindings::create_picture(timer, [64; 2], |_, _| [128, 255]);
     let bindings: ShippedBindings = ShippedBindings::new(
       timer,
       &code,
@@ -112,7 +112,7 @@ impl RainDraw {
   fn fill(timer: &GpuPassTimer, code: &str) -> BTreeMap<&'static str, wgpu::Buffer> {
     let eye: Vec3 = Vec3::new(0.0, EYE, 0.0);
     let view: Mat4 = glam::camera::rh::view::look_at_mat4(eye, eye + Vec3::new(0.0, -0.3, -1.0), Vec3::Y);
-    let [width, height] = RasterTarget::SIZE.map(|side| side as f32);
+    let [width, height] = RasterTarget::FRAME.map(|side| side as f32);
     let projection: Mat4 = glam::camera::rh::proj::directx::perspective(1.0, width / height, 500.0, 0.1);
     let camera: ShaderRecord = ShippedShader::declare_record(code, "Camera")
       .with("view_projection", &[projection * view])
@@ -171,10 +171,7 @@ impl RainDraw {
 
   /// Draws the first `1 / share` of its drops.
   fn record(&self, pass: &mut wgpu::RenderPass<'_>, share: u32) {
-    for (index, group) in self.bindings.groups.iter().enumerate() {
-      pass.set_bind_group(index as u32, group, &[]);
-    }
-
+    self.bindings.bind(pass);
     pass.set_pipeline(&self.pipeline);
     pass.draw(0..self.vertices / share, 0..1);
   }
@@ -186,7 +183,7 @@ pub(crate) fn bench(criterion: &mut Criterion, timers: &[GpuPassTimer]) {
   group.sample_size(50).measurement_time(Duration::from_secs(4));
 
   for timer in timers {
-    let target: RasterTarget = RasterTarget::new(timer, true);
+    let target: RasterTarget = RasterTarget::new(timer);
 
     for (name, draw) in [
       ("streaks", RainDraw::streaks(timer)),

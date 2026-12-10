@@ -7,7 +7,8 @@ use crate::gpu::shipped_binding::ShippedBinding;
 use crate::gpu::shipped_shader::ShippedShader;
 
 /// The bind groups of a shipped shader and their layouts, over what a bench fills by the names the shader binds it
-/// under; a name the bench gives nothing is bound to zeroes, a texel of nothing or a linear sampler.
+/// under; a name the bench gives nothing is bound to zeroes, a texel of nothing, a linear sampler or the comparison the
+/// shadows' maps are gathered by.
 pub(crate) struct ShippedBindings {
   pub layouts: Vec<wgpu::BindGroupLayout>,
   pub groups: Vec<wgpu::BindGroup>,
@@ -26,14 +27,17 @@ impl ShippedBindings {
     pictures: &BTreeMap<&'static str, wgpu::TextureView>,
   ) -> Self {
     let device: &wgpu::Device = &timer.device;
-    let nothing: wgpu::TextureView = Self::create_texel(device, wgpu::TextureFormat::Rgba8Unorm);
-    let far: wgpu::TextureView = Self::create_texel(device, wgpu::TextureFormat::Depth32Float);
     let sampler: wgpu::Sampler = device.create_sampler(&wgpu::SamplerDescriptor {
       label: Some("linear"),
       address_mode_u: wgpu::AddressMode::Repeat,
       address_mode_v: wgpu::AddressMode::Repeat,
       mag_filter: wgpu::FilterMode::Linear,
       min_filter: wgpu::FilterMode::Linear,
+      ..Default::default()
+    });
+    let compare: wgpu::Sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+      label: Some("compare"),
+      compare: Some(wgpu::CompareFunction::GreaterEqual),
       ..Default::default()
     });
     let (layouts, groups) = ShippedShader::declare_groups(code)
@@ -56,21 +60,14 @@ impl ShippedBindings {
           .iter()
           .map(|_| Self::create_buffer(timer, "unfilled", &[0; Self::UNFILLED]))
           .collect();
+        let nothing: Vec<wgpu::TextureView> = group
+          .values()
+          .map(|declared| Self::create_texel(device, declared.ty))
+          .collect();
         let views: Vec<[&wgpu::TextureView; 1]> = group
           .values()
-          .map(|declared| {
-            let is_depth: bool = matches!(
-              declared.ty,
-              wgpu::BindingType::Texture {
-                sample_type: wgpu::TextureSampleType::Depth,
-                ..
-              }
-            );
-
-            [pictures
-              .get(declared.name.as_str())
-              .unwrap_or(if is_depth { &far } else { &nothing })]
-          })
+          .zip(&nothing)
+          .map(|(declared, nothing)| [pictures.get(declared.name.as_str()).unwrap_or(nothing)])
           .collect();
         let bound: wgpu::BindGroup = device.create_bind_group(&wgpu::BindGroupDescriptor {
           label: Some("shipped"),
@@ -85,6 +82,9 @@ impl ShippedBindings {
                   wgpu::BindingResource::TextureViewArray(views)
                 }
                 wgpu::BindingType::Texture { .. } => wgpu::BindingResource::TextureView(views[0]),
+                wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison) => {
+                  wgpu::BindingResource::Sampler(&compare)
+                }
                 wgpu::BindingType::Sampler(_) => wgpu::BindingResource::Sampler(&sampler),
                 _ => buffers
                   .get(declared.name.as_str())
@@ -107,6 +107,13 @@ impl ShippedBindings {
     self.layouts.iter().map(Some).collect()
   }
 
+  /// Binds every group for the pass's draws after it.
+  pub(crate) fn bind(&self, pass: &mut wgpu::RenderPass<'_>) {
+    for (index, group) in self.groups.iter().enumerate() {
+      pass.set_bind_group(index as u32, group, &[]);
+    }
+  }
+
   /// A buffer a shader binds either way, holding `contents`.
   pub(crate) fn create_buffer(timer: &GpuPassTimer, label: &str, contents: &[u8]) -> wgpu::Buffer {
     timer.device.create_buffer_init(&BufferInitDescriptor {
@@ -116,15 +123,16 @@ impl ShippedBindings {
     })
   }
 
-  /// A picture `side` texels a side of one grey channel and an alpha, `shade` answering a texel's two by its place.
+  /// A picture `width` texels across and `height` down of one grey channel and an alpha, `shade` answering a texel's
+  /// two by its place.
   pub(crate) fn create_picture(
     timer: &GpuPassTimer,
-    side: u32,
+    [width, height]: [u32; 2],
     shade: impl Fn(u32, u32) -> [u8; 2],
   ) -> wgpu::TextureView {
-    let texels: Vec<[u8; 4]> = (0..side * side)
+    let texels: Vec<[u8; 4]> = (0..width * height)
       .map(|texel| {
-        let [grey, alpha] = shade(texel % side, texel / side);
+        let [grey, alpha] = shade(texel % width, texel / width);
 
         [grey, grey, grey, alpha]
       })
@@ -137,8 +145,8 @@ impl ShippedBindings {
         &wgpu::TextureDescriptor {
           label: Some("bench picture"),
           size: wgpu::Extent3d {
-            width: side,
-            height: side,
+            width,
+            height,
             depth_or_array_layers: 1,
           },
           mip_level_count: 1,
@@ -155,20 +163,39 @@ impl ShippedBindings {
       .create_view(&wgpu::TextureViewDescriptor::default())
   }
 
-  /// One texel of `format` holding zeroes.
-  fn create_texel(device: &wgpu::Device, format: wgpu::TextureFormat) -> wgpu::TextureView {
+  /// One texel holding zeroes as the binding `ty` takes it, a colour's for what binds no picture.
+  fn create_texel(device: &wgpu::Device, ty: wgpu::BindingType) -> wgpu::TextureView {
+    let (sample_type, view_dimension): (wgpu::TextureSampleType, wgpu::TextureViewDimension) = match ty {
+      wgpu::BindingType::Texture {
+        sample_type,
+        view_dimension,
+        ..
+      } => (sample_type, view_dimension),
+      _ => (
+        wgpu::TextureSampleType::Float { filterable: true },
+        wgpu::TextureViewDimension::D2,
+      ),
+    };
+
     device
       .create_texture(&wgpu::TextureDescriptor {
         label: Some("nothing"),
         size: wgpu::Extent3d::default(),
         mip_level_count: 1,
         sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format,
+        dimension: view_dimension.compatible_texture_dimension(),
+        format: if sample_type == wgpu::TextureSampleType::Depth {
+          wgpu::TextureFormat::Depth32Float
+        } else {
+          wgpu::TextureFormat::Rgba8Unorm
+        },
         usage: wgpu::TextureUsages::TEXTURE_BINDING,
         texture_binding_view_dimension: None,
         view_formats: &[],
       })
-      .create_view(&wgpu::TextureViewDescriptor::default())
+      .create_view(&wgpu::TextureViewDescriptor {
+        dimension: Some(view_dimension),
+        ..Default::default()
+      })
   }
 }
