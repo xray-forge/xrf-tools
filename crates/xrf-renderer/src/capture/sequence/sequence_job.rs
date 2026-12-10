@@ -2,11 +2,11 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::RenderSequenceCapture;
 
 use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::capture::sequence::sequence_frame::SequenceFrame;
 use crate::capture::sequence::sequence_shot::SequenceShot;
-use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
 
 /// Where a sequence stands: drawing one of its frames, the warm-up's counted, at one of its samples; or waiting for the
 /// last frames back.

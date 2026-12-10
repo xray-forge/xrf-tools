@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use xrf_dlss::{Dlss, DlssInstance, DlssTask};
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::{RenderBackend, RenderBackendAvailability, RenderGpuDescription};
 use xrf_renderer_core::{GpuAdapters, GpuInstanceFlags, RenderGpu};
 
 use crate::context::gpu_instance_use::GpuInstanceUse;
@@ -17,9 +18,6 @@ use crate::context::gpu_requirements::{
   OPTIONAL_FEATURES, REQUIRED_FEATURES, can_trace, get_missing_features, get_ray_query_features,
 };
 use crate::context::library_versions::read_file_version;
-use crate::contract::settings::gpu::render_backend::RenderBackend;
-use crate::contract::settings::gpu::render_backend_availability::RenderBackendAvailability;
-use crate::contract::settings::gpu::render_gpu_description::RenderGpuDescription;
 
 mod gpu_context_report;
 

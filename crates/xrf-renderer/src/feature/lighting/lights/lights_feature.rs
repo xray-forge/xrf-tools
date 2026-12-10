@@ -1,9 +1,7 @@
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::lighting::lights::render_light_shadow_filter::RenderLightShadowFilter;
-use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
-use crate::contract::report::frame::render_pool_use::RenderPoolUse;
-use crate::contract::report::scene::render_lights_report::RenderLightsReport;
+use xrf_renderer_contract::{
+  CameraView, RenderAppliedReport, RenderLightShadowFilter, RenderLightsReport, RenderLightsSettings, RenderPoolUse,
+};
+
 use crate::feature::lighting::lights::lights_pass::LightsPass;
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
 use crate::feature::lighting::lights::records::light_record::LightRecord;

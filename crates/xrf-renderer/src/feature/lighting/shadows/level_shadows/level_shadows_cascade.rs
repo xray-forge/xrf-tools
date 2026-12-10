@@ -1,3 +1,4 @@
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphBuffer, GraphBufferAccess, GraphDepthAttachment, GraphTexture, RasterPassBuilder,
 };
@@ -18,7 +19,6 @@ use crate::frame::targets::texture_copy::add_layer_copy;
 use crate::frame::targets::texture_layer::TextureLayer;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// A cut's draw as a frame's graph knows it: the view it is drawn by, the buffer its draws' arguments stand in and where
 /// they start, and what it draws, layout by layout, from its range of the lists.

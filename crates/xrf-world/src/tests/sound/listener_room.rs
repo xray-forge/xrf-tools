@@ -1,6 +1,6 @@
 //! The mixer has one reverb: only one scene's room may set it.
 
-use xrf_renderer::RenderSceneId;
+use xrf_renderer_contract::RenderSceneId;
 
 use crate::sound::level::listener_room::ListenerRoom;
 use crate::sound::level::listener_room_candidate::ListenerRoomCandidate;

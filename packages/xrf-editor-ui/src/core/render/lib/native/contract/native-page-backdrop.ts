@@ -1,4 +1,4 @@
-import { RenderPageBackdrop, RenderPagePlane } from "@xrf/ipc/types/xrf-renderer";
+import { RenderPageBackdrop, RenderPagePlane } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { IGradientStops } from "@xrf/ui/theme";
 

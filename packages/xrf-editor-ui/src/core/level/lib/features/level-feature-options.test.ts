@@ -14,7 +14,7 @@ import {
   ERenderReflectionMode,
   ERenderVolumetricMode,
   ERenderWaterMode,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { mockLevelFeatureOptions } from "@/core/level/fixtures/level.mocks";
 import {

@@ -1,6 +1,5 @@
-use crate::contract::feature::tracing::render_reflection_mode::RenderReflectionMode;
-use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
-use crate::contract::view::render_view_options::RenderViewOptions;
+use xrf_renderer_contract::{RenderReflectionMode, RenderReflectionSettings, RenderViewOptions};
+
 use crate::feature::tracing::reflections::history::reflection_history::ReflectionHistory;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::feature::view::view_restart::ViewRestart;

@@ -1,9 +1,9 @@
 use xrf_error::XrfResult;
+use xrf_renderer_contract::RenderCapture;
 
 use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::capture::sequence::sequence_frame::SequenceFrame;
 use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
-use crate::contract::capture::render_capture::RenderCapture;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::readback::gpu_readback::GpuReadback;
 

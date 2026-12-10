@@ -1,8 +1,6 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADES};
 
-use crate::camera::camera_frustum::CameraFrustum;
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADOW_CASCADES;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;

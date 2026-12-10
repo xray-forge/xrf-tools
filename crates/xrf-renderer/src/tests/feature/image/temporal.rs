@@ -1,8 +1,6 @@
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
+use xrf_renderer_contract::{CameraView, RenderAntialiasing, RenderViewOptions};
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::image::resolve::fsr::fsr_dispatch::FsrDispatch;
 use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
@@ -45,26 +43,6 @@ fn jitter_cycles_through_more_places_the_more_a_frame_is_upscaled() {
 
   assert!((1..32).all(|_| jitter.next(2.0) != first));
   assert_eq!(jitter.next(2.0), first);
-}
-
-// Each texel samples the scene the jitter's pixels from its centre, `y` down, so a point lands as far the other way, at
-// any depth.
-#[test]
-fn a_jittered_view_samples_each_pixel_the_jitter_from_its_centre() {
-  let view: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 2.0, 0.1, 100.0);
-  let size: Vec2 = Vec2::new(800.0, 400.0);
-  let jittered: CameraView = view.jittered(Vec2::new(0.25, -0.5), size);
-
-  for depth in [1.0, 10.0, 90.0] {
-    let point: Vec4 = Vec4::new(3.0, 1.0, -depth, 1.0);
-    let still: Vec4 = view.get_view_projection() * point;
-    let moved: Vec4 = jittered.get_view_projection() * point;
-    let ndc: Vec2 = moved.truncate().truncate() / moved.w - still.truncate().truncate() / still.w;
-    let shift: Vec2 = Vec2::new(ndc.x, -ndc.y) * size / 2.0;
-
-    assert!((shift.x + 0.25).abs() < 1e-3, "{shift}");
-    assert!((shift.y - 0.5).abs() < 1e-3, "{shift}");
-  }
 }
 
 // The prepared view is unjittered and NGX takes the jitter apart, in FSR's sense (a drawn texel `m` stands at

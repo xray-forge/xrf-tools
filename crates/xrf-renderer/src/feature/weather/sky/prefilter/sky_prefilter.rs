@@ -1,6 +1,7 @@
 use std::ops::Range;
 
-use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
+use xrf_renderer_contract::RenderReflectionProbeResolution;
+
 use crate::feature::weather::sky::prefilter::sky_prefilter_level::SkyPrefilterLevel;
 
 /// The sky as drawn, prefiltered by roughness into a cube's mips: the first mip the sky itself, each after it the sky

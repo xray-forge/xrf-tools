@@ -2,7 +2,7 @@ import { useInjection } from "@wirestate/react";
 import { EMPTY_ARRAY } from "@xrf/collections";
 import { formatPercent, formatSeconds } from "@xrf/format";
 import { ThunderboltCollection } from "@xrf/ipc/types/xrf-environment";
-import { ERenderRainDropsMode, ERenderRainMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderRainDropsMode, ERenderRainMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Optional } from "@xrf/types";
 import { EditorPopoverGroup, EditorPopoverGroupSection } from "@xrf/ui/editor/popover-group";
 import { BaseComponentProps } from "@xrf/ui/element-types";

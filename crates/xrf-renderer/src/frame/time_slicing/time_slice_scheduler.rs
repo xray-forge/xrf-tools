@@ -1,9 +1,9 @@
 use std::collections::VecDeque;
 
 use xrf_collections::HashMap;
+use xrf_renderer_contract::RENDER_DEFAULT_TIME_SLICE_BUDGET;
 use xrf_renderer_core::GraphTaggedTime;
 
-use crate::contract::settings::render_settings::RENDER_DEFAULT_TIME_SLICE_BUDGET;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_offer::TimeSliceOffer;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;

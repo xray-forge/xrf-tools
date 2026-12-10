@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_math::glam::Vec3;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   EngineSpace, RenderLighting, RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewOptions,
   RenderViewSequenceCapture, RenderWind,
 };

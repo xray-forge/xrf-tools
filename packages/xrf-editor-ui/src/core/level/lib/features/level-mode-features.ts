@@ -3,7 +3,7 @@ import {
   ERenderGlassMode,
   ERenderIndirectLightMode,
   ERenderVolumetricMode,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   explainRenderDebandingMode,

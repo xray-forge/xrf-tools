@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::CameraFrame;
+use xrf_renderer_contract::CameraFrame;
 
 use crate::host::object::world_host_socket::WorldHostSocket;
 use crate::host::world_level_source::WorldLevelSource;

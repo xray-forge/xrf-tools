@@ -1,12 +1,10 @@
 use xrf_error::XrfResult;
 use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::{CameraView, EngineSpace, RenderMapCapture};
 
-use crate::camera::camera_view::CameraView;
-use crate::camera::engine_space::EngineSpace;
 use crate::capture::map::map_tile::MapTile;
 use crate::capture::map::map_tile_plan::MapTilePlan;
-use crate::contract::capture::render_map_capture::RenderMapCapture;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
 use crate::lighting::sun::sun_view_rays::SunViewRays;

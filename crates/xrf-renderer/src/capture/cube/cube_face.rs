@@ -1,8 +1,6 @@
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3};
-
-use crate::camera::camera_view::CameraView;
-use crate::camera::engine_space::EngineSpace;
+use xrf_renderer_contract::{CameraView, EngineSpace};
 
 /// Each face's direction and up in engine space, in the engine's order `+x -x +y -y +z -z` (`CDemoRecord`'s `cmDir`
 /// and `cmNorm`): the layout a cube texture lays its faces' texels by.

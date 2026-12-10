@@ -1,5 +1,10 @@
 import { useInjection } from "@wirestate/react";
-import { ERenderColorSpace, ERenderLightLevel, RenderColorSpace, RenderLightLevel } from "@xrf/ipc/types/xrf-renderer";
+import {
+  ERenderColorSpace,
+  ERenderLightLevel,
+  RenderColorSpace,
+  RenderLightLevel,
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { EditorPopoverAction } from "@xrf/ui/editor/popover-action";
 import { EditorPopoverContent } from "@xrf/ui/editor/popover-content";
 import { EditorPopoverGroupSection } from "@xrf/ui/editor/popover-group";

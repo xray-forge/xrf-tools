@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_level::LevelVertexLayout;
-use xrf_renderer::get_section_bytes;
+use xrf_renderer_contract::get_section_bytes;
 use xrf_visual::{SectorGeometry, SectorPackage};
 
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;

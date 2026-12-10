@@ -1,4 +1,4 @@
-use xrf_renderer::RenderSpawnModel;
+use xrf_renderer_contract::RenderSpawnModel;
 
 use crate::scene::SceneSurfaceKind;
 

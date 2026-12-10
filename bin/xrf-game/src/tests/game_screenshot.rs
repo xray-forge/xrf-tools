@@ -7,7 +7,7 @@ use std::{fs, thread};
 use serde_json::{Map, Value};
 use xrf_error::XrfResult;
 use xrf_game_movement::MovementCommand;
-use xrf_renderer::RenderCapture;
+use xrf_renderer_contract::RenderCapture;
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;

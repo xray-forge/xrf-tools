@@ -9,7 +9,7 @@ use xrf_audio::{
 };
 use xrf_editor_core::TauriResult;
 use xrf_level_source::{SequenceSoundFrame, SequenceSoundTee};
-use xrf_renderer::RenderSequenceCapture;
+use xrf_renderer_contract::RenderSequenceCapture;
 
 use crate::viewer::sequence::{SequenceSoundChunk, SequenceSoundOutcome};
 

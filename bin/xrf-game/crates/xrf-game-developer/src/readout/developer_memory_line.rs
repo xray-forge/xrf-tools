@@ -1,4 +1,4 @@
-use xrf_renderer::RenderMemoryReport;
+use xrf_renderer_contract::RenderMemoryReport;
 
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 

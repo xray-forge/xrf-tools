@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { RenderOverlaySegment } from "@xrf/ipc/types/xrf-renderer";
+import { RenderOverlaySegment } from "@xrf/ipc/types/xrf-renderer-contract";
 import { toRawColor } from "@xrf/math";
 
 import { toRenderAxesLines, toRenderBoxLines, toRenderGridLines } from "@/core/render/lib/scene/render-grid-lines";

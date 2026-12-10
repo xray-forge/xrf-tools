@@ -9,7 +9,7 @@ use xrf_ltx::{Ltx, Section};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_math::Vector3d;
 use xrf_particles::{ParticleLibrary, ParticlesFile};
-use xrf_renderer::{RenderParticlePlacement, RenderParticleSource};
+use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};
 use xrf_session::{SessionPart, SessionSnapshot};
 use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact, AlifeObjectMotion, ClsId};
 use xrf_vfs::XraySearch;

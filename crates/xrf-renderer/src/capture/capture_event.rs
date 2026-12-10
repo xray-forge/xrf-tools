@@ -1,7 +1,7 @@
 use xrf_error::XrfError;
+use xrf_renderer_contract::RenderCapture;
 
 use crate::capture::capture_shot::CaptureShot;
-use crate::contract::capture::render_capture::RenderCapture;
 
 /// What a capture tells its caller as it goes.
 #[derive(Debug)]

@@ -1,6 +1,6 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::CameraView;
 
-use crate::camera::camera_view::CameraView;
 use crate::lighting::sun::sun_view_ray::SunViewRay;
 
 /// The view's four edges, which the sun's cascades are placed along one after another: each cascade starts where the

@@ -1,5 +1,5 @@
 use xrf_collections::HashMap;
-use xrf_renderer::get_texture_name;
+use xrf_renderer_contract::get_texture_name;
 
 use crate::texture::resolved_texture::ResolvedTexture;
 

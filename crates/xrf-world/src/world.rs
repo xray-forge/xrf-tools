@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   LevelParts, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewportId,
   RenderWorkers, RenderWorld,
 };

@@ -1,4 +1,4 @@
-import { RenderAssetLighting } from "@xrf/ipc/types/xrf-renderer";
+import { RenderAssetLighting } from "@xrf/ipc/types/xrf-renderer-contract";
 import { toRawColor } from "@xrf/math";
 
 /**

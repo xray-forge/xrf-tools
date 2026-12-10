@@ -1,13 +1,10 @@
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec4};
+use xrf_renderer_contract::{
+  RenderDebugView, RenderImageCorrections, RenderLighting, RenderReflectionMode, RenderReflectionProbeResolution,
+  RenderReflectionSettings, RenderTraceSize, RenderViewOptions,
+};
 
-use crate::contract::feature::image::display::render_image_corrections::RenderImageCorrections;
-use crate::contract::feature::tracing::render_reflection_mode::RenderReflectionMode;
-use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
-use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
-use crate::contract::feature::tracing::render_trace_size::RenderTraceSize;
-use crate::contract::view::output::render_debug_view::RenderDebugView;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::present::present_frame::PresentFrame;
 use crate::feature::image::present::present_uniform::PresentUniform;
@@ -17,7 +14,6 @@ use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTra
 use crate::feature::tracing::reflections::trace::reflection_trace_frame::ReflectionTraceFrame;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
@@ -65,35 +61,6 @@ fn lighting_uniform(options: &RenderViewOptions, lighting: &RenderLighting) -> L
       sky_harmonics: SkyHarmonics::default(),
     },
   )
-}
-
-#[test]
-fn traces_only_in_screen_space_with_an_intensity_and_a_distance() {
-  let defaults: RenderReflectionSettings = RenderReflectionSettings::default();
-
-  assert_eq!(defaults.mode, RenderReflectionMode::CubeMap);
-  assert_eq!(defaults.intensity, 1.0);
-  assert_eq!(defaults.distance, 150.0);
-  assert_eq!((defaults.trace_size, defaults.steps), (RenderTraceSize::Half, 96));
-  assert_eq!((defaults.trace_interval, defaults.water_steps), (2, 16));
-  assert!(defaults.is_ray_budgeted && defaults.is_water_reflected && !defaults.is_dry_traced);
-  assert_eq!(defaults.reach, 300.0);
-  assert!(!defaults.is_drawn());
-  assert!(screen_space().is_drawn());
-  assert!(
-    !RenderReflectionSettings {
-      intensity: 0.0,
-      ..screen_space()
-    }
-    .is_drawn()
-  );
-  assert!(
-    !RenderReflectionSettings {
-      distance: 0.0,
-      ..screen_space()
-    }
-    .is_drawn()
-  );
 }
 
 // Every pass is skipped while the engine's own reflections are asked for, unlit or in wireframe; either engine traces
@@ -182,33 +149,6 @@ fn blends_reflections_in_only_where_traced() {
   assert_eq!(present(Some(2)).is_reflected, 1);
   assert_eq!(present(Some(2)).reflection_ratio, 2.0);
   assert_eq!(present(None).is_reflected, 0);
-}
-
-// The explicit parameters are held to their ranges, and the trace size halves the frame or keeps it.
-#[test]
-fn holds_the_parameters_to_their_ranges() {
-  let wild: RenderReflectionSettings = RenderReflectionSettings {
-    steps: 1000,
-    water_steps: 0,
-    trace_interval: 0,
-    ..screen_space()
-  };
-
-  assert_eq!(wild.get_steps(), RenderReflectionSettings::STEPS_RANGE.1);
-  assert_eq!(wild.get_water_steps(), RenderReflectionSettings::WATER_STEPS_RANGE.0);
-  assert_eq!(wild.get_trace_interval(), 1);
-  assert_eq!(
-    RenderReflectionSettings {
-      trace_interval: 20,
-      ..screen_space()
-    }
-    .get_trace_interval(),
-    RenderReflectionSettings::TRACE_INTERVAL_MOST
-  );
-  assert_eq!(
-    (RenderTraceSize::Half.get_ratio(), RenderTraceSize::Full.get_ratio()),
-    (2, 1)
-  );
 }
 
 // A dry level traces only what reflects more than a dielectric's 4%, unless dry surfaces are asked for; a wet one

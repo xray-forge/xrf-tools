@@ -4,7 +4,7 @@ import {
   ERenderAmbientOcclusionMethod,
   ERenderIndirectLightMode,
   RenderAmbientOcclusionMethod,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { Optional } from "@xrf/types";
 import { EditorPopoverGroup, EditorPopoverGroupSection } from "@xrf/ui/editor/popover-group";
 import { EditorPopoverChoiceRow, EditorPopoverNote, EditorPopoverSliderRow } from "@xrf/ui/editor/popover-row";

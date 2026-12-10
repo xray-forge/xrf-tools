@@ -1,11 +1,10 @@
 use xrf_math::glam::{Mat4, Vec4};
+use xrf_renderer_contract::{
+  RenderAmbientOcclusionMethod, RenderAmbientOcclusionSettings, RenderIndirectLightMode, RenderIndirectLightSettings,
+  RenderLighting, RenderViewOptions,
+};
 
 use crate::context::gpu_tracing::GpuTracing;
-use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlusion_method::RenderAmbientOcclusionMethod;
-use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlusion_settings::RenderAmbientOcclusionSettings;
-use crate::contract::feature::lighting::render_indirect_light_mode::RenderIndirectLightMode;
-use crate::contract::feature::lighting::render_indirect_light_settings::RenderIndirectLightSettings;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::lighting::bitmask::bitmask_search::BitmaskSearch;
 use crate::feature::lighting::bitmask::vbao::vbao_frame::VbaoFrame;
@@ -13,7 +12,6 @@ use crate::feature::lighting::bitmask::vbao::vbao_light::VbaoLight;
 use crate::feature::lighting::bitmask::vbao::vbao_uniform::VbaoUniform;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
@@ -51,24 +49,6 @@ fn lighting_with(options: &RenderViewOptions) -> LightingUniform {
       sky_harmonics: SkyHarmonics::default(),
     },
   )
-}
-
-#[test]
-fn gathers_only_in_screen_space_with_an_intensity() {
-  assert_eq!(
-    RenderIndirectLightSettings::default().mode,
-    RenderIndirectLightMode::Ambient
-  );
-  assert_eq!(RenderIndirectLightSettings::default().intensity, 1.0);
-  assert!(!RenderIndirectLightSettings::default().is_drawn());
-  assert!(screen_space().is_drawn());
-  assert!(
-    !RenderIndirectLightSettings {
-      intensity: 0.0,
-      ..screen_space()
-    }
-    .is_drawn()
-  );
 }
 
 // VBAO and the indirect light share one search; GTAO or no occlusion leaves the light a search of its own; nothing

@@ -1,5 +1,5 @@
-use crate::contract::feature::weather::water::render_water_mode::RenderWaterMode;
-use crate::contract::feature::weather::water::render_water_settings::RenderWaterSettings;
+use xrf_renderer_contract::{RenderWaterMode, RenderWaterSettings};
+
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::tests::support::test_time::at;
 

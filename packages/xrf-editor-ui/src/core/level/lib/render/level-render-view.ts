@@ -1,4 +1,4 @@
-import { RenderViewOptions } from "@xrf/ipc/types/xrf-renderer";
+import { RenderViewOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EWorldCamera, WorldCamera } from "@xrf/ipc/types/xrf-world";
 
 import { ILevelCameraOptions } from "@/core/level/lib/camera/level-camera-options";

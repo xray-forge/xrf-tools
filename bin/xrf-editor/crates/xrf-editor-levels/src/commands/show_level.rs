@@ -7,7 +7,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_editor_render::{Renderer, TextureReloads, ViewportShows};
 use xrf_level_source::{LevelRenderSource, LevelReport, SelectedLevel};
-use xrf_renderer::RenderViewportId;
+use xrf_renderer_contract::RenderViewportId;
 use xrf_world::WorldLevelSource;
 
 use crate::level::SelectedLevels;

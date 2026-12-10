@@ -1,6 +1,5 @@
 use xrf_math::glam::Vec4;
-
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
+use xrf_renderer_contract::StaticLayout;
 
 /// A run of a level's strictly sorted translucent clusters, which a view draws back to front by its sphere after the
 /// particles, as the engine draws its `mapSorted` surfaces: a sector section's, standing at the origin, or one place's

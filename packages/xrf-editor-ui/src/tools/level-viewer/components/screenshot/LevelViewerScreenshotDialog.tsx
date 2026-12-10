@@ -1,6 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { formatBytes, formatMilliseconds, formatNumber } from "@xrf/format";
-import { RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderFrameReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { Button } from "@xrf/ui/button";
 import { DialogHeader } from "@xrf/ui/dialog/header";

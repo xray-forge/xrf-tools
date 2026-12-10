@@ -1,4 +1,4 @@
-import { RenderViewportLayout } from "@xrf/ipc/types/xrf-renderer";
+import { RenderViewportLayout } from "@xrf/ipc/types/xrf-renderer-contract";
 import {
   EWorldCamera,
   EWorldDragEndReason,

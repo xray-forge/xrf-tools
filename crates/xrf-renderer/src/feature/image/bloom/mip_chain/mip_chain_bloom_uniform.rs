@@ -1,8 +1,6 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::{RenderMipChainBloomSettings, RenderViewOptions};
 use xrf_renderer_core::ShaderStruct;
-
-use crate::contract::feature::image::bloom::render_mip_chain_bloom_settings::RenderMipChainBloomSettings;
-use crate::contract::view::render_view_options::RenderViewOptions;
 
 /// What a stage of the mip-chain bloom reads, as `shaders/frame/mip_chain_bloom.wgsl` takes it.
 #[repr(C)]

@@ -1,5 +1,5 @@
 import { formatBytes, formatCount, formatPercent } from "@xrf/format";
-import { RenderMemoryReport, RenderMemorySection } from "@xrf/ipc/types/xrf-renderer";
+import { RenderMemoryReport, RenderMemorySection } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";

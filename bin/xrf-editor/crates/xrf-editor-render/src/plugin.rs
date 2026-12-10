@@ -7,7 +7,8 @@ use xrf_cache::AppCache;
 use xrf_directories::InstallLayout;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::window::{WindowCloseApprovals, WindowHandles};
-use xrf_renderer::{RenderQueue, RenderWorkers};
+use xrf_renderer::RenderQueue;
+use xrf_renderer_contract::RenderWorkers;
 use xrf_renderer_host::{DiskCacheStore, RendererLibraries};
 
 use crate::device::RenderDeviceWatchers;

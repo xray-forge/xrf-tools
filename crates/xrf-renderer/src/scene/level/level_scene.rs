@@ -5,32 +5,20 @@ use std::time::{Duration, Instant};
 use xrf_collections::{HashMap, HashSet};
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::{
+  AmbientGust, CameraView, RenderAssetSource, RenderGrassBender, RenderLevelSource, RenderLighting, RenderLoadReport,
+  RenderModelFailure, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSector, RenderSectorFailure,
+  RenderTextureGroup, RenderTextureReport, RenderViewOptions, RenderViewportId, WeatherTextureKind,
+};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::SectorPackage;
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::report::load::render_load_report::RenderLoadReport;
-use crate::contract::report::texture::render_texture_group::RenderTextureGroup;
-use crate::contract::report::texture::render_texture_report::RenderTextureReport;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::host::level::render_level_source::RenderLevelSource;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::world::feedback::render_model_failure::RenderModelFailure;
-use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;
-use crate::host::world::feedback::render_sector_failure::RenderSectorFailure;
-use crate::host::world::handle::render_sector::RenderSector;
-use crate::host::world::render_grass_bender::RenderGrassBender;
-use crate::host::world::render_scene_frame::RenderSceneFrame;
-use crate::host::world::render_scene_id::RenderSceneId;
-use crate::lighting::weather::render_lighting::RenderLighting;
-use crate::lighting::wind::ambient_gust::AmbientGust;
 use crate::scene::level::level_clock::LevelClock;
 use crate::scene::level::level_grass::LevelGrass;
 use crate::scene::level::level_time::LevelTime;
@@ -45,7 +33,6 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 mod level_scene_sectors;
 mod level_scene_updates;

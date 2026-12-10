@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { ERenderScale, RenderAntialiasing, RenderTextureFiltering } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderScale, RenderAntialiasing, RenderTextureFiltering } from "@xrf/ipc/types/xrf-renderer-contract";
 import { ChoiceFormRow } from "@xrf/ui/form/choice-row";
 import { SliderFormRow } from "@xrf/ui/form/slider-row";
 import { DetailSection } from "@xrf/ui/layout/detail-section";

@@ -1,7 +1,7 @@
 //! Overlay shapes per kind as the renderer draws them: positions mirrored into renderer space and colours by kind.
 
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderOverlay, RenderOverlaySegment};
+use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment};
 
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_draw_overlays::GameDrawOverlays;

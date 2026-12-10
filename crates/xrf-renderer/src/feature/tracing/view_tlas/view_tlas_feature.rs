@@ -1,5 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::{
   AccelerationStructureBinding, GraphBuffer, GraphBufferAccess, GraphDeclaration, StorageArray, StorageArrayMut,
 };
@@ -19,7 +20,6 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;

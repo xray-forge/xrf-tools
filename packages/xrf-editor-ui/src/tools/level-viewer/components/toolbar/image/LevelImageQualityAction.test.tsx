@@ -14,7 +14,7 @@ import {
   RenderBackendAvailability,
   RenderDlssAvailability,
   RenderScale,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   ILevelViewContainerDescriptor,

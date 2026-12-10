@@ -1,8 +1,7 @@
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::{CameraView, RenderLightsSettings};
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::scene::level::level_time::LevelTime;
 

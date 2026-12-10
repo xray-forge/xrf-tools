@@ -1,8 +1,8 @@
-use crate::contract::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
+use xrf_renderer_contract::{RENDER_STRONGEST_WIND, RenderRefractiveWaterSettings, RenderWind};
+
 use crate::feature::weather::water::refractive::refractive_water_scroll::RefractiveWaterScroll;
 use crate::feature::weather::water::refractive::water_flow::WaterFlow;
 use crate::feature::weather::water::refractive::water_weather::WaterWeather;
-use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};
 use crate::tests::support::test_time::frame_at;
 
 fn wind(strength: f32) -> WaterWeather {

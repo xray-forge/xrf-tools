@@ -3,7 +3,7 @@ use std::time::Duration;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::ParticleLibrary;
-use xrf_renderer::{AmbientGust, PlacedEffect, RenderEmitter, RenderSceneUpdate, WeatherRandom};
+use xrf_renderer_contract::{AmbientGust, PlacedEffect, RenderEmitter, RenderSceneUpdate, WeatherRandom};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::contract::weather::world_ambient_effect_report::WorldAmbientEffectReport;

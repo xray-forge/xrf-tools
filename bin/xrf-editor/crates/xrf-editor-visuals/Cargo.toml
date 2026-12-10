@@ -27,7 +27,7 @@ xrf-material = { workspace = true }
 xrf-object-visual = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-rawdata = { workspace = true }
-xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
@@ -52,7 +52,7 @@ typescript-bindings = [
   "xrf-environment/typescript-bindings",
   "xrf-material/typescript-bindings",
   "xrf-rawdata/typescript-bindings",
-  "xrf-renderer/typescript-bindings",
+  "xrf-renderer-contract/typescript-bindings",
   "xrf-vfs/typescript-bindings",
   "xrf-visual/typescript-bindings",
   "xrf-world/typescript-bindings",

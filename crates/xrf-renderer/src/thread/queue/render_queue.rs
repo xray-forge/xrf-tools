@@ -4,21 +4,18 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use xrf_renderer_contract::{
+  LibraryLocator, RenderCacheStore, RenderDeviceReport, RenderDeviceSink, RenderLibraries, RenderSettings,
+  RenderWorkers, RenderWorld,
+};
+
 use crate::context::library_versions::describe_libraries;
-use crate::contract::report::device::render_device_report::RenderDeviceReport;
-use crate::contract::settings::gpu::render_libraries::RenderLibraries;
-use crate::contract::settings::render_settings::RenderSettings;
-use crate::host::library_locator::LibraryLocator;
-use crate::host::render_cache_store::RenderCacheStore;
-use crate::host::render_device_sink::RenderDeviceSink;
-use crate::host::world::render_world::RenderWorld;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_device_state::RenderDeviceState;
 use crate::thread::queue::render_hosts::RenderHosts;
 use crate::thread::queue::render_link::RenderLink;
 use crate::thread::queue::render_wait::RenderWait;
-use crate::thread::queue::render_workers::RenderWorkers;
 use crate::thread::render_thread::RenderThread;
 
 /// Handle to the render thread; cheap to make, and touching no GPU until a viewport is attached or a retain taken.

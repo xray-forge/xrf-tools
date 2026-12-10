@@ -1,4 +1,4 @@
-import { ERenderViewportJob, RenderViewportJob } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderViewportJob, RenderViewportJob } from "@xrf/ipc/types/xrf-renderer-contract";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { CircleIcon } from "@xrf/ui/icons/circle";
 import { Tooltip } from "@xrf/ui/overlay";

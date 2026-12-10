@@ -9,7 +9,7 @@ use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_rawdata::{LevelBuildExport, LevelBuildExporter, LevelBuildImpostorLimit, LevelBuildSources};
-use xrf_renderer::RenderLevelSpawn;
+use xrf_renderer_contract::RenderLevelSpawn;
 use xrf_visual::convert_vector;
 use xrf_world::WorldLevelSource;
 

@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
-use crate::host::render_asset_source::RenderAssetSource;
+use xrf_renderer_contract::RenderAssetSource;
+
 use crate::scene::texture::texture_cache::TextureCache;
 
 /// What putting a sector or a model into the static scene works with: the device and its queue, the encoder its copies

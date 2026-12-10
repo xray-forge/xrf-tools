@@ -1,5 +1,5 @@
 import { formatCount } from "@xrf/format";
-import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer-contract";
 
 /** What a level's load does once its sectors and their textures are in, as the cover says it. */
 const LEVEL_LOAD_REST: string = "Reading spawned objects, grass, lights and particles";

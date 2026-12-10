@@ -1,4 +1,4 @@
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableKind,
   RenderDrawableReport, RenderFramePhases, RenderFrameReport, RenderGraphReport, RenderGroupCost, RenderLightsReport,
   RenderMemoryReport, RenderMemorySection, RenderPassCost, RenderPoolUse,

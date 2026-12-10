@@ -1,6 +1,6 @@
 use xrf_error::XrfError;
+use xrf_renderer_contract::RenderViewportId;
 
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::copies::capture_retry::CaptureRetry;
 use crate::thread::copies::record_copy::RecordCopy;

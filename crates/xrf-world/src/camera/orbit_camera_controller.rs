@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_math::glam;
 use xrf_math::glam::Vec3;
-use xrf_renderer::CameraFrame;
+use xrf_renderer_contract::CameraFrame;
 
 use crate::camera::wheel_delta::WheelDelta;
 use crate::contract::camera::world_camera::WorldCamera;

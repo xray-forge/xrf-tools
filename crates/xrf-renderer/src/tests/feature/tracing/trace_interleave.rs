@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderReflectionSettings;
 
-use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::shader::fixtures::get_constant;
 use crate::tests::shader::gpu_probe::run_gpu_probe;

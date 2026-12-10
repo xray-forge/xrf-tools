@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
-use xrf_renderer::{RenderWorkers, RenderWorld};
+use xrf_renderer_contract::{RenderWorkers, RenderWorld};
 use xrf_world::World;
 
 /// The world the renderer draws, which the camera, weather and show commands steer; the render thread holds it while it

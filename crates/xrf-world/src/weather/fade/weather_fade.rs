@@ -1,5 +1,7 @@
 use xrf_math::EPS_L;
-use xrf_renderer::{RenderClouds, RenderFog, RenderLighting, RenderRainfall, RenderSky, RenderTreeWind, RenderWind};
+use xrf_renderer_contract::{
+  RenderClouds, RenderFog, RenderLighting, RenderRainfall, RenderSky, RenderTreeWind, RenderWind,
+};
 
 /// A fade between two lightings, a step of it at a time.
 pub(crate) struct WeatherFade;

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::HashMap;
-use xrf_renderer::RenderViewportId;
+use xrf_renderer_contract::RenderViewportId;
 
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::level::world_level::WorldLevel;

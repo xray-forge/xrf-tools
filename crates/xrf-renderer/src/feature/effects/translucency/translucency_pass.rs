@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext, RenderPipelineDescription};
 
 use crate::feature::effects::translucency::sorted_run::SortedRun;
@@ -11,7 +12,6 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
 /// The fragment entry compositing surfaces over the lit frame.

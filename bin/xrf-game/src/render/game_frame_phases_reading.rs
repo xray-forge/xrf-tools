@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_renderer::RenderFramePhases;
+use xrf_renderer_contract::RenderFramePhases;
 
 /// Render thread phases as agents read them: each phase's mean milliseconds a frame over the report's span, named with
 /// its unit, as [`RenderFramePhases`] keeps them.

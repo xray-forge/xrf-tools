@@ -1,4 +1,4 @@
-use xrf_renderer::RenderSettingField;
+use xrf_renderer_contract::RenderSettingField;
 
 /// Game setting as the graphics panel shows and edits it: dotted path and text value as the console writes them
 /// (`view.shadows.resolution`, `2048`), and what it takes where the renderer describes it.

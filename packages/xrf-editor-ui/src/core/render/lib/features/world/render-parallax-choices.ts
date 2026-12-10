@@ -1,5 +1,5 @@
 import { formatNumber, formatPercent } from "@xrf/format";
-import { ERenderParallaxMode, RenderParallaxMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderParallaxMode, RenderParallaxMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { IRenderLimits } from "@/core/render/lib/features/render-limits";

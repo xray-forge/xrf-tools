@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_renderer::{RenderMemoryReport, RenderMemorySection};
+use xrf_renderer_contract::{RenderMemoryReport, RenderMemorySection};
 
 /// What the renderer holds on the GPU as agents read it, every figure named in bytes, as [`RenderMemoryReport`] keeps
 /// it. Each figure is null where the backend or driver says nothing.

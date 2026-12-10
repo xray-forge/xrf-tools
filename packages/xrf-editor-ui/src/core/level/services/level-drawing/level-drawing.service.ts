@@ -7,7 +7,7 @@ import {
   RenderDlssAvailability,
   RenderFrameReport,
   RenderViewOptions,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { WorldToggles } from "@xrf/ipc/types/xrf-world";
 import { Maybe, Nullable } from "@xrf/types";
 

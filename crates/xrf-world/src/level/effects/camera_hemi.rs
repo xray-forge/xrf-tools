@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{LoaderReceiver, RenderWorkers, take_answer};
+use xrf_renderer_contract::{LoaderReceiver, RenderWorkers, take_answer};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
 use crate::host::world_level_source::WorldLevelSource;

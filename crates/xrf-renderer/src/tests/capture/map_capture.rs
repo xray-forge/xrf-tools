@@ -1,18 +1,14 @@
 use xrf_error::XrfResult;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::{
+  CameraView, EngineSpace, RENDER_MAP_TILE_MARGIN, RenderAntialiasing, RenderCapture, RenderMapCapture, RenderRect,
+  RenderScale, RenderViewOptions,
+};
 
-use crate::camera::camera_view::CameraView;
-use crate::camera::engine_space::EngineSpace;
 use crate::capture::map::map_assembly::MapAssembly;
 use crate::capture::map::map_capture_look::MapCaptureLook;
 use crate::capture::map::map_tile::MapTile;
 use crate::capture::map::map_tile_plan::MapTilePlan;
-use crate::contract::capture::render_capture::RenderCapture;
-use crate::contract::capture::render_map_capture::{RENDER_MAP_TILE_MARGIN, RenderMapCapture};
-use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
-use crate::contract::view::output::render_scale::RenderScale;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::view::view_lens::ViewLens;
 
 /// Zaton's `bound_rect`, 1200 metres a side, drawn between its lowest and highest ground.

@@ -8,7 +8,7 @@ import {
   ERenderScale,
   ERenderTextureFiltering,
   RENDER_DEFAULT_TIME_SLICE_BUDGET,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { DEFAULT_RENDER_FEATURE_CHOICE } from "@/core/render/lib/settings/choice/render-feature-choice";
 import { ERenderPreset, RENDER_PRESETS } from "@/core/render/lib/settings/choice/render-preset";

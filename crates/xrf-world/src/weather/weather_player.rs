@@ -5,7 +5,7 @@ use xrf_environment::{
   WeatherPlayedKeyframe, WeatherTime,
 };
 use xrf_math::glam::Vec3;
-use xrf_renderer::RenderLighting;
+use xrf_renderer_contract::RenderLighting;
 
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_effect_report::WorldWeatherEffectReport;

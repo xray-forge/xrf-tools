@@ -4,7 +4,7 @@ import { cancelFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { BuildInfo } from "@xrf/ipc/types/xrf-build-info";
 import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
-import { RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderFrameReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 

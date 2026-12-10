@@ -1,8 +1,8 @@
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec4};
+use xrf_renderer_contract::{StaticLayout, StaticVertexWords, read_pods};
 use xrf_visual::{SectorGeometry, SectorInstanceGroup, SectorPackage};
 
-use crate::scene::section_bytes::read_pods;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
@@ -11,8 +11,6 @@ use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::geometry::geometry_clusters::GeometryClusters;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
-use crate::scene::static_scene::geometry::vertex::static_vertex_words::StaticVertexWords;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::static_scene::StaticScene;

@@ -1,6 +1,5 @@
+use xrf_renderer_contract::RenderModel;
 use xrf_renderer_core::ProxyHandle;
-
-use crate::host::world::handle::render_model::RenderModel;
 
 /// What a bottom-level structure is built over.
 #[derive(Clone, Copy, Debug)]

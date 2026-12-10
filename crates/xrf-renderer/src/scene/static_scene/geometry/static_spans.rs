@@ -1,6 +1,5 @@
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::Span;
-
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// The ranges one scene item holds of the static scene's span buffers, none where it put nothing in one.
 #[derive(Debug, Default)]

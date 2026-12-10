@@ -1,6 +1,6 @@
 import { EMapExportAnnotations, MapExportFormat, MapExportRequest } from "@xrf/ipc/types/xrf-editor-levels";
 import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
-import { RENDER_MAP_MOST_PIXELS } from "@xrf/ipc/types/xrf-renderer";
+import { RENDER_MAP_MOST_PIXELS } from "@xrf/ipc/types/xrf-renderer-contract";
 import { ETextureEncodingFormat, ETextureEncodingQuality } from "@xrf/ipc/types/xrf-texture";
 import { assertExhaustive, Nullable } from "@xrf/types";
 

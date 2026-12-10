@@ -1,4 +1,5 @@
-use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADOW_CASCADES;
+use xrf_renderer_contract::RENDER_MAX_SHADOW_CASCADES;
+
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;

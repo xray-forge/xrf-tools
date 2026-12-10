@@ -6,7 +6,7 @@ use xrf_audio_scene::{AudioEngineProfile, AudioListener, AudioSceneFrame};
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderViewSequenceCapture, RenderWorkers};
+use xrf_renderer_contract::{RenderViewSequenceCapture, RenderWorkers};
 
 use crate::contract::sound::report::world_sound_finding::WorldSoundFinding;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;

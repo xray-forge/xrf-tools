@@ -27,7 +27,7 @@ xrf-fs = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-material = { workspace = true }
-xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-thm = { workspace = true }
 xrf-units = { workspace = true }
@@ -55,7 +55,7 @@ typescript-bindings = [
   "xrf-ipc",
   "xrf-job/typescript-bindings",
   "xrf-material/typescript-bindings",
-  "xrf-renderer/typescript-bindings",
+  "xrf-renderer-contract/typescript-bindings",
   "xrf-texture/typescript-bindings",
   "xrf-vfs/typescript-bindings",
   "xrf-visual/typescript-bindings",

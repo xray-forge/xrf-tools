@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   LevelPart, LevelParts, RenderLevelPart, RenderLevelSource, RenderSceneFrame, RenderSceneId, RenderSceneUpdate,
   RenderStreamingProgress, RenderViewportId, RenderWorld,
 };

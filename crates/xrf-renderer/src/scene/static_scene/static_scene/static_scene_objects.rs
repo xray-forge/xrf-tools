@@ -1,11 +1,8 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Mat4, UVec4, Vec4};
+use xrf_renderer_contract::{RenderModel, RenderObject, StaticModelMobility, StaticModelPlace};
 use xrf_renderer_core::{ProxyHandle, Span};
 
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
-use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
-use crate::host::world::handle::render_model::RenderModel;
-use crate::host::world::handle::render_object::RenderObject;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;

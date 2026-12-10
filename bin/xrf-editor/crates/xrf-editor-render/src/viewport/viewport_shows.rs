@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use xrf_collections::HashMap;
-use xrf_renderer::{RenderSceneId, RenderViewportId};
+use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
 use xrf_world::WorldLevelSource;
 
 use crate::world::WorldState;

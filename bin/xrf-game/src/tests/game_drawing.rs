@@ -13,7 +13,7 @@ use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkSt
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::GameSettings;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
+use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
 use xrf_spawn::ClsId;
 use xrf_world::WorldObjectMobility;
 

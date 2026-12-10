@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderParallaxMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderParallaxMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LevelParallaxSettings } from "@/core/level/components/viewport/toolbar/world/LevelParallaxSettings";
 import { mockLevelViewContainer } from "@/core/level/fixtures/level-container";

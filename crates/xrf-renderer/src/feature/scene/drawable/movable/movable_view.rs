@@ -1,6 +1,5 @@
-use crate::camera::camera_frustum::CameraFrustum;
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
+use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
+
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::movable::movable_cull_key::MovableCullKey;

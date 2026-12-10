@@ -2,9 +2,8 @@ use std::time::Duration;
 
 use xrf_dlss::Dlss;
 use xrf_math::glam::{Mat4, Vec2};
+use xrf_renderer_contract::{CameraView, RenderViewOptions};
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::pass::view::view_motion::ViewMotion;
 use crate::view::scene_view::SceneView;

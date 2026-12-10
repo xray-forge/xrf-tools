@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_objects::ObjectId;
-use xrf_renderer::{RenderOverlay, RenderSelection, RenderSelectionTarget};
+use xrf_renderer_contract::{RenderOverlay, RenderSelection, RenderSelectionTarget};
 
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_colors::GameDrawColors;

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
-use xrf_renderer::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 use xrf_visual::HemiEstimator;
 
 use crate::tests::fixtures::{SilentSink, TestLevelSource};

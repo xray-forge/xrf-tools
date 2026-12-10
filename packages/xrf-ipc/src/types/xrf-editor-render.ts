@@ -1,7 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 import { JobOutcome } from "#/types/xrf-job";
-import { RenderViewportEvent } from "#/types/xrf-renderer";
+import { RenderViewportEvent } from "#/types/xrf-renderer-contract";
 import { WorldViewportEvent } from "#/types/xrf-world";
 
 /** How a level map's or cubemap's capture ended: written whole, or stopped when asked, writing nothing. */

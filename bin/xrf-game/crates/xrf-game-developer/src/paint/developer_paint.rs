@@ -1,4 +1,4 @@
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderRect, RenderUiOverlay, RenderUiOverlayMesh, RenderUiOverlayTexture, RenderUiOverlayTextureId,
   RenderUiOverlayTextures, RenderUiOverlayVertex,
 };

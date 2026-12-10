@@ -1,5 +1,5 @@
 import { formatDegrees, formatNumber } from "@xrf/format";
-import { ERenderFoliageMode, RENDER_STRONGEST_WIND, RenderFoliageMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderFoliageMode, RENDER_STRONGEST_WIND, RenderFoliageMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { IRenderLimits, toRenderLimits } from "@/core/render/lib/features/render-limits";

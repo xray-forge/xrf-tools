@@ -13,7 +13,7 @@ import {
   RenderScreenshot,
   RenderSequenceCapture,
   RenderViewportId,
-} from "#/types/xrf-renderer";
+} from "#/types/xrf-renderer-contract";
 import { TextureEncodingFormat, TextureEncodingQuality } from "#/types/xrf-texture";
 import { XrayRoots } from "#/types/xrf-vfs";
 import { VisualBounds } from "#/types/xrf-visual";

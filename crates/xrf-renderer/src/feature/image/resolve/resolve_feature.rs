@@ -2,13 +2,10 @@ use std::time::{Duration, Instant};
 
 use xrf_dlss::{Dlss, DlssRaySettings, DlssUpscalerSettings};
 use xrf_math::glam::{Mat4, Vec2, Vec3};
+use xrf_renderer_contract::{
+  CameraView, RenderAntialiasing, RenderAppliedReport, RenderDebugView, RenderUpscalingSettings, RenderViewOptions,
+};
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
-use crate::contract::feature::image::resolve::render_upscaling_settings::RenderUpscalingSettings;
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
-use crate::contract::view::output::render_debug_view::RenderDebugView;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::image::resolve::resolve::Resolve;
 use crate::feature::image::resolve::temporal_jitter::TemporalJitter;

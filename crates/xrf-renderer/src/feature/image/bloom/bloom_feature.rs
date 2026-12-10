@@ -1,13 +1,11 @@
 use xrf_engine_target::XrayEngine;
+use xrf_renderer_contract::{
+  RenderAppliedReport, RenderBloomMode, RenderBloomSettings, RenderMipChainBloomSettings, RenderViewOptions,
+};
 use xrf_renderer_core::{
   GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, LazyPipeline, UniformBinding,
 };
 
-use crate::contract::feature::image::bloom::render_bloom_mode::RenderBloomMode;
-use crate::contract::feature::image::bloom::render_bloom_settings::RenderBloomSettings;
-use crate::contract::feature::image::bloom::render_mip_chain_bloom_settings::RenderMipChainBloomSettings;
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::bloom::bloom_filter::BloomFilter;
 use crate::feature::image::bloom::bloom_parameters::BloomParameters;
 use crate::feature::image::bloom::bloom_stage::BloomStage;

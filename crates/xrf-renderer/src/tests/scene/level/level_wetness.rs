@@ -1,8 +1,6 @@
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::{RenderLighting, RenderRainSettings, RenderRainfall};
 
-use crate::contract::feature::effects::render_rain_settings::RenderRainSettings;
-use crate::lighting::weather::render_lighting::RenderLighting;
-use crate::lighting::weather::render_rainfall::RenderRainfall;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::tests::support::test_time::at;
 

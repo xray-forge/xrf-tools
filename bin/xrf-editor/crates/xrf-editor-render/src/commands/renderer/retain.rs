@@ -1,7 +1,7 @@
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::window::InvokingWindow;
-use xrf_renderer::RenderRetainId;
+use xrf_renderer_contract::RenderRetainId;
 
 use crate::viewport::RenderViewports;
 

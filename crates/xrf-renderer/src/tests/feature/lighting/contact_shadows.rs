@@ -1,43 +1,9 @@
 use xrf_math::glam::{Vec2, Vec4};
-
-use crate::contract::feature::lighting::render_contact_shadow_mode::RenderContactShadowMode;
-use crate::contract::feature::lighting::render_contact_shadow_settings::{
-  RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderContactShadowSettings,
+use xrf_renderer_contract::{
+  RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderContactShadowMode, RenderContactShadowSettings, RenderShadowSettings,
 };
-use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
+
 use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactShadowUniform;
-
-#[test]
-fn draws_only_in_screen_space_with_every_strength_above_none() {
-  let screen_space: RenderContactShadowSettings = RenderContactShadowSettings {
-    mode: RenderContactShadowMode::ScreenSpace,
-    ..RenderContactShadowSettings::default()
-  };
-
-  assert!(!RenderContactShadowSettings::default().is_drawn());
-  assert!(screen_space.is_drawn());
-  assert!(
-    !RenderContactShadowSettings {
-      length: 0.0,
-      ..screen_space
-    }
-    .is_drawn()
-  );
-  assert!(
-    !RenderContactShadowSettings {
-      intensity: 0.0,
-      ..screen_space
-    }
-    .is_drawn()
-  );
-  assert!(
-    !RenderContactShadowSettings {
-      thickness: 0.0,
-      ..screen_space
-    }
-    .is_drawn()
-  );
-}
 
 // The noise turns with the frame and comes back to its start; a ray spans an eighth of the drawn height at most.
 #[test]

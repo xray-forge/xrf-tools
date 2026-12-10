@@ -1,6 +1,6 @@
 import { formatCount } from "@xrf/format";
 import { SceneHelperToolEntry } from "@xrf/ipc/types/xrf-editor-levels";
-import { RenderHelperIcon } from "@xrf/ipc/types/xrf-renderer";
+import { RenderHelperIcon } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { EditorPopoverSwitchRow } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";

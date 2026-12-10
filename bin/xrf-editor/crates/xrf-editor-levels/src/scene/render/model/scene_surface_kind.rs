@@ -1,4 +1,4 @@
-use xrf_renderer::RenderSpawnCategory;
+use xrf_renderer_contract::RenderSpawnCategory;
 
 use crate::scene::render::scene_render_id::{SCENE_RENDER_COLLISION_BIT, SCENE_RENDER_EDITOR_BIT};
 

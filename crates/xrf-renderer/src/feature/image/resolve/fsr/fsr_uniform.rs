@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec2, Vec4};
+use xrf_renderer_contract::CameraView;
 use xrf_renderer_core::ShaderStruct;
 
-use crate::camera::camera_view::CameraView;
 use crate::feature::image::resolve::fsr::fsr_dispatch::FsrDispatch;
 
 /// `cbFSR3Upscaler` as `shaders/frame/fsr/common.wgsl`'s `Fsr` lays it out.

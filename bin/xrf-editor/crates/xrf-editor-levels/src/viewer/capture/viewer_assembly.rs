@@ -4,10 +4,8 @@ use image::RgbaImage;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::jobs::JobKind;
 use xrf_editor_render::{CaptureNames, Renderer};
-use xrf_renderer::{
-  CaptureEvent, CaptureShot, CubeAssembly, MapAssembly, RenderCapture, RenderCubeCapture, RenderMapCapture,
-  RenderViewportId,
-};
+use xrf_renderer::{CaptureEvent, CaptureShot, CubeAssembly, MapAssembly};
+use xrf_renderer_contract::{RenderCapture, RenderCubeCapture, RenderMapCapture, RenderViewportId};
 
 use crate::ipc::levels::{LEVELS_JOB_CAPTURE_CUBE, LEVELS_JOB_CAPTURE_MAP};
 

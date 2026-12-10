@@ -9,7 +9,7 @@ use xrf_editor_core::session::SessionSnapshot;
 use xrf_ini::IniSection;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Affine3d, Matrix4x4, Vector3d};
-use xrf_renderer::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
+use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
 use xrf_visual::convert_vector;
 use xrf_world::WorldLevelSource;
 

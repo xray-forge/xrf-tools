@@ -89,6 +89,7 @@ xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
 xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-session = { workspace = true }
 xrf-spawn = { workspace = true }

@@ -1,7 +1,7 @@
 use xrf_math::glam::UVec4;
+use xrf_renderer_contract::RenderViewOptions;
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, StorageArray};
 
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::scene::ai_map::ai_map_field::AiMapField;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::feature::scene::ai_map::ai_map_parameters::AiMapParameters;

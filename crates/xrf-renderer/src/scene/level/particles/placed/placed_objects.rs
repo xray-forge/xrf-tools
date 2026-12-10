@@ -1,7 +1,7 @@
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::{ParticleObject, ParticleUpdateContext};
+use xrf_renderer_contract::PlacedEffect;
 
-use crate::host::level::particles::placed_effect::PlacedEffect;
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 
 /// What plays at an emitter, an object a [`PlacedEffect`], each with whether its end was told to the world.

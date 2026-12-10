@@ -2,11 +2,10 @@ use std::time::{Duration, Instant};
 
 use wgpu::util::DeviceExt;
 use xrf_collections::{HashMap, HashSet};
+use xrf_renderer_contract::{RenderModel, StaticLayout};
 use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
 
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
-use crate::host::world::handle::render_model::RenderModel;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::trace_sector::TraceSector;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;

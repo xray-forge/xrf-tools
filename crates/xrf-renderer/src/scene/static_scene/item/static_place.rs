@@ -1,7 +1,6 @@
 use xrf_math::glam::{Mat4, UVec4, Vec4};
+use xrf_renderer_contract::StaticModelMobility;
 use xrf_renderer_core::ShaderStruct;
-
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 
 /// Where something stands: its matrix, then what lights it.
 #[repr(C)]

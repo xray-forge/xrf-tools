@@ -8,7 +8,7 @@ import {
   resetMockChannels,
   resetMockInvoke,
 } from "@xrf/ipc/testing";
-import { ERenderBackend, RenderDeviceReport } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderBackend, RenderDeviceReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { mockRenderDeviceReport } from "@/core/render/fixtures/render.mocks";

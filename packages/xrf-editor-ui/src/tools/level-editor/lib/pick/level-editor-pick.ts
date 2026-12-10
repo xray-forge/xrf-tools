@@ -1,5 +1,5 @@
 import { SceneObjectId, SceneObjectsDescription } from "@xrf/ipc/types/xrf-editor-levels";
-import { ERenderLevelHit, RenderLevelHit, RenderSelection } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderLevelHit, RenderLevelHit, RenderSelection } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { toLevelSpawnSelection } from "@/core/level/lib/pick/level-pick-selection";

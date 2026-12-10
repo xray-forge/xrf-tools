@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
+use xrf_renderer_contract::RenderRect;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::effects::distort::distort_parameters::DistortParameters;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;

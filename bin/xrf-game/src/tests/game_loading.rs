@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_developer::DeveloperLoading;
-use xrf_renderer::RenderLoadReport;
+use xrf_renderer_contract::RenderLoadReport;
 
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;

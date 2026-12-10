@@ -12,18 +12,13 @@ use xrf_particles::{
   ParticleBounds, ParticleCollider, ParticleEffectInstance, ParticleEngineProfile, ParticleLibrary, ParticleObject,
   ParticleUpdateContext,
 };
+use xrf_renderer_contract::{
+  CameraFrustum, CameraView, EngineSpace, PlacedEffect, RenderAssetSource, RenderEmitter, RenderParticleDefinitions,
+  RenderParticlesReport, RenderViewOptions,
+};
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
 
-use crate::camera::camera_frustum::CameraFrustum;
-use crate::camera::camera_view::CameraView;
-use crate::camera::engine_space::EngineSpace;
-use crate::contract::report::scene::render_particles_report::RenderParticlesReport;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::effects::particles::particles_view::ParticlesView;
-use crate::host::level::particles::placed_effect::PlacedEffect;
-use crate::host::level::particles::render_particle_definitions::RenderParticleDefinitions;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::world::handle::render_emitter::RenderEmitter;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_sprite::ParticleSprite;
 use crate::scene::level::particles::particle_surface::ParticleSurface;

@@ -1,10 +1,9 @@
 //! What WGSL declares by hand of what Rust also declares, held to Rust: constants, flags and the sizes they set.
 
 use xrf_material::XraySurfaceEmission;
+use xrf_renderer_contract::{RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderDebugView, StaticLayout};
 use xrf_renderer_core::{ShaderAddressSpace, ShaderLayoutVerifier};
 
-use crate::contract::feature::lighting::render_contact_shadow_settings::RENDER_MAX_CONTACT_SHADOW_LIGHTS;
-use crate::contract::view::output::render_debug_view::RenderDebugView;
 use crate::feature::effects::flares::draw::flare_pass::FlarePass;
 use crate::feature::effects::rain::draw::rain_pass::RainPass;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
@@ -48,7 +47,6 @@ use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;

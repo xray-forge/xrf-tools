@@ -1,4 +1,4 @@
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
+use xrf_renderer_contract::StaticLayout;
 
 /// Subset of static scene casters a shadow draw takes: all, the static ones (all but trees), the swaying ones (trees),
 /// or the movable models drawn every frame.

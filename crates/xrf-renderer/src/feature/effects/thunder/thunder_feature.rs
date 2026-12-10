@@ -1,4 +1,5 @@
 use xrf_material::XraySurfaceDraw;
+use xrf_renderer_contract::WeatherTextureKind;
 use xrf_renderer_core::{GraphDeclaration, StorageArray, UniformBinding};
 
 use crate::feature::effects::over_scene::add_over_scene;
@@ -12,7 +13,6 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The strike, while a bolt strikes and the view shows it: every bolt model built for the level's weather, the uniform
 /// where the strike stands, and what its model and its two glows bind and draw.

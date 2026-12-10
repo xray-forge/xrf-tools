@@ -4,7 +4,7 @@ import { ESystemCommand } from "@xrf/ipc/commands/system";
 import { mockInvoke, mockIpcCommands } from "@xrf/ipc/testing";
 import { BuildInfo } from "@xrf/ipc/types/xrf-build-info";
 import { HostInfo } from "@xrf/ipc/types/xrf-editor-system";
-import { RenderLibraries } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLibraries } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { SettingsAboutService } from "@/core/settings-dialog/services/settings-about";
 import { mockInjectedService } from "@/fixtures/utils/container";

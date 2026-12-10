@@ -1,3 +1,4 @@
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::StorageValue;
 
 use crate::feature::effects::translucency::translucency_parameters::TranslucencyParameters;
@@ -8,7 +9,6 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// What the translucent surfaces' passes draw with in a frame: the view and the bindless textures, the targets, the
 /// static scene's handles and the camera's layout draws, its draw arguments (the early phase's, and the late phase's

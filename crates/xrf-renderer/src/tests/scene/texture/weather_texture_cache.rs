@@ -5,11 +5,10 @@ use std::time::{Duration, Instant};
 
 use ddsfile::{D3DFormat, Dds, NewD3dParams};
 use xrf_error::XrfResult;
+use xrf_renderer_contract::{RenderAssetSource, WeatherTextureKind};
 
 use crate::context::gpu_context::GpuContext;
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_workers::create_workers;
 

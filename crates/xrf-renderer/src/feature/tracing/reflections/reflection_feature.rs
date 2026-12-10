@@ -1,13 +1,10 @@
+use xrf_renderer_contract::{RenderAppliedReflections, RenderAppliedReport, RenderReflectionSettings, RenderTraceSize};
 use xrf_renderer_core::{
   GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, StorageArrayMut,
   StorageValue, UniformBinding,
 };
 
 use crate::context::gpu_requirements::can_trace;
-use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
-use crate::contract::feature::tracing::render_trace_size::RenderTraceSize;
-use crate::contract::report::applied::render_applied_reflections::RenderAppliedReflections;
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
 use crate::feature::scene::pyramid::pyramid_reduction::PyramidReduction;
 use crate::feature::tracing::reflections::draw::reflection_parameters::ReflectionParameters;

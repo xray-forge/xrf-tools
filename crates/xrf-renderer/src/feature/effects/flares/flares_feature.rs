@@ -2,6 +2,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::{
+  RenderAssetSource, RenderLensFlare, RenderLevelWeather, RenderLighting, WeatherTextureKind,
+};
 use xrf_renderer_core::{
   GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphTexture, StorageValue, StorageValueMut, UniformBinding,
 };
@@ -18,12 +21,7 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::weather::flares::render_lens_flare::RenderLensFlare;
-use crate::host::weather::render_level_weather::RenderLevelWeather;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 use crate::scene::texture::weather_textures::WeatherTextures;
 
 /// The sun a level's viewport draws as `CLensFlare` does: the lens flare its keyframes name, faded between them, its

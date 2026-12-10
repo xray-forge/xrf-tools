@@ -8,11 +8,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use crate::contract::viewport::render_retain_id::RenderRetainId;
-use crate::contract::viewport::render_viewport_event::RenderViewportEvent;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
-use crate::host::render_event_sink::RenderEventSink;
-use crate::host::render_window_host::RenderWindowHost;
+use xrf_renderer_contract::{RenderEventSink, RenderRetainId, RenderViewportEvent, RenderViewportId, RenderWindowHost};
+
 use crate::tests::support::test_libraries::NoLibraries;
 use crate::tests::support::test_workers::create_workers;
 use crate::tests::support::test_world::UndrawnWorld;

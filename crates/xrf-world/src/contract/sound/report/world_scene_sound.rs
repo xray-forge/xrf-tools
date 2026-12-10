@@ -1,4 +1,4 @@
-use xrf_renderer::RenderSceneId;
+use xrf_renderer_contract::RenderSceneId;
 
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 

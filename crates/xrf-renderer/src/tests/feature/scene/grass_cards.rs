@@ -1,7 +1,6 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::{RenderGrassSettings, RenderShadowSettings};
 
-use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
-use crate::contract::feature::scene::render_grass_settings::RenderGrassSettings;
 use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 

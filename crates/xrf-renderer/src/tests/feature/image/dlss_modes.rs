@@ -1,7 +1,6 @@
 use xrf_dlss::DlssRayPreset;
+use xrf_renderer_contract::{RenderRayReconstructionPreset, RenderUpscalingSettings};
 
-use crate::contract::feature::image::resolve::render_ray_reconstruction_preset::RenderRayReconstructionPreset;
-use crate::contract::feature::image::resolve::render_upscaling_settings::RenderUpscalingSettings;
 use crate::feature::image::resolve::dlss::dlss_modes::DlssModes;
 
 fn modes(ray_reconstruction_preset: RenderRayReconstructionPreset) -> DlssModes {

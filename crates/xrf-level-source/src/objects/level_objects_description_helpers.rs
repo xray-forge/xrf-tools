@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
+use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
 
 use crate::helpers::HelperLinkLines;
 use crate::objects::{LevelObject, LevelObjectId, LevelObjectKindEntry, LevelObjectShape, LevelObjectsDescription};

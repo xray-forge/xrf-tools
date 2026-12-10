@@ -1,15 +1,13 @@
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
+use xrf_renderer_contract::{RenderEventSink, RenderSequenceCapture, RenderViewportEvent, RenderViewportId};
+
 use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::capture::sequence::sequence_frame::SequenceFrame;
 use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::context::gpu_context::GpuContext;
-use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
-use crate::contract::viewport::render_viewport_event::RenderViewportEvent;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
-use crate::host::render_event_sink::RenderEventSink;
 use crate::tests::support::test_context::create_test_context;
 use crate::viewport::render_viewport::RenderViewport;
 

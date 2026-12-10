@@ -2,7 +2,7 @@ import { Channel } from "@tauri-apps/api/core";
 import { Injectable, OnProvision } from "@wirestate/core";
 import { BoundAction, RefObservable } from "@wirestate/mobx";
 import { renderCommands } from "@xrf/ipc/commands/render";
-import { RenderDeviceReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderDeviceReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 

@@ -2,10 +2,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
-use crate::host::level::part::level_part::LevelPart;
-use crate::host::level::part::level_parts::LevelParts;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::world::feedback::render_streaming_progress::RenderStreamingProgress;
+use xrf_renderer_contract::{LevelPart, LevelParts, RenderAssetSource, RenderStreamingProgress};
+
 use crate::scene::level::load::level_load::LevelLoad;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;

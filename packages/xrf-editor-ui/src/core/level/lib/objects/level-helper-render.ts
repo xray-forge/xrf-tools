@@ -4,7 +4,7 @@ import {
   LevelObject,
   LevelObjectKindEntry,
 } from "@xrf/ipc/types/xrf-level-source";
-import { RenderHelperOptions } from "@xrf/ipc/types/xrf-renderer";
+import { RenderHelperOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { ILevelHelperOptions, isLevelHelperOn } from "@/core/level/lib/objects/level-helper-options";

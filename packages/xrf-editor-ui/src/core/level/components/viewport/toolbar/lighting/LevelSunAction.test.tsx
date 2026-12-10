@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { resetMockInvoke } from "@xrf/ipc/testing";
-import { ERenderVolumetricMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderVolumetricMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LevelSunAction } from "@/core/level/components/viewport/toolbar/lighting/LevelSunAction";
 import {

@@ -1,5 +1,4 @@
-use crate::contract::viewport::render_rect::RenderRect;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
+use xrf_renderer_contract::{RenderRect, RenderViewportId};
 
 /// A viewport a window draws this frame: its whole rectangle, which its camera and targets are sized by, and the part
 /// of it the window shows, which its picture is cropped to; both empty for a capture laid out nowhere, which draws into

@@ -3,11 +3,11 @@
 //! the transforms' anchors solved from them.
 
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::luminance;
 
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::feature::image::present::display::display_curves::{agx, engine_display, get_least_shown, pbr_neutral};
 use crate::feature::image::present::display::display_mode::DisplayMode;
-use crate::lighting::luminance::luminance;
 use crate::lighting::srgb::srgb_encoded;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 

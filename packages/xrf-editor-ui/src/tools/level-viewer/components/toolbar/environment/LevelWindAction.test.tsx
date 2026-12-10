@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderFoliageMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderFoliageMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   ILevelViewContainerDescriptor,

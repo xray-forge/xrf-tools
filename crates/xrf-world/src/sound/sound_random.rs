@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_renderer::WeatherRandom;
+use xrf_renderer_contract::WeatherRandom;
 
 /// `CRandom` as the sound schedules draw from it, seeded so a driven run plays the same sounds at the same moments.
 pub(crate) struct SoundRandom {

@@ -1,7 +1,6 @@
+use xrf_renderer_contract::{RenderWaterMode, RenderWaterSettings};
 use xrf_renderer_core::ShaderStruct;
 
-use crate::contract::feature::weather::water::render_water_mode::RenderWaterMode;
-use crate::contract::feature::weather::water::render_water_settings::RenderWaterSettings;
 use crate::scene::level::level_time::LevelTime;
 
 /// What every water program reads as its `Water`: the clock, the settings both waters share, and the weather's

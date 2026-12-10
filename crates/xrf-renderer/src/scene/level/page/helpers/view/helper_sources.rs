@@ -1,4 +1,5 @@
-use crate::contract::overlay::render_helper_options::RenderHelperOptions;
+use xrf_renderer_contract::RenderHelperOptions;
+
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::static_scene::static_scene::StaticScene;
 

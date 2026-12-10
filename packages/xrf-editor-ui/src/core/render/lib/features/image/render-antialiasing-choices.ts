@@ -5,7 +5,7 @@ import {
   RenderAntialiasing,
   RenderDlssAvailability,
   RenderTextureFiltering,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 const RENDER_ANTIALIASING_NAMES: Readonly<Record<RenderAntialiasing, string>> = {

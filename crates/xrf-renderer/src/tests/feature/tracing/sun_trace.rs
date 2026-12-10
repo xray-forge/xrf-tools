@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderViewOptions;
 
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
 use crate::feature::tracing::sun_trace::sun_trace_feature::SunTraceFeature;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;

@@ -1,7 +1,7 @@
 //! Holds which spawn groups the toggles leave out of a scene, and that the objects of no group always stand.
 
 use xrf_collections::HashSet;
-use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 
 use crate::contract::world_toggles::WorldToggles;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;

@@ -24,7 +24,7 @@ import {
   ERenderViewportEvent,
   RENDER_DEFAULT_TIME_SLICE_BUDGET,
   RenderLevelHit,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import {
   EWorldCamera,
   EWorldCameraCommand,

@@ -5,7 +5,7 @@ use xrf_audio_scene::{AudioBus, AudioSceneFrame};
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewSequenceCapture, RenderViewportId, RenderWorkers,
   RenderWorld,
 };

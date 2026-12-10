@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_renderer::{RenderHelperObject, RenderHelperShape};
+use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape};
 use xrf_world::{WorldSound, WorldSoundInfo, WorldStaticSound, WorldZoneSound};
 
 use crate::objects::{LEVEL_OBJECT_KINDS, LEVEL_SOUND_EMITTERS_HELPER_KIND};

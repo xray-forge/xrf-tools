@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderBackend, RenderBackendAvailability } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderBackend, RenderBackendAvailability } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { RENDER_BACKEND_AUTO, TRenderBackendChoice } from "@/core/render/lib/settings/device/render-backend-choice";
 

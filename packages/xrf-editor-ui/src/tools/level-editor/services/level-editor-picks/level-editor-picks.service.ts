@@ -1,7 +1,7 @@
 import { inject, Injectable } from "@wirestate/core";
 import { BoundAction, comparer, reaction } from "@wirestate/mobx";
 import { call, cancelFlow, LatestFlow, TFlow } from "@xrf/flow";
-import { RenderLevelHit, RenderSelection } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLevelHit, RenderSelection } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { LevelHoverPick } from "@/core/level/lib/pick/level-hover-pick";

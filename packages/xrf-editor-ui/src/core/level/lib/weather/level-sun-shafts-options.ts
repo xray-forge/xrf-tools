@@ -1,4 +1,4 @@
-import { RenderSunShafts } from "@xrf/ipc/types/xrf-renderer";
+import { RenderSunShafts } from "@xrf/ipc/types/xrf-renderer-contract";
 import { clamp } from "@xrf/math";
 
 /** How a level's sun shafts are drawn: how finely they step, and the floor under their density. */

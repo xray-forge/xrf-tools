@@ -10,7 +10,7 @@ import {
   ERenderRainMode,
   ERenderReflectionMode,
   ERenderVolumetricMode,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { ERenderPreset } from "@/core/render/lib/settings/choice/render-preset";

@@ -8,7 +8,7 @@ use xrf_editor_core::directories::EditorDirectories;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::window::InvokingWindow;
 use xrf_editor_render::{Renderer, WorldState};
-use xrf_renderer::{RenderFrameReport, RenderViewportId};
+use xrf_renderer_contract::{RenderFrameReport, RenderViewportId};
 
 use crate::render::ShownLevels;
 use crate::viewer::LevelViewerFolder;

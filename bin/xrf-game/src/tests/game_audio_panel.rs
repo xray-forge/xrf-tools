@@ -6,7 +6,7 @@ use xrf_error::XrfResult;
 use xrf_game_console::ConsoleReply;
 use xrf_game_developer::{DeveloperAnswerAge, DeveloperAudio, DeveloperAudioRequest};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_renderer::RenderSceneId;
+use xrf_renderer_contract::RenderSceneId;
 use xrf_world::{
   WorldMusicCommand, WorldSceneSound, WorldSoundAcousticsReport, WorldSoundChannelReport, WorldSoundFinding,
   WorldSoundKind, WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,

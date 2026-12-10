@@ -1,4 +1,4 @@
-use crate::camera::camera_view::CameraView;
+use xrf_renderer_contract::CameraView;
 
 /// How a view's grass ring is planted: seen through a lens, its farthest bands lost where the lists run out, or flat
 /// under an orthographic camera, a level map's tile planting all of its ground alike.

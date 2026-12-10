@@ -1,8 +1,8 @@
 use xrf_math::EPS_L;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::CameraFrustum;
 use xrf_visual::LightSource;
 
-use crate::camera::camera_frustum::CameraFrustum;
 use crate::feature::lighting::lights::asks::light_gates::LightGates;
 use crate::feature::lighting::lights::asks::light_in_view::{LightFades, LightInView};
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;

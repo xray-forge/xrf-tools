@@ -1,12 +1,9 @@
 use wgpu::util::StagingBelt;
+use xrf_renderer_contract::{
+  RenderRect, RenderUiOverlay, RenderUiOverlayMesh, RenderUiOverlayTexture, RenderUiOverlayTextureId,
+  RenderUiOverlayTextures, RenderUiOverlayVertex,
+};
 
-use crate::contract::ui_overlay::render_ui_overlay::RenderUiOverlay;
-use crate::contract::ui_overlay::render_ui_overlay_mesh::RenderUiOverlayMesh;
-use crate::contract::ui_overlay::render_ui_overlay_texture::RenderUiOverlayTexture;
-use crate::contract::ui_overlay::render_ui_overlay_texture_id::RenderUiOverlayTextureId;
-use crate::contract::ui_overlay::render_ui_overlay_textures::RenderUiOverlayTextures;
-use crate::contract::ui_overlay::render_ui_overlay_vertex::RenderUiOverlayVertex;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;

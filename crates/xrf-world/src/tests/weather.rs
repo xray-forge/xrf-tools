@@ -5,7 +5,7 @@ use xrf_collections::HashMap;
 use xrf_environment::{WeatherDescriptor, WeatherMix, WeatherMixPoint, WeatherMixer, WeatherSunSource};
 use xrf_material::XraySurfaceDraw;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderLighting, RenderThunder, RenderThunderSettings, RenderThunderbolt, RenderThunderboltGradient,
   WeatherTextureKind,
 };

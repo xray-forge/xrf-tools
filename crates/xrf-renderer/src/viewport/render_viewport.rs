@@ -1,21 +1,16 @@
 use std::time::Instant;
 
+use xrf_renderer_contract::{
+  RenderEventSink, RenderOverlay, RenderRect, RenderSceneId, RenderSelection, RenderViewFrame, RenderViewOptions,
+  RenderViewportId, RenderViewportLayout,
+};
 use xrf_renderer_core::GraphOwner;
 
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::record::record_job::RecordJob;
 use crate::capture::sequence::sequence_job::SequenceJob;
-use crate::contract::overlay::render_overlay::RenderOverlay;
-use crate::contract::overlay::render_selection::RenderSelection;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
-use crate::contract::viewport::render_viewport_layout::RenderViewportLayout;
 use crate::frame::readback::frame_capture::CaptureReply;
 use crate::frame::timing::frame_statistics::FrameStatistics;
-use crate::host::render_event_sink::RenderEventSink;
-use crate::host::world::render_scene_id::RenderSceneId;
-use crate::host::world::view::render_view_frame::RenderViewFrame;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::view::scene_view::SceneView;
 use crate::viewport::capture::capture_in_flight::CaptureInFlight;

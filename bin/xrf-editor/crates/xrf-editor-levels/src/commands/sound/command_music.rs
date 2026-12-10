@@ -1,6 +1,6 @@
 use tauri::State;
 use xrf_editor_render::WorldState;
-use xrf_renderer::RenderViewportId;
+use xrf_renderer_contract::RenderViewportId;
 use xrf_world::WorldMusicCommand;
 
 /// Control the music of the level a viewport shows: the game's schedule, one chosen track, or a seek within the playing

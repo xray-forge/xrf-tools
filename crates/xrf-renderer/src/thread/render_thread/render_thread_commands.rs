@@ -1,20 +1,14 @@
 use std::sync::{Arc, PoisonError};
 use std::time::Instant;
 
+use xrf_renderer_contract::{
+  RenderBackend, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMemoryDetail, RenderMemoryReport,
+  RenderSceneId, RenderSettings, RenderTextureReport, RenderViewportId, RenderWindowHost,
+};
+
 use super::RenderThread;
 use crate::capture::capture_plan::CapturePlan;
-use crate::contract::report::frame::render_frame_report::RenderFrameReport;
-use crate::contract::report::frame::render_memory_detail::RenderMemoryDetail;
-use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
-use crate::contract::report::load::render_load_report::RenderLoadReport;
-use crate::contract::report::texture::render_texture_report::RenderTextureReport;
-use crate::contract::settings::gpu::render_backend::RenderBackend;
-use crate::contract::settings::render_settings::RenderSettings;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::frame::readback::gpu_memory::GpuMemory;
-use crate::host::render_event_sink::RenderEventSink;
-use crate::host::render_window_host::RenderWindowHost;
-use crate::host::world::render_scene_id::RenderSceneId;
 use crate::scene::level::level_scene::LevelScene;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::queue::render_command::RenderCommand;

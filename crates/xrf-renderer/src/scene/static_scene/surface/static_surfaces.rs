@@ -2,9 +2,9 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use xrf_collections::HashMap;
+use xrf_renderer_contract::RenderAssetSource;
 use xrf_visual::SectorSurface;
 
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::static_scene::geometry::growable_buffer::GrowableBuffer;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;

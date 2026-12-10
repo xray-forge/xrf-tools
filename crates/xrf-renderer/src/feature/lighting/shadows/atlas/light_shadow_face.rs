@@ -1,4 +1,5 @@
-use crate::camera::camera_view::CameraView;
+use xrf_renderer_contract::CameraView;
+
 use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;

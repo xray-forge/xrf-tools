@@ -1,18 +1,17 @@
 use std::f32::consts::{PI, SQRT_2};
 
+use crate::lighting::lamp::light_animation::get_animated_color;
 use xrf_engine_target::XrayEngine;
 use xrf_light_anim::{LightAnimItem, LightAnimKey};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::{RenderLightShafts, RenderLightsSettings, get_interpolated_color};
 use xrf_visual::{
   LightAnimatorDescription, LightAnimatorKey, LightDescription, LightKind, LightMotion, LightSource, LightVolumetric,
 };
 
-use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
-use crate::contract::feature::weather::render_light_shafts::RenderLightShafts;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::lighting::lights::records::light_shafts::LightShafts;
-use crate::lighting::lamp::light_animation::{get_animated_color, get_interpolated_color};
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::lighting::lamp::light_bulb::get_bulb_radius;
 use crate::lighting::lamp::light_shadow_size::get_light_shadow_tile_size;
@@ -347,17 +346,6 @@ fn animator() -> LightAnimatorDescription {
       },
     ],
   }
-}
-
-#[test]
-fn light_animation_holds_a_keys_colour_and_blends_between_keys() {
-  assert_eq!(get_interpolated_color(&animator(), 10.0), Vec3::new(200.0, 100.0, 50.0));
-  assert_eq!(get_interpolated_color(&animator(), 5.0), Vec3::new(100.0, 50.0, 25.0));
-  assert_eq!(get_interpolated_color(&animator(), 12.0), Vec3::new(160.0, 100.0, 70.0));
-  assert_eq!(
-    get_interpolated_color(&animator(), 19.0),
-    Vec3::new(100.0, 100.0, 100.0)
-  );
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_ltx::Ltx;
-use xrf_renderer::{RenderLevelSpawn, RenderSpawnObject};
+use xrf_renderer_contract::{RenderLevelSpawn, RenderSpawnObject};
 use xrf_visual::VisualTransform;
 
 use crate::parts::LevelSpawn;

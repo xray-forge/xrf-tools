@@ -1,7 +1,6 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::StaticModelMobility;
 use xrf_renderer_core::ShaderStruct;
-
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 
 /// One place of a listed slot: culled on its own, then drawn as its slot's clusters.
 #[repr(C)]

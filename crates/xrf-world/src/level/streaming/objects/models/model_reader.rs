@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use xrf_renderer::{LoaderReceiver, RenderLoadFailure, RenderSpawnLighting, RenderWorkers, StaticModel};
+use xrf_renderer_contract::{LoaderReceiver, RenderLoadFailure, RenderSpawnLighting, RenderWorkers, StaticModel};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_in_flight_limit::LoaderInFlightLimit;

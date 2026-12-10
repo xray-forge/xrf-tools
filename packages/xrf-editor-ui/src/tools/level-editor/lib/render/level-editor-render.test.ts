@@ -5,7 +5,7 @@ import {
   ERenderSurfaceColor,
   RenderHelperOptions,
   RenderViewOptions,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { WorldToggles } from "@xrf/ipc/types/xrf-world";
 
 import { mockRenderFeatures } from "@/core/render/fixtures/render.mocks";

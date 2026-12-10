@@ -1,13 +1,11 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::{
+  CameraFrame, RENDER_CUBE_MOST_PIXELS, RENDER_CUBE_MOST_SUPERSAMPLING, RenderCubeCapture, RenderMapCapture,
+};
 
-use crate::camera::camera_frame::CameraFrame;
 use crate::capture::capture_shot::CaptureShot;
 use crate::capture::cube::cube_face::CubeFace;
 use crate::capture::map::map_tile_plan::MapTilePlan;
-use crate::contract::capture::render_cube_capture::{
-  RENDER_CUBE_MOST_PIXELS, RENDER_CUBE_MOST_SUPERSAMPLING, RenderCubeCapture,
-};
-use crate::contract::capture::render_map_capture::RenderMapCapture;
 
 /// What a capture draws: views metered in turn until their exposure settles, then each of its shots in order, the
 /// exposure held for all of them.

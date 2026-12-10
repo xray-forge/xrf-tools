@@ -1,6 +1,6 @@
 use tauri::State;
 use xrf_editor_core::TauriResult;
-use xrf_renderer::{RenderMemoryDetail, RenderMemoryReport};
+use xrf_renderer_contract::{RenderMemoryDetail, RenderMemoryReport};
 
 use crate::renderer::{RenderAnswer, Renderer};
 

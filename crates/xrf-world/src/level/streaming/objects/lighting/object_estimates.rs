@@ -4,7 +4,7 @@ use std::sync::mpsc::Sender;
 use xrf_collections::HashMap;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer::{EngineSpace, LoaderReceiver, RenderWorkers};
+use xrf_renderer_contract::{EngineSpace, LoaderReceiver, RenderWorkers};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
 use crate::host::world_level_source::WorldLevelSource;

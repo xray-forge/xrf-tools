@@ -6,7 +6,8 @@ use std::time::Duration;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use xrf_collections::HashSet;
 use xrf_extension::XrayExtension;
-use xrf_renderer::{RenderCommand, RenderQueue, get_texture_name};
+use xrf_renderer::{RenderCommand, RenderQueue};
+use xrf_renderer_contract::get_texture_name;
 use xrf_vfs::XrayRoots;
 
 /// The roots the shown levels and models read, watched for texture files written there, whatever wrote them: this

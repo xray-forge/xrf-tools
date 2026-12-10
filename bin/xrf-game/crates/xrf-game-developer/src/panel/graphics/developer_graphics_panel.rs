@@ -1,4 +1,4 @@
-use xrf_renderer::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport, RenderSettingField};
+use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport, RenderSettingField};
 
 use crate::panel::developer_combo::DeveloperCombo;
 use crate::panel::developer_combo_empty::DeveloperComboEmpty;

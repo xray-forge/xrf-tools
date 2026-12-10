@@ -1,17 +1,15 @@
 use xrf_error::XrfResult;
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, StaticLayout};
 use xrf_renderer_core::{ProxyHandle, ProxyStore, Span, SpanBuffer, SpanLane, StoreMirror};
 use xrf_visual::VisualClusters;
 
 use crate::context::gpu_requirements::can_trace;
-use crate::contract::report::frame::render_pool_use::RenderPoolUse;
-use crate::contract::report::scene::render_static_report::RenderStaticReport;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 
@@ -130,14 +128,14 @@ impl StaticGeometry {
   /// How full its pools are, as a report of the static draws has them.
   pub(crate) fn get_pools(&self) -> RenderStaticReport {
     RenderStaticReport {
-      slots: RenderPoolUse::from(&self.slots),
-      places: RenderPoolUse::from(&self.places),
+      slots: Self::report_use(&self.slots),
+      places: Self::report_use(&self.places),
       rows: RenderPoolUse {
         used: self.row_records.len() as u32,
         capacity: self.rows.get_capacity(),
       },
-      lods: RenderPoolUse::from(&self.impostors),
-      clusters: RenderPoolUse::from(&self.clusters),
+      lods: Self::report_use(&self.impostors),
+      clusters: Self::report_use(&self.clusters),
       ..Default::default()
     }
   }
@@ -367,12 +365,9 @@ impl StaticGeometry {
 
     buffer.allocate(device, queue, count as u32).map(Some)
   }
-}
-
-/// A span buffer's elements held and its capacity.
-impl From<&SpanBuffer> for RenderPoolUse {
-  fn from(buffer: &SpanBuffer) -> Self {
-    Self {
+  /// A span buffer's elements held and its capacity.
+  fn report_use(buffer: &SpanBuffer) -> RenderPoolUse {
+    RenderPoolUse {
       used: buffer.get_capacity() - buffer.get_free(),
       capacity: buffer.get_capacity(),
     }

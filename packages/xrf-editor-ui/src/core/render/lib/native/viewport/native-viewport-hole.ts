@@ -1,4 +1,4 @@
-import { RenderPageBackdrop } from "@xrf/ipc/types/xrf-renderer";
+import { RenderPageBackdrop } from "@xrf/ipc/types/xrf-renderer-contract";
 import { ColorScheme, getGradientStops, IGradientStops, readColorScheme, watchColorScheme } from "@xrf/ui/theme";
 
 import { readNativePageBackdrop } from "@/core/render/lib/native/contract/native-page-backdrop";

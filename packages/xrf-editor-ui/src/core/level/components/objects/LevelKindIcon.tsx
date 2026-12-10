@@ -1,5 +1,5 @@
 import { LevelObjectKind, LevelObjectKindEntry } from "@xrf/ipc/types/xrf-level-source";
-import { ERenderHelperIcon, RenderHelperIcon } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderHelperIcon, RenderHelperIcon } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { AutoAwesomeIcon } from "@xrf/ui/icons/auto-awesome";

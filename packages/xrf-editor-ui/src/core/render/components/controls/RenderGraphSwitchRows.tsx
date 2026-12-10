@@ -1,4 +1,4 @@
-import { RenderGraphSettings } from "@xrf/ipc/types/xrf-renderer";
+import { RenderGraphSettings } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EditorPopoverSwitchRow } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";

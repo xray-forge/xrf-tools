@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
-use xrf_renderer::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_renderer_contract::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 
 use crate::tests::fixtures::{SilentSink, TestLevelSource};
 use crate::tests::test_workers::create_workers;

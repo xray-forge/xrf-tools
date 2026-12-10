@@ -1,4 +1,4 @@
-import { ERenderSettingField } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderSettingField } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { IRenderNumberField, isRenderSettingField } from "@/core/render/lib/settings/schema/render-setting-field";

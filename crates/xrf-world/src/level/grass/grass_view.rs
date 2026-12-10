@@ -1,5 +1,5 @@
 use xrf_math::glam::{Vec2, Vec3, Vec3Swizzles};
-use xrf_renderer::{CameraFrame, RenderGrassBender};
+use xrf_renderer_contract::{CameraFrame, RenderGrassBender};
 
 use crate::contract::settings::world_grass_settings::WorldGrassSettings;
 use crate::level::grass::view_cone::ViewCone;

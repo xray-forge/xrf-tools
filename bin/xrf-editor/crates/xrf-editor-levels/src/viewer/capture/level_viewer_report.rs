@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use xrf_renderer::{RenderCubeCapture, RenderMapCapture, RenderViewportId};
+use xrf_renderer_contract::{RenderCubeCapture, RenderMapCapture, RenderViewportId};
 
 /// What the level viewer says to the log, in one place rather than beside each command that says it.
 pub(crate) struct LevelViewerReport;

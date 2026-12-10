@@ -5,7 +5,7 @@ import {
   SceneHelperToolEntry,
   SceneObjectId,
 } from "@xrf/ipc/types/xrf-editor-levels";
-import { RenderHelperOptions } from "@xrf/ipc/types/xrf-renderer";
+import { RenderHelperOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { NO_NATIVE_HELPERS } from "@/core/render/lib/native/contract/native-view-options";
 import {

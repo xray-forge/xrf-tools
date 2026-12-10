@@ -1,5 +1,4 @@
 pub(crate) mod asset;
-pub(crate) mod camera;
 pub(crate) mod capture;
 pub(crate) mod context;
 pub(crate) mod contract;

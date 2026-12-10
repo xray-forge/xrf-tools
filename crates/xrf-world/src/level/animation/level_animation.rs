@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderObject, RenderSceneUpdate, RenderWorkers, StaticObjectTransform};
+use xrf_renderer_contract::{RenderObject, RenderSceneUpdate, RenderWorkers, StaticObjectTransform};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::AnimatedSkeleton;
 

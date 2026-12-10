@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_level_source::HelperColor;
-use xrf_renderer::RenderHelperIcon;
+use xrf_renderer_contract::RenderHelperIcon;
 
 use crate::scene::SceneToolKind;
 

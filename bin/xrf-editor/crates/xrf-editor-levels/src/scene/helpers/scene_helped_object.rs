@@ -4,7 +4,7 @@ use xrf_editable_level::{
   EditableSoundSourceObject, EditableSpawnPointKind, EditableSpawnPointObject, EditableToolObject, EditableWayObject,
 };
 use xrf_math::Vector3d;
-use xrf_renderer::RenderHelperIcon;
+use xrf_renderer_contract::RenderHelperIcon;
 
 use crate::scene::{SceneHelperLook, SceneRenderSpace};
 

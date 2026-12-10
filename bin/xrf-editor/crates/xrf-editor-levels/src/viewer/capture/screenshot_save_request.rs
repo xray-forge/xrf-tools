@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use xrf_renderer::{RenderScreenshot, RenderViewportId};
+use xrf_renderer_contract::{RenderScreenshot, RenderViewportId};
 
 /// A screenshot asked of a viewport, drawn as `screenshot` asks, and the PNG of the level viewer's screenshots folder
 /// it is written to.

@@ -1,9 +1,7 @@
 use xrf_math::glam::{Mat4, UVec4, Vec4};
+use xrf_renderer_contract::{RenderObject, StaticModelMobility, StaticObjectTransform};
 use xrf_renderer_core::ProxyHandle;
 
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
-use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
-use crate::host::world::handle::render_object::RenderObject;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;

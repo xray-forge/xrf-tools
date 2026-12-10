@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::WorldState;
 use xrf_job::testing::create_test_pool;
-use xrf_renderer::{RenderViewportId, RenderWorkers};
+use xrf_renderer_contract::{RenderViewportId, RenderWorkers};
 
 use crate::viewer::recording::{RecordingOutcome, RecordingSlot, SlotRecording};
 

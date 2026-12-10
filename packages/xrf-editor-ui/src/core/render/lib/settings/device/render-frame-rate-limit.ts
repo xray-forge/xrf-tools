@@ -1,4 +1,4 @@
-import { RenderFrameRate } from "@xrf/ipc/types/xrf-renderer";
+import { RenderFrameRate } from "@xrf/ipc/types/xrf-renderer-contract";
 
 /**
  * How often a viewport is allowed to redraw: a cap in frames a second, or none.

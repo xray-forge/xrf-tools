@@ -8,7 +8,7 @@ import {
   SCENE_RENDER_EDITOR_BIT,
   SceneObjectId,
 } from "@xrf/ipc/types/xrf-editor-levels";
-import { ERenderLevelHit, ERenderSelectionTarget, RenderHelperOptions } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderLevelHit, ERenderSelectionTarget, RenderHelperOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { clearLocalStorage } from "@/core/storage";
 import { flush } from "@/fixtures/utils/promise";

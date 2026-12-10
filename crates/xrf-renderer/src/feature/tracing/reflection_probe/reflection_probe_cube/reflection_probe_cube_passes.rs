@@ -1,3 +1,4 @@
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::{
   GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, GraphTexture,
   GraphTextureDescriptor, StorageValue, UniformBinding,
@@ -20,7 +21,6 @@ use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 impl ReflectionProbeCube {
   /// Declares this frame's band of the face drawn again, into the spare G-buffer; then the face's cull and its draw

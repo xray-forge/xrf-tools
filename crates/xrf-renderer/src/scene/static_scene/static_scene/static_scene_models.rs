@@ -1,8 +1,8 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Mat4, UVec4};
+use xrf_renderer_contract::{RenderModel, StaticLayout, StaticModel};
 use xrf_renderer_core::ProxyHandle;
 
-use crate::host::world::handle::render_model::RenderModel;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
@@ -11,8 +11,6 @@ use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
-use crate::scene::static_scene::item::model::static_model::StaticModel;
 use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::item::model::static_model_slot::StaticModelSlot;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;

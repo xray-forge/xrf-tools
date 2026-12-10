@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer::RenderGrassBender;
+use xrf_renderer_contract::RenderGrassBender;
 
 /// What of a host's creatures and shots bends the grass, as monolith's `IGame_Persistent` grass benders pick them
 /// (`ssfx_grass_interactive`, `ssfx_int_grass_params_2`). How the grass bends, and whether at all, is the view's

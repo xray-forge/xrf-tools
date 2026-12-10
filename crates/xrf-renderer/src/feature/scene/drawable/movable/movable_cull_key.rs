@@ -1,6 +1,6 @@
 use xrf_math::glam::{Mat4, Vec4};
+use xrf_renderer_contract::CameraView;
 
-use crate::camera::camera_view::CameraView;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::scene::static_scene::static_scene::StaticScene;
 

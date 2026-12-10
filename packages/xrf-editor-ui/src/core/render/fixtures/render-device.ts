@@ -1,6 +1,6 @@
 import { act } from "@testing-library/react";
 import { runInAction } from "@wirestate/mobx";
-import { RenderDeviceReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderDeviceReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { mockRenderDeviceReport } from "@/core/render/fixtures/render.mocks";

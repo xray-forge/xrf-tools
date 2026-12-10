@@ -1,5 +1,5 @@
 use xrf_ltx::Ltx;
-use xrf_renderer::{RenderAntialiasing, RenderDisplayTransform, RenderFrameRate, RenderViewFeatures};
+use xrf_renderer_contract::{RenderAntialiasing, RenderDisplayTransform, RenderFrameRate, RenderViewFeatures};
 
 use crate::game_preset::GamePreset;
 use crate::game_setting_override::GameSettingOverride;

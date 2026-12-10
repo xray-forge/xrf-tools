@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_animation_envelope::AnimationPlayback;
 use xrf_anm::{AnmFile, AnmPose};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{LevelPart, LevelParts, RenderMotionPose, RenderWorkers};
+use xrf_renderer_contract::{LevelPart, LevelParts, RenderMotionPose, RenderWorkers};
 use xrf_visual::VisualTransform;
 
 use crate::host::world_level_source::WorldLevelSource;

@@ -1,10 +1,10 @@
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::{GraphBuffer, StorageArray};
 
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::frame::static_scene_handles::StaticSceneHandles;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// A view's shadow culls as its frame graph knows them (`ShadowCulls::import`): each group's visible lists, every
 /// slot's draw arguments, and where a slot's range of each starts, which a shadow view's draws read.

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderFrameReport, RenderMemoryReport, RenderMemorySection, RenderPassCost, RenderSettingField, RenderSettingNumber,
 };
 

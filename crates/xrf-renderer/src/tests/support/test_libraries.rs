@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::host::library_locator::LibraryLocator;
+use xrf_renderer_contract::LibraryLocator;
 
 /// An application shipping no native library, for a queue that never starts a GPU.
 pub(crate) struct NoLibraries;

@@ -1,6 +1,6 @@
 use std::sync::mpsc::Receiver;
 
-use xrf_renderer::RenderMemoryReport;
+use xrf_renderer_contract::RenderMemoryReport;
 
 /// What the renderer holds on the GPU, walked through every allocation for its reserve and its sections by name: the
 /// renderer, or a test double. Frame reports carry only the totals, as walking costs the frame it runs in a third of a

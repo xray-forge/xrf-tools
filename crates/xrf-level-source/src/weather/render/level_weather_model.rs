@@ -1,5 +1,5 @@
 use xrf_level::{DetailModel, DetailVertex};
-use xrf_renderer::RenderWeatherModel;
+use xrf_renderer_contract::RenderWeatherModel;
 
 use crate::parts::LevelTextureReference;
 

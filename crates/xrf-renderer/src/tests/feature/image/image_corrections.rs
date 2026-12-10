@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderImageCorrections;
 
-use crate::contract::feature::image::display::render_image_corrections::RenderImageCorrections;
 use crate::feature::image::present::present_frame::PresentFrame;
 use crate::feature::image::present::present_uniform::PresentUniform;
 

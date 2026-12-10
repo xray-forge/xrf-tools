@@ -8,12 +8,10 @@ use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::TEST_WORKER_NAME;
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureGroup, RenderTextureState};
 
 use crate::context::gpu_context::GpuContext;
-use crate::contract::report::texture::render_texture_group::RenderTextureGroup;
-use crate::contract::report::texture::render_texture_state::RenderTextureState;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 use crate::scene::texture::texture_upload_pace::TextureUploadPace;

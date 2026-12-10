@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderContactShadowMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderContactShadowMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   ILevelViewContainerDescriptor,

@@ -1,6 +1,7 @@
 use std::sync::mpsc::Sender;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::{RenderSequenceCapture, RenderViewportId, RenderViewportJob};
 
 use super::RenderThread;
 use crate::capture::capture_event::CaptureEvent;
@@ -10,9 +11,6 @@ use crate::capture::record::record_event::RecordEvent;
 use crate::capture::record::record_job::RecordJob;
 use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::capture::sequence::sequence_job::SequenceJob;
-use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
-use crate::contract::report::frame::render_viewport_job::RenderViewportJob;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::viewport::render_viewport::RenderViewport;
 
 impl RenderThread {

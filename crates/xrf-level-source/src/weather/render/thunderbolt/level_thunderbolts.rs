@@ -1,5 +1,5 @@
 use xrf_environment::ThunderboltCollection;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderThunder, RenderThunderSettings, RenderThunderbolt, RenderThunderboltGradient, RenderThunderboltModel,
 };
 use xrf_visual::LightAnimatorDescription;

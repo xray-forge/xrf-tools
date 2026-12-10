@@ -1,6 +1,7 @@
+use xrf_renderer_contract::RenderWind;
+
 use crate::feature::weather::water::reflection::water_reflection_trace::WaterReflectionTrace;
 use crate::feature::weather::water::refractive::refractive_water_scroll::RefractiveWaterScroll;
-use crate::lighting::wind::render_wind::RenderWind;
 
 /// What the refractive water plays with this frame besides its settings: the weather's wind and rain, where its map
 /// reads have scrolled to, and its reflection.

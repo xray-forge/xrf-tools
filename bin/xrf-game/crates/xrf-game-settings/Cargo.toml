@@ -17,7 +17,7 @@ serde_json = { workspace = true }
 xrf-audio = { workspace = true }
 xrf-error = { workspace = true }
 xrf-ltx = { workspace = true }
-xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
 xrf-world = { workspace = true }
 
 [lints]

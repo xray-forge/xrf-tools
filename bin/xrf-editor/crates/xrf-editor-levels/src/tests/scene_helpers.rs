@@ -11,7 +11,7 @@ use xrf_editor_core::session::SessionSnapshot;
 use xrf_ini::IniSection;
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Sphere, Vector2d, Vector3d};
-use xrf_renderer::{RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
+use xrf_renderer_contract::{RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
 use xrf_world::WorldLevelSource;
 
 use crate::scene::{

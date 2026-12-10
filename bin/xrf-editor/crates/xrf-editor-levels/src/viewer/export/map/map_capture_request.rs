@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use xrf_renderer::{RenderMapCapture, RenderViewportId};
+use xrf_renderer_contract::{RenderMapCapture, RenderViewportId};
 
 /// A level map capture asked of a viewport, written as a PNG to `path`.
 #[derive(Clone, Debug, Deserialize, Serialize)]

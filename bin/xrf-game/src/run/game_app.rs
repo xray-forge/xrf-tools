@@ -8,7 +8,7 @@ use xrf_game_platform::{
   PlatformWindowRequest,
 };
 use xrf_game_settings::{GameSettings, GameWindowMode};
-use xrf_renderer::RenderWorkers;
+use xrf_renderer_contract::RenderWorkers;
 use xrf_renderer_host::HostedWindow;
 
 use crate::directories::game_directories::GameDirectories;

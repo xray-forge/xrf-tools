@@ -1,7 +1,6 @@
+use xrf_renderer_contract::RenderPlacedLight;
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::LightDescription;
-
-use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 
 /// Which light a view picked: one of the level's own, or one the world placed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

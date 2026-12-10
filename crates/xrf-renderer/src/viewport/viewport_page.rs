@@ -1,8 +1,6 @@
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
-use crate::contract::report::frame::render_frame_report::RenderFrameReport;
-use crate::contract::report::load::render_load_report::RenderLoadReport;
-use crate::contract::viewport::render_viewport_event::RenderViewportEvent;
-use crate::host::render_event_sink::RenderEventSink;
+use xrf_renderer_contract::{
+  RenderAppliedReport, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderViewportEvent,
+};
 
 /// A viewport's page, with what it was last told, so what changes seldom is sent only as it changes.
 pub(crate) struct ViewportPage {

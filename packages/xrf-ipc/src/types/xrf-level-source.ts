@@ -11,7 +11,7 @@ import {
 } from "#/types/xrf-environment";
 import { LevelEnvModifier } from "#/types/xrf-level";
 import { Vector3d } from "#/types/xrf-math";
-import { RenderHelperIcon } from "#/types/xrf-renderer";
+import { RenderHelperIcon } from "#/types/xrf-renderer-contract";
 import { ClsId } from "#/types/xrf-spawn";
 import { XrayRoots } from "#/types/xrf-vfs";
 import { SectorOutline, VisualBounds, VisualTransform } from "#/types/xrf-visual";

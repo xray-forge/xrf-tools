@@ -3,7 +3,7 @@ import {
   RenderBackend,
   RenderBackendAvailability,
   RenderGpuDescription,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { RenderGpu } from "@xrf/ipc/types/xrf-renderer-core";
 import { Nullable } from "@xrf/types";
 

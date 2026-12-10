@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xrf_renderer::RenderLighting;
+use xrf_renderer_contract::RenderLighting;
 
 use crate::weather::fade::fade_skies::FadeSkies;
 use crate::weather::fade::weather_fade::WeatherFade;

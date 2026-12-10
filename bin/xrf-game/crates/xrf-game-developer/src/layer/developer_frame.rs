@@ -1,4 +1,4 @@
-use xrf_renderer::{RenderUiOverlay, RenderUiOverlayTextures};
+use xrf_renderer_contract::{RenderUiOverlay, RenderUiOverlayTextures};
 
 /// One developer layer frame for the renderer: texture changes, applied first and never skipped, and the UI overlay.
 #[derive(Clone, Debug, Default, PartialEq)]

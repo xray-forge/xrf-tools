@@ -8,7 +8,7 @@ import {
   RenderViewFeatures,
   RenderViewMode,
   RenderViewOptions,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { WorldSoundToggles, WorldToggles } from "@xrf/ipc/types/xrf-world";
 
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";

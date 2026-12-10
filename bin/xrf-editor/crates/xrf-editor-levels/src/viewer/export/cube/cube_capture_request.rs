@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use xrf_renderer::{RenderCubeCapture, RenderViewportId};
+use xrf_renderer_contract::{RenderCubeCapture, RenderViewportId};
 
 /// A cubemap capture asked of a viewport, written as a cross PNG to `path`.
 #[derive(Clone, Debug, Deserialize, Serialize)]

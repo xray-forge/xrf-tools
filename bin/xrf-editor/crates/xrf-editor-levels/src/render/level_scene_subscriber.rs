@@ -4,7 +4,7 @@ use xrf_editor_core::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetMoun
 use xrf_editor_core::session::{SessionChange, SessionRootChange, SessionSnapshot};
 use xrf_editor_render::WorldState;
 use xrf_level_source::{LevelRenderParts, LevelRenderSource, LevelReport, SelectedLevel};
-use xrf_renderer::{LevelParts, RenderSceneId};
+use xrf_renderer_contract::{LevelParts, RenderSceneId};
 use xrf_world::{World, WorldLevelSource};
 
 use crate::level::SelectedLevels;

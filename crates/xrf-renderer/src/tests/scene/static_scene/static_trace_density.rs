@@ -1,6 +1,6 @@
 use xrf_math::glam::{Vec2, Vec3};
+use xrf_renderer_contract::StaticLayout;
 
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;

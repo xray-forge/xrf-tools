@@ -1,11 +1,7 @@
 use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 
-use crate::camera::camera_frustum::CameraFrustum;
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::lighting::render_shadow_settings::{
-  RENDER_MAX_SHADOW_CASCADES, RENDER_MAX_SHADOW_FILTER, RenderShadowSettings,
-};
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
@@ -1063,24 +1059,4 @@ fn lands_no_caster_in_a_cascade_its_map_cannot_show() {
     LevelShadows::is_cast_into(&[nearest, seeing], [caster.extend(0.5)]),
     "drawn at another fit too, it lands where any of them shows it"
   );
-}
-
-// Widths and a filter from a stored setting or a page are bounded where they are read: a width of nought made a NaN
-// cascade that redrew every frame.
-#[test]
-fn reads_the_cascades_and_the_filter_within_their_bounds() {
-  let settings: RenderShadowSettings = RenderShadowSettings {
-    cascades: vec![0.0, f32::NAN, f32::INFINITY, 20.0],
-    filter: 9,
-    ..RenderShadowSettings::default()
-  };
-
-  assert_eq!(
-    (0..5)
-      .map(|index| settings.get_cascade_width(index))
-      .collect::<Vec<f32>>(),
-    [1.0, 1.0, 10_000.0, 20.0, 1.0]
-  );
-  assert_eq!(settings.get_filter(), RENDER_MAX_SHADOW_FILTER);
-  assert_eq!(settings.get_reach(2), Some(1.0));
 }

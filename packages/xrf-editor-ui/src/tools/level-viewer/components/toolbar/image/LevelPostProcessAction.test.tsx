@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { act, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderBloomMode, ERenderDisplayTransform } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderBloomMode, ERenderDisplayTransform } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   ILevelViewContainerDescriptor,

@@ -1,6 +1,6 @@
+use xrf_renderer_contract::RenderRect;
 use xrf_renderer_core::{FrameGraph, GraphTexture, GraphTextureAccess};
 
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::frame::targets::texture_layer::TextureLayer;
 
 /// Adds a pass copying the whole of one texture into another of its size.

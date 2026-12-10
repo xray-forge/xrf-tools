@@ -1,6 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { formatNumber, formatPercent } from "@xrf/format";
-import { ERenderFogMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderFogMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Optional } from "@xrf/types";
 import { EditorPopoverGroupSection } from "@xrf/ui/editor/popover-group";
 import { EditorPopoverChoiceRow } from "@xrf/ui/editor/popover-row";

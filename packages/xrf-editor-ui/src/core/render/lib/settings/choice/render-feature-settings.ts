@@ -28,7 +28,7 @@ import {
   RenderViewOutput,
   RenderVolumetricSettings,
   RenderWaterSettings,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
 

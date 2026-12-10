@@ -1,4 +1,4 @@
-use xrf_renderer::RenderSettingField;
+use xrf_renderer_contract::RenderSettingField;
 
 use crate::game_settings_group::GameSettingsGroup;
 

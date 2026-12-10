@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_collections::HashSet;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::RenderWorkers;
+use xrf_renderer_contract::RenderWorkers;
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::zone::world_level_zones::WorldLevelZones;

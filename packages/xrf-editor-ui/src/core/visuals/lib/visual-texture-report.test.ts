@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { SelectedVisualDescription } from "@xrf/ipc/types/xrf-editor-visuals";
-import { ERenderTextureGroup, ERenderTextureState, RenderTextureReport } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureGroup, ERenderTextureState, RenderTextureReport } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   mockMaterialDescriptor,

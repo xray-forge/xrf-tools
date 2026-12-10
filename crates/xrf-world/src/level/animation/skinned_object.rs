@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::Mat4;
-use xrf_renderer::RenderModelSkeleton;
+use xrf_renderer_contract::RenderModelSkeleton;
 use xrf_visual::{AnimatedSkeleton, AnimationClip, AnimationMixer, BoneVisibility};
 
 use crate::contract::level::world_model_pose::WorldModelPose;

@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use tauri::ipc::Channel;
 use xrf_collections::HashMap;
-use xrf_renderer::{RenderDeviceReport, RenderDeviceSink};
+use xrf_renderer_contract::{RenderDeviceReport, RenderDeviceSink};
 
 use crate::renderer::Renderer;
 

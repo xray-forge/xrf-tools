@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { ERenderRainMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderRainMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { CheckboxFormRow } from "@xrf/ui/form/checkbox-row";
 import { DetailSection } from "@xrf/ui/layout/detail-section";
 import { ReactElement } from "react";

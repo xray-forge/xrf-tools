@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_environment::{ThunderboltSettingsKey, WeatherMix};
 use xrf_math::glam::Vec3;
 use xrf_math::{EPS_L, EPS_S};
-use xrf_renderer::{
+use xrf_renderer_contract::{
   EngineSpace, RenderThunder, RenderThunderSettings, RenderThunderbolt, RenderThunderboltGlow, RenderThunderboltStrike,
   WeatherRandom, get_interpolated_color,
 };

@@ -1,9 +1,6 @@
 use xrf_math::glam::{Vec2, Vec3};
+use xrf_renderer_contract::{CameraFrustum, CameraView, RenderRect, RenderReflectionProbeResolution};
 
-use crate::camera::camera_frustum::CameraFrustum;
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;

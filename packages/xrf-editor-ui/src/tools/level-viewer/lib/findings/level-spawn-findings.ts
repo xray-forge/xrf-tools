@@ -1,4 +1,4 @@
-import { RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IEditorFinding } from "@xrf/ui/editor/findings";
 
 import { ILevelSpawnReport } from "@/core/level/lib/spawn/level-spawn-report";

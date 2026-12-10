@@ -8,7 +8,7 @@ use xrf_game_developer::{
 };
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderLevelHit, RenderPick};
+use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::game_console_state::GameConsoleState;

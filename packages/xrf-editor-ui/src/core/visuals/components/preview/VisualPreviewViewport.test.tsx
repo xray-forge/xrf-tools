@@ -5,7 +5,7 @@ import { makeAutoObservable } from "@wirestate/mobx";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { listMockInvokeCalls, mockIpcCommands, resetMockChannels, resetMockInvoke } from "@xrf/ipc/testing";
-import { ERenderViewportEvent } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderViewportEvent } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";

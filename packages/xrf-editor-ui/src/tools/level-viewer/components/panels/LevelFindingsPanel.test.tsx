@@ -4,7 +4,7 @@ import { AsyncState } from "@xrf/async";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
-import { ERenderTextureGroup, RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureGroup, RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { mockLevelViewContainer } from "@/core/level/fixtures/level-container";
 import {

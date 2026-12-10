@@ -14,7 +14,7 @@ path = "src/lib.rs"
 log = { workspace = true }
 sdl3 = { workspace = true }
 xrf-collections = { workspace = true }
-xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 
 # Loads SDL's library by its full path, from the install's `bin/`, before the first call into it.

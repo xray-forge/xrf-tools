@@ -18,7 +18,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
     ));
   }
 
-  let schema: TokenStream = quote!(crate::contract::settings::schema);
+  let schema: TokenStream = quote!(crate::settings::schema);
   let body: TokenStream = match &input.data {
     Data::Struct(DataStruct {
       fields: Fields::Named(fields),

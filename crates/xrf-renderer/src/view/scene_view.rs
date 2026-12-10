@@ -1,10 +1,11 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_renderer_contract::{
+  RenderAssetSource, RenderLevelWeather, RenderLighting, RenderRect, RenderViewOptions, WeatherTextureKind,
+};
 use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::present::display::display_mode::DisplayMode;
@@ -24,9 +25,6 @@ use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::frame::timing::frame_clock::FrameClock;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::weather::render_level_weather::RenderLevelWeather;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
@@ -37,7 +35,6 @@ use crate::scene::level::page::helpers::view::helper_marks_pass::HelperMarksPass
 use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::readied_frame::ReadiedFrame;
 use crate::view::record::scene_output::SceneOutput;

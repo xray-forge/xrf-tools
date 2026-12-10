@@ -2,7 +2,6 @@ use std::time::{Duration, Instant};
 
 use xrf_renderer_core::ExecutedGroup;
 
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 use crate::frame::timing::span::frame_span::FrameSpan;
@@ -70,25 +69,4 @@ fn reports_only_once_due_and_drawn() {
   assert!((summary.phases.prepare - 3.0).abs() < 1e-3);
   assert!((summary.phases.present - 6.0).abs() < 1e-3);
   assert_eq!(summary.phases.acquire, 0.0);
-}
-
-#[test]
-fn clips_a_rect_to_its_surface() {
-  let rect: RenderRect = RenderRect {
-    x: -10,
-    y: 20,
-    width: 100,
-    height: 50,
-  };
-
-  assert_eq!(
-    rect.clip(60, 60),
-    Some(RenderRect {
-      x: 0,
-      y: 20,
-      width: 60,
-      height: 40
-    })
-  );
-  assert_eq!(rect.clip(10, 10), None);
 }

@@ -4,7 +4,8 @@ use std::time::Duration;
 use tauri::ipc::Channel;
 use xrf_collections::HashSet;
 use xrf_editor_core::TauriResult;
-use xrf_renderer::{RenderRetainId, RenderViewportId, RenderWait, RenderWindowHost};
+use xrf_renderer::RenderWait;
+use xrf_renderer_contract::{RenderRetainId, RenderViewportId, RenderWindowHost};
 
 use crate::renderer::Renderer;
 use crate::viewport::channel_event_sink::ChannelEventSink;

@@ -9,7 +9,7 @@ use xrf_particles::{
   ParticleEffect, ParticleEffectSprite, ParticleEngineProfile, ParticleInstance, ParticleLibrary, ParticleObject,
   ParticleUpdateContext, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk,
 };
-use xrf_renderer::{RenderEmitter, RenderSceneUpdate};
+use xrf_renderer_contract::{RenderEmitter, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;

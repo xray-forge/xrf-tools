@@ -1,16 +1,15 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_renderer_contract::{CameraView, RenderAssetSource, RenderGrassSettings, RenderLevelDetails};
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, GraphTexture, PipelineCache,
 };
 use xrf_testing::TestSkip;
 use xrf_visual::{DetailsDescription, DetailsModel, DetailsPackage, VisualSection};
 
-use crate::camera::camera_view::CameraView;
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_requirements::can_trace;
-use crate::contract::feature::scene::render_grass_settings::RenderGrassSettings;
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::scene::grass::build::grass_planting::GrassPlanting;
@@ -30,8 +29,6 @@ use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::host::level::render_level_details::RenderLevelDetails;
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_grass::LevelGrass;

@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use xrf_renderer_contract::RenderCacheStore;
 use xrf_renderer_core::PipelineCache;
 
 use crate::context::gpu_context::GpuContext;
-use crate::host::render_cache_store::RenderCacheStore;
 
 /// Pipeline cache for building GPU passes, opened over the driver pipelines kept from the last run on this adapter and
 /// driver.

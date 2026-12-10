@@ -13,7 +13,7 @@ use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use xrf_collections::HashMap;
 use xrf_level_source::{LevelObjectSources, LevelObjectsDescription, LevelSpawn, fixtures};
 use xrf_math::Vector3d;
-use xrf_renderer::RenderLevelHelpers;
+use xrf_renderer_contract::RenderLevelHelpers;
 use xrf_spawn::{Patrol, PatrolLink, PatrolPoint, SpawnLevelGraph, SpawnLevelGraphPoint};
 
 const OBJECTS: usize = 4096;

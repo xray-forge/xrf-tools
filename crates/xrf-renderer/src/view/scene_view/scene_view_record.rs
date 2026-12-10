@@ -1,6 +1,6 @@
+use xrf_renderer_contract::RenderReflectionSettings;
 use xrf_renderer_core::{FrameGraph, GraphDeclaration, GraphTexture, UniformBinding};
 
-use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
 use crate::feature::effects::rain::shadow::rain_shadow_textures::RainShadowTextures;
 use crate::feature::image::resolve::before_water_readers::BeforeWaterReaders;
 use crate::feature::lighting::combine::combine_inputs::CombineInputs;

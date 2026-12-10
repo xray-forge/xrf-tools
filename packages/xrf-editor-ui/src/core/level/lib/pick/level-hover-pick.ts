@@ -1,5 +1,5 @@
 import { call, TFlow } from "@xrf/flow";
-import { RenderLevelHit } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLevelHit } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { IRenderViewPoint } from "@/core/render/lib/frame/render-view-point";

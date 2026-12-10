@@ -1,7 +1,6 @@
 use xrf_math::glam::{Mat4, UVec4, Vec3, Vec4};
+use xrf_renderer_contract::{CameraView, RenderRect};
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;
 

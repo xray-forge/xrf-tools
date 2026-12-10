@@ -1,7 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 import { WeatherDescriptor } from "#/types/xrf-environment";
-import { RenderLoadFailure } from "#/types/xrf-renderer";
+import { RenderLoadFailure } from "#/types/xrf-renderer-contract";
 import { SectorSkip } from "#/types/xrf-visual";
 
 /** The weather's ambient effect playing near a viewport's camera. */

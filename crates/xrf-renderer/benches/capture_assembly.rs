@@ -9,7 +9,8 @@ use std::time::Duration;
 
 use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use xrf_math::glam::Vec3;
-use xrf_renderer::{CubeAssembly, CubeFace, MapAssembly, MapTile, RenderCapture, RenderRect};
+use xrf_renderer::{CubeAssembly, CubeFace, MapAssembly, MapTile};
+use xrf_renderer_contract::{RenderCapture, RenderRect};
 
 /// Map pixels a tile is placed at on a side, and those drawn past each side of it.
 const TILE: u32 = 1024;

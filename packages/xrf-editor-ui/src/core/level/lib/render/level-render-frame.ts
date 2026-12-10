@@ -1,4 +1,4 @@
-import { ERenderOverlay, RenderOverlay } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderOverlay, RenderOverlay } from "@xrf/ipc/types/xrf-renderer-contract";
 import { toRawColor } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 

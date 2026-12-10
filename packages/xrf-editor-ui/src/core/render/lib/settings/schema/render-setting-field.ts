@@ -1,4 +1,4 @@
-import { ERenderSettingField, RenderSettingField } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderSettingField, RenderSettingField } from "@xrf/ipc/types/xrf-renderer-contract";
 import { clamp } from "@xrf/math";
 
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";

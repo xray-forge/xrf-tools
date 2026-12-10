@@ -3,7 +3,7 @@ import { act, fireEvent, RenderResult, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { Container } from "@wirestate/core";
 import { runInAction } from "@wirestate/mobx";
-import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IPoint3 } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 

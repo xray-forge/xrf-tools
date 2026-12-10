@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::read_pods;
 use xrf_visual::SectorImpostors;
 
-use crate::scene::section_bytes::read_pods;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;

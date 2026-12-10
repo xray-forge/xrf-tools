@@ -1,12 +1,11 @@
 use std::borrow::Cow;
 
-use crate::camera::camera_view::CameraView;
+use xrf_renderer_contract::{CameraView, RenderLighting, RenderViewOptions};
+
 use crate::capture::cube::cube_capture_look::CubeCaptureLook;
 use crate::capture::cube::cube_face::CubeFace;
 use crate::capture::map::map_capture_look::MapCaptureLook;
 use crate::capture::map::map_tile::MapTile;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::lighting::weather::render_lighting::RenderLighting;
 
 /// One view a capture draws in place of its viewport's frames: a level map's tile, or a cubemap's face.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_renderer::RenderHelperIcon;
+use xrf_renderer_contract::RenderHelperIcon;
 
 use crate::helpers::HelperColor;
 use crate::objects::{LevelObjectGroup, LevelObjectKind};

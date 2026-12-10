@@ -8,7 +8,7 @@ import {
   ERenderLightLevel,
   ERenderOverlay,
   ERenderSurfaceColor,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LEVEL_VIEWPORT, mockAttachedLevelRender, sentOverlayKinds } from "@/core/level/fixtures/level-render";
 import { ELevelShading } from "@/core/level/lib/view/level-shading";

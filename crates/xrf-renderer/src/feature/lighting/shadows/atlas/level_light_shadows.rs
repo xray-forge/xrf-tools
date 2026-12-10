@@ -1,8 +1,8 @@
 use xrf_collections::HashMap;
+use xrf_renderer_contract::{RenderPoolUse, StaticLayout};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::LightDescription;
 
-use crate::contract::report::frame::render_pool_use::RenderPoolUse;
 use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
 use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::feature::lighting::shadows::atlas::light_shadow_entry::LightShadowEntry;
@@ -14,7 +14,6 @@ use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_MIN_SIZE;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 mod level_light_shadows_asks;
 mod level_light_shadows_faces;

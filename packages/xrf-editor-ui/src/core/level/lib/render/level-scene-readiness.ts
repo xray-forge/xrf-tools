@@ -1,5 +1,5 @@
 import { BoundAction, makeObservable, RefObservable } from "@wirestate/mobx";
-import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { ILevelScene } from "@/core/level/lib/load/level-scene";

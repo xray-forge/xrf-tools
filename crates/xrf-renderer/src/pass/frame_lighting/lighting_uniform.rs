@@ -1,18 +1,16 @@
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{
+  RenderAmbientOcclusionSettings, RenderFogSettings, RenderLightLevel, RenderLighting, RenderViewOptions,
+  get_light_specular,
+};
 use xrf_renderer_core::ShaderStruct;
 
 use crate::context::gpu_tracing::GpuTracing;
-use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlusion_settings::RenderAmbientOcclusionSettings;
-use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::contract::feature::weather::fog::render_fog_settings::RenderFogSettings;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::lighting::bitmask::bitmask_search::BitmaskSearch;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
-use crate::lighting::lamp::light_specular::get_light_specular;
 use crate::lighting::srgb::{anchored_light, authored_light};
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::frame_lighting::light_encoding::LightEncoding;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::picture_shares::PictureShares;

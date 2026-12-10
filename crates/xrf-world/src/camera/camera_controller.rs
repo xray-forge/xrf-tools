@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_renderer::CameraFrame;
+use xrf_renderer_contract::CameraFrame;
 
 use crate::camera::fly_camera_controller::FlyCameraController;
 use crate::camera::host_camera_controller::HostCameraController;

@@ -1,4 +1,4 @@
-import { RenderOverlaySegment } from "@xrf/ipc/types/xrf-renderer";
+import { RenderOverlaySegment } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IPoint3, toRawColor, TRawColor } from "@xrf/math";
 
 import { toRenderGridStep } from "@/core/render/lib/scene/render-grid-step";

@@ -1,4 +1,4 @@
-use xrf_renderer::RenderEmitter;
+use xrf_renderer_contract::RenderEmitter;
 use xrf_renderer_core::ProxyHandle;
 
 use crate::host::object::world_host_socket::WorldHostSocket;

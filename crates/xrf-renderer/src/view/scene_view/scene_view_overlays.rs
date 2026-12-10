@@ -1,5 +1,5 @@
-use crate::contract::overlay::render_overlay::RenderOverlay;
-use crate::contract::overlay::render_selection::RenderSelection;
+use xrf_renderer_contract::{RenderOverlay, RenderSelection};
+
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 use crate::scene::level::page::helpers::view::helper_sources::HelperSources;

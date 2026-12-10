@@ -1,9 +1,8 @@
 use xrf_dlss::Dlss;
+use xrf_renderer_contract::{RenderDeviceReport, RenderDlssAvailability};
 
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_requirements::can_trace;
-use crate::contract::report::device::render_device_report::RenderDeviceReport;
-use crate::contract::settings::gpu::render_dlss_availability::RenderDlssAvailability;
 
 impl GpuContext {
   /// What it is and can do, with `dlss` as started; DLSS is reported absent while it is still starting.

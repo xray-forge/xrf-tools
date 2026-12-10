@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_material::XrayTextureScope;
-use xrf_renderer::get_texture_name;
+use xrf_renderer_contract::get_texture_name;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayTransaction, XrayVfsHost};
 

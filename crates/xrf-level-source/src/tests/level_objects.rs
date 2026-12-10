@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_math::{Affine3d, Sphere, Vector3d};
-use xrf_renderer::{RenderHelperIcon, RenderHelperShape, RenderLevelHelpers};
+use xrf_renderer_contract::{RenderHelperIcon, RenderHelperShape, RenderLevelHelpers};
 use xrf_spawn::{
   AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual, AlifeObjectHangingLamp,
   AlifeObjectInherited, AlifeObjectItem, AlifeObjectPhysic, AlifeObjectSkeleton, AlifeObjectSpaceRestrictor, ClsId,

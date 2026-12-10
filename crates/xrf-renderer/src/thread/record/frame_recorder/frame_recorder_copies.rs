@@ -1,3 +1,4 @@
+use xrf_renderer_contract::RenderViewportId;
 use xrf_renderer_core::{
   GraphColorAttachment, GraphTexture, GraphTextureAccess, GraphTextureDescriptor, UniformBinding,
 };
@@ -5,7 +6,6 @@ use xrf_renderer_core::{
 use super::FrameRecorder;
 use crate::capture::record::record_shot::RecordShot;
 use crate::capture::sequence::sequence_shot::SequenceShot;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::feature::image::present::present_parameters::PresentParameters;
 use crate::feature::image::present::present_pass::PresentPass;
 use crate::feature::image::present::present_uniform::PresentUniform;

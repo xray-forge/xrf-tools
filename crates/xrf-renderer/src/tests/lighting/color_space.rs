@@ -1,16 +1,10 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{
+  CameraView, RenderColorSpace, RenderDisplayTransform, RenderExposureSettings, RenderFogColour, RenderLightFalloff,
+  RenderLightLevel, RenderLightScales, RenderLighting, RenderRect, RenderTonemapMode, RenderViewOptions,
+  get_light_specular, luminance,
+};
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::image::display::render_display_transform::RenderDisplayTransform;
-use crate::contract::feature::image::display::render_tonemap_mode::RenderTonemapMode;
-use crate::contract::feature::image::render_exposure_settings::RenderExposureSettings;
-use crate::contract::feature::lighting::model::render_color_space::RenderColorSpace;
-use crate::contract::feature::lighting::model::render_light_falloff::RenderLightFalloff;
-use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::contract::feature::lighting::model::render_light_scales::RenderLightScales;
-use crate::contract::feature::weather::fog::render_fog_colour::RenderFogColour;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::exposure::adaptation::exposure_metering::ExposureMetering;
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
@@ -19,13 +13,10 @@ use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
-use crate::lighting::lamp::light_specular::get_light_specular;
-use crate::lighting::luminance::luminance;
 use crate::lighting::srgb::{anchored_light, authored_colour, authored_light, srgb_decoded, srgb_encoded};
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::frame_lighting::picture_shares::PictureShares;
@@ -63,40 +54,6 @@ fn lighting_at(options: &RenderViewOptions, lighting: &RenderLighting, pre_expos
       sky_harmonics: SkyHarmonics::default(),
     },
   )
-}
-
-#[test]
-fn the_gamma_color_space_is_the_default() {
-  assert_eq!(
-    RenderViewOptions::default().features.color_space,
-    RenderColorSpace::Gamma
-  );
-  assert!(!RenderViewOptions::default().is_light_linear());
-  assert!(!RenderViewOptions::default().is_scene_linear());
-}
-
-// Linear lighting holds the scene as linear light whatever the tonemap asks, and neither is physical nor linear
-// unlit or in wireframe, where nothing is lit.
-#[test]
-fn physical_light_holds_a_linear_scene_while_lit_and_solid() {
-  let lit: RenderViewOptions = linear();
-
-  assert_eq!(lit.features.tonemap, RenderTonemapMode::Combine);
-  assert!(lit.is_light_linear());
-  assert!(lit.is_scene_linear());
-  assert_eq!(lit.get_physical_light_level(), Some(RenderLightLevel::Authored));
-
-  let mut unlit: RenderViewOptions = linear();
-
-  unlit.mode.is_lit = false;
-  assert!(!unlit.is_light_linear());
-  assert!(!unlit.is_scene_linear());
-  assert_eq!(unlit.get_physical_light_level(), None);
-
-  let mut wireframe: RenderViewOptions = linear();
-
-  wireframe.mode.is_wireframe = true;
-  assert!(!wireframe.is_light_linear());
 }
 
 // The camera tells the shaders the light's level: nought under the engine's light, one where the lamps fall off by the

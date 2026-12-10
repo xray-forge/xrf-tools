@@ -1,6 +1,5 @@
 use xrf_math::glam::{Vec3, Vec4};
-
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
+use xrf_renderer_contract::StaticLayout;
 
 /// What a view draws back to front by its distance after the particles, as the engine sorts its blended objects
 /// (`mapSorted`), rather than in the order a cull lists them: a spawned object whose model's surfaces are composited

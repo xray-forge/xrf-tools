@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderObject, RenderSpawnObject, StaticModelMobility, StaticModelPlace, StaticObjectTransform};
+use xrf_renderer_contract::{
+  RenderObject, RenderSpawnObject, StaticModelMobility, StaticModelPlace, StaticObjectTransform,
+};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::BoneVisibility;
 

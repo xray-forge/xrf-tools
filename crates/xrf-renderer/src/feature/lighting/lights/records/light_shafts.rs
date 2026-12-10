@@ -1,10 +1,9 @@
 use xrf_engine_target::XrayEngine;
 use xrf_math::EPS_L;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{RenderLightShafts, RenderLightsSettings};
 use xrf_visual::{LightDescription, LightKind, LightVolumetric};
 
-use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
-use crate::contract::feature::weather::render_light_shafts::RenderLightShafts;
 use crate::feature::lighting::lights::records::light_record::LightRecord;
 use crate::feature::lighting::lights::records::volumetric_light_record::VolumetricLightRecord;
 use crate::lighting::lamp::light_basis::LightBasis;

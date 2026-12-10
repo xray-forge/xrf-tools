@@ -1,8 +1,7 @@
 use xrf_collections::HashMap;
+use xrf_renderer_contract::{RenderMemoryReport, RenderMemorySection};
 
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
-use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
-use crate::contract::report::frame::render_memory_section::RenderMemorySection;
 
 /// What the renderer holds on the GPU and what the GPU's own memory holds and allows, where the backend and driver say.
 ///

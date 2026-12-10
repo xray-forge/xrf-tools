@@ -1,6 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { formatPercent } from "@xrf/format";
-import { ERenderWaterMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderWaterMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Optional } from "@xrf/types";
 import { EditorPopoverGroupSection } from "@xrf/ui/editor/popover-group";
 import { EditorPopoverToggle } from "@xrf/ui/editor/popover-toggle";

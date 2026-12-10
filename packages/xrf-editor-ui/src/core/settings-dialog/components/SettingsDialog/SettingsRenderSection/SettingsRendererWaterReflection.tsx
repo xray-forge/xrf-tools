@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { ERenderWaterMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderWaterMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { DetailSection } from "@xrf/ui/layout/detail-section";
 import { ReactElement } from "react";
 

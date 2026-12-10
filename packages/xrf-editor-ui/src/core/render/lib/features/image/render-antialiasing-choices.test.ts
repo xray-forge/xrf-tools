@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderAntialiasing } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderAntialiasing } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { isTemporalAntialiasing } from "@/core/render/lib/features/image/render-antialiasing-choices";
 

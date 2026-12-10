@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_objects::ObjectId;
-use xrf_renderer::RenderSpawnGroup;
+use xrf_renderer_contract::RenderSpawnGroup;
 use xrf_world::WorldObjectMobility;
 
 /// Online object's visual: its model, posing cycle, display group and mobility.

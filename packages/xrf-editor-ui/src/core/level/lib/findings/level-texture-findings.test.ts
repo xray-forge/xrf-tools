@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { ELevelTextureFindingRule } from "@/core/level/lib/findings/level-texture-finding-rule";
 import { listTextureFindings } from "@/core/level/lib/findings/level-texture-findings";

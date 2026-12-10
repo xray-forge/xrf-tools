@@ -1,12 +1,11 @@
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{CameraView, RenderRect, StaticLayout};
 use xrf_renderer_core::{
   GraphBuffer, GraphBufferAccess, GraphDeclaration, GraphDepthAttachment, GraphTexture, GraphTextureDescriptor,
   UniformBinding,
 };
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
@@ -32,7 +31,6 @@ use crate::pass::toroidal_scroll::toroidal_scroll_parameters::ToroidalScrollPara
 use crate::pass::toroidal_scroll::toroidal_scroll_uniform::ToroidalScrollUniform;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// A square of the level around the camera seen straight down, as its shape lays it out: a depth whose every texel says
 /// how high the first thing over that column stands. It moves a whole step at a time. Moved at the same height with

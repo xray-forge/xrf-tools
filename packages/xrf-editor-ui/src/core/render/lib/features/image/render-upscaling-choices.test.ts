@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderAntialiasing, ERenderColorSpace, ERenderTonemapMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderAntialiasing, ERenderColorSpace, ERenderTonemapMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { RENDER_UPSCALING_SETTINGS } from "@/core/render/lib/features/image/render-upscaling-choices";
 import { isRenderSettingInert } from "@/core/render/lib/features/render-setting";

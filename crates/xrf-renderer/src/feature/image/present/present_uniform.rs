@@ -1,9 +1,7 @@
 use xrf_math::glam::{Vec2, Vec4};
+use xrf_renderer_contract::{RenderCameraSettings, RenderImageCorrections, RenderRect};
 use xrf_renderer_core::ShaderStruct;
 
-use crate::contract::feature::image::display::render_image_corrections::RenderImageCorrections;
-use crate::contract::feature::image::render_camera_settings::RenderCameraSettings;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::image::present::present_frame::PresentFrame;
 use crate::feature::page::present_marks::PresentMarks;
 use crate::pass::frame_lighting::light_encoding::LightEncoding;

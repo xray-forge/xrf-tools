@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, RenderResult } from "@testing-library/react";
-import { ERenderLightShafts } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderLightShafts } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingRows } from "@/core/render/components/settings/RenderSettingRows";

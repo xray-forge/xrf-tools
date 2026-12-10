@@ -5,7 +5,7 @@ import {
   ERenderScale,
   ERenderSurfaceColor,
   RenderViewOptions,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { mockLevelFeatureOptions } from "@/core/level/fixtures/level.mocks";
 import { OPENXRAY_LEVEL_CONSOLE_PROFILE } from "@/core/level/lib/console-profile/level-console-profile";

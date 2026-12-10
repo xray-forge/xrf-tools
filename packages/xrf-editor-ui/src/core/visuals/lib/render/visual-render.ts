@@ -1,4 +1,4 @@
-import { ERenderOverlay, RenderOverlay, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderOverlay, RenderOverlay, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EWorldCamera, WorldCamera } from "@xrf/ipc/types/xrf-world";
 import { addVectors, normalise, scaleVector, toRadians, toRawColor, toSphereFitDistance } from "@xrf/math";
 import { Nullable } from "@xrf/types";

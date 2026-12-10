@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderModelSkeleton, RenderObject, RenderSceneUpdate};
+use xrf_renderer_contract::{RenderModelSkeleton, RenderObject, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
 

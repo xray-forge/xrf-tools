@@ -1,4 +1,4 @@
-import { RenderBackend, RenderBackendAvailability } from "@xrf/ipc/types/xrf-renderer";
+import { RenderBackend, RenderBackendAvailability } from "@xrf/ipc/types/xrf-renderer-contract";
 import { RenderGpu } from "@xrf/ipc/types/xrf-renderer-core";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";

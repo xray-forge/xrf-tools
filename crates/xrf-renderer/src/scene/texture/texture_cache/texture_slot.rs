@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use crate::contract::report::texture::render_texture_state::RenderTextureState;
-use crate::host::render_asset_source::RenderAssetSource;
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureState};
+
 use crate::scene::texture::texture_role::TextureRole;
 
 /// One slot of the bindless array: the texture it was given to, and what it shows of it.

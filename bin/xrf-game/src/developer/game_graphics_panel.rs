@@ -7,7 +7,7 @@ use xrf_game_developer::{
   DeveloperProcessMemory, DeveloperSetting, DeveloperTable,
 };
 use xrf_game_settings::{GameSettingEntry, GameSettings, GameSettingsGroup, GameSettingsStore};
-use xrf_renderer::RenderMemoryReport;
+use xrf_renderer_contract::RenderMemoryReport;
 
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_context::GamePanelContext;

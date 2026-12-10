@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::weather::render_sky_textures::RenderSkyTextures;
-use crate::lighting::weather::render_sky::RenderSky;
+use xrf_renderer_contract::{RenderAssetSource, RenderSky, RenderSkyTextures, WeatherTextureKind};
+
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The weather textures a viewport's world asks for, read from its level's source; with no GPU or no level every sky
 /// counts as resident, so the weather plays on.

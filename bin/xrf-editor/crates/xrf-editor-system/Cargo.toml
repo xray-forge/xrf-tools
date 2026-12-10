@@ -25,7 +25,7 @@ xrf-directories = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-logging = { workspace = true }
-xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-units = { workspace = true }
 
@@ -52,7 +52,7 @@ typescript-bindings = [
   "xrf-editor-core/typescript-bindings",
   "xrf-editor-render/typescript-bindings",
   "xrf-env-flags/typescript-bindings",
-  "xrf-renderer/typescript-bindings",
+  "xrf-renderer-contract/typescript-bindings",
 ]
 
 [lints]

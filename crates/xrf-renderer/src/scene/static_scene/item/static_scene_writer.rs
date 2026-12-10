@@ -1,4 +1,5 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::StaticLayout;
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
@@ -10,7 +11,6 @@ use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;

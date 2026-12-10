@@ -1,9 +1,9 @@
 use image::{RgbaImage, imageops};
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::RenderCapture;
 
 use crate::capture::capture_reducer::CaptureReducer;
 use crate::capture::map::map_tile::MapTile;
-use crate::contract::capture::render_capture::RenderCapture;
 
 /// A level map put together from its tiles as each comes back, reduced to its pixels (`CaptureReducer`).
 pub struct MapAssembly {

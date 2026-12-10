@@ -6,7 +6,7 @@ use xrf_engine_target::XrayEngineResolution;
 use xrf_level::LevelShaderEntry;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_particles::ParticleLibrary;
-use xrf_renderer::{LevelParts, RenderSceneId, RenderViewportId};
+use xrf_renderer_contract::{LevelParts, RenderSceneId, RenderViewportId};
 use xrf_session::SessionSnapshot;
 use xrf_spawn::SpawnLevelObjects;
 use xrf_visual::{LightsDescription, SectorDescription, SectorInstanceGroup, SectorOutline, SectorPackage};

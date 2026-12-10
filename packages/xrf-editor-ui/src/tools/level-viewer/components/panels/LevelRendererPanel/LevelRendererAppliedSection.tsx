@@ -1,4 +1,4 @@
-import { RenderAppliedReport, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer";
+import { RenderAppliedReport, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";

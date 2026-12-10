@@ -48,7 +48,7 @@ import {
 import { XraySurfaceDescriptor } from "#/types/xrf-material";
 import { Sphere } from "#/types/xrf-math";
 import { LevelBuildRequest, LevelDecompileRequest } from "#/types/xrf-rawdata";
-import { RenderViewportId } from "#/types/xrf-renderer";
+import { RenderViewportId } from "#/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { XrayRoots } from "#/types/xrf-vfs";
 import { WorldMusicCommand, WorldSoundReport } from "#/types/xrf-world";

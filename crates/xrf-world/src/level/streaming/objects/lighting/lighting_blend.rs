@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_renderer::{RenderSceneUpdate, StaticObjectLighting};
+use xrf_renderer_contract::{RenderSceneUpdate, StaticObjectLighting};
 
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;

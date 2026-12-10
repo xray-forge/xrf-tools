@@ -1,11 +1,9 @@
 use std::sync::Arc;
 
+use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarget};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
-use crate::contract::overlay::render_selection_target::RenderSelectionTarget;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::world::handle::render_sector::RenderSector;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;

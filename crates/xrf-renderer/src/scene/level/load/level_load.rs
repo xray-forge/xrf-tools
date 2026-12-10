@@ -1,11 +1,8 @@
 use std::borrow::Borrow;
 use std::time::{Duration, Instant};
 
-use crate::contract::report::load::render_load_durations::RenderLoadDurations;
-use crate::contract::report::load::render_load_report::RenderLoadReport;
-use crate::host::level::part::level_part::LevelPart;
-use crate::host::world::feedback::render_streaming_progress::RenderStreamingProgress;
-use crate::host::world::render_scene_id::RenderSceneId;
+use xrf_renderer_contract::{LevelPart, RenderLoadDurations, RenderLoadReport, RenderSceneId, RenderStreamingProgress};
+
 use crate::scene::texture::texture_cache::TextureCache;
 
 /// What a level's load reports: how far its world streamed it, and whether every texture the renderer samples of it is
@@ -139,7 +136,8 @@ impl LevelLoad {
 mod tests {
   use std::time::Instant;
 
-  use crate::host::world::feedback::render_streaming_progress::RenderStreamingProgress;
+  use xrf_renderer_contract::RenderStreamingProgress;
+
   use crate::scene::level::load::level_load::LevelLoad;
 
   #[test]

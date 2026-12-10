@@ -3,7 +3,7 @@ use std::f32::consts::TAU;
 use xrf_game_graph::{GameGraph, GameVertexId};
 use xrf_game_movement::MovementLadder;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{EngineSpace, RenderOverlay, RenderOverlaySegment};
+use xrf_renderer_contract::{EngineSpace, RenderOverlay, RenderOverlaySegment};
 
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::read::draw::game_draw_squad::GameDrawSquad;

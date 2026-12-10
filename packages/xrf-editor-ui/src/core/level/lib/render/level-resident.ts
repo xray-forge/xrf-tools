@@ -1,4 +1,4 @@
-import { RenderTextureReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderTextureReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { WorldLevelFindings, WorldSurfaceGeometry } from "@xrf/ipc/types/xrf-world";
 
 import { ILevelSurfaceGeometry, toLevelSurfaceGeometry } from "@/core/level/lib/surface/level-surface-geometry";

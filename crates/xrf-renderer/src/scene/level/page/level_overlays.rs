@@ -1,7 +1,7 @@
 use wgpu::util::DeviceExt;
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::RenderOverlay;
 
-use crate::contract::overlay::render_overlay::RenderOverlay;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::level::page::skeleton_style::SkeletonStyle;
 

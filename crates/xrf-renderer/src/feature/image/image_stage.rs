@@ -1,6 +1,6 @@
+use xrf_renderer_contract::RenderAntialiasing;
 use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 
-use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
 use crate::feature::image::antialiasing::antialiasing_feature::AntialiasingFeature;
 use crate::feature::image::camera::camera_feature::CameraFeature;
 use crate::feature::image::image_chain::ImageChain;

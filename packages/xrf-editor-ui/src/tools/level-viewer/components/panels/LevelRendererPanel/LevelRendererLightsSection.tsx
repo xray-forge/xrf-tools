@@ -1,5 +1,5 @@
 import { formatCount, formatPercent } from "@xrf/format";
-import { RenderLightsReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLightsReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";

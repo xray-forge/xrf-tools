@@ -1,7 +1,7 @@
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
-use xrf_renderer::RenderViewportId;
+use xrf_renderer_contract::RenderViewportId;
 use xrf_world::WorldSurfaceGeometry;
 
 use crate::world::WorldState;

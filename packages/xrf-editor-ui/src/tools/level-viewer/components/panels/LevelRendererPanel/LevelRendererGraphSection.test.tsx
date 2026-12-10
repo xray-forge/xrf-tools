@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { userEvent } from "@testing-library/user-event";
-import { RenderGraphSettings } from "@xrf/ipc/types/xrf-renderer";
+import { RenderGraphSettings } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   DEFAULT_RENDER_GRAPH_SETTINGS,

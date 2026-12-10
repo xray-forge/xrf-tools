@@ -4,7 +4,7 @@ import {
   RenderTextureGroup,
   RenderTextureReport,
   RenderTextureState,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { ETextureResidency, ILevelSurfaceTexture } from "@/core/level/lib/surface/level-surface-texture";
 

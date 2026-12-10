@@ -5,7 +5,7 @@ use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::ParticleLibrary;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   AmbientGust, LevelParts, PlacedEffect, RenderEmitter, RenderLevelPart, RenderLevelParticles, RenderMotionPose,
   RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderViewOptions, RenderWorkers,
 };

@@ -1,9 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use xrf_dlss::Dlss;
-
-use crate::contract::settings::gpu::render_libraries::RenderLibraries;
-use crate::host::library_locator::LibraryLocator;
+use xrf_renderer_contract::{LibraryLocator, RenderLibraries};
 
 /// Describes this build's graphics libraries, looking for the DLSS runtime through `libraries`.
 pub(crate) fn describe_libraries(libraries: &dyn LibraryLocator) -> RenderLibraries {

@@ -9,7 +9,7 @@ import { ESessionRootChange, SessionChange } from "@xrf/ipc/types/xrf-editor-cor
 import { ESceneToolKind, SCENE_HELPER_TOOLS, SceneHelperToolEntry } from "@xrf/ipc/types/xrf-editor-levels";
 import { ViewportEvent } from "@xrf/ipc/types/xrf-editor-render";
 import { Sphere } from "@xrf/ipc/types/xrf-math";
-import { ERenderTextureGroup, ERenderViewportEvent } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureGroup, ERenderViewportEvent } from "@xrf/ipc/types/xrf-renderer-contract";
 import { VisualBounds } from "@xrf/ipc/types/xrf-visual";
 import {
   EWorldCamera,

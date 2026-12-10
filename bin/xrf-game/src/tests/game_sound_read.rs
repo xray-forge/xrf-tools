@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::time::{Duration, Instant};
 
 use xrf_audio::AudioServer;
-use xrf_renderer::RenderSceneId;
+use xrf_renderer_contract::RenderSceneId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundReport};
 
 use crate::sound::game_sound_heard::GameSoundHeard;

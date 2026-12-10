@@ -1,5 +1,5 @@
 use xrf_particles::ParticleLibrary;
-use xrf_renderer::RenderEmitter;
+use xrf_renderer_contract::RenderEmitter;
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 /// What the sockets' effects play with: the emitters the scene's posts name, those whose particles died, and the

@@ -13,7 +13,7 @@ import {
   SceneSpawnModelDescription,
   SceneToolDescription,
 } from "@xrf/ipc/types/xrf-editor-levels";
-import { RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer-contract";
 import { assertExhaustive, Maybe } from "@xrf/types";
 import { IEditorFinding } from "@xrf/ui/editor/findings";
 

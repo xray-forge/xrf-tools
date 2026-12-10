@@ -3,14 +3,13 @@ use std::collections::BTreeMap;
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_job::parallel::ThreadPool;
+use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
 use xrf_renderer_core::{
   CompiledGraph, ExecutedGraph, FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphOwner,
   GraphRuntime,
 };
 
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::feature::image::present::present_parameters::PresentParameters;
-use crate::host::world::render_scene_id::RenderSceneId;
 use crate::pass::window::overlay_parameters::OverlayParameters;
 use crate::scene::level::level_scene::LevelScene;
 use crate::shader::shader_library::ShaderLibrary;

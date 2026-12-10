@@ -1,4 +1,4 @@
-use xrf_renderer::RenderWorkers;
+use xrf_renderer_contract::RenderWorkers;
 
 use crate::level::loading::loader_once::LoaderOnce;
 

@@ -2,7 +2,7 @@ import { inject, Injectable } from "@wirestate/core";
 import { BoundAction } from "@wirestate/mobx";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
-import { RenderViewportId } from "@xrf/ipc/types/xrf-renderer";
+import { RenderViewportId } from "@xrf/ipc/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { WorldMusicCommand, WorldSoundReport } from "@xrf/ipc/types/xrf-world";
 import { Nullable } from "@xrf/types";

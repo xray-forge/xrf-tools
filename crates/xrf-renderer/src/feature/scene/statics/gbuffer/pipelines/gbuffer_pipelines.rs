@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_renderer_contract::StaticLayout;
 
 use crate::feature::scene::statics::draw::static_draw_permutation::StaticDrawPermutation;
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_depth_test::GBufferDepthTest;
@@ -10,7 +11,6 @@ use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// The static G-buffer's pipelines, by batch.
 pub(in crate::feature::scene::statics::gbuffer) struct GBufferPipelines {

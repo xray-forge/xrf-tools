@@ -1,10 +1,9 @@
 use std::sync::Arc;
 
 use xrf_collections::HashSet;
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureGroup};
 use xrf_visual::LightsDescription;
 
-use crate::contract::report::texture::render_texture_group::RenderTextureGroup;
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::support::test_context::create_test_context;

@@ -1,5 +1,5 @@
 import { ABSENT_VALUE, formatNumber } from "@xrf/format";
-import { RenderMeterReading } from "@xrf/ipc/types/xrf-renderer";
+import { RenderMeterReading } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 /**

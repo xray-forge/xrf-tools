@@ -1,8 +1,7 @@
-use crate::contract::ui_overlay::render_ui_overlay::RenderUiOverlay;
-use crate::contract::ui_overlay::render_ui_overlay_mesh::RenderUiOverlayMesh;
-use crate::contract::ui_overlay::render_ui_overlay_texture::RenderUiOverlayTexture;
-use crate::contract::ui_overlay::render_ui_overlay_texture_id::RenderUiOverlayTextureId;
-use crate::contract::ui_overlay::render_ui_overlay_textures::RenderUiOverlayTextures;
+use xrf_renderer_contract::{
+  RenderUiOverlay, RenderUiOverlayMesh, RenderUiOverlayTexture, RenderUiOverlayTextureId, RenderUiOverlayTextures,
+};
+
 use crate::viewport::ui_overlay::ui_overlay_region::UiOverlayRegion;
 use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 

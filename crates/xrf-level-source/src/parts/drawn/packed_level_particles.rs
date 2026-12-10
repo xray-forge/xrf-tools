@@ -1,7 +1,7 @@
 use xrf_collections::HashMap;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_particles::ParticleLibrary;
-use xrf_renderer::RenderParticlePlacement;
+use xrf_renderer_contract::RenderParticlePlacement;
 
 use crate::parts::LevelTextureReference;
 

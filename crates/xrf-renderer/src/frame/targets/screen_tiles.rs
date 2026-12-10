@@ -1,6 +1,5 @@
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
-
-use crate::contract::viewport::render_rect::RenderRect;
+use xrf_renderer_contract::RenderRect;
 
 /// A fixed grid of screen tiles bounding where a pass's inputs may draw, such as the distortion target or the water.
 ///

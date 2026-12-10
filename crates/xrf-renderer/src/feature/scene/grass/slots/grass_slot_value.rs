@@ -1,4 +1,4 @@
-use crate::contract::view::output::render_debug_view::RenderDebugView;
+use xrf_renderer_contract::RenderDebugView;
 
 /// Which of a detail slot's stored light values a debug view shows over the ground, as `shaders/grass/slot_light.wgsl`
 /// numbers them.

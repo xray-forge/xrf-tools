@@ -1,7 +1,7 @@
 use xrf_error::XrfError;
+use xrf_renderer_contract::RenderCapture;
 
 use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
-use crate::contract::capture::render_capture::RenderCapture;
 
 /// What a sequence tells its caller as it goes.
 #[derive(Debug)]

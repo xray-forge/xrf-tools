@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_renderer::{RenderFramePhases, RenderFrameReport};
+use xrf_renderer_contract::{RenderFramePhases, RenderFrameReport};
 
 use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_layer::DeveloperLayer;

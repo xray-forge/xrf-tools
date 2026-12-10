@@ -1,5 +1,5 @@
 use tauri::ipc::Channel;
-use xrf_renderer::{RenderEventSink, RenderViewportEvent};
+use xrf_renderer_contract::{RenderEventSink, RenderViewportEvent};
 use xrf_world::{WorldEventSink, WorldViewportEvent};
 
 use crate::viewport::ViewportEvent;

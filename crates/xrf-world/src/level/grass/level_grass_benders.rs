@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use xrf_collections::HashMap;
-use xrf_renderer::RenderGrassBender;
+use xrf_renderer_contract::RenderGrassBender;
 
 use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;

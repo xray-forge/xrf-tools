@@ -1,23 +1,16 @@
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
+use xrf_renderer_contract::{
+  RenderAppliedFog, RenderAppliedLighting, RenderAppliedReport, RenderFrameReport, RenderGraphReport,
+  RenderLightScales, RenderLighting, RenderMemoryReport, RenderPassCost, RenderRect, RenderSceneId,
+};
 use xrf_renderer_core::{ExecutedGroup, GraphPassTime};
 
 use super::RenderViewport;
-use crate::contract::feature::lighting::model::render_light_scales::RenderLightScales;
-use crate::contract::report::applied::render_applied_fog::RenderAppliedFog;
-use crate::contract::report::applied::render_applied_lighting::RenderAppliedLighting;
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
-use crate::contract::report::frame::render_frame_report::RenderFrameReport;
-use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
-use crate::contract::report::frame::render_pass_cost::RenderPassCost;
-use crate::contract::report::graph::render_graph_report::RenderGraphReport;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_summary::FrameSummary;
 use crate::frame::timing::span::frame_span::FrameSpan;
-use crate::host::world::render_scene_id::RenderSceneId;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::scene::level::level_scene::LevelScene;
 use crate::view::scene_view::SceneView;
 use crate::view::view_reports::ViewReports;

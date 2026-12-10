@@ -8,7 +8,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderLevelHit, RenderPick};
+use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
 use crate::developer::game_inspector_panel::GameInspectorPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;

@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { waitFor } from "@testing-library/react";
 import { LatestFlow, TFlow } from "@xrf/flow";
-import { ERenderLevelHit, RenderLevelHit } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderLevelHit, RenderLevelHit } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { LevelHoverPick } from "@/core/level/lib/pick/level-hover-pick";

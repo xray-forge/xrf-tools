@@ -1,7 +1,7 @@
 use xrf_collections::HashSet;
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderRect;
 
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::{
   FACE_BUDGET, FACE_PASSES, FACE_SEED, FaceCandidate, FaceDraw, FaceDrawn, FaceDue, FaceKey, FaceSet, LevelLightShadows,
 };

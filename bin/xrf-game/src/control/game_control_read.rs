@@ -6,7 +6,7 @@ use serde_json::Value;
 use xrf_game_console::Pending;
 use xrf_game_objects::ObjectId;
 use xrf_game_wire::{GameFrameSection, GameReadSubject};
-use xrf_renderer::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
+use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
 
 use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::game_console_state::GameConsoleState;

@@ -1,9 +1,9 @@
 use wgpu::util::DeviceExt;
 use xrf_math::glam::{UVec4, Vec4};
+use xrf_renderer_contract::RenderLevelAiMap;
 
 use crate::feature::scene::ai_map::ai_map_field::AiMapField;
 use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
-use crate::host::level::ai_map::render_level_ai_map::RenderLevelAiMap;
 
 /// A level's AI map as its debug views read it: a grid of cells, each naming the run of nodes standing on it, and each
 /// node's height, covers and missing links.

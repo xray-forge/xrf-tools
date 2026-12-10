@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::{
   ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet, RasterContext, RenderPipelineDescription,
 };
@@ -13,7 +14,6 @@ use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
 /// Draws a viewport's visible glass as the refractive glass draws it, over the frame and its copy taken just before:

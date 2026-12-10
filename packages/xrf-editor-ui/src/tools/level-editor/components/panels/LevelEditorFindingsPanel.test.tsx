@@ -5,7 +5,7 @@ import { AsyncState } from "@xrf/async";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
-import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { EMPTY_LEVEL_RESIDENT, ILevelResident } from "@/core/level/lib/render/level-resident";
 import { LevelResidencyService } from "@/core/level/services/level-residency";

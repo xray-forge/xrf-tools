@@ -1,5 +1,4 @@
-use crate::contract::overlay::render_overlay::RenderOverlay;
-use crate::host::world::render_scene_id::RenderSceneId;
+use xrf_renderer_contract::{RenderOverlay, RenderSceneId};
 
 /// What a viewport draws over its frame, and how many sets it has been given, which its level's vertices follow.
 #[derive(Default)]
@@ -54,9 +53,9 @@ impl ViewportOverlays {
 
 #[cfg(test)]
 mod tests {
+  use xrf_renderer_contract::{RenderOverlay, RenderSceneId};
+
   use super::ViewportOverlays;
-  use crate::contract::overlay::render_overlay::RenderOverlay;
-  use crate::host::world::render_scene_id::RenderSceneId;
 
   const SHOWN: RenderSceneId = RenderSceneId(1);
   const NEXT: RenderSceneId = RenderSceneId(2);

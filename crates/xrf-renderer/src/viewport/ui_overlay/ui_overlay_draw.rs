@@ -1,7 +1,6 @@
 use std::ops::Range;
 
-use crate::contract::ui_overlay::render_ui_overlay_texture_id::RenderUiOverlayTextureId;
-use crate::contract::viewport::render_rect::RenderRect;
+use xrf_renderer_contract::{RenderRect, RenderUiOverlayTextureId};
 
 /// Uploaded UI overlay mesh: clip, texture, and index and vertex ranges in the UI overlay buffers.
 #[derive(Clone, Debug, PartialEq, Eq)]

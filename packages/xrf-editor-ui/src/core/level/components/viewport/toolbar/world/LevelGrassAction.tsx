@@ -1,4 +1,4 @@
-import { ERenderFoliageMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderFoliageMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Optional } from "@xrf/types";
 import { EditorPopoverGroupSection } from "@xrf/ui/editor/popover-group";
 import { EditorPopoverSliderRow } from "@xrf/ui/editor/popover-row";

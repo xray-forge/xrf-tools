@@ -1,6 +1,5 @@
 use xrf_math::glam::{Mat4, Vec3};
-
-use crate::host::level::helpers::render_helper_shape::RenderHelperShape;
+use xrf_renderer_contract::RenderHelperShape;
 
 /// Helped object moved by an object motion: its index, motion, axes, local shapes and current position.
 #[derive(Clone, Debug, PartialEq)]

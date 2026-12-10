@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderBackend, RenderBackendAvailability } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderBackend, RenderBackendAvailability } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { RENDER_BACKEND_AUTO } from "@/core/render/lib/settings/device/render-backend-choice";
 

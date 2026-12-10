@@ -1,5 +1,5 @@
-use crate::camera::camera_view::CameraView;
-use crate::lighting::wind::ambient_gust::AmbientGust;
+use xrf_renderer_contract::{AmbientGust, CameraView};
+
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::view_time::ViewTime;

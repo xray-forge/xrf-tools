@@ -1,9 +1,7 @@
 use xrf_collections::HashMap;
+use xrf_renderer_contract::{RenderModel, RenderObject, StaticModelMobility};
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
 
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
-use crate::host::world::handle::render_model::RenderModel;
-use crate::host::world::handle::render_object::RenderObject;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 
 /// The spawned objects standing in a static scene, found by their handle, by the spawned object they are and by the

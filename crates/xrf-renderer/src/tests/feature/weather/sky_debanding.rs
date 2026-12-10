@@ -1,6 +1,5 @@
-use crate::contract::feature::image::display::render_debanding_mode::RenderDebandingMode;
-use crate::contract::feature::image::display::render_debanding_settings::RenderDebandingSettings;
-use crate::contract::view::render_view_options::RenderViewOptions;
+use xrf_renderer_contract::{RenderDebandingMode, RenderDebandingSettings, RenderViewOptions};
+
 use crate::feature::weather::sky::deband::sky_deband::SkyDeband;
 
 fn smoothed() -> RenderDebandingSettings {
@@ -17,15 +16,6 @@ fn options_with(debanding: RenderDebandingSettings) -> RenderViewOptions {
   options.features.debanding = debanding;
 
   options
-}
-
-#[test]
-fn ships_the_sky_as_drawn() {
-  let defaults: RenderDebandingSettings = RenderDebandingSettings::default();
-
-  assert_eq!(defaults.mode, RenderDebandingMode::Off);
-  assert!(!defaults.is_drawn());
-  assert!(smoothed().is_drawn());
 }
 
 // Nothing is debanded while the engine's sky is asked for, no sky is shown, unlit or in wireframe.

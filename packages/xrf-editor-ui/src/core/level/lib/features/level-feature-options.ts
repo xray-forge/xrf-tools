@@ -4,7 +4,7 @@ import {
   RenderColorSpace,
   RenderDisplayTransform,
   RenderLightLevel,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { isRecord, Nullable } from "@xrf/types";
 
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";

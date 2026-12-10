@@ -1,4 +1,4 @@
-use xrf_renderer::{RenderUiOverlayTextureId, RenderUiOverlayTextures};
+use xrf_renderer_contract::{RenderUiOverlayTextureId, RenderUiOverlayTextures};
 
 use crate::paint::developer_paint::DeveloperPaint;
 

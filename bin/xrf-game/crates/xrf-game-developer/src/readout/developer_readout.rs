@@ -1,4 +1,4 @@
-use xrf_renderer::{RenderAntialiasing, RenderFrameReport};
+use xrf_renderer_contract::{RenderAntialiasing, RenderFrameReport};
 
 use crate::readout::developer_memory_line::DeveloperMemoryLine;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;

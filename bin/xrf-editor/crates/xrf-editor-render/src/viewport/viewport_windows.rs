@@ -1,5 +1,5 @@
 use xrf_collections::HashMap;
-use xrf_renderer::{RenderRetainId, RenderViewportId};
+use xrf_renderer_contract::{RenderRetainId, RenderViewportId};
 
 /// The window each attached viewport draws into, and each retain was taken for, by the label its page named.
 #[derive(Default)]

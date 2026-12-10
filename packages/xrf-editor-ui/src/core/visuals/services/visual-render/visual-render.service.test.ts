@@ -10,7 +10,7 @@ import {
   ERenderTextureGroup,
   ERenderTextureState,
   ERenderViewportEvent,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { EWorldCameraCommand } from "@xrf/ipc/types/xrf-world";
 
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";

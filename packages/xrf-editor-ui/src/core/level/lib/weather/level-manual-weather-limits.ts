@@ -1,4 +1,4 @@
-import { RENDER_STRONGEST_WIND } from "@xrf/ipc/types/xrf-renderer";
+import { RENDER_STRONGEST_WIND } from "@xrf/ipc/types/xrf-renderer-contract";
 
 /** The bounds each number of a keyframe set by hand is offered between on a slider, in its own units. */
 export const LEVEL_MANUAL_WEATHER_LIMITS = {

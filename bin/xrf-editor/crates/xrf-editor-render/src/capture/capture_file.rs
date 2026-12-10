@@ -8,7 +8,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_error::XrfResult;
 use xrf_fs::StagedFile;
-use xrf_renderer::RenderCapture;
+use xrf_renderer_contract::RenderCapture;
 
 use crate::renderer::RenderAnswer;
 

@@ -4,7 +4,7 @@ import {
   ERenderRainMode,
   RenderRainDropsMode,
   RenderRainMode,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
 import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";

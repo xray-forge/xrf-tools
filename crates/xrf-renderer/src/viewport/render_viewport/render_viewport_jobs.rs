@@ -1,10 +1,10 @@
 use xrf_error::XrfError;
+use xrf_renderer_contract::RenderViewportJob;
 
 use super::RenderViewport;
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::record::record_job::RecordJob;
 use crate::capture::sequence::sequence_job::SequenceJob;
-use crate::contract::report::frame::render_viewport_job::RenderViewportJob;
 
 impl RenderViewport {
   /// The sequence its own view draws, while one runs.

@@ -3,7 +3,7 @@ import { isComputedProp, isObservableProp } from "@wirestate/mobx";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { SelectedVisualDescription } from "@xrf/ipc/types/xrf-editor-visuals";
-import { ERenderTextureGroup, ERenderTextureState } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureGroup, ERenderTextureState } from "@xrf/ipc/types/xrf-renderer-contract";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { Nullable } from "@xrf/types";
 

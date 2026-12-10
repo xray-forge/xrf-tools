@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderLightFalloff, ERenderLightShafts, ERenderVolumetricMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderLightFalloff, ERenderLightShafts, ERenderVolumetricMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LevelLightsAction } from "@/core/level/components/viewport/toolbar/lighting/LevelLightsAction";
 import {

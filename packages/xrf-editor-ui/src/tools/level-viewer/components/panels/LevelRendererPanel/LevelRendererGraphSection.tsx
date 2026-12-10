@@ -1,5 +1,5 @@
 import { formatBytes, formatCount } from "@xrf/format";
-import { RenderGraphReport, RenderGraphSettings } from "@xrf/ipc/types/xrf-renderer";
+import { RenderGraphReport, RenderGraphSettings } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { EditorPopoverSwitchRow } from "@xrf/ui/editor/popover-row";

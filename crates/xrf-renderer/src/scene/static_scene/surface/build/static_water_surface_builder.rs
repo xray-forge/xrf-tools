@@ -3,9 +3,9 @@ use std::sync::Arc;
 
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceSampler};
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::RenderAssetSource;
 use xrf_visual::SectorSurface;
 
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::static_scene::surface::build::static_terrain_slots::StaticTerrainSlots;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::texture::texture_cache::TextureCache;

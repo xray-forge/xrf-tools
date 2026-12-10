@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{SunPosition, WeatherDescriptor, WeatherModifier};
-use xrf_renderer::RenderLevelWeather;
+use xrf_renderer_contract::RenderLevelWeather;
 
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::sound::world_sound_channel::WorldSoundChannel;

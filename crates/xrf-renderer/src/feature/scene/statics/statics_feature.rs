@@ -2,14 +2,12 @@ mod statics_feature_gbuffer;
 
 use xrf_math::EPS_S;
 use xrf_math::glam::{Mat4, UVec4, Vec2, Vec3, Vec4};
+use xrf_renderer_contract::{CameraView, RenderDebugView, RenderViewOptions, StaticLayout};
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
   GraphTexture, RasterPassBuilder,
 };
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::view::output::render_debug_view::RenderDebugView;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
 use crate::feature::scene::statics::cull::static_view_cull::StaticViewCull;
@@ -26,7 +24,6 @@ use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 /// What the camera's lens is scaled by for the frustum a sun cascade's trees are kept for: a third or so wider each way

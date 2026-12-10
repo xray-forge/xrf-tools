@@ -1,5 +1,5 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
-use xrf_renderer::RenderModelSkeleton;
+use xrf_renderer_contract::RenderModelSkeleton;
 use xrf_visual::VisualTransform;
 
 use crate::level::animation::skin_rows::SkinRows;

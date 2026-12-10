@@ -1,4 +1,4 @@
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
+use xrf_renderer_contract::StaticLayout;
 
 /// A run of the view's sorted translucent clusters alike in layout, which one draw with their layout's program takes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_level::{LevelAiFile, LevelAiHeader, LevelAiNode, LevelAiNodes};
-use xrf_renderer::{RenderAiMapNode, RenderLevelAiMap};
+use xrf_renderer_contract::{RenderAiMapNode, RenderLevelAiMap};
 use xrf_session::{SessionPart, SessionSnapshot};
 use xrf_vfs::XraySearch;
 

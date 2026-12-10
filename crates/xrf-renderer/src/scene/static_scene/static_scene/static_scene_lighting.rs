@@ -1,6 +1,6 @@
 use xrf_math::glam::UVec4;
+use xrf_renderer_contract::StaticObjectLighting;
 
-use crate::host::level::spawn::model::static_object_lighting::StaticObjectLighting;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 impl StaticScene {

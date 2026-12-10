@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_level::LevelPsStaticPlacement;
 use xrf_ltx::Ltx;
 use xrf_math::{Matrix4x4, Vector3d};
-use xrf_renderer::{RenderParticlePlacement, RenderParticleSource};
+use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};
 use xrf_spawn::{AlifeObject, AlifeObjectInherited, ClsId};
 use xrf_visual::{VisualRestPose, VisualTransform};
 

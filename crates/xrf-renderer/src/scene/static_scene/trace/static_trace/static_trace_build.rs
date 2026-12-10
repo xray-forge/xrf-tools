@@ -1,9 +1,8 @@
 use xrf_collections::HashSet;
 use xrf_math::glam::Mat4;
+use xrf_renderer_contract::{RenderModel, StaticLayout};
 use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
 
-use crate::host::world::handle::render_model::RenderModel;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace::trace_listing::TraceListing;

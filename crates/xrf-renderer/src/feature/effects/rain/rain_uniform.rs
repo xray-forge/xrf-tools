@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::RenderRainDropsMode;
 use xrf_renderer_core::ShaderStruct;
 
-use crate::contract::feature::effects::render_rain_drops_mode::RenderRainDropsMode;
 use crate::feature::effects::rain::rain_fall::RainFall;
 use crate::feature::effects::rain::rain_frame::RainFrame;
 

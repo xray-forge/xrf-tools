@@ -3,9 +3,9 @@ use std::ops::Range;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::read_pods;
 use xrf_visual::{SectorGeometry, VisualClusters};
 
-use crate::scene::section_bytes::read_pods;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 
 /// A geometry's clusters read once for every range cut from them: the packer's ranges and spheres, where each cluster

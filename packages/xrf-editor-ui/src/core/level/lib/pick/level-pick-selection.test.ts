@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { ELevelObjectId } from "@xrf/ipc/types/xrf-level-source";
-import { ERenderSelectionTarget } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderSelectionTarget } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { mockLevelObject, mockLevelVolumeObject } from "@/core/level/fixtures/level.mocks";
 import { ELevelPick } from "@/core/level/lib/pick/level-pick";

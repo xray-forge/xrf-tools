@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::Mat4;
-use xrf_renderer::RenderObject;
+use xrf_renderer_contract::RenderObject;
 use xrf_renderer_core::ProxyHandle;
 
 /// An object standing in a level's scene that hangs from a bone of another, `item_transform = parent * bone * offset`

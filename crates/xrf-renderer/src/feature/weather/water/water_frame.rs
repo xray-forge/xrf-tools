@@ -1,6 +1,7 @@
+use xrf_renderer_contract::RenderWind;
+
 use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::lighting::wind::render_wind::RenderWind;
 use crate::scene::level::view_time::ViewTime;
 
 /// What a level view's water reads of its frame beside its own state.

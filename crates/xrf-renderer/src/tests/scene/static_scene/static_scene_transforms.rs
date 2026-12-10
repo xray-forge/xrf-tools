@@ -4,21 +4,15 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, UVec4, Vec3, Vec4};
+use xrf_renderer_contract::{
+  RenderAssetSource, RenderModel, RenderObject, StaticLayout, StaticModel, StaticModelMobility, StaticModelPart,
+  StaticModelPlace, StaticObjectLighting, StaticObjectTransform,
+};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::SectorSurface;
 
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
-use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
-use crate::host::level::spawn::model::static_object_lighting::StaticObjectLighting;
-use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::world::handle::render_model::RenderModel;
-use crate::host::world::handle::render_object::RenderObject;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
-use crate::scene::static_scene::item::model::static_model::StaticModel;
-use crate::scene::static_scene::item::model::static_model_part::StaticModelPart;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;

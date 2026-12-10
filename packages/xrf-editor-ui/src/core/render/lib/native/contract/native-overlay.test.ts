@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderOverlay, RenderOverlaySegment } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderOverlay, RenderOverlaySegment } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { NATIVE_LINE_WIDTH, toNativeLines } from "@/core/render/lib/native/contract/native-overlay";
 

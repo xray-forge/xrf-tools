@@ -1,10 +1,10 @@
 use wgpu::util::StagingBelt;
+use xrf_renderer_contract::RenderCacheStore;
 use xrf_renderer_core::GraphRuntime;
 
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
 use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
-use crate::host::render_cache_store::RenderCacheStore;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
 

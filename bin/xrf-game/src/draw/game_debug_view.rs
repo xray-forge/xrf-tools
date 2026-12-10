@@ -1,4 +1,4 @@
-use xrf_renderer::RenderDebugView;
+use xrf_renderer_contract::RenderDebugView;
 
 /// Picture the view shows: normal, or one renderer debug view including the AI map's. Chosen by `debug_view` and the
 /// View menu, normal at start and never saved. FSR's own targets are left out, since they show nothing readable without

@@ -1,6 +1,6 @@
 //! Renderer reloads after a snapshot drops parts, and scene sharing.
 
-use xrf_renderer::{LevelPart, LevelParts};
+use xrf_renderer_contract::{LevelPart, LevelParts};
 use xrf_session::{SessionId, SessionPart};
 
 use crate::parts::{

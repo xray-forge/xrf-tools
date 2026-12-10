@@ -1,5 +1,6 @@
+use xrf_renderer_contract::StaticLayout;
+
 use crate::scene::static_scene::draw::static_class::StaticClass;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
 /// One indirect draw a frame: every visible cluster of one layout drawn with one class's program.

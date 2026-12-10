@@ -1,10 +1,11 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_renderer_contract::{
+  RenderAppliedReport, RenderAssetSource, RenderLevelWeather, RenderLighting, RenderMeterReading,
+};
 use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
-use crate::contract::report::scene::render_meter_reading::RenderMeterReading;
 use crate::feature::effects::flares::flares_feature::FlaresFeature;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::effects::thunder::thunder_feature::ThunderFeature;
@@ -18,9 +19,6 @@ use crate::feature::weather::volumetric::shaft_inputs::ShaftInputs;
 use crate::feature::weather::volumetric::volumetric_feature::VolumetricFeature;
 use crate::feature::weather::volumetric::volumetric_shafts::VolumetricShafts;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::weather::render_level_weather::RenderLevelWeather;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::scene::level::level_prepare::LevelPrepare;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 

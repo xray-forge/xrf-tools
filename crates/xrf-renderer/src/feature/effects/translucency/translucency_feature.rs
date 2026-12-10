@@ -1,13 +1,12 @@
 mod translucency_feature_glass;
 
 use xrf_math::glam::Mat4;
+use xrf_renderer_contract::{CameraFrustum, CameraView, StaticLayout};
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, RasterPassBuilder,
   StorageArray,
 };
 
-use crate::camera::camera_frustum::CameraFrustum;
-use crate::camera::camera_view::CameraView;
 use crate::feature::effects::over_scene::add_over_scene;
 use crate::feature::effects::translucency::glass::glass_uniform::GlassUniform;
 use crate::feature::effects::translucency::sorted_run::SortedRun;
@@ -24,7 +23,6 @@ use crate::frame::targets::screen_tiles::ScreenTiles;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::static_sorted_place::StaticSortedPlace;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 

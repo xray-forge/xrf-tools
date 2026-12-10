@@ -1,4 +1,4 @@
-use xrf_renderer::StaticModelMobility;
+use xrf_renderer_contract::StaticModelMobility;
 
 /// Hosted object mobility. A static object whose transform changes is removed and re-placed, invalidating scene caches;
 /// a movable one takes per-frame transform updates without touching them. A first-person one moves as a movable one

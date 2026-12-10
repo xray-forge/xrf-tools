@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
+use xrf_renderer_contract::RenderAssetSource;
 
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;

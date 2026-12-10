@@ -1,4 +1,4 @@
-use xrf_renderer::{RenderFrameRate, RenderSettings, RenderViewOptions, RenderViewOutput};
+use xrf_renderer_contract::{RenderFrameRate, RenderSettings, RenderViewOptions, RenderViewOutput};
 
 use crate::game_settings::GameSettings;
 

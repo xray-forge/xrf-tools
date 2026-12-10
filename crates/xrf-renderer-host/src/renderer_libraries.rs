@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use xrf_directories::InstallLayout;
-use xrf_renderer::LibraryLocator;
+use xrf_renderer_contract::LibraryLocator;
 
 /// The native libraries the renderer loads (DXC and the DLSS runtimes), as an application ships them: flat in its
 /// install's `bin/`. A development build stages them into `target/<profile>/bin/`.

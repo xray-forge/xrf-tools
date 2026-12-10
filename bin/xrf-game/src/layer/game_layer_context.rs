@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_settings::GameSettingsStore;
-use xrf_renderer::RenderCapture;
+use xrf_renderer_contract::RenderCapture;
 
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::flight::game_console_flights::GameConsoleFlights;

@@ -1,5 +1,5 @@
 use tauri::State;
-use xrf_renderer::RenderViewportId;
+use xrf_renderer_contract::RenderViewportId;
 use xrf_world::WorldWeatherControl;
 
 use crate::world::WorldState;

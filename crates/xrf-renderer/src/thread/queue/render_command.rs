@@ -4,33 +4,16 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use xrf_error::XrfResult;
+use xrf_renderer_contract::{
+  RenderCapture, RenderCubeCapture, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMapCapture,
+  RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRetainId, RenderSceneId, RenderScreenshot,
+  RenderSelection, RenderSequenceCapture, RenderSettings, RenderTextureReport, RenderUiOverlay,
+  RenderUiOverlayTextures, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
+};
 
 use crate::capture::capture_event::CaptureEvent;
 use crate::capture::record::record_event::RecordEvent;
 use crate::capture::sequence::sequence_event::SequenceEvent;
-use crate::contract::capture::render_capture::RenderCapture;
-use crate::contract::capture::render_cube_capture::RenderCubeCapture;
-use crate::contract::capture::render_map_capture::RenderMapCapture;
-use crate::contract::capture::render_screenshot::RenderScreenshot;
-use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
-use crate::contract::overlay::render_overlay::RenderOverlay;
-use crate::contract::overlay::render_selection::RenderSelection;
-use crate::contract::report::frame::render_frame_report::RenderFrameReport;
-use crate::contract::report::frame::render_memory_detail::RenderMemoryDetail;
-use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
-use crate::contract::report::load::render_load_report::RenderLoadReport;
-use crate::contract::report::texture::render_texture_report::RenderTextureReport;
-use crate::contract::settings::render_settings::RenderSettings;
-use crate::contract::ui_overlay::render_ui_overlay::RenderUiOverlay;
-use crate::contract::ui_overlay::render_ui_overlay_textures::RenderUiOverlayTextures;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_pick::RenderPick;
-use crate::contract::viewport::render_retain_id::RenderRetainId;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
-use crate::contract::viewport::render_viewport_layout::RenderViewportLayout;
-use crate::host::render_event_sink::RenderEventSink;
-use crate::host::render_window_host::RenderWindowHost;
-use crate::host::world::render_scene_id::RenderSceneId;
 
 /// What the render thread is told, through a [`crate::RenderQueue`]; it is the only one touching the GPU.
 pub enum RenderCommand {

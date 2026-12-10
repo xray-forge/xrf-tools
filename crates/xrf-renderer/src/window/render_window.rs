@@ -5,10 +5,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::{RenderFrameRate, RenderWindowHost};
 
 use crate::context::gpu_context::GpuContext;
-use crate::contract::settings::render_frame_rate::RenderFrameRate;
-use crate::host::render_window_host::RenderWindowHost;
 use crate::window::acquired_image::AcquiredImage;
 use crate::window::display_target::DisplayTarget;
 use crate::window::window_backdrop::WindowBackdrop;

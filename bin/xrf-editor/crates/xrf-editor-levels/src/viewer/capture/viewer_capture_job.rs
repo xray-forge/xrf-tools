@@ -10,7 +10,8 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_editor_render::{CaptureOutcome, Renderer};
 use xrf_job::JobProgress;
-use xrf_renderer::{CaptureEvent, RenderViewportId};
+use xrf_renderer::CaptureEvent;
+use xrf_renderer_contract::RenderViewportId;
 
 use crate::viewer::{LevelViewerFolder, ViewerAssembly};
 

@@ -1,5 +1,5 @@
 import { renderCommands } from "@xrf/ipc/commands/render";
-import { RenderRetainId } from "@xrf/ipc/types/xrf-renderer";
+import { RenderRetainId } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 

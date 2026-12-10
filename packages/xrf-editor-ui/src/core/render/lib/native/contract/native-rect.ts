@@ -1,4 +1,4 @@
-import { RenderRect } from "@xrf/ipc/types/xrf-renderer";
+import { RenderRect } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { ICssBox } from "@/lib/dom/css-box";
 

@@ -1,4 +1,4 @@
-import { ERenderSelectionTarget, RenderSelection } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderSelectionTarget, RenderSelection } from "@xrf/ipc/types/xrf-renderer-contract";
 import { parseHexColor, toRawColor } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 import { VIEWPORT_INK } from "@xrf/ui/theme";

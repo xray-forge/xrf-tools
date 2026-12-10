@@ -1,37 +1,16 @@
 use xrf_math::glam::{Vec2, Vec3, Vec4};
+use xrf_renderer_contract::{
+  AmbientGust, RENDER_STRONGEST_WIND, RenderRainDropsMode, RenderRainfall, RenderTreeWind, RenderWind,
+};
 
-use crate::contract::feature::effects::render_rain_drops_mode::RenderRainDropsMode;
 use crate::feature::effects::rain::rain_fall::RainFall;
 use crate::feature::effects::rain::rain_frame::RainFrame;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::rain_rings::RainRings;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::wind::wind_uniform::WindUniform;
-use crate::lighting::weather::render_fog::RenderFog;
-use crate::lighting::weather::render_rainfall::RenderRainfall;
-use crate::lighting::wind::ambient_gust::AmbientGust;
-use crate::lighting::wind::render_tree_wind::RenderTreeWind;
-use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};
 use crate::scene::level::level_time::LevelTime;
 use crate::tests::support::test_time::at;
-
-#[test]
-fn fogs_by_the_engine_ramp_and_ends_the_view_where_it_is_total() {
-  let fog: RenderFog = RenderFog {
-    color: Vec3::ONE,
-    density: 0.5,
-    distance: 100.0,
-    far_plane: 400.0,
-  };
-  let (offset, scale) = fog.get_params();
-  let amount = |distance: f32| (distance * scale + offset).clamp(0.0, 1.0);
-
-  // From `(1 - density) * 0.85 * distance` to `0.99 * distance`.
-  assert!(amount(42.5) < 1e-5);
-  assert!((amount(99.0) - 1.0).abs() < 1e-5);
-  assert_eq!(fog.get_total_distance(), 99.0);
-  assert_eq!(RenderFog { far_plane: 50.0, ..fog }.get_total_distance(), 50.0);
-}
 
 #[test]
 fn draws_the_engine_s_streaks_and_the_refractive_drops_each_by_its_look() {

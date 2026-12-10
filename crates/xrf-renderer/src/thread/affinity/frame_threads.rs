@@ -2,10 +2,9 @@ use std::num::NonZeroUsize;
 
 use xrf_job::ExecutionRequest;
 use xrf_job::parallel::ThreadPool;
+use xrf_renderer_contract::{RenderThreadAffinity, RenderWorkers};
 
-use crate::contract::settings::render_thread_affinity::RenderThreadAffinity;
 use crate::thread::affinity::cpu_topology::CpuTopology;
-use crate::thread::queue::render_workers::RenderWorkers;
 
 /// The threads a frame runs on: the render thread, and the pool its parallel work (the particle step, then the encode
 /// groups) runs on, both kept on the cores chosen once from the machine's topology. Those threads share a frame's

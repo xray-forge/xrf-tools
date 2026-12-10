@@ -1,6 +1,6 @@
 import { Injectable } from "@wirestate/core";
 import { renderCommands } from "@xrf/ipc/commands/render";
-import { RenderMemoryReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderMemoryReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 

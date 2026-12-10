@@ -1,17 +1,13 @@
 //! The height fog: its height fog in the lighting, and the scattering's stages.
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
+use xrf_renderer_contract::{RenderFog, RenderFogMode, RenderFogSettings, RenderLighting, RenderViewOptions};
 
-use crate::contract::feature::weather::fog::render_fog_mode::RenderFogMode;
-use crate::contract::feature::weather::fog::render_fog_settings::RenderFogSettings;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::weather::fog::fog_feature::FogFeature;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::lighting::weather::render_fog::RenderFog;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::level_time::LevelTime;
@@ -65,38 +61,6 @@ fn height_fog(options: &RenderViewOptions, lighting: &RenderLighting) -> Vec4 {
     },
   )
   .height_fog
-}
-
-#[test]
-fn ships_the_distance_fog_with_the_height_fog_strengths() {
-  let defaults: RenderFogSettings = RenderFogSettings::default();
-
-  assert_eq!(defaults.mode, RenderFogMode::Distance);
-  assert_eq!(
-    (
-      defaults.height,
-      defaults.density,
-      defaults.sun_color,
-      defaults.scattering
-    ),
-    (8.0, 0.4, 0.1, 0.0)
-  );
-  assert!(!defaults.is_height_fog() && !defaults.is_scattered());
-  assert!(
-    !RenderFogSettings {
-      mode: RenderFogMode::Height,
-      ..defaults
-    }
-    .is_scattered()
-  );
-  assert!(scattered_height_fog().is_scattered());
-  assert!(
-    !RenderFogSettings {
-      scattering: 0.0,
-      ..scattered_height_fog()
-    }
-    .is_scattered()
-  );
 }
 
 // The height fog reaches the shaders only while drawn, lit and fogged; the engine's fog is drawn as it was

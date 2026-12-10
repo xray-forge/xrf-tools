@@ -2,13 +2,13 @@
 
 The renderer's derive macros.
 
-| Derive                | Declares                                       | Use from            |
-| --------------------- | ---------------------------------------------- | ------------------- |
-| `ShaderStruct`        | A struct shared between WGSL and Rust          | `xrf_renderer_core` |
-| `PassParameters`      | One bind group of a pass                       | `xrf_renderer_core` |
-| `IncludedParameters`  | Bindings passes take in together               | `xrf_renderer_core` |
-| `ShaderPermutation`   | A shader's `override` constants                | `xrf_renderer_core` |
-| `RenderSettingSchema` | A renderer setting type's bounds, for the page | `xrf-renderer` only |
+| Derive                | Declares                                       | Use from                     |
+| --------------------- | ---------------------------------------------- | ---------------------------- |
+| `ShaderStruct`        | A struct shared between WGSL and Rust          | `xrf_renderer_core`          |
+| `PassParameters`      | One bind group of a pass                       | `xrf_renderer_core`          |
+| `IncludedParameters`  | Bindings passes take in together               | `xrf_renderer_core`          |
+| `ShaderPermutation`   | A shader's `override` constants                | `xrf_renderer_core`          |
+| `RenderSettingSchema` | A renderer setting type's bounds, for the page | `xrf-renderer-contract` only |
 
 Depend on [xrf-renderer-core](../xrf-renderer-core/README.md) and import the first four from there: their expansions
 name `::xrf_renderer_core` and implement its traits, so they do not compile without it.
@@ -196,8 +196,8 @@ override CASCADE: u32;
 ## `RenderSettingSchema`
 
 Describes one of the renderer contract's setting types for the page, which reads every setting's bounds from it
-(`render_feature_schema`, exported to the bindings as `RENDER_FEATURE_SCHEMA`). It expands to `xrf-renderer`'s own
-`crate::contract::settings::schema`, so it is derived only there.
+(`render_feature_schema`, exported to the bindings as `RENDER_FEATURE_SCHEMA`). It expands to `xrf-renderer-contract`'s
+own `crate::settings::schema`, so it is derived only there.
 
 A struct describes each field under its serialized name (as written, or under `rename_all = "camelCase"` or a field's
 `rename`), according to its `#[setting(..)]`:
@@ -231,5 +231,5 @@ The trybuild cases in `tests/ui` are refused forms, each with the diagnostic it 
 The expansions are in [`shader_struct.rs`](src/shader_struct.rs), [`pass_parameters.rs`](src/pass_parameters.rs) and
 [`included_parameters.rs`](src/included_parameters.rs) (which share their bindings' code in
 [`parameter_expansion.rs`](src/parameter_expansion.rs)), [`shader_permutation.rs`](src/shader_permutation.rs) and
-[`setting_schema.rs`](src/setting_schema.rs); the setting schema's expansion is tested in `xrf-renderer`, whose
+[`setting_schema.rs`](src/setting_schema.rs); the setting schema's expansion is tested in `xrf-renderer-contract`, whose
 contract it names.

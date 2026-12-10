@@ -12,11 +12,12 @@ use xrf_game_developer::{DeveloperFrame, DeveloperViewClick};
 use xrf_game_platform::{PlatformSize, PlatformWindow};
 use xrf_game_settings::GameSettings;
 use xrf_level_source::LevelObjectKind;
-use xrf_renderer::{
-  RenderCapture, RenderCommand, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions,
-  RenderLoadReport, RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderQueue, RenderRect,
-  RenderSceneId, RenderScreenshot, RenderSelection, RenderViewOptions, RenderViewportId, RenderViewportLayout,
-  RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
+use xrf_renderer::{RenderCommand, RenderQueue, RenderWait};
+use xrf_renderer_contract::{
+  RenderCapture, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
+  RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRect, RenderSceneId, RenderScreenshot,
+  RenderSelection, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost, RenderWorkers,
+  RenderWorld,
 };
 use xrf_renderer_host::{DiskCacheStore, RendererLibraries};
 use xrf_world::{

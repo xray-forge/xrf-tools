@@ -5,7 +5,7 @@ import { systemCommands } from "@xrf/ipc/commands/system";
 import { BuildInfo } from "@xrf/ipc/types/xrf-build-info";
 import { HostInfo } from "@xrf/ipc/types/xrf-editor-system";
 import { EnvFlagReading } from "@xrf/ipc/types/xrf-env-flags";
-import { RenderLibraries } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLibraries } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Logger } from "@xrf/logging";
 
 import { ENotificationSeverity } from "@/core/notifications/lib";

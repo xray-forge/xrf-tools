@@ -1,4 +1,4 @@
-import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IEditorFinding } from "@xrf/ui/editor/findings";
 
 import { ELevelTextureFindingRule } from "@/core/level/lib/findings/level-texture-finding-rule";

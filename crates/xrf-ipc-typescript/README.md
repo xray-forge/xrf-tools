@@ -91,7 +91,7 @@ Whatever it wrote before failing stays for the next run to replace.
 ### Type modules
 
 - A type is written once, into the module of the crate that declares it, taken from the first segment of its
-  `module_path!()`: `xrf_renderer` becomes `xrf-renderer.ts`. There is no hand-written list.
+  `module_path!()`: `xrf_renderer_contract` becomes `xrf-renderer-contract.ts`. There is no hand-written list.
 - A family of crates can share one module: `TypeModules::with_family("xrf_editor", "xrf-editor")` puts `xrf_editor` and
   every `xrf_editor_<part>` into `xrf-editor.ts`.
 - Only `xrf_*` crates get modules. A command referencing a type declared elsewhere fails generation.

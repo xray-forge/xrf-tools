@@ -1,12 +1,11 @@
 use std::path::PathBuf;
 
+use xrf_renderer_contract::{RenderBackend, RenderBackendAvailability};
 use xrf_renderer_core::RenderGpu;
 use xrf_testing::TestSkip;
 
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_libraries::GpuLibraries;
-use crate::contract::settings::gpu::render_backend::RenderBackend;
-use crate::contract::settings::gpu::render_backend_availability::RenderBackendAvailability;
 use crate::tests::support::test_libraries::checkout_dxc;
 
 /// A GPU no machine has.

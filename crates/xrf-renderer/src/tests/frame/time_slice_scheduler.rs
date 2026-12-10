@@ -1,6 +1,6 @@
+use xrf_renderer_contract::RenderViewportId;
 use xrf_renderer_core::GraphTaggedTime;
 
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;

@@ -1,5 +1,5 @@
 use xrf_game_settings::GameSettings;
-use xrf_renderer::{RenderDebugView, RenderOverlay, RenderSelection};
+use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection};
 
 /// Target for developer tool drawing in the game view: the renderer, or a test double. The view keeps what it was last
 /// sent, so callers send only changes.

@@ -1,4 +1,4 @@
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
+use xrf_renderer_contract::StaticLayout;
 
 /// One deferred geometry as the level's acceleration structures take it: an index range of the shared index arena over
 /// vertices of its layout's arena, and the surface a hit on it is shaded with. A sector's baked section, or an

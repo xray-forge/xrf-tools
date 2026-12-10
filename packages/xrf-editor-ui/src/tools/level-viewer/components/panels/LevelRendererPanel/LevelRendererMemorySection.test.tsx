@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { RenderMemoryReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderMemoryReport } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { LevelRendererMemorySection } from "@/tools/level-viewer/components/panels/LevelRendererPanel/LevelRendererMemorySection";

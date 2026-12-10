@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_renderer::RenderSceneId;
+use xrf_renderer_contract::RenderSceneId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundMusicReport, WorldSoundReport};
 
 use crate::console::context::game_console_game::GameConsoleGame;

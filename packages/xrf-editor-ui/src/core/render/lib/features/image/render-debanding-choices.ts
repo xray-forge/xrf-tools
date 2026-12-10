@@ -1,4 +1,4 @@
-import { ERenderDebandingMode, RenderDebandingMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderDebandingMode, RenderDebandingMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { TRenderDebandingSettings } from "@/core/render/lib/settings/choice/render-feature-settings";

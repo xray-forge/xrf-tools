@@ -1,8 +1,8 @@
+use xrf_renderer_contract::RenderGrassSettings;
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphDeclaration, StorageArray, StorageArrayMut, StorageValueMut,
 };
 
-use crate::contract::feature::scene::render_grass_settings::RenderGrassSettings;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;

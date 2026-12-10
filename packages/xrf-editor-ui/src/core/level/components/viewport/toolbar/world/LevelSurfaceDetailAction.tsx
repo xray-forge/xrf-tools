@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { ERenderTerrainTiling } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTerrainTiling } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Optional } from "@xrf/types";
 import { EditorPopoverGroup, EditorPopoverGroupSection } from "@xrf/ui/editor/popover-group";
 import { BaseComponentProps } from "@xrf/ui/element-types";

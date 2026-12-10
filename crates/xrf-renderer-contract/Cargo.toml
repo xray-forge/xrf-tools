@@ -1,0 +1,52 @@
+[package]
+name = "xrf-renderer-contract"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+bytemuck = { workspace = true }
+log = { workspace = true }
+raw-window-handle = "0.6.2"
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+wgpu = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-engine-target = { workspace = true }
+xrf-env-flags = { workspace = true }
+xrf-error = { workspace = true }
+xrf-ipc = { workspace = true, optional = true }
+xrf-job = { workspace = true }
+xrf-material = { workspace = true }
+xrf-math = { workspace = true }
+xrf-particles = { workspace = true }
+xrf-renderer-core = { workspace = true }
+xrf-renderer-derive = { workspace = true }
+xrf-units = { workspace = true }
+xrf-visual = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+serde_json = { workspace = true }
+
+# Packing a spawned visual's vertices, indices and clusters for the static scene, rigid and skinned.
+[[bench]]
+name = "static_model"
+harness = false
+
+[features]
+# Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
+typescript-bindings = [
+  "specta",
+  "xrf-ipc",
+  "xrf-engine-target/typescript-bindings",
+  "xrf-renderer-core/typescript-bindings",
+  "xrf-visual/typescript-bindings",
+]
+
+[lints]
+workspace = true

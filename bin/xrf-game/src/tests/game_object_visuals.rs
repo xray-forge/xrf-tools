@@ -9,7 +9,7 @@ use std::sync::Arc;
 use xrf_game_animation::CreatureKind;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_world::WorldObjectMobility;
 
 use crate::state::game_pose::GamePose;

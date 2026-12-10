@@ -1,4 +1,4 @@
-use xrf_renderer::{LoaderReceiver, RenderWorkers, take_answer};
+use xrf_renderer_contract::{LoaderReceiver, RenderWorkers, take_answer};
 
 /// One thing read once on the workers and taken once: what its loader answered, none while it is on its way, once
 /// taken, where it read nothing, or where the loader ended without answering.

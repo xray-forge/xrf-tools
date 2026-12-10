@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_anm::AnmFile;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderSpawnModels,
 };
@@ -33,7 +33,7 @@ pub trait WorldLevelSource: RenderLevelSource {
 
   /// The level's lights, its own and its spawned lamps', called from a loader thread as the level opens and again for a
   /// next source that reloads them; their projectors are read through
-  /// [`xrf_renderer::RenderAssetSource::read_texture`] after.
+  /// [`xrf_renderer_contract::RenderAssetSource::read_texture`] after.
   ///
   /// # Errors
   ///
@@ -42,7 +42,7 @@ pub trait WorldLevelSource: RenderLevelSource {
 
   /// What every weather of the level plays with, called from a loader thread as a viewport shows the level and again
   /// for a next source that reloads it; its skies are read through
-  /// [`xrf_renderer::RenderAssetSource::read_texture`] after.
+  /// [`xrf_renderer_contract::RenderAssetSource::read_texture`] after.
   ///
   /// # Errors
   ///

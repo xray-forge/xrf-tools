@@ -15,7 +15,7 @@ use windows::Win32::Media::MediaFoundation::{
   MF_SOURCE_READERF_ENDOFSTREAM, MFCreateSourceReaderFromURL,
 };
 use windows::core::{HSTRING, PCWSTR};
-use xrf_renderer::RenderSequenceCapture;
+use xrf_renderer_contract::RenderSequenceCapture;
 use xrf_testing::GeneratedResources;
 
 use crate::viewer::recording::writer::{

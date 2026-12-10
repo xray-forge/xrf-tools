@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::RenderCacheStore;
 use xrf_renderer_core::{PassParameters, PipelineCache};
 
 use crate::context::gpu_context::GpuContext;
@@ -14,7 +15,6 @@ use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawPara
 use crate::feature::tracing::tracing_passes::TracingPasses;
 use crate::feature::weather::sky::sky_bindings::SkyBindings;
 use crate::feature::weather::weather_passes::WeatherPasses;
-use crate::host::render_cache_store::RenderCacheStore;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::level_passes::LevelPasses;

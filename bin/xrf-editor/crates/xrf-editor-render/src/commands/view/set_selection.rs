@@ -1,5 +1,5 @@
 use tauri::State;
-use xrf_renderer::{RenderSelection, RenderViewportId};
+use xrf_renderer_contract::{RenderSelection, RenderViewportId};
 
 use crate::renderer::Renderer;
 

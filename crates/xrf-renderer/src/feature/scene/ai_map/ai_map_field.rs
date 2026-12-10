@@ -1,4 +1,4 @@
-use crate::contract::view::output::render_debug_view::RenderDebugView;
+use xrf_renderer_contract::RenderDebugView;
 
 /// Which of an AI map node's values a debug view shows over the ground, as `shaders/ai_map/node_field.wgsl` numbers
 /// them.

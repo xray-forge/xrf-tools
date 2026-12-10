@@ -1,5 +1,5 @@
 import { formatCount, formatPercent } from "@xrf/format";
-import { ERenderIndirectLightMode, RenderIndirectLightMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderIndirectLightMode, RenderIndirectLightMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";
 import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";

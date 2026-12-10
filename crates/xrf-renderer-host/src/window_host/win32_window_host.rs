@@ -7,8 +7,11 @@ use std::num::NonZeroIsize;
 
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{GWLP_HINSTANCE, GetClientRect, GetWindowLongPtrW, IsIconic};
-use xrf_renderer::raw_window_handle::{RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle};
-use xrf_renderer::{RenderWindowHost, SurfaceTargetUnsafe};
+use xrf_renderer_contract::raw_window_handle::RawDisplayHandle;
+use xrf_renderer_contract::raw_window_handle::RawWindowHandle;
+use xrf_renderer_contract::raw_window_handle::Win32WindowHandle;
+use xrf_renderer_contract::raw_window_handle::WindowsDisplayHandle;
+use xrf_renderer_contract::{RenderWindowHost, SurfaceTargetUnsafe};
 
 /// Win32 window viewports draw into, read from its handle on the render thread. The swapchain sits on the window
 /// itself, under any child window such as a webview.

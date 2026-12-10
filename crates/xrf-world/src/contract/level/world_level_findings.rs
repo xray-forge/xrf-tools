@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_renderer::RenderLoadFailure;
+use xrf_renderer_contract::RenderLoadFailure;
 
 use crate::contract::level::world_sector_skip::WorldSectorSkip;
 

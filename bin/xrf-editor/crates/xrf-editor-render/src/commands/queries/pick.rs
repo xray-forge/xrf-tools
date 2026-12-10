@@ -1,6 +1,6 @@
 use tauri::State;
 use xrf_editor_core::TauriResult;
-use xrf_renderer::{RenderLevelHit, RenderViewportId};
+use xrf_renderer_contract::{RenderLevelHit, RenderViewportId};
 
 use crate::renderer::{RenderPickRequest, Renderer};
 

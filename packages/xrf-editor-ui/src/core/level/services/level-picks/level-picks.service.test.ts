@@ -14,7 +14,7 @@ import {
   LevelObject,
 } from "@xrf/ipc/types/xrf-level-source";
 import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
-import { ERenderLevelHit, ERenderSelectionTarget, RenderLevelHit } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderLevelHit, ERenderSelectionTarget, RenderLevelHit } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LEVEL_VIEWPORT, mockAttachedLevelRender } from "@/core/level/fixtures/level-render";
 import { mockLevelObject, mockLevelPartAnswer, mockLevelVolumeObject } from "@/core/level/fixtures/level.mocks";

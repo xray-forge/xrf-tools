@@ -27,7 +27,7 @@ import {
   TextureVocabulary,
 } from "#/types/xrf-editor-textures";
 import { JobProgress } from "#/types/xrf-job";
-import { RenderViewportId } from "#/types/xrf-renderer";
+import { RenderViewportId } from "#/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { XrayRoots } from "#/types/xrf-vfs";
 

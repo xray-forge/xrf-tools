@@ -3,7 +3,7 @@ import {
   RENDER_DEFAULT_VIEW_OUTPUT,
   RenderViewFeatures,
   RenderViewOutput,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   TRenderAmbientOcclusionSettings,

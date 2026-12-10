@@ -1,7 +1,7 @@
 import { inject, Injectable, OnDeactivation, OnDeprovision, OnProvision } from "@wirestate/core";
 import { Computed, RefObservable, runInAction } from "@wirestate/mobx";
 import { transformError } from "@xrf/errors";
-import { RenderAppliedReport, RenderFrameReport, RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderAppliedReport, RenderFrameReport, RenderLoadReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { WorldCameraPose, WorldWeatherReport } from "@xrf/ipc/types/xrf-world";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";

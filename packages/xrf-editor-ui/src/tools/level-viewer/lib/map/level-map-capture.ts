@@ -5,7 +5,7 @@ import {
   RENDER_MAP_TILE,
   RENDER_MAP_TILE_MARGIN,
   RenderMapCapture,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { VisualBounds } from "@xrf/ipc/types/xrf-visual";
 import { IPoint3 } from "@xrf/math";
 import { assertExhaustive, Nullable } from "@xrf/types";

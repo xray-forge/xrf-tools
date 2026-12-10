@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderSceneId, RenderViewSequenceCapture};
+use xrf_renderer_contract::{RenderSceneId, RenderViewSequenceCapture};
 
 use crate::contract::sound::world_sound_toggles::WorldSoundToggles;
 use crate::sound::weather::rain_frame::RainFrame;

@@ -1,13 +1,10 @@
 use std::time::Instant;
 
 use xrf_math::glam::{Mat4, Vec4};
+use xrf_renderer_contract::{
+  CameraFrustum, RenderLightLevel, RenderRect, RenderViewOptions, RenderWaterMode, RenderWaterSettings,
+};
 
-use crate::camera::camera_frustum::CameraFrustum;
-use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::contract::feature::weather::water::render_water_mode::RenderWaterMode;
-use crate::contract::feature::weather::water::render_water_settings::RenderWaterSettings;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;

@@ -1,15 +1,12 @@
+use xrf_renderer_contract::{RenderAppliedHeightFog, RenderFogSettings, RenderLighting, RenderViewOptions};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor};
 
-use crate::contract::feature::weather::fog::render_fog_settings::RenderFogSettings;
-use crate::contract::report::applied::render_applied_height_fog::RenderAppliedHeightFog;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::fog::fog_scattering_parameters::FogScatteringParameters;
 use crate::feature::weather::fog::fog_scattering_pass::FogScatteringPass;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::scene::level::level_time::LevelTime;
 
 /// The camera hemi under which the height fog's height fog is gone and over which it is whole, about the engine's

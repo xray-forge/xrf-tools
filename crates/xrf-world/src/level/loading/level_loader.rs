@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 
-use xrf_renderer::{LoaderReceiver, RenderWorkers};
+use xrf_renderer_contract::{LoaderReceiver, RenderWorkers};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_in_flight_limit::LoaderInFlightLimit;

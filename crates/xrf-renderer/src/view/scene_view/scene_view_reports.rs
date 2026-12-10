@@ -1,8 +1,7 @@
-use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
-use crate::contract::report::frame::render_pool_use::RenderPoolUse;
-use crate::contract::report::scene::render_static_report::RenderStaticReport;
-use crate::contract::view::render_view_options::RenderViewOptions;
+use xrf_renderer_contract::{
+  RenderAntialiasing, RenderAppliedReport, RenderPoolUse, RenderStaticReport, RenderViewOptions,
+};
+
 use crate::feature::image::present::present_uniform::PresentUniform;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;

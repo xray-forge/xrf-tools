@@ -1,4 +1,4 @@
-import { RenderDeviceReport, RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderDeviceReport, RenderFrameReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { ILevelViewerImage } from "@/tools/level-viewer/lib/files/level-viewer-image";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { ESceneToolKind, SceneObjectId } from "@xrf/ipc/types/xrf-editor-levels";
-import { ERenderLevelHit, ERenderSelectionTarget } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderLevelHit, ERenderSelectionTarget } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { toLevelSpawnSelection } from "@/core/level/lib/pick/level-pick-selection";
 import { mockSceneObjectsDescription } from "@/tools/level-editor/fixtures/scene.mocks";

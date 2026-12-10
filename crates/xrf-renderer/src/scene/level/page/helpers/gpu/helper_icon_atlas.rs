@@ -1,9 +1,9 @@
 use image::RgbaImage;
 use image::imageops::FilterType;
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::RENDER_HELPER_ICONS;
 
 use crate::asset::render_assets::RenderAssets;
-use crate::contract::overlay::render_helper_icon::RENDER_HELPER_ICONS;
 
 /// The helpers' icons as one texture: a cell each, [`RENDER_HELPER_ICONS`] row by row, white pictures outlined in
 /// black that a helper tints by its kind's colour, with mips down to an eighth of a cell.

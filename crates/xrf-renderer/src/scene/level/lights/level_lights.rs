@@ -4,12 +4,10 @@ use std::sync::Arc;
 use xrf_collections::HashMap;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec2, Vec3};
+use xrf_renderer_contract::{RenderAssetSource, RenderMotionPose, RenderPlacedLight};
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
 use xrf_visual::{LightAnimatorDescription, LightDescription, LightsDescription};
 
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::world::handle::render_placed_light::RenderPlacedLight;
-use crate::host::world::render_motion_pose::RenderMotionPose;
 use crate::scene::level::lights::light_key::LightKey;
 use crate::scene::level::lights::light_volume_textures::LightVolumeTextures;
 use crate::scene::level::lights::placed_light_proxy::PlacedLightProxy;

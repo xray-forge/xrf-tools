@@ -1,5 +1,5 @@
 import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
-import { RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer-contract";
 import { WorldSectorSkip } from "@xrf/ipc/types/xrf-world";
 import { IEditorFinding } from "@xrf/ui/editor/findings";
 

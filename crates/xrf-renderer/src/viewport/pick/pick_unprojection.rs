@@ -1,6 +1,5 @@
 use xrf_math::glam::Vec2;
-
-use crate::camera::camera_view::CameraView;
+use xrf_renderer_contract::CameraView;
 
 /// How a pick's depth unprojects: the camera it looked through, which its depth is measured along, and its point on the
 /// screen in normalised coordinates.

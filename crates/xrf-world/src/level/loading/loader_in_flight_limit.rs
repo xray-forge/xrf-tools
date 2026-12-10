@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use xrf_renderer::RenderWorkers;
+use xrf_renderer_contract::RenderWorkers;
 
 /// How many of a loader's jobs started and how many finished, so that no more than the pool's width of them run or wait
 /// on it at once: what other work queued behind them waits for stays one round of them, not a whole level. It bounds

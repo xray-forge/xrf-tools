@@ -13,10 +13,10 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
 use xrf_material::XraySurfaceDescriptor;
-use xrf_renderer::{
-  LibraryLocator, RenderAssetSource, RenderCommand, RenderLevelDetails, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderQueue, RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, RenderWorkers,
-  SurfaceTargetUnsafe,
+use xrf_renderer::{RenderCommand, RenderQueue};
+use xrf_renderer_contract::{
+  LibraryLocator, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
+  RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, RenderWorkers, SurfaceTargetUnsafe,
 };
 use xrf_visual::{LightsDescription, SectorPackage};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};

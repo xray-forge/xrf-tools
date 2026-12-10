@@ -1,6 +1,6 @@
 //! The player's HUD painted by the developer layer: its crosshair at the view's centre, never over a load.
 
-use xrf_renderer::RenderUiOverlayVertex;
+use xrf_renderer_contract::RenderUiOverlayVertex;
 
 use crate::hud::developer_crosshair::DeveloperCrosshair;
 use crate::hud::developer_hud::DeveloperHud;

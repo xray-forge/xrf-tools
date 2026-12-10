@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_renderer::RenderMemoryReport;
+use xrf_renderer_contract::RenderMemoryReport;
 
 /// What the process holds in the GPU's own memory, as its driver says, and how much of it the renderer made.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

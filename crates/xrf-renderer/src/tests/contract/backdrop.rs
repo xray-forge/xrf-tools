@@ -1,10 +1,6 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::{RenderColor, RenderPageBackdrop, RenderPageGradient, RenderPagePlane, RenderRect};
 
-use crate::contract::render_color::RenderColor;
-use crate::contract::viewport::page::render_page_backdrop::RenderPageBackdrop;
-use crate::contract::viewport::page::render_page_gradient::RenderPageGradient;
-use crate::contract::viewport::page::render_page_plane::RenderPagePlane;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::pass::window::backdrop_uniform::BackdropUniform;
 
 fn plane(x: i32, width: u32) -> RenderPagePlane {

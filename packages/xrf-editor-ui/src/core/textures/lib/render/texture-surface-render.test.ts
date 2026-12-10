@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { ETextureSurfaceAlpha, ETextureSurfaceShape } from "@xrf/ipc/types/xrf-editor-textures";
-import { RenderViewOptions } from "@xrf/ipc/types/xrf-renderer";
+import { RenderViewOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 import { VIEWPORT } from "@xrf/ui/theme";
 
 import { mockRenderFeatures } from "@/core/render/fixtures/render.mocks";

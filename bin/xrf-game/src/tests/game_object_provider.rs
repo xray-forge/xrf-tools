@@ -12,7 +12,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, 
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_world::{
   WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider,
   WorldObjectRead,

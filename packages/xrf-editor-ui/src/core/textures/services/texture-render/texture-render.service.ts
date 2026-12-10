@@ -7,7 +7,7 @@ import {
   RenderTextureReport,
   RenderViewOptions,
   RenderViewportId,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { EWorldCameraCommand } from "@xrf/ipc/types/xrf-world";
 import { Nullable } from "@xrf/types";
 

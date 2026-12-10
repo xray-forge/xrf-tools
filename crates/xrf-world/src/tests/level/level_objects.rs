@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{
+use xrf_renderer_contract::{
   LevelPart, RenderLevelSpawn, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory,
   RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorkers, RenderWorld, StaticModelMobility,
   StaticModelPlace, StaticObjectLighting, StaticObjectTransform,

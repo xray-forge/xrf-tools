@@ -23,7 +23,7 @@ use xrf_level_source::{
   LevelSource, LevelSpawnPart, LevelStartPart, LevelSurfacesPart, LevelTexturesPart, LevelWeatherPart, OpenedLevel,
   SelectedLevel,
 };
-use xrf_renderer::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorkers, RenderWorld};
+use xrf_renderer_contract::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorkers, RenderWorld};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRevision, XrayRoots, XraySearch, XrayTransaction};
 use xrf_world::{WorldEventSink, WorldLevelSource, WorldViewportEvent};

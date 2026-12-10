@@ -7,12 +7,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, Weak};
 
 use xrf_error::XrfError;
+use xrf_renderer_contract::{RenderEventSink, RenderSettings, RenderViewportEvent, RenderViewportId, RenderWindowHost};
 
-use crate::contract::settings::render_settings::RenderSettings;
-use crate::contract::viewport::render_viewport_event::RenderViewportEvent;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
-use crate::host::render_event_sink::RenderEventSink;
-use crate::host::render_window_host::RenderWindowHost;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_libraries::NoLibraries;
 use crate::tests::support::test_workers::create_workers;

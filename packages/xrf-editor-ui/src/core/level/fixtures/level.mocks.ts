@@ -15,7 +15,7 @@ import {
   SelectedLevelDescription,
 } from "@xrf/ipc/types/xrf-level-source";
 import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
-import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer-contract";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { EClsId } from "@xrf/ipc/types/xrf-spawn";
 import { SectorOutline } from "@xrf/ipc/types/xrf-visual";

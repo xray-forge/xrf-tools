@@ -1,7 +1,7 @@
 use std::ptr;
 use std::sync::{Arc, Weak};
 
-use crate::host::weather::render_level_weather::RenderLevelWeather;
+use xrf_renderer_contract::RenderLevelWeather;
 
 /// What a view builds once from the level's weather, with the weather it was built for, held weakly so its address is
 /// never another's.

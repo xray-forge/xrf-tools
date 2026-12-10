@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderDrawableKind } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderDrawableKind } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { LevelRendererDrawablesSection } from "@/tools/level-viewer/components/panels/LevelRendererPanel/LevelRendererDrawablesSection";

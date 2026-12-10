@@ -1,8 +1,8 @@
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{EPS_S, glam};
+use xrf_renderer_contract::CameraView;
 use xrf_visual::{LightDescription, LightKind};
 
-use crate::camera::camera_view::CameraView;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::{
   DEFAULT_NEAR, FaceCandidate, FaceKey, FaceOrder, FaceSet, GROW, LevelLightShadows, SHRINK, STALE_WAIT_MOST,
   SWAY_WAIT_MOST,

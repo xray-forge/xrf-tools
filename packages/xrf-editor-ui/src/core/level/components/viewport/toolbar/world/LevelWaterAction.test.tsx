@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderWaterMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderWaterMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LevelWaterAction } from "@/core/level/components/viewport/toolbar/world/LevelWaterAction";
 import {

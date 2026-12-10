@@ -6,9 +6,9 @@ use xrf_material::{
   XraySurfaceSampler, XraySurfaceTerrain,
 };
 use xrf_math::glam::{UVec4, Vec3};
+use xrf_renderer_contract::RenderAssetSource;
 use xrf_visual::SectorSurface;
 
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::lighting::material_slice::material_slice;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::surface::build::static_surface_plan::StaticSurfacePlan;

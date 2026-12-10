@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorkers, RenderWorld};
+use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorkers, RenderWorld};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::zone::world_level_zones::WorldLevelZones;

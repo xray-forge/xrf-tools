@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_renderer::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
+use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
 
 use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
 use crate::panel::graphics::developer_graphics_request::DeveloperGraphicsRequest;

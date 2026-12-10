@@ -22,7 +22,7 @@ xrf-error = { workspace = true }
 xrf-level = { workspace = true }
 xrf-math = { workspace = true }
 xrf-particles = { workspace = true }
-xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-units = { workspace = true }
 xrf-visual = { workspace = true }
@@ -46,7 +46,7 @@ typescript-bindings = [
   "specta",
   "xrf-collections/typescript-bindings",
   "xrf-environment/typescript-bindings",
-  "xrf-renderer/typescript-bindings",
+  "xrf-renderer-contract/typescript-bindings",
 ]
 
 [lints]

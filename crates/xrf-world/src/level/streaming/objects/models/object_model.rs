@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer::{RenderModel, RenderModelSkeleton};
+use xrf_renderer_contract::{RenderModel, RenderModelSkeleton};
 use xrf_renderer_core::ProxyHandle;
 
 /// State of a visual some scene object uses: reading, in the scene, or refused.

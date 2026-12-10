@@ -4,7 +4,7 @@ import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { ELevelsBulkRoute } from "@xrf/ipc/commands/levels-bulk";
 import { mockIpcBulkRoutes, mockIpcCommands } from "@xrf/ipc/testing";
 import { LevelMapDescription, SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
-import { RenderCubeCapture, RenderMapCapture } from "@xrf/ipc/types/xrf-renderer";
+import { RenderCubeCapture, RenderMapCapture } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { ILevelViewContainerDescriptor, mockLevelViewContainer } from "@/core/level/fixtures/level-container";

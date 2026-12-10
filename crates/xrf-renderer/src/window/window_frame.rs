@@ -1,9 +1,8 @@
 use std::time::{Duration, Instant};
 
+use xrf_renderer_contract::{RenderRect, RenderViewportId};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureAccess};
 
-use crate::contract::viewport::render_rect::RenderRect;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::pass::view::view_binding::ViewBinding;

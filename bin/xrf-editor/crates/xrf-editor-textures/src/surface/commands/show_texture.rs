@@ -5,7 +5,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_render::ViewportShows;
-use xrf_renderer::RenderViewportId;
+use xrf_renderer_contract::RenderViewportId;
 use xrf_world::WorldLevelSource;
 
 use crate::describe::TextureDescription;

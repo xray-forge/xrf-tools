@@ -1,7 +1,6 @@
 mod fog_scattering;
 mod sky_debanding;
 mod sky_refill_parts;
-mod sun_shafts;
 mod water_flow;
 mod water_indirect;
 mod water_pipelines;

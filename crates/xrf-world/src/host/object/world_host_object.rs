@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::Mat4;
-use xrf_renderer::RenderSpawnGroup;
+use xrf_renderer_contract::RenderSpawnGroup;
 use xrf_visual::BoneVisibility;
 
 use crate::host::object::world_host_attachment::WorldHostAttachment;

@@ -1,13 +1,13 @@
 use std::ops::Range;
 
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::{
+  RenderAppliedReport, RenderLightLevel, RenderReflectionProbeResolution, RenderSky, WeatherTextureKind,
+};
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphTexture, StorageValue, UniformBinding,
 };
 
-use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
 use crate::feature::view::record::view_record::ViewRecord;
@@ -31,13 +31,11 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::lighting::weather::render_sky::RenderSky;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The sky a view draws and reflects: its textures as the weather holds them this frame, with the sun's sprite, the
 /// prefiltered cube the reflections and the screen-space specular read, filled again as the frame's scheduler grants it

@@ -5,7 +5,7 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
-use xrf_renderer::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};

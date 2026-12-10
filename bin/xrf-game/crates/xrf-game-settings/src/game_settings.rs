@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer::{RenderSettings, RenderUpscalingSettings, RenderViewFeatures};
+use xrf_renderer_contract::{RenderSettings, RenderUpscalingSettings, RenderViewFeatures};
 use xrf_world::WorldSettings;
 
 use crate::game_audio_settings::GameAudioSettings;

@@ -1,14 +1,11 @@
 use std::time::Instant;
 
 use xrf_collections::HashMap;
+use xrf_renderer_contract::{
+  RenderEventSink, RenderOverlay, RenderSceneFeedback, RenderSceneId, RenderViewFrame, RenderViewportEvent,
+  RenderViewportId,
+};
 
-use crate::contract::overlay::render_overlay::RenderOverlay;
-use crate::contract::viewport::render_viewport_event::RenderViewportEvent;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
-use crate::host::render_event_sink::RenderEventSink;
-use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;
-use crate::host::world::render_scene_id::RenderSceneId;
-use crate::host::world::view::render_view_frame::RenderViewFrame;
 use crate::thread::render_thread::RenderThread;
 use crate::viewport::render_viewport::RenderViewport;
 

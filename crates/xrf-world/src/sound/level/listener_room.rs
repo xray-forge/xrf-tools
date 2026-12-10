@@ -1,4 +1,4 @@
-use xrf_renderer::RenderSceneId;
+use xrf_renderer_contract::RenderSceneId;
 
 use crate::sound::level::listener_room_candidate::ListenerRoomCandidate;
 

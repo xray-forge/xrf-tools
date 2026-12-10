@@ -1,8 +1,7 @@
 use std::sync::{Arc, Mutex};
 
-use crate::host::library_locator::LibraryLocator;
-use crate::host::render_cache_store::RenderCacheStore;
-use crate::host::world::render_world::RenderWorld;
+use xrf_renderer_contract::{LibraryLocator, RenderCacheStore, RenderWorld};
+
 use crate::thread::queue::render_device_state::RenderDeviceState;
 
 /// What the application hands the render thread beside its commands: where it ships native libraries, the world it

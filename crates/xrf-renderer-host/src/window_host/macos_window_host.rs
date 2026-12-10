@@ -12,7 +12,7 @@ use objc2::runtime::NSObjectProtocol;
 use objc2::{ClassType, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{NSAutoresizingMaskOptions, NSView, NSWindow, NSWindowOcclusionState, NSWindowOrderingMode};
 use objc2_quartz_core::{CALayer, CAMetalLayer};
-use xrf_renderer::{RenderWindowHost, SurfaceTargetUnsafe};
+use xrf_renderer_contract::{RenderWindowHost, SurfaceTargetUnsafe};
 
 define_class!(
   /// Layer-backed Metal view under the window's other views that viewports draw in. Backing keeps the layer's bounds in

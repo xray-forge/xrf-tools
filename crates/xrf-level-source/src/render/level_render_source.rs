@@ -10,7 +10,7 @@ use xrf_level::{LevelGeomSource, LevelSector, LevelSectorComposition};
 use xrf_ltx::Ltx;
 use xrf_material::{XrayReducedTextures, XraySurfaceDescriptor};
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
   RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
 };

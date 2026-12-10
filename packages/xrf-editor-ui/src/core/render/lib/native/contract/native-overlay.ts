@@ -1,4 +1,4 @@
-import { ERenderOverlay, RenderOverlay, RenderOverlaySegment } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderOverlay, RenderOverlay, RenderOverlaySegment } from "@xrf/ipc/types/xrf-renderer-contract";
 
 /** CSS pixels the editor's overlay lines and skeletons are drawn wide. */
 export const NATIVE_LINE_WIDTH: number = 1;

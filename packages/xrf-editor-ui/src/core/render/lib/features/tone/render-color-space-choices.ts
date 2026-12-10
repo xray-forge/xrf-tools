@@ -1,4 +1,4 @@
-import { ERenderColorSpace, ERenderLightLevel, RenderColorSpace } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderColorSpace, ERenderLightLevel, RenderColorSpace } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";

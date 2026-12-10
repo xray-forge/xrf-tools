@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-use xrf_renderer::{RenderLighting, RenderWorkers};
+use xrf_renderer_contract::{RenderLighting, RenderWorkers};
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::contract::weather::world_weather_control::WorldWeatherControl;

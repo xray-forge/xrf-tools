@@ -1,3 +1,4 @@
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::GraphTexture;
 
 use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
@@ -10,7 +11,6 @@ use crate::feature::weather::water::draw::traced_water::TracedWater;
 use crate::feature::weather::water::water_feature::WaterFeature;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// What a frame's water is drawn from: the view's targets as its graph imported them, the frame copied as it stood
 /// before the water where the resolve copied it, what the static draws bind, the frame's lighting, both skies, the

@@ -7,7 +7,7 @@ use xrf_editable_level::{
 };
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_renderer::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
+use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
 use xrf_visual::VisualBounds;
 
 use crate::scene::{

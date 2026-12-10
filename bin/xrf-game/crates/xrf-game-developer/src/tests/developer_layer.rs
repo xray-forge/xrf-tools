@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use log::Level;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
-use xrf_renderer::RenderUiOverlayVertex;
+use xrf_renderer_contract::RenderUiOverlayVertex;
 
 use crate::console::developer_entry::DeveloperEntry;
 use crate::console::developer_entry_kind::DeveloperEntryKind;

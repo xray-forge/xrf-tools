@@ -1,6 +1,6 @@
 use xrf_engine_target::XrayEngine;
 use xrf_particles::ParticleLibrary;
-use xrf_renderer::RenderEmitter;
+use xrf_renderer_contract::RenderEmitter;
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 /// What an update of the effects reads besides the frame's ambients: the effects and groups the level has and the

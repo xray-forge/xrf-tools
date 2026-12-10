@@ -5,7 +5,7 @@ use xrf_game_developer::DeveloperViewClick;
 use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::GameSettingsStore;
-use xrf_renderer::{RenderDeviceReport, RenderFrameReport};
+use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
 
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;

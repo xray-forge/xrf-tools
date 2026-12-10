@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec3;
-use xrf_renderer::{CameraFrame, RenderViewOptions, RenderViewportId};
+use xrf_renderer_contract::{CameraFrame, RenderViewOptions, RenderViewportId};
 
 use crate::contract::settings::world_settings::WorldSettings;
 use crate::contract::world_toggles::WorldToggles;

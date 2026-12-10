@@ -1,6 +1,6 @@
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{LensFlare, LensFlareKey};
-use xrf_renderer::{RenderFlare, RenderLensFlare, RenderSunSprite};
+use xrf_renderer_contract::{RenderFlare, RenderLensFlare, RenderSunSprite};
 
 /// `suns.ltx` section conversion for the renderer.
 pub(crate) struct LevelLensFlares;

@@ -3,7 +3,7 @@ use std::time::SystemTime;
 use serde::Serialize;
 use xrf_game_loop::LoopPace;
 use xrf_logging::LogTimestamp;
-use xrf_renderer::{RenderAntialiasing, RenderFrameReport};
+use xrf_renderer_contract::{RenderAntialiasing, RenderFrameReport};
 
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::game_camera_reading::GameCameraReading;

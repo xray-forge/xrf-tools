@@ -6,7 +6,8 @@ use std::time::Duration;
 use image::RgbaImage;
 use xrf_editor_core::TauriResult;
 use xrf_job::parallel::prelude::*;
-use xrf_renderer::{RenderCapture, RenderSequenceCapture, SequenceEvent, SequenceGBufferFlags, SequenceJob};
+use xrf_renderer::{SequenceEvent, SequenceGBufferFlags, SequenceJob};
+use xrf_renderer_contract::{RenderCapture, RenderSequenceCapture};
 
 use crate::viewer::sequence::{SequenceFiles, SequenceOutcome, SequenceSound, SequenceVideo};
 

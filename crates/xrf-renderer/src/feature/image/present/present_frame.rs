@@ -1,5 +1,4 @@
-use crate::contract::view::output::render_debug_view::RenderDebugView;
-use crate::contract::viewport::render_rect::RenderRect;
+use xrf_renderer_contract::{RenderDebugView, RenderRect};
 
 /// What one frame's present shows and where: the view asked for, the viewport's rectangle it is drawn into and its
 /// layout's scale, and what the scene it shows was drawn with.

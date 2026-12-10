@@ -1,13 +1,12 @@
 use std::cell::Cell;
 
 use xrf_math::glam::Mat4;
+use xrf_renderer_contract::{RenderAmbientOcclusionSettings, RenderIndirectLightSettings};
 use xrf_renderer_core::{
   FrameGraph, GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, UniformBinding,
 };
 
 use crate::context::gpu_tracing::GpuTracing;
-use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlusion_settings::RenderAmbientOcclusionSettings;
-use crate::contract::feature::lighting::render_indirect_light_settings::RenderIndirectLightSettings;
 use crate::feature::lighting::bitmask::bitmask_pass_names::BitmaskPassNames;
 use crate::feature::lighting::bitmask::bitmask_search::BitmaskSearch;
 use crate::feature::lighting::bitmask::bitmask_targets::BitmaskTargets;

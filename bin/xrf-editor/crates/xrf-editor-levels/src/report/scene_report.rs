@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use xrf_editor_core::session::SessionSnapshot;
-use xrf_renderer::RenderViewportId;
+use xrf_renderer_contract::RenderViewportId;
 
 use crate::scene::{SceneSource, SelectedScene};
 

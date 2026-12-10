@@ -2,14 +2,15 @@ use std::sync::Arc;
 
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{
+  CameraView, RenderAssetSource, RenderRect, RenderViewOptions, StaticLayout, StaticModel, StaticModelMobility,
+  StaticModelPart, StaticModelPlace,
+};
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator,
 };
 use xrf_visual::SectorSurface;
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_cull_handles::ShadowCullHandles;
@@ -23,16 +24,10 @@ use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
-use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
-use crate::scene::static_scene::item::model::static_model::StaticModel;
-use crate::scene::static_scene::item::model::static_model_part::StaticModelPart;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::shader::shader_library::ShaderLibrary;

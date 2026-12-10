@@ -6,7 +6,7 @@ import {
   ERenderViewportJob,
   RenderDeviceReport,
   RenderFrameReport,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { RenderFrameReadout } from "@/core/render/components/overlay/RenderFrameReadout";
 import { mockRenderDeviceReport } from "@/core/render/fixtures/render.mocks";

@@ -4,8 +4,8 @@
 //! `DisplayMode::get_anchor_stops` solves its anchors from them, and the transforms' GPU test holds the shader to them.
 
 use xrf_math::glam::{Mat3, Vec3};
+use xrf_renderer_contract::luminance;
 
-use crate::lighting::luminance::luminance;
 use crate::lighting::srgb::{srgb_decoded, srgb_encoded};
 
 /// The engine's curve's white, as `tonemap` squares it.

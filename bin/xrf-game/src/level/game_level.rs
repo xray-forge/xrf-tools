@@ -7,7 +7,7 @@ use xrf_level_source::{
   LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart, OpenedLevel, SelectedLevel,
 };
 use xrf_math::glam::Vec3;
-use xrf_renderer::EngineSpace;
+use xrf_renderer_contract::EngineSpace;
 use xrf_session::{SessionDerived, SessionId, SessionSnapshot};
 use xrf_vfs::{XrayRevision, XraySearch};
 

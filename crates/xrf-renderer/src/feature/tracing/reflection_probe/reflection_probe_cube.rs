@@ -1,9 +1,8 @@
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_renderer_contract::{CameraView, RenderReflectionProbeResolution};
 use xrf_renderer_core::BindGroupCache;
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 use crate::feature::tracing::reflection_probe::reflection_probe_band::ReflectionProbeBand;
 use crate::feature::tracing::reflection_probe::reflection_probe_faces::ReflectionProbeFaces;
 use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;

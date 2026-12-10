@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_collections::{HashMap, HashSet};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{EngineSpace, PlacedEffect, RenderEmitter, RenderPlacedLight, RenderSceneUpdate};
+use xrf_renderer_contract::{EngineSpace, PlacedEffect, RenderEmitter, RenderPlacedLight, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::{LightDescription, LightKind, LightSource};
 

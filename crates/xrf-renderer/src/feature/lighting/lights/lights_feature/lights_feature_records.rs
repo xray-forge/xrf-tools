@@ -1,4 +1,6 @@
+use crate::lighting::lamp::light_animation::get_animated_color;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::get_light_specular;
 use xrf_visual::{LightAnimatorDescription, LightDescription};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
@@ -10,8 +12,6 @@ use crate::feature::lighting::lights::records::volumetric_lights_uniform::Volume
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::lighting::lamp::light_animation::get_animated_color;
-use crate::lighting::lamp::light_specular::get_light_specular;
 use crate::lighting::srgb::{anchored_light, authored_light};
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;

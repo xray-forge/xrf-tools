@@ -2,7 +2,8 @@ use std::collections::BTreeMap;
 use std::sync::mpsc::Sender;
 use std::thread::JoinHandle;
 
-use crate::contract::settings::render_settings::RenderSettings;
+use xrf_renderer_contract::RenderSettings;
+
 use crate::thread::queue::render_command::RenderCommand;
 
 /// What the renderer's handle and its thread share, under one lock: commands are sent under it, and the thread only

@@ -1,4 +1,5 @@
-use crate::contract::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
+use xrf_renderer_contract::RenderRefractiveWaterSettings;
+
 use crate::feature::weather::water::refractive::water_weather::WaterWeather;
 use crate::scene::level::view_time::ViewTime;
 

@@ -3,26 +3,20 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
+use xrf_renderer_contract::{
+  CameraView, RenderDebugView, RenderLevelWeather, RenderLighting, RenderRect, RenderScale, RenderSceneId,
+  RenderViewFrame, RenderViewOptions, RenderViewportId,
+};
 
 use super::RenderThread;
-use crate::camera::camera_view::CameraView;
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::capture_shot::CaptureShot;
 use crate::capture::sequence::sequence_job::SequenceJob;
-use crate::contract::view::output::render_debug_view::RenderDebugView;
-use crate::contract::view::output::render_scale::RenderScale;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_phases::FramePhases;
-use crate::host::weather::render_level_weather::RenderLevelWeather;
-use crate::host::world::render_scene_id::RenderSceneId;
-use crate::host::world::view::render_view_frame::RenderViewFrame;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::pass::view::view_motion::ViewMotion;

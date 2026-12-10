@@ -1,4 +1,4 @@
-use xrf_renderer::{RenderRetainId, RenderViewportId};
+use xrf_renderer_contract::{RenderRetainId, RenderViewportId};
 
 use crate::viewport::viewport_windows::ViewportWindows;
 

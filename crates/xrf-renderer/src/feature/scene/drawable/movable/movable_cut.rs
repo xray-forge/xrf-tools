@@ -1,7 +1,7 @@
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::GraphBuffer;
 
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 /// Movable objects' draw into one cascade as the frame graph sees it: the culls' draw arguments, where the cascade's
 /// start, and its per-layout draws.

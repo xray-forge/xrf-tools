@@ -5,7 +5,7 @@ import { runInAction } from "@wirestate/mobx";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 import { LevelWeatherDescription, SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
-import { RenderAppliedReport, RenderFrameReport, RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderAppliedReport, RenderFrameReport, RenderLoadReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IPoint3, toRendererFacing, toRendererSpace } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 import { ReactNode } from "react";

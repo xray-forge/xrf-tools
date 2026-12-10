@@ -1,6 +1,6 @@
 import { texturesCommands } from "@xrf/ipc/commands/textures";
 import { TextureDescription } from "@xrf/ipc/types/xrf-editor-textures";
-import { RenderViewOptions } from "@xrf/ipc/types/xrf-renderer";
+import { RenderViewOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EWorldCamera, WorldCamera } from "@xrf/ipc/types/xrf-world";
 import { parseHexColor, toRawColor } from "@xrf/math";
 import { Nullable } from "@xrf/types";

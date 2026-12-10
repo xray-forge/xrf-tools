@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderParallaxMode, ERenderTerrainTiling } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderParallaxMode, ERenderTerrainTiling } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LevelSurfaceDetailAction } from "@/core/level/components/viewport/toolbar/world/LevelSurfaceDetailAction";
 import {

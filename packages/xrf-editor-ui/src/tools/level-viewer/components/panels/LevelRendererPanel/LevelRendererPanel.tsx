@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { RenderFrameReport, RenderMemoryReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderFrameReport, RenderMemoryReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EditorPanelEmpty } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";

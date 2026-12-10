@@ -1,11 +1,9 @@
 use std::sync::Arc;
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::overlay::render_selection::RenderSelection;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
-use crate::host::weather::render_level_weather::RenderLevelWeather;
-use crate::lighting::weather::render_lighting::RenderLighting;
+use xrf_renderer_contract::{
+  CameraView, RenderLevelWeather, RenderLighting, RenderRect, RenderSelection, RenderViewOptions,
+};
+
 use crate::viewport::viewport_overlays::ViewportOverlays;
 
 /// What one view of a scene is drawn through this frame: a viewport's own, or a level map's tile in its place.

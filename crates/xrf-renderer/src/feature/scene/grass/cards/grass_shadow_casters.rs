@@ -1,8 +1,8 @@
+use xrf_renderer_contract::RENDER_MAX_SHADOW_CASCADES;
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphDepthAttachment, RasterContext, RasterPassBuilder,
 };
 
-use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADOW_CASCADES;
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;

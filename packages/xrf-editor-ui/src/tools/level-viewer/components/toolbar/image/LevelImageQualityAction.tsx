@@ -5,7 +5,7 @@ import {
   RenderDlssAvailability,
   RenderDlssPreset,
   RenderRayReconstructionPreset,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable, Optional } from "@xrf/types";
 import { EditorPopoverAction } from "@xrf/ui/editor/popover-action";
 import { EditorPopoverContent } from "@xrf/ui/editor/popover-content";

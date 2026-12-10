@@ -1,10 +1,10 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderViewOptions;
 use xrf_renderer_core::{
   GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, GraphTexture, GraphTextureDescriptor, StorageArray,
   UniformBinding,
 };
 
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::feature::view::record::view_record::ViewRecord;

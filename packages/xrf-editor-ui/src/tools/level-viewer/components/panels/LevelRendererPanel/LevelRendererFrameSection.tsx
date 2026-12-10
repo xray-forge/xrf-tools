@@ -1,5 +1,5 @@
 import { ABSENT_VALUE, formatCount, formatMilliseconds } from "@xrf/format";
-import { RenderDeviceReport, RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderDeviceReport, RenderFrameReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";

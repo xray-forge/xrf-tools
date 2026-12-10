@@ -6,7 +6,7 @@ import {
   RenderAppliedReport,
   RenderDeviceReport,
   RenderLoadReport,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   DEFAULT_RENDER_FEATURE_CHOICE,

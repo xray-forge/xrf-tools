@@ -2,12 +2,10 @@ mod grass_view_cards;
 mod grass_view_passes;
 
 use xrf_math::glam::{IVec2, IVec4, Vec3};
+use xrf_renderer_contract::{
+  RenderAppliedGrass, RenderAppliedReport, RenderDrawableKind, RenderDrawableReport, RenderGrassSettings,
+};
 
-use crate::contract::feature::scene::render_grass_settings::RenderGrassSettings;
-use crate::contract::report::applied::render_applied_grass::RenderAppliedGrass;
-use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
-use crate::contract::report::scene::render_drawable_kind::RenderDrawableKind;
-use crate::contract::report::scene::render_drawable_report::RenderDrawableReport;
 use crate::feature::scene::grass::build::grass_build::GrassBuild;
 use crate::feature::scene::grass::build::grass_build_size::GrassBuildSize;
 use crate::feature::scene::grass::build::grass_ring::GrassRing;

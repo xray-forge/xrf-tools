@@ -3,7 +3,7 @@ use xrf_editor_core::TauriResult;
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver};
 use xrf_object_visual::ObjectVisual;
 use xrf_rawdata::{ObjectCompileOptions, ObjectCompileSource};
-use xrf_renderer::RenderSpawnModel;
+use xrf_renderer_contract::RenderSpawnModel;
 use xrf_visual::{VisualPoser, VisualSurfaces};
 
 use crate::scene::{

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_renderer::RenderFrameReport;
+use xrf_renderer_contract::RenderFrameReport;
 
 use crate::memory::game_process_memory::GameProcessMemory;
 

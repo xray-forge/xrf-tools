@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use crate::contract::report::texture::render_texture_state::RenderTextureState;
-use crate::host::render_asset_source::{RenderAssetSource, get_texture_name};
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureState, get_texture_name};
+
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_cache::texture_load::TextureLoad;
 use crate::scene::texture::texture_cache::texture_reader::TextureReader;

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { mockIpcCommands, resetMockChannels, resetMockInvoke } from "@xrf/ipc/testing";
-import { ERenderViewportEvent } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderViewportEvent } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EWorldViewportEvent } from "@xrf/ipc/types/xrf-world";
 
 import { flush } from "@/fixtures/utils/promise";

@@ -1,5 +1,5 @@
 import { formatCount, formatMilliseconds } from "@xrf/format";
-import { RenderParticlesReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderParticlesReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";

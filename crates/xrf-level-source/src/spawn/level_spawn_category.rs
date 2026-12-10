@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_ltx::Ltx;
-use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
 
 use crate::spawn::LevelSpawnRelease;

@@ -2,6 +2,10 @@ use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{
+  RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticLayout, StaticModel, StaticModelMobility,
+  StaticModelPart, StaticModelPlace, StaticObjectTransform,
+};
 use xrf_renderer_core::{PassParameters, ProxyAllocator, ProxyHandle};
 use xrf_testing::TestSkip;
 use xrf_visual::SectorSurface;
@@ -15,16 +19,6 @@ use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInsta
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
-use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
-use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::world::handle::render_model::RenderModel;
-use crate::host::world::handle::render_object::RenderObject;
-use crate::host::world::handle::render_sector::RenderSector;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
-use crate::scene::static_scene::item::model::static_model::StaticModel;
-use crate::scene::static_scene::item::model::static_model_part::StaticModelPart;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;

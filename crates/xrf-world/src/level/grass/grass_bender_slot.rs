@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec3;
-use xrf_renderer::RenderGrassBender;
+use xrf_renderer_contract::RenderGrassBender;
 
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::level::grass::grass_bender_animation::GrassBenderAnimation;

@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex};
 use std::task::Waker;
 
-use xrf_renderer::{RenderEventSink, RenderFrameReport, RenderViewportEvent};
+use xrf_renderer_contract::{RenderEventSink, RenderFrameReport, RenderViewportEvent};
 
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_render_sink::GameRenderSink;

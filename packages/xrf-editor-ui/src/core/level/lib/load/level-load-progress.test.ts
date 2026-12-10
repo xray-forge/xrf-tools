@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { describeLevelLoad } from "@/core/level/lib/load/level-load-progress";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";

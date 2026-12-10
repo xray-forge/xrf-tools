@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { ELevelObjectKind } from "@xrf/ipc/types/xrf-level-source";
-import { RENDER_HELPER_ICONS, RenderHelperIconEntry } from "@xrf/ipc/types/xrf-renderer";
+import { RENDER_HELPER_ICONS, RenderHelperIconEntry } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LEVEL_KIND_ICONS, LevelKindIcon } from "@/core/level/components/objects/LevelKindIcon";
 import { renderWithProviders } from "@/fixtures/utils/render";

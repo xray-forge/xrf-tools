@@ -1,9 +1,7 @@
 use bytemuck::{Pod, Zeroable};
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::{RenderPageBackdrop, RenderPagePlane};
 use xrf_renderer_core::ShaderStruct;
-
-use crate::contract::viewport::page::render_page_backdrop::RenderPageBackdrop;
-use crate::contract::viewport::page::render_page_plane::RenderPagePlane;
 
 /// The page's backdrop, as `frame/backdrop.wgsl` reads it: WGSL's `Backdrop`.
 #[repr(C)]

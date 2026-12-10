@@ -4,7 +4,7 @@ use std::time::Duration;
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::{RenderAnswer, Renderer};
-use xrf_renderer::{RenderMemoryDetail, RenderMemoryReport};
+use xrf_renderer_contract::{RenderMemoryDetail, RenderMemoryReport};
 
 use crate::diagnostics::memory::{GpuMemoryUsage, MemoryUsage, WebviewProcess, WebviewProcessProbe};
 

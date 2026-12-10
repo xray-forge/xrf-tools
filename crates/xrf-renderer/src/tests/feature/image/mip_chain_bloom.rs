@@ -1,11 +1,8 @@
 //! The mip-chain bloom's stages and its place beside the engine's.
 
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::{RenderBloomMode, RenderImageCorrections, RenderMipChainBloomSettings, RenderViewOptions};
 
-use crate::contract::feature::image::bloom::render_bloom_mode::RenderBloomMode;
-use crate::contract::feature::image::bloom::render_mip_chain_bloom_settings::RenderMipChainBloomSettings;
-use crate::contract::feature::image::display::render_image_corrections::RenderImageCorrections;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_pass::MipChainBloomPass;
 use crate::feature::image::bloom::mip_chain::mip_chain_bloom_uniform::MipChainBloomUniform;
 use crate::feature::image::present::present_frame::PresentFrame;
@@ -25,24 +22,6 @@ fn options_with(bloom: RenderMipChainBloomSettings) -> RenderViewOptions {
   options.features.mip_chain_bloom = bloom;
 
   options
-}
-
-#[test]
-fn ships_the_separable_bloom_with_the_mip_chain_strengths() {
-  let defaults: RenderMipChainBloomSettings = RenderMipChainBloomSettings::default();
-
-  assert_eq!(defaults.mode, RenderBloomMode::Separable);
-  assert_eq!(
-    (
-      defaults.threshold,
-      defaults.exposure,
-      defaults.blur,
-      defaults.vibrance,
-      defaults.sky
-    ),
-    (5.0, 3.0, 3.0, 1.0, 0.6)
-  );
-  assert!(!defaults.is_mip_chain());
 }
 
 // No pass runs while the engine's bloom is asked for, unlit or in wireframe.

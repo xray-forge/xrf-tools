@@ -1,4 +1,4 @@
-use xrf_renderer::RenderSceneId;
+use xrf_renderer_contract::RenderSceneId;
 
 /// One scene the world plays, as the choice of the room heard sees it.
 #[derive(Clone, Copy, Debug)]

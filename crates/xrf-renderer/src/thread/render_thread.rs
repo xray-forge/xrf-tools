@@ -4,22 +4,18 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
+use xrf_renderer_contract::{
+  LibraryLocator, RenderCacheStore, RenderRetainId, RenderSceneId, RenderSettings, RenderViewportId, RenderWindowHost,
+  RenderWorkers, RenderWorld,
+};
 use xrf_renderer_core::GraphReport;
 
-use crate::contract::settings::render_settings::RenderSettings;
-use crate::contract::viewport::render_retain_id::RenderRetainId;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::time_slicing::time_slice_budget::TimeSliceBudget;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_clock::FrameClock;
 use crate::frame::timing::pacing::frame_pacer::FramePacer;
-use crate::host::library_locator::LibraryLocator;
-use crate::host::render_cache_store::RenderCacheStore;
-use crate::host::render_window_host::RenderWindowHost;
-use crate::host::world::render_scene_id::RenderSceneId;
-use crate::host::world::render_world::RenderWorld;
 use crate::scene::level::level_scene::LevelScene;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::shader::shader_watcher::ShaderWatcher;
@@ -31,7 +27,6 @@ use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_device_state::RenderDeviceState;
 use crate::thread::queue::render_hosts::RenderHosts;
 use crate::thread::queue::render_link::RenderLink;
-use crate::thread::queue::render_workers::RenderWorkers;
 use crate::thread::retry_backoff::RetryBackoff;
 use crate::thread::views::reopening_scenes::ReopeningScenes;
 use crate::viewport::render_viewport::RenderViewport;

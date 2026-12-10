@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::RenderLevelHit;
 
-use crate::contract::viewport::render_level_hit::RenderLevelHit;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::view::scene_view::SceneView;

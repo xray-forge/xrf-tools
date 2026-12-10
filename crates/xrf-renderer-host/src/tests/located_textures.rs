@@ -1,4 +1,4 @@
-use xrf_renderer::get_texture_name;
+use xrf_renderer_contract::get_texture_name;
 
 use crate::texture::located_textures::LocatedTextures;
 

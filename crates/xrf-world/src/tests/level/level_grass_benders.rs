@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use xrf_math::glam::Vec3;
-use xrf_renderer::{CameraFrame, RenderGrassBender};
+use xrf_renderer_contract::{CameraFrame, RenderGrassBender};
 
 use crate::contract::settings::world_grass_settings::WorldGrassSettings;
 use crate::host::object::world_host_grass_bender::WorldHostGrassBender;

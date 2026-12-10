@@ -6,7 +6,7 @@
 use std::num::NonZeroIsize;
 use std::sync::Arc;
 
-use xrf_renderer::RenderWindowHost;
+use xrf_renderer_contract::RenderWindowHost;
 
 #[cfg(target_os = "macos")]
 use crate::window_host::macos_window_host::MacosWindowHost;

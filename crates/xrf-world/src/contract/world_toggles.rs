@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 
 use crate::contract::sound::world_sound_toggles::WorldSoundToggles;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;

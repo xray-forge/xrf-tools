@@ -1,5 +1,5 @@
 use xrf_editor_core::TauriResult;
-use xrf_renderer::RenderBackendAvailability;
+use xrf_renderer_contract::RenderBackendAvailability;
 
 /// Say which graphics backends the renderer can draw with on this machine, and on which GPU, for the settings to offer
 /// only those; each is probed off the render thread.

@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::StaticLayout;
 
 use crate::feature::tracing::view_tlas::view_tlas_feature::ViewTlasFeature;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;
 

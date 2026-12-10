@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_renderer::RenderGroupCost;
+use xrf_renderer_contract::RenderGroupCost;
 
 /// One frame graph encode group's cost as agents read it: mean milliseconds a frame over the report's span, named with
 /// their unit, as [`RenderGroupCost`] keeps them.

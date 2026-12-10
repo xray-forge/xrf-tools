@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_game_wire::GameFrameSection;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableReport,
   RenderFrameReport, RenderGraphReport, RenderLightsReport, RenderMemoryReport, RenderStaticReport,
 };

@@ -2,10 +2,10 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use xrf_job::testing::TEST_WORKER_NAME;
+use xrf_renderer_contract::RenderWorkers;
 
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::frame_task::FrameTask;
-use crate::thread::queue::render_workers::RenderWorkers;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

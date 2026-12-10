@@ -6,20 +6,17 @@ use std::sync::mpsc::Sender;
 use std::time::Instant;
 
 use xrf_collections::{HashMap, HashSet};
+use xrf_renderer_contract::{
+  LoaderReceiver, RenderAssetSource, RenderTextureGroup, RenderTextureReport, RenderTextureState, RenderWorkers,
+};
 
-use crate::contract::report::texture::render_texture_group::RenderTextureGroup;
-use crate::contract::report::texture::render_texture_report::RenderTextureReport;
-use crate::contract::report::texture::render_texture_state::RenderTextureState;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
-use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::texture_cache::texture_load::TextureLoad;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 use crate::scene::texture::texture_cache::texture_upload::TextureUpload;
 use crate::scene::texture::texture_role::TextureRole;
-use crate::thread::queue::loader_receiver::LoaderReceiver;
-use crate::thread::queue::render_workers::RenderWorkers;
 
 mod texture_cache_binding;
 mod texture_cache_loads;

@@ -1,13 +1,10 @@
 use xrf_math::glam::{Mat4, UVec4, Vec3, Vec4};
+use xrf_renderer_contract::{
+  CameraView, RenderDebugView, RenderParallaxSettings, RenderRect, RenderSurfaceColor, RenderTerrainSettings,
+  RenderViewOptions,
+};
 use xrf_renderer_core::ShaderStruct;
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::scene::render_parallax_settings::RenderParallaxSettings;
-use crate::contract::feature::scene::render_terrain_settings::RenderTerrainSettings;
-use crate::contract::view::output::render_debug_view::RenderDebugView;
-use crate::contract::view::render_surface_color::RenderSurfaceColor;
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::pass::view::light_view::LightView;
 use crate::pass::view::view_motion::ViewMotion;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;

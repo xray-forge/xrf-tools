@@ -1,10 +1,9 @@
 use xrf_math::glam::{Vec2, Vec4};
+use xrf_renderer_contract::{RENDER_STRONGEST_WIND, RenderFoliageSettings, RenderWind};
 
-use crate::contract::feature::scene::render_foliage_settings::RenderFoliageSettings;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::foliage_wind::FoliageWind;
-use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 use crate::tests::support::test_time::frame_at;
 

@@ -1,12 +1,11 @@
 use std::time::{Duration, Instant};
 
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::{RenderFlare, RenderLensFlare};
 
 use crate::feature::effects::flares::flare_frame::FlareFrame;
 use crate::feature::effects::flares::flare_uniform::FlareUniform;
 use crate::feature::effects::flares::lens_flare_fade::LensFlareFade;
-use crate::host::weather::flares::render_flare::RenderFlare;
-use crate::host::weather::flares::render_lens_flare::RenderLensFlare;
 
 fn new_flare(rise_time: f32, down_time: f32, flares: usize) -> RenderLensFlare {
   RenderLensFlare {

@@ -10,7 +10,7 @@ use tauri::State;
 use tauri::ipc::Channel;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::window::{InvokingWindow, WindowHandles};
-use xrf_renderer::{RenderViewportId, RenderWindowHost};
+use xrf_renderer_contract::{RenderViewportId, RenderWindowHost};
 use xrf_renderer_host::WindowHostBuilder;
 
 use crate::viewport::{RenderViewports, ViewportEvent};

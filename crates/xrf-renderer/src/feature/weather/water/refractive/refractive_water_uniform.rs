@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec2, Vec4};
+use xrf_renderer_contract::RenderRefractiveWaterSettings;
 use xrf_renderer_core::ShaderStruct;
 
-use crate::contract::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
 use crate::feature::weather::water::refractive::refractive_water_frame::RefractiveWaterFrame;
 
 /// What the refractive water's programs read as their `RefractiveWater`: its strengths, the weather's wind and rain,

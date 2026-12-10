@@ -1,4 +1,4 @@
-use xrf_renderer::{LevelPart, LevelParts};
+use xrf_renderer_contract::{LevelPart, LevelParts};
 use xrf_session::{SessionId, SessionPart};
 
 use crate::parts::{

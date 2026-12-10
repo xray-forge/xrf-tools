@@ -1,5 +1,5 @@
 use tauri::State;
-use xrf_renderer::RenderLibraries;
+use xrf_renderer_contract::RenderLibraries;
 
 use crate::renderer::Renderer;
 

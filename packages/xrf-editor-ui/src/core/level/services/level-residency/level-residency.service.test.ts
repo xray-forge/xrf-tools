@@ -4,7 +4,7 @@ import { Container } from "@wirestate/core";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { listMockInvokeCalls, mockIpcCommands, resetMockChannels, resetMockInvoke } from "@xrf/ipc/testing";
 import { ViewportEvent } from "@xrf/ipc/types/xrf-editor-render";
-import { ERenderViewportEvent, RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderViewportEvent, RenderLoadReport } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";

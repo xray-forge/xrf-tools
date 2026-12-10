@@ -1,11 +1,8 @@
 use std::borrow::Cow;
 
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_renderer_contract::{CameraView, RenderAntialiasing, RenderScale, RenderViewOptions};
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
-use crate::contract::view::output::render_scale::RenderScale;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::view::view_lens::ViewLens;
 
 /// Options asking for everything a parallel lens cannot draw.

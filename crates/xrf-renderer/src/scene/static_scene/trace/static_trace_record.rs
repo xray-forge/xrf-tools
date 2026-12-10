@@ -1,6 +1,6 @@
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::ShaderStruct;
 
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
 /// A traced geometry as a hit reads it, at its instance's first record plus the geometry index: where its indices,

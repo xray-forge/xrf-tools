@@ -4,7 +4,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_render::WorldState;
 use xrf_level_source::LevelSoundReport;
-use xrf_renderer::{RenderSceneId, RenderViewportId};
+use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
 use xrf_world::{WorldSceneSound, WorldSoundReport};
 
 /// Describe what the level a viewport shows plays: each sound with its position and heard loudness, the music, the

@@ -1,7 +1,6 @@
+use xrf_renderer_contract::{RenderRect, RenderViewOptions};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor};
 
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::effects::distort::distort_parameters::DistortParameters;
 use crate::feature::effects::distort::distort_uniform::DistortUniform;
 use crate::feature::image::present::present_frame::PresentFrame;

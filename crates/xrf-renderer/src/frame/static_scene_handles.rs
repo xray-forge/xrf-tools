@@ -1,4 +1,5 @@
 use xrf_math::glam::UVec2;
+use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::{
   GraphBuffer, GraphDeclaration, GraphTexture, ShaderAtomicU32, StorageArray, StorageArrayMut, UniformBinding,
 };
@@ -12,7 +13,6 @@ use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_impostor_parameters::StaticImpostorParameters;
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 /// The static scene's buffers and uniforms imported into a view's frame graph, bound by every cull and static draw.

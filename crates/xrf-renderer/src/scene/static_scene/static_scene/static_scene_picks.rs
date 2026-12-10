@@ -1,6 +1,6 @@
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::RenderSelectionTarget;
 
-use crate::contract::overlay::render_selection_target::RenderSelectionTarget;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;

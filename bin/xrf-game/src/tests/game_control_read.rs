@@ -20,7 +20,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_wire::{GameFrameSection, GameReadSubject};
 use xrf_math::glam::Vec3;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableKind, RenderDrawableReport,
   RenderFrameReport, RenderGraphPass, RenderGraphPassKind, RenderGraphReport, RenderGraphTransient, RenderGroupCost,
   RenderMemoryReport, RenderMemorySection, RenderPassCost, RenderSceneId,

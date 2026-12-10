@@ -22,7 +22,7 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Cylinder, Obb, Sphere, Vector3d};
 use xrf_ogf::{OgfBone, OgfBoneIkData, OgfJointIkData};
-use xrf_renderer::{
+use xrf_renderer_contract::{
   LevelPart, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderModelSkeleton, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnModel,
   RenderSpawnModels, RenderViewportId, RenderWorkers, RenderWorld,

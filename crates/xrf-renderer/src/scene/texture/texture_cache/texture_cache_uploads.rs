@@ -1,4 +1,5 @@
-use crate::contract::report::texture::render_texture_state::RenderTextureState;
+use xrf_renderer_contract::RenderTextureState;
+
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::texture::decoded_texture::DecodedTexture;

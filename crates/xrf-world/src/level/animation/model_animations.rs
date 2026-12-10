@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_renderer::RenderWorkers;
+use xrf_renderer_contract::RenderWorkers;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::host::world_level_source::WorldLevelSource;

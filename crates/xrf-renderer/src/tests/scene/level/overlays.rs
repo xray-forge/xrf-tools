@@ -1,5 +1,5 @@
-use crate::contract::overlay::render_overlay::RenderOverlay;
-use crate::contract::overlay::render_overlay_segment::RenderOverlaySegment;
+use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment};
+
 use crate::scene::level::page::level_overlays::LevelOverlays;
 use crate::tests::support::test_context::create_test_context;
 
@@ -56,53 +56,4 @@ fn packs_segments_and_the_sun() {
 
   assert!(empty.lines.is_none());
   assert!(empty.sun.is_none());
-}
-
-#[test]
-fn reads_overlays_as_the_viewers_send_them() {
-  let overlays: Vec<RenderOverlay> = serde_json::from_str(
-    r#"[{"kind":"lines","segments":[{"ends":[[0,0,0],[1,0,0]],"colors":[[1,0,0],[1,0,0]]}],"width":2,"isDepthTested":false},{"kind":"points","positions":[[0,1,0]],"color":[1,1,1],"size":8,"isDepthTested":false},{"kind":"sun","color":[1,1,1],"size":24}]"#,
-  )
-  .unwrap();
-
-  assert_eq!(
-    overlays,
-    vec![
-      RenderOverlay::Lines {
-        segments: vec![RenderOverlaySegment {
-          ends: [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]],
-          colors: [[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]],
-        }],
-        width: 2.0,
-        is_depth_tested: false,
-      },
-      RenderOverlay::Points {
-        positions: vec![[0.0, 1.0, 0.0]],
-        color: [1.0, 1.0, 1.0],
-        size: 8.0,
-        is_depth_tested: false,
-      },
-      RenderOverlay::Sun {
-        color: [1.0, 1.0, 1.0],
-        size: 24.0,
-      },
-    ]
-  );
-}
-
-/// A segment without its other end, or a point short of a coordinate, is refused rather than dropped.
-#[test]
-fn refuses_a_partial_segment_or_point() {
-  assert!(
-    serde_json::from_str::<RenderOverlay>(
-      r#"{"kind":"lines","segments":[{"ends":[[0,0,0]],"colors":[[1,0,0],[1,0,0]]}],"width":1,"isDepthTested":false}"#
-    )
-    .is_err()
-  );
-  assert!(
-    serde_json::from_str::<RenderOverlay>(
-      r#"{"kind":"points","positions":[[0,1]],"color":[1,1,1],"size":8,"isDepthTested":false}"#
-    )
-    .is_err()
-  );
 }

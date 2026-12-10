@@ -1,4 +1,4 @@
-use xrf_renderer::{RenderModelSkeleton, StaticModel};
+use xrf_renderer_contract::{RenderModelSkeleton, StaticModel};
 
 use crate::level::streaming::objects::models::model_name::ModelName;
 

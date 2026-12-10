@@ -1,13 +1,10 @@
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
+use xrf_renderer_contract::{
+  RenderHelperIcon, RenderHelperObject, RenderHelperOptions, RenderHelperShape, RenderLevelHelpers, RenderMotionPose,
+};
 
-use crate::contract::overlay::render_helper_icon::RenderHelperIcon;
-use crate::contract::overlay::render_helper_options::RenderHelperOptions;
 use crate::feature::page::helpers_feature::HelpersFeature;
-use crate::host::level::helpers::render_helper_object::RenderHelperObject;
-use crate::host::level::helpers::render_helper_shape::RenderHelperShape;
-use crate::host::level::helpers::render_level_helpers::RenderLevelHelpers;
-use crate::host::world::render_motion_pose::RenderMotionPose;
 use crate::scene::level::page::helpers::gpu::helper_icon_instance::HelperIconInstance;
 use crate::scene::level::page::helpers::gpu::helper_vertex::HelperVertex;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;

@@ -5,7 +5,7 @@ import {
   SceneObjectId,
 } from "@xrf/ipc/types/xrf-editor-levels";
 import { Sphere } from "@xrf/ipc/types/xrf-math";
-import { RenderHelperOptions, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer";
+import { RenderHelperOptions, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 import { VisualBounds } from "@xrf/ipc/types/xrf-visual";
 import { WorldToggles } from "@xrf/ipc/types/xrf-world";
 import { IPoint3, toPoint3 } from "@xrf/math";

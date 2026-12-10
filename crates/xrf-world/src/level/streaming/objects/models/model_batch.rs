@@ -1,4 +1,4 @@
-use xrf_renderer::RenderSpawnLighting;
+use xrf_renderer_contract::RenderSpawnLighting;
 
 use crate::level::streaming::objects::models::model_load::ModelLoad;
 

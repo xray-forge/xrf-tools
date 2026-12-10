@@ -1,5 +1,5 @@
 import { formatCount, formatMilliseconds } from "@xrf/format";
-import { RenderDeviceReport, RenderFrameReport, RenderPassCost } from "@xrf/ipc/types/xrf-renderer";
+import { RenderDeviceReport, RenderFrameReport, RenderPassCost } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { TViewportOverlayCorner, ViewportOverlay } from "@xrf/ui/media/viewport-overlay";

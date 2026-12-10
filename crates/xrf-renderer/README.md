@@ -6,6 +6,8 @@ Every viewer in the editor draws through it, under a transparent webview: the le
 the texture view.
 
 - It is built on wgpu and on [xrf-renderer-core](../xrf-renderer-core/README.md)'s frame graph.
+- What it is told and tells back is [xrf-renderer-contract](../xrf-renderer-contract/README.md): settings, reports, host
+  traits and level content. A crate naming only those depends on that crate.
 - What moves and plays in a level comes from [xrf-world](../xrf-world/README.md).
 - DLSS comes from [xrf-dlss](../xrf-dlss/README.md).
 
@@ -133,7 +135,7 @@ Their passes are built once for every view and grouped the same way; each holds 
    `ImageStage::add_over_resolved`), and a `view_units!` entry.
 4. A pass after the resolve that deliberately reads a drawn target tags the read (`JitterGuard::READS_*`), with the
    reason beside the tag.
-5. Put the setting in `contract/`, and an applied readout in the stage's `describe`.
+5. Put the setting in `xrf-renderer-contract`, and an applied readout in the stage's `describe`.
 
 **A feature recording in several phases:** a unit in `SceneFeatures`, called from the view's aspects
 (`view/scene_view/`) in frame order.
@@ -159,14 +161,6 @@ enum that the all-kinds consumers dispatch through (`feature/scene/drawable/`).
 
 **Another output**, such as HDR: the window's format and the present (`window/render_window.rs`,
 `feature/image/present/`), whose pipelines are kept one set per format (`PipelineMap`).
-
-## The contract
-
-The `Render*` types under `src/contract/` cross IPC to the page: settings, view options, reports and events.
-
-- Values the page uses for bounds or defaults are marked with
-  `#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]` where declared ([xrf-ipc](../xrf-ipc/README.md)).
-- After changing either, regenerate the frontend mirrors with `cargo make generate-typescript`.
 
 ## Shaders
 
@@ -194,10 +188,9 @@ Each group of passes declares the structs and modules its passes use (`declare_s
 
 ## Features
 
-| Feature               | Effect                                                                                    |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| `dlss`                | Upscales with NVIDIA DLSS on Vulkan and D3D12, built against its SDK (`xrf-dlss/sdk`)     |
-| `typescript-bindings` | Derives the contract's Specta types and registers its constants for the generated mirrors |
+| Feature | Effect                                                                                |
+| ------- | ------------------------------------------------------------------------------------- |
+| `dlss`  | Upscales with NVIDIA DLSS on Vulkan and D3D12, built against its SDK (`xrf-dlss/sdk`) |
 
 The renderer adapts third-party work, AMD FSR among it; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) holds their
 credits.
@@ -207,6 +200,5 @@ credits.
 Run `cargo test --locked -p xrf-renderer`. Tests that draw open a device through `src/tests/support/test_context.rs`;
 they skip with a message on a machine without one, or fail where `XRF_TEST_REQUIRE_GPU` is set.
 
-Sources: the [host traits](src/host/), the [queue](src/thread/queue/render_queue.rs) and
-[commands](src/thread/queue/render_command.rs), the [contract](src/contract/), and the
-[shader library](src/shader/shader_library.rs).
+Sources: the [host traits](../xrf-renderer-contract/src/host/), the [queue](src/thread/queue/render_queue.rs) and
+[commands](src/thread/queue/render_command.rs), and the [shader library](src/shader/shader_library.rs).

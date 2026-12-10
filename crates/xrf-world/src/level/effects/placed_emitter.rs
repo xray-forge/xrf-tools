@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{PlacedEffect, RenderEmitter, RenderParticleSource, RenderSceneUpdate};
+use xrf_renderer_contract::{PlacedEffect, RenderEmitter, RenderParticleSource, RenderSceneUpdate};
 use xrf_renderer_core::ProxyHandle;
 
 /// One placement of a level's particles: the emitter the scene plays its effects at, what it plays and where it stands

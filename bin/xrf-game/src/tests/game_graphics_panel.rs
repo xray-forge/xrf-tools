@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsRequest, DeveloperProcessMemory};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_renderer::{RenderFrameReport, RenderMemoryReport, RenderSettingField};
+use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport, RenderSettingField};
 
 use crate::console::game_console::GameConsole;
 use crate::developer::game_graphics_panel::GameGraphicsPanel;

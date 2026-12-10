@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderFoliageMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderFoliageMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   LEVEL_FOLIAGE_LIGHT_KEYS,

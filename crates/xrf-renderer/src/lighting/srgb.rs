@@ -1,9 +1,8 @@
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::luminance;
 // The display's transfer, as `common/srgb.wgsl`'s `srgb_decoded` and its inverse apply it, shared with the tools that
 // measure textures as the frame lights them.
 pub(crate) use xrf_math::{SRGB_DISPLAY_POWER, srgb_decoded, srgb_encoded};
-
-use crate::lighting::luminance::luminance;
 
 /// A colour authored as a display value (a picture's, a lamp's) as the frame lights with it, as
 /// `common/scene_light.wgsl`'s `authored_colour`: decoded where the lighting is linear, as it stands where it is the

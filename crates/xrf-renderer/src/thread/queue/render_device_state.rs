@@ -1,10 +1,9 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use xrf_dlss::Dlss;
+use xrf_renderer_contract::{RenderDeviceReport, RenderDeviceSink};
 
 use crate::context::gpu_context::GpuContext;
-use crate::contract::report::device::render_device_report::RenderDeviceReport;
-use crate::host::render_device_sink::RenderDeviceSink;
 
 /// The device every render thread a queue starts draws on, kept across threads, and the host told as it changes.
 #[derive(Default)]

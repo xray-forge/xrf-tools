@@ -5,7 +5,8 @@ use std::time::Duration;
 use image::RgbaImage;
 use xrf_editor_core::TauriResult;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
-use xrf_renderer::{CaptureEvent, CaptureShot, RenderCapture};
+use xrf_renderer::{CaptureEvent, CaptureShot};
+use xrf_renderer_contract::RenderCapture;
 
 use crate::capture::{CaptureFile, CaptureOutcome};
 

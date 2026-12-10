@@ -16,6 +16,7 @@ xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-material = { workspace = true }
 xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]

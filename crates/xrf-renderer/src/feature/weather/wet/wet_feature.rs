@@ -1,10 +1,10 @@
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Vec2, Vec4};
+use xrf_renderer_contract::{RenderRainSettings, WeatherTextureKind};
 use xrf_renderer_core::{
   GraphColorAttachment, GraphDeclaration, GraphRuntime, GraphTexture, GraphTextureDescriptor, UniformBinding,
 };
 
-use crate::contract::feature::effects::render_rain_settings::RenderRainSettings;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;
 use crate::feature::effects::rain::shadow::rain_shadow_shape::RainShadowShape;
@@ -27,7 +27,6 @@ use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::level::wetness::rain_wetness::RainWetness;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The wet surfaces: the G-buffer wetted by the level's wetness and its puddles' fill (`LevelWetness`, the scene's)
 /// while the rain falls and, with puddles, while the level is still wet after it stops.

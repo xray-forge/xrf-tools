@@ -5,14 +5,12 @@ use wgpu::util::StagingBelt;
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::XrfResult;
 use xrf_reflex::ReflexMarker;
+use xrf_renderer_contract::{RenderFrameRate, RenderRect, RenderViewportId};
 use xrf_renderer_core::{ExecutedGraph, ExecutedGroup, GraphReport, PipelineCache};
 
 use super::RenderThread;
 use crate::capture::record::record_shot::RecordShot;
 use crate::context::gpu_context::GpuContext;
-use crate::contract::settings::render_frame_rate::RenderFrameRate;
-use crate::contract::viewport::render_rect::RenderRect;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 #[cfg(debug_assertions)]

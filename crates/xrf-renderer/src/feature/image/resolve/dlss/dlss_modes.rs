@@ -1,9 +1,5 @@
 use xrf_dlss::{DlssPreset, DlssQuality, DlssRayPreset};
-
-use crate::contract::feature::image::resolve::render_dlss_preset::RenderDlssPreset;
-use crate::contract::feature::image::resolve::render_ray_reconstruction_preset::RenderRayReconstructionPreset;
-use crate::contract::feature::image::resolve::render_upscaling_settings::RenderUpscalingSettings;
-use crate::contract::view::output::render_scale::RenderScale;
+use xrf_renderer_contract::{RenderDlssPreset, RenderRayReconstructionPreset, RenderScale, RenderUpscalingSettings};
 
 /// The quality mode and models DLSS is asked for, as the view's upscaling settings choose them.
 pub(crate) struct DlssModes {

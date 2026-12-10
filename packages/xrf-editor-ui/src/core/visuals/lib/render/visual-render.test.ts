@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderOverlay, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderOverlay, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EWorldCamera, WorldCamera } from "@xrf/ipc/types/xrf-world";
 import { toRawColor } from "@xrf/math";
 

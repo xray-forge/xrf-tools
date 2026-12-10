@@ -2,19 +2,14 @@ use std::sync::Arc;
 
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{
+  RenderAssetSource, RenderModel, RenderObject, RenderSelectionTarget, StaticLayout, StaticModel, StaticModelMobility,
+  StaticModelPart, StaticModelPlace,
+};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::SectorSurface;
 
-use crate::contract::overlay::render_selection_target::RenderSelectionTarget;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
-use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::host::world::handle::render_model::RenderModel;
-use crate::host::world::handle::render_object::RenderObject;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
-use crate::scene::static_scene::item::model::static_model::StaticModel;
-use crate::scene::static_scene::item::model::static_model_part::StaticModelPart;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;

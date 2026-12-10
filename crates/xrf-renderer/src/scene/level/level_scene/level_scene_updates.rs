@@ -1,7 +1,6 @@
+use xrf_renderer_contract::{RenderLevelPart, RenderModelFailure, RenderSceneUpdate};
+
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
-use crate::host::level::part::render_level_part::RenderLevelPart;
-use crate::host::world::feedback::render_model_failure::RenderModelFailure;
-use crate::host::world::render_scene_update::RenderSceneUpdate;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;

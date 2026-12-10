@@ -1,5 +1,5 @@
 import { formatNumber } from "@xrf/format";
-import { ERenderGlassMode, RenderGlassMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderGlassMode, RenderGlassMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { toRenderLimits } from "@/core/render/lib/features/render-limits";

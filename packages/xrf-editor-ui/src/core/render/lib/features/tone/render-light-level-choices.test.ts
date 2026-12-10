@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderLightLevel } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderLightLevel } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { RENDER_LIGHT_LEVEL_OPTIONS } from "@/core/render/lib/features/tone/render-light-level-choices";
 

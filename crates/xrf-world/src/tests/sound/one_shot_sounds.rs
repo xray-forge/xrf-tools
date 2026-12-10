@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_audio_scene::{AudioBus, AudioSceneEmitter, AudioSceneFrame};
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderSceneId, RenderViewportId, RenderWorkers};
+use xrf_renderer_contract::{RenderSceneId, RenderViewportId, RenderWorkers};
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;

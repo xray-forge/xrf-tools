@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act } from "@testing-library/react";
-import { ERenderTerrainTiling } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTerrainTiling } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LevelTerrainSettings } from "@/core/level/components/viewport/toolbar/world/LevelTerrainSettings";
 import { mockLevelViewContainer } from "@/core/level/fixtures/level-container";

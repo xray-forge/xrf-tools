@@ -1,4 +1,5 @@
-use crate::contract::viewport::render_rect::RenderRect;
+use xrf_renderer_contract::RenderRect;
+
 use crate::feature::image::present::present_parameters::PresentParameters;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;

@@ -1,7 +1,7 @@
 use tauri::State;
 use tauri::ipc::Channel;
 use xrf_editor_core::window::InvokingWindow;
-use xrf_renderer::RenderDeviceReport;
+use xrf_renderer_contract::RenderDeviceReport;
 
 use crate::device::RenderDeviceWatchers;
 use crate::renderer::Renderer;

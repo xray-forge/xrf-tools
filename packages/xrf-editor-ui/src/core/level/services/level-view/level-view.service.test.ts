@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
-import { ERenderAntialiasing } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderAntialiasing } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { mockLevelFeatureOptions } from "@/core/level/fixtures/level.mocks";
 import { DEFAULT_LEVEL_CAMERA_OPTIONS, ILevelCameraOptions } from "@/core/level/lib/camera/level-camera-options";

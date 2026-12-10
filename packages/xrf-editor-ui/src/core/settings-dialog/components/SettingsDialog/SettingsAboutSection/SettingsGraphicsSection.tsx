@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { RenderLibraries } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLibraries } from "@xrf/ipc/types/xrf-renderer-contract";
 import { useMountEffect } from "@xrf/react/mount-effect";
 import { Nullable } from "@xrf/types";
 import { EditorPanelProperty } from "@xrf/ui/editor/panel";

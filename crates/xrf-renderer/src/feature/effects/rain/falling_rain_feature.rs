@@ -1,9 +1,11 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Vec2, Vec3, Vec4};
+use xrf_renderer_contract::{
+  AmbientGust, RenderLevelWeather, RenderRain, RenderRainSettings, RenderRainfall, WeatherTextureKind,
+};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, StorageArray, StorageValue};
 
-use crate::contract::feature::effects::render_rain_settings::RenderRainSettings;
 use crate::feature::effects::over_scene::add_over_scene;
 use crate::feature::effects::rain::draw::rain_counts::RainCounts;
 use crate::feature::effects::rain::draw::rain_parameters::RainParameters;
@@ -24,14 +26,9 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::jitter_guard::JitterGuard;
-use crate::host::weather::render_level_weather::RenderLevelWeather;
-use crate::host::weather::render_rain::RenderRain;
-use crate::lighting::weather::render_rainfall::RenderRainfall;
-use crate::lighting::wind::ambient_gust::AmbientGust;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::view_time::ViewTime;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The falling rain, while the weather rains and the view shows it: the splash's model built for the level's weather,
 /// the uniform at the rain shadow map's window, the streak's and the splash's textures, and the drops drawn.

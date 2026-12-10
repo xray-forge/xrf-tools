@@ -1,7 +1,6 @@
+use xrf_renderer_contract::{CameraView, RenderViewOptions};
 use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::feature::scene::ai_map::ai_map_view::AiMapView;
 use crate::feature::scene::calibration::calibration_feature::CalibrationFeature;

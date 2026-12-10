@@ -38,7 +38,7 @@ use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
-use xrf_renderer::{RenderCapture, RenderMemoryReport, RenderPick};
+use xrf_renderer_contract::{RenderCapture, RenderMemoryReport, RenderPick};
 use xrf_spawn::{
   ClsId, GraphEdge, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk,
   SpawnPatrolsChunk, U32Bytes,

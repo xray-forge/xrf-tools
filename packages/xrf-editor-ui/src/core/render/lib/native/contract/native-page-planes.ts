@@ -1,4 +1,4 @@
-import { RenderColor } from "@xrf/ipc/types/xrf-renderer";
+import { RenderColor } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import {

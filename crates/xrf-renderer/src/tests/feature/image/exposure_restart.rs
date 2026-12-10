@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
-use crate::contract::feature::lighting::model::render_color_space::RenderColorSpace;
-use crate::contract::view::render_view_options::RenderViewOptions;
+use xrf_renderer_contract::{RenderColorSpace, RenderViewOptions};
+
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;

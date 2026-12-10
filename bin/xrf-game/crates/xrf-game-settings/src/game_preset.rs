@@ -1,7 +1,7 @@
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RENDER_MAX_CONTACT_SHADOW_LIGHTS, RENDER_MAX_SHADOW_FILTER, RenderAmbientOcclusionMethod, RenderAntialiasing,
   RenderBloomMode, RenderContactShadowMode, RenderDebandingMode, RenderFogMode, RenderFoliageMode, RenderGlassMode,
   RenderIndirectLightMode, RenderLightShadowFilter, RenderLowLatency, RenderParallaxMode, RenderRainDropsMode,

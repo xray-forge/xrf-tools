@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_renderer::RenderPassCost;
+use xrf_renderer_contract::RenderPassCost;
 
 /// One pass's GPU cost as agents read it, named with its unit, as [`RenderPassCost`] keeps it.
 #[derive(Clone, Debug, PartialEq, Serialize)]

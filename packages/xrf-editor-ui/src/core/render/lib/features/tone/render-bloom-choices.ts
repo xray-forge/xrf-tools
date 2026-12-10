@@ -1,5 +1,5 @@
 import { formatNumber } from "@xrf/format";
-import { ERenderBloomMode, RenderBloomMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderBloomMode, RenderBloomMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { IRenderLimits, toRenderLimits } from "@/core/render/lib/features/render-limits";

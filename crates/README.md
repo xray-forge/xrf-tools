@@ -76,13 +76,14 @@ README is also its crate's rustdoc page.
 
 ### Rendering
 
-| Crate                                                | Purpose                                                                    |
-| ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| [xrf-renderer](xrf-renderer/README.md)               | Draw viewports into the application's windows on one GPU and render thread |
-| [xrf-renderer-core](xrf-renderer-core/README.md)     | The frame graph and wgpu-level core a renderer builds on, format-agnostic  |
-| [xrf-renderer-derive](xrf-renderer-derive/README.md) | The derives `xrf-renderer-core` re-exports                                 |
-| [xrf-world](xrf-world/README.md)                     | Run what moves in a level each frame and hand it to the renderer           |
-| [xrf-dlss](xrf-dlss/README.md)                       | NVIDIA DLSS for the renderer's views; without the `sdk` feature, none      |
+| Crate                                                    | Purpose                                                                    |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [xrf-renderer](xrf-renderer/README.md)                   | Draw viewports into the application's windows on one GPU and render thread |
+| [xrf-renderer-contract](xrf-renderer-contract/README.md) | What the renderer is told and tells back: settings, reports, host traits   |
+| [xrf-renderer-core](xrf-renderer-core/README.md)         | The frame graph and wgpu-level core a renderer builds on, format-agnostic  |
+| [xrf-renderer-derive](xrf-renderer-derive/README.md)     | The derives `xrf-renderer-core` re-exports                                 |
+| [xrf-world](xrf-world/README.md)                         | Run what moves in a level each frame and hand it to the renderer           |
+| [xrf-dlss](xrf-dlss/README.md)                           | NVIDIA DLSS for the renderer's views; without the `sdk` feature, none      |
 
 ### Sound
 
@@ -118,7 +119,7 @@ README is also its crate's rustdoc page.
 | [xrf-output](xrf-output/README.md)           | Route live messages and ordered worker output                          |
 | [xrf-profiler](xrf-profiler/README.md)       | Start the Tracy client a profiling build streams its zones to          |
 | [xrf-report](xrf-report/README.md)           | Finalize checks and findings into deterministic reports                |
-| [xrf-testing](xrf-testing/README.md)   | Share test resources and assertions                                    |
+| [xrf-testing](xrf-testing/README.md)         | Share test resources and assertions                                    |
 
 ## Develop
 

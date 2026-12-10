@@ -6,12 +6,12 @@ use std::time::Duration;
 
 use xrf_editor_core::TauriResult;
 use xrf_error::XrfResult;
-use xrf_renderer::{
-  CaptureEvent, RecordEvent, RenderCapture, RenderCommand, RenderCubeCapture, RenderDeviceReport, RenderEventSink,
-  RenderFrameReport, RenderLevelHit, RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryDetail,
-  RenderMemoryReport, RenderOverlay, RenderPick, RenderQueue, RenderRetainId, RenderSceneId, RenderScreenshot,
-  RenderSelection, RenderSequenceCapture, RenderSettings, RenderTextureReport, RenderViewOptions, RenderViewportId,
-  RenderViewportLayout, RenderWait, RenderWindowHost, SequenceEvent,
+use xrf_renderer::{CaptureEvent, RecordEvent, RenderCommand, RenderQueue, RenderWait, SequenceEvent};
+use xrf_renderer_contract::{
+  RenderCapture, RenderCubeCapture, RenderDeviceReport, RenderEventSink, RenderFrameReport, RenderLevelHit,
+  RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryDetail, RenderMemoryReport, RenderOverlay,
+  RenderPick, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection, RenderSequenceCapture, RenderSettings,
+  RenderTextureReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
 };
 use xrf_renderer_host::ShaderOverrides;
 use xrf_vfs::XraySearch;

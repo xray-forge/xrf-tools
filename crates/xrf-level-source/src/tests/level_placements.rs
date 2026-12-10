@@ -5,7 +5,7 @@ use xrf_level::{
   LevelSndStaticSound, LevelSndStaticWindow,
 };
 use xrf_math::{Aabb, Color, Matrix4x4, Vector3d};
-use xrf_renderer::{RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
+use xrf_renderer_contract::{RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
 
 use crate::objects::{
   LevelObject, LevelObjectId, LevelObjectKind, LevelObjectShape, LevelObjectSources, LevelObjectsDescription,

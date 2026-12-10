@@ -1,5 +1,5 @@
-/// Which `types/` module a workspace crate's declarations land in: the crate's own, named after it (`xrf_renderer`
-/// writes `xrf-renderer.ts`), unless the caller groups a family of crates into one.
+/// Which `types/` module a workspace crate's declarations land in: the crate's own, named after it (`xrf_material`
+/// writes `xrf-material.ts`), unless the caller groups a family of crates into one.
 #[derive(Clone, Debug, Default)]
 pub struct TypeModules {
   /// Each family's crate name, and the module that crate and every `<crate name>_<part>` share.

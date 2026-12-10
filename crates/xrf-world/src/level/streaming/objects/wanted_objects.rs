@@ -1,7 +1,7 @@
 use std::slice::{Iter, IterMut};
 use std::vec::Drain;
 
-use xrf_renderer::RenderObject;
+use xrf_renderer_contract::RenderObject;
 use xrf_renderer_core::ProxyHandle;
 
 use crate::host::object::world_object_key::WorldObjectKey;

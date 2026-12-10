@@ -5,7 +5,7 @@ import {
   RenderAppliedReport,
   RenderBloomMode,
   RenderViewOptions,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { describeRenderAntialiasing } from "@/core/render/lib/features/image/render-antialiasing-choices";

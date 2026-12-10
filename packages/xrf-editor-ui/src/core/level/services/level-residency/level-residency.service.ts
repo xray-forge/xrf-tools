@@ -1,7 +1,7 @@
 import { Injectable } from "@wirestate/core";
 import { BoundAction, Computed, reaction } from "@wirestate/mobx";
 import { cancelFlow, LatestFlow, TFlow } from "@xrf/flow";
-import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { SessionId } from "@xrf/ipc/types/xrf-session";
 import { WorldSurfaceGeometry } from "@xrf/ipc/types/xrf-world";
 import { Logger } from "@xrf/logging";

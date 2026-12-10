@@ -1,6 +1,5 @@
 use xrf_error::XrfResult;
-
-use crate::host::render_asset_source::RenderAssetSource;
+use xrf_renderer_contract::RenderAssetSource;
 
 /// A source holding no textures: every request still takes a slot, which loads as missing.
 pub(crate) struct EmptySource;

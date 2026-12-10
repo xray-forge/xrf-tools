@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderUpscalingSettings;
 
-use crate::contract::feature::image::resolve::render_upscaling_settings::RenderUpscalingSettings;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 
 struct RcasCase {

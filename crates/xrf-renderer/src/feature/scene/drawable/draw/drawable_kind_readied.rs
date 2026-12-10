@@ -1,6 +1,6 @@
+use xrf_renderer_contract::RenderReflectionSettings;
 use xrf_renderer_core::{FrameGraph, GraphDeclaration, GraphTexture, UniformBinding};
 
-use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
 use crate::feature::scene::drawable::movable::movable_view::MovableView;
 use crate::feature::scene::grass::build::grass_planting::GrassPlanting;

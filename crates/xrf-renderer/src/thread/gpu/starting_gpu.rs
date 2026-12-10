@@ -4,13 +4,13 @@ use std::time::Instant;
 
 use wgpu::util::StagingBelt;
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::{RenderCacheStore, RenderWorkers};
 use xrf_renderer_core::{GraphRuntime, PipelineCache};
 
 use crate::context::gpu_context::GpuContext;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
 use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
-use crate::host::render_cache_store::RenderCacheStore;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_sources::GpuSources;
@@ -18,7 +18,6 @@ use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::kept_pipelines::KeptPipelines;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
-use crate::thread::queue::render_workers::RenderWorkers;
 
 /// GPU while its passes build on another thread, about three seconds. It can already draw window UI overlays (a native
 /// host's interface, such as a loading view); everything else waits. Its surfaces, pipelines and frame state carry over

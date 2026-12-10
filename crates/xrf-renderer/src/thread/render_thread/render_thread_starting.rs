@@ -1,9 +1,9 @@
 use std::time::{Duration, Instant};
 
 use wgpu::util::StagingBelt;
+use xrf_renderer_contract::RenderRect;
 
 use super::RenderThread;
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::timing::frame_phases::FramePhases;

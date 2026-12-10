@@ -1,11 +1,10 @@
 use xrf_math::glam::{Mat4, Vec2, Vec3};
+use xrf_renderer_contract::{CameraView, RenderDebugView};
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, GraphTexture, PassParameters,
   PipelineCache,
 };
 
-use crate::camera::camera_view::CameraView;
-use crate::contract::view::output::render_debug_view::RenderDebugView;
 use crate::feature::image::resolve::fsr::accumulation::fsr_accumulate_parameters::FsrAccumulateParameters;
 use crate::feature::image::resolve::fsr::accumulation::fsr_debug_view_parameters::FsrDebugViewParameters;
 use crate::feature::image::resolve::fsr::accumulation::fsr_luma_instability_parameters::FsrLumaInstabilityParameters;

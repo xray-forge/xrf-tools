@@ -5,7 +5,7 @@ import {
   RenderAntialiasing,
   RenderDebugView,
   RenderSurfaceColor,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 /**
  * What the level viewport shows of its surfaces: the finished frame, the frame with every surface clay or tinted by

@@ -1,10 +1,10 @@
 use std::f32::consts::TAU;
 
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderTreeWind;
 use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
-use crate::lighting::wind::render_tree_wind::RenderTreeWind;
 use crate::scene::level::level_time::LevelTime;
 
 /// The sway of the trees as `shaders/static/pulling.wgsl` reads it, built each frame as `FTreeVisual_setup::calculate`

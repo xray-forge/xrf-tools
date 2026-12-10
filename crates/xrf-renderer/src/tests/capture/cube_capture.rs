@@ -1,19 +1,15 @@
 use image::RgbaImage;
 use xrf_error::XrfResult;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{
+  CameraFrame, EngineSpace, RenderCapture, RenderCubeCapture, RenderMapCapture, RenderScale, RenderViewOptions,
+};
 
-use crate::camera::camera_frame::CameraFrame;
-use crate::camera::engine_space::EngineSpace;
 use crate::capture::capture_plan::CapturePlan;
 use crate::capture::capture_shot::CaptureShot;
 use crate::capture::cube::cube_assembly::CubeAssembly;
 use crate::capture::cube::cube_face::CubeFace;
 use crate::capture::map::map_tile_plan::MapTilePlan;
-use crate::contract::capture::render_capture::RenderCapture;
-use crate::contract::capture::render_cube_capture::RenderCubeCapture;
-use crate::contract::capture::render_map_capture::RenderMapCapture;
-use crate::contract::view::output::render_scale::RenderScale;
-use crate::contract::view::render_view_options::RenderViewOptions;
 
 /// A camera standing at engine `(10, 2, -30)`, its fog ending past its far plane.
 fn camera() -> CameraFrame {

@@ -1,7 +1,7 @@
+use xrf_renderer_contract::RenderBackend;
 use xrf_testing::GpuRequirement;
 
 use crate::context::gpu_context::GpuContext;
-use crate::contract::settings::gpu::render_backend::RenderBackend;
 use crate::tests::support::test_libraries::checkout_dxc;
 
 /// A headless context as the application starts one: the first of the platform's backends that starts, D3D12 compiling

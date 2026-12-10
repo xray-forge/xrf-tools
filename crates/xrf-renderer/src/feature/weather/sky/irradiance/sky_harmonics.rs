@@ -1,8 +1,7 @@
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::{RenderLightLevel, luminance};
 use xrf_renderer_core::ShaderStruct;
 
-use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::lighting::luminance::luminance;
 use crate::lighting::srgb::anchored_light;
 
 /// The sky's irradiance as order-2 spherical harmonics, as `shaders/frame/sky_irradiance.wgsl` writes it: nine

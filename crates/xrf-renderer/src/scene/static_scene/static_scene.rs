@@ -1,18 +1,14 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{
+  CameraFrustum, RenderModel, RenderObject, RenderPoolUse, RenderSector, RenderStaticReport, StaticLayout,
+  StaticModelMobility,
+};
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
 
-use crate::camera::camera_frustum::CameraFrustum;
-use crate::contract::report::frame::render_pool_use::RenderPoolUse;
-use crate::contract::report::scene::render_static_report::RenderStaticReport;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
-use crate::host::world::handle::render_model::RenderModel;
-use crate::host::world::handle::render_object::RenderObject;
-use crate::host::world::handle::render_sector::RenderSector;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
-use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 use crate::scene::static_scene::item::object::static_objects::StaticObjects;

@@ -2,7 +2,7 @@ import {
   RENDER_CUBE_MOST_PIXELS,
   RENDER_CUBE_MOST_SUPERSAMPLING,
   RenderCubeCapture,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LEVEL_CAPTURE_DRAWN_MOST } from "@/tools/level-viewer/lib/capture/level-capture";
 

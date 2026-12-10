@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderDebandingMode, ERenderGlassMode, ERenderVolumetricMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderDebandingMode, ERenderGlassMode, ERenderVolumetricMode } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LevelModeSettingsSection } from "@/core/level/components/viewport/toolbar/LevelModeSettingsSection";
 import {

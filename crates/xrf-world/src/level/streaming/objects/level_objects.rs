@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use std::vec::Drain;
 
 use xrf_collections::HashMap;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject,
   RenderSceneUpdate, RenderSpawnLighting, RenderWorkers, StaticObjectTransform, take_answer,
 };

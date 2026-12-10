@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use xrf_math::glam::Vec4;
-use xrf_renderer::{AmbientGust, WindNoise};
+use xrf_renderer_contract::{AmbientGust, WindNoise};
 
 use crate::host::world_ambient_effect::WorldAmbientEffect;
 

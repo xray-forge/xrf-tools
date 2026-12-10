@@ -11,7 +11,7 @@ import {
   RenderDlssPreset,
   RenderRayReconstructionPreset,
   RenderScale,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 

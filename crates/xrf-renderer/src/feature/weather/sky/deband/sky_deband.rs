@@ -1,9 +1,8 @@
+use xrf_renderer_contract::{RenderSky, RenderViewOptions};
 use xrf_renderer_core::{FrameGraph, GraphBindings, GraphTexture};
 
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::weather::sky::deband::sky_deband_parameters::{SkyDebandCubeParameters, SkyDebandFlatParameters};
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
-use crate::lighting::weather::render_sky::RenderSky;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::texture::weather_texture_upload::WeatherTextureUpload;
 use crate::scene::texture::weather_textures::WeatherTextures;

@@ -3,7 +3,7 @@ import { inject, Injectable } from "@wirestate/core";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { RecordingProgress } from "@xrf/ipc/types/xrf-editor-levels";
 import { CaptureOutcome } from "@xrf/ipc/types/xrf-editor-render";
-import { RenderCubeCapture, RenderMapCapture, RenderViewportId } from "@xrf/ipc/types/xrf-renderer";
+import { RenderCubeCapture, RenderMapCapture, RenderViewportId } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { ILevelRenderJob } from "@/core/level/lib/render/level-render-job";

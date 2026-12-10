@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
-import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer-contract";
 import { SectorSkip } from "@xrf/ipc/types/xrf-visual";
 import { WorldSectorSkip } from "@xrf/ipc/types/xrf-world";
 import { IEditorFinding } from "@xrf/ui/editor/findings";

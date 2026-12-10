@@ -1,12 +1,12 @@
 use std::time::Duration;
 
 use xrf_dlss::{DlssInputs, DlssRayInputs};
+use xrf_renderer_contract::RenderDebugView;
 use xrf_renderer_core::{
   FrameGraph, GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureAccess, GraphTextureDescriptor,
   UniformBinding,
 };
 
-use crate::contract::view::output::render_debug_view::RenderDebugView;
 use crate::feature::image::image_chain::ImageChain;
 use crate::feature::image::resolve::before_water_readers::BeforeWaterReaders;
 use crate::feature::image::resolve::dlss::dlss_resolve::DlssResolve;

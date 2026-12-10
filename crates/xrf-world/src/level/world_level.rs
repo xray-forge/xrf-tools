@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_renderer::{
+use xrf_renderer_contract::{
   LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
   RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId, RenderWorkers,
 };

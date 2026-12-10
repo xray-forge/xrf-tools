@@ -1,7 +1,7 @@
 use std::str::Split;
 
 use serde_json::Value;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderSettingField, RenderSettingNode, RenderSettingSchema, RenderSettings, RenderUpscalingSettings,
   RenderViewFeatures,
 };

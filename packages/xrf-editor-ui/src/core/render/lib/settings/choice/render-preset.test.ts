@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ERenderAmbientOcclusionMethod, ERenderAntialiasing } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderAmbientOcclusionMethod, ERenderAntialiasing } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   DEFAULT_RENDER_FEATURE_CHOICE,

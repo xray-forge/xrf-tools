@@ -1,6 +1,6 @@
-use crate::host::render_cache_store::RenderCacheStore;
+use xrf_renderer_contract::{RenderCacheStore, RenderWorkers};
+
 use crate::shader::shader_library::ShaderLibrary;
-use crate::thread::queue::render_workers::RenderWorkers;
 
 /// Inputs for building GPU passes: shaders, host pool, and the driver pipeline cache store, if any.
 #[derive(Clone, Copy)]

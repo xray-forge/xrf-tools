@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_renderer::RenderParticlesReport;
+use xrf_renderer_contract::RenderParticlesReport;
 
 /// A level's particle systems as agents read them: counts, and the stepping time named with its unit, as
 /// [`RenderParticlesReport`] keeps them.

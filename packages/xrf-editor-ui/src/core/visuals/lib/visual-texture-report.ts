@@ -1,6 +1,6 @@
 import { SelectedVisualDescription } from "@xrf/ipc/types/xrf-editor-visuals";
 import { XrayMaterialBumpInput } from "@xrf/ipc/types/xrf-material";
-import { ERenderTextureState, RenderTextureReport } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderTextureState, RenderTextureReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { toLogicalKey } from "@xrf/path";
 import { assertExhaustive, Nullable, Optional } from "@xrf/types";
 

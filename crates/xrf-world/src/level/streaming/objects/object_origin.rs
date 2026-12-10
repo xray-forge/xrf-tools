@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_renderer::{LoaderReceiver, RenderLevelSpawn};
+use xrf_renderer_contract::{LoaderReceiver, RenderLevelSpawn};
 
 use crate::host::object::world_object_frame::WorldObjectFrame;
 use crate::host::object::world_object_provider::WorldObjectProvider;

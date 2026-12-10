@@ -16,7 +16,7 @@ use xrf_job::ExecutionRequest;
 use xrf_material::XraySurfaceDraw;
 use xrf_math::{Aabb, Vector3d};
 use xrf_rawdata::SurfaceDress;
-use xrf_renderer::{
+use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelSource, RenderLevelSpawn, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels,
   RenderViewportId,
 };

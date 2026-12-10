@@ -1,4 +1,4 @@
-import { RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadFailure } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EVisualSkipCause, SectorSkip } from "@xrf/ipc/types/xrf-visual";
 import { WorldSectorSkip } from "@xrf/ipc/types/xrf-world";
 import { IEditorFinding } from "@xrf/ui/editor/findings";

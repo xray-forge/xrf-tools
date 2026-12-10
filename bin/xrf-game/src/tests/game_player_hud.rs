@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use xrf_game_config::ConfigFile;
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::EngineSpace;
+use xrf_renderer_contract::EngineSpace;
 use xrf_world::{
   WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight, WorldHostObject,
   WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility,

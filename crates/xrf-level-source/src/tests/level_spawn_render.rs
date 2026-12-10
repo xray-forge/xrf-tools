@@ -2,7 +2,7 @@
 
 use xrf_collections::HashMap;
 use xrf_ltx::Ltx;
-use xrf_renderer::{RenderLevelSpawn, RenderSpawnCategory, RenderSpawnGroup};
+use xrf_renderer_contract::{RenderLevelSpawn, RenderSpawnCategory, RenderSpawnGroup};
 use xrf_spawn::{AlifeObject, AlifeObjectInherited, ClsId};
 
 use crate::fixtures::{new_artefact, new_item_base, new_object};

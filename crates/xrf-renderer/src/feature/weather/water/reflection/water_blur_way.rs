@@ -1,6 +1,6 @@
+use xrf_renderer_contract::RenderRect;
 use xrf_renderer_core::GraphTexture;
 
-use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::weather::water::indirect::water_indirect_args::WaterIndirectArgs;
 use crate::feature::weather::water::reflection::water_blur_uniform::WaterBlurUniform;
 

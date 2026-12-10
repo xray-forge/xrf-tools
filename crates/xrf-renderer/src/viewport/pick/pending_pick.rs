@@ -1,8 +1,7 @@
 use std::sync::mpsc::Sender;
 
 use xrf_error::XrfResult;
-
-use crate::contract::viewport::render_pick::RenderPick;
+use xrf_renderer_contract::RenderPick;
 
 /// A pick waiting for its viewport's next frame: where, in CSS pixels from the viewport's corner, whether it passes the
 /// translucent surfaces by, and who to tell.

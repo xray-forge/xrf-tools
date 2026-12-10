@@ -1,5 +1,6 @@
+use xrf_renderer_contract::WeatherTextureKind;
+
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
-use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 use crate::scene::texture::weather_texture_upload::WeatherTextureUpload;
 
 /// The weather textures as one source reads them: a scene's, whose scope tells its files apart from another

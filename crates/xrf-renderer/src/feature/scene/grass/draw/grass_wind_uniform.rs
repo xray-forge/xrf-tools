@@ -1,9 +1,8 @@
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::{RenderGrassBender, RenderGrassBendingSettings};
 use xrf_renderer_core::ShaderStruct;
 
-use crate::contract::feature::scene::render_grass_bending_settings::RenderGrassBendingSettings;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
-use crate::host::world::render_grass_bender::RenderGrassBender;
 
 /// Rows of [`GrassWindUniform::benders`]: each slot's place, then its way, the camera's slot first.
 const BENDER_ROWS: usize = (RenderGrassBender::LIMIT + 1) * 2;

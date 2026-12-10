@@ -1,11 +1,9 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::{RenderLightLevel, RenderLighting, RenderViewOptions};
 
-use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 use crate::lighting::unit::light_units::LightUnits;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 
 /// The share of the frame's exposure the game's pictures (the sky, the clouds, the fog's colour) are shown at, so they

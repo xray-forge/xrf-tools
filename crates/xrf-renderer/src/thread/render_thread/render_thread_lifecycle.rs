@@ -5,12 +5,12 @@ use std::time::Instant;
 use xrf_collections::HashSet;
 use xrf_dlss::Dlss;
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::RenderBackend;
 
 use super::RenderThread;
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_libraries::GpuLibraries;
 use crate::context::library_versions::locate_dlss_runtime;
-use crate::contract::settings::gpu::render_backend::RenderBackend;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
 use crate::thread::retry_backoff::RetryBackoff;

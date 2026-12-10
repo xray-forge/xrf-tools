@@ -1,7 +1,5 @@
-use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_rect::RenderRect;
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
-use crate::host::world::render_scene_id::RenderSceneId;
+use xrf_renderer_contract::{RenderRect, RenderSceneId, RenderViewOptions, RenderViewportId};
+
 use crate::scene::level::scene_asks::SceneAsks;
 use crate::thread::views::readied_view::ReadiedView;
 

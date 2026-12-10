@@ -2,7 +2,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
 use xrf_editor_core::TauriResult;
-use xrf_renderer::RenderViewportId;
+use xrf_renderer_contract::RenderViewportId;
 
 /// What the render thread answers a command, waited on a blocking thread of its own rather than in the application's
 /// pool, since it only waits.

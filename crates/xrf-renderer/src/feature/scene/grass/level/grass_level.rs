@@ -4,13 +4,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use wgpu::util::DeviceExt;
 use xrf_material::XraySurfaceDraw;
+use xrf_renderer_contract::{RenderAssetSource, RenderLevelDetails, read_pods};
 use xrf_visual::{DetailsDescription, VisualSection};
 
 use crate::feature::scene::grass::grass_pass::GrassPass;
 use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
-use crate::host::level::render_level_details::RenderLevelDetails;
-use crate::host::render_asset_source::RenderAssetSource;
-use crate::scene::section_bytes::read_pods;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 

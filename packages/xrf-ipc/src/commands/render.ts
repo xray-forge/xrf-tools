@@ -21,7 +21,7 @@ import {
   RenderViewOptions,
   RenderViewportId,
   RenderViewportLayout,
-} from "#/types/xrf-renderer";
+} from "#/types/xrf-renderer-contract";
 import {
   EWorldWeatherTransition,
   WorldCamera,

@@ -4,7 +4,7 @@ import { AsyncState } from "@xrf/async";
 import { visualsCommands } from "@xrf/ipc/commands/visuals";
 import { AssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { SelectedVisualDescription } from "@xrf/ipc/types/xrf-editor-visuals";
-import { RenderTextureReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderTextureReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { Logger } from "@xrf/logging";

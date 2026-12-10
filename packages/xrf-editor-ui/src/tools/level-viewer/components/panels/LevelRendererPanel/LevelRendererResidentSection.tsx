@@ -1,5 +1,5 @@
 import { formatBytes, formatCount } from "@xrf/format";
-import { RenderLoadReport, RenderMemoryReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderLoadReport, RenderMemoryReport } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";

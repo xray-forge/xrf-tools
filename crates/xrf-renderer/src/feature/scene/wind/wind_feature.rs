@@ -1,10 +1,9 @@
-use crate::contract::feature::scene::render_foliage_settings::RenderFoliageSettings;
-use crate::contract::view::render_view_options::RenderViewOptions;
+use xrf_renderer_contract::{RenderFoliageSettings, RenderLighting, RenderViewOptions};
+
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
-use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::foliage_wind::FoliageWind;
 use crate::scene::level::view_time::ViewTime;

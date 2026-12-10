@@ -25,7 +25,7 @@ import {
   ERenderWaterMode,
   RENDER_MAX_CONTACT_SHADOW_LIGHTS,
   RENDER_MAX_SHADOW_FILTER,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import {
   DEFAULT_RENDER_AMBIENT_OCCLUSION_SETTINGS,

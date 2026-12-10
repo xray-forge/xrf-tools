@@ -7,7 +7,7 @@ use xrf_game_weapons::{
 };
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_math::{Affine3d, Vector3d};
-use xrf_renderer::EngineSpace;
+use xrf_renderer_contract::EngineSpace;
 use xrf_visual::BoneVisibility;
 use xrf_world::{
   WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight, WorldHostObject,

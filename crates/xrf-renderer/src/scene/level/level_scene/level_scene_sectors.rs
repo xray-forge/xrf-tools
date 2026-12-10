@@ -1,13 +1,12 @@
 use std::time::Instant;
 
 use xrf_error::XrfResult;
+use xrf_renderer_contract::{RenderSector, RenderSectorFailure};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::SectorPackage;
 
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::host::world::feedback::render_sector_failure::RenderSectorFailure;
-use crate::host::world::handle::render_sector::RenderSector;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 

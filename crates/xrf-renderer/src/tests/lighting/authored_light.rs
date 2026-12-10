@@ -1,6 +1,6 @@
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::get_light_specular;
 
-use crate::lighting::lamp::light_specular::get_light_specular;
 use crate::lighting::srgb::{anchored_light, authored_light, srgb_decoded};
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 

@@ -1,4 +1,4 @@
-use crate::contract::viewport::render_viewport_id::RenderViewportId;
+use xrf_renderer_contract::RenderViewportId;
 
 /// Who offers a time-sliced job, which a withdrawal takes back together.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

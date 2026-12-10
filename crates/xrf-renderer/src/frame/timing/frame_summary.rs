@@ -1,5 +1,4 @@
-use crate::contract::report::frame::render_frame_phases::RenderFramePhases;
-use crate::contract::report::frame::render_group_cost::RenderGroupCost;
+use xrf_renderer_contract::{RenderFramePhases, RenderGroupCost};
 
 /// What a span of frames cost, in milliseconds.
 #[derive(Clone, Debug, PartialEq)]

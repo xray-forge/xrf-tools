@@ -1,11 +1,11 @@
 use wgpu::util::DeviceExt;
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::RenderHelperOptions;
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDepthAttachment, GraphTexture,
   GraphTextureDescriptor,
 };
 
-use crate::contract::overlay::render_helper_options::RenderHelperOptions;
 use crate::feature::page::present_marks::PresentMarks;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_mark_draw::StaticMarkDraw;

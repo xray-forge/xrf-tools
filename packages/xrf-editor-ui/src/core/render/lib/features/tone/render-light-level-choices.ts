@@ -1,5 +1,5 @@
 import { formatNumber } from "@xrf/format";
-import { ERenderLightLevel, RenderLightLevel } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderLightLevel, RenderLightLevel } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 const RENDER_LIGHT_LEVEL_DESCRIPTIONS: Readonly<Record<RenderLightLevel, string>> = {

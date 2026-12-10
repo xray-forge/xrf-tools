@@ -169,6 +169,7 @@ xrf-profiler = { path = "crates/xrf-profiler" }
 xrf-random = { path = "crates/xrf-random" }
 xrf-rawdata = { path = "crates/xrf-rawdata" }
 xrf-reflex = { path = "crates/xrf-reflex" }
+xrf-renderer-contract = { path = "crates/xrf-renderer-contract" }
 xrf-renderer-core = { path = "crates/xrf-renderer-core" }
 xrf-renderer-derive = { path = "crates/xrf-renderer-derive" }
 xrf-renderer-host = { path = "crates/xrf-renderer-host" }
@@ -236,6 +237,9 @@ opt-level = 3
 # The crates the rest of a frame's CPU work runs in, at level 3 likewise: the render thread's time 6% less (its world
 # update, recording and preparing 11-19%) for a 4% larger game.
 [profile.release.package.xrf-renderer]
+opt-level = 3
+
+[profile.release.package.xrf-renderer-contract]
 opt-level = 3
 
 [profile.release.package.xrf-renderer-core]

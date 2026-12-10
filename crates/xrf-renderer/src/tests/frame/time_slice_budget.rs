@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use crate::contract::settings::render_frame_rate::RenderFrameRate;
+use xrf_renderer_contract::RenderFrameRate;
+
 use crate::frame::time_slicing::time_slice_budget::TimeSliceBudget;
 
 const FLOOR: f32 = 0.5;

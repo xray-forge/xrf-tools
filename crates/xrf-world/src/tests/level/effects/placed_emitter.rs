@@ -1,7 +1,7 @@
 //! A placement's emitter: the scene is told to play and stop its effects only as they change.
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{PlacedEffect, RenderEmitter, RenderParticleSource, RenderSceneUpdate};
+use xrf_renderer_contract::{PlacedEffect, RenderEmitter, RenderParticleSource, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::level::effects::placed_emitter::PlacedEmitter;

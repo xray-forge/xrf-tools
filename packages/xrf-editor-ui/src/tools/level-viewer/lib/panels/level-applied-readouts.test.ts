@@ -4,7 +4,7 @@ import {
   ERenderBloomMode,
   RenderAppliedReport,
   RenderViewOptions,
-} from "@xrf/ipc/types/xrf-renderer";
+} from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { mockRenderAppliedReport } from "@/core/render/fixtures/render.mocks";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";

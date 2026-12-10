@@ -4,7 +4,7 @@ use xrf_collections::HashMap;
 use xrf_level::{LevelSndStaticFile, LevelSndStaticSound, LevelSndStaticWindow};
 use xrf_ltx::{Ltx, Section};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderHelperObject, RenderHelperShape};
+use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape};
 use xrf_session::SessionSnapshot;
 use xrf_spawn::{AlifeObject, AlifeObjectMotion, ClsId};
 use xrf_vfs::XraySearch;

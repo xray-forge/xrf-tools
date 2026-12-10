@@ -4,7 +4,7 @@ use xrf_collections::HashMap;
 use xrf_environment::{EnvironmentCatalog, ThunderboltKey, WeatherModifier};
 use xrf_level::LevelEnvModifier;
 use xrf_math::Vector3d;
-use xrf_renderer::{RenderLensFlare, RenderLevelWeather, RenderRain, RenderWetSurfaces};
+use xrf_renderer_contract::{RenderLensFlare, RenderLevelWeather, RenderRain, RenderWetSurfaces};
 use xrf_session::SessionSnapshot;
 use xrf_vfs::XraySearch;
 use xrf_world::{WorldLevelWeather, WorldSound};
