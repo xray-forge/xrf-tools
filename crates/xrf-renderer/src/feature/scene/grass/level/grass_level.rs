@@ -82,7 +82,7 @@ impl GrassLevel {
       let base: u32 = (positions.len() / 3) as u32;
       let first_index: u32 = indices.len() as u32;
       let model_indices: Vec<u16> = read_pods(buffer, &model.indices);
-      let texture: u32 = textures.request(&model.texture, TextureRole::Base, source);
+      let texture: u32 = textures.request(&model.texture, TextureRole::Base, source, &mut texture_slots);
       let reference: u8 = match details.surfaces.get(index).map(|it| it.draw) {
         Some(XraySurfaceDraw::AlphaTested { reference }) => reference,
         _ => XraySurfaceDraw::DEFERRED_ALPHA_REFERENCE,
@@ -99,7 +99,6 @@ impl GrassLevel {
         || model_indices.iter().any(|it| usize::from(*it) >= vertices)
       {
         log::warn!("Grass model {index} ({}) is damaged and draws nothing", model.texture);
-        texture_slots.insert(texture);
         records.push(GrassModelRecord::of(model, texture, reference, (first_index, 0), 0.0));
 
         continue;
@@ -115,7 +114,6 @@ impl GrassLevel {
       positions.extend(model_positions);
       uvs.extend(model_uvs);
       indices.extend(model_indices.iter().map(|it| u32::from(*it) + base));
-      texture_slots.insert(texture);
       records.push(GrassModelRecord::of(
         model,
         texture,

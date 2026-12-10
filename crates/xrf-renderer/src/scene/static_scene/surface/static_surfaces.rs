@@ -89,7 +89,7 @@ impl StaticSurfaces {
     }
 
     let is_model: bool = matches!(key, StaticSurfaceKey::Model { .. });
-    let built = StaticSurfaceBuilder::build(surface, descriptor, textures, source);
+    let built = StaticSurfaceBuilder::build(surface, descriptor, textures, source, &mut self.texture_slots);
     let resolved: Option<StaticSurfaceUse> = built.map(|(mut row, class)| {
       if is_model {
         row.flags |= StaticSurface::IS_MODEL;
@@ -121,7 +121,8 @@ impl StaticSurfaces {
       return *row;
     }
 
-    let row: u32 = self.push(writer, StaticSurfaceBuilder::build_impostor(surface, textures, source));
+    let built: StaticSurface = StaticSurfaceBuilder::build_impostor(surface, textures, source, &mut self.texture_slots);
+    let row: u32 = self.push(writer, built);
 
     self.impostor_rows.insert(surface.shader_id, row);
 
@@ -135,38 +136,21 @@ impl StaticSurfaces {
     self.distortion_slots.iter().any(|slot| !textures.is_blue_free(*slot))
   }
 
-  /// Adds a row to `writer`, noting the slots it samples; answers its index.
+  /// Adds a row to `writer`, noting its environment cube's slot and its distortion map's; answers its index.
   fn push(&mut self, writer: &mut StaticSceneWriter, surface: StaticSurface) -> u32 {
-    self.note_slots(&surface);
+    let environment: u32 = surface.textures[StaticSurface::ENVIRONMENT];
+
+    if environment != 0 {
+      self.environment_slots.insert(environment);
+    }
+
+    if surface.flags & StaticSurface::IS_DISTORTING != 0 {
+      self.distortion_slots.insert(surface.distortion);
+    }
+
     writer.surfaces.push(surface);
     self.count += 1;
 
     self.count - 1
-  }
-
-  /// Notes the slots a surface samples: its textures, and apart from them its environment cube's.
-  fn note_slots(&mut self, surface: &StaticSurface) {
-    for (index, slot) in surface.textures.iter().enumerate() {
-      if index == StaticSurface::ENVIRONMENT {
-        if *slot != 0 {
-          self.environment_slots.insert(*slot);
-        }
-      } else if *slot != TextureCache::MISSING_SLOT {
-        self.texture_slots.insert(*slot);
-      }
-    }
-
-    // A terrain's details, bumps and mask are sampled as surely as its base.
-    self.texture_slots.extend(
-      surface
-        .terrain
-        .iter_slots()
-        .filter(|slot| *slot != TextureCache::MISSING_SLOT),
-    );
-
-    if surface.flags & StaticSurface::IS_DISTORTING != 0 {
-      self.texture_slots.insert(surface.distortion);
-      self.distortion_slots.insert(surface.distortion);
-    }
   }
 }

@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use xrf_material::{
@@ -59,13 +60,15 @@ impl StaticSurfaceBuilder {
   /// The material whose slice `lod.ps` writes: the default lighting model.
   pub(crate) const IMPOSTOR_MATERIAL: f32 = 0.0;
 
-  /// A shader table entry as the static draws wear it, asking for its textures; `None` for an invisible one, which no
-  /// static draw draws. A composited wall mark is laid into the G-buffer's albedo rather than over the lit frame.
+  /// A shader table entry as the static draws wear it, asking for its textures, whose slots are noted in `sampled`;
+  /// `None` for an invisible one, which no static draw draws. A composited wall mark is laid into the G-buffer's albedo
+  /// rather than over the lit frame.
   pub(crate) fn build(
     surface: &SectorSurface,
     descriptor: Option<&XraySurfaceDescriptor>,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
+    sampled: &mut BTreeSet<u32>,
   ) -> Option<(StaticSurface, StaticClass)> {
     if let Some(descriptor) = descriptor
       && let XraySurfaceDraw::Water { .. } = descriptor.draw
@@ -73,7 +76,7 @@ impl StaticSurfaceBuilder {
       let color: Vec3 = Self::get_surface_color(surface.shader_id);
 
       return Some((
-        StaticWaterSurfaceBuilder::build(surface, descriptor, textures, source, color),
+        StaticWaterSurfaceBuilder::build(surface, descriptor, textures, source, sampled, color),
         StaticClass::Water,
       ));
     }
@@ -82,11 +85,13 @@ impl StaticSurfaceBuilder {
     let mut texture_slots: [u32; 8] = [0; 8];
 
     for (slot, named) in texture_slots.iter_mut().zip(plan.slots) {
-      *slot = named.map_or(0, |(reference, role)| textures.request(reference, role, source));
+      *slot = named.map_or(0, |(reference, role)| {
+        textures.request(reference, role, source, sampled)
+      });
     }
 
     let terrain: StaticTerrainSlots = plan.terrain.map_or_else(StaticTerrainSlots::default, |terrain| {
-      Self::request_terrain(terrain, textures, source)
+      Self::request_terrain(terrain, textures, source, sampled)
     });
 
     texture_slots[StaticSurface::ENVIRONMENT] = plan
@@ -94,11 +99,11 @@ impl StaticSurfaceBuilder {
       .map_or(0, |reference| textures.get_environments_mut().request(reference));
 
     if let Some(lightmap) = plan.lightmap {
-      texture_slots[StaticSurface::LIGHTMAP] = textures.request(lightmap, TextureRole::Hemi, source);
+      texture_slots[StaticSurface::LIGHTMAP] = textures.request(lightmap, TextureRole::Hemi, source, sampled);
     }
 
     let distortion: u32 = plan.distortion.map_or(0, |reference| {
-      textures.request(reference, TextureRole::Distortion, source)
+      textures.request(reference, TextureRole::Distortion, source, sampled)
     });
 
     Some((
@@ -321,28 +326,30 @@ impl StaticSurfaceBuilder {
     terrain: &XraySurfaceTerrain,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
+    sampled: &mut BTreeSet<u32>,
   ) -> StaticTerrainSlots {
     StaticTerrainSlots {
       details: UVec4::from_array(
         terrain
           .layers
           .each_ref()
-          .map(|layer| textures.request(&layer.reference, TextureRole::Detail, source)),
+          .map(|layer| textures.request(&layer.reference, TextureRole::Detail, source, sampled)),
       ),
       bumps: UVec4::from_array(
         terrain
           .layers
           .each_ref()
-          .map(|layer| textures.request(&layer.bump, TextureRole::Bump, source)),
+          .map(|layer| textures.request(&layer.bump, TextureRole::Bump, source, sampled)),
       ),
       heights: UVec4::from_array(terrain.layers.each_ref().map(|layer| {
         textures.request(
           &format!("{}{}", layer.reference, TextureRole::HEIGHT_SUFFIX),
           TextureRole::TerrainHeight,
           source,
+          sampled,
         )
       })),
-      mask: textures.request(&terrain.mask, TextureRole::TerrainMask, source),
+      mask: textures.request(&terrain.mask, TextureRole::TerrainMask, source, sampled),
       _pad: [0; 3],
     }
   }
@@ -363,16 +370,18 @@ impl StaticSurfaceBuilder {
     surface: &SectorSurface,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
+    sampled: &mut BTreeSet<u32>,
   ) -> StaticSurface {
     let mut texture_slots: [u32; 8] = [0; 8];
     let mut flags: u32 = 0;
 
     if let Some(atlas) = surface.texture_name.as_deref().filter(|it| !it.is_empty()) {
-      texture_slots[StaticSurface::BASE] = textures.request(atlas, TextureRole::Base, source);
+      texture_slots[StaticSurface::BASE] = textures.request(atlas, TextureRole::Base, source, sampled);
       texture_slots[StaticSurface::HEMI] = textures.request(
         &format!("{atlas}{IMPOSTOR_COMPANION_SUFFIX}"),
         TextureRole::ImpostorCompanion,
         source,
+        sampled,
       );
       flags |= StaticSurface::HAS_BASE | StaticSurface::HAS_HEMI;
     }

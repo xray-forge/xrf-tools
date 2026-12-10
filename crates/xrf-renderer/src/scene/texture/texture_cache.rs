@@ -1,5 +1,5 @@
 use std::borrow::Borrow;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
@@ -160,8 +160,27 @@ impl TextureCache {
   }
 
   /// The slot a texture reference samples from, loading it on a loader thread the first time its source's scope asks
-  /// for it; until it loads, its role's neutral stands in.
-  pub(crate) fn request(&mut self, reference: &str, role: TextureRole, source: &Arc<dyn RenderAssetSource>) -> u32 {
+  /// for it; until it loads, its role's neutral stands in. It is noted in `sampled`, every slot the asker samples, which
+  /// its scene lists for as long as the asker draws: a slot no scene lists is freed (`retain`).
+  pub(crate) fn request(
+    &mut self,
+    reference: &str,
+    role: TextureRole,
+    source: &Arc<dyn RenderAssetSource>,
+    sampled: &mut BTreeSet<u32>,
+  ) -> u32 {
+    let slot: u32 = self.find_or_load(reference, role, source);
+
+    if slot != Self::MISSING_SLOT {
+      sampled.insert(slot);
+    }
+
+    slot
+  }
+
+  /// A reference's slot, one of its own taken and its load started where it has none yet; the missing texture's for no
+  /// reference, or past the slots there are.
+  fn find_or_load(&mut self, reference: &str, role: TextureRole, source: &Arc<dyn RenderAssetSource>) -> u32 {
     if reference.is_empty() {
       return Self::MISSING_SLOT;
     }

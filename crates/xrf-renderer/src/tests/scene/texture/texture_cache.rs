@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
@@ -175,8 +176,8 @@ fn plays_a_sequence_into_its_slot_by_the_frames_clock() {
   };
   let source: Arc<dyn RenderAssetSource> = Arc::new(SequenceSource);
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let anim: u32 = cache.request("anim", TextureRole::Base, &source);
-  let still: u32 = cache.request("still", TextureRole::Base, &source);
+  let anim: u32 = cache.request("anim", TextureRole::Base, &source, &mut BTreeSet::new());
+  let still: u32 = cache.request("still", TextureRole::Base, &source, &mut BTreeSet::new());
 
   for slot in [anim, still] {
     assert!(matches!(
@@ -217,9 +218,9 @@ fn tells_a_distortion_map_without_blue_once_it_is_up() {
   };
   let source: Arc<dyn RenderAssetSource> = Arc::new(DistortionSource);
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let plain: u32 = cache.request("plain", TextureRole::Distortion, &source);
-  let blue: u32 = cache.request("blue", TextureRole::Distortion, &source);
-  let detail: u32 = cache.request("detail", TextureRole::Detail, &source);
+  let plain: u32 = cache.request("plain", TextureRole::Distortion, &source, &mut BTreeSet::new());
+  let blue: u32 = cache.request("blue", TextureRole::Distortion, &source, &mut BTreeSet::new());
+  let detail: u32 = cache.request("detail", TextureRole::Detail, &source, &mut BTreeSet::new());
 
   assert!(!cache.is_blue_free(plain));
 
@@ -244,7 +245,7 @@ fn refuses_a_cube_named_as_a_level_texture() {
   };
   let source: Arc<dyn RenderAssetSource> = Arc::new(CubeSource);
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let slot: u32 = cache.request("sky", TextureRole::Base, &source);
+  let slot: u32 = cache.request("sky", TextureRole::Base, &source, &mut BTreeSet::new());
 
   assert!(matches!(
     settle(&mut cache, &context, slot),
@@ -259,14 +260,34 @@ fn a_slot_no_scene_samples_is_freed_and_taken_by_the_next_texture() {
   };
   let (source, _open) = create_source();
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let kept: u32 = cache.request("kept", TextureRole::Base, &source);
-  let dropped: u32 = cache.request("dropped", TextureRole::Base, &source);
+  let mut sampled: BTreeSet<u32> = BTreeSet::new();
+  let kept: u32 = cache.request("kept", TextureRole::Base, &source, &mut sampled);
+  let dropped: u32 = cache.request("dropped", TextureRole::Base, &source, &mut BTreeSet::new());
 
-  cache.retain(&HashSet::from([kept]));
+  assert_eq!(
+    cache.request("", TextureRole::Base, &source, &mut sampled),
+    TextureCache::MISSING_SLOT
+  );
+  assert_eq!(
+    sampled,
+    BTreeSet::from([kept]),
+    "a slot handed out is noted, none is not"
+  );
 
-  assert_eq!(cache.request("kept", TextureRole::Base, &source), kept);
-  assert_eq!(cache.request("next", TextureRole::Base, &source), dropped);
-  assert_ne!(cache.request("after", TextureRole::Base, &source), dropped);
+  cache.retain(&sampled.into_iter().collect::<HashSet<u32>>());
+
+  assert_eq!(
+    cache.request("kept", TextureRole::Base, &source, &mut BTreeSet::new()),
+    kept
+  );
+  assert_eq!(
+    cache.request("next", TextureRole::Base, &source, &mut BTreeSet::new()),
+    dropped
+  );
+  assert_ne!(
+    cache.request("after", TextureRole::Base, &source, &mut BTreeSet::new()),
+    dropped
+  );
 }
 
 #[test]
@@ -276,11 +297,11 @@ fn a_load_landing_after_its_slot_was_freed_is_not_drawn_in_the_slots_next_textur
   };
   let (source, open) = create_source();
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let slow: u32 = cache.request("slow", TextureRole::Base, &source);
+  let slow: u32 = cache.request("slow", TextureRole::Base, &source, &mut BTreeSet::new());
 
   cache.retain(&HashSet::new());
 
-  let fast: u32 = cache.request("fast", TextureRole::Base, &source);
+  let fast: u32 = cache.request("fast", TextureRole::Base, &source, &mut BTreeSet::new());
 
   assert_eq!(fast, slow);
   assert_eq!(settle(&mut cache, &context, fast), RenderTextureState::Missing);
@@ -328,7 +349,7 @@ fn reads_a_texture_on_the_pool_it_was_handed() {
   let source: Arc<dyn RenderAssetSource> = Arc::new(ThreadTellingSource { told: Mutex::new(told) });
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
 
-  cache.request("any", TextureRole::Base, &source);
+  cache.request("any", TextureRole::Base, &source, &mut BTreeSet::new());
 
   let thread: String = heard.recv_timeout(WAIT).expect("The texture is read");
 
@@ -410,7 +431,7 @@ fn reloads_a_texture_by_its_file_name_and_its_source_forgets_it() {
   let counting: Arc<CountingSource> = CountingSource::new(1);
   let source: Arc<dyn RenderAssetSource> = Arc::clone(&counting) as Arc<dyn RenderAssetSource>;
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let slot: u32 = cache.request(r"ston\Ston_01", TextureRole::Base, &source);
+  let slot: u32 = cache.request(r"ston\Ston_01", TextureRole::Base, &source, &mut BTreeSet::new());
   let reads = || counting.get_reads();
 
   assert_eq!(settle(&mut cache, &context, slot), RenderTextureState::Missing);
@@ -437,6 +458,7 @@ fn reloads_a_texture_a_reopened_source_finds_changed_on_disk() {
     "ston_01",
     TextureRole::Base,
     &(Arc::clone(&first) as Arc<dyn RenderAssetSource>),
+    &mut BTreeSet::new(),
   );
 
   assert_eq!(settle(&mut cache, &context, slot), RenderTextureState::Missing);
@@ -446,6 +468,7 @@ fn reloads_a_texture_a_reopened_source_finds_changed_on_disk() {
     "ston_01",
     TextureRole::Base,
     &(Arc::clone(&same) as Arc<dyn RenderAssetSource>),
+    &mut BTreeSet::new(),
   );
   assert_eq!(wait_reads(&mut cache, &context, &|| same.get_reads(), 1, QUIET), 0);
 
@@ -453,6 +476,7 @@ fn reloads_a_texture_a_reopened_source_finds_changed_on_disk() {
     "ston_01",
     TextureRole::Base,
     &(Arc::clone(&changed) as Arc<dyn RenderAssetSource>),
+    &mut BTreeSet::new(),
   );
   assert_eq!(wait_reads(&mut cache, &context, &|| changed.get_reads(), 1, WAIT), 1);
 }
@@ -486,7 +510,7 @@ fn lets_go_of_what_a_slot_showed_once_its_changed_file_cannot_be_read() {
   });
   let source: Arc<dyn RenderAssetSource> = Arc::clone(&breaking) as Arc<dyn RenderAssetSource>;
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let slot: u32 = cache.request("ston_bump", TextureRole::Bump, &source);
+  let slot: u32 = cache.request("ston_bump", TextureRole::Bump, &source, &mut BTreeSet::new());
 
   assert!(matches!(
     settle(&mut cache, &context, slot),
@@ -516,7 +540,7 @@ fn loads_a_texture_a_reopened_source_finds_where_none_was() {
   let (without, _open) = create_source();
   let with: Arc<CountingSource> = CountingSource::new(1);
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let slot: u32 = cache.request("ston_01", TextureRole::Base, &without);
+  let slot: u32 = cache.request("ston_01", TextureRole::Base, &without, &mut BTreeSet::new());
 
   assert_eq!(settle(&mut cache, &context, slot), RenderTextureState::Missing);
 
@@ -524,6 +548,7 @@ fn loads_a_texture_a_reopened_source_finds_where_none_was() {
     "ston_01",
     TextureRole::Base,
     &(Arc::clone(&with) as Arc<dyn RenderAssetSource>),
+    &mut BTreeSet::new(),
   );
   assert_eq!(wait_reads(&mut cache, &context, &|| with.get_reads(), 1, WAIT), 1);
 }

@@ -15,16 +15,3 @@ pub(crate) struct StaticTerrainSlots {
   pub mask: u32,
   pub _pad: [u32; 3],
 }
-
-impl StaticTerrainSlots {
-  /// Every texture slot it samples: the details, their bumps and heights, and the mask.
-  pub(crate) fn iter_slots(&self) -> impl Iterator<Item = u32> + '_ {
-    self
-      .details
-      .to_array()
-      .into_iter()
-      .chain(self.bumps.to_array())
-      .chain(self.heights.to_array())
-      .chain([self.mask])
-  }
-}

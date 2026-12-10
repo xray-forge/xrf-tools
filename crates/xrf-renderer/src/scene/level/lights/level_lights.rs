@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use xrf_collections::HashMap;
@@ -94,6 +95,8 @@ pub(crate) struct LevelLights {
   projectors: Vec<u32>,
   /// The slots of the shafts' noise and of the projector Monolith draws them through.
   volume_textures: (u32, u32),
+  /// Every texture slot they sample: the projectors, and the noise and projector of the shafts.
+  texture_slots: BTreeSet<u32>,
   /// Where the level's campfires burn, by their idle lights' `x` and `z`.
   fires: Vec<Vec2>,
   shadows: LevelLightShadows,
@@ -108,22 +111,15 @@ impl LevelLights {
       animators: Vec::new(),
       projectors: Vec::new(),
       volume_textures: (TextureCache::MISSING_SLOT, TextureCache::MISSING_SLOT),
+      texture_slots: BTreeSet::new(),
       fires: Vec::new(),
       shadows: LevelLightShadows::new(device, view_layout),
     }
   }
 
-  /// The texture slots its lights sample: their projectors, and the noise and projector of their shafts; none of them
-  /// before its lights are read.
+  /// The texture slots its lights and their shafts sample, none before its lights are read.
   pub(crate) fn list_texture_slots(&self) -> impl Iterator<Item = u32> + '_ {
-    let (noise, projector) = self.volume_textures;
-
-    self
-      .projectors
-      .iter()
-      .copied()
-      .chain([noise, projector])
-      .filter(|slot| *slot != TextureCache::MISSING_SLOT)
+    self.texture_slots.iter().copied()
   }
 
   /// Where the level's campfires burn, lit or out, by `x` and `z`.
@@ -138,14 +134,17 @@ impl LevelLights {
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) {
+    let sampled: &mut BTreeSet<u32> = &mut self.texture_slots;
+
+    sampled.clear();
     self.projectors = lights
       .projectors
       .iter()
-      .map(|reference| textures.request(reference, TextureRole::Projector, source))
+      .map(|reference| textures.request(reference, TextureRole::Projector, source, sampled))
       .collect();
     self.volume_textures = (
-      textures.request(VOLUME_NOISE, TextureRole::Projector, source),
-      textures.request(VOLUME_PROJECTOR, TextureRole::Projector, source),
+      textures.request(VOLUME_NOISE, TextureRole::Projector, source, sampled),
+      textures.request(VOLUME_PROJECTOR, TextureRole::Projector, source, sampled),
     );
     log::info!("Native viewport lights {} local lights", lights.lights.len());
     self.animators = lights.animators;

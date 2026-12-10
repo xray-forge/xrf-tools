@@ -395,6 +395,6 @@ impl LevelScene {
       .copied()
       .chain(self.grass.list_texture_slots())
       .chain(self.lights.list_texture_slots())
-      .chain(self.particles.get_texture_slots().iter().copied())
+      .chain(self.particles.list_texture_slots())
   }
 }

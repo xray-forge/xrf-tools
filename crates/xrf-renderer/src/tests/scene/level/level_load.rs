@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -33,7 +34,7 @@ fn has_stood_ready_whatever_is_asked_for_later() {
   load.advance(read, (0, 0), &[], &textures);
   assert!(load.has_stood_ready());
 
-  let later: u32 = textures.request("later", TextureRole::Base, &source);
+  let later: u32 = textures.request("later", TextureRole::Base, &source, &mut BTreeSet::new());
 
   load.advance(read, (0, 0), &[later], &textures);
   assert!(

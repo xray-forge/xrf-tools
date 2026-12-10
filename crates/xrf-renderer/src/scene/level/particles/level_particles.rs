@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -62,7 +63,7 @@ struct LevelSystems {
   surfaces: Vec<ParticleSurface>,
   /// Each effect definition's surface, by the definition's address.
   surface_of: HashMap<usize, u32>,
-  texture_slots: Vec<u32>,
+  texture_slots: BTreeSet<u32>,
 }
 
 /// A step's outcome: the emitters it stepped, the effects that stopped, what they came to and what it took.
@@ -112,7 +113,7 @@ impl LevelParticles {
   ) {
     let mut surfaces: Vec<ParticleSurface> = Vec::with_capacity(read.surfaces.len());
     let mut surface_of: HashMap<usize, u32> = HashMap::with_capacity(read.surfaces.len());
-    let mut texture_slots: Vec<u32> = Vec::new();
+    let mut texture_slots: BTreeSet<u32> = BTreeSet::new();
 
     for (name, descriptor) in &read.surfaces {
       let Some(effect) = read.library.get_effect(name) else {
@@ -128,11 +129,7 @@ impl LevelParticles {
         descriptor.find_sampler(XraySurfaceSampler::DISTORTION_ELEMENT, DISTORTION_SAMPLER);
       let mut request = |reference: Option<&str>, role: TextureRole| {
         reference.map_or(0, |reference| {
-          let slot: u32 = textures.request(reference, role, source);
-
-          texture_slots.push(slot);
-
-          slot
+          textures.request(reference, role, source, &mut texture_slots)
         })
       };
 
@@ -436,11 +433,11 @@ impl LevelParticles {
   }
 
   /// The texture slots the sprites sample.
-  pub(crate) fn get_texture_slots(&self) -> &[u32] {
+  pub(crate) fn list_texture_slots(&self) -> impl Iterator<Item = u32> + '_ {
     self
       .systems
-      .as_ref()
-      .map_or(&[], |systems| systems.texture_slots.as_slice())
+      .iter()
+      .flat_map(|systems| systems.texture_slots.iter().copied())
   }
 
   /// What the last frame's simulation came to, with its mean cost since the driving view last reported; `drawn` is what

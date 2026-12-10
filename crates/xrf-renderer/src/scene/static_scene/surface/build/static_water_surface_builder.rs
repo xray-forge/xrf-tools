@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceSampler};
@@ -31,6 +32,7 @@ impl StaticWaterSurfaceBuilder {
     descriptor: &XraySurfaceDescriptor,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
+    sampled: &mut BTreeSet<u32>,
     color: Vec3,
   ) -> StaticSurface {
     let base_sampler = |name: &str| descriptor.find_sampler(XraySurfaceSampler::BASE_ELEMENT, name);
@@ -62,7 +64,7 @@ impl StaticWaterSurfaceBuilder {
       ),
     ] {
       if let Some(reference) = reference.filter(|it| !it.is_empty()) {
-        texture_slots[slot] = textures.request(reference, role, source);
+        texture_slots[slot] = textures.request(reference, role, source, sampled);
         flags |= flag;
       }
     }
