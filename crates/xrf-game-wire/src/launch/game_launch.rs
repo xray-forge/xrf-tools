@@ -80,7 +80,7 @@ impl GameLaunch {
   ///
   /// Returns an error for a mistyped field, an invalid option value, an unknown field, or a missing root.
   pub fn of(arguments: &Value) -> Result<Self, String> {
-    serde_json::from_value(arguments.clone()).map_err(|error| format!("the arguments do not read: {error}"))
+    Self::deserialize(arguments).map_err(|error| format!("the arguments do not read: {error}"))
   }
 
   /// Returns why the game cannot start with these options, if so: an empty or oversized value, options that cannot go

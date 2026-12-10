@@ -7,7 +7,7 @@ rust-version.workspace = true
 
 [dependencies]
 # `emit` is library code that consumers call from their build script, so this is a normal dependency
-# rather than a build one. Already compiled in every binary through env_logger, so it adds nothing.
+# rather than a build one. Already compiled in every binary through its logger, so it adds nothing.
 # No default features: the timestamp is UTC, so the bundled timezone database is dead weight.
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 serde = { workspace = true }

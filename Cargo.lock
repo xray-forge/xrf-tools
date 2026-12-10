@@ -9918,7 +9918,6 @@ version = "0.1.0"
 dependencies = [
  "criterion 0.8.2",
  "env_filter",
- "env_logger",
  "jiff 1.1.0",
  "log",
  "xrf-env-flags",

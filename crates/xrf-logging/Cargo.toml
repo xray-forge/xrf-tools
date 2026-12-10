@@ -10,7 +10,6 @@ path = "src/lib.rs"
 
 [dependencies]
 env_filter = { version = "2.0.0", default-features = false, features = ["std"] }
-env_logger = { workspace = true }
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 log = { workspace = true }
 xrf-env-flags = { workspace = true }

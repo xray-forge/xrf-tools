@@ -10,7 +10,7 @@ rust-version.workspace = true
 [dependencies]
 clap = { workspace = true }
 colored = { workspace = true }
-env_logger = { workspace = true }
+env_logger = { version = "0.11.11", default-features = false, features = ["auto-color", "humantime"] }
 log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
