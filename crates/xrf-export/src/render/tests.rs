@@ -231,8 +231,11 @@ fn verifies_an_artifact_against_the_manifest_it_should_describe() {
     manifest.verify_artifact(&root.join("broken.json"), ExternFormat::Json, None),
     Err(XrfError::Invalid { .. })
   ));
-  assert!(matches!(
-    manifest.verify_artifact(&root.join("absent.json"), ExternFormat::Json, None),
-    Err(XrfError::Io { .. })
-  ));
+
+  let error: XrfError = manifest
+    .verify_artifact(&root.join("absent.json"), ExternFormat::Json, None)
+    .expect_err("nothing to verify");
+
+  assert!(matches!(error, XrfError::Io { .. }), "{error}");
+  assert!(error.to_string().contains("absent.json"), "{error}");
 }

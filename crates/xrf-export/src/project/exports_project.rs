@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::format_path;
 
 use crate::manifest::ExternManifest;
 use crate::project::descriptor::{ExportDescriptor, ExportSourceDescriptor};
@@ -36,7 +37,12 @@ impl ExportsProject {
     let source: &ExportSourceDescriptor = &declaration.source;
     // Stored with `/` separators regardless of platform, which `join` handles on both.
     let path: PathBuf = self.root.join(&source.path);
-    let content: String = fs::read_to_string(&path)?;
+    let content: String = fs::read_to_string(&path).map_err(|error| {
+      XrfError::io(
+        format!("Failed to read extern source '{}': {error}", format_path(&path)),
+        error.kind(),
+      )
+    })?;
 
     Ok(ExportSourceContent {
       name: declaration.name.clone(),
