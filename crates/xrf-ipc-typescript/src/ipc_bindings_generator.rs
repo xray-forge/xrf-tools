@@ -1,136 +1,122 @@
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::path::Path;
 
+use specta::Types;
 use tauri::Runtime;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::collected::{CollectedCommands, CollectedConstants, CommandTypescript};
 use crate::enumerations::Enumerations;
-use crate::input::{IpcCommandSurface, MirrorImports, TypeModules};
+use crate::input::{IpcCommandSurface, MirrorImports};
+use crate::render::{
+  CommandModuleRenderer, GeneratedMirror, ModuleKind, PluginModule, TypeModuleRenderer, TypeOwnership,
+};
+use crate::typescript::TypeScriptFormat;
 use crate::verify::{Surface, SurfaceDrift};
-use crate::write::{CommandModuleWriter, GeneratedOutput, PluginModules, TypeModuleWriter, TypeOwnership};
 
-/// Writes the frontend's TypeScript mirror of an IPC command surface.
-pub struct IpcBindingsGenerator;
+/// Generates the frontend's TypeScript mirror of an IPC command surface, and checks a committed one against it.
+pub struct IpcBindingsGenerator {
+  /// How the mirror's modules address each other and the runtime.
+  imports: MirrorImports,
+}
 
 impl IpcBindingsGenerator {
-  /// Name of the module merging every plugin's signatures, beside the command modules.
-  const SIGNATURES_MODULE: &'static str = "signatures.ts";
+  /// File stem of the module merging every plugin's signatures, beside the command modules.
+  const SIGNATURES_MODULE: &'static str = "signatures";
 
-  /// Writes the mirror of `surfaces` into `output`, replacing its `types/` and `commands/`. Each type goes in the
-  /// module `type_modules` gives its crate, and modules address each other and the runtime as `imports` says.
+  /// A generator of mirrors whose modules import as `imports` says.
+  pub const fn new(imports: MirrorImports) -> Self {
+    Self { imports }
+  }
+
+  /// Writes the mirror of `surfaces` at `output`, replacing the modules of its `types/` and `commands/`.
   ///
   /// # Errors
   ///
-  /// When the output cannot be written, or a generated module breaks an invariant: two types of one name, type modules
-  /// importing each other, a foreign declaration with nowhere to live, two surfaces or declarations of one name, or
-  /// a builder configured otherwise than its wrappers are rendered for.
-  pub fn generate<R: Runtime>(
-    output: &Path,
-    surfaces: &[IpcCommandSurface<R>],
-    type_modules: &TypeModules,
-    imports: &MirrorImports,
-  ) -> XrfResult {
-    Self::assert_distinct_names(surfaces)?;
+  /// When the output cannot be written, or before anything is written, when a module breaks an invariant: two types of
+  /// one name, type modules importing each other, a foreign declaration with nowhere to live, two surfaces or
+  /// declarations of one name, a module that does not parse, or a builder configured otherwise than its wrappers are
+  /// rendered for.
+  pub fn generate<R: Runtime>(&self, output: &Path, surfaces: &[IpcCommandSurface<R>]) -> XrfResult {
+    self.render(surfaces)?.write(output)
+  }
 
-    let types: PathBuf = output.join(GeneratedOutput::TYPES_DIRECTORY);
-    let commands: PathBuf = output.join(GeneratedOutput::COMMANDS_DIRECTORY);
+  /// Reports how the mirror committed at `committed` differs from what `surfaces` generate, writing nothing.
+  ///
+  /// # Errors
+  ///
+  /// When the mirror cannot be generated, or the committed one cannot be read back as TypeScript.
+  pub fn verify<R: Runtime>(&self, committed: &Path, surfaces: &[IpcCommandSurface<R>]) -> XrfResult<SurfaceDrift> {
+    let generated: GeneratedMirror = self.render(surfaces)?;
 
-    GeneratedOutput::reset_directory(&types)?;
-    GeneratedOutput::reset_directory(&commands)?;
+    Ok(Surface::read(&GeneratedMirror::read(committed)?)?.compare_to(&Surface::read(&generated)?))
+  }
 
-    let mut collected: CollectedCommands = Self::export_commands(&commands, surfaces)?;
-    let constants: CollectedConstants = CollectedConstants::collect(type_modules, &mut collected.types)?;
-    let (ownership, enumerations): (TypeOwnership, Enumerations) =
-      TypeModuleWriter::write_all(&types, &collected.types, &constants, type_modules, imports)?;
-    let mut plugins: Vec<PluginModules<'_>> = Vec::with_capacity(surfaces.len());
+  /// Renders every module of the mirror of `surfaces`.
+  fn render<R: Runtime>(&self, surfaces: &[IpcCommandSurface<R>]) -> XrfResult<GeneratedMirror> {
+    let mut collected: CollectedCommands = Self::collect_commands(surfaces)?;
+    let constants: CollectedConstants = CollectedConstants::collect(&mut collected.types)?;
+    let types: Types = TypeScriptFormat::map(&collected.types)?;
+    let enumerations: Enumerations = Enumerations::resolve(&collected.types, &types)?;
+    let ownership: TypeOwnership<'_> = TypeOwnership::resolve(&types, &enumerations, &self.imports)?;
+    let mut mirror: GeneratedMirror = GeneratedMirror::default();
+
+    TypeModuleRenderer::new(&types, &ownership, &enumerations).render_all(&constants, &mut mirror)?;
+
+    let renderer: CommandModuleRenderer<'_> = CommandModuleRenderer {
+      ownership: &ownership,
+      enumerations: &enumerations,
+      imports: &self.imports,
+    };
+    let mut modules: Vec<PluginModule<'_>> = Vec::with_capacity(surfaces.len());
+    let mut insert = |plugin: &'static str, kind: ModuleKind, source: String| {
+      let module: PluginModule<'_> = PluginModule { plugin, kind };
+
+      mirror.insert(GeneratedMirror::COMMANDS_DIRECTORY, &module.stem(), &source);
+      modules.push(module);
+    };
 
     for surface in surfaces {
-      CommandModuleWriter::write(
-        &Self::module_path(&commands, surface.name),
+      insert(
         surface.name,
-        collected.of(surface.name)?,
-        &ownership,
-        &enumerations,
-        imports,
-      )?;
+        ModuleKind::Command,
+        renderer.render_commands(surface.name, collected.find_commands(surface.name)?)?,
+      );
 
       if !surface.raw.is_empty() {
-        CommandModuleWriter::write_raw(
-          &commands.join(format!("{}-raw.ts", surface.name)),
+        insert(
           surface.name,
-          surface.raw,
-          &ownership,
-          &enumerations,
-          imports,
-        )?;
+          ModuleKind::RawCommand,
+          renderer.render_raw_commands(surface.name, surface.raw)?,
+        );
       }
 
       if !surface.bulk.is_empty() {
-        CommandModuleWriter::write_bulk(
-          &commands.join(format!("{}-bulk.ts", surface.name)),
+        insert(
           surface.name,
-          surface.bulk,
-          &ownership,
-          &enumerations,
-          imports,
-        )?;
+          ModuleKind::BulkRoute,
+          renderer.render_bulk_routes(surface.name, surface.bulk)?,
+        );
       }
-
-      plugins.push(PluginModules {
-        name: surface.name,
-        has_raw: !surface.raw.is_empty(),
-        has_bulk: !surface.bulk.is_empty(),
-      });
     }
 
-    CommandModuleWriter::write_signatures(&commands.join(Self::SIGNATURES_MODULE), &plugins, imports)
+    mirror.insert(
+      GeneratedMirror::COMMANDS_DIRECTORY,
+      Self::SIGNATURES_MODULE,
+      &renderer.render_signatures(&modules),
+    );
+
+    Ok(mirror)
   }
 
-  /// Generates into `scratch` and reports how the mirrors committed at `committed` differ from it.
+  /// Collects every plugin's commands and the types they reference.
   ///
   /// # Errors
   ///
-  /// On anything [`Self::generate`] fails on, and when either tree cannot be read back as TypeScript.
-  pub fn verify<R: Runtime>(
-    committed: &Path,
-    scratch: &Path,
-    surfaces: &[IpcCommandSurface<R>],
-    type_modules: &TypeModules,
-    imports: &MirrorImports,
-  ) -> XrfResult<SurfaceDrift> {
-    Self::generate(scratch, surfaces, type_modules, imports)?;
-
-    Ok(Surface::read(committed)?.compare_to(&Surface::read(scratch)?))
-  }
-
-  /// Exports every plugin's commands, answering with the commands and the types those commands referenced.
-  ///
-  /// The exporter writes nothing: each command module is written once the type modules say what it imports, and
-  /// every type exactly once, into the module of the crate declaring it.
-  fn export_commands<R: Runtime>(commands: &Path, surfaces: &[IpcCommandSurface<R>]) -> XrfResult<CollectedCommands> {
-    let collected: Arc<Mutex<CollectedCommands>> = Arc::new(Mutex::new(CollectedCommands::default()));
-
-    for surface in surfaces {
-      surface
-        .builder
-        .export(
-          CommandTypescript::collecting(Arc::clone(&collected)),
-          Self::module_path(commands, surface.name),
-        )
-        .map_err(|error| XrfError::serialization(format!("Failed to export {} commands: {error}", surface.name)))?;
-    }
-
-    // Each exporter is consumed by its export, so by now this is the one holder left.
-    Arc::try_unwrap(collected)
-      .map(|collected| collected.into_inner().unwrap_or_else(PoisonError::into_inner))
-      .map_err(|_| XrfError::internal("An exporter still holds the collected commands"))
-  }
-
-  /// Fails when two surfaces carry one name: both would write one command module, and the commands exported second
-  /// would be the only ones collected for it.
-  fn assert_distinct_names<R: Runtime>(surfaces: &[IpcCommandSurface<R>]) -> XrfResult {
+  /// When two surfaces carry one name, of which the commands exported second would be the only ones kept, or a builder
+  /// cannot be exported.
+  fn collect_commands<R: Runtime>(surfaces: &[IpcCommandSurface<R>]) -> XrfResult<CollectedCommands> {
+    let mut collected: CollectedCommands = CollectedCommands::default();
     let mut names: BTreeSet<&str> = BTreeSet::new();
 
     for surface in surfaces {
@@ -140,13 +126,19 @@ impl IpcBindingsGenerator {
           surface.name
         )));
       }
+
+      surface
+        .builder
+        .export(
+          CommandTypescript {
+            collected: &mut collected,
+          },
+          // The language writes nothing, so it is given no path.
+          Path::new(""),
+        )
+        .map_err(|error| XrfError::serialization(format!("Failed to export {} commands: {error}", surface.name)))?;
     }
 
-    Ok(())
-  }
-
-  /// Where one plugin's command module is written.
-  fn module_path(commands: &Path, plugin: &str) -> PathBuf {
-    commands.join(format!("{plugin}.ts"))
+    Ok(collected)
   }
 }

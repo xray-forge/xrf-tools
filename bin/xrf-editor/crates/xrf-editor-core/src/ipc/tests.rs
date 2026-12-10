@@ -116,32 +116,39 @@ mod bindings {
   use std::path::PathBuf;
 
   use xrf_error::XrfResult;
-  use xrf_ipc_typescript::{IpcBindingsGenerator, IpcCommandSurface, MirrorImports, TypeModules};
+  use xrf_ipc_typescript::{IpcArgument, IpcBindingsGenerator, IpcDeclaration, MirrorImports};
   use xrf_testing::GeneratedResources;
 
   use crate::ipc::tests::fixture;
 
   #[test]
   fn a_raw_command_is_listed_for_the_bindings_and_a_bulk_route_apart() {
-    assert_eq!(fixture::RAW_COMMANDS, &[("read_bytes", &[("length", "number")][..])]);
-    assert_eq!(fixture::BULK_ROUTES, &[("read_route", &[("length", "number")][..])]);
+    const ARGUMENTS: &[IpcArgument] = &[IpcArgument {
+      name: "length",
+      type_name: "number",
+    }];
+
+    assert_eq!(
+      fixture::RAW_COMMANDS,
+      [IpcDeclaration {
+        name: "read_bytes",
+        arguments: ARGUMENTS
+      }]
+    );
+    assert_eq!(
+      fixture::BULK_ROUTES,
+      [IpcDeclaration {
+        name: "read_route",
+        arguments: ARGUMENTS
+      }]
+    );
   }
 
   #[test]
   fn a_domain_with_raw_commands_is_generated_a_raw_module() -> XrfResult {
     let output: PathBuf = GeneratedResources::path("registry-fixture-bindings");
 
-    IpcBindingsGenerator::generate(
-      &output,
-      &[IpcCommandSurface::new(
-        fixture::NAME,
-        fixture::specta_builder::<tauri::Wry>(),
-        fixture::RAW_COMMANDS,
-        fixture::BULK_ROUTES,
-      )],
-      &TypeModules::default(),
-      &MirrorImports::new("#"),
-    )?;
+    IpcBindingsGenerator::new(MirrorImports::new("#")).generate(&output, &[fixture::surface::<tauri::Wry>()])?;
 
     let read = |name: &str| fs::read_to_string(output.join("commands").join(name));
     let typed: String = read("fixture.ts")?;
@@ -153,7 +160,7 @@ mod bindings {
     assert!(
       raw.contains("READ_BYTES = \"plugin:fixture|read_bytes\",")
         && raw.contains(
-          "readBytes: (length: number): Promise<ArrayBuffer> =>\n    invokeRaw(EFixtureRawCommand.READ_BYTES, { length }),"
+          "readBytes: (length: number): Promise<ArrayBuffer> => invokeRaw(EFixtureRawCommand.READ_BYTES, { length }),"
         ),
       "{raw}"
     );

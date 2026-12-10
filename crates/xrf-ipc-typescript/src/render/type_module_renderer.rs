@@ -1,144 +1,92 @@
-//! Writing `core/ipc/types/`, one module per crate that declares an exported type or constant.
-
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
-use std::path::Path;
 
 use specta::datatype::{DataType, NamedDataType};
 use specta::{Format, Types};
-use specta_typescript::{Exporter, primitives};
+use specta_typescript::{Exporter, Typescript, primitives};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ipc::IpcConstant;
 
-use crate::collected::{CollectedConstants, CommandTypescript};
+use crate::collected::CollectedConstants;
 use crate::enumerations::Enumerations;
-use crate::input::{MirrorImports, TypeModules};
-use crate::typescript::format::TypeScriptFormat;
-use crate::typescript::syntax::render_value;
-use crate::write::{GeneratedOutput, TypeOwnership};
+use crate::render::{GeneratedMirror, TypeOwnership};
+use crate::typescript::{TypeScriptFormat, TypeScriptSyntax};
 
-/// Writes `types/`, one module per crate that declares an exported type or constant.
-pub(crate) struct TypeModuleWriter;
+/// Renders `types/`, one module per crate that declares an exported type or constant.
+pub(crate) struct TypeModuleRenderer<'a> {
+  exporter: Exporter,
+  /// The collected types as [`TypeScriptFormat`] maps them.
+  types: &'a Types,
+  ownership: &'a TypeOwnership<'a>,
+  enumerations: &'a Enumerations,
+}
 
-impl TypeModuleWriter {
+impl<'a> TypeModuleRenderer<'a> {
   /// The largest integer a JavaScript number holds exactly, `Number.MAX_SAFE_INTEGER`.
   const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 
-  /// Writes one module per declaring crate, or crate family as `type_modules` groups them, each importing another as
-  /// `imports` addresses it, answering with the ownership and the enums those modules establish.
+  /// A renderer of the mapped `types`, each into the module `ownership` gives it, with the enum `enumerations`
+  /// declares.
+  pub(crate) fn new(types: &'a Types, ownership: &'a TypeOwnership<'a>, enumerations: &'a Enumerations) -> Self {
+    Self {
+      exporter: Typescript::default().into(),
+      types,
+      ownership,
+      enumerations,
+    }
+  }
+
+  /// Renders every module declaring a type or one of `constants` into `mirror`.
   ///
   /// # Errors
   ///
-  /// When a type or constant cannot be rendered, ownership or the enums break an invariant the mirror rests on, the
-  /// modules would import each other, or a module cannot be written.
-  pub(crate) fn write_all(
-    output: &Path,
-    collected: &Types,
-    constants: &CollectedConstants,
-    type_modules: &TypeModules,
-    imports: &MirrorImports,
-  ) -> XrfResult<(TypeOwnership, Enumerations)> {
-    let types: Types = TypeScriptFormat::default()
-      .map_types(collected)
-      .map_err(|error| {
-        XrfError::serialization(format!(
-          "Failed to apply the TypeScript format to the collected types: {error}"
-        ))
-      })?
-      .into_owned();
-    let exporter: Exporter = CommandTypescript::configured().into();
-    let enumerations: Enumerations = Enumerations::resolve(collected, &types)?;
-    let (mut ownership, modules) = TypeOwnership::resolve(&types, type_modules, imports)?;
+  /// When a type or constant cannot be rendered, a module refers to a type declared outside the workspace, or the
+  /// modules would import each other.
+  pub(crate) fn render_all(&self, constants: &CollectedConstants, mirror: &mut GeneratedMirror) -> XrfResult {
+    let modules: BTreeSet<&String> = self.ownership.list_modules().chain(constants.modules()).collect();
+    let mut graph: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
 
-    for (module, named) in &modules {
-      for declared in named {
-        if let Some(name) = enumerations.enum_name_of(&declared.name) {
-          ownership.declare(name, module)?;
-        }
-      }
-    }
-
-    let mut graph: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut rendered: BTreeMap<String, String> = BTreeMap::new();
-
-    for module in modules.keys().chain(constants.modules()).collect::<BTreeSet<&String>>() {
-      let declarations: String = modules
-        .get(module)
-        .into_iter()
-        .flatten()
-        .map(|declared| Self::render_declaration(&exporter, &types, &enumerations, declared, module))
-        .collect::<XrfResult<Vec<String>>>()?
-        .join("\n");
-      let exported: String = constants
+    for module in modules {
+      let mut declarations: Vec<String> = constants
         .of_module(module)
-        .map(|(constant, data_type)| Self::render_constant(constant, data_type, module, &ownership, &exporter, &types))
-        .collect::<XrfResult<Vec<String>>>()?
-        .join("\n");
-      let source: String = format!("{exported}\n{declarations}");
+        .map(|(constant, data_type)| self.render_constant(constant, data_type, module))
+        .collect::<XrfResult<Vec<String>>>()?;
 
-      ownership.assert_no_foreign_references(&source, module)?;
+      for declared in self.ownership.list_declared(module) {
+        declarations.push(self.render_declaration(declared, module)?);
+      }
 
-      let referenced: BTreeMap<&str, &str> = ownership.references(&source, module);
+      let source: String = declarations.join("\n");
+      let referenced: BTreeMap<&str, &str> = self.ownership.find_references(module, &source)?;
+      let mut imports: String = self.ownership.render_imports(&referenced);
 
-      graph.insert(module.clone(), TypeOwnership::modules_of(&referenced));
+      if !imports.is_empty() {
+        imports.push('\n');
+      }
 
-      // `primitives::export` renders declarations alone, so the file header the high-level exporter would have
-      // written has to be prepended here.
-      let imports: String = ownership.imports(&referenced);
-      let separator: &str = if imports.is_empty() { "" } else { "\n" };
-      let constant_separator: &str = if exported.is_empty() || declarations.is_empty() {
-        ""
-      } else {
-        "\n"
-      };
-
-      rendered.insert(
-        module.clone(),
-        format!(
-          "{}\n{imports}{separator}{exported}{constant_separator}{declarations}",
-          GeneratedOutput::HEADER
-        ),
-      );
+      mirror.insert(GeneratedMirror::TYPES_DIRECTORY, module, &format!("{imports}{source}"));
+      graph.insert(module, referenced.into_values().collect());
     }
 
-    TypeOwnership::assert_no_import_cycles(&graph)?;
-
-    for (module, contents) in rendered {
-      GeneratedOutput::write(&output.join(format!("{module}.ts")), &contents)?;
-    }
-
-    Ok((ownership, enumerations))
+    TypeOwnership::assert_no_import_cycles(&graph)
   }
 
   /// One type as the frontend declares it, which is Specta's rendering, its doc indentation normalized, plus whatever
   /// enum the type declares.
-  fn render_declaration(
-    exporter: &Exporter,
-    types: &Types,
-    enumerations: &Enumerations,
-    declared: &NamedDataType,
-    module: &str,
-  ) -> XrfResult<String> {
-    let union: String = primitives::export(&exporter, types, iter::once(declared), "")
+  fn render_declaration(&self, declared: &NamedDataType, module: &str) -> XrfResult<String> {
+    let union: String = primitives::export(&self.exporter, self.types, iter::once(declared), "")
       .map_err(|error| XrfError::serialization(format!("Failed to export {module} type {}: {error}", declared.name)))?;
 
-    Ok(GeneratedOutput::normalize_doc_indentation(
-      &enumerations.render(declared, &union),
+    Ok(TypeScriptSyntax::normalize_doc_indentation(
+      &self.enumerations.render(declared, &union),
     ))
   }
 
   /// One constant as the frontend declares it: its doc comment, then `export const NAME: type = value;`.
-  fn render_constant(
-    constant: &IpcConstant,
-    data_type: &DataType,
-    module: &str,
-    ownership: &TypeOwnership,
-    exporter: &Exporter,
-    types: &Types,
-  ) -> XrfResult<String> {
+  fn render_constant(&self, constant: &IpcConstant, data_type: &DataType, module: &str) -> XrfResult<String> {
     // Another module's type of the name would be imported into this one, where it collides with the constant.
-    if let Some(owner) = ownership.owner_of(constant.name) {
+    if let Some(owner) = self.ownership.find_owner(constant.name) {
       return Err(XrfError::invalid(format!(
         "Constant `{}` of {module} takes the name of a type {owner} declares",
         constant.name
@@ -151,11 +99,11 @@ impl TypeModuleWriter {
         constant.name, constant.module_path
       ))
     })?;
+
     Self::assert_exact_numbers(constant, &value)?;
 
-    let doc: String = Self::render_doc(constant.doc);
-    let literal: String = render_value(&value);
-
+    let doc: String = TypeScriptSyntax::render_docs(constant.doc, None, "");
+    let literal: String = TypeScriptSyntax::render_value(&value);
     let kind: String = match &value {
       // Its own literal, by assertion rather than annotation, as the frontend's lint asks of a literal type.
       serde_json::Value::String(_) => {
@@ -163,9 +111,7 @@ impl TypeModuleWriter {
       }
       serde_json::Value::Number(_) => String::from("number"),
       serde_json::Value::Bool(_) => String::from("boolean"),
-      serde_json::Value::Object(_) | serde_json::Value::Array(_) => {
-        Self::render_type(constant, data_type, exporter, types)?
-      }
+      serde_json::Value::Object(_) | serde_json::Value::Array(_) => self.render_type(constant, data_type)?,
       serde_json::Value::Null => {
         return Err(XrfError::invalid(format!(
           "Constant `{}` of {module} serializes to null, which the bindings cannot type",
@@ -203,15 +149,10 @@ impl TypeModuleWriter {
   }
 
   /// The TypeScript type of an object or array constant: a reference to a named type, or the inline shape of any other.
-  fn render_type(
-    constant: &IpcConstant,
-    data_type: &DataType,
-    exporter: &Exporter,
-    types: &Types,
-  ) -> XrfResult<String> {
+  fn render_type(&self, constant: &IpcConstant, data_type: &DataType) -> XrfResult<String> {
     // `primitives` renders a type as given, so the rules the collected types went through are applied to this one here.
     let format: TypeScriptFormat = TypeScriptFormat::default();
-    let data_type: Cow<'_, DataType> = format.map_type(types, data_type).map_err(|error| {
+    let data_type: Cow<'_, DataType> = format.map_type(self.types, data_type).map_err(|error| {
       XrfError::serialization(format!(
         "Failed to apply the TypeScript format to the type of constant `{}`: {error}",
         constant.name
@@ -219,8 +160,8 @@ impl TypeModuleWriter {
     })?;
 
     match data_type.as_ref() {
-      DataType::Reference(_) => primitives::reference(&exporter, types, &data_type),
-      other => primitives::inline(&exporter, types, other),
+      DataType::Reference(_) => primitives::reference(&self.exporter, self.types, &data_type),
+      other => primitives::inline(&self.exporter, self.types, other),
     }
     .map_err(|error| {
       XrfError::serialization(format!(
@@ -229,50 +170,21 @@ impl TypeModuleWriter {
       ))
     })
   }
-
-  /// A doc comment as JSDoc, on one line where it is one line; nothing where there is none.
-  fn render_doc(doc: &str) -> String {
-    let escaped: String = doc.replace("*/", "*\\/");
-    let lines: Vec<&str> = escaped.lines().collect();
-
-    match lines.as_slice() {
-      [] => String::new(),
-      [line] => format!("/** {line} */\n"),
-      lines => {
-        let body: String = lines
-          .iter()
-          .map(|line| {
-            if line.is_empty() {
-              String::from(" *\n")
-            } else {
-              format!(" * {line}\n")
-            }
-          })
-          .collect();
-
-        format!("/**\n{body} */\n")
-      }
-    }
-  }
 }
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
-  use std::path::PathBuf;
-
   use serde::Serialize;
+  use specta::Types;
   use specta::datatype::DataType;
-  use specta::{Format, Types};
-  use specta_typescript::Exporter;
-  use xrf_error::{XrfError, XrfResult};
+  use xrf_error::XrfResult;
   use xrf_ipc::IpcConstant;
-  use xrf_testing::GeneratedResources;
 
-  use crate::collected::{CollectedConstants, CommandTypescript};
-  use crate::input::{MirrorImports, TypeModules};
-  use crate::typescript::format::TypeScriptFormat;
-  use crate::write::{TypeModuleWriter, TypeOwnership};
+  use crate::collected::CollectedConstants;
+  use crate::enumerations::Enumerations;
+  use crate::input::MirrorImports;
+  use crate::render::{GeneratedMirror, TypeModuleRenderer, TypeOwnership};
+  use crate::typescript::TypeScriptFormat;
 
   const IMPORTS: MirrorImports = MirrorImports::new("@/fixture");
 
@@ -280,14 +192,11 @@ mod tests {
   fn render(constant: &IpcConstant) -> XrfResult<String> {
     let mut collected: Types = Types::default();
     let data_type: DataType = (constant.data_type)(&mut collected);
-    let types: Types = TypeScriptFormat::default()
-      .map_types(&collected)
-      .map_err(|error| XrfError::serialization(error.to_string()))?
-      .into_owned();
-    let (ownership, _) = TypeOwnership::resolve(&types, &TypeModules::default(), &IMPORTS)?;
-    let exporter: Exporter = CommandTypescript::configured().into();
+    let types: Types = TypeScriptFormat::map(&collected)?;
+    let enumerations: Enumerations = Enumerations::resolve(&collected, &types)?;
+    let ownership: TypeOwnership<'_> = TypeOwnership::resolve(&types, &enumerations, &IMPORTS)?;
 
-    TypeModuleWriter::render_constant(constant, &data_type, "xrf-fixture", &ownership, &exporter, &types)
+    TypeModuleRenderer::new(&types, &ownership, &enumerations).render_constant(constant, &data_type, "xrf-fixture")
   }
 
   fn refusal(constant: &IpcConstant) -> String {
@@ -329,17 +238,15 @@ mod tests {
   const EXPORTED_PATTERN: &str = "a *  b";
 
   #[test]
-  fn writes_a_marked_constant_into_its_crate_s_module_with_its_doc() -> XrfResult {
-    let output: PathBuf = GeneratedResources::path("type-module-writer");
+  fn renders_a_marked_constant_into_its_crate_s_module_with_its_doc() -> XrfResult {
+    let mut collected: Types = Types::default();
+    let constants: CollectedConstants = CollectedConstants::collect(&mut collected)?;
+    let types: Types = TypeScriptFormat::map(&collected)?;
+    let enumerations: Enumerations = Enumerations::resolve(&collected, &types)?;
+    let ownership: TypeOwnership<'_> = TypeOwnership::resolve(&types, &enumerations, &IMPORTS)?;
+    let mut mirror: GeneratedMirror = GeneratedMirror::default();
 
-    fs::create_dir_all(&output)?;
-
-    let mut types: Types = Types::default();
-    let constants: CollectedConstants = CollectedConstants::collect(&TypeModules::default(), &mut types)?;
-
-    TypeModuleWriter::write_all(&output, &types, &constants, &TypeModules::default(), &IMPORTS)?;
-
-    let module: String = fs::read_to_string(output.join("xrf-ipc-typescript.ts"))?;
+    TypeModuleRenderer::new(&types, &ownership, &enumerations).render_all(&constants, &mut mirror)?;
 
     assert_eq!(EXPORTED_STEPS, 7);
     assert_eq!(EXPORTED_NAME, "steps");
@@ -349,7 +256,7 @@ mod tests {
       (&["steps", "two words"][..], 7)
     );
     assert_eq!(
-      module,
+      mirror.modules["types/xrf-ipc-typescript.ts"],
       "// Auto-generated rust bindings. Do not edit it manually.\n\n\
        /** The limits the test exports, whose type no command carries. */\n\
        export const EXPORTED_LIMITS: ExportedLimits = { mostSteps: 7, names: [\"steps\", \"two words\"] };\n\n\
@@ -378,7 +285,7 @@ mod tests {
   }
 
   #[test]
-  fn writes_an_f32_in_its_shortest_form() -> XrfResult {
+  fn renders_an_f32_in_its_shortest_form() -> XrfResult {
     let rendered: String = render(&IpcConstant {
       module_path: "xrf_fixture::limits",
       name: "SHARE",
@@ -393,7 +300,7 @@ mod tests {
   }
 
   #[test]
-  fn writes_the_largest_integer_a_javascript_number_holds() -> XrfResult {
+  fn renders_the_largest_integer_a_javascript_number_holds() -> XrfResult {
     let rendered: String = render(&IpcConstant {
       module_path: "xrf_fixture::limits",
       name: "LARGEST",
@@ -440,7 +347,7 @@ mod tests {
   }
 
   #[test]
-  fn writes_an_array_typed_as_its_elements() -> XrfResult {
+  fn renders_an_array_typed_as_its_elements() -> XrfResult {
     let rendered: String = render(&IpcConstant {
       module_path: "xrf_fixture::limits",
       name: "STEPS",
@@ -455,7 +362,7 @@ mod tests {
   }
 
   #[test]
-  fn writes_an_array_of_wide_integers_as_numbers() -> XrfResult {
+  fn renders_an_array_of_wide_integers_as_numbers() -> XrfResult {
     let rendered: String = render(&IpcConstant {
       module_path: "xrf_fixture::limits",
       name: "SIZES",

@@ -7,7 +7,6 @@ The crate knows no particular application. The caller supplies:
 
 - each plugin's Specta builder;
 - the output directory;
-- which crates share a types module (`TypeModules`);
 - how generated modules import one another and the runtime beside them (`MirrorImports`).
 
 The editor drives it from `bin/xrf-editor/src/ipc/bindings/generator.rs` and writes `packages/xrf-ipc/src/`.
@@ -19,17 +18,16 @@ The editor drives it from `bin/xrf-editor/src/ipc/bindings/generator.rs` and wri
 use std::path::Path;
 
 use xrf_error::XrfResult;
-use xrf_ipc_typescript::{IpcBindingsGenerator, IpcCommandSurface, MirrorImports, SurfaceDrift, TypeModules};
+use xrf_ipc_typescript::{IpcBindingsGenerator, IpcCommandSurface, MirrorImports, SurfaceDrift};
 
-const IMPORTS: MirrorImports = MirrorImports::new("#");
+const GENERATOR: IpcBindingsGenerator = IpcBindingsGenerator::new(MirrorImports::new("#"));
 
 fn generate<R: tauri::Runtime>(output: &Path, surfaces: &[IpcCommandSurface<R>]) -> XrfResult {
-  IpcBindingsGenerator::generate(output, surfaces, &TypeModules::default(), &IMPORTS)
+  GENERATOR.generate(output, surfaces)
 }
 
-fn verify<R: tauri::Runtime>(committed: &Path, scratch: &Path, surfaces: &[IpcCommandSurface<R>]) -> XrfResult {
-  let drift: SurfaceDrift =
-    IpcBindingsGenerator::verify(committed, scratch, surfaces, &TypeModules::default(), &IMPORTS)?;
+fn verify<R: tauri::Runtime>(committed: &Path, surfaces: &[IpcCommandSurface<R>]) -> XrfResult {
+  let drift: SurfaceDrift = GENERATOR.verify(committed, surfaces)?;
 
   assert!(!drift.is_breaking(), "{}", drift.describe());
 
@@ -45,8 +43,8 @@ An `IpcCommandSurface` is one plugin:
 
 - its name, which is the wire namespace and the command module's file stem;
 - its `tauri_specta::Builder`;
-- the raw commands and bulk routes the builder cannot hold, each declared by hand as a name and
-  `(argument, TypeScript type)` pairs.
+- the raw commands and bulk routes the builder cannot hold, each an `IpcDeclaration` written by hand: a name, and
+  an `IpcArgument` per argument giving its name and TypeScript type.
 
 `MirrorImports::new(root)` names the output directory as its modules import it: an application alias, or `#` inside a
 package that maps `"#/*"` to its own sources, as the editor's `@xrf/ipc` package does.
@@ -62,27 +60,29 @@ The runtime beside the mirror must provide:
 
 ### What `generate` does
 
-It deletes every `.ts` file in `types/` and `commands/` under `output` and writes them anew, in a fixed order:
+It renders the whole mirror in memory, in a fixed order, then deletes every `.ts` file in `types/` and `commands/` under
+`output` and writes it there:
 
-1. Export the commands, collecting the types they reference and rendering their wrappers.
-2. Write the type modules, which settles which module declares what.
-3. Write each command module, importing from the type modules.
-4. Write the merged signatures, which import every command module.
+1. Collect every plugin's commands, the marked constants, and the types both reference.
+2. Settle which module declares which type, and which types gain an enum.
+3. Render the type modules.
+4. Render each command module, importing from the type modules, then the signatures they all merge into.
 
 It fails when the output cannot be written or an invariant breaks:
 
 - two types of one name, in one module or in two, or type modules importing each other;
 - a referenced type declared outside the workspace;
 - two surfaces, or two commands or routes of a plugin, with one name;
+- a module that does not parse as TypeScript, such as one whose hand-written argument type is malformed;
 - a builder configured differently from what its wrappers are rendered for.
 
-Whatever it wrote before failing stays for the next run to replace.
+An invariant that breaks leaves the output as it was: nothing is written before every module is rendered.
 
 ## What it writes
 
 | Path                        | Contents                                                                          |
 | --------------------------- | --------------------------------------------------------------------------------- |
-| `types/xrf-<crate>.ts`      | Every exported type and constant one crate or family declares                     |
+| `types/xrf-<crate>.ts`      | Every exported type and constant one crate declares                               |
 | `commands/<plugin>.ts`      | `E<Plugin>Command`, the typed commands as `<plugin>Commands`, their signatures    |
 | `commands/<plugin>-raw.ts`  | The same for raw commands, only for a plugin declaring any                        |
 | `commands/<plugin>-bulk.ts` | `E<Plugin>BulkRoute`, `<plugin>BulkRoutes` and their signatures, where it has any |
@@ -92,15 +92,13 @@ Whatever it wrote before failing stays for the next run to replace.
 
 - A type is written once, into the module of the crate that declares it, taken from the first segment of its
   `module_path!()`: `xrf_renderer_contract` becomes `xrf-renderer-contract.ts`. There is no hand-written list.
-- A family of crates can share one module: `TypeModules::with_family("xrf_editor", "xrf-editor")` puts `xrf_editor` and
-  every `xrf_editor_<part>` into `xrf-editor.ts`.
 - Only `xrf_*` crates get modules. A command referencing a type declared elsewhere fails generation.
-- Modules import one another as `<root>/types/<module>`.
+- Modules import one another as `<root>/types/<module>`. What a module has to import is read off its own text, parsed
+  with SWC, so a type's name in a doc comment or a string imports nothing.
 
 ### Command modules
 
-`CommandWrappers` renders each wrapper from the builder's function data through Specta's exporter, never from text
-Specta wrote:
+Each wrapper is rendered from the builder's function data through Specta's exporter, never from text Specta wrote:
 
 ```ts
 (arguments) => __TAURI_INVOKE<Return>(member, { arguments });
@@ -195,13 +193,14 @@ A `switch` over enum members narrows the union but does not prove it exhaustive:
 
 ## Verify a committed mirror
 
-`IpcBindingsGenerator::verify` generates into a scratch tree, parses every exported declaration of both trees into a
-canonical form (so neither the frontend formatter's layout nor the order of a union's members matters), and compares
-them.
+`IpcBindingsGenerator::verify` renders the mirror without writing it, parses every exported declaration of it and of
+the committed tree into a canonical form (so neither the frontend formatter's layout nor the order of a union's members
+matters), and compares them.
 
 - `SurfaceDrift::is_breaking` is true when a declaration was removed or changed shape. Additions alone are listed in
   `describe` as context.
-- `verify` fails on anything `generate` fails on, and when either tree does not parse as TypeScript.
+- `verify` fails on anything `generate` fails on, and when the committed tree cannot be read or does not parse as
+  TypeScript.
 
 This lets a consumer keep its mirror in version control and fail a test when the Rust sources move past it.
 
@@ -210,14 +209,14 @@ This lets a consumer keep its mirror in version control and fail a test when the
 One type per file, named for it. [`IpcBindingsGenerator`](src/ipc_bindings_generator.rs) runs the steps above; each
 lives in its own directory:
 
-| Directory                            | Holds                                                                                                                                |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [`input/`](src/input/)               | What the caller passes: `IpcCommandSurface`, `TypeModules`, `MirrorImports`                                                          |
-| [`collected/`](src/collected/)       | What the run gathers first: each plugin's `PluginCommands` into `CollectedCommands`, and `CollectedConstants`                        |
-| [`write/`](src/write/)               | `TypeModuleWriter` and `CommandModuleWriter`, writing through `GeneratedOutput`                                                      |
-| [`verify/`](src/verify/)             | `Surface` reads a generated tree back; `SurfaceDrift` compares two                                                                   |
-| [`enumerations/`](src/enumerations/) | The `E*` enums: `Enumeration` and `EnumerationSubject`                                                                               |
-| [`typescript/`](src/typescript/)     | Leaf helpers: `source` reads generated text, `syntax` emits it, `normalization` canonicalizes, `format` is the expected Specta shape |
+| Directory                            | Holds                                                                |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| [`input/`](src/input/)               | What the caller passes: its surfaces and `MirrorImports`             |
+| [`collected/`](src/collected/)       | What a run gathers: `SpectaCommand`s and `CollectedConstants`        |
+| [`enumerations/`](src/enumerations/) | The `E*` enums: `Enumeration` and `EnumerationSubject`               |
+| [`render/`](src/render/)             | The two module renderers, filling a `GeneratedMirror`                |
+| [`verify/`](src/verify/)             | `Surface` reads a mirror's declarations; `SurfaceDrift` compares two |
+| [`typescript/`](src/typescript/)     | TypeScript as emitted text, as a parsed tree, and as a Specta format |
 
 ## Checks
 

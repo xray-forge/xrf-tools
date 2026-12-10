@@ -19,6 +19,6 @@ mod tests;
 #[doc(hidden)]
 pub use unhandled_command::warn_on_unhandled_command;
 #[cfg(feature = "typescript-bindings")]
-pub use xrf_ipc_typescript::IpcCommandSurface;
+pub use xrf_ipc_typescript::{IpcArgument, IpcCommandSurface, IpcDeclaration};
 
 for_each_core_domain!(define_runtime_domains);

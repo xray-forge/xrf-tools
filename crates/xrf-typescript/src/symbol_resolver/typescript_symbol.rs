@@ -4,6 +4,7 @@ use crate::swc_common::SourceMap;
 use crate::swc_ecma_ast::{
   Decl, Expr, Lit, ModuleDecl, ModuleItem, ObjectLit, Pat, Program, Prop, PropName, Stmt, VarDecl,
 };
+use crate::typescript_source::TypeScriptSource;
 use crate::typescript_type_renderer::TypeScriptTypeRenderer;
 
 /// The TypeScript contract resolved for one source symbol.
@@ -46,8 +47,10 @@ impl TypeScriptSymbol {
   /// The symbol a source's top-level declaration binds to `name`, exported or not.
   ///
   /// A source without imports or exports parses as a script, whose declarations are read the same way.
-  pub(crate) fn find_declared(program: &Program, name: &str, source_map: &SourceMap) -> Option<Self> {
-    match program {
+  pub(crate) fn find_declared(source: &TypeScriptSource, name: &str) -> Option<Self> {
+    let source_map: &SourceMap = &source.source_map;
+
+    match &source.program {
       Program::Module(module) => module.body.iter().find_map(|item| match item {
         ModuleItem::Stmt(Stmt::Decl(declaration)) => Self::from_declaration(declaration, name, source_map),
         ModuleItem::ModuleDecl(ModuleDecl::ExportDecl(export)) => {

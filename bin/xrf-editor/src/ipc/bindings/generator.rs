@@ -10,47 +10,29 @@
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
-use xrf_ipc_typescript::{IpcBindingsGenerator, MirrorImports, SurfaceDrift, TypeModules};
-use xrf_testing::GeneratedResources;
+use xrf_ipc_typescript::{IpcBindingsGenerator, MirrorImports, SurfaceDrift};
 
 use crate::ipc::bindings::command_surfaces::command_surfaces;
 
-/// How the mirror's modules address one another and the runtime beside them: through the package's own `#/*` mapping.
-const MIRROR_IMPORTS: MirrorImports = MirrorImports::new("#");
+/// Its mirror's modules address one another and the runtime beside them through the package's own `#/*` mapping.
+const GENERATOR: IpcBindingsGenerator = IpcBindingsGenerator::new(MirrorImports::new("#"));
 
 /// Path of the mirrors the frontend compiles against: the sources of the `@xrf/ipc` package, beside its runtime.
 fn bindings_output_path() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../packages/xrf-ipc/src")
 }
 
-/// Every crate writes its own module, the application's crates (`xrf_editor_core`, each plugin) included, so a page
-/// imports a type from the crate that owns it.
-fn type_modules() -> TypeModules {
-  TypeModules::default()
-}
-
 /// Rewrite the committed mirrors in place.
 #[test]
 #[ignore = "rewrites the committed mirrors; run through `cargo make generate-typescript-bindings`"]
 fn export_typescript_bindings() -> XrfResult {
-  IpcBindingsGenerator::generate(
-    &bindings_output_path(),
-    &command_surfaces::<tauri::Wry>(),
-    &type_modules(),
-    &MIRROR_IMPORTS,
-  )
+  GENERATOR.generate(&bindings_output_path(), &command_surfaces::<tauri::Wry>())
 }
 
 /// Fail only where the committed mirrors no longer describe what the Rust sources produce.
 #[test]
 fn verify_typescript_bindings() -> XrfResult {
-  let drift: SurfaceDrift = IpcBindingsGenerator::verify(
-    &bindings_output_path(),
-    &GeneratedResources::path("bindings"),
-    &command_surfaces::<tauri::Wry>(),
-    &type_modules(),
-    &MIRROR_IMPORTS,
-  )?;
+  let drift: SurfaceDrift = GENERATOR.verify(&bindings_output_path(), &command_surfaces::<tauri::Wry>())?;
 
   assert!(!drift.is_breaking(), "{}", drift.describe());
 

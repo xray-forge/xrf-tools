@@ -43,22 +43,28 @@ macro_rules! define_runtime_domains {
         /// The kinds of job this domain runs, each with the name of its constant.
         pub const JOB_KINDS: &[(&str, $crate::jobs::JobKind)] = &[$($((stringify!($job_name), $job_name),)*)?];
 
-        /// Raw commands of this domain as `(wire name, [(argument, TypeScript type)])`.
+        /// Raw commands of this domain, each argument beside its TypeScript type.
         ///
         /// Drives generated TypeScript for the commands Specta cannot collect, so an untyped command still has no
         /// hand-written wrapper.
         #[cfg(feature = "typescript-bindings")]
-        pub const RAW_COMMANDS: &[(&str, &[(&str, &str)])] = &[
-          $($((stringify!($raw_name), &[$((stringify!($raw_arg), $raw_arg_type)),*]),)*)?
+        pub const RAW_COMMANDS: &[$crate::ipc::IpcDeclaration] = &[
+          $($($crate::ipc::IpcDeclaration {
+            name: stringify!($raw_name),
+            arguments: &[$($crate::ipc::IpcArgument { name: stringify!($raw_arg), type_name: $raw_arg_type }),*],
+          },)*)?
         ];
 
-        /// Bulk routes of this domain as `(route name, [(argument, TypeScript type)])`.
+        /// Bulk routes of this domain, each argument beside its TypeScript type.
         ///
         /// Drives the generated wrappers for what Specta never sees, since a route is not a command, so the one
         /// untyped channel still has no hand-written wrapper.
         #[cfg(feature = "typescript-bindings")]
-        pub const BULK_ROUTES: &[(&str, &[(&str, &str)])] = &[
-          $($((stringify!($route_name), &[$((stringify!($route_arg), $route_arg_type)),*]),)*)?
+        pub const BULK_ROUTES: &[$crate::ipc::IpcDeclaration] = &[
+          $($($crate::ipc::IpcDeclaration {
+            name: stringify!($route_name),
+            arguments: &[$($crate::ipc::IpcArgument { name: stringify!($route_arg), type_name: $route_arg_type }),*],
+          },)*)?
         ];
 
         /// The routes this domain serves over the transport, at `<plugin>/<route>`.
@@ -104,7 +110,12 @@ macro_rules! define_runtime_domains {
         /// This domain's commands, raw commands and routes, as the frontend's bindings are generated from them.
         #[cfg(feature = "typescript-bindings")]
         pub fn surface<R: Runtime>() -> $crate::ipc::IpcCommandSurface<R> {
-          $crate::ipc::IpcCommandSurface::new(NAME, specta_builder(), RAW_COMMANDS, BULK_ROUTES)
+          $crate::ipc::IpcCommandSurface {
+            name: NAME,
+            builder: specta_builder(),
+            raw: RAW_COMMANDS,
+            bulk: BULK_ROUTES,
+          }
         }
       }
     )*
