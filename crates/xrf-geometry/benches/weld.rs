@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_geometry::PointWelder;
 use xrf_math::Vector3d;
 
@@ -49,6 +49,7 @@ fn bench_weld(criterion: &mut Criterion) {
 
   assert_eq!(weld(&corners).get_points().len(), (CELLS + 1) * (CELLS + 1));
 
+  group.sample_size(20);
   group.throughput(Throughput::Elements(corners.len() as u64));
   group.bench_function("weld", |bencher| {
     bencher.iter(|| weld(black_box(&corners)));
@@ -57,9 +58,4 @@ fn bench_weld(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_weld
-}
-criterion_main!(benches);
+bench_main!(bench_weld);

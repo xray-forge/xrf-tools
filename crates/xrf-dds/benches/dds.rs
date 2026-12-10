@@ -7,30 +7,18 @@
 //! Everything runs on rayon's pool, as the commands run it, so a figure is wall time over every worker.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{BatchSize, BenchmarkId, Criterion, criterion_group, criterion_main};
 use ddsfile::{D3DFormat, Dds, NewD3dParams};
+use xrf_bench::{BatchSize, BenchmarkId, Criterion, SyntheticPicture, bench_main};
 use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
 
 /// Texels a side of the picture.
 const SIDE: u32 = 1024;
 
-/// One texel of the picture: a gradient per channel, each running its own way, and a hashed byte of noise over it.
-fn texel(x: u32, y: u32) -> Rgba<u8> {
-  let noise: u32 = (x.wrapping_mul(0x9E37_79B1) ^ y.wrapping_mul(0x85EB_CA77)).wrapping_mul(0xC2B2_AE3D) >> 24;
-  let gradient = |value: u32| ((value * 255 / (2 * SIDE)) + (noise & 0x1F)) as u8;
-
-  Rgba([
-    gradient(x + y),
-    gradient(x + SIDE - y),
-    gradient(2 * x),
-    gradient(2 * y).wrapping_add(noise as u8 >> 2),
-  ])
-}
-
 fn picture() -> RgbaImage {
-  RgbaImage::from_fn(SIDE, SIDE, texel)
+  let picture: SyntheticPicture = SyntheticPicture { side: SIDE };
+
+  RgbaImage::from_fn(SIDE, SIDE, |x, y| Rgba(picture.get_texel(x, y)))
 }
 
 /// The picture encoded base only in `format`, as a decode or a compare reads it.
@@ -144,15 +132,4 @@ fn bench_read(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_mip_chain, bench_encode, bench_decode, bench_read
-}
-criterion_main!(benches);
+bench_main!(bench_mip_chain, bench_encode, bench_decode, bench_read);

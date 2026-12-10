@@ -1,72 +1,17 @@
 //! What reading, writing and totalling a level's detail grid cost, over a grid made here.
 //!
 //! The grid is as large as the largest shipped one, 667,489 slots, each corner planting one of a small library's
-//! objects or nothing, under hashed heights and light, so no slot repeats its neighbour.
+//! objects or nothing, under hashed densities and light, so no slot repeats its neighbour.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
-use xrf_level::{DetailModel, DetailVertex, LevelDetailsFile, LevelDetailsHeader, LevelDetailsSlot};
-use xrf_math::Vector3d;
+use xrf_level::LevelDetailsFile;
+use xrf_level::fixtures::LevelDetailsFixture;
 
-/// Slots a side of the grid: 817² is 667,489, the largest shipped grid.
-const SIDE: u32 = 817;
-
-/// Objects the library holds, as a level's grass and debris do.
-const OBJECTS: u8 = 12;
-
-/// One small object of the library: a quad of four vertices.
-fn object(index: u8) -> DetailModel {
-  let corner = |x: f32, z: f32| DetailVertex {
-    position: Vector3d::new(x, f32::from(index) * 0.1, z),
-    u: x,
-    v: z,
-  };
-
-  DetailModel {
-    shader: String::from("details\\blend"),
-    texture: format!("detail\\detail_grass_{index}"),
-    flags: 0,
-    min_scale: 0.5,
-    max_scale: 1.5,
-    vertices: vec![corner(0.0, 0.0), corner(1.0, 0.0), corner(0.0, 1.0), corner(1.0, 1.0)],
-    indices: vec![0, 1, 2, 2, 1, 3],
-  }
-}
-
-/// The slot at `cell`: hashed words, then each corner set to an object or to nothing.
-fn slot(cell: u32) -> [u32; LevelDetailsSlot::WORDS] {
-  let hash = |salt: u32| (cell ^ salt).wrapping_mul(0x9E37_79B1) ^ cell.wrapping_mul(0x85EB_CA77);
-  let words: [u32; LevelDetailsSlot::WORDS] = [hash(1), hash(2), hash(3), hash(4)];
-
-  (0..LevelDetailsSlot::CORNERS).fold(words, |words, corner| {
-    let pick: u32 = (hash(corner as u32 + 5) >> 24) % (u32::from(OBJECTS) + 4);
-    let object: u8 = if pick < u32::from(OBJECTS) {
-      pick as u8
-    } else {
-      LevelDetailsSlot::EMPTY_ID
-    };
-
-    LevelDetailsSlot::with_object(words, corner, object)
-  })
-}
-
-fn details() -> LevelDetailsFile {
-  LevelDetailsFile {
-    header: LevelDetailsHeader {
-      version: LevelDetailsFile::CURRENT_VERSION,
-      object_count: u32::from(OBJECTS),
-      offset_x: (SIDE / 2).cast_signed(),
-      offset_z: (SIDE / 2).cast_signed(),
-      size_x: SIDE,
-      size_z: SIDE,
-    },
-    objects: (0..OBJECTS).map(object).collect(),
-    slots: (0..SIDE * SIDE).map(slot).collect(),
-  }
-}
+/// 817² slots are 667,489, the largest shipped grid.
+const DETAILS: LevelDetailsFixture = LevelDetailsFixture { side: 817 };
 
 fn written(file: &LevelDetailsFile) -> Vec<u8> {
   let mut writer: ChunkWriter = ChunkWriter::new();
@@ -76,7 +21,7 @@ fn written(file: &LevelDetailsFile) -> Vec<u8> {
 }
 
 fn bench_details(criterion: &mut Criterion) {
-  let file: LevelDetailsFile = details();
+  let file: LevelDetailsFile = DETAILS.render();
   let bytes: Vec<u8> = written(&file);
 
   assert_eq!(
@@ -120,15 +65,4 @@ fn bench_details(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_details
-}
-criterion_main!(benches);
+bench_main!(bench_details);

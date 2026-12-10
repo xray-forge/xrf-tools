@@ -4,9 +4,8 @@
 //! groups of four effects each.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_math::Vector3d;
 use xrf_particles::{
   ParticleAction, ParticleActionGravity, ParticleActionKillOld, ParticleActionMove, ParticleActionSource,
@@ -195,15 +194,4 @@ fn bench_file(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_file
-}
-criterion_main!(benches);
+bench_main!(bench_file);

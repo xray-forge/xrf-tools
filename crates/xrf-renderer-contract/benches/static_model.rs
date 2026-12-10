@@ -7,7 +7,7 @@
 use std::hint::black_box;
 use std::time::Duration;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::StaticModel;
 use xrf_visual::{
@@ -150,5 +150,4 @@ fn bench(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench);
-criterion_main!(benches);
+bench_main!(bench);

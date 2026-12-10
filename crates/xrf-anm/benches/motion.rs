@@ -4,9 +4,9 @@
 use std::hint::black_box;
 use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationPlayback};
 use xrf_anm::AnmFile;
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 
 /// A motion whose six channels each carry `keys` keys, one a frame at 30 frames a second, values wandering as a
 /// recorded camera's do. 8 keys a channel is about the corpus median file (1.3 KB), 128 about its 90th percentile.
@@ -93,5 +93,4 @@ fn bench_playing(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_file, bench_playing);
-criterion_main!(benches);
+bench_main!(bench_file, bench_playing);

@@ -18,7 +18,7 @@ xrf-typescript = { workspace = true }
 xrf-xml = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 [features]

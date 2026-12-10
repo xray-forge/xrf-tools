@@ -15,7 +15,7 @@ xrf-error = { workspace = true }
 rustix = { version = "1.1.2", default-features = false, features = ["fs", "std"] }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Positional reads, as workers read an archive's entries through one handle.

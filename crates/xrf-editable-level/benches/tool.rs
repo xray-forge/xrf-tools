@@ -4,15 +4,15 @@
 //! - **Detail objects.** An 817² slot grid, 667,489 slots, the largest shipped, planting a dozen objects.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkLayout;
 use xrf_editable_level::{
   EditableAiMapNode, EditableAiMapParams, EditableAiMapTool, EditableDetailHeader, EditableDetailObject,
   EditableDetailObjectTool,
 };
 use xrf_math::{Aabb, AiNodePosition, Vector3d};
+use xrf_testing::SyntheticNoise;
 
 /// Nodes a side of the AI map.
 const AI_SIDE: u32 = 1300;
@@ -24,7 +24,7 @@ const DETAIL_SIDE: u32 = 817;
 fn ai_node(x: u32, z: u32) -> EditableAiMapNode {
   let none: u32 = (1 << 24) - 1;
   let index: u32 = x * AI_SIDE + z;
-  let noise: u32 = index.wrapping_mul(0x9E37_79B1) ^ (index >> 7).wrapping_mul(0x85EB_CA77);
+  let noise: u32 = SyntheticNoise::hash(index, index >> 7);
   let half: i32 = (AI_SIDE / 2).cast_signed();
 
   EditableAiMapNode {
@@ -61,7 +61,7 @@ fn ai_map() -> EditableAiMapTool {
 
 /// The slot at `cell`: hashed words, as the editor's grid stores its slots.
 fn detail_slot(cell: u32) -> [u32; EditableDetailObjectTool::SLOT_WORDS] {
-  let hash = |salt: u32| (cell ^ salt).wrapping_mul(0x9E37_79B1) ^ cell.wrapping_mul(0x85EB_CA77);
+  let hash = |salt: u32| SyntheticNoise::hash(cell ^ salt, cell);
 
   [hash(1), hash(2), hash(3), hash(4)]
 }
@@ -167,15 +167,4 @@ fn bench_tool(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_tool
-}
-criterion_main!(benches);
+bench_main!(bench_tool);

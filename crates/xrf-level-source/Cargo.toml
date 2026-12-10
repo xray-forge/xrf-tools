@@ -47,22 +47,21 @@ xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-ini = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
+xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-session = { workspace = true, features = ["fixtures"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 xrf-thm = { workspace = true }
 
-# Listing a level's objects and their helpers, over a spawn built from the crate's fixtures; run with
-# `--features fixtures`.
+# Listing a level's objects and their helpers, over a spawn built from the crate's fixtures.
 [[bench]]
 name = "objects"
 harness = false
-required-features = ["fixtures"]
 
 [features]
 # Test builders a host's tests share with this crate's: levels, searches, catalogs and spawned objects.

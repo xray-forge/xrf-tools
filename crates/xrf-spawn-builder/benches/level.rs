@@ -5,10 +5,9 @@
 //! through: placing positions on the map, flooding the cross table, and weighing the level's game graph.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use uuid::Uuid;
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::{Aabb, Vector3d};
 use xrf_spawn::GraphCrossTableCell;
@@ -139,15 +138,4 @@ fn bench_level(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_level
-}
-criterion_main!(benches);
+bench_main!(bench_level);

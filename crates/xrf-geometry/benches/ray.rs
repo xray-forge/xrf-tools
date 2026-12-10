@@ -3,11 +3,13 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use xrf_bench::{Criterion, bench_main};
 use xrf_geometry::Box2Pick;
 
 fn bench_box2_pick(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("ray/box2_pick");
+
+  group.sample_size(20);
 
   assert!(Box2Pick::is_crossing((0.0, 0.0), (0.7, 0.7), (-3.0, 0.2), (1.0, 0.1)));
   assert!(!Box2Pick::is_crossing((0.0, 0.0), (0.7, 0.7), (-3.0, 5.0), (1.0, 0.0)));
@@ -36,9 +38,4 @@ fn bench_box2_pick(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_box2_pick
-}
-criterion_main!(benches);
+bench_main!(bench_box2_pick);

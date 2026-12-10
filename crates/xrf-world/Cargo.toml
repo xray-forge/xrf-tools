@@ -28,12 +28,12 @@ xrf-units = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-material = { workspace = true }
-xrf-ogf = { workspace = true }
-xrf-skeleton = { workspace = true }
+xrf-ogf = { workspace = true, features = ["fixtures"] }
+xrf-skeleton = { workspace = true, features = ["fixtures"] }
 
 # One frame of a level's world: creatures posed, objects standing and merged, sounds played.
 [[bench]]

@@ -11,7 +11,7 @@ xrf-error = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-collections = { workspace = true }
 
 # Reading a dialog file, string table, character description or texture description, once per file a tool loads,

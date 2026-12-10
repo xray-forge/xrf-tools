@@ -6,17 +6,14 @@
 //! records under `benchmarks/xrf-gamedata/`.
 
 use std::fmt::Write;
-use std::fs;
 use std::hint::black_box;
-use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use xrf_bench::{Criterion, bench_main};
 use xrf_gamedata::{
   GamedataProject, GamedataProjectReadOptions, GamedataProjectVerifyOptions, GamedataVerificationReport,
   GamedataVerificationType,
 };
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 
 /// Group files, and weapons each holds.
 const GROUPS: usize = 40;
@@ -25,14 +22,7 @@ const WEAPONS: usize = 10;
 /// The sounds every weapon names.
 const SOUNDS: [&str; 5] = ["snd_draw", "snd_empty", "snd_holster", "snd_reload", "snd_shoot"];
 
-fn write(root: &Path, relative: &str, contents: &[u8]) {
-  let path: PathBuf = root.join(relative);
-
-  fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("a creatable directory");
-  fs::write(path, contents).expect("a writable file");
-}
-
-fn group(root: &Path, group: usize) -> String {
+fn group(tree: &GeneratedTree, group: usize) -> String {
   let mut text: String = String::new();
 
   for weapon in 0..WEAPONS {
@@ -43,7 +33,9 @@ fn group(root: &Path, group: usize) -> String {
 
     for sound in SOUNDS {
       writeln!(text, "{sound} = weapons\\{name}\\{sound}").expect("a sound");
-      write(root, &format!("sounds/weapons/{name}/{sound}.ogg"), &[0]);
+      tree
+        .write(&format!("sounds\\weapons\\{name}\\{sound}.ogg"), [0])
+        .expect("a written sound");
     }
 
     writeln!(text, "\n[{name}_hud]\nitem_visual = weapons\\{name}\\{name}_hud\n").expect("a hud");
@@ -53,35 +45,38 @@ fn group(root: &Path, group: usize) -> String {
       group * 100 + weapon
     )
     .expect("an item");
-    write(root, &format!("meshes/weapons/{name}/{name}.ogf"), &[0]);
-    write(root, &format!("meshes/weapons/{name}/{name}_hud.ogf"), &[0]);
+
+    for visual in [&name, &format!("{name}_hud")] {
+      tree
+        .write(&format!("meshes\\weapons\\{name}\\{visual}.ogf"), [0])
+        .expect("a written visual");
+    }
   }
 
   text
 }
 
-fn tree() -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir("xrf_gamedata/bench_verify").expect("a tree root");
+fn tree() -> GeneratedTree {
+  let tree: GeneratedTree = GeneratedTree::create("xrf_gamedata/bench_verify").expect("a tree root");
   let mut system: String = String::from("#include \"bases.ltx\"\n");
 
-  write(
-    &root,
-    "configs/bases.ltx",
-    b"[base_item]\nclass = II_ATTCH\ncost = 10\ninv_weight = 0.5\n",
-  );
+  tree
+    .write(
+      "configs\\bases.ltx",
+      "[base_item]\nclass = II_ATTCH\ncost = 10\ninv_weight = 0.5\n",
+    )
+    .expect("written bases");
 
   for index in 0..GROUPS {
-    write(
-      &root,
-      &format!("configs/weapons/group_{index:02}.ltx"),
-      group(&root, index).as_bytes(),
-    );
+    tree
+      .write(&format!("configs\\weapons\\group_{index:02}.ltx"), group(&tree, index))
+      .expect("a written group");
     writeln!(system, "#include \"weapons\\group_{index:02}.ltx\"").expect("an include");
   }
 
-  write(&root, "configs/system.ltx", system.as_bytes());
+  tree.write("configs\\system.ltx", system).expect("a written system");
 
-  root
+  tree
 }
 
 fn options(check: GamedataVerificationType) -> GamedataProjectVerifyOptions {
@@ -92,9 +87,9 @@ fn options(check: GamedataVerificationType) -> GamedataProjectVerifyOptions {
 }
 
 fn bench_verify(criterion: &mut Criterion) {
-  let root: PathBuf = tree();
+  let tree: GeneratedTree = tree();
   let read: GamedataProjectReadOptions = GamedataProjectReadOptions {
-    root,
+    root: tree.get_root().to_path_buf(),
     ..Default::default()
   };
   let project: GamedataProject = GamedataProject::open(&read).expect("a project");
@@ -133,15 +128,4 @@ fn bench_verify(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_verify
-}
-criterion_main!(benches);
+bench_main!(bench_verify);

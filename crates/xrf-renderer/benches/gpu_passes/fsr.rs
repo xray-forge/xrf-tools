@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use criterion::Criterion;
+use xrf_bench::Criterion;
 use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_core::{ComputePipelineDescription, PipelineCache, ShaderSource};
 use xrf_testing::TestSkip;

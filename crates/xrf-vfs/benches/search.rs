@@ -8,12 +8,11 @@
 use std::fs;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use criterion::{Criterion, criterion_group, criterion_main};
 use xrf_archive::{
   ArchiveFileDescriptor, CHUNK_ID_DATA, CHUNK_ID_FILE_DESCRIPTORS, CHUNK_ID_METADATA, DESCRIPTOR_ROW_FIELDS_SIZE,
 };
+use xrf_bench::{Criterion, bench_main};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayArchiveSource, XrayAsset, XrayLookupScope, XraySearch, XrayVfs};
 
@@ -205,15 +204,4 @@ fn bench_lookups(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_mount, bench_lookups
-}
-criterion_main!(benches);
+bench_main!(bench_mount, bench_lookups);

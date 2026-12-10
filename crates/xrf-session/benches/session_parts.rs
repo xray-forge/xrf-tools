@@ -3,7 +3,7 @@
 use std::hint::black_box;
 use std::sync::Arc;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_session::{SessionPart, SessionParts};
 use xrf_vfs::{XrayInputRecord, XrayLookupScope, XraySearch, XrayVfs};
 
@@ -45,5 +45,4 @@ fn bench_session_parts(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_session_parts);
-criterion_main!(benches);
+bench_main!(bench_session_parts);

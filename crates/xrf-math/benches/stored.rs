@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Affine3d, Matrix4x4, Vector3d};
@@ -88,5 +88,4 @@ fn bench_records(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_stored, bench_records);
-criterion_main!(benches);
+bench_main!(bench_stored, bench_records);

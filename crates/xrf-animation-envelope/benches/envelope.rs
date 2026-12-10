@@ -3,10 +3,10 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use xrf_animation_envelope::{
   AnimationBehavior, AnimationEnvelope, AnimationInterpolation, AnimationKey, AnimationShape,
 };
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::{ChunkReader, ChunkWriter};
 
 /// A channel of `keys` keys of one shape, a key every tenth of a second. 8 keys is about the median channel of the
@@ -116,5 +116,4 @@ fn bench_evaluate(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_file, bench_evaluate);
-criterion_main!(benches);
+bench_main!(bench_file, bench_evaluate);

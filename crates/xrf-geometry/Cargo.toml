@@ -15,7 +15,7 @@ xrf-error = { workspace = true }
 xrf-math = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 
 [[bench]]
 name = "fit"

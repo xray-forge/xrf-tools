@@ -4,13 +4,11 @@
 //! The tree holds an 800-blender library, 200 base textures with their descriptors, and 40 renderer scripts. The 1,000
 //! surfaces described name library blenders (four in five) and scripted shaders (one in five), each dressed with a base
 //! texture. The search keeps what the editor's keeps, configs and texture descriptors, so a descriptor is read once,
-//! before the first measurement, and a figure is the resolution, not the disk. Built from the crate's own `fixtures` feature, so the bench runs with
-//! `--features fixtures`.
+//! before the first measurement, and a figure is the resolution, not the disk.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceResolver, XrayTextureScope};
 use xrf_shaders::fixtures::ShaderBlenderFixture;
@@ -122,15 +120,4 @@ fn bench_surface(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_surface
-}
-criterion_main!(benches);
+bench_main!(bench_surface);

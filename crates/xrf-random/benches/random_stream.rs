@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_random::{RandomAddress, RandomStream};
 
 /// Entities per iteration, a crowded level's.
@@ -51,5 +51,4 @@ fn bench_random_stream(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_random_stream);
-criterion_main!(benches);
+bench_main!(bench_random_stream);

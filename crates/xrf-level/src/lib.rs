@@ -7,6 +7,8 @@ pub(crate) mod build_prj;
 pub(crate) mod cform;
 pub(crate) mod details;
 pub(crate) mod env_mod;
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
 pub(crate) mod fog_vol;
 pub(crate) mod game;
 pub(crate) mod geom;

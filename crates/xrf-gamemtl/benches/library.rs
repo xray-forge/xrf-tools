@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial, GameMtlPair};
 
@@ -118,5 +118,4 @@ fn bench_lookup(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_file, bench_lookup);
-criterion_main!(benches);
+bench_main!(bench_file, bench_lookup);

@@ -31,7 +31,7 @@ xrf-shaders = { workspace = true }
 xrf-thm = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # A terrain's normals and a 360,000-node AI map compiled, covers left out.

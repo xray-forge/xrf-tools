@@ -3,7 +3,7 @@
 use std::hint::black_box;
 use std::path::PathBuf;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_extension::{XrayExtension, XrayExtensionOf};
 
 /// Names per iteration.
@@ -68,5 +68,4 @@ fn bench_extension(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_extension);
-criterion_main!(benches);
+bench_main!(bench_extension);

@@ -13,13 +13,12 @@
 use std::fs;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use xrf_archive::{
   ArchiveCompressor, ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject, ArchiveSharedPayload,
   CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_DATA, CHUNK_ID_FILE_DESCRIPTORS, CHUNK_ID_METADATA, DESCRIPTOR_ROW_FIELDS_SIZE,
 };
+use xrf_bench::{BenchmarkId, Criterion, bench_main};
 use xrf_chunk::XrayWrite;
 use xrf_lzhuf::LzhufEncoder;
 use xrf_testing::GeneratedResources;
@@ -328,15 +327,4 @@ fn bench_shared_payloads(criterion: &mut Criterion) {
   });
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_open, bench_read, bench_compress, bench_shared_payloads
-}
-criterion_main!(benches);
+bench_main!(bench_open, bench_read, bench_compress, bench_shared_payloads);

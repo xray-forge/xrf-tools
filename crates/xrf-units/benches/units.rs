@@ -3,7 +3,7 @@
 use std::hint::black_box;
 use std::time::Duration;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_units::{format_bytes, format_bytes_pair, format_duration};
 
 /// Values per iteration, about one listing's lines.
@@ -49,5 +49,4 @@ fn bench_units(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_units);
-criterion_main!(benches);
+bench_main!(bench_units);

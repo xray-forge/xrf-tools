@@ -7,10 +7,11 @@
 use std::hint::black_box;
 use std::time::Duration;
 
-use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_math::glam::Vec3;
 use xrf_renderer::{CubeAssembly, CubeFace, MapAssembly, MapTile};
 use xrf_renderer_contract::{RenderCapture, RenderRect};
+use xrf_testing::SyntheticNoise;
 
 /// Map pixels a tile is placed at on a side, and those drawn past each side of it.
 const TILE: u32 = 1024;
@@ -25,7 +26,7 @@ fn draw((width, height): (u32, u32)) -> RenderCapture {
   let pixels: Vec<u8> = (0..height)
     .flat_map(|y| {
       (0..width).flat_map(move |x| {
-        let noise: u32 = (x.wrapping_mul(0x9E37_79B1) ^ y.wrapping_mul(0x85EB_CA77)).wrapping_mul(0xC2B2_AE3D) >> 27;
+        let noise: u32 = SyntheticNoise::hash(x, y).wrapping_mul(0xC2B2_AE3D) >> 27;
 
         [
           (x * 220 / width + noise) as u8,
@@ -131,5 +132,4 @@ fn bench(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench);
-criterion_main!(benches);
+bench_main!(bench);

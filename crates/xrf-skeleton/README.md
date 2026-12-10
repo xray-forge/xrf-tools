@@ -177,7 +177,8 @@ How a joint is stored depends on the format:
 
 - Every list read checks its declared count against the bytes remaining before reserving memory.
 - Every write refuses a count its format field cannot hold.
-- The optional `fixtures` feature exports `SkeletonMotionDefinition::new_mock` for dependants' tests.
+- The optional `fixtures` feature exports `SkeletonMotionDefinition::new_mock` and
+  `SkeletonMotionFixture`, a stalker's motions keyed as the shipped banks key theirs, for dependants' tests and benches.
 
 ## Checks
 

@@ -4,7 +4,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_text::XrayEncoding;
 use xrf_xml::{XmlDocument, XmlEngineSource, XmlEscape, XmlParseOptions, XmlSourceDocument};
 
@@ -106,6 +106,8 @@ fn texture_description() -> Vec<u8> {
 fn bench_source(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("source");
 
+  group.sample_size(20);
+
   for (name, text) in [("dialogs", dialogs()), ("string_table", string_table())] {
     XmlSourceDocument::parse(text.clone()).expect("parses");
 
@@ -130,6 +132,7 @@ fn bench_engine(criterion: &mut Criterion) {
 
   assert_eq!(document.elements_named("actor_dialog").count(), CHARACTERS * 3);
 
+  group.sample_size(20);
   group.throughput(Throughput::Bytes(source.len() as u64));
   group.bench_function("parse/character_description", |bencher| {
     bencher.iter(|| black_box(XmlEngineSource::parse(black_box(&source), &mut read).expect("parses")));
@@ -150,6 +153,7 @@ fn bench_document(criterion: &mut Criterion) {
     TEXTURES
   );
 
+  group.sample_size(20);
   group.throughput(Throughput::Bytes(bytes.len() as u64));
   group.bench_function("parse_bytes/texture_description", |bencher| {
     bencher
@@ -162,6 +166,7 @@ fn bench_document(criterion: &mut Criterion) {
 fn bench_escape(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("escape");
 
+  group.sample_size(20);
   group.throughput(Throughput::Elements(1));
   group.bench_function("text", |bencher| {
     bencher.iter(|| black_box(XmlEscape::text(black_box(LINE))));
@@ -173,9 +178,4 @@ fn bench_escape(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_source, bench_engine, bench_document, bench_escape
-}
-criterion_main!(benches);
+bench_main!(bench_source, bench_engine, bench_document, bench_escape);

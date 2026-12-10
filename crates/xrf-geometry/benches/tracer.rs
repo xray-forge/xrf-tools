@@ -8,7 +8,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_geometry::{BvhTracer, Facing, Ray, Tracer, Triangle, XrlcTracer};
 use xrf_math::glam::Vec3;
 
@@ -121,6 +121,7 @@ fn bench_build(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("tracer/build");
   let triangles: Vec<Triangle> = scene();
 
+  group.sample_size(20);
   group.throughput(Throughput::Elements(triangles.len() as u64));
   group.bench_function("bvh", |bencher| {
     bencher.iter_batched(
@@ -153,6 +154,7 @@ fn bench_queries<T: Tracer>(criterion: &mut Criterion, name: &str, tracer: &T) {
     rays.len()
   );
 
+  group.sample_size(20);
   group.throughput(Throughput::Elements(rays.len() as u64));
   group.bench_function("for_each_hit", |bencher| {
     bencher.iter(|| {
@@ -226,9 +228,4 @@ fn bench_tracers(criterion: &mut Criterion) {
   bench_queries(criterion, "xrlc", &XrlcTracer::of_triangles(scene()));
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_build, bench_tracers
-}
-criterion_main!(benches);
+bench_main!(bench_build, bench_tracers);

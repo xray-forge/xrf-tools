@@ -3,7 +3,7 @@
 use std::hint::black_box;
 use std::io::Write;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_chunk::ContentGuid;
 
 fn bench_content_guid(criterion: &mut Criterion) {
@@ -40,5 +40,4 @@ fn bench_content_guid(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_content_guid);
-criterion_main!(benches);
+bench_main!(bench_content_guid);

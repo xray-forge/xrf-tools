@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_ini::{IniFile, IniFormat, IniSection};
 
 /// Objects in the part, each one `[object_N]` section.
@@ -40,6 +40,8 @@ fn part() -> IniFile {
 
 fn bench_part(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("part");
+
+  // A part of this size codes in tens of milliseconds, so fewer samples keep the run short.
   let format: IniFormat = IniFormat::XRAY_SAVE_AS;
   let file: IniFile = part();
   let bytes: Vec<u8> = file.write_to_bytes_as(&format).expect("writes");
@@ -48,6 +50,7 @@ fn bench_part(criterion: &mut Criterion) {
   assert_eq!(read.write_to_bytes_as(&format).expect("writes back"), bytes);
   assert_eq!(read.get_sections().len(), OBJECTS + 2);
 
+  group.sample_size(10);
   group.throughput(Throughput::Bytes(bytes.len() as u64));
   group.bench_function("read_from_bytes_as", |bencher| {
     bencher.iter(|| black_box(IniFile::read_from_bytes_as(black_box(&bytes), &format).expect("reads")));
@@ -81,10 +84,4 @@ fn bench_part(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  // A part of this size codes in tens of milliseconds, so fewer samples keep the run short.
-  config = Criterion::default().sample_size(10);
-  targets = bench_part
-}
-criterion_main!(benches);
+bench_main!(bench_part);

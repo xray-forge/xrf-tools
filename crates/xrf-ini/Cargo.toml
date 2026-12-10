@@ -15,7 +15,7 @@ xrf-fs = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Building, reading and writing a level part of tens of thousands of sections, once per part loaded or saved.

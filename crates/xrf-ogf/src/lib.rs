@@ -2,6 +2,8 @@
 
 pub(crate) mod chunks;
 pub(crate) mod data;
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
 pub(crate) mod ogf_file;
 pub(crate) mod ogf_skeleton;
 pub(crate) mod patch;

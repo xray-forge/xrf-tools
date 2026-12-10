@@ -3,8 +3,8 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use serde_json::{Value, json};
+use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_game_wire::{GameLine, GameRequest, GameResponse};
 
 /// Rows of the largest answer, as many as a read lists.
@@ -92,5 +92,4 @@ fn bench_answers(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_requests, bench_answers);
-criterion_main!(benches);
+bench_main!(bench_requests, bench_answers);

@@ -14,18 +14,18 @@ xrf-chunk = { workspace = true }
 xrf-fs = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
+xrf-sound = { workspace = true, features = ["fixtures"] }
 
 [features]
 # Exports the Vorbis sounds this crate's tests decode, so a dependant tests against the same streams.
 fixtures = []
 
 # Reading, rewriting, decoding and seeking a sound, once per sound a tool verifies, edits or plays, and the reverb
-# preset library read and written. Decodes the noise fixture, so run it with `--features fixtures`.
+# preset library read and written.
 [[bench]]
 name = "sound"
 harness = false
-required-features = ["fixtures"]
 
 [lints]
 workspace = true

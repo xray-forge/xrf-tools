@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use xrf_bench::{Criterion, bench_main};
 use xrf_ltx::{fold_section_name, is_value_kept, read_engine_bool, read_engine_float, read_engine_floats};
 
 fn bench_syntax(criterion: &mut Criterion) {
@@ -37,5 +37,4 @@ fn bench_syntax(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_syntax);
-criterion_main!(benches);
+bench_main!(bench_syntax);

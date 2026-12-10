@@ -17,7 +17,7 @@ xrf-error = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 [features]

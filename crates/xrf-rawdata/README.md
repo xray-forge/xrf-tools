@@ -845,7 +845,8 @@ took, the compile left out; `object verify` reports each check with its own.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-rawdata` from the repository root.
+Run `cargo test --locked -p xrf-rawdata` from the repository root. The `fixtures` feature exports `LevelHillFixture`,
+hilly level geometry of any size, for the benches of this crate and its dependants.
 
 Sources: the [decompiler](src/object/decompile/), the [compiler](src/object/compile/), the
 [verifier](src/object/verify/), the [level conversions](src/level/) and the [provenance sidecars](src/provenance/).

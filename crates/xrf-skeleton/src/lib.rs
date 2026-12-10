@@ -1,6 +1,8 @@
 #![doc = include_str!("../README.md")]
 
 mod bank;
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
 mod motions;
 mod parameters;
 mod physics;

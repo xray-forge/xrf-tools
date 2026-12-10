@@ -3,6 +3,7 @@
 Shared support for XRF Rust tests. Add it as a dev-dependency.
 
 - Where generated test files live, and writing and reading them.
+- A generated tree of files, and noise that repeats on every run, for tests and benches.
 - Checking what a refused publication left behind.
 - Filesystem links and non-UTF-8 names, for path tests.
 - Skipping a test the host cannot run, such as a GPU test on a host without a device.
@@ -42,7 +43,7 @@ process. `<target>` is the test binary's name without Cargo's hash; `<nanos>` is
 
 ## Types
 
-Every type is a unit struct exported at the crate root. A `GeneratedResources` resource is a name relative to the run's
+Every type is exported at the crate root, and all but `GeneratedTree`, which holds its directory, are unit structs. A `GeneratedResources` resource is a name relative to the run's
 directory; operations ending in `path` or `root` answer absolute paths.
 
 | Operation                                       | Use                                                              |
@@ -57,6 +58,8 @@ directory; operations ending in `path` or `root` answer absolute paths.
 | `GeneratedResources::sample_name`               | A resource name grouped under the test source's file stem        |
 | `GeneratedResources::sample_path`               | That grouped name made absolute                                  |
 | `GeneratedResources::sample_root`               | The absolute directory a test source's names are grouped in      |
+| `GeneratedTree::create`, `write`, `get_root`    | An empty generated directory, and files written below it         |
+| `SyntheticNoise::hash`                          | 32 bits of noise from two numbers, the same on every host         |
 | `HostFilesystem::host_path`                     | A Windows path literal written as the host writes paths          |
 | `HostFilesystem::link_directory`, `link_file`   | Create a link for a containment test                             |
 | `HostFilesystem::non_unicode_file_name`         | A file name the host accepts and `Path::to_str` refuses          |
@@ -69,6 +72,7 @@ directory; operations ending in `path` or `root` answer absolute paths.
 
 - `FileSlice` from the `fileslice` crate is re-exported for binary-format tests.
 - The operations write the bytes they are given and validate no format.
+- `GeneratedTree::write` takes a relative path separated by `\` or `/`, so an X-Ray logical path serves as it is.
 - File operations return `std::io::Result`, keeping the error kind and naming the path. Read an open file to the end
   with `std::io::read_to_string`.
 - `sample_name(file!(), "x.chunk")` gives `<stem>/x.chunk` (with the host's separator), so one source file's tests share
@@ -100,6 +104,7 @@ directory; operations ending in `path` or `root` answer absolute paths.
 
 Run `cargo test --locked -p xrf-testing` from the repository root.
 
-Sources: the [generated resources](src/generated_resources.rs), [host filesystem](src/host_filesystem.rs),
+Sources: the [generated resources](src/generated_resources.rs), [generated tree](src/generated_tree.rs),
+[synthetic noise](src/synthetic_noise.rs), [host filesystem](src/host_filesystem.rs),
 [refused publication](src/refused_publication.rs), [GPU requirement](src/gpu_requirement.rs) and
 [test skip](src/test_skip.rs).

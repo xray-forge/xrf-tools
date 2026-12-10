@@ -27,7 +27,7 @@ typescript-bindings = [
 ]
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # The configs explorer's reads over a 321-file tree served through a caching search.

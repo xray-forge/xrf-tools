@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
+use xrf_bench::{BenchmarkId, Criterion, bench_main};
 use xrf_ltx::Condlist;
 
 /// A condition list to parse, and how many branches it holds.
@@ -52,5 +52,4 @@ fn bench_condlist(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_condlist);
-criterion_main!(benches);
+bench_main!(bench_condlist);

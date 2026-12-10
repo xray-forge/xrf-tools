@@ -21,14 +21,18 @@ xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-report = { workspace = true }
+xrf-testing = { workspace = true, optional = true }
 xrf-text = { workspace = true }
 
 [features]
+# Whole-level shapes the benches of this crate and its dependants measure.
+fixtures = ["xrf-testing"]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
 typescript-bindings = ["specta", "xrf-math/typescript-bindings"]
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
+xrf-level = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 # The collision form is the largest array a level open decodes; `XRF_BENCH_CORPUS` adds real `level.cform` files.

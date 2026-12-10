@@ -17,8 +17,8 @@ xrf-fs = { workspace = true }
 xrf-lzhuf = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
 serde_json = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-testing = { workspace = true }
 

@@ -4,8 +4,8 @@
 use std::hint::black_box;
 use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use xrf_animation_envelope::AnimationPlayback;
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_ppe::{PpeColorChannel, PpeFile, PpeParameter};
 
@@ -106,5 +106,4 @@ fn bench_playing(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_file, bench_playing);
-criterion_main!(benches);
+bench_main!(bench_file, bench_playing);

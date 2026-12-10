@@ -12,8 +12,8 @@ xrf-error = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
 serde_json = { workspace = true }
+xrf-bench = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.

@@ -15,7 +15,7 @@ xrf-vfs = { workspace = true }
 xrf-xml = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Reading 3,000 characters that each expand an include, and resolving 600 profiles.

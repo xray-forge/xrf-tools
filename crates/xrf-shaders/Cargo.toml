@@ -20,14 +20,14 @@ xrf-chunk = { workspace = true }
 fixtures = []
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
+xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
-# Reading an 800-blender library built from the crate's fixtures; run with `--features fixtures`.
+# Reading an 800-blender library built from the crate's fixtures.
 [[bench]]
 name = "library"
 harness = false
-required-features = ["fixtures"]
 
 # Reading a renderer script's passes.
 [[bench]]

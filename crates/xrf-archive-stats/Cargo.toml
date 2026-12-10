@@ -17,7 +17,7 @@ xrf-extension = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 
 [features]
 typescript-bindings = [

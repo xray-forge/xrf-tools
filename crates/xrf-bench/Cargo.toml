@@ -1,0 +1,16 @@
+[package]
+name = "xrf-bench"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true

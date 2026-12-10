@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_ltx::{Ltx, LtxFieldScheme, LtxSchemeParser, LtxSectionSchemes};
 
 /// Section schemes to declare, about a large mod's scheme set.
@@ -140,5 +140,4 @@ fn bench_scheme(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_scheme);
-criterion_main!(benches);
+bench_main!(bench_scheme);

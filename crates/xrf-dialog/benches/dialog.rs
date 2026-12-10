@@ -6,14 +6,11 @@
 //! resources and read through the filesystem's cache after the first open.
 
 use std::fmt::Write;
-use std::fs;
 use std::hint::black_box;
-use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_dialog::{DialogFile, DialogProject, DialogProjectLayout, DialogProjectMode};
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
 /// Phrases each dialog holds.
@@ -79,33 +76,29 @@ fn lines() -> String {
   text
 }
 
-fn write(root: &Path, relative: &str, contents: &str) {
-  let path: PathBuf = root.join(relative);
-
-  fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("a creatable directory");
-  fs::write(path, contents).expect("a writable file");
-}
-
-fn tree() -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir("xrf_dialog/bench_project").expect("a tree root");
+fn tree() -> GeneratedTree {
+  let tree: GeneratedTree = GeneratedTree::create("xrf_dialog/bench_project").expect("a tree root");
 
   for file in 0..FILES {
-    write(
-      &root,
-      &format!("configs/gameplay/dialogs_{file}.xml"),
-      &dialogs(file * FILE_DIALOGS, FILE_DIALOGS),
-    );
+    tree
+      .write(
+        &format!("configs\\gameplay\\dialogs_{file}.xml"),
+        dialogs(file * FILE_DIALOGS, FILE_DIALOGS),
+      )
+      .expect("a written dialog file");
   }
 
-  write(&root, "configs/text/eng/st_dialogs.xml", &lines());
+  tree
+    .write("configs\\text\\eng\\st_dialogs.xml", lines())
+    .expect("a written table");
 
-  root
+  tree
 }
 
 fn bench_dialog(criterion: &mut Criterion) {
   let large: String = dialogs(0, 400);
-  let root: PathBuf = tree();
-  let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
+  let tree: GeneratedTree = tree();
+  let roots: XrayRoots = XrayRoots::one(tree.get_root().to_path_buf(), XrayMountMode::Directory);
   let layout: DialogProjectLayout = DialogProjectLayout::new(DialogProjectMode::Gamedata);
   let project: DialogProject = DialogProject::open(&roots, &layout).expect("a project");
   let addressed: Vec<(String, String)> = (0..100)
@@ -156,15 +149,4 @@ fn bench_dialog(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_dialog
-}
-criterion_main!(benches);
+bench_main!(bench_dialog);

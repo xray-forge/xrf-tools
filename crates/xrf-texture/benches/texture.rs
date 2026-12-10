@@ -9,9 +9,8 @@
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, SyntheticPicture, bench_main};
 use xrf_dds::{DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, Quality, Rgba, RgbaImage};
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
@@ -37,22 +36,8 @@ impl TextureFileWriter for DiscardingWriter {
   }
 }
 
-/// One texel of a `side` square picture: a gradient per channel, each running its own way, and a hashed byte of noise
-/// over it.
-fn texel(side: u32, x: u32, y: u32) -> Rgba<u8> {
-  let noise: u32 = (x.wrapping_mul(0x9E37_79B1) ^ y.wrapping_mul(0x85EB_CA77)).wrapping_mul(0xC2B2_AE3D) >> 24;
-  let gradient = |value: u32| ((value * 255 / (2 * side)) + (noise & 0x1F)) as u8;
-
-  Rgba([
-    gradient(x + y),
-    gradient(x + side - y),
-    gradient(2 * x),
-    gradient(2 * y).wrapping_add(noise as u8 >> 2),
-  ])
-}
-
 fn picture(side: u32) -> RgbaImage {
-  RgbaImage::from_fn(side, side, |x, y| texel(side, x, y))
+  RgbaImage::from_fn(side, side, |x, y| Rgba(SyntheticPicture { side }.get_texel(x, y)))
 }
 
 fn bench_bump(criterion: &mut Criterion) {
@@ -109,7 +94,7 @@ fn bench_measures(criterion: &mut Criterion) {
   let diffuse: RgbaImage = picture(MEASURED_SIDE);
   // A bump that is not the diffuse's, so no correlation is trivially one.
   let bump: RgbaImage = RgbaImage::from_fn(MEASURED_SIDE, MEASURED_SIDE, |x, y| {
-    texel(MEASURED_SIDE, y, MEASURED_SIDE - 1 - x)
+    Rgba(SyntheticPicture { side: MEASURED_SIDE }.get_texel(y, MEASURED_SIDE - 1 - x))
   });
   let sizes: [u32; 2] = [MEASURED_SIDE, MEASURED_SIDE];
   let mut group = criterion.benchmark_group("texture/measure");
@@ -124,15 +109,4 @@ fn bench_measures(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_bump, bench_chains, bench_measures
-}
-criterion_main!(benches);
+bench_main!(bench_bump, bench_chains, bench_measures);

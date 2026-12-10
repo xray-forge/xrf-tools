@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_text::{
   LineEndings, UrlBase64, XrayEncoding, format_camel_case, natural_cmp, read_engine_integer, vector_from_string,
   vector_to_string,
@@ -204,12 +204,10 @@ fn bench_base64(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(
-  benches,
+bench_main!(
   bench_encoding,
   bench_line_endings,
   bench_natural_order,
   bench_values,
   bench_base64
 );
-criterion_main!(benches);

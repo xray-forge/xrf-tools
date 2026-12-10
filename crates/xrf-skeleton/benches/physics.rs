@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointLimit};
 
@@ -44,6 +44,7 @@ fn bench_physics(criterion: &mut Criterion) {
   assert_eq!(shapes[BONES - 1].kind, SkeletonBoneShapeKind::Box);
   assert_eq!(limits.len(), BONES);
 
+  group.sample_size(20);
   group.throughput(Throughput::Elements(BONES as u64));
   group.bench_function("bone_shape/read", |bencher| {
     bencher.iter(|| black_box(read_all::<SkeletonBoneShape>(black_box(&shape_bytes))));
@@ -65,9 +66,4 @@ fn bench_physics(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_physics
-}
-criterion_main!(benches);
+bench_main!(bench_physics);

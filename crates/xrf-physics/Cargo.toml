@@ -22,9 +22,9 @@ xrf-level = { workspace = true }
 xrf-math = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
-
 # Building a 2-million-face level's physics, casting bullets and moving characters across it.
+xrf-bench = { workspace = true }
+
 [[bench]]
 name = "physics"
 harness = false

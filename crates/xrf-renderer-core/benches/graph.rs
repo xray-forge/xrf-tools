@@ -8,9 +8,8 @@
 //!   second.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, bench_main};
 use xrf_renderer_core::{
   CompiledGraph, FrameGraph, GraphBuffer, GraphBufferAccess, GraphBufferDescriptor, GraphColorAttachment,
   GraphCompileOptions, GraphDepthAttachment, GraphOwner, GraphTexture, GraphTextureAccess, GraphTextureDescriptor,
@@ -253,15 +252,4 @@ fn bench_graph(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_graph
-}
-criterion_main!(benches);
+bench_main!(bench_graph);

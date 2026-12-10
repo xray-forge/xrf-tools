@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use xrf_bench::{Criterion, bench_main};
 use xrf_geometry::{FaceArea, Facing, Ray, Triangle};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
@@ -26,6 +26,7 @@ fn bench_triangle(criterion: &mut Criterion) {
   assert!(triangle.cross(&down, Facing::Front).is_some());
   assert!(triangle.cross(&beside, Facing::Both).is_none());
 
+  group.sample_size(20);
   group.bench_function("cross/front/hit", |bencher| {
     bencher.iter(|| black_box(&triangle).cross(black_box(&down), Facing::Front));
   });
@@ -45,9 +46,4 @@ fn bench_triangle(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_triangle
-}
-criterion_main!(benches);
+bench_main!(bench_triangle);

@@ -7,10 +7,9 @@
 //! - 4,000 restrictors carrying custom data, 600 patrols and 2,000 artefact points.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use uuid::Uuid;
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_math::Vector3d;
 use xrf_spawn::{
@@ -312,15 +311,4 @@ fn bench_spawn(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_spawn
-}
-criterion_main!(benches);
+bench_main!(bench_spawn);

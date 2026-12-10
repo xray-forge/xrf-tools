@@ -3,8 +3,8 @@
 use std::hint::black_box;
 use std::io::Cursor;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use log::{Level, Record};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_logging::{LogLayout, LogRecord, LogRecords, LogTimestamp};
 
 /// Records in the log, a few hours of a game's session.
@@ -60,5 +60,4 @@ fn bench_reading(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_reading);
-criterion_main!(benches);
+bench_main!(bench_reading);

@@ -9,8 +9,8 @@ rust-version.workspace = true
 serde = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
 serde_json = { workspace = true }
+xrf-bench = { workspace = true }
 
 # Sizes and durations, rendered on every report line.
 [[bench]]

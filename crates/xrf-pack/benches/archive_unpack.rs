@@ -14,8 +14,8 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use criterion::{BatchSize, BenchmarkId, Criterion, criterion_group, criterion_main};
 use xrf_archive::ArchiveProject;
+use xrf_bench::{BatchSize, BenchmarkId, Criterion, bench_main};
 use xrf_job::ExecutionRequest;
 use xrf_pack::{
   ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchivePackConfig, ArchivePacker, ArchiveUnpackResult,
@@ -179,5 +179,4 @@ fn bench_unpack(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_unpack);
-criterion_main!(benches);
+bench_main!(bench_unpack);

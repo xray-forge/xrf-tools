@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_lzhuf::{LzhufDecoder, LzhufEncoder};
 
 /// Files a volume holding `xrf-resources-extended` names, each one descriptor row.
@@ -73,6 +73,9 @@ fn preview() -> Vec<u8> {
 fn bench_codec(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("codec");
 
+  // A descriptor table codes in tens of milliseconds, so fewer samples keep the run short.
+  group.sample_size(20);
+
   for (name, source) in [("preview", preview()), ("descriptor_table", descriptor_table())] {
     let blob: Vec<u8> = LzhufEncoder::compress(&source).expect("compresses");
 
@@ -90,10 +93,4 @@ fn bench_codec(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  // A descriptor table codes in tens of milliseconds, so fewer samples keep the run short.
-  config = Criterion::default().sample_size(20);
-  targets = bench_codec
-}
-criterion_main!(benches);
+bench_main!(bench_codec);

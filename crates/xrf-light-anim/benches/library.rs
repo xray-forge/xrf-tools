@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_light_anim::{LightAnimFile, LightAnimItem, LightAnimKey};
 
@@ -102,5 +102,4 @@ fn bench_playing(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_file, bench_playing);
-criterion_main!(benches);
+bench_main!(bench_file, bench_playing);
