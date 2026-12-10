@@ -14,6 +14,7 @@ use crate::contract::report::texture::render_texture_group::RenderTextureGroup;
 use crate::contract::report::texture::render_texture_report::RenderTextureReport;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
+use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -66,6 +67,8 @@ pub(crate) struct LevelScene {
   pub environments: (u64, Vec<String>),
   clock: LevelClock,
   pub lights: LevelLights,
+  /// The shadow faces the lights cast, which every view of it shares.
+  pub light_shadows: LevelLightShadows,
   pub particles: LevelParticles,
   /// Milliseconds the last sector taken in took to put into the scene.
   sector_time: f32,
@@ -118,7 +121,8 @@ impl LevelScene {
     Self {
       grass: LevelGrass::default(),
       ai_map: None,
-      lights: LevelLights::new(device, view_layout),
+      lights: LevelLights::new(),
+      light_shadows: LevelLightShadows::new(device, view_layout),
       particles: LevelParticles::new(device),
       statics,
       trace: None,
@@ -273,18 +277,18 @@ impl LevelScene {
   pub(crate) fn settle<'a>(&mut self, views: impl IntoIterator<Item = &'a SceneAsks>) {
     let lights: Vec<&LightAsks> = views.into_iter().map(|asks| &asks.lights).collect();
 
-    self.lights.settle(&lights, &self.statics);
+    self.light_shadows.settle(&lights, &self.lights, &self.statics);
     self.particles.settle();
   }
 
   /// Offers `scheduler` the lights' faces its views' asks left wanting a draw this frame.
   pub(crate) fn offer_shadows(&mut self, scheduler: &mut TimeSliceScheduler) {
-    self.lights.offer_shadows(scheduler);
+    self.light_shadows.offer(scheduler);
   }
 
   /// Forgets the lights' faces this frame drew, where its frame was not submitted.
   pub(crate) fn abandon_shadows(&mut self) {
-    self.lights.abandon_shadows();
+    self.light_shadows.abandon_frame();
   }
 
   /// Makes its acceleration structures where a view of it traces rays and its static scene is traced, and brings them

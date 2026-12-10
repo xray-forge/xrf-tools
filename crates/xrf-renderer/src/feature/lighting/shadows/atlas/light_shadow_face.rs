@@ -1,7 +1,7 @@
 use crate::camera::camera_view::CameraView;
+use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::lights::atlas::shadow_tile::ShadowTile;
 
 /// One face of a light's shadow: its square of the atlas, the camera it is drawn through, and what the scene held
 /// when it was last drawn, none before it is.

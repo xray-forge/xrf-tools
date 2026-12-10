@@ -1,5 +1,5 @@
-use crate::scene::level::lights::atlas::shadow_tile::ShadowTile;
-use crate::scene::level::lights::atlas::shadow_tile_allocator::ShadowTileAllocator;
+use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
+use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileAllocator;
 use crate::tests::support::test_random::TestRandom;
 
 #[test]

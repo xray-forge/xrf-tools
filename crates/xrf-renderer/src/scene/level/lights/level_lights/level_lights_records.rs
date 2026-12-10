@@ -5,6 +5,8 @@ use xrf_visual::{LightAnimatorDescription, LightDescription, LightKind, LightVol
 use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
 use crate::contract::feature::weather::render_light_shafts::RenderLightShafts;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
+use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
+use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::lighting::lamp::light_animation::get_animated_color;
 use crate::lighting::lamp::light_basis::LightBasis;
@@ -13,8 +15,6 @@ use crate::lighting::srgb::{anchored_light, authored_light};
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::asks::light_asks::LightAsks;
 use crate::scene::level::lights::asks::lights_frame::LightsFrame;
-use crate::scene::level::lights::atlas::level_light_shadows::LevelLightShadows;
-use crate::scene::level::lights::atlas::light_shadow_set::LightShadowSet;
 use crate::scene::level::lights::level_lights::{
   FALLOFF_RANGE, LevelLights, LightShafts, MONOLITH_FADE_RATE, MONOLITH_FADE_START, MONOLITH_INTENSITY,
   MONOLITH_MOST_SLICES, MONOLITH_PART_INTENSITY, MONOLITH_QUALITY, MONOLITH_SLICES_PER_QUALITY, VOLUME_DEFAULTS,
@@ -27,8 +27,14 @@ use crate::scene::texture::texture_cache::TextureCache;
 
 impl LevelLights {
   /// Writes out the lights a view picked into its own, nearest first, animated and faded as the engine would, in the
-  /// camera's view space; a shadowed one only once its faces are drawn, with their squares of the atlas.
-  pub(crate) fn write(&self, encoder: &mut FrameEncoder, into: &mut LightsFeature, asks: &LightAsks) {
+  /// camera's view space; a shadowed one only once its faces are drawn, with their squares of the atlas (`shadows`).
+  pub(crate) fn write(
+    &self,
+    encoder: &mut FrameEncoder,
+    into: &mut LightsFeature,
+    shadows: &LevelLightShadows,
+    asks: &LightAsks,
+  ) {
     let LightsFrame {
       camera,
       settings,
@@ -58,7 +64,7 @@ impl LevelLights {
         // Only a level light is shadowed: a placed one stands unshadowed.
         let set: Option<&LightShadowSet> = match it.key.get_level() {
           // The engine never lights a shadowed light without its map: it waits for its faces.
-          Some(handle) if is_shadowing && light.is_shadowed => match self.shadows.get_set(handle) {
+          Some(handle) if is_shadowing && light.is_shadowed => match shadows.get_set(handle) {
             Some(set) => Some(set),
             None => continue,
           },
@@ -147,7 +153,7 @@ impl LevelLights {
       }
     }
 
-    into.write(encoder, &camera, settings.shadow_filter, self.shadows.get_atlas_use());
+    into.write(encoder, &camera, settings.shadow_filter, shadows.get_atlas_use());
   }
 
   /// The shaft values a light draws by, where it draws any: as the view's engine reads its description, the ones that

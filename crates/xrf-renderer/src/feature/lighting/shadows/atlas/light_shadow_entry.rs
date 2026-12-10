@@ -1,5 +1,5 @@
+use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
-use crate::scene::level::lights::atlas::light_shadow_set::LightShadowSet;
 
 /// What one light's shadow holds of the atlas: the faces it lights with, and those it is drawing at another size, which
 /// take their place once all are drawn.

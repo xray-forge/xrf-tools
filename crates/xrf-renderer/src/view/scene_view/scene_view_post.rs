@@ -97,7 +97,7 @@ impl SceneView {
       record,
       ShaftInputs {
         lights: &self.features.lights,
-        atlas: scene.lights.get_shadow_atlas(),
+        atlas: scene.light_shadows.get_atlas(),
         reflected: source.map(|source| source.scene),
       },
     );

@@ -3,23 +3,24 @@ use xrf_renderer_core::ProxyHandle;
 use xrf_visual::LightDescription;
 
 use crate::contract::report::frame::render_pool_use::RenderPoolUse;
+use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
+use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
+use crate::feature::lighting::shadows::atlas::light_shadow_entry::LightShadowEntry;
+use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
+use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
+use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileAllocator;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_MIN_SIZE;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::lights::atlas::light_face_rank::LightFaceRank;
-use crate::scene::level::lights::atlas::light_shadow_atlas::LightShadowAtlas;
-use crate::scene::level::lights::atlas::light_shadow_entry::LightShadowEntry;
-use crate::scene::level::lights::atlas::light_shadow_set::LightShadowSet;
-use crate::scene::level::lights::atlas::shadow_tile::ShadowTile;
-use crate::scene::level::lights::atlas::shadow_tile_allocator::ShadowTileAllocator;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
 mod level_light_shadows_asks;
 mod level_light_shadows_faces;
 mod level_light_shadows_record;
+mod level_light_shadows_settle;
 
 /// Shadow faces offered at most in one frame, each a view of its own of the recording view's shadow culls.
 const FACE_BUDGET: usize = SHADOW_CULL_VIEWS;
@@ -120,7 +121,8 @@ const SHRINK: f32 = 0.66;
 const DEFAULT_NEAR: f32 = 0.1;
 
 /// The local lights' shadows: a square of an atlas a face, sized as the engine sizes its maps, drawn once and kept
-/// while the scene it casts from stays, a few faces a frame as the frame's scheduler grants them, the nearest first.
+/// while the scene it casts from stays, a few faces a frame as the frame's scheduler grants them, the nearest first. A
+/// scene's alone, beside its lights, whichever of its views asks: the faces stand in the world.
 pub(crate) struct LevelLightShadows {
   /// The atlas, while a view casts the lights' shadows, and what is bound in its place while none does.
   atlas: Option<wgpu::TextureView>,
@@ -135,6 +137,8 @@ pub(crate) struct LevelLightShadows {
   is_swaying: bool,
   allocator: ShadowTileAllocator,
   entries: HashMap<ProxyHandle<LightDescription>, LightShadowEntry>,
+  /// The reading of the level's lights whose handles the entries are kept by (`LevelLights::get_generation`).
+  lights: u64,
   frame: u64,
   /// The faces wanting a draw this frame: stale ones first, nearest lights first, then the ones over what sways, drawn
   /// longest ago first.
@@ -169,6 +173,7 @@ impl LevelLightShadows {
       is_swaying: false,
       allocator: ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE),
       entries: HashMap::new(),
+      lights: 0,
       frame: 0,
       candidates: Vec::new(),
       queue: Vec::new(),

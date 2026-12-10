@@ -3,6 +3,17 @@ use xrf_math::{EPS_S, glam};
 use xrf_visual::{LightDescription, LightKind};
 
 use crate::camera::camera_view::CameraView;
+use crate::feature::lighting::shadows::atlas::level_light_shadows::{
+  DEFAULT_NEAR, FaceCandidate, FaceKey, FaceOrder, FaceSet, GROW, LevelLightShadows, SHRINK, STALE_WAIT_MOST,
+  SWAY_WAIT_MOST,
+};
+use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
+use crate::feature::lighting::shadows::atlas::light_shadow_ask::LightShadowAsk;
+use crate::feature::lighting::shadows::atlas::light_shadow_entry::LightShadowEntry;
+use crate::feature::lighting::shadows::atlas::light_shadow_face::LightShadowFace;
+use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
+use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
+use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileAllocator;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::lighting::lamp::light_basis::LightBasis;
@@ -11,17 +22,6 @@ use crate::lighting::lamp::light_shadow_size::{
   get_light_shadow_size, get_light_shadow_tile_size,
 };
 use crate::scene::level::level_time::LevelTime;
-use crate::scene::level::lights::atlas::level_light_shadows::{
-  DEFAULT_NEAR, FaceCandidate, FaceKey, FaceOrder, FaceSet, GROW, LevelLightShadows, SHRINK, STALE_WAIT_MOST,
-  SWAY_WAIT_MOST,
-};
-use crate::scene::level::lights::atlas::light_face_rank::LightFaceRank;
-use crate::scene::level::lights::atlas::light_shadow_ask::LightShadowAsk;
-use crate::scene::level::lights::atlas::light_shadow_entry::LightShadowEntry;
-use crate::scene::level::lights::atlas::light_shadow_face::LightShadowFace;
-use crate::scene::level::lights::atlas::light_shadow_set::LightShadowSet;
-use crate::scene::level::lights::atlas::shadow_tile::ShadowTile;
-use crate::scene::level::lights::atlas::shadow_tile_allocator::ShadowTileAllocator;
 
 impl LevelLightShadows {
   /// Takes a shadowed light in view this frame, nearest first, or one out of view kept ready, after every one in view:

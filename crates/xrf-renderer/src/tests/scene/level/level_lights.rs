@@ -5,7 +5,6 @@ use xrf_visual::LightsDescription;
 
 use crate::contract::report::texture::render_texture_group::RenderTextureGroup;
 use crate::host::render_asset_source::RenderAssetSource;
-use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::support::test_context::create_test_context;
@@ -20,7 +19,7 @@ fn lists_every_texture_its_lights_and_their_shafts_sample() {
   };
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let mut lights: LevelLights = LevelLights::new(&context.device, &ViewBinding::create_layout(&context.device));
+  let mut lights: LevelLights = LevelLights::new();
 
   assert_eq!(
     lights.list_texture_slots().count(),

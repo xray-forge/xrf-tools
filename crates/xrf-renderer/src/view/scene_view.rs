@@ -205,9 +205,12 @@ impl SceneView {
   ) {
     xrf_profiler::scope!("finish view");
 
-    scene
-      .lights
-      .write(&mut *encoder, &mut self.features.lights, &asks.lights);
+    scene.lights.write(
+      &mut *encoder,
+      &mut self.features.lights,
+      &scene.light_shadows,
+      &asks.lights,
+    );
     scene
       .particles
       .fill(&self.shared.camera, options, &mut self.features.particles);

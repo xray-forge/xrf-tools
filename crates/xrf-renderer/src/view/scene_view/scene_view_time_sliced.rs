@@ -150,7 +150,9 @@ impl SceneView {
   ) {
     let time: LevelTime = scene.get_time();
     let casters: Vec<DynamicCasters> = Self::list_sun_casters(&self.features);
-    let LevelScene { statics, lights, .. } = scene;
+    let LevelScene {
+      statics, light_shadows, ..
+    } = scene;
     let frame: ShadowFrame<'_> = ShadowFrame {
       scene: statics,
       camera: &self.shared.camera,
@@ -162,7 +164,7 @@ impl SceneView {
       casters: &casters,
     };
 
-    lights.commit_shadows(device, encoder, &frame, (scheduler, &mut self.features.shadow_culls));
+    light_shadows.commit(device, encoder, &frame, (scheduler, &mut self.features.shadow_culls));
   }
 
   /// Makes the shadow culls' lists hold every view this frame added, then culls the movable objects into the slots

@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use crate::scene::level::lights::atlas::shadow_tile::ShadowTile;
+use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 
 /// Hands out squares of an atlas whose sides are powers of two, as a buddy allocator does: a square is cut into four
 /// quarters to make a smaller one, and four free quarters join back into their parent.

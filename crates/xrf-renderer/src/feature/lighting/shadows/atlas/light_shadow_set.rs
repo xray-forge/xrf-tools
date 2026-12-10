@@ -1,4 +1,4 @@
-use crate::scene::level::lights::atlas::light_shadow_face::LightShadowFace;
+use crate::feature::lighting::shadows::atlas::light_shadow_face::LightShadowFace;
 
 /// A light's faces at one size: a spot's one, a point's six, with the planes they were drawn between.
 #[derive(Clone, Debug)]

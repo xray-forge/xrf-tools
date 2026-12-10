@@ -1,26 +1,38 @@
 use std::cmp::Ordering;
+use std::sync::Arc;
 
+use xrf_collections::{HashMap, HashSet};
+use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{Vector3d, glam};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-use xrf_visual::{LightDescription, LightKind, LightSource};
+use xrf_visual::{LightDescription, LightKind, LightSource, LightsDescription};
 
 use crate::camera::camera_view::CameraView;
+use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
 use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
+use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
+use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
+use crate::feature::lighting::shadows::atlas::light_shadow_ask::LightShadowAsk;
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::host::render_asset_source::RenderAssetSource;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::lights::atlas::level_light_shadows::LevelLightShadows;
-use crate::scene::level::lights::atlas::light_face_rank::LightFaceRank;
-use crate::scene::level::lights::atlas::light_shadow_ask::LightShadowAsk;
+use crate::scene::level::lights::asks::light_asks::LightAsks;
+use crate::scene::level::lights::asks::light_gates::LightGates;
+use crate::scene::level::lights::asks::lights_frame::LightsFrame;
+use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::static_scene::static_scene::StaticScene;
+use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_random::TestRandom;
+use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_time::at;
+use crate::tests::support::test_workers::create_workers;
 
 // Near the eye, wide and long enough to want the largest square.
 fn light(kind: LightKind, x: f32) -> LightDescription {
@@ -184,7 +196,7 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
     }
 
     scheduler.begin(1000.0, &[], &[]);
-    shadows.finish(&mut scheduler);
+    shadows.offer(&mut scheduler);
     scheduler.grant();
     culls.begin(statics.cull.get_list_bytes());
     shadows.prepare(
@@ -216,6 +228,80 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
   shadows.forget_lights();
 
   assert_eq!(shadows.get_atlas_use().used, 0, "every square given back");
+}
+
+// The level's lights read again take the handles of those before, whose faces stand elsewhere.
+#[test]
+fn lets_every_face_go_once_the_levels_lights_are_read_again() {
+  let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
+  let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
+  let mut lights: LevelLights = LevelLights::new();
+  let statics: StaticScene = StaticScene::new(device, queue);
+  let mut read = |lights: &mut LevelLights| {
+    lights.add_lights(
+      LightsDescription {
+        lights: vec![light(LightKind::Spot, 0.0)],
+        ..LightsDescription::default()
+      },
+      &mut textures,
+      &source,
+    );
+  };
+
+  read(&mut lights);
+
+  let asks: LightAsks = lights.pick(
+    LightsFrame {
+      camera: CameraView::new(
+        Vec3::ZERO,
+        glam::camera::rh::view::look_at_mat4(Vec3::ZERO, Vec3::Z, Vec3::Y),
+        60.0,
+        1.0,
+        0.1,
+        1000.0,
+      ),
+      settings: RenderLightsSettings::default(),
+      engine: XrayEngine::Vanilla,
+      lod: (0.0, 0.0),
+      sway_amplitude: 0.0,
+      casters: None,
+      is_linear: false,
+      is_specular_linear: false,
+      anchor: None,
+      is_falloff_inverse_square: false,
+      light_scale: 1.0,
+      time: at(1.0),
+    },
+    LightGates {
+      campfire_shares: &HashMap::new(),
+      slow_zones: &HashSet::new(),
+      is_detector_hidden_lit: true,
+    },
+  );
+
+  shadows.begin();
+  shadows.settle(&[&asks], &lights, &statics);
+  assert!(
+    shadows.get_atlas_use().used > 0,
+    "the light in view takes a square of the atlas"
+  );
+
+  shadows.begin();
+  shadows.settle(&[], &lights, &statics);
+  assert!(
+    shadows.get_atlas_use().used > 0,
+    "and keeps it through a frame nothing asks in"
+  );
+
+  read(&mut lights);
+  shadows.begin();
+  shadows.settle(&[], &lights, &statics);
+  assert_eq!(shadows.get_atlas_use().used, 0, "which the lights read again let go");
 }
 
 // A year in, `f32` seconds step by two and the two draws would tie.

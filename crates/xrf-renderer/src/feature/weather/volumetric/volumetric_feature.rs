@@ -6,6 +6,7 @@ use xrf_renderer_core::{
 
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
+use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame_end::ViewFrameEnd;
@@ -20,7 +21,6 @@ use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_pas
 use crate::feature::weather::volumetric::volumetric_shafts::VolumetricShafts;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::scene::level::lights::atlas::light_shadow_atlas::LightShadowAtlas;
 
 /// The volumetric lighting: the froxels, a grid along the view filled over its history and integrated, in
 /// place of the sun's and the lights' shafts; or the shadowed lights' shafts (`accum_volumetric`) the sun shafts'

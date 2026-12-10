@@ -2,6 +2,13 @@ use xrf_collections::HashSet;
 use xrf_math::glam::Vec4;
 
 use crate::contract::viewport::render_rect::RenderRect;
+use crate::feature::lighting::shadows::atlas::level_light_shadows::{
+  FACE_BUDGET, FACE_PASSES, FACE_SEED, FaceCandidate, FaceDraw, FaceDrawn, FaceDue, FaceKey, FaceOffer, FaceSet,
+  LevelLightShadows,
+};
+use crate::feature::lighting::shadows::atlas::light_shadow_entry::LightShadowEntry;
+use crate::feature::lighting::shadows::atlas::light_shadow_face::LightShadowFace;
+use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
@@ -10,19 +17,12 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::view::camera_uniform::CameraUniform;
-use crate::scene::level::lights::atlas::level_light_shadows::{
-  FACE_BUDGET, FACE_PASSES, FACE_SEED, FaceCandidate, FaceDraw, FaceDrawn, FaceDue, FaceKey, FaceOffer, FaceSet,
-  LevelLightShadows,
-};
-use crate::scene::level::lights::atlas::light_shadow_entry::LightShadowEntry;
-use crate::scene::level::lights::atlas::light_shadow_face::LightShadowFace;
-use crate::scene::level::lights::atlas::light_shadow_set::LightShadowSet;
 
 impl LevelLightShadows {
   /// Offers `scheduler` the faces wanting a draw this frame, the nearest lights' first, each once however many views
   /// asked for it, by their texels: one holding nothing yet or changed under within `STALE_WAIT_MOST` frames, one
   /// swaying within `SWAY_WAIT_MOST`, one its light carried at once.
-  pub(crate) fn finish(&mut self, scheduler: &mut TimeSliceScheduler) {
+  pub(crate) fn offer(&mut self, scheduler: &mut TimeSliceScheduler) {
     self.candidates.sort_by(|a, b| {
       (a.order.is_away, a.order.is_current)
         .cmp(&(b.order.is_away, b.order.is_current))
@@ -55,6 +55,19 @@ impl LevelLightShadows {
         ticket: scheduler.offer(job),
       });
     }
+  }
+
+  /// Readies the faces `scheduler` granted (`prepare`), which `add_passes` then draws before the lights read them; then
+  /// opens the next frame's asking.
+  pub(crate) fn commit(
+    &mut self,
+    device: &wgpu::Device,
+    encoder: &mut FrameEncoder,
+    frame: &ShadowFrame<'_>,
+    granted: (&TimeSliceScheduler, &mut ShadowCulls),
+  ) {
+    self.prepare(device, encoder, frame, granted);
+    self.begin();
   }
 
   /// Readies the faces `scheduler` granted this frame to be culled, each a view of `culls`, and drawn into their squares

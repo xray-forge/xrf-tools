@@ -72,7 +72,7 @@ impl SceneView {
       GraphDeclaration::new(graph, bindings, runtime),
       record,
       LightDrawInputs {
-        atlas: scene.lights.get_shadow_atlas(),
+        atlas: scene.light_shadows.get_atlas(),
         buffers,
         wet,
         contact: direct.contact,
@@ -259,8 +259,8 @@ impl SceneView {
 
     if frame.is_scene_recorder {
       scene
-        .lights
-        .add_shadow_passes(GraphDeclaration::new(graph, bindings, runtime), record, &casters);
+        .light_shadows
+        .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, &casters);
     }
 
     ShadowsRecorded { covers, wet, surface }
