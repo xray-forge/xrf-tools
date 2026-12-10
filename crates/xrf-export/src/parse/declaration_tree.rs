@@ -20,8 +20,8 @@ impl DeclarationTree {
   /// A directory whose sources are tests, whatever they declare.
   const TEST_DIRECTORY: &'static str = "__test__";
 
-  /// Endings that mark a source as a test, whatever case they are written in.
-  const TEST_SUFFIXES: [&'static str; 2] = [".test.ts", ".spec.ts"];
+  /// Parts of a file name that mark a source as a test's, whatever case they are written in.
+  const TEST_MARKS: [&'static str; 2] = [".test.", ".spec."];
 
   /// Every source under `root` that calls `extern`, in path order.
   ///
@@ -94,7 +94,7 @@ impl DeclarationTree {
       && !path.file_name().is_some_and(|name| {
         let name: String = name.to_string_lossy().to_ascii_lowercase();
 
-        Self::TEST_SUFFIXES.iter().any(|suffix| name.ends_with(suffix))
+        Self::TEST_MARKS.iter().any(|mark| name.contains(mark))
       })
       && !path
         .components()
