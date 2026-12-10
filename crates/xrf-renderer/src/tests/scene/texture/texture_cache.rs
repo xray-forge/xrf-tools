@@ -526,3 +526,23 @@ fn lets_go_of_what_a_slot_showed_once_its_changed_file_cannot_be_read() {
 
   assert_ne!(*cache.get_bind_group(), shown, "the neutral takes the slot");
 }
+
+#[test]
+fn loads_a_texture_a_reopened_source_finds_where_none_was() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let (without, _open) = create_source();
+  let with: Arc<CountingSource> = CountingSource::new(1);
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let slot: u32 = cache.request("ston_01", TextureRole::Base, &without);
+
+  assert_eq!(settle(&mut cache, &context, slot), RenderTextureState::Missing);
+
+  cache.request(
+    "ston_01",
+    TextureRole::Base,
+    &(Arc::clone(&with) as Arc<dyn RenderAssetSource>),
+  );
+  assert_eq!(wait_reads(&mut cache, &context, &|| with.get_reads(), 1, WAIT), 1);
+}

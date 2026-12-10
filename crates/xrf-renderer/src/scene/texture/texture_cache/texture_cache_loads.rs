@@ -61,7 +61,8 @@ impl TextureCache {
     names.iter().any(|name| *name == own || bump.as_ref() == Some(name))
   }
 
-  /// Loads a slot again on a loader thread where the stamp of its file no longer matches what it was read at.
+  /// Loads a slot again on a loader thread where the stamp of its file no longer matches what it was read at: none for
+  /// a file not found then, or read from an archive, which a file put in since has.
   pub(super) fn recheck(&self, slot: u32) {
     let index: usize = slot as usize;
     let Some(source) = self.sources[index].clone() else {
@@ -69,7 +70,11 @@ impl TextureCache {
     };
     let (reference, recorded) = (self.references[index].clone(), self.stamps[index]);
 
-    if recorded.is_none() || self.states[index] == RenderTextureState::NotResident {
+    // One still loading is read as it is now.
+    if matches!(
+      self.states[index],
+      RenderTextureState::NotResident | RenderTextureState::Loading
+    ) {
       return;
     }
 
