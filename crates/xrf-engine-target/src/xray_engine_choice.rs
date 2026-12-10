@@ -22,7 +22,7 @@ pub enum XrayEngineChoice {
 
 impl XrayEngineChoice {
   /// Every choice, in declaration order.
-  pub const ALL: &'static [Self] = &[Self::Auto, Self::Vanilla, Self::Extended];
+  const ALL: &'static [Self] = &[Self::Auto, Self::Vanilla, Self::Extended];
 
   /// The name the choice is spelled with on a command line and in a request.
   pub const fn as_str(self) -> &'static str {
@@ -34,7 +34,7 @@ impl XrayEngineChoice {
   }
 
   /// The engine this choice names, or `None` for one left to detection.
-  pub const fn get_named(self) -> Option<XrayEngine> {
+  const fn get_named(self) -> Option<XrayEngine> {
     match self {
       Self::Auto => None,
       Self::Vanilla => Some(XrayEngine::Vanilla),

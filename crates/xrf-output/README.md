@@ -30,26 +30,26 @@ assert_eq!(sink.list_records().len(), 2);
 `verbose`), each taking any `Display`, and a matching macro (`xrf_output::info!(output, "...", args)`) that formats
 without allocating a `String` first. Options clone cheaply and share the sink.
 
-## Channels and verbosity
+## Kinds and verbosity
 
-`OutputOptions` filters by channel before the sink sees a message; a sink never applies verbosity itself.
+`OutputOptions` filters by kind before the sink sees a message; a sink never applies verbosity itself.
 `write_record` replays a captured `OutputRecord` unfiltered.
 
-| Verbosity          | Delivered channels                              |
+| Verbosity          | Delivered kinds                                 |
 | ------------------ | ----------------------------------------------- |
 | `Silent` (default) | Error, failure                                  |
 | `Normal`           | Error, failure, heading, success, warning, info |
-| `Verbose`          | All channels, including verbose detail          |
+| `Verbose`          | All kinds, including verbose detail             |
 
 - Errors and failures are delivered at every verbosity, so a failing run is never silent.
-- Check `is_visible(channel)` before building an expensive message.
+- Check `is_visible(kind)` before building an expensive message.
 - `OutputOptions::default()` is silent and writes to `NoopOutput`. `with_output` keeps the verbosity and swaps the sink.
 
 ## Sinks
 
-- Implement the `Output` trait (`Send + Sync`, one `write(channel, message)` method) for a terminal, a UI, or anything
+- Implement the `Output` trait (`Send + Sync`, one `write(kind, message)` method) for a terminal, a UI, or anything
   else; the CLI's terminal sink is one.
-- `RecordingOutput` keeps `OutputRecord`s (channel and rendered message) for tests and replay (`list_records`,
+- `RecordingOutput` keeps `OutputRecord`s (kind and rendered message) for tests and replay (`list_records`,
   `take_records`).
 - `NoopOutput` discards everything.
 

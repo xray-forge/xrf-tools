@@ -12,7 +12,7 @@ particle simulation, and the `xrf-gamedata` checks built on them.
 use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineEvidence, XrayEngineResolution};
 
 // OpenXRay and the stock Call of Pripyat engine.
-assert_eq!("vanilla".parse::<XrayEngine>(), Ok(XrayEngine::Vanilla));
+assert_eq!(XrayEngine::Vanilla.as_str(), "vanilla");
 
 // Anomaly's Monolith engine and the extended builds that share its readers.
 assert_eq!(XrayEngine::Extended.as_str(), "extended");
@@ -26,8 +26,7 @@ assert_eq!(resolution.evidence, XrayEngineEvidence::Named);
 
 ## Named or inferred
 
-`XrayEngineChoice` is `auto` (the default), `vanilla` or `extended`; `get_named` answers the engine a choice names, if
-any.
+`XrayEngineChoice` is `auto` (the default), `vanilla` or `extended`.
 
 For `auto`, `XrayEngineDetector::detect(roots, read_config)` infers the engine and answers an `XrayEngineResolution`:
 

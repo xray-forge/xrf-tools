@@ -13,7 +13,7 @@ pub enum OutputKind {
 }
 
 impl OutputKind {
-  /// Whether a message on this channel reaches the sink at `verbosity`.
+  /// Whether a message of this kind reaches the sink at `verbosity`.
   pub const fn is_visible_at(self, verbosity: OutputVerbosity) -> bool {
     match self {
       Self::Error | Self::Failure => true,
@@ -42,14 +42,14 @@ mod tests {
 
   #[test]
   fn mutes_chatter_when_silent() {
-    for channel in [
+    for kind in [
       OutputKind::Heading,
       OutputKind::Success,
       OutputKind::Warning,
       OutputKind::Info,
       OutputKind::Verbose,
     ] {
-      assert!(!channel.is_visible_at(OutputVerbosity::Silent));
+      assert!(!kind.is_visible_at(OutputVerbosity::Silent));
     }
   }
 

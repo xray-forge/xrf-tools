@@ -19,9 +19,9 @@ Cargo unifies features across a build. When a binary turns on `tracy` here (whic
 `profiling/profile-with-tracy`), every scope in every crate of that binary becomes a zone; no other crate has a feature
 for it.
 
-A [`GpuTimeline`] puts GPU work on its own timeline beside the threads: the renderer sends each frame's passes as zones
-between the timestamps the GPU wrote. Skip the work of naming them when [`IS_ENABLED`] is `false`; the check folds
-away.
+A [`GpuTimeline`] puts GPU work on its own timeline beside the threads: the renderer sends each frame's passes as
+[`GpuZone`]s between the timestamps the GPU wrote. Skip the work of naming them when [`IS_ENABLED`] is `false`; the check
+folds away.
 
 Keep scopes coarse:
 

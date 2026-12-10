@@ -22,7 +22,7 @@ impl OutputRecord {
     Self::new(kind, message.to_string())
   }
 
-  pub const fn get_channel(&self) -> OutputKind {
+  pub const fn get_kind(&self) -> OutputKind {
     self.kind
   }
 
@@ -40,7 +40,7 @@ mod tests {
   fn renders_a_message_into_an_owned_record() {
     let record: OutputRecord = OutputRecord::render(OutputKind::Error, &format_args!("Mesh {} is not valid", 3));
 
-    assert_eq!(record.get_channel(), OutputKind::Error);
+    assert_eq!(record.get_kind(), OutputKind::Error);
     assert_eq!(record.get_message(), "Mesh 3 is not valid");
   }
 }

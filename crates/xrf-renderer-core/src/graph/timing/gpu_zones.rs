@@ -1,4 +1,4 @@
-use xrf_profiler::GpuTimeline;
+use xrf_profiler::{GpuTimeline, GpuZone};
 
 use crate::graph::timing::pass_span::PassSpan;
 
@@ -19,7 +19,11 @@ impl GpuZones {
     let Some(first) = spans.first() else {
       return;
     };
-    let zones = spans.iter().map(|span| (span.pass.to_name(), span.begin, span.end));
+    let zones = spans.iter().map(|span| GpuZone {
+      name: span.pass.to_name(),
+      begin: span.begin,
+      end: span.end,
+    });
 
     self.timeline.send(first.begin, period, zones);
   }

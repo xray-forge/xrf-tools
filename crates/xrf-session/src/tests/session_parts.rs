@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use xrf_vfs::XrayVfs;
 
+use crate::session_carried_parts::SessionCarriedParts;
 use crate::session_part::SessionPart;
 use crate::session_parts::SessionParts;
 
@@ -37,7 +38,7 @@ fn a_carried_part_keeps_what_was_read_and_nothing_its_old_readers_add() {
 
   keys.lock().unwrap().push("before");
 
-  let (next, stale) = parts.to_current(&XrayVfs::new());
+  let SessionCarriedParts { parts: next, stale } = parts.to_current(&XrayVfs::new());
 
   // A reader still on the old snapshot reads on into its part.
   keys.lock().unwrap().push("after");

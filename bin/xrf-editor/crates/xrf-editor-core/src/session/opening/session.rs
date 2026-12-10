@@ -7,7 +7,9 @@ use xrf_vfs::{XrayInputRecord, XrayRevision, XrayVfs};
 
 use crate::assets::{AssetFanOut, AssetMountState};
 use crate::session::opening::{SessionDerivation, SessionDerive, SessionState};
-use crate::session::{SessionChange, SessionDerived, SessionId, SessionParts, SessionRootChange, SessionSnapshot};
+use crate::session::{
+  SessionCarriedParts, SessionChange, SessionDerived, SessionId, SessionParts, SessionRootChange, SessionSnapshot,
+};
 use crate::tauri_result::TauriResult;
 
 /// Publishes session snapshots atomically, retaining the last success while a replacement is pending: one handle's slot
@@ -283,16 +285,16 @@ impl<T: Send + Sync + 'static> Session<T> {
 
       let session_id: SessionId = current.session_id;
       let (next, root, stale_parts) = if current.inputs.is_current_in(vfs) {
-        let (parts, stale_parts) = current.parts.to_current(vfs);
+        let carried: SessionCarriedParts = current.parts.to_current(vfs);
         let next: SessionSnapshot<T> = SessionSnapshot {
           session_id,
           revision,
           value: Arc::clone(&current.value),
           inputs: current.inputs.clone(),
-          parts,
+          parts: carried.parts,
         };
 
-        (next, SessionRootChange::Kept, stale_parts)
+        (next, SessionRootChange::Kept, carried.stale)
       } else {
         let derive: &Arc<SessionDerive<T>> = match &self.derivation {
           Some(SessionDerivation::Inline(derive)) => derive,

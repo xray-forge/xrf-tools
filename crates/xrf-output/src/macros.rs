@@ -1,4 +1,4 @@
-//! One formatting macro per channel, exported at the crate root: `xrf_output::info!(output, "...", args)` formats
+//! One formatting macro per kind, exported at the crate root: `xrf_output::info!(output, "...", args)` formats
 //! straight into the sink without building a `String` first.
 
 /// Sends a section-heading message through workflow output options.
