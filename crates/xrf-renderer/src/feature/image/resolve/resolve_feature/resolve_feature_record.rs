@@ -117,7 +117,6 @@ impl ResolveFeature {
       view,
       handles,
       lit,
-      unlit: none,
       untraced,
       ..
     }: ViewRecord<'a>,
@@ -154,7 +153,7 @@ impl ResolveFeature {
       wet_reach: wet.reach,
       lighting: lit.lighting,
       traced: reflections.map_or(untraced, |reflections| reflections.trace),
-      diffuse_hits: indirect.map_or(none, |indirect| indirect.hits),
+      diffuse_hits: indirect.map_or(handles.nothing, |indirect| indirect.hits),
     };
     let clear =
       |texture: GraphTexture| GraphColorAttachment::new(texture, wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT));

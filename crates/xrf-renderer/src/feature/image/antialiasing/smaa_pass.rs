@@ -21,8 +21,6 @@ pub(crate) struct SmaaPass {
   pipelines: PipelineSet<[wgpu::RenderPipeline; SmaaStage::COUNT]>,
   area: wgpu::TextureView,
   search: wgpu::TextureView,
-  /// What a stage binds in place of the target it writes.
-  empty: wgpu::TextureView,
   linear: wgpu::Sampler,
   point: wgpu::Sampler,
 }
@@ -64,7 +62,6 @@ impl SmaaPass {
         wgpu::TextureFormat::R8Unorm,
         search.as_raw(),
       ),
-      empty: Self::create_lookup(device, queue, (1, 1), wgpu::TextureFormat::Rgba8Unorm, &[0; 4]),
       linear: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("smaa linear"),
         mag_filter: wgpu::FilterMode::Linear,
@@ -90,9 +87,9 @@ impl SmaaPass {
     }
   }
 
-  /// The area and search lookups, and the empty texture a stage reads in place of what it writes or precedes.
-  pub(crate) fn get_lookups(&self) -> [&wgpu::TextureView; 3] {
-    [&self.area, &self.search, &self.empty]
+  /// The area and search lookups.
+  pub(crate) fn get_lookups(&self) -> [&wgpu::TextureView; 2] {
+    [&self.area, &self.search]
   }
 
   /// The linear and point samplers its stages read with.

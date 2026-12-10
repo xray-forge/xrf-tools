@@ -15,8 +15,6 @@ pub(crate) struct FroxelPass {
   pipelines: PipelineSet<FroxelPipelines>,
   /// Reads the history between its froxels, clamped at its edges.
   sampler: wgpu::Sampler,
-  /// A volume of one froxel, scattering nothing, for the composite where none is drawn.
-  empty: wgpu::TextureView,
 }
 
 impl FroxelPass {
@@ -44,32 +42,11 @@ impl FroxelPass {
         min_filter: wgpu::FilterMode::Linear,
         ..Default::default()
       }),
-      empty: device
-        .create_texture(&wgpu::TextureDescriptor {
-          label: Some("froxels none"),
-          size: wgpu::Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: 1,
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D3,
-          format: FroxelVolume::FORMAT,
-          usage: wgpu::TextureUsages::TEXTURE_BINDING,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        })
-        .create_view(&Default::default()),
     })
   }
 
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
-  }
-
-  pub(crate) fn get_empty(&self) -> &wgpu::TextureView {
-    &self.empty
   }
 
   /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping

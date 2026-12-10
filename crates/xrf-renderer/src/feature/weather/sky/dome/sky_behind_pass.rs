@@ -13,8 +13,6 @@ pub(crate) struct SkyBehindPass {
   view_layout: wgpu::BindGroupLayout,
   sky_layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::RenderPipeline>,
-  /// What combine reads while no sky shows behind the fog: never read.
-  unseen: wgpu::TextureView,
 }
 
 impl SkyBehindPass {
@@ -40,23 +38,6 @@ impl SkyBehindPass {
       ),
       view_layout: view_layout.clone(),
       sky_layout: sky_layout.clone(),
-      unseen: device
-        .create_texture(&wgpu::TextureDescriptor {
-          label: Some("sky behind unseen"),
-          size: wgpu::Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: 1,
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D2,
-          format: Self::FORMAT,
-          usage: wgpu::TextureUsages::TEXTURE_BINDING,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        })
-        .create_view(&Default::default()),
       layout,
     })
   }
@@ -69,11 +50,6 @@ impl SkyBehindPass {
     }) {
       log::error!("Sky behind rejected, drawing with the last one: {error}");
     }
-  }
-
-  /// What combine reads while no sky shows behind the fog.
-  pub(crate) fn get_unseen(&self) -> &wgpu::TextureView {
-    &self.unseen
   }
 
   /// Draws what far geometry fades into behind the fog: the haze above the fold, the sky as drawn under it.

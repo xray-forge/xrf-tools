@@ -34,13 +34,12 @@ impl CombineFeature {
   /// record's stand-ins for what they did not draw.
   pub(crate) fn add_passes<'a>(
     &self,
-    GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
+    GraphDeclaration { graph, .. }: GraphDeclaration<'_, 'a>,
     ViewRecord {
       passes,
       view,
       handles,
       lit,
-      unlit,
       untraced,
       ..
     }: ViewRecord<'a>,
@@ -52,7 +51,7 @@ impl CombineFeature {
       sun_seen,
     }: CombineInputs,
   ) {
-    let indirect_light: GraphTexture = indirect_light.unwrap_or(unlit);
+    let indirect_light: GraphTexture = indirect_light.unwrap_or(handles.nothing);
     let reflections: GraphTexture = reflections.unwrap_or(untraced);
     let WetTargets {
       surface: wet_surface,
@@ -85,7 +84,7 @@ impl CombineFeature {
 
       target
     } else {
-      bindings.import_view(graph, "sky behind unseen", passes.weather.sky_behind.get_unseen())
+      handles.nothing
     };
     let parameters: CombineParameters<'_> = CombineParameters {
       albedo_target: handles.albedo,

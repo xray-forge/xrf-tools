@@ -8,6 +8,7 @@ use crate::feature::image::antialiasing::smaa_pass::SmaaPass;
 use crate::feature::image::antialiasing::smaa_stage::SmaaStage;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
+use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 
@@ -43,8 +44,8 @@ impl AntialiasingFeature {
     self.mode
   }
 
-  /// Adds the antialiasing of `frame`, `width` by `height`, answering the target holding the smoothed frame; the frame
-  /// itself where nothing smooths it.
+  /// Adds the antialiasing of the view's scene as drawn, answering the target holding it smoothed; the scene itself where
+  /// nothing smooths it.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration {
@@ -53,8 +54,12 @@ impl AntialiasingFeature {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     passes: LevelPasses<'a>,
-    frame: GraphTexture,
-    (width, height): (u32, u32),
+    ViewTargetHandles {
+      size: (width, height),
+      scene: frame,
+      nothing,
+      ..
+    }: ViewTargetHandles,
   ) -> GraphTexture {
     let Some(mode) = self.mode else {
       return frame;
@@ -68,17 +73,15 @@ impl AntialiasingFeature {
       (RenderAntialiasing::Smaa, Some(pass)) => {
         let edges: GraphTexture = graph.create_texture(sized("smaa edges", SmaaPass::TARGET_FORMAT));
         let weights: GraphTexture = graph.create_texture(sized("smaa weights", SmaaPass::TARGET_FORMAT));
-        let [area, search, empty] = pass.get_lookups();
+        let [area, search] = pass.get_lookups();
         let [area, search] = [("smaa area", area), ("smaa search", search)]
           .map(|(label, view)| bindings.import_view(&mut *graph, label, view));
-        // Each stage reads an empty texture where it would read what it writes or what comes after it.
-        let [no_edges, no_weights] =
-          ["smaa no edges", "smaa no weights"].map(|label| bindings.import_view(&mut *graph, label, empty));
         let [linear_sampler, point_sampler] = pass.get_samplers();
 
+        // Each stage reads nothing where it would read what it writes or what comes after it.
         for (stage, ((edges_texture, weights_texture), written)) in SmaaStage::ALL.into_iter().zip([
-          ((no_edges, no_weights), edges),
-          ((edges, no_weights), weights),
+          ((nothing, nothing), edges),
+          ((edges, nothing), weights),
           ((edges, weights), target),
         ]) {
           let parameters: SmaaParameters<'_> = SmaaParameters {

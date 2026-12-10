@@ -35,7 +35,6 @@ impl WaterPass {
       .unwrap_or_else(|| self.indirect.add_scene_copy(graph, draw.targets, args));
     let refractive: UniformBinding<RefractiveWaterUniform> = runtime.push_uniform(water.get_refractive_uniform());
     let mut import = |label: &'static str, view: &'a wgpu::TextureView| bindings.import_view(graph, label, view);
-    let nothing: GraphTexture = import("water nothing", &self.nothing);
     let reflection: Option<WaterReflectionInputs<'a>> = water.get_reflection().map(|reflection| {
       let [written, read]: [GraphTexture; 2] = reflection
         .histories
@@ -45,7 +44,6 @@ impl WaterPass {
       WaterReflectionInputs {
         refractive,
         scene,
-        nothing,
         reflection,
         written,
         read,
@@ -56,8 +54,8 @@ impl WaterPass {
     let WaterReflected { blurred, history } = match reflection {
       Some(inputs) => self.add_reflection_passes(GraphDeclaration::new(graph, bindings, runtime), draw, frame, inputs),
       None => WaterReflected {
-        blurred: nothing,
-        history: nothing,
+        blurred: draw.targets.nothing,
+        history: draw.targets.nothing,
       },
     };
 

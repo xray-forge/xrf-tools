@@ -17,6 +17,7 @@ use crate::feature::tracing::scene_trace::requests::trace_request_parameters::Tr
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
+use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Stochastic screen-space reflections at the size their quality traces at: each glossy pixel's ray scattered by its
@@ -28,12 +29,8 @@ use crate::pass::view::view_binding::ViewBinding;
 pub(crate) struct ReflectionPass {
   layouts: ReflectionLayouts,
   pipelines: PipelineSet<ReflectionPipelines>,
-  /// What a stage reads in place of a history or a stage before it where there is none: one texel of nothing.
-  empty: wgpu::TextureView,
   /// What combine and the debug view read where nothing is traced: one texel marked untraced.
   untraced: wgpu::TextureView,
-  /// What the ends view reads while nothing is traced: one texel of no ray.
-  no_ends: wgpu::TextureView,
   /// The history's bilinear reads.
   sampler: wgpu::Sampler,
   /// What the denoiser's tile list is reset from each frame (`DenoiserTileList::RESET`).
@@ -111,42 +108,18 @@ impl ReflectionPass {
       out: ReflectionTraceOutParameters::create_layout(device),
       tiles: DenoiserTileParameters::create_layout(device),
     };
-    let texel = |label: &str, format: wgpu::TextureFormat, bytes: &[u8]| -> wgpu::TextureView {
-      device
-        .create_texture_with_data(
-          queue,
-          &wgpu::TextureDescriptor {
-            label: Some(label),
-            size: wgpu::Extent3d {
-              width: 1,
-              height: 1,
-              depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-          },
-          Default::default(),
-          bytes,
-        )
-        .create_view(&Default::default())
-    };
 
     Ok(Self {
       pipelines: PipelineSet::new(source.cache, Self::create_pipelines(source, &layouts)?),
       layouts,
-      // Half floats: nothing, and nothing with an alpha of minus one; then no ray.
-      empty: texel("reflections empty", Self::TRACED, bytemuck::cast_slice(&[0u16; 4])),
-      untraced: texel(
+      // Half floats: nothing, with an alpha of minus one.
+      untraced: create_texel(
+        device,
+        queue,
         "reflections none",
         Self::TRACED,
         bytemuck::cast_slice(&[0u16, 0, 0, 0xbc00]),
       ),
-      no_ends: texel("reflection ends none", Self::ENDS, bytemuck::bytes_of(&0.0f32)),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("reflection history"),
         mag_filter: wgpu::FilterMode::Linear,
@@ -172,19 +145,9 @@ impl ReflectionPass {
     }
   }
 
-  /// The texel a stage reads where no history or stage before it is bound.
-  pub(crate) fn get_empty(&self) -> &wgpu::TextureView {
-    &self.empty
-  }
-
   /// The texel combine and the debug view read where nothing is traced.
   pub(crate) fn get_untraced(&self) -> &wgpu::TextureView {
     &self.untraced
-  }
-
-  /// The texel the ends view reads while nothing is traced.
-  pub(crate) fn get_no_ends(&self) -> &wgpu::TextureView {
-    &self.no_ends
   }
 
   /// The history's bilinear sampler.

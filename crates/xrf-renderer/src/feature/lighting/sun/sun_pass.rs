@@ -1,9 +1,7 @@
-use wgpu::util::DeviceExt;
 use xrf_error::XrfResult;
-use xrf_renderer_contract::{RENDER_MAX_SHADOW_CASCADES, RENDER_MAX_SHADOW_FILTER};
+use xrf_renderer_contract::RENDER_MAX_SHADOW_FILTER;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
-use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::sun::sun_draw::SunDraw;
 use crate::feature::lighting::sun::sun_filter_permutation::SunFilterPermutation;
 use crate::feature::lighting::sun::sun_parameters::SunParameters;
@@ -11,14 +9,13 @@ use crate::feature::tracing::sun_trace::sun_trace_pass::SunTracePass;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_with;
 use crate::pass::build::pipeline_source::PipelineSource;
+use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Lights a viewport's G-buffer with the sun through its shadow's cascades, or what its traced shadow saw, into the
 /// light its frame accumulates, which it clears first, and writes beside it how much of the sun reaches each pixel.
 pub(crate) struct SunPass {
   layout: wgpu::BindGroupLayout,
-  /// A texel a layer of the sun's maps, all at the far plane, which the frame binds while no cascade is drawn.
-  unshadowed: wgpu::TextureView,
   /// A lit texel, which the frame binds where the sun's shadow is not traced.
   untraced: wgpu::TextureView,
   /// The comparison every pass filtering the cascades' maps gathers through: lit where the reference, its depth
@@ -56,11 +53,6 @@ impl SunPass {
   /// The filter's widths there are pipelines for: none to the settings' widest each way.
   const REACHES: usize = RENDER_MAX_SHADOW_FILTER as usize + 1;
 
-  /// The sun's maps with nothing in them, which the frame binds while no cascade is drawn.
-  pub(crate) fn get_unshadowed(&self) -> &wgpu::TextureView {
-    &self.unshadowed
-  }
-
   /// A lit texel, which the frame binds where the sun's shadow is not traced.
   pub(crate) fn get_untraced(&self) -> &wgpu::TextureView {
     &self.untraced
@@ -84,53 +76,12 @@ impl SunPass {
     let layout: wgpu::BindGroupLayout = SunParameters::create_layout(device);
 
     Ok(Self {
-      untraced: device
-        .create_texture_with_data(
-          queue,
-          &wgpu::TextureDescriptor {
-            label: Some("sun untraced"),
-            size: wgpu::Extent3d {
-              width: 1,
-              height: 1,
-              depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: SunTracePass::FORMAT,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-          },
-          Default::default(),
-          &[u8::MAX],
-        )
-        .create_view(&Default::default()),
+      untraced: create_texel(device, queue, "sun untraced", SunTracePass::FORMAT, &[u8::MAX]),
       compare: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("sun shadow compare"),
         compare: Some(wgpu::CompareFunction::GreaterEqual),
         ..Default::default()
       }),
-      unshadowed: device
-        .create_texture(&wgpu::TextureDescriptor {
-          label: Some("sun unshadowed"),
-          size: wgpu::Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: RENDER_MAX_SHADOW_CASCADES as u32,
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D2,
-          format: SunShadowMaps::FORMAT,
-          usage: wgpu::TextureUsages::TEXTURE_BINDING,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        })
-        .create_view(&wgpu::TextureViewDescriptor {
-          dimension: Some(wgpu::TextureViewDimension::D2Array),
-          ..Default::default()
-        }),
       pipelines: PipelineSet::new(source.cache, Self::create_pipelines(source, view_layout, &layout)?),
       view_layout: view_layout.clone(),
       layout,

@@ -126,11 +126,7 @@ impl BloomFeature {
   /// sizes and the depth and marks it reads are the frame's as drawn.
   pub(crate) fn add_mip_chain_passes<'a>(
     &'a self,
-    GraphDeclaration {
-      graph,
-      bindings,
-      runtime,
-    }: GraphDeclaration<'_, 'a>,
+    GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
     ViewRecord {
       passes,
       view,
@@ -145,11 +141,6 @@ impl BloomFeature {
     let settings: &RenderMipChainBloomSettings = self.mip_chain.as_ref()?;
     let pipelines: &[wgpu::RenderPipeline; 5] = self.pipelines.get()?;
     let pass: &'a MipChainBloomPass = &passes.image.mip_chain_bloom;
-    let empty: GraphTexture = bindings.import_view(
-      &mut *graph,
-      "mip_chain bloom empty",
-      passes.weather.fog_scattering.get_empty(),
-    );
     let half_size: (u32, u32) = MipChainBloomUniform::get_level_size(frame, 1);
     let stage = |size: (u32, u32)| MipChainBloomUniform::new(size, frame, settings);
     let mut create = |label: &'static str, (width, height): (u32, u32), format: wgpu::TextureFormat| {
@@ -208,21 +199,21 @@ impl BloomFeature {
     add(
       MipChainBloomPass::BLUR_PASSES[0],
       MipChainBloomStage::Blur,
-      (image, empty),
+      (image, targets.nothing),
       across,
       stage(half_size).across().reading_scene(),
     );
     add(
       MipChainBloomPass::BLUR_PASSES[1],
       MipChainBloomStage::Blur,
-      (across, empty),
+      (across, targets.nothing),
       blurred,
       stage(half_size).down(),
     );
     add(
       MipChainBloomPass::BUILD_PASS,
       MipChainBloomStage::Prefilter,
-      (blurred, empty),
+      (blurred, targets.nothing),
       built,
       stage(half_size),
     );
@@ -233,7 +224,7 @@ impl BloomFeature {
       add(
         MipChainBloomPass::HALVE_PASSES[index],
         MipChainBloomStage::Downsample,
-        (source, empty),
+        (source, targets.nothing),
         *target,
         stage(*size),
       );
@@ -258,7 +249,7 @@ impl BloomFeature {
     add(
       MipChainBloomPass::FINISH_PASS,
       MipChainBloomStage::Finish,
-      (source, empty),
+      (source, targets.nothing),
       finished,
       stage(half_size),
     );

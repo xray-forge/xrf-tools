@@ -119,22 +119,11 @@ impl LightsFeature {
     };
     let marched: Option<LightContactParameters> =
       (contact_lights > 0).then(|| Self::add_contact_pass(&mut *graph, record, parameters, contact_lights));
-    let light_threshold: GraphTexture = marched.map_or_else(
-      || {
-        bindings.import_view(
-          &mut *graph,
-          "light threshold none",
-          passes.lighting.lights.get_unthresholded(),
-        )
-      },
-      |marched| marched.light_threshold_out,
-    );
+    let light_threshold: GraphTexture = marched.map_or_else(|| targets.nothing, |marched| marched.light_threshold_out);
     let light_visibility: GraphTexture = match traced {
-      _ if marched.is_none() && !self.is_any_shadowed() => bindings.import_view(
-        &mut *graph,
-        "light visibility none",
-        passes.lighting.lights.get_unshadowed(),
-      ),
+      _ if marched.is_none() && !self.is_any_shadowed() => {
+        bindings.import_view(&mut *graph, "light visibility none", &passes.stand_ins.layers)
+      }
       Some(traced) => {
         let light_trace: UniformBinding<LightTraceUniform> = runtime.push_uniform(&LightTraceUniform::new(noise_frame));
 
@@ -142,13 +131,7 @@ impl LightsFeature {
       }
       None => {
         let light_contact: GraphTexture = marched.map_or_else(
-          || {
-            bindings.import_view(
-              &mut *graph,
-              "light contact none",
-              passes.lighting.lights.get_uncontacted(),
-            )
-          },
+          || bindings.import_view(&mut *graph, "light contact none", &passes.stand_ins.whole_layers),
           |marched| marched.light_contact_out,
         );
         let shadowing: LightShadowingParameters<'a> = LightShadowingParameters {

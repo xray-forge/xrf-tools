@@ -67,10 +67,7 @@ impl SunShaftsFeature {
     }
 
     let (width, height) = handles.size;
-    let empty: GraphTexture =
-      bindings.import_view(&mut *graph, "sun shafts none", passes.tracing.reflections.get_empty());
-    let no_froxels: GraphTexture =
-      bindings.import_view(&mut *graph, "froxels none", passes.weather.froxels.get_empty());
+    let no_froxels: GraphTexture = bindings.import_view(&mut *graph, "froxels none", &passes.stand_ins.volume);
     let Froxels {
       uniform: froxel_uniform,
       integrated: froxel_integrated,
@@ -84,15 +81,15 @@ impl SunShaftsFeature {
       shadows: lit.shadows,
       lighting: lit.lighting,
       exposure: StorageValue::new(lit.exposure),
-      shafts: empty,
-      volumetric_lights: empty,
-      scene_before: empty,
+      shafts: handles.nothing,
+      volumetric_lights: handles.nothing,
+      scene_before: handles.nothing,
       froxels: froxel_uniform,
       froxel_integrated: no_froxels,
       froxel_sampler: passes.weather.froxels.get_sampler(),
     };
     let mut parameters: SunShaftsParameters<'_> = SunShaftsParameters {
-      volumetric_lights: volumetric_lights.unwrap_or(empty),
+      volumetric_lights: volumetric_lights.unwrap_or(handles.nothing),
       froxel_integrated,
       ..march
     };

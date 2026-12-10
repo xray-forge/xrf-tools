@@ -1,6 +1,6 @@
 use xrf_math::glam::Mat4;
 use xrf_renderer_contract::{RenderAmbientOcclusionSettings, RenderViewOptions};
-use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, UniformBinding};
+use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, UniformBinding};
 
 use crate::feature::lighting::ambient_occlusion::ambient_occlusion_parameters::AmbientOcclusionParameters;
 use crate::feature::lighting::ambient_occlusion::ambient_occlusion_stage::AmbientOcclusionStage;
@@ -41,11 +41,7 @@ impl AmbientOcclusionFeature {
   /// nothing where it is not drawn or the bitmask search's place finds it.
   pub(crate) fn add_passes<'a>(
     &self,
-    GraphDeclaration {
-      graph,
-      bindings,
-      runtime,
-    }: GraphDeclaration<'_, 'a>,
+    GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
     passes: LevelPasses<'a>,
     view: &'a ViewBinding,
     targets: ViewTargetHandles,
@@ -55,12 +51,6 @@ impl AmbientOcclusionFeature {
     }
 
     let occlusion: UniformBinding<AmbientOcclusionUniform> = runtime.push_uniform(&self.uniform);
-    // The search reads no source, but binds one: a texel of nothing, as neither target is written yet.
-    let unsearched: GraphTexture = bindings.import_view(
-      &mut *graph,
-      "ambient occlusion unsearched",
-      passes.lighting.vbao.get_dark(),
-    );
 
     for stage in AmbientOcclusionStage::ALL {
       let (read, written): (usize, usize) = stage.get_targets();
@@ -70,8 +60,9 @@ impl AmbientOcclusionFeature {
         normal_target: targets.normal,
         depth_target: targets.depth,
         occlusion,
+        // The search reads no source, but binds one, as neither target is written yet.
         source: if stage == AmbientOcclusionStage::Search {
-          unsearched
+          targets.nothing
         } else {
           targets.occlusion[1 - read]
         },

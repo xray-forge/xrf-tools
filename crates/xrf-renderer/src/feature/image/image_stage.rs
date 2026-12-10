@@ -41,12 +41,9 @@ impl ImageStage {
     passes: LevelPasses<'a>,
     handles: ViewTargetHandles,
   ) -> GraphTexture {
-    self.antialiasing.add_passes(
-      GraphDeclaration::new(graph, bindings, runtime),
-      passes,
-      handles.scene,
-      handles.size,
-    )
+    self
+      .antialiasing
+      .add_passes(GraphDeclaration::new(graph, bindings, runtime), passes, handles)
   }
 
   /// Lays the stage's layers over the image the resolve shows (`chain`), in order, reading the drawn depth and motion of

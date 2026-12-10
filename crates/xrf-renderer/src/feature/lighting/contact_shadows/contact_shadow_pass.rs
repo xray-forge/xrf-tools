@@ -1,10 +1,10 @@
-use wgpu::util::DeviceExt;
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
 use crate::feature::lighting::contact_shadows::contact_shadow_parameters::ContactShadowParameters;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
+use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Marches a ray towards the sun over the frame's depth from one drawn pixel of each two by two, into how much sunlight
@@ -35,28 +35,13 @@ impl ContactShadowPass {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = ContactShadowParameters::create_layout(device);
-    let lit: wgpu::TextureView = device
-      .create_texture_with_data(
-        queue,
-        &wgpu::TextureDescriptor {
-          label: Some("contact shadows lit"),
-          size: wgpu::Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: 1,
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D2,
-          format: Self::FORMAT,
-          usage: wgpu::TextureUsages::TEXTURE_BINDING,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        },
-        Default::default(),
-        bytemuck::cast_slice(&Self::LIT),
-      )
-      .create_view(&Default::default());
+    let lit: wgpu::TextureView = create_texel(
+      device,
+      queue,
+      "contact shadows lit",
+      Self::FORMAT,
+      bytemuck::cast_slice(&Self::LIT),
+    );
 
     Ok(Self {
       pipeline: PipelineSet::new(source.cache, Self::create_pipeline(source, view_layout, &layout)?),

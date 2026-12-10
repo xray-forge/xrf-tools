@@ -50,20 +50,21 @@ impl WeatherPasses {
       scene,
       texture,
       sky,
+      nothing,
     } = build;
 
     std::thread::scope(|threads| {
       let sky_haze = threads.spawn(move || SkyHazePass::new(source, sky));
       let sky_motion = threads.spawn(move || SkyMotionPass::new(source, view));
       let sky_irradiance = threads.spawn(move || SkyIrradiancePass::new(source));
-      let sky_prefilter = threads.spawn(move || SkyPrefilterPass::new(queue, source));
+      let sky_prefilter = threads.spawn(move || SkyPrefilterPass::new(source));
       let sky_behind = threads.spawn(move || SkyBehindPass::new(source, view, sky));
       let sky_deband = threads.spawn(move || SkyDebandPass::new(source));
       let sun_shafts = threads.spawn(move || SunShaftsPass::new(source, view));
-      let fog_scattering = threads.spawn(move || FogScatteringPass::new(queue, source, view));
+      let fog_scattering = threads.spawn(move || FogScatteringPass::new(source, view));
       let volumetric_lights = threads.spawn(move || VolumetricLightPass::new(source, view, texture));
       let froxels = threads.spawn(move || FroxelPass::new(source, view));
-      let water = threads.spawn(move || WaterPass::new(queue, source, [view, scene, texture]));
+      let water = threads.spawn(move || WaterPass::new(queue, source, [view, scene, texture], nothing));
       let wet = threads.spawn(move || WetPass::new(source, view));
       let puddle_sites = threads.spawn(move || PuddleSitesPass::new(source));
 

@@ -216,11 +216,8 @@ impl FallingRainFeature {
     };
     // The refractive splashes bend the ground and the streaks undo the water's distortion under them, which the window
     // pass would bend the drops drawn after the resolve by; neither reads a blurred image.
-    let look: Option<RainLookParameters<'a>> = (self.uniform.is_refractive != 0).then(|| {
-      let nothing: GraphTexture = bindings.import_view(&mut *graph, "rain nothing", passes.effects.rain.get_nothing());
-
-      self.get_look(GraphDeclaration::new(graph, bindings, runtime), record, nothing)
-    });
+    let look: Option<RainLookParameters<'a>> = (self.uniform.is_refractive != 0)
+      .then(|| self.get_look(GraphDeclaration::new(graph, bindings, runtime), record, handles.nothing));
     let mut pass = add_over_scene(&mut *graph, handles, "rain").parameters(&parameters);
 
     if let Some(look) = &look {

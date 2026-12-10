@@ -1,4 +1,3 @@
-use wgpu::util::DeviceExt;
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
@@ -17,8 +16,6 @@ pub(crate) struct FogScatteringPass {
   /// `smp_rtlinear`: filtered, clamped to the edge.
   sampler: wgpu::Sampler,
   pipelines: PipelineSet<FogScatteringPipelines>,
-  /// What a blur reads in place of a blur before it: one texel of nothing.
-  empty: wgpu::TextureView,
 }
 
 impl FogScatteringPass {
@@ -28,37 +25,11 @@ impl FogScatteringPass {
   /// # Errors
   ///
   /// Returns an error when the shader does not compose or compile.
-  pub(crate) fn new(
-    queue: &wgpu::Queue,
-    source: PipelineSource<'_>,
-    view_layout: &wgpu::BindGroupLayout,
-  ) -> XrfResult<Self> {
+  pub(crate) fn new(source: PipelineSource<'_>, view_layout: &wgpu::BindGroupLayout) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = FogScatteringParameters::create_layout(device);
     let pipelines: FogScatteringPipelines = Self::create_pipelines(source, view_layout, &layout)?;
-    let empty: wgpu::TextureView = device
-      .create_texture_with_data(
-        queue,
-        &wgpu::TextureDescriptor {
-          label: Some("fog scattering empty"),
-          size: wgpu::Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: 1,
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D2,
-          format: Self::BLURRED,
-          usage: wgpu::TextureUsages::TEXTURE_BINDING,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        },
-        Default::default(),
-        &[0, 0, 0, 0],
-      )
-      .create_view(&Default::default());
 
     Ok(Self {
       pipelines: PipelineSet::new(source.cache, pipelines),
@@ -69,7 +40,6 @@ impl FogScatteringPass {
         ..Default::default()
       }),
       view_layout: view_layout.clone(),
-      empty,
       layout,
     })
   }
@@ -87,11 +57,6 @@ impl FogScatteringPass {
   /// The sampler its stages read with, which their parameters bind.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
-  }
-
-  /// The texel a blur reads where no blur before it is bound.
-  pub(crate) fn get_empty(&self) -> &wgpu::TextureView {
-    &self.empty
   }
 
   /// Draws a `stage` into the target the pass draws into: a blur, or the scattering.

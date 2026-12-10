@@ -309,13 +309,8 @@ impl SceneView {
       is_engine_bloomed: self.features.bloom.is_engine_built(),
       is_specular_split: self.shared.lighting.is_light_anchored(),
     };
-    let handles: ViewTargetHandles = ViewTargetHandles::import(
-      &mut *graph,
-      &mut *bindings,
-      targets,
-      uses,
-      passes.lighting.vbao.get_dark(),
-    );
+    let handles: ViewTargetHandles =
+      ViewTargetHandles::import(&mut *graph, &mut *bindings, targets, uses, &passes.stand_ins.flat);
     let statics: StaticSceneHandles = self.features.statics.import(
       GraphDeclaration::new(graph, bindings, runtime),
       &scene.statics,
@@ -330,16 +325,10 @@ impl SceneView {
       cull: self.features.statics.get_cull(),
       shadow_culls: self.features.shadow_culls.import(&mut *graph, &mut *bindings),
       lit: self.import_lighting(GraphDeclaration::new(graph, bindings, runtime), passes),
-      unlit: bindings.import_view(&mut *graph, "indirect light none", passes.lighting.vbao.get_dark()),
       untraced: bindings.import_view(
         &mut *graph,
         "reflections none",
         passes.tracing.reflections.get_untraced(),
-      ),
-      no_ends: bindings.import_view(
-        &mut *graph,
-        "reflection ends none",
-        passes.tracing.reflections.get_no_ends(),
       ),
     };
 
@@ -371,7 +360,7 @@ impl SceneView {
         )
       })
       .flatten()
-      .unwrap_or_else(|| bindings.import_view(&mut *graph, "rain rings none", passes.effects.rain.get_nothing()));
+      .unwrap_or(handles.nothing);
     let wet: WetTargets =
       self
         .features
@@ -383,11 +372,11 @@ impl SceneView {
       shown: handles.scene,
       present: runtime.push_uniform(self.features.present.get_uniform()),
       lighting: record.lit.lighting,
-      indirect_light: record.unlit,
+      indirect_light: handles.nothing,
       reflections: record.untraced,
-      reflection_ends: record.no_ends,
+      reflection_ends: handles.nothing,
       bloom: handles.bloom[0],
-      marks: bindings.import_view(&mut *graph, "helper marks none", passes.scene.gbuffer.get_unmarked()),
+      marks: handles.nothing,
     };
 
     let lit: LightingRecorded<'a> = self.record_lighting(

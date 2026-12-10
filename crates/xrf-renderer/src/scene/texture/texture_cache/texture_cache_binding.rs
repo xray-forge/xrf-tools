@@ -1,3 +1,4 @@
+use crate::pass::build::texel::create_texel;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 
@@ -50,30 +51,7 @@ impl TextureCache {
   }
 
   pub(super) fn create_solid(device: &wgpu::Device, queue: &wgpu::Queue, color: [u8; 4]) -> wgpu::TextureView {
-    use wgpu::util::DeviceExt;
-
-    device
-      .create_texture_with_data(
-        queue,
-        &wgpu::TextureDescriptor {
-          label: Some("solid"),
-          size: wgpu::Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: 1,
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D2,
-          format: wgpu::TextureFormat::Rgba8Unorm,
-          usage: wgpu::TextureUsages::TEXTURE_BINDING,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        },
-        Default::default(),
-        &color,
-      )
-      .create_view(&Default::default())
+    create_texel(device, queue, "solid", wgpu::TextureFormat::Rgba8Unorm, &color)
   }
 
   /// Samples the textures with an anisotropy clamp, one for trilinear, made again where it changed.

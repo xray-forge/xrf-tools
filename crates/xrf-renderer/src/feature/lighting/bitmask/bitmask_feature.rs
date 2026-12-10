@@ -176,7 +176,6 @@ impl BitmaskFeature {
     let is_lit: bool = search.is_lit;
     let occlusion: UniformBinding<VbaoUniform> = runtime.push_uniform(&self.uniform);
     let empty: GraphTexture = bindings.import_view(graph, "vbao history empty", passes.lighting.vbao.get_empty());
-    let dark: GraphTexture = bindings.import_view(graph, "indirect light none", passes.lighting.vbao.get_dark());
     let (width, height) = (targets.size.0.div_ceil(2), targets.size.1.div_ceil(2));
     let mut create = |label: &'static str, format: wgpu::TextureFormat| -> GraphTexture {
       graph.create_texture(GraphTextureDescriptor::new_2d(label, width, height, format))
@@ -194,9 +193,9 @@ impl BitmaskFeature {
       albedo_target: targets.albedo,
       material_target: targets.material,
       light_target: targets.light,
-      light_source: dark,
-      gathered: dark,
-      light_history: dark,
+      light_source: targets.nothing,
+      gathered: targets.nothing,
+      light_history: targets.nothing,
       points,
     };
     let clear = |target: GraphTexture| GraphColorAttachment::new(target, wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT));
@@ -204,12 +203,12 @@ impl BitmaskFeature {
     let [searched, filtered] = if search.is_occluding {
       [targets.occlusion[1], targets.occlusion[0]]
     } else {
-      [create("indirect search", ViewTargets::OCCLUSION), dark]
+      [create("indirect search", ViewTargets::OCCLUSION), targets.nothing]
     };
     let light_source: GraphTexture = if is_lit {
       create("indirect source", VbaoPass::LIGHT)
     } else {
-      dark
+      targets.nothing
     };
     let lit_searched: Option<GraphTexture> = is_lit.then(|| create("indirect gathered", VbaoPass::LIGHT));
     let lit_filtered: Option<GraphTexture> = is_lit.then(|| create("indirect light", VbaoPass::LIGHT));

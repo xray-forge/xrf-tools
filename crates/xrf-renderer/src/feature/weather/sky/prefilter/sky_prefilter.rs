@@ -108,11 +108,7 @@ impl SkyPrefilter {
     let ViewRecord { passes, lit, .. } = record;
     let (lighting, exposure): (UniformBinding<LightingUniform>, GraphBuffer) = (lit.lighting, lit.exposure);
     let refilled: Option<SkyRefillParts> = self.refill.get_drawn();
-    let empty: GraphTexture = bindings.import_view(
-      &mut *graph,
-      "sky prefilter none",
-      passes.weather.sky_prefilter.get_empty(),
-    );
+    let empty: GraphTexture = bindings.import_view(&mut *graph, "sky prefilter none", &passes.stand_ins.cube);
 
     for (index, level) in self.levels.iter().enumerate() {
       let source: GraphTexture = level.source.as_ref().map_or(empty, |before| {

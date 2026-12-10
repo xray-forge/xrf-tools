@@ -1,4 +1,3 @@
-pub(crate) mod dry_surface;
 pub(crate) mod grass_puddles_uniform;
 pub(crate) mod level_surface;
 pub(crate) mod level_surface_textures;

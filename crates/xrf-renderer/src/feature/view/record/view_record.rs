@@ -10,8 +10,8 @@ use crate::pass::view::view_binding::ViewBinding;
 
 /// What every phase of a view's frame records against: the passes, the view's binding and the texture group its
 /// surfaces sample, the view's targets and static scene as the graph holds them, the cull's parameters the views of
-/// its own cull by, the lists its shadow views' cull fills, the lighting every lit pass binds, and the stand-ins an
-/// optional product falls back to.
+/// its own cull by, the lists its shadow views' cull fills, the lighting every lit pass binds, and what is read
+/// where no reflection is traced.
 #[derive(Clone, Copy)]
 pub(crate) struct ViewRecord<'a> {
   pub passes: LevelPasses<'a>,
@@ -23,10 +23,6 @@ pub(crate) struct ViewRecord<'a> {
   /// Every shadow view's visible list and draw arguments this frame (`ShadowCulls`), which their draws read.
   pub shadow_culls: ShadowCullHandles,
   pub lit: LightingHandles<'a>,
-  /// No indirect light, as combine and the present read it.
-  pub unlit: GraphTexture,
   /// No traced reflections.
   pub untraced: GraphTexture,
-  /// No reflection ends.
-  pub no_ends: GraphTexture,
 }

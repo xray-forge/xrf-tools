@@ -7,7 +7,6 @@ use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::water::water_uniform::WaterUniform;
-use crate::feature::weather::wet::puddles::dry_surface::DrySurface;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
 use crate::feature::weather::wet::puddles::lowest_heights_parameters::LowestHeightsParameters;
@@ -185,12 +184,10 @@ impl LevelSurface {
       return surface.add_passes(GraphDeclaration::new(graph, bindings, runtime), record, water, keep);
     }
 
-    let dry: &'a DrySurface = passes.weather.wet.get_dry();
-
     LevelSurfaceTextures {
-      lowest: bindings.import_view(&mut *graph, "level surface lowest", &dry.lowest),
-      puddles: bindings.import_view(&mut *graph, "puddles", &dry.puddles),
-      water: bindings.import_view(&mut *graph, "level water", &dry.water),
+      lowest: record.handles.nothing,
+      puddles: record.handles.nothing,
+      water: bindings.import_view(&mut *graph, "level water none", &passes.stand_ins.depth),
     }
   }
 

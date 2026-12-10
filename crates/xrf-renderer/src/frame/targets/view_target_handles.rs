@@ -35,14 +35,14 @@ pub(crate) struct ViewTargetHandles {
 }
 
 impl ViewTargetHandles {
-  /// Imports the targets the view keeps and makes the frame's own by `uses`, `none` standing in for what is not made,
+  /// Imports the targets the view keeps and makes the frame's own by `uses`, `nothing` standing in for what is not made,
   /// and tags those the view draws in its screen space as carrying the frame's jitter (`JitterGuard::JITTERED`).
   pub(crate) fn import<'r>(
     graph: &mut FrameGraph<'_>,
     bindings: &mut GraphBindings<'r>,
     targets: &'r ViewTargets,
     uses: ViewTargetUses,
-    none: &'r wgpu::TextureView,
+    nothing: &'r wgpu::TextureView,
   ) -> Self {
     let (width, height) = (targets.width, targets.height);
     let half: (u32, u32) = (width.div_ceil(2), height.div_ceil(2));
@@ -55,8 +55,7 @@ impl ViewTargetHandles {
     let depth: GraphTexture = import("depth", &targets.depth);
     let light: GraphTexture = import("light", &targets.light);
     let scene: GraphTexture = import("scene", &targets.scene);
-    let [no_occlusion, no_haze, no_bloom, nothing] =
-      ["ambient occlusion none", "sky haze none", "bloom none", "nothing"].map(|label| import(label, none));
+    let nothing: GraphTexture = import("nothing", nothing);
     let mut create = |label: &'static str, (width, height): (u32, u32), format: wgpu::TextureFormat| {
       graph.create_texture(GraphTextureDescriptor::new_2d(label, width, height, format))
     };
@@ -82,12 +81,12 @@ impl ViewTargetHandles {
           create("ambient occlusion denoised", half, ViewTargets::OCCLUSION),
         ]
       } else {
-        [no_occlusion; 2]
+        [nothing; 2]
       },
       haze: if uses.is_hazed {
         create("sky haze", ViewTargets::HAZE_SIZE, ViewTargets::HAZE)
       } else {
-        no_haze
+        nothing
       },
       high: create("high", (width, height), ViewTargets::HIGH),
       bloom: if uses.is_engine_bloomed {
@@ -96,7 +95,7 @@ impl ViewTargetHandles {
           create("bloom blurred", ViewTargets::BLOOM_SIZE, ViewTargets::BLOOM),
         ]
       } else {
-        [no_bloom; 2]
+        [nothing; 2]
       },
     };
     // What the view draws in its own screen space, at its size or half of it, under the frame's jitter; not the

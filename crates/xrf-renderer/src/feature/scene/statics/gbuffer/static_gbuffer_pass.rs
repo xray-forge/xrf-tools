@@ -11,7 +11,6 @@ use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_impostor_pipelin
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_layouts::GBufferLayouts;
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_pipelines::GBufferPipelines;
 use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
-use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
@@ -32,8 +31,6 @@ pub(crate) struct StaticGBufferPass {
   texture_layout: wgpu::BindGroupLayout,
   /// The marked models' places and colours, which a view's helpers bind (`HelpersFeature::get_marks`).
   marks_layout: wgpu::BindGroupLayout,
-  /// The texel the present reads where no model is marked: nothing, in alpha too.
-  unmarked: wgpu::TextureView,
   pipelines: PipelineSet<GBufferPipelines>,
   impostor_pipelines: PipelineSet<GBufferImpostorPipelines>,
 }
@@ -60,20 +57,6 @@ impl StaticGBufferPass {
     )?;
     let impostor_pipelines: GBufferImpostorPipelines =
       GBufferImpostorPipelines::create(source, [view_layout, texture_layout, &impostor_layout])?;
-    // A texture's texels start at nothing.
-    let unmarked: wgpu::TextureView = device
-      .create_texture(&wgpu::TextureDescriptor {
-        label: Some("helper marks none"),
-        size: wgpu::Extent3d::default(),
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: ViewTargets::MARKS,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-      })
-      .create_view(&wgpu::TextureViewDescriptor::default());
 
     Ok(Self {
       pipelines: PipelineSet::new(source.cache, pipelines),
@@ -82,7 +65,6 @@ impl StaticGBufferPass {
       view_layout: view_layout.clone(),
       texture_layout: texture_layout.clone(),
       marks_layout,
-      unmarked,
       layout,
     })
   }
@@ -107,11 +89,6 @@ impl StaticGBufferPass {
   /// The layout a view's helpers bind their marked models by.
   pub(crate) fn get_marks_layout(&self) -> &wgpu::BindGroupLayout {
     &self.marks_layout
-  }
-
-  /// The texel the present reads where no model is marked.
-  pub(crate) fn get_unmarked(&self) -> &wgpu::TextureView {
-    &self.unmarked
   }
 
   /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping

@@ -42,7 +42,6 @@ impl WaterPass {
     let WaterReflectionInputs {
       refractive,
       scene,
-      nothing,
       reflection,
       written,
       read,
@@ -86,7 +85,7 @@ impl WaterPass {
       reflection_history: read,
       nearest_depth,
       material_target: draw.targets.material,
-      water_current: nothing,
+      water_current: draw.targets.nothing,
       water_rays: StorageArrayMut::new(rays),
       water_seen: StorageValueMut::new(seen),
     };

@@ -176,7 +176,7 @@ fn draw_views(
         brdf_table: bindings.import_view(&mut graph, "brdf table", &passes.lighting.brdf_table.view),
         lut_sampler: &passes.lighting.table.sampler,
         sun_maps: SunShadowMapParameters {
-          cascades: bindings.import_view(&mut graph, "sun shadow maps", passes.lighting.sun.get_unshadowed()),
+          cascades: bindings.import_view(&mut graph, "sun shadow maps", &passes.stand_ins.depth_layers),
         },
         shadows: runtime.push_uniform(&bytemuck::Zeroable::zeroed()),
         shadow_compare: passes.lighting.sun.get_compare(),
@@ -193,9 +193,7 @@ fn draw_views(
           cull: view.statics.get_cull(),
           shadow_culls: shadow_handles,
           lit,
-          unlit: none,
           untraced: none,
-          no_ends: none,
         },
       );
     }

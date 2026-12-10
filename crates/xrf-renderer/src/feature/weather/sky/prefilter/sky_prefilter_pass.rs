@@ -1,4 +1,3 @@
-use wgpu::util::DeviceExt;
 use xrf_error::XrfResult;
 use xrf_renderer_core::{ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet};
 
@@ -11,8 +10,6 @@ use crate::pass::build::pipeline_source::PipelineSource;
 pub(crate) struct SkyPrefilterPass {
   layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::ComputePipeline>,
-  /// What the first mip binds in place of the mips before it: one texel of nothing, a cube.
-  empty: wgpu::TextureView,
 }
 
 impl SkyPrefilterPass {
@@ -37,39 +34,13 @@ impl SkyPrefilterPass {
   /// # Errors
   ///
   /// Returns an error when the shader does not compose or compile.
-  pub(crate) fn new(queue: &wgpu::Queue, source: PipelineSource<'_>) -> XrfResult<Self> {
+  pub(crate) fn new(source: PipelineSource<'_>) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = SkyPrefilterParameters::create_layout(device);
-    let empty: wgpu::TextureView = device
-      .create_texture_with_data(
-        queue,
-        &wgpu::TextureDescriptor {
-          label: Some("sky prefilter none"),
-          size: wgpu::Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: 6,
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D2,
-          format: SkyPrefilter::FORMAT,
-          usage: wgpu::TextureUsages::TEXTURE_BINDING,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        },
-        Default::default(),
-        bytemuck::cast_slice(&[0u16; 4 * 6]),
-      )
-      .create_view(&wgpu::TextureViewDescriptor {
-        dimension: Some(wgpu::TextureViewDimension::Cube),
-        ..Default::default()
-      });
 
     Ok(Self {
       pipeline: PipelineSet::new(source.cache, Self::create_pipeline(source, &layout)?),
-      empty,
       layout,
     })
   }
@@ -83,11 +54,6 @@ impl SkyPrefilterPass {
     {
       log::error!("Sky prefilter rejected, filling with the last one: {error}");
     }
-  }
-
-  /// The cube the first mip binds in place of the mips before it.
-  pub(crate) fn get_empty(&self) -> &wgpu::TextureView {
-    &self.empty
   }
 
   /// Fills `faces` faces of one mip, `size` texels a side, from the face its settings name.

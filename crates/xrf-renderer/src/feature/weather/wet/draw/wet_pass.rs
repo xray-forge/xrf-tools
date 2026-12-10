@@ -4,7 +4,6 @@ use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 use crate::feature::weather::wet::draw::wet_apply_parameters::WetApplyParameters;
 use crate::feature::weather::wet::draw::wet_draw::WetDraw;
 use crate::feature::weather::wet::draw::wet_patch_parameters::WetPatchParameters;
-use crate::feature::weather::wet::puddles::dry_surface::DrySurface;
 use crate::feature::weather::wet::wet_stage::WetStage;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
@@ -20,7 +19,6 @@ pub(crate) struct WetPass {
   /// The patch's, then the write back's and the wetting's.
   layouts: [wgpu::BindGroupLayout; 2],
   sampler: wgpu::Sampler,
-  dry: DrySurface,
   pipelines: PipelineSet<WetPipelines>,
 }
 
@@ -46,7 +44,6 @@ impl WetPass {
     let layouts: [wgpu::BindGroupLayout; 2] = [patch, apply];
 
     Ok(Self {
-      dry: DrySurface::new(device),
       pipelines: PipelineSet::new(source.cache, Self::create_pipelines(source, view_layout, &layouts)?),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("wet"),
@@ -70,11 +67,6 @@ impl WetPass {
     }) {
       log::error!("Wet surfaces rejected, wetting with the last ones: {error}");
     }
-  }
-
-  /// The level's surface where none is made.
-  pub(crate) fn get_dry(&self) -> &DrySurface {
-    &self.dry
   }
 
   /// The sampler the splash volume and the flow are read through, which the patch's parameters bind.

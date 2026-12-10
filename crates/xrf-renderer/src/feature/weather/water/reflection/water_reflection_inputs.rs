@@ -10,8 +10,6 @@ pub(crate) struct WaterReflectionInputs<'a> {
   pub refractive: UniformBinding<RefractiveWaterUniform>,
   /// The frame copied before the water.
   pub scene: GraphTexture,
-  /// The empty texture standing in for what is not drawn.
-  pub nothing: GraphTexture,
   pub reflection: &'a WaterReflection,
   /// The history this frame writes, and the last one's, which it reads.
   pub written: GraphTexture,

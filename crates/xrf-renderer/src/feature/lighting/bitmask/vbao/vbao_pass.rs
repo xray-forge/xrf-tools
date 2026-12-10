@@ -1,4 +1,3 @@
-use wgpu::util::DeviceExt;
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
@@ -8,6 +7,7 @@ use crate::feature::lighting::bitmask::vbao::vbao_parameters::VbaoParameters;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
+use crate::pass::build::texel::create_texel;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// The visibility-bitmask search at half the frame's size, for VBAO's occlusion, the indirect light or both:
@@ -18,8 +18,6 @@ pub(crate) struct VbaoPass {
   pipelines: PipelineSet<VbaoPipelines>,
   /// What a stage reads in place of a history where there is none: one texel, all visible and nothing drawn.
   empty: wgpu::TextureView,
-  /// What reads in place of light where none is gathered: one texel of none.
-  dark: wgpu::TextureView,
 }
 
 /// The search, unlit and gathering light, its slices and steps the uniform's; the accumulations; the filters by what
@@ -59,36 +57,17 @@ impl VbaoPass {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = VbaoParameters::create_layout(device);
-    let texel = |label: &str, value: [u8; 4]| -> wgpu::TextureView {
-      device
-        .create_texture_with_data(
-          queue,
-          &wgpu::TextureDescriptor {
-            label: Some(label),
-            size: wgpu::Extent3d {
-              width: 1,
-              height: 1,
-              depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-          },
-          Default::default(),
-          &value,
-        )
-        .create_view(&Default::default())
-    };
 
     Ok(Self {
       pipelines: PipelineSet::new(source.cache, Self::create_pipelines(source, view_layout, &layout)?),
       view_layout: view_layout.clone(),
-      empty: texel("vbao history empty", [u8::MAX, 0, 0, 0]),
-      dark: texel("indirect light none", [0; 4]),
+      empty: create_texel(
+        device,
+        queue,
+        "vbao history empty",
+        wgpu::TextureFormat::Rgba8Unorm,
+        &[u8::MAX, 0, 0, 0],
+      ),
       layout,
     })
   }
@@ -106,11 +85,6 @@ impl VbaoPass {
   /// The texel a stage reads where no history is bound.
   pub(crate) fn get_empty(&self) -> &wgpu::TextureView {
     &self.empty
-  }
-
-  /// The texel read in place of light where none is gathered.
-  pub(crate) fn get_dark(&self) -> &wgpu::TextureView {
-    &self.dark
   }
 
   /// Lays out the frame's points under the search's pixels, once for every sample that reads them.

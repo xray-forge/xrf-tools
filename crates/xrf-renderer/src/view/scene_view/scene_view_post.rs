@@ -190,13 +190,13 @@ impl SceneView {
 
     output.scene = chain.resolved;
     output.shown = chain.shown;
-    output.indirect_light = lit_frame.indirect_light.unwrap_or(record.unlit);
+    output.indirect_light = lit_frame.indirect_light.unwrap_or(handles.nothing);
     output.reflections = lit_frame
       .reflections
       .map_or(record.untraced, |reflections| reflections.radiance);
     output.reflection_ends = lit_frame
       .reflections
-      .map_or(record.no_ends, |reflections| reflections.ends);
+      .map_or(handles.nothing, |reflections| reflections.ends);
     output.bloom = mip_chain_bloom.unwrap_or(handles.bloom[0]);
   }
 }

@@ -3,3 +3,4 @@ pub(crate) mod fullscreen_pipeline;
 pub(crate) mod indirect_args;
 pub(crate) mod pass_build;
 pub(crate) mod pipeline_source;
+pub(crate) mod texel;

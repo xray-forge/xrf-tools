@@ -1,8 +1,8 @@
 use crate::pass::build::pipeline_source::PipelineSource;
 
 /// What every stage's passes are built from: where they ask for their pipelines, the queue their tables are written
-/// by, and the layouts their draws share with every other pass, so each pipeline a
-/// view asks for is the one every view asks for.
+/// by, the layouts their draws share with every other pass, so each pipeline a view asks for is the one every view asks
+/// for; and a texel of nothing.
 #[derive(Clone, Copy)]
 pub(crate) struct PassBuild<'a> {
   pub source: PipelineSource<'a>,
@@ -15,6 +15,8 @@ pub(crate) struct PassBuild<'a> {
   pub texture: &'a wgpu::BindGroupLayout,
   /// The sky's textures.
   pub sky: &'a wgpu::BindGroupLayout,
+  /// What a pass keeps in place of a map that does not read (`StandIns::flat`).
+  pub nothing: &'a wgpu::TextureView,
 }
 
 impl PassBuild<'_> {

@@ -18,6 +18,7 @@ use crate::feature::weather::weather_passes::WeatherPasses;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::level_passes::LevelPasses;
+use crate::pass::stand_ins::StandIns;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::pass::window::backdrop_pass::BackdropPass;
 use crate::pass::window::grid_pass::GridPass;
@@ -39,6 +40,8 @@ pub(crate) struct GpuState {
   pub weather_textures: WeatherTextureCache,
   /// Sky textures bound by the lit and traced passes.
   pub sky: SkyBindings,
+  /// What a pass binds for a texture the frame does not draw.
+  stand_ins: StandIns,
   /// Feature unit pipelines, created once and dropped on shader reload.
   pub pipelines: Arc<PipelineCache>,
   /// Level frame passes, shared by every view.
@@ -84,17 +87,19 @@ impl GpuState {
     let view_layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
     let textures: TextureCache = TextureCache::new(device, &context.queue, workers);
     let sky: SkyBindings = SkyBindings::new(device);
+    let stand_ins: StandIns = StandIns::new(device);
     // What every static draw binds its clusters by, made from the same parameters the draws bind.
     let scene_layout: wgpu::BindGroupLayout = StaticDrawParameters::create_layout(device);
     // Every stage builds its passes at once, each on a thread of its own, from handles of their own: the state takes
     // the device, the layouts and the caches whole once every pass is built.
     let (device, queue): (wgpu::Device, wgpu::Queue) = (context.device.clone(), context.queue.clone());
     let cache: Arc<PipelineCache> = Arc::clone(&pipelines);
-    let (view, scene, texture, sky_layout) = (
+    let (view, scene, texture, sky_layout, nothing) = (
       view_layout.clone(),
       scene_layout,
       textures.get_layout().clone(),
       sky.get_layout().clone(),
+      stand_ins.flat.clone(),
     );
     let source: PipelineSource<'_> = PipelineSource {
       cache: &cache,
@@ -108,6 +113,7 @@ impl GpuState {
       scene: &scene,
       texture: &texture,
       sky: &sky_layout,
+      nothing: &nothing,
     };
 
     let mut state: Self = std::thread::scope(|threads| -> XrfResult<Self> {
@@ -133,6 +139,7 @@ impl GpuState {
         grid_failures: HashMap::new(),
         pipelines,
         sky,
+        stand_ins,
         textures,
         view_layout,
         context,
@@ -217,6 +224,7 @@ impl GpuState {
     LevelPasses {
       pipelines: self.get_pipeline_source(shaders),
       sky: &self.sky,
+      stand_ins: &self.stand_ins,
       scene: &self.scene,
       lighting: &self.lighting,
       tracing: &self.tracing,

@@ -190,11 +190,9 @@ impl WetFeature {
     rings: GraphTexture,
   ) -> WetTargets {
     let (Some(covers), Some(wet), Some([splash, flow])) = (covers, wet, &self.views) else {
-      let none: &'a wgpu::TextureView = passes.tracing.reflections.get_empty();
-
       return WetTargets {
-        surface: bindings.import_view(&mut *graph, "wet surface none", none),
-        reach: bindings.import_view(&mut *graph, "wet reach none", none),
+        surface: handles.nothing,
+        reach: handles.nothing,
       };
     };
     let is_puddled: bool = self.uniform.is_puddled > 0.5;
@@ -214,7 +212,7 @@ impl WetFeature {
         WetPass::SURFACE,
       ))
     } else {
-      bindings.import_view(&mut *graph, "wet surface none", passes.tracing.reflections.get_empty())
+      handles.nothing
     };
     let patch: WetPatchParameters<'_> = WetPatchParameters {
       depth_target: handles.depth,

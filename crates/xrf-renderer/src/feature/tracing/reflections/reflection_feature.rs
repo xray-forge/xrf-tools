@@ -216,7 +216,6 @@ impl ReflectionFeature {
     } = source?;
     let sky: SkyParameters<'a> = *sky;
     let reflection: UniformBinding<ReflectionUniform> = runtime.push_uniform(&self.uniform);
-    let empty: GraphTexture = bindings.import_view(graph, "reflections empty", passes.tracing.reflections.get_empty());
     let blue_noise: GraphTexture = bindings.import_view(
       graph,
       "reflection blue noise",
@@ -243,7 +242,7 @@ impl ReflectionFeature {
 
     let frames: Option<ReflectionFrameHandles> =
       Self::import_frames(GraphDeclaration::new(graph, bindings, runtime), history);
-    let read: [GraphTexture; 3] = frames.as_ref().map_or([empty; 3], |frames| {
+    let read: [GraphTexture; 3] = frames.as_ref().map_or([targets.nothing; 3], |frames| {
       [frames.radiance[0], frames.surface[0], frames.held[0]]
     });
     let parameters: ReflectionParameters<'_> = ReflectionParameters {
@@ -265,17 +264,17 @@ impl ReflectionFeature {
       source_depth,
       nearest_depth,
       blue_noise,
-      traced: empty,
-      reprojected: empty,
-      variance: empty,
-      average: empty,
-      prefiltered: empty,
+      traced: targets.nothing,
+      reprojected: targets.nothing,
+      variance: targets.nothing,
+      average: targets.nothing,
+      prefiltered: targets.nothing,
       history_radiance: read[0],
       history_surface: read[1],
       history_held: read[2],
-      resolved: empty,
-      history_full: empty,
-      guide: empty,
+      resolved: targets.nothing,
+      history_full: targets.nothing,
+      guide: targets.nothing,
       history_sampler: passes.tracing.reflections.get_sampler(),
     };
     self.add_trace_passes(

@@ -38,8 +38,6 @@ pub(crate) struct RainPass {
   reduce: PipelineSet<wgpu::ComputePipeline>,
   blur: PipelineSet<RainBlurPipelines>,
   maps: RainDropMaps,
-  /// A texel covering nothing, bound where the scene's refractive passes read no blurred image.
-  nothing: wgpu::TextureView,
 }
 
 impl RainPass {
@@ -60,6 +58,7 @@ impl RainPass {
     queue: &wgpu::Queue,
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,
+    nothing: &wgpu::TextureView,
   ) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
@@ -67,23 +66,6 @@ impl RainPass {
     let look_layout: wgpu::BindGroupLayout = RainLookParameters::create_layout(device);
     let blur_layout: wgpu::BindGroupLayout = RainBlurParameters::create_layout(device);
     let reduce_layout: wgpu::BindGroupLayout = RainRingsReduceParameters::create_layout(device);
-    let nothing: wgpu::TextureView = device
-      .create_texture(&wgpu::TextureDescriptor {
-        label: Some("rain nothing"),
-        size: wgpu::Extent3d {
-          width: 1,
-          height: 1,
-          depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: wgpu::TextureFormat::Rgba8Unorm,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-      })
-      .create_view(&Default::default());
 
     Ok(Self {
       pipelines: PipelineSet::new(
@@ -99,7 +81,7 @@ impl RainPass {
       ),
       blur: PipelineSet::new(source.cache, RainBlurPipelines::create(source, &blur_layout)?),
       reduce: PipelineSet::new(source.cache, Self::create_reduce(source, &reduce_layout)?),
-      maps: RainDropMaps::new(device, queue, &nothing),
+      maps: RainDropMaps::new(device, queue, nothing),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("rain"),
         mag_filter: wgpu::FilterMode::Linear,
@@ -118,7 +100,6 @@ impl RainPass {
         anisotropy_clamp: 16,
         ..Default::default()
       }),
-      nothing,
       view_layout: view_layout.clone(),
       layout,
       look_layout,
@@ -165,11 +146,6 @@ impl RainPass {
   /// The sampler the drop maps are read through.
   pub(crate) fn get_map_sampler(&self) -> &wgpu::Sampler {
     &self.map_sampler
-  }
-
-  /// A texel covering nothing, for an image a pass binds but does not read.
-  pub(crate) fn get_nothing(&self) -> &wgpu::TextureView {
-    &self.nothing
   }
 
   /// Declares the refractive drops' blur of `image`, of `size`, into a transient an eighth of it across: its blocks,

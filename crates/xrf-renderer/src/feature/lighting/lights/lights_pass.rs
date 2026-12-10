@@ -25,13 +25,6 @@ use crate::pass::view::view_binding::ViewBinding;
 pub(crate) struct LightsPass {
   layouts: LightsLayouts,
   pipelines: PipelineSet<LightsPipelines>,
-  /// What the lights pass reads for the visibility while no light in view is shadowed: never read, as no light then
-  /// takes a slot.
-  unshadowed: wgpu::TextureView,
-  /// What the visibility reads for the contact shadows while none are marched: never read, as no light is then marched.
-  uncontacted: wgpu::TextureView,
-  /// What the visibility and the lights read for the marched lights' weight while none are marched: never read.
-  unthresholded: wgpu::TextureView,
 }
 
 /// What the lights' passes bind: the view, the lights as every pass over them reads them, the textures a projector is
@@ -143,43 +136,10 @@ impl LightsPass {
 
     let layouts: LightsLayouts = LightsLayouts::new(device, view_layout, texture_layout);
     let pipelines: LightsPipelines = Self::create_pipelines(source, &layouts)?;
-    let stand_in = |label: &str, format: wgpu::TextureFormat, layers: Option<u32>| -> wgpu::TextureView {
-      device
-        .create_texture(&wgpu::TextureDescriptor {
-          label: Some(label),
-          size: wgpu::Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: layers.unwrap_or(1),
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D2,
-          format,
-          usage: wgpu::TextureUsages::TEXTURE_BINDING,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        })
-        .create_view(&wgpu::TextureViewDescriptor {
-          dimension: Some(if layers.is_some() {
-            wgpu::TextureViewDimension::D2Array
-          } else {
-            wgpu::TextureViewDimension::D2
-          }),
-          ..Default::default()
-        })
-    };
 
     Ok(Self {
       pipelines: PipelineSet::new(source.cache, pipelines),
       layouts,
-      unshadowed: stand_in(
-        "light visibility none",
-        Self::VISIBILITY_FORMAT,
-        Some(Self::VISIBILITY_LAYERS),
-      ),
-      uncontacted: stand_in("light contact none", Self::CONTACT_FORMAT, Some(1)),
-      unthresholded: stand_in("light threshold none", Self::THRESHOLD_FORMAT, None),
     })
   }
 
@@ -192,21 +152,6 @@ impl LightsPass {
     {
       log::error!("Lights rejected, lighting with the last one: {error}");
     }
-  }
-
-  /// What the lights pass reads for the visibility while no light in view is shadowed.
-  pub(crate) fn get_unshadowed(&self) -> &wgpu::TextureView {
-    &self.unshadowed
-  }
-
-  /// What the visibility reads for the contact shadows while none are marched.
-  pub(crate) fn get_uncontacted(&self) -> &wgpu::TextureView {
-    &self.uncontacted
-  }
-
-  /// What the visibility and the lights read for the marched lights' weight while none are marched.
-  pub(crate) fn get_unthresholded(&self) -> &wgpu::TextureView {
-    &self.unthresholded
   }
 
   /// Bins the view's light records into the 16×9×24 clusters the lights pass reads.

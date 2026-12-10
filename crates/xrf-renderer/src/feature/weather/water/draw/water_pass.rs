@@ -41,8 +41,7 @@ pub(crate) struct WaterPass {
   indirect: WaterIndirectPass,
   blur: WaterBlurPass,
   maps: RefractiveWaterMaps,
-  /// What a binding a pass does not read is given: a texel of nothing, and a ray record of nothing.
-  nothing: wgpu::TextureView,
+  /// What the reflection binds for its rays' records where it keeps none: a record of nothing.
   no_rays: WaterRays,
 }
 
@@ -57,33 +56,16 @@ impl WaterPass {
     queue: &wgpu::Queue,
     source: PipelineSource<'_>,
     shared_layouts: [&wgpu::BindGroupLayout; 3],
+    nothing: &wgpu::TextureView,
   ) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
     let layouts: WaterLayouts = WaterLayouts::new(device, shared_layouts);
-    let nothing: wgpu::TextureView = device
-      .create_texture(&wgpu::TextureDescriptor {
-        label: Some("water nothing"),
-        size: wgpu::Extent3d {
-          width: 1,
-          height: 1,
-          depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: ViewTargets::SCENE,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-      })
-      .create_view(&Default::default());
 
     Ok(Self {
       pipelines: PipelineSet::new(source.cache, WaterPipelines::new(source, &layouts)?),
       indirect: WaterIndirectPass::new(source)?,
       blur: WaterBlurPass::new(source)?,
-      maps: RefractiveWaterMaps::new(device, queue, &nothing),
-      nothing,
+      maps: RefractiveWaterMaps::new(device, queue, nothing),
       no_rays: WaterRays::new(device, "water nothing", 0),
       layouts,
     })

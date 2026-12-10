@@ -38,6 +38,7 @@ impl EffectPasses {
       scene,
       texture,
       sky,
+      nothing,
     } = build;
 
     std::thread::scope(|threads| {
@@ -45,7 +46,7 @@ impl EffectPasses {
       let glass = threads.spawn(move || GlassPass::new(source, view, scene, texture, sky));
       let particles = threads.spawn(move || ParticlePass::new(source, view, texture));
       let distort = threads.spawn(move || DistortPass::new(source, view));
-      let rain = threads.spawn(move || RainPass::new(queue, source, view));
+      let rain = threads.spawn(move || RainPass::new(queue, source, view, nothing));
       let thunder = threads.spawn(move || ThunderPass::new(source, view));
       let flares = threads.spawn(move || FlarePass::new(source, view));
 

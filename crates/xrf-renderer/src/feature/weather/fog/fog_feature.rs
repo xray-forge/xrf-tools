@@ -68,11 +68,7 @@ impl FogFeature {
   /// where it does not scatter.
   pub(crate) fn add_passes<'a>(
     &self,
-    GraphDeclaration {
-      graph,
-      bindings,
-      runtime,
-    }: GraphDeclaration<'_, 'a>,
+    GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
     ViewRecord {
       passes,
       view,
@@ -84,11 +80,6 @@ impl FogFeature {
     let Some(stages) = self.stages else {
       return targets.scene;
     };
-    let empty: GraphTexture = bindings.import_view(
-      &mut *graph,
-      "fog scattering empty",
-      passes.weather.fog_scattering.get_empty(),
-    );
     let mut create = |label: &'static str, stage: &FogScatteringUniform, format: wgpu::TextureFormat| {
       graph.create_texture(GraphTextureDescriptor::new_2d(
         label,
@@ -126,7 +117,7 @@ impl FogFeature {
       &stages[0],
       FogScatteringTargets {
         source: targets.scene,
-        blurred: empty,
+        blurred: targets.nothing,
         written: quarter,
       },
     );
@@ -135,7 +126,7 @@ impl FogFeature {
       &stages[1],
       FogScatteringTargets {
         source: quarter,
-        blurred: empty,
+        blurred: targets.nothing,
         written: half,
       },
     );
