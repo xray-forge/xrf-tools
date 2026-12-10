@@ -34,6 +34,7 @@ use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::wet::wet_feature::WetFeature;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::frame::readback::stats_readback::StatsReadback;
+use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::pass::level_passes::LevelPasses;
 
 mod reflection_feature_denoise;
@@ -169,6 +170,11 @@ impl ReflectionFeature {
       (&history.pyramid, depth),
       PyramidReduction::Nearest,
     );
+  }
+
+  /// The pyramid `add_pyramid_passes` reduces the frame's depth into, while they are traced.
+  pub(crate) fn get_pyramid(&self) -> Option<&DepthPyramid> {
+    self.trace.and(self.history.as_ref()).map(|history| &history.pyramid)
   }
 
   /// The last frame's scene and depth they keep, read by this frame's hits: the scene copied again after the particles

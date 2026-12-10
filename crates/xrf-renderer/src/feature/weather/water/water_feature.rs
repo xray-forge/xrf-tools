@@ -68,6 +68,7 @@ impl WaterFeature {
       sun_seen,
       sky,
       traced,
+      reflections_pyramid,
     }: WaterInputs<'a>,
   ) -> Option<GraphTexture> {
     let traced: Option<TracedWater<'a>> = sky.zip(traced).map(|(sky, scene)| TracedWater { sky, scene });
@@ -85,6 +86,7 @@ impl WaterFeature {
       sky_sampler: passes.sky.get_clamp(),
       water: self,
       depth_pyramid: &passes.scene.pyramid,
+      reflections_pyramid,
       scene_trace: &passes.tracing.scene_trace,
       traced,
       rings,

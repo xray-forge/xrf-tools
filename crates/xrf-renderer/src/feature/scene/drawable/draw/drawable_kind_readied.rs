@@ -63,11 +63,12 @@ impl<'a> DrawableKindReadied<'a> {
     }
   }
 
-  /// Whether the reflections walk their rays over its depth, so it draws before they keep it.
+  /// Whether the reflections walk their rays over its depth, so it draws before they keep it: the movable objects
+  /// always, drawn with the static scene.
   pub(crate) fn is_reflected(&self, settings: &RenderReflectionSettings) -> bool {
     match self {
       Self::Grass { .. } => settings.is_grass_reflected,
-      Self::Movable { .. } => false,
+      Self::Movable { .. } => true,
     }
   }
 

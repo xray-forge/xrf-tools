@@ -33,6 +33,7 @@ use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
 use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
+use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
@@ -422,6 +423,13 @@ impl SceneView {
       before_water,
     );
 
+    // The reflections' pyramid holds the depth the water finds where no kind drew after it was reduced.
+    let reflection_settings: RenderReflectionSettings = self.features.reflections.get_settings();
+    let reflections_pyramid: Option<&DepthPyramid> = self
+      .features
+      .reflections
+      .get_pyramid()
+      .filter(|_| kinds.iter().all(|kind| kind.is_reflected(&reflection_settings)));
     let depth_with_water: Option<GraphTexture> = self.features.water.add_passes(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
@@ -434,6 +442,7 @@ impl SceneView {
         sun_seen,
         sky,
         traced,
+        reflections_pyramid,
       },
     );
 
