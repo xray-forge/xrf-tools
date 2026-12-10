@@ -143,8 +143,9 @@ impl TimeSliceScheduler {
   }
 
   /// Decides the offers since the last round: every one that must be done, then the one most overdue unless the frame
-  /// took one already (one only just at its deadline waits a frame where what must draw spent the budget), then the rest
-  /// most urgent first while they fit what is left of the budget; a job in parts as many of them as fit.
+  /// took one over the budget already (one only just at its deadline waits a frame where what must draw spent the
+  /// budget), then the rest most urgent first while they fit what is left of the budget; a job in parts as many of them
+  /// as fit.
   pub(crate) fn grant(&mut self) {
     // What a part of each job costs.
     let costs: Vec<f32> = self
@@ -192,11 +193,14 @@ impl TimeSliceScheduler {
 
     if let Some(index) = overdue {
       let job: &TimeSliceJob = &self.offers[index].job;
-      let parts: u32 = self.count_fitting(job.parts, costs[index]).max(job.parts_least);
+      let fitting: u32 = self.count_fitting(job.parts, costs[index]);
+      let parts: u32 = fitting.max(job.parts_least);
 
       self.offers[index].granted = parts;
       self.spent += costs[index] * parts as f32;
-      self.is_forced = true;
+      // One that fits leaves the frame's turn over the budget to a later round: streaming, late for as long as it runs,
+      // would otherwise hold every late draw off.
+      self.is_forced = parts > fitting;
     }
 
     let mut waiting: Vec<usize> = open

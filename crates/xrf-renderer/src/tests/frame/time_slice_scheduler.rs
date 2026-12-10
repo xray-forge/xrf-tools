@@ -271,28 +271,42 @@ fn learns_a_job_s_cost_from_its_passes() {
 }
 
 #[test]
-fn shares_a_frame_s_budget_and_its_overdue_job_across_rounds() {
+fn shares_a_frame_s_budget_across_rounds() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
 
   scheduler.begin(0.5, &[], &[]);
 
-  let streamed: TimeSliceTicket = scheduler.offer_waited(waiting(0.3, 8), 0);
-  let late: TimeSliceTicket = scheduler.offer_waited(waiting(0.1, 4), 4);
+  let streamed: TimeSliceTicket = scheduler.offer(waiting(0.4, 8));
 
   scheduler.grant();
 
-  let drawn: TimeSliceTicket = scheduler.offer_waited(waiting(0.2, 8), 0);
-  let later: TimeSliceTicket = scheduler.offer_waited(waiting(1.0, 4), 9);
-  let small: TimeSliceTicket = scheduler.offer_waited(waiting(0.1, 8), 0);
+  let drawn: TimeSliceTicket = scheduler.offer(waiting(0.2, 8));
+  let small: TimeSliceTicket = scheduler.offer(waiting(0.1, 8));
 
   scheduler.grant();
 
-  // The first round spent 0.4 of 0.5 and took the frame's one overdue job; the second fits only what is left.
+  // The first round spent 0.4 of 0.5; the second fits only what is left.
   assert!(scheduler.is_granted(streamed));
-  assert!(scheduler.is_granted(late));
   assert!(!scheduler.is_granted(drawn));
-  assert!(!scheduler.is_granted(later));
   assert!(scheduler.is_granted(small));
+}
+
+#[test]
+fn takes_one_job_over_the_budget_across_rounds() {
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+
+  scheduler.begin(0.5, &[], &[]);
+
+  let late: TimeSliceTicket = scheduler.offer_waited(waiting(0.6, 4), 4);
+
+  scheduler.grant();
+
+  let later: TimeSliceTicket = scheduler.offer_waited(waiting(1.0, 4), 9);
+
+  scheduler.grant();
+
+  assert!(scheduler.is_granted(late));
+  assert!(!scheduler.is_granted(later));
 }
 
 #[test]
@@ -342,4 +356,29 @@ fn fits_a_job_s_cost_to_the_frames_gpu_times() {
     "{}",
     scheduler.get_cost(&job)
   );
+}
+
+// A level streaming holds an upload past its deadline in every frame's first round, each small enough for the budget; a
+// large draw past its own is still forced the frame it comes to it.
+#[test]
+fn forces_a_late_draw_while_late_uploads_fit_the_budget() {
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+  let mut turn: TimeSliceTurn = TimeSliceTurn::default();
+  let mut waits: Vec<u32> = Vec::new();
+
+  for _ in 0..24 {
+    scheduler.begin(0.5, &[], &[]);
+
+    let uploaded: TimeSliceTicket = scheduler.offer_waited(TimeSliceJob::new_waiting(&OTHER, 0.1, 1.0, 4), 5);
+
+    scheduler.grant();
+    assert!(scheduler.is_granted(uploaded));
+
+    waits.push(turn.get_waited());
+    turn.offer(&mut scheduler, waiting(1.0, 2));
+    scheduler.grant();
+    turn.take(&scheduler);
+  }
+
+  assert!(waits.iter().all(|waited| *waited <= 2), "{waits:?}");
 }
