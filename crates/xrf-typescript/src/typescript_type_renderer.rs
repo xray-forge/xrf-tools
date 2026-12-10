@@ -1,7 +1,8 @@
 use swc_common::{SourceMap, SourceMapper, Spanned};
 use swc_ecma_ast::{
-  TsEntityName, TsFnOrConstructorType, TsFnParam, TsFnType, TsImportType, TsKeywordTypeKind, TsLit, TsType, TsTypeAnn,
-  TsTypeOperatorOp, TsTypeParamInstantiation, TsTypeQueryExpr, TsUnionOrIntersectionType,
+  Pat, TsEntityName, TsFnOrConstructorType, TsFnParam, TsFnType, TsImportType, TsKeywordTypeKind, TsLit,
+  TsTupleElement, TsType, TsTypeAnn, TsTypeOperatorOp, TsTypeParamInstantiation, TsTypeQueryExpr,
+  TsUnionOrIntersectionType,
 };
 
 /// Renders TypeScript type nodes as stable TypeScript-like text.
@@ -108,7 +109,7 @@ impl TypeScriptTypeRenderer {
         let elements: Vec<String> = tuple_type
           .elem_types
           .iter()
-          .map(|element| Self::write(&element.ty, is_supported))
+          .map(|element| Self::write_tuple_element(element, is_supported))
           .collect();
 
         format!("[{}]", elements.join(", "))
@@ -116,7 +117,13 @@ impl TypeScriptTypeRenderer {
       TsType::TsOptionalType(optional_type) => format!("{}?", Self::write(&optional_type.type_ann, is_supported)),
       TsType::TsRestType(rest_type) => format!("...{}", Self::write(&rest_type.type_ann, is_supported)),
       TsType::TsParenthesizedType(parenthesized_type) => {
-        format!("({})", Self::write(&parenthesized_type.type_ann, is_supported))
+        let text: String = Self::write(&parenthesized_type.type_ann, is_supported);
+
+        match parenthesized_type.type_ann.as_ref() {
+          // Written in its own parentheses already.
+          TsType::TsUnionOrIntersectionType(_) | TsType::TsParenthesizedType(_) => text,
+          _ => format!("({text})"),
+        }
       }
       TsType::TsImportType(import_type) => Self::write_import(import_type, is_supported),
       _ => Self::write_unsupported(is_supported),
@@ -135,6 +142,24 @@ impl TypeScriptTypeRenderer {
       .map(|ts_type| Self::write(ts_type, is_supported))
       .collect::<Vec<String>>()
       .join(separator)
+  }
+
+  /// A tuple's element under its label where it has one: `name: T`, `name?: T` or `...name: T`.
+  fn write_tuple_element(element: &TsTupleElement, is_supported: &mut bool) -> String {
+    let type_name: String = Self::write(&element.ty, is_supported);
+
+    match &element.label {
+      None => type_name,
+      Some(Pat::Ident(label)) => {
+        let optional: &str = if label.id.optional { "?" } else { "" };
+
+        format!("{}{optional}: {type_name}", label.id.sym)
+      }
+      Some(Pat::Rest(rest)) if let Pat::Ident(label) = rest.arg.as_ref() => {
+        format!("...{}: {type_name}", label.id.sym)
+      }
+      Some(_) => Self::write_unsupported(is_supported),
+    }
   }
 
   fn write_type_arguments(type_params: &TsTypeParamInstantiation, is_supported: &mut bool) -> String {
@@ -285,6 +310,29 @@ mod tests {
     assert_eq!(rendered[0].1, "Array<string>");
     assert_eq!(rendered[1].1, "Array<string>");
     assert_eq!(rendered[2].1, "import(\"./x\").Y<number>");
+  }
+
+  #[test]
+  fn parenthesizes_a_union_once_however_it_is_written() {
+    let rendered = render(
+      "parentheses",
+      "export type A = (string | number)[];\nexport type B = Array<string | number>;\nexport type C = (() => void)[];",
+    );
+
+    assert_eq!(rendered[0].1, "Array<(string | number)>");
+    assert_eq!(rendered[1].1, "Array<(string | number)>");
+    assert_eq!(rendered[2].1, "Array<(() => void)>");
+  }
+
+  #[test]
+  fn keeps_the_labels_of_a_tuple() {
+    let rendered = render(
+      "labelled-tuple",
+      "export type A = [name: string, count?: number, ...rest: string[]];\nexport type B = [string, number?, ...string[]];",
+    );
+
+    assert_eq!(rendered[0].1, "[name: string, count?: number, ...rest: Array<string>]");
+    assert_eq!(rendered[1].1, "[string, number?, ...Array<string>]");
   }
 
   #[test]

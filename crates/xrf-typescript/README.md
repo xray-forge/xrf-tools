@@ -46,7 +46,7 @@ and uses the path only to name the file in errors.
 ## Render types
 
 `TypeScriptTypeRenderer` writes a type node as stable TypeScript-like text from its tree: `T[]` and `Array<T>` both as
-`Array<T>`, unions and intersections parenthesized, string literals double-quoted.
+`Array<T>`, unions and intersections parenthesized once, a tuple's labels kept, string literals double-quoted.
 
 | Function            | Answers                                                                                  |
 | ------------------- | ---------------------------------------------------------------------------------------- |
@@ -111,22 +111,23 @@ Any other pattern is kept in place as `[parameter]: unknown`.
 
 ## Canonical rendering
 
-The optional `codegen` feature enables `TypeScriptItemRenderer`. It is off by default so parsing-only consumers (the
-CLI, through `xrf-export`) do not compile the emitter.
+The optional `codegen` feature enables `TypeScriptNodeRenderer` and re-exports `swc_ecma_visit`, whose visitor rewrites
+a tree before it is rendered. It is off by default so parsing-only consumers (the CLI, through `xrf-export`) compile
+neither.
 
 ```toml
 [dependencies]
 xrf-typescript = { workspace = true, features = ["codegen"] }
 ```
 
-With that feature, `TypeScriptItemRenderer::render` renders one SWC module item through SWC's minifying emitter: one
-canonical spelling, without the original comments or layout. Use it to compare declarations independently of their
-formatting, not to preserve a user's source text for an edit.
+With that feature, `TypeScriptNodeRenderer::render` renders one SWC node, such as a module item or a type, through SWC's
+minifying emitter: one canonical spelling, without the original comments or layout. Use it to compare declarations
+independently of their formatting, not to preserve a user's source text for an edit.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-typescript` from the repository root, adding `--features codegen` to build the item
+Run `cargo test --locked -p xrf-typescript` from the repository root, adding `--features codegen` to build the node
 renderer.
 
 Sources: the [source](src/typescript_source.rs), [type renderer](src/typescript_type_renderer.rs),
-[symbol resolver](src/symbol_resolver), and [item renderer](src/typescript_item_renderer.rs).
+[symbol resolver](src/symbol_resolver), and [node renderer](src/typescript_node_renderer.rs).

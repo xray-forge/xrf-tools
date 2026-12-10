@@ -7,9 +7,9 @@ use xrf_fs::format_path;
 use xrf_typescript::swc_common::SourceMap;
 use xrf_typescript::swc_common::sync::Lrc;
 use xrf_typescript::swc_ecma_ast::{Decl, ModuleDecl, ModuleItem, Pat, Program};
-use xrf_typescript::{TypeScriptItemRenderer, TypeScriptSource};
+use xrf_typescript::{TypeScriptNodeRenderer, TypeScriptSource};
 
-use crate::typescript::normalization::normalize_module_item;
+use crate::typescript::declaration_normalizer::DeclarationNormalizer;
 use crate::verify::SurfaceDrift;
 use crate::write::GeneratedOutput;
 
@@ -145,9 +145,9 @@ impl Surface {
   fn canonicalize(item: &ModuleItem, source_map: &Lrc<SourceMap>) -> XrfResult<String> {
     let mut normalized: ModuleItem = item.clone();
 
-    normalize_module_item(&mut normalized);
+    DeclarationNormalizer::normalize(&mut normalized, source_map)?;
 
-    TypeScriptItemRenderer::render(&normalized, source_map)
+    TypeScriptNodeRenderer::render(&normalized, source_map)
       .map_err(|error| XrfError::serialization(format!("Failed to render a bindings declaration: {error}")))
   }
 }
@@ -207,6 +207,33 @@ mod tests {
 
     assert!(!committed.compare_to(&fresh).is_breaking());
     assert_eq!(retyped.changed, ["types/xrf-fixture.ts::KINDS"]);
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_a_union_of_shapes_alike_in_any_order_and_breaks_on_a_shape() -> XrfResult {
+    let committed: Surface = read(
+      "union-committed",
+      "export type Setting = { kind: \"flag\" } | { kind: \"number\"; value: Array<{ a: string }> };\n",
+    )?;
+    let reordered: Surface = read(
+      "union-reordered",
+      "export type Setting = { kind: \"number\"; value: { a: string }[] } | { kind: \"flag\" };\n",
+    )?;
+    let tags: Surface = read("union-tags", "export type Tag = { kind: \"a\" } | { kind: \"b\" };\n")?;
+    let tags_reordered: Surface = read(
+      "union-tags-reordered",
+      "export type Tag = { kind: \"b\" } | { kind: \"a\" };\n",
+    )?;
+    let tags_changed: Surface = read(
+      "union-tags-changed",
+      "export type Tag = { kind: \"b\" } | { kind: \"c\" };\n",
+    )?;
+
+    assert!(!committed.compare_to(&reordered).is_breaking());
+    assert!(!tags.compare_to(&tags_reordered).is_breaking());
+    assert!(tags.compare_to(&tags_changed).is_breaking());
 
     Ok(())
   }

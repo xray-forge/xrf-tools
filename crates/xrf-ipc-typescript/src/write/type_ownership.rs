@@ -1,5 +1,6 @@
 //! Which module declares which type, and the rules that ownership has to satisfy.
 
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 use specta::Types;
@@ -28,7 +29,7 @@ impl TypeOwnership {
   ///
   /// # Errors
   ///
-  /// When one name resolves to two modules, which would put the same declaration in two files again.
+  /// When two types carry one name, in two modules or in one.
   pub(crate) fn resolve<'a>(
     types: &'a Types,
     modules: &TypeModules,
@@ -68,13 +69,23 @@ impl TypeOwnership {
   ///
   /// # Errors
   ///
-  /// When another module declares the name already.
+  /// When this or another module declares the name already.
   pub(crate) fn declare(&mut self, name: String, module: &str) -> XrfResult {
-    match self.owners.insert(name.clone(), module.to_string()) {
-      Some(previous) if previous != module => Err(XrfError::invalid(format!(
-        "`{name}` is declared by both `{previous}` and `{module}`"
+    match self.owners.entry(name) {
+      Entry::Vacant(vacant) => {
+        vacant.insert(module.to_string());
+
+        Ok(())
+      }
+      Entry::Occupied(declared) if declared.get() == module => Err(XrfError::invalid(format!(
+        "`{}` is declared twice in `{module}`",
+        declared.key()
       ))),
-      _ => Ok(()),
+      Entry::Occupied(declared) => Err(XrfError::invalid(format!(
+        "`{}` is declared by both `{}` and `{module}`",
+        declared.key(),
+        declared.get()
+      ))),
     }
   }
 
@@ -204,5 +215,51 @@ impl TypeOwnership {
   /// The bindings module owning a type, taken from the crate that declares it, as `modules` groups the crates.
   fn owning_module(named: &NamedDataType, modules: &TypeModules) -> Option<String> {
     modules.module_of(&named.module_path)
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use specta::Types;
+  use xrf_error::XrfResult;
+
+  use super::TypeOwnership;
+  use crate::input::{MirrorImports, TypeModules};
+
+  mod first {
+    #[derive(specta::Type)]
+    #[expect(dead_code, reason = "only its type is collected")]
+    pub(super) struct Shared {
+      first: u32,
+    }
+  }
+
+  mod second {
+    #[derive(specta::Type)]
+    #[expect(dead_code, reason = "only its type is collected")]
+    pub(super) struct Shared {
+      second: u32,
+    }
+  }
+
+  #[test]
+  fn refuses_two_types_of_one_name_in_one_module() -> XrfResult {
+    let mut types: Types = Types::default();
+
+    <first::Shared as specta::Type>::definition(&mut types);
+    TypeOwnership::resolve(&types, &TypeModules::default(), &MirrorImports::new("#"))?;
+    <second::Shared as specta::Type>::definition(&mut types);
+
+    let error: String = TypeOwnership::resolve(&types, &TypeModules::default(), &MirrorImports::new("#"))
+      .err()
+      .map(|error| error.to_string())
+      .unwrap_or_default();
+
+    assert!(
+      error.contains("`Shared` is declared twice in `xrf-ipc-typescript`"),
+      "{error}"
+    );
+
+    Ok(())
   }
 }

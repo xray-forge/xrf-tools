@@ -10556,6 +10556,7 @@ dependencies = [
  "swc_ecma_ast",
  "swc_ecma_codegen",
  "swc_ecma_parser",
+ "swc_ecma_visit",
  "xrf-error",
  "xrf-fs",
  "xrf-testing",

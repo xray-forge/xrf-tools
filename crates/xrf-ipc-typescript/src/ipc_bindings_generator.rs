@@ -23,8 +23,8 @@ impl IpcBindingsGenerator {
   ///
   /// # Errors
   ///
-  /// When the output cannot be written, or a generated module breaks an invariant: a type owned by two modules, a type
-  /// module importing another, a foreign declaration with nowhere to live, two surfaces or declarations of one name, or
+  /// When the output cannot be written, or a generated module breaks an invariant: two types of one name, type modules
+  /// importing each other, a foreign declaration with nowhere to live, two surfaces or declarations of one name, or
   /// a builder configured otherwise than its wrappers are rendered for.
   pub fn generate<R: Runtime>(
     output: &Path,

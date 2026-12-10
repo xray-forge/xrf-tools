@@ -1,5 +1,6 @@
 //! Writing `core/ipc/types/`, one module per crate that declares an exported type or constant.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 use std::path::Path;
@@ -208,8 +209,17 @@ impl TypeModuleWriter {
     exporter: &Exporter,
     types: &Types,
   ) -> XrfResult<String> {
-    match data_type {
-      DataType::Reference(_) => primitives::reference(&exporter, types, data_type),
+    // `primitives` renders a type as given, so the rules the collected types went through are applied to this one here.
+    let format: TypeScriptFormat = TypeScriptFormat::default();
+    let data_type: Cow<'_, DataType> = format.map_type(types, data_type).map_err(|error| {
+      XrfError::serialization(format!(
+        "Failed to apply the TypeScript format to the type of constant `{}`: {error}",
+        constant.name
+      ))
+    })?;
+
+    match data_type.as_ref() {
+      DataType::Reference(_) => primitives::reference(&exporter, types, &data_type),
       other => primitives::inline(&exporter, types, other),
     }
     .map_err(|error| {
@@ -440,6 +450,21 @@ mod tests {
     })?;
 
     assert_eq!(rendered, "export const STEPS: number[] = [1, 2, 3];\n");
+
+    Ok(())
+  }
+
+  #[test]
+  fn writes_an_array_of_wide_integers_as_numbers() -> XrfResult {
+    let rendered: String = render(&IpcConstant {
+      module_path: "xrf_fixture::limits",
+      name: "SIZES",
+      doc: "",
+      value: || IpcConstant::serialize_value(&[1_usize, 2]),
+      data_type: |types| IpcConstant::define_type::<[usize]>(&[1, 2], types),
+    })?;
+
+    assert_eq!(rendered, "export const SIZES: number[] = [1, 2];\n");
 
     Ok(())
   }

@@ -1,5 +1,6 @@
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote, quote_spanned};
+use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::{
   Attribute, Error, Expr, ExprLit, Ident, Item, ItemConst, ItemFn, Lit, Meta, MetaNameValue, ReturnType, Safety,
@@ -37,7 +38,7 @@ impl ConstantAttribute {
     Ok(Self::register(
       &declared,
       name,
-      &name.to_string(),
+      &name.unraw().to_string(),
       &doc,
       quote!(super::#name),
     ))
@@ -66,7 +67,7 @@ impl ConstantAttribute {
     Ok(Self::register(
       &declared,
       name,
-      &name.to_string().to_uppercase(),
+      &name.unraw().to_string().to_uppercase(),
       &doc,
       quote!(super::#name()),
     ))

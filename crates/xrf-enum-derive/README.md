@@ -51,6 +51,9 @@ Each derive rejects:
 - a variant with fields;
 - a repeated `#[display]`, or one that is not `#[display("text")]`.
 
+`EnumFromStr` also rejects two variants whose texts differ in ASCII case alone, since the second could never be read
+back.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-enum-derive` from the repository root. Its [trybuild tests](tests/ui.rs) run an
