@@ -10041,6 +10041,9 @@ dependencies = [
 [[package]]
 name = "xrf-output"
 version = "0.1.0"
+dependencies = [
+ "criterion 0.8.2",
+]
 
 [[package]]
 name = "xrf-pack"
@@ -10305,6 +10308,7 @@ dependencies = [
 name = "xrf-report"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "serde_json",
  "specta",
@@ -10316,6 +10320,7 @@ dependencies = [
 name = "xrf-session"
 version = "0.1.0"
 dependencies = [
+ "criterion 0.8.2",
  "serde",
  "specta",
  "uuid",

@@ -5,5 +5,12 @@ publish = false
 edition.workspace = true
 rust-version.workspace = true
 
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "output"
+harness = false
+
 [lints]
 workspace = true
