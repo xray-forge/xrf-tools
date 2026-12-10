@@ -8,12 +8,11 @@ use std::path::Path;
 ///
 /// Returned as authored. A name table records a name as it was written, so folding case is the caller's decision.
 pub(crate) fn get_file_extension(name: &str) -> Option<&str> {
-  let segment: &str = match name.rfind(['\\', '/']) {
-    Some(separator) => &name[separator + 1..],
-    None => name,
-  };
+  // Walked back from the end, so a name with an extension is read for its few letters alone. A separator met before any
+  // dot means the last segment holds none. All three are ASCII, so the byte past the dot starts a character.
+  let mark: usize = name.bytes().rposition(|byte| matches!(byte, b'.' | b'\\' | b'/'))?;
 
-  segment.rsplit_once('.').map(|(_, extension)| extension)
+  (name.as_bytes()[mark] == b'.').then(|| &name[mark + 1..])
 }
 
 /// The extension of a host path, read from its file name alone.
