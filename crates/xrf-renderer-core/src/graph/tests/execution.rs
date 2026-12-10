@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use xrf_testing::TestSkip;
 
 use crate::graph::tests::fixtures::{COLOR, color_texture, load};
+use crate::graph::timing::StampPlace;
 use crate::graph::{
   FrameGraph, GraphBindings, GraphBufferAccess, GraphBufferDescriptor, GraphColorAttachment, GraphCompileOptions,
   GraphOwner, GraphRuntime, GraphTextureAccess, GraphTextureDescriptor,
@@ -173,6 +174,15 @@ fn refuses_an_import_bound_to_a_mismatched_texture() {
   );
 }
 
+/// What `device` times of the passes `declare` adds: a copy has no ends of its own to stamp.
+fn list_timed(device: &wgpu::Device) -> &'static [&'static str] {
+  if StampPlace::of(device.features()) == Some(StampPlace::BetweenPasses) {
+    &["clear + over", "copy"]
+  } else {
+    &["clear + over"]
+  }
+}
+
 #[test]
 fn times_each_pass_and_render_pass_on_the_gpu() {
   let Some((device, queue)) = create_device() else {
@@ -190,7 +200,7 @@ fn times_each_pass_and_render_pass_on_the_gpu() {
   runtime.timer.set_enabled(true);
 
   if !runtime.timer.is_timing() {
-    TestSkip::report("the device writes no timestamps inside encoders");
+    TestSkip::report("the device writes no timestamps");
 
     return;
   }
@@ -207,7 +217,7 @@ fn times_each_pass_and_render_pass_on_the_gpu() {
 
     assert_eq!(executed.groups.len(), 1);
     queue.submit(executed.commands);
-    runtime.timer.request();
+    runtime.timer.request(&device, &queue);
     device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
   }
 
@@ -218,7 +228,7 @@ fn times_each_pass_and_render_pass_on_the_gpu() {
     .map(|time| time.name)
     .collect();
 
-  assert_eq!(names, ["clear + over", "copy"]);
+  assert_eq!(names, list_timed(&device));
 }
 
 #[test]
@@ -240,7 +250,7 @@ fn sums_each_owners_passes_apart() {
   runtime.timer.set_enabled(true);
 
   if !runtime.timer.is_timing() {
-    TestSkip::report("the device writes no timestamps inside encoders");
+    TestSkip::report("the device writes no timestamps");
 
     return;
   }
@@ -265,7 +275,7 @@ fn sums_each_owners_passes_apart() {
     let executed = compiled.execute((&device, &queue), &mut runtime, &bindings).unwrap();
 
     queue.submit(executed.commands);
-    runtime.timer.request();
+    runtime.timer.request(&device, &queue);
     device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
   }
 
@@ -273,9 +283,9 @@ fn sums_each_owners_passes_apart() {
     runtime.timer.take(owner).into_iter().map(|time| time.name).collect()
   };
 
-  assert_eq!(names(GraphOwner::View(0), &mut runtime), ["clear + over", "copy"]);
+  assert_eq!(names(GraphOwner::View(0), &mut runtime), list_timed(&device));
   // Taking one owner's leaves the other's to be taken.
-  assert_eq!(names(GraphOwner::View(1), &mut runtime), ["clear + over", "copy"]);
+  assert_eq!(names(GraphOwner::View(1), &mut runtime), list_timed(&device));
   assert!(names(GraphOwner::View(0), &mut runtime).is_empty());
   assert!(names(GraphOwner::Frame, &mut runtime).is_empty());
 }
@@ -437,7 +447,7 @@ fn times_each_encode_group_in_a_range_of_its_own() {
   runtime.timer.set_enabled(true);
 
   if !runtime.timer.is_timing() {
-    TestSkip::report("the device writes no timestamps inside encoders");
+    TestSkip::report("the device writes no timestamps");
 
     return;
   }
@@ -465,14 +475,14 @@ fn times_each_encode_group_in_a_range_of_its_own() {
 
     assert_eq!(executed.groups.len(), 2);
     queue.submit(executed.commands);
-    runtime.timer.request();
+    runtime.timer.request(&device, &queue);
     device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
   }
 
   for owner in [GraphOwner::View(1), GraphOwner::View(2)] {
     let names: Vec<String> = runtime.timer.take(owner).into_iter().map(|time| time.name).collect();
 
-    assert_eq!(names, ["clear + over", "copy"], "owner {owner:?}");
+    assert_eq!(names, list_timed(&device), "owner {owner:?}");
   }
 }
 

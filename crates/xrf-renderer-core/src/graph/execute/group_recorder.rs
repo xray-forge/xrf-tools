@@ -7,12 +7,11 @@ use crate::graph::execute::encoder_context::EncoderContext;
 use crate::graph::execute::executed_group::ExecutedGroup;
 use crate::graph::execute::graph_pass_scope::GraphPassScope;
 use crate::graph::execute::graph_resources::GraphResources;
-use crate::graph::execute::pass_marker::PassMarker;
 use crate::graph::execute::raster_context::RasterContext;
 use crate::graph::execute::recorded_group::RecordedGroup;
 use crate::graph::graph_owner::GraphOwner;
 use crate::graph::record::GraphPassWork;
-use crate::graph::timing::{GroupStamps, TimedPass};
+use crate::graph::timing::{GroupStamps, PassStamps, TimedPass};
 use crate::param::BindGroupCache;
 
 /// Records a compiled graph's encode groups over the resources resolved for the frame, each group on the thread asking
@@ -21,15 +20,6 @@ pub(crate) struct GroupRecorder<'r> {
   pub device: &'r wgpu::Device,
   pub cache: &'r BindGroupCache,
   pub resources: &'r GraphResources<'r>,
-}
-
-/// What a pass recorded outside a render pass left for its group to take up.
-#[derive(Default)]
-struct PassLeftover {
-  /// Whether it stamped stages of its own, which time it in place of a stamp ending it.
-  is_marked: bool,
-  /// Commands it handed over, recorded apart, which follow its own.
-  handed: Vec<wgpu::CommandBuffer>,
 }
 
 impl GroupRecorder<'_> {
@@ -60,7 +50,7 @@ impl GroupRecorder<'_> {
     let mut pending: VecDeque<CompiledPass<'_>> = passes.into();
 
     if let Some(stamps) = timing.as_mut() {
-      stamps.stamp(&mut encoder, None);
+      stamps.begin(&mut encoder);
     }
 
     while let Some(pass) = pending.pop_front() {
@@ -83,7 +73,9 @@ impl GroupRecorder<'_> {
 
           xrf_profiler::scope!("record", &timed.to_name());
 
-          self.record_render_pass(&mut encoder, run);
+          let stamps: Option<PassStamps> = timing.as_mut().and_then(|timing| timing.begin_pass(&timed));
+
+          self.record_render_pass(&mut encoder, run, stamps.as_ref());
 
           timed
         }
@@ -95,7 +87,12 @@ impl GroupRecorder<'_> {
 
           xrf_profiler::scope!("record", pass.pass.name);
 
-          let PassLeftover { is_marked, handed } = self.record_pass(&mut encoder, pass, timing.as_deref_mut());
+          // Only a pass the graph opens itself can stamp its own ends.
+          let stamps: Option<PassStamps> = match &pass.pass.work {
+            GraphPassWork::Compute { .. } => timing.as_mut().and_then(|timing| timing.begin_pass(&timed)),
+            _ => None,
+          };
+          let handed: Vec<wgpu::CommandBuffer> = self.record_pass(&mut encoder, pass, stamps.as_ref());
 
           if !handed.is_empty() {
             let finishing: Instant = Instant::now();
@@ -105,17 +102,12 @@ impl GroupRecorder<'_> {
             commands.extend(handed);
           }
 
-          // A pass that marked its own stages is timed by them.
-          if is_marked {
-            continue;
-          }
-
           timed
         }
       };
 
       if let Some(stamps) = timing.as_mut() {
-        stamps.stamp(&mut encoder, Some(timed));
+        stamps.end_pass(&mut encoder, timed);
       }
     }
 
@@ -149,7 +141,12 @@ impl GroupRecorder<'_> {
 
   /// Opens one render pass on the run's attachments, as its first pass declares them, and records every pass of the
   /// run into it.
-  fn record_render_pass(&self, encoder: &mut wgpu::CommandEncoder, run: Vec<CompiledPass<'_>>) {
+  fn record_render_pass(
+    &self,
+    encoder: &mut wgpu::CommandEncoder,
+    run: Vec<CompiledPass<'_>>,
+    stamps: Option<&PassStamps>,
+  ) {
     let first: &GraphPassWork<'_> = &run[0].pass.work;
     let color_attachments: Vec<Option<wgpu::RenderPassColorAttachment<'_>>> = first
       .get_colors()
@@ -179,6 +176,7 @@ impl GroupRecorder<'_> {
         label: Some(run[0].pass.name),
         color_attachments: &color_attachments,
         depth_stencil_attachment,
+        timestamp_writes: stamps.map(PassStamps::to_render),
         ..Default::default()
       })
       .forget_lifetime();
@@ -206,7 +204,7 @@ impl GroupRecorder<'_> {
     }
   }
 
-  /// Records a compute or encoder pass.
+  /// Records a compute or encoder pass; answers the commands it handed over, recorded apart, which follow its own.
   fn record_pass(
     &self,
     encoder: &mut wgpu::CommandEncoder,
@@ -216,8 +214,8 @@ impl GroupRecorder<'_> {
       buffers,
       ..
     }: CompiledPass<'_>,
-    timer: Option<&mut GroupStamps>,
-  ) -> PassLeftover {
+    stamps: Option<&PassStamps>,
+  ) -> Vec<wgpu::CommandBuffer> {
     let scope: GraphPassScope<'_> = GraphPassScope {
       name: pass.name,
       device: self.device,
@@ -232,7 +230,7 @@ impl GroupRecorder<'_> {
         let mut compute_pass: wgpu::ComputePass<'static> = encoder
           .begin_compute_pass(&wgpu::ComputePassDescriptor {
             label: Some(pass.name),
-            timestamp_writes: None,
+            timestamp_writes: stamps.map(PassStamps::to_compute),
           })
           .forget_lifetime();
 
@@ -241,26 +239,18 @@ impl GroupRecorder<'_> {
           scope,
         });
 
-        PassLeftover::default()
+        Vec::new()
       }
       GraphPassWork::Encoder { record, .. } => {
         let mut context: EncoderContext<'_> = EncoderContext {
           encoder,
           scope,
-          marker: PassMarker {
-            timer,
-            owner: pass.owner,
-            is_marked: false,
-          },
           handed: Vec::new(),
         };
 
         record(&mut context);
 
-        PassLeftover {
-          is_marked: context.marker.is_marked,
-          handed: context.handed,
-        }
+        context.handed
       }
       GraphPassWork::Raster { .. } => unreachable!("a raster pass always has a render pass"),
     }

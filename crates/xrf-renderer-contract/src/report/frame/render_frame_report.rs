@@ -68,7 +68,8 @@ pub struct RenderFrameReport {
   pub is_ray_reconstructed: bool,
   /// Whether its passes were timed on the GPU over the span.
   pub is_gpu_timed: bool,
-  /// What each pass cost on the GPU, in frame order; none while untimed.
+  /// What each pass cost on the GPU, in frame order; none while untimed. Copies and structure builds are left out where
+  /// the device stamps passes' own ends alone, as Apple's GPUs do.
   pub passes: Vec<RenderPassCost>,
   /// The level's static draws' pools and cull, empty without a level.
   pub static_draws: RenderStaticReport,

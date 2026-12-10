@@ -1,56 +1,81 @@
+use crate::graph::timing::pass_stamps::PassStamps;
+use crate::graph::timing::stamp_place::StampPlace;
+use crate::graph::timing::stamp_resolve::StampResolve;
+use crate::graph::timing::stamped_pass::StampedPass;
 use crate::graph::timing::timed_pass::TimedPass;
 
-/// One encode group's share of a timed frame's stamps: a range of the timer's query set of its own, so the groups
-/// record their stamps at once on threads of their own; the last group also resolves the frame's stamps into its slot.
+/// One encode group's share of a timed frame's stamps: a range of the frame's query set of its own, so the groups
+/// record their stamps at once on threads of their own; the last group also resolves the frame's stamps, where they can
+/// be in the submit writing them.
 pub(crate) struct GroupStamps {
+  place: StampPlace,
   queries: wgpu::QuerySet,
-  /// The group's first query and how many it has.
-  start: u32,
-  capacity: u32,
-  /// The pass each stamp ends, by stamp from `start`; `None` for the stamp starting the group. Past the capacity it
-  /// still counts, and the frame goes untimed.
-  pub names: Vec<Option<TimedPass>>,
-  /// The resolve buffer, the slot's buffer and the frame's stamps, for the last group.
-  resolve: Option<(wgpu::Buffer, wgpu::Buffer, u32)>,
+  /// The query the group's next stamp is written to.
+  next: u32,
+  /// The group's passes stamped so far.
+  pub passes: Vec<StampedPass>,
+  resolve: Option<StampResolve>,
 }
 
 impl GroupStamps {
-  pub(crate) fn new(
-    queries: wgpu::QuerySet,
-    (start, capacity): (u32, u32),
-    resolve: Option<(wgpu::Buffer, wgpu::Buffer, u32)>,
-  ) -> Self {
+  /// Stamps from the query `first` on, as many as `StampPlace::count_stamps` answers for the group.
+  pub(crate) fn new(place: StampPlace, queries: wgpu::QuerySet, first: u32, resolve: Option<StampResolve>) -> Self {
     Self {
+      place,
       queries,
-      start,
-      capacity,
-      names: Vec::with_capacity(capacity as usize),
+      next: first,
+      passes: Vec::new(),
       resolve,
     }
   }
 
-  /// Writes a stamp ending an owner's pass by its name, or starting the group where `None`.
-  pub(crate) fn stamp(&mut self, encoder: &mut wgpu::CommandEncoder, name: Option<TimedPass>) {
-    let index: u32 = self.names.len() as u32;
-
-    if index < self.capacity {
-      encoder.write_timestamp(&self.queries, self.start + index);
+  /// Stamps where the group's encoder starts, which its first pass is timed from.
+  pub(crate) fn begin(&mut self, encoder: &mut wgpu::CommandEncoder) {
+    if self.place == StampPlace::BetweenPasses {
+      encoder.write_timestamp(&self.queries, self.next);
+      self.next += 1;
     }
-
-    self.names.push(name);
   }
 
-  /// Resolves the frame's stamps into its slot where this is the last group, after its own: the groups' command
-  /// buffers are submitted in order, so every other group's stamps are written by then.
+  /// The stamps the render or compute pass about to open writes at its own ends; `None` where `end_pass` times it.
+  pub(crate) fn begin_pass(&mut self, pass: &TimedPass) -> Option<PassStamps> {
+    if self.place == StampPlace::BetweenPasses {
+      return None;
+    }
+
+    let (begin, end): (u32, u32) = (self.next, self.next + 1);
+
+    self.next += 2;
+    self.passes.push(StampedPass {
+      pass: pass.clone(),
+      begin,
+      end,
+    });
+
+    Some(PassStamps {
+      queries: self.queries.clone(),
+      begin,
+      end,
+    })
+  }
+
+  /// Stamps where the pass just recorded ends, unless it stamps its own ends.
+  pub(crate) fn end_pass(&mut self, encoder: &mut wgpu::CommandEncoder, pass: TimedPass) {
+    if self.place == StampPlace::BetweenPasses {
+      encoder.write_timestamp(&self.queries, self.next);
+      self.passes.push(StampedPass {
+        pass,
+        begin: self.next - 1,
+        end: self.next,
+      });
+      self.next += 1;
+    }
+  }
+
+  /// Ends the group: every other group's stamps are written by then, their commands being submitted in order.
   pub(crate) fn finish(&self, encoder: &mut wgpu::CommandEncoder) {
-    if let Some((resolve, slot, count)) = &self.resolve {
-      encoder.resolve_query_set(&self.queries, 0..*count, resolve, 0);
-      encoder.copy_buffer_to_buffer(resolve, 0, slot, 0, u64::from(*count) * 8);
+    if let Some(resolve) = &self.resolve {
+      resolve.record(encoder);
     }
-  }
-
-  /// Stamps it asked for past its range.
-  pub(crate) fn get_overflow(&self) -> u32 {
-    (self.names.len() as u32).saturating_sub(self.capacity)
   }
 }
