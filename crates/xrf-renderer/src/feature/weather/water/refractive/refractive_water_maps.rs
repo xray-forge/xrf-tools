@@ -39,7 +39,7 @@ impl RefractiveWaterMaps {
         })
         .map_or_else(
           || nothing.clone(),
-          |texture| texture.upload(device, queue, "level texture"),
+          |texture| texture.upload(device, queue, "refractive water map"),
         )
     };
 

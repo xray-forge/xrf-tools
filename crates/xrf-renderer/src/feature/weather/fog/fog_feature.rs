@@ -9,11 +9,12 @@ use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::scene::level::level_time::LevelTime;
 
-/// The camera hemi under which the height fog's height fog is gone and over which it is whole, about the engine's
-/// indoors at `0.05` (`CGamePersistent::WeathersUpdate`).
+/// The camera hemi under which the height fog is gone and over which it is whole, about the engine's indoors at `0.05`
+/// (`CGamePersistent::WeathersUpdate`).
 const INDOOR_HEMI_FADE: (f32, f32) = (0.03, 0.1);
 
-/// The height fog: its height fog as applied this frame, and the scattering's three stages over the scene.
+/// The weather's fog past the engine's own: the height fog as applied this frame, and its scattering's three stages over
+/// the scene.
 #[derive(Default)]
 pub(crate) struct FogFeature {
   height: Option<RenderAppliedHeightFog>,
@@ -21,7 +22,7 @@ pub(crate) struct FogFeature {
 }
 
 impl FogFeature {
-  /// The share of the height fog's height fog a camera standing at a hemi (`camera_hemi`, none where the level gives
+  /// The share of the height fog a camera standing at a hemi (`camera_hemi`, none where the level gives
   /// none) sees: none indoors, rising smoothly to whole outdoors, by its hemi as the engine tells indoors.
   pub(crate) fn get_indoor_share(camera_hemi: Option<f32>) -> f32 {
     camera_hemi.map_or(1.0, |hemi| {

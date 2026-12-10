@@ -1,4 +1,4 @@
-//! The height fog: its height fog in the lighting, and the scattering's stages.
+//! The height fog in the lighting, and its scattering's stages.
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{RenderFog, RenderFogMode, RenderFogSettings, RenderLighting, RenderViewOptions};
