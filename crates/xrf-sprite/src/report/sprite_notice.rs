@@ -60,7 +60,8 @@ pub enum SpriteNotice {
   FileWithoutName,
   /// A `<file>` node declaring no usable texture, passed over.
   FileWithoutTextures { name: String, path: PathBuf },
-  /// A `<texture>` node missing what a sprite needs, passed over with the attributes it did have.
+  /// A `<texture>` node missing what a sprite needs, or placing it by something that is no number of pixels, passed
+  /// over with the attributes it did have.
   TextureNodeIncomplete {
     id: Option<String>,
     attributes: Vec<(String, String)>,
