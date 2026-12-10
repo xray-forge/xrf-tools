@@ -11,7 +11,6 @@ mod graph_resolved_texture;
 mod graph_resources;
 mod graph_runtime;
 mod group_recorder;
-mod pass_marker;
 mod raster_context;
 mod recorded_group;
 
@@ -24,6 +23,5 @@ pub use graph_resolved_texture::GraphResolvedTexture;
 pub(crate) use graph_resources::GraphResources;
 pub use graph_runtime::GraphRuntime;
 pub(crate) use group_recorder::GroupRecorder;
-pub use pass_marker::PassMarker;
 pub use raster_context::RasterContext;
 pub(crate) use recorded_group::RecordedGroup;

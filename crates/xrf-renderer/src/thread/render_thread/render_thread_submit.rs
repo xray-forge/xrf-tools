@@ -171,8 +171,7 @@ impl RenderThread {
       gpu.context.queue.submit(commands);
     }
     phases.submit = submitting.elapsed();
-    runtime.timer.request();
-
+    runtime.timer.request(device, &gpu.context.queue);
     frame_span.request();
 
     executed.groups

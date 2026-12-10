@@ -26,7 +26,7 @@ pub struct RenderSettings {
   /// NVIDIA Reflex Low Latency for a low-latency window's frames, which the frame rate's limit holds either way.
   #[setting(skip)]
   pub low_latency: RenderLowLatency,
-  /// Whether each pass of a frame is timed on the GPU, where the device writes timestamps between passes.
+  /// Whether each pass of a frame is timed on the GPU, where the device writes timestamps.
   #[setting(skip)]
   pub is_gpu_timed: bool,
   /// Where the render thread and the pool its encode groups record on may run.

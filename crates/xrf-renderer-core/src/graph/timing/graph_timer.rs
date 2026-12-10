@@ -1,31 +1,28 @@
-use std::sync::Arc;
-use std::sync::atomic::{AtomicU8, Ordering};
-
 use crate::graph::graph_owner::GraphOwner;
 use crate::graph::timing::gpu_zones::GpuZones;
 use crate::graph::timing::graph_pass_time::GraphPassTime;
 use crate::graph::timing::graph_tagged_time::GraphTaggedTime;
 use crate::graph::timing::group_stamps::GroupStamps;
+use crate::graph::timing::pass_span::PassSpan;
+use crate::graph::timing::stamp_place::StampPlace;
 use crate::graph::timing::timed_pass::TimedPass;
 use crate::graph::timing::timer_slot::TimerSlot;
 
-/// What each pass of the graph's frames cost on the GPU, with no code in any pass: the graph writes a timestamp at the
-/// start of each encode group and after each pass or render pass, each group into a range of the query set of its own
-/// so the groups still record at once, and the stamps are read back without waiting, a few frames in flight at once.
-/// Timing needs timestamps inside encoders; a device without them times nothing.
+/// What each pass of the graph's frames cost on the GPU, with no code in any pass: the graph writes timestamps between
+/// its passes where the device can, and at each render and compute pass's own ends where it cannot (`StampPlace`), each
+/// encode group into a range of the query set of its own so the groups still record at once, and the stamps are read
+/// back without waiting, a few frames in flight at once. A device writing no timestamps times nothing.
 pub struct GraphTimer {
-  queries: Option<wgpu::QuerySet>,
-  resolve: wgpu::Buffer,
+  place: Option<StampPlace>,
+  /// None where the device writes no timestamps.
   slots: Vec<TimerSlot>,
   /// Stamps a frame can write.
   capacity: u32,
-  /// Stamps each group is given past one a pass, for the stages a pass marks of its own; more once a group overflowed.
-  mark_room: u32,
   /// Nanoseconds a timestamp tick lasts.
   period: f32,
   is_enabled: bool,
-  /// The slot this frame records into and each group's first stamp and how many it has, while a frame is timed.
-  frame: Option<(usize, Vec<(u32, u32)>)>,
+  /// The slot this frame records into, while a frame is timed.
+  frame: Option<usize>,
   /// Milliseconds summed per owner's pass since that owner's last `take`, in the order passes were first seen.
   sums: Vec<(TimedPass, f64)>,
   /// Frames read back per owner since its last `take`, which its passes' sums are averaged over.
@@ -46,14 +43,12 @@ impl GraphTimer {
   pub const TAGGED_MOST: usize = 4096;
 
   pub fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
-    let (queries, resolve, slots) = Self::create(device, Self::CAPACITY);
+    let place: Option<StampPlace> = StampPlace::of(device.features());
 
     Self {
-      queries,
-      resolve,
-      slots,
+      place,
+      slots: place.map_or_else(Vec::new, |_| Self::create_slots(device, Self::CAPACITY)),
       capacity: Self::CAPACITY,
-      mark_room: 0,
       period: queue.get_timestamp_period(),
       is_enabled: false,
       frame: None,
@@ -65,9 +60,9 @@ impl GraphTimer {
     }
   }
 
-  /// Whether frames are timed: asked for, and the device writes timestamps inside an encoder.
+  /// Whether frames are timed: asked for, and the device writes timestamps.
   pub fn is_timing(&self) -> bool {
-    self.is_enabled && self.queries.is_some()
+    self.is_enabled && self.place.is_some()
   }
 
   /// Turns the timing on or off, a change dropping every sum gathered so far.
@@ -93,23 +88,11 @@ impl GraphTimer {
     std::mem::take(&mut self.tagged)
   }
 
-  /// Asks for the stamps recorded with the frame just submitted; call after each submit.
-  pub fn request(&self) {
-    for slot in &self.slots {
-      if slot.state.load(Ordering::Acquire) == TimerSlot::RECORDED {
-        let state: Arc<AtomicU8> = Arc::clone(&slot.state);
-
-        slot.state.store(TimerSlot::MAPPING, Ordering::Release);
-        slot.buffer.slice(..).map_async(wgpu::MapMode::Read, move |result| {
-          state.store(
-            if result.is_ok() {
-              TimerSlot::MAPPED
-            } else {
-              TimerSlot::IDLE
-            },
-            Ordering::Release,
-          );
-        });
+  /// Moves the stamps of the frames submitted so far on their way back; call after each submit.
+  pub fn request(&self, device: &wgpu::Device, queue: &wgpu::Queue) {
+    if let Some(place) = self.place {
+      for slot in &self.slots {
+        slot.advance(device, queue, place);
       }
     }
   }
@@ -141,133 +124,62 @@ impl GraphTimer {
       .collect()
   }
 
-  /// Starts timing a frame of groups writing `counts` stamps each, unless timing is off or every slot is still on its
-  /// way back: answers each group's range, the last resolving the frame. A frame past the capacity grows the timer
-  /// once every slot is back, and goes untimed until then.
-  pub(crate) fn begin_frame(&mut self, device: &wgpu::Device, counts: &[u32]) -> Option<Vec<GroupStamps>> {
+  /// Starts timing a frame of encode groups of `passes` passes each, unless timing is off or every slot is still on its
+  /// way back: answers each group's stamps. A frame past the capacity grows the timer once every slot is back, and goes
+  /// untimed until then.
+  pub(crate) fn begin_frame(&mut self, device: &wgpu::Device, passes: &[u32]) -> Option<Vec<GroupStamps>> {
     self.collect();
     self.frame = None;
 
-    if !self.is_timing() || counts.is_empty() {
-      return None;
-    }
-
-    let room: u32 = self.mark_room;
-    let ranges: Vec<(u32, u32)> = counts
-      .iter()
-      .scan(0, |start: &mut u32, count| {
-        let range: (u32, u32) = (*start, count + room);
-
-        *start += range.1;
-
-        Some(range)
-      })
-      .collect();
-    let total: u32 = ranges.last().map_or(0, |(start, count)| start + count);
+    let place: StampPlace = self.place.filter(|_| self.is_enabled && !passes.is_empty())?;
+    let total: u32 = passes.iter().map(|passes| place.count_stamps(*passes)).sum();
 
     if total > self.capacity {
-      if !self.is_idle() {
+      if !self.slots.iter().all(|slot| slot.is_at(TimerSlot::IDLE)) {
         return None;
       }
 
-      let capacity: u32 = total.next_power_of_two();
-
-      (self.queries, self.resolve, self.slots) = Self::create(device, capacity);
-      self.capacity = capacity;
+      self.capacity = total.next_power_of_two();
+      self.slots = Self::create_slots(device, self.capacity);
     }
 
-    let index: usize = self
-      .slots
-      .iter()
-      .position(|slot| slot.state.load(Ordering::Acquire) == TimerSlot::IDLE)?;
-    let queries: wgpu::QuerySet = self.queries.clone()?;
-    let last: usize = ranges.len() - 1;
-    let stamps: Vec<GroupStamps> = ranges
-      .iter()
-      .enumerate()
-      .map(|(group, range)| {
-        let resolve = (group == last).then(|| (self.resolve.clone(), self.slots[index].buffer.clone(), total));
-
-        GroupStamps::new(queries.clone(), *range, resolve)
-      })
-      .collect();
-
-    self.frame = Some((index, ranges));
-
-    Some(stamps)
-  }
-
-  /// Takes a recorded frame's stamps into its slot, asked for once the frame is submitted. A frame a group of which
-  /// asked for more stamps than its range goes untimed, and later frames give every group that much more room.
-  pub(crate) fn finish_frame(&mut self, groups: Vec<GroupStamps>) {
-    let Some((index, ranges)) = self.frame.take() else {
-      return;
-    };
-    let overflow: u32 = groups.iter().map(GroupStamps::get_overflow).max().unwrap_or(0);
-
-    if overflow > 0 {
-      self.mark_room += overflow;
-
-      return;
-    }
-
-    let total: u32 = ranges.last().map_or(0, |(start, count)| start + count);
-    let mut names: Vec<Option<TimedPass>> = vec![None; total as usize];
-
-    for ((start, _), group) in ranges.iter().zip(groups) {
-      for (offset, name) in group.names.into_iter().enumerate() {
-        names[*start as usize + offset] = name;
-      }
-    }
-
+    let index: usize = self.slots.iter().position(|slot| slot.is_at(TimerSlot::IDLE))?;
     let slot: &mut TimerSlot = &mut self.slots[index];
+    let mut first: u32 = 0;
 
-    slot.names = names;
-    slot.tag = self.tag;
-    slot.state.store(TimerSlot::RECORDED, Ordering::Release);
-  }
+    slot.resolve.count = total;
+    self.frame = Some(index);
 
-  fn is_idle(&self) -> bool {
-    self
-      .slots
-      .iter()
-      .all(|slot| slot.state.load(Ordering::Acquire) == TimerSlot::IDLE)
-  }
+    Some(
+      passes
+        .iter()
+        .enumerate()
+        .map(|(group, count)| {
+          let is_last: bool = group == passes.len() - 1;
+          let resolve = (is_last && place == StampPlace::BetweenPasses).then(|| slot.resolve.clone());
+          let stamps: GroupStamps = GroupStamps::new(place, slot.resolve.queries.clone(), first, resolve);
 
-  /// The query set, the resolve buffer and the readback slots for frames of up to `capacity` stamps.
-  fn create(device: &wgpu::Device, capacity: u32) -> (Option<wgpu::QuerySet>, wgpu::Buffer, Vec<TimerSlot>) {
-    let size: u64 = u64::from(capacity) * 8;
-    let queries: Option<wgpu::QuerySet> = device
-      .features()
-      .contains(wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS)
-      .then(|| {
-        device.create_query_set(&wgpu::QuerySetDescriptor {
-          label: Some("graph timer"),
-          ty: wgpu::QueryType::Timestamp,
-          count: capacity,
+          first += place.count_stamps(*count);
+
+          stamps
         })
-      });
-    let resolve: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-      label: Some("graph timer resolve"),
-      size,
-      usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC,
-      mapped_at_creation: false,
-    });
-    let slots: Vec<TimerSlot> = (0..Self::SLOTS)
-      .map(|_| TimerSlot {
-        buffer: device.create_buffer(&wgpu::BufferDescriptor {
-          label: Some("graph timer readback"),
-          size,
-          usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-          mapped_at_creation: false,
-        }),
-        state: Arc::new(AtomicU8::new(TimerSlot::IDLE)),
-        names: Vec::new(),
-        tag: 0,
-      })
-      .collect();
+        .collect(),
+    )
+  }
 
-    (queries, resolve, slots)
+  /// Takes what a recorded frame's groups stamped into its slot, asked for once the frame is submitted.
+  pub(crate) fn finish_frame(&mut self, groups: Vec<GroupStamps>) {
+    if let Some(index) = self.frame.take() {
+      let slot: &mut TimerSlot = &mut self.slots[index];
+
+      slot.passes = groups.into_iter().flat_map(|group| group.passes).collect();
+      slot.tag = self.tag;
+      slot.set_state(TimerSlot::RECORDED);
+    }
+  }
+
+  fn create_slots(device: &wgpu::Device, capacity: u32) -> Vec<TimerSlot> {
+    (0..Self::SLOTS).map(|_| TimerSlot::new(device, capacity)).collect()
   }
 
   /// Adds every frame read back to the sums, freeing its slot.
@@ -275,28 +187,25 @@ impl GraphTimer {
     let to_milliseconds: f64 = f64::from(self.period) / 1_000_000.0;
 
     for slot in &mut self.slots {
-      if slot.state.load(Ordering::Acquire) != TimerSlot::MAPPED {
+      if !slot.is_at(TimerSlot::MAPPED) {
         continue;
       }
 
-      if let Ok(view) = slot.buffer.slice(..).get_mapped_range() {
-        let stamps: Vec<u64> = view[..slot.names.len() * 8]
+      if let Ok(view) = slot.resolve.read.slice(..).get_mapped_range() {
+        let stamps: Vec<u64> = view[..slot.resolve.count as usize * size_of::<u64>()]
           .as_chunks::<8>()
           .0
           .iter()
           .map(|bytes| u64::from_le_bytes(*bytes))
           .collect();
+        let spans: Vec<PassSpan<'_>> = PassSpan::list(&slot.passes, &stamps);
 
-        self.zones.send(&stamps, &slot.names, self.period);
+        self.zones.send(&spans, self.period);
 
         let mut owners: Vec<GraphOwner> = Vec::new();
 
-        for (index, name) in slot.names.iter().enumerate() {
-          let Some(pass) = name.as_ref().filter(|_| index > 0) else {
-            continue;
-          };
-          // A tick count running backwards across a pass is a driver's, not a negative cost.
-          let spent: f64 = stamps[index].saturating_sub(stamps[index - 1]) as f64 * to_milliseconds;
+        for PassSpan { pass, begin, end } in spans {
+          let spent: f64 = (end - begin) as f64 * to_milliseconds;
 
           match self
             .sums
@@ -327,8 +236,8 @@ impl GraphTimer {
         }
       }
 
-      slot.buffer.unmap();
-      slot.state.store(TimerSlot::IDLE, Ordering::Release);
+      slot.resolve.read.unmap();
+      slot.set_state(TimerSlot::IDLE);
     }
 
     let excess: usize = self.tagged.len().saturating_sub(Self::TAGGED_MOST);

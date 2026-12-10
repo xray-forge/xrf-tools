@@ -1447,7 +1447,10 @@ export type RenderFrameReport = {
   isRayReconstructed: boolean;
   /** Whether its passes were timed on the GPU over the span. */
   isGpuTimed: boolean;
-  /** What each pass cost on the GPU, in frame order; none while untimed. */
+  /**
+   * What each pass cost on the GPU, in frame order; none while untimed. Copies and structure builds are left out where
+   * the device stamps passes' own ends alone, as Apple's GPUs do.
+   */
   passes: Array<RenderPassCost>;
   /** The level's static draws' pools and cull, empty without a level. */
   staticDraws: RenderStaticReport;
@@ -2673,7 +2676,7 @@ export type RenderSettings = {
   frameRate: RenderFrameRate;
   /** NVIDIA Reflex Low Latency for a low-latency window's frames, which the frame rate's limit holds either way. */
   lowLatency: RenderLowLatency;
-  /** Whether each pass of a frame is timed on the GPU, where the device writes timestamps between passes. */
+  /** Whether each pass of a frame is timed on the GPU, where the device writes timestamps. */
   isGpuTimed: boolean;
   /** Where the render thread and the pool its encode groups record on may run. */
   threadAffinity: RenderThreadAffinity;

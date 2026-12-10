@@ -74,8 +74,7 @@ impl CompiledGraph<'_> {
   /// Records the frame: uploads what was pushed to the runtime's ring, draws the transients from its pool, resolves the
   /// imports from their bindings, and records each encode group into command buffers of its own, returned in order for
   /// one submit with those its passes handed over, with what each group cost the CPU. While the runtime's timer is
-  /// timing, it stamps the start of each group and the end of each pass or render pass; call its `request` after the
-  /// submit.
+  /// timing, it stamps each pass or render pass; call its `request` after the submit.
   ///
   /// # Errors
   ///
@@ -136,7 +135,7 @@ impl CompiledGraph<'_> {
     let CompiledGraph { passes, groups, .. } = self;
     let counts: Vec<u32> = groups
       .iter()
-      .map(|group| Self::count_stamps(&passes[group.passes.clone()]))
+      .map(|group| Self::count_timed(&passes[group.passes.clone()]))
       .collect();
     let mut stamps: Vec<Option<GroupStamps>> = match timer.begin_frame(device, &counts) {
       Some(stamps) => stamps.into_iter().map(Some).collect(),
@@ -186,18 +185,15 @@ impl CompiledGraph<'_> {
     })
   }
 
-  /// Stamps a group writes when timed: one starting it, and one ending each pass or each run of passes sharing a
-  /// render pass.
-  fn count_stamps(passes: &[CompiledPass<'_>]) -> u32 {
-    let ends: usize = passes
+  /// What a group is timed by: its passes, each run of them sharing a render pass counted once.
+  fn count_timed(passes: &[CompiledPass<'_>]) -> u32 {
+    passes
       .iter()
       .enumerate()
       .filter(|(index, pass)| {
         pass.render_pass.is_none() || *index == 0 || passes[*index - 1].render_pass != pass.render_pass
       })
-      .count();
-
-    1 + ends as u32
+      .count() as u32
   }
 
   /// Resources of each key the pool holds at once for the frame.

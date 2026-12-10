@@ -5,4 +5,5 @@ mod grouping;
 mod merging;
 mod pooling;
 mod report;
+mod timing;
 mod validation;
