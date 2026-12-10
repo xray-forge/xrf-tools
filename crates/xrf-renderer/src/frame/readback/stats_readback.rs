@@ -1,26 +1,22 @@
-use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::value_readback::ValueReadback;
 
-/// Reads a few words the GPU counted back without ever waiting on it: a copy goes out with a frame, is mapped once that
-/// frame's work is done, and is read a frame or more later, while the next copy waits its turn.
+/// The latest of a few words the GPU counts each frame, read back without waiting on it (`ValueReadback`).
 pub(crate) struct StatsReadback {
-  readback: GpuReadback,
+  readback: ValueReadback<[u32; 4]>,
   values: [u32; 4],
 }
 
 impl StatsReadback {
   pub(crate) fn new(device: &wgpu::Device) -> Self {
     Self {
-      readback: GpuReadback::new(device, "stats readback", 16),
+      readback: ValueReadback::new(device, "stats readback"),
       values: [0; 4],
     }
   }
 
   /// Copies the counts out with this frame's work, unless an earlier copy is still on its way.
   pub(crate) fn record(&self, encoder: &mut wgpu::CommandEncoder, source: &wgpu::Buffer, offset: u64) {
-    if self.readback.is_free() {
-      encoder.copy_buffer_to_buffer(source, offset, self.readback.get_buffer(), 0, 16);
-      self.readback.mark_recorded();
-    }
+    self.readback.record(encoder, source, offset);
   }
 
   /// Asks for the copy recorded with the frame just submitted.
@@ -35,10 +31,7 @@ impl StatsReadback {
 
   /// The latest counts read back, refreshed once a mapped copy is there.
   pub(crate) fn take(&mut self) -> [u32; 4] {
-    if let Some(Ok(values)) = self
-      .readback
-      .take(|bytes| bytemuck::pod_read_unaligned::<[u32; 4]>(&bytes[..16]))
-    {
+    if let Some(Ok(values)) = self.readback.take() {
       self.values = values;
     }
 

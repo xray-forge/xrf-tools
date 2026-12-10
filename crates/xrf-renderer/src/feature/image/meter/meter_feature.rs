@@ -6,13 +6,13 @@ use crate::feature::image::meter::meter_sample::MeterSample;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame_end::ViewFrameEnd;
-use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::value_readback::ValueReadback;
 
 /// A view's spot meter, while it meters a lit view: the sample its pass writes, the readback the sample is copied into
 /// without waiting, and the last reading that came back.
 #[derive(Default)]
 pub(crate) struct MeterFeature {
-  sample: Option<(wgpu::Buffer, GpuReadback)>,
+  sample: Option<(wgpu::Buffer, ValueReadback<MeterSample>)>,
   reading: Option<RenderMeterReading>,
 }
 
@@ -26,16 +26,14 @@ impl MeterFeature {
     }
 
     if self.sample.is_none() {
-      let size: u64 = size_of::<MeterSample>() as u64;
-
       self.sample = Some((
         device.create_buffer(&wgpu::BufferDescriptor {
           label: Some("meter sample"),
-          size,
+          size: size_of::<MeterSample>() as u64,
           usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
           mapped_at_creation: false,
         }),
-        GpuReadback::new(device, "meter readback", size),
+        ValueReadback::new(device, "meter readback"),
       ));
     }
   }
@@ -76,14 +74,9 @@ impl MeterFeature {
       .buffer(sample, GraphBufferAccess::CopySource)
       .keep()
       .record(move |context| {
-        if readback.is_free() {
-          let source: &wgpu::Buffer = context.get_buffer(sample);
+        let source: &wgpu::Buffer = context.get_buffer(sample);
 
-          context
-            .get_encoder()
-            .copy_buffer_to_buffer(source, 0, readback.get_buffer(), 0, source.size());
-          readback.mark_recorded();
-        }
+        readback.record(context.get_encoder(), source, 0);
       });
   }
 
@@ -91,9 +84,7 @@ impl MeterFeature {
   pub(crate) fn take_reading(&mut self) -> Option<RenderMeterReading> {
     let (_, readback) = self.sample.as_ref()?;
 
-    if let Some(Ok(sample)) =
-      readback.take(|bytes| bytemuck::pod_read_unaligned::<MeterSample>(&bytes[..size_of::<MeterSample>()]))
-    {
+    if let Some(Ok(sample)) = readback.take() {
       self.reading = Some(sample.to_reading());
     }
 
