@@ -1,6 +1,7 @@
 use std::time::Instant;
 
 use xrf_error::XrfResult;
+use xrf_fs::StagedBatch;
 use xrf_job::JobScope;
 use xrf_job::parallel::prelude::*;
 
@@ -21,19 +22,22 @@ struct SheetOutcome {
 
 impl DescriptionSpriteRun {
   /// Reads the descriptions `options` names and works on every sheet selected through `process`, a worker each, once
-  /// `check` has passed them all.
+  /// `check` has passed them all. What `process` stages is put in place only when every sheet went through, so a sheet
+  /// that fails leaves every file as it was.
   ///
   /// What a run answers does not depend on how wide it is: every sheet is worked on, notices are handed out in
   /// selection order once all are done, and a failure is the first one in that order, after the notices met up to it.
   ///
   /// # Errors
   ///
-  /// Returns an error when a description or the selection is refused, or where `check` or `process` does.
+  /// Returns an error when a description or the selection is refused, where `check` or `process` does, or when what was
+  /// staged cannot be put in place.
   pub(crate) fn run(
     options: &DescriptionSpriteOptions,
     phase: &str,
     check: impl FnOnce(&[&TextureFileDescriptor]) -> XrfResult,
-    process: impl Fn(&TextureFileDescriptor, &mut Vec<SpriteNotice>) -> XrfResult<DescriptionSpriteResult> + Sync,
+    process: impl Fn(&TextureFileDescriptor, &StagedBatch, &mut Vec<SpriteNotice>) -> XrfResult<DescriptionSpriteResult>
+    + Sync,
   ) -> XrfResult<DescriptionSpriteResult> {
     let started_at: Instant = Instant::now();
     let descriptions: XmlDescriptionCollection = XmlDescriptionCollection::read(options)?;
@@ -42,11 +46,12 @@ impl DescriptionSpriteRun {
     check(&selected)?;
 
     let working: JobScope = options.job.enter(phase, Some(selected.len() as u64));
+    let outputs: StagedBatch = StagedBatch::default();
     let outcomes: Vec<SheetOutcome> = selected
       .par_iter()
       .map(|file| {
         let mut notices: Vec<SpriteNotice> = Vec::new();
-        let result: XrfResult<DescriptionSpriteResult> = process(file, &mut notices);
+        let result: XrfResult<DescriptionSpriteResult> = process(file, &outputs, &mut notices);
 
         working.advance();
 
@@ -62,6 +67,8 @@ impl DescriptionSpriteRun {
 
       total = total.merged(outcome.result?);
     }
+
+    outputs.publish()?;
 
     Ok(DescriptionSpriteResult {
       duration: started_at.elapsed(),

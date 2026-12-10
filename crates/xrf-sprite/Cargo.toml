@@ -24,7 +24,6 @@ xrf-xml = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
-xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-testing = { workspace = true }
 
 [features]
