@@ -104,8 +104,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Things the collector leaves to you:
 
 - Supply one winner per engine path. It does not resolve conflicts or remove duplicates.
-- Supply files only, in the entries and in each hidden-copy list. World origins count every entry, directories
-  included.
+- Supply files only in each hidden-copy list. An entry that says it is a directory is counted as one and otherwise
+  left out; a hidden copy has no way to say so.
 - A mount can hold several volumes, so `overview.sources` need not equal `origins.sources.len()`.
 
 A single loose `gamedata` directory goes through `of_world` too; its files count under `origins.loose`.
@@ -125,7 +125,7 @@ All sizes are `u64` byte counts. `ArchiveMeasure` pairs a file count with its un
 | `volumes`     | Per-volume metadata in merge order; `None` for a world                                    |
 | `origins`     | Loose, archived and hidden totals, and what each source contributes                       |
 
-Rows with equal totals are ordered by name.
+Rows with equal totals, and `largest` files of equal size, are ordered by name.
 
 ### Totals
 
@@ -135,7 +135,6 @@ Rows with equal totals are ordered by name.
 - Largest, mean and median are zero when there are no files. Empty files still count and have their own size band.
 - A size band includes `from` and excludes `to`; `to: None` is the open-ended last band. The boundaries are
   [`ArchiveSizeBand::FLOORS`](src/report/archive_size_band.rs).
-- `largest` is a sample: among files of equal size, which ones make the cut depends on input order.
 
 ### Extensions
 
@@ -146,11 +145,11 @@ Rows with equal totals are ordered by name.
 
 ### Compression
 
-- `compression` is `None` when no entry supplies a stored size: an empty volume set, or a world. Unavailable is not
-  zero; do not substitute unpacked sizes.
+- `compression` is `None` unless every file supplies a stored size: `None` for a world or an empty volume set.
+  Unavailable is not zero; do not substitute unpacked sizes.
 - `stored_uncompressed` counts files whose stored and unpacked sizes match, empty files included.
-- If a custom entry type mixes known and unknown stored sizes, mixed extension and folder rows report none, and the
-  overall total compares the known stored sizes against all unpacked bytes.
+- If a custom entry type mixes known and unknown stored sizes, every mixed extension and folder row reports none, and so
+  does the whole report: a partial sum would pass for the total.
 - Stored sizes are per entry. They leave out archive headers and tables and can count a shared payload twice, so they
   are not the archive files' size on disk or a forecast of repacking savings.
 

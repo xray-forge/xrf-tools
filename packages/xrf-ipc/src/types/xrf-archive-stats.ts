@@ -108,9 +108,12 @@ export type ArchiveStatistics = {
   folders: Array<ArchiveFolderUsage>;
   /** The size distribution, in ascending band order, with empty bands omitted. */
   sizes: Array<ArchiveSizeBand>;
-  /** The largest files, largest first. */
+  /** The largest files, largest first, equal sizes by name. */
   largest: Array<ArchiveLargestEntry>;
-  /** What the payloads compress to, for a volume set. `None` for a world, which records no stored size. */
+  /**
+   * What the payloads compress to, for a volume set. `None` unless every file has a stored size, as no file of a
+   * world does.
+   */
   compression: ArchiveCompression | null;
   /** One entry per volume, in merge order. `None` for a world, whose sources are mounts rather than volumes. */
   volumes: Array<ArchiveVolumeSummary> | null;
