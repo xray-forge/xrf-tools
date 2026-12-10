@@ -282,8 +282,8 @@ impl SceneView {
     })
   }
 
-  /// Declares the frame `begin_frame` readied into the frame's graph, in the encode groups the frame is recorded in, on
-  /// as many threads where it is not timed: the scene (culled and drawn into the G-buffer, the drawable kinds
+  /// Declares the frame `begin_frame` readied into the frame's graph, in the encode groups the frame is recorded in: the
+  /// scene (culled and drawn into the G-buffer, the drawable kinds
   /// readied and drawn), its shadows (the cascades, the rain shadow map, the level's surface and the lamps' faces), its
   /// lighting with the reflections and the water, and what blends over it and resolves it; the pick last. Which passes
   /// run is decided by the units; each reads the view, which recording leaves as it is. The present pass reads what it

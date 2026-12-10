@@ -60,7 +60,7 @@ fn fs_luma_instability(in: FullscreenVarying) -> LumaInstabilityOutput {
       // A flicker is held less the faster the surface moves.
       let velocity_weight: f32 = 1.0 - saturate(to_4k_velocity(motion) / 20.0);
 
-      factor =instability_factor(current, previous) * velocity_weight
+      factor = instability_factor(current, previous) * velocity_weight
         * (1.0 - reactive_masks[MASK_DISOCCLUSION]) * (1.0 - reactive_masks[MASK_REACTIVE])
         * (1.0 - reactive_masks[MASK_SHADING_CHANGE]);
       history = vec4<f32>(current, previous.x, previous.y, previous.z);

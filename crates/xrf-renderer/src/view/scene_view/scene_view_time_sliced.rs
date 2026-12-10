@@ -38,16 +38,12 @@ impl SceneView {
       ..
     } = features;
     let statics: &StaticScene = &scene.statics;
-    let frame: ShadowFrame<'_> = ShadowFrame {
-      scene: statics,
-      camera: &shared.camera,
-      settings: &shared.shadow_settings,
-      sun_direction: shared.sun_direction,
-      is_sunlit: shared.lighting.is_sunlit(),
-      switches: shared.switches,
-      sway: ShadowSway::of(statics, &features.wind, scene.get_time()),
-      casters: &casters,
-    };
+    let frame: ShadowFrame<'_> = ShadowFrame::of(
+      shared,
+      statics,
+      ShadowSway::of(statics, &features.wind, scene.get_time()),
+      &casters,
+    );
 
     shadows.prepare_cascades(device, view_layout, &frame, scheduler);
 
@@ -103,16 +99,12 @@ impl SceneView {
       ..
     } = features;
     let statics: &StaticScene = &scene.statics;
-    let frame: ShadowFrame<'_> = ShadowFrame {
-      scene: statics,
-      camera: &shared.camera,
-      settings: &shared.shadow_settings,
-      sun_direction: shared.sun_direction,
-      is_sunlit: shared.lighting.is_sunlit(),
-      switches: shared.switches,
-      sway: ShadowSway::of(statics, &features.wind, scene.get_time()),
-      casters: &casters,
-    };
+    let frame: ShadowFrame<'_> = ShadowFrame::of(
+      shared,
+      statics,
+      ShadowSway::of(statics, &features.wind, scene.get_time()),
+      &casters,
+    );
 
     shadow_culls.begin(statics.cull.get_list_bytes());
     movable.add_slots(shadow_culls, &shared.shadow_settings);
@@ -153,16 +145,12 @@ impl SceneView {
     let LevelScene {
       statics, light_shadows, ..
     } = scene;
-    let frame: ShadowFrame<'_> = ShadowFrame {
-      scene: statics,
-      camera: &self.shared.camera,
-      settings: &self.shared.shadow_settings,
-      sun_direction: self.shared.sun_direction,
-      is_sunlit: self.shared.lighting.is_sunlit(),
-      switches: self.shared.switches,
-      sway: ShadowSway::of(statics, &self.features.wind, time),
-      casters: &casters,
-    };
+    let frame: ShadowFrame<'_> = ShadowFrame::of(
+      &self.shared,
+      statics,
+      ShadowSway::of(statics, &self.features.wind, time),
+      &casters,
+    );
 
     light_shadows.commit(device, encoder, &frame, (scheduler, &mut self.features.shadow_culls));
   }

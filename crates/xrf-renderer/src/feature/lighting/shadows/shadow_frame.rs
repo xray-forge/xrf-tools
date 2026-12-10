@@ -3,6 +3,7 @@ use xrf_renderer_contract::{CameraView, RenderShadowSettings};
 
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
+use crate::feature::view::view_frame::ViewFrame;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 /// What a level's frame hands its shadows as they ready: the scene and camera, the settings, the sun, the sway and what
@@ -23,4 +24,25 @@ pub(crate) struct ShadowFrame<'a> {
   /// What the drawable kinds beside the static scene cast into the sun's cascades as they move (the grass's cards,
   /// movable objects).
   pub casters: &'a [DynamicCasters],
+}
+
+impl<'a> ShadowFrame<'a> {
+  /// The frame `view` draws of `scene`, whose trees sway as `sway` and whose movers are `casters`.
+  pub(crate) fn of(
+    view: &'a ViewFrame,
+    scene: &'a StaticScene,
+    sway: ShadowSway<'a>,
+    casters: &'a [DynamicCasters],
+  ) -> Self {
+    Self {
+      scene,
+      camera: &view.camera,
+      settings: &view.shadow_settings,
+      sun_direction: view.sun_direction,
+      is_sunlit: view.lighting.is_sunlit(),
+      switches: view.switches,
+      sway,
+      casters,
+    }
+  }
 }

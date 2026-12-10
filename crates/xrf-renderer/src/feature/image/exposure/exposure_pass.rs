@@ -11,10 +11,43 @@ use crate::pass::build::pipeline_source::PipelineSource;
 pub(crate) struct ExposurePass {
   layout: wgpu::BindGroupLayout,
   histogram_layout: wgpu::BindGroupLayout,
-  /// Measuring, then adapting.
-  pipelines: PipelineSet<[wgpu::ComputePipeline; 2]>,
-  /// Counting the histogram, then settling the scale.
-  histogram: PipelineSet<[wgpu::ComputePipeline; 2]>,
+  pipelines: PipelineSet<ExposurePipelines>,
+  histogram: PipelineSet<ExposurePipelines>,
+}
+
+/// One way of exposing: reading the scene's light, then bringing the scale towards what it read.
+struct ExposurePipelines {
+  measure: wgpu::ComputePipeline,
+  adapt: wgpu::ComputePipeline,
+}
+
+impl ExposurePipelines {
+  /// The engine's, from cells of the high part.
+  fn new(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<Self> {
+    Ok(Self {
+      measure: Self::create(source, layout, "frame/exposure", "cs_measure")?,
+      adapt: Self::create(source, layout, "frame/exposure", "cs_adapt")?,
+    })
+  }
+
+  /// Linear lighting's, from a histogram of the scene's light.
+  fn new_histogram(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<Self> {
+    Ok(Self {
+      measure: Self::create(source, layout, "frame/exposure_histogram", "cs_bin")?,
+      adapt: Self::create(source, layout, "frame/exposure_histogram", "cs_settle")?,
+    })
+  }
+
+  fn create(
+    source: PipelineSource<'_>,
+    layout: &wgpu::BindGroupLayout,
+    shader: &'static str,
+    entry: &'static str,
+  ) -> XrfResult<wgpu::ComputePipeline> {
+    source.get_compute_pipeline(
+      &ComputePipelineDescription::new(entry, shader, entry).with_bind_group_layouts(&[Some(layout)]),
+    )
+  }
 }
 
 impl ExposurePass {
@@ -35,10 +68,10 @@ impl ExposurePass {
     let histogram_layout: wgpu::BindGroupLayout = ExposureHistogramParameters::create_layout(device);
 
     Ok(Self {
-      pipelines: PipelineSet::new(source.cache, Self::create_pipelines(source, &layout)?),
+      pipelines: PipelineSet::new(source.cache, ExposurePipelines::new(source, &layout)?),
       histogram: PipelineSet::new(
         source.cache,
-        Self::create_histogram_pipelines(source, &histogram_layout)?,
+        ExposurePipelines::new_histogram(source, &histogram_layout)?,
       ),
       layout,
       histogram_layout,
@@ -50,9 +83,9 @@ impl ExposurePass {
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     let measured: XrfResult = self
       .pipelines
-      .refresh(source.cache, || Self::create_pipelines(source, &self.layout));
+      .refresh(source.cache, || ExposurePipelines::new(source, &self.layout));
     let counted: XrfResult = self.histogram.refresh(source.cache, || {
-      Self::create_histogram_pipelines(source, &self.histogram_layout)
+      ExposurePipelines::new_histogram(source, &self.histogram_layout)
     });
 
     if let Err(error) = measured.and(counted) {
@@ -66,13 +99,13 @@ impl ExposurePass {
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
 
-    pass.set_pipeline(&self.pipelines[0]);
+    pass.set_pipeline(&self.pipelines.measure);
     pass.dispatch_workgroups(
       (ExposureFeature::CELLS * ExposureFeature::CELLS).div_ceil(Self::MEASURE_WORKGROUP),
       1,
       1,
     );
-    pass.set_pipeline(&self.pipelines[1]);
+    pass.set_pipeline(&self.pipelines.adapt);
     pass.dispatch_workgroups(1, 1, 1);
   }
 
@@ -88,36 +121,9 @@ impl ExposurePass {
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
     let span: u32 = Self::HISTOGRAM_WORKGROUP * Self::HISTOGRAM_STRIDE;
 
-    pass.set_pipeline(&self.histogram[0]);
+    pass.set_pipeline(&self.histogram.measure);
     pass.dispatch_workgroups(width.div_ceil(span), height.div_ceil(span), 1);
-    pass.set_pipeline(&self.histogram[1]);
+    pass.set_pipeline(&self.histogram.adapt);
     pass.dispatch_workgroups(1, 1, 1);
-  }
-
-  fn create_pipelines(
-    source: PipelineSource<'_>,
-    layout: &wgpu::BindGroupLayout,
-  ) -> XrfResult<[wgpu::ComputePipeline; 2]> {
-    let create = |entry: &'static str| -> XrfResult<wgpu::ComputePipeline> {
-      source.get_compute_pipeline(
-        &ComputePipelineDescription::new(entry, "frame/exposure", entry).with_bind_group_layouts(&[Some(layout)]),
-      )
-    };
-
-    Ok([create("cs_measure")?, create("cs_adapt")?])
-  }
-
-  fn create_histogram_pipelines(
-    source: PipelineSource<'_>,
-    layout: &wgpu::BindGroupLayout,
-  ) -> XrfResult<[wgpu::ComputePipeline; 2]> {
-    let create = |entry: &'static str| -> XrfResult<wgpu::ComputePipeline> {
-      source.get_compute_pipeline(
-        &ComputePipelineDescription::new(entry, "frame/exposure_histogram", entry)
-          .with_bind_group_layouts(&[Some(layout)]),
-      )
-    };
-
-    Ok([create("cs_bin")?, create("cs_settle")?])
   }
 }
