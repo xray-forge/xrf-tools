@@ -6,24 +6,19 @@ use xrf_vfs::XrayLogicalPath;
 use crate::description::TextureSpriteDescriptor;
 use crate::sheet::SpriteRect;
 
-pub struct TextureFileDescriptor {
-  pub name: String,
-  pub sprites: Vec<TextureSpriteDescriptor>,
+/// One sheet a texture description declares, and the sprites on it.
+pub(crate) struct TextureFileDescriptor {
+  /// The sheet's X-Ray name, as spelled where it is first met.
+  pub(crate) name: String,
+  pub(crate) sprites: Vec<TextureSpriteDescriptor>,
 }
 
 impl TextureFileDescriptor {
-  pub fn new<T>(name: T) -> Self
-  where
-    T: Into<String>,
-  {
+  pub(crate) fn new(name: &str) -> Self {
     Self {
-      name: name.into(),
+      name: String::from(name),
       sprites: Vec::new(),
     }
-  }
-
-  pub fn add_sprite(&mut self, texture: TextureSpriteDescriptor) {
-    self.sprites.push(texture);
   }
 
   /// Converts this description's X-Ray sheet name into a path below a host root.
@@ -31,7 +26,7 @@ impl TextureFileDescriptor {
   /// # Errors
   ///
   /// Returns an error when the sheet name is not a logical path or would leave the root.
-  pub fn to_host_relative_path(&self) -> XrfResult<HostRelativePath> {
+  pub(crate) fn to_host_relative_path(&self) -> XrfResult<HostRelativePath> {
     HostRelativePath::new(XrayLogicalPath::new(&self.name)?.as_str(), "Texture sheet name")
   }
 
@@ -40,7 +35,7 @@ impl TextureFileDescriptor {
   /// # Errors
   ///
   /// Returns an error when the sheet name or any sprite id would leave the root.
-  pub fn to_sprite_paths(&self) -> XrfResult<Vec<HostRelativePath>> {
+  pub(crate) fn to_sprite_paths(&self) -> XrfResult<Vec<HostRelativePath>> {
     let sheet: HostRelativePath = self.to_host_relative_path()?;
 
     self
@@ -52,7 +47,7 @@ impl TextureFileDescriptor {
 
   /// Where each sprite sits on the sheet, in sprite order.
   pub(crate) fn list_rects(&self) -> impl Iterator<Item = SpriteRect> {
-    self.sprites.iter().map(TextureSpriteDescriptor::get_rect)
+    self.sprites.iter().map(|sprite| sprite.rect)
   }
 }
 
@@ -61,6 +56,14 @@ mod tests {
   use std::path::PathBuf;
 
   use crate::description::{TextureFileDescriptor, TextureSpriteDescriptor};
+  use crate::sheet::SpriteRect;
+
+  fn sprite_of(id: &str) -> TextureSpriteDescriptor {
+    TextureSpriteDescriptor {
+      id: String::from(id),
+      rect: SpriteRect { x: 0, y: 0, w: 4, h: 4 },
+    }
+  }
 
   #[test]
   fn converts_a_nested_sheet_name_to_a_host_path() {
@@ -79,7 +82,7 @@ mod tests {
   fn places_each_sprite_inside_its_sheet_directory_as_spelled() {
     let mut descriptor: TextureFileDescriptor = TextureFileDescriptor::new(r"ui\ui_icons");
 
-    descriptor.add_sprite(TextureSpriteDescriptor::new("ui_icon_PDA", 0, 0, 4, 4));
+    descriptor.sprites.push(sprite_of("ui_icon_PDA"));
 
     assert_eq!(
       descriptor
@@ -116,7 +119,7 @@ mod tests {
     ] {
       let mut descriptor: TextureFileDescriptor = TextureFileDescriptor::new(r"ui\ui_icons");
 
-      descriptor.add_sprite(TextureSpriteDescriptor::new(id, 0, 0, 4, 4));
+      descriptor.sprites.push(sprite_of(id));
 
       assert!(
         descriptor.to_sprite_paths().is_err(),

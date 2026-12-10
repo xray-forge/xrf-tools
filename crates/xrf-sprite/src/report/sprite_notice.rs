@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use xrf_texture::ImageFileReshape;
 
+use crate::report::SpriteListener;
+
 /// Something a sprite run passed over or noticed without failing: what a strict run would have refused, or what
 /// changed beyond the pixels it was asked to write.
 ///
@@ -66,4 +68,13 @@ pub enum SpriteNotice {
     id: Option<String>,
     attributes: Vec<(String, String)>,
   },
+}
+
+impl SpriteNotice {
+  /// Hands the notice to whoever a run's options name, if anybody.
+  pub(crate) fn hand_to(&self, listener: Option<&SpriteListener>) {
+    if let Some(listener) = listener {
+      listener(self);
+    }
+  }
 }

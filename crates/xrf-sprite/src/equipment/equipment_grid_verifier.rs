@@ -1,7 +1,7 @@
 use xrf_collections::HashMap;
 use xrf_ltx::Ltx;
 
-use crate::equipment::{EquipmentGridOverlap, EquipmentGridRect, InventorySpriteDescriptor};
+use crate::equipment::{EquipmentGridOverlap, EquipmentGridRect, EquipmentSprite};
 
 /// Finds inventory icon rectangles that overlap without being identical.
 ///
@@ -12,14 +12,11 @@ pub struct EquipmentGridVerifier {}
 impl EquipmentGridVerifier {
   /// Every two sections whose rectangles overlap, by the top left cell they share, then by name.
   pub fn find_overlaps(ltx: &Ltx) -> Vec<EquipmentGridOverlap> {
-    let descriptors: Vec<InventorySpriteDescriptor> = InventorySpriteDescriptor::new_list_from_ltx(ltx);
+    let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(ltx);
     let mut sharing: HashMap<EquipmentGridRect, Vec<&str>> = HashMap::new();
 
-    for descriptor in &descriptors {
-      sharing
-        .entry(descriptor.get_grid_rect())
-        .or_default()
-        .push(&descriptor.section);
+    for sprite in &sprites {
+      sharing.entry(sprite.get_grid_rect()).or_default().push(&sprite.section);
     }
 
     let mut slots: Vec<(EquipmentGridRect, Vec<&str>)> = sharing.into_iter().collect();

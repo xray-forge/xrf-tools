@@ -13,7 +13,7 @@ export enum EEquipmentSlotClaim {
 /** Every `EEquipmentSlotClaim` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type EquipmentSlotClaim = `${EEquipmentSlotClaim}`;
 
-/** A section that occupies part of an equipment sheet, as the editor reads it. */
+/** A section that occupies part of an equipment sheet. */
 export type EquipmentSprite = {
   section: string;
   claim: EquipmentSlotClaim;

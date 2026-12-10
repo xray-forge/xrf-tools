@@ -3,6 +3,7 @@ use xrf_ltx::{Ltx, LtxStandardDialect};
 use xrf_testing::GeneratedResources;
 
 use crate::equipment::{EquipmentSlotClaim, EquipmentSprite};
+use crate::sheet::{SpriteRect, SpriteSheet};
 
 /// The reader is given a resolved config, which is what applies inheritance; a raw parse leaves a child holding only
 /// the fields written under its own header.
@@ -196,4 +197,62 @@ inv_grid_height = 1
   );
 
   Ok(())
+}
+
+/// Where the icon of a section declaring `(x, y, w, h)` cells sits, in pixels.
+fn rect_of(x: u32, y: u32, w: u32, h: u32) -> SpriteRect {
+  sprite_for(
+    &format!("[wpn]\ninv_grid_x = {x}\ninv_grid_y = {y}\ninv_grid_width = {w}\ninv_grid_height = {h}\n"),
+    "wpn",
+  )
+  .expect("expect a placed section")
+  .get_rect()
+}
+
+#[test]
+fn packs_only_the_sections_that_opt_in() {
+  // Adding grid fields alone must not pack an asset: the fields are inherited by variants that own no art.
+  let grid: &str = "inv_grid_x = 0\ninv_grid_y = 0\ninv_grid_width = 1\ninv_grid_height = 1\n";
+  let ltx: Ltx = resolved(&format!(
+    "[placed]\n{grid}[refused]\n$inventory_icon = false\n{grid}[unplaced]\n$inventory_icon = true\n\
+     [declared]\n$inventory_icon = true\n{grid}"
+  ));
+  let sections: Vec<String> = EquipmentSprite::new_declared_list_from_ltx(&ltx)
+    .into_iter()
+    .map(|sprite| sprite.section)
+    .collect();
+
+  assert_eq!(sections, ["declared"]);
+}
+
+#[test]
+fn places_an_icon_by_cells_of_fifty_pixels() {
+  assert_eq!(
+    rect_of(25, 4, 5, 2),
+    SpriteRect {
+      x: 1250,
+      y: 200,
+      w: 250,
+      h: 100
+    }
+  );
+}
+
+#[test]
+fn saturates_a_place_whose_pixels_pass_u32() {
+  // 85,899,346 columns of 50 pixels wrap a `u32` to 4, which would place the icon back inside the sheet.
+  let rect: SpriteRect = rect_of(85_899_346, 0, 1, 1);
+
+  assert_eq!((rect.x, rect.get_right()), (u32::MAX, u32::MAX));
+  assert!(SpriteSheet::measure([rect]).is_err());
+}
+
+#[test]
+fn lays_out_the_widest_grid_under_the_size_limit() {
+  // 655 columns end at 32,750 pixels, aligned to 32,752; a 656th passes 32K.
+  assert_eq!(
+    SpriteSheet::measure([rect_of(654, 1, 1, 1)]).expect("the widest sheet under 32K"),
+    (32_752, 100)
+  );
+  assert!(SpriteSheet::measure([rect_of(655, 0, 1, 1)]).is_err());
 }

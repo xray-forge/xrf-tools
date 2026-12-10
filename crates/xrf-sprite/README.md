@@ -8,13 +8,16 @@ It sits above [xrf-texture](../xrf-texture/README.md), which reads, fits and wri
 
 ## Choose an operation
 
-| Operation                                                                                              | Does                                                                                             |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `EquipmentSpritePacker::pack_sprites`, `EquipmentSpriteUnpacker::unpack_sprites`                       | Packs or unpacks the inventory icon sheet                                                        |
-| `EquipmentGridVerifier::find_overlaps`                                                                 | Finds overlapping inventory rectangles in resolved LTX                                           |
-| `DescriptionSpritePacker::pack_xml_descriptions`, `DescriptionSpriteUnpacker::unpack_xml_descriptions` | Packs or unpacks sprite sheets an XML description lays out; both take `DescriptionSpriteOptions` |
+- `EquipmentSpritePacker::pack_sprites` and `EquipmentSpriteUnpacker::unpack_sprites` pack and unpack the inventory icon
+  sheet.
+- `EquipmentGridVerifier::find_overlaps` finds overlapping inventory rectangles in resolved LTX.
+- `EquipmentSprite::new_list_from_ltx` lists every section on the sheet, for showing it rather than writing it.
+- `DescriptionSpritePacker::pack_xml_descriptions` and `DescriptionSpriteUnpacker::unpack_xml_descriptions` pack and
+  unpack the sheets an XML description lays out, both from a `DescriptionSpriteOptions`.
 
-- Each operation takes an options value carrying its inputs, output paths and policy.
+How they behave alike:
+
+- Each pack and unpack takes an options value carrying its inputs, output paths and policy.
 - Each pack and unpack prints nothing. It answers counts and hands each `SpriteNotice` (what it skipped or noticed) to
   its options' `listener`, in the order met. `SpriteRunPrinter::new_listener` prints the notices and its `print_*`
   functions the counts, as the CLI does.
@@ -22,9 +25,10 @@ It sits above [xrf-texture](../xrf-texture/README.md), which reads, fits and wri
 
 ## Inventory sprites
 
-The inventory sheet is a grid of 50-pixel cells. A section has an icon only when it declares `$inventory_icon = true`
-and whole `inv_grid_x`, `inv_grid_y`, `inv_grid_width` and `inv_grid_height` values, with extents of at least one cell.
-Grid fields alone are not enough, because variants inherit them from the sections that own the art.
+The inventory sheet is a grid of 50-pixel cells. A section is on it when it declares whole `inv_grid_x`, `inv_grid_y`,
+`inv_grid_width` and `inv_grid_height` values, with extents of at least one cell. Packing, unpacking and the overlap
+check take only the sections that also resolve `$inventory_icon = true`: variants inherit the grid fields from the
+sections that own the art. `EquipmentSprite::claim` says which a section is.
 
 Check the layout before packing:
 
@@ -64,7 +68,8 @@ fn main() -> xrf_error::XrfResult {
 `$inventory_icon_path`), fits it into its rectangle, and writes the whole sheet once at the end, so a cancelled run
 replaces nothing.
 
-- An unreadable icon is skipped with a notice, or fails the run when `is_strict` is set.
+- An unreadable icon is skipped with a notice, or fails the run when `is_strict` is set. A run that reads none fails
+  either way, so it never writes a blank sheet over the one there.
 - A slot claimed by two sections with different art gets a notice; the last packed wins.
 - A sheet written over one of another size or mip chain gets a notice.
 
@@ -73,9 +78,17 @@ replaces nothing.
 
 ## XML description sheets
 
-XML description sheets use texture and sprite descriptors instead of inventory sections. With `is_strict` they fail
-where they would otherwise skip with a notice: an unreadable sheet or sprite, or a sprite outside its sheet. Unpacking
-cuts sheets in parallel and hands their notices out in selection order once every sheet is done.
+A description is an XML file, or a directory of them read by name. Its `<file>` nodes name sheets and their `<texture>`
+nodes place sprites in pixels. Sheet names compare without case and with either separator, so one sheet described in
+several files is packed once, from all of them.
+
+- With `is_strict` a run fails where it would otherwise skip with a notice: an unreadable sheet or sprite, or a sprite
+  outside its sheet.
+- A `<texture>` node that places its sprite by something other than whole pixels is passed over with a notice.
+- A sheet none of whose sprites can be read is passed over, so packing never writes it blank.
+- Unpacking cuts sheets in parallel and hands their notices out in selection order once every sheet is done.
+
+A sheet may be at most 32,768 pixels a side, in either family.
 
 ## Output names
 
@@ -85,14 +98,16 @@ refused name leaves no partial output.
 
 ## Errors
 
-These are errors: mismatched sprite sizes, refused names, and read or write failures. Check results too: skipped counts
-and cancelled outcomes describe runs that returned `Ok`.
+These are errors: mismatched sprite sizes, refused names, a sheet too large, and read or write failures. Check results
+too: skipped counts and cancelled outcomes describe runs that returned `Ok`.
 
 The optional `typescript-bindings` feature derives frontend type metadata.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-sprite` from the repository root.
+Run `cargo test --locked -p xrf-sprite` from the repository root. `cargo bench -p xrf-sprite` times reading a config's
+slots and checking them for overlaps.
 
 Sources: the [public operations](src/lib.rs), their options in [description](src/description) and
-[equipment](src/equipment), and the notices and printer in [report](src/report).
+[equipment](src/equipment), the [canvas](src/sheet) both lay sprites out on, and the notices and printer in
+[report](src/report).
