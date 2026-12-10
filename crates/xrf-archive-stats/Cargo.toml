@@ -16,6 +16,9 @@ xrf-collections = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-vfs = { workspace = true }
 
+[dev-dependencies]
+criterion = { workspace = true }
+
 [features]
 typescript-bindings = [
   "specta",
@@ -24,6 +27,10 @@ typescript-bindings = [
   "xrf-extension/typescript-bindings",
   "xrf-vfs/typescript-bindings",
 ]
+
+[[bench]]
+name = "statistics"
+harness = false
 
 [lints]
 workspace = true
