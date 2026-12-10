@@ -557,18 +557,22 @@ impl RenderThread {
     #[cfg(debug_assertions)]
     let jitter_guard: &mut JitterGuard = &mut self.jitter_guard;
 
-    recorder.execute(&self.settings.graph.to_options(), |compiled| {
-      if graph_report
-        .as_ref()
-        .is_none_or(|(described, _)| started.duration_since(*described) >= FrameStatistics::REPORT_INTERVAL)
-      {
-        let report: GraphReport = compiled.describe();
+    recorder.execute(
+      &self.settings.graph.to_options(),
+      self.frame_threads.get_pool(),
+      |compiled| {
+        if graph_report
+          .as_ref()
+          .is_none_or(|(described, _)| started.duration_since(*described) >= FrameStatistics::REPORT_INTERVAL)
+        {
+          let report: GraphReport = compiled.describe();
 
-        #[cfg(debug_assertions)]
-        jitter_guard.watch(&report);
-        *graph_report = Some((started, report));
-      }
-    })
+          #[cfg(debug_assertions)]
+          jitter_guard.watch(&report);
+          *graph_report = Some((started, report));
+        }
+      },
+    )
   }
 
   /// Takes the image of each of `windows`, answering what the composition draws into for each, none where the surface

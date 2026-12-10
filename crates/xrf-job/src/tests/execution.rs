@@ -186,4 +186,34 @@ mod bounds {
     assert_eq!(plan.get_workers(), workers(2));
     assert_eq!(plan.install(|| "done").expect("two workers start"), "done");
   }
+
+  /// Every worker runs the start hook once, on itself, before any work, and carries the name it was given.
+  #[test]
+  fn starts_each_worker_through_the_hook_under_its_name() {
+    use std::sync::Arc;
+    use std::sync::Mutex;
+
+    // Each hook's index and the name of the thread it ran on.
+    let started: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let recorded = Arc::clone(&started);
+    let pool = read("3")
+      .resolve()
+      .build_pool_with("xrf-test", move |index| {
+        let thread = std::thread::current();
+        let name: &str = thread.name().unwrap_or("unnamed");
+
+        recorded
+          .lock()
+          .expect("the hooks do not panic")
+          .push(format!("{index} on {name}"));
+      })
+      .expect("three workers start");
+
+    assert_eq!(pool.broadcast(|_| ()).len(), 3);
+
+    let mut started: Vec<String> = started.lock().expect("the hooks do not panic").clone();
+
+    started.sort();
+    assert_eq!(started, ["0 on xrf-test-0", "1 on xrf-test-1", "2 on xrf-test-2"]);
+  }
 }

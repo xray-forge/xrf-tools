@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
+use xrf_job::parallel::ThreadPool;
 use xrf_renderer_core::{
   CompiledGraph, ExecutedGraph, FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphOwner,
   GraphRuntime,
@@ -165,7 +166,8 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     }
   }
 
-  /// Compiles what was recorded, hands `describe` the graph it came to, and executes it.
+  /// Compiles what was recorded, hands `describe` the graph it came to, and executes it inside `pool`, where its encode
+  /// groups record; where none is given, on whatever pool the calling thread reaches.
   ///
   /// # Errors
   ///
@@ -173,6 +175,7 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
   pub(crate) fn execute(
     self,
     options: &GraphCompileOptions,
+    pool: Option<&ThreadPool>,
     describe: impl FnOnce(&CompiledGraph<'a>),
   ) -> XrfResult<ExecutedGraph> {
     let Self {
@@ -186,7 +189,12 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     let executed: XrfResult<ExecutedGraph> = graph.compile(options).and_then(|compiled| {
       describe(&compiled);
 
-      compiled.execute((&gpu.context.device, &gpu.context.queue), runtime, &bindings)
+      let execute = || compiled.execute((&gpu.context.device, &gpu.context.queue), runtime, &bindings);
+
+      match pool {
+        Some(pool) => pool.install(execute),
+        None => execute(),
+      }
     });
 
     // One graph draws every viewport, so after a resize its unused resources are freed now rather than frames later,

@@ -192,7 +192,7 @@ impl RenderThread {
       self.failure = None;
     }
 
-    self.affinity.apply(settings.thread_affinity);
+    self.frame_threads.apply(settings.thread_affinity);
     self.settings = settings;
   }
 

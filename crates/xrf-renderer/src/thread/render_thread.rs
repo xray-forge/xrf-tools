@@ -24,7 +24,7 @@ use crate::host::world::render_world::RenderWorld;
 use crate::scene::level::level_scene::LevelScene;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::shader::shader_watcher::ShaderWatcher;
-use crate::thread::affinity::frame_thread_affinity::FrameThreadAffinity;
+use crate::thread::affinity::frame_threads::FrameThreads;
 use crate::thread::frame_failure_log::FrameFailureLog;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
@@ -73,8 +73,8 @@ pub(crate) struct RenderThread {
   link: Weak<Mutex<RenderLink>>,
   settings: RenderSettings,
   workers: RenderWorkers,
-  /// Where this thread and the pool its encode groups record on run, as `settings.thread_affinity` asks.
-  affinity: FrameThreadAffinity,
+  /// Where this thread runs and the pool its frame's parallel work runs on, as `settings.thread_affinity` asks.
+  frame_threads: FrameThreads,
   /// Where the application ships the native libraries the GPU loads when it starts.
   libraries: Arc<dyn LibraryLocator>,
   /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
@@ -161,7 +161,7 @@ impl RenderThread {
       link,
       settings,
       workers,
-      affinity: FrameThreadAffinity::new(),
+      frame_threads: FrameThreads::new(),
       libraries,
       world,
       store,
@@ -201,7 +201,7 @@ impl RenderThread {
   /// commands between them.
   pub(crate) fn run(mut self) {
     log::info!("Render thread started");
-    self.affinity.apply(self.settings.thread_affinity);
+    self.frame_threads.apply(self.settings.thread_affinity);
 
     'running: loop {
       if self.is_drawing() {

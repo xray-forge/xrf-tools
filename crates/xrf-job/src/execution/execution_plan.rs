@@ -46,9 +46,26 @@ impl ExecutionPlan {
   ///
   /// Returns an error when the threads cannot be started.
   pub fn build_pool(&self) -> XrfResult<ThreadPool> {
+    self.build_pool_with("xrf-worker", |_| {})
+  }
+
+  /// Builds the pool this plan describes, its threads named `{name}-{index}`, each running `on_start` with its index
+  /// before it takes any work.
+  ///
+  /// For a caller that places its workers, such as a renderer keeping the threads of its frame under one cache.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the threads cannot be started.
+  pub fn build_pool_with(
+    &self,
+    name: &'static str,
+    on_start: impl Fn(usize) + Send + Sync + 'static,
+  ) -> XrfResult<ThreadPool> {
     ThreadPoolBuilder::new()
       .num_threads(self.get_workers().get())
-      .thread_name(|index| format!("xrf-worker-{index}"))
+      .thread_name(move |index| format!("{name}-{index}"))
+      .start_handler(on_start)
       .build()
       .map_err(|error| XrfError::internal(format!("cannot start {} worker(s): {error}", self.get_workers())))
   }
