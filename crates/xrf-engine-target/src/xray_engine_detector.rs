@@ -82,9 +82,10 @@ impl XrayEngineDetector {
     fs::read_dir(directory)
       .ok()?
       .filter_map(Result::ok)
-      .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
       .filter(|entry| is_matching(&entry.file_name().to_string_lossy().to_ascii_lowercase()))
       .map(|entry| entry.path())
+      // Asked of the path, which follows a link, as the fsgame file beside it is looked up.
+      .filter(|path| path.is_file())
       .min()
   }
 
@@ -192,6 +193,20 @@ mod tests {
       resolution.subject,
       Some(root.join("bin").join("anomalydx9.exe").display().to_string())
     );
+  }
+
+  #[cfg(unix)]
+  #[test]
+  fn names_an_installation_whose_executables_are_links() {
+    let target: PathBuf = tree("anomaly_link_target", &[("AnomalyDX11.exe", "")]);
+    let root: PathBuf = tree("anomaly_links", &[("fsgame.ltx", VANILLA_FSGAME), ("bin/.keep", "")]);
+    let link: PathBuf = root.join("bin").join("AnomalyDX11.exe");
+
+    let _ = fs::remove_file(&link);
+
+    std::os::unix::fs::symlink(target.join("AnomalyDX11.exe"), &link).expect("fixture link");
+
+    assert_eq!(detect_root(&root).evidence, XrayEngineEvidence::AnomalyExecutables);
   }
 
   #[test]
