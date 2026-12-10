@@ -6,12 +6,14 @@ use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{HostDestination, HostRelativePath, format_path};
+use xrf_job::JobScope;
 use xrf_texture::ImageFileWriter;
 
 use crate::description::{
   DescriptionSpriteOptions, DescriptionSpriteResult, TextureFileDescriptor, XmlDescriptionCollection,
 };
-use crate::report::{SpriteListener, SpriteNotice};
+use crate::job_phases::SPRITE_PHASE_PACK_DESCRIPTIONS;
+use crate::report::SpriteNotice;
 use crate::sheet::SpriteSheet;
 
 pub struct DescriptionSpritePacker {}
@@ -20,14 +22,8 @@ impl DescriptionSpritePacker {
   /// Packs the sheets the description declares, every one or those `options` names, and answers what was written,
   /// handing whatever it passed over or noticed to the options' listener as it is met.
   pub fn pack_xml_descriptions(options: &DescriptionSpriteOptions) -> XrfResult<DescriptionSpriteResult> {
-    let listener: Option<SpriteListener> = options.listener.clone();
-    let mut on_notice = |notice: SpriteNotice| {
-      if let Some(listener) = &listener {
-        listener(&notice);
-      }
-    };
     let started_at: Instant = Instant::now();
-    let description: XmlDescriptionCollection = XmlDescriptionCollection::read(options, &mut on_notice)?;
+    let description: XmlDescriptionCollection = XmlDescriptionCollection::read(options)?;
     let mut result: DescriptionSpriteResult = DescriptionSpriteResult::default();
 
     let selected: Vec<&TextureFileDescriptor> = description.select_files(options)?;
@@ -39,16 +35,15 @@ impl DescriptionSpritePacker {
       SpriteSheet::measure(file.list_rects())?;
     }
 
-    let packing: xrf_job::JobScope = options.job.enter(
-      crate::job_phases::SPRITE_PHASE_PACK_DESCRIPTIONS,
-      Some(selected.len() as u64),
-    );
+    let packing: JobScope = options
+      .job
+      .enter(SPRITE_PHASE_PACK_DESCRIPTIONS, Some(selected.len() as u64));
 
     for file in selected {
-      packing.advance();
       options.job.set_detail(Some(file.name.clone()));
 
-      result = result.merged(Self::pack_xml_description(options, file, &mut on_notice)?);
+      result = result.merged(Self::pack_xml_description(options, file)?);
+      packing.advance();
     }
 
     options.job.set_detail(None);
@@ -64,7 +59,6 @@ impl DescriptionSpritePacker {
   pub(crate) fn pack_xml_description(
     options: &DescriptionSpriteOptions,
     file: &TextureFileDescriptor,
-    on_notice: &mut impl FnMut(SpriteNotice),
   ) -> XrfResult<DescriptionSpriteResult> {
     let relative_path: HostRelativePath = file.to_host_relative_path()?;
     let sprite_paths: Vec<HostRelativePath> = file.to_sprite_paths()?;
@@ -80,11 +74,13 @@ impl DescriptionSpritePacker {
         Ok(texture_dds) => {
           XrfError::ensure_equal(
             texture_dds.dimensions(),
-            (texture.w, texture.h),
+            (texture.rect.w, texture.rect.h),
             &format!("Size of sprite {}", format_path(&texture_path)),
           )?;
 
-          result.copy_from(&texture_dds, texture.x, texture.y).map_invalid_err()?;
+          result
+            .copy_from(&texture_dds, texture.rect.x, texture.rect.y)
+            .map_invalid_err()?;
 
           placed += 1;
         }
@@ -97,11 +93,12 @@ impl DescriptionSpritePacker {
             )));
           }
 
-          on_notice(SpriteNotice::SpriteUnreadable {
+          SpriteNotice::SpriteUnreadable {
             path: texture_path,
             sheet: file.name.clone(),
             reason: error.to_string(),
-          });
+          }
+          .hand_to(options.listener.as_ref());
 
           skipped += 1;
         }
@@ -109,9 +106,10 @@ impl DescriptionSpritePacker {
     }
 
     if placed == 0 {
-      on_notice(SpriteNotice::SheetWithoutSprites {
+      SpriteNotice::SheetWithoutSprites {
         name: file.name.clone(),
-      });
+      }
+      .hand_to(options.listener.as_ref());
 
       return Ok(DescriptionSpriteResult::skipped(skipped));
     }
@@ -126,13 +124,14 @@ impl DescriptionSpritePacker {
     if let Some(replaced) =
       ImageFileWriter::compare_replaced_dds(&destination, width, height, ImageFileWriter::UI_MIPMAP_LEVELS)
     {
-      on_notice(SpriteNotice::SheetReshaped {
+      SpriteNotice::SheetReshaped {
         path: destination.clone(),
         width,
         height,
         mipmap_levels: ImageFileWriter::UI_MIPMAP_LEVELS,
         replaced,
-      });
+      }
+      .hand_to(options.listener.as_ref());
     }
 
     ImageFileWriter::write_dds(

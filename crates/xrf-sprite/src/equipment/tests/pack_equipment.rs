@@ -10,11 +10,11 @@ use xrf_ltx::{Ltx, LtxSectionWrite};
 use xrf_testing::GeneratedResources;
 use xrf_texture::{ImageFileReshape, ImageFileWriter};
 
-use crate::equipment::{EquipmentSpritePackOptions, EquipmentSpritePacker, InventorySpriteDescriptor};
+use crate::equipment::{EquipmentIconPath, EquipmentSprite, EquipmentSpritePackOptions, EquipmentSpritePacker};
 use crate::job_phases::SPRITE_PHASE_PACK_EQUIPMENT;
 use crate::report::{SpriteNotice, SpriteNoticeRecorder};
 
-/// Cancels its job as soon as the pack has started on its first icon, while that icon is still being read and drawn.
+/// Cancels its job as soon as the pack has drawn its first icon.
 #[derive(Default)]
 struct CancelOnFirstIcon {
   job: OnceLock<JobHandle>,
@@ -259,10 +259,10 @@ fn resolves_a_custom_icon_path_by_its_marker() {
     options.gamedata = gamedata.map(PathBuf::from);
     options.ltx.with_section("icon_0").set("$inventory_icon_path", custom);
 
-    let descriptors: Vec<InventorySpriteDescriptor> = InventorySpriteDescriptor::new_list_from_ltx(&options.ltx);
+    let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(&options.ltx);
 
     assert_eq!(
-      EquipmentSpritePacker::read_sprite_path(&options, &descriptors[0]).expect("a resolvable path"),
+      EquipmentIconPath::resolve(&options, &sprites[0]).expect("a resolvable path"),
       expected,
       "{custom} with gamedata {gamedata:?}"
     );
@@ -277,12 +277,9 @@ fn refuses_a_custom_icon_path_it_cannot_resolve() {
     options.ltx.with_section("icon_0").set("$inventory_icon_path", custom);
     options.ltx.directory = is_from_directory.then(|| options.source.clone());
 
-    let descriptors: Vec<InventorySpriteDescriptor> = InventorySpriteDescriptor::new_list_from_ltx(&options.ltx);
+    let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(&options.ltx);
 
-    assert!(
-      EquipmentSpritePacker::read_sprite_path(&options, &descriptors[0]).is_err(),
-      "{custom}"
-    );
+    assert!(EquipmentIconPath::resolve(&options, &sprites[0]).is_err(), "{custom}");
   }
 }
 

@@ -6,13 +6,15 @@ use xrf_dds::{DdsFile, DdsMipmaps};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{HostDestination, HostRelativePath, WrittenFiles, format_path};
+use xrf_job::JobScope;
 use xrf_job::parallel::prelude::*;
 use xrf_texture::ImageFileWriter;
 
 use crate::description::{
   DescriptionSpriteOptions, DescriptionSpriteResult, TextureFileDescriptor, XmlDescriptionCollection,
 };
-use crate::report::{SpriteListener, SpriteNotice};
+use crate::job_phases::SPRITE_PHASE_UNPACK_DESCRIPTIONS;
+use crate::report::SpriteNotice;
 use crate::sheet::SpriteRect;
 
 pub struct DescriptionSpriteUnpacker {}
@@ -24,14 +26,8 @@ impl DescriptionSpriteUnpacker {
   /// The sheets are cut in parallel, so their notices are handed out once every sheet is done, in selection order
   /// rather than in the order the workers finished; a run that fails hands out only what reading the description met.
   pub fn unpack_xml_descriptions(options: &DescriptionSpriteOptions) -> XrfResult<DescriptionSpriteResult> {
-    let listener: Option<SpriteListener> = options.listener.clone();
-    let mut on_notice = |notice: SpriteNotice| {
-      if let Some(listener) = &listener {
-        listener(&notice);
-      }
-    };
     let started_at: Instant = Instant::now();
-    let description: XmlDescriptionCollection = XmlDescriptionCollection::read(options, &mut on_notice)?;
+    let description: XmlDescriptionCollection = XmlDescriptionCollection::read(options)?;
     let selected: Vec<&TextureFileDescriptor> = description.select_files(options)?;
 
     // Every name is checked, and every sprite already there refused unforced, before the first sprite is written, so a
@@ -46,10 +42,9 @@ impl DescriptionSpriteUnpacker {
 
     outputs.ensure_free(options.is_forced)?;
 
-    let unpacking: xrf_job::JobScope = options.job.enter(
-      crate::job_phases::SPRITE_PHASE_UNPACK_DESCRIPTIONS,
-      Some(selected.len() as u64),
-    );
+    let unpacking: JobScope = options
+      .job
+      .enter(SPRITE_PHASE_UNPACK_DESCRIPTIONS, Some(selected.len() as u64));
 
     // Reduction keeps the indexed order, so the notices come out as the sheets were selected however wide the run is.
     let (result, notices): (DescriptionSpriteResult, Vec<SpriteNotice>) = selected
@@ -72,7 +67,9 @@ impl DescriptionSpriteUnpacker {
         },
       )?;
 
-    notices.into_iter().for_each(on_notice);
+    for notice in &notices {
+      notice.hand_to(options.listener.as_ref());
+    }
 
     Ok(DescriptionSpriteResult {
       duration: started_at.elapsed(),
@@ -119,7 +116,7 @@ impl DescriptionSpriteUnpacker {
     let mut skipped: u32 = 0;
 
     for (sprite, sprite_path) in file.sprites.iter().zip(&sprite_paths) {
-      let rect: SpriteRect = sprite.get_rect();
+      let rect: SpriteRect = sprite.rect;
       let (max_x, max_y): (u32, u32) = (rect.get_right(), rect.get_bottom());
 
       if !rect.is_within(dds.width(), dds.height()) {

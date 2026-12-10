@@ -12,7 +12,7 @@ use crate::description::{
   DescriptionSpriteOptions, TextureFileDescriptor, TextureSpriteDescriptor, XML_ATTRIBUTE_ID, XML_ATTRIBUTE_NAME,
   XML_TAG_FILE, XML_TAG_TEXTURE, XML_TAG_WINDOW,
 };
-use crate::report::SpriteNotice;
+use crate::report::{SpriteListener, SpriteNotice};
 
 /// The sheets a run's descriptions declare, in the order they are first met: files by name, then as each is written.
 pub(crate) struct XmlDescriptionCollection {
@@ -23,23 +23,23 @@ pub(crate) struct XmlDescriptionCollection {
 
 impl XmlDescriptionCollection {
   /// Reads the descriptions `options` names, one file or every XML file in a directory, merging sheets described
-  /// in several files and handing whatever is passed over to `on_notice`.
+  /// in several files and handing whatever is passed over to their listener.
   ///
   /// # Errors
   ///
   /// Returns an error when a description cannot be read or names a sheet by no path the engine has, or when one cannot
   /// be parsed in strict mode.
-  pub(crate) fn read(options: &DescriptionSpriteOptions, on_notice: &mut impl FnMut(SpriteNotice)) -> XrfResult<Self> {
+  pub(crate) fn read(options: &DescriptionSpriteOptions) -> XrfResult<Self> {
     let mut collection: Self = Self {
       files: OrderedMap::default(),
     };
 
     if options.description.is_dir() {
       for path in Self::list_descriptions(&options.description)? {
-        collection.read_description(options, &path, on_notice)?;
+        collection.read_description(options, &path)?;
       }
     } else {
-      collection.read_description(options, &options.description, on_notice)?;
+      collection.read_description(options, &options.description)?;
     }
 
     Ok(collection)
@@ -64,12 +64,8 @@ impl XmlDescriptionCollection {
   }
 
   /// Adds the sheets one description file declares.
-  fn read_description(
-    &mut self,
-    options: &DescriptionSpriteOptions,
-    path: &Path,
-    on_notice: &mut impl FnMut(SpriteNotice),
-  ) -> XrfResult {
+  fn read_description(&mut self, options: &DescriptionSpriteOptions, path: &Path) -> XrfResult {
+    let listener: Option<&SpriteListener> = options.listener.as_ref();
     let contents: Vec<u8> = fs::read(path)?;
     let document: XmlDocument = match XmlDocument::parse_bytes(&contents, XmlParseOptions { allow_dtd: true }) {
       Ok(document) => document,
@@ -81,36 +77,39 @@ impl XmlDescriptionCollection {
         )));
       }
       Err(error) => {
-        on_notice(SpriteNotice::DescriptionUnparsable {
+        SpriteNotice::DescriptionUnparsable {
           path: path.to_path_buf(),
           reason: error.to_string(),
-        });
+        }
+        .hand_to(listener);
 
         return Ok(());
       }
     };
 
     if document.get_root().get_name() != XML_TAG_WINDOW {
-      on_notice(SpriteNotice::DescriptionWithoutWindow {
+      SpriteNotice::DescriptionWithoutWindow {
         path: path.to_path_buf(),
-      });
+      }
+      .hand_to(listener);
 
       return Ok(());
     }
 
     for node in document.get_root().children_named(XML_TAG_FILE) {
       let Some(name) = node.find_attribute(XML_ATTRIBUTE_NAME) else {
-        on_notice(SpriteNotice::FileWithoutName);
+        SpriteNotice::FileWithoutName.hand_to(listener);
 
         continue;
       };
-      let sprites: Vec<TextureSpriteDescriptor> = Self::read_sprites(node, on_notice);
+      let sprites: Vec<TextureSpriteDescriptor> = Self::read_sprites(node, listener);
 
       if sprites.is_empty() {
-        on_notice(SpriteNotice::FileWithoutTextures {
+        SpriteNotice::FileWithoutTextures {
           name: String::from(name),
           path: path.to_path_buf(),
-        });
+        }
+        .hand_to(listener);
       } else {
         let path: XrayLogicalPath = XrayLogicalPath::new(name)?;
 
@@ -127,19 +126,20 @@ impl XmlDescriptionCollection {
   }
 
   /// The sprites one `<file>` node declares, whatever its `<texture>` nodes are nested in.
-  fn read_sprites(file: &XmlElement, on_notice: &mut impl FnMut(SpriteNotice)) -> Vec<TextureSpriteDescriptor> {
+  fn read_sprites(file: &XmlElement, listener: Option<&SpriteListener>) -> Vec<TextureSpriteDescriptor> {
     let mut sprites: Vec<TextureSpriteDescriptor> = Vec::new();
 
     for node in file.descendants_named(XML_TAG_TEXTURE) {
       match TextureSpriteDescriptor::new_optional_from_node(node) {
         Some(sprite) => sprites.push(sprite),
-        None => on_notice(SpriteNotice::TextureNodeIncomplete {
+        None => SpriteNotice::TextureNodeIncomplete {
           id: node.find_attribute(XML_ATTRIBUTE_ID).map(String::from),
           attributes: node
             .get_attributes()
             .map(|(name, value)| (String::from(name), String::from(value)))
             .collect(),
-        }),
+        }
+        .hand_to(listener),
       }
     }
 
@@ -226,7 +226,7 @@ mod tests {
 
   use super::XmlDescriptionCollection;
   use crate::description::{DescriptionSpriteOptions, TextureFileDescriptor};
-  use crate::report::SpriteNotice;
+  use crate::report::{SpriteNotice, SpriteNoticeRecorder};
 
   fn options_for(description: PathBuf) -> DescriptionSpriteOptions {
     DescriptionSpriteOptions {
@@ -248,7 +248,7 @@ mod tests {
     let path: PathBuf =
       GeneratedResources::write("xml_description/invalid.xml", "<w>").expect("generated description to be written");
 
-    let result = XmlDescriptionCollection::read(&options_for(path.clone()), &mut |_| {});
+    let result = XmlDescriptionCollection::read(&options_for(path.clone()));
 
     fs::remove_file(&path).unwrap();
 
@@ -270,7 +270,7 @@ mod tests {
     .to_path_buf();
 
     let collection: XmlDescriptionCollection =
-      XmlDescriptionCollection::read(&options_for(directory), &mut |_| {}).expect("the directory to be read");
+      XmlDescriptionCollection::read(&options_for(directory)).expect("the directory to be read");
 
     assert_eq!(collection.files.len(), 1, "the upper-case description has to be read");
   }
@@ -294,7 +294,7 @@ mod tests {
     }
 
     let collection: XmlDescriptionCollection =
-      XmlDescriptionCollection::read(&options_for(directory), &mut |_| {}).expect("the directory to be read");
+      XmlDescriptionCollection::read(&options_for(directory)).expect("the directory to be read");
     let sheets: Vec<(&str, Vec<&str>)> = collection
       .files
       .values()
@@ -322,19 +322,26 @@ mod tests {
        <texture id=\"empty\" x=\"0\" y=\"0\" width=\"0\" height=\"4\" /></file></w>",
     )
     .expect("generated description to be written");
-    let mut passed_over: Vec<Option<String>> = Vec::new();
-    let collection: XmlDescriptionCollection =
-      XmlDescriptionCollection::read(&options_for(path), &mut |notice| match notice {
-        SpriteNotice::TextureNodeIncomplete { id, .. } => passed_over.push(id),
+    let recorder: SpriteNoticeRecorder = SpriteNoticeRecorder::default();
+    let collection: XmlDescriptionCollection = XmlDescriptionCollection::read(&DescriptionSpriteOptions {
+      listener: recorder.new_listener(),
+      ..options_for(path)
+    })
+    .expect("the description to be read");
+    let passed_over: Vec<Option<String>> = recorder
+      .list_notices()
+      .into_iter()
+      .map(|notice| match notice {
+        SpriteNotice::TextureNodeIncomplete { id, .. } => id,
         other => panic!("expected only incomplete nodes, got {other:?}"),
       })
-      .expect("the description to be read");
+      .collect();
 
     assert_eq!(passed_over, [Some(String::from("word")), Some(String::from("empty"))]);
     let file: &TextureFileDescriptor = collection.files.values().next().expect("the sheet");
 
     assert_eq!(file.sprites.len(), 1);
-    assert_eq!(file.sprites[0].y, 334);
+    assert_eq!(file.sprites[0].rect.y, 334);
   }
 }
 
@@ -355,7 +362,7 @@ mod select_files_tests {
     for name in names {
       let path: XrayLogicalPath = XrayLogicalPath::new(name).expect("a sheet path");
 
-      files.insert(path, TextureFileDescriptor::new(*name));
+      files.insert(path, TextureFileDescriptor::new(name));
     }
 
     XmlDescriptionCollection { files }

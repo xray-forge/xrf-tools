@@ -14,6 +14,6 @@ pub use description_sprite_packer::DescriptionSpritePacker;
 pub use description_sprite_result::DescriptionSpriteResult;
 pub use description_sprite_unpacker::DescriptionSpriteUnpacker;
 pub(crate) use description_xml::*;
-pub use texture_file_descriptor::TextureFileDescriptor;
-pub use texture_sprite_descriptor::TextureSpriteDescriptor;
+pub(crate) use texture_file_descriptor::TextureFileDescriptor;
+pub(crate) use texture_sprite_descriptor::TextureSpriteDescriptor;
 pub(crate) use xml_description_collection::XmlDescriptionCollection;
