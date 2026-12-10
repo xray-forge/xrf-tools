@@ -5,7 +5,8 @@ use xrf_texture::ImageFileReshape;
 /// Something a sprite run passed over or noticed without failing: what a strict run would have refused, or what
 /// changed beyond the pixels it was asked to write.
 ///
-/// A run hands each one to its caller as it happens, in the order it met them; [`crate::SpriteRunPrinter`] renders them.
+/// A run hands them to its caller in the order it met them, and one over many sheets once all are done;
+/// [`crate::SpriteRunPrinter`] renders them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SpriteNotice {
   /// An equipment icon that could not be read, left out of the sheet.
