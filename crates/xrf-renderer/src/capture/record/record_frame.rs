@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::capture::record::record_layout::RecordLayout;
+use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::gpu_readback::GpuReadback;
 
 /// A mapped recorded frame for the recorder to read on its own thread; BGRA pixels at the recording's size.
@@ -13,7 +13,7 @@ use crate::frame::readback::gpu_readback::GpuReadback;
 #[derive(Debug)]
 pub struct RecordFrame {
   readback: Arc<GpuReadback>,
-  layout: RecordLayout,
+  rows: CopiedRows,
   /// Its slot in sixtieths of a second since the recording's first frame.
   pub index: u64,
   /// When it was presented; where a video places it.
@@ -29,14 +29,14 @@ impl RecordFrame {
 
   pub(crate) fn new(
     readback: Arc<GpuReadback>,
-    layout: RecordLayout,
+    rows: CopiedRows,
     index: u64,
     presented: Instant,
     dropped: u64,
   ) -> Self {
     Self {
       readback,
-      layout,
+      rows,
       index,
       presented,
       dropped,
@@ -46,7 +46,7 @@ impl RecordFrame {
 
   /// Width and height in pixels.
   pub fn get_size(&self) -> (u32, u32) {
-    self.layout.size
+    self.rows.get_size()
   }
 
   /// Reads its BGRA pixels, rows top down, and returns its buffer to the ring.
@@ -55,22 +55,10 @@ impl RecordFrame {
   ///
   /// Returns an error when the buffer could not be mapped.
   pub fn read(mut self) -> XrfResult<Vec<u8>> {
-    let width: usize = self.layout.size.0 as usize;
-    let height: usize = self.layout.size.1 as usize;
-    let row: usize = self.layout.row as usize;
-
     self.is_read = true;
     self
       .readback
-      .take(|bytes| {
-        let mut pixels: Vec<u8> = Vec::with_capacity(width * height * 4);
-
-        for line in bytes.chunks_exact(row).take(height) {
-          pixels.extend_from_slice(&line[..width * 4]);
-        }
-
-        pixels
-      })
+      .take(|copied| self.rows.read(copied))
       .unwrap_or_else(|| Err(XrfError::internal("A recorded frame was not back yet")))
   }
 }

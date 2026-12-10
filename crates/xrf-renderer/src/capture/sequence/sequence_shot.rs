@@ -4,6 +4,7 @@ use xrf_renderer_contract::RenderCapture;
 use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::capture::sequence::sequence_frame::SequenceFrame;
 use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
+use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::readback::gpu_readback::GpuReadback;
 
@@ -13,9 +14,8 @@ pub(crate) struct SequenceShot {
   frame: SequenceFrame,
   picture: FrameCapture,
   material: GpuReadback,
-  /// The material target's texels across and down, and the bytes a row of its copy takes.
-  material_size: (u32, u32),
-  material_row: u32,
+  /// How the material target's copy lies in its buffer, four bytes a texel as the frame is.
+  material_rows: CopiedRows,
 }
 
 impl SequenceShot {
@@ -33,19 +33,13 @@ impl SequenceShot {
     material_size: (u32, u32),
     frame: SequenceFrame,
   ) -> XrfResult<Self> {
-    // The material target is four bytes a texel, as the frame is.
-    let material_row: u32 = (material_size.0 * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+    let material_rows: CopiedRows = CopiedRows::new(material_size);
 
     Ok(Self {
       frame,
       picture: FrameCapture::new_screenshot(device, format, size, drawn)?,
-      material: GpuReadback::new(
-        device,
-        "sequence material",
-        u64::from(material_row) * u64::from(material_size.1),
-      ),
-      material_size,
-      material_row,
+      material: material_rows.create_readback(device, "sequence material"),
+      material_rows,
     })
   }
 
@@ -56,30 +50,9 @@ impl SequenceShot {
 
   /// Copies the flags out of `material`, the frame's material target, beside the picture.
   pub(crate) fn encode_gbuffer_flags(&self, encoder: &mut wgpu::CommandEncoder, material: &wgpu::Texture) {
-    let (width, height): (u32, u32) = self.material_size;
-
-    encoder.copy_texture_to_buffer(
-      wgpu::TexelCopyTextureInfo {
-        texture: material,
-        mip_level: 0,
-        origin: wgpu::Origin3d::ZERO,
-        aspect: wgpu::TextureAspect::All,
-      },
-      wgpu::TexelCopyBufferInfo {
-        buffer: self.material.get_buffer(),
-        layout: wgpu::TexelCopyBufferLayout {
-          offset: 0,
-          bytes_per_row: Some(self.material_row),
-          rows_per_image: Some(height),
-        },
-      },
-      wgpu::Extent3d {
-        width,
-        height,
-        depth_or_array_layers: 1,
-      },
-    );
-    self.material.mark_recorded();
+    self
+      .material_rows
+      .record(encoder, material.as_image_copy(), &self.material);
   }
 
   /// Whether both copies were recorded with the frame, which a frame that drew nothing of it did not.
@@ -100,7 +73,8 @@ impl SequenceShot {
     }
 
     let picture: XrfResult<RenderCapture> = self.picture.take()?;
-    let flags: XrfResult<SequenceGBufferFlags> = self.material.take(|bytes| self.read_flags(bytes))?;
+    let flags: XrfResult<Vec<u8>> = self.material.take(|copied| self.material_rows.read_alpha(copied))?;
+    let (width, height): (u32, u32) = self.material_rows.get_size();
     let SequenceFrame { index, sample, time } = self.frame;
 
     Some(picture.and_then(|picture| {
@@ -109,29 +83,12 @@ impl SequenceShot {
         sample,
         time,
         picture,
-        flags: flags?,
+        flags: SequenceGBufferFlags {
+          width,
+          height,
+          flags: flags?,
+        },
       })
     }))
-  }
-
-  /// Each texel's alpha of the material target's copy, its rows `material_row` bytes apart.
-  fn read_flags(&self, bytes: &[u8]) -> SequenceGBufferFlags {
-    let (width, height): (u32, u32) = self.material_size;
-
-    SequenceGBufferFlags {
-      width,
-      height,
-      flags: bytes
-        .chunks_exact(self.material_row as usize)
-        .take(height as usize)
-        .flat_map(|line| {
-          line[..(width * 4) as usize]
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|texel| texel[3])
-        })
-        .collect(),
-    }
   }
 }
