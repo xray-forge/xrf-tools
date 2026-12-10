@@ -15,6 +15,7 @@ until the rest fit the size limit. It returns an `AppCacheEviction` with what wa
 - A prune runs at most once a day unless forced. The modification time of `.tidied` records the last run.
 - A prune takes a non-blocking lock (`.lock`) and skips when another instance holds it. Entries that cannot be removed
   are kept.
+- A prune also removes what a process left of a write it never finished, once that is an hour old.
 - `AppCache::is_own_file(name)` tells these bookkeeping files apart from client data.
 
 `AppCachePolicy` sets the age and size limits. `DEFAULT_APP_CACHE_POLICY` is a week unused and five gibibytes, and is

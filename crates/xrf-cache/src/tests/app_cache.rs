@@ -2,6 +2,7 @@ use std::fs::{self, File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
+use xrf_fs::StagedFile;
 use xrf_testing::GeneratedResources;
 
 use crate::app_cache::AppCache;
@@ -129,6 +130,34 @@ fn removes_nothing_outside_the_cache_folder() {
   assert_eq!(cache.prune(policy, true).removed_entries, 1);
   assert!(!stale.exists());
   assert!(kept.iter().all(|path| path.exists()), "{kept:?}");
+}
+
+#[test]
+fn removes_a_write_its_process_left_unfinished_and_keeps_one_under_way() {
+  let (cache, root) = caches("unfinished_writes");
+  let store: AppCacheStore = cache.get_store("renderer");
+  let entry: PathBuf = keep(&root, &store, "pipelines", 10, DAY);
+  let leftover: PathBuf = StagedFile::name_sibling(&entry, "tmp").expect("a name");
+  let under_way: PathBuf = StagedFile::name_sibling(&entry, "tmp").expect("a name");
+
+  for path in [&leftover, &under_way] {
+    fs::write(path, [1; 20]).expect("the staged write is made");
+  }
+
+  set_last_use(&leftover, Duration::from_secs(2 * 60 * 60));
+
+  // Over the limit only while the leftover, the newer of the two, is held against it.
+  let policy: AppCachePolicy = AppCachePolicy {
+    unused_days: 7,
+    size_limit: 10,
+  };
+  let eviction: AppCacheEviction = cache.prune(policy, true);
+
+  assert_eq!((eviction.removed_entries, eviction.removed_bytes), (1, 20));
+  assert_eq!((eviction.kept_entries, eviction.kept_bytes), (1, 10));
+  assert!(!leftover.exists());
+  assert!(under_way.exists());
+  assert!(entry.exists());
 }
 
 #[test]
