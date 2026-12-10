@@ -37,8 +37,8 @@ A successful extraction does not prove an export is callable in the game.
 `parse_directory` walks the declarations root:
 
 - It keeps `.ts` files (any case) whose text contains `extern` followed by `(`.
-- It skips `.test.ts`, `.spec.ts`, anything under `__test__`, and the `.git`, `node_modules`, `target` and `dist`
-  directories.
+- It skips `.test.ts` and `.spec.ts` files (any case), anything in a `__test__` directory, the root's own path
+  included, and the `.git`, `node_modules`, `target` and `dist` directories.
 - Files are parsed in sorted path order.
 - Only a file's top-level `extern(...)` calls declare anything.
 

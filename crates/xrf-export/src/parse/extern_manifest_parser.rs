@@ -27,7 +27,7 @@ impl ExternManifestParser {
   /// A directory whose sources are tests, whatever they declare.
   const TEST_DIRECTORY: &'static str = "__test__";
 
-  /// Endings that mark a source as a test.
+  /// Endings that mark a source as a test, whatever case they are written in.
   const TEST_SUFFIXES: [&'static str; 2] = [".test.ts", ".spec.ts"];
 
   /// Create an extern manifest parser.
@@ -52,11 +52,13 @@ impl ExternManifestParser {
     self.parse_files(&files, declarations_root)
   }
 
-  /// Return whether a TypeScript source can contribute an extern declaration.
-  pub fn is_source_path(path: &Path) -> bool {
+  /// Whether the file at `path` can declare externs for the game.
+  ///
+  /// The whole path is judged, so a root that itself lies in a test directory publishes nothing either.
+  fn is_source_path(path: &Path) -> bool {
     XrayExtension::Ts.matches_path(path)
       && !path.file_name().is_some_and(|name| {
-        let name = name.to_string_lossy();
+        let name: String = name.to_string_lossy().to_ascii_lowercase();
 
         Self::TEST_SUFFIXES.iter().any(|suffix| name.ends_with(suffix))
       })
