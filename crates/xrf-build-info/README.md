@@ -93,8 +93,8 @@ Set these in the environment that runs Cargo; [ENVIRONMENT.md](../../ENVIRONMENT
 - `XRF_BUILD_TIMESTAMP`: copied as is; use RFC 3339.
 - `GITHUB_SHA`, `GITHUB_REF_NAME`, `GITHUB_RUN_ID`: set by GitHub Actions.
 
-An unset variable falls back as the table shows; an explicitly empty one leaves the field absent. A failed Git or
-compiler query also leaves its field absent rather than failing the build.
+An unset or empty variable falls back as the table shows. A failed Git or compiler query leaves its field absent rather
+than failing the build.
 
 The optimization summary is a hint, not a full account:
 
