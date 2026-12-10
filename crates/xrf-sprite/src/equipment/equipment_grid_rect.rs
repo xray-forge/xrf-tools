@@ -5,7 +5,7 @@ use crate::equipment::{
 };
 
 /// Where a section sits on the inventory grid, in cells rather than pixels.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub(crate) struct EquipmentGridRect {
   pub(crate) x: u32,
   pub(crate) y: u32,
@@ -22,6 +22,26 @@ impl EquipmentGridRect {
       w: Self::read_extent(section, LTX_FIELD_INV_GRID_WIDTH)?,
       h: Self::read_extent(section, LTX_FIELD_INV_GRID_HEIGHT)?,
     })
+  }
+
+  /// The cells this rectangle and another both cover, or `None` where they share none.
+  pub(crate) fn intersect(&self, other: &Self) -> Option<Self> {
+    let x: u32 = self.x.max(other.x);
+    let y: u32 = self.y.max(other.y);
+    let right: u32 = self.x.saturating_add(self.w).min(other.x.saturating_add(other.w));
+    let bottom: u32 = self.get_bottom().min(other.get_bottom());
+
+    (x < right && y < bottom).then(|| Self {
+      x,
+      y,
+      w: right - x,
+      h: bottom - y,
+    })
+  }
+
+  /// The row after its last one, saturating as a config may declare any.
+  pub(crate) fn get_bottom(&self) -> u32 {
+    self.y.saturating_add(self.h)
   }
 
   /// A coordinate in cells, or `None` when the field is absent or is not a whole number of them.
