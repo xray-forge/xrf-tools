@@ -71,6 +71,16 @@ impl InventorySpriteDescriptor {
     Ok(HostFileName::new(&self.section, "Inventory icon section")?.with_extension(extension.as_str()))
   }
 
+  /// Where the icon sits on the inventory grid.
+  pub(crate) fn get_grid_rect(&self) -> EquipmentGridRect {
+    EquipmentGridRect {
+      x: self.x,
+      y: self.y,
+      w: self.w,
+      h: self.h,
+    }
+  }
+
   /// Where the icon sits on the sheet, saturating as [`SpriteRect`] does.
   pub(crate) fn get_rect(&self) -> SpriteRect {
     SpriteRect {

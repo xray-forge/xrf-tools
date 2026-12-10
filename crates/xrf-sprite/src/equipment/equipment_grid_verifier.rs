@@ -1,7 +1,7 @@
 use xrf_collections::HashMap;
 use xrf_ltx::Ltx;
 
-use crate::equipment::{EquipmentGridOverlap, InventorySpriteDescriptor};
+use crate::equipment::{EquipmentGridOverlap, EquipmentGridRect, InventorySpriteDescriptor};
 
 /// Finds inventory icon rectangles that overlap without being identical.
 ///
@@ -10,64 +10,52 @@ use crate::equipment::{EquipmentGridOverlap, InventorySpriteDescriptor};
 pub struct EquipmentGridVerifier {}
 
 impl EquipmentGridVerifier {
+  /// Every two sections whose rectangles overlap, by the top left cell they share, then by name.
   pub fn find_overlaps(ltx: &Ltx) -> Vec<EquipmentGridOverlap> {
     let descriptors: Vec<InventorySpriteDescriptor> = InventorySpriteDescriptor::new_list_from_ltx(ltx);
-
-    // Cell -> the rectangles covering it. Rectangles are small and the sheet is sparse, so mapping
-    // cells is cheaper and clearer than comparing every pair of rectangles.
-    let mut cells: HashMap<(u32, u32), Vec<&InventorySpriteDescriptor>> = HashMap::new();
+    let mut sharing: HashMap<EquipmentGridRect, Vec<&str>> = HashMap::new();
 
     for descriptor in &descriptors {
-      for y in descriptor.y..descriptor.y.saturating_add(descriptor.h.max(1)) {
-        for x in descriptor.x..descriptor.x.saturating_add(descriptor.w.max(1)) {
-          cells.entry((x, y)).or_default().push(descriptor);
+      sharing
+        .entry(descriptor.get_grid_rect())
+        .or_default()
+        .push(&descriptor.section);
+    }
+
+    let mut slots: Vec<(EquipmentGridRect, Vec<&str>)> = sharing.into_iter().collect();
+    let mut overlaps: Vec<EquipmentGridOverlap> = Vec::new();
+
+    slots.sort_unstable_by_key(|(rect, _)| rect.y);
+
+    for (index, (rect, sections)) in slots.iter().enumerate() {
+      // Sorted by row, so the first slot starting below this one ends those that can reach it.
+      let reaching = slots[index + 1..]
+        .iter()
+        .take_while(|(other, _)| other.y < rect.get_bottom());
+
+      for (other, other_sections) in reaching {
+        let Some(shared) = rect.intersect(other) else {
+          continue;
+        };
+
+        for section in sections {
+          for other_section in other_sections {
+            overlaps.push(EquipmentGridOverlap {
+              first: String::from(*section.min(other_section)),
+              second: String::from(*section.max(other_section)),
+              cell: (shared.x, shared.y),
+              overlapping_cells: shared.w.saturating_mul(shared.h),
+            });
+          }
         }
       }
     }
 
-    let mut counted: HashMap<(String, String), (u32, (u32, u32))> = HashMap::new();
-
-    for (cell, sprites) in cells {
-      for (index, first) in sprites.iter().enumerate() {
-        for second in sprites.iter().skip(index + 1) {
-          if Self::is_same_rect(first, second) {
-            continue;
-          }
-
-          let key: (String, String) = if first.section <= second.section {
-            (first.section.clone(), second.section.clone())
-          } else {
-            (second.section.clone(), first.section.clone())
-          };
-
-          let entry: &mut (u32, (u32, u32)) = counted.entry(key).or_insert((0, cell));
-
-          entry.0 += 1;
-          // Report the top left of the clash so it is stable regardless of iteration order.
-          if cell.1 < entry.1.1 || (cell.1 == entry.1.1 && cell.0 < entry.1.0) {
-            entry.1 = cell;
-          }
-        }
-      }
-    }
-
-    let mut overlaps: Vec<EquipmentGridOverlap> = counted
-      .into_iter()
-      .map(|((first, second), (overlapping_cells, cell))| EquipmentGridOverlap {
-        first,
-        second,
-        cell,
-        overlapping_cells,
-      })
-      .collect();
-
-    overlaps.sort_by(|a, b| (a.cell.1, a.cell.0, &a.first).cmp(&(b.cell.1, b.cell.0, &b.first)));
+    overlaps.sort_unstable_by(|a, b| {
+      (a.cell.1, a.cell.0, &a.first, &a.second).cmp(&(b.cell.1, b.cell.0, &b.first, &b.second))
+    });
 
     overlaps
-  }
-
-  fn is_same_rect(first: &InventorySpriteDescriptor, second: &InventorySpriteDescriptor) -> bool {
-    first.x == second.x && first.y == second.y && first.w == second.w && first.h == second.h
   }
 }
 
@@ -129,5 +117,37 @@ mod tests {
     assert_eq!(overlaps.len(), 1);
     assert_eq!(overlaps[0].cell, (21, 1));
     assert_eq!(overlaps[0].overlapping_cells, 2);
+  }
+
+  #[test]
+  fn lists_every_variant_a_neighbour_reaches_by_name() {
+    let ltx: Ltx = ltx_of(&[
+      ("wpn_b_nimble", 2, 0, 2, 1),
+      ("wpn_b", 2, 0, 2, 1),
+      ("wpn_a", 0, 0, 3, 1),
+      ("wpn_b_snag", 2, 0, 2, 1),
+    ]);
+    let names: Vec<(String, String)> = EquipmentGridVerifier::find_overlaps(&ltx)
+      .into_iter()
+      .map(|overlap| (overlap.first, overlap.second))
+      .collect();
+
+    assert_eq!(
+      names,
+      ["wpn_b", "wpn_b_nimble", "wpn_b_snag"].map(|variant| (String::from("wpn_a"), String::from(variant)))
+    );
+  }
+
+  #[test]
+  fn answers_for_rects_no_sheet_could_hold() {
+    let ltx: Ltx = ltx_of(&[
+      ("wpn_wide", 0, 0, u32::MAX, u32::MAX),
+      ("wpn_far", u32::MAX, u32::MAX, 1, 1),
+      ("wpn_near", 3, 2, 2, 1),
+    ]);
+    let overlaps = EquipmentGridVerifier::find_overlaps(&ltx);
+
+    assert_eq!(overlaps.len(), 1);
+    assert_eq!((overlaps[0].cell, overlaps[0].overlapping_cells), ((3, 2), 2));
   }
 }
