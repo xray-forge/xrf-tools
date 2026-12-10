@@ -23,16 +23,7 @@ use crate::pass::view::view_binding::ViewBinding;
 /// the frame's size, finds how much of each shadowed light every pixel sees, from the shadow atlas or traced, then adds
 /// every light reaching each pixel to the light its frame accumulated after the sun.
 pub(crate) struct LightsPass {
-  binning_layout: wgpu::BindGroupLayout,
-  layout: wgpu::BindGroupLayout,
-  contact_layout: wgpu::BindGroupLayout,
-  shadowing_layout: wgpu::BindGroupLayout,
-  visibility_layout: wgpu::BindGroupLayout,
-  tracing_layout: wgpu::BindGroupLayout,
-  /// The scene trace's layout, on a device with ray queries.
-  trace_layout: Option<wgpu::BindGroupLayout>,
-  view_layout: wgpu::BindGroupLayout,
-  texture_layout: wgpu::BindGroupLayout,
+  layouts: LightsLayouts,
   pipelines: PipelineSet<LightsPipelines>,
   /// What the lights pass reads for the visibility while no light in view is shadowed: never read, as no light then
   /// takes a slot.
@@ -43,16 +34,70 @@ pub(crate) struct LightsPass {
   unthresholded: wgpu::TextureView,
 }
 
-/// The binning, the contact shadows' march, then the visibility and the lights each without contact shadows and with
-/// them, which find the slots by them, and the visibility traced, on a device with ray queries.
+/// What the lights' passes bind: the view, the lights as every pass over them reads them, the textures a projector is
+/// sampled from, and what each pass reads or writes of its own.
+struct LightsLayouts {
+  view: wgpu::BindGroupLayout,
+  texture: wgpu::BindGroupLayout,
+  lights: wgpu::BindGroupLayout,
+  binning: wgpu::BindGroupLayout,
+  contact: wgpu::BindGroupLayout,
+  shadowing: wgpu::BindGroupLayout,
+  visibility: wgpu::BindGroupLayout,
+  tracing: wgpu::BindGroupLayout,
+  /// The scene trace's layout, on a device with ray queries.
+  trace: Option<wgpu::BindGroupLayout>,
+}
+
+impl LightsLayouts {
+  fn new(device: &wgpu::Device, view: &wgpu::BindGroupLayout, texture: &wgpu::BindGroupLayout) -> Self {
+    Self {
+      view: view.clone(),
+      texture: texture.clone(),
+      lights: LightsParameters::create_layout(device),
+      binning: LightBinningParameters::create_layout(device),
+      contact: LightContactParameters::create_layout(device),
+      shadowing: LightShadowingParameters::create_layout(device),
+      visibility: LightVisibilityParameters::create_layout(device),
+      tracing: LightTracingParameters::create_layout(device),
+      trace: can_trace(device).then(|| TraceParameters::create_layout(device)),
+    }
+  }
+}
+
+/// The lights' pipelines: those finding the slots by the contact shadows each made without them and with them.
 struct LightsPipelines {
   binning: wgpu::ComputePipeline,
   contact: wgpu::ComputePipeline,
-  visibility: [wgpu::ComputePipeline; 2],
+  visibility: ContactPipelines<wgpu::ComputePipeline>,
+  /// The visibility traced, on a device with ray queries.
   traced: Option<wgpu::ComputePipeline>,
-  /// The draw by the engine's light, then split into the anchored levels' diffuse and coloured specular, each without
-  /// contact shadows and with them.
-  draws: [[wgpu::RenderPipeline; 2]; 2],
+  /// The draw by the engine's light, and split into the anchored levels' diffuse and coloured specular.
+  draw: ContactPipelines<wgpu::RenderPipeline>,
+  split_draw: ContactPipelines<wgpu::RenderPipeline>,
+}
+
+/// A pipeline made without the contact shadows and with them.
+struct ContactPipelines<P> {
+  unmarched: P,
+  marched: P,
+}
+
+impl<P> ContactPipelines<P> {
+  /// Makes both by `create`, each from its permutation.
+  fn new(create: impl Fn(&ContactMarchPermutation) -> XrfResult<P>) -> XrfResult<Self> {
+    Ok(Self {
+      unmarched: create(&ContactMarchPermutation { contact_marched: false })?,
+      marched: create(&ContactMarchPermutation { contact_marched: true })?,
+    })
+  }
+
+  fn get(&self, contact: LightContact) -> &P {
+    match contact {
+      LightContact::Unmarched => &self.unmarched,
+      LightContact::Marched => &self.marched,
+    }
+  }
 }
 
 impl LightsPass {
@@ -96,21 +141,8 @@ impl LightsPass {
   ) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
-    let binning_layout: wgpu::BindGroupLayout = LightBinningParameters::create_layout(device);
-    let layout: wgpu::BindGroupLayout = LightsParameters::create_layout(device);
-    let contact_layout: wgpu::BindGroupLayout = LightContactParameters::create_layout(device);
-    let shadowing_layout: wgpu::BindGroupLayout = LightShadowingParameters::create_layout(device);
-    let visibility_layout: wgpu::BindGroupLayout = LightVisibilityParameters::create_layout(device);
-    let tracing_layout: wgpu::BindGroupLayout = LightTracingParameters::create_layout(device);
-    let trace_layout: Option<wgpu::BindGroupLayout> = can_trace(device).then(|| TraceParameters::create_layout(device));
-    let pipelines: LightsPipelines = Self::create_pipelines(
-      source,
-      &binning_layout,
-      [view_layout, &layout, texture_layout],
-      [&contact_layout, &shadowing_layout, &visibility_layout],
-      &tracing_layout,
-      trace_layout.as_ref(),
-    )?;
+    let layouts: LightsLayouts = LightsLayouts::new(device, view_layout, texture_layout);
+    let pipelines: LightsPipelines = Self::create_pipelines(source, &layouts)?;
     let stand_in = |label: &str, format: wgpu::TextureFormat, layers: Option<u32>| -> wgpu::TextureView {
       device
         .create_texture(&wgpu::TextureDescriptor {
@@ -140,15 +172,7 @@ impl LightsPass {
 
     Ok(Self {
       pipelines: PipelineSet::new(source.cache, pipelines),
-      binning_layout,
-      layout,
-      contact_layout,
-      shadowing_layout,
-      visibility_layout,
-      tracing_layout,
-      trace_layout,
-      view_layout: view_layout.clone(),
-      texture_layout: texture_layout.clone(),
+      layouts,
       unshadowed: stand_in(
         "light visibility none",
         Self::VISIBILITY_FORMAT,
@@ -162,16 +186,10 @@ impl LightsPass {
   /// Makes its pipelines again where the shader library was reloaded since (`PipelineSet::refresh`), keeping
   /// the last ones where a reload is refused.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
-    if let Err(error) = self.pipelines.refresh(source.cache, || {
-      Self::create_pipelines(
-        source,
-        &self.binning_layout,
-        [&self.view_layout, &self.layout, &self.texture_layout],
-        [&self.contact_layout, &self.shadowing_layout, &self.visibility_layout],
-        &self.tracing_layout,
-        self.trace_layout.as_ref(),
-      )
-    }) {
+    if let Err(error) = self
+      .pipelines
+      .refresh(source.cache, || Self::create_pipelines(source, &self.layouts))
+    {
       log::error!("Lights rejected, lighting with the last one: {error}");
     }
   }
@@ -241,7 +259,7 @@ impl LightsPass {
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
 
-    pass.set_pipeline(&self.pipelines.visibility[usize::from(contact.is_marched())]);
+    pass.set_pipeline(self.pipelines.visibility.get(contact));
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.dispatch_workgroups(
       size.0.div_ceil(Self::VISIBILITY_WORKGROUP),
@@ -296,56 +314,19 @@ impl LightsPass {
 
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
-    pass.set_pipeline(&self.pipelines.draws[usize::from(draw.is_split)][usize::from(draw.contact.is_marched())]);
+    let pipelines: &ContactPipelines<wgpu::RenderPipeline> = if draw.is_split {
+      &self.pipelines.split_draw
+    } else {
+      &self.pipelines.draw
+    };
+
+    pass.set_pipeline(pipelines.get(draw.contact));
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.set_bind_group(2, textures, &[]);
     pass.draw(0..3, 0..1);
   }
 
-  fn create_pipelines(
-    source: PipelineSource<'_>,
-    binning_layout: &wgpu::BindGroupLayout,
-    [view_layout, layout, texture_layout]: [&wgpu::BindGroupLayout; 3],
-    [contact_layout, shadowing_layout, visibility_layout]: [&wgpu::BindGroupLayout; 3],
-    tracing_layout: &wgpu::BindGroupLayout,
-    trace_layout: Option<&wgpu::BindGroupLayout>,
-  ) -> XrfResult<LightsPipelines> {
-    let binning: wgpu::ComputePipeline = source.get_compute_pipeline(
-      &ComputePipelineDescription::new("light binning", "frame/light_binning", "cs_bin")
-        .with_bind_group_layouts(&[Some(binning_layout)]),
-    )?;
-    let contact: wgpu::ComputePipeline = source.get_compute_pipeline(
-      &ComputePipelineDescription::new("light contact", "frame/light_contact", "cs_light_contact")
-        .with_bind_group_layouts(&[Some(view_layout), Some(layout), None, Some(contact_layout)]),
-    )?;
-    let permutation = |is_contact: bool| ContactMarchPermutation {
-      contact_marched: is_contact,
-    };
-    let create_visibility = |is_contact: bool| -> XrfResult<wgpu::ComputePipeline> {
-      source.get_compute_pipeline(
-        &ComputePipelineDescription::new(
-          "light visibility",
-          ContactMarchPermutation::VISIBILITY_MODULE,
-          "cs_visibility",
-        )
-        .with_permutation(&permutation(is_contact))
-        .with_bind_group_layouts(&[Some(view_layout), Some(layout), None, Some(shadowing_layout)]),
-      )
-    };
-    let traced: Option<wgpu::ComputePipeline> = trace_layout
-      .map(|trace_layout| {
-        source.get_compute_pipeline(
-          &ComputePipelineDescription::new("light tracing", "frame/light_tracing", "cs_visibility_traced")
-            .with_bind_group_layouts(&[
-              Some(view_layout),
-              Some(layout),
-              Some(tracing_layout),
-              Some(trace_layout),
-              Some(texture_layout),
-            ]),
-        )
-      })
-      .transpose()?;
+  fn create_pipelines(source: PipelineSource<'_>, layouts: &LightsLayouts) -> XrfResult<LightsPipelines> {
     let additive: wgpu::BlendComponent = wgpu::BlendComponent {
       src_factor: wgpu::BlendFactor::One,
       dst_factor: wgpu::BlendFactor::One,
@@ -359,31 +340,68 @@ impl LightsPass {
       }),
       write_mask: wgpu::ColorWrites::ALL,
     };
-    // The light, then the specular split from it where it is, added as the light is.
-    let create_draw = |is_split: bool, is_contact: bool| -> XrfResult<wgpu::RenderPipeline> {
-      source.get_render_pipeline(
-        &RenderPipelineDescription::new("lights", ContactMarchPermutation::LIGHTS_MODULE, "vs_fullscreen")
-          .with_fragment(if is_split { "fs_lights_split" } else { "fs_lights" })
-          .with_permutation(&permutation(is_contact))
-          .with_bind_group_layouts(&[
-            Some(view_layout),
-            Some(layout),
-            Some(texture_layout),
-            Some(visibility_layout),
-          ])
-          .with_targets(vec![Some(added.clone()); 1 + usize::from(is_split)]),
-      )
+    // Drawn by `fragment` into as many `targets`, every one added to.
+    let create_draws = |fragment: &'static str, targets: usize| {
+      ContactPipelines::new(|permutation| {
+        source.get_render_pipeline(
+          &RenderPipelineDescription::new("lights", ContactMarchPermutation::LIGHTS_MODULE, "vs_fullscreen")
+            .with_fragment(fragment)
+            .with_permutation(permutation)
+            .with_bind_group_layouts(&[
+              Some(&layouts.view),
+              Some(&layouts.lights),
+              Some(&layouts.texture),
+              Some(&layouts.visibility),
+            ])
+            .with_targets(vec![Some(added.clone()); targets]),
+        )
+      })
     };
 
     Ok(LightsPipelines {
-      binning,
-      contact,
-      visibility: [create_visibility(false)?, create_visibility(true)?],
-      traced,
-      draws: [
-        [create_draw(false, false)?, create_draw(false, true)?],
-        [create_draw(true, false)?, create_draw(true, true)?],
-      ],
+      binning: source.get_compute_pipeline(
+        &ComputePipelineDescription::new("light binning", "frame/light_binning", "cs_bin")
+          .with_bind_group_layouts(&[Some(&layouts.binning)]),
+      )?,
+      contact: source.get_compute_pipeline(
+        &ComputePipelineDescription::new("light contact", "frame/light_contact", "cs_light_contact")
+          .with_bind_group_layouts(&[Some(&layouts.view), Some(&layouts.lights), None, Some(&layouts.contact)]),
+      )?,
+      visibility: ContactPipelines::new(|permutation| {
+        source.get_compute_pipeline(
+          &ComputePipelineDescription::new(
+            "light visibility",
+            ContactMarchPermutation::VISIBILITY_MODULE,
+            "cs_visibility",
+          )
+          .with_permutation(permutation)
+          .with_bind_group_layouts(&[
+            Some(&layouts.view),
+            Some(&layouts.lights),
+            None,
+            Some(&layouts.shadowing),
+          ]),
+        )
+      })?,
+      traced: layouts
+        .trace
+        .as_ref()
+        .map(|trace| {
+          source.get_compute_pipeline(
+            &ComputePipelineDescription::new("light tracing", "frame/light_tracing", "cs_visibility_traced")
+              .with_bind_group_layouts(&[
+                Some(&layouts.view),
+                Some(&layouts.lights),
+                Some(&layouts.tracing),
+                Some(trace),
+                Some(&layouts.texture),
+              ]),
+          )
+        })
+        .transpose()?,
+      draw: create_draws("fs_lights", 1)?,
+      // The light, then the specular split from it, added as the light is.
+      split_draw: create_draws("fs_lights_split", 2)?,
     })
   }
 }

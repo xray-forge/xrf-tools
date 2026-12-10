@@ -27,10 +27,28 @@ pub(crate) struct SunPass {
   /// reversed, is no nearer the sun than the texel, the map's edge texel past its edge.
   compare: wgpu::Sampler,
   view_layout: wgpu::BindGroupLayout,
-  /// Shadowed by the cascades, then by the traced shadow, each by the engine's light and then split into the anchored
-  /// levels' diffuse and coloured specular, for each width the cascades' filter reaches (`MAX_REACH` apart), so its
-  /// loops compile to their count.
-  pipelines: PipelineSet<[[wgpu::RenderPipeline; 4]; Self::REACHES]>,
+  /// By the texels the cascades' filter reaches each way, so its loops compile to their count.
+  pipelines: PipelineSet<[SunPipelines; Self::REACHES]>,
+}
+
+/// The sun's pipelines at one width of the cascades' filter: shadowed by the cascades or by the traced shadow, each by
+/// the engine's light or split into the anchored levels' diffuse and coloured specular.
+struct SunPipelines {
+  cascaded: wgpu::RenderPipeline,
+  traced: wgpu::RenderPipeline,
+  split_cascaded: wgpu::RenderPipeline,
+  split_traced: wgpu::RenderPipeline,
+}
+
+impl SunPipelines {
+  fn get(&self, draw: SunDraw) -> &wgpu::RenderPipeline {
+    match (draw.is_split, draw.is_traced) {
+      (false, false) => &self.cascaded,
+      (false, true) => &self.traced,
+      (true, false) => &self.split_cascaded,
+      (true, true) => &self.split_traced,
+    }
+  }
 }
 
 impl SunPass {
@@ -143,9 +161,8 @@ impl SunPass {
     context.bind(parameters);
 
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
-    let variant: usize = usize::from(draw.is_traced) + 2 * usize::from(draw.is_split);
 
-    pass.set_pipeline(&self.pipelines[(draw.filter_reach as usize).min(Self::REACHES - 1)][variant]);
+    pass.set_pipeline(self.pipelines[(draw.filter_reach as usize).min(Self::REACHES - 1)].get(draw));
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.draw(0..3, 0..1);
   }
@@ -154,14 +171,14 @@ impl SunPass {
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,
     layout: &wgpu::BindGroupLayout,
-  ) -> XrfResult<[[wgpu::RenderPipeline; 4]; Self::REACHES]> {
+  ) -> XrfResult<[SunPipelines; Self::REACHES]> {
     // The light and how much of the sun is seen, then the specular where it is split.
     let targets: [Option<wgpu::ColorTargetState>; 3] = [
       Some(ViewTargets::LIGHT.into()),
       Some(Self::SEEN_FORMAT.into()),
       Some(ViewTargets::LIGHT.into()),
     ];
-    let create = |entry: &'static str, is_split: bool, reach: i32| {
+    let create = |entry: &'static str, drawn: usize, reach: i32| {
       let permutation: SunFilterPermutation = SunFilterPermutation {
         sun_filter_reach: reach,
       };
@@ -172,18 +189,23 @@ impl SunPass {
         entry,
         &permutation,
         &[Some(view_layout), Some(layout)],
-        &targets[..if is_split { 3 } else { 2 }],
+        &targets[..drawn],
       )
     };
-    let variants = |reach: i32| -> XrfResult<[wgpu::RenderPipeline; 4]> {
-      Ok([
-        create("fs_sun", false, reach)?,
-        create("fs_sun_traced", false, reach)?,
-        create("fs_sun_split", true, reach)?,
-        create("fs_sun_split_traced", true, reach)?,
-      ])
+    let create_reaching = |reach: i32| -> XrfResult<SunPipelines> {
+      Ok(SunPipelines {
+        cascaded: create("fs_sun", 2, reach)?,
+        traced: create("fs_sun_traced", 2, reach)?,
+        split_cascaded: create("fs_sun_split", 3, reach)?,
+        split_traced: create("fs_sun_split_traced", 3, reach)?,
+      })
     };
 
-    Ok([variants(0)?, variants(1)?, variants(2)?, variants(3)?])
+    Ok([
+      create_reaching(0)?,
+      create_reaching(1)?,
+      create_reaching(2)?,
+      create_reaching(3)?,
+    ])
   }
 }

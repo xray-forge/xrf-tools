@@ -10,8 +10,4 @@ impl LightContact {
   pub(crate) fn of(is_marched: bool) -> Self {
     if is_marched { Self::Marched } else { Self::Unmarched }
   }
-
-  pub(crate) fn is_marched(self) -> bool {
-    self == Self::Marched
-  }
 }
