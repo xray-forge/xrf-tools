@@ -8,6 +8,7 @@ use crate::feature::lighting::lights::records::light_record::LightRecord;
 use crate::feature::lighting::lights::records::volumetric_light_record::VolumetricLightRecord;
 use crate::feature::lighting::lights::records::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::stats_readback::StatsReadback;
 
@@ -193,11 +194,6 @@ impl LightsFeature {
     self.overflow.record(encoder, &self.counts, LIGHT_CLUSTERS * 4);
   }
 
-  /// Asks for the overflow recorded with the frame just submitted.
-  pub(crate) fn request_report(&self) {
-    self.overflow.request();
-  }
-
   /// Drops the overflow recorded with a frame that was never submitted.
   pub(crate) fn abandon_report(&self) {
     self.overflow.abandon();
@@ -215,4 +211,9 @@ impl LightsFeature {
   }
 }
 
-impl ViewFeature for LightsFeature {}
+impl ViewFeature for LightsFeature {
+  /// Asks for the overflow this frame copied out.
+  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+    self.overflow.request();
+  }
+}

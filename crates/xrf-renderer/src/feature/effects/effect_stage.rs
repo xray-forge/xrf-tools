@@ -88,11 +88,6 @@ impl EffectStage {
     self.flares.get_shown()
   }
 
-  /// Asks for the spot meter's reading recorded with the frame just submitted.
-  pub(crate) fn request_readbacks(&self) {
-    self.meter.request();
-  }
-
   /// Drops the reading a frame that was never submitted copied out.
   pub(crate) fn abandon_frame(&self) {
     self.meter.abandon();

@@ -19,6 +19,7 @@ use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBi
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::frame::readback::stats_readback::StatsReadback;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
@@ -320,11 +321,6 @@ impl StaticsFeature {
     self.camera.as_ref().map(|camera| &camera.args)
   }
 
-  /// Asks for the counts recorded with the frame just submitted.
-  pub(crate) fn request_stats(&self) {
-    self.stats.request();
-  }
-
   /// Drops the counts a frame that was never submitted copied out.
   pub(crate) fn abandon_stats(&self) {
     self.stats.abandon();
@@ -336,4 +332,9 @@ impl StaticsFeature {
   }
 }
 
-impl ViewFeature for StaticsFeature {}
+impl ViewFeature for StaticsFeature {
+  /// Asks for the counts this frame copied out.
+  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+    self.stats.request();
+  }
+}

@@ -246,7 +246,8 @@ impl SceneView {
     );
   }
 
-  /// Ends a frame its graph recorded: every unit's history it wrote becomes the one the next frame keeps.
+  /// Ends a frame that was submitted: what every unit copied out is asked for, and every history it wrote becomes the
+  /// one the next frame keeps.
   pub(crate) fn end_frame(&mut self) {
     let mut end: ViewFrameEnd<'_> = ViewFrameEnd {
       depth: self.targets.as_mut().map(|targets| &mut targets.depth),
