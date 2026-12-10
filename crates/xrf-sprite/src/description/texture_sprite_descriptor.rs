@@ -34,32 +34,21 @@ impl TextureSpriteDescriptor {
     }
   }
 
+  /// The sprite a `<texture>` node declares, or `None` when the node lacks an attribute or spells one a sprite cannot
+  /// have.
   pub fn new_optional_from_node(node: &XmlElement) -> Option<Self> {
-    let id: Option<&str> = node.find_attribute(XML_ATTRIBUTE_ID);
-    let x: Option<&str> = node.find_attribute(XML_ATTRIBUTE_X);
-    let y: Option<&str> = node.find_attribute(XML_ATTRIBUTE_Y);
-    let w: Option<&str> = node.find_attribute(XML_ATTRIBUTE_WIDTH);
-    let h: Option<&str> = node.find_attribute(XML_ATTRIBUTE_HEIGHT);
+    let id: &str = node.find_attribute(XML_ATTRIBUTE_ID)?;
+    let x: u32 = Self::read_pixels(node, XML_ATTRIBUTE_X)?;
+    let y: u32 = Self::read_pixels(node, XML_ATTRIBUTE_Y)?;
+    let w: u32 = Self::read_pixels(node, XML_ATTRIBUTE_WIDTH)?;
+    let h: u32 = Self::read_pixels(node, XML_ATTRIBUTE_HEIGHT)?;
 
-    if id.is_none() || x.is_none() || y.is_none() || w.is_none() || h.is_none() {
-      None
-    } else {
-      let id: &str = id?;
-      let x: u32 = x?.trim().parse::<u32>().unwrap_or(0);
-      let y: u32 = y?.trim().parse::<u32>().unwrap_or(0);
-      let w: u32 = w?.trim().parse::<u32>().unwrap_or(0);
-      let h: u32 = h?.trim().parse::<u32>().unwrap_or(0);
-
-      if Self::is_valid_size(w, h) {
-        Some(Self::new(id, x, y, w, h))
-      } else {
-        None
-      }
-    }
+    (w > 0 && h > 0).then(|| Self::new(id, x, y, w, h))
   }
 
-  pub fn is_valid_size(w: u32, h: u32) -> bool {
-    w > 0 && h > 0
+  /// A number of pixels, or `None` when the attribute is absent or is not a whole one; shipped files pad some.
+  fn read_pixels(node: &XmlElement, name: &str) -> Option<u32> {
+    node.find_attribute(name)?.trim().parse::<u32>().ok()
   }
 
   /// Where the sprite sits on its sheet.

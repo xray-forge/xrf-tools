@@ -27,7 +27,7 @@ impl DescriptionSpritePacker {
       }
     };
     let started_at: Instant = Instant::now();
-    let description: XmlDescriptionCollection = XmlDescriptionCollection::get_descriptions(options, &mut on_notice)?;
+    let description: XmlDescriptionCollection = XmlDescriptionCollection::read(options, &mut on_notice)?;
     let mut result: DescriptionSpriteResult = DescriptionSpriteResult::default();
 
     let selected: Vec<&TextureFileDescriptor> = description.select_files(options)?;
