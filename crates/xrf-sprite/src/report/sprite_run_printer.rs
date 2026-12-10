@@ -47,21 +47,18 @@ impl SpriteRunPrinter {
         previous,
         section,
       } => format!(
-        "Slot {x}:{y} is claimed by '{previous}' and '{section}' with different icons, only the last one packed
-        survives"
+        "Slot {x}:{y} is claimed by '{previous}' and '{section}' with different icons, only the last one packed \
+         survives"
       ),
       SpriteNotice::IconOutsideSheet { section } => {
-        format!("Skip for possible section: '{section}' - icon is out of source file bonds")
+        format!("Skip icon of '{section}', it reaches outside the sheet")
       }
-      SpriteNotice::SpriteUnreadable {
-        id,
-        file,
-        sheet,
-        reason,
-      } => format!(
-        "Failed to read texture dds {id} for {file} ({}): {reason}",
-        format_path(sheet)
-      ),
+      SpriteNotice::SpriteUnreadable { path, sheet, reason } => {
+        format!(
+          "Skip sprite {} of {sheet}, not able to read: {reason}",
+          format_path(path)
+        )
+      }
       SpriteNotice::SpriteOutsideSheet {
         id,
         max_x,
@@ -70,7 +67,7 @@ impl SpriteRunPrinter {
         height,
         sheet,
       } => format!(
-        "[WARN] - exceeding sprite size '{id}' (x:{max_x}, y:{max_y}) ({width}x{height} - {})",
+        "Skip sprite '{id}', it ends at {max_x}:{max_y}, outside its sheet of {width}x{height} ({})",
         format_path(sheet)
       ),
       SpriteNotice::SheetUnreadable { path, reason } => {
@@ -172,5 +169,38 @@ impl SpriteRunPrinter {
         format_path(&options.description)
       );
     }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::path::PathBuf;
+
+  use super::SpriteRunPrinter;
+  use crate::report::SpriteNotice;
+
+  #[test]
+  fn prints_a_slot_conflict_on_one_line() {
+    assert_eq!(
+      SpriteRunPrinter::format_notice(&SpriteNotice::SlotConflict {
+        x: 5,
+        y: 2,
+        previous: String::from("wpn_ak74"),
+        section: String::from("wpn_ak74_nimble"),
+      }),
+      "Slot 5:2 is claimed by 'wpn_ak74' and 'wpn_ak74_nimble' with different icons, only the last one packed survives"
+    );
+  }
+
+  #[test]
+  fn names_the_file_of_a_sprite_that_could_not_be_read() {
+    assert_eq!(
+      SpriteRunPrinter::format_notice(&SpriteNotice::SpriteUnreadable {
+        path: PathBuf::from("red.dds"),
+        sheet: String::from("ui\\sheet"),
+        reason: String::from("no such file"),
+      }),
+      "Skip sprite red.dds of ui\\sheet, not able to read: no such file"
+    );
   }
 }

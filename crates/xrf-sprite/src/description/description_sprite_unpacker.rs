@@ -96,9 +96,9 @@ impl DescriptionSpriteUnpacker {
 
     let dds: RgbaImage = match DdsFile::read_from_path(&full_name).and_then(|dds| dds.decode_rgba(0)) {
       Ok(dds) => dds,
-      Err(_) if options.is_strict => {
+      Err(error) if options.is_strict => {
         return Err(XrfError::invalid(format!(
-          "Could not find file for texture unpacking: {}",
+          "Failed to read sheet {}: {error}",
           format_path(&full_name)
         )));
       }
@@ -125,10 +125,8 @@ impl DescriptionSpriteUnpacker {
       if !rect.is_within(dds.width(), dds.height()) {
         if options.is_strict {
           return Err(XrfError::invalid(format!(
-            "Unexpected texture '{}' (x:{}, y:{}) boundaries are bigger than source DDS file ({}x{} - {})",
+            "Sprite '{}' ends at {max_x}:{max_y}, outside its sheet of {}x{} ({})",
             sprite.id,
-            max_x,
-            max_y,
             dds.width(),
             dds.height(),
             format_path(&full_name)

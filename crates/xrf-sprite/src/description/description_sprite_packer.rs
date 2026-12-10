@@ -68,9 +68,6 @@ impl DescriptionSpritePacker {
   ) -> XrfResult<DescriptionSpriteResult> {
     let relative_path: HostRelativePath = file.to_host_relative_path()?;
     let sprite_paths: Vec<HostRelativePath> = file.to_sprite_paths()?;
-    let full_name: PathBuf = options
-      .base
-      .join(relative_path.with_extension(XrayExtension::Dds.as_str()));
 
     let mut result: RgbaImage = SpriteSheet::create(file.list_rects())?;
     let mut placed: u32 = 0;
@@ -81,8 +78,11 @@ impl DescriptionSpritePacker {
 
       match DdsFile::read_from_path(&texture_path).and_then(|dds| dds.decode_rgba(0)) {
         Ok(texture_dds) => {
-          XrfError::ensure_equal(texture_dds.width(), texture.w, "DDS texture width")?;
-          XrfError::ensure_equal(texture_dds.height(), texture.h, "DDS texture height")?;
+          XrfError::ensure_equal(
+            texture_dds.dimensions(),
+            (texture.w, texture.h),
+            &format!("Size of sprite {}", format_path(&texture_path)),
+          )?;
 
           result.copy_from(&texture_dds, texture.x, texture.y).map_invalid_err()?;
 
@@ -91,18 +91,15 @@ impl DescriptionSpritePacker {
         Err(error) => {
           if options.is_strict {
             return Err(XrfError::invalid(format!(
-              "Failed to read texture dds {} for {} ({}): {}",
-              texture.id,
-              file.name,
-              format_path(&full_name),
-              error
+              "Failed to read sprite {} of {}: {error}",
+              format_path(&texture_path),
+              file.name
             )));
           }
 
           on_notice(SpriteNotice::SpriteUnreadable {
-            id: texture.id.clone(),
-            file: file.name.clone(),
-            sheet: full_name.clone(),
+            path: texture_path,
+            sheet: file.name.clone(),
             reason: error.to_string(),
           });
 
