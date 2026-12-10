@@ -1,16 +1,14 @@
 use std::path::PathBuf;
-use std::time::Instant;
 
 use image::{GenericImage, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{HostDestination, HostRelativePath, format_path};
-use xrf_job::JobScope;
 use xrf_texture::ImageFileWriter;
 
 use crate::description::{
-  DescriptionSpriteOptions, DescriptionSpriteResult, TextureFileDescriptor, XmlDescriptionCollection,
+  DescriptionSpriteOptions, DescriptionSpriteResult, DescriptionSpriteRun, TextureFileDescriptor,
 };
 use crate::job_phases::SPRITE_PHASE_PACK_DESCRIPTIONS;
 use crate::report::SpriteNotice;
@@ -20,45 +18,34 @@ pub struct DescriptionSpritePacker {}
 
 impl DescriptionSpritePacker {
   /// Packs the sheets the description declares, every one or those `options` names, and answers what was written,
-  /// handing whatever it passed over or noticed to the options' listener as it is met.
+  /// handing whatever it passed over or noticed to the options' listener in selection order once all are done.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a description, a name or a sheet's size is refused, all before the first sheet is written;
+  /// when a sprite is not of the size described, or cannot be read in strict mode; or when a sheet cannot be written.
   pub fn pack_xml_descriptions(options: &DescriptionSpriteOptions) -> XrfResult<DescriptionSpriteResult> {
-    let started_at: Instant = Instant::now();
-    let description: XmlDescriptionCollection = XmlDescriptionCollection::read(options)?;
-    let mut result: DescriptionSpriteResult = DescriptionSpriteResult::default();
+    DescriptionSpriteRun::run(
+      options,
+      SPRITE_PHASE_PACK_DESCRIPTIONS,
+      |selected| {
+        for file in selected {
+          file.to_sprite_paths()?;
+          SpriteSheet::measure(file.list_rects())?;
+        }
 
-    let selected: Vec<&TextureFileDescriptor> = description.select_files(options)?;
-
-    // Every name and size is checked before the first sheet is written, so a refused one leaves no partial output
-    // behind.
-    for file in &selected {
-      file.to_sprite_paths()?;
-      SpriteSheet::measure(file.list_rects())?;
-    }
-
-    let packing: JobScope = options
-      .job
-      .enter(SPRITE_PHASE_PACK_DESCRIPTIONS, Some(selected.len() as u64));
-
-    for file in selected {
-      options.job.set_detail(Some(file.name.clone()));
-
-      result = result.merged(Self::pack_xml_description(options, file)?);
-      packing.advance();
-    }
-
-    options.job.set_detail(None);
-
-    Ok(DescriptionSpriteResult {
-      duration: started_at.elapsed(),
-      ..result
-    })
+        Ok(())
+      },
+      |file, notices| Self::pack_xml_description(options, file, notices),
+    )
   }
 
   /// Packs one described sheet, answering how many of its sprites were placed and how many could not be read; one none
   /// of whose sprites could be read is passed over, since writing it would blank the sheet already there.
-  pub(crate) fn pack_xml_description(
+  fn pack_xml_description(
     options: &DescriptionSpriteOptions,
     file: &TextureFileDescriptor,
+    notices: &mut Vec<SpriteNotice>,
   ) -> XrfResult<DescriptionSpriteResult> {
     let relative_path: HostRelativePath = file.to_host_relative_path()?;
     let sprite_paths: Vec<HostRelativePath> = file.to_sprite_paths()?;
@@ -93,12 +80,11 @@ impl DescriptionSpritePacker {
             )));
           }
 
-          SpriteNotice::SpriteUnreadable {
+          notices.push(SpriteNotice::SpriteUnreadable {
             path: texture_path,
             sheet: file.name.clone(),
             reason: error.to_string(),
-          }
-          .hand_to(options.listener.as_ref());
+          });
 
           skipped += 1;
         }
@@ -106,10 +92,9 @@ impl DescriptionSpritePacker {
     }
 
     if placed == 0 {
-      SpriteNotice::SheetWithoutSprites {
+      notices.push(SpriteNotice::SheetWithoutSprites {
         name: file.name.clone(),
-      }
-      .hand_to(options.listener.as_ref());
+      });
 
       return Ok(DescriptionSpriteResult::skipped(skipped));
     }
@@ -124,14 +109,13 @@ impl DescriptionSpritePacker {
     if let Some(replaced) =
       ImageFileWriter::compare_replaced_dds(&destination, width, height, ImageFileWriter::UI_MIPMAP_LEVELS)
     {
-      SpriteNotice::SheetReshaped {
+      notices.push(SpriteNotice::SheetReshaped {
         path: destination.clone(),
         width,
         height,
         mipmap_levels: ImageFileWriter::UI_MIPMAP_LEVELS,
         replaced,
-      }
-      .hand_to(options.listener.as_ref());
+      });
     }
 
     ImageFileWriter::write_dds(
@@ -245,6 +229,31 @@ mod tests {
       recorder.list_notices().as_slice(),
       [SpriteNotice::SpriteUnreadable { .. }, SpriteNotice::SheetWithoutSprites { name }] if name == "sheet"
     ));
+  }
+
+  #[test]
+  fn answers_the_first_failure_in_the_order_described() {
+    let files: String = (0..8)
+      .map(|index| {
+        format!("<file name=\"sheet_{index}\"><texture id=\"red\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" /></file>")
+      })
+      .collect();
+    let options: DescriptionSpriteOptions = DescriptionSpriteOptions {
+      is_strict: true,
+      ..options_for("first-failure", &files)
+    };
+
+    // Only the first two can be read, so six sheets fail on as many workers.
+    for index in 0..2 {
+      write_sprite(&options.base.join(format!("sheet_{index}/red.dds")), 4, RED);
+    }
+
+    assert!(
+      DescriptionSpritePacker::pack_xml_descriptions(&options)
+        .expect_err("a strict run refuses an unreadable sprite")
+        .to_string()
+        .contains("sheet_2")
+    );
   }
 
   #[test]

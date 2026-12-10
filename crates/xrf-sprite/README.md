@@ -86,7 +86,8 @@ several files is packed once, from all of them.
   outside its sheet.
 - A `<texture>` node that places its sprite by something other than whole pixels is passed over with a notice.
 - A sheet none of whose sprites can be read is passed over, so packing never writes it blank.
-- Unpacking cuts sheets in parallel and hands their notices out in selection order once every sheet is done.
+- Sheets are worked on in parallel. Their notices come out in selection order once every sheet is done, and a failure
+  is the first in that order, however many workers the run has.
 
 A sheet may be at most 32,768 pixels a side, in either family.
 
@@ -94,7 +95,8 @@ A sheet may be at most 32,768 pixels a side, in either family.
 
 Description packing and unpacking and equipment unpacking name files after content (sprite IDs, section names). They
 check every name before the first write, and write below their output through their options' `link_policy`, so a
-refused name leaves no partial output.
+refused name leaves no partial output. Unpacking replaces a sprite already there by a staged write, and puts a new one
+straight into place.
 
 ## Errors
 

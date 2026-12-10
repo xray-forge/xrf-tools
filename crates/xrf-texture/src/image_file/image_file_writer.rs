@@ -29,9 +29,12 @@ impl ImageFileWriter {
   /// 4x4 blocks itself and records the unpadded size in the header, so the file keeps the exact
   /// dimensions the image was built with.
   pub fn write_dds(path: &Path, image: &RgbaImage, format: DDSImageFormat, mipmaps: DdsMipmaps) -> XrfResult {
-    DdsEncoding::new(format, Quality::Slow)
-      .encode(&DdsMipChain::build(image.clone(), mipmaps)?)?
-      .write_to_path(path)
+    Self::encode_dds(image, format, mipmaps)?.write_to_path(path)
+  }
+
+  /// An image as the file [`Self::write_dds`] writes, for a caller that writes it some other way.
+  pub fn encode_dds(image: &RgbaImage, format: DDSImageFormat, mipmaps: DdsMipmaps) -> XrfResult<DdsFile> {
+    DdsEncoding::new(format, Quality::Slow).encode(&DdsMipChain::build(image.clone(), mipmaps)?)
   }
 
   /// Write an image as a png file, encoded whole first and then staged as a DDS is, so a failed write leaves the file
