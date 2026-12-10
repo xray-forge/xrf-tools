@@ -22,5 +22,12 @@ typescript-bindings = ["specta", "xrf-vfs/typescript-bindings"]
 # Test helpers a host's tests build on: the inputs a part was built from.
 fixtures = []
 
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "session_parts"
+harness = false
+
 [lints]
 workspace = true

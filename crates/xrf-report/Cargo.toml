@@ -12,11 +12,16 @@ xrf-error = { workspace = true }
 xrf-units = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 serde_json = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
 typescript-bindings = ["specta"]
+
+[[bench]]
+name = "report"
+harness = false
 
 [lints]
 workspace = true
