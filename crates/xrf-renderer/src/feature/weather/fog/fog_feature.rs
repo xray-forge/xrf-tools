@@ -5,6 +5,7 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::fog::fog_scattering_parameters::FogScatteringParameters;
 use crate::feature::weather::fog::fog_scattering_pass::FogScatteringPass;
+use crate::feature::weather::fog::fog_scattering_stage::FogScatteringStage;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::scene::level::level_time::LevelTime;
@@ -13,8 +14,8 @@ use crate::scene::level::level_time::LevelTime;
 /// (`CGamePersistent::WeathersUpdate`).
 const INDOOR_HEMI_FADE: (f32, f32) = (0.03, 0.1);
 
-/// The weather's fog past the engine's own: the height fog as applied this frame, and its scattering's three stages over
-/// the scene.
+/// The weather's fog past the engine's own: the height fog as applied this frame, and its scattering's three stages
+/// over the scene.
 #[derive(Default)]
 pub(crate) struct FogFeature {
   height: Option<RenderAppliedHeightFog>,
@@ -22,8 +23,8 @@ pub(crate) struct FogFeature {
 }
 
 impl FogFeature {
-  /// The share of the height fog a camera standing at a hemi (`camera_hemi`, none where the level gives
-  /// none) sees: none indoors, rising smoothly to whole outdoors, by its hemi as the engine tells indoors.
+  /// The share of the height fog a camera standing at a hemi (`camera_hemi`, none where the level gives none) sees: none
+  /// indoors, rising smoothly to whole outdoors, by its hemi as the engine tells indoors.
   pub(crate) fn get_indoor_share(camera_hemi: Option<f32>) -> f32 {
     camera_hemi.map_or(1.0, |hemi| {
       let share: f32 = ((hemi - INDOOR_HEMI_FADE.0) / (INDOOR_HEMI_FADE.1 - INDOOR_HEMI_FADE.0)).clamp(0.0, 1.0);
@@ -100,35 +101,63 @@ impl FogFeature {
     let half: GraphTexture = create("fog scattered half", &stages[1], FogScatteringPass::BLURRED);
     let scattered: GraphTexture = create("fog scattered", &stages[2], ViewTargets::SCENE);
 
-    for (stage, (source, blurred, written)) in [
-      (targets.scene, empty, quarter),
-      (quarter, empty, half),
-      (targets.scene, half, scattered),
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    let mut add_stage = |stage: FogScatteringStage, uniform: &FogScatteringUniform, drawn: FogScatteringTargets| {
       let parameters: FogScatteringParameters<'_> = FogScatteringParameters {
-        source,
-        blurred,
+        source: drawn.source,
+        blurred: drawn.blurred,
         source_sampler: passes.weather.fog_scattering.get_sampler(),
         depth_target: targets.depth,
         lighting: lit.lighting,
-        scattering: runtime.push_uniform(&stages[stage]),
+        scattering: runtime.push_uniform(uniform),
       };
 
       graph
-        .add_raster_pass(FogScatteringPass::STAGES[stage])
+        .add_raster_pass(stage.get_label())
         .parameters(&parameters)
         .color(GraphColorAttachment::new(
-          written,
+          drawn.written,
           wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
         ))
         .record(move |context| passes.weather.fog_scattering.record(context, view, &parameters, stage));
-    }
+    };
+
+    add_stage(
+      FogScatteringStage::Quarter,
+      &stages[0],
+      FogScatteringTargets {
+        source: targets.scene,
+        blurred: empty,
+        written: quarter,
+      },
+    );
+    add_stage(
+      FogScatteringStage::Half,
+      &stages[1],
+      FogScatteringTargets {
+        source: quarter,
+        blurred: empty,
+        written: half,
+      },
+    );
+    add_stage(
+      FogScatteringStage::Scattering,
+      &stages[2],
+      FogScatteringTargets {
+        source: targets.scene,
+        blurred: half,
+        written: scattered,
+      },
+    );
 
     scattered
   }
 }
 
 impl ViewFeature for FogFeature {}
+
+/// What a stage of the scattering reads, the blur before it among them, and the target it draws into.
+struct FogScatteringTargets {
+  source: GraphTexture,
+  blurred: GraphTexture,
+  written: GraphTexture,
+}

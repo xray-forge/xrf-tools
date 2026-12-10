@@ -10,8 +10,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 /// each, where it is drawn; and each frame, which sites hold a puddle and how big.
 pub(crate) struct PuddleSitesPass {
   layouts: [wgpu::BindGroupLayout; 3],
-  /// The lowest heights, the sites, and the puddles.
-  pipelines: PipelineSet<[wgpu::ComputePipeline; 3]>,
+  pipelines: PipelineSet<PuddleSitesPipelines>,
 }
 
 impl PuddleSitesPass {
@@ -54,12 +53,12 @@ impl PuddleSitesPass {
     sites: &PuddleSitesParameters,
   ) {
     context.bind(lowest);
-    context.get_pass().set_pipeline(&self.pipelines[0]);
+    context.get_pass().set_pipeline(&self.pipelines.lowest);
     context
       .get_pass()
       .dispatch_workgroups(size.div_ceil(Self::WORKGROUP), size.div_ceil(Self::WORKGROUP), 1);
     context.bind(sites);
-    context.get_pass().set_pipeline(&self.pipelines[1]);
+    context.get_pass().set_pipeline(&self.pipelines.sites);
     context
       .get_pass()
       .dispatch_workgroups(cells.div_ceil(Self::WORKGROUP), cells.div_ceil(Self::WORKGROUP), 1);
@@ -68,7 +67,7 @@ impl PuddleSitesPass {
   /// Decides each of `cells` a side's puddle this frame.
   pub(crate) fn record_keep(&self, context: &mut ComputeContext<'_>, cells: u32, keep: &PuddleKeepParameters<'_>) {
     context.bind(keep);
-    context.get_pass().set_pipeline(&self.pipelines[2]);
+    context.get_pass().set_pipeline(&self.pipelines.keep);
     context
       .get_pass()
       .dispatch_workgroups(cells.div_ceil(Self::WORKGROUP), cells.div_ceil(Self::WORKGROUP), 1);
@@ -77,17 +76,24 @@ impl PuddleSitesPass {
   fn create_pipelines(
     source: PipelineSource<'_>,
     [heights, sites, keep]: &[wgpu::BindGroupLayout; 3],
-  ) -> XrfResult<[wgpu::ComputePipeline; 3]> {
+  ) -> XrfResult<PuddleSitesPipelines> {
     let create = |entry: &'static str, layout: &wgpu::BindGroupLayout| -> XrfResult<wgpu::ComputePipeline> {
       source.get_compute_pipeline(
         &ComputePipelineDescription::new(entry, "frame/puddle_sites", entry).with_bind_group_layouts(&[Some(layout)]),
       )
     };
 
-    Ok([
-      create("cs_surface_lowest", heights)?,
-      create("cs_surface_sites", sites)?,
-      create("cs_puddle_keep", keep)?,
-    ])
+    Ok(PuddleSitesPipelines {
+      lowest: create("cs_surface_lowest", heights)?,
+      sites: create("cs_surface_sites", sites)?,
+      keep: create("cs_puddle_keep", keep)?,
+    })
   }
+}
+
+/// The puddles' pipelines: the surface's lowest heights, the sites placed on them, and the puddle each site holds.
+struct PuddleSitesPipelines {
+  lowest: wgpu::ComputePipeline,
+  sites: wgpu::ComputePipeline,
+  keep: wgpu::ComputePipeline,
 }

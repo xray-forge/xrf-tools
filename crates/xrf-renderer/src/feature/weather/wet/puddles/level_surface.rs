@@ -7,7 +7,9 @@ use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::water::water_uniform::WaterUniform;
+use crate::feature::weather::wet::puddles::dry_surface::DrySurface;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
+use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
 use crate::feature::weather::wet::puddles::lowest_heights_parameters::LowestHeightsParameters;
 use crate::feature::weather::wet::puddles::puddle_fires::PuddleFires;
 use crate::feature::weather::wet::puddles::puddle_keep_inputs::PuddleKeepInputs;
@@ -158,7 +160,7 @@ impl LevelSurface {
 
   /// Adds a surface's passes where the puddled wetting places its puddles by it (`surface`, with the wet surfaces'
   /// uniform), `water` lifting the water's waves: its draws, what is placed from them, then this frame's puddles.
-  /// Answers its lowest heights, its puddles and its water as the graph knows them; the dry stand-ins otherwise.
+  /// Answers what the wetting reads of it; the dry stand-ins otherwise.
   pub(crate) fn add_surface_passes<'a>(
     surface: Option<&'a Self>,
     GraphDeclaration {
@@ -169,7 +171,7 @@ impl LevelSurface {
     record: ViewRecord<'a>,
     wet: Option<UniformBinding<WetUniform>>,
     water: &WaterUniform,
-  ) -> [GraphTexture; 3] {
+  ) -> LevelSurfaceTextures {
     let passes: LevelPasses<'a> = record.passes;
 
     if let (Some(surface), Some(wet)) = (surface, wet) {
@@ -183,18 +185,17 @@ impl LevelSurface {
       return surface.add_passes(GraphDeclaration::new(graph, bindings, runtime), record, water, keep);
     }
 
-    let [lowest, puddles, water]: [&'a wgpu::TextureView; 3] = passes.weather.wet.get_dry();
+    let dry: &'a DrySurface = passes.weather.wet.get_dry();
 
-    [
-      bindings.import_view(&mut *graph, "level surface lowest", lowest),
-      bindings.import_view(&mut *graph, "puddles", puddles),
-      bindings.import_view(&mut *graph, "level water", water),
-    ]
+    LevelSurfaceTextures {
+      lowest: bindings.import_view(&mut *graph, "level surface lowest", &dry.lowest),
+      puddles: bindings.import_view(&mut *graph, "puddles", &dry.puddles),
+      water: bindings.import_view(&mut *graph, "level water", &dry.water),
+    }
   }
 
   /// Declares the level surface's passes: the top-down maps where due, the puddle sites placed again where either map
-  /// or the fires changed, and this frame's puddles kept. Answers the lowest heights, the puddles and the level water's
-  /// depth, which the wet passes read.
+  /// or the fires changed, and this frame's puddles kept. Answers what the wet passes read of it.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -205,7 +206,7 @@ impl LevelSurface {
     record: ViewRecord<'a>,
     water: UniformBinding<WaterUniform>,
     keep: PuddleKeepInputs<'a>,
-  ) -> [GraphTexture; 3] {
+  ) -> LevelSurfaceTextures {
     let passes: LevelPasses<'a> = record.passes;
     let lowest: GraphTexture = bindings.import_view(&mut *graph, "level surface lowest", &self.lowest);
     let sites: GraphTexture = bindings.import_view(&mut *graph, "puddle sites", &self.sites);
@@ -239,7 +240,11 @@ impl LevelSurface {
       .parameters(&keeping)
       .record(move |context| passes.weather.puddle_sites.record_keep(context, cells, &keeping));
 
-    [lowest, puddles, water_depth]
+    LevelSurfaceTextures {
+      lowest,
+      puddles,
+      water: water_depth,
+    }
   }
 
   /// Draws the surface where it is due, and places its lowest heights and sites from it and the water.

@@ -1,6 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
+use crate::feature::weather::sun_shafts::sun_shafts_draw::SunShaftsDraw;
 use crate::feature::weather::sun_shafts::sun_shafts_parameters::SunShaftsParameters;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
@@ -12,18 +13,7 @@ use crate::pass::view::view_binding::ViewBinding;
 pub(crate) struct SunShaftsPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
-  /// Each draw's pipeline, by `SunShaftsDraw`.
-  pipelines: PipelineSet<[wgpu::RenderPipeline; 3]>,
-}
-
-/// What a draw of the sun's shafts does: the half-size march; the composite adding its light to the frame; or, at the
-/// authored levels, the composite writing the frame over from a copy of it, the shafts added to its display values as
-/// the engine adds them (`fs_sun_shafts_over`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum SunShaftsDraw {
-  March,
-  Added,
-  Over,
+  pipelines: PipelineSet<SunShaftsPipelines>,
 }
 
 impl SunShaftsPass {
@@ -67,7 +57,11 @@ impl SunShaftsPass {
 
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
-    pass.set_pipeline(&self.pipelines[draw as usize]);
+    pass.set_pipeline(match draw {
+      SunShaftsDraw::March => &self.pipelines.march,
+      SunShaftsDraw::Added => &self.pipelines.added,
+      SunShaftsDraw::Over => &self.pipelines.over,
+    });
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.draw(0..3, 0..1);
   }
@@ -76,7 +70,7 @@ impl SunShaftsPass {
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,
     layout: &wgpu::BindGroupLayout,
-  ) -> XrfResult<[wgpu::RenderPipeline; 3]> {
+  ) -> XrfResult<SunShaftsPipelines> {
     let added: wgpu::BlendComponent = wgpu::BlendComponent {
       src_factor: wgpu::BlendFactor::One,
       dst_factor: wgpu::BlendFactor::One,
@@ -100,28 +94,25 @@ impl SunShaftsPass {
       write_mask: wgpu::ColorWrites::COLOR,
     });
 
-    Ok([
-      create_fullscreen_pipeline_into(
-        source,
-        "frame/sun_shafts",
-        "fs_sun_shafts_march",
-        &[Some(view_layout), Some(layout)],
-        &[Some(Self::MARCHED.into())],
-      )?,
-      create_fullscreen_pipeline_into(
-        source,
-        "frame/sun_shafts",
+    let layouts: [Option<&wgpu::BindGroupLayout>; 2] = [Some(view_layout), Some(layout)];
+    let create = |fragment: &'static str, targets: &[Option<wgpu::ColorTargetState>]| {
+      create_fullscreen_pipeline_into(source, "frame/sun_shafts", fragment, &layouts, targets)
+    };
+
+    Ok(SunShaftsPipelines {
+      march: create("fs_sun_shafts_march", &[Some(Self::MARCHED.into())])?,
+      added: create(
         "fs_sun_shafts",
-        &[Some(view_layout), Some(layout)],
         &[target(ViewTargets::SCENE), target(ViewTargets::HIGH)],
       )?,
-      create_fullscreen_pipeline_into(
-        source,
-        "frame/sun_shafts",
-        "fs_sun_shafts_over",
-        &[Some(view_layout), Some(layout)],
-        &[over, target(ViewTargets::HIGH)],
-      )?,
-    ])
+      over: create("fs_sun_shafts_over", &[over, target(ViewTargets::HIGH)])?,
+    })
   }
+}
+
+/// Each draw's pipeline (`SunShaftsDraw`).
+struct SunShaftsPipelines {
+  march: wgpu::RenderPipeline,
+  added: wgpu::RenderPipeline,
+  over: wgpu::RenderPipeline,
 }

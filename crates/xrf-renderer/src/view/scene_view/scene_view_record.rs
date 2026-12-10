@@ -30,6 +30,7 @@ use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::feature::weather::water::water_inputs::WaterInputs;
 use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
+use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::frame::targets::view_targets::ViewTargets;
@@ -245,7 +246,7 @@ impl SceneView {
     let wet: Option<UniformBinding<WetUniform>> = self.features.wet.push_uniform(runtime);
     // The level's surface seen from overhead, its lowest heights, its puddle sites and its water, which the puddled
     // wetting places its puddles by.
-    let surface: [GraphTexture; 3] = LevelSurface::add_surface_passes(
+    let surface: LevelSurfaceTextures = LevelSurface::add_surface_passes(
       self
         .features
         .level_surface

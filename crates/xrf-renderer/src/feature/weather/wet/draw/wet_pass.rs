@@ -1,11 +1,11 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
-use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::weather::wet::draw::wet_apply_parameters::WetApplyParameters;
 use crate::feature::weather::wet::draw::wet_draw::WetDraw;
 use crate::feature::weather::wet::draw::wet_patch_parameters::WetPatchParameters;
-use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
+use crate::feature::weather::wet::puddles::dry_surface::DrySurface;
+use crate::feature::weather::wet::wet_stage::WetStage;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -20,10 +20,8 @@ pub(crate) struct WetPass {
   /// The patch's, then the write back's and the wetting's.
   layouts: [wgpu::BindGroupLayout; 2],
   sampler: wgpu::Sampler,
-  /// The level's surface where none is made: no lowest heights, no puddles and no water, a texel each.
-  dry: [wgpu::TextureView; 3],
-  /// The patch, then the normal written back with the albedo and gloss wetted; the engine's, then the puddled.
-  pipelines: PipelineSet<[[wgpu::RenderPipeline; 2]; 2]>,
+  dry: DrySurface,
+  pipelines: PipelineSet<WetPipelines>,
 }
 
 impl WetPass {
@@ -37,11 +35,6 @@ impl WetPass {
   /// wetting added in all, which the anchored levels read a surface's dry gloss under and its water film by.
   pub(crate) const REACH: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
-  /// The level's surface where none is made, its lowest heights, its puddles and its water, each of nothing.
-  pub(crate) fn get_dry(&self) -> [&wgpu::TextureView; 3] {
-    [&self.dry[0], &self.dry[1], &self.dry[2]]
-  }
-
   /// # Errors
   ///
   /// Returns an error when a shader does not compose or compile.
@@ -52,32 +45,8 @@ impl WetPass {
     let apply: wgpu::BindGroupLayout = WetApplyParameters::create_layout(device);
     let layouts: [wgpu::BindGroupLayout; 2] = [patch, apply];
 
-    let texel = |label: &str, format: wgpu::TextureFormat| -> wgpu::TextureView {
-      device
-        .create_texture(&wgpu::TextureDescriptor {
-          label: Some(label),
-          size: wgpu::Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: 1,
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D2,
-          format,
-          usage: wgpu::TextureUsages::TEXTURE_BINDING,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        })
-        .create_view(&Default::default())
-    };
-
     Ok(Self {
-      dry: [
-        texel("level surface lowest none", LevelSurface::HEIGHT_FORMAT),
-        texel("puddles none", LevelSurface::SITES_FORMAT),
-        texel("level water none", SunShadowMaps::FORMAT),
-      ],
+      dry: DrySurface::new(device),
       pipelines: PipelineSet::new(source.cache, Self::create_pipelines(source, view_layout, &layouts)?),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("wet"),
@@ -103,6 +72,11 @@ impl WetPass {
     }
   }
 
+  /// The level's surface where none is made.
+  pub(crate) fn get_dry(&self) -> &DrySurface {
+    &self.dry
+  }
+
   /// The sampler the splash volume and the flow are read through, which the patch's parameters bind.
   pub(crate) fn get_sampler(&self) -> &wgpu::Sampler {
     &self.sampler
@@ -121,48 +95,29 @@ impl WetPass {
 
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
-    pass.set_pipeline(&self.pipelines[usize::from(draw.is_puddled)][draw.stage.get_index()]);
+    pass.set_pipeline(self.pipelines.get(draw));
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.draw(0..3, 0..1);
   }
 
+  /// Both looks' stages. The puddled patch writes the wet surface beside the light target; both, the wet reach's gloss
+  /// last.
   fn create_pipelines(
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,
-    layouts: &[wgpu::BindGroupLayout; 2],
-  ) -> XrfResult<[[wgpu::RenderPipeline; 2]; 2]> {
-    Ok([
-      Self::create_stages(source, view_layout, layouts, (["fs_wet_patch", "fs_wet_apply"], false))?,
-      Self::create_stages(
-        source,
-        view_layout,
-        layouts,
-        (["fs_wet_patch_puddled", "fs_wet_apply_puddled"], true),
-      )?,
-    ])
-  }
-
-  /// The two stages by their entry points (`entries`: the patch, and the normals with the albedo and gloss), the
-  /// puddled patch's beside it.
-  fn create_stages(
-    source: PipelineSource<'_>,
-    view_layout: &wgpu::BindGroupLayout,
     [patch, apply]: &[wgpu::BindGroupLayout; 2],
-    ([patch_entry, apply_entry], is_puddled): ([&'static str; 2], bool),
-  ) -> XrfResult<[wgpu::RenderPipeline; 2]> {
-    // The puddled patch writes the wet surface beside the light target; both, the wet reach's gloss last.
-    let targets: Vec<Option<wgpu::ColorTargetState>> = std::iter::once(ViewTargets::LIGHT)
-      .chain(is_puddled.then_some(Self::SURFACE))
-      .chain(std::iter::once(Self::REACH))
-      .map(|format| Some(format.into()))
-      .collect();
-    let patched: wgpu::RenderPipeline = create_fullscreen_pipeline_into(
-      source,
-      "frame/wet_patch",
-      patch_entry,
-      &[Some(view_layout), Some(patch)],
-      &targets,
-    )?;
+  ) -> XrfResult<WetPipelines> {
+    let create_patch = |entry: &'static str, formats: &[wgpu::TextureFormat]| {
+      let targets: Vec<Option<wgpu::ColorTargetState>> = formats.iter().map(|format| Some((*format).into())).collect();
+
+      create_fullscreen_pipeline_into(
+        source,
+        "frame/wet_patch",
+        entry,
+        &[Some(view_layout), Some(patch)],
+        &targets,
+      )
+    };
     // The normal written over; on the albedo `blend(zero, srccolor)` on colour and `(one, one)` on alpha: the albedo
     // multiplied, the gloss added.
     let wetted: wgpu::ColorTargetState = wgpu::ColorTargetState {
@@ -181,14 +136,44 @@ impl WetPass {
       }),
       write_mask: wgpu::ColorWrites::ALL,
     };
-    let applied: wgpu::RenderPipeline = create_fullscreen_pipeline_into(
-      source,
-      "frame/wet_apply",
-      apply_entry,
-      &[Some(view_layout), Some(apply)],
-      &[Some(ViewTargets::NORMAL.into()), Some(wetted)],
-    )?;
+    let create_apply = |entry: &'static str| {
+      create_fullscreen_pipeline_into(
+        source,
+        "frame/wet_apply",
+        entry,
+        &[Some(view_layout), Some(apply)],
+        &[Some(ViewTargets::NORMAL.into()), Some(wetted.clone())],
+      )
+    };
 
-    Ok([patched, applied])
+    Ok(WetPipelines {
+      patch: create_patch("fs_wet_patch", &[ViewTargets::LIGHT, Self::REACH])?,
+      patch_puddled: create_patch(
+        "fs_wet_patch_puddled",
+        &[ViewTargets::LIGHT, Self::SURFACE, Self::REACH],
+      )?,
+      apply: create_apply("fs_wet_apply")?,
+      apply_puddled: create_apply("fs_wet_apply_puddled")?,
+    })
+  }
+}
+
+/// The wet surfaces' pipelines: the patch, and the normal written back with the albedo and gloss wetted, each as the
+/// engine's look draws it and as the puddled one does.
+struct WetPipelines {
+  patch: wgpu::RenderPipeline,
+  patch_puddled: wgpu::RenderPipeline,
+  apply: wgpu::RenderPipeline,
+  apply_puddled: wgpu::RenderPipeline,
+}
+
+impl WetPipelines {
+  fn get(&self, draw: WetDraw) -> &wgpu::RenderPipeline {
+    match (draw.stage, draw.is_puddled) {
+      (WetStage::Patch, false) => &self.patch,
+      (WetStage::Patch, true) => &self.patch_puddled,
+      (WetStage::Apply, false) => &self.apply,
+      (WetStage::Apply, true) => &self.apply_puddled,
+    }
   }
 }

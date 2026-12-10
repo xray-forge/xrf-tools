@@ -3,6 +3,7 @@ use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
 use crate::feature::weather::fog::fog_scattering_parameters::FogScatteringParameters;
+use crate::feature::weather::fog::fog_scattering_stage::FogScatteringStage;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -23,11 +24,6 @@ pub(crate) struct FogScatteringPass {
 impl FogScatteringPass {
   /// The blurs' targets: eight bits a channel, as the engine's blur targets are.
   pub(crate) const BLURRED: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-
-  /// Its stages: the blur to a quarter of the frame, the blur to half of it, and the scattering.
-  pub(crate) const STAGES: [&'static str; 3] = ["fog scatter quarter", "fog scatter half", "fog scattering"];
-  /// The scattering's index in [`Self::STAGES`], past the blurs.
-  pub(crate) const SCATTERING: usize = 2;
 
   /// # Errors
   ///
@@ -98,22 +94,21 @@ impl FogScatteringPass {
     &self.empty
   }
 
-  /// Draws the `stage` of [`Self::STAGES`] into the target the pass draws into: a blur, or the scattering.
+  /// Draws a `stage` into the target the pass draws into: a blur, or the scattering.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
     view: &ViewBinding,
     parameters: &FogScatteringParameters<'_>,
-    stage: usize,
+    stage: FogScatteringStage,
   ) {
     context.bind(parameters);
 
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
-    pass.set_pipeline(if stage == Self::SCATTERING {
-      &self.pipelines.scatter
-    } else {
-      &self.pipelines.blur
+    pass.set_pipeline(match stage {
+      FogScatteringStage::Quarter | FogScatteringStage::Half => &self.pipelines.blur,
+      FogScatteringStage::Scattering => &self.pipelines.scatter,
     });
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.draw(0..3, 0..1);

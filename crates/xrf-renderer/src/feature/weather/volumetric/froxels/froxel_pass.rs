@@ -12,8 +12,7 @@ use crate::pass::view::view_binding::ViewBinding;
 /// which the shafts' composite reads at each pixel's depth.
 pub(crate) struct FroxelPass {
   layouts: [wgpu::BindGroupLayout; 3],
-  /// The fill, then the integration.
-  pipelines: PipelineSet<[wgpu::ComputePipeline; 2]>,
+  pipelines: PipelineSet<FroxelPipelines>,
   /// Reads the history between its froxels, clamped at its edges.
   sampler: wgpu::Sampler,
   /// A volume of one froxel, scattering nothing, for the composite where none is drawn.
@@ -21,7 +20,7 @@ pub(crate) struct FroxelPass {
 }
 
 impl FroxelPass {
-  /// Invocations a workgroup runs across and down the grid, as both source declare them.
+  /// Invocations a workgroup runs across and down the grid, as both shaders declare them.
   pub(crate) const WORKGROUP: u32 = 8;
 
   /// # Errors
@@ -96,7 +95,7 @@ impl FroxelPass {
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
     let [width, height, depth] = FroxelVolume::SIZE;
 
-    pass.set_pipeline(&self.pipelines[0]);
+    pass.set_pipeline(&self.pipelines.inject);
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.dispatch_workgroups(width.div_ceil(Self::WORKGROUP), height.div_ceil(Self::WORKGROUP), depth);
   }
@@ -113,7 +112,7 @@ impl FroxelPass {
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
     let [width, height, _] = FroxelVolume::SIZE;
 
-    pass.set_pipeline(&self.pipelines[1]);
+    pass.set_pipeline(&self.pipelines.integrate);
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.dispatch_workgroups(width.div_ceil(Self::WORKGROUP), height.div_ceil(Self::WORKGROUP), 1);
   }
@@ -121,7 +120,7 @@ impl FroxelPass {
   fn create_pipelines(
     source: PipelineSource<'_>,
     [view_layout, inject_layout, integrate_layout]: &[wgpu::BindGroupLayout; 3],
-  ) -> XrfResult<[wgpu::ComputePipeline; 2]> {
+  ) -> XrfResult<FroxelPipelines> {
     let create =
       |module: &'static str, entry: &'static str, layout: &wgpu::BindGroupLayout| -> XrfResult<wgpu::ComputePipeline> {
         source.get_compute_pipeline(
@@ -130,9 +129,15 @@ impl FroxelPass {
         )
       };
 
-    Ok([
-      create("frame/froxel_inject", "cs_froxel_inject", inject_layout)?,
-      create("frame/froxel_integrate", "cs_froxel_integrate", integrate_layout)?,
-    ])
+    Ok(FroxelPipelines {
+      inject: create("frame/froxel_inject", "cs_froxel_inject", inject_layout)?,
+      integrate: create("frame/froxel_integrate", "cs_froxel_integrate", integrate_layout)?,
+    })
   }
+}
+
+/// The froxels' pipelines: their fill, and their integration along the view.
+struct FroxelPipelines {
+  inject: wgpu::ComputePipeline,
+  integrate: wgpu::ComputePipeline,
 }

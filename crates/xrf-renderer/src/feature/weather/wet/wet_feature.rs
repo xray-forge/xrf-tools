@@ -186,11 +186,7 @@ impl WetFeature {
     ViewRecord {
       passes, view, handles, ..
     }: ViewRecord<'a>,
-    ShadowsRecorded {
-      covers,
-      wet,
-      surface: [surface_lowest, puddles, surface_water],
-    }: ShadowsRecorded,
+    ShadowsRecorded { covers, wet, surface }: ShadowsRecorded,
     rings: GraphTexture,
   ) -> WetTargets {
     let (Some(covers), Some(wet), Some([splash, flow])) = (covers, wet, &self.views) else {
@@ -228,9 +224,9 @@ impl WetFeature {
       relief_target: handles.relief,
       cover: covers.depth,
       cover_pyramid: covers.pyramid,
-      surface_lowest,
-      puddles,
-      surface_water,
+      surface_lowest: surface.lowest,
+      puddles: surface.puddles,
+      surface_water: surface.water,
       splash: bindings.import_view(&mut *graph, "wet splash", splash),
       flow: bindings.import_view(&mut *graph, "wet flow", flow),
       ripples: bindings.import_view(&mut *graph, "wet ripples", &maps.ripples),

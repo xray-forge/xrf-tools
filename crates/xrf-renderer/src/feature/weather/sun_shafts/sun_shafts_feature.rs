@@ -3,8 +3,9 @@ use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, Gr
 
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::weather::sun_shafts::sun_shafts_draw::SunShaftsDraw;
 use crate::feature::weather::sun_shafts::sun_shafts_parameters::SunShaftsParameters;
-use crate::feature::weather::sun_shafts::sun_shafts_pass::{SunShaftsDraw, SunShaftsPass};
+use crate::feature::weather::sun_shafts::sun_shafts_pass::SunShaftsPass;
 use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
 use crate::feature::weather::volumetric::froxels::froxels::Froxels;
 use crate::feature::weather::volumetric::volumetric_shafts::VolumetricShafts;

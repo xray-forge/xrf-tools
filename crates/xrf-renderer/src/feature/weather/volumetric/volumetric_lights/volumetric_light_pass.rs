@@ -13,8 +13,7 @@ pub(crate) struct VolumetricLightPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   texture_layout: wgpu::BindGroupLayout,
-  /// The slices, then the half-size depth they are tested against.
-  pipelines: PipelineSet<[wgpu::RenderPipeline; 2]>,
+  pipelines: PipelineSet<VolumetricLightPipelines>,
 }
 
 impl VolumetricLightPass {
@@ -67,7 +66,7 @@ impl VolumetricLightPass {
 
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
-    pass.set_pipeline(&self.pipelines[0]);
+    pass.set_pipeline(&self.pipelines.slices);
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.set_bind_group(2, textures, &[]);
 
@@ -90,7 +89,7 @@ impl VolumetricLightPass {
 
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
-    pass.set_pipeline(&self.pipelines[1]);
+    pass.set_pipeline(&self.pipelines.depth);
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.set_bind_group(2, textures, &[]);
     pass.draw(0..3, 0..1);
@@ -99,7 +98,7 @@ impl VolumetricLightPass {
   fn create_pipelines(
     source: PipelineSource<'_>,
     layouts: [&wgpu::BindGroupLayout; 3],
-  ) -> XrfResult<[wgpu::RenderPipeline; 2]> {
+  ) -> XrfResult<VolumetricLightPipelines> {
     let bind_group_layouts: [Option<&wgpu::BindGroupLayout>; 3] = layouts.map(Some);
     let added: wgpu::BlendComponent = wgpu::BlendComponent {
       src_factor: wgpu::BlendFactor::One,
@@ -145,6 +144,12 @@ impl VolumetricLightPass {
         }),
     )?;
 
-    Ok([slices, depth])
+    Ok(VolumetricLightPipelines { slices, depth })
   }
+}
+
+/// The lights' shafts' pipelines: their slices, and the half-size depth these are tested against.
+struct VolumetricLightPipelines {
+  slices: wgpu::RenderPipeline,
+  depth: wgpu::RenderPipeline,
 }

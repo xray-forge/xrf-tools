@@ -157,7 +157,7 @@ impl SceneView {
       // Where the puddles stood last frame, which no tuft is planted in: the wet readies after the grass.
       puddles: LevelSurface::get_grass_puddles(
         self.features.level_surface.as_ref(),
-        frame.passes.weather.wet.get_dry()[1],
+        &frame.passes.weather.wet.get_dry().puddles,
         &self.features.wet,
       ),
       is_traced,
