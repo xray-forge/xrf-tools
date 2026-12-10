@@ -5,13 +5,10 @@
 //! written under the generated test resources and read through the filesystem's cache after the first run.
 
 use std::fmt::Write;
-use std::fs;
 use std::hint::black_box;
-use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
-use xrf_testing::GeneratedResources;
+use xrf_bench::{Criterion, Throughput, bench_main};
+use xrf_testing::GeneratedTree;
 use xrf_translation::{
   TranslationGamedataReader, TranslationLanguage, TranslationSourceReader, TranslationVerifier,
   TranslationVerifyOptions,
@@ -23,13 +20,6 @@ const FILES: usize = 60;
 const IDS: usize = 300;
 
 const LANGUAGES: [&str; 8] = ["eng", "fra", "ger", "ita", "pol", "rus", "spa", "ukr"];
-
-fn write(root: &Path, relative: &str, contents: &str) {
-  let path: PathBuf = root.join(relative);
-
-  fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("a creatable directory");
-  fs::write(path, contents).expect("a writable file");
-}
 
 fn source(file: usize) -> String {
   let mut text: String = String::from("{\n");
@@ -65,15 +55,19 @@ fn table(file: usize) -> String {
   text
 }
 
-fn tree() -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir("xrf_translation/bench_project").expect("a tree root");
+fn tree() -> GeneratedTree {
+  let tree: GeneratedTree = GeneratedTree::create("xrf_translation/bench_project").expect("a tree root");
 
   for file in 0..FILES {
-    write(&root, &format!("translations/st_file_{file}.json"), &source(file));
-    write(&root, &format!("configs/text/eng/st_file_{file}.xml"), &table(file));
+    tree
+      .write(&format!("translations\\st_file_{file}.json"), source(file))
+      .expect("a written source");
+    tree
+      .write(&format!("configs\\text\\eng\\st_file_{file}.xml"), table(file))
+      .expect("a written table");
   }
 
-  root
+  tree
 }
 
 fn options() -> TranslationVerifyOptions {
@@ -87,8 +81,8 @@ fn options() -> TranslationVerifyOptions {
 }
 
 fn bench_project(criterion: &mut Criterion) {
-  let root: PathBuf = tree();
-  let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
+  let tree: GeneratedTree = tree();
+  let roots: XrayRoots = XrayRoots::one(tree.get_root().to_path_buf(), XrayMountMode::Directory);
   let search: XraySearch = roots.to_search_plan().expect("a plan").open().expect("a search");
   let verified =
     TranslationVerifier::verify_roots_in(&search, Some("translations"), &options()).expect("a verification");
@@ -121,15 +115,4 @@ fn bench_project(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_project
-}
-criterion_main!(benches);
+bench_main!(bench_project);

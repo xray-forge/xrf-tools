@@ -23,7 +23,7 @@ mod sun_cascades;
 mod water;
 mod wet;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use xrf_bench::{Criterion, bench_main};
 
 use crate::gpu::GpuPassTimer;
 
@@ -41,5 +41,4 @@ fn bench(criterion: &mut Criterion) {
   fsr::bench(criterion, &timers);
 }
 
-criterion_group!(benches, bench);
-criterion_main!(benches);
+bench_main!(bench);

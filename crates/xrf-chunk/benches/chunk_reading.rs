@@ -2,8 +2,8 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use fileslice::FileSlice;
+use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkSizePackedIterator, InMemoryChunkDataSource};
 use xrf_testing::GeneratedResources;
 
@@ -196,5 +196,4 @@ fn bench_chunk_walking(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_chunk_reading, bench_chunk_walking);
-criterion_main!(benches);
+bench_main!(bench_chunk_reading, bench_chunk_walking);

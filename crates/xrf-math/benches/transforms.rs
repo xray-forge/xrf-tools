@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BenchCalls, Criterion, Throughput, bench_main};
 use xrf_math::{Aabb, Affine3d, Matrix4x4, Quaternion, Vector3d};
 
 /// Inputs per group, each a call.
@@ -13,13 +13,6 @@ const BOX_POINTS: usize = 65_536;
 
 /// Points per small box, as a mesh part bounds its few vertices.
 const SMALL_BOX_POINTS: usize = 16;
-
-/// Calls `call` on every item, keeping each result from being optimised away.
-fn each<T, R>(items: &[T], call: impl Fn(&T) -> R) {
-  for item in black_box(items) {
-    black_box(call(item));
-  }
-}
 
 fn angles(index: usize) -> Vector3d {
   let value: f32 = index as f32;
@@ -52,16 +45,16 @@ fn bench_matrix(criterion: &mut Criterion) {
 
   group.throughput(Throughput::Elements(COUNT as u64));
   group.bench_function("multiply", |bencher| {
-    bencher.iter(|| each(&matrices, |matrix| parent.multiply(matrix)));
+    bencher.iter(|| BenchCalls::run_each(&matrices, |matrix| parent.multiply(matrix)));
   });
   group.bench_function("multiply_affine", |bencher| {
-    bencher.iter(|| each(&matrices, |matrix| parent.multiply_affine(matrix)));
+    bencher.iter(|| BenchCalls::run_each(&matrices, |matrix| parent.multiply_affine(matrix)));
   });
   group.bench_function("invert_affine", |bencher| {
-    bencher.iter(|| each(&matrices, Matrix4x4::invert_affine));
+    bencher.iter(|| BenchCalls::run_each(&matrices, Matrix4x4::invert_affine));
   });
   group.bench_function("transform_point", |bencher| {
-    bencher.iter(|| each(&points, |point| parent.transform_point(point)));
+    bencher.iter(|| BenchCalls::run_each(&points, |point| parent.transform_point(point)));
   });
   group.finish();
 }
@@ -76,25 +69,25 @@ fn bench_affine(criterion: &mut Criterion) {
 
   group.throughput(Throughput::Elements(COUNT as u64));
   group.bench_function("compose", |bencher| {
-    bencher.iter(|| each(&placements, |placement| parent.compose(placement)));
+    bencher.iter(|| BenchCalls::run_each(&placements, |placement| parent.compose(placement)));
   });
   group.bench_function("transform_point", |bencher| {
-    bencher.iter(|| each(&points, |point| parent.transform_point(point)));
+    bencher.iter(|| BenchCalls::run_each(&points, |point| parent.transform_point(point)));
   });
   group.bench_function("from_xyz", |bencher| {
-    bencher.iter(|| each(&angles, Affine3d::from_xyz));
+    bencher.iter(|| BenchCalls::run_each(&angles, Affine3d::from_xyz));
   });
   group.bench_function("get_xyz", |bencher| {
-    bencher.iter(|| each(&placements, Affine3d::get_xyz));
+    bencher.iter(|| BenchCalls::run_each(&placements, Affine3d::get_xyz));
   });
   group.bench_function("get_rotation", |bencher| {
-    bencher.iter(|| each(&placements, Affine3d::get_rotation));
+    bencher.iter(|| BenchCalls::run_each(&placements, Affine3d::get_rotation));
   });
   group.bench_function("from_rotation", |bencher| {
-    bencher.iter(|| each(&rotations, Affine3d::from_rotation));
+    bencher.iter(|| BenchCalls::run_each(&rotations, Affine3d::from_rotation));
   });
   group.bench_function("inverse_rigid", |bencher| {
-    bencher.iter(|| each(&placements, Affine3d::inverse_rigid));
+    bencher.iter(|| BenchCalls::run_each(&placements, Affine3d::inverse_rigid));
   });
   group.finish();
 }
@@ -121,10 +114,9 @@ fn bench_aabb(criterion: &mut Criterion) {
     });
   });
   group.bench_function("transform", |bencher| {
-    bencher.iter(|| each(&boxes, |bounds| bounds.transform(&placement)));
+    bencher.iter(|| BenchCalls::run_each(&boxes, |bounds| bounds.transform(&placement)));
   });
   group.finish();
 }
 
-criterion_group!(benches, bench_matrix, bench_affine, bench_aabb);
-criterion_main!(benches);
+bench_main!(bench_matrix, bench_affine, bench_aabb);

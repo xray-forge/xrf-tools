@@ -9,11 +9,11 @@ use std::hint::black_box;
 use std::sync::Arc;
 use std::time::Duration;
 
-use criterion::{Criterion, criterion_group, criterion_main};
 use xrf_audio::{
   AudioAssetSource, AudioBus, AudioEngineProfile, AudioEngineSettings, AudioListener, AudioSceneEmitter,
   AudioSceneFrame, AudioSceneProducer, AudioSceneReport, OfflineSession,
 };
+use xrf_bench::{Criterion, bench_main};
 use xrf_error::XrfResult;
 
 /// The output rate, and frames one control tick renders.
@@ -159,15 +159,4 @@ fn bench_scene(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_scene
-}
-criterion_main!(benches);
+bench_main!(bench_scene);

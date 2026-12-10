@@ -17,10 +17,11 @@ xrf-rawdata = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-level = { workspace = true }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
+xrf-rawdata = { workspace = true, features = ["fixtures"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-vfs = { workspace = true }
 

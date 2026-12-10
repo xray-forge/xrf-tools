@@ -150,7 +150,7 @@ round-trips them.
 ## Checks
 
 Run `cargo test --locked -p xrf-ogf` from the repository root. The `fixtures` feature forwards `xrf-skeleton`'s
-fixtures for dependants' tests.
+fixtures and exports `OgfSkeletonFixture`, the bones those motions move, for dependants' tests and benches.
 
 Sources: the [visual](src/ogf_file.rs), [motion reference patch](src/patch/ogf_motion_refs_processor.rs),
 [texture reference patch](src/patch/ogf_texture_refs_processor.rs), [residue](src/residue/ogf_residue.rs), and

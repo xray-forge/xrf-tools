@@ -24,7 +24,7 @@ xrf-report = { workspace = true }
 xrf-spawn = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-spawn = { workspace = true, features = ["mocks"] }
 xrf-testing = { workspace = true }
 

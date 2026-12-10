@@ -1,5 +1,7 @@
 #![doc = include_str!("../README.md")]
 
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
 pub(crate) mod level;
 pub(crate) mod object;
 pub mod parts;

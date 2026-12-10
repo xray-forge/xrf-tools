@@ -15,9 +15,9 @@ xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
-
 # Reading and writing the library, once per run that loads it, and looking up in it, once per material named.
+xrf-bench = { workspace = true }
+
 [[bench]]
 name = "library"
 harness = false

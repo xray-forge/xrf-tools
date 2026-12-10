@@ -6,7 +6,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_geometry::{
   Mesh, MeshVertex, MeshVertexBone, SplitPartition, TangentBasis, VertexCacheOrder, VertexPacker, VertexPacking,
 };
@@ -86,6 +86,7 @@ fn bench_mesh(criterion: &mut Criterion) {
     "the seam packs apart, by its texture coordinate"
   );
 
+  group.sample_size(20);
   group.throughput(Throughput::Elements(faces.len() as u64));
   group.bench_function("vertex_packer/add_face", |bencher| {
     bencher.iter(|| black_box(pack(black_box(&faces))).get_dropped_faces());
@@ -115,9 +116,4 @@ fn bench_mesh(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_mesh
-}
-criterion_main!(benches);
+bench_main!(bench_mesh);

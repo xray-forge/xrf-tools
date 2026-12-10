@@ -5,7 +5,7 @@
 use std::hint::black_box;
 use std::sync::Arc;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_sound::fixtures::VorbisNoiseFixture;
 use xrf_sound::{SoundEnvironment, SoundEnvironmentFile, SoundFile, VorbisDecoder, WaveDecoder, XraySoundParameters};
@@ -83,6 +83,8 @@ fn bench_file(criterion: &mut Criterion) {
 
   SoundFile::read_strictly_from_bytes(&sound).expect("reads");
 
+  group.sample_size(20);
+
   // The header read touches the first pages and the last one, whatever the sound's length.
   group.throughput(Throughput::Elements(1));
   group.bench_function("read_from_bytes", |bencher| {
@@ -110,6 +112,7 @@ fn bench_decoder(criterion: &mut Criterion) {
   let wave: Arc<[u8]> = wave();
   let mut samples: Vec<f32> = Vec::new();
 
+  group.sample_size(20);
   group.throughput(Throughput::Bytes(sound.len() as u64));
   group.bench_function("decode/vorbis", |bencher| {
     bencher.iter(|| {
@@ -156,6 +159,7 @@ fn bench_environment(criterion: &mut Criterion) {
 
   assert_eq!(file.environments.len(), PRESETS);
 
+  group.sample_size(20);
   group.throughput(Throughput::Elements(PRESETS as u64));
   group.bench_function("read_from_bytes", |bencher| {
     bencher.iter_batched(
@@ -176,9 +180,4 @@ fn bench_environment(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_file, bench_decoder, bench_environment
-}
-criterion_main!(benches);
+bench_main!(bench_file, bench_decoder, bench_environment);

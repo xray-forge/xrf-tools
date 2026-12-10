@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_efd::{EfdDataFormat, EfdFile, EfdPattern, EfdVariable};
 
@@ -78,5 +78,4 @@ fn bench_function(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_function);
-criterion_main!(benches);
+bench_main!(bench_function);

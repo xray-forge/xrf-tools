@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_ogf::{OgfBone, OgfBoneIkData};
 use xrf_skeleton::{
   SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
@@ -16,7 +17,7 @@ use crate::animation::animation_mixer::AnimationMixer;
 use crate::animation::bone_visibility::BoneVisibility;
 use crate::animation::tests::fixtures::definition;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
-use crate::pack::tests::fixtures::{bind, bones, vector};
+use crate::pack::tests::fixtures::{bones, vector};
 
 /// A held key run for one bone: a rotation key and an offset, and no checksum.
 fn held_run() -> Vec<u8> {
@@ -66,7 +67,7 @@ fn library(motions: &[(&str, u16)]) -> AnimationLibrary {
 fn skeleton(libraries: Vec<Arc<AnimationLibrary>>) -> AnimatedSkeleton {
   let bones: Vec<OgfBone> = bones(&[("spine", ""), ("L_Leg", "spine"), ("head", "spine")]).bones;
   let binds: Vec<OgfBoneIkData> = (0..3)
-    .map(|_| bind(vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)))
+    .map(|_| OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)))
     .collect();
 
   AnimatedSkeleton::new(&bones, &binds, libraries).expect("expect the binds to pair with the bones")

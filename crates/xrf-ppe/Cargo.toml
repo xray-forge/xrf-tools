@@ -16,7 +16,7 @@ xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Reading and writing an effect, once per `.ppe` opened, and evaluating one, once per sampled time.

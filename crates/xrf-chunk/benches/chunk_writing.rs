@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_chunk::{CHUNK_HEADER_SIZE, ChunkReader, ChunkWriter};
 
 /// Payload sizes for the bytes-dominated shape, matching the reading bench.
@@ -111,5 +111,4 @@ fn bench_chunk_writing(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_chunk_writing);
-criterion_main!(benches);
+bench_main!(bench_chunk_writing);

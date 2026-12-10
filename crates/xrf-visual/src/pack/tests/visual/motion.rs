@@ -1,11 +1,12 @@
 //! Holds what a baked motion reports about itself: the frames it poses, and how long playing them takes.
 
 use xrf_error::XrfResult;
+use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_ogf::{OgfBone, OgfBoneIkData};
 use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone};
 
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
-use crate::pack::tests::fixtures::{bind, bones, vector};
+use crate::pack::tests::fixtures::{bones, vector};
 use crate::pack::visual::motion::visual_motion_bake::VisualMotionBake;
 use crate::pack::visual::motion::visual_motion_baker::VisualMotionBaker;
 use crate::pack::visual::motion::visual_motion_pose::VisualMotionPose;
@@ -64,7 +65,7 @@ fn flat_skeleton(names: &[&str]) -> (Vec<OgfBone>, Vec<OgfBoneIkData>, Vec<Skele
   let skeleton: Vec<OgfBone> = bones(&names.iter().map(|it| (*it, "")).collect::<Vec<(&str, &str)>>()).bones;
   let binds: Vec<OgfBoneIkData> = names
     .iter()
-    .map(|_| bind(vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0)))
+    .map(|_| OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0)))
     .collect();
   let parts: Vec<SkeletonPart> = vec![SkeletonPart {
     name: String::from("default"),

@@ -1,45 +1,24 @@
 //! What reading and writing a level's collision form costs: a million vertices and twice as many faces on a large level.
 
-#![expect(clippy::print_stdout, reason = "the bench says on the console which inputs it ran")]
-
 use std::hint::black_box;
-use std::path::{Path, PathBuf};
-use std::{env, fs};
+use std::path::Path;
 
-use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, BenchCorpus, BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
-use xrf_level::{LevelCformFace, LevelCformFile, LevelCformGeometry, LevelCformHeader};
-use xrf_math::Vector3d;
-
-/// Environment variable naming a directory searched for `level.cform` files to read instead of generated ones.
-const CORPUS_VARIABLE: &str = "XRF_BENCH_CORPUS";
+use xrf_level::fixtures::LevelCollisionFixture;
+use xrf_level::{LevelCformFile, LevelCformGeometry, LevelCformHeader};
 
 /// Grid sides to generate: a small level, and one near Zaton's 1.1 M vertices and 1.9 M faces.
 const GRID_SIDES: [u32; 2] = [256, 1024];
 
-/// A flat grid of `side` × `side` vertices and two faces a cell, framed as the file the engine reads.
+/// The grid of `side` × `side` vertices, framed as the file the engine reads.
 fn grid_form(side: u32) -> Vec<u8> {
-  let vertices: Vec<Vector3d<f32>> = (0..side * side)
-    .map(|index| Vector3d::new((index % side) as f32, 0.0, (index / side) as f32))
-    .collect();
-  let face = |vertices: [u32; 3], index: u32| LevelCformFace {
-    vertices,
-    material: (index % 40) as u16,
-    is_shadow_suppressed: index.is_multiple_of(3),
-    is_wallmark_suppressed: index.is_multiple_of(5),
-    sector: (index % 300) as u16,
-  };
-  let faces: Vec<LevelCformFace> = (0..(side - 1) * (side - 1))
-    .flat_map(|cell| {
-      let corner: u32 = cell / (side - 1) * side + cell % (side - 1);
-
-      [
-        face([corner, corner + side, corner + 1], cell * 2),
-        face([corner + 1, corner + side, corner + side + 1], cell * 2 + 1),
-      ]
-    })
-    .collect();
-  let geometry: LevelCformGeometry = LevelCformGeometry::new(vertices, faces).expect("a grid naming its own vertices");
+  let geometry: LevelCformGeometry = LevelCollisionFixture {
+    cells: side - 1,
+    cell_size: 1.0,
+    origin: 0.0,
+  }
+  .render();
   let file: LevelCformFile = LevelCformFile {
     header: LevelCformHeader::of(&geometry).expect("a grid header"),
   };
@@ -50,33 +29,6 @@ fn grid_form(side: u32) -> Vec<u8> {
     .expect("a written grid");
 
   writer.buffer
-}
-
-/// Every `level.cform` under a directory, as bytes.
-fn corpus_forms(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
-  let mut forms: Vec<(PathBuf, Vec<u8>)> = Vec::new();
-  let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
-
-  while let Some(directory) = pending.pop() {
-    let Ok(entries) = fs::read_dir(&directory) else {
-      continue;
-    };
-
-    for entry in entries.flatten() {
-      let path: PathBuf = entry.path();
-
-      if path.is_dir() {
-        pending.push(path);
-      } else if path.file_name().is_some_and(|name| name == LevelCformFile::FILE_NAME)
-        && let Ok(bytes) = fs::read(&path)
-      {
-        forms.push((path, bytes));
-      }
-    }
-  }
-
-  forms.sort_by(|first, second| first.0.cmp(&second.0));
-  forms
 }
 
 /// Reads a form's header and geometry, and answers its face count so the read cannot be skipped.
@@ -126,27 +78,15 @@ fn bench_cform(criterion: &mut Criterion) {
     bench_form(criterion, &format!("grid_{side}"), &grid_form(side));
   }
 
-  // Absent unless a corpus was named, so a figure quoted from this bench always says which input produced it.
-  match env::var(CORPUS_VARIABLE).ok().map(PathBuf::from) {
-    Some(root) => {
-      let forms: Vec<(PathBuf, Vec<u8>)> = corpus_forms(&root);
+  for form in BenchCorpus::read_files(|path| path.file_name().is_some_and(|name| name == LevelCformFile::FILE_NAME)) {
+    let level: String = form
+      .path
+      .parent()
+      .and_then(Path::file_name)
+      .map_or_else(|| String::from("level"), |name| name.to_string_lossy().into_owned());
 
-      if forms.is_empty() {
-        println!("{CORPUS_VARIABLE} names {}, which holds no level.cform", root.display());
-      }
-
-      for (path, bytes) in forms {
-        let level: String = path
-          .parent()
-          .and_then(Path::file_name)
-          .map_or_else(|| String::from("level"), |name| name.to_string_lossy().into_owned());
-
-        bench_form(criterion, &level, &bytes);
-      }
-    }
-    None => println!("{CORPUS_VARIABLE} is unset, so only the generated forms ran"),
+    bench_form(criterion, &level, &form.bytes);
   }
 }
 
-criterion_group!(benches, bench_cform);
-criterion_main!(benches);
+bench_main!(bench_cform);

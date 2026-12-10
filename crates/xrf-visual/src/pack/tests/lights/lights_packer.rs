@@ -6,6 +6,7 @@ use xrf_light_anim::{LightAnimFile, LightAnimItem, LightAnimKey};
 use xrf_ltx::Ltx;
 use xrf_math::{Color, Sphere, Vector3d};
 use xrf_ogf::OgfFile;
+use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectCustomZone, AlifeObjectDynamicVisual, AlifeObjectHangingLamp,
   AlifeObjectInherited, AlifeObjectItem, AlifeObjectItemArtefact, AlifeObjectMotion, AlifeObjectSkeleton,
@@ -21,7 +22,7 @@ use crate::data::lights::lights_description::LightsDescription;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::lights::lights_packer::LightsPacker;
-use crate::pack::tests::fixtures::{MODEL_TYPE_SKELETON_ANIM, bind, bones, vector, visual};
+use crate::pack::tests::fixtures::{MODEL_TYPE_SKELETON_ANIM, bones, vector, visual};
 use crate::pack::visual::visual_skeleton::VisualSkeleton;
 
 const FLAG_CAST_SHADOW: u16 = AlifeObjectHangingLamp::FLAG_CAST_SHADOW;
@@ -121,9 +122,9 @@ fn lamp_visual() -> OgfFile {
     ])),
     ik_data: Some(xrf_ogf::OgfIkDataChunk {
       bones: vec![
-        bind(vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0)),
-        bind(vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)),
-        bind(vector(0.0, 0.0, 0.0), vector(0.0, -0.5, 0.0)),
+        OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0)),
+        OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)),
+        OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, -0.5, 0.0)),
       ],
     }),
     ..visual(MODEL_TYPE_SKELETON_ANIM)

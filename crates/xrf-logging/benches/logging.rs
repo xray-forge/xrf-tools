@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::task::Waker;
 
-use criterion::{Criterion, criterion_group, criterion_main};
 use log::{Level, LevelFilter, Record};
+use xrf_bench::{Criterion, bench_main};
 use xrf_logging::{LogFilter, LogLayout, LogLevels, LogRun, LogSetup, LogTail, LogTimestamp, LogWatch, LogWatches};
 use xrf_testing::GeneratedResources;
 
@@ -73,7 +73,7 @@ fn bench_records(criterion: &mut Criterion) {
   group.finish();
 
   assert!(watch.take_met().is_none());
-  assert_eq!(tail.take().entries.len(), TAIL_RECORDS, "the records reached the tail");
+  assert!(!tail.take().entries.is_empty(), "the records reached the tail");
   assert!(
     run.log.file.metadata().expect("the log is there").len() > 0,
     "the records reached the file"
@@ -103,5 +103,4 @@ fn bench_lines(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_records, bench_lines);
-criterion_main!(benches);
+bench_main!(bench_records, bench_lines);

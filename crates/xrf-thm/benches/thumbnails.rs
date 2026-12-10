@@ -3,8 +3,8 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use image::{Rgba, RgbaImage};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_thm::{ThmObjectFile, ThmSoundFile, ThmThumbnailChunk};
 
 /// A preview with the gradients and flat areas a rendered object has, so LZHUF meets both runs and noise.
@@ -81,5 +81,4 @@ fn bench_other_kinds(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_preview, bench_other_kinds);
-criterion_main!(benches);
+bench_main!(bench_preview, bench_other_kinds);

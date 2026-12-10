@@ -12,25 +12,22 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use criterion::{Criterion, criterion_group, criterion_main};
 use xrf_audio_scene::AudioSceneFrame;
+use xrf_bench::{Criterion, bench_main};
 use xrf_collections::HashMap;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_math::{Aabb, Cylinder, Obb, Sphere, Vector3d};
-use xrf_ogf::{OgfBone, OgfBoneIkData, OgfJointIkData};
+use xrf_math::{Aabb, Sphere, Vector3d};
+use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_renderer_contract::{
   LevelPart, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderModelSkeleton, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnModel,
   RenderSpawnModels, RenderViewportId, RenderWorkers, RenderWorld,
 };
-use xrf_skeleton::{
-  SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit, SkeletonMotion, SkeletonMotionBank,
-  SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
-};
+use xrf_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_visual::{
   AnimatedSkeleton, AnimationLibrary, LightsDescription, SectorPackage, VisualBounds, VisualDescription,
   VisualDrawRange, VisualGeometry, VisualPackage, VisualSection, VisualSkin, VisualSubmesh,
@@ -42,10 +39,9 @@ use xrf_world::{
   WorldZoneSound,
 };
 
-/// Creatures posed, the bones of each, and the frames of the motion they play.
+/// Creatures posed, and the motions they play.
 const CREATURES: u64 = 64;
-const BONES: usize = 45;
-const MOTION_FRAMES: u32 = 80;
+const MOTIONS: SkeletonMotionFixture = SkeletonMotionFixture::STALKER;
 
 /// Hosted objects at rest, and the visuals they share.
 const PROPS: u64 = 2048;
@@ -69,128 +65,13 @@ const WARM_FRAMES: usize = 100;
 /// Upper bound for reading a level made here.
 const WAIT: Duration = Duration::from_secs(30);
 
-fn bone_name(bone: usize) -> String {
-  format!("bip01_bone_{bone:02}")
-}
-
-fn empty_obb() -> Obb {
-  Obb {
-    rotation: [Vector3d::ZERO; 3],
-    center: Vector3d::ZERO,
-    half_extents: Vector3d::ZERO,
-  }
-}
-
-/// A bind record carrying nothing but the transform a pose is composed from.
-fn bind(bone: usize) -> OgfBoneIkData {
-  OgfBoneIkData {
-    version: 1,
-    game_material: String::from("default"),
-    shape: SkeletonBoneShape {
-      kind: SkeletonBoneShapeKind::None,
-      flags: 0,
-      obb: empty_obb(),
-      sphere: Sphere {
-        center: Vector3d::ZERO,
-        radius: 0.0,
-      },
-      cylinder: Cylinder {
-        center: Vector3d::ZERO,
-        direction: Vector3d::ZERO,
-        height: 0.0,
-        radius: 0.0,
-      },
-    },
-    joint: OgfJointIkData {
-      kind: SkeletonJointKind::None,
-      limits: std::array::from_fn(|_| SkeletonJointLimit {
-        min: 0.0,
-        max: 0.0,
-        spring_factor: 0.0,
-        damping_factor: 0.0,
-      }),
-      spring_factor: 0.0,
-      damping_factor: 0.0,
-      ik_flags: 0,
-      break_force: 0.0,
-      break_torque: 0.0,
-      friction: Some(0.0),
-    },
-    bind_rotation: Vector3d::new(0.1 * bone as f32, 0.0, 0.0),
-    bind_position: Vector3d::new(0.0, 0.1, 0.0),
-    mass: 0.0,
-    center_of_mass: Vector3d::ZERO,
-  }
-}
-
-/// The keys of every bone's run: rotations streaming over a held offset.
-fn keys() -> Vec<u8> {
-  let mut keys: Vec<u8> = Vec::new();
-
-  for bone in 0..BONES {
-    keys.push(0);
-    keys.extend_from_slice(&0xDEAD_BEEF_u32.to_le_bytes());
-
-    for frame in 0..MOTION_FRAMES {
-      for component in 0..4 {
-        let wander: f32 = (frame as f32 * 0.21 + (bone + component) as f32).sin();
-
-        keys.extend_from_slice(&((wander * 30000.0) as i16).to_le_bytes());
-      }
-    }
-
-    for offset in [0.0_f32, 0.1, 0.0] {
-      keys.extend_from_slice(&offset.to_le_bytes());
-    }
-  }
-
-  keys
-}
-
-/// A stalker's skeleton, its bones in a tree, with one motion played on all of them.
+/// A stalker's skeleton with one motion played on all of it.
 fn skeleton() -> AnimatedSkeleton {
-  let bones: Vec<OgfBone> = (0..BONES)
-    .map(|bone| OgfBone {
-      name: bone_name(bone),
-      parent: bone
-        .checked_sub(1)
-        .map_or_else(String::new, |before| bone_name(before / 2)),
-      obb: empty_obb(),
-    })
-    .collect();
-  let binds: Vec<OgfBoneIkData> = (0..BONES).map(bind).collect();
-  let library: AnimationLibrary = AnimationLibrary::new(SkeletonMotionBank {
-    version: SkeletonMotionBank::MAXIMUM_VERSION,
-    parts: vec![SkeletonPart {
-      name: String::from("default"),
-      bones: (0..BONES)
-        .map(|bone| SkeletonPartBone {
-          name: bone_name(bone),
-          run: bone as u32,
-        })
-        .collect(),
-    }],
-    motions: vec![SkeletonMotion {
-      definition: SkeletonMotionDefinition {
-        name: String::from(MOTION),
-        flags: 0,
-        bone_or_part: 0,
-        motion: 0,
-        speed: 1.0,
-        power: 1.0,
-        accrue: 2.0,
-        falloff: 2.0,
-        marks: Vec::new(),
-      },
-      payload: SkeletonMotionPayload {
-        label: String::from(MOTION),
-        count: MOTION_FRAMES,
-        keys: keys(),
-      },
-    }],
-  });
+  let bones: OgfSkeletonFixture = OgfSkeletonFixture { bones: MOTIONS.bones };
+  let library: AnimationLibrary = AnimationLibrary::new(MOTIONS.render_bank([String::from(MOTION)]));
 
-  AnimatedSkeleton::new(&bones, &binds, vec![Arc::new(library)]).expect("binds pairing with bones")
+  AnimatedSkeleton::new(&bones.render_bones(), &bones.render_binds(), vec![Arc::new(library)])
+    .expect("binds pairing with bones")
 }
 
 /// A visual of no vertices, skinned when it is the stalker's: the world hands geometry on without reading it.
@@ -210,8 +91,8 @@ fn model(name: &str) -> RenderSpawnModel {
     byte_length: 0,
   };
   let skeleton: Option<RenderModelSkeleton> = (name == STALKER).then(|| RenderModelSkeleton {
-    binds: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.1, 0.0].repeat(BONES),
-    pairs: (1..BONES as u16).map(|bone| (bone, (bone - 1) / 2)).collect(),
+    binds: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.1, 0.0].repeat(MOTIONS.bones),
+    pairs: (1..MOTIONS.bones as u16).map(|bone| (bone, (bone - 1) / 2)).collect(),
   });
   let submesh: VisualSubmesh = VisualSubmesh {
     index: 0,
@@ -625,15 +506,4 @@ fn bench_frame(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_frame
-}
-criterion_main!(benches);
+bench_main!(bench_frame);

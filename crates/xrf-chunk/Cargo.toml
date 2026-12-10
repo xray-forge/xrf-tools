@@ -12,7 +12,7 @@ xrf-error = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Throughput of the reader every binary format sits on; a regression here reaches all of them.

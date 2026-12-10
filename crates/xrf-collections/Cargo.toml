@@ -19,7 +19,7 @@ serde = { workspace = true }
 specta = { workspace = true, optional = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 
 [[bench]]
 name = "maps"

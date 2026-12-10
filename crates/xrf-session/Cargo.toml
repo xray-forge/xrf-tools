@@ -23,7 +23,7 @@ typescript-bindings = ["specta", "xrf-vfs/typescript-bindings"]
 fixtures = []
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 
 [[bench]]
 name = "session_parts"

@@ -6,9 +6,8 @@
 
 use std::fmt::Write;
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_character::{CharacterFileKind, CharacterProfile, Characters};
 use xrf_error::XrfResult;
 
@@ -148,15 +147,4 @@ fn bench_characters(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_characters
-}
-criterion_main!(benches);
+bench_main!(bench_characters);

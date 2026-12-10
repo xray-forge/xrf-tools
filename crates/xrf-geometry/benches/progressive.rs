@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_geometry::{ProgressiveMesh, ProgressivePoint};
 use xrf_math::{Vector2d, Vector3d};
 
@@ -44,6 +44,8 @@ fn patch(cells: usize) -> Patch {
 fn bench_progressive(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("progressive/build");
 
+  group.sample_size(20);
+
   for cells in [16, 32] {
     let Patch { points, faces } = patch(cells);
     let built: ProgressiveMesh = ProgressiveMesh::build(&points, &faces).expect("builds");
@@ -59,9 +61,4 @@ fn bench_progressive(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_progressive
-}
-criterion_main!(benches);
+bench_main!(bench_progressive);

@@ -1,13 +1,11 @@
 //! What reading a blender library and finding blenders in it cost, over a library made here.
 //!
 //! The library holds 800 blenders, about a modded `shaders.xr`'s (191 KB), mixing the classes the game ships: models,
-//! cut-out level geometry, trees, detailed terrain, LODs and particles. Built from the crate's own `fixtures` feature,
-//! so the bench runs with `--features fixtures`.
+//! cut-out level geometry, trees, detailed terrain, LODs and particles.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_shaders::ShaderLibraryFile;
 use xrf_shaders::fixtures::{ShaderBlenderFixture, ShaderLibraryFixture};
 
@@ -66,15 +64,4 @@ fn bench_library(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_library
-}
-criterion_main!(benches);
+bench_main!(bench_library);

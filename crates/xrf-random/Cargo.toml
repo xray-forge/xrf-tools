@@ -9,7 +9,7 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 
 [[bench]]
 name = "random_stream"

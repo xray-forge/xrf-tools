@@ -4,13 +4,13 @@
 //! nodes. Every node carries a hashed plane, cover and height, so no decoded field is constant.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use uuid::Uuid;
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_level::{LevelAiFile, LevelAiGraphVerifier, LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::{Aabb, Vector3d};
+use xrf_testing::SyntheticNoise;
 
 /// Nodes a side of the grid: 1,300² is 1.69 million nodes, Zaton's count.
 const SIDE: u32 = 1300;
@@ -21,16 +21,11 @@ const CELL: f32 = 0.7;
 /// The version every shipped map of the workspace trees is written in.
 const VERSION: LevelAiVersion = LevelAiVersion::CsCop;
 
-/// A hashed value per node, so the decoded fields vary.
-fn hash(index: u32) -> u32 {
-  index.wrapping_mul(0x9E37_79B1) ^ (index >> 7).wrapping_mul(0x85EB_CA77)
-}
-
 /// The node at column `x` and row `z` of the grid, linked to each neighbour it has.
 fn node(x: u32, z: u32) -> LevelAiNode {
   let none: u32 = (1 << VERSION.get_link_bits()) - 1;
   let index: u32 = x * SIDE + z;
-  let noise: u32 = hash(index);
+  let noise: u32 = SyntheticNoise::hash(index, index >> 7);
   let cover = |shift: u32| [0, 4, 8, 12].map(|part| ((noise >> (shift + part)) & 0xF) as u8);
 
   LevelAiNode {
@@ -141,15 +136,4 @@ fn bench_ai(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_ai
-}
-criterion_main!(benches);
+bench_main!(bench_ai);

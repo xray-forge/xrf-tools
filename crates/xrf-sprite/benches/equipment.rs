@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_ltx::{Ltx, LtxSectionWrite};
 use xrf_sprite::{EquipmentGridVerifier, EquipmentSprite};
 
@@ -63,5 +63,4 @@ fn bench_equipment(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_equipment);
-criterion_main!(benches);
+bench_main!(bench_equipment);

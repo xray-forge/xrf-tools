@@ -3,7 +3,7 @@
 use std::hint::black_box;
 use std::sync::Arc;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_collections::HashMap;
 use xrf_dltx::DltxDialect;
 use xrf_error::XrfResult;
@@ -188,5 +188,4 @@ fn bench_resolve(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_resolve);
-criterion_main!(benches);
+bench_main!(bench_resolve);

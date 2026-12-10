@@ -5,9 +5,8 @@
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_shaders::{ShaderRenderer, XrayShader, XrayShaderSourceLoader};
@@ -101,15 +100,4 @@ fn bench_source(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_source
-}
-criterion_main!(benches);
+bench_main!(bench_source);

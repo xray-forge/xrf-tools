@@ -7,13 +7,12 @@
 use std::f32::consts::TAU;
 use std::hint::black_box;
 use std::sync::Arc;
-use std::time::Duration;
 
-use criterion::{Criterion, criterion_group, criterion_main};
 use xrf_audio::{
   AudioBus, AudioEngine, AudioEngineParts, AudioEngineSettings, AudioPlay, DecodedSound, OfflineRender, SoundChannels,
   VoiceSource,
 };
+use xrf_bench::{Criterion, bench_main};
 
 /// The output rate, and frames a period renders.
 const RATE: u32 = 48_000;
@@ -102,15 +101,4 @@ fn bench_mixer(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_mixer
-}
-criterion_main!(benches);
+bench_main!(bench_mixer);

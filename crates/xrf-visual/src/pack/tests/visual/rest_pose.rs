@@ -1,8 +1,9 @@
+use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_ogf::{OgfFile, OgfIkDataChunk};
 
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
-use crate::pack::tests::fixtures::{MODEL_TYPE_SKELETON_ANIM, bind, bones, vector, visual};
+use crate::pack::tests::fixtures::{MODEL_TYPE_SKELETON_ANIM, bones, vector, visual};
 use crate::pack::visual::visual_skeleton::VisualSkeleton;
 
 /// Two bones, the second a metre above the first.
@@ -13,7 +14,7 @@ fn two_bones(binds: usize) -> OgfFile {
       bones: [vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)]
         .into_iter()
         .take(binds)
-        .map(|position| bind(vector(0.0, 0.0, 0.0), position))
+        .map(|position| OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), position))
         .collect(),
     }),
     ..visual(MODEL_TYPE_SKELETON_ANIM)

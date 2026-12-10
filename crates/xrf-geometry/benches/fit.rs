@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_geometry::{ConvexHull2d, SymmetricEigen};
 use xrf_math::glam::DVec2;
 
@@ -27,6 +27,7 @@ fn bench_fit(criterion: &mut Criterion) {
 
   assert!(ConvexHull2d::of(&points).len() > 8, "the outline has corners");
 
+  group.sample_size(20);
   group.throughput(Throughput::Elements(POINTS as u64));
   group.bench_function("convex_hull_2d", |bencher| {
     bencher.iter(|| ConvexHull2d::of(black_box(&points)));
@@ -40,9 +41,4 @@ fn bench_fit(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_fit
-}
-criterion_main!(benches);
+bench_main!(bench_fit);

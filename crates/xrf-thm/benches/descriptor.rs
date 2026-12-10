@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmKind, ThmTextureEdit};
 
 /// A descriptor as the corpus holds one: every chunk at the SDK's defaults, 138 bytes, which is the size of almost all
@@ -79,5 +79,4 @@ fn bench_descriptor(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_descriptor);
-criterion_main!(benches);
+bench_main!(bench_descriptor);

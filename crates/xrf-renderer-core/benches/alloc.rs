@@ -6,9 +6,8 @@
 //! - **Runs.** The writes of 4096 changed records in scattered groups of 16 gathered into runs for the upload.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, bench_main};
 use xrf_renderer_core::{Span, SpanAllocator, SpanWrites};
 
 /// Ranges held, and how many of them are given back and taken again.
@@ -104,15 +103,4 @@ fn bench_alloc(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_alloc
-}
-criterion_main!(benches);
+bench_main!(bench_alloc);

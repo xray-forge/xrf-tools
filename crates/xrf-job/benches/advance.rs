@@ -7,7 +7,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use xrf_bench::{Criterion, bench_main};
 use xrf_job::{JobHandle, JobProgress, JobScope, NoopSink, ProgressSink};
 
 /// A sink that counts, so an emission cannot be optimized away as doing nothing.
@@ -66,5 +66,4 @@ fn advance(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, advance);
-criterion_main!(benches);
+bench_main!(advance);

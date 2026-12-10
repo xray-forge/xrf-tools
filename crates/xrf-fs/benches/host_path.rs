@@ -6,7 +6,7 @@
 use std::hint::black_box;
 use std::path::PathBuf;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_fs::{HostFileName, HostRelativePath, format_path, format_portable_path, resolve_absolute_path};
 
 /// Names per iteration, about an archive's entries in one directory tree.
@@ -92,5 +92,4 @@ fn bench_host_path(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_host_path);
-criterion_main!(benches);
+bench_main!(bench_host_path);

@@ -6,7 +6,7 @@
 
 use std::time::Duration;
 
-use criterion::Criterion;
+use xrf_bench::Criterion;
 use xrf_testing::TestSkip;
 
 use crate::gpu::{GpuPassTimer, RasterTarget};

@@ -7,8 +7,8 @@
 use std::hash::Hash;
 use std::hint::black_box;
 
-use criterion::measurement::WallTime;
-use criterion::{BenchmarkGroup, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::WallTime;
+use xrf_bench::{BenchmarkGroup, Criterion, Throughput, bench_main};
 use xrf_collections::{HashMap, OrderedMap};
 
 /// The standard library's map, hashed with SipHash: what the workspace's map is measured against.
@@ -124,5 +124,4 @@ fn bench_positions(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_names, bench_indices, bench_positions);
-criterion_main!(benches);
+bench_main!(bench_names, bench_indices, bench_positions);

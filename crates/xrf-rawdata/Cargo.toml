@@ -38,8 +38,9 @@ xrf-spawn = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
 uuid = { workspace = true }
+xrf-bench = { workspace = true }
+xrf-rawdata = { workspace = true, features = ["fixtures"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
@@ -49,6 +50,8 @@ name = "object"
 harness = false
 
 [features]
+# Level geometry the benches of this crate and its dependants decompile.
+fixtures = []
 typescript-bindings = ["specta", "xrf-collections/typescript-bindings"]
 
 [lints]

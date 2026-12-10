@@ -14,7 +14,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
+use xrf_bench::{BenchmarkId, Criterion, bench_main};
 use xrf_collections::HashSet;
 
 /// Bone counts spanning what X-Ray skeletons actually carry.
@@ -56,5 +56,4 @@ fn bench_bone_matching(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_bone_matching);
-criterion_main!(benches);
+bench_main!(bench_bone_matching);

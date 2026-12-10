@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_chunk::{DeclaredCount, FormatWidth};
 
 /// Buffer sizes for the allocation shapes: a texture's level, a level's geometry, a large archive entry.
@@ -44,5 +44,4 @@ fn bench_capacity(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_capacity);
-criterion_main!(benches);
+bench_main!(bench_capacity);

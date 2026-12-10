@@ -2,40 +2,18 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BenchmarkId, Criterion, SyntheticConfig, Throughput, bench_main};
 use xrf_ltx::{Ltx, LtxDocument};
 
 /// Section counts to generate, spanning a single config up to a large one.
 const SECTION_COUNTS: [usize; 3] = [64, 512, 4096];
 
-/// Fields per generated section, near what weapon and item sections carry.
-const FIELDS_PER_SECTION: usize = 12;
-
-/// A config of `sections` sections shaped like the real thing: a comment and a parent per section, and values wide
-/// enough to be worth slicing rather than copying.
-fn synthetic_config(sections: usize) -> String {
-  let mut text: String = String::new();
-
-  for section in 0..sections {
-    text.push_str(&format!("; section {section} generated for the benchmark\n"));
-    text.push_str(&format!("[sect_{section:05}]:sect_base\n"));
-
-    for field in 0..FIELDS_PER_SECTION {
-      text.push_str(&format!("field_{field:02} = value_{section:05}_{field:02}_padding\n"));
-    }
-
-    text.push('\n');
-  }
-
-  text
-}
-
 fn bench_document(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("document");
 
   for sections in SECTION_COUNTS {
-    let text: String = synthetic_config(sections);
-    let statements: usize = sections * (FIELDS_PER_SECTION + 2);
+    let text: String = SyntheticConfig::render(sections);
+    let statements: usize = sections * (SyntheticConfig::FIELDS + 2);
 
     assert_eq!(
       Ltx::read_document_from_str(&text)
@@ -84,5 +62,4 @@ fn bench_document(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_document);
-criterion_main!(benches);
+bench_main!(bench_document);

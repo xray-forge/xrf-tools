@@ -1,9 +1,10 @@
+use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_ogf::{OgfFile, OgfIkDataChunk, OgfVertexData};
 
 use crate::data::visual::geometry::visual_geometry::VisualGeometry;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
-use crate::pack::tests::fixtures::{bind, bones, skeleton, static_triangle_child, vector};
+use crate::pack::tests::fixtures::{bones, skeleton, static_triangle_child, vector};
 use crate::pack::visual::visual_package::VisualPackage;
 use crate::pack::visual::visual_packer::VisualPacker;
 use crate::pack::visual::visual_poser::VisualPoser;
@@ -14,8 +15,8 @@ fn skinned(child: OgfFile) -> VisualPackage {
     bones: Some(bones(&[("root", ""), ("child", "root")])),
     ik_data: Some(OgfIkDataChunk {
       bones: vec![
-        bind(vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0)),
-        bind(vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)),
+        OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0)),
+        OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)),
       ],
     }),
     ..skeleton(vec![child])

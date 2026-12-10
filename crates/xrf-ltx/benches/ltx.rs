@@ -1,44 +1,16 @@
 //! What a resolved config costs: reading one, flattening its inheritance, resolving a tree of them, looking fields up
 //! and writing one back.
 
-#![expect(clippy::print_stdout, reason = "the bench says on the console which inputs it ran")]
-
 use std::hint::black_box;
-use std::path::{Path, PathBuf};
-use std::{env, fs};
+use std::path::PathBuf;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BenchCalls, BenchCorpus, BenchmarkId, Criterion, SyntheticConfig, Throughput, bench_main};
 use xrf_extension::XrayExtension;
 use xrf_ltx::Ltx;
-use xrf_testing::GeneratedResources;
-
-/// Environment variable naming a directory of real `.ltx` files to read beside the generated ones.
-const CORPUS_VARIABLE: &str = "XRF_BENCH_CORPUS";
+use xrf_testing::GeneratedTree;
 
 /// Section counts to generate, spanning a single config up to a large one.
 const SECTION_COUNTS: [usize; 3] = [64, 512, 4096];
-
-/// Fields per generated section, near what weapon and item sections carry.
-const FIELDS_PER_SECTION: usize = 12;
-
-/// A config of `sections` sections shaped like the real thing: a comment and a parent per section, and values wide
-/// enough to be worth slicing rather than copying.
-fn synthetic_config(sections: usize) -> String {
-  let mut text: String = String::new();
-
-  for section in 0..sections {
-    text.push_str(&format!("; section {section} generated for the benchmark\n"));
-    text.push_str(&format!("[sect_{section:05}]:sect_base\n"));
-
-    for field in 0..FIELDS_PER_SECTION {
-      text.push_str(&format!("field_{field:02} = value_{section:05}_{field:02}_padding\n"));
-    }
-
-    text.push('\n');
-  }
-
-  text
-}
 
 /// A config whose sections form `sections` chains of four, so inheritance has real work to flatten: a resolved section
 /// copies every ancestor's fields in turn.
@@ -48,7 +20,7 @@ fn synthetic_inheritance_config(sections: usize) -> String {
   for section in 0..sections {
     text.push_str(&format!("[base_{section:05}]\n"));
 
-    for field in 0..FIELDS_PER_SECTION {
+    for field in 0..SyntheticConfig::FIELDS {
       text.push_str(&format!("field_{field:02} = value_{section:05}_{field:02}_padding\n"));
     }
 
@@ -69,35 +41,14 @@ fn synthetic_inheritance_config(sections: usize) -> String {
   text
 }
 
-/// Reads every `.ltx` under a directory that parses on its own, one string per file, or `None` when it holds none.
-fn corpus_files(root: &Path) -> Option<Vec<String>> {
-  let mut files: Vec<String> = Vec::new();
-  let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
-
-  while let Some(directory) = pending.pop() {
-    let Ok(entries) = fs::read_dir(&directory) else {
-      continue;
-    };
-
-    for entry in entries.flatten() {
-      let path: PathBuf = entry.path();
-
-      if path.is_dir() {
-        pending.push(path);
-      } else if path.to_str().is_some_and(|name| XrayExtension::Ltx.matches(name)) {
-        // Lossy: a corpus carries Windows-1251 configs, and re-encoding them here would measure the encoder.
-        if let Ok(bytes) = fs::read(&path) {
-          files.push(String::from_utf8_lossy(&bytes).into_owned());
-        }
-      }
-    }
-  }
-
-  // A file that does not parse on its own is a finding about the corpus, and timing its failure would report a rate
-  // the reader never achieved.
-  files.retain(|text| Ltx::read_from_str(text).is_ok());
-
-  (!files.is_empty()).then_some(files)
+/// Every `.ltx` of the corpus that parses on its own, since timing a refusal would report a rate no read achieves.
+fn corpus_texts() -> Vec<String> {
+  BenchCorpus::read_files(|path| path.to_str().is_some_and(|name| XrayExtension::Ltx.matches(name)))
+    .into_iter()
+    // Lossy: a corpus carries Windows-1251 configs, and re-encoding them here would measure the encoder.
+    .map(|file| String::from_utf8_lossy(&file.bytes).into_owned())
+    .filter(|text| Ltx::read_from_str(text).is_ok())
+    .collect()
 }
 
 /// One field looked up by its section's name and its own.
@@ -108,36 +59,32 @@ struct Lookup {
 
 /// Writes a tree of one entry point over `files` wildcard-included section files, and answers the entry point.
 fn synthetic_tree(files: usize) -> PathBuf {
-  // Cleared because the include is a wildcard: a file an earlier run left behind would join this run's matches.
-  let root: PathBuf = GeneratedResources::create_dir(&format!("ltx_bench_tree/{files}")).expect("tree root");
-  let sections: PathBuf = root.join("sections");
-
-  fs::create_dir_all(&sections).expect("sections directory");
+  let tree: GeneratedTree = GeneratedTree::create(&format!("ltx_bench_tree/{files}")).expect("tree root");
 
   for file in 0..files {
     let mut text: String = format!("[file_{file:04}_base]\n");
 
-    for field in 0..FIELDS_PER_SECTION {
+    for field in 0..SyntheticConfig::FIELDS {
       text.push_str(&format!("field_{field:02} = value_{file:04}_{field:02}_padding\n"));
     }
 
     text.push_str(&format!("\n[file_{file:04}_child]:file_{file:04}_base\nown = {file}\n"));
 
-    fs::write(sections.join(format!("section_{file:04}.ltx")), text).expect("section file");
+    tree
+      .write(&format!("sections\\section_{file:04}.ltx"), text)
+      .expect("section file");
   }
 
-  let entry: PathBuf = root.join("system.ltx");
-
-  fs::write(&entry, "#include \"sections\\section_*.ltx\"\n").expect("entry point");
-
-  entry
+  tree
+    .write("system.ltx", "#include \"sections\\section_*.ltx\"\n")
+    .expect("entry point")
 }
 
 fn bench_read(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("ltx/read");
 
   for sections in SECTION_COUNTS {
-    let text: String = synthetic_config(sections);
+    let text: String = SyntheticConfig::render(sections);
 
     assert_eq!(
       Ltx::read_from_str(&text).expect("the generated config to read").len(),
@@ -150,25 +97,15 @@ fn bench_read(criterion: &mut Criterion) {
     });
   }
 
-  // Absent unless a corpus was named, so a machine without an installation skips it cleanly, and a figure quoted from
-  // this bench always says which inputs produced it.
-  match env::var(CORPUS_VARIABLE).ok().map(PathBuf::from) {
-    Some(root) => match corpus_files(&root) {
-      Some(files) => {
-        let bytes: usize = files.iter().map(String::len).sum();
+  let files: Vec<String> = corpus_texts();
 
-        group.throughput(Throughput::Bytes(bytes as u64));
-        group.bench_with_input(BenchmarkId::new("corpus", files.len()), &files, |bencher, files| {
-          bencher.iter(|| {
-            for text in files {
-              black_box(Ltx::read_from_str(black_box(text)).expect("a corpus file to read"));
-            }
-          });
-        });
-      }
-      None => println!("{CORPUS_VARIABLE} names {}, which holds no .ltx files", root.display()),
-    },
-    None => println!("{CORPUS_VARIABLE} is unset, so only the synthetic inputs ran"),
+  if !files.is_empty() {
+    let bytes: usize = files.iter().map(String::len).sum();
+
+    group.throughput(Throughput::Bytes(bytes as u64));
+    group.bench_with_input(BenchmarkId::new("corpus", files.len()), &files, |bencher, files| {
+      bencher.iter(|| BenchCalls::run_each(files, |text| Ltx::read_from_str(text).expect("a corpus file to read")));
+    });
   }
 
   group.finish();
@@ -190,7 +127,7 @@ fn bench_resolve(criterion: &mut Criterion) {
         .section(&format!("child_{:05}_3", sections - 1))
         .expect("the last chain's leaf")
         .len(),
-      FIELDS_PER_SECTION + 3,
+      SyntheticConfig::FIELDS + 3,
       "a leaf to hold its base's fields and each generation's own"
     );
 
@@ -225,11 +162,11 @@ fn bench_resolve(criterion: &mut Criterion) {
 fn bench_use(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("ltx");
   let sections: usize = 4096;
-  let ltx: Ltx = Ltx::read_from_str(&synthetic_config(sections)).expect("the generated config to read");
+  let ltx: Ltx = Ltx::read_from_str(&SyntheticConfig::render(sections)).expect("the generated config to read");
   let lookups: Vec<Lookup> = (0..sections)
     .map(|section| Lookup {
       section: format!("sect_{section:05}"),
-      key: format!("field_{:02}", section % FIELDS_PER_SECTION),
+      key: format!("field_{:02}", section % SyntheticConfig::FIELDS),
     })
     .collect();
 
@@ -267,5 +204,4 @@ fn bench_use(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_read, bench_resolve, bench_use);
-criterion_main!(benches);
+bench_main!(bench_read, bench_resolve, bench_use);

@@ -6,18 +6,15 @@
 //! renderer asks every frame.
 
 use std::fmt::Write;
-use std::fs;
 use std::hint::black_box;
-use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use xrf_bench::{Criterion, bench_main};
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{
   EnvironmentCatalog, EnvironmentReader, WeatherDescriptor, WeatherMixPoint, WeatherMixer, WeatherSunSource,
 };
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayCachePolicy, XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
 /// Weather cycles the tree holds.
@@ -25,13 +22,6 @@ const CYCLES: usize = 20;
 
 /// Seconds a frame advances the time of day, a minute of game time at the game's default time factor of 10 a second.
 const FRAME_SECONDS: f32 = 1.0;
-
-fn write(root: &Path, relative: &str, contents: &str) {
-  let path: PathBuf = root.join(relative.replace('\\', "/"));
-
-  fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("a creatable directory");
-  fs::write(path, contents).expect("a writable config");
-}
 
 /// A vanilla keyframe at `hour`, writing every key OpenXRay requires, its values moving with the hour.
 fn keyframe(hour: usize, cycle: usize) -> String {
@@ -162,29 +152,31 @@ sound = ambient\\rnd_wind_3
 wind_gust_factor = 0.015
 ";
 
-fn tree() -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir("xrf_environment/bench_environment").expect("a tree root");
+fn tree() -> GeneratedTree {
+  let tree: GeneratedTree = GeneratedTree::create("xrf_environment/bench_environment").expect("a tree root");
 
   for (relative, contents) in DEFINITIONS {
-    write(&root, relative, contents);
+    tree.write(relative, contents).expect("a written definition");
   }
 
   for cycle in 0..CYCLES {
     let text: String = (0..24).map(|hour| keyframe(hour, cycle)).collect();
 
-    write(&root, &format!("environment\\weathers\\cycle_{cycle:02}.ltx"), &text);
+    tree
+      .write(&format!("environment\\weathers\\cycle_{cycle:02}.ltx"), text)
+      .expect("a written cycle");
   }
 
-  root
+  tree
 }
 
 fn bench_environment(criterion: &mut Criterion) {
-  let root: PathBuf = tree();
+  let tree: GeneratedTree = tree();
   let mut vfs: XrayVfs = XrayVfs::new().with_cache_policy(XrayCachePolicy::configs());
-  let id: XrayMountId = vfs.mount_directory("", &root).expect("the tree mounts");
+  let id: XrayMountId = vfs.mount_directory("", tree.get_root()).expect("the tree mounts");
   let search: XraySearch = XraySearch::new(vfs).with_search_path("tree", XrayLookupScope::only([id]));
   let project: LtxProject =
-    LtxProject::open_at_search_opt(&root, &search, None, LtxProjectOptions::new()).expect("a project");
+    LtxProject::open_at_search_opt(tree.get_root(), &search, None, LtxProjectOptions::new()).expect("a project");
   let catalog: EnvironmentCatalog = EnvironmentReader::read(&project, XrayEngine::Vanilla).expect("a catalog");
   let keyframes: Vec<WeatherDescriptor> = catalog
     .find_cycle("cycle_00")
@@ -215,15 +207,4 @@ fn bench_environment(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_environment
-}
-criterion_main!(benches);
+bench_main!(bench_environment);

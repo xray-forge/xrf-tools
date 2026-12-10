@@ -3,7 +3,7 @@
 use std::fs::File;
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_fs::read_exact_at;
 use xrf_testing::GeneratedResources;
 
@@ -41,5 +41,4 @@ fn bench_positional_read(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_positional_read);
-criterion_main!(benches);
+bench_main!(bench_positional_read);

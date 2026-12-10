@@ -4,7 +4,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_math::{Aabb, Cylinder, Obb, Sphere, Vector3d};
 use xrf_ogf::{
@@ -313,6 +313,7 @@ fn bench_visual(criterion: &mut Criterion) {
     Some(STATIC_VERTICES)
   );
 
+  group.sample_size(20);
   group.throughput(Throughput::Bytes(bytes.len() as u64));
   group.bench_function("read_from_bytes", |bencher| {
     bencher.iter(|| black_box(OgfFile::read_from_bytes(black_box(bytes.clone())).expect("reads")));
@@ -337,9 +338,4 @@ fn bench_visual(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_visual
-}
-criterion_main!(benches);
+bench_main!(bench_visual);

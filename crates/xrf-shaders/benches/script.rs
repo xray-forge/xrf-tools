@@ -2,9 +2,8 @@
 //! ships its water and terrain scripts.
 
 use std::hint::black_box;
-use std::time::Duration;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use xrf_bench::{Criterion, bench_main};
 use xrf_shaders::XrayShaderScript;
 
 /// A renderer script of four passes.
@@ -59,15 +58,4 @@ fn bench_script(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_script
-}
-criterion_main!(benches);
+bench_main!(bench_script);

@@ -3,8 +3,8 @@
 use std::collections::VecDeque;
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use fileslice::FileSlice;
+use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_chunk::{
   ChunkDataSource, ChunkField, ChunkFieldKind, ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldRecorder,
   ChunkFieldReplay, ChunkFieldSource, ChunkFieldWriter, ChunkReadWrite, ChunkReader, ChunkRecord, ChunkWriter,
@@ -485,11 +485,4 @@ fn bench_spawn_records(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(
-  benches,
-  bench_numbers,
-  bench_u16_vector,
-  bench_strings,
-  bench_spawn_records
-);
-criterion_main!(benches);
+bench_main!(bench_numbers, bench_u16_vector, bench_strings, bench_spawn_records);

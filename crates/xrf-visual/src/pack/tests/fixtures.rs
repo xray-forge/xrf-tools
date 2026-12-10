@@ -1,14 +1,14 @@
 //! Synthetic visuals built in code, so the bytes a test reasons about are visible in the test.
 
-use xrf_math::{Aabb, Cylinder, Obb, Sphere, Vector3d};
+use xrf_math::{Aabb, Sphere, Vector3d};
+use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_ogf::{
-  OgfBoneIkData, OgfBonesChunk, OgfChildrenChunk, OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfFile, OgfGeometry,
-  OgfHeaderChunk, OgfJointIkData, OgfKinematicsChunk, OgfSlideWindow, OgfSwiDataChunk, OgfTextureChunk, OgfVertex,
-  OgfVertexData, OgfVertexLink, OgfVertexLinks,
+  OgfBonesChunk, OgfChildrenChunk, OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfFile, OgfGeometry, OgfHeaderChunk,
+  OgfKinematicsChunk, OgfSlideWindow, OgfSwiDataChunk, OgfTextureChunk, OgfVertex, OgfVertexData, OgfVertexLink,
+  OgfVertexLinks,
 };
 use xrf_skeleton::{
-  SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit, SkeletonMotion, SkeletonMotionBank,
-  SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
+  SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
 };
 
 pub(crate) const MODEL_TYPE_SKELETON_ANIM: u8 = 3;
@@ -186,15 +186,6 @@ pub(crate) fn progressive_child_with_windows(windows: Vec<OgfSlideWindow>) -> Og
   }
 }
 
-/// A box with every component zero, which the conversions under test never read.
-fn empty_obb() -> Obb {
-  Obb {
-    rotation: [vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0)],
-    center: vector(0.0, 0.0, 0.0),
-    half_extents: vector(0.0, 0.0, 0.0),
-  }
-}
-
 pub(crate) fn bones(names: &[(&str, &str)]) -> OgfBonesChunk {
   OgfBonesChunk {
     bones: names
@@ -202,51 +193,9 @@ pub(crate) fn bones(names: &[(&str, &str)]) -> OgfBonesChunk {
       .map(|(name, parent)| xrf_ogf::OgfBone {
         name: String::from(*name),
         parent: String::from(*parent),
-        obb: empty_obb(),
+        obb: OgfSkeletonFixture::EMPTY_OBB,
       })
       .collect(),
-  }
-}
-
-/// One bone's bind record, carrying nothing but the transform a pose is composed from.
-pub(crate) fn bind(rotation: Vector3d, position: Vector3d) -> OgfBoneIkData {
-  OgfBoneIkData {
-    version: 1,
-    game_material: String::from("default"),
-    shape: SkeletonBoneShape {
-      kind: SkeletonBoneShapeKind::None,
-      flags: 0,
-      obb: empty_obb(),
-      sphere: Sphere {
-        center: vector(0.0, 0.0, 0.0),
-        radius: 0.0,
-      },
-      cylinder: Cylinder {
-        center: vector(0.0, 0.0, 0.0),
-        direction: vector(0.0, 0.0, 0.0),
-        height: 0.0,
-        radius: 0.0,
-      },
-    },
-    joint: OgfJointIkData {
-      kind: SkeletonJointKind::None,
-      limits: core::array::from_fn(|_| SkeletonJointLimit {
-        min: 0.0,
-        max: 0.0,
-        spring_factor: 0.0,
-        damping_factor: 0.0,
-      }),
-      spring_factor: 0.0,
-      damping_factor: 0.0,
-      ik_flags: 0,
-      break_force: 0.0,
-      break_torque: 0.0,
-      friction: Some(0.0),
-    },
-    bind_rotation: rotation,
-    bind_position: position,
-    mass: 0.0,
-    center_of_mass: vector(0.0, 0.0, 0.0),
   }
 }
 

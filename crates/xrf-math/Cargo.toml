@@ -22,8 +22,8 @@ typescript-bindings = ["specta"]
 fixtures = []
 
 [dev-dependencies]
-criterion = { workspace = true }
 serde_json = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Normalising, the AI node's compressed normal and packed height, and the LTX text form: per-vertex and per-node math

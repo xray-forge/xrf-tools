@@ -14,7 +14,7 @@ xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Reading and writing one channel, once per channel loaded, and evaluating one, once a frame per channel played.

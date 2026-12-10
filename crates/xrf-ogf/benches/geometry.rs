@@ -3,7 +3,7 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_math::Vector3d;
 use xrf_ogf::{OgfFvf, OgfGeometry, OgfStaticVertex, OgfTextureCoordinates, OgfVertex, OgfVertexLink, OgfVertexLinks};
@@ -68,6 +68,7 @@ fn bench_geometry(criterion: &mut Criterion) {
   let format: OgfFvf = OgfFvf::from_raw(STATIC_FORMAT).expect("decodes the format");
   let statics: Vec<OgfStaticVertex> = static_vertices();
 
+  group.sample_size(20);
   group.throughput(Throughput::Elements(VERTICES as u64));
   group.bench_function("write_skinned", |bencher| {
     bencher.iter(|| {
@@ -89,9 +90,4 @@ fn bench_geometry(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group! {
-  name = benches;
-  config = Criterion::default().sample_size(20);
-  targets = bench_geometry
-}
-criterion_main!(benches);
+bench_main!(bench_geometry);

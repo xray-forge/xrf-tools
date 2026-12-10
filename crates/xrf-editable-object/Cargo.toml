@@ -18,7 +18,7 @@ xrf-math = { workspace = true }
 xrf-skeleton = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Reading and writing an object of one 80,000-face mesh with its vertex maps and per-point face lists.

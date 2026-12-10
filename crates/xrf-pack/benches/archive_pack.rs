@@ -7,9 +7,8 @@
 use std::fs;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
+use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_pack::{ArchivePackConfig, ArchivePacker, ArchivePatchConfig, ArchivePatchResult, ArchivePatcher};
 use xrf_testing::GeneratedResources;
 
@@ -97,15 +96,4 @@ fn bench_pack(criterion: &mut Criterion) {
   group.finish();
 }
 
-fn configure() -> Criterion {
-  Criterion::default()
-    .warm_up_time(Duration::from_secs(1))
-    .measurement_time(Duration::from_secs(3))
-}
-
-criterion_group! {
-  name = benches;
-  config = configure();
-  targets = bench_pack
-}
-criterion_main!(benches);
+bench_main!(bench_pack);

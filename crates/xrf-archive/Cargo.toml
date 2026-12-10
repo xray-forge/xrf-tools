@@ -29,7 +29,7 @@ typescript-bindings = ["specta", "xrf-ipc", "xrf-collections/typescript-bindings
 workspace = true
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Opening, reading and packing a synthetic volume set written by the bench, so the figure is the crate and not one

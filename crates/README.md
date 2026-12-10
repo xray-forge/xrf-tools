@@ -104,6 +104,7 @@ README is also its crate's rustdoc page.
 
 | Crate                                        | Purpose                                                                |
 | -------------------------------------------- | ---------------------------------------------------------------------- |
+| [xrf-bench](xrf-bench/README.md)             | Share the benches' runner, template and generated inputs               |
 | [xrf-build-info](xrf-build-info/README.md)   | Record and expose binary build provenance                              |
 | [xrf-cache](xrf-cache/README.md)             | Keep application caches on disk, pruned by age and size                |
 | [xrf-directories](xrf-directories/README.md) | Resolve an application's data and log directories                      |

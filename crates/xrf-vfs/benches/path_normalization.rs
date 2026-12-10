@@ -2,7 +2,7 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
+use xrf_bench::{BenchmarkId, Criterion, bench_main};
 use xrf_vfs::XrayLogicalPath;
 
 /// Component depths spanning what real logical paths reach.
@@ -46,5 +46,4 @@ fn bench_normalization(criterion: &mut Criterion) {
   group.finish();
 }
 
-criterion_group!(benches, bench_normalization);
-criterion_main!(benches);
+bench_main!(bench_normalization);

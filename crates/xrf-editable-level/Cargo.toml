@@ -17,7 +17,7 @@ xrf-ini = { workspace = true }
 xrf-math = { workspace = true }
 
 [dev-dependencies]
-criterion = { workspace = true }
+xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Reading, typing and writing a scene object part placing 12,000 objects.
