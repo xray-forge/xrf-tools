@@ -194,11 +194,6 @@ impl LightsFeature {
     self.overflow.record(encoder, &self.counts, LIGHT_CLUSTERS * 4);
   }
 
-  /// Drops the overflow recorded with a frame that was never submitted.
-  pub(crate) fn abandon_report(&self) {
-    self.overflow.abandon();
-  }
-
   /// What the last frame's lights came to, with the binning's overflow as last read back.
   pub(crate) fn take_report(&mut self) -> RenderLightsReport {
     let [full_clusters, dropped, ..] = self.overflow.take();
@@ -215,5 +210,10 @@ impl ViewFeature for LightsFeature {
   /// Asks for the overflow this frame copied out.
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     self.overflow.request();
+  }
+
+  /// Drops the overflow the frame copied out.
+  fn abandon_frame(&mut self) {
+    self.overflow.abandon();
   }
 }

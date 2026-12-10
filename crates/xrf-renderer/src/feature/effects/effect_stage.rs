@@ -88,11 +88,6 @@ impl EffectStage {
     self.flares.get_shown()
   }
 
-  /// Drops the reading a frame that was never submitted copied out.
-  pub(crate) fn abandon_frame(&self) {
-    self.meter.abandon();
-  }
-
   /// What the spot meter last read; none while the view does not meter.
   pub(crate) fn take_meter_reading(&mut self) -> Option<RenderMeterReading> {
     self.meter.take_reading()

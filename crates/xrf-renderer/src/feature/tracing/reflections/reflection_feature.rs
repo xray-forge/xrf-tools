@@ -428,13 +428,6 @@ impl ReflectionFeature {
       }
     }
   }
-
-  /// Drops the rays asked recorded with a frame that was never submitted.
-  pub(crate) fn abandon_demand(&self) {
-    if let Some(demand) = &self.demand {
-      demand.abandon();
-    }
-  }
 }
 
 impl ViewFeature for ReflectionFeature {
@@ -448,6 +441,13 @@ impl ViewFeature for ReflectionFeature {
 
     if let (Some(_), Some(history), Some(depth)) = (self.trace, &mut self.history, end.depth.as_deref_mut()) {
       history.swap(depth);
+    }
+  }
+
+  /// Drops the rays asked as the frame copied them out.
+  fn abandon_frame(&mut self) {
+    if let Some(demand) = &self.demand {
+      demand.abandon();
     }
   }
 

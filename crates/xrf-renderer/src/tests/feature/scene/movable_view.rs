@@ -9,6 +9,7 @@ use crate::context::gpu_context::GpuContext;
 use crate::feature::scene::drawable::movable::movable_view::MovableView;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
+use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::scene::static_scene::static_scene_transforms::{Scene, at, stand};

@@ -11,6 +11,7 @@ use crate::feature::scene::pyramid::cover_pyramid_depth_parameters::CoverPyramid
 use crate::feature::scene::pyramid::cover_pyramid_level_parameters::CoverPyramidLevelParameters;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::record::view_record::ViewRecord;
+use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 
@@ -53,11 +54,6 @@ impl RainShadowMap {
     granted: (&TimeSliceScheduler, &mut ShadowCulls),
   ) {
     self.map.commit(encoder, frame, granted);
-  }
-
-  /// Forgets that this frame drew it, where its frame was not submitted.
-  pub(crate) fn abandon_frame(&mut self) {
-    self.map.abandon_frame();
   }
 
   /// Its centre in `x` and `z`, its half width, and the height it is seen from.
@@ -131,5 +127,12 @@ impl RainShadowMap {
       depth,
       pyramid: bindings.import_view(&mut *graph, "rain shadow map pyramid", &self.pyramid.view),
     }
+  }
+}
+
+impl ViewFeature for RainShadowMap {
+  /// Forgets that the frame drew it.
+  fn abandon_frame(&mut self) {
+    self.map.abandon_frame();
   }
 }

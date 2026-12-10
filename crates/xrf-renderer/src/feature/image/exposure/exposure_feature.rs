@@ -321,11 +321,6 @@ impl ExposureFeature {
     self.last.map_or(Duration::ZERO, |last| (now - last).min(LONGEST_STEP))
   }
 
-  /// Drops the scale a frame that was never submitted copied out.
-  pub(crate) fn abandon_readback(&self) {
-    self.readback.abandon();
-  }
-
   /// The state a copy brought back since the last frame, none from a copy made before the colour space changed. Any
   /// scale it holds writes the light right, since the passes divide it out again (`frame_scale`); the latest keeps the
   /// light near the range it is shown in.
@@ -447,6 +442,11 @@ impl ViewFeature for ExposureFeature {
   /// Asks for the state this frame copied out.
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     self.readback.request();
+  }
+
+  /// Drops the state the frame copied out.
+  fn abandon_frame(&mut self) {
+    self.readback.abandon();
   }
 
   /// Its motion restarted, its adaptation starts again from nothing: the next frame it meters takes its measure whole,

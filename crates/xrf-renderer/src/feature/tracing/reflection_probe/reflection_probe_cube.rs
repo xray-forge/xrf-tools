@@ -172,19 +172,6 @@ impl ReflectionProbeCube {
     self.faces = None;
   }
 
-  /// Forgets that this frame drew its face, where its frame was not submitted: it draws again, and a face drawn band by
-  /// band starts again.
-  pub(crate) fn abandon_frame(&mut self) {
-    if self.is_due {
-      self.is_due = false;
-      self.drawn[self.face as usize] = None;
-    }
-
-    if self.band_due.take().is_some() {
-      self.redraw = None;
-    }
-  }
-
   /// A face's camera from `position`, looking down its axis with the up a cube texture's face lays its texels by.
   fn create_view(face: u32, position: Vec3) -> CameraView {
     let (forward, up): (Vec3, Vec3) = match face {
@@ -201,4 +188,16 @@ impl ReflectionProbeCube {
   }
 }
 
-impl ViewFeature for ReflectionProbeCube {}
+impl ViewFeature for ReflectionProbeCube {
+  /// Forgets that the frame drew its face: it draws again, and a cube made again band by band starts again.
+  fn abandon_frame(&mut self) {
+    if self.is_due {
+      self.is_due = false;
+      self.drawn[self.face as usize] = None;
+    }
+
+    if self.band_due.take().is_some() {
+      self.redraw = None;
+    }
+  }
+}

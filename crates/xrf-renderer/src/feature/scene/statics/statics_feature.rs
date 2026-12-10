@@ -78,11 +78,6 @@ impl StaticsFeature {
     self.history = None;
   }
 
-  /// Forgets the camera a frame that was never submitted kept as the pyramid's: the pyramid never reduced its depth.
-  pub(crate) fn abandon_frame(&mut self) {
-    self.history = None;
-  }
-
   /// Prepares this frame's cull of `statics` through `view` over a `width` by `height` frame, and what the occlusion
   /// tests against.
   pub(crate) fn prepare(
@@ -321,11 +316,6 @@ impl StaticsFeature {
     self.camera.as_ref().map(|camera| &camera.args)
   }
 
-  /// Drops the counts a frame that was never submitted copied out.
-  pub(crate) fn abandon_stats(&self) {
-    self.stats.abandon();
-  }
-
   /// What the latest counted frame's cull kept and hid: clusters and triangles kept, then occluded.
   pub(crate) fn take_stats(&mut self) -> [u32; 4] {
     self.stats.take()
@@ -336,5 +326,12 @@ impl ViewFeature for StaticsFeature {
   /// Asks for the counts this frame copied out.
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     self.stats.request();
+  }
+
+  /// Drops the counts the frame copied out, and forgets the camera it kept as the pyramid's: the pyramid never reduced
+  /// its depth.
+  fn abandon_frame(&mut self) {
+    self.history = None;
+    self.stats.abandon();
   }
 }

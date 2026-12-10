@@ -148,22 +148,6 @@ impl SkyFeature {
     }
   }
 
-  /// Forgets what this frame drew, where its frame was not submitted: the prefiltered cube's refill, the harmonics it
-  /// copied out and the smoothed textures.
-  pub(crate) fn abandon_frame(&mut self) {
-    if let Some(prefilter) = &mut self.prefilter {
-      prefilter.refill.abandon_frame();
-    }
-
-    if let Some(irradiance) = &self.irradiance {
-      irradiance.abandon();
-    }
-
-    if let Some(deband) = &mut self.deband {
-      deband.abandon_frame();
-    }
-  }
-
   /// Writes into `applied` whether the sky is drawn with its textures smoothed where they band.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport) {
     applied.is_sky_debanded = self.deband.is_some();
@@ -330,6 +314,21 @@ impl ViewFeature for SkyFeature {
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
     if let Some(irradiance) = &self.irradiance {
       irradiance.request();
+    }
+  }
+
+  /// Forgets what the frame drew: the prefiltered cube's refill, the harmonics it copied out and the smoothed textures.
+  fn abandon_frame(&mut self) {
+    if let Some(prefilter) = &mut self.prefilter {
+      prefilter.refill.abandon_frame();
+    }
+
+    if let Some(irradiance) = &self.irradiance {
+      irradiance.abandon();
+    }
+
+    if let Some(deband) = &mut self.deband {
+      deband.abandon_frame();
     }
   }
 }

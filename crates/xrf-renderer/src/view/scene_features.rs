@@ -129,6 +129,8 @@ view_units!(SceneFeatures {
   statics,
   present,
   shadows,
+  rain_shadow_map,
+  level_surface,
   reflection_probe,
   shadow_culls,
 });
