@@ -32,31 +32,33 @@ impl BuildInfoEmitter {
     }
 
     // The names written here are the ones `build_info!` reads, which `option_env!` needs spelled as literals there.
-    Self::emit_variable("XRF_BUILD_KIND", env::var("XRF_BUILD_KIND").ok());
+    Self::emit_variable("XRF_BUILD_KIND", Self::read_variable("XRF_BUILD_KIND"));
     Self::emit_variable(
       "XRF_BUILD_COMMIT",
-      env::var("GITHUB_SHA")
-        .ok()
-        .or_else(|| Self::git_output(&["rev-parse", "HEAD"])),
+      Self::read_variable("GITHUB_SHA").or_else(|| Self::git_output(&["rev-parse", "HEAD"])),
     );
     Self::emit_variable(
       "XRF_BUILD_REF",
-      env::var("GITHUB_REF_NAME")
-        .ok()
-        .or_else(|| Self::git_output(&["rev-parse", "--abbrev-ref", "HEAD"])),
+      Self::read_variable("GITHUB_REF_NAME").or_else(|| Self::git_output(&["rev-parse", "--abbrev-ref", "HEAD"])),
     );
     Self::emit_variable("XRF_BUILD_DIRTY", Some(Self::is_dirty().to_string()));
     // Supplied by CI so the recorded instant is the workflow's, and computed otherwise: two dirty builds
     // of one commit are otherwise indistinguishable, which is exactly the local case.
     Self::emit_variable(
       "XRF_BUILD_TIMESTAMP",
-      env::var("XRF_BUILD_TIMESTAMP").ok().or_else(|| Some(Self::built_at())),
+      Self::read_variable("XRF_BUILD_TIMESTAMP").or_else(|| Some(Self::built_at())),
     );
-    Self::emit_variable("XRF_BUILD_TARGET", env::var("TARGET").ok());
+    Self::emit_variable("XRF_BUILD_TARGET", Self::read_variable("TARGET"));
     Self::emit_variable("XRF_BUILD_RUSTC", Self::rustc_version());
-    Self::emit_variable("XRF_BUILD_PROFILE", env::var("PROFILE").ok());
+    Self::emit_variable("XRF_BUILD_PROFILE", Self::read_variable("PROFILE"));
     Self::emit_variable("XRF_BUILD_OPTIMIZATION", Some(Self::optimization()));
-    Self::emit_variable("XRF_BUILD_RUN_ID", env::var("GITHUB_RUN_ID").ok());
+    Self::emit_variable("XRF_BUILD_RUN_ID", Self::read_variable("GITHUB_RUN_ID"));
+  }
+
+  /// What an input is set to, an empty one being unset: rustc inherits it, and `option_env!` would read it back as a
+  /// field present and blank where nothing here wrote over it.
+  fn read_variable(name: &str) -> Option<String> {
+    env::var(name).ok().filter(|value| !value.is_empty())
   }
 
   /// Set a variable only when there is a value, so the reader sees absence rather than an empty string.
@@ -69,16 +71,17 @@ impl BuildInfoEmitter {
   /// How hard the compiler was asked to work: the level cargo resolved, and the `CARGO_PROFILE_RELEASE_*` overrides
   /// for link-time optimisation and codegen units, since a build script is told nothing else of the profile.
   fn optimization() -> String {
-    let level: String = env::var("OPT_LEVEL").unwrap_or_else(|_| String::from("unknown"));
-    let lto: String = env::var("CARGO_PROFILE_RELEASE_LTO").unwrap_or_else(|_| String::from("profile default"));
+    let level: String = Self::read_variable("OPT_LEVEL").unwrap_or_else(|| String::from("unknown"));
+    let lto: String =
+      Self::read_variable("CARGO_PROFILE_RELEASE_LTO").unwrap_or_else(|| String::from("profile default"));
     let units: String =
-      env::var("CARGO_PROFILE_RELEASE_CODEGEN_UNITS").unwrap_or_else(|_| String::from("profile default"));
+      Self::read_variable("CARGO_PROFILE_RELEASE_CODEGEN_UNITS").unwrap_or_else(|| String::from("profile default"));
 
     format!("opt-level={level}, lto={lto}, codegen-units={units}")
   }
 
   fn rustc_version() -> Option<String> {
-    let rustc: String = env::var("RUSTC").unwrap_or_else(|_| String::from("rustc"));
+    let rustc: String = Self::read_variable("RUSTC").unwrap_or_else(|| String::from("rustc"));
 
     Self::command_output(Command::new(rustc).arg("--version"))
   }
