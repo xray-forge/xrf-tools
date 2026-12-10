@@ -13,7 +13,7 @@ pub struct EnvFlagReading {
   pub description: &'static str,
   /// What applies while it is unset or set to an invalid value.
   pub default: &'static str,
-  /// Its value as set, or none if it is unset.
+  /// Its value as set, or none if it is unset or blank.
   pub value: Option<String>,
   /// The value that applies, in the table's spelling; none if it is unset or invalid, so the default applies.
   pub applied: Option<String>,

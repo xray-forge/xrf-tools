@@ -21,7 +21,7 @@ export type EnvFlagReading = {
   description: string;
   /** What applies while it is unset or set to an invalid value. */
   default: string;
-  /** Its value as set, or none if it is unset. */
+  /** Its value as set, or none if it is unset or blank. */
   value: string | null;
   /** The value that applies, in the table's spelling; none if it is unset or invalid, so the default applies. */
   applied: string | null;
