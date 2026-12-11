@@ -5,6 +5,7 @@ use xrf_editable_level::{EditableCustomObject, EditableObjectTransform, Editable
 use xrf_editable_object::EditableObjectFile;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::SessionSnapshot;
+use xrf_fs::DirectorySource;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level_rawdata::{LevelBuildExport, LevelBuildExporter, LevelBuildImpostorLimit, LevelBuildSources};
 use xrf_math::Vector3d;
@@ -66,7 +67,7 @@ fn a_scene_object_stands_where_the_level_build_places_its_points() {
   let built: LevelBuildExport = LevelBuildExporter::export(
     &opened.scene,
     &LevelBuildSources {
-      objects: &[objects],
+      objects: Some(&DirectorySource::new(vec![objects])),
       game_materials: &GameMtlFile::new(vec![GameMtlMaterial::new(1, SCENE_GAME_MATERIAL)], Vec::new()),
       textures: None,
       shaders: None,

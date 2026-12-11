@@ -538,9 +538,10 @@ order. The other 18 are the climbable objects the Build cuts out of the geometry
 `LevelBuildExporter::export` writes the `build.prj` the Build hands xrLC (`CompileStatic`, `SaveBuild`). It takes
 `LevelBuildSources`:
 
-- the objects roots, each object read from the first holding it;
+- the objects (`$objects$`), a `FileSource` each object is read from by its reference as the build needs it;
 - the game materials from `gamemtl.xr`;
-- the textures root a scene of details or impostors needs;
+- the textures, a `FileSource` a scene of details or impostors reads its strips and atlases from;
+- `shaders.xr`, which breakable surfaces' engine shaders are checked against;
 - the impostor atlas's limit;
 - the decompile the scene came from (`held`), whose objects and impostor strips it takes from memory before any root,
   so a level decompiled and built again writes nothing in between.
@@ -600,7 +601,7 @@ A model flagged `eoUsingLOD` gets its impostor first, as `BuildObjectLOD` makes 
 
 - a material of `level_lods` under `details\lod`, and eight quads standing through the model's box with their cells of
   its strip;
-- the strips read from the textures root and merged with their normals into `level_lods.dds` and `level_lods_nm.dds`
+- the strips read from the textures and merged with their normals into `level_lods.dds` and `level_lods_nm.dds`
   by the details' atlas packer, DXT5 with mips;
 - 512 by 64 strips, up to 4096 a side (`LevelBuildImpostorLimit::Extended`, as Anomaly's largest levels ship 4096 by
   2048). `Sdk` keeps SDK 0.7's 2048 and refuses past its 128 strips (`level build --sdk-impostor-atlas`).
@@ -627,7 +628,11 @@ the box around every node.
 - `mp_darkvalley` decompiled and built gives the shipped `level.details`' header, its 14 objects in order with the same
   geometry, shader, flags and scale range, and all 39,601 slots, the light zeroed; only the atlas is its own.
 
-### Into a directory
+### In memory or into a directory
+
+`LevelBuildExporter::build` builds a scene in memory: a `LevelBuild` of every file of the level's directory by name,
+with the counts and findings, read only through its sources. A caller handing those over its own tree, as the asset
+pipeline does, knows every file the build read.
 
 `LevelBuildExporter::build_to_directory` builds a `LevelBuildRequest` into a level directory: the level compiler's
 files where the request names game materials, then the game files. The files it owns are the game files, and with game

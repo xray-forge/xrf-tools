@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use xrf_dds::{Rgba, RgbaImage};
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
+use xrf_fs::DirectorySource;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level::BuildPrjMaterial;
 use xrf_math::{Aabb, Matrix4x4, Vector2d, Vector3d};
@@ -283,7 +284,7 @@ fn builds_an_impostor_from_the_strips_the_decompile_writes() -> XrfResult {
     &sectors,
     &mut tables,
     &library,
-    &LevelBuildTextures::new(Some(&textures), &[]),
+    &LevelBuildTextures::new(Some(&DirectorySource::new(vec![textures])), &[]),
   )?;
 
   assert_eq!(models.models[0].lod, 0);

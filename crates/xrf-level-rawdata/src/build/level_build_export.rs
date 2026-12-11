@@ -8,7 +8,6 @@ use xrf_spawn::AlifeObject;
 use crate::build::level_build_breakable_part::LevelBuildBreakablePart;
 use crate::build::level_build_details::LevelBuildDetails;
 use crate::build::level_build_impostor_atlas::LevelBuildImpostorAtlas;
-use crate::build::level_build_inputs::LevelBuildInputs;
 use crate::build::level_build_stats::LevelBuildStats;
 use crate::parts::level_map_conversion::LevelMapConversion;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
@@ -38,8 +37,6 @@ pub struct LevelBuildExport {
   /// The parts the build made no entity of, and why; the build goes on without them.
   pub findings: Vec<LevelSceneFinding>,
   pub stats: LevelBuildStats,
-  /// The library objects and textures it was made of.
-  pub inputs: LevelBuildInputs,
 }
 
 impl LevelBuildExport {
