@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayLookupScope, XrayMountId, XrayResolution, XraySearch, XrayVfs};
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
@@ -16,17 +16,7 @@ use crate::resolve::visual_dependencies::VisualDependencies;
 use crate::resolve::visual_texture_dependency::VisualTextureDependency;
 
 fn tree(case: &str, files: &[&str]) -> PathBuf {
-  let root: PathBuf =
-    GeneratedResources::create_dir(&format!("visual_dependencies/{case}")).expect("test tree is creatable");
-
-  for file in files {
-    let path: PathBuf = root.join(file);
-
-    std::fs::create_dir_all(path.parent().expect("file sits in a directory")).expect("test tree is creatable");
-    std::fs::write(&path, case.as_bytes()).expect("test file is writable");
-  }
-
-  root
+  GeneratedTree::fill_with(&format!("visual_dependencies/{case}"), files, case).expect("test tree is creatable")
 }
 
 fn submesh(index: u32, texture: Option<&str>) -> VisualSubmesh {

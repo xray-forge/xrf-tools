@@ -129,7 +129,7 @@ mod tests {
   use std::fs;
   use std::path::PathBuf;
 
-  use xrf_testing::GeneratedResources;
+  use xrf_testing::{GeneratedResources, GeneratedTree};
 
   use super::XrayMountMode;
   use crate::source::XraySourceKind;
@@ -148,16 +148,7 @@ mod tests {
   }
 
   fn volumes(name: &str, names: &[&str]) -> PathBuf {
-    let root: PathBuf = GeneratedResources::create_dir(&format!("xray_mount_mode/{name}")).expect("volumes root");
-
-    for name in names {
-      let volume: PathBuf = root.join(name);
-
-      fs::create_dir_all(volume.parent().expect("volume parent")).expect("volume directory");
-      fs::write(volume, []).expect("volume");
-    }
-
-    root
+    GeneratedTree::fill_with(&format!("xray_mount_mode/{name}"), names, "").expect("volumes root")
   }
 
   #[test]

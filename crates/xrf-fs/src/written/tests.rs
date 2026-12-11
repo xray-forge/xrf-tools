@@ -1,25 +1,12 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 
 use crate::written::WrittenFiles;
 
 fn holding(case: &str, names: &[&str]) -> XrfResult<PathBuf> {
-  let directory: PathBuf = GeneratedResources::create_dir(&format!("output/{case}"))?;
-
-  for name in names {
-    let path: PathBuf = directory.join(name);
-
-    if let Some(parent) = path.parent() {
-      fs::create_dir_all(parent)?;
-    }
-
-    fs::write(path, b"")?;
-  }
-
-  Ok(directory)
+  Ok(GeneratedTree::fill_with(&format!("output/{case}"), names, "")?)
 }
 
 fn names(paths: &[PathBuf], directory: &Path) -> Vec<String> {

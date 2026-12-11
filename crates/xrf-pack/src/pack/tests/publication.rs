@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use xrf_error::XrfError;
 use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
 use crate::pack::tests::fixtures::{CONFIG, borrow_files, create_source, distinct_files, open, pack, read};
@@ -16,14 +16,7 @@ use crate::pack::{ArchivePackOptions, ArchivePackResult, ArchivePacker};
 
 /// A source tree of its own, packed as `packed` into the scope's shared destination.
 fn create_run(scope: &str, run: &str, files: &[(&str, &[u8])]) -> ArchivePackConfig {
-  let source: PathBuf = GeneratedResources::create_dir(&format!("{scope}/{run}")).expect("source directory");
-
-  for (name, contents) in files {
-    let path: PathBuf = source.join(name.replace('\\', "/"));
-
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("source directory");
-    fs::write(&path, contents).expect("source file");
-  }
+  let source: PathBuf = GeneratedTree::fill(&format!("{scope}/{run}"), files).expect("source directory");
 
   let mut config: ArchivePackConfig = ArchivePackConfig::new(&source, destination_of(scope), "packed");
 

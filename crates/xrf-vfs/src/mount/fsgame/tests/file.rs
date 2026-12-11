@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive::ArchiveDataRoot;
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 
 use crate::mount::FsgameFile;
 
@@ -32,13 +32,7 @@ fn file() -> FsgameFile {
 
 /// An installation holding each of `names` as an fsgame file, scoped by name since tests share the scratch root.
 fn installation(name: &str, names: &[&str]) -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir(&format!("fsgame_file/{name}")).expect("installation root");
-
-  for name in names {
-    fs::write(root.join(name), CONTENTS).expect("fsgame file");
-  }
-
-  root
+  GeneratedTree::fill_with(&format!("fsgame_file/{name}"), names, CONTENTS).expect("installation root")
 }
 
 #[test]

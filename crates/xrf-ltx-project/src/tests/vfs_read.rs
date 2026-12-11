@@ -10,21 +10,14 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, LtxDialect, LtxResolveRequest, LtxStandardDialect};
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{XrayLogicalPath, XrayLookupScope, XraySearch, XrayVfs};
 
 use crate::source::LtxVfsSource;
 
 /// Builds a config tree and mounts it, returning the VFS and an all-mounts scope.
 fn mount(name: &str, files: &[(&str, &str)]) -> (Arc<XrayVfs>, XrayLookupScope) {
-  let root: PathBuf = GeneratedResources::create_dir(&format!("ltx_vfs_read/{name}")).expect("config root");
-
-  for (path, contents) in files {
-    let path: PathBuf = root.join(path.replace('\\', "/"));
-
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("config directory");
-    fs::write(&path, contents).expect("config file");
-  }
+  let root: PathBuf = GeneratedTree::fill(&format!("ltx_vfs_read/{name}"), files).expect("config root");
 
   let mut vfs: XrayVfs = XrayVfs::new();
 

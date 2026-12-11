@@ -5,27 +5,14 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{XrayRoots, XraySearch, XraySearchPath, XrayVfs};
 
 use crate::browse::ArchiveWorld;
 
 /// A tree of its own holding `files`, emptied first so a re-run reads what this run wrote.
 pub(crate) fn tree(case: &str, files: &[(&str, &[u8])]) -> PathBuf {
-  let root: PathBuf = GeneratedResources::path(&format!("archives/{case}"));
-
-  let _ = fs::remove_dir_all(&root);
-
-  fs::create_dir_all(&root).expect("test tree is creatable");
-
-  for (path, contents) in files {
-    let path: PathBuf = root.join(path);
-
-    fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("test tree is creatable");
-    fs::write(&path, contents).expect("test file is writable");
-  }
-
-  root
+  GeneratedTree::fill(&format!("archives/{case}"), files).expect("test tree is creatable")
 }
 
 /// A search over `roots`, mounted as an open mounts them.

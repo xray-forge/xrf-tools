@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{XrayInputRecord, XrayMountMode, XrayRevision, XrayRoots, XraySearch};
 
 use crate::assets::change::{AssetChangeOrder, AssetChangeTicket};
@@ -57,16 +57,8 @@ fn a_stamp_tells_a_missing_file_from_an_unreadable_one() {
 
 /// Creates a tree of `files` holding `payload`, mounted in a new state, with a search and its root.
 fn mounted_tree(name: &str, files: &[&str]) -> (AssetMountState, PathBuf, XraySearch) {
-  let root: PathBuf = GeneratedResources::path(&format!("core/assets/{name}"));
-
-  let _ = fs::remove_dir_all(&root);
-
-  for file in files {
-    let path: PathBuf = root.join(file);
-
-    fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("directory created");
-    fs::write(&path, b"payload").expect("file written");
-  }
+  let root: PathBuf =
+    GeneratedTree::fill_with(&format!("core/assets/{name}"), files, "payload").expect("the tree is written");
 
   let assets: AssetMountState = AssetMountState::new();
   let search: XraySearch = assets

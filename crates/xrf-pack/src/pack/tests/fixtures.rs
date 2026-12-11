@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use xrf_fs::format_path;
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{XrayAsset, XrayMountMode, XrayRoots, XraySearch, XraySearchPath, XrayVfs};
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
@@ -20,16 +20,7 @@ pub(crate) const BINARY: &[u8] = &[0x44, 0x44, 0x53, 0x20, 0x01, 0x02, 0x03, 0xf
 
 /// Build a source tree under this test's scratch directory and return its root.
 pub(crate) fn create_source(scope: &str, files: &[(&str, &[u8])]) -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir(&format!("{scope}/gamedata")).expect("source directory");
-
-  for (name, contents) in files {
-    let path: PathBuf = root.join(name.replace('\\', "/"));
-
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("source directory");
-    fs::write(&path, contents).expect("source file");
-  }
-
-  root
+  GeneratedTree::fill(&format!("{scope}/gamedata"), files).expect("source directory")
 }
 
 /// A configuration packing a whole freshly built tree into this scope's destination.

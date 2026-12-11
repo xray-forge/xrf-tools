@@ -7,7 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{
   XrayArchiveSource, XrayAsset, XrayAssetContainer, XrayAssetSource, XrayAssetType, XrayLookupScope, XrayMountMode,
   XrayRootProbe, XraySearch, XraySearchPath, XraySearchPlan, XrayShadowedCopy, XrayShadowingEntry, XraySourceKind,
@@ -39,17 +39,10 @@ fn search_root(root: &PathBuf) -> XraySearch {
 /// Packs a source tree into volumes and mounts the result.
 fn mount(scope: &str, files: &[(&str, &[u8])]) -> XrayArchiveSource {
   let source: PathBuf =
-    GeneratedResources::create_dir(&format!("archive_asset_source/{scope}/gamedata")).expect("source directory");
+    GeneratedTree::fill(&format!("archive_asset_source/{scope}/gamedata"), files).expect("source directory");
   let destination: PathBuf = GeneratedResources::path(&format!("archive_asset_source/{scope}/db"));
 
   let _ = fs::remove_dir_all(&destination);
-
-  for (name, contents) in files {
-    let path: PathBuf = source.join(name.replace('\\', "/"));
-
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("source directory");
-    fs::write(&path, contents).expect("source file");
-  }
 
   let mut config: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, "packed");
 
@@ -74,13 +67,8 @@ fn mount_volumes(scope: &str, volumes: &[(&str, &str, &[u8])]) -> XrayArchiveSou
   let _ = fs::remove_dir_all(&destination);
 
   for (volume, name, contents) in volumes {
-    let source: PathBuf =
-      GeneratedResources::create_dir(&format!("archive_asset_source/{scope}/{volume}")).expect("source directory");
-    let path: PathBuf = source.join(name.replace('\\', "/"));
-
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("source directory");
-    fs::write(&path, contents).expect("source file");
-
+    let source: PathBuf = GeneratedTree::fill(&format!("archive_asset_source/{scope}/{volume}"), &[(name, contents)])
+      .expect("source directory");
     let mut config: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, volume);
 
     config.include_directories = vec![ArchivePackDirectory {

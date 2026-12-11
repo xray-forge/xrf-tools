@@ -8,7 +8,7 @@ use std::{fs, thread};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::parallel::prelude::*;
 use xrf_job::testing::create_test_pool;
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 use xrf_vfs::{
   XrayAsset, XrayInputKind, XrayInputRecord, XrayLookupScope, XrayMountMode, XrayRevision, XrayRoots, XraySearch,
   XrayTransaction, XrayVfs,
@@ -206,16 +206,8 @@ fn a_pooled_part_built_over_rayon_does_not_deadlock_the_workers_waiting_on_it() 
 
 /// A loose tree of `files` mounted as the whole of a VFS.
 fn mounted(name: &str, files: &[&str]) -> XrayVfs {
-  let root: PathBuf = GeneratedResources::path(&format!("session_parts/{name}"));
-
-  let _ = fs::remove_dir_all(&root);
-
-  for file in files {
-    let path: PathBuf = root.join(file);
-
-    fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("directory created");
-    fs::write(&path, b"payload").expect("file written");
-  }
+  let root: PathBuf =
+    GeneratedTree::fill_with(&format!("session_parts/{name}"), files, "payload").expect("the tree is written");
 
   let mut vfs: XrayVfs = XrayVfs::new();
 
@@ -399,16 +391,8 @@ fn opened_tree(name: &str, files: &[&str]) -> (AssetMountState, XraySearch) {
 
 /// The same, with the tree's root.
 fn opened_roots(name: &str, files: &[&str]) -> (AssetMountState, PathBuf, XraySearch) {
-  let root: PathBuf = GeneratedResources::path(&format!("session_follow/{name}"));
-
-  let _ = fs::remove_dir_all(&root);
-
-  for file in files {
-    let path: PathBuf = root.join(file);
-
-    fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("directory created");
-    fs::write(&path, b"payload").expect("file written");
-  }
+  let root: PathBuf =
+    GeneratedTree::fill_with(&format!("session_follow/{name}"), files, "payload").expect("the tree is written");
 
   let assets: AssetMountState = AssetMountState::new();
   let search: XraySearch = assets.search(&roots_at(&root)).expect("the tree mounts");

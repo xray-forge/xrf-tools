@@ -187,20 +187,13 @@ mod tests {
   use std::fs;
   use std::path::PathBuf;
 
-  use xrf_testing::GeneratedResources;
+  use xrf_testing::{GeneratedResources, GeneratedTree};
 
   use crate::source::{XrayAssetSource, XrayDirectorySource, XraySourceKind};
 
   fn source(name: &str, files: &[&str]) -> XrayDirectorySource {
-    let root: PathBuf =
-      GeneratedResources::create_dir(&format!("xray_directory_source/{name}")).expect("test tree is creatable");
-
-    for file in files {
-      let path: PathBuf = root.join(file);
-
-      fs::create_dir_all(path.parent().expect("file sits in a directory")).expect("test tree is creatable");
-      fs::write(&path, b"payload").expect("test file is writable");
-    }
+    let root: PathBuf = GeneratedTree::fill_with(&format!("xray_directory_source/{name}"), files, "payload")
+      .expect("test tree is creatable");
 
     XrayDirectorySource::read(&root).expect("root indexes")
   }

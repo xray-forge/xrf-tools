@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_testing::{GeneratedResources, HostFilesystem};
+use xrf_testing::{GeneratedResources, GeneratedTree, HostFilesystem};
 
 use crate::mount::{FsgameFile, XrayMountMode, XrayMountPlan, XrayRoots};
 use crate::search::{XraySearch, XraySearchPath, XraySearchPlan};
@@ -54,16 +54,10 @@ fn install_with(name: &str, fsgame: &str, files: &[&str]) -> PathBuf {
 
 /// An installation declaring its layout under `file_name`, as an Enhanced Edition does under its game's own name.
 fn install_named(name: &str, file_name: &str, fsgame: &str, files: &[&str]) -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir(&format!("xray_mount_plan/{name}")).expect("install root");
+  let root: PathBuf =
+    GeneratedTree::fill_with(&format!("xray_mount_plan/{name}"), files, "payload").expect("install root");
 
   fs::write(root.join(file_name), fsgame).expect("fsgame written");
-
-  for file in files {
-    let path: PathBuf = root.join(file.replace('\\', "/"));
-
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("install directory");
-    fs::write(&path, b"payload").expect("install file");
-  }
 
   root
 }

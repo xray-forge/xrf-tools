@@ -28,6 +28,25 @@ fn main() -> std::io::Result<()> {
 `GeneratedResources::write` takes text or bytes, creates the parent directories, truncates any earlier file, closes it,
 and returns its path. Every test in one process shares one root, so give each test its own relative name.
 
+A test of a whole tree names its files in one call, which clears the directory first:
+
+```rust
+use std::path::PathBuf;
+
+use xrf_testing::GeneratedTree;
+
+fn main() -> std::io::Result<()> {
+  let root: PathBuf = GeneratedTree::fill(
+    "readme/installation",
+    &[("fsgame.ltx", "$game_data$ = true"), ("gamedata/configs/system.ltx", "")],
+  )?;
+
+  assert!(root.join("gamedata").join("configs").join("system.ltx").is_file());
+
+  Ok(())
+}
+```
+
 ## Location and lifetime
 
 Generated files live under the workspace's `target/test-resources/<target>-<pid>-<nanos>/`, chosen once per test
@@ -59,6 +78,8 @@ directory; operations ending in `path` or `root` answer absolute paths.
 | `GeneratedResources::sample_path`               | That grouped name made absolute                                  |
 | `GeneratedResources::sample_root`               | The absolute directory a test source's names are grouped in      |
 | `GeneratedTree::create`, `write`, `get_root`    | An empty generated directory, and files written below it         |
+| `GeneratedTree::fill`                           | A cleared directory of files with their contents, as its path    |
+| `GeneratedTree::fill_with`                      | The same for files that all hold one content                     |
 | `SyntheticNoise::hash`                          | 32 bits of noise from two numbers, the same on every host         |
 | `HostFilesystem::host_path`                     | A Windows path literal written as the host writes paths          |
 | `HostFilesystem::link_directory`, `link_file`   | Create a link for a containment test                             |
@@ -72,7 +93,7 @@ directory; operations ending in `path` or `root` answer absolute paths.
 
 - `FileSlice` from the `fileslice` crate is re-exported for binary-format tests.
 - The operations write the bytes they are given and validate no format.
-- `GeneratedTree::write` takes a relative path separated by `\` or `/`, so an X-Ray logical path serves as it is.
+- `GeneratedTree` takes relative paths separated by `\` or `/`, so an X-Ray logical path serves as it is.
 - File operations return `std::io::Result`, keeping the error kind and naming the path. Read an open file to the end
   with `std::io::read_to_string`.
 - `sample_name(file!(), "x.chunk")` gives `<stem>/x.chunk` (with the host's separator), so one source file's tests share
