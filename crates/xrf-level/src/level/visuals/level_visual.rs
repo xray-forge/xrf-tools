@@ -48,26 +48,13 @@ impl LevelVisual {
 
     Ok(Self {
       header: ChunkReader::find_required_by_id(&chunks, OgfHeaderChunk::CHUNK_ID)?.read_xr()?,
-      texture: match ChunkReader::find_optional_by_id(&chunks, OgfTextureChunk::CHUNK_ID) {
-        Some(mut chunk) => Some(chunk.read_xr()?),
-        None => None,
-      },
-      children: match ChunkReader::find_optional_by_id(&chunks, OgfChildrenLinkChunk::CHUNK_ID) {
-        Some(mut chunk) => chunk.read_xr::<OgfChildrenLinkChunk>()?.children,
-        None => Vec::new(),
-      },
-      geometry: match ChunkReader::find_optional_by_id(&chunks, OgfGeometryContainerChunk::CHUNK_ID) {
-        Some(mut chunk) => Some(chunk.read_xr()?),
-        None => None,
-      },
-      fastpath: match ChunkReader::find_optional_by_id(&chunks, OgfFastpathChunk::CHUNK_ID) {
-        Some(mut chunk) => Some(chunk.read_xr()?),
-        None => None,
-      },
-      tree: match ChunkReader::find_optional_by_id(&chunks, OgfTreeDefinitionChunk::CHUNK_ID) {
-        Some(mut chunk) => Some(chunk.read_xr()?),
-        None => None,
-      },
+      texture: ChunkReader::read_optional_xr_by_id(&chunks, OgfTextureChunk::CHUNK_ID)?,
+      children: ChunkReader::read_optional_xr_by_id(&chunks, OgfChildrenLinkChunk::CHUNK_ID)?
+        .map(|links: OgfChildrenLinkChunk| links.children)
+        .unwrap_or_default(),
+      geometry: ChunkReader::read_optional_xr_by_id(&chunks, OgfGeometryContainerChunk::CHUNK_ID)?,
+      fastpath: ChunkReader::read_optional_xr_by_id(&chunks, OgfFastpathChunk::CHUNK_ID)?,
+      tree: ChunkReader::read_optional_xr_by_id(&chunks, OgfTreeDefinitionChunk::CHUNK_ID)?,
       lod: ChunkReader::find_optional_by_id(&chunks, OgfLodDefinitionChunk::CHUNK_ID).map(|mut chunk| chunk.read_xr()),
       swi: ChunkReader::find_optional_by_id(&chunks, OgfSwiDataChunk::CHUNK_ID).map(|mut chunk| chunk.read_xr()),
       swi_container: ChunkReader::find_optional_by_id(&chunks, OgfSwiContainerChunk::CHUNK_ID)

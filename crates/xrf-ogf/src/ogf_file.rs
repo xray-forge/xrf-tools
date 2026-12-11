@@ -1,7 +1,7 @@
 use std::fs::File;
 use std::path::Path;
 
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader};
+use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_skeleton::SkeletonMotionBank;
@@ -119,25 +119,23 @@ impl OgfFile {
     Ok(Self {
       bones,
       ik_data,
-      texture: Self::read_optional(chunks, OgfTextureChunk::CHUNK_ID)?,
+      texture: ChunkReader::read_optional_xr_by_id(chunks, OgfTextureChunk::CHUNK_ID)?,
       description: ChunkReader::find_optional_by_id(chunks, OgfDescriptionChunk::CHUNK_ID).map(|mut it| it.read_xr()),
       geometry: OgfGeometry::read_from_chunks(chunks, OgfModelType::from_raw(header.model_type))?,
-      geometry_container: Self::read_optional(chunks, OgfGeometryContainerChunk::CHUNK_ID)?,
-      fastpath: Self::read_optional(chunks, OgfFastpathChunk::CHUNK_ID)?,
-      swi_data: Self::read_optional(chunks, OgfSwiDataChunk::CHUNK_ID)?,
-      swi_container: Self::read_optional(chunks, OgfSwiContainerChunk::CHUNK_ID)?,
-      children: ChunkReader::find_optional_by_id(chunks, OgfChildrenChunk::CHUNK_ID)
-        .map(|mut it| OgfChildrenChunk::read(&mut it))
-        .transpose()?,
-      children_links: Self::read_optional(chunks, OgfChildrenLinkChunk::CHUNK_ID)?,
-      tree_definition: Self::read_optional(chunks, OgfTreeDefinitionChunk::CHUNK_ID)?,
-      lod_definition: Self::read_optional(chunks, OgfLodDefinitionChunk::CHUNK_ID)?,
-      collision_vertices: Self::read_optional(chunks, OgfCollisionVerticesChunk::CHUNK_ID)?,
-      collision_indices: Self::read_optional(chunks, OgfCollisionIndicesChunk::CHUNK_ID)?,
+      geometry_container: ChunkReader::read_optional_xr_by_id(chunks, OgfGeometryContainerChunk::CHUNK_ID)?,
+      fastpath: ChunkReader::read_optional_xr_by_id(chunks, OgfFastpathChunk::CHUNK_ID)?,
+      swi_data: ChunkReader::read_optional_xr_by_id(chunks, OgfSwiDataChunk::CHUNK_ID)?,
+      swi_container: ChunkReader::read_optional_xr_by_id(chunks, OgfSwiContainerChunk::CHUNK_ID)?,
+      children: ChunkReader::read_optional_by_id(chunks, OgfChildrenChunk::CHUNK_ID, OgfChildrenChunk::read)?,
+      children_links: ChunkReader::read_optional_xr_by_id(chunks, OgfChildrenLinkChunk::CHUNK_ID)?,
+      tree_definition: ChunkReader::read_optional_xr_by_id(chunks, OgfTreeDefinitionChunk::CHUNK_ID)?,
+      lod_definition: ChunkReader::read_optional_xr_by_id(chunks, OgfLodDefinitionChunk::CHUNK_ID)?,
+      collision_vertices: ChunkReader::read_optional_xr_by_id(chunks, OgfCollisionVerticesChunk::CHUNK_ID)?,
+      collision_indices: ChunkReader::read_optional_xr_by_id(chunks, OgfCollisionIndicesChunk::CHUNK_ID)?,
       header,
       kinematics,
       user_data,
-      lods: Self::read_optional(chunks, OgfLodsChunk::CHUNK_ID)?,
+      lods: ChunkReader::read_optional_xr_by_id(chunks, OgfLodsChunk::CHUNK_ID)?,
       motions,
       // Root residue is a property of the byte stream, not of a chunk list, so a caller handed chunks directly cannot
       // be told about it. `read_from_chunk` fills this in.
@@ -158,14 +156,6 @@ impl OgfFile {
     let chunk_id: u32 = chunk.id;
 
     Ok(OgfKinematicsChunk::read(&mut chunk, chunk_id)?.motion_refs)
-  }
-
-  /// The chunk of `id` read as `C`, when the visual carries one.
-  fn read_optional<D: ChunkDataSource, C: ChunkReadWrite>(chunks: &[ChunkReader<D>], id: u32) -> XrfResult<Option<C>> {
-    match ChunkReader::find_optional_by_id(chunks, id) {
-      Some(mut chunk) => Ok(Some(chunk.read_xr::<C>()?)),
-      None => Ok(None),
-    }
   }
 
   /// The description, when the visual carries one that reads.

@@ -110,14 +110,10 @@ impl GameMtlFile {
       version,
       material_index,
       material_pair_index,
-      materials: match ChunkReader::find_optional_by_id(&chunks, Self::MATERIALS_CHUNK_ID) {
-        Some(mut chunk) => Self::read_materials::<D>(&mut chunk)?,
-        None => Vec::new(),
-      },
-      pairs: match ChunkReader::find_optional_by_id(&chunks, Self::PAIRS_CHUNK_ID) {
-        Some(mut chunk) => Self::read_pairs::<D>(&mut chunk)?,
-        None => Vec::new(),
-      },
+      materials: ChunkReader::read_optional_by_id(&chunks, Self::MATERIALS_CHUNK_ID, Self::read_materials::<D>)?
+        .unwrap_or_default(),
+      pairs: ChunkReader::read_optional_by_id(&chunks, Self::PAIRS_CHUNK_ID, Self::read_pairs::<D>)?
+        .unwrap_or_default(),
     })
   }
 

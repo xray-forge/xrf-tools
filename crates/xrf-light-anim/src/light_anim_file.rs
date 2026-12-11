@@ -71,14 +71,10 @@ impl LightAnimFile {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
     Ok(Self {
-      version: match ChunkReader::find_optional_by_id(&chunks, Self::VERSION_CHUNK_ID) {
-        Some(mut chunk) => chunk.read_u16()?,
-        None => Self::BGR_VERSION,
-      },
-      items: match ChunkReader::find_optional_by_id(&chunks, Self::ITEMS_CHUNK_ID) {
-        Some(mut chunk) => Self::read_items::<D>(&mut chunk)?,
-        None => Vec::new(),
-      },
+      version: ChunkReader::read_optional_by_id(&chunks, Self::VERSION_CHUNK_ID, |chunk| Ok(chunk.read_u16()?))?
+        .unwrap_or(Self::BGR_VERSION),
+      items: ChunkReader::read_optional_by_id(&chunks, Self::ITEMS_CHUNK_ID, Self::read_items::<D>)?
+        .unwrap_or_default(),
     })
   }
 

@@ -145,9 +145,11 @@ impl GameMtlMaterial {
     let material: Self = Self {
       id,
       name,
-      description: ChunkReader::find_optional_by_id(&chunks, Self::DESCRIPTION_CHUNK_ID)
-        .map(|mut chunk| chunk.read_w1251_string_payload())
-        .transpose()?,
+      description: ChunkReader::read_optional_by_id(
+        &chunks,
+        Self::DESCRIPTION_CHUNK_ID,
+        ChunkReader::read_w1251_string_payload,
+      )?,
       flags: ChunkReader::find_required_by_id(&chunks, Self::FLAGS_CHUNK_ID)?.read_u32_payload()?,
       ph_friction: physics.read_f32()?,
       ph_damping: physics.read_f32()?,
@@ -162,7 +164,7 @@ impl GameMtlMaterial {
       injurious_speed: Self::read_optional_f32::<D>(&chunks, Self::INJURIOUS_CHUNK_ID)?,
       density_factor: Self::read_optional_f32::<D>(&chunks, Self::DENSITY_CHUNK_ID)?,
       shoot_factor_mp: Self::read_optional_f32::<D>(&chunks, Self::FACTORS_MP_CHUNK_ID)?,
-      acoustics: Self::read_optional_acoustics::<D>(&chunks)?,
+      acoustics: ChunkReader::read_optional_by_id(&chunks, Self::ACOUSTICS_CHUNK_ID, Self::read_acoustics::<D>)?,
     };
 
     physics.assert_read("All data should be read in game material physics chunk")?;
@@ -231,21 +233,16 @@ impl GameMtlMaterial {
 
   /// Reads one optional single-float chunk, or nothing where the material declares none.
   fn read_optional_f32<D: ChunkDataSource>(chunks: &[ChunkReader<D>], id: u32) -> XrfResult<Option<f32>> {
-    ChunkReader::find_optional_by_id(chunks, id)
-      .map(|mut chunk| chunk.read_f32_payload())
-      .transpose()
+    ChunkReader::read_optional_by_id(chunks, id, ChunkReader::read_f32_payload)
   }
 
-  /// Reads the acoustics chunk, or nothing where the material declares none.
-  fn read_optional_acoustics<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Option<GameMtlAcoustics>> {
-    let Some(mut chunk) = ChunkReader::find_optional_by_id(chunks, Self::ACOUSTICS_CHUNK_ID) else {
-      return Ok(None);
-    };
-    let acoustics: GameMtlAcoustics = GameMtlAcoustics::read::<D>(&mut chunk)?;
+  /// Reads the acoustics chunk whole.
+  fn read_acoustics<D: ChunkDataSource>(chunk: &mut ChunkReader<D>) -> XrfResult<GameMtlAcoustics> {
+    let acoustics: GameMtlAcoustics = GameMtlAcoustics::read::<D>(chunk)?;
 
     chunk.assert_read("All data should be read in game material acoustics chunk")?;
 
-    Ok(Some(acoustics))
+    Ok(acoustics)
   }
 
   /// Writes one optional single-float chunk, or nothing where the material declares none.

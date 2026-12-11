@@ -1,5 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 
+use crate::read_write::chunk_read_write::ChunkReadWrite;
 use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_data_source::ChunkDataSource;
 
@@ -9,6 +10,33 @@ impl<T: ChunkDataSource> ChunkReader<T> {
   /// The first chunk storing `id`, or `None` when no sibling does.
   pub fn find_optional_by_id(chunks: &[Self], id: u32) -> Option<Self> {
     chunks.iter().find(|chunk| chunk.id == id).cloned()
+  }
+
+  /// What `read` makes of the first chunk storing `id`, or `None` when no sibling does.
+  ///
+  /// It reads as much as `read` does: a chunk that must end where its record does is checked there.
+  ///
+  /// # Errors
+  ///
+  /// Returns what `read` refuses: a chunk that is there and malformed is an error, never an absent one.
+  pub fn read_optional_by_id<R>(
+    chunks: &[Self],
+    id: u32,
+    read: impl FnOnce(&mut Self) -> XrfResult<R>,
+  ) -> XrfResult<Option<R>> {
+    Self::find_optional_by_id(chunks, id)
+      .map(|mut chunk| read(&mut chunk))
+      .transpose()
+  }
+
+  /// The first chunk storing `id` read as `C`, or `None` when no sibling does: [`Self::read_optional_by_id`] for a
+  /// chunk that is one typed record.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the chunk is there and does not read as `C`.
+  pub fn read_optional_xr_by_id<C: ChunkReadWrite>(chunks: &[Self], id: u32) -> XrfResult<Option<C>> {
+    Self::read_optional_by_id(chunks, id, Self::read_xr)
   }
 
   /// The first chunk storing `id`.
@@ -71,6 +99,27 @@ mod tests {
         .expect_err("no sibling stores 4")
         .to_string(),
       "Not found error: Chunk with ID 4 was not found"
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_an_optional_chunk_where_a_sibling_stores_it() -> XrfResult {
+    let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = siblings()?;
+
+    assert_eq!(
+      ChunkReader::read_optional_by_id(&chunks, 5, ChunkReader::read_remaining)?,
+      Some(vec![1])
+    );
+    assert_eq!(
+      ChunkReader::read_optional_by_id(&chunks, 4, ChunkReader::read_remaining)?,
+      None,
+      "no sibling stores 4"
+    );
+    assert!(
+      ChunkReader::read_optional_by_id(&chunks, 5, ChunkReader::read_u32_payload).is_err(),
+      "a chunk too short for its value is an error, not an absent one"
     );
 
     Ok(())
