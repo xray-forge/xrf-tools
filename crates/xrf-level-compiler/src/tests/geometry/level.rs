@@ -1,6 +1,5 @@
-use std::path::PathBuf;
-
 use xrf_error::XrfResult;
+use xrf_fs::DirectorySource;
 use xrf_job::JobHandle;
 use xrf_level::{
   BuildPrjFace, BuildPrjFile, BuildPrjLod, BuildPrjLodFace, BuildPrjMuModel, BuildPrjMuReference, LevelSector,
@@ -83,12 +82,11 @@ fn assembles_a_level_of_visuals_trees_under_their_lod_and_one_rooted_sector() ->
     has_image: false,
     is_implicitly_lit: false,
   }];
-  let roots: Vec<PathBuf> = Vec::new();
   let level: GeometryLevel = GeometryLevel::compile(&GeometryLevelRequest {
     project: &file,
     library: &library(),
     textures: &textures,
-    roots: &roots,
+    texture_files: &DirectorySource::default(),
     quality: LightQuality::Draft,
     light: None,
     job: &JobHandle::inert(),

@@ -1,10 +1,8 @@
-use std::path::{Path, PathBuf};
-
 use xrf_dds::{DdsFile, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::HostRelativePath;
+use xrf_fs::{FileSource, HostRelativePath};
 
-/// How the SDK's compilers name and find the textures `build.prj` names under the textures roots (`$game_textures$`).
+/// How the SDK's compilers name and find the textures `build.prj` names in the textures (`$game_textures$`).
 pub(crate) struct CompilerTextures;
 
 impl CompilerTextures {
@@ -16,45 +14,38 @@ impl CompilerTextures {
     name.split('.').next().unwrap_or_default().to_ascii_lowercase()
   }
 
-  /// A texture's file under a root, `<root>\<name>.<extension>`, for a name [`Self::get_name`] gave.
+  /// A texture's file below the textures, `<name>.<extension>`, for a name [`Self::get_name`] gave.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the name names no file below the root: one carrying a drive, holding a name Windows
+  /// Returns an invalid error when the name names no file below a root: one carrying a drive, holding a name Windows
   /// reserves, or empty.
-  pub(crate) fn get_path(root: &Path, name: &str, extension: &str) -> XrfResult<PathBuf> {
-    Ok(root.join(HostRelativePath::new_file(name, "Texture name")?.with_extension(extension)))
+  pub(crate) fn get_path(name: &str, extension: &str) -> XrfResult<HostRelativePath> {
+    Ok(HostRelativePath::new_file(name, "Texture name")?.with_extension(extension))
   }
 
-  /// A texture's file under the first of `roots` holding it.
+  /// A texture's file in `textures`, or `None` where they hold none.
   ///
   /// # Errors
   ///
-  /// As [`Self::get_path`].
-  pub(crate) fn find(roots: &[PathBuf], name: &str, extension: &str) -> XrfResult<Option<PathBuf>> {
-    for root in roots {
-      let path: PathBuf = Self::get_path(root, name, extension)?;
-
-      if path.is_file() {
-        return Ok(Some(path));
-      }
-    }
-
-    Ok(None)
+  /// As [`Self::get_path`], or when the file is there but cannot be read.
+  pub(crate) fn read(textures: &dyn FileSource, name: &str, extension: &str) -> XrfResult<Option<Vec<u8>>> {
+    textures.read(&Self::get_path(name, extension)?)
   }
 
-  /// The top image of an implicitly lit texture's `.dds`, under the first of `roots` holding it.
+  /// The top image of an implicitly lit texture's `.dds` in `textures`.
   ///
   /// # Errors
   ///
-  /// Returns an error when no root holds the texture, or its image does not read.
-  pub(crate) fn read_implicit_image(roots: &[PathBuf], name: &str) -> XrfResult<RgbaImage> {
-    let path: PathBuf = Self::find(roots, name, "dds")?.ok_or_else(|| {
+  /// Returns an error when the textures hold no such image, or it does not read.
+  pub(crate) fn read_implicit_image(textures: &dyn FileSource, name: &str) -> XrfResult<RgbaImage> {
+    let bytes: Vec<u8> = Self::read(textures, name, "dds")?.ok_or_else(|| {
       XrfError::not_found(format!(
-        "The implicitly lit texture {name} has no .dds under the texture roots"
+        "The implicitly lit texture {name} has no .dds in {}",
+        textures.describe()
       ))
     })?;
 
-    DdsFile::read_from_path(&path)?.decode_rgba(0)
+    DdsFile::read_from_bytes(&bytes)?.decode_rgba(0)
   }
 }

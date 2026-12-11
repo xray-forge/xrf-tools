@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
 use xrf_error::XrfResult;
+use xrf_fs::DirectorySource;
 use xrf_geometry::TraceHit;
 use xrf_level::{
   BuildCformRaycastFace, BuildPrjFile, BuildPrjMaterial, BuildPrjName, BuildPrjParams, BuildPrjShader, BuildPrjTexture,
@@ -136,7 +137,7 @@ impl Scene {
       project: &self.project,
       faces,
       library: &self.library,
-      textures: &self.roots,
+      textures: &DirectorySource::new(self.roots.clone()),
     })
   }
 

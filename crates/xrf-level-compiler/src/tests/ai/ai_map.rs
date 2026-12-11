@@ -32,7 +32,7 @@ fn node(x: i16, z: i16, y: u16, plane: u16, links: [u32; 4]) -> BuildAimapNode {
 }
 
 // Out of the save's order, so the save sorts them.
-pub(super) fn aimap() -> BuildAimapFile {
+pub(crate) fn aimap() -> BuildAimapFile {
   BuildAimapFile {
     version: BuildAimapFile::NARROW_LINKS_VERSION,
     bounds: Aabb {

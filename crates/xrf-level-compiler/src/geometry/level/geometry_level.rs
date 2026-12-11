@@ -346,7 +346,7 @@ impl GeometryLevel {
     // neutral maps rather than drawing with none.
     for texture in Self::get_implicitly_lit(&visuals, project, textures) {
       if !implicit_maps.iter().any(|map| map.name == texture.name) {
-        let image: RgbaImage = CompilerTextures::read_implicit_image(request.roots, &texture.name)?;
+        let image: RgbaImage = CompilerTextures::read_implicit_image(request.texture_files, &texture.name)?;
 
         implicit_maps.push(LightDraft::get_implicit_map(texture.name.clone(), &image));
       }

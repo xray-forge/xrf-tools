@@ -16,7 +16,17 @@ The game spawn (xrAI `-s`) works on every level of a game at once, so it is not 
 
 ## Compile a level
 
-`LevelCompiler::compile` takes a `LevelCompileRequest` and an `xrf-job` `JobHandle`:
+A level compiles from its files in memory or from its directory:
+
+- `LevelCompiler::compile_sources` takes `LevelCompileSources` (the level's files by name, `shaders_xrlc.xr`'s bytes
+  and the textures as an `xrf-fs` `FileSource`) and `LevelCompileSettings`, and answers the files its steps write
+  (`LevelCompilation`) without touching a directory. Every texture a step reads goes through the source, so a caller
+  implementing it over its own tree knows what the level was compiled from.
+- `LevelCompiler::compile` reads a level's directory, runs the same steps, and writes each step's files beside its
+  inputs as the step ends, so a later step's failure keeps what an earlier one wrote.
+
+`LevelCompiler::compile` takes a `LevelCompileRequest` and an `xrf-job` `JobHandle`; `get_settings` gives the
+request's `LevelCompileSettings`:
 
 - `level`: the level's directory;
 - `steps`: the steps to run, always in the table's order; every step when empty;
@@ -31,14 +41,14 @@ Before any step runs, it refuses:
 - the light step without the geometry step;
 - a missing input of any step, except one the geometry step writes in the same compile;
 - a missing `shaders_xrlc.xr` where a step reads it;
-- a texture `build.prj` names with no `.thm` under the textures roots, where a step reads textures;
-- an output already there, unless forced.
+- a texture `build.prj` names with no `.thm` in the textures, where a step reads textures;
+- for a directory, an output already there, unless forced.
 
 A job that builds the level first runs the same checks before the build writes: `LevelCompiler::check_before_writing`
 before the scene is read, taking every file the build may write as there, then `LevelCompiler::check_build` on the build
 made, with its `build.prj` and the files it writes, the rest of the build's own taken as gone.
 
-Each step writes its outputs staged, so a failed write leaves the old file. A cancelled job stops the compile with
+In a directory, each step's outputs are written staged, so a failed write leaves the old file. A cancelled job stops the compile with
 `XrfError::Cancelled`. The `LevelCompileReport` holds one `LevelCompileStepReport` per step: its time and what ran it
 (`LevelCompileStepRun`), with that compiler's stats and the GPU that traced, if any.
 
@@ -106,7 +116,7 @@ in the level's directory. Like xrLC it lights none at draft quality.
 
 Without the light step, or at draft quality, the geometry step writes neutral maps (`LightDraft::get_implicit_map`): a
 middle hemisphere, no static light and full sun, so a new level draws its terrain lit by the renderer alone. Both need
-the texture's `.dds` under the textures roots.
+the texture's `.dds` in the textures.
 
 ### On the GPU
 
@@ -187,8 +197,8 @@ are left out.
 ### Shadow materials
 
 `ShadowMaterials::load` (`shadow/`) classes each face of `build.cform` as the SDK's light compilers do, from a
-`ShadowMaterialsRequest`: `build.prj`, the faces, `shaders_xrlc.xr` and the textures roots
-(`LevelCompileRequest::get_textures_roots`).
+`ShadowMaterialsRequest`: `build.prj`, the faces, `shaders_xrlc.xr` and the textures, a `FileSource` (a directory's
+compile searches `LevelCompileRequest::get_textures_roots`).
 
 | Class    | When                                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------ |

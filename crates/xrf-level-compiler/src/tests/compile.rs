@@ -224,7 +224,7 @@ fn counts_an_implicitly_lit_textures_maps_among_the_geometry_steps_outputs() -> 
         ..request(&level, steps)
       },
       steps,
-      Some(&project),
+      &project,
     )
   };
 

@@ -1,5 +1,4 @@
-use std::path::PathBuf;
-
+use xrf_fs::FileSource;
 use xrf_job::JobHandle;
 use xrf_level::BuildPrjFile;
 use xrf_shaders::ShaderCompilerFile;
@@ -18,8 +17,8 @@ pub(crate) struct GeometryLevelRequest<'a> {
   pub(crate) library: &'a ShaderCompilerFile,
   /// Each `build.prj` texture as xrLC loads it.
   pub(crate) textures: &'a [CompilerTexture],
-  /// The textures roots the alpha images and the implicitly lit textures are read from.
-  pub(crate) roots: &'a [PathBuf],
+  /// The textures the alpha images and the implicitly lit textures are read from.
+  pub(crate) texture_files: &'a dyn FileSource,
   /// How finely the level is lit, which also decides the sky and sun `build.lights` holds.
   pub(crate) quality: LightQuality,
   /// What traces the bake's shadow rays; none for the neutral light

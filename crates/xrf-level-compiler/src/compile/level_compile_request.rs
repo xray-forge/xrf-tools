@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use xrf_level::LevelAiIdentity;
 
 use crate::ai::ai_map_covers::AiMapCovers;
+use crate::compile::level_compile_settings::LevelCompileSettings;
 use crate::compile::level_compile_step::LevelCompileStep;
 use crate::light::bake::light_quality::LightQuality;
 use crate::ray::ray_backend::RayBackend;
@@ -70,6 +71,17 @@ impl LevelCompileRequest {
       backend: self.backend,
       dxc: self.dxc.as_deref(),
       gpu: self.gpu,
+    }
+  }
+
+  /// How the compile runs, apart from the directories it reads and writes.
+  pub fn get_settings(&self) -> LevelCompileSettings<'_> {
+    LevelCompileSettings {
+      steps: &self.steps,
+      tracing: self.get_tracing(),
+      ai_covers: self.ai_covers,
+      ai_identity: self.ai_identity,
+      light_quality: self.light_quality,
     }
   }
 }

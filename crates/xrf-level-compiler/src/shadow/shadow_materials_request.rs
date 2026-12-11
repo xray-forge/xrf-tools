@@ -1,11 +1,10 @@
-use std::path::PathBuf;
-
+use xrf_fs::FileSource;
 use xrf_level::{BuildCformRaycastFace, BuildPrjFile};
 use xrf_shaders::ShaderCompilerFile;
 
 /// What [`ShadowMaterials::load`](super::shadow_materials::ShadowMaterials::load) reads a level's shadow materials
-/// from: files already read, and the texture roots holding each `.thm` and alpha image.
-#[derive(Clone, Copy, Debug)]
+/// from: files already read, and the textures holding each `.thm` and alpha image.
+#[derive(Clone, Copy)]
 pub struct ShadowMaterialsRequest<'a> {
   /// The scene's project, `build.prj`: its materials, compiler shaders and textures.
   pub project: &'a BuildPrjFile,
@@ -13,6 +12,6 @@ pub struct ShadowMaterialsRequest<'a> {
   pub faces: &'a [BuildCformRaycastFace],
   /// The compiler shader library, `shaders_xrlc.xr`.
   pub library: &'a ShaderCompilerFile,
-  /// The texture roots (`$game_textures$`), searched in order for each file.
-  pub textures: &'a [PathBuf],
+  /// The textures (`$game_textures$`).
+  pub textures: &'a dyn FileSource,
 }
