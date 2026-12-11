@@ -7,7 +7,7 @@ import {
 } from "@xrf/ipc/types/xrf-editor-archives";
 import { CONFIGS_JOB_CHECK_FORMAT, CONFIGS_JOB_FORMAT, CONFIGS_JOB_VERIFY } from "@xrf/ipc/types/xrf-editor-configs";
 import { JobKind } from "@xrf/ipc/types/xrf-editor-core";
-import { GAMEDATA_JOB_VERIFY } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { GAMEDATA_JOB_COMPILE, GAMEDATA_JOB_DECOMPILE, GAMEDATA_JOB_VERIFY } from "@xrf/ipc/types/xrf-editor-gamedata";
 import {
   LEVELS_JOB_BUILD,
   LEVELS_JOB_CAPTURE_CUBE,
@@ -138,6 +138,16 @@ export const JOB_KINDS: Readonly<Record<JobKind, IJobKindDescriptor>> = {
     kind: SPRITE_EQUIPMENT_JOB_PACK,
     source: EToolId.SPRITE_EQUIPMENT_PACKER,
     label: "Equipment sprite packing",
+  },
+  [GAMEDATA_JOB_DECOMPILE]: {
+    kind: GAMEDATA_JOB_DECOMPILE,
+    source: EToolId.GAMEDATA_DECOMPILER,
+    label: "Gamedata decompile",
+  },
+  [GAMEDATA_JOB_COMPILE]: {
+    kind: GAMEDATA_JOB_COMPILE,
+    source: EToolId.GAMEDATA_COMPILER,
+    label: "Gamedata compile",
   },
   [GAMEDATA_JOB_VERIFY]: {
     kind: GAMEDATA_JOB_VERIFY,
