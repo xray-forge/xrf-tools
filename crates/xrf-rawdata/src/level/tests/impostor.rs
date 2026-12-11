@@ -17,12 +17,12 @@ use crate::level::build::level_build_models::LevelBuildModels;
 use crate::level::build::level_build_sectors::LevelBuildSectors;
 use crate::level::build::level_build_tables::LevelBuildTables;
 use crate::level::build::level_build_textures::LevelBuildTextures;
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::level::trees::level_lod_strip::LevelLodStrip;
 use crate::level::trees::level_tree_conversion::LevelTreeConversion;
 use crate::level::trees::level_tree_impostor::LevelTreeImpostor;
 use crate::level::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 

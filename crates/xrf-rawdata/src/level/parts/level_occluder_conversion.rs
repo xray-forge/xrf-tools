@@ -8,11 +8,11 @@ use xrf_level::{LevelHomFile, LevelSomFile};
 use xrf_math::Vector3d;
 
 use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::parts::level_sound_occluder_stats::LevelSoundOccluderStats;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A level's occluders back into the objects the Build exports them from (`SceneBuilder::BuildHOMModel` and
 /// `BuildSOMModel`), each polygon in the level's space, two-sided where the file says so.

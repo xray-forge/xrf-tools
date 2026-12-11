@@ -5,8 +5,8 @@ use xrf_spawn::{AlifeObject, AlifeObjectInherited, Shape};
 
 use crate::level::entities::level_entity_conversion::LevelEntityConversion;
 use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::parts::level_decompiled_ladder::LevelDecompiledLadder;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 

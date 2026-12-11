@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::level::build::level_build_stats::LevelBuildStats;
 use crate::level::build::level_exported_file::LevelExportedFile;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
 
 /// What [`crate::LevelBuildExporter::build_to_directory`] wrote, for the front-ends to report.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

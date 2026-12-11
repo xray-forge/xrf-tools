@@ -9,7 +9,7 @@ use xrf_fs::format_path;
 use xrf_job::JobHandle;
 
 use crate::level::level_object_library_entry::LevelObjectLibraryEntry;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
 
 /// The `.object` files under a decompile's object library roots, listed once for every step, and each one that could
 /// not be read, with why.

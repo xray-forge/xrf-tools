@@ -8,4 +8,4 @@ pub(crate) mod level_geometry_conversion;
 pub(crate) mod level_geometry_decompile;
 pub(crate) mod level_geometry_sources;
 pub(crate) mod level_geometry_stats;
-pub(crate) mod level_visual_geometry;
+pub(crate) mod level_visual_reader;

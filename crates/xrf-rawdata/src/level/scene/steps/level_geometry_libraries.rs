@@ -5,10 +5,10 @@ use xrf_fs::format_path;
 use xrf_gamemtl::GameMtlFile;
 use xrf_shaders::ShaderCompilerFile;
 
+use crate::level::provenance::level_scene_libraries::LevelSceneLibraries;
+use crate::level::provenance::level_scene_source::LevelSceneSource;
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::surfaces::level_surfaces::LevelSurfaces;
-use crate::provenance::level_scene_libraries::LevelSceneLibraries;
-use crate::provenance::level_scene_source::LevelSceneSource;
 use crate::provenance::sidecar::Sidecar;
 
 /// The game material and compiler shader libraries a level's geometry is decompiled with, and the sidecar's record of

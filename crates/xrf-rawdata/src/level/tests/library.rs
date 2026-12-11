@@ -7,8 +7,8 @@ use xrf_job::JobHandle;
 use xrf_math::Vector3d;
 use xrf_testing::{GeneratedResources, HostFilesystem};
 
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::level_object_library::LevelObjectLibrary;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 

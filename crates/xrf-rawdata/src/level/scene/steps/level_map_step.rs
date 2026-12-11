@@ -3,12 +3,12 @@ use xrf_error::XrfResult;
 
 use crate::level::parts::level_map_conversion::LevelMapConversion;
 use crate::level::parts::level_map_settings::LevelMapSettings;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
+use crate::level::provenance::level_scene_inference::LevelSceneInference;
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::scene::level_scene_draft::LevelSceneDraft;
 use crate::level::scene::level_scene_sources::LevelSceneSources;
 use crate::level::scene::steps::level_scene_step::LevelSceneStep;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
-use crate::provenance::level_scene_inference::LevelSceneInference;
 
 /// What `level.ltx` gives ([`LevelMapConversion`]): level options, the map's rectangle as a level-bound shape, and each
 /// sector's part of the map, kept in the draft for the geometry step, which runs after it.

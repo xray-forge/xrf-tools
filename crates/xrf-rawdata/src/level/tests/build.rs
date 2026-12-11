@@ -28,10 +28,10 @@ use crate::level::build::level_build_request::LevelBuildRequest;
 use crate::level::build::level_build_sectors::LevelBuildSectors;
 use crate::level::build::level_build_tables::LevelBuildTables;
 use crate::level::build::level_build_textures::LevelBuildTextures;
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::parts::level_breakable_conversion::LevelBreakableConversion;
 use crate::level::parts::level_map_conversion::LevelMapConversion;
 use crate::level::parts::level_occluder_conversion::LevelOccluderConversion;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 

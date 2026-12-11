@@ -5,10 +5,10 @@ use xrf_editable_level::EditableLevelFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{HostLinkPolicy, WrittenFiles, format_path};
 
+use crate::level::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::surfaces::level_surface_inference::LevelSurfaceInference;
 use crate::level::surfaces::level_surfaces::LevelSurfaces;
-use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 
 /// A front-end's request to decompile a level into a scene on disk; [`Self::get_options`] and the root getters resolve
 /// the defaults as the SDK lays out a level and its rawdata.

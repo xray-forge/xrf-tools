@@ -8,11 +8,11 @@ use xrf_testing::GeneratedResources;
 use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::level::parts::level_map_conversion::LevelMapConversion;
 use crate::level::parts::level_map_settings::LevelMapSettings;
+use crate::level::provenance::level_scene_inference::LevelSceneInference;
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::scene::level_scene_decompile::LevelSceneDecompile;
 use crate::level::scene::level_scene_decompiler::LevelSceneDecompiler;
 use crate::level::tests::fixtures::GUID;
-use crate::provenance::level_scene_inference::LevelSceneInference;
 
 // `labx8`'s `level.ltx` as shipped, saved again after the Build: spaced keys, blank lines, two game types, an extra
 // section and a build options' line ended by a zero byte.

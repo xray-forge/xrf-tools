@@ -1,8 +1,8 @@
 use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
 use crate::level::trees::level_tree_impostor::LevelTreeImpostor;
 use crate::level::trees::level_tree_impostor_frame::LevelTreeImpostorFrame;
 use crate::level::trees::level_tree_placement::LevelTreePlacement;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A level's trees decompiled: an object per model, and each placement of one.
 pub(crate) struct LevelTreeDecompile {

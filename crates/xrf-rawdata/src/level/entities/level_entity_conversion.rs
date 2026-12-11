@@ -14,9 +14,9 @@ use crate::level::entities::level_entity_export::LevelEntityExport;
 use crate::level::entities::level_entity_sources::LevelEntitySources;
 use crate::level::entities::level_spawn_data_fields::LevelSpawnDataFields;
 use crate::level::level_decompile_context::LevelDecompileContext;
-use crate::provenance::level_scene_disagreement::LevelSceneDisagreement;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
-use crate::provenance::level_scene_update_packet::LevelSceneUpdatePacket;
+use crate::level::provenance::level_scene_disagreement::LevelSceneDisagreement;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
+use crate::level::provenance::level_scene_update_packet::LevelSceneUpdatePacket;
 use crate::provenance::sidecar::Sidecar;
 
 /// A level's server entities, between the scene's `spawn.part` and the spawn lists

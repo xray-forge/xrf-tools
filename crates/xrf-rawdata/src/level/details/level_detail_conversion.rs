@@ -9,8 +9,8 @@ use crate::level::details::level_detail_atlas::LevelDetailAtlas;
 use crate::level::details::level_detail_decompile::LevelDetailDecompile;
 use crate::level::details::level_detail_library::LevelDetailLibrary;
 use crate::level::details::level_detail_match::LevelDetailMatch;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A level's `level.details` back into the detail object tool (`EDetailManager`): each model as the library detail
 /// object drawing it, and the slot grid as stored with its light zeroed, as `EDetailManager::Export` leaves it.

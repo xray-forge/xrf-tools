@@ -22,9 +22,10 @@ use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_testing::{GeneratedResources, HostFilesystem};
 
 use crate::level::build::level_exported_previous::LevelExportedPrevious;
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::level_scene_exporter::LevelSceneExporter;
 use crate::level::parts::level_fog_volume_conversion::LevelFogVolumeConversion;
+use crate::level::provenance::level_scene_inference::LevelSceneInference;
+use crate::level::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::scene::level_decompile_report::LevelDecompileReport;
 use crate::level::scene::level_decompile_request::LevelDecompileRequest;
@@ -37,10 +38,9 @@ use crate::level::scene::steps::level_geometry_libraries::LevelGeometryLibraries
 use crate::level::surfaces::level_surfaces::LevelSurfaces;
 use crate::level::tests::fixtures::GUID;
 use crate::object::compile::tangent_method::TangentMethod;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
-use crate::provenance::level_scene_inference::LevelSceneInference;
-use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::provenance::object_provenance::ObjectProvenance;
 use crate::provenance::sidecar::Sidecar;
 

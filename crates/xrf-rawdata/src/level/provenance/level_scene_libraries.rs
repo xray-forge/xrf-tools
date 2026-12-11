@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::provenance::level_scene_source::LevelSceneSource;
+use crate::level::provenance::level_scene_source::LevelSceneSource;
 
 /// The libraries a scene's static geometry was read with, each named and hashed, whatever dressed its surfaces: the
 /// game materials that dressed them or told the placed library objects' ladders and breakables, and the compiler

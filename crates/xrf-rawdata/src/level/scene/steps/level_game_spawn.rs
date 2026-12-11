@@ -5,7 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_spawn::{AlifeObject, SpawnFile, SpawnLevelObjects};
 
-use crate::provenance::level_scene_game_spawn::LevelSceneGameSpawn;
+use crate::level::provenance::level_scene_game_spawn::LevelSceneGameSpawn;
 use crate::provenance::sidecar::Sidecar;
 
 /// A game spawn read for one level: what the sidecar records of it, and its objects on the level, which

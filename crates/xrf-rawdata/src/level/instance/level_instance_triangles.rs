@@ -1,11 +1,11 @@
 use xrf_collections::HashMap;
 use xrf_math::glam::{DVec2, DVec3};
 
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::instance::level_instance_library::LevelInstanceLibrary;
 use crate::level::instance::level_instance_triangle::LevelInstanceTriangle;
 use crate::level::instance::level_library_object::LevelLibraryObject;
 use crate::level::instance::level_library_triangle::LevelLibraryTriangle;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 
 /// A level's static triangles of library textures, indexed for instance recovery by texture and edge lengths (kept by
 /// a rigid placement), edge ratios (kept by a scaled one), corner cells (to find a triangle at placed corners), and

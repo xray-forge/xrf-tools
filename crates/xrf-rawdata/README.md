@@ -122,9 +122,9 @@ welding, duplicate dropping, two-sided folding and smoothing inference as an OGF
 - Visuals sharing a texture and shader become one surface, and corners are welded across visuals, so faces that met in
   the source meet again.
 
-`LevelVisualGeometry::read` resolves a visual: texture and shader from its own texture chunk or its shader table row,
-its vertices, and its full-detail indices through `xrf-level`'s `read_full_detail_indices` (a static progressive
-visual's own first window, or a progressive tree's from the `level.geom` table it names).
+The scene decompile resolves a visual: texture and shader from its own texture chunk or its shader table row, its
+vertices, and its full-detail indices through `xrf-level`'s `read_full_detail_indices` (a static progressive visual's
+own first window, or a progressive tree's from the `level.geom` table it names).
 
 ### Normal precision
 
@@ -849,4 +849,5 @@ Run `cargo test --locked -p xrf-rawdata` from the repository root. The `fixtures
 hilly level geometry of any size, for the benches of this crate and its dependants.
 
 Sources: the [decompiler](src/object/decompile/), the [compiler](src/object/compile/), the
-[verifier](src/object/verify/), the [level conversions](src/level/) and the [provenance sidecars](src/provenance/).
+[verifier](src/object/verify/), the [level conversions](src/level/) with [their provenance](src/level/provenance/),
+and an [object's provenance](src/provenance/).

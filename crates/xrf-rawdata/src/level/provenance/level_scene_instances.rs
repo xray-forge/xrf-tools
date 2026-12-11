@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-use crate::provenance::level_scene_instance_placement::LevelSceneInstancePlacement;
-use crate::provenance::level_scene_library_object::LevelSceneLibraryObject;
-use crate::provenance::level_scene_tree_match::LevelSceneTreeMatch;
+use crate::level::provenance::level_scene_instance_placement::LevelSceneInstancePlacement;
+use crate::level::provenance::level_scene_library_object::LevelSceneLibraryObject;
+use crate::level::provenance::level_scene_tree_match::LevelSceneTreeMatch;
 
 /// The library objects a decompile looked for in the static geometry, and what it found: each object copied, with the
 /// file it came from and the copy's hash, and each placement with how well it fits.

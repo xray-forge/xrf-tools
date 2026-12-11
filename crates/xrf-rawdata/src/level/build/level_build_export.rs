@@ -10,8 +10,8 @@ use crate::level::build::level_build_details::LevelBuildDetails;
 use crate::level::build::level_build_impostor_atlas::LevelBuildImpostorAtlas;
 use crate::level::build::level_build_stats::LevelBuildStats;
 use crate::level::parts::level_map_conversion::LevelMapConversion;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
 use crate::level::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A scene exported for the level compiler: `build.prj` and the files the Build writes beside it.
 #[derive(Clone, Debug, PartialEq)]

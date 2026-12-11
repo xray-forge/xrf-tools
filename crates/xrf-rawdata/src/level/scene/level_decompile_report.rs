@@ -1,10 +1,10 @@
 use serde::Serialize;
 
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
+use crate::level::provenance::level_scene_inference::LevelSceneInference;
 use crate::level::scene::level_decompile_game_spawn::LevelDecompileGameSpawn;
 use crate::level::scene::level_decompile_geometry::LevelDecompileGeometry;
 use crate::level::scene::level_decompile_report_tool::LevelDecompileReportTool;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
-use crate::provenance::level_scene_inference::LevelSceneInference;
 
 /// What a decompile into a scene on disk wrote ([`crate::LevelSceneDecompiler::decompile_to_path`]), as the front-ends
 /// report it.
