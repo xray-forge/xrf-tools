@@ -243,11 +243,6 @@ export function mockSelectedObject(overrides: Partial<SelectedObjectDescription>
     classScript: null,
     lods: null,
     provenance: {
-      source: "C:\\gamedata\\meshes\\dynamics\\crate.ogf",
-      sourceSha256: "00",
-      tool: "xrf-cli object decompile",
-      toolVersion: "1.0.0",
-      decompiledAt: 0,
       inferred: [EObjectInference.SURFACE_COMPILER_SHADERS, EObjectInference.SURFACE_GAME_MATERIALS],
     },
     ...overrides,

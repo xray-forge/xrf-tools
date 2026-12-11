@@ -30,7 +30,6 @@ use crate::object::decompile::skeleton::converted_motions::ConvertedMotions;
 use crate::object::decompile::skeleton::motion_converter::MotionConverter;
 use crate::object::detail_parameters::DetailParameters;
 use crate::provenance::object_provenance::ObjectProvenance;
-use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 /// Turns an OGF the Actor Editor exported back into the editable object it was exported from, as near as the OGF
 /// allows: see the crate's documentation for what is recovered and what inferred.
@@ -58,11 +57,7 @@ impl ObjectDecompiler {
   ///
   /// Returns an error when the object or sidecar exists unforced, the source does not read or decompile (see
   /// [`Self::decompile`] and [`Self::decompile_detail`]), or a file is not written.
-  pub fn decompile_to_path(
-    request: &ObjectDecompileRequest,
-    tool: &str,
-    tool_version: &str,
-  ) -> XrfResult<ObjectDecompileReport> {
+  pub fn decompile_to_path(request: &ObjectDecompileRequest) -> XrfResult<ObjectDecompileReport> {
     request.get_outputs().ensure_free(request.is_forced)?;
 
     let bytes: Vec<u8> = std::fs::read(&request.source).map_err(|error| {
@@ -71,22 +66,13 @@ impl ObjectDecompiler {
         error.kind(),
       )
     })?;
-    // Hashed before the reader takes the bytes, so the source is held once.
-    let source_sha256: String = ProvenanceSidecar::get_sha256_hex(&bytes);
     let decompile: ObjectDecompile = if XrayExtension::Dm.matches_path(&request.source) {
       Self::decompile_detail(&DetailModel::read_from_bytes(bytes)?)?
     } else {
       Self::decompile(&OgfFile::read_from_bytes(bytes)?)?
     };
-    let provenance: ObjectProvenance = ObjectProvenance::of_source_hash(
-      format_path(&request.source).to_string(),
-      source_sha256,
-      tool,
-      tool_version,
-      decompile.inferred.clone(),
-      decompile.tangents,
-    )
-    .with_detail(decompile.detail);
+    let provenance: ObjectProvenance =
+      ObjectProvenance::new(decompile.inferred.clone(), decompile.tangents).with_detail(decompile.detail);
     let sidecar: PathBuf = request.get_sidecar_path();
 
     // The sidecar first: an object that failed to publish leaves a stray sidecar, never a decompile taken for an

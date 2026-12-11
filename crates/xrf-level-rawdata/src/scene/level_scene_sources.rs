@@ -16,7 +16,6 @@ use crate::scene::level_scene_listing::LevelSceneListing;
 /// The files of a level's directory a decompile reads: each one's bytes until a step takes them, the bundle once
 /// parsed, and what the sidecar records of each, hashed as it was read.
 pub(crate) struct LevelSceneSources {
-  directory: PathBuf,
   /// Each file by its path in the level's directory, `/` between its directories.
   files: BTreeMap<String, Vec<u8>>,
   recorded: Vec<LevelSceneSource>,
@@ -71,7 +70,6 @@ impl LevelSceneSources {
       .collect();
 
     Ok(Self {
-      directory: directory.to_path_buf(),
       files,
       recorded,
       bundle: None,
@@ -211,20 +209,6 @@ impl LevelSceneSources {
   /// Those of `names` the directory held, in their order.
   pub(crate) fn get_held(&self, names: &[&'static str]) -> Vec<&'static str> {
     names.iter().copied().filter(|name| self.holds(name)).collect()
-  }
-
-  /// The SHA-256 of `name` as read, where the directory held it.
-  pub(crate) fn get_sha256(&self, name: &str) -> Option<&str> {
-    self
-      .recorded
-      .iter()
-      .find(|source| source.file == name)
-      .map(|source| source.sha256.as_str())
-  }
-
-  /// `name`'s path in the level's directory.
-  pub(crate) fn get_path(&self, name: &str) -> PathBuf {
-    self.directory.join(name)
   }
 
   /// What the sidecar records of every source read.

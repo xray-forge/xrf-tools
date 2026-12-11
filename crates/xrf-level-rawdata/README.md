@@ -261,8 +261,8 @@ The geometry step reads `level`, `level.geom`, `level.cform`, `level.hom`, `leve
   the files its options came from;
 - a scene GUID from the SHA-256 over each source's name, length and bytes in name order, then a game spawn's hash where
   the entities came from one, so the same level always gives the same scene;
-- the objects the scene places (`LevelSceneObjectFile`), each with its own `ObjectProvenance` naming the compiled file
-  it came from (`LevelDecompiledObject::source`).
+- the objects the scene places (`LevelSceneObjectFile`), each with its own `ObjectProvenance`; the scene's sidecar names
+  the compiled file each came from (`LevelDecompiledObject::source`).
 
 To add a source, name a file in a step's `FILES`, or a `LevelSceneListing` in its `LISTINGS` for files known by what
 their names hold (the breakable parts), and read it in the step's `decompile`; a new kind of part is a step of its
@@ -322,7 +322,7 @@ A decompile lists its library roots once (`LevelObjectLibrary`): each root in na
 A link back to a folder above it, or to nothing, is recorded rather than followed; a folder that cannot be listed is an
 error. The geometry reads each object once for the shader pairings, the instance library and the detail objects (those
 under `detail\`), which the details step then takes as compiled; it reads them itself only where the geometry step did
-not run. A file that does not read or compile is one of the scene's refusals, with its path and the
+not run. A file that does not read or compile is one of the scene's refusals, with its path under its root and the
 error, however many steps tried it.
 
 ### Library placements
@@ -496,10 +496,12 @@ Each file goes through a `HostDestination` at its root (the scene's directory, t
 `check_writable` refuses, a name from the data would leave its root or is one Windows reserves, or a link the policy
 refuses stands where a file goes.
 
-The sidecar holds the front-end the options name, each source's SHA-256, each written file and its sources, and what
-the decompile chose rather than read (`LevelSceneInference`). An inference is recorded only for a part holding what it
-was chosen for: a level of no light records no light inference. Object and scene sidecars share one convention,
-`xrf-object-rawdata`'s `ProvenanceSidecar`: the `.xrf.json` suffix beside their file, and sources named by SHA-256.
+The sidecar holds each source's SHA-256, each written file and its sources, and what the decompile chose rather than
+read (`LevelSceneInference`). It holds no host path, time or tool version, so the same level decompiled again writes the
+same sidecar wherever it and its libraries stand. An inference is recorded only for a part holding what it was chosen
+for: a level of no light records no light inference. Object and scene sidecars share one convention,
+`xrf-object-rawdata`'s `ProvenanceSidecar`: the `.xrf.json` suffix beside their file, and sources named by their file
+name and SHA-256.
 
 `LevelSceneDecompiler::decompile_to_path`, unforced, refuses before reading the level when the scene or one of the
 level's objects exists (`LevelDecompileRequest::get_scene_outputs` and `get_object_outputs`), and after the decompile

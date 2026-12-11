@@ -42,15 +42,8 @@ export type SelectedObjectDescription = {
   provenance: SelectedObjectProvenance | null;
 };
 
-/** Where a decompiled object came from, as its sidecar says, so it is never taken for an authored one. */
+/** What a decompiled object's sidecar says of it, so it is never taken for an authored one. */
 export type SelectedObjectProvenance = {
-  /** The compiled file it was decompiled from, as the tool was given it. */
-  source: string;
-  sourceSha256: string;
-  tool: string;
-  toolVersion: string;
-  /** Seconds since the Unix epoch. */
-  decompiledAt: number;
   /** What the decompiler inferred or defaulted rather than read. */
   inferred: Array<ObjectInference>;
 };

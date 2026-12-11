@@ -44,8 +44,8 @@ impl BuildInfo {
       .map(|commit| commit.char_indices().nth(7).map_or(commit, |(end, _)| &commit[..end]))
   }
 
-  /// The version a file this binary writes records as its tool's: the crate version, and the short commit where the
-  /// build knows it, so two writes by builds of one version still tell their sources apart.
+  /// The version a record of what this binary made names as its tool's: the crate version, and the short commit where
+  /// the build knows it, so two writes by builds of one version still tell their sources apart.
   pub fn get_tool_version(&self) -> String {
     match self.short_commit() {
       Some(commit) => format!("{} ({commit})", self.version),

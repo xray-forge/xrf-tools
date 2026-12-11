@@ -2,7 +2,6 @@ use xrf_editable_level::{
   EditableBuildParams, EditableLevelCamera, EditableLevelFile, EditableLevelGuid, EditableLevelOptions,
   EditableLevelScene, EditableSceneTool,
 };
-use xrf_fs::format_path;
 use xrf_job::JobHandle;
 use xrf_object_rawdata::ObjectProvenance;
 use xrf_spawn::LevelSpawnFile;
@@ -139,19 +138,12 @@ impl LevelSceneDraft {
   }
 
   /// The scene and its provenance: its tools sorted by name, the main file of the level options the steps gave, and
-  /// each object with a sidecar naming the compiled file it came from.
+  /// each object with its sidecar.
   pub(crate) fn finish(mut self, options: &LevelDecompileOptions, sources: &LevelSceneSources) -> LevelSceneDecompile {
     let objects: Vec<LevelSceneObjectFile> = std::mem::take(&mut self.objects)
       .into_iter()
       .map(|object| LevelSceneObjectFile {
-        provenance: ObjectProvenance::of_source_hash(
-          format_path(&sources.get_path(&object.source)).to_string(),
-          sources.get_sha256(&object.source).unwrap_or_default().to_owned(),
-          options.tool.clone(),
-          options.tool_version.clone(),
-          object.decompile.inferred,
-          object.decompile.tangents,
-        ),
+        provenance: ObjectProvenance::new(object.decompile.inferred, object.decompile.tangents),
         reference: object.reference,
         object: object.decompile.object,
       })
@@ -195,7 +187,7 @@ impl LevelSceneDraft {
         findings: self.findings,
         game_spawn: self.game_spawn.map(|root| root.record),
         geometry: self.geometry,
-        ..LevelSceneProvenance::new(options.name.clone(), options.tool.clone(), options.tool_version.clone())
+        ..LevelSceneProvenance::new(options.name.clone())
       },
       objects,
       library: self.library,

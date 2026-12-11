@@ -1,5 +1,3 @@
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles, format_path};
@@ -27,18 +25,15 @@ pub struct ObjectCompiler;
 
 impl ObjectCompiler {
   /// Compiles the `.object` `request` names into its destination: a detail model where it ends in `.dm`, with the
-  /// sidecar's flags and scale range or the editor's defaults, else the OGF recording the source, `tool` and the time.
-  /// An existing destination is refused before the object is read unless the request is forced.
+  /// sidecar's flags and scale range or the editor's defaults, else an OGF described by
+  /// [`ObjectCompileSource::of_file`], so the same object always compiles to the same bytes. An existing destination is
+  /// refused before the object is read unless the request is forced.
   ///
   /// # Errors
   ///
   /// Returns an error when the destination exists unforced, the object or its sidecar does not read, the compile fails
   /// (see [`Self::compile`] and [`Self::compile_detail`]), or the file is not written.
-  pub fn compile_to_path(
-    request: &ObjectCompileRequest,
-    tool: &str,
-    tool_version: &str,
-  ) -> XrfResult<ObjectCompileReport> {
+  pub fn compile_to_path(request: &ObjectCompileRequest) -> XrfResult<ObjectCompileReport> {
     WrittenFiles::of_path(&request.destination).ensure_free(request.is_forced)?;
 
     let object: EditableObjectFile = EditableObjectFile::read_from_path(&request.source)?;
@@ -51,13 +46,7 @@ impl ObjectCompiler {
     } else {
       Self::compile_with(
         &object,
-        &ObjectCompileSource {
-          source_file: format_path(&request.source).to_string(),
-          convertor: format!("{tool} {tool_version}"),
-          built_at: SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.as_secs()),
-        },
+        &ObjectCompileSource::of_file(&request.source),
         &request.get_options()?,
       )?
     };

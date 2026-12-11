@@ -25,11 +25,11 @@ use crate::parts::level_breakable_conversion::LevelBreakableConversion;
 use crate::parts::level_map_conversion::LevelMapConversion;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_geometry::LevelSceneGeometry;
+use crate::provenance::level_scene_geometry_object::LevelSceneGeometryObject;
 use crate::provenance::level_scene_inference::LevelSceneInference;
 use crate::provenance::level_scene_instance_placement::LevelSceneInstancePlacement;
 use crate::provenance::level_scene_instances::LevelSceneInstances;
 use crate::provenance::level_scene_library_object::LevelSceneLibraryObject;
-use crate::provenance::level_scene_surfaces::LevelSceneSurfaces;
 use crate::provenance::level_scene_tree_match::LevelSceneTreeMatch;
 use crate::scene::level_decompile_options::LevelDecompileOptions;
 use crate::scene::level_scene_draft::LevelSceneDraft;
@@ -189,7 +189,7 @@ impl LevelSceneStep for LevelGeometryStep {
     );
 
     let instances: Option<LevelSceneInstances> = if library.is_some() {
-      let copy: LevelLibraryCopy = Self::copy_library(options, &geometry.instances, &geometry.trees)?;
+      let copy: LevelLibraryCopy = Self::copy_library(&geometry.instances, &geometry.trees)?;
 
       draft.library = copy.files;
       Some(copy.record)
@@ -200,17 +200,17 @@ impl LevelSceneStep for LevelGeometryStep {
     draft.findings.extend(geometry.findings);
     draft.folded_entities = geometry.folded_entities;
     draft.geometry = Some(LevelSceneGeometry {
-      objects: geometry.objects.iter().map(|object| object.reference.clone()).collect(),
+      objects: geometry
+        .objects
+        .iter()
+        .map(|object| LevelSceneGeometryObject {
+          reference: object.reference.clone(),
+          source: object.source.clone(),
+        })
+        .collect(),
       stats: geometry.stats,
       libraries,
-      surfaces: surfaces.map(|inference| LevelSceneSurfaces {
-        object_roots: options
-          .libraries
-          .iter()
-          .map(|root| format_path(root).to_string())
-          .collect(),
-        stats: inference.into_stats(),
-      }),
+      surfaces: surfaces.map(|inference| inference.into_stats()),
       instances,
     });
     draft.objects = geometry.objects;
@@ -226,11 +226,7 @@ impl LevelGeometryStep {
   /// # Errors
   ///
   /// Returns an error when a placed object's file cannot be read again.
-  fn copy_library(
-    options: &LevelDecompileOptions,
-    placements: &[LevelInstancePlacement],
-    trees: &[LevelTreeMatch],
-  ) -> XrfResult<LevelLibraryCopy> {
+  fn copy_library(placements: &[LevelInstancePlacement], trees: &[LevelTreeMatch]) -> XrfResult<LevelLibraryCopy> {
     let mut files: Vec<LevelSceneLibraryFile> = Vec::new();
     let mut objects: Vec<LevelSceneLibraryObject> = Vec::new();
     let placed = placements
@@ -250,7 +246,6 @@ impl LevelGeometryStep {
 
       objects.push(LevelSceneLibraryObject {
         reference: reference.clone(),
-        source: format_path(path).to_string(),
         sha256: ProvenanceSidecar::get_sha256_hex(&object),
       });
       files.push(LevelSceneLibraryFile {
@@ -261,11 +256,6 @@ impl LevelGeometryStep {
     }
 
     let record: LevelSceneInstances = LevelSceneInstances {
-      roots: options
-        .libraries
-        .iter()
-        .map(|root| format_path(root).to_string())
-        .collect(),
       objects,
       placements: placements
         .iter()

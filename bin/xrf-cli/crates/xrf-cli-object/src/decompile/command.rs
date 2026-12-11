@@ -52,11 +52,7 @@ impl GenericCommand for DecompileCommand {
       is_forced: matches.get_flag("force"),
     };
     let output: OutputOptions = context.get_output().clone();
-    let report: ObjectDecompileReport = ObjectDecompiler::decompile_to_path(
-      &request,
-      "xrf-cli object decompile",
-      &context.get_build().get_tool_version(),
-    )?;
+    let report: ObjectDecompileReport = ObjectDecompiler::decompile_to_path(&request)?;
 
     Self::print(&output, &report);
     context.set_result(|| &report)?;

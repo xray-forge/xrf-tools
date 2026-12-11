@@ -178,7 +178,7 @@ impl LevelSceneDecompiler {
   }
 
   /// Decompiles `request.source` into the scene `request.destination`, writes its objects and textures under their
-  /// roots, and reports what was written. `tool` and `tool_version` name the front-end in the sidecars.
+  /// roots, and reports what was written.
   ///
   /// # Errors
   ///
@@ -187,13 +187,8 @@ impl LevelSceneDecompiler {
   /// [`LevelDecompileRequest::get_object_outputs`]); when the decompile fails or is cancelled; unforced, when a library
   /// copy or texture it writes exists; when a link the request's policy refuses stands where a file goes; or when a
   /// file does not write or a stale one is not removed.
-  pub fn decompile_to_path(
-    request: &LevelDecompileRequest,
-    tool: &str,
-    tool_version: &str,
-    job: &JobHandle,
-  ) -> XrfResult<LevelDecompileReport> {
-    let options: LevelDecompileOptions = request.get_options(tool, tool_version)?;
+  pub fn decompile_to_path(request: &LevelDecompileRequest, job: &JobHandle) -> XrfResult<LevelDecompileReport> {
+    let options: LevelDecompileOptions = request.get_options()?;
     let (source, destination) = (&request.source, &request.destination);
     let (objects, textures) = (request.get_objects_root(), request.get_textures_root());
     let (scene_outputs, object_outputs) = (request.get_scene_outputs()?, request.get_object_outputs()?);
@@ -269,12 +264,16 @@ impl LevelSceneDecompiler {
         .collect::<XrfResult<_>>()?,
       inferred: decompiled.provenance.inferred,
       findings: decompiled.provenance.findings,
-      game_spawn: decompiled.provenance.game_spawn.map(|root| LevelDecompileGameSpawn {
-        file: root.file,
-        objects: root.objects,
-        disagreements: root.disagreements.len(),
-        update_packets: root.update_packets.len(),
-      }),
+      game_spawn: options
+        .game_spawn
+        .as_deref()
+        .zip(decompiled.provenance.game_spawn)
+        .map(|(path, root)| LevelDecompileGameSpawn {
+          file: format_path(path).to_string(),
+          objects: root.objects,
+          disagreements: root.disagreements.len(),
+          update_packets: root.update_packets.len(),
+        }),
       objects_root: format_path(&objects).to_string(),
       textures_root: format_path(&textures).to_string(),
       textures: decompiled.textures.len(),
@@ -283,11 +282,11 @@ impl LevelSceneDecompiler {
         objects: geometry.objects.len(),
         stats: geometry.stats,
         surfaces: geometry.surfaces.map(|surfaces| LevelDecompileSurfaces {
-          exact_triangles: surfaces.stats.exact_triangles,
-          traced_triangles: surfaces.stats.traced_triangles,
-          uncollided_triangles: surfaces.stats.uncollided_triangles,
-          compiler_shaders: surfaces.stats.compiler_shaders.len(),
-          unknown_game_materials: surfaces.stats.unknown_game_materials.len(),
+          exact_triangles: surfaces.exact_triangles,
+          traced_triangles: surfaces.traced_triangles,
+          uncollided_triangles: surfaces.uncollided_triangles,
+          compiler_shaders: surfaces.compiler_shaders.len(),
+          unknown_game_materials: surfaces.unknown_game_materials.len(),
         }),
       }),
     })

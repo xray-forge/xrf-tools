@@ -8912,7 +8912,6 @@ dependencies = [
  "windows",
  "xrf-anm",
  "xrf-audio",
- "xrf-build-info",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dds",

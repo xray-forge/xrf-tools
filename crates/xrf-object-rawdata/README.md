@@ -68,10 +68,14 @@ What the OGF does not store is inferred and listed in `ObjectDecompile::inferred
   declares (`blender-xray`'s, for an action starting between frames), its length from its keys.
 
 `ObjectProvenance` is a sidecar written beside each decompiled file, so it is never mistaken for an authored one. It
-records the source path and SHA-256, the tool, the time, every inference, and the tangent method the source was made
-with (MikkTSpace when its description names Blender as the converter). `ObjectCompileOptions::following` compiles it
-back with that method, and `ObjectProvenance::is_decompiled` tells a decompiled file from an authored one. Its name and
-hashes follow `ProvenanceSidecar`: the `.xrf.json` suffix beside the file, and sources named by SHA-256.
+records every inference and the tangent method the source was made with (MikkTSpace when its description names Blender
+as the converter). `ObjectCompileOptions::following` compiles it back with that method, and
+`ObjectProvenance::is_decompiled` tells a decompiled file from an authored one. A compile reads it, so it names no path,
+time or tool version: the same source gives the same object and sidecar wherever and whenever it is decompiled. Its name
+follows `ProvenanceSidecar`: the `.xrf.json` suffix beside the file.
+
+`ObjectCompiler::compile_to_path` describes its OGF likewise (`ObjectCompileSource::of_file`): the object's file name,
+`xrf-tools` and no time, so the same object and sidecar always give the same bytes.
 
 ## Detail models
 

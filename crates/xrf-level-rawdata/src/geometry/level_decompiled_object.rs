@@ -9,8 +9,8 @@ pub struct LevelDecompiledObject {
   pub reference: String,
   /// The origin for a shell, the collision or an occluder; where its packet placed it for a ladder or breakable part.
   pub transform: EditableObjectTransform,
-  /// The compiled file it came from, by its path in the level's directory, as its sidecar records, such as
-  /// `level.geom` or `meshes/brkbl#<N>.ogf`.
+  /// The compiled file it came from, by its path in the level's directory, as the scene's sidecar records,
+  /// such as `level.geom` or `meshes/brkbl#<N>.ogf`.
   pub source: String,
   pub decompile: ObjectDecompile,
 }

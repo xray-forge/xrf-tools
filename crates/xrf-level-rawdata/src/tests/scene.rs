@@ -122,7 +122,7 @@ fn level_directory(name: &str, radius: f32) -> XrfResult<PathBuf> {
 }
 
 fn decompile(directory: &Path) -> XrfResult<LevelSceneDecompile> {
-  LevelSceneDecompiler::decompile(directory, &LevelDecompileOptions::new("test_level", "test", "1.0.0"))
+  LevelSceneDecompiler::decompile(directory, &LevelDecompileOptions::new("test_level"))
 }
 
 #[test]
@@ -161,7 +161,6 @@ fn decompiles_a_level_into_a_scene_of_its_parts() -> XrfResult {
       .collect::<Vec<_>>(),
     ["level.env_mod", "level.fog_vol", "level.game"]
   );
-  assert_eq!(decompiled.provenance.tool, "test");
   assert!(decompiled.provenance.findings.is_empty());
   assert!(
     !decompiled
@@ -249,7 +248,7 @@ fn writes_each_object_under_the_objects_root_after_its_sidecar() -> XrfResult {
 
   decompiled.objects.push(LevelSceneObjectFile {
     reference: String::from("levels\\test_level\\test_level_sector_0"),
-    provenance: ObjectProvenance::new("level.geom", &[], "test", "1.0.0", object.inferred, object.tangents),
+    provenance: ObjectProvenance::new(object.inferred, object.tangents),
     object: object.object,
   });
 
@@ -388,7 +387,7 @@ fn refuses_a_link_before_removing_an_earlier_scenes_parts() -> XrfResult {
     ..LevelDecompileRequest::default()
   };
 
-  assert!(LevelSceneDecompiler::decompile_to_path(&request, "test", "1.0.0", &JobHandle::inert()).is_err());
+  assert!(LevelSceneDecompiler::decompile_to_path(&request, &JobHandle::inert()).is_err());
   assert!(stale.is_file(), "the earlier scene's part is left");
   assert!(!request.destination.exists(), "nothing is written");
 
@@ -520,8 +519,7 @@ fn writes_a_scene_for_a_front_end_and_nothing_once_cancelled() -> XrfResult {
 
   cancelled.cancel();
 
-  let error = LevelSceneDecompiler::decompile_to_path(&request, "test", "1.0.0", &cancelled)
-    .expect_err("a cancelled decompile stops");
+  let error = LevelSceneDecompiler::decompile_to_path(&request, &cancelled).expect_err("a cancelled decompile stops");
 
   assert!(matches!(error, XrfError::Cancelled { .. }), "{error}");
   assert!(!request.destination.exists(), "a cancelled decompile writes nothing");
@@ -529,8 +527,6 @@ fn writes_a_scene_for_a_front_end_and_nothing_once_cancelled() -> XrfResult {
   let sink: Arc<RecordingSink> = Arc::new(RecordingSink::default());
   let report: LevelDecompileReport = LevelSceneDecompiler::decompile_to_path(
     &request,
-    "test",
-    "1.0.0",
     &JobHandle::with_interval(Arc::clone(&sink) as Arc<dyn ProgressSink>, Duration::ZERO),
   )?;
 
@@ -566,7 +562,7 @@ fn removes_forced_only_the_stale_files_the_editor_reads_as_parts() -> XrfResult 
   std::fs::write(parts.join("old_tool.part1"), b"earlier")?;
   std::fs::write(parts.join("notes.txt"), b"the user's")?;
 
-  LevelSceneDecompiler::decompile_to_path(&request, "test", "1.0.0", &JobHandle::inert())?;
+  LevelSceneDecompiler::decompile_to_path(&request, &JobHandle::inert())?;
 
   assert!(!parts.join("old_tool.part1").exists(), "a stale part is removed");
   assert!(parts.join("notes.txt").is_file(), "the user's file is left");
@@ -592,12 +588,12 @@ fn owns_the_levels_objects_refused_unforced_and_removed_forced_where_no_longer_w
   std::fs::write(&stale, b"earlier")?;
   std::fs::write(
     ObjectProvenance::sidecar_path(&stale),
-    ObjectProvenance::new("level.geom", b"", "test", "1.0.0", Vec::new(), TangentMethod::default()).to_json()?,
+    ObjectProvenance::new(Vec::new(), TangentMethod::default()).to_json()?,
   )?;
   std::fs::write(&kept, b"authored")?;
   std::fs::write(&authored, b"authored")?;
 
-  let error: String = LevelSceneDecompiler::decompile_to_path(&request, "test", "1.0.0", &JobHandle::inert())
+  let error: String = LevelSceneDecompiler::decompile_to_path(&request, &JobHandle::inert())
     .expect_err("an object of the level's own is there")
     .to_string();
 
@@ -609,8 +605,6 @@ fn owns_the_levels_objects_refused_unforced_and_removed_forced_where_no_longer_w
       is_forced: true,
       ..request
     },
-    "test",
-    "1.0.0",
     &JobHandle::inert(),
   )?;
 
@@ -665,7 +659,7 @@ fn records_the_game_materials_and_compiler_shaders_read_whatever_dresses_the_sur
     game_materials: Some(game_materials.clone()),
     compiler_shaders: Some(compiler_shaders.clone()),
     libraries,
-    ..LevelDecompileOptions::new("test_level", "test", "1.0.0")
+    ..LevelDecompileOptions::new("test_level")
   };
   let hashes = |libraries: &LevelGeometryLibraries| {
     (
