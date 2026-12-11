@@ -99,7 +99,7 @@ impl ChunkReadWriteList for ParticleGroupEffect {
     }
 
     XrfError::ensure_length(&effects, count as usize, "Particle group effects")?;
-    reader.assert_read("Expect particle effects list chunk to be ended")?;
+    reader.ensure_read("Expect particle effects list chunk to be ended")?;
 
     Ok(effects)
   }

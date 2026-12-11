@@ -146,7 +146,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyActor {
     update: &mut U,
     layout: SpawnLayout,
   ) -> XrfResult<Self> {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     let base: AlifeObjectActor = AlifeObjectActor::read(spawn, update, layout)?;
     let state: ClearSkyActorScriptState = ScriptSaveMarker::read_or_constructed(
@@ -171,7 +171,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyActor {
     update: &mut U,
     layout: SpawnLayout,
   ) -> XrfResult {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     self.base.write(spawn, update, layout)?;
 
@@ -180,7 +180,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyActor {
 
   /// Import actor data from ltx file section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(

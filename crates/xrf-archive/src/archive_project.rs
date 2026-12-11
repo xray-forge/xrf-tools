@@ -333,7 +333,7 @@ impl ArchiveProject {
 
     let descriptor: &ArchiveFileDescriptor = self.get_file(name)?;
 
-    policy.assert_can_read_as_text(name, descriptor.size_real)?;
+    policy.ensure_can_read_as_text(name, descriptor.size_real)?;
 
     ArchiveReadResult::decode(
       name,

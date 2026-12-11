@@ -27,7 +27,7 @@ impl EditableAiMapNode {
   /// # Errors
   ///
   /// Returns an error naming the first link past [`Self::NO_LINK`].
-  pub(crate) fn assert_links_fit(nodes: &[Self]) -> XrfResult {
+  pub(crate) fn ensure_links_fit(nodes: &[Self]) -> XrfResult {
     match nodes
       .iter()
       .flat_map(|node| node.links)
@@ -42,7 +42,7 @@ impl EditableAiMapNode {
 }
 
 /// A node as `SAINode::SaveStream` lays it out: the links, the plane, the position and the flags. Each link is cut to
-/// its three bytes, which [`EditableAiMapNode::assert_links_fit`] checks first.
+/// its three bytes, which [`EditableAiMapNode::ensure_links_fit`] checks first.
 impl ChunkRecord<{ Self::SERIALIZED_SIZE as usize }> for EditableAiMapNode {
   fn decode(bytes: &[u8; Self::SERIALIZED_SIZE as usize]) -> Self {
     Self {

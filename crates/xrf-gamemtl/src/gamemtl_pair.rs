@@ -95,8 +95,8 @@ impl GameMtlPair {
       collide_marks: collide.read_w1251_string()?,
     };
 
-    head.assert_read("All data should be read in game material pair chunk")?;
-    collide.assert_read("All data should be read in game material pair collide chunk")?;
+    head.ensure_read("All data should be read in game material pair chunk")?;
+    collide.ensure_read("All data should be read in game material pair collide chunk")?;
 
     Ok(pair)
   }

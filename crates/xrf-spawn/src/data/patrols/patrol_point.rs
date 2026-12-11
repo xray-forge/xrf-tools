@@ -40,11 +40,11 @@ impl ChunkReadWriteList for PatrolPoint {
 
       points.push(Self::read(&mut data_reader)?);
 
-      index_reader.assert_read("Patrol point index chunk should be read")?;
-      point_reader.assert_read("Patrol point data chunk should be read")?;
+      index_reader.ensure_read("Patrol point index chunk should be read")?;
+      point_reader.ensure_read("Patrol point data chunk should be read")?;
     }
 
-    reader.assert_read("Patrol points chunk should be read")?;
+    reader.ensure_read("Patrol points chunk should be read")?;
 
     Ok(points)
   }
@@ -83,7 +83,7 @@ impl ChunkReadWrite for PatrolPoint {
       game_vertex_id: reader.read_u16()?,
     };
 
-    reader.assert_read("Chunk data should be read for patrol point")?;
+    reader.ensure_read("Chunk data should be read for patrol point")?;
 
     Ok(point)
   }

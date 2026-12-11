@@ -33,7 +33,7 @@ impl ChunkReadWrite for OgfHeaderChunk {
       bounding_sphere: reader.read_xr()?,
     };
 
-    reader.assert_read("Expect all data to be read from ogf header, {} remain")?;
+    reader.ensure_read("Expect all data to be read from ogf header, {} remain")?;
 
     Ok(header)
   }

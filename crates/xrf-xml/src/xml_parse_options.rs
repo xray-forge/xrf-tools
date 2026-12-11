@@ -31,7 +31,7 @@ impl XmlParseOptions {
     )
     .map_err(|error| XrfError::invalid(format!("Failed to parse XML: {error}")))?;
 
-    Self::assert_depth(&document)?;
+    Self::ensure_depth(&document)?;
 
     Ok(document)
   }
@@ -44,7 +44,7 @@ impl XmlParseOptions {
   /// # Errors
   ///
   /// Returns an invalid error naming the line where nesting first passes the bound.
-  fn assert_depth(document: &roxmltree::Document<'_>) -> XrfResult {
+  fn ensure_depth(document: &roxmltree::Document<'_>) -> XrfResult {
     // The elements enclosing the one visited, outermost first. Elements come in document order, so whichever of them is
     // not the visited one's parent has closed before it.
     let mut open: Vec<roxmltree::NodeId> = Vec::with_capacity(Self::MAX_DEPTH);

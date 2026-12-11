@@ -79,7 +79,7 @@ impl SpawnLayout {
   /// # Errors
   ///
   /// Returns an error naming `owner` when the script version is not [`Self::CLEAR_SKY_SCRIPT_VERSION`].
-  pub(crate) fn assert_clear_sky_script_version(self, owner: &str) -> XrfResult {
+  pub(crate) fn ensure_clear_sky_script_version(self, owner: &str) -> XrfResult {
     if self.script_version == Self::CLEAR_SKY_SCRIPT_VERSION {
       return Ok(());
     }
@@ -132,7 +132,7 @@ impl SpawnLayout {
   /// # Errors
   ///
   /// Returns an error when `value` differs from `default`.
-  pub(crate) fn assert_absent_default<V: Debug + PartialEq>(self, field: &str, value: &V, default: &V) -> XrfResult {
+  pub(crate) fn ensure_absent_default<V: Debug + PartialEq>(self, field: &str, value: &V, default: &V) -> XrfResult {
     if value == default {
       return Ok(());
     }
@@ -235,7 +235,7 @@ mod tests {
   fn refuses_clear_sky_script_fields_of_another_script_version() {
     assert!(
       SpawnLayout::CLEAR_SKY
-        .assert_clear_sky_script_version("se_monster")
+        .ensure_clear_sky_script_version("se_monster")
         .is_ok()
     );
 
@@ -247,7 +247,7 @@ mod tests {
 
       assert_eq!(
         layout
-          .assert_clear_sky_script_version("se_monster")
+          .ensure_clear_sky_script_version("se_monster")
           .expect_err("another script version")
           .to_string(),
         format!(
@@ -265,10 +265,10 @@ mod tests {
       script_version: 8,
     };
 
-    assert!(layout.assert_absent_default("can_fire", &1u8, &1u8).is_ok());
+    assert!(layout.ensure_absent_default("can_fire", &1u8, &1u8).is_ok());
     assert_eq!(
       layout
-        .assert_absent_default("can_fire", &0u8, &1u8)
+        .ensure_absent_default("can_fire", &0u8, &1u8)
         .expect_err("a value other than the engine's default")
         .to_string(),
       "Invalid error: Field 'can_fire' holds 0, which spawn version 124 and script version 8 have no place for: the \

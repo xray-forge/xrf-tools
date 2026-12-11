@@ -19,7 +19,7 @@ impl LanguageExt for CommandTypescript<'_> {
   type Error = Error;
 
   fn export(self, config: &BuilderConfiguration, _path: &Path) -> Result<(), Self::Error> {
-    Self::assert_supported(config)?;
+    Self::ensure_supported(config)?;
 
     let commands: Vec<SpectaCommand> = Self::read_commands(config)?;
 
@@ -73,7 +73,7 @@ impl CommandTypescript<'_> {
 
   /// Fails on a builder whose wrappers would need what is not rendered here: typed errors, serde phases, wide
   /// integers, events, semantic types or constants.
-  fn assert_supported(config: &BuilderConfiguration) -> Result<(), Error> {
+  fn ensure_supported(config: &BuilderConfiguration) -> Result<(), Error> {
     let is_supported: bool = config.error_handling == ErrorHandlingMode::Throw
       && config.disable_serde_phases
       && config.dangerously_cast_bigints_to_number

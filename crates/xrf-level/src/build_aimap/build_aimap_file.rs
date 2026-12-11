@@ -96,12 +96,12 @@ impl BuildAimapFile {
     let mut bounds_chunk: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::BOX_CHUNK_ID)?;
     let bounds: Aabb = bounds_chunk.read_xr()?;
 
-    bounds_chunk.assert_read("Expect all data to be read from build AI map box")?;
+    bounds_chunk.ensure_read("Expect all data to be read from build AI map box")?;
 
     let mut params_chunk: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::PARAMS_CHUNK_ID)?;
     let params: BuildAimapParams = params_chunk.read_xr()?;
 
-    params_chunk.assert_read("Expect all data to be read from build AI map params")?;
+    params_chunk.ensure_read("Expect all data to be read from build AI map params")?;
 
     let mut nodes_chunk: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::NODES_CHUNK_ID)?;
     let count: u32 = nodes_chunk.read_u32()?;
@@ -115,7 +115,7 @@ impl BuildAimapFile {
       nodes.push(BuildAimapNode::read(&mut nodes_chunk, has_wide_links)?);
     }
 
-    nodes_chunk.assert_read("Expect all data to be read from build AI map nodes")?;
+    nodes_chunk.ensure_read("Expect all data to be read from build AI map nodes")?;
 
     Ok(Self {
       version,

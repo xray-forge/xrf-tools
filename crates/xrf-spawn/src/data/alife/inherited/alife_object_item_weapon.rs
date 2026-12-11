@@ -46,12 +46,12 @@ impl AlifeObjectItemWeapon {
   }
 
   /// Refuse loaded grenades the layout has no place for unless they are the constructor's none.
-  fn assert_grenades_fit(&self, layout: SpawnLayout) -> XrfResult {
+  fn ensure_grenades_fit(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_weapon_grenades() {
       return Ok(());
     }
 
-    layout.assert_absent_default(
+    layout.ensure_absent_default(
       "elapsed_grenades",
       &self.elapsed_grenades,
       &Self::DEFAULT_ELAPSED_GRENADES,
@@ -107,7 +107,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeapon {
     update: &mut U,
     layout: SpawnLayout,
   ) -> XrfResult {
-    self.assert_grenades_fit(layout)?;
+    self.ensure_grenades_fit(layout)?;
     self.base.write(spawn, update, layout)?;
 
     spawn.write_u16(self.ammo_current)?;
@@ -165,7 +165,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeapon {
 
   /// Export object data into ltx file.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
-    self.assert_grenades_fit(layout)?;
+    self.ensure_grenades_fit(layout)?;
     self.base.export(section_name, ltx, layout)?;
 
     ltx

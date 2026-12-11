@@ -106,7 +106,7 @@ impl LevelGameWay {
       points.push(chunk.read_xr()?);
     }
 
-    chunk.assert_read("Expect all data to be read from patrol path points chunk")?;
+    chunk.ensure_read("Expect all data to be read from patrol path points chunk")?;
 
     Ok(points)
   }
@@ -125,7 +125,7 @@ impl LevelGameWay {
       links.push(chunk.read_xr()?);
     }
 
-    chunk.assert_read("Expect all data to be read from patrol path links chunk")?;
+    chunk.ensure_read("Expect all data to be read from patrol path links chunk")?;
 
     Ok(links)
   }

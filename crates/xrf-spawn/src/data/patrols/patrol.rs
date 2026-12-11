@@ -45,7 +45,7 @@ impl Patrol {
 
   /// Refuse a link from or to a point the patrol does not hold: `CGraphAbstract::add_edge` looks both ends up and
   /// dereferences what it finds.
-  fn assert_links_in_range(&self) -> XrfResult {
+  fn ensure_links_in_range(&self) -> XrfResult {
     let count: usize = self.points.len();
 
     for link in &self.links {
@@ -74,7 +74,7 @@ impl ChunkReadWriteList for Patrol {
       patrols.push(Self::read(&mut patrol_reader)?);
     }
 
-    reader.assert_read("Chunk data should be read for patrols list")?;
+    reader.ensure_read("Chunk data should be read for patrols list")?;
 
     Ok(patrols)
   }
@@ -112,18 +112,18 @@ impl ChunkReadWrite for Patrol {
     let links: Vec<PatrolLink> = links_reader.read_xr_list()?;
 
     XrfError::ensure_length(&points, points_count as usize, "Patrol points")?;
-    reader.assert_read("Expect patrol chunk to be ended")?;
+    reader.ensure_read("Expect patrol chunk to be ended")?;
 
     let patrol: Self = Self { name, points, links };
 
-    patrol.assert_links_in_range()?;
+    patrol.ensure_links_in_range()?;
 
     Ok(patrol)
   }
 
   /// Write single patrol entity into chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    self.assert_links_in_range()?;
+    self.ensure_links_in_range()?;
 
     let mut meta_writer: ChunkWriter = ChunkWriter::new();
     let mut data_writer: ChunkWriter = ChunkWriter::new();

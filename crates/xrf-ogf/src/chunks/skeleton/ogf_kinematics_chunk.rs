@@ -73,7 +73,7 @@ impl OgfKinematicsChunk {
       motion_refs = Self::split_legacy_refs(&reader.read_w1251_string()?);
     }
 
-    // No `assert_read` here, unlike every other payload parser: what the count does not reach is unread by the engine
+    // No `ensure_read` here, unlike every other payload parser: what the count does not reach is unread by the engine
     // too, so it is captured rather than refused. See the `trailing` field.
     let trailing: Vec<u8> = reader.read_remaining()?;
 

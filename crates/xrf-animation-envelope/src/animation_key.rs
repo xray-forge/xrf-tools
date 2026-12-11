@@ -131,7 +131,7 @@ mod tests {
     let key: AnimationKey = AnimationKey::read(&mut reader)?;
 
     assert_eq!(key, original);
-    reader.assert_read("Expect the stepped key to end after its shape")?;
+    reader.ensure_read("Expect the stepped key to end after its shape")?;
 
     Ok(())
   }
@@ -159,7 +159,7 @@ mod tests {
         ..original
       }
     );
-    reader.assert_read("Expect the stepped key to end after its shape")?;
+    reader.ensure_read("Expect the stepped key to end after its shape")?;
 
     Ok(())
   }
@@ -186,7 +186,7 @@ mod tests {
       let key: AnimationKey = AnimationKey::read(&mut reader)?;
 
       assert_eq!(key, original);
-      reader.assert_read("Expect all interpolated key fields to be read")?;
+      reader.ensure_read("Expect all interpolated key fields to be read")?;
     }
 
     Ok(())
@@ -219,7 +219,7 @@ mod tests {
         },
       }
     );
-    reader.assert_read("Expect the wide stepped key to include interpolation parameters")?;
+    reader.ensure_read("Expect the wide stepped key to include interpolation parameters")?;
 
     Ok(())
   }

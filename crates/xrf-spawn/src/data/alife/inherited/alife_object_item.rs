@@ -42,12 +42,12 @@ impl AlifeObjectItem {
   }
 
   /// Refuse upgrades the layout has no place for unless there are none, as the constructor leaves them.
-  fn assert_upgrades_fit(&self, layout: SpawnLayout) -> XrfResult {
+  fn ensure_upgrades_fit(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_item_upgrades() {
       return Ok(());
     }
 
-    layout.assert_absent_default("upgrades", &self.upgrades, &Vec::new())
+    layout.ensure_absent_default("upgrades", &self.upgrades, &Vec::new())
   }
 
   /// Read the upgrade count and that many sections, as `load_data` reads `m_upgrades`.
@@ -94,7 +94,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
     update: &mut U,
     layout: SpawnLayout,
   ) -> XrfResult {
-    self.assert_upgrades_fit(layout)?;
+    self.ensure_upgrades_fit(layout)?;
     spawn.write_xr(&self.base)?;
     spawn.write_f32(self.condition)?;
 
@@ -133,7 +133,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
 
   /// Export object data into ltx file.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
-    self.assert_upgrades_fit(layout)?;
+    self.ensure_upgrades_fit(layout)?;
     self.base.export(section_name, ltx)?;
 
     ltx.with_section(section_name).set("item.condition", self.condition);

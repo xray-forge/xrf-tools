@@ -26,12 +26,12 @@ pub struct AlifeObjectSmartCover {
 
 impl AlifeObjectSmartCover {
   /// Refuse a `can_fire` the layout has no field for unless it is the combat cover flag the engine copies into it.
-  fn assert_fire_flag_fits(&self, layout: SpawnLayout) -> XrfResult {
+  fn ensure_fire_flag_fits(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_smart_cover_fire_flag() {
       return Ok(());
     }
 
-    layout.assert_absent_default("can_fire", &self.can_fire, &self.is_combat_cover)
+    layout.ensure_absent_default("can_fire", &self.can_fire, &self.is_combat_cover)
   }
 }
 
@@ -63,7 +63,7 @@ impl AlifeStateReadWrite for AlifeObjectSmartCover {
   }
 
   fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
-    self.assert_fire_flag_fits(layout)?;
+    self.ensure_fire_flag_fits(layout)?;
 
     writer.write_xr(&self.base)?;
     writer.write_xr_list::<Shape>(&self.shape)?;
@@ -108,7 +108,7 @@ impl AlifeStateReadWrite for AlifeObjectSmartCover {
   }
 
   fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
-    self.assert_fire_flag_fits(layout)?;
+    self.ensure_fire_flag_fits(layout)?;
     self.base.export(section_name, ltx)?;
 
     ltx
@@ -194,7 +194,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
     let read: AlifeObjectSmartCover = AlifeObjectSmartCover::read_state(&mut reader, layout)?;
 
-    reader.assert_read("Expect the smart cover to be read whole")?;
+    reader.ensure_read("Expect the smart cover to be read whole")?;
 
     Ok((writer.buffer.len(), read))
   }

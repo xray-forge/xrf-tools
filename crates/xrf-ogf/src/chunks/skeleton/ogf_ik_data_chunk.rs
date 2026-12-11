@@ -23,7 +23,7 @@ impl OgfIkDataChunk {
       bones.push(reader.read_xr()?);
     }
 
-    reader.assert_read("Expect all data to be read from ogf ik data")?;
+    reader.ensure_read("Expect all data to be read from ogf ik data")?;
 
     Ok(Self { bones })
   }

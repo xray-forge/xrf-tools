@@ -11,7 +11,7 @@ impl SkeletonMotionsChunk {
   /// The child holding the motion count, ahead of the payloads numbered from one.
   const COUNT_CHUNK_ID: u32 = 0;
 
-  fn assert_count_fits(count: usize) -> XrfResult {
+  fn ensure_count_fits(count: usize) -> XrfResult {
     if count >= SkeletonMotionBank::MAXIMUM_MOTIONS {
       return Err(XrfError::invalid(format!(
         "Skeleton motions chunk holds {count} motions, a motion id addresses fewer than {}",
@@ -32,7 +32,7 @@ impl SkeletonMotionsChunk {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let count: usize = ChunkReader::find_required_by_id(&chunks, Self::COUNT_CHUNK_ID)?.read_u32_payload()? as usize;
 
-    Self::assert_count_fits(count)?;
+    Self::ensure_count_fits(count)?;
 
     XrfError::ensure_equal(chunks.len().saturating_sub(1), count, "Skeleton motion chunks")?;
 
@@ -43,14 +43,14 @@ impl SkeletonMotionsChunk {
         .push(ChunkReader::find_required_by_id(&chunks, u32::narrow(index, "skeleton motion chunk id")?)?.read_xr()?);
     }
 
-    reader.assert_read("Expect skeleton motions chunk to be ended")?;
+    reader.ensure_read("Expect skeleton motions chunk to be ended")?;
 
     Ok(payloads)
   }
 
   /// Writes the count child, then each motion's payload in a child numbered from one.
   pub(crate) fn write(writer: &mut ChunkWriter, motions: &[SkeletonMotion]) -> XrfResult {
-    Self::assert_count_fits(motions.len())?;
+    Self::ensure_count_fits(motions.len())?;
 
     let mut count_writer: ChunkWriter = ChunkWriter::new();
 

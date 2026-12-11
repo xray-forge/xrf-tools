@@ -33,7 +33,7 @@ impl AlifeStateReadWrite for AlifeClearSkySmartTerrain {
   /// Read the terrain's spawn fields. Its `STATE_Read` returns before its own under the Level Editor, so the editor's
   /// form ending at the smart zone takes the combat manager's constructor state.
   fn read_state<R: ChunkFieldReader>(reader: &mut R, layout: SpawnLayout) -> XrfResult<Self> {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     Ok(Self {
       base: reader.read_xr()?,
@@ -54,7 +54,7 @@ impl AlifeStateReadWrite for AlifeClearSkySmartTerrain {
   }
 
   fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     writer.write_xr(&self.base)?;
 
@@ -67,7 +67,7 @@ impl AlifeStateReadWrite for AlifeClearSkySmartTerrain {
   }
 
   fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(

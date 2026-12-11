@@ -89,7 +89,7 @@ mod tests {
     let mut reader = ChunkReader::from_vec(writer.buffer)?;
 
     assert_eq!(AnimationInterpolation::read(&mut reader)?, original);
-    reader.assert_read("Expect all interpolation parameters to be read")?;
+    reader.ensure_read("Expect all interpolation parameters to be read")?;
 
     Ok(())
   }
@@ -114,7 +114,7 @@ mod tests {
       assert!((value - expected).abs() < 0.000_01, "Expected {expected}, got {value}");
     }
 
-    reader.assert_read("Expect all quantized parameters to be read")?;
+    reader.ensure_read("Expect all quantized parameters to be read")?;
 
     let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -142,7 +142,7 @@ mod tests {
         parameters: [4.0, -5.5, 6.25, 33.5],
       }
     );
-    reader.assert_read("Expect all wide interpolation parameters to be read")?;
+    reader.ensure_read("Expect all wide interpolation parameters to be read")?;
 
     Ok(())
   }

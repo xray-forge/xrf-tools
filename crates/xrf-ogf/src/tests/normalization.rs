@@ -59,7 +59,7 @@ fn normalizing_changes_nothing_the_engine_reads() -> XrfResult {
   assert!(normalization.is_changed_from(&original));
   assert_eq!(normalization.get_discarded_size(&original), 34);
 
-  normalization.assert_engine_reads_the_same(&original)?;
+  normalization.ensure_engine_reads_the_same(&original)?;
 
   let clean: Vec<u8> = fixtures::well_formed()?;
   let unchanged: OgfNormalization = OgfNormalization::normalize(&clean)?;
@@ -82,7 +82,7 @@ fn the_guard_refuses_bytes_that_read_back_differently() -> XrfResult {
   };
 
   assert!(
-    still_split.assert_engine_reads_the_same(&original).is_err(),
+    still_split.ensure_engine_reads_the_same(&original).is_err(),
     "Expect bytes still carrying residue to be refused"
   );
 
@@ -92,7 +92,7 @@ fn the_guard_refuses_bytes_that_read_back_differently() -> XrfResult {
   };
 
   assert!(
-    other_visual.assert_engine_reads_the_same(&original).is_err(),
+    other_visual.ensure_engine_reads_the_same(&original).is_err(),
     "Expect bytes that no longer parse as the same visual to be refused"
   );
 

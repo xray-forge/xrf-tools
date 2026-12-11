@@ -141,7 +141,7 @@ impl LevelDetailsFile {
 
     for mut chunk in ChunkReader::find_required_by_id(&chunks, Self::OBJECTS_CHUNK_ID)?.read_children()? {
       objects.push(DetailModel::read::<D>(&mut chunk)?);
-      chunk.assert_read("Expect all data to be read from detail object chunk")?;
+      chunk.ensure_read("Expect all data to be read from detail object chunk")?;
     }
 
     if objects.len() as u64 != u64::from(header.object_count) {

@@ -33,7 +33,7 @@ impl ChunkReadWrite for ParticlesHeaderChunk {
       ));
     }
 
-    reader.assert_read("Expect version chunk to be ended")?;
+    reader.ensure_read("Expect version chunk to be ended")?;
 
     Ok(header_chunk)
   }

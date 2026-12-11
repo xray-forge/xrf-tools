@@ -71,7 +71,7 @@ impl LevelWallmarksFile {
       slots.push(slots_reader.read_xr()?);
     }
 
-    slots_reader.assert_read("Expect all data to be read from level wallmarks chunk")?;
+    slots_reader.ensure_read("Expect all data to be read from level wallmarks chunk")?;
 
     Ok(Self { slots })
   }

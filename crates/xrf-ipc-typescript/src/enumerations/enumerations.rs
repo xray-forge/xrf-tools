@@ -21,7 +21,7 @@ impl Enumerations {
   /// # Errors
   ///
   /// When a mapped type has no Rust source, or its members cannot be paired or collide ([`EnumerationMember::pair`],
-  /// [`EnumerationMember::assert_distinct`]).
+  /// [`EnumerationMember::ensure_distinct`]).
   pub(crate) fn resolve(collected: &Types, types: &Types) -> XrfResult<Self> {
     let sources: BTreeMap<(&str, Location<'static>), &NamedDataType> = collected
       .into_sorted_iter()
@@ -40,7 +40,7 @@ impl Enumerations {
         .ok_or_else(|| XrfError::invalid(format!("`{}` was mapped from no collected type", named.name)))?;
       let members: Vec<EnumerationMember> = EnumerationMember::pair(named, source, spellings)?;
 
-      EnumerationMember::assert_distinct(&named.name, &members)?;
+      EnumerationMember::ensure_distinct(&named.name, &members)?;
       declared.insert(named.name.to_string(), Enumeration { subject, members });
     }
 

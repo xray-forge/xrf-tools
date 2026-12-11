@@ -71,7 +71,7 @@ impl<'a> LevelSpawnDataFields<'a> {
     let mut fields: LevelSpawnDataFields<'_> = LevelSpawnDataFields::new(data);
     let entity: AlifeObject = AlifeObject::read_spawn_packet(&mut ChunkFieldReplay::new(&mut fields))?;
 
-    fields.assert_read()?;
+    fields.ensure_read()?;
 
     Ok(entity)
   }
@@ -92,7 +92,7 @@ impl<'a> LevelSpawnDataFields<'a> {
   /// # Errors
   ///
   /// Returns an error naming the section and the first field left.
-  pub fn assert_read(&self) -> XrfResult {
+  pub fn ensure_read(&self) -> XrfResult {
     let key: String = Self::format_key(self.read + 1);
 
     if self.section.get(&key).is_some() {

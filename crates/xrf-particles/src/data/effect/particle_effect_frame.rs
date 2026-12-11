@@ -29,7 +29,7 @@ impl ChunkReadWrite for ParticleEffectFrame {
       frame_speed: reader.read_f32()?,
     };
 
-    reader.assert_read("Expect particle frame chunk to be ended")?;
+    reader.ensure_read("Expect particle frame chunk to be ended")?;
 
     Ok(particle_frame)
   }

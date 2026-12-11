@@ -285,7 +285,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
     let read: Option<PhysicsNetState> = PhysicsNetState::read_optional(&mut reader)?;
 
-    reader.assert_read("Expect the whole state to be read")?;
+    reader.ensure_read("Expect the whole state to be read")?;
 
     Ok((writer.buffer.len(), read))
   }

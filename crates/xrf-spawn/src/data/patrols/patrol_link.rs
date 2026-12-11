@@ -22,7 +22,7 @@ impl ChunkReadWriteList for PatrolLink {
       links.push(Self::read(reader)?);
     }
 
-    reader.assert_read("Chunk data should be read for patrol links")?;
+    reader.ensure_read("Chunk data should be read for patrol links")?;
 
     Ok(links)
   }

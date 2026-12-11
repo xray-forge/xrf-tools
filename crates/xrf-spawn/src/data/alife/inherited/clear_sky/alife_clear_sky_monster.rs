@@ -60,7 +60,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyMonster {
     update: &mut U,
     layout: SpawnLayout,
   ) -> XrfResult<Self> {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     Ok(Self {
       base: AlifeObjectMonsterBase::read(spawn, update, layout)?,
@@ -77,7 +77,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyMonster {
     update: &mut U,
     layout: SpawnLayout,
   ) -> XrfResult {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     self.base.write(spawn, update, layout)?;
 
@@ -88,7 +88,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyMonster {
 
   /// Import monster data from ltx file section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(

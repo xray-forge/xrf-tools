@@ -21,7 +21,7 @@ impl ChunkReadWrite for OgfBonesChunk {
       bones.push(reader.read_xr()?);
     }
 
-    reader.assert_read("Expect all data to be read from ogf bones chunk")?;
+    reader.ensure_read("Expect all data to be read from ogf bones chunk")?;
 
     Ok(Self { bones })
   }

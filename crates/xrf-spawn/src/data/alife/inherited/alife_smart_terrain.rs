@@ -27,7 +27,7 @@ impl AlifeSmartTerrain {
 
   /// Refuse a terrain carrying simulation state, whose lists and records follow the counts and flags.
   // todo: Read and write the lists and records `SmartTerrain::STATE_Write` puts behind non-zero counts and flags.
-  fn assert_compiled_state(&self) -> XrfResult {
+  fn ensure_compiled_state(&self) -> XrfResult {
     for (value, what) in [
       (self.arriving_objects_count, "arriving objects"),
       (self.object_job_descriptors_count, "job descriptors"),
@@ -83,14 +83,14 @@ impl ChunkFieldReadWrite for AlifeSmartTerrain {
       staying_objects_count,
     };
 
-    object.assert_compiled_state()?;
+    object.ensure_compiled_state()?;
 
     Ok(object)
   }
 
   /// Write smart terrain data into the writer.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    self.assert_compiled_state()?;
+    self.ensure_compiled_state()?;
 
     writer.write_xr(&self.base)?;
 

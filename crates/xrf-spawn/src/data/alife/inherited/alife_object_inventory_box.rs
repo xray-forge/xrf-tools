@@ -40,14 +40,14 @@ impl AlifeObjectInventoryBox {
   }
 
   /// Refuse access fields the layout has no place for unless they hold the constructor's values.
-  fn assert_access_fits(&self, layout: SpawnLayout) -> XrfResult {
+  fn ensure_access_fits(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_inventory_box_access() {
       return Ok(());
     }
 
-    layout.assert_absent_default("can_take", &self.can_take, &Self::DEFAULT_CAN_TAKE)?;
-    layout.assert_absent_default("is_closed", &self.is_closed, &Self::DEFAULT_IS_CLOSED)?;
-    layout.assert_absent_default("tip", &self.tip.as_str(), &Self::DEFAULT_TIP)
+    layout.ensure_absent_default("can_take", &self.can_take, &Self::DEFAULT_CAN_TAKE)?;
+    layout.ensure_absent_default("is_closed", &self.is_closed, &Self::DEFAULT_IS_CLOSED)?;
+    layout.ensure_absent_default("tip", &self.tip.as_str(), &Self::DEFAULT_TIP)
   }
 }
 
@@ -68,7 +68,7 @@ impl AlifeStateReadWrite for AlifeObjectInventoryBox {
   }
 
   fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
-    self.assert_access_fits(layout)?;
+    self.ensure_access_fits(layout)?;
     writer.write_xr(&self.base)?;
 
     if layout.has_inventory_box_access() {
@@ -103,7 +103,7 @@ impl AlifeStateReadWrite for AlifeObjectInventoryBox {
   }
 
   fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
-    self.assert_access_fits(layout)?;
+    self.ensure_access_fits(layout)?;
     self.base.export(section_name, ltx)?;
 
     if layout.has_inventory_box_access() {
@@ -175,7 +175,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
     let read: AlifeObjectInventoryBox = AlifeObjectInventoryBox::read_state(&mut reader, layout)?;
 
-    reader.assert_read("Expect the inventory box to be read whole")?;
+    reader.ensure_read("Expect the inventory box to be read whole")?;
 
     Ok((writer.buffer.len(), read))
   }

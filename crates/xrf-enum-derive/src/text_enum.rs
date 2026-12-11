@@ -76,7 +76,7 @@ impl TextEnum {
   ///
   /// When two variants read one text, since parsing would always answer the first.
   pub(crate) fn expand_from_str(&self) -> syn::Result<TokenStream> {
-    self.assert_distinct()?;
+    self.ensure_distinct()?;
 
     let enum_name: &Ident = &self.name;
     let (names, texts) = self.split_variants();
@@ -110,7 +110,7 @@ impl TextEnum {
     }
   }
 
-  fn assert_distinct(&self) -> syn::Result<()> {
+  fn ensure_distinct(&self) -> syn::Result<()> {
     for (index, variant) in self.variants.iter().enumerate() {
       if let Some(first) = self.variants[..index]
         .iter()

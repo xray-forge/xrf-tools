@@ -36,7 +36,7 @@ impl OgfChildrenChunk {
       children.push(OgfFile::read_from_chunk(&mut object_reader)?);
     }
 
-    reader.assert_read("Expect all data to be read from ogf children")?;
+    reader.ensure_read("Expect all data to be read from ogf children")?;
 
     Ok(Self { nested: children })
   }

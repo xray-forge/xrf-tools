@@ -88,7 +88,7 @@ impl ShaderLibraryFile {
 
       let blender: ShaderBlender = ShaderBlender::read::<D>(&mut chunk)?;
 
-      chunk.assert_read("Expect all data to be read from shader blender")?;
+      chunk.ensure_read("Expect all data to be read from shader blender")?;
 
       if library.contains_key(&blender.name) {
         return Err(XrfError::invalid(format!(

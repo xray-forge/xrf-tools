@@ -132,7 +132,7 @@ and, as `ChunkPayload`s (id and bytes), every child no field takes.
 ## Errors, trailing bytes and compressed chunks
 
 Empty sources, missing required children, incomplete headers, sizes reaching past the source, and reads outside the
-remaining budget return errors. `assert_read` fails when a reader has bytes left; format readers call it to prove they
+remaining budget return errors. `ensure_read` fails when a reader has bytes left; format readers call it to prove they
 consumed a whole payload.
 
 `read_children` fails on the first malformed header. `read_children_with_trailing` returns `ChunkChildren`: the

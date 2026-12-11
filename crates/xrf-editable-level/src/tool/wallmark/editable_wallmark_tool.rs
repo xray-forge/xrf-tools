@@ -287,7 +287,7 @@ impl EditableWallmarkTool {
       }
     }
 
-    reader.assert_read("Expect a wall mark slot to hold exactly the decals it counts")?;
+    reader.ensure_read("Expect a wall mark slot to hold exactly the decals it counts")?;
 
     Ok(slot)
   }

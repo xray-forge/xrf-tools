@@ -17,7 +17,7 @@ impl SkeletonMotionParametersChunk {
   /// Refuses partitions the engine cannot load: more than [`SkeletonMotionBank::MAXIMUM_PARTS`], or bone indices that
   /// are not each key run exactly once. `motions_value::load` hands run `i` to the bone stored with index `i`
   /// (`rm_bones`), so an index past the runs writes out of bounds, and a repeated one leaves another run with no bone.
-  fn assert_parts(parts: &[SkeletonPart]) -> XrfResult {
+  fn ensure_parts(parts: &[SkeletonPart]) -> XrfResult {
     if parts.len() > SkeletonMotionBank::MAXIMUM_PARTS {
       return Err(XrfError::invalid(format!(
         "Skeleton motion parameters declare {} parts, the engine holds at most {}",
@@ -48,7 +48,7 @@ impl SkeletonMotionParametersChunk {
     Ok(())
   }
 
-  fn assert_version(version: u16, operation: &str) -> XrfResult {
+  fn ensure_version(version: u16, operation: &str) -> XrfResult {
     if version > SkeletonMotionBank::MAXIMUM_VERSION {
       return Err(XrfError::unsupported(format!(
         "Unexpected parameters version {version} on {operation}, only versions up to {} are implemented",
@@ -62,18 +62,18 @@ impl SkeletonMotionParametersChunk {
   pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let version: u16 = reader.read_u16()?;
 
-    Self::assert_version(version, "read")?;
+    Self::ensure_version(version, "read")?;
 
     let parts: Vec<SkeletonPart> = reader
       .read_xr_list()
       .map_err(|error| XrfError::invalid(format!("Failed to read skeleton parts: {error}")))?;
 
-    Self::assert_parts(&parts)?;
+    Self::ensure_parts(&parts)?;
 
     let definitions: Vec<SkeletonMotionDefinition> = SkeletonMotionDefinition::read_list(reader, version)
       .map_err(|error| XrfError::invalid(format!("Failed to read skeleton motion definitions: {error}")))?;
 
-    reader.assert_read("Expect all data to be read from skeleton motion parameters chunk")?;
+    reader.ensure_read("Expect all data to be read from skeleton motion parameters chunk")?;
 
     Ok(Self {
       version,
@@ -83,8 +83,8 @@ impl SkeletonMotionParametersChunk {
   }
 
   pub(crate) fn write(writer: &mut ChunkWriter, bank: &SkeletonMotionBank) -> XrfResult {
-    Self::assert_version(bank.version, "write")?;
-    Self::assert_parts(&bank.parts)?;
+    Self::ensure_version(bank.version, "write")?;
+    Self::ensure_parts(&bank.parts)?;
 
     writer.write_u16(bank.version)?;
 

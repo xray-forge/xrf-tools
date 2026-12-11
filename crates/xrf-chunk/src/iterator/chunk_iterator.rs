@@ -201,7 +201,7 @@ mod tests {
     reader.data.set_seek(SeekFrom::Start(4))?;
 
     assert!(!reader.is_ended());
-    assert!(reader.assert_read("Reader overrun must fail").is_err());
+    assert!(reader.ensure_read("Reader overrun must fail").is_err());
 
     let error: String = super::ChunkIterator::from_current(&mut reader)
       .next()

@@ -227,7 +227,7 @@ impl<T: ChunkDataSource> ChunkReader<T> {
   ///
   /// Returns an invalid error naming the number of unread bytes.
   #[inline]
-  pub fn assert_read(&self, message: &str) -> XrfResult {
+  pub fn ensure_read(&self, message: &str) -> XrfResult {
     if self.is_ended() {
       Ok(())
     } else {

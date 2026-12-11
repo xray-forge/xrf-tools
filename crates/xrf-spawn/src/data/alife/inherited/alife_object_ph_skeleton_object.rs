@@ -103,7 +103,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
 
     assert_eq!(AlifeObjectPhSkeletonObject::read(&mut reader)?, original);
-    reader.assert_read("Expect the skeleton object to be read whole")?;
+    reader.ensure_read("Expect the skeleton object to be read whole")?;
 
     Ok(())
   }

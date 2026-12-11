@@ -43,7 +43,7 @@ impl AlifeStateReadWrite for AlifeClearSkySimFaction {
   /// Read the faction's spawn fields. Its `STATE_Read` returns before its own under the Level Editor, so the editor's
   /// form ending at the smart zone takes the constructor's values.
   fn read_state<R: ChunkFieldReader>(reader: &mut R, layout: SpawnLayout) -> XrfResult<Self> {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     let base: AlifeSmartZone = reader.read_xr()?;
     let [community_player, start_position_filled, current_expansion_level] = ScriptSaveMarker::read_or_constructed(
@@ -72,7 +72,7 @@ impl AlifeStateReadWrite for AlifeClearSkySimFaction {
   }
 
   fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     writer.write_xr(&self.base)?;
 
@@ -90,7 +90,7 @@ impl AlifeStateReadWrite for AlifeClearSkySimFaction {
   }
 
   fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
-    layout.assert_clear_sky_script_version(Self::SCRIPT_CLASS)?;
+    layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(

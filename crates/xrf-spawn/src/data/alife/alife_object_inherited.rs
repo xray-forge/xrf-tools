@@ -1143,8 +1143,8 @@ mod tests {
       let object: AlifeObjectInherited =
         AlifeObjectInherited::read(&mut spawn_reader, &mut update_reader, class, LAYOUT)?;
 
-      spawn_reader.assert_read(&format!("Expect the game's {section} spawn packet to be read whole"))?;
-      update_reader.assert_read(&format!("Expect the game's {section} update packet to be read whole"))?;
+      spawn_reader.ensure_read(&format!("Expect the game's {section} spawn packet to be read whole"))?;
+      update_reader.ensure_read(&format!("Expect the game's {section} update packet to be read whole"))?;
 
       let mut spawn_writer: ChunkWriter = ChunkWriter::new();
       let mut update_writer: ChunkWriter = ChunkWriter::new();

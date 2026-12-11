@@ -33,7 +33,7 @@ impl SpawnGameGraphMerger {
 
     ordered.sort_by_key(|level| level.id);
 
-    Self::assert_mergeable(&ordered)?;
+    Self::ensure_mergeable(&ordered)?;
 
     let mut firsts: Vec<u32> = Vec::with_capacity(ordered.len());
     let mut first: usize = 0;
@@ -138,14 +138,14 @@ impl SpawnGameGraphMerger {
 
     graph.derive_layout()?;
     Self::assign_guid(&mut graph)?;
-    graph.assert_engine_layout()?;
+    graph.ensure_engine_layout()?;
 
     Ok(SpawnGameGraphMerge { graph, skipped })
   }
 
   /// Refuses levels sharing an id or a name, a level whose graph or cross table does not match its points or map, or
   /// more vertices in all than a game vertex id holds.
-  fn assert_mergeable(ordered: &[&SpawnMergeLevel<'_>]) -> XrfResult {
+  fn ensure_mergeable(ordered: &[&SpawnMergeLevel<'_>]) -> XrfResult {
     let invalid = |message: String| Err(XrfError::invalid(message));
 
     for (index, level) in ordered.iter().enumerate() {

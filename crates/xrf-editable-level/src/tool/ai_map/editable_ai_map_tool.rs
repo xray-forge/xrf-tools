@@ -236,7 +236,7 @@ impl EditableAiMapTool {
       Ok(())
     })?;
     chunk(Self::NODES_CHUNK_ID, &|writer| {
-      EditableAiMapNode::assert_links_fit(&self.nodes)?;
+      EditableAiMapNode::ensure_links_fit(&self.nodes)?;
       writer.write_u32(u32::narrow(self.nodes.len(), "AI map nodes")?)?;
       writer.write_records(&self.nodes)
     })?;

@@ -73,7 +73,7 @@ impl LevelEnvModFile {
       }
 
       modifiers.push(LevelEnvModifier::read::<D>(&mut chunk, version)?);
-      chunk.assert_read("Expect all data to be read from level environment modifier chunk")?;
+      chunk.ensure_read("Expect all data to be read from level environment modifier chunk")?;
     }
 
     Ok(Self { version, modifiers })

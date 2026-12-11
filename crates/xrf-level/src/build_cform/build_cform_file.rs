@@ -113,7 +113,7 @@ impl BuildCformFile {
       faces.push(geometry.read_xr()?);
     }
 
-    geometry.assert_read("Expect all data to be read from build collision form geometry")?;
+    geometry.ensure_read("Expect all data to be read from build collision form geometry")?;
 
     let file: Self = Self {
       version: header.version,
@@ -126,7 +126,7 @@ impl BuildCformFile {
       )?,
     };
 
-    file.assert_consistent()?;
+    file.ensure_consistent()?;
 
     Ok(file)
   }
@@ -138,7 +138,7 @@ impl BuildCformFile {
   /// Returns an error when a face names a vertex the form does not hold, the raycast records do not match the faces
   /// one for one, or the writer refuses the bytes.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    self.assert_consistent()?;
+    self.ensure_consistent()?;
 
     let mut geometry: ChunkWriter = ChunkWriter::new();
 
@@ -186,7 +186,7 @@ impl BuildCformFile {
 
   /// Refuses a face naming a vertex the form does not hold, and raycast records that are not one per face, which is
   /// how many both compilers read.
-  fn assert_consistent(&self) -> XrfResult {
+  fn ensure_consistent(&self) -> XrfResult {
     if let Some(face) = self
       .faces
       .iter()

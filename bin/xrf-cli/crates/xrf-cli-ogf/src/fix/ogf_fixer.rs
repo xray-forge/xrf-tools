@@ -132,7 +132,7 @@ impl<'a> OgfFixer<'a> {
     }
 
     if is_changed {
-      if let Err(error) = normalization.assert_engine_reads_the_same(&original) {
+      if let Err(error) = normalization.ensure_engine_reads_the_same(&original) {
         return Self::fail(output, source, error.to_string());
       }
 

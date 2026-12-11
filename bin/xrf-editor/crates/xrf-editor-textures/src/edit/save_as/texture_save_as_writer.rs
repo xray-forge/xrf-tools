@@ -41,7 +41,7 @@ impl TextureSaveAsWriter {
       FileStamp::check_unchanged(Path::new(&source.path), source.expected)?;
     }
 
-    Self::assert_same_texture(&search, &plan, Path::new(&request.sources.texture.path))?;
+    Self::ensure_same_texture(&search, &plan, Path::new(&request.sources.texture.path))?;
 
     if !request.is_forced {
       Self::ensure_free(&plan)?;
@@ -88,7 +88,7 @@ impl TextureSaveAsWriter {
 
   /// Refuses to copy any file but the one the editor read. A texture opened from outside every root is known only by
   /// its file name, and the roots may hold a different file with that name.
-  fn assert_same_texture(search: &XraySearch, plan: &TextureSaveAsPlan, read: &Path) -> TauriResult {
+  fn ensure_same_texture(search: &XraySearch, plan: &TextureSaveAsPlan, read: &Path) -> TauriResult {
     let planned: Option<PathBuf> = plan
       .files
       .iter()

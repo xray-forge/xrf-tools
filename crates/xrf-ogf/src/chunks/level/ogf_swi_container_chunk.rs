@@ -18,7 +18,7 @@ impl ChunkReadWrite for OgfSwiContainerChunk {
       ext_swib_index: reader.read_u32()?,
     };
 
-    reader.assert_read("Expect all data to be read from ogf swi container")?;
+    reader.ensure_read("Expect all data to be read from ogf swi container")?;
 
     Ok(container)
   }

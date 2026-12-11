@@ -56,8 +56,8 @@ pub(crate) trait AlifePacketsReadWrite: Sized {
     let mut update_reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&update.buffer)?;
     let read: Self = Self::read(&mut spawn_reader, &mut update_reader, layout)?;
 
-    spawn_reader.assert_read("Expect the spawn fields to be read whole")?;
-    update_reader.assert_read("Expect the update fields to be read whole")?;
+    spawn_reader.ensure_read("Expect the spawn fields to be read whole")?;
+    update_reader.ensure_read("Expect the update fields to be read whole")?;
 
     Ok((spawn.buffer.len(), update.buffer.len(), read))
   }

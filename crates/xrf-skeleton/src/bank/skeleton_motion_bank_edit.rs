@@ -35,7 +35,7 @@ impl SkeletonMotionBank {
   ///
   /// Returns an error, renaming nothing, when a new name equals another motion's ignoring case.
   pub fn rename_motions(&mut self, renames: &HashMap<String, String>) -> XrfResult<usize> {
-    Self::assert_introduced_names_are_unique(
+    Self::ensure_introduced_names_are_unique(
       self
         .list_motion_names()
         .map(|name| renames.get(name).map_or(name, String::as_str)),
@@ -75,7 +75,7 @@ impl SkeletonMotionBank {
       .cloned()
       .ok_or_else(|| XrfError::not_found(format!("Motion '{from}' was not found in the bank")))?;
 
-    Self::assert_introduced_names_are_unique(self.list_motion_names().chain([to]), [to].into_iter())?;
+    Self::ensure_introduced_names_are_unique(self.list_motion_names().chain([to]), [to].into_iter())?;
 
     // The label follows the new name only where it still described the motion it was copied from.
     if !motion.has_diverging_label() {
@@ -111,7 +111,7 @@ impl SkeletonMotionBank {
   ///
   /// `motions_value::load` maps each definition by its lowercased name (`xr_strlwr`) and keeps the first it maps, so two
   /// names differing only in case leave the later one unreachable. A collision the bank already holds is left alone.
-  fn assert_introduced_names_are_unique<'a>(
+  fn ensure_introduced_names_are_unique<'a>(
     names: impl Iterator<Item = &'a str>,
     introduced: impl Iterator<Item = &'a str>,
   ) -> XrfResult {

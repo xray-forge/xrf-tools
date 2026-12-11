@@ -83,7 +83,7 @@ impl ArchiveWorld {
       .ok_or_else(|| XrfError::not_found(format!("File '{name}' is not found in the opened game folder")))?;
     let size: u32 = entry.size_real.try_into().unwrap_or(u32::MAX);
 
-    policy.assert_can_read_as_text(name, size)?;
+    policy.ensure_can_read_as_text(name, size)?;
 
     ArchiveReadResult::decode(name, &self.search.read(name)?, size)
   }

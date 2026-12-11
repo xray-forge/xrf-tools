@@ -52,7 +52,7 @@ impl ArchiveReadPolicy {
   /// # Errors
   ///
   /// Returns an invalid error when the extension is not one this policy reads as text, or the file exceeds its limit.
-  pub fn assert_can_read_as_text(&self, filename: &str, size: u32) -> XrfResult {
+  pub fn ensure_can_read_as_text(&self, filename: &str, size: u32) -> XrfResult {
     if !self.is_text_file(filename) {
       return Err(XrfError::invalid(format!(
         "File '{filename}' cannot be read, file extension is not allowed to be read"
@@ -172,13 +172,13 @@ mod tests {
 
     assert!(
       policy
-        .assert_can_read_as_text("configs\\system.ltx", policy.maximum_text_size)
+        .ensure_can_read_as_text("configs\\system.ltx", policy.maximum_text_size)
         .is_ok()
     );
-    assert!(policy.assert_can_read_as_text("textures\\a.dds", 1).is_err());
+    assert!(policy.ensure_can_read_as_text("textures\\a.dds", 1).is_err());
     assert!(
       policy
-        .assert_can_read_as_text("configs\\system.ltx", policy.maximum_text_size + 1)
+        .ensure_can_read_as_text("configs\\system.ltx", policy.maximum_text_size + 1)
         .is_err()
     );
   }

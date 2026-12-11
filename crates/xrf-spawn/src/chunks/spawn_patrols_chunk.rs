@@ -34,9 +34,9 @@ impl ChunkReadWrite for SpawnPatrolsChunk {
 
     XrfError::ensure_length(&patrols, count as usize, "Patrols")?;
 
-    meta_reader.assert_read("Expect patrol meta chunk to be ended")?;
-    data_reader.assert_read("Expect patrol data chunk to be ended")?;
-    reader.assert_read("Expect patrols chunk to be ended")?;
+    meta_reader.ensure_read("Expect patrol meta chunk to be ended")?;
+    data_reader.ensure_read("Expect patrol data chunk to be ended")?;
+    reader.ensure_read("Expect patrols chunk to be ended")?;
 
     Ok(Self { patrols })
   }

@@ -238,7 +238,7 @@ impl ChunkReadWriteList for ParticleEditorAction {
       actions.push(reader.read_xr()?);
     }
 
-    reader.assert_read("Expect particle editor actions to fill their chunk")?;
+    reader.ensure_read("Expect particle editor actions to fill their chunk")?;
 
     Ok(actions)
   }

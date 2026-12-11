@@ -137,7 +137,7 @@ impl GameMtlMaterial {
     let id: u32 = main.read_u32()?;
     let name: String = main.read_w1251_string()?;
 
-    main.assert_read("All data should be read in game material main chunk")?;
+    main.ensure_read("All data should be read in game material main chunk")?;
 
     let mut physics: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::PHYSICS_CHUNK_ID)?;
     let mut factors: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::FACTORS_CHUNK_ID)?;
@@ -167,8 +167,8 @@ impl GameMtlMaterial {
       acoustics: ChunkReader::read_optional_by_id(&chunks, Self::ACOUSTICS_CHUNK_ID, Self::read_acoustics::<D>)?,
     };
 
-    physics.assert_read("All data should be read in game material physics chunk")?;
-    factors.assert_read("All data should be read in game material factors chunk")?;
+    physics.ensure_read("All data should be read in game material physics chunk")?;
+    factors.ensure_read("All data should be read in game material factors chunk")?;
 
     Ok(material)
   }
@@ -240,7 +240,7 @@ impl GameMtlMaterial {
   fn read_acoustics<D: ChunkDataSource>(chunk: &mut ChunkReader<D>) -> XrfResult<GameMtlAcoustics> {
     let acoustics: GameMtlAcoustics = GameMtlAcoustics::read::<D>(chunk)?;
 
-    chunk.assert_read("All data should be read in game material acoustics chunk")?;
+    chunk.ensure_read("All data should be read in game material acoustics chunk")?;
 
     Ok(acoustics)
   }

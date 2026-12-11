@@ -147,7 +147,7 @@ impl BuildPrjFile {
     let mut params_chunk: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::PARAMS_CHUNK_ID)?;
     let params: BuildPrjParams = params_chunk.read_xr()?;
 
-    params_chunk.assert_read("Expect all data to be read from build project params")?;
+    params_chunk.ensure_read("Expect all data to be read from build project params")?;
 
     let smoothing_groups: Option<Vec<u32>> = ChunkReader::read_optional_by_id(
       &chunks,

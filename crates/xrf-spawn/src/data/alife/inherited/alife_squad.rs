@@ -154,7 +154,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
 
     assert_eq!(AlifeSquad::read(&mut reader)?, original);
-    reader.assert_read("Expect the squad to be read whole")?;
+    reader.ensure_read("Expect the squad to be read whole")?;
 
     Ok(())
   }

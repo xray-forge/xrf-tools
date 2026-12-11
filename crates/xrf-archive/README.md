@@ -139,7 +139,7 @@ fn main() -> xrf_error::XrfResult {
 
 `ARCHIVE_READ_POLICY` is the archive viewers' policy; the frontend's generated bindings carry it as their preview rules.
 Its text limit is 10 MiB, inclusive. Allowed extensions include LTX, XML, INI, JSON, scripts, and shader sources,
-compared without case. `ArchiveReadPolicy::is_text_file` checks only the extension; `assert_can_read_as_text` also
+compared without case. `ArchiveReadPolicy::is_text_file` checks only the extension; `ensure_can_read_as_text` also
 checks the unpacked size.
 
 The policy also carries texture, image, audio, format-description, and chunk-tree preview limits for consumers. Those

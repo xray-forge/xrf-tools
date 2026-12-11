@@ -81,7 +81,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
     let read: OfflineObjectState = OfflineObjectState::read(&mut reader)?;
 
-    reader.assert_read("Expect the whole state to be read")?;
+    reader.ensure_read("Expect the whole state to be read")?;
 
     Ok((writer.buffer, read))
   }
