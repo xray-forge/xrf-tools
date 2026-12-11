@@ -11,7 +11,7 @@ use windows::Win32::System::SystemInformation::{
 };
 use windows::Win32::System::Threading::{GetCurrentThread, SetThreadSelectedCpuSets};
 
-use crate::thread::affinity::logical_processor::LogicalProcessor;
+use crate::scheduling::logical_processor::LogicalProcessor;
 
 /// Windows' CPU sets: the topology it schedules by and the soft affinity a thread asks for, which the scheduler keeps
 /// where it can without the hard limits of an affinity mask.

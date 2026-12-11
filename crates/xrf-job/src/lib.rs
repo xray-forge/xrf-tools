@@ -4,12 +4,14 @@ mod execution;
 mod job;
 pub mod parallel;
 mod progress;
+mod scheduling;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
 #[cfg(test)]
 mod tests;
 
-pub use crate::execution::{ExecutionOrigin, ExecutionPlan, ExecutionRequest, PoolOnceLock, ThreadPriority};
+pub use crate::execution::{ExecutionOrigin, ExecutionPlan, ExecutionRequest, PoolOnceLock};
 pub use crate::job::{JobHandle, JobOutcome, JobScope};
 pub use crate::progress::{JobProgress, NoopSink, ProgressScope, ProgressSink, ProgressUnit, RecordingSink};
+pub use crate::scheduling::{CpuSets, CpuTopology, LogicalProcessor, ThreadPriority};

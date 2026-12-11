@@ -1,10 +1,8 @@
 use std::num::NonZeroUsize;
 
 use xrf_job::parallel::ThreadPool;
-use xrf_job::{ExecutionRequest, ThreadPriority};
+use xrf_job::{CpuSets, CpuTopology, ExecutionRequest, ThreadPriority};
 use xrf_renderer_contract::{RenderThreadAffinity, RenderWorkers};
-
-use crate::thread::affinity::cpu_topology::CpuTopology;
 
 /// The threads a frame runs on: the render thread, and the pool its parallel work (the particle step, then the encode
 /// groups) runs on, both kept on the cores chosen once from the machine's topology. Those threads share a frame's
@@ -15,7 +13,7 @@ use crate::thread::affinity::cpu_topology::CpuTopology;
 /// core.
 pub(crate) struct FrameThreads {
   /// The CPU sets `Auto` keeps the threads on, none where the topology suits no narrower placement.
-  cpu_sets: Option<Vec<u32>>,
+  cpu_sets: Option<CpuSets>,
   processor_count: usize,
   /// The affinity last applied, none before the first.
   applied: Option<RenderThreadAffinity>,
@@ -30,12 +28,15 @@ impl FrameThreads {
   const POOL_NAME: &'static str = "xrf-frame";
   /// The priority of the render thread and the frame's pool.
   const FRAME_PRIORITY: ThreadPriority = ThreadPriority::AboveNormal;
+  /// Logical processors enough to record a frame on: one CCD of a two-CCD Ryzen held the sky view's frames at their
+  /// median with all of them, so a cache domain this large is enough whatever share of the machine it is.
+  const RECORDING_PROCESSORS: usize = 16;
 
   pub(crate) fn new(workers: &RenderWorkers) -> Self {
     let topology: CpuTopology = CpuTopology::read();
 
     Self {
-      cpu_sets: topology.get_frame_cpu_sets(),
+      cpu_sets: topology.get_fastest_cache_domain(Self::RECORDING_PROCESSORS),
       processor_count: topology.get_processor_count(),
       applied: None,
       pool: None,
@@ -55,14 +56,13 @@ impl FrameThreads {
       return;
     }
 
-    let selected: Vec<u32> = match (&self.cpu_sets, affinity) {
+    let selected: CpuSets = match (&self.cpu_sets, affinity) {
       (Some(cpu_sets), RenderThreadAffinity::Auto) => cpu_sets.clone(),
-      _ => Vec::new(),
+      _ => CpuSets::ANYWHERE,
     };
-    let width: NonZeroUsize =
-      NonZeroUsize::new(selected.len()).unwrap_or_else(|| ExecutionRequest::Auto.resolve().get_workers());
-    let is_placed: bool = Self::select(&selected);
-    let kept: usize = selected.len();
+    let kept: usize = selected.get_ids().len();
+    let width: NonZeroUsize = NonZeroUsize::new(kept).unwrap_or_else(|| ExecutionRequest::Auto.resolve().get_workers());
+    let is_placed: bool = selected.select_for_current_thread();
     let priority: &str = if Self::FRAME_PRIORITY.set_for_current_thread() {
       "above normal"
     } else {
@@ -84,29 +84,17 @@ impl FrameThreads {
   }
 
   /// A pool of `width` workers at `FRAME_PRIORITY`, each kept on `cpu_sets` as it starts where they name any.
-  fn build_pool(width: NonZeroUsize, cpu_sets: Vec<u32>) -> Option<ThreadPool> {
+  fn build_pool(width: NonZeroUsize, cpu_sets: CpuSets) -> Option<ThreadPool> {
     ExecutionRequest::Workers(width)
       .resolve()
       .build_pool_with(Self::POOL_NAME, move |index| {
         Self::FRAME_PRIORITY.set_for_current_thread();
 
-        if !cpu_sets.is_empty() && !Self::select(&cpu_sets) {
+        if !cpu_sets.is_anywhere() && !cpu_sets.select_for_current_thread() {
           log::warn!("Frame worker {index} could not be placed");
         }
       })
       .inspect_err(|error| log::warn!("{error}"))
       .ok()
-  }
-
-  fn select(cpu_sets: &[u32]) -> bool {
-    #[cfg(windows)]
-    {
-      crate::thread::affinity::windows_cpu_sets::WindowsCpuSets::select_for_current_thread(cpu_sets)
-    }
-
-    #[cfg(not(windows))]
-    {
-      cpu_sets.is_empty()
-    }
   }
 }
