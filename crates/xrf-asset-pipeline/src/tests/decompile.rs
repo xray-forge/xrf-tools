@@ -34,7 +34,7 @@ fn seeds_every_file_once_and_writes_nothing_the_second_time() -> XrfResult {
     ),
     (0, 3, 0)
   );
-  assert_eq!(fs::read_to_string(trees.rawdata.join("levels/l01/level"))?, "geometry");
+  assert_eq!(fs::read_to_string(trees.rawdata.join("sounds/notes"))?, "to do");
   assert_eq!(
     fs::read_to_string(trees.rawdata.join(RawdataRecord::FILE_NAME))?,
     record
@@ -135,12 +135,12 @@ fn leaves_out_what_the_record_says_until_told_otherwise() -> XrfResult {
     GamedataDecompiler::decompile_opt(&Trees::search(&trees.gamedata)?, &trees.rawdata, &options)
   };
 
-  assert_eq!(decompile(excluding(Some("levels"))?)?.excluded, 1);
+  assert_eq!(decompile(excluding(Some("sounds"))?)?.excluded, 1);
 
   let again: GamedataDecompileResult = decompile(excluding(None)?)?;
 
   assert_eq!((again.excluded, again.count_unchanged()), (1, 2));
-  assert!(!trees.rawdata.join("levels").exists());
+  assert!(!trees.rawdata.join("sounds").exists());
 
   Ok(())
 }

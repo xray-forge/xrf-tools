@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{UnpackedDirectory, format_path};
 use xrf_job::JobScope;
@@ -11,10 +12,13 @@ use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
 use crate::compile::gamedata_compile_options::GamedataCompileOptions;
 use crate::compile::gamedata_compile_result::GamedataCompileResult;
+use crate::compile::gamedata_profile::GamedataProfile;
+use crate::compile::level_compile::LevelCompile;
 use crate::form::SourceForm;
+use crate::level::{LevelPacker, LevelPaths};
 use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RawdataRecord, RecordPath};
 use crate::rule::{AssetRefusal, AssetUnit};
-use crate::tree::{AssetTree, AssetTreeWriter};
+use crate::tree::{AssetTally, AssetTree, AssetTreeWriter};
 
 /// Compiles a whole rawdata tree into the gamedata the game loads.
 pub struct GamedataCompiler;
@@ -35,7 +39,8 @@ impl GamedataCompiler {
   /// # Errors
   ///
   /// Returns an error, the gamedata left as it was, when `rawdata` is no tree a decompile wrote or one of a later
-  /// version, the directory holds files no compile wrote, a file cannot be read or staged, or the job is cancelled.
+  /// version, the directory holds files no compile wrote or was compiled with another profile, a file cannot be read or
+  /// staged, or the job is cancelled.
   pub fn compile_opt(
     rawdata: &Path,
     gamedata: &Path,
@@ -55,10 +60,13 @@ impl GamedataCompiler {
 
     let source: AssetTree = AssetTree::open(rawdata)?;
     let tree: AssetTree = AssetTree::open_destination(gamedata, BuildRecord::FILE_NAME)?;
+
+    Self::ensure_profile(gamedata, options.profile)?;
+
     let plan: CompilePlan = CompilePlan::of(&source);
     let writer: AssetTreeWriter<'_> = AssetTreeWriter::new(&tree)?;
-    let scope: JobScope = options.job.enter("compile", Some(plan.units.len() as u64));
-    let compiled: Vec<CompiledUnit> = plan
+    let scope: JobScope = options.job.enter("compile", Some(plan.count() as u64));
+    let mut compiled: Vec<CompiledUnit> = plan
       .units
       .par_iter()
       // A model takes a thousand times what a configuration does, so each file is a share of its own.
@@ -73,40 +81,100 @@ impl GamedataCompiler {
         Ok(outcome)
       })
       .collect::<XrfResult<_>>()?;
+    let mut result: GamedataCompileResult = GamedataCompileResult::default();
+    let levels: LevelCompile<'_> = LevelCompile {
+      source: &source,
+      writer: &writer,
+      plan: &plan,
+      packer: LevelPacker {
+        source: &source,
+        profile: options.profile,
+        dxc: options.dxc.as_deref(),
+        job: &options.job,
+      },
+      digests: compiled.iter().flat_map(Self::list_reads).collect(),
+    };
+
+    // One at a time: a level's compile runs on every thread itself, and on the one GPU.
+    for level in &plan.levels {
+      options.job.check_cancelled()?;
+      compiled.push(levels.compile(level, &mut result.incomplete)?);
+      scope.advance();
+    }
 
     drop(scope);
 
     let mut record: BuildRecord = BuildRecord {
       tool: options.tool.clone(),
+      profile: options.profile,
       ..BuildRecord::default()
     };
-    let mut result: GamedataCompileResult = GamedataCompileResult {
-      refused: plan.refused,
-      orphans: tree
-        .list_files()
-        .into_iter()
-        .filter(|path| !plan.assets.contains(path))
-        .cloned()
-        .collect(),
-      ..GamedataCompileResult::default()
-    };
+    // What the tree speaks for: a refused unit too, as the refusal settles what an earlier build of it left.
+    let mut spoken: HashSet<XrayLogicalPath> = HashSet::default();
+    let mut refused: HashSet<&XrayLogicalPath> = plan.refused.iter().map(|refusal| &refusal.path).collect();
 
-    for (planned, outcome) in plan.units.iter().zip(compiled) {
+    for (planned, outcome) in plan.list().zip(compiled) {
       match outcome {
-        CompiledUnit::Built { record: unit, write } => {
-          result.rules.entry(planned.unit.rule).or_default().count(write);
+        CompiledUnit::Built { record: unit, writes } => {
+          let tally: &mut AssetTally = result.rules.entry(planned.unit.rule).or_default();
+
+          for write in writes {
+            tally.count(write);
+          }
+
+          spoken.extend(unit.writes.iter().map(|file| XrayLogicalPath::from(&file.path)));
           record.units.insert(planned.unit.to_string(), unit);
         }
-        CompiledUnit::Refused(refusal) => result.refused.push(refusal),
+        CompiledUnit::Refused(refusal) => {
+          refused.insert(&planned.unit.asset);
+          result.refused.push(refusal);
+        }
       }
     }
 
+    result.orphans = tree
+      .list_files()
+      .into_iter()
+      .filter(|path| {
+        !plan.assets.contains(path)
+          && !spoken.contains(path)
+          && !LevelPaths::find_of_gamedata(path).is_some_and(|level| refused.contains(&level))
+      })
+      .cloned()
+      .collect();
+    drop(refused);
+    result.refused.extend(plan.refused);
     result.refused.sort_by(|first, second| first.path.cmp(&second.path));
 
     writer.publish()?;
     record.write(gamedata)?;
 
     Ok(result)
+  }
+
+  /// Refuses a gamedata compiled with another profile than `profile`, as levels lit two ways would stand in one tree.
+  fn ensure_profile(gamedata: &Path, profile: GamedataProfile) -> XrfResult {
+    match BuildRecord::read(gamedata)? {
+      Some(record) if record.profile != profile => Err(XrfError::invalid(format!(
+        "{} was compiled with the profile {}; compile {} into another directory",
+        format_path(gamedata),
+        record.profile.as_str(),
+        profile.as_str()
+      ))),
+      _ => Ok(()),
+    }
+  }
+
+  /// What `compiled` was built from.
+  fn list_reads(compiled: &CompiledUnit) -> Vec<(RecordPath, FileDigest)> {
+    match compiled {
+      CompiledUnit::Built { record, .. } => record
+        .reads
+        .iter()
+        .map(|file| (file.path.clone(), file.sha256))
+        .collect(),
+      CompiledUnit::Refused(_) => Vec::new(),
+    }
   }
 
   /// Reads the files of `planned`, and writes the one they give.
@@ -125,9 +193,7 @@ impl GamedataCompiler {
     let mut reads: Vec<BuildFile> = Vec::with_capacity(planned.files.len());
 
     for path in &planned.files {
-      let bytes: Vec<u8> = source
-        .read(path)?
-        .ok_or_else(|| XrfError::internal(format!("{path} was listed but is not in its tree")))?;
+      let bytes: Vec<u8> = source.read_listed(path)?;
 
       reads.push(BuildFile {
         path: RecordPath::from(path),
@@ -151,7 +217,7 @@ impl GamedataCompiler {
     };
 
     Ok(CompiledUnit::Built {
-      write: writer.write(&unit.asset, &bytes)?,
+      writes: vec![writer.write(&unit.asset, &bytes)?],
       record: BuildUnit {
         version: unit.rule.get_version(),
         reads,

@@ -62,7 +62,7 @@ impl DecompiledUnit {
   }
 
   /// The file at `asset` as it is, and why where its rule has a form for it.
-  fn keep(asset: &XrayLogicalPath, bytes: Vec<u8>, unconverted: Option<String>) -> Self {
+  pub(crate) fn keep(asset: &XrayLogicalPath, bytes: Vec<u8>, unconverted: Option<String>) -> Self {
     Self {
       unit: AssetUnit::new(asset, AssetRule::Kept),
       files: vec![DecompiledFile {

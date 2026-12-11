@@ -13,22 +13,32 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-editable-level = { workspace = true }
 xrf-editable-object = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
+xrf-level-compiler = { workspace = true }
+xrf-level-rawdata = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-object-rawdata = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-particles = { workspace = true }
+xrf-shaders = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-thm = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
 xrf-math = { workspace = true }
 xrf-testing = { workspace = true }
+
+[features]
+# Levels' rays traced with GPU ray queries, as `xrf-level-compiler`'s own feature.
+gpu = ["xrf-level-compiler/gpu"]
 
 [lints]
 workspace = true

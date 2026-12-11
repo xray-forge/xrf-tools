@@ -16,6 +16,8 @@ pub struct GamedataDecompileResult {
   pub excluded: usize,
   /// The files of the gamedata kept as they are though a rule has a form for them, as it would not give them back.
   pub unconverted: Vec<AssetRefusal>,
+  /// What the sources of a converted file would not give back of it, each by the file it is of.
+  pub incomplete: Vec<AssetRefusal>,
   /// The files edited or deleted since an earlier decompile wrote them and left so, the gamedata still giving what it
   /// gave then.
   pub edited: Vec<XrayLogicalPath>,
@@ -27,7 +29,16 @@ pub struct GamedataDecompileResult {
 impl GamedataDecompileResult {
   /// How many files somebody has to look at before the tree is the gamedata's whole source.
   pub fn count_findings(&self) -> usize {
-    self.refused.len() + self.orphans.len()
+    self.refused.len() + self.incomplete.len() + self.orphans.len()
+  }
+
+  /// Puts each list in the order of its paths, whatever order its units were converted in.
+  pub(crate) fn sort(&mut self) {
+    for refusals in [&mut self.unconverted, &mut self.incomplete, &mut self.refused] {
+      refusals.sort_by(|first, second| first.path.cmp(&second.path));
+    }
+
+    self.edited.sort_unstable();
   }
 
   /// How many files were written, whatever the rule.

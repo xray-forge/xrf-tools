@@ -24,5 +24,10 @@ xrf-vfs = { workspace = true }
 [dev-dependencies]
 serde_json = { workspace = true }
 
+[features]
+# `gamedata compile`'s levels lit with GPU ray queries, as `level compile --backend gpu`. The binary turns it on by
+# default.
+gpu = ["xrf-asset-pipeline/gpu"]
+
 [lints]
 workspace = true

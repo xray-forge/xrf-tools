@@ -1,8 +1,9 @@
 use std::path::PathBuf;
 
 use clap::{Arg, ArgMatches, Command, value_parser};
-use xrf_asset_pipeline::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler};
+use xrf_asset_pipeline::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
+use xrf_cli_core::bundled_library::BundledLibrary;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_fs::format_path;
@@ -37,6 +38,16 @@ impl GenericCommand for CompileCommand {
             .long("dest")
             .required(true)
             .value_parser(value_parser!(PathBuf)),
+        )
+        .arg(
+          Arg::new("profile")
+            .help(
+              "How finely levels are lit: release as their scenes ask, dev by a quick estimate for looking at a change. \
+               A gamedata compiled with one takes no other",
+            )
+            .long("profile")
+            .default_value(GamedataProfile::default().as_str())
+            .value_parser(GamedataProfile::ALL.map(GamedataProfile::as_str).to_vec()),
         ),
     )
   }
@@ -51,10 +62,16 @@ impl GenericCommand for CompileCommand {
       &GamedataCompileOptions {
         job: CliJob::for_output(&output),
         tool: context.get_build().get_tool_version(),
+        profile: matches
+          .get_one::<String>("profile")
+          .and_then(|profile| GamedataProfile::from_name(profile))
+          .unwrap_or_default(),
+        dxc: BundledLibrary::find_dxc(),
       },
     )?;
 
     FindingsPrinter::print_refusals(&output, &result.refused);
+    FindingsPrinter::print(&output, "compiled without a part of their sources", &result.incomplete);
     FindingsPrinter::print(
       &output,
       "of the gamedata no file of the rawdata gives, to be deleted if they go",

@@ -79,12 +79,17 @@ impl GenericCommand for DecompileCommand {
     FindingsPrinter::print_refusals(&output, &result.refused);
     FindingsPrinter::print(
       &output,
+      "with a part their sources do not give back",
+      &result.incomplete,
+    );
+    FindingsPrinter::print(
+      &output,
       "of the rawdata an earlier decompile wrote and this one does not, to be deleted if they go",
       &result.orphans,
     );
 
     for file in &result.unconverted {
-      xrf_output::info!(output, "Kept as it is, {file}");
+      xrf_output::info!(output, "Not held as its sources, {file}");
     }
 
     if !result.edited.is_empty() {

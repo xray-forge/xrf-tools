@@ -5,15 +5,18 @@ use xrf_fs::HostRelativePath;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::form::ModelForm;
+use crate::level::LevelPaths;
 use crate::record::RecordPath;
 use crate::rule::asset_refusal::AssetRefusal;
 use crate::rule::asset_rule::AssetRule;
 
-/// The least that is converted at once: a file of the gamedata with the rule it is converted by.
+/// The least that is converted at once: a file of the gamedata, or a level's directory, with the rule it is converted
+/// by.
 ///
 /// Every file of either tree belongs to exactly one, told by its path alone, or is refused by name. A file held as a
 /// directory gives the directory its own name, which no gamedata can hold beside the file, and a model's object stands
-/// where the SDK keeps objects, which no game file is, so neither tree can be read two ways.
+/// where the SDK keeps objects, which no game file is, so neither tree can be read two ways. A level's scene shares the
+/// level's directory with the files of the level it does not give, each a unit of its own.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct AssetUnit {
   pub(crate) asset: XrayLogicalPath,
@@ -43,6 +46,13 @@ impl AssetUnit {
   pub(crate) fn of_gamedata(path: &XrayLogicalPath) -> Result<Self, AssetRefusal> {
     Self::ensure_game_file(path)?;
 
+    if let Some(level) = LevelPaths::find_of_source(path) {
+      return Err(AssetRefusal::new(
+        path,
+        format!("it stands where rawdata holds what {level} is built from"),
+      ));
+    }
+
     match Self::find_directory(path) {
       Some(directory) => Err(AssetRefusal::new(
         path,
@@ -55,13 +65,19 @@ impl AssetUnit {
     }
   }
 
-  /// The unit of the rawdata file at `path`: the model it is the object or the sidecar of, the one whose directory it
-  /// stands in, or the file kept as it is.
+  /// The unit of the rawdata file at `path`: the level whose scene it is of, the model it is the object or the sidecar
+  /// of, the one whose directory it stands in, or the file kept as it is.
   ///
   /// # Errors
   ///
   /// Returns the refusal naming the file where no rule reads it.
   pub(crate) fn of_rawdata(path: &XrayLogicalPath) -> Result<Self, AssetRefusal> {
+    if let Some(level) = LevelPaths::find_of_source(path) {
+      Self::ensure_writable(path)?;
+
+      return Ok(Self::new(&level, AssetRule::Level));
+    }
+
     if let Some(model) = ModelForm::find_asset(path) {
       Self::ensure_writable(path)?;
 
@@ -121,7 +137,7 @@ impl AssetUnit {
     {
       return Err(AssetRefusal::new(
         path,
-        "it is an SDK source, which no rule compiles yet",
+        "it is an SDK source no rule compiles where it stands",
       ));
     }
 

@@ -7,6 +7,7 @@ use xrf_fs::{format_path, resolve_absolute_path};
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayMountMode, XraySearchPlan};
 
 use crate::form::SourceForm;
+use crate::level::LevelPaths;
 use crate::rule::{AssetRefusal, AssetRule};
 use crate::tree::asset_listing::AssetListing;
 
@@ -109,8 +110,14 @@ impl AssetTree {
   }
 
   /// The first file the tree holds that keeps the gamedata file at `asset` from standing there as it is: a source of
-  /// it, or any file of a directory taking its name.
+  /// it, the scene of the level it is the main file of, or any file of a directory taking its name.
   pub(crate) fn find_source(&self, asset: &XrayLogicalPath) -> Option<&XrayLogicalPath> {
+    if let Some(level) = LevelPaths::find_of_level_file(asset) {
+      let scene: XrayLogicalPath = LevelPaths::get_scene(&level).ok()?;
+
+      return self.files.get_key_value(&scene).map(|(scene, _)| scene);
+    }
+
     let form: &dyn SourceForm = AssetRule::of_asset(asset).get_source_form()?;
     let directory: XrayLogicalPath = form.get_directory(asset).ok()?;
 
@@ -139,5 +146,16 @@ impl AssetTree {
           .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(file)), error.kind()))
       })
       .transpose()
+  }
+
+  /// The bytes of the file at `path`, one of [`Self::list_files`].
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read, or the tree holds none.
+  pub(crate) fn read_listed(&self, path: &XrayLogicalPath) -> XrfResult<Vec<u8>> {
+    self
+      .read(path)?
+      .ok_or_else(|| XrfError::internal(format!("{path} was listed but is not in {}", format_path(&self.root))))
   }
 }

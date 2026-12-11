@@ -5,8 +5,9 @@ use crate::decompile::decompiled_file::DecompiledFile;
 use crate::decompile::decompiled_unit::DecompiledUnit;
 use crate::decompile::seeded_file::SeededFile;
 use crate::decompile::seeded_unit::SeededUnit;
+use crate::level::LevelPaths;
 use crate::record::{FileDigest, RawdataFile, RawdataRecord, RecordPath};
-use crate::rule::AssetRefusal;
+use crate::rule::{AssetRefusal, AssetRule};
 use crate::tree::{AssetTree, AssetTreeWriter, AssetWrite};
 
 /// Puts decompiled units into a tree people may have edited since an earlier decompile wrote it.
@@ -20,6 +21,31 @@ pub(crate) struct GamedataSeeder<'a> {
 }
 
 impl GamedataSeeder<'_> {
+  /// As [`Self::seed`], or the refusal of what no rule made anything of.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::seed`].
+  pub(crate) fn seed_any(&self, decompiled: Result<DecompiledUnit, AssetRefusal>) -> XrfResult<SeededUnit> {
+    match decompiled {
+      Ok(decompiled) => self.seed(decompiled),
+      Err(refusal) => Ok(SeededUnit::refuse(vec![refusal])),
+    }
+  }
+
+  /// As [`Self::seed`] for each unit of one level, none of them where the tree holds the level in its other form.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::seed`].
+  pub(crate) fn seed_level(&self, units: Vec<DecompiledUnit>) -> XrfResult<Vec<SeededUnit>> {
+    if let Some(refusal) = units.iter().find_map(|unit| self.refuse_other_form(unit)) {
+      return Ok(vec![SeededUnit::refuse(vec![refusal])]);
+    }
+
+    units.into_iter().map(|unit| self.seed(unit)).collect()
+  }
+
   /// Writes the files of `decompiled` where nobody touched one since it was last seeded, or it is forced. They are
   /// written all or none, as a directory half of an edit and half of the gamedata is neither's.
   ///
@@ -91,12 +117,21 @@ impl GamedataSeeder<'_> {
     Ok(seeded)
   }
 
-  /// Refuses a unit the tree holds in the other of its two forms, the file as it is or its sources, as a compile could
-  /// not tell which is meant.
+  /// Refuses a unit the tree holds in another of its forms, the file as it is or its sources, as a compile could not
+  /// tell which is meant.
   fn refuse_other_form(&self, decompiled: &DecompiledUnit) -> Option<AssetRefusal> {
     let path: &XrayLogicalPath = &decompiled.unit.asset;
 
-    if decompiled.unit.rule.get_source_form().is_some() {
+    if decompiled.unit.rule == AssetRule::Level {
+      let file: XrayLogicalPath = LevelPaths::get_level_file(path).ok()?;
+
+      self.tree.find(&file).map(|_| {
+        AssetRefusal::new(
+          path,
+          format!("the tree holds {file} as it is, and the level is now decompiled into its scene; delete the level there first"),
+        )
+      })
+    } else if decompiled.unit.rule.get_source_form().is_some() {
       self.tree.find(path).map(|_| {
         AssetRefusal::new(
           path,
