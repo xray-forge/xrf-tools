@@ -1,4 +1,5 @@
 mod bone;
+mod corners;
 mod fixtures;
 mod layouts;
 mod mesh;

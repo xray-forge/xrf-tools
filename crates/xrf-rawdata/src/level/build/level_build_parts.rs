@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_editable_level::EditableSceneObject;
-use xrf_editable_object::{EditableMeshNormals, EditableObjectFile, EditableSurface, EditableVMapKind};
+use xrf_editable_object::{EditableMeshNormals, EditableObjectFile, EditableSurface};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_geometry::{PointWelder, SymmetricEigen};
@@ -11,7 +11,6 @@ use crate::level::build::level_build_part_box::LevelBuildPartBox;
 use crate::level::build::level_build_part_face::LevelBuildPartFace;
 use crate::level::build::level_build_part_groups::LevelBuildPartGroups;
 use crate::level::build::level_build_surfaces::LevelBuildSurfaces;
-use crate::object::compile::geometry::source::mesh_corners::MeshCorners;
 
 /// The static objects' faces whose game material carries one flag, split into the parts a build cuts out of the
 /// geometry, `CGeomPartExtractor`: placed, their points welded within `EPS_L`, and grouped by shared points.
@@ -75,7 +74,7 @@ impl LevelBuildParts {
         }
 
         if corner_data.is_none() {
-          corner_data = Some((EditableMeshNormals::of(mesh)?, Self::read_texture_coordinates(mesh)?));
+          corner_data = Some((EditableMeshNormals::of(mesh)?, mesh.get_first_texture_coordinates()?));
         }
 
         let (normals, uvs) = corner_data
@@ -216,22 +215,5 @@ impl LevelBuildParts {
     self.surface_objects.push(key.0.clone());
     self.surface_index.insert(key, self.surfaces.len() - 1);
     self.surfaces.len() - 1
-  }
-
-  /// Each face's texture coordinates from its first map (`GetFaceTC`), zero where a corner names none.
-  fn read_texture_coordinates(mesh: &xrf_editable_object::EditableMesh) -> XrfResult<Vec<[Vector2d; 3]>> {
-    MeshCorners::without_normals(mesh).read_faces(|corner| {
-      Ok(
-        corner
-          .entries
-          .iter()
-          .find(|entry| entry.vmap.kind == EditableVMapKind::Uv)
-          .and_then(|entry| match entry.values {
-            [u, v, ..] => Some(Vector2d::new(*u, *v)),
-            _ => None,
-          })
-          .unwrap_or(Vector2d::ZERO),
-      )
-    })
   }
 }

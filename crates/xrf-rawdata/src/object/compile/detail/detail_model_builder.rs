@@ -1,12 +1,10 @@
 use xrf_chunk::{ChunkReadWrite, ChunkWriter};
 use xrf_collections::HashSet;
-use xrf_editable_object::{EditableMesh, EditableObjectFile, EditableSurface};
+use xrf_editable_object::{EditableMesh, EditableMeshCorner, EditableMeshCorners, EditableObjectFile, EditableSurface};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{DetailModel, DetailVertex};
 use xrf_math::Vector3d;
 
-use crate::object::compile::geometry::source::mesh_corner::MeshCorner;
-use crate::object::compile::geometry::source::mesh_corners::MeshCorners;
 use crate::object::compile::object_compile::ObjectCompile;
 use crate::object::detail_parameters::DetailParameters;
 
@@ -76,7 +74,7 @@ impl DetailModelBuilder {
       dropped_faces: 0,
     };
 
-    for corners in MeshCorners::without_normals(mesh).read_faces(DetailVertex::try_from)? {
+    for corners in EditableMeshCorners::without_normals(mesh).read_faces(Self::read_vertex)? {
       builder.add_face(corners)?;
     }
 
@@ -137,16 +135,12 @@ impl DetailModelBuilder {
       && is_near(first_position.y, second_position.y)
       && is_near(first_position.z, second_position.z)
   }
-}
 
-/// A corner's detail vertex: its position and the texture coordinate of its reference's first entry, whatever map it is
-/// in.
-impl TryFrom<MeshCorner<'_>> for DetailVertex {
-  type Error = XrfError;
-
-  fn try_from(corner: MeshCorner<'_>) -> XrfResult<Self> {
+  /// A corner's detail vertex: its position and the texture coordinate of its reference's first entry, whatever map it
+  /// is in.
+  fn read_vertex(corner: EditableMeshCorner<'_>) -> XrfResult<DetailVertex> {
     match corner.entries.first().map(|entry| entry.values) {
-      Some([u, v, ..]) => Ok(Self {
+      Some([u, v, ..]) => Ok(DetailVertex {
         position: corner.position,
         u: *u,
         v: *v,

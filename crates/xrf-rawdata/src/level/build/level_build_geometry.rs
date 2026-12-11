@@ -1,5 +1,5 @@
 use xrf_editable_level::{EditableSceneObject, EditableWallmarkTool};
-use xrf_editable_object::{EditableMesh, EditableObjectFile, EditableVMapKind};
+use xrf_editable_object::{EditableMesh, EditableObjectFile};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_geometry::FaceArea;
@@ -10,7 +10,6 @@ use crate::level::build::level_build_sectors::LevelBuildSectors;
 use crate::level::build::level_build_surfaces::LevelBuildSurfaces;
 use crate::level::build::level_build_tables::LevelBuildTables;
 use crate::level::parts::level_occluder_conversion::LevelOccluderConversion;
-use crate::object::compile::geometry::source::mesh_corners::MeshCorners;
 
 /// The static geometry a build hands xrLC, in world space with a smoothing group per face: the static objects' as
 /// `SceneBuilder::BuildMesh` gathers it, and the wall marks' as `ESceneWallmarkTool::ExportStatic` does.
@@ -112,19 +111,7 @@ impl LevelBuildGeometry {
       let sector: u16 = sector_of(mesh);
       let offset: u32 = u32::try_from(self.vertices.len())
         .map_err(|_| XrfError::invalid("A build holds more vertices than its u32 indices number"))?;
-      let uvs: Vec<[Vector2d; 3]> = MeshCorners::without_normals(mesh).read_faces(|corner| {
-        Ok(
-          corner
-            .entries
-            .iter()
-            .find(|entry| entry.vmap.kind == EditableVMapKind::Uv)
-            .and_then(|entry| match entry.values {
-              [u, v, ..] => Some(Vector2d::new(*u, *v)),
-              _ => None,
-            })
-            .unwrap_or(Vector2d::ZERO),
-        )
-      })?;
+      let uvs: Vec<[Vector2d; 3]> = mesh.get_first_texture_coordinates()?;
 
       self
         .vertices

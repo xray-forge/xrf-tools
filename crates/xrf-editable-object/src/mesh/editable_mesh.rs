@@ -3,12 +3,14 @@ use xrf_chunk::{
   XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_math::{Aabb, Vector3d};
+use xrf_math::{Aabb, Vector2d, Vector3d};
 
 use crate::editable_chunks::EditableChunks;
 use crate::mesh::editable_face::EditableFace;
+use crate::mesh::editable_mesh_corners::EditableMeshCorners;
 use crate::mesh::editable_surface_faces::EditableSurfaceFaces;
 use crate::mesh::vmap::editable_vmap::EditableVMap;
+use crate::mesh::vmap::editable_vmap_kind::EditableVMapKind;
 use crate::mesh::vmap::editable_vmap_reference::EditableVMapReference;
 use crate::object::editable_surface::EditableSurface;
 
@@ -319,6 +321,29 @@ impl EditableMesh {
     }
 
     Ok(point_faces)
+  }
+
+  /// Each face's corners' texture coordinates, each from the first UV map its vertex map reference names
+  /// (`CEditableMesh::GetFaceTC`); zero for a corner whose reference names none, or whose entry holds fewer than two
+  /// values.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`EditableMeshCorners::read_faces`] does for a face that does not hold together.
+  pub fn get_first_texture_coordinates(&self) -> XrfResult<Vec<[Vector2d; 3]>> {
+    EditableMeshCorners::without_normals(self).read_faces(|corner| {
+      Ok(
+        corner
+          .entries
+          .iter()
+          .find(|entry| entry.vmap.kind == EditableVMapKind::Uv)
+          .and_then(|entry| match entry.values {
+            [u, v, ..] => Some(Vector2d::new(*u, *v)),
+            _ => None,
+          })
+          .unwrap_or(Vector2d::ZERO),
+      )
+    })
   }
 
   /// Its face groups in the order the SDK walks them, each with the index into `surfaces` of the surface it names.

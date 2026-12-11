@@ -1,14 +1,11 @@
 use xrf_collections::HashMap;
-use xrf_editable_object::{EditableMesh, EditableVMapKind};
+use xrf_editable_object::{EditableMesh, EditableMeshCorner, EditableMeshCorners, EditableVMapKind};
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{MeshVertex, MeshVertexBone};
 use xrf_math::{Vector2d, Vector3d};
 
-use crate::object::compile::geometry::source::mesh_corner::MeshCorner;
-use crate::object::compile::geometry::source::mesh_corners::MeshCorners;
-
 /// One face corner as `CEditableMesh::GenerateSVertices` gives it the skeleton export: its point, its normal (see
-/// [`MeshCorners`]), the last texture coordinate and the bone weights its vertex map reference names.
+/// [`EditableMeshCorners`]), the last texture coordinate and the bone weights its vertex map reference names.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SkinCorner {
   pub(crate) position: Vector3d,
@@ -27,14 +24,14 @@ impl SkinCorner {
   ///
   /// # Errors
   ///
-  /// Returns an error where [`MeshCorners`] refuses the mesh, an entry holds too few values for its map's kind, a
-  /// weight map belongs to no bone, or a corner's weights sum to nothing.
+  /// Returns an error where [`EditableMeshCorners`] refuses the mesh, an entry holds too few values for its map's kind,
+  /// a weight map belongs to no bone, or a corner's weights sum to nothing.
   pub(crate) fn of_mesh(mesh: &EditableMesh, bone_of_map: &HashMap<&str, u16>) -> XrfResult<Vec<[Self; 3]>> {
-    MeshCorners::of(mesh)?.read_faces(|corner| Self::of_corner(corner, bone_of_map))
+    EditableMeshCorners::of(mesh)?.read_faces(|corner| Self::of_corner(corner, bone_of_map))
   }
 
   /// The corner with the last UV its reference names, as the export keeps it, and its weights prepared.
-  fn of_corner(corner: MeshCorner<'_>, bone_of_map: &HashMap<&str, u16>) -> XrfResult<Self> {
+  fn of_corner(corner: EditableMeshCorner<'_>, bone_of_map: &HashMap<&str, u16>) -> XrfResult<Self> {
     let mut texture_coordinate: Vector2d = Vector2d::ZERO;
     let mut weights: Vec<MeshVertexBone> = Vec::with_capacity(corner.entries.len());
 
