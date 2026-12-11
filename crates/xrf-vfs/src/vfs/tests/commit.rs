@@ -349,6 +349,62 @@ fn refuses_a_write_no_writable_mount_can_hold() {
 }
 
 #[test]
+fn refuses_to_write_a_name_windows_would_put_elsewhere_staging_nothing() {
+  let root: PathBuf = directory("commit_refused_name", &["configs/system.ltx"]);
+  let mut vfs: XrayVfs = XrayVfs::new();
+
+  vfs.mount_directory("", &root).expect("the tree mounts");
+
+  let before: XraySearch = search(vfs);
+  let first = || {
+    XrayTransaction::new(&before)
+      .with_write("textures\\new.dds", "new")
+      .unwrap()
+  };
+
+  for (transaction, message) in [
+    (
+      first().with_write("textures\\nul.dds", "lost").unwrap(),
+      "'textures\\nul.dds' contains 'nul.dds', which must not be a name Windows reserves for a device",
+    ),
+    (
+      first().with_file_write(root.join("configs./game.ltx"), "moved"),
+      "'configs.\\game.ltx' contains 'configs.', which must not end in a dot or a space",
+    ),
+  ] {
+    let error: String = before
+      .get_vfs()
+      .commit(&transaction)
+      .expect_err("a refused name")
+      .to_string();
+
+    assert!(error.contains(message), "{error}");
+    assert_eq!(list_names(&root), ["configs"], "not even a directory was made");
+  }
+}
+
+// Only Unix keeps such a file to begin with, as in a mod unpacked there by another tool.
+#[cfg(unix)]
+#[test]
+fn reads_and_deletes_a_file_whose_name_it_would_not_write() {
+  let root: PathBuf = directory("commit_odd_name", &["configs/nul.ltx"]);
+  let mut vfs: XrayVfs = XrayVfs::new();
+
+  vfs.mount_directory("", &root).expect("the tree mounts");
+
+  let before: XraySearch = search(vfs);
+
+  assert_eq!(text(&before, "configs\\nul.ltx"), "commit_odd_name");
+
+  commit(
+    &before,
+    XrayTransaction::new(&before).with_delete("configs\\nul.ltx").unwrap(),
+  );
+
+  assert!(list_names(&root.join("configs")).is_empty());
+}
+
+#[test]
 fn refuses_to_delete_an_archived_path() {
   let root: PathBuf = directory("commit_delete_archived", &["configs/game.ltx"]);
   let mut vfs: XrayVfs = XrayVfs::new();

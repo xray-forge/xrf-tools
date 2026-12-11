@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{HostRelativePath, format_path};
 
 use crate::change::disk::XrayDiskSwap;
 use crate::change::transaction::XrayTransactionTarget;
@@ -21,10 +21,12 @@ impl XrayVfs {
   ///
   /// # Errors
   ///
-  /// Returns an error, with nothing on disk changed, when what the transaction expected moved, a path cannot be placed
-  /// in a writable mount, a delete names a path no loose file answers for, or a file cannot be staged or swapped.
+  /// Returns an error, with nothing on disk changed, when what the transaction expected moved, a write's path is not one
+  /// [`HostRelativePath`] takes, a path cannot be placed in a writable mount, a delete names a path no loose file
+  /// answers for, or a file cannot be staged or swapped.
   pub fn commit(&self, transaction: &XrayTransaction) -> XrfResult<(Self, XrayChangeSet)> {
     transaction.check_expected(self)?;
+    self.check_written_names(transaction)?;
 
     let mut swap: XrayDiskSwap = XrayDiskSwap::default();
     let mut changes: Vec<XrayChange> = Vec::with_capacity(transaction.get_writes().len());
@@ -128,6 +130,26 @@ impl XrayVfs {
     })?;
 
     Ok((mount, source_path))
+  }
+
+  /// Refuses a write whose path holds a name Windows would put elsewhere, such as a device's. Only a write: a file
+  /// already there under such a name still reads, and can be deleted.
+  fn check_written_names(&self, transaction: &XrayTransaction) -> XrfResult<()> {
+    for write in transaction.get_writes().iter().filter(|write| write.content.is_some()) {
+      match &write.target {
+        XrayTransactionTarget::Path(path) => {
+          HostRelativePath::new(path.as_str(), "Written path")?;
+        }
+        // Below the mount's root alone: what leads there is the person's own, under whatever names their host allows.
+        XrayTransactionTarget::File(file) => {
+          for (_, source_path) in self.list_writable_holding(transaction.get_scopes(), file) {
+            HostRelativePath::new(&source_path, "Written path")?;
+          }
+        }
+      }
+    }
+
+    Ok(())
   }
 
   /// Where a transaction's write of a logical path lands, as the change it makes and the file it replaces, creates or

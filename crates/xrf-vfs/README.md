@@ -332,7 +332,9 @@ More detail:
 - `resolve` also fails for a kind with no home, and a mask with more than one `*`.
 - `with_root_mode` fails for `Installation` on a path with no fsgame file, or an unreadable one; `open` reports an
   unopenable source as skipped instead.
-- A commit fails for a stale expectation, a path no writable mount can take, or a failed swap.
+- A commit fails for a stale expectation, a written path [xrf-fs](../xrf-fs/README.md) refuses (a name Windows reserves
+  for a device, or an ending it drops), a path no writable mount can take, or a failed swap. Reads and deletes take any
+  name a mount holds.
 - `NotFound` is reserved for absence, so a consumer tells a missing asset from a failing source without parsing
   messages.
 - `XraySearch::open` and `read_shared` are declared but always answer `Unsupported`: every read is whole.
