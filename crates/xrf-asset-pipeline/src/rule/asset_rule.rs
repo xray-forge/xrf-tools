@@ -49,7 +49,8 @@ impl AssetRule {
   /// The version of what the rule makes of its inputs, raised with every change of it.
   pub const fn get_version(self) -> u32 {
     match self {
-      Self::Kept | Self::Model | Self::Particles | Self::Spawn => 1,
+      Self::Kept | Self::Particles | Self::Spawn => 1,
+      Self::Model => 2,
     }
   }
 

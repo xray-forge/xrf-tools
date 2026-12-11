@@ -1,5 +1,6 @@
 //! What preparing one split costs as an object compiles, each step once per split in the export's order: its corners
-//! packed into vertices, the tangent pass, the cut into children 16-bit indices reach, and the vertex cache order.
+//! packed into vertices, the tangent pass, the cut into children 16-bit indices reach, the vertex cache order, and a
+//! progressive object's coarser levels.
 //!
 //! The split is a character's body: a tube 80 quads around and 39 up, its seam column doubled for the texture, 3,240
 //! corners standing for 3,200 places, 6,240 faces, each vertex following two bones.
@@ -8,13 +9,33 @@ use std::hint::black_box;
 
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_geometry::{
-  Mesh, MeshVertex, MeshVertexBone, SplitPartition, TangentBasis, VertexCacheOrder, VertexPacker, VertexPacking,
+  LevelTolerance, Mesh, MeshLevels, MeshVertex, MeshVertexBone, SplitPartition, TangentBasis, VertexCacheOrder,
+  VertexPacker, VertexPacking,
 };
 use xrf_math::{Aabb, Vector2d, Vector3d};
 
 /// Quads around the tube, and rings up it.
 const AROUND: usize = 80;
 const RINGS: usize = 40;
+
+/// What three coarser levels of a body may stray by: half a pixel where the engine takes each over.
+const TOLERANCES: [LevelTolerance; 3] = [
+  LevelTolerance {
+    distance: 0.014,
+    normal: 0.36,
+    weight: 0.24,
+  },
+  LevelTolerance {
+    distance: 0.021,
+    normal: 0.55,
+    weight: 0.37,
+  },
+  LevelTolerance {
+    distance: 0.039,
+    normal: 1.0,
+    weight: 0.67,
+  },
+];
 
 fn corner(column: usize, ring: usize) -> MeshVertex {
   let angle: f32 = column as f32 / AROUND as f32 * std::f32::consts::TAU;
@@ -86,6 +107,13 @@ fn bench_mesh(criterion: &mut Criterion) {
     "the seam packs apart, by its texture coordinate"
   );
 
+  let levels: MeshLevels = MeshLevels::build(child.clone(), &TOLERANCES, |_| false);
+
+  assert!(
+    levels.windows.len() == 4 && levels.coarser_faces.len() < child.faces.len(),
+    "the tube is drawn from coarser levels"
+  );
+
   group.sample_size(20);
   group.throughput(Throughput::Elements(faces.len() as u64));
   group.bench_function("vertex_packer/add_face", |bencher| {
@@ -109,6 +137,13 @@ fn bench_mesh(criterion: &mut Criterion) {
     bencher.iter_batched(
       || child.clone(),
       |mesh| black_box(VertexCacheOrder::apply(mesh)),
+      BatchSize::LargeInput,
+    );
+  });
+  group.bench_function("mesh_levels/build", |bencher| {
+    bencher.iter_batched(
+      || child.clone(),
+      |mesh| black_box(MeshLevels::build(mesh, &TOLERANCES, |_| false)),
       BatchSize::LargeInput,
     );
   });

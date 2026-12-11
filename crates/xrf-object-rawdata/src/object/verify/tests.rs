@@ -1,12 +1,14 @@
 use xrf_editable_object::{EditableBone, EditableBoneMass, EditableObjectFile};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
-use xrf_ogf::{OgfFile, OgfSlideWindow, OgfSwiDataChunk, OgfVertex, OgfVertexLinks};
+use xrf_ogf::{OgfFile, OgfModelType, OgfSlideWindow, OgfSwiDataChunk, OgfVertex, OgfVertexLinks};
 
 use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::object_compiler::ObjectCompiler;
-use crate::object::decompile::tests::fixtures::{UP, assemble, chain, corner, object, surface, with_links};
+use crate::object::decompile::tests::fixtures::{
+  UP, assemble, assemble_static, chain, corner, object, static_object, surface, unweighted, with_links,
+};
 use crate::object::verify::material_vertex::MaterialVertex;
 use crate::object::verify::object_geometry_stats::ObjectGeometryStats;
 use crate::object::verify::object_verification::ObjectVerification;
@@ -42,6 +44,20 @@ fn compiled(object: &EditableObjectFile) -> XrfResult<OgfFile> {
   };
 
   OgfFile::read_from_bytes(ObjectCompiler::compile(object, &source)?.bytes)
+}
+
+/// `visual` drawn from a level of one face at a distance.
+fn make_progressive(visual: &mut OgfFile) {
+  visual.swi_data = Some(OgfSwiDataChunk {
+    reserved: [0; 4],
+    windows: [2, 1]
+      .map(|num_tris| OgfSlideWindow {
+        offset: 0,
+        num_tris,
+        num_verts: 6,
+      })
+      .to_vec(),
+  });
 }
 
 fn verify_against(change: impl FnOnce(&mut EditableObjectFile)) -> XrfResult<ObjectVerification> {
@@ -344,18 +360,8 @@ fn finds_a_lost_layer_and_a_corner_drawn_as_another_at_its_position() {
 fn counts_the_detail_levels_a_compile_leaves_out() -> XrfResult {
   let object: EditableObjectFile = quad()?;
   let mut progressive: OgfFile = compiled(&object)?;
-  let child: &mut OgfFile = &mut progressive.children.as_mut().expect("a skeleton has children").nested[0];
 
-  child.swi_data = Some(OgfSwiDataChunk {
-    reserved: [0; 4],
-    windows: [2, 1]
-      .map(|num_tris| OgfSlideWindow {
-        offset: 0,
-        num_tris,
-        num_verts: 6,
-      })
-      .to_vec(),
-  });
+  make_progressive(&mut progressive.children.as_mut().expect("a skeleton has children").nested[0]);
 
   let verification: ObjectVerification =
     ObjectVerifier::verify(&object, &ObjectCompileOptions::default(), &progressive)?;
@@ -364,6 +370,25 @@ fn counts_the_detail_levels_a_compile_leaves_out() -> XrfResult {
   assert!(verification.is_drawn_whole());
   assert_eq!(verification.stats.reference_progressive_children, 1);
   assert!(!ObjectVerifier::verify(&object, &ObjectCompileOptions::default(), &compiled(&object)?)?.is_drawn_whole());
+
+  Ok(())
+}
+
+#[test]
+fn takes_a_static_visual_with_detail_levels_for_one_without() -> XrfResult {
+  let face = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0]].map(|at| unweighted(corner(at, UP)));
+  let object: EditableObjectFile = static_object(assemble_static(&[surface(vec![face])])?);
+  let whole: OgfFile = compiled(&object)?;
+  let mut progressive: OgfFile = compiled(&object)?;
+
+  progressive.header.model_type = OgfModelType::Progressive.to_raw();
+  make_progressive(&mut progressive);
+
+  for (ours, theirs) in [(&whole, &progressive), (&progressive, &whole)] {
+    let verification: ObjectVerification = ObjectVerifier::compare(ours, theirs);
+
+    assert!(verification.model.is_empty(), "{verification:?}");
+  }
 
   Ok(())
 }

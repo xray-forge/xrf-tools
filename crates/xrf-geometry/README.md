@@ -26,6 +26,8 @@ the object compile and the level compilers use it alike.
 | `ProgressiveMesh`    | A mesh made progressive by sliding windows, as ETools' `VIPM_Convert` (Forsyth's VIPM, a quadric)  |
 | `ProgressivePoint`   | A vertex of a mesh made progressive: the position and coordinate a collapse is measured by         |
 | `ProgressiveWindow`  | One level of detail: its run of the index buffer and the vertices it reaches                       |
+| `MeshLevels`         | A child with a few coarser levels, by edge collapses onto its own vertices (Garland and Heckbert)  |
+| `LevelTolerance`     | How far such a level may stray from the whole child: in place, texture, normal and weights         |
 | `FaceArea`           | `CalcArea`, Heron's formula in single precision, and the `EPS` a face must reach                   |
 | `Sky`, `SkyLight`    | The editor's generated sky (`xrHemisphereBuild`) and sun by quality, each light a `SkyLight`       |
 | `HeadingPitch`       | A direction as a heading and a pitch, `Fvector::setHP`, as the sun and a light's rotation hold one |
@@ -60,6 +62,18 @@ except for the corner rays below. The tests hold both to such a walk.
   (`MODEL::build_internal`) and walks it as `ray_collider::_stab` does, its box test `isect_sse` lane for lane. Opcode
   stores a node's box as a centre and half extents, which can end a rounding short of a corner, so a ray along an axis
   exactly there misses every face below that node, as in xrLC. `BvhTracer` meets those faces.
+
+## Detail levels
+
+`ProgressiveMesh` follows the SDK, whose every collapse is a window of its own, as xrLC writes a level. `MeshLevels`
+builds the levels a caller asks for, each as coarse as its `LevelTolerance` allows:
+
+- Each vertex a level leaves out is held to the face standing in for it, by its position, texture, normal and weights.
+  The vertices lost to the levels before are held too, so errors never add up.
+- A collapse runs along a texture seam or the edge of the surface, never across it. A vertex on an edge another child
+  goes on from stays in every level.
+- A level that would keep over nine tenths of the faces before it draws those instead, and a child where no level is
+  worth its faces is left as it came.
 
 ## Checks
 

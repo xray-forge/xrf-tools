@@ -4,17 +4,19 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Vector3d};
 use xrf_ogf::{
   OgfChildrenChunk, OgfCollisionFace, OgfCollisionIndicesChunk, OgfCollisionVerticesChunk, OgfDescriptionChunk, OgfFvf,
-  OgfGeometry, OgfHeaderChunk, OgfModelType, OgfStaticVertex, OgfTextureChunk, OgfTextureCoordinates,
+  OgfGeometry, OgfHeaderChunk, OgfModelType, OgfStaticVertex, OgfSwiDataChunk, OgfTextureChunk, OgfTextureCoordinates,
 };
 
+use crate::object::compile::geometry::child_levels::ChildLevels;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::ogf_export_chunks::OgfExportChunks;
 use crate::object::compile::rigid::rigid_geometry::RigidGeometry;
 use crate::object::compile::rigid::rigid_split::RigidSplit;
 
 /// Writes a static object's OGF as `CExportObjectOGF::Export` does: one split alone as the visual itself
-/// (`MT_NORMAL`), several as a hierarchy (`MT_HIERRARHY`) carrying the description and a child per split; then the
-/// collision mesh of every split's vertices and faces, which no engine loader reads.
+/// (`MT_NORMAL`, or `MT_PROGRESSIVE` where it has levels), several as a hierarchy (`MT_HIERRARHY`) carrying the
+/// description and a child per split; then the collision mesh of every split's vertices and faces, which no engine
+/// loader reads.
 pub(crate) struct RigidOgfWriter;
 
 impl RigidOgfWriter {
@@ -24,9 +26,6 @@ impl RigidOgfWriter {
   ///
   /// Returns an error for geometry without a face, which no visual draws, and where a chunk does not write, such as a
   /// description time past the 32-bit times it was authored with.
-  //
-  // todo: write a progressive object's sliding windows (`MT_PROGRESSIVE`, `OGF_SWIDATA` from `VIPM_Convert`); it is
-  // written at full detail, as `MT_NORMAL`.
   pub(crate) fn write(
     object: &EditableObjectFile,
     geometry: &RigidGeometry,
@@ -72,15 +71,20 @@ impl RigidOgfWriter {
     Ok(file.into_bytes())
   }
 
-  /// A split's visual, `SSplit::SavePart`: its header, texture, vertices and indices.
+  /// A split's visual, `SSplit::SavePart`: its header, texture, vertices, indices and its levels' windows.
   fn write_part(writer: &mut ChunkWriter, split: &RigidSplit) -> XrfResult {
     let format: OgfFvf = OgfFvf::from_raw(EditableSurface::POSITION_NORMAL_UV_FVF)
       .expect("the export's vertex format is a flexible vertex format");
+    let windows: Option<OgfSwiDataChunk> = ChildLevels::get_windows_chunk(&split.levels);
+    let model_type: OgfModelType = match windows {
+      Some(_) => OgfModelType::Progressive,
+      None => OgfModelType::Normal,
+    };
 
     OgfExportChunks::write_chunk(
       writer,
       OgfHeaderChunk::CHUNK_ID,
-      &OgfExportChunks::header(OgfModelType::Normal, &Self::get_bounds(std::slice::from_ref(split))),
+      &OgfExportChunks::header(model_type, &Self::get_bounds(std::slice::from_ref(split))),
     )?;
     OgfExportChunks::write_chunk(
       writer,
@@ -93,6 +97,8 @@ impl RigidOgfWriter {
     )?;
 
     let vertices: Vec<OgfStaticVertex> = split
+      .levels
+      .mesh
       .vertices
       .iter()
       .map(|vertex| OgfStaticVertex {
@@ -107,9 +113,13 @@ impl RigidOgfWriter {
         ]]),
       })
       .collect();
-    let indices: Vec<u16> = split.faces.iter().flatten().copied().collect();
 
-    OgfGeometry::write_static(writer, &format, &vertices, &indices)
+    OgfGeometry::write_static(writer, &format, &vertices, &split.levels.list_indices())?;
+
+    match &windows {
+      Some(windows) => OgfExportChunks::write_chunk(writer, OgfSwiDataChunk::CHUNK_ID, windows),
+      None => Ok(()),
+    }
   }
 
   /// The collision mesh: every split's vertex positions in turn, and their faces, numbered past the splits before.
@@ -121,10 +131,10 @@ impl RigidOgfWriter {
       let offset: u32 = u32::try_from(vertices.len())
         .map_err(|_| XrfError::invalid("A static object holds more vertices than a u32 numbers"))?;
 
-      faces.extend(split.faces.iter().map(|face| OgfCollisionFace {
+      faces.extend(split.levels.mesh.faces.iter().map(|face| OgfCollisionFace {
         vertices: face.map(|index| offset + u32::from(index)),
       }));
-      vertices.extend(split.vertices.iter().map(|vertex| vertex.position));
+      vertices.extend(split.levels.mesh.vertices.iter().map(|vertex| vertex.position));
     }
 
     OgfExportChunks::write_chunk(
@@ -143,7 +153,7 @@ impl RigidOgfWriter {
     OgfExportChunks::get_bounds(
       splits
         .iter()
-        .flat_map(|split| &split.vertices)
+        .flat_map(|split| &split.levels.mesh.vertices)
         .map(|vertex| &vertex.position),
     )
   }

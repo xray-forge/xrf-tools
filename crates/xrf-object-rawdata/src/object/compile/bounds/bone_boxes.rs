@@ -26,7 +26,7 @@ impl BoneBoxes {
       .collect();
     let mut points: Vec<Vec<DVec3>> = vec![Vec::new(); bones.len()];
 
-    for vertex in splits.iter().flat_map(|split| &split.vertices) {
+    for vertex in splits.iter().flat_map(|split| &split.levels.mesh.vertices) {
       // A weightless bone is the export's padding, which repeats a bone the vertex follows already.
       for bone in vertex.bones.iter().filter(|it| it.weight > 0.0) {
         let index: usize = usize::from(bone.bone);

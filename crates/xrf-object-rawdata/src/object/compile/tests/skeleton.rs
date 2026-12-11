@@ -40,10 +40,17 @@ fn packs_a_smooth_quad_into_four_vertices_padded_to_two_links() -> XrfResult {
   let split: &SkeletonSplit = &geometry.splits[0];
 
   assert_eq!(geometry.splits.len(), 1);
-  assert_eq!((split.vertices.len(), split.faces.len(), split.link_count), (4, 2, 1));
-  assert_eq!(split.faces, [[0, 1, 2], [0, 2, 3]]);
+  assert_eq!(
+    (
+      split.levels.mesh.vertices.len(),
+      split.levels.mesh.faces.len(),
+      split.link_count
+    ),
+    (4, 2, 1)
+  );
+  assert_eq!(split.levels.mesh.faces, [[0, 1, 2], [0, 2, 3]]);
   assert_eq!(split.used_bones, [0]);
-  assert!(split.vertices.iter().all(|vertex| vertex.bones
+  assert!(split.levels.mesh.vertices.iter().all(|vertex| vertex.bones
     == [
       MeshVertexBone { bone: 0, weight: 1.0 },
       MeshVertexBone { bone: 0, weight: 0.0 }
@@ -101,11 +108,14 @@ fn keeps_a_corner_of_a_one_link_face_apart_from_the_same_corner_of_a_blended_one
   )?;
   let split: &SkeletonSplit = &geometry.splits[0];
 
-  assert_eq!((split.vertices.len(), split.link_count), (6, 2));
+  assert_eq!((split.levels.mesh.vertices.len(), split.link_count), (6, 2));
   assert_eq!(split.used_bones, [0, 1]);
-  assert_eq!(split.vertices[3].bones, [MeshVertexBone { bone: 0, weight: 1.0 }]);
   assert_eq!(
-    split.vertices[5].bones,
+    split.levels.mesh.vertices[3].bones,
+    [MeshVertexBone { bone: 0, weight: 1.0 }]
+  );
+  assert_eq!(
+    split.levels.mesh.vertices[5].bones,
     [
       MeshVertexBone { bone: 0, weight: 0.5 },
       MeshVertexBone { bone: 1, weight: 0.5 }
@@ -126,10 +136,16 @@ fn adds_a_two_sided_face_again_mirrored() -> XrfResult {
     chain(),
   )?;
   let split: &SkeletonSplit = &geometry.splits[0];
-  let position = |face: usize, corner: usize| split.vertices[usize::from(split.faces[face][corner])].position;
-  let normal = |face: usize, corner: usize| split.vertices[usize::from(split.faces[face][corner])].normal;
+  let position = |face: usize, corner: usize| {
+    split.levels.mesh.vertices[usize::from(split.levels.mesh.faces[face][corner])].position
+  };
+  let normal =
+    |face: usize, corner: usize| split.levels.mesh.vertices[usize::from(split.levels.mesh.faces[face][corner])].normal;
 
-  assert_eq!((split.faces.len(), split.vertices.len()), (2, 6));
+  assert_eq!(
+    (split.levels.mesh.faces.len(), split.levels.mesh.vertices.len()),
+    (2, 6)
+  );
   assert_eq!(
     [position(1, 0), position(1, 1), position(1, 2)],
     [position(0, 0), position(0, 2), position(0, 1)]
@@ -192,7 +208,10 @@ fn draws_corners_under_a_millimetre_apart_together_unless_packed_exactly() -> Xr
       },
     )?;
 
-    Ok((geometry.splits[0].vertices.len(), geometry.splits[0].faces.len()))
+    Ok((
+      geometry.splits[0].levels.mesh.vertices.len(),
+      geometry.splits[0].levels.mesh.faces.len(),
+    ))
   };
 
   assert_eq!(counts(PackingMethod::ActorEditor)?, (3, 1));

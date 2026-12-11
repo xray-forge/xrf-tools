@@ -13,20 +13,24 @@ impl OgfExportChunks {
   /// `xrOGF_FormatVersion`.
   const FORMAT_VERSION: u8 = 4;
 
-  /// A visual's header: its kind and bounds, and the sphere `Fbox::getsphere` draws around them, from the centre out to
-  /// the upper corner.
+  /// A visual's header: its kind and bounds.
   pub(crate) fn header(model_type: OgfModelType, bounds: &Aabb) -> OgfHeaderChunk {
-    let center: Vector3d = bounds.min.midpoint(&bounds.max);
-
     OgfHeaderChunk {
       version: Self::FORMAT_VERSION,
       model_type: model_type.to_raw(),
       shader_id: 0,
       bounding_box: *bounds,
-      bounding_sphere: Sphere {
-        center,
-        radius: center.distance(&bounds.max),
-      },
+      bounding_sphere: Self::get_sphere(bounds),
+    }
+  }
+
+  /// The sphere `Fbox::getsphere` draws around `bounds`, from the centre out to the upper corner.
+  pub(crate) fn get_sphere(bounds: &Aabb) -> Sphere {
+    let center: Vector3d = bounds.min.midpoint(&bounds.max);
+
+    Sphere {
+      center,
+      radius: center.distance(&bounds.max),
     }
   }
 

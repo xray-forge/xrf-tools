@@ -20,8 +20,8 @@ use crate::object::verify::ogf_material_geometry::OgfMaterialGeometry;
 /// skeleton and its physics, the motions, and the geometry.
 ///
 /// Left out, as the compile builds them its own way and the engine draws either alike: the order of children, vertices
-/// and triangles, tangents, bone boxes and the description's authoring stamps. The detail levels a progressive child
-/// draws from at a distance are counted and no difference either ([`ObjectVerification::is_drawn_whole`]).
+/// and triangles, tangents, bone boxes and the description's authoring stamps. The children drawn from detail levels at
+/// a distance are counted, and no difference either ([`ObjectVerification::is_drawn_whole`]).
 pub struct ObjectVerifier;
 
 impl ObjectVerifier {
@@ -80,11 +80,11 @@ impl ObjectVerifier {
   }
 
   fn compare_model(compiled: &OgfFile, reference: &OgfFile, differences: &mut Vec<String>) {
-    let model_type = |file: &OgfFile| {
-      OgfModelType::from_raw(file.header.model_type).map_or_else(
-        || OgfModelType::label(file.header.model_type),
-        |it| String::from(it.name()),
-      )
+    let model_type = |file: &OgfFile| match OgfModelType::from_raw(file.header.model_type) {
+      // One static visual, drawn from detail levels or whole.
+      Some(OgfModelType::Progressive) => String::from(OgfModelType::Normal.name()),
+      Some(it) => String::from(it.name()),
+      None => OgfModelType::label(file.header.model_type),
     };
 
     Self::note(differences, "model type", model_type(compiled), model_type(reference));

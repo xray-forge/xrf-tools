@@ -1,4 +1,4 @@
-use xrf_geometry::MeshVertex;
+use xrf_geometry::MeshLevels;
 
 /// One child of a static object's OGF: a surface's vertices and faces, as `CExportObjectOGF::SSplit::SavePart` writes
 /// a part.
@@ -6,8 +6,7 @@ use xrf_geometry::MeshVertex;
 pub(crate) struct RigidSplit {
   pub(crate) texture: String,
   pub(crate) shader: String,
-  /// Its vertices as the tangent pass split and ordered them, each following no bone; the OGF keeps their positions,
-  /// normals and texture coordinates.
-  pub(crate) vertices: Vec<MeshVertex>,
-  pub(crate) faces: Vec<[u16; 3]>,
+  /// Its vertices as the tangent pass split them, each following no bone, and its faces, with the levels a progressive
+  /// object is drawn from at a distance; the OGF keeps the vertices' positions, normals and texture coordinates.
+  pub(crate) levels: MeshLevels,
 }
