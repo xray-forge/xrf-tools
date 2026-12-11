@@ -141,15 +141,7 @@ impl ImplicitLighter<'_> {
 
               for face in cell {
                 if let Some(weights) = LightChartLighter::get_barycentric(&self.coordinates[*face as usize], &sample) {
-                  let (point, normal) = self.get_sample(*face, &weights);
-
-                  row.push(LightTexelPoint {
-                    texel: y * width + x,
-                    face: *face,
-                    point,
-                    normal,
-                    is_edge: false,
-                  });
+                  row.push(self.get_sample(y * width + x, *face, &weights));
                 }
               }
             }
@@ -191,19 +183,22 @@ impl ImplicitLighter<'_> {
     (Self::BAND_POINTS / row_points).clamp(1, height.max(1) as usize) as u32
   }
 
-  /// The point at `weights` on `face`: its corners blended there, facing its corners' normals blended there and
+  /// The sample of `texel` at `weights` on `face`: its corners blended there, facing its corners' normals blended there and
   /// normalised (`Fvector::normalize`).
-  fn get_sample(&self, face: u32, weights: &[f32; 3]) -> (Vec3, Vec3) {
+  fn get_sample(&self, texel: u32, face: u32, weights: &[f32; 3]) -> LightTexelPoint {
     let normals: &GeometryNormals = self.lighter.scene.normals;
     let splits: [u32; 3] = normals.faces[face as usize];
     let point: Vector3d = LightChartLighter::blend(splits.map(|split| normals.positions[split as usize]), weights);
     let normal: Vector3d = LightChartLighter::blend(splits.map(|split| normals.normals[split as usize]), weights);
     let scale: f32 = (1.0 / (normal.x * normal.x + normal.y * normal.y + normal.z * normal.z)).sqrt();
 
-    (
-      Vec3::from(point),
-      Vec3::new(normal.x * scale, normal.y * scale, normal.z * scale),
-    )
+    LightTexelPoint {
+      texel,
+      face,
+      point: Vec3::from(point),
+      normal: Vec3::new(normal.x * scale, normal.y * scale, normal.z * scale),
+      is_edge: false,
+    }
   }
 
   /// Each cell of [`Self::CELL`] texels a side, row by row over a map `width` by `height`: the faces whose coordinates

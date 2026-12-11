@@ -29,7 +29,8 @@ impl AiCoverGpuBatch {
   pub(crate) fn pack(vertices: &[AiVertex], nodes: &[u32], targets: Vec<Vec<u32>>) -> XrfResult<Vec<Self>> {
     let heights: usize = AiCoverPass::HEIGHTS.len();
     let mut batches: Vec<Self> = Vec::new();
-    let mut taken: Vec<(u32, Vec<u32>)> = Vec::new();
+    let mut taken: Vec<u32> = Vec::new();
+    let mut taken_targets: Vec<Vec<u32>> = Vec::new();
     let mut count: usize = 0;
 
     for (node, list) in nodes.iter().zip(targets) {
@@ -42,24 +43,28 @@ impl AiCoverGpuBatch {
       }
 
       if count + rays > RayGpuTracer::MOST_SINGLES {
-        batches.push(Self::new(vertices, std::mem::take(&mut taken)));
+        batches.push(Self::new(
+          vertices,
+          std::mem::take(&mut taken),
+          std::mem::take(&mut taken_targets),
+        ));
         count = 0;
       }
 
       count += rays;
-      taken.push((*node, list));
+      taken.push(*node);
+      taken_targets.push(list);
     }
 
     if !taken.is_empty() {
-      batches.push(Self::new(vertices, taken));
+      batches.push(Self::new(vertices, taken, taken_targets));
     }
 
     Ok(batches)
   }
 
-  /// The batch of `taken`'s nodes and targets, its rays aimed on the installed pool.
-  fn new(vertices: &[AiVertex], taken: Vec<(u32, Vec<u32>)>) -> Self {
-    let (nodes, targets): (Vec<u32>, Vec<Vec<u32>>) = taken.into_iter().unzip();
+  /// The batch of `nodes`, each with its `targets`, its rays aimed on the installed pool.
+  fn new(vertices: &[AiVertex], nodes: Vec<u32>, targets: Vec<Vec<u32>>) -> Self {
     let mut firsts: Vec<usize> = Vec::with_capacity(nodes.len());
     let mut count: usize = 0;
 

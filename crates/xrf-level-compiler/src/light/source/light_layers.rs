@@ -17,13 +17,15 @@ impl LightLayers {
   ///
   /// Returns an error for a layer `build.prj` lacks or that holds no light, and for a sun the sky cannot place.
   pub(crate) fn build(project: &BuildPrjFile, quality: LightQuality) -> XrfResult<LevelLightsFile> {
-    let layer = |name: &str| -> XrfResult<(u32, Vec<LevelDynamicLight>)> {
-      let control: u32 = project
+    let control = |name: &str| -> XrfResult<u32> {
+      project
         .light_controls
         .iter()
         .position(|control| control.name.value.eq_ignore_ascii_case(name))
         .and_then(|control| u32::try_from(control).ok())
-        .ok_or_else(|| XrfError::invalid(format!("build.prj has no {name} light layer")))?;
+        .ok_or_else(|| XrfError::invalid(format!("build.prj has no {name} light layer")))
+    };
+    let layer = |name: &str, control: u32| -> XrfResult<Vec<LevelDynamicLight>> {
       let lights: Vec<LevelDynamicLight> = project
         .static_lights
         .iter()
@@ -37,11 +39,12 @@ impl LightLayers {
         )));
       }
 
-      Ok((control, lights))
+      Ok(lights)
     };
-    let (_, static_lights) = layer("$static")?;
-    let (_, hemi) = layer("$hemi")?;
-    let (sun_control, mut sun) = layer("$sun")?;
+    let static_lights: Vec<LevelDynamicLight> = layer("$static", control("$static")?)?;
+    let hemi: Vec<LevelDynamicLight> = layer("$hemi", control("$hemi")?)?;
+    let sun_control: u32 = control("$sun")?;
+    let mut sun: Vec<LevelDynamicLight> = layer("$sun", sun_control)?;
 
     if let Some(sun_quality) = quality.get_sun_quality() {
       let angles: HeadingPitch = HeadingPitch::of_direction(&Self::get_sun_direction(project, sun_control, &sun));
