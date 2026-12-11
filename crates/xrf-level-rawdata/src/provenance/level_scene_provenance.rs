@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use xrf_error::XrfResult;
-use xrf_rawdata::ProvenanceSidecar;
+use xrf_object_rawdata::ProvenanceSidecar;
 
 use crate::provenance::level_scene_file::LevelSceneFile;
 use crate::provenance::level_scene_finding::LevelSceneFinding;

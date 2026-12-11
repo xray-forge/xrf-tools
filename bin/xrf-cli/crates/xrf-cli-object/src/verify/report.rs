@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_rawdata::ObjectGeometryStats;
+use xrf_object_rawdata::ObjectGeometryStats;
 use xrf_report::Report;
 
 /// What `object verify` found: its checks beside its geometry stats.

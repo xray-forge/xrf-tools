@@ -7,7 +7,7 @@ use xrf_editable_level::{
 use xrf_error::{XrfError, XrfResult};
 use xrf_ini::IniSection;
 use xrf_math::{Sphere, Vector3d};
-use xrf_rawdata::ProvenanceSidecar;
+use xrf_object_rawdata::ProvenanceSidecar;
 use xrf_spawn::{AlifeBuiltFields, AlifeObject, AlifeObjectInherited, LevelSpawnFile, LevelSpawnObject, Shape};
 
 use crate::entities::level_entity_decompile::LevelEntityDecompile;

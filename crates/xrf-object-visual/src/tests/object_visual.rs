@@ -1,9 +1,9 @@
-// The compile itself is `xrf-rawdata`'s to pin, the packing `xrf-visual`'s.
+// The compile itself is `xrf-object-rawdata`'s to pin, the packing `xrf-visual`'s.
 
 use xrf_editable_object::EditableObjectFile;
 use xrf_math::{Aabb, Vector3d};
+use xrf_object_rawdata::ObjectCompileOptions;
 use xrf_ogf::OgfModelType;
-use xrf_rawdata::ObjectCompileOptions;
 use xrf_visual::{VisualBounds, VisualSubmeshContent};
 
 use crate::object_visual::ObjectVisual;

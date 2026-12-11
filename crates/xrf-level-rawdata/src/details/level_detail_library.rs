@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 use xrf_job::JobHandle;
 use xrf_level::DetailModel;
 use xrf_math::Vector2d;
-use xrf_rawdata::{DetailParameters, ObjectCompiler};
+use xrf_object_rawdata::{DetailParameters, ObjectCompiler};
 
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::details::level_detail_match::LevelDetailMatch;

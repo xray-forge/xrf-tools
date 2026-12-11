@@ -7,7 +7,7 @@ use xrf_editable_level::EditableLevelGuid;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_level::LevelFile;
-use xrf_rawdata::ProvenanceSidecar;
+use xrf_object_rawdata::ProvenanceSidecar;
 
 use crate::provenance::level_scene_source::LevelSceneSource;
 use crate::scene::level_bundle::LevelBundle;

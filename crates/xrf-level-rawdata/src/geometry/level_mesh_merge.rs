@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_editable_object::{EditableMesh, EditableSurface};
-use xrf_rawdata::ObjectDecompile;
+use xrf_object_rawdata::ObjectDecompile;
 
 /// Joins objects decompiled apart into one whose meshes stay apart, as the collision's mesh per sector does, so each
 /// sector can name its own.

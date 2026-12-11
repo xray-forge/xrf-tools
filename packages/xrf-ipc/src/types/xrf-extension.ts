@@ -48,7 +48,7 @@ export enum EXrayExtension {
   LTX = "ltx",
   LUA = "lua",
   MD = "md",
-  /** The SDK's editable object, the Actor Editor's source of an OGF, which `xrf-rawdata` compiles and decompiles. */
+  /** The SDK's editable object, the Actor Editor's source of an OGF; `xrf-object-rawdata` compiles and decompiles it. */
   OBJECT = "object",
   OGF = "ogf",
   OGG = "ogg",

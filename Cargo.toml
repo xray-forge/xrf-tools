@@ -158,6 +158,7 @@ xrf-lua = { path = "crates/xrf-lua" }
 xrf-lzhuf = { path = "crates/xrf-lzhuf" }
 xrf-material = { path = "crates/xrf-material" }
 xrf-math = { path = "crates/xrf-math" }
+xrf-object-rawdata = { path = "crates/xrf-object-rawdata" }
 xrf-object-visual = { path = "crates/xrf-object-visual" }
 xrf-ogf = { path = "crates/xrf-ogf" }
 xrf-omf = { path = "crates/xrf-omf" }
@@ -167,7 +168,6 @@ xrf-particles = { path = "crates/xrf-particles" }
 xrf-ppe = { path = "crates/xrf-ppe" }
 xrf-profiler = { path = "crates/xrf-profiler" }
 xrf-random = { path = "crates/xrf-random" }
-xrf-rawdata = { path = "crates/xrf-rawdata" }
 xrf-reflex = { path = "crates/xrf-reflex" }
 xrf-renderer-contract = { path = "crates/xrf-renderer-contract" }
 xrf-renderer-core = { path = "crates/xrf-renderer-core" }

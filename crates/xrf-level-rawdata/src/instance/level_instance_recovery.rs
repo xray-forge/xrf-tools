@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
-use xrf_rawdata::LevelVisualGeometry;
+use xrf_object_rawdata::LevelVisualGeometry;
 
 use crate::geometry::level_collision_index::LevelCollisionIndex;
 use crate::instance::level_instance_library::LevelInstanceLibrary;

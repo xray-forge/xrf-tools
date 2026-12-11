@@ -1,8 +1,8 @@
 use xrf_editable_level::EditableObjectTransform;
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
+use xrf_object_rawdata::ObjectDecompiler;
 use xrf_ogf::OgfFile;
-use xrf_rawdata::ObjectDecompiler;
 use xrf_spawn::{AlifeObject, AlifeObjectInherited};
 
 use crate::geometry::level_decompiled_object::LevelDecompiledObject;

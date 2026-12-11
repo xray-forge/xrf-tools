@@ -6,8 +6,8 @@ use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_level::{LevelFile, LevelVisual};
 use xrf_math::{Aabb, Matrix4x4, Vector3d};
+use xrf_object_rawdata::{LevelVisualGeometry, ObjectDecompiler};
 use xrf_ogf::OgfLodDefinitionChunk;
-use xrf_rawdata::{LevelVisualGeometry, ObjectDecompiler};
 
 use crate::geometry::level_collision_index::LevelCollisionIndex;
 use crate::geometry::level_decompiled_object::LevelDecompiledObject;

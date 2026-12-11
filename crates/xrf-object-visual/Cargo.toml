@@ -12,8 +12,8 @@ path = "src/lib.rs"
 xrf-chunk = { workspace = true }
 xrf-editable-object = { workspace = true }
 xrf-error = { workspace = true }
+xrf-object-rawdata = { workspace = true }
 xrf-ogf = { workspace = true }
-xrf-rawdata = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
@@ -21,7 +21,7 @@ xrf-bench = { workspace = true }
 xrf-level = { workspace = true }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
-xrf-rawdata = { workspace = true, features = ["fixtures"] }
+xrf-object-rawdata = { workspace = true, features = ["fixtures"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-vfs = { workspace = true }
 

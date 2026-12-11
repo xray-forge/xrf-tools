@@ -7,9 +7,9 @@ use std::hint::black_box;
 
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_editable_object::EditableObjectFile;
+use xrf_object_rawdata::fixtures::LevelHillFixture;
+use xrf_object_rawdata::{LevelVisualGeometry, ObjectCompileOptions, ObjectCompileSource, ObjectDecompiler};
 use xrf_object_visual::ObjectVisual;
-use xrf_rawdata::fixtures::LevelHillFixture;
-use xrf_rawdata::{LevelVisualGeometry, ObjectCompileOptions, ObjectCompileSource, ObjectDecompiler};
 
 /// The surfaces the object is decompiled from.
 const HILLS: LevelHillFixture = LevelHillFixture { surfaces: 4, side: 64 };

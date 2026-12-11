@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_gamemtl::GameMtlFile;
-use xrf_rawdata::ProvenanceSidecar;
+use xrf_object_rawdata::ProvenanceSidecar;
 use xrf_shaders::ShaderCompilerFile;
 
 use crate::provenance::level_scene_libraries::LevelSceneLibraries;

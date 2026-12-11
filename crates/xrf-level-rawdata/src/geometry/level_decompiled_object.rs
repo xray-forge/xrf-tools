@@ -1,5 +1,5 @@
 use xrf_editable_level::EditableObjectTransform;
-use xrf_rawdata::ObjectDecompile;
+use xrf_object_rawdata::ObjectDecompile;
 
 /// One object the decompile writes, by the path the scene references it at, and where its scene object stands.
 #[derive(Clone, Debug, PartialEq)]

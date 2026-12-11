@@ -1,6 +1,6 @@
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
-use xrf_rawdata::{ObjectCompileSource, ObjectCompiler, SkeletonGeometry};
+use xrf_object_rawdata::{ObjectCompileSource, ObjectCompiler, SkeletonGeometry};
 
 /// One part's rigid skeleton, kept unwritten until the level's other files are.
 #[derive(Clone, Debug, PartialEq)]

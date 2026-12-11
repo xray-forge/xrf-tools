@@ -4,7 +4,7 @@ use xrf_editable_level::{EditableDetailObject, EditableDetailObjectTool};
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{DetailModel, DetailVertex, LevelDetailsFile, LevelDetailsHeader, LevelDetailsLight, LevelDetailsSlot};
-use xrf_rawdata::{DetailParameters, ObjectCompiler};
+use xrf_object_rawdata::{DetailParameters, ObjectCompiler};
 
 use crate::build::level_build_atlas::LevelBuildAtlas;
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;

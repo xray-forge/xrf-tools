@@ -8398,9 +8398,9 @@ dependencies = [
  "xrf-fs",
  "xrf-level",
  "xrf-math",
+ "xrf-object-rawdata",
  "xrf-ogf",
  "xrf-output",
- "xrf-rawdata",
  "xrf-report",
  "xrf-testing",
 ]
@@ -8915,11 +8915,11 @@ dependencies = [
  "xrf-ltx-project",
  "xrf-material",
  "xrf-math",
+ "xrf-object-rawdata",
  "xrf-object-visual",
  "xrf-ogf",
  "xrf-particles",
  "xrf-profiler",
- "xrf-rawdata",
  "xrf-renderer",
  "xrf-renderer-contract",
  "xrf-renderer-host",
@@ -9117,9 +9117,9 @@ dependencies = [
  "xrf-job",
  "xrf-material",
  "xrf-math",
+ "xrf-object-rawdata",
  "xrf-object-visual",
  "xrf-ogf",
- "xrf-rawdata",
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-testing",
@@ -9884,8 +9884,8 @@ dependencies = [
  "xrf-job",
  "xrf-level",
  "xrf-math",
+ "xrf-object-rawdata",
  "xrf-ogf",
- "xrf-rawdata",
  "xrf-shaders",
  "xrf-skeleton",
  "xrf-spawn",
@@ -10070,6 +10070,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-object-rawdata"
+version = "0.1.0"
+dependencies = [
+ "bevy_mikktspace",
+ "crc32fast",
+ "serde",
+ "serde_json",
+ "sha2",
+ "specta",
+ "xrf-animation-envelope",
+ "xrf-bench",
+ "xrf-chunk",
+ "xrf-collections",
+ "xrf-editable-object",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-fs",
+ "xrf-geometry",
+ "xrf-level",
+ "xrf-math",
+ "xrf-object-rawdata",
+ "xrf-ogf",
+ "xrf-skeleton",
+ "xrf-testing",
+]
+
+[[package]]
 name = "xrf-object-visual"
 version = "0.1.0"
 dependencies = [
@@ -10080,8 +10107,8 @@ dependencies = [
  "xrf-level",
  "xrf-material",
  "xrf-math",
+ "xrf-object-rawdata",
  "xrf-ogf",
- "xrf-rawdata",
  "xrf-shaders",
  "xrf-vfs",
  "xrf-visual",
@@ -10207,33 +10234,6 @@ name = "xrf-random"
 version = "0.1.0"
 dependencies = [
  "xrf-bench",
-]
-
-[[package]]
-name = "xrf-rawdata"
-version = "0.1.0"
-dependencies = [
- "bevy_mikktspace",
- "crc32fast",
- "serde",
- "serde_json",
- "sha2",
- "specta",
- "xrf-animation-envelope",
- "xrf-bench",
- "xrf-chunk",
- "xrf-collections",
- "xrf-editable-object",
- "xrf-error",
- "xrf-extension",
- "xrf-fs",
- "xrf-geometry",
- "xrf-level",
- "xrf-math",
- "xrf-ogf",
- "xrf-rawdata",
- "xrf-skeleton",
- "xrf-testing",
 ]
 
 [[package]]

@@ -2,7 +2,7 @@
 
 import { AssetSource, AssetTextureDescriptor } from "#/types/xrf-editor-core";
 import { XrayMaterialDescriptor, XraySurfaceDescriptor } from "#/types/xrf-material";
-import { ObjectInference } from "#/types/xrf-rawdata";
+import { ObjectInference } from "#/types/xrf-object-rawdata";
 import { XrayAsset, XrayRoots } from "#/types/xrf-vfs";
 import { VisualDependencies, VisualDescription } from "#/types/xrf-visual";
 

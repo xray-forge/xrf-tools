@@ -6,7 +6,7 @@ use xrf_error::XrfResult;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelHomFile, LevelSomFile};
 use xrf_math::Vector3d;
-use xrf_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
+use xrf_object_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
 
 use crate::geometry::level_decompiled_object::LevelDecompiledObject;
 use crate::parts::level_sound_occluder_stats::LevelSoundOccluderStats;

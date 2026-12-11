@@ -1,4 +1,4 @@
-# xrf-rawdata
+# xrf-object-rawdata
 
 Converts single objects between the game's compiled assets and the SDK's rawdata, the tree the editors author in. Whole
 levels are [xrf-level-rawdata](../xrf-level-rawdata/README.md)'s, which builds on this crate.
@@ -231,8 +231,8 @@ took, the compile left out; `object verify` reports each check with its own.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-rawdata` from the repository root. The `fixtures` feature exports `LevelHillFixture`,
-hilly level geometry of any size, for the benches of this crate and its dependants.
+Run `cargo test --locked -p xrf-object-rawdata` from the repository root. The `fixtures` feature exports
+`LevelHillFixture`, hilly level geometry of any size, for the benches of this crate and its dependants.
 
 Sources: the [decompiler](src/object/decompile/), the [compiler](src/object/compile/), the
 [verifier](src/object/verify/), and an [object's provenance](src/provenance/).

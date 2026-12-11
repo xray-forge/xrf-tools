@@ -4,7 +4,7 @@ use xrf_editable_level::{
 };
 use xrf_fs::format_path;
 use xrf_job::JobHandle;
-use xrf_rawdata::ObjectProvenance;
+use xrf_object_rawdata::ObjectProvenance;
 use xrf_spawn::LevelSpawnFile;
 
 use crate::details::level_detail_library::LevelDetailLibrary;

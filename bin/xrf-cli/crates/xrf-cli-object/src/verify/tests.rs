@@ -1,4 +1,5 @@
-// What counts as a difference is pinned in `xrf-rawdata`; these cover refusals and how differences become checks.
+// What counts as a difference is pinned in `xrf-object-rawdata`; these cover refusals and how differences become
+// checks.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,8 +11,8 @@ use xrf_cli_core::command::command_testing::run_command;
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
+use xrf_object_rawdata::{ObjectVerification, ObjectVerificationDurations};
 use xrf_ogf::OgfHeaderChunk;
-use xrf_rawdata::{ObjectVerification, ObjectVerificationDurations};
 use xrf_report::{Report, Status};
 use xrf_testing::GeneratedResources;
 

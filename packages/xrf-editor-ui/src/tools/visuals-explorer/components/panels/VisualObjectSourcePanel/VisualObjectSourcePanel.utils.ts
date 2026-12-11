@@ -1,4 +1,4 @@
-import { EObjectInference, ObjectInference } from "@xrf/ipc/types/xrf-rawdata";
+import { EObjectInference, ObjectInference } from "@xrf/ipc/types/xrf-object-rawdata";
 
 /** What each of the decompiler's inferences says was guessed rather than read. */
 const INFERENCE_LABELS: Readonly<Record<ObjectInference, string>> = {

@@ -8,7 +8,7 @@ use xrf_error::XrfResult;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_math::glam::{DVec3, Vec3};
 use xrf_math::{Affine3d, Cylinder, Obb, Sphere, Vector3d};
-use xrf_rawdata::{ObjectCompileOptions, ObjectCompiler, SkeletonFace, SkeletonGeometry};
+use xrf_object_rawdata::{ObjectCompileOptions, ObjectCompiler, SkeletonFace, SkeletonGeometry};
 use xrf_shaders::ShaderLibraryFile;
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_spawn::{

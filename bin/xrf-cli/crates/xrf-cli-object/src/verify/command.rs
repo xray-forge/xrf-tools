@@ -8,9 +8,9 @@ use xrf_cli_core::report::ReportVerdict;
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_fs::format_path;
+use xrf_object_rawdata::{ObjectGeometryStats, ObjectVerification, ObjectVerificationDurations, ObjectVerifier};
 use xrf_ogf::OgfFile;
 use xrf_output::OutputOptions;
-use xrf_rawdata::{ObjectGeometryStats, ObjectVerification, ObjectVerificationDurations, ObjectVerifier};
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 
 use crate::verify::report::ObjectVerifyReport;

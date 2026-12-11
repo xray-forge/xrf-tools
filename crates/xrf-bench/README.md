@@ -71,7 +71,7 @@ benching a group of one name would compare against each other.
 
 An input in one format belongs to the crate owning the format, behind its `fixtures` feature, where its tests and its
 dependants' reach it too: a level's floor, collision form and detail grid in `xrf-level`, its hills as visuals in
-`xrf-rawdata`, a skeleton in `xrf-ogf` and the motions it plays in `xrf-skeleton`. Files and noise come from
+`xrf-object-rawdata`, a skeleton in `xrf-ogf` and the motions it plays in `xrf-skeleton`. Files and noise come from
 `xrf-testing`. An input one bench uses stays in that bench.
 
 A crate's own benches reach its fixtures by a dev-dependency on itself, so no flag is needed to run them:

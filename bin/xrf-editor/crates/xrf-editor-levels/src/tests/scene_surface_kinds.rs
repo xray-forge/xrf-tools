@@ -1,5 +1,5 @@
 use xrf_editable_object::{EditableObjectFile, EditableSurface};
-use xrf_rawdata::SurfaceDress;
+use xrf_object_rawdata::SurfaceDress;
 
 use crate::scene::{SceneObjectParts, SceneSurfaceKind, SceneSurfaceKinds};
 use crate::tests::fixtures::{COLLISION_COMPILER_SHADER, compiler_library, scene_parted_object};

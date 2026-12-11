@@ -1,7 +1,7 @@
 # xrf-level-rawdata
 
 Converts whole levels between the game's compiled files and the scene the SDK's Level Editor authors them in. The
-objects a level is made of, their OGFs and their sidecars are [xrf-rawdata](../xrf-rawdata/README.md)'s.
+objects a level is made of, their OGFs and their sidecars are [xrf-object-rawdata](../xrf-object-rawdata/README.md)'s.
 
 | Direction                            | Entry point                               |
 | ------------------------------------ | ----------------------------------------- |
@@ -499,7 +499,7 @@ refuses stands where a file goes.
 The sidecar holds the front-end the options name, each source's SHA-256, each written file and its sources, and what
 the decompile chose rather than read (`LevelSceneInference`). An inference is recorded only for a part holding what it
 was chosen for: a level of no light records no light inference. Object and scene sidecars share one convention,
-`xrf-rawdata`'s `ProvenanceSidecar`: the `.xrf.json` suffix beside their file, and sources named by SHA-256.
+`xrf-object-rawdata`'s `ProvenanceSidecar`: the `.xrf.json` suffix beside their file, and sources named by SHA-256.
 
 `LevelSceneDecompiler::decompile_to_path`, unforced, refuses before reading the level when the scene or one of the
 level's objects exists (`LevelDecompileRequest::get_scene_outputs` and `get_object_outputs`), and after the decompile

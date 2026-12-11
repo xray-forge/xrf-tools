@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use xrf_gamemtl::GameMtlFile;
 use xrf_math::Vector3d;
-use xrf_rawdata::{LevelVisualGeometry, SurfaceDress};
+use xrf_object_rawdata::{LevelVisualGeometry, SurfaceDress};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 
 use crate::geometry::level_collision_index::LevelCollisionIndex;

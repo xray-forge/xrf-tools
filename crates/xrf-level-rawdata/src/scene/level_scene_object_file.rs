@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_fs::HostRelativePath;
-use xrf_rawdata::ObjectProvenance;
+use xrf_object_rawdata::ObjectProvenance;
 
 /// One object a decompiled scene places, written under the objects root (`$objects$`) with its own sidecar.
 #[derive(Clone, Debug, PartialEq)]

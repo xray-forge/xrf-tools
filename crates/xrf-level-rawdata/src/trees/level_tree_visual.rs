@@ -1,5 +1,5 @@
 use xrf_math::Matrix4x4;
-use xrf_rawdata::LevelVisualGeometry;
+use xrf_object_rawdata::LevelVisualGeometry;
 
 /// One tree visual of a sector, its geometry in its model's own space.
 pub(crate) struct LevelTreeVisual {
