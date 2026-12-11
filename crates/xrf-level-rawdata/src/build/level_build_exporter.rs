@@ -9,13 +9,15 @@ use xrf_editable_level::{
 };
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{WrittenFiles, format_path};
+use xrf_fs::{DirectorySource, WrittenFiles, format_path};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::{JobHandle, JobScope};
 use xrf_level::{BuildAimapFile, BuildPrjFile, BuildPrjGlow, BuildPrjParams, BuildPrjPortal};
 use xrf_math::{Aabb, Vector3d};
 use xrf_shaders::ShaderLibraryFile;
+use xrf_spawn::AlifeObject;
 
+use crate::build::level_build::LevelBuild;
 use crate::build::level_build_breakable_export::LevelBuildBreakableExport;
 use crate::build::level_build_breakables::LevelBuildBreakables;
 use crate::build::level_build_climbable_export::LevelBuildClimbableExport;
@@ -24,7 +26,6 @@ use crate::build::level_build_details::LevelBuildDetails;
 use crate::build::level_build_export::LevelBuildExport;
 use crate::build::level_build_geometry::LevelBuildGeometry;
 use crate::build::level_build_impostor_export::LevelBuildImpostorExport;
-use crate::build::level_build_inputs::LevelBuildInputs;
 use crate::build::level_build_library::LevelBuildLibrary;
 use crate::build::level_build_lights::LevelBuildLights;
 use crate::build::level_build_models::LevelBuildModels;
@@ -298,7 +299,6 @@ impl LevelBuildExporter {
     };
 
     Ok(LevelBuildExport {
-      inputs: LevelBuildInputs::of(&project, library.iter()),
       project,
       impostors: impostors.atlas,
       hom,
@@ -359,6 +359,26 @@ impl LevelBuildExporter {
     })
   }
 
+  /// Builds `scene` in memory: the level compiler's files ([`Self::export`]), then the game files
+  /// ([`LevelSceneExporter::export`]), read from `sources` and written nowhere. A scene with breakables and no
+  /// `shaders.xr` given is built with a finding saying so.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error where [`Self::export`] does, or a file does not encode.
+  pub fn build(scene: &EditableLevelScene, sources: &LevelBuildSources<'_>) -> XrfResult<LevelBuild> {
+    let mut export: LevelBuildExport = Self::export(scene, sources)?;
+
+    if sources.shaders.is_none() {
+      export.findings.extend(Self::find_unchecked_shaders(
+        &export,
+        LevelBuildRequest::SHADERS_FILE_NAME,
+      ));
+    }
+
+    Self::assemble(scene, Some(export))
+  }
+
   /// Builds `request.source` into the level directory `request.destination`: the level compiler's files where the
   /// request names game materials ([`Self::export`]), then the game files ([`LevelSceneExporter::export`]).
   ///
@@ -406,7 +426,7 @@ impl LevelBuildExporter {
     job.check_cancelled()?;
     job.set_detail(Some(String::from("Build project and geometry")));
 
-    let (mut files, stats, entities, findings) = match &request.game_materials {
+    let export: Option<LevelBuildExport> = match &request.game_materials {
       Some(game_materials) => {
         let objects: Vec<PathBuf> = request.get_objects_roots();
 
@@ -418,8 +438,9 @@ impl LevelBuildExporter {
           )));
         }
 
+        let objects: DirectorySource = DirectorySource::new(objects);
+        let textures: DirectorySource = DirectorySource::new(vec![request.get_textures_root()]);
         let game_materials: GameMtlFile = GameMtlFile::read_from_path(game_materials)?;
-        let textures: PathBuf = request.get_textures_root();
         let shaders_path: PathBuf = request.get_shaders_path();
         let shaders: Option<ShaderLibraryFile> = if shaders_path.is_file() {
           Some(ShaderLibraryFile::read_from_path(&shaders_path)?)
@@ -429,7 +450,7 @@ impl LevelBuildExporter {
         let mut export: LevelBuildExport = Self::export(
           &scene,
           &LevelBuildSources {
-            objects: &objects,
+            objects: Some(&objects),
             game_materials: &game_materials,
             textures: Some(&textures),
             shaders: shaders.as_ref(),
@@ -438,49 +459,37 @@ impl LevelBuildExporter {
           },
         )?;
 
-        if shaders.is_none() && !export.breakable_parts.is_empty() {
-          export.findings.push(LevelSceneFinding {
-            file: String::from(LevelBuildRequest::SHADERS_FILE_NAME),
-            object: format_path(&shaders_path).to_string(),
-            reason: String::from(
-              "not found, so the breakables' engine shaders are not checked: the level editor refuses a breakable \
-               surface of a shader it does not define or of a lightmapped one",
-            ),
-          });
+        if shaders.is_none() {
+          export.findings.extend(Self::find_unchecked_shaders(
+            &export,
+            &format_path(&shaders_path).to_string(),
+          ));
         }
 
         check(&export)?;
 
-        let (stats, entities, findings) = (
-          export.stats,
-          std::mem::take(&mut export.entities),
-          std::mem::take(&mut export.findings),
-        );
-
-        // Packing the build project and geometry takes long on a large scene; a cancel need not wait for it.
-        job.check_cancelled()?;
-
-        (export.into_files()?, Some(stats), entities, findings)
+        Some(export)
       }
-      None => (BTreeMap::new(), None, Vec::new(), Vec::new()),
+      None => None,
     };
+
+    // Packing the build project and geometry takes long on a large scene; a cancel need not wait for it.
+    job.check_cancelled()?;
+
+    let built: LevelBuild = Self::assemble(&scene, export)?;
 
     stages.advance();
     job.check_cancelled()?;
-    job.set_detail(Some(String::from("Game files")));
-
-    files.extend(
-      LevelSceneExporter::export(&scene, &entities)?
-        .into_iter()
-        .map(|(name, bytes)| (name.to_owned(), bytes)),
-    );
-
-    job.check_cancelled()?;
     job.set_detail(Some(format_path(destination).to_string()));
 
-    let written: Vec<LevelExportedFile> = LevelSceneExporter::write_to_directory(&files, destination)?;
-    let removed: Vec<PathBuf> =
-      outputs.remove_stale(&files.keys().map(|name| destination.join(name)).collect::<Vec<_>>())?;
+    let written: Vec<LevelExportedFile> = LevelSceneExporter::write_to_directory(&built.files, destination)?;
+    let removed: Vec<PathBuf> = outputs.remove_stale(
+      &built
+        .files
+        .keys()
+        .map(|name| destination.join(name))
+        .collect::<Vec<_>>(),
+    )?;
 
     stages.advance();
 
@@ -492,9 +501,56 @@ impl LevelBuildExporter {
         .iter()
         .map(|path| format_path(path.strip_prefix(destination).unwrap_or(path)).to_string())
         .collect(),
-      geometry: stats,
+      geometry: built.stats,
+      findings: built.findings,
+    })
+  }
+
+  /// The finding of `export`, made with no `shaders.xr`, where it has breakables whose surfaces' engine shaders the
+  /// library at `place` would have checked.
+  fn find_unchecked_shaders(export: &LevelBuildExport, place: &str) -> Option<LevelSceneFinding> {
+    (!export.breakable_parts.is_empty()).then(|| LevelSceneFinding {
+      file: String::from(LevelBuildRequest::SHADERS_FILE_NAME),
+      object: String::from(place),
+      reason: String::from(
+        "not found, so the breakables' engine shaders are not checked: the level editor refuses a breakable surface \
+         of a shader it does not define or of a lightmapped one",
+      ),
+    })
+  }
+
+  /// Every file of the level's directory: `export`'s, where the level compiler's files were made, then the game files
+  /// with the entities they cut out opening the spawn list.
+  fn assemble(scene: &EditableLevelScene, export: Option<LevelBuildExport>) -> XrfResult<LevelBuild> {
+    let Some(mut export) = export else {
+      return Ok(LevelBuild {
+        files: Self::list_game_files(scene, &[])?,
+        stats: None,
+        findings: Vec::new(),
+      });
+    };
+    let entities = std::mem::take(&mut export.entities);
+    let findings: Vec<LevelSceneFinding> = std::mem::take(&mut export.findings);
+    let stats: LevelBuildStats = export.stats;
+    let mut files: BTreeMap<String, Vec<u8>> = export.into_files()?;
+
+    files.extend(Self::list_game_files(scene, &entities)?);
+
+    Ok(LevelBuild {
+      files,
+      stats: Some(stats),
       findings,
     })
+  }
+
+  /// The game files of `scene`, `entities` opening its spawn list.
+  fn list_game_files(scene: &EditableLevelScene, entities: &[AlifeObject]) -> XrfResult<BTreeMap<String, Vec<u8>>> {
+    Ok(
+      LevelSceneExporter::export(scene, entities)?
+        .into_iter()
+        .map(|(name, bytes)| (name.to_owned(), bytes))
+        .collect(),
+    )
   }
 
   /// Refuses a scene placing objects when no game materials are named: without them the spawn list would miss the

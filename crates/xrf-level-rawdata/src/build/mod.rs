@@ -1,3 +1,4 @@
+pub(crate) mod level_build;
 pub(crate) mod level_build_atlas;
 pub(crate) mod level_build_atlas_place;
 pub(crate) mod level_build_atlas_sizes;
@@ -14,7 +15,6 @@ pub(crate) mod level_build_impostor_atlas;
 pub(crate) mod level_build_impostor_export;
 pub(crate) mod level_build_impostor_limit;
 pub(crate) mod level_build_impostors;
-pub(crate) mod level_build_inputs;
 pub(crate) mod level_build_library;
 pub(crate) mod level_build_lights;
 pub(crate) mod level_build_models;

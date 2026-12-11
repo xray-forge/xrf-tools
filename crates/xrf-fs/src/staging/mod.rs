@@ -5,7 +5,6 @@ mod staged_batch;
 mod staged_file;
 #[cfg(feature = "staging-faults")]
 mod staging_faults;
-mod temporary_directory;
 
 #[cfg(test)]
 mod tests;
@@ -15,4 +14,3 @@ pub use staged_batch::StagedBatch;
 pub use staged_file::StagedFile;
 #[cfg(feature = "staging-faults")]
 pub use staging_faults::StagingFaults;
-pub use temporary_directory::TemporaryDirectory;

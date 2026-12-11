@@ -222,7 +222,7 @@ impl LevelUnpacker<'_> {
     let build: LevelBuildExport = LevelBuildExporter::export(
       &decompiled.scene,
       &LevelBuildSources {
-        objects: &[],
+        objects: None,
         game_materials: &GameMtlFile::read_from_bytes(game_materials.bytes.to_vec())?,
         textures: None,
         shaders: shaders.as_ref(),

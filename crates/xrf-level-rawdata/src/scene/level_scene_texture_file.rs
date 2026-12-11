@@ -29,17 +29,9 @@ impl LevelSceneTextureFile {
     Self::get_named_path(textures_root, &self.name)
   }
 
-  /// Whether `textures_root` already holds the library's own texture this one stands in for, which a write leaves be.
-  ///
-  /// # Errors
-  ///
-  /// As [`Self::get_named_path`].
-  pub fn is_held_by(&self, textures_root: &Path) -> XrfResult<bool> {
-    Ok(self.is_held_at(&self.get_path(textures_root)?))
-  }
-
-  /// As [`Self::is_held_by`], for its path under the root once resolved.
-  pub(super) fn is_held_at(&self, path: &Path) -> bool {
+  /// Whether the path under a textures root of the texture this one stands in for already holds the library's own, which
+  /// a write leaves be.
+  pub(crate) fn is_held_at(&self, path: &Path) -> bool {
     self.is_library && path.exists()
   }
 
@@ -50,8 +42,15 @@ impl LevelSceneTextureFile {
   /// Returns an invalid error when the name, taken from a library object's surface or a scene, names no file below the
   /// root: one climbing out of it with `..`, carrying a drive, holding a name Windows reserves, or empty.
   pub fn get_named_path(textures_root: &Path, name: &str) -> XrfResult<PathBuf> {
-    let relative: HostRelativePath = HostRelativePath::new_file(name, "Texture name")?;
+    Ok(textures_root.join(Self::get_relative_path(name)?))
+  }
 
-    Ok(textures_root.join(relative.with_extension(Self::EXTENSION)))
+  /// The path below the textures root of the texture `name` names.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::get_named_path`].
+  pub fn get_relative_path(name: &str) -> XrfResult<HostRelativePath> {
+    Ok(HostRelativePath::new_file(name, "Texture name")?.with_extension(Self::EXTENSION))
   }
 }

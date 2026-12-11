@@ -34,8 +34,15 @@ impl LevelSceneObjectFile {
   /// Returns an invalid error when the reference, taken from a scene or a library, names no file below the root: one
   /// climbing out of it with `..`, carrying a drive, holding a name Windows reserves, or empty.
   pub fn get_reference_path(objects_root: &Path, reference: &str) -> XrfResult<PathBuf> {
-    let relative: HostRelativePath = HostRelativePath::new_file(reference, "Object reference")?;
+    Ok(objects_root.join(Self::get_relative_path(reference)?))
+  }
 
-    Ok(objects_root.join(relative.with_extension(Self::EXTENSION)))
+  /// The path below the objects root of the object `reference` names.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::get_reference_path`].
+  pub fn get_relative_path(reference: &str) -> XrfResult<HostRelativePath> {
+    Ok(HostRelativePath::new_file(reference, "Object reference")?.with_extension(Self::EXTENSION))
   }
 }

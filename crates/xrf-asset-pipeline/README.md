@@ -61,8 +61,9 @@ keeps it: `levels/<name>.level` with its sidecar, the parts in `levels/<name>/`,
   build, or whose textures lack a `.thm`, is kept as its files, each by its own rule.
 - A file of the level the scene does not give, such as `level.snd_env`, is kept beside the scene. What the scene could
   not hold is listed as incomplete, and is a finding.
-- A compile runs the whole build and `xrf-level-compiler` in a directory of its own, then writes what the game loads.
-  The level keeps the GUID and the box of its AI map, so a spawn built against it still stands.
+- A compile runs the whole build and `xrf-level-compiler` in memory, then writes what the game loads. Every object,
+  texture and library they read is read through the tree and kept on the level's record. The level keeps the GUID
+  and the box of its AI map, so a spawn built against it still stands.
 - A level whose scene would lose a shipped breakable part is kept as its files: the parts are numbered in the scene's
   order, and each number after the lost one would name another.
 

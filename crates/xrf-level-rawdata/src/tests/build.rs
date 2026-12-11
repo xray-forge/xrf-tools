@@ -153,7 +153,7 @@ fn places_items_and_spheres_in_the_sectors_holding_them() {
   );
 }
 
-fn quad(material: &str, flags: u32) -> XrfResult<EditableObjectFile> {
+pub(super) fn quad(material: &str, flags: u32) -> XrfResult<EditableObjectFile> {
   let corner = |x: f32, z: f32| Vector3d::new(x, 0.0, z);
 
   object_of(

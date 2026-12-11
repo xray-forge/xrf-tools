@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
 use xrf_editable_level::EditableDetailObjectTool;
 use xrf_error::XrfResult;
+use xrf_fs::DirectorySource;
 use xrf_level::{DetailModel, DetailVertex, LevelDetailsFile, LevelDetailsHeader, LevelDetailsSlot};
 use xrf_math::{Vector2d, Vector3d};
 use xrf_object_rawdata::ObjectDecompiler;
@@ -375,8 +376,8 @@ fn exports_the_planted_details_with_their_atlas() -> XrfResult {
     .expect("both found");
   let exported: LevelBuildDetails = LevelBuildDetails::export(
     &tool,
-    &mut LevelBuildLibrary::new(&[objects], &[]),
-    &LevelBuildTextures::new(Some(&textures), &[]),
+    &mut LevelBuildLibrary::new(Some(&DirectorySource::new(vec![objects])), &[]),
+    &LevelBuildTextures::new(Some(&DirectorySource::new(vec![textures])), &[]),
   )?;
   let [model] = exported.file.objects.as_slice() else {
     panic!("the planted object alone: {}", exported.file.objects.len());

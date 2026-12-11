@@ -19,12 +19,12 @@ pub(crate) mod trees;
 #[cfg(test)]
 mod tests;
 
+pub use crate::build::level_build::LevelBuild;
 pub use crate::build::level_build_details::LevelBuildDetails;
 pub use crate::build::level_build_export::LevelBuildExport;
 pub use crate::build::level_build_exporter::LevelBuildExporter;
 pub use crate::build::level_build_impostor_atlas::LevelBuildImpostorAtlas;
 pub use crate::build::level_build_impostor_limit::LevelBuildImpostorLimit;
-pub use crate::build::level_build_inputs::LevelBuildInputs;
 pub use crate::build::level_build_report::LevelBuildReport;
 pub use crate::build::level_build_request::LevelBuildRequest;
 pub use crate::build::level_build_sources::LevelBuildSources;

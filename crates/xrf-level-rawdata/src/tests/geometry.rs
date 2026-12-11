@@ -6,6 +6,7 @@ use xrf_dds::RgbaImage;
 use xrf_editable_level::{EditableObjectTransform, EditableSectorItem};
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::DirectorySource;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level::{
   LevelCformFace, LevelCformGeometry, LevelFile, LevelGeomFile, LevelGeomSource, LevelHeaderChunk, LevelPortal,
@@ -646,7 +647,7 @@ fn names_the_strips_of_a_library_trees_impostor_for_it() -> XrfResult {
     GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "library_tree_strips"))?;
   let path: PathBuf = decompiled.textures[0].get_path(&textures)?;
 
-  assert!(!decompiled.textures[0].is_held_by(&textures)?);
+  assert!(!decompiled.textures[0].is_held_at(&path));
 
   let own: Vec<u8> = LevelLodStrip::encode(&strip(9))?;
   let read = |bytes: &[u8]| -> XrfResult<RgbaImage> { xrf_dds::DdsFile::read_from_bytes(bytes)?.decode_rgba(0) };
@@ -655,12 +656,9 @@ fn names_the_strips_of_a_library_trees_impostor_for_it() -> XrfResult {
   std::fs::create_dir_all(path.parent().expect("a directory"))?;
   std::fs::write(&path, &own)?;
 
-  assert!(
-    decompiled.textures[0].is_held_by(&textures)?,
-    "the library's own is kept"
-  );
+  assert!(decompiled.textures[0].is_held_at(&path), "the library's own is kept");
   assert_eq!(
-    LevelBuildTextures::new(Some(&textures), &decompiled.textures).read("strip", name)?,
+    LevelBuildTextures::new(Some(&DirectorySource::new(vec![textures])), &decompiled.textures).read("strip", name)?,
     read(&own)?,
     "a build from the decompile in memory reads the library's own, as one from the written decompile does"
   );
@@ -674,7 +672,7 @@ fn names_the_strips_of_a_library_trees_impostor_for_it() -> XrfResult {
       is_library: false,
       ..decompiled.textures[0].clone()
     }
-    .is_held_by(&textures)?,
+    .is_held_at(&path),
     "a model's own strip is written over its earlier decompile"
   );
 
