@@ -9,7 +9,7 @@ use crate::scene::texture::decoded_texture::DecodedTexture;
 impl DecodedTexture {
   /// Lays a DDS file out for upload as the engine samples it: block compressed layouts as stored, raw and never
   /// decoded from sRGB, with the file's own mip chain; anything else expanded to eight bits a channel. A cube keeps
-  /// its six faces, which only a block layout may hold.
+  /// its six faces and its chain: block, four-byte and half-float texels as stored, three-byte texels widened to four.
   ///
   /// # Errors
   ///
@@ -39,9 +39,16 @@ impl DecodedTexture {
         )))
       }
       Some(format) if metadata.is_volume => Self::from_volume_blocks(&file, &metadata, format),
-      Some(format) if metadata.is_cubemap => Self::from_cube_blocks(&file, &metadata, format, levels),
+      Some(format) if metadata.is_cubemap => Self::from_cube_blocks(file.get_data(), &metadata, format, levels),
       None if metadata.is_cubemap => match Self::find_texel_cube_format(&metadata.format) {
-        Some(format) => Self::from_cube_blocks(&file, &metadata, format, levels),
+        Some(format) => Self::from_cube_blocks(file.get_data(), &metadata, format, levels),
+        // No GPU format holds three bytes a texel, so a 24-bit cube (GAMMA's night skies) gains an opaque alpha.
+        None if metadata.format == DdsFormat::D3d(D3DFormat::R8G8B8) => Self::from_cube_blocks(
+          &Self::widen_bgr(file.get_data()),
+          &metadata,
+          wgpu::TextureFormat::Bgra8Unorm,
+          levels,
+        ),
         None => Err(XrfError::invalid(format!(
           "A {} cube cannot be expanded",
           metadata.get_format_label()
@@ -169,9 +176,9 @@ impl DecodedTexture {
   }
 
   /// A cube's faces, stored one whole chain after another, regrouped by level: each level's faces together, in order.
-  /// Texels four bytes each are blocks of one texel here, uploaded as stored.
+  /// Texels are blocks of one texel here, uploaded as `data` holds them.
   fn from_cube_blocks(
-    file: &DdsFile,
+    data: &[u8],
     metadata: &DdsMetadata,
     format: wgpu::TextureFormat,
     levels: u32,
@@ -180,7 +187,6 @@ impl DecodedTexture {
       .map(|level| Self::get_level_length(metadata, format, level))
       .collect::<XrfResult<Vec<usize>>>()?;
     let face: usize = lengths.iter().sum();
-    let data: &[u8] = file.get_data();
 
     if face
       .checked_mul(Self::CUBE_FACES as usize)
@@ -288,15 +294,30 @@ impl DecodedTexture {
     })
   }
 
-  /// The GPU format a cube of texels four bytes each uploads as, raw, the way an irradiance cube is stored; `None` for
-  /// any other texel layout.
+  /// The GPU format a cube of texels uploads as, raw: four bytes each, the way an irradiance cube is stored, or four
+  /// half floats, the way a high dynamic range sky is (GAMMA's); `None` for any other texel layout.
   fn find_texel_cube_format(format: &DdsFormat) -> Option<wgpu::TextureFormat> {
     Some(match format {
       DdsFormat::D3d(D3DFormat::A8R8G8B8 | D3DFormat::X8R8G8B8) => wgpu::TextureFormat::Bgra8Unorm,
       DdsFormat::D3d(D3DFormat::A8B8G8R8 | D3DFormat::X8B8G8R8) => wgpu::TextureFormat::Rgba8Unorm,
       DdsFormat::Dxgi(DxgiFormat::B8G8R8A8_UNorm | DxgiFormat::B8G8R8X8_UNorm) => wgpu::TextureFormat::Bgra8Unorm,
       DdsFormat::Dxgi(DxgiFormat::R8G8B8A8_UNorm) => wgpu::TextureFormat::Rgba8Unorm,
+      // Direct3D 9 names channels from the high bits down, so A16B16G16R16F holds red first, as DXGI's does.
+      DdsFormat::D3d(D3DFormat::A16B16G16R16F) | DdsFormat::Dxgi(DxgiFormat::R16G16B16A16_Float) => {
+        wgpu::TextureFormat::Rgba16Float
+      }
       _ => return None,
     })
+  }
+
+  /// Three-byte texels, blue first as Direct3D 9's R8G8B8 stores them, widened to `Bgra8Unorm`'s four with an opaque
+  /// alpha. Every level of every face widens alike, so the payload keeps its layout.
+  fn widen_bgr(data: &[u8]) -> Vec<u8> {
+    data
+      .as_chunks::<3>()
+      .0
+      .iter()
+      .flat_map(|&[blue, green, red]| [blue, green, red, u8::MAX])
+      .collect()
   }
 }
