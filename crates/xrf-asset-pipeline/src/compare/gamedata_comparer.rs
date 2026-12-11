@@ -7,6 +7,9 @@ use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 use crate::compare::gamedata_compare_options::GamedataCompareOptions;
 use crate::compare::gamedata_comparison::GamedataComparison;
 use crate::compare::gamedata_difference::GamedataDifference;
+use crate::compare::gamedata_match::GamedataMatch;
+use crate::form::{ModelForm, SourceForm, SourceMatch};
+use crate::rule::AssetRule;
 use crate::tree::AssetListing;
 
 /// Compares what two gamedata trees hold, file by file.
@@ -22,8 +25,8 @@ impl GamedataComparer {
     Self::compare_opt(gamedata, reference, &GamedataCompareOptions::default())
   }
 
-  /// Holds every file `gamedata` reaches to the one `reference` reaches under the same path, byte for byte. Records and
-  /// a repository's own files are no part of either.
+  /// Holds every file `gamedata` reaches to the one `reference` reaches under the same path: byte for byte, but for a
+  /// model, which is held to what the engine reads of it. Records and a repository's own files are no part of either.
   ///
   /// # Errors
   ///
@@ -68,7 +71,7 @@ impl GamedataComparer {
 
     let scope: JobScope = options.job.enter("compare", Some(pairs.len() as u64));
 
-    result.different = pairs
+    let compared: Vec<GamedataMatch> = pairs
       .par_iter()
       .map(|(ours, theirs)| {
         options.job.check_cancelled()?;
@@ -78,18 +81,46 @@ impl GamedataComparer {
 
         scope.advance();
 
-        Ok((ours != theirs).then(|| GamedataDifference {
-          path: path.clone(),
-          size: ours.len() as u64,
-          reference_size: theirs.len() as u64,
-        }))
+        Ok(Self::compare_file(path, &ours, &theirs))
       })
-      .collect::<XrfResult<Vec<Option<GamedataDifference>>>>()?
-      .into_iter()
-      .flatten()
-      .collect();
-    result.identical = pairs.len() - result.different.len();
+      .collect::<XrfResult<_>>()?;
+
+    for outcome in compared {
+      match outcome {
+        GamedataMatch::Identical => result.identical += 1,
+        GamedataMatch::Equivalent { is_drawn_whole } => {
+          result.equivalent += 1;
+          result.drawn_whole += usize::from(is_drawn_whole);
+        }
+        GamedataMatch::Different(difference) => result.different.push(difference),
+      }
+    }
 
     Ok(result)
+  }
+
+  /// How the bytes `ours` of the file at `path` stand to `theirs`.
+  fn compare_file(path: &XrayLogicalPath, ours: &[u8], theirs: &[u8]) -> GamedataMatch {
+    if ours == theirs {
+      return GamedataMatch::Identical;
+    }
+
+    let reason: Option<String> = match AssetRule::of_asset(path) {
+      AssetRule::Model => match ModelForm.compare(path, ours, theirs) {
+        Ok(SourceMatch::Identical) => return GamedataMatch::Identical,
+        Ok(SourceMatch::Equivalent { is_drawn_whole }) => return GamedataMatch::Equivalent { is_drawn_whole },
+        Ok(SourceMatch::Different(reason)) => Some(reason),
+        // A model that does not read is no match for one that does, nor for another that does not.
+        Err(error) => Some(error.to_string()),
+      },
+      AssetRule::Kept | AssetRule::Particles | AssetRule::Spawn => None,
+    };
+
+    GamedataMatch::Different(GamedataDifference {
+      path: path.clone(),
+      size: ours.len() as u64,
+      reference_size: theirs.len() as u64,
+      reason,
+    })
   }
 }

@@ -57,7 +57,7 @@ fn names_what_no_rule_takes_and_what_no_source_gives() -> XrfResult {
 
   GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
   GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
-  Trees::write(&trees.rawdata, "objects/crate.object", "an SDK source")?;
+  Trees::write(&trees.rawdata, "maps/l01.level", "an SDK source")?;
   fs::remove_file(trees.rawdata.join("configs/system.ltx"))?;
 
   let result: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
@@ -68,7 +68,7 @@ fn names_what_no_rule_takes_and_what_no_source_gives() -> XrfResult {
     "what is refused keeps no other file from being compiled"
   );
   assert_eq!(result.refused.len(), 1);
-  assert_eq!(result.refused[0].path, Trees::path("objects\\crate.object"));
+  assert_eq!(result.refused[0].path, Trees::path("maps\\l01.level"));
   assert_eq!(result.orphans, [Trees::path("configs\\system.ltx")]);
   assert!(trees.compiled.join("configs/system.ltx").exists());
 

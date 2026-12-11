@@ -4,12 +4,14 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{UnpackedDirectory, format_path};
 use xrf_job::JobScope;
 use xrf_job::parallel::prelude::*;
+use xrf_vfs::XrayLogicalPath;
 
 use crate::compile::compile_plan::CompilePlan;
 use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
 use crate::compile::gamedata_compile_options::GamedataCompileOptions;
 use crate::compile::gamedata_compile_result::GamedataCompileResult;
+use crate::form::SourceForm;
 use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RawdataRecord, RecordPath};
 use crate::rule::{AssetRefusal, AssetUnit};
 use crate::tree::{AssetTree, AssetTreeWriter};
@@ -112,7 +114,12 @@ impl GamedataCompiler {
   /// Returns an error when a file cannot be read or staged; what its rule does not compile is refused.
   fn compile_unit(source: &AssetTree, writer: &AssetTreeWriter<'_>, planned: &CompileUnit) -> XrfResult<CompiledUnit> {
     let unit: &AssetUnit = &planned.unit;
-    let mut directory: UnpackedDirectory = UnpackedDirectory::new(unit.asset.to_host_relative_path());
+    let form: Option<&dyn SourceForm> = unit.rule.get_source_form();
+    let path: XrayLogicalPath = match form {
+      Some(form) => form.get_directory(&unit.asset)?,
+      None => unit.asset.clone(),
+    };
+    let mut directory: UnpackedDirectory = UnpackedDirectory::new(path.to_host_relative_path());
     let mut reads: Vec<BuildFile> = Vec::with_capacity(planned.files.len());
 
     for path in &planned.files {
@@ -127,8 +134,8 @@ impl GamedataCompiler {
       directory.insert(path.file_name(), bytes);
     }
 
-    let bytes: Vec<u8> = match unit.rule.get_directory_form() {
-      Some(form) => match form.pack(&directory) {
+    let bytes: Vec<u8> = match form {
+      Some(form) => match form.pack(&unit.asset, &directory) {
         Ok(bytes) => bytes,
         Err(error) => {
           return Ok(CompiledUnit::Refused(AssetRefusal::new(&unit.asset, error.to_string())));

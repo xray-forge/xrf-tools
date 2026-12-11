@@ -13,11 +13,15 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-editable-object = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
+xrf-level = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-object-rawdata = { workspace = true }
+xrf-ogf = { workspace = true }
 xrf-particles = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-vfs = { workspace = true }
