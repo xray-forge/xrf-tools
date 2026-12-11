@@ -33,6 +33,7 @@ import { CaptureOutcome } from "#/types/xrf-editor-render";
 import { WeatherCycleId } from "#/types/xrf-environment";
 import { JobProgress } from "#/types/xrf-job";
 import { LevelCompileRequest } from "#/types/xrf-level-compiler";
+import { LevelBuildRequest, LevelDecompileRequest } from "#/types/xrf-level-rawdata";
 import {
   LevelConsoleDefaults,
   LevelEntry,
@@ -47,7 +48,6 @@ import {
 } from "#/types/xrf-level-source";
 import { XraySurfaceDescriptor } from "#/types/xrf-material";
 import { Sphere } from "#/types/xrf-math";
-import { LevelBuildRequest, LevelDecompileRequest } from "#/types/xrf-rawdata";
 import { RenderViewportId } from "#/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { XrayRoots } from "#/types/xrf-vfs";

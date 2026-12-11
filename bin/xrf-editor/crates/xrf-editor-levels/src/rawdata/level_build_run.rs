@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_level_compiler::{LevelCompileReport, LevelCompileRequest, LevelCompiler};
-use xrf_rawdata::{LevelBuildExport, LevelBuildExporter, LevelBuildReport, LevelBuildRequest};
+use xrf_level_rawdata::{LevelBuildExport, LevelBuildExporter, LevelBuildReport, LevelBuildRequest};
 
 use crate::rawdata::level_build_result::LevelBuildResult;
 

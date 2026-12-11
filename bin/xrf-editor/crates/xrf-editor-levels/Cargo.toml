@@ -44,6 +44,7 @@ xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 # The details step's GPU backend, traced on D3D12 through the DXC the editor bundles for the renderer.
 xrf-level-compiler = { workspace = true, features = ["gpu"] }
+xrf-level-rawdata = { workspace = true }
 xrf-level-source = { workspace = true }
 xrf-light-anim = { workspace = true }
 xrf-ltx = { workspace = true }
@@ -104,11 +105,11 @@ typescript-bindings = [
   "xrf-job/typescript-bindings",
   "xrf-level/typescript-bindings",
   "xrf-level-compiler/typescript-bindings",
+  "xrf-level-rawdata/typescript-bindings",
   "xrf-level-source/typescript-bindings",
   "xrf-ltx-project/typescript-bindings",
   "xrf-material/typescript-bindings",
   "xrf-math/typescript-bindings",
-  "xrf-rawdata/typescript-bindings",
   "xrf-renderer-contract/typescript-bindings",
   "xrf-spawn/typescript-bindings",
   "xrf-texture/typescript-bindings",

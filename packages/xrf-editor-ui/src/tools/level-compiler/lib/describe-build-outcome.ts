@@ -1,7 +1,7 @@
 import { formatCount } from "@xrf/format";
 import { LevelBuildResult } from "@xrf/ipc/types/xrf-editor-levels";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
-import { LevelBuildRequest } from "@xrf/ipc/types/xrf-rawdata";
+import { LevelBuildRequest } from "@xrf/ipc/types/xrf-level-rawdata";
 
 import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";

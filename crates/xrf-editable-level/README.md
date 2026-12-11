@@ -154,7 +154,7 @@ Editor quirks kept:
   `EditableWayObject::check_links` refuses a link to its own point (which `CWayPoint::CreateLink` drops), past the
   way's points, or from or to a point past 9999, whose key four digits cannot spell.
 - An entity's `[object_N_spawndata]` keeps its section (`name`) and flags (`fl`) apart, and its packet's numbered fields
-  as stored; `xrf-rawdata` reads them as the entity's class.
+  as stored; `xrf-level-rawdata` reads them as the entity's class.
 - `EditableShapeObject::get_scaled_elements` is `ApplyScale`, which the build gives an entity's attached shape. A unit
   scale leaves the elements as stored: GSC's build kept a box's negative zero where `mul_43`'s sums would not.
 

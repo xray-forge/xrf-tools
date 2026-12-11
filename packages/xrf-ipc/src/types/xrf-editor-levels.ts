@@ -3,9 +3,9 @@
 import { XrayEngineChoice } from "#/types/xrf-engine-target";
 import { JobOutcome } from "#/types/xrf-job";
 import { LevelCompileReport } from "#/types/xrf-level-compiler";
+import { LevelBuildReport, LevelDecompileReport } from "#/types/xrf-level-rawdata";
 import { LevelMapArea, LevelObjectKind, LevelSource } from "#/types/xrf-level-source";
 import { Vector2d, Vector3d } from "#/types/xrf-math";
-import { LevelBuildReport, LevelDecompileReport } from "#/types/xrf-rawdata";
 import {
   RenderCubeCapture,
   RenderHelperIcon,

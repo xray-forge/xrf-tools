@@ -1,6 +1,6 @@
 import { formatCount } from "@xrf/format";
 import { LevelDecompileResult } from "@xrf/ipc/types/xrf-editor-levels";
-import { LevelDecompileReport } from "@xrf/ipc/types/xrf-rawdata";
+import { LevelDecompileReport } from "@xrf/ipc/types/xrf-level-rawdata";
 import { Nullable } from "@xrf/types";
 import { CommandResult, ICommandResultStat } from "@xrf/ui/command-result";
 import { BaseComponentProps } from "@xrf/ui/element-types";

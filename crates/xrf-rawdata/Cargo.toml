@@ -15,33 +15,22 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 specta = { workspace = true, optional = true }
-walkdir = { workspace = true }
 xrf-animation-envelope = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
-xrf-dds = { workspace = true }
-xrf-editable-level = { workspace = true }
 xrf-editable-object = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-gamemtl = { workspace = true }
 xrf-geometry = { workspace = true }
-xrf-ini = { workspace = true }
-xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }
-xrf-shaders = { workspace = true }
 xrf-skeleton = { workspace = true }
-xrf-spawn = { workspace = true }
-xrf-text = { workspace = true }
 
 [dev-dependencies]
-uuid = { workspace = true }
 xrf-bench = { workspace = true }
 xrf-rawdata = { workspace = true, features = ["fixtures"] }
-xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 # Level geometry decompiled into an object, compiled to an OGF and decompiled again, 65,536 triangles.
@@ -52,7 +41,7 @@ harness = false
 [features]
 # Level geometry the benches of this crate and its dependants decompile.
 fixtures = []
-typescript-bindings = ["specta", "xrf-collections/typescript-bindings"]
+typescript-bindings = ["specta"]
 
 [lints]
 workspace = true
