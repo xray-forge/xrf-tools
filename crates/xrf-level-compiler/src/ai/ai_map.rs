@@ -2,7 +2,7 @@ use std::path::Path;
 
 use xrf_chunk::ChunkWriter;
 use xrf_error::XrfResult;
-use xrf_level::{LevelAiFile, LevelAiNodes};
+use xrf_level::{LevelAiFile, LevelAiIdentity, LevelAiNodes};
 
 /// A whole `level.ai`: its header and every node.
 #[derive(Clone, Debug, PartialEq)]
@@ -21,6 +21,11 @@ impl AiMap {
     let (file, nodes) = LevelAiFile::read_with_nodes_from_path(&path)?;
 
     Ok(Self { file, nodes })
+  }
+
+  /// The identity a map standing in for this one keeps while its graph is the same.
+  pub fn get_identity(&self) -> LevelAiIdentity {
+    LevelAiIdentity::of(&self.file.header, self.nodes.iter_nodes())
   }
 
   /// The map's bytes, the header then the nodes.

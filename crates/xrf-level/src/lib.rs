@@ -29,6 +29,7 @@ mod tests;
 pub use crate::ai::level_ai_file::LevelAiFile;
 pub use crate::ai::level_ai_grid::LevelAiGrid;
 pub use crate::ai::level_ai_header::LevelAiHeader;
+pub use crate::ai::level_ai_identity::LevelAiIdentity;
 pub use crate::ai::level_ai_node::LevelAiNode;
 pub use crate::ai::level_ai_nodes::LevelAiNodes;
 pub use crate::ai::level_ai_parts::LevelAiParts;

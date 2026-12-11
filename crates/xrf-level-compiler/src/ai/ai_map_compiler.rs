@@ -45,7 +45,7 @@ impl AiMapCompiler {
 
     Ok(AiMapCompilation {
       gpu,
-      ..Self::save(request.aimap.params.patch_size, &vertices, request.replaced)?
+      ..Self::save(request.aimap.params.patch_size, &vertices, request.identity)?
     })
   }
 }

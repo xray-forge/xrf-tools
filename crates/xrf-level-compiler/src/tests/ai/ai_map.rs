@@ -1,7 +1,7 @@
 use uuid::Uuid;
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
-use xrf_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams, LevelAiNode, LevelAiVersion};
+use xrf_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams, LevelAiIdentity, LevelAiNode, LevelAiVersion};
 use xrf_math::{Aabb, AiNodePosition, EPS_L, Vector3d};
 
 use crate::ai::ai_map::AiMap;
@@ -62,18 +62,18 @@ fn on_cpu() -> RayTracing<'static> {
   }
 }
 
-fn compile(replaced: Option<&AiMap>) -> XrfResult<AiMapCompilation> {
-  compile_aimap(&aimap(), replaced)
+fn compile(identity: Option<LevelAiIdentity>) -> XrfResult<AiMapCompilation> {
+  compile_aimap(&aimap(), identity)
 }
 
-fn compile_aimap(aimap: &BuildAimapFile, replaced: Option<&AiMap>) -> XrfResult<AiMapCompilation> {
+fn compile_aimap(aimap: &BuildAimapFile, identity: Option<LevelAiIdentity>) -> XrfResult<AiMapCompilation> {
   AiMapCompiler::compile(
     AiMapRequest {
       aimap,
       covers: AiMapCovers::None,
       scene: None,
       tracing: on_cpu(),
-      replaced,
+      identity,
     },
     &JobHandle::inert(),
   )
@@ -172,7 +172,7 @@ fn keeps_the_replaced_identity_while_the_graph_stands() -> XrfResult {
 
   replaced.file.header.guid = guid;
 
-  let kept: AiMapCompilation = compile(Some(&replaced))?;
+  let kept: AiMapCompilation = compile(Some(replaced.get_identity()))?;
 
   assert_eq!(kept.guid, AiMapGuid::Kept);
   assert_eq!(kept.map.file.header.guid, guid);
@@ -183,7 +183,7 @@ fn keeps_the_replaced_identity_while_the_graph_stands() -> XrfResult {
   changed[0].links[2] = (1 << LevelAiVersion::CsCop.get_link_bits()) - 1;
   replaced.nodes = xrf_level::LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &changed)?;
 
-  let derived: AiMapCompilation = compile(Some(&replaced))?;
+  let derived: AiMapCompilation = compile(Some(replaced.get_identity()))?;
 
   assert_eq!(derived.guid, AiMapGuid::Derived);
   assert_ne!(derived.map.file.header.guid, guid);
@@ -200,7 +200,7 @@ fn refuses_what_xrai_refuses_and_full_covers_with_no_ray_model() {
         covers,
         scene: None,
         tracing: on_cpu(),
-        replaced: None,
+        identity: None,
       },
       &JobHandle::inert(),
     )
@@ -240,7 +240,7 @@ fn refuses_a_map_its_nodes_cannot_be_placed_or_walked_on() {
         covers: AiMapCovers::None,
         scene: None,
         tracing: on_cpu(),
-        replaced: None,
+        identity: None,
       },
       &JobHandle::inert(),
     )
