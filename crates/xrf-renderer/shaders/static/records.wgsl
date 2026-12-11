@@ -62,10 +62,11 @@ const PLACE_MOVABLE: u32 = 0x80000000u;
 const PLACE_FIRST_PERSON: u32 = 0x40000000u;
 const PLACE_BONES: u32 = 0x3fffffffu;
 
-// The shading classes a layout's batches run through, as `StaticClass` orders them: the two the G-buffer draws and
-// shadows cast first, then water, translucent surfaces, wall marks and strictly sorted translucent surfaces.
-const CLASS_COUNT: u32 = 6u;
-const WATER_CLASS: u32 = 2u;
+// The shading classes a layout's batches run through, as `StaticClass` orders them: the three the G-buffer draws and
+// shadows cast first (opaque, terrain, cut-out), then water, translucent surfaces, wall marks and strictly sorted
+// translucent surfaces.
+const CLASS_COUNT: u32 = 7u;
+const WATER_CLASS: u32 = 3u;
 // The trees' layout, as `StaticLayout` orders them: a batch's layout is its number over `CLASS_COUNT`.
 const TREE_LAYOUT: u32 = 1u;
 

@@ -36,6 +36,7 @@ impl GBufferPipelines {
   const PLAIN: StaticDrawPermutation = StaticDrawPermutation {
     is_shadow_draw: false,
     is_inspected: false,
+    is_terrain_draw: false,
   };
   const INSPECTED: StaticDrawPermutation = StaticDrawPermutation {
     is_inspected: true,

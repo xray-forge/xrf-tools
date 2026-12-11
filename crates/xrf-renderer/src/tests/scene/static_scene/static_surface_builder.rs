@@ -1,6 +1,7 @@
 use xrf_material::{
   XrayBumpMode, XrayMaterialBump, XrayMaterialBumpInput, XraySurfaceDeclaration, XraySurfaceDescriptor,
-  XraySurfaceDetail, XraySurfaceDraw, XraySurfaceEmission, XraySurfaceFade,
+  XraySurfaceDetail, XraySurfaceDraw, XraySurfaceEmission, XraySurfaceFade, XraySurfaceTerrain,
+  XraySurfaceTerrainLayer,
 };
 use xrf_vfs::XrayResolution;
 use xrf_visual::SectorSurface;
@@ -178,6 +179,45 @@ fn tests_a_translucent_surface_by_its_own_reference_and_lays_a_wall_mark_as_one(
   );
   assert_eq!(built[2], (built[2].0 | StaticSurface::IS_CUT_OUT, StaticClass::CutOut));
   assert_eq!(built[3].1, StaticClass::Wallmark);
+}
+
+#[test]
+fn draws_a_terrain_by_its_own_class_only_where_its_base_is_named() {
+  let layer = |reference: &str| XraySurfaceTerrainLayer {
+    reference: reference.to_string(),
+    bump: format!("{reference}_bump"),
+  };
+  let terrain: XraySurfaceDescriptor = XraySurfaceDescriptor {
+    terrain: Some(XraySurfaceTerrain {
+      mask: String::from("terrain\\terrain_zaton_mask"),
+      layers: [
+        layer("detail\\detail_grnd_grass"),
+        layer("detail\\detail_grnd_asphalt"),
+        layer("detail\\detail_grnd_earth"),
+        layer("detail\\detail_grnd_yantar"),
+      ],
+    }),
+    ..create_descriptor("levels\\zaton_earth", "LM_BMM_D", XraySurfaceDraw::Opaque)
+  };
+  let unnamed: SectorSurface = SectorSurface {
+    texture_name: None,
+    ..create_surface("terrain\\terrain_zaton")
+  };
+  let built: Vec<(u32, StaticClass)> = build(&[
+    (create_surface("terrain\\terrain_zaton"), terrain.clone()),
+    (unnamed, terrain),
+  ]);
+
+  assert_eq!(
+    built[0],
+    (built[0].0 | StaticSurface::IS_TERRAIN, StaticClass::Terrain),
+    "a terrain's own pipeline shades it"
+  );
+  assert_eq!(
+    (built[1].0 & StaticSurface::IS_TERRAIN, built[1].1),
+    (0, StaticClass::Opaque),
+    "without a base there is no mask beside it to lay the details by"
+  );
 }
 
 #[test]
