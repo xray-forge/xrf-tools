@@ -6,7 +6,7 @@ use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_layouts::GBuffer
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 
 /// One of the static scene's G-buffer pipelines: the batch it draws and the fragment entry it draws it by, its
-/// permutation (specialised to the batch's class as it is made), its targets and its depth test, none where everything
+/// permutation (specialised to the batch as it is made), its targets and its depth test, none where everything
 /// is drawn, hidden or not.
 pub(super) struct GBufferPipeline<'a> {
   pub label: &'static str,
@@ -28,7 +28,7 @@ impl GBufferPipeline<'_> {
     let description: RenderPipelineDescription =
       RenderPipelineDescription::new(self.label, module, self.batch.layout.get_vertex_entry())
         .with_fragment(self.fragment)
-        .with_permutation(&self.permutation.with_class(self.batch.class))
+        .with_permutation(&self.permutation.with_batch(self.batch))
         .with_bind_group_layouts(&[Some(layouts.view), Some(layouts.texture), Some(layouts.draw)])
         // The packer reversed the winding with the z axis it flipped, so front faces wind counter clockwise.
         .with_primitive(wgpu::PrimitiveState {

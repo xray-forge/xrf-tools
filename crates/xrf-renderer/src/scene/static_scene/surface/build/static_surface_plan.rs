@@ -1,12 +1,14 @@
 use xrf_material::XraySurfaceTerrain;
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
+use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// What a shader table entry decides of a static surface before any of its textures is asked for: its class, alpha
-/// reference and flags, and the textures it names.
+/// What a shader table entry decides of a static surface before any of its textures is asked for: its class, material
+/// type, alpha reference and flags, and the textures it names.
 pub(crate) struct StaticSurfacePlan<'a> {
   pub class: StaticClass,
+  pub material_type: StaticMaterialType,
   pub alpha_reference: u8,
   pub flags: u32,
   /// The surface's own textures and the role each is asked for as, at `StaticSurface`'s slots from the base to the

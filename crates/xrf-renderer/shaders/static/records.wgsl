@@ -62,12 +62,12 @@ const PLACE_MOVABLE: u32 = 0x80000000u;
 const PLACE_FIRST_PERSON: u32 = 0x40000000u;
 const PLACE_BONES: u32 = 0x3fffffffu;
 
-// The shading classes a layout's batches run through, as `StaticClass` orders them: the three the G-buffer draws and
-// shadows cast first (opaque, terrain, cut-out), then water, translucent surfaces, wall marks and strictly sorted
-// translucent surfaces.
-const CLASS_COUNT: u32 = 7u;
-const WATER_CLASS: u32 = 3u;
-// The trees' layout, as `StaticLayout` orders them: a batch's layout is its number over `CLASS_COUNT`.
+// The batches as `StaticBatch::ALL` orders them: those the G-buffer draws and shadows cast first, then the water's up
+// to `WATER_BATCH_END`, then the translucent surfaces', wall marks' and strictly sorted translucent surfaces'.
+const DEFERRED_BATCH_COUNT: u32 = 13u;
+const WATER_BATCH_END: u32 = 16u;
+// The layouts a slot's batch draws, as `StaticLayout` orders them, and the trees' among them.
+const LAYOUT_COUNT: u32 = 3u;
 const TREE_LAYOUT: u32 = 1u;
 
 // The surface passes a layout has a draw list of each of after every batch's, as `StaticSurfacePass` orders them: the

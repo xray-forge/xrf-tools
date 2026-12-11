@@ -152,18 +152,21 @@ impl StaticScene {
           continue;
         }
 
-        let Some(StaticSurfaceUse { surface, class, passes }) = self.surfaces.resolve(
+        let Some(StaticSurfaceUse {
+          surface,
+          class,
+          material_type,
+          passes,
+        }) = self.surfaces.resolve(
           writer,
           Self::level_surface(&section.surface, descriptors),
           context.textures,
           context.source,
-        ) else {
+        )
+        else {
           continue;
         };
-        let batch: StaticBatch = StaticBatch {
-          layout: StaticLayout::Baked,
-          class,
-        };
+        let batch: StaticBatch = StaticBatch::new(StaticLayout::Baked, class, material_type);
         let cut: Vec<StaticMeshCluster> = clusters.cut(section.draw.start, section.draw.count);
         let cluster_spheres: Vec<Vec4> = cut.iter().map(|cluster| cluster.sphere).collect();
         let sphere: Vec4 = Self::bound_spheres(&cluster_spheres);

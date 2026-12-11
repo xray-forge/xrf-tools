@@ -239,7 +239,7 @@ struct Slot {
   batch: u32,
   surface: u32,
   passes: u32,
-  pad: u32,
+  vertex_layout: u32,
 }
 
 struct Place {

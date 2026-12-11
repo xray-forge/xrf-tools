@@ -39,12 +39,18 @@ impl StaticScene {
       return;
     }
 
-    let Some(StaticSurfaceUse { surface, class, passes }) = self.surfaces.resolve(
+    let Some(StaticSurfaceUse {
+      surface,
+      class,
+      material_type,
+      passes,
+    }) = self.surfaces.resolve(
       writer,
       Self::level_surface(&group.surface, descriptors),
       context.textures,
       context.source,
-    ) else {
+    )
+    else {
       return;
     };
     let layout: StaticLayout = if geometry.uv_components >= 4 {
@@ -52,7 +58,7 @@ impl StaticScene {
     } else {
       StaticLayout::Baked
     };
-    let batch: StaticBatch = StaticBatch { layout, class };
+    let batch: StaticBatch = StaticBatch::new(layout, class, material_type);
     let base: StaticGeometryBase = Self::put_geometry(writer, layout, geometry, buffer);
     let info: StaticSlotInfo = StaticSlotInfo {
       sector,

@@ -34,14 +34,10 @@ pub(in crate::feature::scene::statics::gbuffer) struct GBufferPipelines {
 
 impl GBufferPipelines {
   const PLAIN: StaticDrawPermutation = StaticDrawPermutation {
-    is_shadow_draw: false,
     is_inspected: false,
-    is_terrain_draw: false,
+    ..StaticDrawPermutation::DEFAULT
   };
-  const INSPECTED: StaticDrawPermutation = StaticDrawPermutation {
-    is_inspected: true,
-    ..Self::PLAIN
-  };
+  const INSPECTED: StaticDrawPermutation = StaticDrawPermutation::DEFAULT;
 
   /// The batches a helper marks models in: the spawned models' deferred ones, translucent models left unmarked.
   pub(in crate::feature::scene::statics::gbuffer) fn list_marked() -> impl Iterator<Item = StaticBatch> {

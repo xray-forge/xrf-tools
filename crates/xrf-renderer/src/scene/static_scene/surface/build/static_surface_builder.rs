@@ -11,6 +11,7 @@ use xrf_visual::SectorSurface;
 
 use crate::lighting::material_slice::material_slice;
 use crate::scene::static_scene::draw::static_class::StaticClass;
+use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 use crate::scene::static_scene::surface::build::static_surface_plan::StaticSurfacePlan;
 use crate::scene::static_scene::surface::build::static_terrain_slots::StaticTerrainSlots;
 use crate::scene::static_scene::surface::build::static_water_surface_builder::StaticWaterSurfaceBuilder;
@@ -60,16 +61,16 @@ impl StaticSurfaceBuilder {
   /// The material whose slice `lod.ps` writes: the default lighting model.
   pub(crate) const IMPOSTOR_MATERIAL: f32 = 0.0;
 
-  /// A shader table entry as the static draws wear it, asking for its textures, whose slots are noted in `sampled`;
-  /// `None` for an invisible one, which no static draw draws. A composited wall mark is laid into the G-buffer's albedo
-  /// rather than over the lit frame.
+  /// A shader table entry as the static draws wear it, with its class and material type, asking for its textures, whose
+  /// slots are noted in `sampled`; `None` for an invisible one, which no static draw draws. A composited wall mark is
+  /// laid into the G-buffer's albedo rather than over the lit frame.
   pub(crate) fn build(
     surface: &SectorSurface,
     descriptor: Option<&XraySurfaceDescriptor>,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
     sampled: &mut BTreeSet<u32>,
-  ) -> Option<(StaticSurface, StaticClass)> {
+  ) -> Option<(StaticSurface, StaticClass, StaticMaterialType)> {
     if let Some(descriptor) = descriptor
       && let XraySurfaceDraw::Water { .. } = descriptor.draw
     {
@@ -78,6 +79,7 @@ impl StaticSurfaceBuilder {
       return Some((
         StaticWaterSurfaceBuilder::build(surface, descriptor, textures, source, sampled, color),
         StaticClass::Water,
+        StaticMaterialType::Standard,
       ));
     }
 
@@ -121,12 +123,13 @@ impl StaticSurfaceBuilder {
         _pad: [0; 2],
       },
       plan.class,
+      plan.material_type,
     ))
   }
 
-  /// What a shader table entry decides of a surface before its textures are asked for: its class, alpha reference and
-  /// flags, and the textures it names; `None` for water, which `StaticWaterSurfaceBuilder` builds, and for an
-  /// invisible one.
+  /// What a shader table entry decides of a surface before its textures are asked for: its class, material type, alpha
+  /// reference and flags, and the textures it names; `None` for water, which `StaticWaterSurfaceBuilder` builds, and
+  /// for an invisible one.
   pub(crate) fn plan<'a>(
     surface: &'a SectorSurface,
     descriptor: Option<&'a XraySurfaceDescriptor>,
@@ -197,16 +200,20 @@ impl StaticSurfaceBuilder {
 
     let mut flags: u32 = Self::get_flags(descriptor, &slots.map(|it| it.is_some()), class, reference, blend);
 
-    // A terrain is drawn by its own class, whose shader holds the terrain's shading and no other's; every class a terrain
-    // blender compiles to is opaque, and no other class's shader can shade one.
+    // A terrain is drawn by its own material type, whose shader holds the terrain's shading and no other's; every class
+    // a terrain blender compiles to is opaque, and no other type's shader can shade one.
     let terrain: Option<&'a XraySurfaceTerrain> = descriptor
       .and_then(|it| it.terrain.as_ref())
       .filter(|_| class == StaticClass::Opaque && flags & StaticSurface::HAS_BASE != 0);
-    let class: StaticClass = if terrain.is_some() {
+    let material_type: StaticMaterialType = if terrain.is_some() {
       flags |= StaticSurface::IS_TERRAIN;
-      StaticClass::Terrain
+      StaticMaterialType::Terrain
+    } else if class.is_deferred() && flags & (StaticSurface::IS_STEEP | StaticSurface::IS_RELIEF_BUMPED) != 0 {
+      // Only a surface its height may march is drawn by the pipeline holding the march; a translucent one is never
+      // marched.
+      StaticMaterialType::Parallax
     } else {
-      class
+      StaticMaterialType::Standard
     };
 
     let environment: Option<&'a str> = descriptor
@@ -244,6 +251,7 @@ impl StaticSurfaceBuilder {
 
     Some(StaticSurfacePlan {
       class,
+      material_type,
       alpha_reference: reference,
       flags,
       slots,

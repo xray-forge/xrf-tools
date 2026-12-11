@@ -21,10 +21,25 @@ override IS_SHADOW_DRAW: bool = false;
 // heights drawn for their debug views); a frame doing none of them drops their code, which the frame's registers
 // carry otherwise.
 override IS_INSPECTED: bool = true;
-// Whether this pipeline draws a terrain's batch (`StaticClass::Terrain`), every surface of which is a terrain: it holds
-// the terrain's shading alone, every other surface's compiled out, and every other pipeline compiles the terrain's out,
-// so neither pays the other's registers.
+// Whether this pipeline draws a terrain's batch (`StaticMaterialType::Terrain`), every surface of which is a terrain:
+// it holds the terrain's shading alone, every other surface's compiled out, and every other pipeline compiles the
+// terrain's out, so neither pays the other's registers.
 override IS_TERRAIN_DRAW: bool = false;
+
+// Whether this pipeline's surfaces may take a path of their own, each kept by default, so a module built without a
+// permutation (the translucency, the glass) keeps every one: a batch's pipeline compiles a path out only where none of
+// its surfaces can take it (`StaticDrawPermutation::with_batch`).
+// A height march, the steep parallax or the parallax occlusion: only a parallax batch's surfaces
+// (`StaticMaterialType::Parallax`) march.
+override HAS_PARALLAX: bool = true;
+// The foliage's lighting, a swaying tree's cut-out branches (`vs_tree`'s flora): only a tree's cut-out batches.
+override HAS_FOLIAGE: bool = true;
+// A hemisphere lightmap (`SURFACE_HAS_HEMI`): every batch but a spawned model's, whose parts are lit by their place's
+// cube.
+override HAS_HEMI: bool = true;
+// A self-lit fill: only a scripted shader gives a surface emission, never a terrain's or a parallax surface's described
+// blender.
+override HAS_EMISSION: bool = true;
 
 // The untextured grey a wireframe draws every edge with, lit as a surface is.
 const WIRE_COLOR: vec3<f32> = vec3<f32>(0.75);
@@ -424,8 +439,8 @@ fn has_relief_height(slot: u32) -> bool {
 }
 
 fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
-  // A terrain binds no bump of its own, so neither the steep parallax nor a bumped surface's relief marches it.
-  if (IS_TERRAIN_DRAW) {
+  // Only a parallax batch's surfaces march; a terrain, which binds no bump of its own, is never among them.
+  if (!HAS_PARALLAX) {
     return at;
   }
 
@@ -1117,7 +1132,7 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
 
   // Foliage: a leaf's normal stands up, tilted by its bump, harder when wet, so the sun lights a crown from above and
   // through it from behind.
-  let is_flora: bool = in.flora.x > 0.5;
+  let is_flora: bool = HAS_FOLIAGE && in.flora.x > 0.5;
 
   if (is_flora) {
     let tilt: vec2<f32> = leaf_tilt * max(5.0 * in.flora.y, 3.0);
@@ -1129,7 +1144,7 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
   var hemi: f32 = select(in.hemi, base.a, is_terrain);
   var sun: f32 = 1.0;
 
-  if ((surface.flags & SURFACE_HAS_HEMI) != 0u) {
+  if (HAS_HEMI && (surface.flags & SURFACE_HAS_HEMI) != 0u) {
     let lightmap: vec4<f32> = sample_slot(surface.textures[SLOT_HEMI], at.lightmap, at.lightmap_dx, at.lightmap_dy);
 
     hemi = lightmap.a;
@@ -1138,12 +1153,14 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
 
   // A terrain's and a marched steep surface's sun term is what the parallax occlusion keeps of the sun, which the sun
   // pass takes, the baked sun unread as the deferred engines leave it.
-  if (is_terrain || at.is_relief) {
+  let is_relief: bool = HAS_PARALLAX && at.is_relief;
+
+  if (is_terrain || is_relief) {
     sun = relief;
   }
 
   // A self-lit surface's sun term is its own fill instead, which the sun pass fills its light with.
-  let is_emissive: bool = surface.emission > 0.0;
+  let is_emissive: bool = HAS_EMISSION && surface.emission > 0.0;
 
   if (is_emissive) {
     sun = surface.emission / EMISSIVE_LIGHT;
@@ -1156,8 +1173,8 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
   // Its alpha holds the marks: what is selected, which the present pass outlines, what is self-lit, foliage and
   // terrain.
   out.material = vec4<f32>(hemi, sun, surface.slice,
-    encode_gbuffer_flags(is_selected(in.entry), is_emissive, is_flora, is_terrain, at.is_relief,
-      in.flora.z > 0.5, is_moved(in.moved)));
+    encode_gbuffer_flags(is_selected(in.entry), is_emissive, is_flora, is_terrain, is_relief,
+      HAS_FOLIAGE && in.flora.z > 0.5, is_moved(in.moved)));
   out.motion = camera_motion(in.world, in.world + in.moved);
   // The clearance stored from one down, so a target cleared to none reads as clear.
   out.relief = vec2<f32>(sink, 1.0 - clearance);
