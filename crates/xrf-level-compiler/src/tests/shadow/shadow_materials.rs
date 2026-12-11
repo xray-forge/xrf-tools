@@ -266,13 +266,16 @@ fn refuses_what_stops_the_sdk_s_lighter() -> XrfResult {
   std::fs::remove_file(unthumbed.roots[0].join("wall.thm"))?;
   assert!(error(unthumbed.load(&Scene::faces(&[0]))).contains("such as wall"));
 
-  // An alpha image missing, or of another size than its .thm.
+  // An alpha image missing. One of another size than its .thm is taken as it is.
   let unimaged: Scene = Scene::new("refusals_image")?;
 
   std::fs::remove_file(unimaged.roots[1].join("trees").join("leaf.dds"))?;
   assert!(error(unimaged.load(&Scene::faces(&[1]))).contains("trees\\leaf has no .dds"));
   Scene::write_leaf(&unimaged.roots[1].join("trees").join("leaf.dds"), 4)?;
-  assert!(error(unimaged.load(&Scene::faces(&[1]))).contains("is 4 by 4, and its .thm says 8 by 4"));
+  assert_eq!(
+    unimaged.load(&Scene::faces(&[1]))?.get_textures()[0].alpha.dimensions(),
+    (4, 4)
+  );
 
   Ok(())
 }

@@ -1,8 +1,7 @@
 use std::path::PathBuf;
 
-use xrf_dds::{DdsFile, GrayImage};
+use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
 use xrf_geometry::TraceHit;
 use xrf_job::parallel::prelude::*;
 use xrf_math::Vector2d;
@@ -47,14 +46,8 @@ struct ShadowAlphaFace {
 enum ShadowMaterial {
   None,
   Opaque,
-  AlphaTested(ShadowImageSource),
-}
-
-/// An alpha texture to load: its index in `build.prj`, and its size by its `.thm`.
-#[derive(Clone, Copy, Debug)]
-struct ShadowImageSource {
-  texture: usize,
-  size: [u32; 2],
+  /// Through the alpha of the `build.prj` texture at the index.
+  AlphaTested(usize),
 }
 
 impl ShadowMaterials {
@@ -68,7 +61,7 @@ impl ShadowMaterials {
   ///
   /// Returns an error where the SDK's compilers stop: a texture with no `.thm` or none describing a texture under the
   /// roots, a compiler shader the library lacks, a face naming a material `build.prj` does not hold or one with no
-  /// compiler shader, an alpha image missing, unreadable, or of another size than its `.thm` gives.
+  /// compiler shader, an alpha image missing or unreadable.
   pub fn load(request: &ShadowMaterialsRequest<'_>) -> XrfResult<Self> {
     let names: Vec<String> = request
       .project
@@ -76,13 +69,13 @@ impl ShadowMaterials {
       .iter()
       .map(|texture| CompilerTextures::get_name(&texture.name.value))
       .collect();
-    let alpha_sizes: Vec<Option<[u32; 2]>> = Self::read_alpha_sizes(&names, request.textures)?;
-    let materials: Vec<Option<ShadowMaterial>> = Self::classify_materials(request, &alpha_sizes)?;
+    let are_dimming: Vec<bool> = Self::read_dimming(&names, request.textures)?;
+    let materials: Vec<Option<ShadowMaterial>> = Self::classify_materials(request, &are_dimming)?;
     let mut faces: Vec<ShadowFace> = Vec::with_capacity(request.faces.len());
     let mut alpha_faces: Vec<ShadowAlphaFace> = Vec::new();
     // Each project texture's index among the loaded textures, and the textures loaded, in order.
     let mut texture_slots: Vec<Option<u32>> = vec![None; names.len()];
-    let mut loaded: Vec<ShadowImageSource> = Vec::new();
+    let mut loaded: Vec<usize> = Vec::new();
 
     for (index, face) in request.faces.iter().enumerate() {
       let material: ShadowMaterial = materials
@@ -99,9 +92,9 @@ impl ShadowMaterials {
       faces.push(match material {
         ShadowMaterial::None => ShadowFace::None,
         ShadowMaterial::Opaque => ShadowFace::Opaque,
-        ShadowMaterial::AlphaTested(source) => {
-          let slot: u32 = *texture_slots[source.texture].get_or_insert_with(|| {
-            loaded.push(source);
+        ShadowMaterial::AlphaTested(texture) => {
+          let slot: u32 = *texture_slots[texture].get_or_insert_with(|| {
+            loaded.push(texture);
 
             (loaded.len() - 1) as u32
           });
@@ -118,7 +111,7 @@ impl ShadowMaterials {
 
     let textures: Vec<ShadowTexture> = loaded
       .par_iter()
-      .map(|source| Self::read_texture(&names[source.texture], source.size, request.textures))
+      .map(|texture| Self::read_texture(&names[*texture], request.textures))
       .collect::<XrfResult<_>>()?;
 
     Ok(Self {
@@ -213,15 +206,15 @@ impl ShadowMaterials {
     self.alpha_faces.iter().map(|face| (face.texture, face.coordinates))
   }
 
-  /// Each texture's size where the compilers load its image for its alpha, by its `.thm`: an alpha channel, and
-  /// neither the merged impostors' atlas, which they take as having alpha but no image, nor a `lod\` texture.
-  fn read_alpha_sizes(names: &[String], roots: &[PathBuf]) -> XrfResult<Vec<Option<[u32; 2]>>> {
+  /// Whether the compilers load each texture's image for its alpha, by its `.thm`: an alpha channel, and neither the
+  /// merged impostors' atlas, which they take as having alpha but no image, nor a `lod\` texture.
+  fn read_dimming(names: &[String], roots: &[PathBuf]) -> XrfResult<Vec<bool>> {
     let mut missing: Vec<&str> = Vec::new();
-    let mut sizes: Vec<Option<[u32; 2]>> = Vec::with_capacity(names.len());
+    let mut are_dimming: Vec<bool> = Vec::with_capacity(names.len());
 
     for name in names {
       if name == CompilerTextures::UNLOADED {
-        sizes.push(None);
+        are_dimming.push(false);
         continue;
       }
 
@@ -231,18 +224,15 @@ impl ShadowMaterials {
         .and_then(|thumbnail| thumbnail.texture_param);
       let Some(parameters) = parameters else {
         missing.push(name);
-        sizes.push(None);
+        are_dimming.push(false);
         continue;
       };
 
-      sizes.push(
-        (parameters.format.has_alpha_channel() && !name.starts_with(Self::LOD_DIRECTORY))
-          .then_some([parameters.width, parameters.height]),
-      );
+      are_dimming.push(parameters.format.has_alpha_channel() && !name.starts_with(Self::LOD_DIRECTORY));
     }
 
     match missing.as_slice() {
-      [] => Ok(sizes),
+      [] => Ok(are_dimming),
       [first, ..] => Err(XrfError::not_found(format!(
         "{} of the textures build.prj names have no .thm describing a texture under the texture roots, such as {first}",
         missing.len()
@@ -254,7 +244,7 @@ impl ShadowMaterials {
   /// shadow flag ([`CompilerShaders`]), then its texture's alpha.
   fn classify_materials(
     request: &ShadowMaterialsRequest<'_>,
-    alpha_sizes: &[Option<[u32; 2]>],
+    are_dimming: &[bool],
   ) -> XrfResult<Vec<Option<ShadowMaterial>>> {
     let shaders: CompilerShaders = CompilerShaders::resolve(request.project, request.library)?;
     let mut materials: Vec<Option<ShadowMaterial>> = Vec::with_capacity(request.project.materials.len());
@@ -266,7 +256,7 @@ impl ShadowMaterials {
         continue;
       };
       let texture: usize = usize::from(material.texture);
-      let Some(alpha_size) = alpha_sizes.get(texture) else {
+      let Some(is_dimming) = are_dimming.get(texture) else {
         return Err(XrfError::invalid(format!(
           "build.prj material {index} names texture {texture}, which it does not hold"
         )));
@@ -274,37 +264,25 @@ impl ShadowMaterials {
 
       materials.push(Some(if !shader.casts_shadow() {
         ShadowMaterial::None
+      } else if *is_dimming {
+        ShadowMaterial::AlphaTested(texture)
       } else {
-        match *alpha_size {
-          Some(size) => ShadowMaterial::AlphaTested(ShadowImageSource { texture, size }),
-          None => ShadowMaterial::Opaque,
-        }
+        ShadowMaterial::Opaque
       }));
     }
 
     Ok(materials)
   }
 
-  /// An alpha texture's image, its alpha decoded as the compilers' image library decodes it.
-  fn read_texture(name: &str, size: [u32; 2], roots: &[PathBuf]) -> XrfResult<ShadowTexture> {
+  /// An alpha texture's image, its alpha decoded as the compilers' image library decodes it. The image's own size
+  /// holds, as for `xrLC`, where its `.thm` gives another: `xrDO_Light` and `xrAI` warn of one and read wrong texels.
+  fn read_texture(name: &str, roots: &[PathBuf]) -> XrfResult<ShadowTexture> {
     let path: PathBuf = CompilerTextures::find(roots, name, "dds")?
       .ok_or_else(|| XrfError::not_found(format!("The alpha texture {name} has no .dds under the texture roots")))?;
-    let alpha: GrayImage = DdsFile::read_from_path(&path)?.decode_sdk_alpha()?;
-
-    if alpha.dimensions() != (size[0], size[1]) {
-      return Err(XrfError::invalid(format!(
-        "{} is {} by {}, and its .thm says {} by {}",
-        format_path(&path),
-        alpha.width(),
-        alpha.height(),
-        size[0],
-        size[1]
-      )));
-    }
 
     Ok(ShadowTexture {
       name: name.to_owned(),
-      alpha,
+      alpha: DdsFile::read_from_path(&path)?.decode_sdk_alpha()?,
     })
   }
 }
