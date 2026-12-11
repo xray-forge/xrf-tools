@@ -9939,6 +9939,7 @@ dependencies = [
 name = "xrf-ltx"
 version = "0.1.0"
 dependencies = [
+ "memchr",
  "xrf-bench",
  "xrf-collections",
  "xrf-error",
