@@ -1,24 +1,19 @@
 use xrf_chunk::{ChunkReadWrite, ChunkWriter};
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 use xrf_ogf::{
   OgfChildrenLinkChunk, OgfFastpathChunk, OgfGeometryContainerChunk, OgfHeaderChunk, OgfLodDefinitionChunk,
-  OgfSwiContainerChunk, OgfSwiDataChunk, OgfTextureChunk, OgfTreeDefinitionChunk,
+  OgfSwiContainerChunk, OgfSwiDataChunk, OgfTreeDefinitionChunk,
 };
 
-use crate::level::visuals::level_visual::LevelVisual;
-
-/// One visual of a compiled level held whole, every chunk it carries read, so it writes back as xrLC wrote it.
+/// One visual of a compiled level as xrLC writes it; [`LevelVisual`](crate::LevelVisual) reads it back.
 ///
 /// A visual is written in the order its kind's `Save` writes it (`xrLC/OGF_Face_Save.cpp`, `OGF_Face.cpp`):
 /// - a static visual (`OGF::Save_Normal_PM`): geometry, its windows, its fast path, then the header;
 /// - a tree (`OGF_Reference::Save`): geometry, placement, the header, then its window table;
 /// - a hierarchy or LOD node (`OGF_Node::Save`, `OGF_LOD::Save`): the header, its children, then the impostor.
-///
-/// A texture chunk, which xrLC never writes, goes after the header.
 #[derive(Debug)]
 pub struct LevelVisualRecord {
   pub header: OgfHeaderChunk,
-  pub texture: Option<OgfTextureChunk>,
   pub geometry: Option<OgfGeometryContainerChunk>,
   pub swi: Option<OgfSwiDataChunk>,
   pub fastpath: Option<OgfFastpathChunk>,
@@ -29,31 +24,6 @@ pub struct LevelVisualRecord {
 }
 
 impl LevelVisualRecord {
-  /// A visual read whole; a children chunk is taken as present where it lists any.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error for a chunk of it that was not read.
-  pub fn of(visual: LevelVisual) -> XrfResult<Self> {
-    let has_children: bool = !visual.children.is_empty();
-    let unread = |what: &str, error: XrfError| XrfError::invalid(format!("A visual's {what} was not read: {error}"));
-
-    Ok(Self {
-      header: visual.header,
-      texture: visual.texture,
-      geometry: visual.geometry,
-      swi: visual.swi.transpose().map_err(|error| unread("slide windows", error))?,
-      fastpath: visual.fastpath,
-      tree: visual.tree,
-      swi_container: visual
-        .swi_container
-        .transpose()
-        .map_err(|error| unread("slide window table", error))?,
-      children: has_children.then_some(visual.children),
-      lod: visual.lod.transpose().map_err(|error| unread("impostor", error))?,
-    })
-  }
-
   /// Writes the visual's chunks into `writer`, which the caller wraps in the visual's own chunk.
   ///
   /// # Errors
@@ -64,19 +34,14 @@ impl LevelVisualRecord {
       Self::put(writer, OgfGeometryContainerChunk::CHUNK_ID, self.geometry.as_ref())?;
       Self::put(writer, OgfTreeDefinitionChunk::CHUNK_ID, self.tree.as_ref())?;
       Self::put(writer, OgfHeaderChunk::CHUNK_ID, Some(&self.header))?;
-      Self::put(writer, OgfTextureChunk::CHUNK_ID, self.texture.as_ref())?;
       Self::put(writer, OgfSwiContainerChunk::CHUNK_ID, self.swi_container.as_ref())?;
     } else if self.geometry.is_some() {
       Self::put(writer, OgfGeometryContainerChunk::CHUNK_ID, self.geometry.as_ref())?;
       Self::put(writer, OgfSwiDataChunk::CHUNK_ID, self.swi.as_ref())?;
-
       Self::put(writer, OgfFastpathChunk::CHUNK_ID, self.fastpath.as_ref())?;
-
       Self::put(writer, OgfHeaderChunk::CHUNK_ID, Some(&self.header))?;
-      Self::put(writer, OgfTextureChunk::CHUNK_ID, self.texture.as_ref())?;
     } else {
       Self::put(writer, OgfHeaderChunk::CHUNK_ID, Some(&self.header))?;
-      Self::put(writer, OgfTextureChunk::CHUNK_ID, self.texture.as_ref())?;
 
       if let Some(children) = &self.children {
         Self::put(

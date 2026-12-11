@@ -78,7 +78,7 @@ impl GeometryStep {
     let collision = compiled.get_collision_file()?;
 
     CompilerOutput::write_chunks(&level.join(LevelFile::FILE_NAME), |writer| {
-      compiled.bundle.write(writer)
+      compiled.record.write(writer)
     })?;
     CompilerOutput::write_chunks(&level.join(LevelGeomFile::FILE_NAME), |writer| {
       compiled.geometry.write(writer)

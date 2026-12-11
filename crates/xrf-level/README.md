@@ -183,7 +183,8 @@ assert_eq!(LevelHomFile::read_from_bytes(writer.buffer.clone())?, mesh);
 # }
 ```
 
-`LevelFile`, `LevelGeomFile` and the body of `level.cform` have no writer; do not assume they preserve bytes.
+`LevelFile`, `LevelGeomFile` and the body of `level.cform` have no writer; do not assume they preserve bytes. A
+compiler writes `level` from a `LevelRecord` it fills in, and `level.geom` from a `LevelGeomBuffers`.
 
 ## Checks
 

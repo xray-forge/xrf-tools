@@ -6,9 +6,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::ProgressiveWindow;
 use xrf_job::{JobHandle, JobScope};
 use xrf_level::{
-  BuildCformFile, BuildPrjFile, LevelBundle, LevelCformFile, LevelCformGeometry, LevelCformHeader, LevelGeomBuffers,
-  LevelGeomPacker, LevelGeomSlideWindowItem, LevelGlow, LevelHeaderChunk, LevelLightsFile, LevelPortal, LevelSector,
-  LevelShaderEntry, LevelShadersChunk, LevelVisualRecord,
+  BuildCformFile, BuildPrjFile, LevelCformFile, LevelCformGeometry, LevelCformHeader, LevelGeomBuffers,
+  LevelGeomPacker, LevelGeomSlideWindowItem, LevelGlow, LevelHeaderChunk, LevelLightsFile, LevelPortal, LevelRecord,
+  LevelSector, LevelShaderEntry, LevelShadersChunk, LevelVisualRecord,
 };
 use xrf_math::Sphere;
 use xrf_ogf::{
@@ -50,7 +50,8 @@ use crate::light::source::light_layers::LightLayers;
 /// Everything xrLC writes for a level's geometry from its `build.prj`, lit by the light baker or with neutral light.
 #[derive(Debug)]
 pub(crate) struct GeometryLevel {
-  pub(crate) bundle: LevelBundle,
+  /// `level`.
+  pub(crate) record: LevelRecord,
   /// `level.geom`.
   pub(crate) geometry: LevelGeomBuffers,
   /// `level.geomx`.
@@ -221,7 +222,6 @@ impl GeometryLevel {
 
           LevelVisualRecord {
             header: header(model_type, table.register(&visual.shader)?),
-            texture: None,
             geometry: Some(Self::get_container(placed, visual.vertices.len(), visual.faces.len())?),
             swi: visual.windows.as_deref().map(Self::get_windows),
             fastpath: placed
@@ -260,7 +260,6 @@ impl GeometryLevel {
 
           LevelVisualRecord {
             header: header(model_type, table.register(&visual.shader)?),
-            texture: None,
             geometry: Some(Self::get_container(placed, visual.vertices.len(), visual.faces.len())?),
             swi: None,
             fastpath: None,
@@ -291,7 +290,6 @@ impl GeometryLevel {
               OgfModelType::Lod,
               table.register(&Self::get_dress(project, textures, u32::from(material))?)?,
             ),
-            texture: None,
             geometry: None,
             swi: None,
             fastpath: None,
@@ -316,7 +314,6 @@ impl GeometryLevel {
         }
         GeometryNodeKind::Hierarchy(children) => LevelVisualRecord {
           header: header(OgfModelType::Hierarchy, 0),
-          texture: None,
           geometry: None,
           swi: None,
           fastpath: None,
@@ -358,7 +355,7 @@ impl GeometryLevel {
     Self::finish_phase(job, &scope)?;
 
     Ok(Self {
-      bundle: LevelBundle {
+      record: LevelRecord {
         header: header.clone(),
         portals: Some(
           project
