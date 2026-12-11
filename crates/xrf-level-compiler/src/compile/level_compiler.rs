@@ -252,10 +252,8 @@ impl LevelCompiler {
   fn check_textures(project: &BuildPrjFile, roots: &[PathBuf]) -> XrfResult {
     let mut missing: Vec<String> = Vec::new();
 
-    for texture in &project.textures {
-      let name: String = CompilerTextures::get_name(&texture.name.value);
-
-      if name != CompilerTextures::UNLOADED && CompilerTextures::find(roots, &name, "thm")?.is_none() {
+    for name in CompilerTexture::list_names(project) {
+      if CompilerTextures::find(roots, &name, "thm")?.is_none() {
         missing.push(name);
       }
     }
@@ -268,6 +266,27 @@ impl LevelCompiler {
         Self::describe_roots(roots)
       ))),
     }
+  }
+
+  /// Whether a compile of `steps` writes the file at `path` in the level's directory, `/` between directories, where
+  /// the level lights the textures `implicit` by maps of their own.
+  pub fn is_output(path: &str, steps: &[LevelCompileStep], implicit: &[String]) -> bool {
+    let is_map = |name: &String| {
+      GeometryStep::get_implicit_textures(name)
+        .iter()
+        .any(|map| format!("{}.dds", map.replace('\\', "/")) == path)
+    };
+
+    steps.iter().any(|step| match step {
+      LevelCompileStep::Geometry => {
+        GeometryStep::OUTPUTS.contains(&path)
+          || path.starts_with(GeometryStep::LIGHTMAP_FAMILY)
+          || implicit.iter().any(is_map)
+      }
+      LevelCompileStep::Light => false,
+      LevelCompileStep::Details => path == DetailStep::OUTPUT,
+      LevelCompileStep::Ai => path == AiStep::OUTPUT,
+    })
   }
 
   /// The files `steps` write in the level's directory, the `implicit` textures' maps among them.
