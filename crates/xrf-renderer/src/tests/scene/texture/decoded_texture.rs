@@ -1,4 +1,4 @@
-use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
+use ddsfile::{Caps2, D3DFormat, Dds, FourCC, NewD3dParams, PixelFormat, PixelFormatFlags};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
@@ -103,6 +103,57 @@ fn reads_a_cube_as_six_faces_and_a_volume_as_a_layer_a_slice() {
   assert!(!cube.is_volume);
   assert_eq!(volume.layers, 3);
   assert!(volume.is_volume);
+}
+
+/// A cube of 2x2 faces and one level, its payload empty.
+fn create_cube(format: D3DFormat) -> Dds {
+  Dds::new_d3d(NewD3dParams {
+    width: 2,
+    height: 2,
+    depth: None,
+    format,
+    mipmap_levels: Some(1),
+    caps2: Some(Caps2::CUBEMAP | Caps2::CUBEMAP_ALLFACES),
+  })
+  .expect("a cube")
+}
+
+// A high dynamic range sky (GAMMA's) is a cube of half floats, red first under either API's name.
+#[test]
+fn reads_a_half_float_cube_as_its_texels() {
+  let mut cube: Dds = create_cube(D3DFormat::A16B16G16R16F);
+
+  // Named by its FourCC, as real files are: `ddsfile` writes this format as 64-bit RGB, which nobody reads back.
+  cube.header.spf = PixelFormat {
+    flags: PixelFormatFlags::FOURCC,
+    fourcc: Some(FourCC(FourCC::A16B16G16R16F)),
+    ..PixelFormat::default()
+  };
+  // Four texels of eight bytes a face, each face's bytes its own number.
+  cube.data = (0..6u8).flat_map(|face| [face; 32]).collect();
+
+  let decoded: DecodedTexture = DecodedTexture::from_dds(&encode_dds(&cube)).expect("a decoded cube");
+
+  assert_eq!(decoded.format, wgpu::TextureFormat::Rgba16Float);
+  assert_eq!(decoded.layers, DecodedTexture::CUBE_FACES);
+  assert!(!decoded.is_expanded);
+  assert_eq!(decoded.levels, vec![cube.data]);
+}
+
+// No GPU format holds three bytes a texel, so a 24-bit sky (GAMMA's nights) is read with an opaque alpha added.
+#[test]
+fn widens_a_24_bit_cube_to_four_bytes_a_texel() {
+  let mut cube: Dds = create_cube(D3DFormat::R8G8B8);
+
+  // Four texels of blue, green, red a face, its blue the face's number.
+  cube.data = (0..6u8).flat_map(|face| [face, 1, 2].repeat(4)).collect();
+
+  let decoded: DecodedTexture = DecodedTexture::from_dds(&encode_dds(&cube)).expect("a decoded cube");
+  let widened: Vec<u8> = (0..6u8).flat_map(|face| [face, 1, 2, u8::MAX].repeat(4)).collect();
+
+  assert_eq!(decoded.format, wgpu::TextureFormat::Bgra8Unorm);
+  assert_eq!(decoded.layers, DecodedTexture::CUBE_FACES);
+  assert_eq!(decoded.levels, vec![widened]);
 }
 
 fn create_flat(format: wgpu::TextureFormat, bytes: Vec<u8>) -> DecodedTexture {
