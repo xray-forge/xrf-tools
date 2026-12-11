@@ -4,9 +4,9 @@ use crate::compare::gamedata_difference::GamedataDifference;
 pub(crate) enum GamedataMatch {
   /// Byte for byte the same.
   Identical,
-  /// A model of other bytes, of which the engine reads the same.
+  /// Of other bytes that do the same in the game.
   Equivalent {
-    /// Whether the reference sheds faces at a distance where this one draws every one.
+    /// Whether it is a model the reference sheds faces of at a distance where this one draws every one.
     is_drawn_whole: bool,
   },
   Different(GamedataDifference),

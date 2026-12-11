@@ -9,9 +9,9 @@ use crate::compare::gamedata_difference::GamedataDifference;
 pub struct GamedataComparison {
   /// How many files are the same in both, byte for byte.
   pub identical: usize,
-  /// How many models have other bytes and yet everything the engine reads of them the same.
+  /// How many files have other bytes and yet do the same in the game.
   pub equivalent: usize,
-  /// How many of the equivalent models the reference draws with fewer faces at a distance, where this gamedata's are
+  /// How many of them are models the reference draws with fewer faces at a distance, where this gamedata's are
   /// drawn whole.
   pub drawn_whole: usize,
   /// How many files of either were left out on purpose.

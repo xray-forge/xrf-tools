@@ -1,10 +1,12 @@
 //! One gamedata against another.
 
+mod engine_comparer;
 mod gamedata_compare_options;
 mod gamedata_comparer;
 mod gamedata_comparison;
 mod gamedata_difference;
 mod gamedata_match;
+mod level_map_comparer;
 
 pub use gamedata_compare_options::GamedataCompareOptions;
 pub use gamedata_comparer::GamedataComparer;
