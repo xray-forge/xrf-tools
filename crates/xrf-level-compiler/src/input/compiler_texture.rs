@@ -31,6 +31,17 @@ impl CompilerTexture {
   /// The directory of textures whose images xrLC never loads.
   const LOD_DIRECTORY: &'static str = "lod\\";
 
+  /// The name of each texture of `project` the compilers load, below a textures root without the extension: each needs
+  /// its `.thm` there.
+  pub fn list_names(project: &BuildPrjFile) -> Vec<String> {
+    project
+      .textures
+      .iter()
+      .map(|texture| CompilerTextures::get_name(&texture.name.value))
+      .filter(|name| name != CompilerTextures::UNLOADED)
+      .collect()
+  }
+
   /// Every texture `project` names, found under the first of `roots` holding it.
   ///
   /// # Errors
