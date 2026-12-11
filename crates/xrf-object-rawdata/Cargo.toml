@@ -13,7 +13,6 @@ bevy_mikktspace = "1.0.0"
 crc32fast = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-sha2 = { workspace = true }
 specta = { workspace = true, optional = true }
 xrf-animation-envelope = { workspace = true }
 xrf-chunk = { workspace = true }

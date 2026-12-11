@@ -28,6 +28,7 @@ pub use crate::field::stream::chunk_field_recorder::ChunkFieldRecorder;
 pub use crate::field::stream::chunk_field_replay::ChunkFieldReplay;
 pub use crate::field::stream::chunk_field_source::ChunkFieldSource;
 pub use crate::guid::content_guid::ContentGuid;
+pub use crate::guid::content_hash::ContentHash;
 pub use crate::iterator::chunk_iterator::ChunkIterator;
 pub use crate::iterator::chunk_size_packed_iterator::ChunkSizePackedIterator;
 pub use crate::layout::chunk_layout::ChunkLayout;
