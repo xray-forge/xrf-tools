@@ -6,10 +6,10 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{format_path, resolve_absolute_path};
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayMountMode, XraySearchPlan};
 
-use crate::rule::{AssetRefusal, AssetRule};
+use crate::rule::AssetRefusal;
 use crate::tree::asset_listing::AssetListing;
 
-/// A folder the pipeline owns, rawdata or the gamedata compiled from it, told by the record at its root.
+/// A directory the pipeline owns, rawdata or the gamedata compiled from it, told by the record at its root.
 pub(crate) struct AssetTree {
   root: PathBuf,
   listing: AssetListing,
@@ -22,7 +22,7 @@ impl AssetTree {
   ///
   /// # Errors
   ///
-  /// Returns an error when the folder is not there or cannot be listed.
+  /// Returns an error when the directory is not there or cannot be listed.
   pub(crate) fn open(root: &Path) -> XrfResult<Self> {
     let listing: AssetListing = AssetListing::of(
       &XraySearchPlan::new()
@@ -45,13 +45,13 @@ impl AssetTree {
     })
   }
 
-  /// The tree at `root` as a run writes it: one an earlier run left its record `record_name` in, or an empty folder or
-  /// none yet.
+  /// The tree at `root` as a run writes it: one an earlier run left its record `record_name` in, or an empty directory
+  /// or none yet.
   ///
   /// # Errors
   ///
-  /// Returns an error when the folder holds files but no such record, whose files a run would mix with its own, or when
-  /// it cannot be listed.
+  /// Returns an error when the directory holds files but no such record, whose files a run would mix with its own, or
+  /// when it cannot be listed.
   pub(crate) fn open_destination(root: &Path, record_name: &str) -> XrfResult<Self> {
     if !root.exists() {
       return Ok(Self {
@@ -65,8 +65,8 @@ impl AssetTree {
 
     if !tree.files.is_empty() && !root.join(record_name).is_file() {
       return Err(XrfError::invalid(format!(
-        "{} holds files but no {record_name}, so they are not this command's to replace; name an empty folder, or one an \
-         earlier run wrote",
+        "{} holds files but no {record_name}, so they are not this command's to replace; name an empty directory, or one \
+         an earlier run wrote",
         format_path(root)
       )));
     }
@@ -102,13 +102,17 @@ impl AssetTree {
     self.listing.assets.iter().map(XrayAsset::get_logical_path).collect()
   }
 
-  /// The rule claiming the tree's file at `path`.
-  ///
-  /// # Errors
-  ///
-  /// As [`AssetListing::claim`].
-  pub(crate) fn claim(&self, path: &XrayLogicalPath) -> Result<AssetRule, AssetRefusal> {
-    self.listing.claim(path)
+  /// As [`AssetListing::find_ambiguity`].
+  pub(crate) fn find_ambiguity(&self, path: &XrayLogicalPath) -> Option<&AssetRefusal> {
+    self.listing.find_ambiguity(path)
+  }
+
+  /// Whether the tree holds a directory of files at `path`.
+  pub(crate) fn holds_directory(&self, path: &XrayLogicalPath) -> bool {
+    self
+      .files
+      .keys()
+      .any(|file| file != path && XrayLogicalPath::is_component_prefix(file.as_str(), path.as_str()))
   }
 
   /// Where the file at `path` stands, if the tree holds it.

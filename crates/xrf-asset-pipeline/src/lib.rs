@@ -3,6 +3,7 @@
 mod compare;
 mod compile;
 mod decompile;
+mod form;
 mod record;
 mod rule;
 mod tree;
@@ -17,3 +18,4 @@ pub use crate::record::{
   BuildFile, BuildRecord, BuildUnit, FileDigest, RawdataFile, RawdataRecord, RawdataSeed, RecordPath,
 };
 pub use crate::rule::{AssetExclusion, AssetRefusal, AssetRule};
+pub use crate::tree::AssetTally;

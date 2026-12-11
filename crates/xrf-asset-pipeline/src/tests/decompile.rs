@@ -22,8 +22,18 @@ fn seeds_every_file_once_and_writes_nothing_the_second_time() -> XrfResult {
   let second: GamedataDecompileResult =
     GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
 
-  assert_eq!((first.written, first.unchanged, first.count_findings()), (3, 0, 0));
-  assert_eq!((second.written, second.unchanged, second.count_findings()), (0, 3, 0));
+  assert_eq!(
+    (first.count_written(), first.count_unchanged(), first.count_findings()),
+    (3, 0, 0)
+  );
+  assert_eq!(
+    (
+      second.count_written(),
+      second.count_unchanged(),
+      second.count_findings()
+    ),
+    (0, 3, 0)
+  );
   assert_eq!(fs::read_to_string(trees.rawdata.join("levels/l01/level"))?, "geometry");
   assert_eq!(
     fs::read_to_string(trees.rawdata.join(RawdataRecord::FILE_NAME))?,
@@ -48,7 +58,10 @@ fn never_writes_over_an_edit_but_where_forced() -> XrfResult {
   // The gamedata gives what it gave, so there is nothing to lose by leaving both alone.
   let left: GamedataDecompileResult = decompile(&GamedataDecompileOptions::default())?;
 
-  assert_eq!((left.written, left.unchanged, left.count_findings()), (0, 1, 0));
+  assert_eq!(
+    (left.count_written(), left.count_unchanged(), left.count_findings()),
+    (0, 1, 0)
+  );
   assert_eq!(
     left.edited,
     [
@@ -71,7 +84,7 @@ fn never_writes_over_an_edit_but_where_forced() -> XrfResult {
     ..GamedataDecompileOptions::default()
   })?;
 
-  assert_eq!((forced.written, forced.refused.len()), (1, 1), "{forced:?}");
+  assert_eq!((forced.count_written(), forced.refused.len()), (1, 1), "{forced:?}");
   assert_eq!(
     fs::read_to_string(trees.rawdata.join("configs/system.ltx"))?,
     "[theirs]"
@@ -126,14 +139,14 @@ fn leaves_out_what_the_record_says_until_told_otherwise() -> XrfResult {
 
   let again: GamedataDecompileResult = decompile(excluding(None)?)?;
 
-  assert_eq!((again.excluded, again.unchanged), (1, 2));
+  assert_eq!((again.excluded, again.count_unchanged()), (1, 2));
   assert!(!trees.rawdata.join("levels").exists());
 
   Ok(())
 }
 
 #[test]
-fn writes_into_no_folder_of_anothers_and_nothing_once_cancelled() -> XrfResult {
+fn writes_into_no_directory_of_anothers_and_nothing_once_cancelled() -> XrfResult {
   let trees: Trees = Trees::new(file!(), "foreign")?;
   let gamedata = Trees::search(&trees.gamedata)?;
 

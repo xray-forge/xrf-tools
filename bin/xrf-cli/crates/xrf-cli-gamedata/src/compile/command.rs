@@ -32,7 +32,7 @@ impl GenericCommand for CompileCommand {
         )
         .arg(
           Arg::new("dest")
-            .help("Folder of the gamedata to write: a new one, or one an earlier compile wrote")
+            .help("Directory of the gamedata to write: a new one, or one an earlier compile wrote")
             .short('d')
             .long("dest")
             .required(true)
@@ -65,8 +65,8 @@ impl GenericCommand for CompileCommand {
       "Compiled {} into {}: {} file(s) written, {} unchanged",
       format_path(source),
       format_path(destination),
-      result.written,
-      result.unchanged
+      result.count_written(),
+      result.count_unchanged()
     );
     context.set_result(|| &result)?;
 

@@ -4,7 +4,7 @@ use xrf_fs::format_path;
 use xrf_vfs::{XrayAsset, XrayCollisionSite, XrayLogicalPath, XrayPathCollision, XraySearch, XraySkippedMount};
 
 use crate::record::{BuildRecord, RawdataRecord};
-use crate::rule::{AssetRefusal, AssetRule};
+use crate::rule::AssetRefusal;
 
 /// Every file a search reaches that is to be accounted for: all but what stands beside a tree, which a repository, an
 /// editor or the host keeps there, and the pipeline's own records.
@@ -18,10 +18,10 @@ pub(crate) struct AssetListing {
 }
 
 impl AssetListing {
-  /// What git's own files and folders are named by.
+  /// What git's own files and directories are named by.
   const GIT_PREFIX: &'static str = ".git";
 
-  /// The names a Mac and an editor leave in the folders they show.
+  /// The names a Mac and an editor leave in the directories they show.
   const HOST_NAMES: [&'static str; 2] = [".ds_store", ".idea"];
 
   /// What a repository describes itself with, at its root.
@@ -58,16 +58,9 @@ impl AssetListing {
     })
   }
 
-  /// The rule claiming the listed file at `path`.
-  ///
-  /// # Errors
-  ///
-  /// Returns the refusal naming the file where no rule claims it, or another file answers to its path.
-  pub(crate) fn claim(&self, path: &XrayLogicalPath) -> Result<AssetRule, AssetRefusal> {
-    match self.ambiguous.get(path) {
-      Some(refusal) => Err(refusal.clone()),
-      None => AssetRule::claim(path),
-    }
+  /// Why the listed file at `path` cannot be told from another, if it cannot.
+  pub(crate) fn find_ambiguity(&self, path: &XrayLogicalPath) -> Option<&AssetRefusal> {
+    self.ambiguous.get(path)
   }
 
   /// Whether the file at `path` stands beside a tree's files rather than among them.

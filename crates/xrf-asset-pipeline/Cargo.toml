@@ -17,9 +17,13 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-particles = { workspace = true }
+xrf-spawn = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
+xrf-math = { workspace = true }
 xrf-testing = { workspace = true }
 
 [lints]
