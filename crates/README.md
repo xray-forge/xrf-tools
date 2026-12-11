@@ -66,14 +66,15 @@ README is also its crate's rustdoc page.
 
 ### Game data, assets, and verification
 
-| Crate                                            | Purpose                                                   |
-| ------------------------------------------------ | --------------------------------------------------------- |
-| [xrf-gamedata](xrf-gamedata/README.md)           | Validate assembled game data and asset references         |
-| [xrf-material](xrf-material/README.md)           | Resolve THM dependencies and shader alpha behavior        |
-| [xrf-object-visual](xrf-object-visual/README.md) | Compile SDK `.object` files into models a renderer draws  |
-| [xrf-sprite](xrf-sprite/README.md)               | Pack, unpack and check UI and inventory sprite sheets     |
-| [xrf-texture](xrf-texture/README.md)             | Build texture recipes and bump pairs, read and fit images |
-| [xrf-visual](xrf-visual/README.md)               | Prepare OGF geometry and animation data for viewers       |
+| Crate                                              | Purpose                                                     |
+| -------------------------------------------------- | ----------------------------------------------------------- |
+| [xrf-asset-pipeline](xrf-asset-pipeline/README.md) | Decompile a whole gamedata into rawdata and compile it back |
+| [xrf-gamedata](xrf-gamedata/README.md)             | Validate assembled game data and asset references           |
+| [xrf-material](xrf-material/README.md)             | Resolve THM dependencies and shader alpha behavior          |
+| [xrf-object-visual](xrf-object-visual/README.md)   | Compile SDK `.object` files into models a renderer draws    |
+| [xrf-sprite](xrf-sprite/README.md)                 | Pack, unpack and check UI and inventory sprite sheets       |
+| [xrf-texture](xrf-texture/README.md)               | Build texture recipes and bump pairs, read and fit images   |
+| [xrf-visual](xrf-visual/README.md)                 | Prepare OGF geometry and animation data for viewers         |
 
 ### Rendering
 

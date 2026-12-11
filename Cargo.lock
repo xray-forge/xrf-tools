@@ -8105,6 +8105,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-asset-pipeline"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "xrf-chunk",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-fs",
+ "xrf-job",
+ "xrf-testing",
+ "xrf-vfs",
+]
+
+[[package]]
 name = "xrf-audio"
 version = "0.1.0"
 dependencies = [
@@ -8335,6 +8351,7 @@ dependencies = [
  "clap",
  "serde",
  "serde_json",
+ "xrf-asset-pipeline",
  "xrf-cli-core",
  "xrf-engine-target",
  "xrf-error",

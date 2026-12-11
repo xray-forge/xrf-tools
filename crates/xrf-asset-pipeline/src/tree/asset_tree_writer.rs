@@ -1,0 +1,71 @@
+use std::path::PathBuf;
+
+use xrf_error::XrfResult;
+use xrf_fs::{HostDestination, HostLinkPolicy, HostRelativePath, StagedBatch};
+use xrf_vfs::XrayLogicalPath;
+
+use crate::tree::asset_tree::AssetTree;
+use crate::tree::asset_write::AssetWrite;
+
+/// Writes files into a tree: each staged beside its place, all put there at once by [`Self::publish`], so a run that
+/// fails or is cancelled leaves the tree as it was.
+pub(crate) struct AssetTreeWriter<'a> {
+  tree: &'a AssetTree,
+  destination: HostDestination,
+  batch: StagedBatch,
+}
+
+impl<'a> AssetTreeWriter<'a> {
+  /// A writer into `tree`, whose folder it creates.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the folder cannot be created.
+  pub(crate) fn new(tree: &'a AssetTree) -> XrfResult<Self> {
+    let destination: HostDestination = HostDestination::new(tree.get_root(), HostLinkPolicy::Follow);
+
+    destination.create_root()?;
+
+    Ok(Self {
+      tree,
+      destination,
+      batch: StagedBatch::default(),
+    })
+  }
+
+  /// Stages `bytes` as the file at `path`, unless the tree holds them there already. A file the tree holds keeps the
+  /// name it is held by; a new one takes the engine's spelling.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read or staged.
+  pub(crate) fn write(&self, path: &XrayLogicalPath, bytes: &[u8]) -> XrfResult<AssetWrite> {
+    let file: PathBuf = match self.tree.find(path) {
+      Some(file) => {
+        if self.tree.read(path)?.is_some_and(|current| current == bytes) {
+          return Ok(AssetWrite::Unchanged);
+        }
+
+        file.to_path_buf()
+      }
+      None => self
+        .destination
+        .prepare_file(&HostRelativePath::new_file(path.as_str(), "Asset")?)?,
+    };
+
+    self.batch.stage(&file, bytes)?;
+
+    Ok(AssetWrite::Written)
+  }
+
+  /// Puts every staged file in place.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the file that could not be replaced; those before it are.
+  pub(crate) fn publish(self) -> XrfResult {
+    self.batch.publish()?;
+
+    Ok(())
+  }
+}

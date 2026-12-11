@@ -1,0 +1,133 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use xrf_collections::HashMap;
+use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{format_path, resolve_absolute_path};
+use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayMountMode, XraySearchPlan};
+
+use crate::rule::{AssetRefusal, AssetRule};
+use crate::tree::asset_listing::AssetListing;
+
+/// A folder the pipeline owns, rawdata or the gamedata compiled from it, told by the record at its root.
+pub(crate) struct AssetTree {
+  root: PathBuf,
+  listing: AssetListing,
+  /// Where each listed file stands, under the name the host holds it by.
+  files: HashMap<XrayLogicalPath, PathBuf>,
+}
+
+impl AssetTree {
+  /// The tree at `root`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the folder is not there or cannot be listed.
+  pub(crate) fn open(root: &Path) -> XrfResult<Self> {
+    let listing: AssetListing = AssetListing::of(
+      &XraySearchPlan::new()
+        .with_root_mode("tree", root, XrayMountMode::Directory)?
+        .open()?,
+    )?;
+
+    Ok(Self {
+      root: root.to_path_buf(),
+      files: listing
+        .assets
+        .iter()
+        .filter_map(|asset| {
+          asset
+            .to_physical_path()
+            .map(|file| (asset.get_logical_path().clone(), file))
+        })
+        .collect(),
+      listing,
+    })
+  }
+
+  /// The tree at `root` as a run writes it: one an earlier run left its record `record_name` in, or an empty folder or
+  /// none yet.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the folder holds files but no such record, whose files a run would mix with its own, or when
+  /// it cannot be listed.
+  pub(crate) fn open_destination(root: &Path, record_name: &str) -> XrfResult<Self> {
+    if !root.exists() {
+      return Ok(Self {
+        root: root.to_path_buf(),
+        listing: AssetListing::default(),
+        files: HashMap::default(),
+      });
+    }
+
+    let tree: Self = Self::open(root)?;
+
+    if !tree.files.is_empty() && !root.join(record_name).is_file() {
+      return Err(XrfError::invalid(format!(
+        "{} holds files but no {record_name}, so they are not this command's to replace; name an empty folder, or one an \
+         earlier run wrote",
+        format_path(root)
+      )));
+    }
+
+    Ok(tree)
+  }
+
+  /// Refuses a run whose source and destination hold one another, as what it writes would be read as its source.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the two where one is inside the other.
+  pub(crate) fn ensure_apart(source: &Path, destination: &Path) -> XrfResult {
+    let [first, second] = [resolve_absolute_path(source)?, resolve_absolute_path(destination)?];
+
+    if first.starts_with(&second) || second.starts_with(&first) {
+      return Err(XrfError::invalid(format!(
+        "{} and {} hold one another; name a destination outside the source",
+        format_path(source),
+        format_path(destination)
+      )));
+    }
+
+    Ok(())
+  }
+
+  pub(crate) fn get_root(&self) -> &Path {
+    &self.root
+  }
+
+  /// The tree's files, in the order of their paths.
+  pub(crate) fn list_files(&self) -> Vec<&XrayLogicalPath> {
+    self.listing.assets.iter().map(XrayAsset::get_logical_path).collect()
+  }
+
+  /// The rule claiming the tree's file at `path`.
+  ///
+  /// # Errors
+  ///
+  /// As [`AssetListing::claim`].
+  pub(crate) fn claim(&self, path: &XrayLogicalPath) -> Result<AssetRule, AssetRefusal> {
+    self.listing.claim(path)
+  }
+
+  /// Where the file at `path` stands, if the tree holds it.
+  pub(crate) fn find(&self, path: &XrayLogicalPath) -> Option<&Path> {
+    self.files.get(path).map(PathBuf::as_path)
+  }
+
+  /// The bytes of the file at `path`, or none where the tree does not hold it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read.
+  pub(crate) fn read(&self, path: &XrayLogicalPath) -> XrfResult<Option<Vec<u8>>> {
+    self
+      .find(path)
+      .map(|file| {
+        fs::read(file)
+          .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(file)), error.kind()))
+      })
+      .transpose()
+  }
+}
