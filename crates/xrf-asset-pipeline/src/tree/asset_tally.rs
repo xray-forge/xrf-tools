@@ -9,6 +9,8 @@ pub struct AssetTally {
   pub written: usize,
   /// The files that already held what the rule gives.
   pub unchanged: usize,
+  /// The files of units an earlier compile left up to date, which were not built again.
+  pub current: usize,
 }
 
 impl AssetTally {

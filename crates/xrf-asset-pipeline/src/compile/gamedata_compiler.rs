@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use xrf_collections::HashSet;
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{UnpackedDirectory, format_path};
 use xrf_job::JobScope;
@@ -10,6 +10,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::compile::compile_plan::CompilePlan;
 use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
+use crate::compile::earlier_build::EarlierBuild;
 use crate::compile::game_spawn_compile::GameSpawnCompile;
 use crate::compile::gamedata_compile_options::GamedataCompileOptions;
 use crate::compile::gamedata_compile_result::GamedataCompileResult;
@@ -37,6 +38,11 @@ impl GamedataCompiler {
   /// Compiles every file of the tree at `rawdata` into `gamedata`, a new directory or one an earlier compile wrote, and
   /// writes only the files whose bytes changed. What is refused keeps no other file from being compiled.
   ///
+  /// A file of the gamedata no file of the rawdata gives is an orphan, named, or deleted where `options.clean` asks.
+  ///
+  /// A `release` compile builds every unit. A `dev` one leaves a unit as the earlier compile built it where its rule
+  /// version, every file it read or used and every file it wrote are as that compile recorded them.
+  ///
   /// # Errors
   ///
   /// Returns an error, the gamedata left as it was, when `rawdata` is no tree a decompile wrote or one of a later
@@ -61,9 +67,16 @@ impl GamedataCompiler {
 
     let source: AssetTree = AssetTree::open(rawdata)?;
     let tree: AssetTree = AssetTree::open_destination(gamedata, BuildRecord::FILE_NAME)?;
+    let earlier: Option<BuildRecord> = BuildRecord::read(gamedata)?;
 
-    Self::ensure_profile(gamedata, options.profile)?;
+    Self::ensure_profile(gamedata, earlier.as_ref(), options.profile)?;
 
+    let earlier: EarlierBuild<'_> = EarlierBuild::new(
+      earlier.filter(|_| options.profile == GamedataProfile::Dev),
+      &source,
+      &tree,
+    );
+    let none: HashMap<RecordPath, FileDigest> = HashMap::default();
     let plan: CompilePlan = CompilePlan::of(&source);
     let writer: AssetTreeWriter<'_> = AssetTreeWriter::new(&tree)?;
     let scope: JobScope = options.job.enter("compile", Some(plan.count() as u64));
@@ -75,7 +88,10 @@ impl GamedataCompiler {
       .map(|unit| {
         options.job.check_cancelled()?;
 
-        let outcome: CompiledUnit = Self::compile_unit(&source, &writer, unit)?;
+        let outcome: CompiledUnit = match earlier.find_current(unit, &none, &none)? {
+          Some(current) => CompiledUnit::Current(current),
+          None => Self::compile_unit(&source, &writer, unit)?,
+        };
 
         scope.advance();
 
@@ -99,7 +115,10 @@ impl GamedataCompiler {
     // One at a time: a level's compile runs on every thread itself, and on the one GPU.
     for level in &plan.levels {
       options.job.check_cancelled()?;
-      compiled.push(levels.compile(level, &mut result.incomplete)?);
+      compiled.push(match earlier.find_current(level, &levels.digests, &none)? {
+        Some(current) => CompiledUnit::Current(current),
+        None => levels.compile(level, &mut result.incomplete)?,
+      });
       scope.advance();
     }
 
@@ -111,7 +130,10 @@ impl GamedataCompiler {
 
     for spawn in &plan.spawns {
       options.job.check_cancelled()?;
-      compiled.push(spawns.compile(spawn)?);
+      compiled.push(match earlier.find_current(spawn, &none, &spawns.written)? {
+        Some(current) => CompiledUnit::Current(current),
+        None => spawns.compile(spawn)?,
+      });
       scope.advance();
     }
 
@@ -138,6 +160,11 @@ impl GamedataCompiler {
           spoken.extend(unit.writes.iter().map(|file| XrayLogicalPath::from(&file.path)));
           record.units.insert(planned.unit.to_string(), unit);
         }
+        CompiledUnit::Current(unit) => {
+          result.rules.entry(planned.unit.rule).or_default().current += unit.writes.len();
+          spoken.extend(unit.writes.iter().map(|file| XrayLogicalPath::from(&file.path)));
+          record.units.insert(planned.unit.to_string(), unit);
+        }
         CompiledUnit::Refused(refusal) => {
           refused.insert(&planned.unit.asset);
           result.refused.push(refusal);
@@ -160,14 +187,24 @@ impl GamedataCompiler {
     result.refused.sort_by(|first, second| first.path.cmp(&second.path));
 
     writer.publish()?;
+
+    if options.clean {
+      for orphan in &result.orphans {
+        tree.remove(orphan)?;
+      }
+
+      result.removed = std::mem::take(&mut result.orphans);
+    }
+
     record.write(gamedata)?;
 
     Ok(result)
   }
 
-  /// Refuses a gamedata compiled with another profile than `profile`, as levels lit two ways would stand in one tree.
-  fn ensure_profile(gamedata: &Path, profile: GamedataProfile) -> XrfResult {
-    match BuildRecord::read(gamedata)? {
+  /// Refuses a gamedata whose `earlier` record says it was compiled with another profile than `profile`, as levels lit
+  /// two ways would stand in one tree.
+  fn ensure_profile(gamedata: &Path, earlier: Option<&BuildRecord>, profile: GamedataProfile) -> XrfResult {
+    match earlier {
       Some(record) if record.profile != profile => Err(XrfError::invalid(format!(
         "{} was compiled with the profile {}; compile {} into another directory",
         format_path(gamedata),
@@ -181,7 +218,7 @@ impl GamedataCompiler {
   /// What `compiled` was built from.
   fn list_reads(compiled: &CompiledUnit) -> Vec<(RecordPath, FileDigest)> {
     match compiled {
-      CompiledUnit::Built { record, .. } => record
+      CompiledUnit::Built { record, .. } | CompiledUnit::Current(record) => record
         .reads
         .iter()
         .map(|file| (file.path.clone(), file.sha256))
@@ -193,7 +230,7 @@ impl GamedataCompiler {
   /// What `compiled` gave.
   fn list_writes(compiled: &CompiledUnit) -> Vec<(RecordPath, FileDigest)> {
     match compiled {
-      CompiledUnit::Built { record, .. } => record
+      CompiledUnit::Built { record, .. } | CompiledUnit::Current(record) => record
         .writes
         .iter()
         .map(|file| (file.path.clone(), file.sha256))

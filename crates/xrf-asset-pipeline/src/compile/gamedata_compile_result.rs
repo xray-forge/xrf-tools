@@ -18,6 +18,8 @@ pub struct GamedataCompileResult {
   pub incomplete: Vec<AssetRefusal>,
   /// The files of the gamedata no file of the rawdata gives, left where they are.
   pub orphans: Vec<XrayLogicalPath>,
+  /// The files of the gamedata no file of the rawdata gives, deleted by a compile asked to clean.
+  pub removed: Vec<XrayLogicalPath>,
 }
 
 impl GamedataCompileResult {
@@ -34,5 +36,10 @@ impl GamedataCompileResult {
   /// How many files already held what the rawdata gives, whatever the rule.
   pub fn count_unchanged(&self) -> usize {
     self.rules.values().map(|tally| tally.unchanged).sum()
+  }
+
+  /// How many files units an earlier compile left up to date gave, whatever the rule.
+  pub fn count_current(&self) -> usize {
+    self.rules.values().map(|tally| tally.current).sum()
   }
 }

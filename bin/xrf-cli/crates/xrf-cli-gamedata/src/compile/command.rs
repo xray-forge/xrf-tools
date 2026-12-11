@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use clap::{Arg, ArgMatches, Command, value_parser};
+use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_asset_pipeline::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
 use xrf_cli_core::bundled_library::BundledLibrary;
@@ -42,12 +42,18 @@ impl GenericCommand for CompileCommand {
         .arg(
           Arg::new("profile")
             .help(
-              "How finely levels are lit: release as their scenes ask, dev by a quick estimate for looking at a change. \
-               A gamedata compiled with one takes no other",
+              "How finely levels are lit: release as their scenes ask, building everything, or dev by a quick estimate, \
+               leaving what is up to date since the last dev compile. A gamedata compiled with one takes no other",
             )
             .long("profile")
             .default_value(GamedataProfile::default().as_str())
             .value_parser(GamedataProfile::ALL.map(GamedataProfile::as_str).to_vec()),
+        )
+        .arg(
+          Arg::new("clean")
+            .help("Delete the files of the gamedata no file of the rawdata gives, rather than name them")
+            .long("clean")
+            .action(ArgAction::SetTrue),
         ),
     )
   }
@@ -66,6 +72,7 @@ impl GenericCommand for CompileCommand {
           .get_one::<String>("profile")
           .and_then(|profile| GamedataProfile::from_name(profile))
           .unwrap_or_default(),
+        clean: matches.get_flag("clean"),
         dxc: BundledLibrary::find_dxc(),
       },
     )?;
@@ -74,16 +81,22 @@ impl GenericCommand for CompileCommand {
     FindingsPrinter::print(&output, "compiled without a part of their sources", &result.incomplete);
     FindingsPrinter::print(
       &output,
-      "of the gamedata no file of the rawdata gives, to be deleted if they go",
+      "of the gamedata no file of the rawdata gives, which --clean deletes",
       &result.orphans,
     );
+
+    for path in &result.removed {
+      xrf_output::info!(output, "Deleted {path}, which no file of the rawdata gives");
+    }
+
     xrf_output::success!(
       output,
-      "Compiled {} into {}: {} file(s) written, {} unchanged",
+      "Compiled {} into {}: {} file(s) written, {} unchanged, {} up to date",
       format_path(source),
       format_path(destination),
       result.count_written(),
-      result.count_unchanged()
+      result.count_unchanged(),
+      result.count_current()
     );
     context.set_result(|| &result)?;
 
