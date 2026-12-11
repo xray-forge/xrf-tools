@@ -93,14 +93,14 @@ fn assembles_a_level_of_visuals_trees_under_their_lod_and_one_rooted_sector() ->
     light: None,
     job: &JobHandle::inert(),
   })?;
-  let records: &[LevelVisualRecord] = level.bundle.visuals.as_deref().unwrap_or_default();
+  let records: &[LevelVisualRecord] = level.record.visuals.as_deref().unwrap_or_default();
   let of_type = |model_type: OgfModelType| -> Vec<usize> {
     (0..records.len())
       .filter(|index| records[*index].header.model_type == model_type.to_raw())
       .collect()
   };
 
-  assert_eq!(level.bundle.header.xrlc_version, GeometryLevel::VERSION);
+  assert_eq!(level.record.header.xrlc_version, GeometryLevel::VERSION);
   assert_eq!((level.stats.visuals, level.stats.trees, level.stats.sectors), (1, 2, 1));
   assert_eq!(of_type(OgfModelType::Normal).len(), 1, "the floor");
 
@@ -130,7 +130,7 @@ fn assembles_a_level_of_visuals_trees_under_their_lod_and_one_rooted_sector() ->
     );
   }
 
-  let shaders: usize = level.bundle.shaders.as_ref().map_or(0, |table| table.entries.len());
+  let shaders: usize = level.record.shaders.as_ref().map_or(0, |table| table.entries.len());
 
   assert!(
     records
@@ -139,7 +139,7 @@ fn assembles_a_level_of_visuals_trees_under_their_lod_and_one_rooted_sector() ->
   );
 
   // The one sector is rooted at a visual that exists.
-  let sectors: &[LevelSector] = level.bundle.sectors.as_deref().unwrap_or_default();
+  let sectors: &[LevelSector] = level.record.sectors.as_deref().unwrap_or_default();
 
   assert_eq!(sectors.len(), 1);
   assert!((sectors[0].root as usize) < records.len());
