@@ -8,7 +8,7 @@
 //!
 //! The volumes sit in the page cache after the first round, so the figures are the parse, the merge and the codecs, not
 //! the disk. Copying an entry into a file ([`ArchiveOpenVolumes::write_contents`]) is the destination filesystem's cost
-//! and is left to `xrf-pack`'s unpack bench.
+//! and is left to `xrf-archive-pack`'s unpack bench.
 
 use std::fs;
 use std::hint::black_box;

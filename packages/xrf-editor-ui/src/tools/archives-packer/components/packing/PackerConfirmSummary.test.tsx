@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { render, RenderResult } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ArchivePackConfig } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePackConfig } from "@xrf/ipc/types/xrf-archive-pack";
 
 import { FALLBACK_PACK_CONFIG } from "@/tools/archives-packer/lib/pack-config";
 

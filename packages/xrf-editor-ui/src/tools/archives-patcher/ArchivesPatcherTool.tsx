@@ -1,7 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { formatCount } from "@xrf/format";
+import { ArchivePatchConfig } from "@xrf/ipc/types/xrf-archive-pack";
 import { ArchivesPatchRequest } from "@xrf/ipc/types/xrf-editor-archives";
-import { ArchivePatchConfig } from "@xrf/ipc/types/xrf-pack";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";

@@ -4,7 +4,7 @@ import {
   ArchivePackDirectory,
   EArchivePackMode,
   EArchiveVolumeExtension,
-} from "@xrf/ipc/types/xrf-pack";
+} from "@xrf/ipc/types/xrf-archive-pack";
 
 import { DEFAULT_ENTRY_POINT, HEADER_AUTO_LOAD, HEADER_ENTRY_POINT } from "@/core/archive/lib/header";
 

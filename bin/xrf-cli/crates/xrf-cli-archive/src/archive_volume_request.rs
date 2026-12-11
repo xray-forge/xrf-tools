@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
+use xrf_archive_pack::{ArchivePackHeader, ArchivePackMode, ArchiveVolumeExtension, ArchiveVolumeSettings};
 use xrf_error::XrfResult;
-use xrf_pack::{ArchivePackHeader, ArchivePackMode, ArchiveVolumeExtension, ArchiveVolumeSettings};
 
 /// The volumes a pack or a patch was asked to write: where, under what name and header, how stored, how large, and
 /// whether a set already there may be replaced.

@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ArchivePackHeader } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePackHeader } from "@xrf/ipc/types/xrf-archive-pack";
 
 import { renderWithProviders } from "@/fixtures/utils/render";
 

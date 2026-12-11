@@ -8066,6 +8066,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-archive-pack"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "specta",
+ "walkdir",
+ "xrf-archive",
+ "xrf-bench",
+ "xrf-chunk",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-fs",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-lzhuf",
+ "xrf-output",
+ "xrf-testing",
+ "xrf-text",
+ "xrf-units",
+ "xrf-vfs",
+]
+
+[[package]]
 name = "xrf-archive-stats"
 version = "0.1.0"
 dependencies = [
@@ -8207,13 +8233,13 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-archive",
+ "xrf-archive-pack",
  "xrf-cli-core",
  "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-job",
  "xrf-output",
- "xrf-pack",
  "xrf-report",
  "xrf-testing",
  "xrf-units",
@@ -8708,6 +8734,7 @@ dependencies = [
  "xrf-animation-envelope",
  "xrf-anm",
  "xrf-archive",
+ "xrf-archive-pack",
  "xrf-archive-stats",
  "xrf-audio",
  "xrf-chunk",
@@ -8725,7 +8752,6 @@ dependencies = [
  "xrf-light-anim",
  "xrf-math",
  "xrf-omf",
- "xrf-pack",
  "xrf-particles",
  "xrf-ppe",
  "xrf-shaders",
@@ -9053,6 +9079,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "uuid",
+ "xrf-archive-pack",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dds",
@@ -9064,7 +9091,6 @@ dependencies = [
  "xrf-ipc",
  "xrf-job",
  "xrf-material",
- "xrf-pack",
  "xrf-renderer-contract",
  "xrf-testing",
  "xrf-texture",
@@ -10146,32 +10172,6 @@ name = "xrf-output"
 version = "0.1.0"
 dependencies = [
  "xrf-bench",
-]
-
-[[package]]
-name = "xrf-pack"
-version = "0.1.0"
-dependencies = [
- "log",
- "serde",
- "serde_json",
- "specta",
- "walkdir",
- "xrf-archive",
- "xrf-bench",
- "xrf-chunk",
- "xrf-collections",
- "xrf-error",
- "xrf-extension",
- "xrf-fs",
- "xrf-job",
- "xrf-ltx",
- "xrf-lzhuf",
- "xrf-output",
- "xrf-testing",
- "xrf-text",
- "xrf-units",
- "xrf-vfs",
 ]
 
 [[package]]

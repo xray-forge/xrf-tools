@@ -1,5 +1,5 @@
 import { withoutAt } from "@xrf/collections";
-import { ArchivePackDirectory } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePackDirectory } from "@xrf/ipc/types/xrf-archive-pack";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { FormControlLabel, Switch } from "@xrf/ui/form/control";
 import { EditableList, EditableListItem } from "@xrf/ui/form/editable-list";

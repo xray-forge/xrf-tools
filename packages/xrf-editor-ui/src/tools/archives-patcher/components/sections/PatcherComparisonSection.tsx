@@ -1,4 +1,4 @@
-import { ArchivePatchConfig } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePatchConfig } from "@xrf/ipc/types/xrf-archive-pack";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { CheckboxFormRow } from "@xrf/ui/form/checkbox-row";
 import { Stack } from "@xrf/ui/layout/stack";

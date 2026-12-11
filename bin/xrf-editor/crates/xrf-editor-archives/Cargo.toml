@@ -18,13 +18,14 @@ tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
 xrf-animation-envelope = { workspace = true }
 xrf-anm = { workspace = true }
-xrf-collections = { workspace = true }
-xrf-editor-audio = { workspace = true }
-xrf-editor-core = { workspace = true }
 xrf-archive = { workspace = true }
+xrf-archive-pack = { workspace = true }
 xrf-archive-stats = { workspace = true }
 xrf-audio = { workspace = true }
 xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-editor-audio = { workspace = true }
+xrf-editor-core = { workspace = true }
 xrf-efd = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
@@ -36,7 +37,6 @@ xrf-level = { workspace = true }
 xrf-light-anim = { workspace = true }
 xrf-math = { workspace = true }
 xrf-omf = { workspace = true }
-xrf-pack = { workspace = true }
 xrf-particles = { workspace = true }
 xrf-ppe = { workspace = true }
 xrf-shaders = { workspace = true }
@@ -59,16 +59,16 @@ xrf-testing = { workspace = true }
 typescript-bindings = [
   "specta",
   "tauri-specta",
-  "xrf-editor-audio/typescript-bindings",
-  "xrf-editor-core/typescript-bindings",
   "xrf-archive/typescript-bindings",
+  "xrf-archive-pack/typescript-bindings",
   "xrf-archive-stats/typescript-bindings",
   "xrf-audio/typescript-bindings",
+  "xrf-editor-audio/typescript-bindings",
+  "xrf-editor-core/typescript-bindings",
   "xrf-ipc",
   "xrf-job/typescript-bindings",
   "xrf-level/typescript-bindings",
   "xrf-math/typescript-bindings",
-  "xrf-pack/typescript-bindings",
   "xrf-spawn/typescript-bindings",
   "xrf-texture/typescript-bindings",
   "xrf-vfs/typescript-bindings",

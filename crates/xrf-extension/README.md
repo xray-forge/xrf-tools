@@ -81,7 +81,8 @@ Comparison is without the dot and ignores ASCII case. For game data, use `matche
   tool and a file `xrCompress` skips for another.
 - Build-tool leftovers in a packer's skip list (`vcproj`, `sln`, `rc`) are not vocabulary; that list stays string-based.
 - Archive volumes are not vocabulary either. `db`, `db0`–`db9`, `xdb`, `xdb0`–`xdb9` are a numbered family:
-  `xrf-pack`'s `ArchiveVolumeExtension` owns the stem, and `xrf-archive` recognizes volumes by prefix. Do not add `Db`.
+  `xrf-archive-pack`'s `ArchiveVolumeExtension` owns the stem, and `xrf-archive` recognizes volumes by prefix. Do not
+  add `Db`.
 - Name variants directly (`XrayExtension::Ltx`) rather than through a local constant alias.
 
 ## Checks

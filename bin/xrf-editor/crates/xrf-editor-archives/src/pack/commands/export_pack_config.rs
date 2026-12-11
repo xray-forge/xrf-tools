@@ -1,5 +1,5 @@
+use xrf_archive_pack::ArchivePackConfig;
 use xrf_editor_core::TauriResult;
-use xrf_pack::ArchivePackConfig;
 
 /// Write the selection rules of a configuration out as a packing configuration file.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]

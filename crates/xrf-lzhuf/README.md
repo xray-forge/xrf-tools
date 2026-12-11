@@ -5,7 +5,7 @@ Compresses and decompresses X-Ray LZHUF payloads: the LZSS plus adaptive Huffman
 
 X-Ray marks a chunk ID with bit 31 when its payload is coded this way. The engine can code any chunk written through
 `IWriter::w_chunk`; archive file descriptors are the most visible case: [xrf-archive](../xrf-archive/README.md) decodes
-a volume's descriptor chunk with this crate, and `xrf-pack` encodes it.
+a volume's descriptor chunk with this crate, and `xrf-archive-pack` encodes it.
 
 ## Compress and read back
 

@@ -12,8 +12,8 @@ const DESCRIPTOR_ROWS: u32 = 16_038;
 /// Side of a preview, `THUMB_WIDTH` and `THUMB_HEIGHT`.
 const PREVIEW_SIZE: u32 = 128;
 
-/// A descriptor table as `xrf-pack` lays one out: per file the name's size, the real and compressed sizes, a CRC, the
-/// name and an offset. Names run about the corpus's 45 bytes, over a few hundred directories.
+/// A descriptor table as `xrf-archive-pack` lays one out: per file the name's size, the real and compressed sizes, a
+/// CRC, the name and an offset. Names run about the corpus's 45 bytes, over a few hundred directories.
 fn descriptor_table() -> Vec<u8> {
   const FOLDERS: [&str; 6] = [
     "configs\\gameplay",

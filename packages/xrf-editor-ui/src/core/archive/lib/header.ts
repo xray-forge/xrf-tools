@@ -1,4 +1,4 @@
-import { ArchivePackHeader, ArchivePackHeaderEntry } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePackHeader, ArchivePackHeaderEntry } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 
 /** Header key the engine reads to decide where an archive mounts. */

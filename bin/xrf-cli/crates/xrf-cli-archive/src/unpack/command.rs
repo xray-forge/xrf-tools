@@ -2,12 +2,12 @@ use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_archive::ArchiveProject;
+use xrf_archive_pack::{ArchiveExtractOptions, ArchiveUnpackResult, ArchiveUnpacker};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument, LinkPolicyArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
-use xrf_pack::{ArchiveExtractOptions, ArchiveUnpackResult, ArchiveUnpacker};
 
 use super::report::ArchiveUnpackDryReport;
 

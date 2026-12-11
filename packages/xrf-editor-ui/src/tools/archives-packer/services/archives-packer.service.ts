@@ -2,8 +2,8 @@ import { EventBus, inject, Injectable, OnProvision } from "@wirestate/core";
 import { flowResult } from "@wirestate/mobx";
 import { call, LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
+import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { ARCHIVES_JOB_PACK } from "@xrf/ipc/types/xrf-editor-archives";
-import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-pack";
 import { Logger } from "@xrf/logging";
 
 import { ArchiveConfigEditorService } from "@/core/archive/services/archive-config-editor.service";

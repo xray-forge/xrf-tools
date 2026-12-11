@@ -1,8 +1,8 @@
 import { Injectable } from "@wirestate/core";
 import { LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
+import { ArchiveUnpackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { ARCHIVES_JOB_UNPACK, ArchivesUnpackRequest } from "@xrf/ipc/types/xrf-editor-archives";
-import { ArchiveUnpackResult } from "@xrf/ipc/types/xrf-pack";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 

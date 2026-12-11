@@ -1,5 +1,5 @@
+use xrf_archive_pack::ArchivePatchConfig;
 use xrf_editor_core::TauriResult;
-use xrf_pack::ArchivePatchConfig;
 
 /// Read a patching configuration file over the configuration the caller holds.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]

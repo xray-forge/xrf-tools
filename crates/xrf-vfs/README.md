@@ -374,6 +374,6 @@ Sources: the [search](src/search/xray_search.rs), [search plan](src/search/xray_
 
 - [xrf-archive](../xrf-archive/README.md) — the `.db` volume format, which the archive source reads; it lives below
   this crate.
-- [xrf-pack](../xrf-pack/README.md) — packing and extraction.
+- [xrf-archive-pack](../xrf-archive-pack/README.md) — packing and extraction.
 - [xrf-ltx](../xrf-ltx/README.md), [xrf-gamedata](../xrf-gamedata/README.md) — config and gamedata projects over a
   search.

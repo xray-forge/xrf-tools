@@ -2,10 +2,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use tauri::State;
+use xrf_archive_pack::ArchiveExtractResult;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_pack::ArchiveExtractResult;
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 

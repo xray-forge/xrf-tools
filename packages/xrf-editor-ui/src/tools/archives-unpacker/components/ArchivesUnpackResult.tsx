@@ -1,5 +1,5 @@
 import { formatBytes, formatDuration } from "@xrf/format";
-import { ArchiveUnpackResult } from "@xrf/ipc/types/xrf-pack";
+import { ArchiveUnpackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 import { CommandResult, CommandResultPathList, ICommandResultStat } from "@xrf/ui/command-result";
 import { BaseComponentProps } from "@xrf/ui/element-types";

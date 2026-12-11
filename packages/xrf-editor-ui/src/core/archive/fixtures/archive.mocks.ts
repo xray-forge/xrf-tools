@@ -5,6 +5,7 @@ import {
   ArchiveReadPolicy,
   ArchiveSharedPayload,
 } from "@xrf/ipc/types/xrf-archive";
+import { ArchiveExtractDirectoryResult, ArchivePackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { ArchiveStatistics } from "@xrf/ipc/types/xrf-archive-stats";
 import {
   ArchiveAnimationChannel,
@@ -65,7 +66,6 @@ import {
   EArchiveSubject,
 } from "@xrf/ipc/types/xrf-editor-archives";
 import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
-import { ArchiveExtractDirectoryResult, ArchivePackResult } from "@xrf/ipc/types/xrf-pack";
 import { EXrayAssetContainer, EXrayMountMode, XrayAssetContainer, XrayPathCollision } from "@xrf/ipc/types/xrf-vfs";
 import { Nullable } from "@xrf/types";
 

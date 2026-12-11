@@ -2,13 +2,13 @@ use std::path::Path;
 
 use serde::Serialize;
 use xrf_archive::{ARCHIVE_READ_POLICY, ArchiveProject, ArchiveReadResult};
+use xrf_archive_pack::{
+  ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveExtractResult, ArchiveUnpacker, XrayWorldExtractor,
+};
 use xrf_archive_stats::ArchiveStatistics;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetTextureDescriptor};
 use xrf_editor_core::session::{SessionDerived, SessionSnapshot};
-use xrf_pack::{
-  ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveExtractResult, ArchiveUnpacker, XrayWorldExtractor,
-};
 use xrf_vfs::{XrayArchiveSource, XrayInputRecord, XrayMountMode, XrayRoots, XraySearch};
 
 use crate::browse::report::{ArchiveOverrideReport, ArchiveResolution};

@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
+use xrf_archive_pack::{ArchivePatchConfig, ArchivePatcher};
 use xrf_editor_core::TauriResult;
 use xrf_fs::format_path;
-use xrf_pack::{ArchivePatchConfig, ArchivePatcher};
 
 /// Volumes of this configuration's set the output already holds.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]

@@ -1,9 +1,9 @@
 # xrf-cli-archive
 
 The `archive` commands of `xrf-cli`, over X-Ray archive volumes (`.db`, `.xdb`): `extract`, `find`, `info`, `list`,
-`pack`, `pack-patch`, `unpack` and `verify`. Reading a volume set is `xrf-archive`'s work and writing one `xrf-pack`'s;
-this crate owns the arguments, the reports, and the `verify` sweep, which reads every payload back in parallel, judges
-the outcomes in the set's order and reports each engine path the set holds more than once.
+`pack`, `pack-patch`, `unpack` and `verify`. Reading a volume set is `xrf-archive`'s work and writing one
+`xrf-archive-pack`'s; this crate owns the arguments, the reports, and the `verify` sweep, which reads every payload back
+in parallel, judges the outcomes in the set's order and reports each engine path the set holds more than once.
 
 ## Layout
 

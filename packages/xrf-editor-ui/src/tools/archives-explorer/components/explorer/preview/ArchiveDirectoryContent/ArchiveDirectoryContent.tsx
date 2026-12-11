@@ -1,7 +1,7 @@
 import { flowResult } from "@wirestate/mobx";
 import { useInjection } from "@wirestate/react";
 import { formatBytes, formatCount } from "@xrf/format";
-import { ArchiveExtractDirectoryResult } from "@xrf/ipc/types/xrf-pack";
+import { ArchiveExtractDirectoryResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 import { Button } from "@xrf/ui/button";
 import { BaseComponentProps } from "@xrf/ui/element-types";

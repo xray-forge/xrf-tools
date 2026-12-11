@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+use xrf_archive_pack::{ArchivePatchResult, ArchivePatcher};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_output::OutputOptions;
-use xrf_pack::{ArchivePatchResult, ArchivePatcher};
 
 use crate::ArchiveVolumeArguments;
 use crate::pack_patch::archive_patch_request::ArchivePatchRequest;

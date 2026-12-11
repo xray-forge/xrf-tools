@@ -1,8 +1,8 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 import { ArchiveDescriptor, ArchiveFileDescriptor } from "#/types/xrf-archive";
+import { ArchivePackConfig, ArchivePatchConfig } from "#/types/xrf-archive-pack";
 import { AssetTextureShape } from "#/types/xrf-editor-core";
-import { ArchivePackConfig, ArchivePatchConfig } from "#/types/xrf-pack";
 import { SessionId } from "#/types/xrf-session";
 import { ImageShape } from "#/types/xrf-texture";
 import { XrayAssetContainer, XrayPathCollision, XrayRoots, XraySourceKind } from "#/types/xrf-vfs";

@@ -1,4 +1,4 @@
-import { ArchivePackHeader, ArchivePackHeaderEntry } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePackHeader, ArchivePackHeaderEntry } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 import { EditorIconAction } from "@xrf/ui/editor/icon-action";
 import { BaseComponentProps } from "@xrf/ui/element-types";

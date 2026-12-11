@@ -1,5 +1,5 @@
 import { formatBytes, formatDuration } from "@xrf/format";
-import { ArchivePatchClass, ArchivePatchResult } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePatchClass, ArchivePatchResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 import { CommandResult, CommandResultFindings, ICommandResultStat } from "@xrf/ui/command-result";
 import { GridColDef, GridRenderCellParams } from "@xrf/ui/data-grid";

@@ -1,5 +1,5 @@
 import { formatCount } from "@xrf/format";
-import { ArchivePatchResult } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePatchResult } from "@xrf/ipc/types/xrf-archive-pack";
 
 /**
  * Summarizes the comparison or publication result.

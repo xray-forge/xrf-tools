@@ -1,5 +1,5 @@
+use xrf_archive_pack::ArchivePatchConfig;
 use xrf_editor_core::TauriResult;
-use xrf_pack::ArchivePatchConfig;
 
 /// Returns the format defaults with empty paths and the volume name `patch`.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]

@@ -1,4 +1,4 @@
-import { ArchivePackConfig } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePackConfig } from "@xrf/ipc/types/xrf-archive-pack";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { Alert } from "@xrf/ui/feedback";
 import { FormRow } from "@xrf/ui/form/row";
