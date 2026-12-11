@@ -41,10 +41,16 @@ what the application adds.
     - `ShownScenes`: the shown scenes.
 - `rawdata`: building a scene into a level, optionally compiling it (`LevelBuildRun`), and decompiling a level into a
   scene, run as jobs, and how each ended.
-- `commands/`: listing, opening, restoring, closing and showing a level; describing its map, start, surfaces, textures,
-  spawn objects, weather and console defaults; reading any weather cycle; building and decompiling; and in `sound/` the
-  shown level's sound and music. `commands/scene/` opens, restores, closes and shows a scene, describes its objects,
-  binary tools, drawing and helpers, and locates one object. The viewer's commands are in `viewer/commands/`.
+- `commands/`:
+  - `level/`: lists the compiled levels, and opens, restores, closes and shows one.
+  - `appearance/`: describes the open level's surfaces, textures, weather and console defaults, and reads any weather
+    cycle.
+  - `layout/`: describes its map, start and spawn objects.
+  - `rawdata/`: builds a scene into a level and decompiles a level into a scene.
+  - `scene/`: opens, restores, closes and shows a scene, describes its objects, binary tools, drawing and helpers, and
+    locates one object.
+  - `sound/`: describes the shown level's sound, and plays its music by hand.
+  - The viewer's commands are in `viewer/commands/`.
 - `report`: what the plugin logs of its scenes (`SceneReport`); a level's lines are `LevelReport`'s.
 - `plugin` and `ipc`: `LevelsPlugin` and its command domain.
 - `tests/`: the crate's tests and scene fixtures; level builders are `xrf_level_source::fixtures`.
