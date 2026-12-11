@@ -92,7 +92,12 @@ impl LevelSceneStep for LevelGeometryStep {
       .map(|wallmarks| LevelDecalIndex::new(&wallmarks));
     let breakable_parts: BTreeMap<String, OgfFile> = Self::read_breakable_parts(sources, draft);
     let impostors: Option<LevelTreeImpostorAtlas> = Self::read_impostors(sources, draft);
-    let libraries: LevelGeometryLibraries = LevelGeometryLibraries::read(options, collision.is_some())?;
+    let libraries: LevelGeometryLibraries = LevelGeometryLibraries::read(
+      options,
+      draft.game_materials.as_ref(),
+      draft.compiler_shaders.as_ref(),
+      collision.is_some(),
+    )?;
     let LevelObjectLibraryRead {
       pairings,
       instances: library,

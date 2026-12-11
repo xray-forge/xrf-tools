@@ -30,6 +30,13 @@ impl LevelBreakableConversion {
     name.starts_with(Self::PREFIX) && name.ends_with(Self::EXTENSION)
   }
 
+  /// Whether `path` in the level's directory, `meshes/brkbl#<N>.ogf`, is a part the Build exported.
+  pub fn is_part_path(path: &str) -> bool {
+    path
+      .split_once('/')
+      .is_some_and(|(directory, name)| directory == Self::DIRECTORY && Self::is_part_file(name))
+  }
+
   /// The Build's name for part `index`, `meshes\brkbl#<index>`, which its entity and visual take, and its path in the
   /// level's directory, `meshes/brkbl#<index>.ogf`.
   pub(crate) fn get_part_names(index: usize) -> (String, String) {

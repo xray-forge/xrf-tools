@@ -24,6 +24,7 @@ use crate::build::level_build_details::LevelBuildDetails;
 use crate::build::level_build_export::LevelBuildExport;
 use crate::build::level_build_geometry::LevelBuildGeometry;
 use crate::build::level_build_impostor_export::LevelBuildImpostorExport;
+use crate::build::level_build_inputs::LevelBuildInputs;
 use crate::build::level_build_library::LevelBuildLibrary;
 use crate::build::level_build_lights::LevelBuildLights;
 use crate::build::level_build_models::LevelBuildModels;
@@ -266,36 +267,39 @@ impl LevelBuildExporter {
     stats.climbable_objects = climbables.entities.len();
     stats.refused_parts = breakables.findings.len() + climbables.findings.len();
 
-    Ok(LevelBuildExport {
-      project: BuildPrjFile {
-        version: BuildPrjFile::CURRENT_VERSION,
-        params: BuildPrjParams {
-          smooth_angle: params.smooth_angle,
-          weld_distance: params.weld_distance,
-          lightmap_pixels_per_meter: params.light_pixel_per_meter,
-          lightmap_jitter_samples: params.light_jitter_samples,
-          lightmap_rms_zero: params.light_rms_zero,
-          lightmap_rms: params.light_rms,
-          quality: params.light_quality,
-          quality_reserved: params.light_quality_reserved,
-          reserved: params.reserved,
-        },
-        light_controls: lights.get_controls()?,
-        static_lights: lights.static_lights,
-        dynamic_lights: lights.dynamic_lights,
-        vertices: geometry.vertices,
-        faces: geometry.faces,
-        smoothing_groups: Some(geometry.smoothing_groups),
-        materials: records.materials,
-        render_shaders: records.render_shaders,
-        compiler_shaders: records.compiler_shaders,
-        textures: records.textures,
-        glows,
-        portals,
-        lods: impostors.lods,
-        mu_models: models.models,
-        mu_references: models.references,
+    let project: BuildPrjFile = BuildPrjFile {
+      version: BuildPrjFile::CURRENT_VERSION,
+      params: BuildPrjParams {
+        smooth_angle: params.smooth_angle,
+        weld_distance: params.weld_distance,
+        lightmap_pixels_per_meter: params.light_pixel_per_meter,
+        lightmap_jitter_samples: params.light_jitter_samples,
+        lightmap_rms_zero: params.light_rms_zero,
+        lightmap_rms: params.light_rms,
+        quality: params.light_quality,
+        quality_reserved: params.light_quality_reserved,
+        reserved: params.reserved,
       },
+      light_controls: lights.get_controls()?,
+      static_lights: lights.static_lights,
+      dynamic_lights: lights.dynamic_lights,
+      vertices: geometry.vertices,
+      faces: geometry.faces,
+      smoothing_groups: Some(geometry.smoothing_groups),
+      materials: records.materials,
+      render_shaders: records.render_shaders,
+      compiler_shaders: records.compiler_shaders,
+      textures: records.textures,
+      glows,
+      portals,
+      lods: impostors.lods,
+      mu_models: models.models,
+      mu_references: models.references,
+    };
+
+    Ok(LevelBuildExport {
+      inputs: LevelBuildInputs::of(&project, library.iter()),
+      project,
       impostors: impostors.atlas,
       hom,
       som,
@@ -365,9 +369,9 @@ impl LevelBuildExporter {
   ///
   /// # Errors
   ///
-  /// Returns an error when an unforced build finds a file it owns (before reading the scene), the scene, game
-  /// materials or an existing `shaders.xr` do not read, the scene places objects but no game materials are named, no objects root is found, the
-  /// export fails, the job is cancelled, or a file does not write or remove.
+  /// Returns an error when an unforced build finds a file it owns (before reading the scene), the scene, game materials
+  /// or an existing `shaders.xr` do not read, the scene places objects but no game materials are named, no objects root
+  /// is found, the export fails, the job is cancelled, or a file does not write or remove.
   pub fn build_to_directory(request: &LevelBuildRequest, job: &JobHandle) -> XrfResult<LevelBuildReport> {
     Self::build_to_directory_checked(request, job, |_| Ok(()))
   }

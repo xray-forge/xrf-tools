@@ -32,11 +32,13 @@ use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::scene::level_decompile_options::LevelDecompileOptions;
 use crate::scene::level_decompile_report::LevelDecompileReport;
 use crate::scene::level_decompile_request::LevelDecompileRequest;
+use crate::scene::level_decompile_sources::LevelDecompileSources;
 use crate::scene::level_scene_decompile::LevelSceneDecompile;
 use crate::scene::level_scene_decompiler::LevelSceneDecompiler;
 use crate::scene::level_scene_library_file::LevelSceneLibraryFile;
 use crate::scene::level_scene_object_file::LevelSceneObjectFile;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
+use crate::scene::level_source_file::LevelSourceFile;
 use crate::scene::steps::level_geometry_libraries::LevelGeometryLibraries;
 use crate::surfaces::level_surfaces::LevelSurfaces;
 use crate::tests::fixtures::GUID;
@@ -122,7 +124,10 @@ fn level_directory(name: &str, radius: f32) -> XrfResult<PathBuf> {
 }
 
 fn decompile(directory: &Path) -> XrfResult<LevelSceneDecompile> {
-  LevelSceneDecompiler::decompile(directory, &LevelDecompileOptions::new("test_level"))
+  LevelSceneDecompiler::decompile(
+    LevelDecompileSources::read_from_directory(directory)?,
+    &LevelDecompileOptions::new("test_level"),
+  )
 }
 
 #[test]
@@ -257,7 +262,20 @@ fn writes_each_object_under_the_objects_root_after_its_sidecar() -> XrfResult {
     "nothing written yet"
   );
 
-  decompiled.write_to_path(&output.join("test_level.level"), &objects, &output.join("textures"))?;
+  decompiled.write_to_path(
+    &output.join("levels").join("test_level.level"),
+    &objects,
+    &output.join("textures"),
+  )?;
+
+  for file in decompiled.clone().into_rawdata_files()? {
+    assert_eq!(
+      std::fs::read(output.join(&file.path))?,
+      file.bytes,
+      "held in memory, {} is what was written",
+      file.path.display()
+    );
+  }
 
   let path: PathBuf = objects
     .join("levels")
@@ -501,7 +519,10 @@ fn refuses_a_directory_of_no_level_file() -> XrfResult {
   let directory: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "empty"))?;
   let error: String = decompile(&directory).unwrap_err().to_string();
 
-  assert!(error.contains("holds none of the level files"), "{error}");
+  assert!(
+    error.contains("holds none of the files a scene decompiles from"),
+    "{error}"
+  );
 
   Ok(())
 }
@@ -632,9 +653,6 @@ fn owns_the_levels_objects_refused_unforced_and_removed_forced_where_no_longer_w
 
 #[test]
 fn records_the_game_materials_and_compiler_shaders_read_whatever_dresses_the_surfaces() -> XrfResult {
-  let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "geometry_libraries"))?;
-  let game_materials: PathBuf = root.join("gamemtl.xr");
-  let compiler_shaders: PathBuf = root.join("shaders_xrlc.xr");
   let game_materials_bytes: Vec<u8> =
     bytes_of(|writer| GameMtlFile::new(vec![GameMtlMaterial::new(3, "materials\\stone")], Vec::new()).write(writer))?;
   let compiler_shaders_bytes: Vec<u8> = bytes_of(|writer| {
@@ -651,15 +669,19 @@ fn records_the_game_materials_and_compiler_shaders_read_whatever_dresses_the_sur
     .write(writer)
   })?;
 
-  std::fs::write(&game_materials, &game_materials_bytes)?;
-  std::fs::write(&compiler_shaders, &compiler_shaders_bytes)?;
-
-  let options = |surfaces: LevelSurfaces, libraries: Vec<PathBuf>| LevelDecompileOptions {
-    surfaces,
-    game_materials: Some(game_materials.clone()),
-    compiler_shaders: Some(compiler_shaders.clone()),
-    libraries,
-    ..LevelDecompileOptions::new("test_level")
+  let game_materials: LevelSourceFile = LevelSourceFile::new("gamemtl.xr", game_materials_bytes.clone());
+  let compiler_shaders: LevelSourceFile = LevelSourceFile::new("shaders_xrlc.xr", compiler_shaders_bytes.clone());
+  let read = |surfaces: LevelSurfaces, libraries: Vec<PathBuf>, has_collision: bool| {
+    LevelGeometryLibraries::read(
+      &LevelDecompileOptions {
+        surfaces,
+        libraries,
+        ..LevelDecompileOptions::new("test_level")
+      },
+      Some(&game_materials),
+      Some(&compiler_shaders),
+      has_collision,
+    )
   };
   let hashes = |libraries: &LevelGeometryLibraries| {
     (
@@ -680,8 +702,7 @@ fn records_the_game_materials_and_compiler_shaders_read_whatever_dresses_the_sur
     Some(ProvenanceSidecar::get_sha256_hex(&compiler_shaders_bytes)),
   );
 
-  let placing: LevelGeometryLibraries =
-    LevelGeometryLibraries::read(&options(LevelSurfaces::Defaults, vec![root]), true)?;
+  let placing: LevelGeometryLibraries = read(LevelSurfaces::Defaults, vec![PathBuf::from("objects")], true)?;
 
   assert_eq!(
     hashes(&placing),
@@ -690,26 +711,17 @@ fn records_the_game_materials_and_compiler_shaders_read_whatever_dresses_the_sur
   );
   assert!(placing.inferred.is_none() && placing.game_materials.is_some());
   assert_eq!(
-    hashes(&LevelGeometryLibraries::read(
-      &options(LevelSurfaces::Defaults, Vec::new()),
-      true
-    )?),
+    hashes(&read(LevelSurfaces::Defaults, Vec::new(), true)?),
     (None, None),
     "nothing placed, nothing read"
   );
   assert_eq!(
-    hashes(&LevelGeometryLibraries::read(
-      &options(LevelSurfaces::Infer, Vec::new()),
-      true
-    )?),
+    hashes(&read(LevelSurfaces::Infer, Vec::new(), true)?),
     both,
     "inferred surfaces"
   );
   assert_eq!(
-    hashes(&LevelGeometryLibraries::read(
-      &options(LevelSurfaces::Infer, Vec::new()),
-      false
-    )?),
+    hashes(&read(LevelSurfaces::Infer, Vec::new(), false)?),
     (None, None),
     "no collision to infer from"
   );

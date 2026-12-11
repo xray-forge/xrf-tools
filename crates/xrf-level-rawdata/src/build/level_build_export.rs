@@ -8,6 +8,7 @@ use xrf_spawn::AlifeObject;
 use crate::build::level_build_breakable_part::LevelBuildBreakablePart;
 use crate::build::level_build_details::LevelBuildDetails;
 use crate::build::level_build_impostor_atlas::LevelBuildImpostorAtlas;
+use crate::build::level_build_inputs::LevelBuildInputs;
 use crate::build::level_build_stats::LevelBuildStats;
 use crate::parts::level_map_conversion::LevelMapConversion;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
@@ -37,10 +38,12 @@ pub struct LevelBuildExport {
   /// The parts the build made no entity of, and why; the build goes on without them.
   pub findings: Vec<LevelSceneFinding>,
   pub stats: LevelBuildStats,
+  /// The library objects and textures it was made of.
+  pub inputs: LevelBuildInputs,
 }
 
 impl LevelBuildExport {
-  /// Every file [`Self::into_files`] may give, sorted by name.
+  /// Every file [`Self::into_files`] may give but its breakable parts, sorted by name.
   pub const FILE_NAMES: [&'static str; 9] = [
     BuildAimapFile::FILE_NAME,
     LevelBuildDetails::FILE_NAME,
@@ -65,6 +68,11 @@ impl LevelBuildExport {
     };
 
     Self::FILE_NAMES.into_iter().filter(|name| is_present(name)).collect()
+  }
+
+  /// The breakable parts [`Self::into_files`] gives beside them, by their paths in the level's directory.
+  pub fn get_part_paths(&self) -> impl Iterator<Item = &str> {
+    self.breakable_parts.iter().map(|part| part.path.as_str())
   }
 
   /// Each file by its path in the level's directory: `build.prj` and `level.ltx` always, each
