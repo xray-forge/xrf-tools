@@ -1,4 +1,4 @@
-import { ExportDescriptor } from "@xrf/ipc/types/xrf-export";
+import { ExternDescriptor } from "@xrf/ipc/types/xrf-externs";
 import { EPathEntryKind } from "@xrf/path";
 import { IPathTreeItem, toDirectoryItemId, toFileItemId } from "@xrf/ui/tree";
 
@@ -9,7 +9,7 @@ export const ROOT_EXPORT_GROUP_ID: string = "group:root";
 export interface IExportGroup {
   id: string;
   label: string;
-  declarations: Array<ExportDescriptor>;
+  declarations: Array<ExternDescriptor>;
 }
 
 /**
@@ -18,7 +18,7 @@ export interface IExportGroup {
  * @param declarations - Export declarations to group.
  * @returns Namespace groups sorted by label, with root declarations first.
  */
-export function groupExports(declarations: ReadonlyArray<ExportDescriptor>): Array<IExportGroup> {
+export function groupExports(declarations: ReadonlyArray<ExternDescriptor>): Array<IExportGroup> {
   const groups: Map<string, IExportGroup> = new Map();
 
   for (const declaration of declarations) {
@@ -50,7 +50,7 @@ export function groupExports(declarations: ReadonlyArray<ExportDescriptor>): Arr
     })
     .map((group: IExportGroup) => ({
       ...group,
-      declarations: [...group.declarations].sort((left: ExportDescriptor, right: ExportDescriptor) =>
+      declarations: [...group.declarations].sort((left: ExternDescriptor, right: ExternDescriptor) =>
         left.name.localeCompare(right.name)
       ),
     }));
@@ -62,7 +62,7 @@ export function groupExports(declarations: ReadonlyArray<ExportDescriptor>): Arr
  * @param groups - Namespace groups to render.
  * @returns Tree items in the order the groups were sorted into.
  */
-export function exportGroupsToTree(groups: ReadonlyArray<IExportGroup>): Array<IPathTreeItem<ExportDescriptor>> {
+export function exportGroupsToTree(groups: ReadonlyArray<IExportGroup>): Array<IPathTreeItem<ExternDescriptor>> {
   return groups.map((group: IExportGroup) => {
     const namespace: string = group.id === ROOT_EXPORT_GROUP_ID ? "" : group.label;
 
@@ -71,7 +71,7 @@ export function exportGroupsToTree(groups: ReadonlyArray<IExportGroup>): Array<I
       label: `${group.label} (${group.declarations.length})`,
       path: namespace,
       kind: EPathEntryKind.DIRECTORY,
-      children: group.declarations.map((declaration: ExportDescriptor) => ({
+      children: group.declarations.map((declaration: ExternDescriptor) => ({
         id: toFileItemId(declaration.name),
         label: declaration.name,
         path: declaration.name,
@@ -82,7 +82,7 @@ export function exportGroupsToTree(groups: ReadonlyArray<IExportGroup>): Array<I
   });
 }
 
-export function getExportSearchText(declaration: ExportDescriptor): string {
+export function getExportSearchText(declaration: ExternDescriptor): string {
   const documentation: Array<string> = [declaration.name, declaration.description ?? ""];
 
   if (declaration.kind === "callable") {

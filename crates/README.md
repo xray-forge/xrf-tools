@@ -53,7 +53,7 @@ README is also its crate's rustdoc page.
 | [xrf-dltx](xrf-dltx/README.md)                   | Resolve the Monolith DLTX patch dialect                                       |
 | [xrf-engine-target](xrf-engine-target/README.md) | Name which engine a game data tree targets: vanilla or extended               |
 | [xrf-environment](xrf-environment/README.md)     | Read weather, suns, thunderbolts and ambients as the target engine reads them |
-| [xrf-export](xrf-export/README.md)               | Extract TypeScript extern contracts and render documentation                  |
+| [xrf-externs](xrf-externs/README.md)             | Extract TypeScript extern contracts and render documentation                  |
 | [xrf-ini](xrf-ini/README.md)                     | Read and write INI files, plain or as `CInifile::save_as` writes them         |
 | [xrf-ltx](xrf-ltx/README.md)                     | Parse, resolve and format LTX configs, with no VFS                            |
 | [xrf-ltx-inspect](xrf-ltx-inspect/README.md)     | Produce config browser records and anchored findings                          |

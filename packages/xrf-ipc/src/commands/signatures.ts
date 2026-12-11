@@ -7,7 +7,7 @@ import { IAssetsBulkRouteSignatures } from "#/commands/assets-bulk";
 import { IAudioCommandSignatures } from "#/commands/audio";
 import { IConfigsCommandSignatures } from "#/commands/configs";
 import { IDialogsCommandSignatures } from "#/commands/dialogs";
-import { IExportsCommandSignatures } from "#/commands/exports";
+import { IExternsCommandSignatures } from "#/commands/externs";
 import { IGamedataCommandSignatures } from "#/commands/gamedata";
 import { IJobsCommandSignatures } from "#/commands/jobs";
 import { ILevelsCommandSignatures } from "#/commands/levels";
@@ -32,7 +32,7 @@ export interface IIpcCommandSignatures
     IAudioCommandSignatures,
     IConfigsCommandSignatures,
     IDialogsCommandSignatures,
-    IExportsCommandSignatures,
+    IExternsCommandSignatures,
     IGamedataCommandSignatures,
     IJobsCommandSignatures,
     ILevelsCommandSignatures,

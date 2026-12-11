@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { reaction } from "@wirestate/mobx";
-import { EExportsCommand } from "@xrf/ipc/commands/exports";
+import { EExternsCommand } from "@xrf/ipc/commands/externs";
 import { mockInvoke, mockIpcCommands } from "@xrf/ipc/testing";
-import { ExportsProject } from "@xrf/ipc/types/xrf-export";
+import { ExternsProject } from "@xrf/ipc/types/xrf-externs";
 
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockInjectedService } from "@/fixtures/utils/container";
@@ -10,19 +10,19 @@ import { mockExportsProject } from "@/tools/exports-explorer/fixtures/exports.mo
 
 import { ExportsService } from "./exports.service";
 
-const PROJECT: ExportsProject = mockExportsProject();
+const PROJECT: ExternsProject = mockExportsProject();
 
 describe("ExportsService", () => {
   beforeEach(() => {
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionResponse(null),
-      [EExportsCommand.OPEN_PROJECT]: mockSessionResponse(PROJECT),
-      [EExportsCommand.CLOSE_PROJECT]: undefined,
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionResponse(null),
+      [EExternsCommand.OPEN_PROJECT]: mockSessionResponse(PROJECT),
+      [EExternsCommand.CLOSE_PROJECT]: undefined,
     });
   });
 
   it("restores an existing backend session", async () => {
-    mockIpcCommands({ [EExportsCommand.RESTORE_PROJECT]: mockSessionResponse(PROJECT) });
+    mockIpcCommands({ [EExternsCommand.RESTORE_PROJECT]: mockSessionResponse(PROJECT) });
 
     const service = mockInjectedService(ExportsService).service;
 
@@ -30,7 +30,7 @@ describe("ExportsService", () => {
 
     expect(service.project.isRestored).toBe(true);
     expect(service.project.value).toEqual(PROJECT);
-    expect(mockInvoke).not.toHaveBeenCalledWith(EExportsCommand.OPEN_PROJECT, expect.anything());
+    expect(mockInvoke).not.toHaveBeenCalledWith(EExternsCommand.OPEN_PROJECT, expect.anything());
   });
 
   it("does not open a project when no retained session exists", async () => {
@@ -42,14 +42,14 @@ describe("ExportsService", () => {
     expect(service.project.value).toBeNull();
     expect(mockInvoke).toHaveBeenCalledTimes(1);
     // The restore names the tool's scope, which the backend lists its openings by.
-    expect(mockInvoke).toHaveBeenCalledWith(EExportsCommand.RESTORE_PROJECT, {
+    expect(mockInvoke).toHaveBeenCalledWith(EExternsCommand.RESTORE_PROJECT, {
       tool: "shell",
     });
   });
 
   it("recovers from a failed session lookup", async () => {
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionResponse(() => {
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionResponse(() => {
         throw new Error("backend unavailable");
       }),
     });
@@ -69,7 +69,7 @@ describe("ExportsService", () => {
     await service.onProvision();
     await service.open("C:\\chosen\\xrf");
 
-    expect(mockInvoke).toHaveBeenCalledWith(EExportsCommand.OPEN_PROJECT, {
+    expect(mockInvoke).toHaveBeenCalledWith(EExternsCommand.OPEN_PROJECT, {
       sessionId: expect.any(String),
       projectPath: "C:\\chosen\\xrf",
     });
@@ -78,8 +78,8 @@ describe("ExportsService", () => {
 
   it("retains projected data and reports refresh status when a replacement fails", async () => {
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionResponse(PROJECT),
-      [EExportsCommand.OPEN_PROJECT]: mockSessionResponse(() => {
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionResponse(PROJECT),
+      [EExternsCommand.OPEN_PROJECT]: mockSessionResponse(() => {
         throw new Error("parse failed");
       }),
     });
@@ -126,8 +126,8 @@ describe("ExportsService", () => {
 
   it("keeps the project when close fails", async () => {
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionResponse(PROJECT),
-      [EExportsCommand.CLOSE_PROJECT]: () => {
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionResponse(PROJECT),
+      [EExternsCommand.CLOSE_PROJECT]: () => {
         throw new Error("project is busy");
       },
     });

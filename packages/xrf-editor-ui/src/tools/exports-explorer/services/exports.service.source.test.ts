@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
-import { EExportsCommand } from "@xrf/ipc/commands/exports";
+import { EExternsCommand } from "@xrf/ipc/commands/externs";
 import { mockInvoke, mockIpcCommands } from "@xrf/ipc/testing";
-import { ExportSourceContent } from "@xrf/ipc/types/xrf-export";
+import { ExternSourceContent } from "@xrf/ipc/types/xrf-externs";
 
 import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { mockInjectedService } from "@/fixtures/utils/container";
@@ -9,7 +9,7 @@ import { mockExportsProject } from "@/tools/exports-explorer/fixtures/exports.mo
 
 import { ExportsService } from "./exports.service";
 
-const SOURCE: ExportSourceContent = {
+const SOURCE: ExternSourceContent = {
   name: "xr_effects.play",
   path: "effects/sound.ts",
   line: 18,
@@ -28,8 +28,8 @@ async function mockRestoredService(): Promise<ExportsService> {
 describe("ExportsService export source", () => {
   beforeEach(() => {
     mockIpcCommands({
-      [EExportsCommand.GET_SOURCE]: SOURCE,
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
+      [EExternsCommand.GET_SOURCE]: SOURCE,
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
     });
   });
 
@@ -38,7 +38,7 @@ describe("ExportsService export source", () => {
 
     await expect(service.readExportSource("xr_effects.play")).resolves.toEqual(SOURCE);
 
-    expect(mockInvoke).toHaveBeenCalledWith(EExportsCommand.GET_SOURCE, {
+    expect(mockInvoke).toHaveBeenCalledWith(EExternsCommand.GET_SOURCE, {
       sessionId: expect.any(String),
       name: "xr_effects.play",
     });
@@ -49,7 +49,7 @@ describe("ExportsService export source", () => {
     const service: ExportsService = await mockRestoredService();
 
     mockIpcCommands({
-      [EExportsCommand.GET_SOURCE]: () => {
+      [EExternsCommand.GET_SOURCE]: () => {
         throw new Error("declaration file is gone");
       },
     });

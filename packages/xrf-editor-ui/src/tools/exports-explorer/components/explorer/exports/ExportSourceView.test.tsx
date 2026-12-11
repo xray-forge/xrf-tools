@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { EExportsCommand } from "@xrf/ipc/commands/exports";
+import { EExternsCommand } from "@xrf/ipc/commands/externs";
 import { mockInvoke, mockIpcCommands } from "@xrf/ipc/testing";
-import { ExportSourceContent } from "@xrf/ipc/types/xrf-export";
+import { ExternSourceContent } from "@xrf/ipc/types/xrf-externs";
 import { Nullable } from "@xrf/types";
 
 import { mockSessionResponse, mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
@@ -14,7 +14,7 @@ import { ExportsService } from "@/tools/exports-explorer/services/exports.servic
 
 import { ExportSourceView } from "./ExportSourceView";
 
-function mockSource(name: string, content: string, line: number = 18): ExportSourceContent {
+function mockSource(name: string, content: string, line: number = 18): ExternSourceContent {
   return { name, path: "effects/sound.ts", line, endLine: line + 2, content };
 }
 
@@ -30,8 +30,8 @@ async function renderSource(name: string) {
 describe("ExportSourceView", () => {
   beforeEach(() => {
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
-      [EExportsCommand.GET_SOURCE]: mockSource("xr_effects.play", 'extern("xr_effects.play", () => {});'),
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
+      [EExternsCommand.GET_SOURCE]: mockSource("xr_effects.play", 'extern("xr_effects.play", () => {});'),
     });
   });
 
@@ -43,8 +43,8 @@ describe("ExportSourceView", () => {
 
   it("numbers lines from where the declaration starts in its file", async () => {
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
-      [EExportsCommand.GET_SOURCE]: mockSource("play", "line one\nline two\nline three", 18),
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
+      [EExternsCommand.GET_SOURCE]: mockSource("play", "line one\nline two\nline three", 18),
     });
 
     const { findByLabelText } = await renderSource("play");
@@ -56,8 +56,8 @@ describe("ExportSourceView", () => {
 
   it("reports a failed read and retries the same declaration", async () => {
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
-      [EExportsCommand.GET_SOURCE]: () => {
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
+      [EExternsCommand.GET_SOURCE]: () => {
         throw new Error("declaration file is gone");
       },
     });
@@ -67,17 +67,17 @@ describe("ExportSourceView", () => {
     expect(await findByRole("alert")).toHaveTextContent("declaration file is gone");
 
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
-      [EExportsCommand.GET_SOURCE]: mockSource("play", "restored source"),
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
+      [EExternsCommand.GET_SOURCE]: mockSource("play", "restored source"),
     });
 
     await userEvent.click(getByRole("button", { name: "Retry" }));
 
     expect(await findByLabelText("Source of play")).toHaveTextContent("restored source");
     expect(queryByRole("alert")).not.toBeInTheDocument();
-    expect(mockInvoke.mock.calls.filter(([command]) => command === EExportsCommand.GET_SOURCE)).toEqual([
-      [EExportsCommand.GET_SOURCE, { name: "play", sessionId: "fixture-session" }],
-      [EExportsCommand.GET_SOURCE, { name: "play", sessionId: "fixture-session" }],
+    expect(mockInvoke.mock.calls.filter(([command]) => command === EExternsCommand.GET_SOURCE)).toEqual([
+      [EExternsCommand.GET_SOURCE, { name: "play", sessionId: "fixture-session" }],
+      [EExternsCommand.GET_SOURCE, { name: "play", sessionId: "fixture-session" }],
     ]);
   });
 
@@ -86,8 +86,8 @@ describe("ExportSourceView", () => {
     const service: ExportsService = container.get(ExportsService);
 
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
-      [EExportsCommand.GET_SOURCE]: mockSource("play", "first source"),
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
+      [EExternsCommand.GET_SOURCE]: mockSource("play", "first source"),
     });
     await service.onProvision();
 
@@ -96,9 +96,9 @@ describe("ExportSourceView", () => {
     expect(await findByLabelText("Source of play")).toHaveTextContent("first source");
 
     mockIpcCommands({
-      [EExportsCommand.OPEN_PROJECT]: mockSessionResponse(() => mockExportsProject()),
-      [EExportsCommand.CLOSE_PROJECT]: undefined,
-      [EExportsCommand.GET_SOURCE]: mockSource("play", "edited source"),
+      [EExternsCommand.OPEN_PROJECT]: mockSessionResponse(() => mockExportsProject()),
+      [EExternsCommand.CLOSE_PROJECT]: undefined,
+      [EExternsCommand.GET_SOURCE]: mockSource("play", "edited source"),
     });
 
     await act(async () => {
@@ -106,7 +106,7 @@ describe("ExportSourceView", () => {
     });
 
     expect(await findByLabelText("Source of play")).toHaveTextContent("edited source");
-    expect(mockInvoke).toHaveBeenLastCalledWith(EExportsCommand.GET_SOURCE, {
+    expect(mockInvoke).toHaveBeenLastCalledWith(EExternsCommand.GET_SOURCE, {
       name: "play",
       sessionId: service.project.sessionId,
     });
@@ -115,12 +115,12 @@ describe("ExportSourceView", () => {
   it("ignores a read abandoned by a newer selection", async () => {
     // Clicking down a long list starts a read per declaration and they need not come back in order,
     // so the body of one already navigated away from must never replace what is on screen.
-    const pending: Record<string, (value: ExportSourceContent) => void> = {};
+    const pending: Record<string, (value: ExternSourceContent) => void> = {};
 
     mockIpcCommands({
-      [EExportsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
-      [EExportsCommand.GET_SOURCE]: (parameters?: Record<string, unknown>) =>
-        new Promise<ExportSourceContent>((resolve) => {
+      [EExternsCommand.RESTORE_PROJECT]: mockSessionSnapshot(mockExportsProject()),
+      [EExternsCommand.GET_SOURCE]: (parameters?: Record<string, unknown>) =>
+        new Promise<ExternSourceContent>((resolve) => {
           pending[parameters?.name as string] = resolve;
         }),
     });

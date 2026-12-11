@@ -7,7 +7,7 @@ use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::report::ReportVerdict;
 use xrf_error::XrfError;
-use xrf_export::{ExternFormat, ExternManifestParser, ParsedExternManifest};
+use xrf_externs::{ExternFormat, ExternManifestParser, ParsedExternManifest};
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
@@ -174,7 +174,7 @@ mod tests {
 
   use clap::ArgMatches;
   use xrf_cli_core::command::GenericCommand;
-  use xrf_export::ExternFormat;
+  use xrf_externs::ExternFormat;
 
   use super::ExportCommand;
 

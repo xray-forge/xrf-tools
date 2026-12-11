@@ -23,7 +23,7 @@
     "audio:default",
     "configs:default",
     "dialogs:default",
-    "exports:default",
+    "externs:default",
     "gamedata:default",
     "jobs:default",
     "levels:default",

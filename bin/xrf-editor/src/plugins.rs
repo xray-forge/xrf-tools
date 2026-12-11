@@ -7,7 +7,7 @@ use xrf_editor_audio::plugin::AudioPlugin;
 use xrf_editor_configs::plugin::ConfigsPlugin;
 use xrf_editor_core::plugins::{AssetsPlugin, JobsPlugin, SessionsPlugin, TransportPlugin};
 use xrf_editor_dialogs::plugin::DialogsPlugin;
-use xrf_editor_exports::plugin::ExportsPlugin;
+use xrf_editor_externs::plugin::ExternsPlugin;
 use xrf_editor_gamedata::plugin::GamedataPlugin;
 use xrf_editor_levels::plugin::LevelsPlugin;
 use xrf_editor_render::plugin::RenderPlugin;
@@ -28,7 +28,7 @@ pub(crate) fn domain_plugins<R: Runtime>() -> Vec<TauriPlugin<R>> {
     ArchivesPlugin::init(),
     ConfigsPlugin::init(),
     DialogsPlugin::init(),
-    ExportsPlugin::init(),
+    ExternsPlugin::init(),
     GamedataPlugin::init(),
     JobsPlugin::init(),
     LevelsPlugin::init(),

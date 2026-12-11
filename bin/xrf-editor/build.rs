@@ -27,8 +27,8 @@ mod configs_domains;
 #[path = "crates/xrf-editor-dialogs/src/ipc/domains.rs"]
 mod dialogs_domains;
 #[macro_use]
-#[path = "crates/xrf-editor-exports/src/ipc/domains.rs"]
-mod exports_domains;
+#[path = "crates/xrf-editor-externs/src/ipc/domains.rs"]
+mod externs_domains;
 #[macro_use]
 #[path = "crates/xrf-editor-gamedata/src/ipc/domains.rs"]
 mod gamedata_domains;

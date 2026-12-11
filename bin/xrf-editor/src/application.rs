@@ -151,7 +151,7 @@ mod tests {
   use xrf_editor_core::session::SessionScopes;
   use xrf_editor_core::window::{WindowCloseApprovals, WindowHandles, WindowReveals};
   use xrf_editor_dialogs::DialogProjects;
-  use xrf_editor_exports::ExportsProjects;
+  use xrf_editor_externs::ExternsProjects;
   use xrf_editor_levels::{SelectedLevels, SelectedScenes, ShownLevels, ShownScenes};
   use xrf_editor_render::{RenderDeviceWatchers, RenderViewports, Renderer, TextureReloads, ViewportShows, WorldState};
   use xrf_editor_spawn::SpawnFiles;
@@ -214,7 +214,7 @@ mod tests {
     assert!(application.try_state::<ConfigsProjects>().is_some());
     assert!(application.try_state::<TranslationProjects>().is_some());
     assert!(application.try_state::<ArchiveSubjects>().is_some());
-    assert!(application.try_state::<ExportsProjects>().is_some());
+    assert!(application.try_state::<ExternsProjects>().is_some());
     assert!(application.try_state::<DialogProjects>().is_some());
     assert!(application.try_state::<SpawnFiles>().is_some());
     assert!(application.try_state::<EquipmentSpriteDocuments>().is_some());

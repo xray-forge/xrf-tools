@@ -1,4 +1,4 @@
-import { ExportDescriptor } from "@xrf/ipc/types/xrf-export";
+import { ExternDescriptor } from "@xrf/ipc/types/xrf-externs";
 import { Nullable } from "@xrf/types";
 import { IEditorSearchResultRow } from "@xrf/ui/editor/search-results";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -29,7 +29,7 @@ const EXPORT_TREE_ICONS: IVirtualizedTreeIcons = {
 };
 
 export interface IExportsMenuProps extends BaseComponentProps {
-  declarations: Array<ExportDescriptor>;
+  declarations: Array<ExternDescriptor>;
   groups: ReadonlyArray<IExportGroup>;
   selectedName: Nullable<string>;
   onSelect: (name: string) => void;
@@ -47,21 +47,21 @@ export function ExportsMenu({
   const tree: IUseTreeState = useTreeState();
   const { reveal, select } = tree;
 
-  const items: Array<IPathTreeItem<ExportDescriptor>> = useMemo(() => exportGroupsToTree(groups), [groups]);
+  const items: Array<IPathTreeItem<ExternDescriptor>> = useMemo(() => exportGroupsToTree(groups), [groups]);
 
   const openItemId: Nullable<string> = selectedName ? toFileItemId(selectedName) : null;
 
   const onSelectDeclaration = useCallback(
-    (declaration: ExportDescriptor) => {
+    (declaration: ExternDescriptor) => {
       onSelect(declaration.name);
     },
     [onSelect]
   );
 
-  const onSelectItem = useCallback((item: ITreeNode<ExportDescriptor>) => select(item.id), [select]);
+  const onSelectItem = useCallback((item: ITreeNode<ExternDescriptor>) => select(item.id), [select]);
 
   const onActivateItem = useCallback(
-    (item: ITreeNode<ExportDescriptor>) => {
+    (item: ITreeNode<ExternDescriptor>) => {
       if (item.payload) {
         onSelectDeclaration(item.payload);
       }
@@ -69,9 +69,9 @@ export function ExportsMenu({
     [onSelectDeclaration]
   );
 
-  const toDeclarationSearchText = useCallback((declaration: ExportDescriptor): string => declaration.name, []);
+  const toDeclarationSearchText = useCallback((declaration: ExternDescriptor): string => declaration.name, []);
 
-  const toDeclarationRow = useCallback((declaration: ExportDescriptor): IEditorSearchResultRow => {
+  const toDeclarationRow = useCallback((declaration: ExternDescriptor): IEditorSearchResultRow => {
     const separatorAt: number = declaration.name.lastIndexOf(".");
 
     return {
@@ -104,7 +104,7 @@ export function ExportsMenu({
       toSecondaryText={getExportSearchText}
     >
       {items.length ? (
-        <VirtualizedTree<ExportDescriptor>
+        <VirtualizedTree<ExternDescriptor>
           ariaLabel={"Exports"}
           icons={EXPORT_TREE_ICONS}
           items={items}

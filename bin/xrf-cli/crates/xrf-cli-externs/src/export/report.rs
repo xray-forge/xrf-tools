@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use serde::Serialize;
-use xrf_export::ExternFormat;
+use xrf_externs::ExternFormat;
 
 /// What `externs export` rendered: how many externs, from which declarations into which artifact, and in which format,
 /// which the artifact's extension may have decided rather than an argument.

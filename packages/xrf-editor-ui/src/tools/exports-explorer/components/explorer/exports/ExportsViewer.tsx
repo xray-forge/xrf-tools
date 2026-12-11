@@ -1,4 +1,4 @@
-import { ExportDescriptor } from "@xrf/ipc/types/xrf-export";
+import { ExternDescriptor } from "@xrf/ipc/types/xrf-externs";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { DataObjectIcon } from "@xrf/ui/icons/data-object";
@@ -8,7 +8,7 @@ import { ReactElement } from "react";
 import { ExportDeclarationView } from "./ExportDeclarationView";
 
 export interface IExportsViewerProps extends BaseComponentProps {
-  declaration: Nullable<ExportDescriptor>;
+  declaration: Nullable<ExternDescriptor>;
   exportCount: number;
   /** Ends the selection without closing the project, which the header offers. */
   onDeselect: () => void;

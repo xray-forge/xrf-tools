@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { EventBus, WireEvent } from "@wirestate/core";
-import { EExportsCommand } from "@xrf/ipc/commands/exports";
+import { EExternsCommand } from "@xrf/ipc/commands/externs";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 
 import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } from "@/core/notifications/lib";
@@ -41,7 +41,7 @@ describe("ExportsService notifications", () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
     mockIpcCommands({
-      [EExportsCommand.OPEN_PROJECT]: mockSessionResponse(() => {
+      [EExternsCommand.OPEN_PROJECT]: mockSessionResponse(() => {
         throw new Error("no scripts directory");
       }),
     });
@@ -57,12 +57,12 @@ describe("ExportsService notifications", () => {
   it("reports a refresh that could not complete", async () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
-    mockIpcCommands({ [EExportsCommand.OPEN_PROJECT]: mockSessionResponse(mockExportsProject()) });
+    mockIpcCommands({ [EExternsCommand.OPEN_PROJECT]: mockSessionResponse(mockExportsProject()) });
 
     await service.open("C:\\game\\scripts");
 
     mockIpcCommands({
-      [EExportsCommand.OPEN_PROJECT]: mockSessionResponse(() => {
+      [EExternsCommand.OPEN_PROJECT]: mockSessionResponse(() => {
         throw new Error("scripts moved");
       }),
     });
@@ -77,7 +77,7 @@ describe("ExportsService notifications", () => {
   it("reports the manifest it wrote", async () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
-    mockIpcCommands({ [EExportsCommand.OPEN_PROJECT]: mockSessionResponse(mockExportsProject()) });
+    mockIpcCommands({ [EExternsCommand.OPEN_PROJECT]: mockSessionResponse(mockExportsProject()) });
 
     await service.open("C:\\game\\scripts");
     await service.exportManifest("C:\\out\\extern.json");
@@ -91,8 +91,8 @@ describe("ExportsService notifications", () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
     mockIpcCommands({
-      [EExportsCommand.OPEN_PROJECT]: mockSessionResponse(mockExportsProject()),
-      [EExportsCommand.EXPORT_MANIFEST]: () => {
+      [EExternsCommand.OPEN_PROJECT]: mockSessionResponse(mockExportsProject()),
+      [EExternsCommand.EXPORT_MANIFEST]: () => {
         throw new Error("destination is read only");
       },
     });
@@ -109,7 +109,7 @@ describe("ExportsService notifications", () => {
   it("says nothing about a project that opened", async () => {
     const { raised, service }: IWatchedService = watchNotifications();
 
-    mockIpcCommands({ [EExportsCommand.OPEN_PROJECT]: mockSessionResponse(mockExportsProject()) });
+    mockIpcCommands({ [EExternsCommand.OPEN_PROJECT]: mockSessionResponse(mockExportsProject()) });
 
     await service.open("C:\\game\\scripts");
 

@@ -1,11 +1,11 @@
-import { ExportDescriptor, ExportParameterDescriptor } from "@xrf/ipc/types/xrf-export";
+import { ExternDescriptor, ExternParameterDescriptor } from "@xrf/ipc/types/xrf-externs";
 
-export function formatExportSignature(declaration: ExportDescriptor): string {
+export function formatExportSignature(declaration: ExternDescriptor): string {
   switch (declaration.kind) {
     case "callable":
       return `${declaration.name}(${declaration.parameters
         .map(
-          (parameter: ExportParameterDescriptor) =>
+          (parameter: ExternParameterDescriptor) =>
             `${parameter.name}${parameter.isOptional ? "?" : ""}: ${parameter.typing}`
         )
         .join(", ")}): ${declaration.returns.typing}`;
