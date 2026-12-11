@@ -4,12 +4,12 @@ use xrf_job::JobScope;
 use xrf_job::parallel::prelude::*;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
+use crate::compare::engine_comparer::EngineComparer;
 use crate::compare::gamedata_compare_options::GamedataCompareOptions;
 use crate::compare::gamedata_comparison::GamedataComparison;
 use crate::compare::gamedata_difference::GamedataDifference;
 use crate::compare::gamedata_match::GamedataMatch;
-use crate::form::{ModelForm, SourceForm, SourceMatch};
-use crate::rule::AssetRule;
+use crate::form::SourceMatch;
 use crate::tree::AssetListing;
 
 /// Compares what two gamedata trees hold, file by file.
@@ -26,7 +26,8 @@ impl GamedataComparer {
   }
 
   /// Holds every file `gamedata` reaches to the one `reference` reaches under the same path: byte for byte, but for a
-  /// model, which is held to what the engine reads of it. Records and a repository's own files are no part of either.
+  /// model, a game spawn and a level's AI map, collision, details and map, which are held to what the engine reads of
+  /// them. Records and a repository's own files are no part of either.
   ///
   /// # Errors
   ///
@@ -107,15 +108,13 @@ impl GamedataComparer {
       return GamedataMatch::Identical;
     }
 
-    let reason: Option<String> = match AssetRule::of_asset(path) {
-      AssetRule::Model => match ModelForm.compare(path, ours, theirs) {
-        Ok(SourceMatch::Identical) => return GamedataMatch::Identical,
-        Ok(SourceMatch::Equivalent { is_drawn_whole }) => return GamedataMatch::Equivalent { is_drawn_whole },
-        Ok(SourceMatch::Different(reason)) => Some(reason),
-        // A model that does not read is no match for one that does, nor for another that does not.
-        Err(error) => Some(error.to_string()),
-      },
-      AssetRule::GameSpawn | AssetRule::Kept | AssetRule::Level | AssetRule::Particles | AssetRule::Spawn => None,
+    let reason: Option<String> = match EngineComparer::compare(path, ours, theirs) {
+      Ok(Some(SourceMatch::Identical)) => return GamedataMatch::Identical,
+      Ok(Some(SourceMatch::Equivalent { is_drawn_whole })) => return GamedataMatch::Equivalent { is_drawn_whole },
+      Ok(Some(SourceMatch::Different(reason))) => Some(reason),
+      Ok(None) => None,
+      // A file that does not read is no match for one that does, nor for another that does not.
+      Err(error) => Some(error.to_string()),
     };
 
     GamedataMatch::Different(GamedataDifference {

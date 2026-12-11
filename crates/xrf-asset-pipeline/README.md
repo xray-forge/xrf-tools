@@ -14,9 +14,9 @@ The crates converting one kind of asset, such as `xrf-object-rawdata` and `xrf-l
   `GamedataProfile` says how much work a level's light is worth: `release` for what ships, `dev` for a draft. One
   directory is never built by both.
 - `GamedataComparer::compare_opt` holds one gamedata to another: an unchanged decompile compiles back into the gamedata
-  it came from. Files are compared byte for byte, and a model whose bytes differ by what the engine reads of it
-  (`xrf-object-rawdata`'s `ObjectVerifier`). Models found alike are counted apart from identical files, and one that
-  differs names how.
+  it came from. Files are compared byte for byte, and those two compiles of one source may write otherwise by what the
+  engine reads of them (below). Those found alike are counted apart from identical files, and one that differs names
+  how.
 
 A file neither tree can account for is a finding, never a guess. It is refused with its reason, or named as an orphan
 where a tree holds it and the other side does not give it. A run with findings still writes every other file.
@@ -82,6 +82,19 @@ start = zaton
   kind.
 - Both read the levels from `configs/game_levels.ltx` and each section's class from `configs/system.ltx`.
 - A compile takes each level as it has just compiled it. A level no unit of the tree gives refuses the spawn.
+
+### What a comparison forgives
+
+| File                      | The same where                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| A model, a breakable part | The engine reads the same of it (`xrf-object-rawdata`'s `ObjectVerifier`)                    |
+| A game spawn              | A game starts from it alike (`xrf-spawn-builder`'s `GameSpawnVerifier`)                      |
+| `level.ai`                | Its nodes stand and link alike, and at most 15% have another cover (`xrf-level`'s comparers) |
+| `level.cform`             | At most 3% of its faces are in one alone, whatever their order                               |
+| `level.details`           | It plants alike, and at most 1% of the planted slots are lit more than a step otherwise      |
+| `level.ltx`               | Its fields hold the same values, whatever the layout                                         |
+
+A level's render geometry and light maps are compared byte for byte: no measure says of two bakes that they look alike.
 
 Names starting with `.git`, a readme or licence at the root, `.idea` and `.DS_Store` belong to the repository, the
 editor or the host a tree is kept with. They are neither listed nor compared. New files take the engine's lowercase

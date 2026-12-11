@@ -8133,6 +8133,7 @@ dependencies = [
  "xrf-spawn",
  "xrf-spawn-builder",
  "xrf-testing",
+ "xrf-text",
  "xrf-thm",
  "xrf-vfs",
 ]
