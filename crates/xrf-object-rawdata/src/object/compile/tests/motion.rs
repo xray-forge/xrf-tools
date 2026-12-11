@@ -6,15 +6,28 @@ use xrf_ogf::{OgfFile, OgfModelType};
 use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionBank, SkeletonMotionPayload};
 
 use crate::object::compile::motion::motion_keys::MotionKeys;
+use crate::object::compile::object_compile_options::ObjectCompileOptions;
+use crate::object::compile::packing_method::PackingMethod;
 use crate::object::compile::tests::ogf::{authored, compile};
 use crate::object::decompile::object_decompile::ObjectDecompile;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 use crate::object::decompile::object_inference::ObjectInference;
+use crate::object::verify::object_verifier::ObjectVerifier;
+
+const EDITOR: MotionKeys = MotionKeys::new(PackingMethod::ActorEditor);
 
 fn run(rotations: &[[i16; 4]], translations: &[Vector3d]) -> XrfResult<(u8, SkeletonBoneMotion)> {
+  run_of(&EDITOR, rotations, translations)
+}
+
+fn run_of(
+  packing: &MotionKeys,
+  rotations: &[[i16; 4]],
+  translations: &[Vector3d],
+) -> XrfResult<(u8, SkeletonBoneMotion)> {
   let mut keys: Vec<u8> = Vec::new();
 
-  MotionKeys::write(&mut keys, rotations, translations)?;
+  packing.write(&mut keys, rotations, translations)?;
 
   let flags: u8 = keys[0];
   let motion: SkeletonMotionPayload = SkeletonMotionPayload {
@@ -32,7 +45,7 @@ fn along_x(values: &[f32]) -> Vec<Vector3d> {
 
 #[test]
 fn holds_a_still_bone_in_one_rotation_and_its_mean_position() -> XrfResult {
-  let rotation: [i16; 4] = MotionKeys::quantize_rotation(&Quaternion::IDENTITY);
+  let rotation: [i16; 4] = EDITOR.quantize_rotation(&Quaternion::IDENTITY);
   // Within a millimetre of the mean on every axis, which the export takes for not moving.
   let (flags, bone): (u8, SkeletonBoneMotion) = run(&[rotation; 3], &along_x(&[0.0, 0.0004, 0.0008]))?;
 
@@ -46,7 +59,7 @@ fn holds_a_still_bone_in_one_rotation_and_its_mean_position() -> XrfResult {
 
 #[test]
 fn quantises_a_short_move_to_8_bits_and_a_long_one_to_16() -> XrfResult {
-  let rotations: [[i16; 4]; 3] = [MotionKeys::quantize_rotation(&Quaternion::IDENTITY); 3];
+  let rotations: [[i16; 4]; 3] = [EDITOR.quantize_rotation(&Quaternion::IDENTITY); 3];
 
   for (values, flags) in [([0.0, 0.5, 1.0], 1), ([0.0, 2.0, 4.0], 1 | (1 << 2))] {
     let (written, bone): (u8, SkeletonBoneMotion) = run(&rotations, &along_x(&values))?;
@@ -184,14 +197,37 @@ fn decompiles_its_motions_into_keys_that_compile_alike() -> XrfResult {
           );
         }
 
-        // Quantised again, a position truncates towards zero and may slip a step: half the metre `lid` rises over
-        // 127 steps.
+        // Quantised again as the editor does, a position truncates towards zero and may slip a step: half the metre
+        // `lid` rises over 127 steps.
         let gap: f32 = run.get_translation(frame).distance(other.get_translation(frame));
 
         assert!(gap <= 0.5 / 127.0 + 1e-6, "frame {frame} moved {gap}");
       }
     }
   }
+
+  Ok(())
+}
+
+#[test]
+fn verifies_the_keys_of_its_motions_which_only_an_exact_compile_gives_back() -> XrfResult {
+  let first: OgfFile = compile(&animated(EditableMotion::STOP_AT_END_FLAG)?)?;
+  let object: EditableObjectFile = ObjectDecompiler::decompile(&first)?.object;
+  let motions = |packing: PackingMethod| -> XrfResult<Vec<String>> {
+    let options: ObjectCompileOptions = ObjectCompileOptions {
+      packing,
+      ..ObjectCompileOptions::default()
+    };
+
+    Ok(ObjectVerifier::verify(&object, &options, &first)?.motions)
+  };
+
+  assert_eq!(motions(PackingMethod::Exact)?, Vec::<String>::new());
+
+  let cut: Vec<String> = motions(PackingMethod::ActorEditor)?;
+
+  assert_eq!(cut.len(), 1, "{cut:?}");
+  assert!(cut[0].starts_with("motion open: a bone turned "), "{cut:?}");
 
   Ok(())
 }
@@ -304,6 +340,38 @@ fn decompiles_each_motion_with_the_definition_at_its_place() -> XrfResult {
     .collect();
 
   assert_eq!(names, ["open", "close"]);
+
+  Ok(())
+}
+
+#[test]
+fn keeps_every_position_of_an_exact_compile_in_the_fewest_bits_that_hold_it() -> XrfResult {
+  let exact: MotionKeys = MotionKeys::new(PackingMethod::Exact);
+  let rotations: [[i16; 4]; 4] = [exact.quantize_rotation(&Quaternion::IDENTITY); 4];
+  // What 8 bit keys over 1.3 metres to either side decode to, and the same with the last key one step short of the end,
+  // whose range gives 8 bits other steps.
+  let step: f32 = 1.3 / 127.0;
+  let stored = |keys: [f32; 4]| along_x(&keys.map(|key| key * step + 0.2));
+
+  for (keys, flags) in [
+    ([-127.0, -35.0, 91.0, 127.0], 1),
+    ([-127.0, -35.0, 91.0, 126.0], 1 | (1 << 2)),
+  ] {
+    let positions: Vec<Vector3d> = stored(keys);
+    let (written, bone): (u8, SkeletonBoneMotion) = run_of(&exact, &rotations, &positions)?;
+
+    assert_eq!(written, flags | (1 << 1), "{keys:?}");
+
+    for (decoded, position) in bone.translations.iter().zip(&positions) {
+      assert!(decoded.distance(position) <= 3e-5, "{decoded:?} against {position:?}");
+    }
+  }
+
+  // Half a millimetre is a move here, which the editor's export holds still.
+  let (written, bone): (u8, SkeletonBoneMotion) = run_of(&exact, &rotations[..2], &along_x(&[0.0, 0.0005]))?;
+
+  assert_eq!(written, 1 | (1 << 1));
+  assert!((bone.translations[1].x - 0.0005).abs() < 1e-6);
 
   Ok(())
 }

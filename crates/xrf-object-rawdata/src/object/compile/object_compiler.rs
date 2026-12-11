@@ -9,6 +9,7 @@ use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::object_compile_report::ObjectCompileReport;
 use crate::object::compile::object_compile_request::ObjectCompileRequest;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
+use crate::object::compile::packing_method::PackingMethod;
 use crate::object::compile::rigid::rigid_geometry::RigidGeometry;
 use crate::object::compile::rigid::rigid_geometry_builder::RigidGeometryBuilder;
 use crate::object::compile::rigid::rigid_ogf_writer::RigidOgfWriter;
@@ -97,7 +98,7 @@ impl ObjectCompiler {
       let geometry: SkeletonGeometry = Self::build_skeleton_geometry_with(object, options)?;
 
       Ok(ObjectCompile {
-        bytes: Self::write_skeleton(object, &geometry, source)?,
+        bytes: SkeletonOgfWriter::write(object, &geometry, source, options.packing)?,
         children: geometry.splits.len(),
         vertices: geometry.splits.iter().map(|split| split.vertices.len()).sum(),
         faces: geometry.splits.iter().map(|split| split.faces.len()).sum(),
@@ -105,7 +106,7 @@ impl ObjectCompiler {
         tangents: Some(options.tangents),
       })
     } else {
-      let geometry: RigidGeometry = RigidGeometryBuilder::build(object)?;
+      let geometry: RigidGeometry = RigidGeometryBuilder::build(object, options)?;
 
       Ok(ObjectCompile {
         bytes: RigidOgfWriter::write(object, &geometry, source)?,
@@ -139,8 +140,9 @@ impl ObjectCompiler {
     DetailModelBuilder::build_model(object, parameters).map(|build| build.model)
   }
 
-  /// The OGF of a skeleton object of `geometry`, as bytes: the object's own ([`Self::build_skeleton_geometry`]), or one
-  /// built from faces following its bones ([`Self::build_skeleton_geometry_from_faces`]).
+  /// The OGF the editor exports a skeleton object of `geometry` into, as bytes: the object's own
+  /// ([`Self::build_skeleton_geometry`]), or one built from faces following its bones
+  /// ([`Self::build_skeleton_geometry_from_faces`]).
   ///
   /// # Errors
   ///
@@ -151,7 +153,7 @@ impl ObjectCompiler {
     geometry: &SkeletonGeometry,
     source: &ObjectCompileSource,
   ) -> XrfResult<Vec<u8>> {
-    SkeletonOgfWriter::write(object, geometry, source)
+    SkeletonOgfWriter::write(object, geometry, source, PackingMethod::ActorEditor)
   }
 
   /// The children a skeleton object's OGF holds, before the triangle order the engine draws in.

@@ -1,10 +1,11 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 
 use crate::object::compile::object_compile_options::ObjectCompileOptions;
+use crate::object::compile::packing_method::PackingMethod;
 use crate::object::compile::tangent_method::TangentMethod;
 use crate::object::decompile::object_inference::ObjectInference;
 use crate::object::detail_parameters::DetailParameters;
@@ -66,6 +67,25 @@ fn compiles_with_the_tangent_method_a_sidecar_records_and_the_editors_without_on
   assert_eq!(
     ObjectCompileOptions::following(None).tangents,
     TangentMethod::ActorEditor
+  );
+
+  Ok(())
+}
+
+#[test]
+fn packs_a_decompiled_object_exactly_and_one_of_an_older_sidecar_as_the_editor() -> XrfResult {
+  let packing = |sidecar: &str| -> XrfResult<PackingMethod> {
+    let provenance: ObjectProvenance = ObjectProvenance::read_from_bytes(sidecar.as_bytes(), Path::new("sidecar"))?;
+
+    Ok(ObjectCompileOptions::following(Some(&provenance)).packing)
+  };
+  let written: String = ObjectProvenance::new(Vec::new(), TangentMethod::ActorEditor).to_json()?;
+
+  assert_eq!(packing(&written)?, PackingMethod::Exact);
+  assert_eq!(packing(r#"{"inferred":[]}"#)?, PackingMethod::ActorEditor);
+  assert_eq!(
+    ObjectCompileOptions::following(None).packing,
+    PackingMethod::ActorEditor
   );
 
   Ok(())

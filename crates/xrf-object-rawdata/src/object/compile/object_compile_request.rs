@@ -27,15 +27,19 @@ impl ObjectCompileRequest {
     XrayExtension::Dm.matches_path(&self.destination)
   }
 
-  /// The options the compile takes: the tangent method asked for, else the one the source's sidecar records.
+  /// The options the compile takes: those the source's sidecar records, with the tangent method asked for in place of
+  /// its own.
   ///
   /// # Errors
   ///
   /// Returns an error when a sidecar stands beside the source but does not read.
   pub fn get_options(&self) -> XrfResult<ObjectCompileOptions> {
-    Ok(match self.tangents {
-      Some(tangents) => ObjectCompileOptions { tangents },
-      None => ObjectCompileOptions::following(ObjectProvenance::read_beside(&self.source)?.as_ref()),
+    let options: ObjectCompileOptions =
+      ObjectCompileOptions::following(ObjectProvenance::read_beside(&self.source)?.as_ref());
+
+    Ok(ObjectCompileOptions {
+      tangents: self.tangents.unwrap_or(options.tangents),
+      ..options
     })
   }
 }

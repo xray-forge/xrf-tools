@@ -16,7 +16,7 @@ the object compile and the level compilers use it alike.
 | `Facing`             | Whether a ray test meets a triangle's front only (`OPT_CULL`) or either side                       |
 | `Box2Pick`           | `Fbox2::pick_exact`: whether a line across the ground meets a box, as xrAI's straight walks test   |
 | `MeshVertex`, `Mesh` | A split's vertex (position, basis, coordinate, bones) and its faces, 32-bit packed or 16-bit cut   |
-| `VertexPacker`       | Corners packed into vertices over a grid of the object's box, as the exports' `VPack`              |
+| `VertexPacker`       | Corners packed into vertices over a grid of the object's box, as the exports' `VPack`, or exactly  |
 | `TangentBasis`       | The exports' MeshMender tangent pass: splits, orders and shifts a split's vertices                 |
 | `TangentDirections`  | A vertex's or a face's tangent and binormal, or those the mender builds from a normal alone        |
 | `SplitPartition`     | A split cut into children 16-bit indices reach                                                     |

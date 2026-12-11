@@ -1,8 +1,9 @@
 use xrf_editable_object::{EditableBone, EditableBoneMass, EditableObjectFile};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
-use xrf_ogf::{OgfFile, OgfVertex, OgfVertexLinks};
+use xrf_ogf::{OgfFile, OgfSlideWindow, OgfSwiDataChunk, OgfVertex, OgfVertexLinks};
 
+use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::object_compiler::ObjectCompiler;
 use crate::object::decompile::tests::fixtures::{UP, assemble, chain, corner, object, surface, with_links};
@@ -48,7 +49,7 @@ fn verify_against(change: impl FnOnce(&mut EditableObjectFile)) -> XrfResult<Obj
 
   change(&mut changed);
 
-  ObjectVerifier::verify(&quad()?, &compiled(&changed)?)
+  ObjectVerifier::verify(&quad()?, &ObjectCompileOptions::default(), &compiled(&changed)?)
 }
 
 #[test]
@@ -61,6 +62,8 @@ fn finds_nothing_against_its_own_export() -> XrfResult {
     ObjectGeometryStats {
       children: 1,
       reference_children: 1,
+      progressive_children: 0,
+      reference_progressive_children: 0,
       vertices: 6,
       vertices_matched: 6,
       vertices_normal_only: 0,
@@ -105,7 +108,8 @@ fn takes_a_stored_nan_for_itself() -> XrfResult {
 
   object.bones.as_mut().expect("the quad has bones")[0].friction = Some(f32::NAN);
 
-  let verification: ObjectVerification = ObjectVerifier::verify(&object, &compiled(&object)?)?;
+  let verification: ObjectVerification =
+    ObjectVerifier::verify(&object, &ObjectCompileOptions::default(), &compiled(&object)?)?;
 
   assert!(verification.skeleton.is_empty(), "{:?}", verification.skeleton);
 
@@ -123,7 +127,8 @@ fn reads_user_data_up_to_its_terminators() -> XrfResult {
 
   exported.class_script = Some(String::from("[collide]\nignore_static\0"));
 
-  let verification: ObjectVerification = ObjectVerifier::verify(&object, &compiled(&exported)?)?;
+  let verification: ObjectVerification =
+    ObjectVerifier::verify(&object, &ObjectCompileOptions::default(), &compiled(&exported)?)?;
 
   assert!(verification.model.is_empty(), "{:?}", verification.model);
 
@@ -181,8 +186,11 @@ fn takes_a_surface_split_by_breakable_part_for_the_one_child_it_was() -> XrfResu
 
   bones[1].joint_flags = Some(1);
 
-  let verification: ObjectVerification =
-    ObjectVerifier::verify(&object(mesh()?, bones), &compiled(&object(mesh()?, chain()))?)?;
+  let verification: ObjectVerification = ObjectVerifier::verify(
+    &object(mesh()?, bones),
+    &ObjectCompileOptions::default(),
+    &compiled(&object(mesh()?, chain()))?,
+  )?;
 
   assert!(verification.geometry.is_empty(), "{:?}", verification.geometry);
   assert_eq!(
@@ -249,6 +257,7 @@ fn compares_no_face_that_draws_nothing_on_either_side() {
     texture: "wood",
     shader: "models\\model",
     children: 1,
+    progressive_children: 0,
     vertices: vertices.iter().map(MaterialVertex::from).collect(),
     faces,
   };
@@ -278,13 +287,85 @@ fn leaves_out_a_face_naming_a_vertex_it_lacks() {
     texture: "wood",
     shader: "models\\model",
     children: 1,
+    progressive_children: 0,
     vertices: vertices.iter().map(MaterialVertex::from).collect(),
     faces: vec![[2, 0, 1], [0, 1, 3]],
   };
-  let key = |x: f32| OgfMaterialGeometry::position_key(&Vector3d::new(x, 0.0, 0.0));
+  let turned: OgfMaterialGeometry<'_> = OgfMaterialGeometry {
+    texture: "wood",
+    shader: "models\\model",
+    children: 1,
+    progressive_children: 0,
+    vertices: vertices.iter().map(MaterialVertex::from).collect(),
+    faces: vec![[0, 1, 2]],
+  };
 
-  // Turned to start at its lowest corner, its winding kept.
-  assert_eq!(material.triangles(), [[key(0.0), key(1.0), key(2.0)]]);
+  // One face is left, and whichever corner it starts at makes it no other.
+  assert_eq!(material.count_faces(), 1);
+  assert_eq!(material.compare(&turned).faces_matched, 1);
+}
+
+#[test]
+fn finds_a_lost_layer_and_a_corner_drawn_as_another_at_its_position() {
+  // Two layers on one triangle, as a decal lies on its wall: the second three vertices stand where the first do, with
+  // another texture coordinate.
+  let decal = |x: f32| OgfVertex {
+    texture_u: 0.5,
+    ..vertex(x)
+  };
+  let vertices: [OgfVertex; 6] = [
+    vertex(0.0),
+    vertex(1.0),
+    vertex(2.0),
+    decal(0.0),
+    decal(1.0),
+    decal(2.0),
+  ];
+  let material = |faces: Vec<[u32; 3]>| OgfMaterialGeometry {
+    texture: "wood",
+    shader: "models\\model",
+    children: 1,
+    progressive_children: 0,
+    vertices: vertices.iter().map(MaterialVertex::from).collect(),
+    faces,
+  };
+  let layered: OgfMaterialGeometry<'_> = material(vec![[0, 1, 2], [3, 4, 5]]);
+  let wall: OgfMaterialGeometry<'_> = material(vec![[0, 1, 2]]);
+  let mixed: OgfMaterialGeometry<'_> = material(vec![[0, 1, 2], [0, 4, 5]]);
+  let counts = |comparison: OgfMaterialComparison| (comparison.faces_matched, comparison.faces_altered);
+
+  assert_eq!(counts(layered.compare(&layered)), (1, 0));
+  assert_eq!(counts(wall.compare(&layered)), (0, 1));
+  assert_eq!(counts(layered.compare(&wall)), (0, 1));
+  assert_eq!(counts(mixed.compare(&layered)), (0, 1));
+}
+
+#[test]
+fn counts_the_detail_levels_a_compile_leaves_out() -> XrfResult {
+  let object: EditableObjectFile = quad()?;
+  let mut progressive: OgfFile = compiled(&object)?;
+  let child: &mut OgfFile = &mut progressive.children.as_mut().expect("a skeleton has children").nested[0];
+
+  child.swi_data = Some(OgfSwiDataChunk {
+    reserved: [0; 4],
+    windows: [2, 1]
+      .map(|num_tris| OgfSlideWindow {
+        offset: 0,
+        num_tris,
+        num_verts: 6,
+      })
+      .to_vec(),
+  });
+
+  let verification: ObjectVerification =
+    ObjectVerifier::verify(&object, &ObjectCompileOptions::default(), &progressive)?;
+
+  assert!(verification.is_equivalent(), "{verification:?}");
+  assert!(verification.is_drawn_whole());
+  assert_eq!(verification.stats.reference_progressive_children, 1);
+  assert!(!ObjectVerifier::verify(&object, &ObjectCompileOptions::default(), &compiled(&object)?)?.is_drawn_whole());
+
+  Ok(())
 }
 
 #[test]
@@ -294,6 +375,7 @@ fn compares_each_face_once_and_its_mirror_apart() {
     texture: "wood",
     shader: "models\\model",
     children: 1,
+    progressive_children: 0,
     vertices: vertices.iter().map(MaterialVertex::from).collect(),
     faces,
   };
@@ -309,7 +391,26 @@ fn compares_each_face_once_and_its_mirror_apart() {
     )
   };
 
-  assert_eq!(repeated.triangles().len(), 2);
+  assert_eq!(repeated.count_faces(), 2);
   assert_eq!(counts(once.compare(&repeated)), (2, 0, 0));
   assert_eq!(counts(one_side.compare(&repeated)), (1, 1, 0));
+}
+
+#[test]
+fn takes_a_texture_coordinate_that_is_no_number_for_itself() {
+  let mut unmapped: OgfVertex = vertex(0.0);
+
+  unmapped.texture_u = f32::NAN;
+
+  let material = |vertex: &OgfVertex| OgfMaterialGeometry {
+    texture: "wood",
+    shader: "models\\model",
+    children: 1,
+    progressive_children: 0,
+    vertices: vec![MaterialVertex::from(vertex)],
+    faces: Vec::new(),
+  };
+
+  assert_eq!(material(&unmapped).compare(&material(&unmapped)).vertices_matched, 1);
+  assert_eq!(material(&unmapped).compare(&material(&vertex(0.0))).vertices_matched, 0);
 }

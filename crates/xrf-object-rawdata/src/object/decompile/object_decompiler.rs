@@ -71,8 +71,7 @@ impl ObjectDecompiler {
     } else {
       Self::decompile(&OgfFile::read_from_bytes(bytes)?)?
     };
-    let provenance: ObjectProvenance =
-      ObjectProvenance::new(decompile.inferred.clone(), decompile.tangents).with_detail(decompile.detail);
+    let provenance: ObjectProvenance = decompile.get_provenance();
     let sidecar: PathBuf = request.get_sidecar_path();
 
     // The sidecar first: an object that failed to publish leaves a stray sidecar, never a decompile taken for an

@@ -5,6 +5,7 @@ use xrf_math::Aabb;
 
 use crate::object::compile::geometry::object_bounds::ObjectBounds;
 use crate::object::compile::geometry::source::mesh_surface_faces::MeshSurfaceFaces;
+use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::rigid::rigid_corner::RigidCorner;
 use crate::object::compile::rigid::rigid_geometry::RigidGeometry;
 use crate::object::compile::rigid::rigid_split::RigidSplit;
@@ -22,6 +23,7 @@ use crate::object::compile::rigid::rigid_split::RigidSplit;
 pub(crate) struct RigidGeometryBuilder {
   splits: Vec<PendingSplit>,
   bounds: Aabb,
+  packing: VertexPacking,
 }
 
 /// A surface's split as its faces pack.
@@ -39,7 +41,7 @@ impl RigidGeometryBuilder {
   ///
   /// Returns an error where the export fails: no mesh, a surface the object does not have or with other than one
   /// texture coordinate set, a corner outside the object's box; and where a mesh does not hold together.
-  pub(crate) fn build(object: &EditableObjectFile) -> XrfResult<RigidGeometry> {
+  pub(crate) fn build(object: &EditableObjectFile, options: &ObjectCompileOptions) -> XrfResult<RigidGeometry> {
     let meshes: &[EditableMesh] = object.meshes.as_deref().unwrap_or_default();
     let surfaces: &[EditableSurface] = object.surfaces.as_deref().unwrap_or_default();
     let Some(bounds) = ObjectBounds::of(meshes) else {
@@ -48,6 +50,7 @@ impl RigidGeometryBuilder {
     let mut builder: Self = Self {
       splits: Vec::new(),
       bounds,
+      packing: options.packing.apply(VertexPacking::RIGID),
     };
 
     for mesh in meshes {
@@ -76,7 +79,7 @@ impl RigidGeometryBuilder {
           surface: index,
           texture: surface.texture.clone(),
           shader: surface.shader.clone(),
-          packer: VertexPacker::new(&self.bounds, &VertexPacking::RIGID),
+          packer: VertexPacker::new(&self.bounds, &self.packing),
         });
 
         self.splits.len() - 1

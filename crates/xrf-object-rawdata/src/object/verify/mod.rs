@@ -1,4 +1,5 @@
 pub(crate) mod material_vertex;
+pub(crate) mod motion_drift;
 pub(crate) mod object_geometry_stats;
 pub(crate) mod object_verification;
 pub(crate) mod object_verification_durations;

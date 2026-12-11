@@ -8,7 +8,10 @@ use xrf_cli_core::report::ReportVerdict;
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_fs::format_path;
-use xrf_object_rawdata::{ObjectGeometryStats, ObjectVerification, ObjectVerificationDurations, ObjectVerifier};
+use xrf_object_rawdata::{
+  ObjectCompileOptions, ObjectGeometryStats, ObjectProvenance, ObjectVerification, ObjectVerificationDurations,
+  ObjectVerifier,
+};
 use xrf_ogf::OgfFile;
 use xrf_output::OutputOptions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
@@ -70,6 +73,15 @@ impl GenericCommand for VerifyCommand {
       stats.reference_faces,
       stats.reference_flat_faces
     );
+
+    if verification.is_drawn_whole() {
+      xrf_output::info!(
+        output,
+        "{} of the reference's children shed faces at a distance, where the compile draws every one",
+        stats.reference_progressive_children
+      );
+    }
+
     ReportVerdict::print_findings(&output, &report);
 
     // Deposited before the verdict becomes an outcome, so a failing check still reports the findings that explain it.
@@ -82,9 +94,11 @@ impl GenericCommand for VerifyCommand {
 impl VerifyCommand {
   fn verify(source: &Path, reference: &Path) -> XrfResult<ObjectVerification> {
     let object: EditableObjectFile = EditableObjectFile::read_from_path(&source)?;
+    let options: ObjectCompileOptions =
+      ObjectCompileOptions::following(ObjectProvenance::read_beside(source)?.as_ref());
     let reference: OgfFile = OgfFile::read_from_path(&reference)?;
 
-    ObjectVerifier::verify(&object, &reference)
+    ObjectVerifier::verify(&object, &options, &reference)
   }
 
   /// One check per area the engine reads, failed by any difference in it and timed by its own comparison.

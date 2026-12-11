@@ -187,3 +187,27 @@ fn takes_normals_that_differ_in_their_last_bits_for_one_smoothed_normal() {
   assert!(!a.has_normal_of(&corner([0.0; 3], OUT)));
   assert!(a.has_normal_opposite(&corner([0.0; 3], DOWN)));
 }
+
+#[test]
+fn keeps_a_back_mapped_otherwise_as_a_face_of_its_own() -> XrfResult {
+  let [a, b, c] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
+  let face: [OgfCorner; 3] = [corner(a, UP), corner(b, UP), corner(c, UP)];
+  let mapped = |offsets: [[f32; 2]; 3]| -> XrfResult<usize> {
+    let mirror: [OgfCorner; 3] = [
+      with_uv(corner(c, DOWN), offsets[0]),
+      with_uv(corner(b, DOWN), offsets[1]),
+      with_uv(corner(a, DOWN), offsets[2]),
+    ];
+
+    Ok(TwoSidedPairs::fold(WeldedMesh::weld(&[surface(vec![face, mirror])])?.faces).len())
+  };
+
+  // Whole tiles over, the back draws what the face does; a quarter of one over, or over at one corner alone, it does
+  // not.
+  assert_eq!(mapped([[0.0, 0.0]; 3])?, 1);
+  assert_eq!(mapped([[2.0, -1.0]; 3])?, 1);
+  assert_eq!(mapped([[0.25, 0.0]; 3])?, 2);
+  assert_eq!(mapped([[1.0, 0.0], [0.0, 0.0], [0.0, 0.0]])?, 2);
+
+  Ok(())
+}

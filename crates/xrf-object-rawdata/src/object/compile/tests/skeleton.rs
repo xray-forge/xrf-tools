@@ -5,6 +5,7 @@ use xrf_math::{Vector2d, Vector3d};
 
 use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::object_compiler::ObjectCompiler;
+use crate::object::compile::packing_method::PackingMethod;
 use crate::object::compile::skeleton::breakable_parts::BreakableParts;
 use crate::object::compile::skeleton::skeleton_face::SkeletonFace;
 use crate::object::compile::skeleton::skeleton_geometry::SkeletonGeometry;
@@ -168,4 +169,34 @@ fn numbers_breakable_parts_down_from_the_root() {
 
   assert_eq!(BreakableParts::of(&bones), [0, 1, 1, 2]);
   assert_eq!(BreakableParts::of(&chain()), [0, 0, 0]);
+}
+
+#[test]
+fn draws_corners_under_a_millimetre_apart_together_unless_packed_exactly() -> XrfResult {
+  // Two faces on points half a millimetre apart, the second of them too thin for the editor's export to keep.
+  let [a, b, c, _] = QUAD;
+  let near: [f32; 3] = [0.0005, 0.0, 0.0];
+  let object: EditableObjectFile = object(
+    assemble(&[surface(vec![
+      [corner(a, UP), corner(b, UP), corner(c, UP)],
+      [corner(a, UP), corner(near, UP), corner(c, UP)],
+    ])])?,
+    chain(),
+  );
+  let counts = |packing: PackingMethod| -> XrfResult<(usize, usize)> {
+    let geometry: SkeletonGeometry = ObjectCompiler::build_skeleton_geometry_with(
+      &object,
+      &ObjectCompileOptions {
+        packing,
+        ..ObjectCompileOptions::default()
+      },
+    )?;
+
+    Ok((geometry.splits[0].vertices.len(), geometry.splits[0].faces.len()))
+  };
+
+  assert_eq!(counts(PackingMethod::ActorEditor)?, (3, 1));
+  assert_eq!(counts(PackingMethod::Exact)?, (4, 2));
+
+  Ok(())
 }

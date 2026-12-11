@@ -3,6 +3,7 @@ use xrf_error::XrfResult;
 use xrf_math::{Aabb, Vector3d};
 use xrf_ogf::{OgfFile, OgfGeometry, OgfModelType};
 
+use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::object_compiler::ObjectCompiler;
 use crate::object::compile::tests::ogf::{authored, compile};
@@ -211,7 +212,7 @@ fn decompiles_a_static_visual_into_a_static_object_its_compile_stands_in_for() -
     assert_eq!(object.surfaces.as_ref().map(Vec::len), Some(surfaces.len()));
     assert!(!decompile.inferred.contains(&ObjectInference::BoneLengths));
 
-    let verification = ObjectVerifier::verify(object, &file)?;
+    let verification = ObjectVerifier::verify(object, &ObjectCompileOptions::default(), &file)?;
 
     assert!(verification.is_equivalent(), "{verification:?}");
   }

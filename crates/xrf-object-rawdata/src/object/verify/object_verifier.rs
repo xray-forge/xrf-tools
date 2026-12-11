@@ -5,10 +5,12 @@ use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 use xrf_ogf::{OgfBoneIkData, OgfFile, OgfJointIkData, OgfModelType};
-use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionDefinition};
+use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload};
 
+use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::object_compiler::ObjectCompiler;
+use crate::object::verify::motion_drift::MotionDrift;
 use crate::object::verify::object_geometry_stats::ObjectGeometryStats;
 use crate::object::verify::object_verification::ObjectVerification;
 use crate::object::verify::ogf_material_comparison::OgfMaterialComparison;
@@ -18,27 +20,33 @@ use crate::object::verify::ogf_material_geometry::OgfMaterialGeometry;
 /// skeleton and its physics, the motions, and the geometry.
 ///
 /// Left out, as the compile builds them its own way and the engine draws either alike: the order of children, vertices
-/// and triangles, tangents, bone boxes and the description's authoring stamps.
+/// and triangles, tangents, bone boxes and the description's authoring stamps. The detail levels a progressive child
+/// draws from at a distance are counted and no difference either ([`ObjectVerification::is_drawn_whole`]).
 pub struct ObjectVerifier;
 
 impl ObjectVerifier {
   /// Header bounds within this of the reference's are the same bounds.
   const BOUNDS_TOLERANCE: f32 = 1e-4;
 
-  /// How `object` compiled compares with `reference`, with how long each area's comparison took.
+  /// How `object` compiled with `options` compares with `reference`, with how long each area's comparison took.
   ///
   /// # Errors
   ///
   /// Returns an error where the compile does, or where its OGF does not read back.
-  pub fn verify(object: &EditableObjectFile, reference: &OgfFile) -> XrfResult<ObjectVerification> {
+  pub fn verify(
+    object: &EditableObjectFile,
+    options: &ObjectCompileOptions,
+    reference: &OgfFile,
+  ) -> XrfResult<ObjectVerification> {
     let compiled: OgfFile = OgfFile::read_from_bytes(
-      ObjectCompiler::compile(
+      ObjectCompiler::compile_with(
         object,
         &ObjectCompileSource {
           source_file: String::new(),
           convertor: String::new(),
           built_at: 0,
         },
+        options,
       )?
       .bytes,
     )?;
@@ -47,7 +55,7 @@ impl ObjectVerifier {
   }
 
   /// How `compiled` compares with `reference`, each area timed.
-  fn compare(compiled: &OgfFile, reference: &OgfFile) -> ObjectVerification {
+  pub fn compare(compiled: &OgfFile, reference: &OgfFile) -> ObjectVerification {
     let mut verification: ObjectVerification = ObjectVerification::default();
 
     verification.durations.model = Self::time(|| Self::compare_model(compiled, reference, &mut verification.model));
@@ -222,13 +230,13 @@ impl ObjectVerifier {
     file.ik_data.as_ref().map_or(&[], |it| it.bones.as_slice())
   }
 
-  /// Each own motion's label and length, in the order stored.
-  fn motions(file: &OgfFile) -> Vec<(&str, u32)> {
+  /// Each own motion's keys, in the order stored.
+  fn motions(file: &OgfFile) -> Vec<&SkeletonMotionPayload> {
     file
       .motions
       .iter()
       .flat_map(|bank| &bank.motions)
-      .map(|motion| (motion.payload.label.as_str(), motion.payload.count))
+      .map(|motion| &motion.payload)
       .collect()
   }
 
@@ -248,11 +256,23 @@ impl ObjectVerifier {
       ));
     }
 
-    for ((label, count), (other_label, other_count)) in own.iter().zip(&reference_own) {
-      if label != other_label || count != other_count {
+    for (motion, other) in own.iter().zip(&reference_own) {
+      if motion.label != other.label || motion.count != other.count {
         differences.push(format!(
-          "motion {label} of {count} frames, the reference's {other_label} of {other_count}"
+          "motion {} of {} frames, the reference's {} of {}",
+          motion.label, motion.count, other.label, other.count
         ));
+      } else {
+        match MotionDrift::between(motion, other, Self::bones(reference).len()) {
+          Ok(drift) if drift.is_none() => {}
+          Ok(drift) => differences.push(format!(
+            "motion {}: a bone turned {:.3} degrees and moved {:.2} mm from the reference's keys",
+            motion.label,
+            drift.rotation,
+            drift.translation * 1000.0
+          )),
+          Err(error) => differences.push(format!("motion {}: {error}", motion.label)),
+        }
       }
     }
 
@@ -291,12 +311,14 @@ impl ObjectVerifier {
     let mut stats: ObjectGeometryStats = ObjectGeometryStats {
       children: materials.iter().map(|it| it.children).sum(),
       reference_children: reference_materials.iter().map(|it| it.children).sum(),
+      progressive_children: materials.iter().map(|it| it.progressive_children).sum(),
+      reference_progressive_children: reference_materials.iter().map(|it| it.progressive_children).sum(),
       ..ObjectGeometryStats::default()
     };
 
     for material in &materials {
       stats.vertices += material.vertices.len();
-      stats.faces += material.triangles().len();
+      stats.faces += material.count_faces();
 
       match reference_materials
         .iter()
@@ -315,7 +337,7 @@ impl ObjectVerifier {
         .iter()
         .any(|it| it.texture == other.texture && it.shader == other.shader)
     }) {
-      stats.reference_faces += other.triangles().len();
+      stats.reference_faces += other.count_faces();
       differences.push(format!(
         "the reference's {} / {} is not compiled",
         other.texture, other.shader
@@ -335,7 +357,7 @@ impl ObjectVerifier {
 
     stats.vertices_matched += comparison.vertices_matched;
     stats.vertices_normal_only += comparison.vertices_normal_only;
-    stats.reference_faces += other.triangles().len();
+    stats.reference_faces += other.count_faces();
     stats.faces_matched += comparison.faces_matched;
     stats.reference_flat_faces += comparison.reference_flat_faces;
 
@@ -354,6 +376,13 @@ impl ObjectVerifier {
       differences.push(format!(
         "{} / {}: {} reference faces not drawn, {} drawn the reference does not",
         material.texture, material.shader, comparison.faces_missing, comparison.faces_extra
+      ));
+    }
+
+    if comparison.faces_altered > 0 {
+      differences.push(format!(
+        "{} / {}: {} reference faces drawn with other normals, texture coordinates or weights",
+        material.texture, material.shader, comparison.faces_altered
       ));
     }
   }

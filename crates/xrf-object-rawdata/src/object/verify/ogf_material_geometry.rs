@@ -1,4 +1,4 @@
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::HashMap;
 use xrf_math::Vector3d;
 use xrf_ogf::{OgfFile, OgfVertexData};
 
@@ -13,6 +13,8 @@ pub(crate) struct OgfMaterialGeometry<'a> {
   pub(crate) shader: &'a str,
   /// The children drawing with them.
   pub(crate) children: usize,
+  /// Those of the children that shed faces at a distance, by more sliding windows than the full detail.
+  pub(crate) progressive_children: usize,
   /// Their vertices, child after child.
   pub(crate) vertices: Vec<MaterialVertex>,
   /// Their faces over [`Self::vertices`].
@@ -64,6 +66,7 @@ impl<'a> OgfMaterialGeometry<'a> {
             texture: &texture.texture_name,
             shader: &texture.shader_name,
             children: 0,
+            progressive_children: 0,
             vertices: Vec::new(),
             faces: Vec::new(),
           });
@@ -74,6 +77,7 @@ impl<'a> OgfMaterialGeometry<'a> {
       let first: u32 = u32::try_from(material.vertices.len()).expect("an OGF's vertices are numbered in 32 bits");
 
       material.children += 1;
+      material.progressive_children += usize::from(file.swi_data.as_ref().is_some_and(|swi| swi.windows.len() > 1));
       // A face naming a vertex its child lacks draws nothing, and would name another child's once numbered after it.
       material.faces.extend(
         drawn
@@ -92,7 +96,8 @@ impl<'a> OgfMaterialGeometry<'a> {
   }
 
   /// How this compiled geometry compares with `reference`: its vertices by position, normal, texture coordinate and
-  /// weights, and the faces either draws by their corners' positions in winding order.
+  /// weights, and the faces either draws by their corners' positions in winding order, each with corners like the
+  /// other's. Faces lying on one another are so held to each other, and one of several layers lost is found.
   ///
   /// Each face is compared once, its mirror apart, since the static export writes two-sided faces again. A face with two
   /// corners at one position, which `VPack` leaves on either side alone, draws nothing and is compared on neither.
@@ -118,13 +123,19 @@ impl<'a> OgfMaterialGeometry<'a> {
       }
     }
 
-    let mut drawn: HashSet<[PositionKey; 3]> = self.triangles().into_iter().filter(|it| !Self::is_flat(it)).collect();
+    let mut drawn: HashMap<[PositionKey; 3], Vec<[&MaterialVertex; 3]>> = self.layers();
 
-    for triangle in reference.triangles() {
+    drawn.retain(|triangle, _| !Self::is_flat(triangle));
+
+    for (triangle, layers) in reference.layers() {
       if Self::is_flat(&triangle) {
         comparison.reference_flat_faces += 1;
-      } else if drawn.remove(&triangle) {
-        comparison.faces_matched += 1;
+      } else if let Some(own) = drawn.remove(&triangle) {
+        if Self::is_every_layer_among(&own, &layers) && Self::is_every_layer_among(&layers, &own) {
+          comparison.faces_matched += 1;
+        } else {
+          comparison.faces_altered += 1;
+        }
       } else {
         comparison.faces_missing += 1;
       }
@@ -158,29 +169,44 @@ impl<'a> OgfMaterialGeometry<'a> {
     by_position
   }
 
-  /// Its distinct faces as the positions of their corners in winding order, each turned to start at its lowest
-  /// position, so a face matches whatever corner it starts at and its vertices' numbering, and its mirror does not; a
-  /// face naming a vertex past them is left out. In the order first drawn.
-  pub(crate) fn triangles(&self) -> Vec<[PositionKey; 3]> {
-    let mut seen: HashSet<[PositionKey; 3]> = HashSet::new();
+  /// Its faces by the positions of their corners in winding order, each turned to start at its lowest position, so a
+  /// face matches whatever corner it starts at and its vertices' numbering, and its mirror does not; a face naming a
+  /// vertex past them is left out. Faces on one triangle are its layers.
+  fn layers(&self) -> HashMap<[PositionKey; 3], Vec<[&MaterialVertex; 3]>> {
+    let mut layers: HashMap<[PositionKey; 3], Vec<[&MaterialVertex; 3]>> = HashMap::new();
 
-    self
-      .faces
-      .iter()
-      .filter_map(|face| {
-        let [a, b, c] = face.map(|index| {
-          self
-            .vertices
-            .get(index as usize)
-            .map(|vertex| Self::position_key(&vertex.position))
-        });
-        let corners: [PositionKey; 3] = [a?, b?, c?];
-        let start: usize = (0..3).min_by_key(|index| corners[*index]).unwrap_or(0);
-        let rotated: [PositionKey; 3] = std::array::from_fn(|index| corners[(start + index) % 3]);
+    for face in &self.faces {
+      let [Some(a), Some(b), Some(c)] = face.map(|index| self.vertices.get(index as usize)) else {
+        continue;
+      };
+      let corners: [&MaterialVertex; 3] = [a, b, c];
+      let positions: [PositionKey; 3] = corners.map(|corner| Self::position_key(&corner.position));
+      let start: usize = (0..3).min_by_key(|index| positions[*index]).unwrap_or(0);
 
-        seen.insert(rotated).then_some(rotated)
+      layers
+        .entry(std::array::from_fn(|index| positions[(start + index) % 3]))
+        .or_default()
+        .push(std::array::from_fn(|index| corners[(start + index) % 3]));
+    }
+
+    layers
+  }
+
+  /// How many distinct faces it draws, those lying on one another counted once and a mirror apart.
+  pub(crate) fn count_faces(&self) -> usize {
+    self.layers().len()
+  }
+
+  /// Whether each of `layers` has one of `others` with the same corners.
+  fn is_every_layer_among(layers: &[[&MaterialVertex; 3]], others: &[[&MaterialVertex; 3]]) -> bool {
+    layers.iter().all(|layer| {
+      others.iter().any(|other| {
+        layer
+          .iter()
+          .zip(other)
+          .all(|(own, other)| Self::is_same_vertex(own, other))
       })
-      .collect()
+    })
   }
 
   /// Whether two vertices standing at one position are one vertex to the engine: the same normal, and alike
@@ -201,7 +227,8 @@ impl<'a> OgfMaterialGeometry<'a> {
     let is_whole_tiles = |first: f32, second: f32| {
       let delta: f32 = first - second;
 
-      (delta - delta.round()).abs() <= Self::TEXTURE_TOLERANCE
+      // A face its exporter could not map stores no number, which a round trip keeps and no comparison finds equal.
+      (delta - delta.round()).abs() <= Self::TEXTURE_TOLERANCE || (first.is_nan() && second.is_nan())
     };
 
     is_whole_tiles(first.texture_coordinate.x, second.texture_coordinate.x)
