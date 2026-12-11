@@ -6,8 +6,8 @@ use serde::Serialize;
 pub struct ObjectGeometryStats {
   pub children: usize,
   pub reference_children: usize,
-  /// The children of each side that shed faces at a distance. A compile builds every child at full detail, which no
-  /// check calls a difference: the engine draws it the same close by, and whole further away.
+  /// The children of each side that shed faces at a distance. Which do is no difference: the engine draws either the
+  /// same close by.
   pub progressive_children: usize,
   pub reference_progressive_children: usize,
   pub vertices: usize,

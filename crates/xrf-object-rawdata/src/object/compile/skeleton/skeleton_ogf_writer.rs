@@ -5,11 +5,12 @@ use xrf_geometry::{MeshVertex, MeshVertexBone};
 use xrf_math::{Aabb, Vector3d};
 use xrf_ogf::{
   OgfBone, OgfBoneIkData, OgfBonesChunk, OgfChildrenChunk, OgfDescriptionChunk, OgfGeometry, OgfHeaderChunk,
-  OgfIkDataChunk, OgfJointIkData, OgfKinematicsChunk, OgfLodsChunk, OgfModelType, OgfTextureChunk, OgfUserDataChunk,
-  OgfVertex, OgfVertexLink, OgfVertexLinks,
+  OgfIkDataChunk, OgfJointIkData, OgfKinematicsChunk, OgfLodsChunk, OgfModelType, OgfSwiDataChunk, OgfTextureChunk,
+  OgfUserDataChunk, OgfVertex, OgfVertexLink, OgfVertexLinks,
 };
 use xrf_skeleton::SkeletonMotionBank;
 
+use crate::object::compile::geometry::child_levels::ChildLevels;
 use crate::object::compile::motion::motion_export::MotionExport;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::ogf_export_chunks::OgfExportChunks;
@@ -56,7 +57,7 @@ impl SkeletonOgfWriter {
         } else {
           OgfModelType::SkeletonAnim
         },
-        &Self::get_bounds(geometry.splits.iter().flat_map(|split| &split.vertices)),
+        &Self::get_bounds(geometry.splits.iter().flat_map(|split| &split.levels.mesh.vertices)),
       ),
     )?;
     OgfExportChunks::write_chunk(
@@ -136,15 +137,20 @@ impl SkeletonOgfWriter {
     Ok(file.into_bytes())
   }
 
-  /// A split's visual, `CExportSkeleton::SSplit::Save`: a static skinned child (no sliding windows yet), its texture,
-  /// vertices and indices.
+  /// A split's visual, `CExportSkeleton::SSplit::Save`: a skinned child, progressive where it has levels, its texture,
+  /// vertices, indices and the levels' windows.
   fn write_child(split: &SkeletonSplit) -> XrfResult<Vec<u8>> {
     let mut child: ChunkWriter = ChunkWriter::new();
+    let windows: Option<OgfSwiDataChunk> = ChildLevels::get_windows_chunk(&split.levels);
+    let model_type: OgfModelType = match windows {
+      Some(_) => OgfModelType::SkeletonGeomdefPm,
+      None => OgfModelType::SkeletonGeomdefSt,
+    };
 
     OgfExportChunks::write_chunk(
       &mut child,
       OgfHeaderChunk::CHUNK_ID,
-      &OgfExportChunks::header(OgfModelType::SkeletonGeomdefSt, &Self::get_bounds(&split.vertices)),
+      &OgfExportChunks::header(model_type, &Self::get_bounds(&split.levels.mesh.vertices)),
     )?;
     OgfExportChunks::write_chunk(
       &mut child,
@@ -157,13 +163,18 @@ impl SkeletonOgfWriter {
     )?;
 
     let vertices: Vec<OgfVertex> = split
+      .levels
+      .mesh
       .vertices
       .iter()
       .map(|vertex| Self::pack_ogf_vertex(vertex, split.link_count))
       .collect();
-    let indices: Vec<u16> = split.faces.iter().flatten().copied().collect();
 
-    OgfGeometry::write_skinned(&mut child, &vertices, &indices)?;
+    OgfGeometry::write_skinned(&mut child, &vertices, &split.levels.list_indices())?;
+
+    if let Some(windows) = &windows {
+      OgfExportChunks::write_chunk(&mut child, OgfSwiDataChunk::CHUNK_ID, windows)?;
+    }
 
     Ok(child.into_bytes())
   }

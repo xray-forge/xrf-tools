@@ -388,6 +388,11 @@ impl EditableObjectFile {
     self.flags & Self::DYNAMIC_FLAG != 0
   }
 
+  /// Whether the object's export builds the coarser levels it is drawn from at a distance.
+  pub const fn is_progressive(&self) -> bool {
+    self.flags & Self::PROGRESSIVE_FLAG != 0
+  }
+
   /// What the object occludes, sight before sound where it is flagged both, as the Level Editor reads the flags; `None`
   /// for an object not flagged an occluder.
   pub const fn get_occluder(&self) -> Option<EditableOccluder> {

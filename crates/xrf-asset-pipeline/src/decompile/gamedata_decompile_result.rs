@@ -14,8 +14,7 @@ pub struct GamedataDecompileResult {
   pub rules: BTreeMap<AssetRule, AssetTally>,
   /// How many files of the gamedata were left out on purpose.
   pub excluded: usize,
-  /// The files of the gamedata kept as they are though a rule has a form for them, as it would not give their bytes
-  /// back.
+  /// The files of the gamedata kept as they are though a rule has a form for them, as it would not give them back.
   pub unconverted: Vec<AssetRefusal>,
   /// The files edited or deleted since an earlier decompile wrote them and left so, the gamedata still giving what it
   /// gave then.

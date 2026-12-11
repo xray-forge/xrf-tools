@@ -28,7 +28,7 @@ impl ObjectVerification {
 
   /// Whether the reference sheds faces at a distance where the compile draws every one, which is no difference.
   pub fn is_drawn_whole(&self) -> bool {
-    self.stats.progressive_children < self.stats.reference_progressive_children
+    self.stats.progressive_children == 0 && self.stats.reference_progressive_children > 0
   }
 
   /// Every difference, area by area.

@@ -37,8 +37,8 @@ Every file of either tree belongs to one unit, told by its path alone.
 - The decompile packs each file's sources back before it writes them. A file that would not come back is kept as it is
   and named with the reason, so a round trip holds whatever the file: a particle library no SDK saved last, a model of a
   kind no object exports to. A model comes back when the engine reads the same of it, any other file byte for byte.
-- The detail levels of a progressive model are lost, as a compile builds none: it is drawn whole at any distance. A
-  comparison counts such models and calls them no difference.
+- The detail levels of a progressive model are not kept: a compile builds its own from the whole mesh. Where none is
+  worth its faces the model is drawn whole at any distance, which a comparison counts and calls no difference.
 - A file its rule does not read is refused, and so is a stray file in a file's directory, or a sidecar without its
   object.
 - A tree holding a file in one form refuses the other until the first is deleted: nothing is ever deleted for it.

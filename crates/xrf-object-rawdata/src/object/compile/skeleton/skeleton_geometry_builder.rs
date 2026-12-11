@@ -1,9 +1,12 @@
 use xrf_collections::HashMap;
 use xrf_editable_object::{EditableBone, EditableMesh, EditableObjectFile, EditableSurface};
 use xrf_error::{XrfError, XrfResult};
-use xrf_geometry::{Mesh, MeshVertex, SplitPartition, TangentBasis, VertexCacheOrder, VertexPacker, VertexPacking};
+use xrf_geometry::{
+  Mesh, MeshLevels, MeshVertex, SplitPartition, TangentBasis, VertexCacheOrder, VertexPacker, VertexPacking,
+};
 use xrf_math::Aabb;
 
+use crate::object::compile::geometry::child_levels::ChildLevels;
 use crate::object::compile::geometry::object_bounds::ObjectBounds;
 use crate::object::compile::geometry::source::mesh_surface_faces::MeshSurfaceFaces;
 use crate::object::compile::object_compile_options::ObjectCompileOptions;
@@ -20,7 +23,8 @@ use crate::object::compile::tangent_method::TangentMethod;
 /// Faces are walked surface by surface in the object's surface order, the nearest record of the export's walk by
 /// memory address. Each face goes to the split of its surface's shader, texture and breakable part, a two-sided one
 /// again mirrored; a face whose corners all follow one bone lists it twice, the copy weightless. Each split takes the
-/// tangent pass ([`TangentBasis`] or [`MikkTSpaceBasis`]) and the vertex cache order ([`VertexCacheOrder`]).
+/// tangent pass ([`TangentBasis`] or [`MikkTSpaceBasis`]) and the vertex cache order ([`VertexCacheOrder`]), and a
+/// progressive object's the levels it is drawn from at a distance ([`ChildLevels`]).
 pub(crate) struct SkeletonGeometryBuilder {
   splits: Vec<PendingSplit>,
   bounds: Aabb,
@@ -69,6 +73,7 @@ impl SkeletonGeometryBuilder {
     for (bone, index) in bones.iter().zip(0..) {
       bone_of_map.entry(bone.definition.weight_map.as_str()).or_insert(index);
     }
+
     let parts: Vec<u16> = BreakableParts::of(bones);
     let mut builder: Self = Self {
       splits: Vec::new(),
@@ -88,7 +93,13 @@ impl SkeletonGeometryBuilder {
       }
     }
 
-    builder.finish(options.tangents)
+    let mut geometry: SkeletonGeometry = builder.finish(options.tangents)?;
+
+    if object.is_progressive() {
+      ChildLevels::add_to(geometry.splits.iter_mut().map(|split| &mut split.levels));
+    }
+
+    Ok(geometry)
   }
 
   /// The splits of `faces`, their vertices packed within the box holding them all and every bone of one breakable part:
@@ -201,8 +212,7 @@ impl SkeletonGeometryBuilder {
           part,
           link_count: 0,
           used_bones: Vec::new(),
-          vertices: Vec::new(),
-          faces: Vec::new(),
+          levels: MeshLevels::default(),
         },
         packer: VertexPacker::new(&self.bounds, &self.packing),
       });
@@ -242,11 +252,12 @@ impl SkeletonGeometryBuilder {
       split.used_bones.dedup();
 
       for child in children {
-        let Mesh { vertices, faces } = VertexCacheOrder::apply(child);
+        let mesh: Mesh<u16> = VertexCacheOrder::apply(child);
         // A whole split keeps the bones its faces named, the dropped ones' included, as the export lists them; a cut
         // one's children each list the bones their own vertices follow.
         let used_bones: Vec<u16> = if is_cut {
-          let mut bones: Vec<u16> = vertices
+          let mut bones: Vec<u16> = mesh
+            .vertices
             .iter()
             .flat_map(|vertex| vertex.bones.iter().map(|bone| bone.bone))
             .collect();
@@ -260,8 +271,7 @@ impl SkeletonGeometryBuilder {
 
         splits.push(SkeletonSplit {
           used_bones,
-          vertices,
-          faces,
+          levels: MeshLevels::whole(mesh),
           ..split.clone()
         });
       }

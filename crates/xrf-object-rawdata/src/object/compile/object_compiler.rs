@@ -100,8 +100,12 @@ impl ObjectCompiler {
       Ok(ObjectCompile {
         bytes: SkeletonOgfWriter::write(object, &geometry, source, options.packing)?,
         children: geometry.splits.len(),
-        vertices: geometry.splits.iter().map(|split| split.vertices.len()).sum(),
-        faces: geometry.splits.iter().map(|split| split.faces.len()).sum(),
+        vertices: geometry
+          .splits
+          .iter()
+          .map(|split| split.levels.mesh.vertices.len())
+          .sum(),
+        faces: geometry.splits.iter().map(|split| split.levels.mesh.faces.len()).sum(),
         dropped_faces: geometry.dropped_faces,
         tangents: Some(options.tangents),
       })
@@ -111,8 +115,12 @@ impl ObjectCompiler {
       Ok(ObjectCompile {
         bytes: RigidOgfWriter::write(object, &geometry, source)?,
         children: geometry.splits.len(),
-        vertices: geometry.splits.iter().map(|split| split.vertices.len()).sum(),
-        faces: geometry.splits.iter().map(|split| split.faces.len()).sum(),
+        vertices: geometry
+          .splits
+          .iter()
+          .map(|split| split.levels.mesh.vertices.len())
+          .sum(),
+        faces: geometry.splits.iter().map(|split| split.levels.mesh.faces.len()).sum(),
         dropped_faces: geometry.dropped_faces,
         tangents: None,
       })

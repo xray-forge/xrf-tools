@@ -187,6 +187,12 @@ Two deliberate departures:
   by first use. The export used D3DX's closed optimiser. The result has as few cache misses as vanilla's order, but not
   its bytes.
 
+- **Detail levels** (`ChildLevels`) are three coarser meshes for each child of a progressive object (`eoProgressive`),
+  skinned or static, where the export writes a window for every vertex `VIPM_Convert` drops. The engine picks a level by
+  the child's size on screen, so what a pixel covers where each takes over is known. A vertex a level leaves out stays
+  within half a pixel of the surface left there, its texture included. Over 1,027 real children the levels keep 46, 33
+  and 21% of the faces, where vanilla's keep 86, 73 and 59% at the same sizes. A breakable's children get none.
+
 ### Static objects
 
 A static object is built as `CExportObjectOGF` builds it (`compile/rigid/`):
@@ -195,9 +201,8 @@ A static object is built as `CExportObjectOGF` builds it (`compile/rigid/`):
 - a face dropped only when degenerate;
 - each corner's first texture coordinate;
 - the same tangent pass, which splits and orders vertices even though the OGF stores no tangent;
-- one child is written as the visual itself (`MT_NORMAL`); several as a hierarchy (`MT_HIERRARHY`) carrying the
-  description, followed by the collision mesh the export adds;
-- a progressive object is written at full detail, without sliding windows.
+- one child is written as the visual itself (`MT_NORMAL`, or `MT_PROGRESSIVE` with detail levels); several as a
+  hierarchy (`MT_HIERRARHY`) carrying the description, followed by the collision mesh the export adds.
 
 Two of the export's mistakes are not reproduced:
 
@@ -237,8 +242,9 @@ Compared:
 Not compared: the orders the compile chooses, how a surface's faces fall among children (the export splits by breakable
 part; other tools spread one surface over several), tangents, bone boxes, and authoring stamps.
 
-Counted but no difference: a reference's progressive children. A compile builds no detail levels, so the engine draws
-its model whole at any distance (`ObjectVerification::is_drawn_whole`).
+Counted but no difference: the progressive children of each side. A compile builds detail levels of its own, and where
+no child has one worth its faces the engine draws the model whole at any distance
+(`ObjectVerification::is_drawn_whole`).
 
 `ObjectVerification` lists the differences in each area and counts what matched. It distinguishes a vertex that differs
 only in its normal from one that differs more. `ObjectVerificationDurations` holds how long each area's comparison

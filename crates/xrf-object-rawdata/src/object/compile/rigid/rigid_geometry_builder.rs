@@ -1,8 +1,9 @@
 use xrf_editable_object::{EditableMesh, EditableObjectFile, EditableSurface};
 use xrf_error::{XrfError, XrfResult};
-use xrf_geometry::{Mesh, MeshVertex, SplitPartition, TangentBasis, VertexPacker, VertexPacking};
+use xrf_geometry::{Mesh, MeshLevels, MeshVertex, SplitPartition, TangentBasis, VertexPacker, VertexPacking};
 use xrf_math::Aabb;
 
+use crate::object::compile::geometry::child_levels::ChildLevels;
 use crate::object::compile::geometry::object_bounds::ObjectBounds;
 use crate::object::compile::geometry::source::mesh_surface_faces::MeshSurfaceFaces;
 use crate::object::compile::object_compile_options::ObjectCompileOptions;
@@ -15,7 +16,8 @@ use crate::object::compile::rigid::rigid_split::RigidSplit;
 /// Each surface packs into a split of its own (`FindSplit`, by surface where the skeleton export splits by texture and
 /// shader), in [`MeshSurfaceFaces`] order over a grid of [`VertexPacking::RIGID`], a two-sided face again mirrored. The
 /// tangent pass ([`TangentBasis`]) still splits and orders the vertices though the OGF keeps no tangents, and a split
-/// that outgrows one child is cut ([`SplitPartition`]).
+/// that outgrows one child is cut ([`SplitPartition`]). A progressive object's splits take the levels they are drawn
+/// from at a distance ([`ChildLevels`]).
 ///
 /// Two export slips are not followed: its second walk of a two-sided surface writes every face and mirror again, here
 /// written once; and its new part at 65,535 vertices loses the face being packed, where here a split is cut after the
@@ -65,7 +67,13 @@ impl RigidGeometryBuilder {
       }
     }
 
-    builder.finish()
+    let mut geometry: RigidGeometry = builder.finish()?;
+
+    if object.is_progressive() {
+      ChildLevels::add_to(geometry.splits.iter_mut().map(|split| &mut split.levels));
+    }
+
+    Ok(geometry)
   }
 
   /// The split of surface `index`, made when first needed.
@@ -100,12 +108,11 @@ impl RigidGeometryBuilder {
 
       let mended: Mesh<u32> = TangentBasis::mend(split.packer.into_mesh())?;
 
-      for Mesh { vertices, faces } in SplitPartition::cut(mended) {
+      for child in SplitPartition::cut(mended) {
         splits.push(RigidSplit {
           texture: split.texture.clone(),
           shader: split.shader.clone(),
-          vertices,
-          faces,
+          levels: MeshLevels::whole(child),
         });
       }
     }

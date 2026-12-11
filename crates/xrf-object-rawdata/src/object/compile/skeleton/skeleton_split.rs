@@ -1,4 +1,4 @@
-use xrf_geometry::MeshVertex;
+use xrf_geometry::MeshLevels;
 
 /// One child of a skeleton OGF before it is written: the faces of every surface sharing an engine shader, a texture and
 /// a breakable part (`CExportSkeleton::SSplit`), their corners packed into vertices.
@@ -12,7 +12,7 @@ pub struct SkeletonSplit {
   pub link_count: u8,
   /// The bones its vertices follow, ascending.
   pub used_bones: Vec<u16>,
-  pub vertices: Vec<MeshVertex>,
-  /// Each face's vertices, in the winding it was authored in.
-  pub faces: Vec<[u16; 3]>,
+  /// Its vertices and faces, each in the winding it was authored in, with the levels a progressive object is drawn from
+  /// at a distance.
+  pub levels: MeshLevels,
 }
