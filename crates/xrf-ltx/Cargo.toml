@@ -10,6 +10,7 @@ license = "MIT"
 path = "src/lib.rs"
 
 [dependencies]
+memchr = "2.8.4"
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }

@@ -1,5 +1,6 @@
 use std::str::Chars;
 
+use memchr::{memchr, memchr2};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 
@@ -299,10 +300,7 @@ impl<'a> LtxParser<'a> {
 
     let text: &'a str = self.at_char;
     // Searched as bytes: both breaks are ASCII, which no byte of a wider character can be.
-    let end: usize = text
-      .bytes()
-      .position(|byte| byte == b'\n' || byte == b'\r')
-      .unwrap_or(text.len());
+    let end: usize = memchr2(b'\n', b'\r', text.as_bytes()).unwrap_or(text.len());
     let line: &'a str = &text[..end];
 
     // The line's first character is the one under the cursor, already counted; the rest waits until a position is asked
@@ -437,9 +435,10 @@ impl LtxParser<'_> {
     let comment: Option<&str> = Self::strip_comment_marker(&line[kept.len()..]);
     let data: &str = kept.trim();
 
-    let (key, value) = match data.split_once('=') {
-      None => (data.trim(), None),
-      Some((key, value)) => (key.trim(), Some(value.trim())),
+    // By byte rather than with `split_once`, whose search by character is slower to read every field with.
+    let (key, value) = match memchr(b'=', data.as_bytes()) {
+      None => (data, None),
+      Some(equals) => (data[..equals].trim(), Some(data[equals + 1..].trim())),
     };
 
     // `CInifile::Load` drops a field with no name without a word, so the line is a mistake the config means to fix.

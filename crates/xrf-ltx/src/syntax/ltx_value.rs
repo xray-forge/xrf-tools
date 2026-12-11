@@ -1,5 +1,6 @@
 //! How the engine reads a field's text as a value: `CInifile::Load`'s comments and quotes, `r_bool` and `r_float`.
 
+use memchr::memchr2;
 use xrf_error::XrfError;
 
 use crate::syntax::ltx_syntax::LTX_SYMBOL_COMMENT;
@@ -16,7 +17,7 @@ pub(crate) fn strip_engine_comment(line: &str) -> &str {
 
   // One scan to whichever marker comes first. Past a lone `/`, only a `;` can start the comment, since no later `/`
   // counts.
-  let Some(first) = bytes.iter().position(|&byte| byte == b';' || byte == b'/') else {
+  let Some(first) = memchr2(b';', b'/', bytes) else {
     return line;
   };
   let start: usize = if bytes[first] == b';' || bytes.get(first + 1) == Some(&b'/') {
