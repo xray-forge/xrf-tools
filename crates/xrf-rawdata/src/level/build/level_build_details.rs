@@ -9,7 +9,7 @@ use crate::level::build::level_build_atlas::LevelBuildAtlas;
 use crate::level::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::level::build::level_build_library::LevelBuildLibrary;
 use crate::level::build::level_build_textures::LevelBuildTextures;
-use crate::object::compile::detail::detail_model_builder::DetailModelBuilder;
+use crate::object::compile::object_compiler::ObjectCompiler;
 use crate::object::detail_parameters::DetailParameters;
 
 /// What the Build makes of the detail object tool, `EDetailManager::Export`: `build.details`, which the detail lighter
@@ -192,8 +192,7 @@ impl LevelBuildDetails {
       max_scale: object.max_scale,
     };
 
-    DetailModelBuilder::build_model(file, &parameters)
-      .map(|(model, _)| model)
+    ObjectCompiler::build_detail_model(file, &parameters)
       .map_err(|error| XrfError::invalid(format!("Detail object '{}': {error}", object.reference)))
   }
 

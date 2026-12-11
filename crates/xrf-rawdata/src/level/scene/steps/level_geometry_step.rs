@@ -40,7 +40,7 @@ use crate::level::scene::steps::level_scene_step::LevelSceneStep;
 use crate::level::surfaces::level_shader_pairings::LevelShaderPairings;
 use crate::level::surfaces::level_surface_inference::LevelSurfaceInference;
 use crate::level::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
-use crate::provenance::sidecar::Sidecar;
+use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 /// The level's geometry ([`LevelGeometryConversion`]): its objects, the scene objects placing them, and the sectors and
 /// portals.
@@ -250,7 +250,7 @@ impl LevelGeometryStep {
       objects.push(LevelSceneLibraryObject {
         reference: reference.clone(),
         source: format_path(path).to_string(),
-        sha256: Sidecar::get_sha256_hex(&object),
+        sha256: ProvenanceSidecar::get_sha256_hex(&object),
       });
       files.push(LevelSceneLibraryFile {
         reference: reference.clone(),

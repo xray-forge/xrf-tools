@@ -2,8 +2,8 @@ use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 
 use crate::object::compile::object_compile_source::ObjectCompileSource;
+use crate::object::compile::object_compiler::ObjectCompiler;
 use crate::object::compile::skeleton::skeleton_geometry::SkeletonGeometry;
-use crate::object::compile::skeleton::skeleton_ogf_writer::SkeletonOgfWriter;
 
 /// One part's rigid skeleton, kept unwritten until the level's other files are.
 #[derive(Clone, Debug, PartialEq)]
@@ -21,7 +21,7 @@ impl LevelBuildBreakablePart {
   ///
   /// Returns an error when the skeleton does not write.
   pub(crate) fn write(&self) -> XrfResult<Vec<u8>> {
-    SkeletonOgfWriter::write(
+    ObjectCompiler::write_skeleton(
       &self.object,
       &self.geometry,
       &ObjectCompileSource {

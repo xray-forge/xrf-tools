@@ -9,6 +9,7 @@ use crate::object::compile::geometry::source::mesh_surface_faces::MeshSurfaceFac
 use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::skeleton::breakable_parts::BreakableParts;
 use crate::object::compile::skeleton::mikktspace_basis::MikkTSpaceBasis;
+use crate::object::compile::skeleton::skeleton_face::SkeletonFace;
 use crate::object::compile::skeleton::skeleton_geometry::SkeletonGeometry;
 use crate::object::compile::skeleton::skeleton_split::SkeletonSplit;
 use crate::object::compile::skeleton::skin_corner::SkinCorner;
@@ -88,16 +89,32 @@ impl SkeletonGeometryBuilder {
     builder.finish(options.tangents)
   }
 
-  /// A builder of splits from faces handed in one by one ([`Self::add_face`]), their vertices packed within `bounds`,
-  /// all of one breakable part: what a part the Level Editor cuts out of a level to break (`SBPart::Export`) builds its
-  /// children with, the `CExportSkeletonCustom` it derives from.
-  pub(crate) fn of_faces(bounds: Aabb) -> Self {
-    Self {
+  /// The splits of `faces`, their vertices packed within the box holding them all and every bone of one breakable part:
+  /// how a part the Level Editor cuts out of a level to break (`SBPart::Export`) builds its children, through the
+  /// `CExportSkeletonCustom` it derives from.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for no face, and where the tangent pass cannot read a split's faces.
+  pub(crate) fn build_from_faces(
+    faces: &[SkeletonFace<'_>],
+    options: &ObjectCompileOptions,
+  ) -> XrfResult<SkeletonGeometry> {
+    let Some(bounds) = Aabb::from_points(faces.iter().flat_map(|face| face.positions)) else {
+      return Err(XrfError::invalid("A skeleton holds no face to export"));
+    };
+    let mut builder: Self = Self {
       splits: Vec::new(),
       bounds,
       parts: Vec::new(),
       is_breakable: false,
+    };
+
+    for face in faces {
+      builder.add_face(face.surface, &face.get_corners())?;
     }
+
+    builder.finish(options.tangents)
   }
 
   /// Adds a face of `surface` to the split of its shader, texture and breakable part, and again mirrored where the
@@ -106,7 +123,7 @@ impl SkeletonGeometryBuilder {
   /// # Errors
   ///
   /// Returns an error for a corner following no bone or a face spanning two breakable parts.
-  pub(crate) fn add_face(&mut self, surface: &EditableSurface, corners: &[SkinCorner; 3]) -> XrfResult {
+  fn add_face(&mut self, surface: &EditableSurface, corners: &[SkinCorner; 3]) -> XrfResult {
     let link_count: usize = corners.iter().map(|corner| corner.weights.len()).max().unwrap_or(0);
 
     if corners.iter().any(|corner| corner.weights.is_empty()) {
@@ -198,7 +215,7 @@ impl SkeletonGeometryBuilder {
   /// # Errors
   ///
   /// Returns an error where the tangent pass cannot read a split's faces.
-  pub(crate) fn finish(self, tangents: TangentMethod) -> XrfResult<SkeletonGeometry> {
+  fn finish(self, tangents: TangentMethod) -> XrfResult<SkeletonGeometry> {
     let mut dropped_faces: usize = 0;
     let mut emptied_textures: Vec<String> = Vec::new();
     let mut splits: Vec<SkeletonSplit> = Vec::with_capacity(self.splits.len());

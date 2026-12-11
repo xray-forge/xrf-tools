@@ -10,7 +10,7 @@ use crate::level::provenance::level_scene_game_spawn::LevelSceneGameSpawn;
 use crate::level::provenance::level_scene_geometry::LevelSceneGeometry;
 use crate::level::provenance::level_scene_inference::LevelSceneInference;
 use crate::level::provenance::level_scene_source::LevelSceneSource;
-use crate::provenance::sidecar::Sidecar;
+use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 /// The sidecar written beside a decompiled scene, `<name>.level.xrf.json`: the compiled files it came
 /// from, what made it and when, every file it wrote and from what, and what in it was chosen rather than read.
@@ -37,7 +37,7 @@ pub struct LevelSceneProvenance {
 
 impl LevelSceneProvenance {
   /// What the sidecar's name adds to its scene's main file's, `<name>.level.xrf.json`.
-  pub const SIDECAR_SUFFIX: &'static str = Sidecar::SUFFIX;
+  pub const SIDECAR_SUFFIX: &'static str = ProvenanceSidecar::SUFFIX;
 
   /// The provenance of a scene of `level` decompiled now by `tool`, recording no source, file or finding yet.
   pub fn new(level: impl Into<String>, tool: impl Into<String>, tool_version: impl Into<String>) -> Self {
@@ -63,11 +63,11 @@ impl LevelSceneProvenance {
   ///
   /// Returns an error when the provenance does not serialise, which it always does.
   pub fn to_json(&self) -> XrfResult<String> {
-    Sidecar::format_json(self)
+    ProvenanceSidecar::format_json(self)
   }
 
   /// Where the sidecar of the scene whose main file is `level` stands: `<level>.xrf.json`, beside it.
   pub fn sidecar_path(level: &Path) -> PathBuf {
-    Sidecar::get_path(level)
+    ProvenanceSidecar::get_path(level)
   }
 }

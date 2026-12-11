@@ -45,5 +45,3 @@ pub use crate::level::surfaces::level_shader_pairings::LevelShaderPairings;
 pub use crate::level::surfaces::level_surface_inference::LevelSurfaceInference;
 pub use crate::level::surfaces::level_surface_stats::LevelSurfaceStats;
 pub use crate::level::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
-pub use crate::object::compile::skeleton::skeleton_geometry::SkeletonGeometry;
-pub use crate::object::compile::skeleton::skeleton_split::SkeletonSplit;

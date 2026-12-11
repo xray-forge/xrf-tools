@@ -11,7 +11,7 @@ use xrf_level::LevelFile;
 use crate::level::provenance::level_scene_source::LevelSceneSource;
 use crate::level::scene::level_bundle::LevelBundle;
 use crate::level::scene::level_scene_listing::LevelSceneListing;
-use crate::provenance::sidecar::Sidecar;
+use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 /// The files of a level's directory a decompile reads: each one's bytes until a step takes them, the bundle once
 /// parsed, and what the sidecar records of each, hashed as it was read.
@@ -66,7 +66,7 @@ impl LevelSceneSources {
       .iter()
       .map(|(name, bytes)| LevelSceneSource {
         file: name.clone(),
-        sha256: Sidecar::get_sha256_hex(bytes),
+        sha256: ProvenanceSidecar::get_sha256_hex(bytes),
       })
       .collect();
 

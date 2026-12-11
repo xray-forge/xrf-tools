@@ -1,9 +1,12 @@
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_geometry::MeshVertexBone;
+use xrf_math::{Vector2d, Vector3d};
 
+use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::object_compiler::ObjectCompiler;
 use crate::object::compile::skeleton::breakable_parts::BreakableParts;
+use crate::object::compile::skeleton::skeleton_face::SkeletonFace;
 use crate::object::compile::skeleton::skeleton_geometry::SkeletonGeometry;
 use crate::object::compile::skeleton::skeleton_split::SkeletonSplit;
 use crate::object::decompile::geometry::source::ogf_corner::OgfCorner;
@@ -44,6 +47,38 @@ fn packs_a_smooth_quad_into_four_vertices_padded_to_two_links() -> XrfResult {
       MeshVertexBone { bone: 0, weight: 1.0 },
       MeshVertexBone { bone: 0, weight: 0.0 }
     ]));
+
+  Ok(())
+}
+
+#[test]
+fn builds_from_faces_of_one_bone_what_an_object_of_them_compiles_to() -> XrfResult {
+  let [a, b, c, d] = QUAD;
+  let on_lid = |position: [f32; 3]| with_links(corner(position, UP), &[(1, 1.0)]);
+  let object: EditableObjectFile = object(
+    assemble(&[surface(vec![
+      [corner(a, UP), corner(b, UP), corner(c, UP)],
+      [on_lid(a), on_lid(c), on_lid(d)],
+    ])])?,
+    chain(),
+  );
+  let positions: [[Vector3d; 3]; 2] = [[a, b, c], [a, c, d]].map(|face| face.map(Vector3d::from));
+  let faces: Vec<SkeletonFace<'_>> = positions
+    .iter()
+    .zip(0..)
+    .map(|(positions, bone)| SkeletonFace {
+      surface: &object.surfaces.as_ref().expect("Expect surfaces")[0],
+      bone,
+      positions,
+      normals: &[Vector3d::Y; 3],
+      texture_coordinates: &[Vector2d::ZERO; 3],
+    })
+    .collect();
+
+  assert_eq!(
+    ObjectCompiler::build_skeleton_geometry_from_faces(&faces, &ObjectCompileOptions::default())?,
+    ObjectCompiler::build_skeleton_geometry(&object)?
+  );
 
   Ok(())
 }

@@ -42,7 +42,7 @@ use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisu
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 use crate::provenance::object_provenance::ObjectProvenance;
-use crate::provenance::sidecar::Sidecar;
+use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 fn respawn_point(game_types: u16) -> LevelGameRPoint {
   LevelGameRPoint {
@@ -685,8 +685,8 @@ fn records_the_game_materials_and_compiler_shaders_read_whatever_dresses_the_sur
     )
   };
   let both = (
-    Some(Sidecar::get_sha256_hex(&game_materials_bytes)),
-    Some(Sidecar::get_sha256_hex(&compiler_shaders_bytes)),
+    Some(ProvenanceSidecar::get_sha256_hex(&game_materials_bytes)),
+    Some(ProvenanceSidecar::get_sha256_hex(&compiler_shaders_bytes)),
   );
 
   let placing: LevelGeometryLibraries =

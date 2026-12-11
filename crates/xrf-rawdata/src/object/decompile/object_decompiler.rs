@@ -30,7 +30,7 @@ use crate::object::decompile::skeleton::converted_motions::ConvertedMotions;
 use crate::object::decompile::skeleton::motion_converter::MotionConverter;
 use crate::object::detail_parameters::DetailParameters;
 use crate::provenance::object_provenance::ObjectProvenance;
-use crate::provenance::sidecar::Sidecar;
+use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 /// Turns an OGF the Actor Editor exported back into the editable object it was exported from, as near as the OGF
 /// allows: see the crate's documentation for what is recovered and what inferred.
@@ -72,7 +72,7 @@ impl ObjectDecompiler {
       )
     })?;
     // Hashed before the reader takes the bytes, so the source is held once.
-    let source_sha256: String = Sidecar::get_sha256_hex(&bytes);
+    let source_sha256: String = ProvenanceSidecar::get_sha256_hex(&bytes);
     let decompile: ObjectDecompile = if XrayExtension::Dm.matches_path(&request.source) {
       Self::decompile_detail(&DetailModel::read_from_bytes(bytes)?)?
     } else {

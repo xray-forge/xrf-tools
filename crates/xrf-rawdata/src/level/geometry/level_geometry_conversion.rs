@@ -24,6 +24,7 @@ use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
 use crate::level::geometry::level_geometry_decompile::LevelGeometryDecompile;
 use crate::level::geometry::level_geometry_sources::LevelGeometrySources;
 use crate::level::geometry::level_geometry_stats::LevelGeometryStats;
+use crate::level::geometry::level_mesh_merge::LevelMeshMerge;
 use crate::level::geometry::level_visual_reader::LevelVisualReader;
 use crate::level::instance::level_instance_cutouts::LevelInstanceCutouts;
 use crate::level::instance::level_instance_library::LevelInstanceLibrary;
@@ -785,7 +786,7 @@ impl LevelGeometryConversion {
       });
     }
 
-    Ok(ObjectDecompile::merge_meshes(meshes).map(|decompile| {
+    Ok(LevelMeshMerge::merge(meshes).map(|decompile| {
       (
         LevelDecompiledObject {
           reference: format!("levels\\{name}\\{name}_collision"),
