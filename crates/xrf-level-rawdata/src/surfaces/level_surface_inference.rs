@@ -29,16 +29,6 @@ impl LevelSurfaceInference {
   pub const GAME_MATERIALS_FILE: &'static str = GameMtlFile::FILE_NAME;
   pub const COMPILER_SHADERS_FILE: &'static str = ShaderCompilerFile::FILE_NAME;
 
-  /// The compiler shaders GSC's objects use most for render geometry, by collision and vertex lighting: measured over
-  /// the CoP SDK 0.7's 4,983 surfaces, where with the engine shader's own pairing first they give back GSC's choice for
-  /// 95.5%, and alone for 84.2%.
-  const COMMONEST: [((bool, bool), &'static str); 4] = [
-    ((true, false), "default"),
-    ((true, true), "def_shaders\\def_vertex"),
-    ((false, false), "def_shaders\\def_ghost"),
-    ((false, true), "def_shaders\\def_vertex_ghost"),
-  ];
-
   pub fn new(game_materials: GameMtlFile, compiler_shaders: ShaderCompilerFile, pairings: LevelShaderPairings) -> Self {
     Self {
       game_materials,
@@ -144,6 +134,18 @@ impl LevelSurfaceInference {
     }
   }
 
+  /// The compiler shader GSC's objects use most for render geometry of this collision and vertex lighting: measured
+  /// over the CoP SDK 0.7's 4,983 surfaces, where with the engine shader's own pairing first these give back GSC's
+  /// choice for 95.5%, and alone for 84.2%.
+  const fn get_commonest_shader(collision: bool, vertex_lighting: bool) -> &'static str {
+    match (collision, vertex_lighting) {
+      (true, false) => "default",
+      (true, true) => "def_shaders\\def_vertex",
+      (false, false) => "def_shaders\\def_ghost",
+      (false, true) => "def_shaders\\def_vertex_ghost",
+    }
+  }
+
   /// The compiler shader of a surface of `engine` shader showing `collision` and `vertex_lighting`: among those of
   /// `shaders_xrlc.xr` that render and fit both, the one the library pairs with the engine shader most, then the one
   /// GSC's objects use most for that evidence, then the first.
@@ -163,10 +165,7 @@ impl LevelSurfaceInference {
       };
     let mask: u32 =
       ShaderCompilerShader::COLLISION | ShaderCompilerShader::RENDERING | ShaderCompilerShader::VERTEX_LIGHTING;
-    let commonest: Option<&str> = Self::COMMONEST
-      .iter()
-      .find(|(evidence, _)| *evidence == (collision, vertex_lighting))
-      .map(|(_, name)| *name);
+    let commonest: &str = Self::get_commonest_shader(collision, vertex_lighting);
     let best = self
       .compiler_shaders
       .shaders
@@ -175,7 +174,7 @@ impl LevelSurfaceInference {
       .filter(|(_, shader)| shader.flags & mask == wanted)
       .map(|(index, shader)| {
         let pairings: usize = self.pairings.get(engine, &shader.name);
-        let is_commonest: bool = commonest.is_some_and(|name| shader.name.eq_ignore_ascii_case(name));
+        let is_commonest: bool = shader.name.eq_ignore_ascii_case(commonest);
 
         ((pairings, is_commonest, std::cmp::Reverse(index)), shader)
       })

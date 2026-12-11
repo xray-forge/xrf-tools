@@ -1,5 +1,6 @@
 use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{Arg, ArgMatches, Command};
+use xrf_cli_core::arguments::ArgumentChoice;
 use xrf_dds::{DdsMipFilter, Quality};
 
 /// `--mip-filter` and `--quality`: the encoder knobs both writing commands take, declared and parsed once.
@@ -20,10 +21,10 @@ impl DdsEncodeArguments {
   pub(crate) const BUMP_MIP_FILTER: DdsMipFilter = DdsMipFilter::Box;
 
   /// Quality levels the encoder offers, cheapest first, each by the name the command line spells it.
-  const QUALITIES: [(&'static str, Quality); 3] = [
-    ("fast", Quality::Fast),
-    ("normal", Quality::Normal),
-    ("slow", Quality::Slow),
+  const QUALITIES: [ArgumentChoice<Quality>; 3] = [
+    ArgumentChoice::new("fast", Quality::Fast),
+    ArgumentChoice::new("normal", Quality::Normal),
+    ArgumentChoice::new("slow", Quality::Slow),
   ];
 
   /// Declares both on `command`, the mip chain reduced with `default_filter` unless the run names another.
@@ -48,14 +49,7 @@ impl DdsEncodeArguments {
           .help("How hard the encoder works; `slow` costs seconds on BC7 and pennies on the rest")
           .long(Self::QUALITY)
           .default_value("slow")
-          .value_parser(
-            PossibleValuesParser::new(Self::QUALITIES.map(|(name, _)| name)).map(|name: String| {
-              Self::QUALITIES
-                .into_iter()
-                .find_map(|(candidate, quality)| (candidate == name).then_some(quality))
-                .expect("Expected every possible value to name a quality")
-            }),
-          ),
+          .value_parser(ArgumentChoice::parser(&Self::QUALITIES)),
       )
   }
 

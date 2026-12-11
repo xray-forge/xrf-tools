@@ -182,6 +182,11 @@ compares that field, not the bytes behind it. `ContentGuid::of(bytes)` hashes a 
 content as a chunk writer streams it. `ContentHash::of(bytes)` is the whole SHA-256, which a provenance sidecar names
 its sources by.
 
+## Flag names
+
+`NamedFlag` is one bit of a format's flag word with the name shown for it. A format lists its bits in one table of them,
+and `NamedFlag::list_set_names` names those a stored word sets.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-chunk` from the repository root. Typed format tests belong to the crate implementing the

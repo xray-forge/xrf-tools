@@ -20,12 +20,27 @@ impl McpTools {
   pub(crate) const MOST_REPLAY_WAIT_S: u64 = 3_600;
 
   /// The goals `game_wait` takes, exactly one per call: each argument's name and the wire's field for its value.
-  const WAIT_GOALS: [(&'static str, &'static str); 5] = [
-    ("tick", "tick"),
-    ("ticks", "ticks"),
-    ("game_seconds", "seconds"),
-    ("log", "text"),
-    ("flow", "flow"),
+  const WAIT_GOALS: [WaitGoal; 5] = [
+    WaitGoal {
+      argument: "tick",
+      field: "tick",
+    },
+    WaitGoal {
+      argument: "ticks",
+      field: "ticks",
+    },
+    WaitGoal {
+      argument: "game_seconds",
+      field: "seconds",
+    },
+    WaitGoal {
+      argument: "log",
+      field: "text",
+    },
+    WaitGoal {
+      argument: "flow",
+      field: "flow",
+    },
   ];
 
   /// Lists every tool for `tools/list`, built once.
@@ -676,11 +691,11 @@ impl McpTools {
   /// Parses `game_wait` arguments as the wire reads a wait: exactly one goal, named by its argument, with a timeout and
   /// an optional console line run once armed; refuses none or several goals before the wire reads the rest.
   fn read_wait(arguments: &Value) -> Result<GameRequestKind, GameFailure> {
-    let named: Vec<(&str, &str)> = Self::WAIT_GOALS
+    let named: Vec<WaitGoal> = Self::WAIT_GOALS
       .into_iter()
-      .filter(|(goal, _)| arguments.get(goal).is_some())
+      .filter(|goal| arguments.get(goal.argument).is_some())
       .collect();
-    let [(goal, field)] = <[(&str, &str); 1]>::try_from(named).map_err(|named| {
+    let [WaitGoal { argument, field }] = <[WaitGoal; 1]>::try_from(named).map_err(|named| {
       GameFailure::refused(format!(
         "name exactly one of 'tick', 'ticks', 'game_seconds', 'log' or 'flow' to wait for, not {}",
         named.len()
@@ -689,12 +704,20 @@ impl McpTools {
     let mut line: Map<String, Value> = arguments.as_object().cloned().unwrap_or_default();
 
     // The wire names the goal by `goal`, as the argument is named, its value beside it under the goal's own field.
-    if let Some(value) = line.remove(goal) {
+    if let Some(value) = line.remove(argument) {
       line.insert(String::from(field), value);
     }
 
-    line.insert(String::from("goal"), Value::from(goal));
+    line.insert(String::from("goal"), Value::from(argument));
 
     Self::read_request("wait", &Value::Object(line))
   }
+}
+
+/// A goal `game_wait` takes.
+struct WaitGoal {
+  /// The argument naming it, which is also the wire's name for it.
+  argument: &'static str,
+  /// The wire's field for its value.
+  field: &'static str,
 }

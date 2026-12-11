@@ -1,5 +1,6 @@
 use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{Arg, ArgAction, ArgGroup, ArgMatches, Command, value_parser};
+use xrf_cli_core::arguments::ArgumentChoice;
 use xrf_error::{XrfError, XrfResult};
 use xrf_thm::{
   ThmBumpMode, ThmFormat, ThmMaterial, ThmMipFilter, ThmTextureEdit, ThmTextureFlag, ThmTextureFlags, ThmTextureType,
@@ -33,45 +34,45 @@ impl ThmFieldArguments {
   const CLEAR_FLAG: &'static str = "clear-flag";
 
   /// The types the SDK names, each by the name the command line spells it.
-  const TEXTURE_TYPES: [(&'static str, ThmTextureType); 5] = [
-    ("image", ThmTextureType::Image),
-    ("cube-map", ThmTextureType::CubeMap),
-    ("bump-map", ThmTextureType::BumpMap),
-    ("normal-map", ThmTextureType::NormalMap),
-    ("terrain", ThmTextureType::Terrain),
+  const TEXTURE_TYPES: [ArgumentChoice<ThmTextureType>; 5] = [
+    ArgumentChoice::new("image", ThmTextureType::Image),
+    ArgumentChoice::new("cube-map", ThmTextureType::CubeMap),
+    ArgumentChoice::new("bump-map", ThmTextureType::BumpMap),
+    ArgumentChoice::new("normal-map", ThmTextureType::NormalMap),
+    ArgumentChoice::new("terrain", ThmTextureType::Terrain),
   ];
 
   /// The formats the SDK names, in its declaration order.
-  const FORMATS: [(&'static str, ThmFormat); 14] = [
-    ("dxt1", ThmFormat::Dxt1),
-    ("dxt1-alpha", ThmFormat::Dxt1Alpha),
-    ("dxt3", ThmFormat::Dxt3),
-    ("dxt5", ThmFormat::Dxt5),
-    ("rgba4444", ThmFormat::Rgba4444),
-    ("rgba1555", ThmFormat::Rgba1555),
-    ("rgb565", ThmFormat::Rgb565),
-    ("rgb", ThmFormat::Rgb),
-    ("rgba", ThmFormat::Rgba),
-    ("nvhs", ThmFormat::Nvhs),
-    ("nvhu", ThmFormat::Nvhu),
-    ("a8", ThmFormat::A8),
-    ("l8", ThmFormat::L8),
-    ("a8l8", ThmFormat::A8L8),
+  const FORMATS: [ArgumentChoice<ThmFormat>; 14] = [
+    ArgumentChoice::new("dxt1", ThmFormat::Dxt1),
+    ArgumentChoice::new("dxt1-alpha", ThmFormat::Dxt1Alpha),
+    ArgumentChoice::new("dxt3", ThmFormat::Dxt3),
+    ArgumentChoice::new("dxt5", ThmFormat::Dxt5),
+    ArgumentChoice::new("rgba4444", ThmFormat::Rgba4444),
+    ArgumentChoice::new("rgba1555", ThmFormat::Rgba1555),
+    ArgumentChoice::new("rgb565", ThmFormat::Rgb565),
+    ArgumentChoice::new("rgb", ThmFormat::Rgb),
+    ArgumentChoice::new("rgba", ThmFormat::Rgba),
+    ArgumentChoice::new("nvhs", ThmFormat::Nvhs),
+    ArgumentChoice::new("nvhu", ThmFormat::Nvhu),
+    ArgumentChoice::new("a8", ThmFormat::A8),
+    ArgumentChoice::new("l8", ThmFormat::L8),
+    ArgumentChoice::new("a8l8", ThmFormat::A8L8),
   ];
 
   /// The bump modes an editor offers.
-  const BUMP_MODES: [(&'static str, ThmBumpMode); 3] = [
-    ("none", ThmBumpMode::None),
-    ("use", ThmBumpMode::Use),
-    ("use-parallax", ThmBumpMode::UseParallax),
+  const BUMP_MODES: [ArgumentChoice<ThmBumpMode>; 3] = [
+    ArgumentChoice::new("none", ThmBumpMode::None),
+    ArgumentChoice::new("use", ThmBumpMode::Use),
+    ArgumentChoice::new("use-parallax", ThmBumpMode::UseParallax),
   ];
 
   /// The shading pairs the SDK names.
-  const MATERIALS: [(&'static str, ThmMaterial); 4] = [
-    ("oren-nayar-blin", ThmMaterial::OrenNayarBlin),
-    ("blin-phong", ThmMaterial::BlinPhong),
-    ("phong-metal", ThmMaterial::PhongMetal),
-    ("metal-oren-nayar", ThmMaterial::MetalOrenNayar),
+  const MATERIALS: [ArgumentChoice<ThmMaterial>; 4] = [
+    ArgumentChoice::new("oren-nayar-blin", ThmMaterial::OrenNayarBlin),
+    ArgumentChoice::new("blin-phong", ThmMaterial::BlinPhong),
+    ArgumentChoice::new("phong-metal", ThmMaterial::PhongMetal),
+    ArgumentChoice::new("metal-oren-nayar", ThmMaterial::MetalOrenNayar),
   ];
 
   /// Declares every field flag on `command`, in the group [`Self::GROUP`], none of them required.
@@ -238,16 +239,9 @@ impl ThmFieldArguments {
   fn choice<T: Copy + Send + Sync + 'static>(
     id: &'static str,
     help: &'static str,
-    table: &'static [(&'static str, T)],
+    table: &'static [ArgumentChoice<T>],
   ) -> Arg {
-    Self::named(id, help).value_parser(PossibleValuesParser::new(table.iter().map(|(name, _)| *name)).map(
-      move |name: String| {
-        table
-          .iter()
-          .find_map(|(candidate, value)| (*candidate == name).then_some(*value))
-          .expect("Expected every possible value to name a member of the table")
-      },
-    ))
+    Self::named(id, help).value_parser(ArgumentChoice::parser(table))
   }
 
   /// A long flag of its own name.
@@ -313,7 +307,7 @@ mod tests {
   fn names_every_member_the_sdk_names() {
     for format in ThmFormat::NAMED {
       assert!(
-        ThmFieldArguments::FORMATS.iter().any(|(_, value)| *value == format),
+        ThmFieldArguments::FORMATS.iter().any(|choice| choice.value == format),
         "{format:?}"
       );
     }
@@ -322,16 +316,20 @@ mod tests {
       assert!(
         ThmFieldArguments::TEXTURE_TYPES
           .iter()
-          .any(|(_, value)| *value == texture_type)
+          .any(|choice| choice.value == texture_type)
       );
     }
 
     for mode in ThmBumpMode::NAMED {
-      assert!(ThmFieldArguments::BUMP_MODES.iter().any(|(_, value)| *value == mode));
+      assert!(ThmFieldArguments::BUMP_MODES.iter().any(|choice| choice.value == mode));
     }
 
     for material in ThmMaterial::NAMED {
-      assert!(ThmFieldArguments::MATERIALS.iter().any(|(_, value)| *value == material));
+      assert!(
+        ThmFieldArguments::MATERIALS
+          .iter()
+          .any(|choice| choice.value == material)
+      );
     }
   }
 

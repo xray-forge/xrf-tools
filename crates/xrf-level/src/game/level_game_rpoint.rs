@@ -3,9 +3,6 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
-/// What a respawn point spawns, `ERPpointType` (`Common/LevelGameDef.h`).
-pub(crate) const RPOINT_TYPES: [(u8, &str); 3] = [(0, "actor spawn"), (1, "artefact spawn"), (2, "item spawn")];
-
 /// One respawn point of a level, from the `RPOINT_CHUNK` table.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,11 +21,14 @@ impl LevelGameRPoint {
   /// Bytes a point occupies before its profile string.
   pub const FIXED_SIZE: u64 = 12 + 12 + 1 + 1 + 2;
 
-  /// What this point spawns, named, or `None` for a kind the engine gives no name.
-  pub fn get_kind_label(&self) -> Option<&'static str> {
-    RPOINT_TYPES
-      .into_iter()
-      .find_map(|(value, label)| (value == self.kind).then_some(label))
+  /// What this point spawns, `ERPpointType` (`Common/LevelGameDef.h`), or `None` for a kind the engine gives no name.
+  pub const fn get_kind_label(&self) -> Option<&'static str> {
+    match self.kind {
+      0 => Some("actor spawn"),
+      1 => Some("artefact spawn"),
+      2 => Some("item spawn"),
+      _ => None,
+    }
   }
 }
 

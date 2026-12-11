@@ -1,3 +1,5 @@
+use xrf_chunk::NamedFlag;
+
 /// `CPEDef` flags (`ParticleEffectDef.h`), read as the engine reads them: `is` asks for every bit of a mask.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ParticleEffectFlags(pub u32);
@@ -20,22 +22,22 @@ impl ParticleEffectFlags {
   pub const CULL_CCW: u32 = 1 << 23;
 
   /// Every flag with its name, in bit order.
-  pub const NAMES: [(u32, &'static str); 15] = [
-    (Self::SPRITE, "Sprite"),
-    (Self::FRAMED, "Framed"),
-    (Self::ANIMATED, "Animated"),
-    (Self::RANDOM_FRAME, "RandomFrame"),
-    (Self::RANDOM_PLAYBACK, "RandomPlayback"),
-    (Self::TIME_LIMIT, "TimeLimit"),
-    (Self::ALIGN_TO_PATH, "AlignToPath"),
-    (Self::COLLISION, "Collision"),
-    (Self::COLLISION_DELETE, "CollisionDel"),
-    (Self::VELOCITY_SCALE, "VelocityScale"),
-    (Self::COLLISION_DYNAMIC, "CollisionDyn"),
-    (Self::WORLD_ALIGN, "WorldAlign"),
-    (Self::FACE_ALIGN, "FaceAlign"),
-    (Self::CULLING, "Culling"),
-    (Self::CULL_CCW, "CullCCW"),
+  pub const NAMES: [NamedFlag; 15] = [
+    NamedFlag::new(Self::SPRITE, "Sprite"),
+    NamedFlag::new(Self::FRAMED, "Framed"),
+    NamedFlag::new(Self::ANIMATED, "Animated"),
+    NamedFlag::new(Self::RANDOM_FRAME, "RandomFrame"),
+    NamedFlag::new(Self::RANDOM_PLAYBACK, "RandomPlayback"),
+    NamedFlag::new(Self::TIME_LIMIT, "TimeLimit"),
+    NamedFlag::new(Self::ALIGN_TO_PATH, "AlignToPath"),
+    NamedFlag::new(Self::COLLISION, "Collision"),
+    NamedFlag::new(Self::COLLISION_DELETE, "CollisionDel"),
+    NamedFlag::new(Self::VELOCITY_SCALE, "VelocityScale"),
+    NamedFlag::new(Self::COLLISION_DYNAMIC, "CollisionDyn"),
+    NamedFlag::new(Self::WORLD_ALIGN, "WorldAlign"),
+    NamedFlag::new(Self::FACE_ALIGN, "FaceAlign"),
+    NamedFlag::new(Self::CULLING, "Culling"),
+    NamedFlag::new(Self::CULL_CCW, "CullCCW"),
   ];
 
   /// `Flags32::is`: every bit of the mask is set.
@@ -45,11 +47,7 @@ impl ParticleEffectFlags {
 
   /// The names of the bits set, in bit order, as the engine's `dfXXX` constants name them.
   pub fn list_names(&self) -> Vec<&'static str> {
-    Self::NAMES
-      .iter()
-      .filter(|(bit, _)| self.is(*bit))
-      .map(|(_, name)| *name)
-      .collect()
+    NamedFlag::list_set_names(&Self::NAMES, self.0)
   }
 }
 
