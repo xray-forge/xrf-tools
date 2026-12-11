@@ -99,16 +99,14 @@ impl LevelGeomFile {
     indices.assert_read("Expect all data to be read from level render geometry index buffers chunk")?;
 
     let slide_windows: Vec<LevelGeomSlideWindowItem> =
-      match ChunkReader::find_optional_by_id(chunks, Self::SLIDE_WINDOWS_CHUNK_ID) {
-        Some(mut chunk) => {
-          let windows: Vec<LevelGeomSlideWindowItem> = Self::read_slide_windows::<D>(&mut chunk)?;
+      ChunkReader::read_optional_by_id(chunks, Self::SLIDE_WINDOWS_CHUNK_ID, |chunk| {
+        let windows: Vec<LevelGeomSlideWindowItem> = Self::read_slide_windows::<D>(chunk)?;
 
-          chunk.assert_read("Expect all data to be read from level render geometry slide windows chunk")?;
+        chunk.assert_read("Expect all data to be read from level render geometry slide windows chunk")?;
 
-          windows
-        }
-        None => Vec::new(),
-      };
+        Ok(windows)
+      })?
+      .unwrap_or_default();
 
     Ok(Self {
       vertex_buffers,

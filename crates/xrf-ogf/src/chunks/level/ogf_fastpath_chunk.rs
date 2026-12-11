@@ -29,10 +29,7 @@ impl ChunkReadWrite for OgfFastpathChunk {
 
     Ok(Self {
       geometry: ChunkReader::find_required_by_id(&chunks, OgfGeometryContainerChunk::CHUNK_ID)?.read_xr()?,
-      swi: match ChunkReader::find_optional_by_id(&chunks, OgfSwiDataChunk::CHUNK_ID) {
-        Some(mut chunk) => Some(chunk.read_xr()?),
-        None => None,
-      },
+      swi: ChunkReader::read_optional_xr_by_id(&chunks, OgfSwiDataChunk::CHUNK_ID)?,
     })
   }
 

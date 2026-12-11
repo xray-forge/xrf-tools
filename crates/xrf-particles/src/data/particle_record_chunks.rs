@@ -24,9 +24,7 @@ impl ParticleRecordChunks {
     name: &str,
     read: impl FnOnce(&mut ChunkReader<D>) -> XrfResult<R>,
   ) -> XrfResult<Option<R>> {
-    ChunkReader::find_optional_by_id(chunks, id)
-      .map(|mut chunk| read(&mut chunk))
-      .transpose()
+    ChunkReader::read_optional_by_id(chunks, id, read)
       .map_err(|error| XrfError::invalid(format!("Failed to read particle {name} chunk: {error}")))
   }
 }

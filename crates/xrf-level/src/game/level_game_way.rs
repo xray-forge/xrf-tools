@@ -34,20 +34,15 @@ impl LevelGameWay {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
     Ok(Self {
-      version: match ChunkReader::find_optional_by_id(&chunks, Self::VERSION_CHUNK_ID) {
-        Some(mut chunk) => chunk.read_u16()?,
-        None => 0,
-      },
-      name: match ChunkReader::find_optional_by_id(&chunks, Self::NAME_CHUNK_ID) {
-        Some(mut chunk) => chunk.read_w1251_string()?,
-        None => String::new(),
-      },
-      kind: match ChunkReader::find_optional_by_id(&chunks, Self::TYPE_CHUNK_ID) {
-        Some(mut chunk) => Some(chunk.read_u32()?),
-        None => None,
-      },
-      points: Self::read_points::<D>(&chunks)?,
-      links: Self::read_links::<D>(&chunks)?,
+      version: ChunkReader::read_optional_by_id(&chunks, Self::VERSION_CHUNK_ID, |chunk| Ok(chunk.read_u16()?))?
+        .unwrap_or_default(),
+      name: ChunkReader::read_optional_by_id(&chunks, Self::NAME_CHUNK_ID, ChunkReader::read_w1251_string)?
+        .unwrap_or_default(),
+      kind: ChunkReader::read_optional_by_id(&chunks, Self::TYPE_CHUNK_ID, |chunk| Ok(chunk.read_u32()?))?,
+      points: ChunkReader::read_optional_by_id(&chunks, Self::POINTS_CHUNK_ID, Self::read_points::<D>)?
+        .unwrap_or_default(),
+      links: ChunkReader::read_optional_by_id(&chunks, Self::LINKS_CHUNK_ID, Self::read_links::<D>)?
+        .unwrap_or_default(),
     })
   }
 
@@ -97,16 +92,12 @@ impl LevelGameWay {
     Ok(())
   }
 
-  /// The path's nodes, or none where it declares no node chunk.
+  /// The path's nodes, from its node chunk.
   ///
   /// # Errors
   ///
   /// Returns an error when the declared count does not fit the chunk, or the chunk ends inside a node.
-  fn read_points<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Vec<LevelGameWayPoint>> {
-    let Some(mut chunk) = ChunkReader::find_optional_by_id(chunks, Self::POINTS_CHUNK_ID) else {
-      return Ok(Vec::new());
-    };
-
+  fn read_points<D: ChunkDataSource>(chunk: &mut ChunkReader<D>) -> XrfResult<Vec<LevelGameWayPoint>> {
     let count: u16 = chunk.read_u16()?;
     let mut points: Vec<LevelGameWayPoint> =
       chunk.reserve_declared(count.into(), LevelGameWayPoint::FIXED_SIZE, "patrol path points")?;
@@ -120,16 +111,12 @@ impl LevelGameWay {
     Ok(points)
   }
 
-  /// The path's edges, or none where it declares no link chunk.
+  /// The path's edges, from its link chunk.
   ///
   /// # Errors
   ///
   /// Returns an error when the declared count does not fit the chunk, or the chunk ends inside a link.
-  fn read_links<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Vec<LevelGameWayLink>> {
-    let Some(mut chunk) = ChunkReader::find_optional_by_id(chunks, Self::LINKS_CHUNK_ID) else {
-      return Ok(Vec::new());
-    };
-
+  fn read_links<D: ChunkDataSource>(chunk: &mut ChunkReader<D>) -> XrfResult<Vec<LevelGameWayLink>> {
     let count: u16 = chunk.read_u16()?;
     let mut links: Vec<LevelGameWayLink> =
       chunk.reserve_declared(count.into(), LevelGameWayLink::SERIALIZED_SIZE, "patrol path links")?;

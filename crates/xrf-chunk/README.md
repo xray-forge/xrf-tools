@@ -52,6 +52,8 @@ Then:
   `find_optional_by_id` or their `find_one_of_*` forms, which match the stored ID exactly and take a preference order
   of IDs. `ChunkSizePackedIterator` walks a payload stored as `[size][content]` records, where each size counts its own
   four bytes.
+- Read a chunk a file may omit with `read_optional_xr_by_id` (one typed record) or `read_optional_by_id` (any read):
+  absent is `None`, present but malformed an error.
 - `read_u8_payload`, `read_u32_payload`, `read_w1251_string_payload` and their kin read a chunk whose whole payload is
   one value, and fail when bytes remain after it.
 - To decode a run of bytes without keeping them, use `read_remaining_with`, `read_with`, or a source's `read_at_with`:

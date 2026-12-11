@@ -82,14 +82,8 @@ impl ParticlesFile {
 
     Ok(Self {
       header: ChunkReader::find_required_by_id(chunks, ParticlesHeaderChunk::CHUNK_ID)?.read_xr()?,
-      effects: ChunkReader::find_optional_by_id(chunks, ParticlesEffectsChunk::CHUNK_ID)
-        .map(|mut it| it.read_xr())
-        .transpose()?
-        .unwrap_or_default(),
-      groups: ChunkReader::find_optional_by_id(chunks, ParticlesGroupsChunk::CHUNK_ID)
-        .map(|mut it| it.read_xr())
-        .transpose()?
-        .unwrap_or_default(),
+      effects: ChunkReader::read_optional_xr_by_id(chunks, ParticlesEffectsChunk::CHUNK_ID)?.unwrap_or_default(),
+      groups: ChunkReader::read_optional_xr_by_id(chunks, ParticlesGroupsChunk::CHUNK_ID)?.unwrap_or_default(),
     })
   }
 

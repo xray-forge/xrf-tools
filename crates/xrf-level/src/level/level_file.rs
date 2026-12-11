@@ -148,36 +148,30 @@ impl LevelFile {
   pub fn read_visuals_from_chunks<D: ChunkDataSource>(
     chunks: &[ChunkReader<D>],
   ) -> XrfResult<Option<LevelVisualsChunk>> {
-    match ChunkReader::find_optional_by_id(chunks, LevelVisualsChunk::CHUNK_ID) {
-      Some(mut chunk) => Ok(Some(LevelVisualsChunk::read_from_chunk(&mut chunk)?)),
-      None => Ok(None),
-    }
+    ChunkReader::read_optional_by_id(chunks, LevelVisualsChunk::CHUNK_ID, LevelVisualsChunk::read_from_chunk)
   }
 
   /// Read level file from chunks.
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
     Ok(Self {
       header: ChunkReader::find_required_by_id(chunks, LevelHeaderChunk::CHUNK_ID)?.read_xr()?,
-      glows: match ChunkReader::find_optional_by_id(chunks, LevelGlowsChunk::CHUNK_ID) {
-        Some(mut it) => Some(LevelGlowsChunk::read_from_chunk(&mut it)?),
-        None => None,
-      },
-      lights: match ChunkReader::find_optional_by_id(chunks, LevelDynamicLightsChunk::CHUNK_ID) {
-        Some(mut it) => Some(LevelDynamicLightsChunk::read_from_chunk(&mut it)?),
-        None => None,
-      },
-      portals: match ChunkReader::find_optional_by_id(chunks, LevelPortalsChunk::CHUNK_ID) {
-        Some(mut it) => Some(LevelPortalsChunk::read_from_chunk(&mut it)?),
-        None => None,
-      },
-      sectors: match ChunkReader::find_optional_by_id(chunks, LevelSectorsChunk::CHUNK_ID) {
-        Some(mut it) => Some(LevelSectorsChunk::read_from_chunk(&mut it)?),
-        None => None,
-      },
-      shaders: match ChunkReader::find_optional_by_id(chunks, LevelShadersChunk::CHUNK_ID) {
-        Some(mut it) => Some(it.read_xr()?),
-        None => None,
-      },
+      glows: ChunkReader::read_optional_by_id(chunks, LevelGlowsChunk::CHUNK_ID, LevelGlowsChunk::read_from_chunk)?,
+      lights: ChunkReader::read_optional_by_id(
+        chunks,
+        LevelDynamicLightsChunk::CHUNK_ID,
+        LevelDynamicLightsChunk::read_from_chunk,
+      )?,
+      portals: ChunkReader::read_optional_by_id(
+        chunks,
+        LevelPortalsChunk::CHUNK_ID,
+        LevelPortalsChunk::read_from_chunk,
+      )?,
+      sectors: ChunkReader::read_optional_by_id(
+        chunks,
+        LevelSectorsChunk::CHUNK_ID,
+        LevelSectorsChunk::read_from_chunk,
+      )?,
+      shaders: ChunkReader::read_optional_xr_by_id(chunks, LevelShadersChunk::CHUNK_ID)?,
     })
   }
 }

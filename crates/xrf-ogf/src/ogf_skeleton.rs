@@ -40,10 +40,7 @@ impl OgfSkeleton {
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
     // Bones are read up front because the ik data chunk stores no count of its own and has one record per bone, so it
     // can only be read once the bone list is known.
-    let bones: Option<OgfBonesChunk> = match ChunkReader::find_optional_by_id(chunks, OgfBonesChunk::CHUNK_ID) {
-      Some(mut it) => Some(it.read_xr()?),
-      None => None,
-    };
+    let bones: Option<OgfBonesChunk> = ChunkReader::read_optional_xr_by_id(chunks, OgfBonesChunk::CHUNK_ID)?;
     let ik_data: Option<OgfIkDataChunk> = match (
       &bones,
       ChunkReader::find_optional_by_id(chunks, OgfIkDataChunk::CHUNK_ID),
@@ -54,11 +51,7 @@ impl OgfSkeleton {
     let motions: Option<SkeletonMotionBank> = SkeletonMotionBank::read_embedded_from_chunks(chunks)
       .map_err(|error| XrfError::invalid(format!("Failed to read OGF embedded motions: {error}")))?;
 
-    let user_data: Option<OgfUserDataChunk> = match ChunkReader::find_optional_by_id(chunks, OgfUserDataChunk::CHUNK_ID)
-    {
-      Some(mut it) => Some(it.read_xr()?),
-      None => None,
-    };
+    let user_data: Option<OgfUserDataChunk> = ChunkReader::read_optional_xr_by_id(chunks, OgfUserDataChunk::CHUNK_ID)?;
 
     Ok(Self {
       bones,

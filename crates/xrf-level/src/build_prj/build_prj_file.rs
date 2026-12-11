@@ -149,11 +149,11 @@ impl BuildPrjFile {
 
     params_chunk.assert_read("Expect all data to be read from build project params")?;
 
-    let smoothing_groups: Option<Vec<u32>> =
-      match ChunkReader::find_optional_by_id(&chunks, Self::SMOOTHING_GROUPS_CHUNK_ID) {
-        Some(mut chunk) => Some(Self::read_smoothing_groups::<D>(&mut chunk)?),
-        None => None,
-      };
+    let smoothing_groups: Option<Vec<u32>> = ChunkReader::read_optional_by_id(
+      &chunks,
+      Self::SMOOTHING_GROUPS_CHUNK_ID,
+      Self::read_smoothing_groups::<D>,
+    )?;
 
     let mut light_controls_chunk: ChunkReader<D> =
       ChunkReader::find_required_by_id(&chunks, Self::LIGHT_CONTROLS_CHUNK_ID)?;
