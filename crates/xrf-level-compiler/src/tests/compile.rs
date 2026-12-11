@@ -1,4 +1,7 @@
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+use xrf_chunk::ChunkWriter;
 
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
 use xrf_error::XrfResult;
@@ -49,6 +52,15 @@ fn write_ground_thm(level: &Path, flags: ThmTextureFlags) -> XrfResult {
   });
   std::fs::create_dir_all(&textures)?;
   thumbnail.write_to_path(&textures.join("ground.thm"))
+}
+
+// The files a build hands a compile in memory: `project` as its `build.prj`.
+fn built(project: &BuildPrjFile) -> XrfResult<BTreeMap<String, Vec<u8>>> {
+  let mut writer: ChunkWriter = ChunkWriter::new();
+
+  project.write(&mut writer)?;
+
+  Ok(BTreeMap::from([(String::from(BuildPrjFile::FILE_NAME), writer.buffer)]))
 }
 
 fn request(level: &Path, steps: &[LevelCompileStep]) -> LevelCompileRequest {
@@ -201,8 +213,9 @@ fn counts_every_file_a_step_writes_and_every_earlier_page_as_the_compiles() -> X
 // replaced either way.
 #[test]
 fn counts_an_implicitly_lit_textures_maps_among_the_geometry_steps_outputs() -> XrfResult {
-  let level: PathBuf = level("implicit_outputs", &["build.prj"])?;
-  let project: BuildPrjFile = project(&[], &[])?;
+  let level: PathBuf = level("implicit_outputs", &[])?;
+  let gamedata: PathBuf = gamedata("implicit_outputs_gamedata")?;
+  let built: BTreeMap<String, Vec<u8>> = built(&project(&[], &[])?)?;
   let textures: PathBuf = level.join("textures");
 
   write_ground_thm(
@@ -218,14 +231,13 @@ fn counts_an_implicitly_lit_textures_maps_among_the_geometry_steps_outputs() -> 
   std::fs::write(level.join("ground_lm.dds"), b"earlier")?;
 
   let check = |steps: &[LevelCompileStep], is_forced: bool| {
-    LevelCompiler::check_textures_and_outputs(
-      &LevelCompileRequest {
-        is_forced,
-        ..request(&level, steps)
-      },
-      steps,
-      &project,
-    )
+    let request: LevelCompileRequest = LevelCompileRequest {
+      is_forced,
+      gamedata: gamedata.clone(),
+      ..request(&level, steps)
+    };
+
+    LevelCompiler::prepare(&request, &built, &[]).map(|_| ())
   };
 
   for steps in [
@@ -247,28 +259,21 @@ fn counts_an_implicitly_lit_textures_maps_among_the_geometry_steps_outputs() -> 
 fn checks_a_build_by_what_it_writes_before_it_writes() -> XrfResult {
   let level: PathBuf = level("build_checked", &[])?;
   let gamedata: PathBuf = gamedata("build_checked_gamedata")?;
-  let project: BuildPrjFile = project(&[], &[])?;
-  let check = |steps: &[LevelCompileStep], written: &[&str]| {
-    LevelCompiler::check_build(
-      &LevelCompileRequest {
-        gamedata: gamedata.clone(),
-        ..request(&level, steps)
-      },
-      &project,
-      written,
-      &["build.details", "build.prj"],
-    )
+  let built: BTreeMap<String, Vec<u8>> = built(&project(&[], &[])?)?;
+  let check = |steps: &[LevelCompileStep]| {
+    let request: LevelCompileRequest = LevelCompileRequest {
+      gamedata: gamedata.clone(),
+      ..request(&level, steps)
+    };
+
+    LevelCompiler::prepare(&request, &built, &["build.details", "build.prj"]).map(|_| ())
   };
 
   // An earlier build's details are gone once a build of none is written.
   std::fs::write(level.join("build.details"), b"")?;
 
-  let details: String = check(&[LevelCompileStep::Details], &["build.prj"])
-    .unwrap_err()
-    .to_string();
-  let textures: String = check(&[LevelCompileStep::Geometry], &["build.prj"])
-    .unwrap_err()
-    .to_string();
+  let details: String = check(&[LevelCompileStep::Details]).unwrap_err().to_string();
+  let textures: String = check(&[LevelCompileStep::Geometry]).unwrap_err().to_string();
 
   assert!(
     details.contains("details step needs build.details, which the build does not write"),
@@ -281,7 +286,7 @@ fn checks_a_build_by_what_it_writes_before_it_writes() -> XrfResult {
 
   write_ground_thm(&level, ThmTextureFlags::DEFAULT)?;
 
-  check(&[LevelCompileStep::Geometry], &["build.prj"])
+  check(&[LevelCompileStep::Geometry])
 }
 
 #[test]

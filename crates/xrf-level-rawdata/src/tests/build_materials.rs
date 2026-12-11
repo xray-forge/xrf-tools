@@ -7,13 +7,14 @@ use xrf_editable_level::{
   EditableBuildParams, EditableCustomObject, EditableLevelCamera, EditableLevelFile, EditableLevelOptions,
   EditableLevelScene, EditableObjectPart, EditableObjectTransform, EditableSceneObject,
 };
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 use xrf_fs::{DirectorySource, FileSource, HostRelativePath, format_portable_path};
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_job::JobHandle;
 use xrf_testing::GeneratedResources;
 
 use crate::build::level_build::LevelBuild;
+use crate::build::level_build_export::LevelBuildExport;
 use crate::build::level_build_exporter::LevelBuildExporter;
 use crate::build::level_build_impostor_limit::LevelBuildImpostorLimit;
 use crate::build::level_build_report::LevelBuildReport;
@@ -68,7 +69,7 @@ fn refuses_to_build_a_scene_placing_objects_without_the_game_materials() -> XrfR
 }
 
 #[test]
-fn hands_the_compilers_files_to_the_check_before_writing_any() -> XrfResult {
+fn builds_a_request_in_memory_writing_nothing() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "checked"))?;
   let source: PathBuf = root.join("scenes").join("test_level.level");
   let game_materials: PathBuf = root.join("gamemtl.xr");
@@ -92,8 +93,7 @@ fn hands_the_compilers_files_to_the_check_before_writing_any() -> XrfResult {
   }
   .write_to_path(&source)?;
 
-  let mut checked: Vec<&str> = Vec::new();
-  let error: String = LevelBuildExporter::build_to_directory_checked(
+  let built: LevelBuild = LevelBuildExporter::build_request(
     &LevelBuildRequest {
       source,
       destination: destination.clone(),
@@ -102,19 +102,18 @@ fn hands_the_compilers_files_to_the_check_before_writing_any() -> XrfResult {
       ..LevelBuildRequest::default()
     },
     &JobHandle::inert(),
-    |export| {
-      checked = export.get_file_names();
+  )?;
 
-      Err(XrfError::invalid("refused by the check"))
-    },
-  )
-  .expect_err("the check refuses the build")
-  .to_string();
-
-  assert!(error.contains("refused by the check"), "{error}");
   // A scene of nothing makes no details, AI map, occluders or impostors.
-  assert_eq!(checked, ["build.prj", "level.ltx"]);
-  assert!(!destination.exists(), "a refused check writes nothing");
+  assert_eq!(
+    built
+      .files
+      .keys()
+      .filter(|name| LevelBuildExport::FILE_NAMES.contains(&name.as_str()))
+      .collect::<Vec<_>>(),
+    ["build.prj", "level.ltx"]
+  );
+  assert!(!destination.exists(), "a build in memory writes nothing");
 
   Ok(())
 }

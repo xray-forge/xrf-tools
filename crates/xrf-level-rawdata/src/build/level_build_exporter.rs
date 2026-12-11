@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use xrf_collections::HashMap;
 use xrf_editable_level::{
@@ -9,7 +9,7 @@ use xrf_editable_level::{
 };
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{DirectorySource, WrittenFiles, format_path};
+use xrf_fs::{DirectorySource, format_path};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::{JobHandle, JobScope};
 use xrf_level::{BuildAimapFile, BuildPrjFile, BuildPrjGlow, BuildPrjParams, BuildPrjPortal};
@@ -379,44 +379,40 @@ impl LevelBuildExporter {
     Self::assemble(scene, Some(export))
   }
 
-  /// Builds `request.source` into the level directory `request.destination`: the level compiler's files where the
-  /// request names game materials ([`Self::export`]), then the game files ([`LevelSceneExporter::export`]).
-  ///
-  /// The compiler's files go first because the entities they cut out open the spawn list. A forced build removes the
-  /// files of its own ([`LevelBuildRequest::get_outputs`]) it did not write this time. The breakables' engine shaders
-  /// are checked against `shaders.xr` ([`LevelBuildRequest::get_shaders_path`]) where it exists, and the report says
-  /// where it does not.
+  /// Builds `request.source` into the level directory `request.destination`: [`Self::build_request`], then
+  /// [`Self::write`].
   ///
   /// # Errors
   ///
-  /// Returns an error when an unforced build finds a file it owns (before reading the scene), the scene, game materials
-  /// or an existing `shaders.xr` do not read, the scene places objects but no game materials are named, no objects root
-  /// is found, the export fails, the job is cancelled, or a file does not write or remove.
+  /// Returns an error where either does.
   pub fn build_to_directory(request: &LevelBuildRequest, job: &JobHandle) -> XrfResult<LevelBuildReport> {
-    Self::build_to_directory_checked(request, job, |_| Ok(()))
+    let built: LevelBuild = Self::build_request(request, job)?;
+
+    job.check_cancelled()?;
+
+    Self::write(request, &built)
   }
 
-  /// [`Self::build_to_directory`], handing the level compiler's files to `check` once made and before any is written,
-  /// where the request names game materials; an error from `check` stops the build there.
+  /// Builds `request.source` in memory as [`Self::write`] would write it: the level compiler's files where the request
+  /// names game materials ([`Self::export`]), then the game files ([`LevelSceneExporter::export`]).
+  ///
+  /// The compiler's files go first because the entities they cut out open the spawn list. The breakables' engine
+  /// shaders are checked against `shaders.xr` ([`LevelBuildRequest::get_shaders_path`]) where it exists, and the
+  /// findings say where it does not.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::build_to_directory`] does, or `check` does.
-  pub fn build_to_directory_checked(
-    request: &LevelBuildRequest,
-    job: &JobHandle,
-    check: impl FnOnce(&LevelBuildExport) -> XrfResult,
-  ) -> XrfResult<LevelBuildReport> {
-    let (source, destination) = (&request.source, &request.destination);
-    let outputs: WrittenFiles = request.get_outputs();
+  /// Returns an error when an unforced build finds a file it owns in its destination (before reading the scene), the
+  /// scene, game materials or an existing `shaders.xr` do not read, the scene places objects but no game materials are
+  /// named, no objects root is found, the export fails, or the job is cancelled.
+  pub fn build_request(request: &LevelBuildRequest, job: &JobHandle) -> XrfResult<LevelBuild> {
+    request.get_outputs().ensure_free(request.is_forced)?;
 
-    outputs.ensure_free(request.is_forced)?;
-
-    let stages: JobScope = job.enter(Self::PROGRESS_STAGES, Some(3));
+    let stages: JobScope = job.enter(Self::PROGRESS_STAGES, Some(2));
 
     job.set_detail(Some(String::from("Reading the scene")));
 
-    let scene: EditableLevelScene = EditableLevelScene::read_from_path(source)?;
+    let scene: EditableLevelScene = EditableLevelScene::read_from_path(&request.source)?;
 
     if request.game_materials.is_none() {
       Self::ensure_no_objects(&scene)?;
@@ -466,8 +462,6 @@ impl LevelBuildExporter {
           ));
         }
 
-        check(&export)?;
-
         Some(export)
       }
       None => None,
@@ -479,11 +473,20 @@ impl LevelBuildExporter {
     let built: LevelBuild = Self::assemble(&scene, export)?;
 
     stages.advance();
-    job.check_cancelled()?;
-    job.set_detail(Some(format_path(destination).to_string()));
 
+    Ok(built)
+  }
+
+  /// Writes `built`, a build of `request`'s, into the level directory `request.destination`. A forced build removes the
+  /// files of its own ([`LevelBuildRequest::get_outputs`]) it did not write this time.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file does not write or remove.
+  pub fn write(request: &LevelBuildRequest, built: &LevelBuild) -> XrfResult<LevelBuildReport> {
+    let destination: &Path = &request.destination;
     let written: Vec<LevelExportedFile> = LevelSceneExporter::write_to_directory(&built.files, destination)?;
-    let removed: Vec<PathBuf> = outputs.remove_stale(
+    let removed: Vec<PathBuf> = request.get_outputs().remove_stale(
       &built
         .files
         .keys()
@@ -491,10 +494,8 @@ impl LevelBuildExporter {
         .collect::<Vec<_>>(),
     )?;
 
-    stages.advance();
-
     Ok(LevelBuildReport {
-      source: format_path(source).to_string(),
+      source: format_path(&request.source).to_string(),
       destination: format_path(destination).to_string(),
       files: written,
       removed: removed
@@ -502,7 +503,7 @@ impl LevelBuildExporter {
         .map(|path| format_path(path.strip_prefix(destination).unwrap_or(path)).to_string())
         .collect(),
       geometry: built.stats,
-      findings: built.findings,
+      findings: built.findings.clone(),
     })
   }
 
