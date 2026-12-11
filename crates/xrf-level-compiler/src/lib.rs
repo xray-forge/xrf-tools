@@ -27,6 +27,7 @@ pub use crate::compile::level_compile_step::LevelCompileStep;
 pub use crate::compile::level_compile_step_report::LevelCompileStepReport;
 pub use crate::compile::level_compile_step_run::LevelCompileStepRun;
 pub use crate::compile::level_compiler::LevelCompiler;
+pub use crate::compile::prepared_level_compile::PreparedLevelCompile;
 pub use crate::detail::detail_light_request::DetailLightRequest;
 pub use crate::detail::detail_lighter::DetailLighter;
 pub use crate::detail::detail_lighting::DetailLighting;

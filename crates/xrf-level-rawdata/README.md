@@ -637,10 +637,9 @@ pipeline does, knows every file the build read.
 `LevelBuildExporter::build_to_directory` builds a `LevelBuildRequest` into a level directory: the level compiler's
 files where the request names game materials, then the game files. The files it owns are the game files, and with game
 materials the compiler's and the breakable parts (`LevelBuildRequest::get_outputs`). Unforced, it refuses a directory
-holding any of them before reading the scene; forced, it replaces them and removes those it no longer writes.
-`LevelBuildExporter::build_to_directory_checked` hands the compiler's files (`LevelBuildExport`, its
-`get_file_names` those it writes) to a check before any is written, as a build followed by a compile checks the
-compile.
+holding any of them before reading the scene; forced, it replaces them and removes those it no longer writes. It is
+`LevelBuildExporter::build_request`, which builds the request in memory, then `LevelBuildExporter::write`: a job that
+compiles the level too checks and runs the compile on the build in memory before writing either.
 
 ## Checks
 

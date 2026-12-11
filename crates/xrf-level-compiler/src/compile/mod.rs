@@ -15,3 +15,4 @@ pub(crate) mod level_compile_step_report;
 pub(crate) mod level_compile_step_run;
 pub(crate) mod level_compiler;
 pub(crate) mod level_compiler_directory;
+pub(crate) mod prepared_level_compile;
