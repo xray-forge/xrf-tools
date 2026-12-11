@@ -3,15 +3,17 @@ use xrf_extension::XrayExtensionOf;
 use xrf_particles::ParticlesFile;
 use xrf_vfs::XrayLogicalPath;
 
-use crate::form::{DirectoryForm, ParticlesForm, SpawnForm};
+use crate::form::{ModelForm, ParticlesForm, SourceForm, SpawnForm};
 
 /// How a file of gamedata and its rawdata become each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AssetRule {
-  /// The same file on both sides: every kind no other rule has a source form for, and a file whose form would not give
-  /// its bytes back.
+  /// The same file on both sides: every kind no other rule has a source form for, and a file its form does not support or
+  /// would not give back.
   Kept,
+  /// A model, as the object it is exported from.
+  Model,
   /// The particle library, as a directory of its effects and groups.
   Particles,
   /// A game's or a level's spawn, as a directory of its objects.
@@ -27,6 +29,8 @@ impl AssetRule {
       Self::Particles
     } else if XrayExtensionOf::of(path.as_str()).as_str() == Some(Self::SPAWN_EXTENSION) {
       Self::Spawn
+    } else if ModelForm::is_of(path) {
+      Self::Model
     } else {
       Self::Kept
     }
@@ -36,6 +40,7 @@ impl AssetRule {
   pub const fn as_str(self) -> &'static str {
     match self {
       Self::Kept => "kept",
+      Self::Model => "model",
       Self::Particles => "particles",
       Self::Spawn => "spawn",
     }
@@ -44,14 +49,15 @@ impl AssetRule {
   /// The version of what the rule makes of its inputs, raised with every change of it.
   pub const fn get_version(self) -> u32 {
     match self {
-      Self::Kept | Self::Particles | Self::Spawn => 1,
+      Self::Kept | Self::Model | Self::Particles | Self::Spawn => 1,
     }
   }
 
-  /// The directory the rule holds a file as in rawdata, or none for one held as it is.
-  pub(crate) fn get_directory_form(self) -> Option<&'static dyn DirectoryForm> {
+  /// The files the rule holds a file as in rawdata, or none for one held as it is.
+  pub(crate) fn get_source_form(self) -> Option<&'static dyn SourceForm> {
     match self {
       Self::Kept => None,
+      Self::Model => Some(&ModelForm),
       Self::Particles => Some(&ParticlesForm),
       Self::Spawn => Some(&SpawnForm),
     }

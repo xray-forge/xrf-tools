@@ -12,7 +12,7 @@ use xrf_vfs::XraySearchPlan;
 use crate::exclude_argument::ExcludeArgument;
 use crate::findings_printer::FindingsPrinter;
 
-/// Holds one gamedata to another, byte for byte.
+/// Holds one gamedata to another: byte for byte, and a model by what the engine reads.
 #[derive(Default)]
 pub(crate) struct CompareCommand;
 
@@ -28,8 +28,8 @@ impl GenericCommand for CompareCommand {
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Compare a gamedata with another, byte for byte. Build records and a repository's own files are no part of \
-         either",
+        "Compare a gamedata with another: byte for byte, but for models, which are compared by what the engine reads. \
+         Build records and a repository's own files are no part of either",
       )
       .arg(
         Arg::new("reference")
@@ -62,16 +62,32 @@ impl GenericCommand for CompareCommand {
     FindingsPrinter::print(&output, "not in the reference", &result.extra);
     context.set_result(|| &result)?;
 
+    if result.equivalent > 0 {
+      xrf_output::info!(
+        output,
+        "{} model(s) have other bytes, of which the engine reads the same",
+        result.equivalent
+      );
+    }
+
+    if result.drawn_whole > 0 {
+      xrf_output::info!(
+        output,
+        "{} of them are drawn whole at any distance, where the reference's shed faces far away",
+        result.drawn_whole
+      );
+    }
+
     if result.count_findings() == 0 {
       xrf_output::success!(
         output,
         "{} is the same as {}: {} file(s)",
         format_path(gamedata),
         format_path(reference),
-        result.identical
+        result.identical + result.equivalent
       );
     } else {
-      xrf_output::info!(output, "{} file(s) are the same", result.identical);
+      xrf_output::info!(output, "{} file(s) are the same", result.identical + result.equivalent);
     }
 
     FindingsPrinter::conclude(result.count_findings())

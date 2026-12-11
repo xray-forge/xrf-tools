@@ -4,6 +4,7 @@ use xrf_extension::XrayExtensionOf;
 use xrf_fs::HostRelativePath;
 use xrf_vfs::XrayLogicalPath;
 
+use crate::form::ModelForm;
 use crate::record::RecordPath;
 use crate::rule::asset_refusal::AssetRefusal;
 use crate::rule::asset_rule::AssetRule;
@@ -11,8 +12,8 @@ use crate::rule::asset_rule::AssetRule;
 /// The least that is converted at once: a file of the gamedata with the rule it is converted by.
 ///
 /// Every file of either tree belongs to exactly one, told by its path alone, or is refused by name. A file held as a
-/// directory gives the directory its own name, which no gamedata can hold beside the file, so neither tree can be read
-/// two ways.
+/// directory gives the directory its own name, which no gamedata can hold beside the file, and a model's object stands
+/// where the SDK keeps objects, which no game file is, so neither tree can be read two ways.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct AssetUnit {
   pub(crate) asset: XrayLogicalPath,
@@ -54,12 +55,19 @@ impl AssetUnit {
     }
   }
 
-  /// The unit of the rawdata file at `path`: the one whose directory it stands in, or the file kept as it is.
+  /// The unit of the rawdata file at `path`: the model it is the object or the sidecar of, the one whose directory it
+  /// stands in, or the file kept as it is.
   ///
   /// # Errors
   ///
   /// Returns the refusal naming the file where no rule reads it.
   pub(crate) fn of_rawdata(path: &XrayLogicalPath) -> Result<Self, AssetRefusal> {
+    if let Some(model) = ModelForm::find_asset(path) {
+      Self::ensure_writable(path)?;
+
+      return Ok(Self::new(&model, AssetRule::Model));
+    }
+
     Self::ensure_game_file(path)?;
 
     let Some(unit) = Self::find_directory(path) else {
@@ -69,8 +77,8 @@ impl AssetUnit {
     if path.parent().as_ref() == Some(&unit.asset)
       && unit
         .rule
-        .get_directory_form()
-        .is_some_and(|form| form.holds(path.file_name()))
+        .get_source_form()
+        .is_some_and(|form| form.holds(&unit.asset, path.file_name()))
     {
       Ok(unit)
     } else {
@@ -88,7 +96,10 @@ impl AssetUnit {
     while let Some(asset) = directory {
       let rule: AssetRule = AssetRule::of_asset(&asset);
 
-      if rule.get_directory_form().is_some() {
+      if rule
+        .get_source_form()
+        .is_some_and(|form| form.get_directory(&asset).is_ok_and(|directory| directory == asset))
+      {
         return Some(Self::new(&asset, rule));
       }
 
@@ -114,7 +125,11 @@ impl AssetUnit {
       ));
     }
 
-    // The name comes from an archive or a tree of another host, and is to be written on this one.
+    Self::ensure_writable(path)
+  }
+
+  /// Refuses a file this host cannot hold under its name, which comes from an archive or a tree of another.
+  fn ensure_writable(path: &XrayLogicalPath) -> Result<(), AssetRefusal> {
     HostRelativePath::new_file(path.as_str(), "Asset")
       .map(|_| ())
       .map_err(|error| AssetRefusal::new(path, error.to_string()))

@@ -37,7 +37,7 @@ impl CompilePlan {
           if !plan.assets.insert(unit.asset.clone()) && !units.contains_key(&unit) {
             plan.refused.push(AssetRefusal::new(
               &unit.asset,
-              "the tree holds it both as a file and as a directory, and only one can be its source",
+              "the tree holds it both as it is and as its sources, and only one can be meant",
             ));
             blocked.insert(unit.asset.clone());
           }

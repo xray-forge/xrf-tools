@@ -39,11 +39,14 @@ fn finds_a_round_trip_the_same_and_names_each_difference() -> XrfResult {
 
   let differing: GamedataComparison = GamedataComparison {
     identical: 1,
+    equivalent: 0,
+    drawn_whole: 0,
     excluded: 0,
     different: vec![GamedataDifference {
       path: Trees::path("configs\\system.ltx"),
       size: 9,
       reference_size: 8,
+      reason: None,
     }],
     missing: vec![Trees::path("textures\\wpn\\ak74.dds")],
     extra: vec![Trees::path("configs\\extra.ltx")],

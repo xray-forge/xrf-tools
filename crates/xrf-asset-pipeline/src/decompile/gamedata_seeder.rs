@@ -91,22 +91,25 @@ impl GamedataSeeder<'_> {
     Ok(seeded)
   }
 
-  /// Refuses a unit the tree holds in the other of its two forms, a file or a directory, which stand at one path.
+  /// Refuses a unit the tree holds in the other of its two forms, the file as it is or its sources, as a compile could
+  /// not tell which is meant.
   fn refuse_other_form(&self, decompiled: &DecompiledUnit) -> Option<AssetRefusal> {
     let path: &XrayLogicalPath = &decompiled.unit.asset;
 
-    if decompiled.unit.rule.get_directory_form().is_some() {
+    if decompiled.unit.rule.get_source_form().is_some() {
       self.tree.find(path).map(|_| {
         AssetRefusal::new(
           path,
-          "the tree holds it as it is, and it is now decompiled into a directory; delete the file there first",
+          "the tree holds it as it is, and it is now decompiled into its sources; delete the file there first",
         )
       })
-    } else if decompiled.unconverted.is_some() && self.tree.holds_directory(path) {
-      Some(AssetRefusal::new(
-        path,
-        "the tree holds it as a directory, and it is now kept as it is; delete the directory there first",
-      ))
+    } else if decompiled.unconverted.is_some() {
+      self.tree.find_source(path).map(|source| {
+        AssetRefusal::new(
+          path,
+          format!("the tree holds its source {source}, and it is now kept as it is; delete the source there first"),
+        )
+      })
     } else {
       None
     }

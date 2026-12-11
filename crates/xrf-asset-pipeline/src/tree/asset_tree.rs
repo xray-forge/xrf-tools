@@ -6,7 +6,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{format_path, resolve_absolute_path};
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayMountMode, XraySearchPlan};
 
-use crate::rule::AssetRefusal;
+use crate::form::SourceForm;
+use crate::rule::{AssetRefusal, AssetRule};
 use crate::tree::asset_listing::AssetListing;
 
 /// A directory the pipeline owns, rawdata or the gamedata compiled from it, told by the record at its root.
@@ -107,12 +108,17 @@ impl AssetTree {
     self.listing.find_ambiguity(path)
   }
 
-  /// Whether the tree holds a directory of files at `path`.
-  pub(crate) fn holds_directory(&self, path: &XrayLogicalPath) -> bool {
-    self
-      .files
-      .keys()
-      .any(|file| file != path && XrayLogicalPath::is_component_prefix(file.as_str(), path.as_str()))
+  /// The first file the tree holds that keeps the gamedata file at `asset` from standing there as it is: a source of
+  /// it, or any file of a directory taking its name.
+  pub(crate) fn find_source(&self, asset: &XrayLogicalPath) -> Option<&XrayLogicalPath> {
+    let form: &dyn SourceForm = AssetRule::of_asset(asset).get_source_form()?;
+    let directory: XrayLogicalPath = form.get_directory(asset).ok()?;
+
+    self.list_files().into_iter().find(|file| {
+      *file != asset
+        && XrayLogicalPath::is_component_prefix(file.as_str(), directory.as_str())
+        && (directory == *asset || (form.holds(asset, file.file_name()) && file.parent().as_ref() == Some(&directory)))
+    })
   }
 
   /// Where the file at `path` stands, if the tree holds it.
