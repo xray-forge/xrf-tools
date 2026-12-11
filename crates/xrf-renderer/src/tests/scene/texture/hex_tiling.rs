@@ -82,7 +82,10 @@ fn the_copies_nearness_and_their_weights_each_sum_to_one() {
   let Some(nearness) = run("vec4<f32>(TILES.nearness, 0.0)", &cases) else {
     return;
   };
-  let Some(weights) = run("vec4<f32>(hex_weights(TILES, probe.second.xyz, 7.0), 0.0)", &cases) else {
+  let Some(weights) = run(
+    "vec4<f32>(hex_weights(TILES, hex_shown(TILES, 7.0), probe.second.xyz, 7.0), 0.0)",
+    &cases,
+  ) else {
     return;
   };
 
@@ -95,7 +98,7 @@ fn the_copies_nearness_and_their_weights_each_sum_to_one() {
 
 #[test]
 fn a_sharper_blend_gives_the_nearest_copy_more_of_its_seam() {
-  // Off the corners, where the copies blend; equal brightness, so nearness alone decides.
+  // Off the corners, where the copies blend; equal brightness and every copy read, so nearness alone decides.
   let cases: Vec<(Vec4, Vec4)> = coordinates()
     .into_iter()
     .map(|uv| at(uv, Vec4::new(0.5, 0.5, 0.5, 0.0)))
@@ -105,14 +108,17 @@ fn a_sharper_blend_gives_the_nearest_copy_more_of_its_seam() {
     run(
       &format!(
         "vec4<f32>({})",
-        nearest_weight.replace("WEIGHTS", "hex_weights(TILES, probe.second.xyz, 2.0)")
+        nearest_weight.replace("WEIGHTS", "hex_weights(TILES, vec3<bool>(true), probe.second.xyz, 2.0)")
       ),
       &cases,
     ),
     run(
       &format!(
         "vec4<f32>({})",
-        nearest_weight.replace("WEIGHTS", "hex_weights(TILES, probe.second.xyz, 16.0)")
+        nearest_weight.replace(
+          "WEIGHTS",
+          "hex_weights(TILES, vec3<bool>(true), probe.second.xyz, 16.0)"
+        )
       ),
       &cases,
     ),
@@ -134,13 +140,69 @@ fn a_sharper_blend_gives_the_nearest_copy_more_of_its_seam() {
 fn a_corner_of_the_grid_shows_its_own_copy_alone() {
   // The origin is a corner: its copy shows whole there, however bright the others read.
   let Some(answered) = run(
-    "vec4<f32>(hex_weights(TILES, probe.second.xyz, 7.0), f32(hex_nearest(TILES)))",
+    "vec4<f32>(hex_weights(TILES, hex_shown(TILES, 7.0), probe.second.xyz, 7.0), f32(hex_nearest(TILES)))",
     &[at(Vec2::ZERO, Vec4::new(0.1, 0.9, 0.9, 0.0))],
   ) else {
     return;
   };
 
   assert_eq!(answered[0], Vec4::new(1.0, 0.0, 0.0, 0.0));
+}
+
+#[test]
+fn a_copy_left_unread_would_change_no_8_bit_value() {
+  // A grid across many hexagons, their middles and seams alike.
+  let cases: Vec<(Vec4, Vec4)> = (0..40)
+    .flat_map(|row| (0..40).map(move |column| Vec2::new(column as f32 * 0.137, row as f32 * 0.113)))
+    .map(|uv| at(uv, Vec4::ZERO))
+    .collect();
+  // Which copies are read, and which is nearest.
+  let Some(read) = run(
+    "vec4<f32>(select(vec3<f32>(0.0), vec3<f32>(1.0), hex_shown(TILES, 7.0)), f32(hex_nearest(TILES)))",
+    &cases,
+  ) else {
+    return;
+  };
+  // Each copy's share at its widest, every copy read: white where the others are black.
+  let mut widest: Vec<Vec4> = vec![Vec4::ZERO; cases.len()];
+
+  for (index, bright) in [
+    "vec3<f32>(1.0, 0.0, 0.0)",
+    "vec3<f32>(0.0, 1.0, 0.0)",
+    "vec3<f32>(0.0, 0.0, 1.0)",
+  ]
+  .into_iter()
+  .enumerate()
+  {
+    let Some(weights) = run(
+      &format!("vec4<f32>(hex_weights(TILES, vec3<bool>(true), {bright}, 7.0), 0.0)"),
+      &cases,
+    ) else {
+      return;
+    };
+
+    for (wide, weight) in widest.iter_mut().zip(weights) {
+      wide[index] = weight[index];
+    }
+  }
+
+  for (read, wide) in read.iter().zip(&widest) {
+    for copy in 0..3 {
+      if read[copy] == 0.0 {
+        assert!(
+          wide[copy] < 1.0 / 510.0,
+          "copy {copy} is left unread yet would show: {read} {wide}"
+        );
+      }
+    }
+
+    assert_eq!(read[read.w as usize], 1.0, "the nearest copy is always read: {read}");
+  }
+
+  let counts: Vec<f32> = read.iter().map(|read| read.x + read.y + read.z).collect();
+
+  assert!(counts.contains(&1.0), "the middle of a hexagon reads one copy");
+  assert!(counts.iter().any(|&count| count > 1.0), "a seam reads more than one");
 }
 
 #[test]

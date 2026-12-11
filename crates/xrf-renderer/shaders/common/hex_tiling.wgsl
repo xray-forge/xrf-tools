@@ -113,10 +113,25 @@ fn hex_nearest(tiles: HexTiles) -> u32 {
   return select(select(2u, 1u, near.y >= near.z), 0u, near.x >= near.y && near.x >= near.z);
 }
 
+// The share under which a copy changes no 8-bit value of the blend: half a step.
+const HEX_SHARE_LEAST: f32 = 1.0 / 510.0;
+
+// Which copies can show at `sharpness`, before any is read. Brightness scales a copy's weight from
+// `1 - HEX_BRIGHTNESS_SHARE` (black) to 1 (white), so its share is at its most where it reads white and the others black;
+// a copy whose share stays under `HEX_SHARE_LEAST` even then is left unread. The nearest always shows; at the demo's
+// sharpness the other two show only near the hexagon's edges.
+fn hex_shown(tiles: HexTiles, sharpness: f32) -> vec3<bool> {
+  let reach: vec3<f32> = pow(max(tiles.nearness, vec3<f32>(0.0)), vec3<f32>(sharpness));
+  let rest: vec3<f32> = vec3<f32>(reach.x + reach.y + reach.z) - reach;
+  let most: vec3<f32> = reach / max(reach + (1.0 - HEX_BRIGHTNESS_SHARE) * rest, vec3<f32>(1e-6));
+
+  return most >= vec3<f32>(HEX_SHARE_LEAST);
+}
+
 // How much each copy shows, from how near its corner lies, raised to `sharpness` (the demo's `g_exp`, seven), and how
-// bright it reads there (`brightness`, each copy's luminance), summing to one.
-fn hex_weights(tiles: HexTiles, brightness: vec3<f32>, sharpness: f32) -> vec3<f32> {
-  let shares: vec3<f32> = mix(vec3<f32>(1.0), brightness, HEX_BRIGHTNESS_SHARE) *
+// bright it reads there (`brightness`, each copy's luminance), summing to one over the copies `shown`.
+fn hex_weights(tiles: HexTiles, shown: vec3<bool>, brightness: vec3<f32>, sharpness: f32) -> vec3<f32> {
+  let shares: vec3<f32> = select(vec3<f32>(0.0), mix(vec3<f32>(1.0), brightness, HEX_BRIGHTNESS_SHARE), shown) *
     pow(max(tiles.nearness, vec3<f32>(0.0)), vec3<f32>(sharpness));
 
   return shares / max(shares.x + shares.y + shares.z, 1e-6);

@@ -684,11 +684,13 @@ struct TerrainRead {
 
 // A layer's detail and bump read where it stands, `uv` in the copy the march ran in: as the engines read it, or across
 // the hex tiles' three copies, each copy's normal turned back to the surface's and the copies blended by their nearness
-// and brightness. `base` is the layer's coordinate as the surface has it, the march's step brought back from its copy.
+// and brightness, those `shown` alone. `base` is the layer's coordinate as the surface has it, the march's step brought
+// back from its copy.
 fn terrain_sample(
   detail_slot: u32,
   bump_slot: u32,
   tiles: HexTiles,
+  shown: vec3<bool>,
   is_hex_tiled: bool,
   uv: vec2<f32>,
   base: vec2<f32>,
@@ -705,10 +707,23 @@ fn terrain_sample(
     );
   }
 
-  let first: TerrainSample = terrain_copy(detail_slot, bump_slot, tiles.first, base, dx, dy);
-  let second: TerrainSample = terrain_copy(detail_slot, bump_slot, tiles.second, base, dx, dy);
-  let third: TerrainSample = terrain_copy(detail_slot, bump_slot, tiles.third, base, dx, dy);
-  let weights: vec3<f32> = hex_weights(tiles,
+  var first: TerrainSample;
+  var second: TerrainSample;
+  var third: TerrainSample;
+
+  if (shown.x) {
+    first = terrain_copy(detail_slot, bump_slot, tiles.first, base, dx, dy);
+  }
+
+  if (shown.y) {
+    second = terrain_copy(detail_slot, bump_slot, tiles.second, base, dx, dy);
+  }
+
+  if (shown.z) {
+    third = terrain_copy(detail_slot, bump_slot, tiles.third, base, dx, dy);
+  }
+
+  let weights: vec3<f32> = hex_weights(tiles, shown,
     vec3<f32>(luminance(first.detail), luminance(second.detail), luminance(third.detail)), camera.terrain.z);
 
   return TerrainRead(
@@ -725,9 +740,17 @@ fn terrain_sample(
 // relief, the hollows' shade) follows the picture drawn there rather than end at the hexagon's edge, as the nearest
 // copy's height alone does.
 fn terrain_height(slot: u32, tiles: HexTiles, shares: vec3<f32>, base: vec2<f32>, lod: f32) -> f32 {
-  return textureSampleLevel(textures[slot], texture_sampler, hex_at(tiles.first, base), lod).r * shares.x +
-    textureSampleLevel(textures[slot], texture_sampler, hex_at(tiles.second, base), lod).r * shares.y +
-    textureSampleLevel(textures[slot], texture_sampler, hex_at(tiles.third, base), lod).r * shares.z;
+  var height: f32 = 0.0;
+
+  // A copy left unread for the picture (`hex_shown`) has no share here either.
+  for (var index: u32 = 0u; index < 3u; index++) {
+    if (shares[index] > 0.0) {
+      height += textureSampleLevel(textures[slot], texture_sampler, hex_at(hex_copy(tiles, index), base), lod).r *
+        shares[index];
+    }
+  }
+
+  return height;
 }
 
 // One hex copy of a layer's detail and bump, its texture read along the copy's turn and its normal turned back.
@@ -901,10 +924,14 @@ fn terrain_texel(
   let is_hex_tiled: bool = has_surfaces_bit(SURFACES_TERRAIN_HEX_TILED);
   var tiles: HexTiles;
   var nearest: HexCopy = hex_unmoved();
+  // The copies every layer reads: one whose share stays under half an 8-bit step is left unread, across most of each
+  // hexagon two of the three.
+  var shown: vec3<bool> = vec3<bool>(true, false, false);
 
   if (is_hex_tiled) {
     tiles = hex_tiles(uv, camera.terrain.x, camera.terrain.y);
     nearest = hex_copy(tiles, hex_nearest(tiles));
+    shown = hex_shown(tiles, camera.terrain.z);
   }
 
   let start: vec2<f32> = hex_at(nearest, uv);
@@ -974,7 +1001,7 @@ fn terrain_texel(
     // How far the march moved the layer, as the surface has it.
     let moved: vec2<f32> = hex_back(nearest, coords[layer] - start);
     let read: TerrainRead = terrain_sample(surface.terrain.details[layer], surface.terrain.bumps[layer], tiles,
-      is_hex_tiled, coords[layer], uv + moved, dx, dy);
+      shown, is_hex_tiled, coords[layer], uv + moved, dx, dy);
     var height: f32 = heights[layer];
 
     if (is_marched && is_hex_tiled) {
