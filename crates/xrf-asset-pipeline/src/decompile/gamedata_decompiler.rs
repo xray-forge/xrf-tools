@@ -1,19 +1,17 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
-use xrf_job::JobScope;
-use xrf_job::parallel::prelude::*;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
-use crate::decompile::decompiled_unit::DecompiledUnit;
+use crate::decompile::decompile_plan::DecompilePlan;
 use crate::decompile::gamedata_decompile_options::GamedataDecompileOptions;
 use crate::decompile::gamedata_decompile_result::GamedataDecompileResult;
 use crate::decompile::gamedata_seeder::GamedataSeeder;
-use crate::decompile::seeded_unit::SeededUnit;
+use crate::decompile::gamedata_seeding::GamedataSeeding;
+use crate::decompile::seeded_gamedata::SeededGamedata;
 use crate::record::{RawdataFile, RawdataRecord, RawdataSeed, RecordPath};
-use crate::rule::{AssetExclusion, AssetRefusal, AssetUnit};
+use crate::rule::{AssetExclusion, AssetUnit};
 use crate::tree::{AssetListing, AssetTally, AssetTree, AssetTreeWriter};
 
 /// Decompiles a whole gamedata into the rawdata tree it can be compiled back from.
@@ -66,48 +64,33 @@ impl GamedataDecompiler {
       })
       .collect();
 
-    Self::ensure_forced_exist(&options.forced, &assets)?;
-
-    let writer: AssetTreeWriter<'_> = AssetTreeWriter::new(&tree)?;
-    let seeder: GamedataSeeder<'_> = GamedataSeeder {
-      tree: &tree,
-      writer: &writer,
-      previous: &previous,
-      forced: &options.forced,
-    };
-    let scope: JobScope = options.job.enter("decompile", Some(assets.len() as u64));
-    let seeded: Vec<SeededUnit> = assets
-      .par_iter()
-      // A model takes a thousand times what a configuration does, so each file is a share of its own.
-      .with_max_len(1)
-      .map(|asset| {
-        options.job.check_cancelled()?;
-
-        let unit: SeededUnit = match Self::decompile_asset(gamedata, &listing, asset)? {
-          Ok(decompiled) => seeder.seed(decompiled)?,
-          Err(refusal) => SeededUnit::refuse(vec![refusal]),
-        };
-
-        scope.advance();
-
-        Ok(unit)
-      })
-      .collect::<XrfResult<_>>()?;
-
-    drop(scope);
-
-    let mut files: BTreeMap<RecordPath, RawdataFile> = BTreeMap::new();
-    let mut refused: HashSet<&XrayLogicalPath> = HashSet::default();
     let mut result: GamedataDecompileResult = GamedataDecompileResult {
       excluded: listing.assets.len() - assets.len(),
       ..GamedataDecompileResult::default()
     };
+    let plan: DecompilePlan<'_> = DecompilePlan::of(assets);
 
-    for (asset, unit) in assets.iter().zip(seeded) {
-      if !unit.refused.is_empty() {
-        refused.insert(asset.get_logical_path());
-      }
+    Self::ensure_forced_exist(&options.forced, &plan)?;
 
+    let writer: AssetTreeWriter<'_> = AssetTreeWriter::new(&tree)?;
+    let seeded: SeededGamedata = GamedataSeeding {
+      gamedata,
+      listing: &listing,
+      plan: &plan,
+      seeder: GamedataSeeder {
+        tree: &tree,
+        writer: &writer,
+        previous: &previous,
+        forced: &options.forced,
+      },
+      job: &options.job,
+    }
+    .run()?;
+    let mut files: BTreeMap<RecordPath, RawdataFile> = BTreeMap::new();
+
+    result.incomplete = seeded.incomplete;
+
+    for unit in seeded.units {
       if let Some(rule) = unit.rule {
         let tally: &mut AssetTally = result.rules.entry(rule).or_default();
 
@@ -122,13 +105,15 @@ impl GamedataDecompiler {
       result.refused.extend(unit.refused);
     }
 
+    result.sort();
+
     for (path, file) in &previous.files {
       if files.contains_key(path) {
         continue;
       }
 
       let logical: XrayLogicalPath = XrayLogicalPath::from(path);
-      let is_settled: bool = refused.contains(&Self::find_asset(&logical)) || result.edited.contains(&logical);
+      let is_settled: bool = seeded.refused.contains(&Self::find_asset(&logical)) || result.edited.contains(&logical);
 
       // What was seeded stays on record, so an edit is still told from it the next time.
       if is_settled || tree.find(&logical).is_some() {
@@ -154,24 +139,6 @@ impl GamedataDecompiler {
     Ok(result)
   }
 
-  /// What the rule of the file `asset` makes of it, or why none does.
-  fn decompile_asset(
-    gamedata: &XraySearch,
-    listing: &AssetListing,
-    asset: &XrayAsset,
-  ) -> XrfResult<Result<DecompiledUnit, AssetRefusal>> {
-    let path: &XrayLogicalPath = asset.get_logical_path();
-
-    if let Some(refusal) = listing.find_ambiguity(path) {
-      return Ok(Err(refusal.clone()));
-    }
-
-    Ok(match AssetUnit::of_gamedata(path) {
-      Ok(unit) => DecompiledUnit::of(unit, gamedata.read_asset(asset)?),
-      Err(refusal) => Err(refusal),
-    })
-  }
-
   /// The gamedata file the rawdata file at `path` is of.
   fn find_asset(path: &XrayLogicalPath) -> XrayLogicalPath {
     AssetUnit::of_rawdata(path).map_or_else(|refusal| refusal.path, |unit| unit.asset)
@@ -179,10 +146,11 @@ impl GamedataDecompiler {
 
   /// Refuses a forced path that names neither a file the gamedata gives nor one of rawdata made of it, as a mistyped
   /// one would silently force nothing.
-  fn ensure_forced_exist(forced: &[XrayLogicalPath], assets: &[&XrayAsset]) -> XrfResult {
-    let given: HashSet<&XrayLogicalPath> = assets.iter().map(|asset| asset.get_logical_path()).collect();
-
-    match forced.iter().find(|path| !given.contains(&Self::find_asset(path))) {
+  fn ensure_forced_exist(forced: &[XrayLogicalPath], plan: &DecompilePlan<'_>) -> XrfResult {
+    match forced
+      .iter()
+      .find(|path| !plan.gives(path) && !plan.gives(&Self::find_asset(path)))
+    {
       Some(path) => Err(XrfError::not_found(format!(
         "{path} is to be overwritten, but the gamedata gives no such file"
       ))),

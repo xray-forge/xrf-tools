@@ -6,7 +6,7 @@ use xrf_vfs::XrayLogicalPath;
 
 /// A file of a tree as its record names it: the engine's path separated by `/`, as git names the file, so a commit
 /// guard compares the two as they are.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct RecordPath(String);
 

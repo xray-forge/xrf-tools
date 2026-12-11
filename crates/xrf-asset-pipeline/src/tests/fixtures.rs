@@ -13,7 +13,7 @@ pub(super) struct Trees {
 }
 
 impl Trees {
-  /// The trees of the test `name` in `file`, the gamedata holding a config, a texture and a nameless level file.
+  /// The trees of the test `name` in `file`, the gamedata holding a config, a texture and a file of no extension.
   pub(super) fn new(file: &str, name: &str) -> XrfResult<Self> {
     let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file, name))?;
     let trees: Self = Self {
@@ -25,7 +25,7 @@ impl Trees {
     for (path, text) in [
       ("configs/system.ltx", "[system]"),
       ("textures/wpn/ak74.dds", "pixels"),
-      ("levels/l01/level", "geometry"),
+      ("sounds/notes", "to do"),
     ] {
       Self::write(&trees.gamedata, path, text)?;
     }

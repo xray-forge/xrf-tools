@@ -40,14 +40,12 @@ impl<'a> AssetTreeWriter<'a> {
   ///
   /// Returns an error when the file cannot be read or staged.
   pub(crate) fn write(&self, path: &XrayLogicalPath, bytes: &[u8]) -> XrfResult<AssetWrite> {
-    let file: PathBuf = match self.tree.find(path) {
-      Some(file) => {
-        if self.tree.read(path)?.is_some_and(|current| current == bytes) {
-          return Ok(AssetWrite::Unchanged);
-        }
+    if self.tree.read(path)?.is_some_and(|current| current == bytes) {
+      return Ok(AssetWrite::Unchanged);
+    }
 
-        file.to_path_buf()
-      }
+    let file: PathBuf = match self.tree.find(path) {
+      Some(file) => file.to_path_buf(),
       None => self
         .destination
         .prepare_file(&HostRelativePath::new_file(path.as_str(), "Asset")?)?,

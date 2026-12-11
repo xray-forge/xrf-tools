@@ -14,6 +14,8 @@ pub struct GamedataCompileResult {
   pub rules: BTreeMap<AssetRule, AssetTally>,
   /// The files of the rawdata that were not compiled, and the files of the gamedata their directory did not give.
   pub refused: Vec<AssetRefusal>,
+  /// What of a converted file's sources the file was compiled without, each by the file it would be in.
+  pub incomplete: Vec<AssetRefusal>,
   /// The files of the gamedata no file of the rawdata gives, left where they are.
   pub orphans: Vec<XrayLogicalPath>,
 }
@@ -21,7 +23,7 @@ pub struct GamedataCompileResult {
 impl GamedataCompileResult {
   /// How many files somebody has to look at before the gamedata is what the rawdata gives and nothing else.
   pub fn count_findings(&self) -> usize {
-    self.refused.len() + self.orphans.len()
+    self.refused.len() + self.incomplete.len() + self.orphans.len()
   }
 
   /// How many files were written, whatever the rule.

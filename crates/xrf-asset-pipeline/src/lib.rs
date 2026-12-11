@@ -4,6 +4,7 @@ mod compare;
 mod compile;
 mod decompile;
 mod form;
+mod level;
 mod record;
 mod rule;
 mod tree;
@@ -12,7 +13,7 @@ mod tree;
 mod tests;
 
 pub use crate::compare::{GamedataCompareOptions, GamedataComparer, GamedataComparison, GamedataDifference};
-pub use crate::compile::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler};
+pub use crate::compile::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile};
 pub use crate::decompile::{GamedataDecompileOptions, GamedataDecompileResult, GamedataDecompiler};
 pub use crate::record::{
   BuildFile, BuildRecord, BuildUnit, FileDigest, RawdataFile, RawdataRecord, RawdataSeed, RecordPath,
