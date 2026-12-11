@@ -112,7 +112,7 @@ mod tests {
   use std::fs;
   use std::path::{Path, PathBuf};
 
-  use xrf_testing::GeneratedResources;
+  use xrf_testing::GeneratedTree;
   use xrf_vfs::{XrayMountMode, XrayRoots};
 
   use super::XrayEngineDetector;
@@ -135,16 +135,7 @@ mod tests {
 
   /// Builds a throwaway tree under the generated scratch root, scoped by name since tests share it.
   fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
-    let root: PathBuf = GeneratedResources::create_dir(&format!("engine_detection/{name}")).expect("detection root");
-
-    for (path, contents) in files {
-      let file: PathBuf = root.join(path);
-
-      fs::create_dir_all(file.parent().expect("a fixture file has a parent")).expect("fixture directory");
-      fs::write(file, contents).expect("fixture file");
-    }
-
-    root
+    GeneratedTree::fill(&format!("engine_detection/{name}"), files).expect("detection root")
   }
 
   /// Detects as the editor does: the data rule reads through the roots' own mounts.

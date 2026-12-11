@@ -156,19 +156,15 @@ mod tests {
   use std::fs;
   use std::path::{Path, PathBuf};
 
-  use xrf_testing::GeneratedResources;
+  use xrf_testing::GeneratedTree;
 
   use super::{XrayRootKind, XrayRootProbe};
 
   fn tree(name: &str, directories: &[&str], files: &[(&str, &str)]) -> PathBuf {
-    let root: PathBuf = GeneratedResources::create_dir(&format!("xray_root_probe/{name}")).expect("probe root");
+    let root: PathBuf = GeneratedTree::fill(&format!("xray_root_probe/{name}"), files).expect("probe root");
 
     for directory in directories {
       fs::create_dir_all(root.join(directory)).expect("probe directory");
-    }
-
-    for (name, contents) in files {
-      fs::write(root.join(name), contents).expect("probe file");
     }
 
     root

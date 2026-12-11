@@ -289,18 +289,12 @@ mod tests {
   use std::fs;
   use std::path::PathBuf;
 
-  use xrf_testing::GeneratedResources;
+  use xrf_testing::{GeneratedResources, GeneratedTree};
 
   use super::{VolumeScan, XrayMountPlan};
 
   fn directory(name: &str, files: &[&str]) -> PathBuf {
-    let root: PathBuf = GeneratedResources::create_dir(&format!("xray_mount_plan/{name}")).expect("scan root");
-
-    for file in files {
-      fs::write(root.join(file), []).expect("scanned file");
-    }
-
-    root
+    GeneratedTree::fill_with(&format!("xray_mount_plan/{name}"), files, "").expect("scan root")
   }
 
   /// A declared directory holding volumes is an archive source, and one holding none is the fsgame norm.

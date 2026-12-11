@@ -1,7 +1,6 @@
 //! Pins what `open_project` does with a tree: the description a readable one answers, and the handle a tree with no
 //! dialogs leaves behind, which is none.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
@@ -11,7 +10,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
 use xrf_job::ExecutionRequest;
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 
 use crate::commands::open_project::dialogs_open_project;
@@ -40,20 +39,7 @@ fn application() -> App<MockRuntime> {
 
 /// An empty tree of one case's own, with `files` written into it.
 fn tree(case: &str, files: &[(&str, &str)]) -> PathBuf {
-  let root: PathBuf = GeneratedResources::path(&format!("dialogs/open/{case}"));
-
-  let _ = fs::remove_dir_all(&root);
-
-  fs::create_dir_all(&root).expect("test tree is creatable");
-
-  for (path, contents) in files {
-    let path: PathBuf = root.join(path);
-
-    fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("test tree is creatable");
-    fs::write(&path, contents).expect("test file is writable");
-  }
-
-  root
+  GeneratedTree::fill(&format!("dialogs/open/{case}"), files).expect("test tree is creatable")
 }
 
 /// Opens `root` as the dialogs tool would, under a handle bound to the tool's scope.

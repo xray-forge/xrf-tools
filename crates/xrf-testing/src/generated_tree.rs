@@ -20,6 +20,37 @@ impl GeneratedTree {
     })
   }
 
+  /// A cleared tree holding `files`, each a relative path and its contents, and answers its root.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::create`] and [`Self::write`].
+  pub fn fill<C: AsRef<[u8]>>(resource: &str, files: &[(&str, C)]) -> IoResult<PathBuf> {
+    let tree: Self = Self::create(resource)?;
+
+    for (relative, contents) in files {
+      tree.write(relative, contents)?;
+    }
+
+    Ok(tree.root)
+  }
+
+  /// A cleared tree of `files` that all hold `contents`, for a test of where files are rather than what they say, and
+  /// answers its root.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::create`] and [`Self::write`].
+  pub fn fill_with<C: AsRef<[u8]>>(resource: &str, files: &[&str], contents: C) -> IoResult<PathBuf> {
+    let tree: Self = Self::create(resource)?;
+
+    for relative in files {
+      tree.write(relative, &contents)?;
+    }
+
+    Ok(tree.root)
+  }
+
   /// The tree's absolute path.
   pub fn get_root(&self) -> &Path {
     &self.root
@@ -44,6 +75,7 @@ impl GeneratedTree {
 mod tests {
   use std::fs;
   use std::io::Result as IoResult;
+  use std::path::PathBuf;
 
   use super::GeneratedTree;
 
@@ -63,6 +95,38 @@ mod tests {
     let tree: GeneratedTree = GeneratedTree::create("generated_tree/written")?;
 
     assert_eq!(fs::read_dir(tree.get_root())?.count(), 0);
+
+    Ok(())
+  }
+
+  #[test]
+  fn fills_a_tree_anew_with_each_file_and_its_contents() -> IoResult<()> {
+    GeneratedTree::fill("generated_tree/filled", &[("leftover.txt", "x")])?;
+
+    let root: PathBuf = GeneratedTree::fill(
+      "generated_tree/filled",
+      &[
+        ("fsgame.ltx", b"alias".as_slice()),
+        ("gamedata\\configs\\system.ltx", &[0xEF, 0xBB]),
+      ],
+    )?;
+
+    assert_eq!(fs::read(root.join("fsgame.ltx"))?, b"alias");
+    assert_eq!(fs::read(root.join("gamedata/configs/system.ltx"))?, [0xEF, 0xBB]);
+    assert!(
+      !root.join("leftover.txt").exists(),
+      "an earlier tree's files are cleared"
+    );
+
+    Ok(())
+  }
+
+  #[test]
+  fn fills_a_tree_with_files_that_hold_the_same() -> IoResult<()> {
+    let root: PathBuf = GeneratedTree::fill_with("generated_tree/alike", &["a.ogf", "meshes/b.ogf"], "payload")?;
+
+    assert_eq!(fs::read_to_string(root.join("a.ogf"))?, "payload");
+    assert_eq!(fs::read_to_string(root.join("meshes/b.ogf"))?, "payload");
 
     Ok(())
   }

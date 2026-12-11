@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 
 use crate::asset::XrayAssetType;
 use crate::search::{XrayResolution, XraySearch, XraySearchPath, XraySearchPlan};
@@ -9,17 +9,10 @@ use crate::vfs::XrayVfs;
 
 /// A loose X-Ray root, which is what an implied plan recognizes: a tree holding both `meshes` and `textures`.
 fn root(name: &str, files: &[&str]) -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir(&format!("xray_search_plan/{name}")).expect("search root");
+  let root: PathBuf = GeneratedTree::fill_with(&format!("xray_search_plan/{name}"), files, name).expect("search root");
 
   for directory in ["meshes", "textures"] {
     fs::create_dir_all(root.join(directory)).expect("root holds the directories an implied plan looks for");
-  }
-
-  for file in files {
-    let path: PathBuf = root.join(file);
-
-    fs::create_dir_all(path.parent().expect("file sits in a directory")).expect("test tree is creatable");
-    fs::write(&path, name.as_bytes()).expect("test file is writable");
   }
 
   root

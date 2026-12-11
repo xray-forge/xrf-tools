@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveProject;
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackHeader, ArchivePackHeaderEntry};
 use crate::pack::{ArchivePackResult, ArchivePacker};
@@ -29,16 +29,7 @@ pub(crate) const BINARY: &[u8] = &[0x44, 0x44, 0x53, 0x20, 0x01, 0x02, 0x03, 0xf
 
 /// Build a loose tree under this test's scratch directory and return its root.
 pub(crate) fn create_tree(scope: &str, name: &str, files: &[(&str, &[u8])]) -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir(&format!("{scope}/{name}")).expect("tree root");
-
-  for (entry, contents) in files {
-    let path: PathBuf = root.join(entry.replace('\\', "/"));
-
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("tree directory");
-    fs::write(&path, contents).expect("tree file");
-  }
-
-  root
+  GeneratedTree::fill(&format!("{scope}/{name}"), files).expect("tree root")
 }
 
 /// Packs a scratch tree and returns the archive directory.

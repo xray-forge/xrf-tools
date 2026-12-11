@@ -3,24 +3,14 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
 use xrf_job::{ExecutionRequest, JobOutcome};
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{XraySearch, XraySearchPath, XraySearchPlan, XrayVfs};
 
 use crate::unpack::xray_world_extractor::XrayWorldExtractor;
 use crate::unpack::{ArchiveExtractDirectoryResult, ArchiveExtractResult};
 
 fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
-  let root: PathBuf =
-    GeneratedResources::create_dir(&format!("xray_world_extractor/{name}")).expect("test tree is creatable");
-
-  for (path, contents) in files {
-    let path: PathBuf = root.join(path);
-
-    fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("test tree is creatable");
-    fs::write(&path, contents).expect("test file is writable");
-  }
-
-  root
+  GeneratedTree::fill(&format!("xray_world_extractor/{name}"), files).expect("test tree is creatable")
 }
 
 /// A mod tree in front of the tree it overrides, which is the arrangement extraction has to answer for.

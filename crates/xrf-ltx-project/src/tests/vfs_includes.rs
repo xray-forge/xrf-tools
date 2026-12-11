@@ -1,22 +1,14 @@
 //! Reads a config's include statements through a search, without parsing its sections.
 
-use std::fs;
 use std::path::PathBuf;
 
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
 
 use crate::source::LtxVfsSource;
 
 fn mount_search(name: &str, files: &[(&str, &str)]) -> XraySearch {
-  let root: PathBuf = GeneratedResources::create_dir(&format!("ltx_vfs_includes/{name}")).expect("config root");
-
-  for (path, contents) in files {
-    let path: PathBuf = root.join(path.replace('\\', "/"));
-
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("config directory");
-    fs::write(&path, contents).expect("config file");
-  }
+  let root: PathBuf = GeneratedTree::fill(&format!("ltx_vfs_includes/{name}"), files).expect("config root");
 
   let mut vfs: XrayVfs = XrayVfs::new();
 

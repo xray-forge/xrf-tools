@@ -4,27 +4,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_testing::GeneratedResources;
+use xrf_testing::{GeneratedResources, GeneratedTree};
 
 use crate::binding::LtxSectionWrite;
 use crate::ltx::{Ltx, Section};
 use crate::syntax::ROOT_SECTION;
 
-/// Writes a config tree under a cleared root and answers that root.
-///
-/// The root is cleared first because these trees are described in full: a file an earlier run left behind would join a
-/// wildcard include and silently widen the golden.
+/// Writes a config tree and answers its root.
 fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir(&format!("ltx_golden_contract/{name}")).expect("config tree root");
-
-  for (path, contents) in files {
-    let path: PathBuf = root.join(path.replace('\\', "/"));
-
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("config directory");
-    fs::write(&path, contents).expect("config file");
-  }
-
-  root
+  GeneratedTree::fill(&format!("ltx_golden_contract/{name}"), files).expect("config tree")
 }
 
 /// Renders a resolved [`Ltx`] as deterministic text.

@@ -1,9 +1,8 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 
 use crate::asset::XrayAssetContainer;
 use crate::source::{XrayAssetSource, XraySourceKind};
@@ -103,14 +102,5 @@ impl XrayAssetSource for FakeArchiveSource {
 }
 
 pub(crate) fn directory(name: &str, files: &[&str]) -> PathBuf {
-  let root: PathBuf = GeneratedResources::create_dir(&format!("xray_vfs/{name}")).expect("test tree is creatable");
-
-  for file in files {
-    let path: PathBuf = root.join(file);
-
-    fs::create_dir_all(path.parent().expect("file sits in a directory")).expect("test tree is creatable");
-    fs::write(&path, name.as_bytes()).expect("test file is writable");
-  }
-
-  root
+  GeneratedTree::fill_with(&format!("xray_vfs/{name}"), files, name).expect("test tree is creatable")
 }

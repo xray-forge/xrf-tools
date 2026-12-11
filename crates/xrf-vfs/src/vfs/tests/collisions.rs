@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use xrf_testing::GeneratedResources;
+use xrf_testing::GeneratedTree;
 
 use crate::mount::XrayMountPlan;
 use crate::path::{XrayCollisionSite, XrayLogicalPath, XrayPathCollision};
@@ -22,17 +22,7 @@ fn search_all(vfs: XrayVfs) -> XraySearch {
 
 /// Writes a tree whose file names differ only by case, which normalize to one logical path.
 fn tree(name: &str, files: &[&str]) -> PathBuf {
-  let root: PathBuf =
-    GeneratedResources::create_dir(&format!("xray_vfs_collisions/{name}")).expect("tree is creatable");
-
-  for file in files {
-    let path: PathBuf = root.join(file);
-
-    fs::create_dir_all(path.parent().expect("file sits in a directory")).expect("tree is creatable");
-    fs::write(&path, b"payload").expect("file is writable");
-  }
-
-  root
+  GeneratedTree::fill_with(&format!("xray_vfs_collisions/{name}"), files, "payload").expect("tree is creatable")
 }
 
 #[test]
