@@ -22,7 +22,7 @@
   "devDependencies": {
     "@xrf/toolchain": "workspace:*",
     "eslint": "catalog:",
-    "knip": "^6.49.0",
+    "knip": "^6.51.0",
     "lint-staged": "^17.6.3",
     "prettier": "catalog:"
   }
