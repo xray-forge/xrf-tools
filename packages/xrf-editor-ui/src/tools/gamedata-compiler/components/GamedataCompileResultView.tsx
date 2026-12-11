@@ -1,0 +1,99 @@
+import { formatCount } from "@xrf/format";
+import { AssetTally, GamedataCompileResult } from "@xrf/ipc/types/xrf-asset-pipeline";
+import { GamedataCompileSummary } from "@xrf/ipc/types/xrf-editor-gamedata";
+import { Nullable } from "@xrf/types";
+import { CommandResult, ICommandResultStat } from "@xrf/ui/command-result";
+import { BaseComponentProps } from "@xrf/ui/element-types";
+import { ReactElement, useMemo } from "react";
+
+import { GamedataFindings } from "@/core/gamedata/components/GamedataFindings";
+import { sumAssetTallies } from "@/core/gamedata/lib/asset-rules";
+import { fromPaths, fromRefusals, IGamedataFinding } from "@/core/gamedata/lib/gamedata-finding";
+import { EToolId } from "@/core/routing/tool";
+import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
+import { countCompileFindings } from "@/tools/gamedata-compiler/lib/describe-gamedata-compile-outcome";
+
+interface IGamedataCompileResultViewProps extends BaseComponentProps {
+  result: GamedataCompileSummary;
+  /** The gamedata the run was told to write, to reveal. */
+  outputPath: Nullable<string>;
+}
+
+/**
+ * What a gamedata compile wrote, and every file it names for somebody to look at: refused, built without a part,
+ * left stale, given by no file of the rawdata, or a game spawn replaced.
+ */
+export function GamedataCompileResultView({
+  "data-testid": dataTestId = "gamedata-compile-result",
+  id,
+  className,
+  result,
+  outputPath,
+}: IGamedataCompileResultViewProps): ReactElement {
+  const compiled: Nullable<GamedataCompileResult> = result.result;
+
+  const stats: Array<ICommandResultStat> = useMemo(() => {
+    if (!compiled) {
+      return [];
+    }
+
+    const totals: AssetTally = sumAssetTallies(compiled.rules);
+
+    return [
+      { label: "written", value: formatCount(totals.written) },
+      { label: "unchanged", value: formatCount(totals.unchanged) },
+      { label: "up to date", value: formatCount(totals.current) },
+      { label: "stale", value: formatCount(compiled.stale.length) },
+      { label: "refused", value: formatCount(compiled.refused.length) },
+      { label: "incomplete", value: formatCount(compiled.incomplete.length) },
+      { label: "orphans", value: formatCount(compiled.orphans.length) },
+      { label: "deleted", value: formatCount(compiled.removed.length) },
+    ];
+  }, [compiled]);
+
+  const findings: Array<IGamedataFinding> = useMemo(
+    () =>
+      compiled
+        ? [
+            ...fromRefusals("refused", compiled.refused),
+            ...fromRefusals("incomplete", compiled.incomplete),
+            ...fromRefusals("stale", compiled.stale),
+            ...fromPaths(
+              "spawn replaced",
+              "A game saved with the spawn before it does not load with it",
+              compiled.replacedSpawns
+            ),
+            ...fromPaths("orphan", "No file of the rawdata gives it; Clean deletes it", compiled.orphans),
+            ...fromPaths("deleted", "No file of the rawdata gave it", compiled.removed),
+          ]
+        : [],
+    [compiled]
+  );
+
+  if (!compiled) {
+    return (
+      <CommandResult
+        data-testid={dataTestId}
+        id={id}
+        className={className}
+        headline={"Stopped before writing; the gamedata is as it was"}
+        tone={"warning"}
+        stats={[]}
+      />
+    );
+  }
+
+  return (
+    <CommandResult
+      data-testid={dataTestId}
+      id={id}
+      className={className}
+      headline={`Compiled into ${outputPath ?? "the gamedata"}`}
+      tone={countCompileFindings(compiled) > 0 || compiled.replacedSpawns.length > 0 ? "warning" : "success"}
+      stats={stats}
+      actions={<RevealPathButton tool={EToolId.GAMEDATA_COMPILER} path={outputPath} label={"Show gamedata"} />}
+    >
+      <GamedataFindings findings={findings} emptyLabel={"The gamedata is the rawdata's whole build."} />
+    </CommandResult>
+  );
+}

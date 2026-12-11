@@ -31,12 +31,12 @@ import { DIALOGS_EDITOR_TOOL } from "@/tools/dialogs-editor";
 import { EXPORTS_EXPLORER_TOOL } from "@/tools/exports-explorer";
 import { GAME_MATERIALS_EDITOR_TOOL } from "@/tools/game-materials-editor";
 import { GAMEDATA_COMPARER_TOOL } from "@/tools/gamedata-comparer";
+import { GAMEDATA_COMPILER_TOOL } from "@/tools/gamedata-compiler";
+import { GAMEDATA_DECOMPILER_TOOL } from "@/tools/gamedata-decompiler";
 import { GAMEDATA_VERIFIER_TOOL } from "@/tools/gamedata-verifier";
 import { INFO_PORTIONS_EXPLORER_TOOL } from "@/tools/info-portions-explorer";
-import { LEVEL_AI_COMPILER_TOOL } from "@/tools/level-ai-compiler";
 import { LEVEL_COMPILER_TOOL } from "@/tools/level-compiler";
 import { LEVEL_DECOMPILER_TOOL } from "@/tools/level-decompiler";
-import { LEVEL_DETAILS_COMPILER_TOOL } from "@/tools/level-details-compiler";
 import { LEVEL_EDITOR_TOOL } from "@/tools/level-editor";
 import { LEVEL_VIEWER_TOOL } from "@/tools/level-viewer";
 import { LIGHT_ANIMATIONS_EDITOR_TOOL } from "@/tools/light-animations-editor";
@@ -98,6 +98,8 @@ export const TOOL_CATALOG: IToolCatalog = {
     WEATHER_EDITOR_TOOL,
     LIGHT_ANIMATIONS_EDITOR_TOOL,
     POSTPROCESS_EDITOR_TOOL,
+    GAMEDATA_DECOMPILER_TOOL,
+    GAMEDATA_COMPILER_TOOL,
     GAMEDATA_VERIFIER_TOOL,
     GAMEDATA_COMPARER_TOOL,
     CHARACTERS_EXPLORER_TOOL,
@@ -108,8 +110,6 @@ export const TOOL_CATALOG: IToolCatalog = {
     LEVEL_DECOMPILER_TOOL,
     LEVEL_VIEWER_TOOL,
     MINIMAP_EDITOR_TOOL,
-    LEVEL_AI_COMPILER_TOOL,
-    LEVEL_DETAILS_COMPILER_TOOL,
     GAME_MATERIALS_EDITOR_TOOL,
     PARTICLES_EXPLORER_TOOL,
     PARTICLES_EDITOR_TOOL,
