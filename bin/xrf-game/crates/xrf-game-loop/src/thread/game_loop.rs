@@ -6,6 +6,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
+use xrf_job::ThreadPriority;
 
 use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
@@ -337,6 +338,12 @@ impl<S: LoopState> LoopThread<S> {
       outlets,
       tick: self.stepper.get_time().tick,
     };
+
+    // Each frame draws the latest tick, so background work, of this process or another, must not delay one.
+    if !ThreadPriority::AboveNormal.set_for_current_thread() {
+      log::debug!("Game loop runs at normal priority");
+    }
+
     // Kept across ticks, so a tick allocates nothing for its commands once these have grown.
     let mut commands: LoopTickCommands<S> = LoopTickCommands::default();
 
