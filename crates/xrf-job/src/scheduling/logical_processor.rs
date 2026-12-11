@@ -1,6 +1,6 @@
 /// One logical processor as the operating system schedules it: a hardware thread of a core.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct LogicalProcessor {
+pub struct LogicalProcessor {
   /// The operating system's id for it, which a thread's CPU sets name (Windows' CPU set id).
   pub cpu_set: u32,
   /// How fast its core runs against the machine's others, higher faster: a hybrid CPU's performance cores over its

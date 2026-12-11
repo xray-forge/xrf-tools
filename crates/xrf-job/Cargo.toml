@@ -16,9 +16,14 @@ specta = { workspace = true, optional = true }
 xrf-error = { workspace = true }
 xrf-units = { workspace = true }
 
-# The process's affinity, which the standard library's processor count ignores on Windows.
+# The process's affinity, which the standard library's processor count ignores on Windows; the processor topology, a
+# thread's CPU sets and its priority.
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading"] }
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+] }
 
 [dev-dependencies]
 serde_json = { workspace = true }

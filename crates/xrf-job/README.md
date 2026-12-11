@@ -1,7 +1,7 @@
 # xrf-job
 
-Progress reporting, cooperative cancellation and worker limits for long-running XRF operations, and the priority of the
-threads a frame waits on.
+Progress reporting, cooperative cancellation and worker limits for long-running XRF operations, and how the operating
+system schedules a thread: where it runs and its priority.
 
 An operation takes a `JobHandle` (usually in its options struct) and runs on an installed thread pool. The CLI and the
 editor decide where progress goes, when to cancel, and how many workers to use.
@@ -142,13 +142,23 @@ caller's worker sleeps, so the build stays within the plan but is not parallel.
 
 Use a plain `OnceLock` for a value whose build never reaches Rayon, since each `PoolOnceLock` build starts a thread.
 
-### `ThreadPriority`
+## Schedule threads
 
-`ThreadPriority::set_for_current_thread` asks the operating system to rank the calling thread `Normal` or
-`AboveNormal` against every ready thread on the machine, and answers whether it took it. Only a thread a frame waits on
-is raised, from its own start (a pool's `build_pool_with` start handler): raised, it keeps running while background
-work of any process takes every core. A raised process or loader pool competes with those threads instead. Applied on
-Windows (`SetThreadPriority`); elsewhere it answers `false` and the thread keeps its priority.
+This crate owns how the operating system schedules a thread. Each call acts on the calling thread, so a pool's threads
+take theirs in its start handler (`ExecutionPlan::build_pool_with`); each answers whether the system took it.
+
+- `CpuTopology::read` lists the machine's logical processors (`LogicalProcessor`: CPU set id, efficiency class,
+  last-level cache and its size). `get_fastest_cache_domain(enough)` picks the fastest class's processors under one
+  last-level cache, for threads sharing memory, or none where that keeps nothing apart or holds fewer than `enough` and
+  half the machine.
+- `CpuSets` names the processors a thread asks to run on, a soft placement the scheduler keeps where it can;
+  `CpuSets::ANYWHERE` names none. `select_for_current_thread` applies it.
+- `ThreadPriority::set_for_current_thread` ranks the thread `Normal` or `AboveNormal` against every ready thread on the
+  machine. Only a thread a frame waits on is raised: it then keeps running while background work of any process takes
+  every core. A raised process or loader pool competes with those threads instead.
+
+All three act on Windows (`GetSystemCpuSetInformation`, `SetThreadSelectedCpuSets`, `SetThreadPriority`). Elsewhere
+the topology is empty, only `ANYWHERE` is taken, and priority answers `false`.
 
 ## Features
 
