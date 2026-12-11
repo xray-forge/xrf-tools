@@ -24,6 +24,7 @@ export enum ELevelShading {
   SAMPLED_MIP = "sampledMip",
   ALBEDO_RANGE = "albedoRange",
   OVERDRAW = "overdraw",
+  QUAD_OVERDRAW = "quadOverdraw",
   CASCADES = "cascades",
   LIGHTS_PER_CLUSTER = "lightsPerCluster",
   LUMINANCE = "luminance",
@@ -76,8 +77,8 @@ const FSR_SHADINGS: ReadonlySet<ELevelShading> = new Set([
 ]);
 
 /**
- * Every shading, in the order offered: the frame's three looks and its overdraw, the surfaces' targets, the light's,
- * the AI map's nodes, then what the frame carries over from the last one.
+ * Every shading, in the order offered: the frame's three looks and its two overdraws, the surfaces' targets, the
+ * light's, the AI map's nodes, then what the frame carries over from the last one.
  */
 export const LEVEL_SHADINGS: ReadonlyArray<ILevelShadingChoice> = (
   [
@@ -108,6 +109,13 @@ export const LEVEL_SHADINGS: ReadonlyArray<ILevelShadingChoice> = (
       description: "How many surfaces were drawn over each pixel, hidden or not: blue one, to red at eight.",
       value: ELevelShading.OVERDRAW,
       debugView: ERenderDebugView.OVERDRAW,
+    },
+    {
+      section: "Frame",
+      label: "Quad overdraw",
+      description: "How many times each 2 by 2 pixel quad is shaded, once a triangle seen in it: blue once, red four.",
+      value: ELevelShading.QUAD_OVERDRAW,
+      debugView: ERenderDebugView.QUAD_OVERDRAW,
     },
     {
       section: "Surfaces",
