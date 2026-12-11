@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::fs::File;
 use std::path::Path;
 use std::time::Duration;
@@ -207,10 +206,7 @@ impl AnmFile {
   pub fn get_channels(&self) -> Vec<AnimationChannel<'_>> {
     AnmChannel::ALL
       .into_iter()
-      .map(|channel| AnimationChannel {
-        name: Cow::Borrowed(channel.get_name()),
-        envelope: self.get_channel(channel),
-      })
+      .map(|channel| AnimationChannel::new(channel.get_name(), self.get_channel(channel)))
       .collect()
   }
 

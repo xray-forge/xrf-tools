@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
+use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope, AnimationKey, AnimationShape};
 
 use crate::describe::animation::archive_animation_behavior::ArchiveAnimationBehavior;
 
@@ -29,10 +29,10 @@ pub struct ArchiveAnimationChannel {
 
 impl ArchiveAnimationChannel {
   /// Every envelope of a format's fixed run, each under the name the format gives it.
-  pub fn of_all<'a>(named: impl IntoIterator<Item = (&'a str, &'a AnimationEnvelope)>) -> Vec<Self> {
-    named
+  pub fn of_all<'a>(channels: impl IntoIterator<Item = AnimationChannel<'a>>) -> Vec<Self> {
+    channels
       .into_iter()
-      .map(|(name, envelope)| Self::of(name, envelope))
+      .map(|channel| Self::of(&channel.name, channel.envelope))
       .collect()
   }
 
@@ -87,7 +87,7 @@ impl ArchiveAnimationChannel {
 
 #[cfg(test)]
 mod tests {
-  use xrf_animation_envelope::{AnimationBehavior, AnimationEnvelope, AnimationKey, AnimationShape};
+  use xrf_animation_envelope::{AnimationBehavior, AnimationChannel, AnimationEnvelope, AnimationKey, AnimationShape};
 
   use super::ArchiveAnimationChannel;
   use crate::describe::animation::archive_animation_behavior::ArchiveAnimationBehavior;
@@ -112,8 +112,10 @@ mod tests {
   fn each_channel_is_described_under_the_name_its_format_gives_it() {
     let (moving, still): (AnimationEnvelope, AnimationEnvelope) =
       (envelope(vec![key(0.0, 0.0, AnimationShape::Tcb)]), envelope(Vec::new()));
-    let channels: Vec<ArchiveAnimationChannel> =
-      ArchiveAnimationChannel::of_all([("position x", &moving), ("position y", &still)]);
+    let channels: Vec<ArchiveAnimationChannel> = ArchiveAnimationChannel::of_all([
+      AnimationChannel::new("position x", &moving),
+      AnimationChannel::new("position y", &still),
+    ]);
 
     assert_eq!(channels.len(), 2);
     assert_eq!((channels[0].name.as_str(), channels[0].keys), ("position x", 1));

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_animation_envelope::AnimationEnvelope;
+use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
@@ -19,13 +19,6 @@ pub struct PpeColor {
 }
 
 impl PpeColor {
-  /// What the three channels are called, in the order [`Self::channels`] gives them.
-  pub const CHANNEL_NAMES: [&'static str; 3] = [
-    PpeColorChannel::Red.get_name(),
-    PpeColorChannel::Green.get_name(),
-    PpeColorChannel::Blue.get_name(),
-  ];
-
   pub fn get_channel(&self, channel: PpeColorChannel) -> &AnimationEnvelope {
     match channel {
       PpeColorChannel::Red => &self.red,
@@ -64,28 +57,33 @@ impl PpeColor {
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_f32(self.base)?;
 
-    for envelope in self.channels() {
+    for envelope in self.get_envelopes() {
       envelope.write(writer)?;
     }
 
     Ok(())
   }
 
-  /// The three channels, in the order the format stores and the engine assembles them.
-  pub fn channels(&self) -> [&AnimationEnvelope; 3] {
-    [&self.red, &self.green, &self.blue]
+  /// The three channels' envelopes, in the order the format stores and the engine assembles them.
+  pub fn get_envelopes(&self) -> [&AnimationEnvelope; 3] {
+    PpeColorChannel::ALL.map(|channel| self.get_channel(channel))
+  }
+
+  /// The three channels under their own names, in the order the file stores them.
+  pub fn get_channels(&self) -> [AnimationChannel<'_>; 3] {
+    PpeColorChannel::ALL.map(|channel| AnimationChannel::new(channel.get_name(), self.get_channel(channel)))
   }
 
   /// The three channels' values at a time in seconds, `CPostProcessColor::update`: what the effect adds to the
   /// identity's colour, with `base` playing no part.
   pub fn evaluate(&self, time: f32) -> [f32; 3] {
-    self.channels().map(|channel| channel.evaluate(time))
+    self.get_envelopes().map(|channel| channel.evaluate(time))
   }
 
   /// Seconds the longest of the three channels spans, `CPostProcessColor::get_length`.
   pub fn get_length_seconds(&self) -> f32 {
     self
-      .channels()
+      .get_envelopes()
       .into_iter()
       .filter_map(AnimationEnvelope::get_duration_seconds)
       .fold(0.0, f32::max)
@@ -93,6 +91,6 @@ impl PpeColor {
 
   /// Keys across all three channels.
   pub fn get_keys_count(&self) -> usize {
-    self.channels().into_iter().map(|channel| channel.keys.len()).sum()
+    self.get_envelopes().into_iter().map(|channel| channel.keys.len()).sum()
   }
 }
