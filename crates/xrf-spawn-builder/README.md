@@ -55,6 +55,9 @@ three stages under `GameSpawnGamedata::PROGRESS_STAGES` (levels read, spawn buil
 stops between them. `GameSpawnOutcome` gives the file written, the levels in id order, both GUIDs, the counts and the
 report.
 
+`GameSpawnSources::build` builds the same spawn from levels in hand (`SpawnLevelSource`), where no root holds them:
+those of an archive, or of a tree still being written.
+
 `GameSpawnGamedata::list_levels` gives the levels `game_levels.ltx` lists, each `SpawnListedLevel` marked by whether
 its directory is complete.
 
