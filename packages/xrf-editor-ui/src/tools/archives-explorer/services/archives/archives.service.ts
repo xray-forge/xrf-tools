@@ -124,7 +124,8 @@ export class ArchivesService {
   }
 
   /**
-   * Opens a game folder as the engine mounts it, so a loose `gamedata` tree stands in front of the archives behind it.
+   * Opens a game directory as the engine mounts it, so a loose `gamedata` tree stands in front of the archives behind
+   * it.
    *
    * @param roots - Where to read from, as the open form named it.
    * @returns Whether it opened.

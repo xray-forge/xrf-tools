@@ -7,10 +7,10 @@ use xrf_editor_core::directories::EditorDirectories;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_fs::StagedFile;
 
-use crate::viewer::LevelViewerFolder;
+use crate::viewer::LevelViewerDirectory;
 
-/// Copy a screenshot of the screenshots folder to where the page names, as Save as does; read whole first, so a failed
-/// copy leaves no partial file and keeps any file it would have replaced.
+/// Copy a screenshot of the screenshots directory to where the page names, as Save as does; read whole first, so a
+/// failed copy leaves no partial file and keeps any file it would have replaced.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "copy_screenshot")]
 pub(crate) async fn levels_copy_screenshot(
@@ -19,7 +19,7 @@ pub(crate) async fn levels_copy_screenshot(
   path: PathBuf,
   target: PathBuf,
 ) -> TauriResult {
-  LevelViewerFolder::require_screenshot(&directories, &path)?;
+  LevelViewerDirectory::require_screenshot(&directories, &path)?;
 
   execution
     .run_blocking("Copying a screenshot", move || {

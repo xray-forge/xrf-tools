@@ -35,8 +35,8 @@ describe("TEXTURE_OPEN_MODES", () => {
   it("offers every way in exactly once, in toggle order", () => {
     expect(TEXTURE_OPEN_MODES.map((it: ITextureOpenModeDescriptor) => it.id)).toEqual([
       ETextureOpenMode.GAME,
-      ETextureOpenMode.FOLDER,
-      ETextureOpenMode.LOOSE_FOLDER,
+      ETextureOpenMode.DIRECTORY,
+      ETextureOpenMode.LOOSE_DIRECTORY,
       ETextureOpenMode.TEXTURE,
     ]);
   });
@@ -56,14 +56,14 @@ describe("TEXTURE_OPEN_MODES", () => {
   it("browses a game tree by its roots", async () => {
     const session = mockSession();
 
-    await getTextureOpenMode(ETextureOpenMode.FOLDER).open(PATH, session);
+    await getTextureOpenMode(ETextureOpenMode.DIRECTORY).open(PATH, session);
 
     // The named root joins the listing here, which is what folds a mod tree with the tree behind it.
     expect(session.calls).toEqual(["setAssetRoot", "openRoot"]);
     expect(session.catalogService.openRoot).toHaveBeenCalledWith(PATH, ASSET_ROOT);
   });
 
-  it("browses a game folder the same way, because the mount is what tells the two apart", async () => {
+  it("browses a game directory the same way, because the mount is what tells the two apart", async () => {
     const session = mockSession();
 
     await getTextureOpenMode(ETextureOpenMode.GAME).open(PATH, session);
@@ -73,21 +73,21 @@ describe("TEXTURE_OPEN_MODES", () => {
   });
 
   it("offers a probe on the modes taking a root and on no other", () => {
-    // A loose folder is not claimed to be game data, so being told it does not look like any would answer nobody.
+    // A loose directory is not claimed to be game data, so being told it does not look like any would answer nobody.
     expect(
       TEXTURE_OPEN_MODES.filter((it: ITextureOpenModeDescriptor) => it.isRootProbed).map(
         (it: ITextureOpenModeDescriptor) => it.id
       )
-    ).toEqual([ETextureOpenMode.GAME, ETextureOpenMode.FOLDER]);
+    ).toEqual([ETextureOpenMode.GAME, ETextureOpenMode.DIRECTORY]);
   });
 
-  it("browses a loose folder by its path", async () => {
+  it("browses a loose directory by its path", async () => {
     const session = mockSession();
 
-    await getTextureOpenMode(ETextureOpenMode.LOOSE_FOLDER).open(PATH, session);
+    await getTextureOpenMode(ETextureOpenMode.LOOSE_DIRECTORY).open(PATH, session);
 
     // The selection is told the root so a descriptor beside a loose file can still resolve the pair it names, but the
-    // listing stays exactly what is under the folder.
+    // listing stays exactly what is under the directory.
     expect(session.calls).toEqual(["setAssetRoot", "openLooseDirectory"]);
     expect(session.catalogService.openLooseDirectory).toHaveBeenCalledWith(PATH);
   });

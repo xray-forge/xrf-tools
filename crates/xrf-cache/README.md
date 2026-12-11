@@ -1,13 +1,13 @@
 # xrf-cache
 
 On-disk application caches for data that can be rebuilt, such as the renderer's compiled pipelines. Each client gets
-its own folder, and all folders are pruned together by age and size. The editor uses it, and any native host can
-build the same caches over its own folder.
+its own directory, and all directories are pruned together by age and size. The editor uses it, and any native host can
+build the same caches over its own directory.
 
 ## Caches
 
-`AppCache::new(root)` manages a folder that holds caches only: a prune deletes files in its client folders, so `root`
-must never hold saved files, logs or exports. `get_store(name)` returns the `AppCacheStore` for `root/<name>`.
+`AppCache::new(root)` manages a directory that holds caches only: a prune deletes files in its client directories, so
+`root` must never hold saved files, logs or exports. `get_store(name)` returns the `AppCacheStore` for `root/<name>`.
 
 `prune(policy)` removes entries unused for longer than the policy allows, then the least recently used ones
 until the rest fit the size limit. It returns an `AppCacheEviction` with what was removed and kept.
@@ -23,7 +23,7 @@ exported to the editor's page as a generated constant.
 
 ## Client cache
 
-An `AppCacheStore` is a folder of entries, each written atomically by `write`. `read` returns an entry's bytes, or
+An `AppCacheStore` is a directory of entries, each written atomically by `write`. `read` returns an entry's bytes, or
 `None` when it is missing or unreadable. An entry's modification time is its last use: set on write and refreshed on
 read once it is an hour old, so prunes need no shared index.
 

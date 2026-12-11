@@ -8,7 +8,7 @@ owns the arguments and the reports.
 ## Layout
 
 - `dds_group.rs`: `DdsGroup`, the domain as the binary registers it.
-- One folder per command (`convert/`, `crop/`, `info/`, `make_bump/`), each holding `command.rs` and `report.rs` with
+- One directory per command (`convert/`, `crop/`, `info/`, `make_bump/`), each holding `command.rs` and `report.rs` with
   its nested shapes.
 - `dds_compatibility_report.rs`: whether each renderer supports, refuses or has not been checked against a written
   format, as `convert` and `make-bump` report it.

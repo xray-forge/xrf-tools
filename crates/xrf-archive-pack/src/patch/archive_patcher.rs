@@ -166,7 +166,7 @@ impl ArchivePatcher {
         let archived: XraySearchPlan = plan.of_kind(XraySourceKind::Archive);
 
         // The likeliest mistake, which the generic empty-mount message would report as a missing root: a gamedata
-        // folder named where the game was meant. Its files have nothing to override, so there is no patch to build.
+        // directory named where the game was meant. Its files have nothing to override, so there is no patch to build.
         if archived.count_sources() == 0 {
           return Err(XrfError::invalid(format!(
             "'{}' holds no archive volumes, so its loose files have nothing to override. Point at the game \

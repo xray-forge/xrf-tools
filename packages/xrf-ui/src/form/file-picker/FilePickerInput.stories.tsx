@@ -57,7 +57,7 @@ export default meta;
 type TStory = StoryObj<typeof meta>;
 
 /**
- * The field alone: the folder button reports `onSelect`, where the application opens the native dialog, which a
+ * The field alone: the directory button reports `onSelect`, where the application opens the native dialog, which a
  * story cannot.
  */
 export const Default: TStory = {};

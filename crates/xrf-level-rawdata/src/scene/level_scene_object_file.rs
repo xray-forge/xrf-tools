@@ -18,7 +18,7 @@ impl LevelSceneObjectFile {
   /// The extension the reference leaves off.
   pub const EXTENSION: &'static str = "object";
 
-  /// Its path under `objects_root`, the reference's folders as directories.
+  /// Its path under `objects_root`, the reference's `\` parts as directories.
   ///
   /// # Errors
   ///

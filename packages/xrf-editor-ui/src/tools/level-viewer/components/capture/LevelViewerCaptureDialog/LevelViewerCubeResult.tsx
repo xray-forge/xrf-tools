@@ -29,7 +29,7 @@ interface ILevelViewerCubeResultProps extends BaseComponentProps {
 
 /**
  * A captured cubemap: its cross to pan and zoom over, its file and size, and how it is exported again: one cube DDS,
- * or six TGAs or PNGs into a folder, its faces at a size.
+ * or six TGAs or PNGs into a directory, its faces at a size.
  */
 export function LevelViewerCubeResult({
   "data-testid": dataTestId = "level-viewer-cube-result",

@@ -1,7 +1,7 @@
 # xrf-archive-stats
 
-Summarizes what a set of game files holds: counts, sizes, extensions, folders, compression, and which source each file
-comes from.
+Summarizes what a set of game files holds: counts, sizes, extensions, directories, compression, and which source each
+file comes from.
 
 It has two entry points, both returning an `ArchiveStatistics` report:
 
@@ -114,22 +114,22 @@ A single loose `gamedata` directory goes through `of_world` too; its files count
 
 All sizes are `u64` byte counts. `ArchiveMeasure` pairs a file count with its unpacked size (`size_real`).
 
-| Field         | Contents                                                                                  |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| `overview`    | File totals, source and directory counts, empty files, largest file, mean and median size |
-| `extensions`  | One row per extension spelling, largest unpacked total first                              |
-| `folders`     | One row per top-level folder, largest unpacked total first; `folder: None` is the root    |
-| `sizes`       | Nonempty size bands, smallest first                                                       |
-| `largest`     | Up to twenty files, largest first                                                         |
-| `compression` | Stored and unpacked totals, and how many files are stored uncompressed                    |
-| `volumes`     | Per-volume metadata in merge order; `None` for a world                                    |
-| `origins`     | Loose, archived and hidden totals, and what each source contributes                       |
+| Field         | Contents                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| `overview`    | File totals, source and directory counts, empty files, largest file, mean and median size    |
+| `extensions`  | One row per extension spelling, largest unpacked total first                                 |
+| `directories` | One row per top-level directory, largest unpacked total first; `directory: None` is the root |
+| `sizes`       | Nonempty size bands, smallest first                                                          |
+| `largest`     | Up to twenty files, largest first                                                            |
+| `compression` | Stored and unpacked totals, and how many files are stored uncompressed                       |
+| `volumes`     | Per-volume metadata in merge order; `None` for a world                                       |
+| `origins`     | Loose, archived and hidden totals, and what each source contributes                          |
 
 Rows with equal totals, and `largest` files of equal size, are ordered by name.
 
 ### Totals
 
-- Extension, folder and size-band rows each sum to `overview.total`. Directories and hidden copies are left out of
+- Extension, directory and size-band rows each sum to `overview.total`. Directories and hidden copies are left out of
   them; `overview.directories` counts directories.
 - The mean uses integer division. With an even count, the median is the upper middle size.
 - Largest, mean and median are zero when there are no files. Empty files still count and have their own size band.
@@ -148,8 +148,8 @@ Rows with equal totals, and `largest` files of equal size, are ordered by name.
 - `compression` is `None` unless every file supplies a stored size: `None` for a world or an empty volume set.
   Unavailable is not zero; do not substitute unpacked sizes.
 - `stored_uncompressed` counts files whose stored and unpacked sizes match, empty files included.
-- If a custom entry type mixes known and unknown stored sizes, every mixed extension and folder row reports none, and so
-  does the whole report: a partial sum would pass for the total.
+- If a custom entry type mixes known and unknown stored sizes, every mixed extension and directory row reports none, and
+  so does the whole report: a partial sum would pass for the total.
 - Stored sizes are per entry. They leave out archive headers and tables and can count a shared payload twice, so they
   are not the archive files' size on disk or a forecast of repacking savings.
 

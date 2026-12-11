@@ -44,7 +44,7 @@ impl GameConfigs {
   /// Where under `configs` a visual's user data stands while it resolves, a name no tree gives a config.
   const USER_DATA_FILE: &'static str = "xrf_visual_user_data.ltx";
 
-  /// Folder under `configs` naming listed character files.
+  /// Directory under `configs` naming listed character files.
   const CHARACTERS_PREFIX: &'static str = "gameplay";
 
   /// Opens the configs of `project`, resolving `system.ltx`.
@@ -218,7 +218,7 @@ impl GameConfigs {
     Ok(GameControls::read(&String::from_utf8_lossy(&bytes), issues))
   }
 
-  /// Reads the user data `text` of visual `visual` as `CInifile` reads `LL_UserData`, against the config folder: its
+  /// Reads the user data `text` of visual `visual` as `CInifile` reads `LL_UserData`, against the config directory: its
   /// includes resolve as a config's of `configs` do, in the tree's dialect.
   ///
   /// # Errors

@@ -28,8 +28,8 @@ impl CompilerTexture {
   /// The atlas's side, which xrLC sets for it.
   pub const UNLOADED_SIDE: u32 = 1024;
 
-  /// The folder of textures whose images xrLC never loads.
-  const LOD_FOLDER: &'static str = "lod\\";
+  /// The directory of textures whose images xrLC never loads.
+  const LOD_DIRECTORY: &'static str = "lod\\";
 
   /// Every texture `project` names, found under the first of `roots` holding it.
   ///
@@ -65,7 +65,7 @@ impl CompilerTexture {
       };
       let has_alpha: bool = parameters.format.has_alpha_channel();
       let is_implicitly_lit: bool = parameters.flags.has(ThmTextureFlag::ImplicitLighted);
-      let has_image: bool = (has_alpha || is_implicitly_lit) && !name.starts_with(Self::LOD_FOLDER);
+      let has_image: bool = (has_alpha || is_implicitly_lit) && !name.starts_with(Self::LOD_DIRECTORY);
       let [width, height] = if has_image {
         let image: PathBuf = CompilerTextures::find(roots, &name, "dds")?.ok_or_else(|| {
           XrfError::not_found(format!(

@@ -72,7 +72,7 @@ export const archivesCommands = {
   /** Where the open subject looks for an engine path, in the order it looks. */
   describeResolution: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveResolution>>(EArchivesCommand.DESCRIBE_RESOLUTION, { sessionId }),
-  /** What the open subject holds, broken down by extension, folder, size, and where its files come from. */
+  /** What the open subject holds, broken down by extension, directory, size, and where its files come from. */
   describeStatistics: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveStatistics>>(EArchivesCommand.DESCRIBE_STATISTICS, { sessionId }),
   /**
@@ -94,7 +94,7 @@ export const archivesCommands = {
   openVolumes: (sessionId: SessionId, path: string) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveSubject>>(EArchivesCommand.OPEN_VOLUMES, { sessionId, path }),
   /**
-   * Open a game folder as the engine mounts it: its archives and the loose tree standing in front of them. The world
+   * Open a game directory as the engine mounts it: its archives and the loose tree standing in front of them. The world
    * follows commits: one that moves what its listing read lists it again, at the revision a page then refreshes to.
    */
   openWorld: (sessionId: SessionId, roots: XrayRoots) =>

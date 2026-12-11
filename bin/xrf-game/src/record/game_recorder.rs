@@ -31,7 +31,7 @@ pub struct GameRecorder {
 }
 
 impl GameRecorder {
-  /// Creates a recording in `file`, with its folder, of a session starting as `header` says.
+  /// Creates a recording in `file`, with its directory, of a session starting as `header` says.
   ///
   /// # Errors
   ///

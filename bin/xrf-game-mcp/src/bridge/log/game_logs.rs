@@ -27,7 +27,7 @@ pub struct GameLogs {
 }
 
 impl GameLogs {
-  /// Game local data identifier, naming the fallback folder for logs and the attach file.
+  /// Game local data identifier, naming the fallback directory for logs and the attach file.
   pub(crate) const IDENTIFIER: &'static str = "com.xrf.game";
 
   /// Prefix of every game log name; bridge logs never have it.

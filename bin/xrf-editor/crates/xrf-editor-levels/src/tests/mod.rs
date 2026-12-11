@@ -3,7 +3,7 @@ mod cube_export;
 mod fixtures;
 mod level_build_run;
 mod level_follow;
-mod level_viewer_folder;
+mod level_viewer_directory;
 mod map_export;
 #[cfg(windows)]
 mod record_resampler;

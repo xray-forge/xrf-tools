@@ -14,7 +14,7 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
-  /// Game tree root folder.
+  /// Game tree root directory.
   pub root: String,
   /// Spawn a new game starts from at once (`all`), passed as `--start`; `None` starts no game, or the replay's.
   pub spawn: Option<String>,

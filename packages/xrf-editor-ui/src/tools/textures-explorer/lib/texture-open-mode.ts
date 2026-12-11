@@ -5,12 +5,12 @@ import { TextureCatalogService } from "@/tools/textures-explorer/services/textur
 
 /** Which of the four things the picker is opening. */
 export enum ETextureOpenMode {
-  /** A game folder, read as the engine mounts it: its archives, and the gamedata tree standing in front of them. */
+  /** A game directory, read as the engine mounts it: its archives, and the gamedata tree standing in front of them. */
   GAME = "game",
   /** A gamedata tree, listed by engine reference the way the engine would find it. */
-  FOLDER = "folder",
+  DIRECTORY = "directory",
   /** A plain directory, listed by path, for textures that are in no game tree. */
-  LOOSE_FOLDER = "looseFolder",
+  LOOSE_DIRECTORY = "looseDirectory",
   /** One texture and the descriptor beside it. */
   TEXTURE = "texture",
 }
@@ -91,7 +91,7 @@ export const TEXTURE_OPEN_MODES: ReadonlyArray<ITextureOpenModeDescriptor> = [
       "Lists every texture under the root, archives included, and reads what each descriptor declares. Files " +
       "outside the textures directory are counted rather than listed. Nothing is written.",
     field: { description: "Gamedata tree, or the textures directory inside one", label: "Gamedata directory" },
-    id: ETextureOpenMode.FOLDER,
+    id: ETextureOpenMode.DIRECTORY,
     isRootProbed: true,
     label: "Gamedata",
     open: openRoots,
@@ -103,7 +103,7 @@ export const TEXTURE_OPEN_MODES: ReadonlyArray<ITextureOpenModeDescriptor> = [
       "engine reference. Descriptors are not swept, because there are no references to sweep them by. Nothing is " +
       "written.",
     field: { description: "Any directory holding dds files, in a game tree or not", label: "Textures directory" },
-    id: ETextureOpenMode.LOOSE_FOLDER,
+    id: ETextureOpenMode.LOOSE_DIRECTORY,
     isRootProbed: false,
     label: "Directory",
     open: async (path: string, { assetRoot, catalogService, selectionService }: ITextureOpenSession): Promise<void> => {

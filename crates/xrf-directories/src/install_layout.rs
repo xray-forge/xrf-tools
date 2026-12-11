@@ -1,14 +1,14 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
-/// Folders of an installed application, laid out as an X-Ray game install: the executables at its root, native
+/// Directories of an installed application, laid out as an X-Ray game install: the executables at its root, native
 /// libraries in `bin/`, written files in `appdata/`, licence notices in `licenses/`.
 pub struct InstallLayout {
   root: PathBuf,
 }
 
 impl InstallLayout {
-  /// Native libraries folder, flat, as X-Ray's own `bin\` holds its libraries.
+  /// Native libraries directory, flat, as X-Ray's own `bin\` holds its libraries.
   pub const BINARIES_DIRECTORY: &'static str = "bin";
 
   /// Creates the layout of the install rooted at `root`.
@@ -16,7 +16,7 @@ impl InstallLayout {
     Self { root }
   }
 
-  /// Creates the layout of the install holding the running executable, none where its folder cannot be told.
+  /// Creates the layout of the install holding the running executable, none where its directory cannot be told.
   pub fn locate_executable() -> Option<Self> {
     env::current_exe()
       .ok()
@@ -28,12 +28,12 @@ impl InstallLayout {
     &self.root
   }
 
-  /// Returns the native libraries folder.
+  /// Returns the native libraries directory.
   pub fn get_binaries_directory(&self) -> PathBuf {
     self.root.join(Self::BINARIES_DIRECTORY)
   }
 
-  /// Returns native library `file` in the libraries folder where it is installed.
+  /// Returns native library `file` in the libraries directory where it is installed.
   pub fn locate_library(&self, file: &str) -> Option<PathBuf> {
     Some(self.get_binaries_directory().join(file)).filter(|library| library.is_file())
   }

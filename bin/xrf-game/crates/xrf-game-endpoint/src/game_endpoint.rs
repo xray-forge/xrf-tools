@@ -18,7 +18,7 @@ use crate::game_endpoint_output::GameEndpointOutput;
 /// Game side of the control endpoint: a thread reads request lines into a channel the game drains between frames, and
 /// answers go to the driver's stream a line each. Started by the bridge (`start`), it uses standard input and output,
 /// and input ending quits the game, so a dead bridge never leaves a game holding its executable. Started by hand
-/// (`listen`), it listens on a loopback port and writes `GameAttach` to the game folder, removed on exit; a
+/// (`listen`), it listens on a loopback port and writes `GameAttach` to the game directory, removed on exit; a
 /// connection's first line must be the run's token, one connection drives at a time, and leaving quits nothing.
 pub struct GameEndpoint {
   messages: Receiver<GameEndpointMessage>,

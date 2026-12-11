@@ -7,7 +7,7 @@ use crate::game_preset::GamePreset;
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_settings::GameSettings;
 
-/// Returns a missing settings file path in its own temporary folder.
+/// Returns a missing settings file path in its own temporary directory.
 fn create_file(name: &str) -> PathBuf {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-settings-{name}-{}", std::process::id()));
 
@@ -77,7 +77,7 @@ fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
   assert_eq!(written, file);
   assert_eq!(read, expected);
 
-  let _ = fs::remove_dir_all(file.parent().expect("a folder"));
+  let _ = fs::remove_dir_all(file.parent().expect("a directory"));
 }
 
 #[test]
@@ -98,5 +98,5 @@ fn saves_a_volume_and_reads_it_back_under_a_runs_own_argument() {
   assert!((read.audio.volumes.world - 1.0).abs() < 1e-6, "held to full");
   assert!((read.audio.volumes.master - 1.0).abs() < 1e-6);
 
-  let _ = fs::remove_dir_all(file.parent().expect("a folder"));
+  let _ = fs::remove_dir_all(file.parent().expect("a directory"));
 }

@@ -276,7 +276,7 @@ category = "Build"
 command = "node"
 args = [
   "-e",
-  "for (const folder of ['bin', 'licenses']) require('node:fs').rmSync(`target/release/${folder}`, { recursive: true, force: true })",
+  "for (const directory of ['bin', 'licenses']) require('node:fs').rmSync(`target/release/${directory}`, { recursive: true, force: true })",
 ]
 
 [tasks.build-editor-release]

@@ -47,14 +47,14 @@ export function TexturesExplorerOpenForm(): ReactElement {
   const [modeId, setModeId] = useRememberedValue<ETextureOpenMode>({
     allowed: TEXTURE_OPEN_MODE_IDS,
     tool: EToolId.TEXTURES_EXPLORER,
-    fallback: ETextureOpenMode.FOLDER,
+    fallback: ETextureOpenMode.DIRECTORY,
     id: "mode",
   });
 
   // One picker per mode rather than one that changes shape: each remembers its own path, and a directory picker and a
   // file picker are different dialogs. Called unconditionally, since a hook cannot be chosen the way the rest is.
   const fields: Record<ETextureOpenMode, IPathField> = {
-    [ETextureOpenMode.FOLDER]: usePathField({
+    [ETextureOpenMode.DIRECTORY]: usePathField({
       tool: EToolId.TEXTURES_EXPLORER,
       id: "root",
       isDirectory: true,
@@ -68,9 +68,9 @@ export function TexturesExplorerOpenForm(): ReactElement {
       isDisabled: isLoading,
       title: "Select game folder",
     }),
-    [ETextureOpenMode.LOOSE_FOLDER]: usePathField({
+    [ETextureOpenMode.LOOSE_DIRECTORY]: usePathField({
       tool: EToolId.TEXTURES_EXPLORER,
-      id: "loose-folder",
+      id: "loose-directory",
       isDirectory: true,
       isDisabled: isLoading,
       title: "Select textures directory",

@@ -100,7 +100,7 @@ fn a_destination_inside_the_game_is_named_as_the_game() {
 
 #[test]
 fn a_gamedata_tree_named_as_the_input_says_it_is_not_a_game() {
-  // The mirror mistake: pointing at the mod folder rather than at the game. Its files have nothing to override, and
+  // The mirror mistake: pointing at the mod directory rather than at the game. Its files have nothing to override, and
   // the generic empty-mount message would call that a missing root.
   let scope: &str = "patch_split_input_without_volumes";
   let loose: PathBuf = create_tree(scope, "modfolder", BASE_FILES);

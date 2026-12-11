@@ -139,7 +139,7 @@ export class LevelViewerCaptureResultService {
     this.mapAnnotations = toLevelMapAnnotationsOf(this.viewService.helpers);
   }
 
-  /** Goes back to the parameters from what was captured, which stays in its folder; nothing while it is exported. */
+  /** Goes back to the parameters from what was captured, which stays in its directory; nothing while it is exported. */
   @BoundAction()
   public back(): void {
     if (!this.isExporting) {
@@ -202,7 +202,7 @@ export class LevelViewerCaptureResultService {
   }
 
   /**
-   * Writes what was captured again as its export settings ask, where a save dialog answers: a file, or the folder a
+   * Writes what was captured again as its export settings ask, where a save dialog answers: a file, or the directory a
    * cubemap's six faces are written into.
    */
   @LeadingFlow()
@@ -249,13 +249,13 @@ export class LevelViewerCaptureResultService {
     }
   }
 
-  /** Shows what was captured selected in its folder. */
+  /** Shows what was captured selected in its directory. */
   @LeadingFlow()
   public *reveal(): TFlow {
     yield* this.capturedFile.reveal();
   }
 
-  /** Shows the last export selected in its folder. */
+  /** Shows the last export selected in its directory. */
   @LeadingFlow()
   public *revealExport(): TFlow {
     yield* this.exportedFile.reveal();
@@ -277,7 +277,7 @@ export class LevelViewerCaptureResultService {
    * Writes `captured` again as its export settings ask.
    *
    * @param captured - What was captured.
-   * @param target - The file, or a cubemap's folder for six faces, the save dialog answered.
+   * @param target - The file, or a cubemap's directory for six faces, the save dialog answered.
    * @returns Where it was written, its first file for six.
    */
   private async writeExport(captured: TLevelCapture, target: string): Promise<string> {

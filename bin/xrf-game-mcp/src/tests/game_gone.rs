@@ -67,7 +67,7 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
     process: std::process::id(),
   };
 
-  fs::create_dir_all(&logs).expect("the folder");
+  fs::create_dir_all(&logs).expect("the directory");
   fs::write(&file, serde_json::to_vec(&attach).expect("written")).expect("the attach file");
   write_log(&logs, std::process::id());
 

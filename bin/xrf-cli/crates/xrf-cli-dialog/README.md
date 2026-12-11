@@ -11,7 +11,7 @@ schema the reader does not model, as a warning that only `--strict` fails.
 ## Layout
 
 - `dialog_group.rs`: `DialogGroup`, the domain as the binary registers it.
-- One folder per command (`find/`, `info/`, `inspect/`, `list/`), each holding `command.rs` and `report.rs` with its
+- One directory per command (`find/`, `info/`, `inspect/`, `list/`), each holding `command.rs` and `report.rs` with its
   nested shapes. `info/` also holds the sweep, its result and its statistics.
 - `dialog_project_opening.rs`: how every dialog command opens its project: the roots and prefix it reads, and
   `--language`, the language phrase lines are shown in.

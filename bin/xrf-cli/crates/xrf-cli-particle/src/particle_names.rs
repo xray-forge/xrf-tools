@@ -29,7 +29,7 @@ mod tests {
   }
 
   #[test]
-  fn keys_a_texture_without_its_extension_but_keeps_a_dot_in_a_folder() {
+  fn keys_a_texture_without_its_extension_but_keeps_a_dot_in_a_directory() {
     assert_eq!(
       ParticleNames::texture_key("PFX/pfx_ani-fire01.bmp"),
       r"pfx\pfx_ani-fire01"

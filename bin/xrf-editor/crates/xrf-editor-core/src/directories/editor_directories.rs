@@ -87,8 +87,8 @@ impl EditorDirectories {
       .map(|directory| directory.join(DataCache::Editor.get_path()))
   }
 
-  /// Returns the caches over the cache folder only, so prunes never touch saved files, logs or exports; `None` without
-  /// a data directory.
+  /// Returns the caches over the cache directory only, so prunes never touch saved files, logs or exports; `None`
+  /// without a data directory.
   pub fn get_cache(&self) -> Option<AppCache> {
     self.get_cache_root().map(AppCache::new)
   }

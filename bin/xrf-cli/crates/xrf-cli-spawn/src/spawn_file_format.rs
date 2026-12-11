@@ -5,8 +5,8 @@ use xrf_error::XrfResult;
 use xrf_output::OutputOptions;
 use xrf_spawn::{AnySpawnFile, LevelSpawnExport};
 
-/// Either kind of `.spawn` as the shared packed-file commands read, verify, unpack and pack it, its file or its folder
-/// telling which kind it is.
+/// Either kind of `.spawn` as the shared packed-file commands read, verify, unpack and pack it, its file or its
+/// directory telling which kind it is.
 pub(crate) struct SpawnFileFormat;
 
 impl PackedFileFormat for SpawnFileFormat {

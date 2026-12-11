@@ -33,8 +33,8 @@ fn create_installation(name: &str, configs: &[&str]) -> XrfResult<PathBuf> {
 }
 
 #[test]
-fn collects_ltx_files_from_folder_recursively() -> XrfResult {
-  let root: PathBuf = create_root("folder")?;
+fn collects_ltx_files_from_directory_recursively() -> XrfResult {
+  let root: PathBuf = create_root("directory")?;
   let nested: PathBuf = root.join("nested");
 
   fs::create_dir_all(&nested)?;
@@ -70,7 +70,7 @@ fn collects_explicitly_provided_files_regardless_of_extension() -> XrfResult {
 }
 
 #[test]
-fn de_duplicates_mixed_folder_and_file_paths() -> XrfResult {
+fn de_duplicates_mixed_directory_and_file_paths() -> XrfResult {
   let root: PathBuf = create_root("mixed")?;
   let first: PathBuf = root.join("first.ltx");
 

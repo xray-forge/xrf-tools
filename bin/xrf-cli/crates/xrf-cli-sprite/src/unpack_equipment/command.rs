@@ -31,14 +31,14 @@ impl GenericCommand for UnpackEquipmentCommand {
       .about("Unpack separate icon files out of an equipment sprite")
       .arg(
         Arg::new("system-ltx")
-          .help("Path to system ltx file or root folder with ltx files")
+          .help("Path to system ltx file or root directory with ltx files")
           .long("system-ltx")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("dest")
-          .help("Folder the section icons are written to")
+          .help("Directory the section icons are written to")
           .short('d')
           .long("dest")
           .required(true)
@@ -57,7 +57,7 @@ impl GenericCommand for UnpackEquipmentCommand {
 
     let output: &PathBuf = matches
       .get_one::<PathBuf>("dest")
-      .expect("Expected valid output folder path to be provided");
+      .expect("Expected valid output directory path to be provided");
 
     let output_options: OutputOptions = context.get_output().clone();
 

@@ -12,8 +12,8 @@ impl ExcludeArgument {
     command.arg(
       Arg::new(Self::NAME)
         .help(format!(
-          "{help}. Names a file, or a folder with all it holds, its last name ending in * for every name starting so, such \
-           as levels/mp_*; repeat for several"
+          "{help}. Names a file, or a directory with all it holds, its last name ending in * for every name starting so, \
+           such as levels/mp_*; repeat for several"
         ))
         .long(Self::NAME)
         .value_name("PATTERN")

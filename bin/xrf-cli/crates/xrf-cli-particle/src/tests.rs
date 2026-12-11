@@ -68,9 +68,9 @@ fn packing_refuses_a_destination_that_is_there_and_keeps_it() -> XrfResult {
   Ok(())
 }
 
-/// The old folder stands until the new one is complete, so a source that cannot be read costs nothing.
+/// The old directory stands until the new one is complete, so a source that cannot be read costs nothing.
 #[test]
-fn a_forced_unpack_of_a_bad_source_keeps_the_old_folder() -> XrfResult {
+fn a_forced_unpack_of_a_bad_source_keeps_the_old_directory() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("packed_file/unpack_bad_source")?;
   let source: PathBuf = root.join("broken.xr");
   let dest: PathBuf = root.join("unpacked");
@@ -93,7 +93,7 @@ fn a_forced_unpack_of_a_bad_source_keeps_the_old_folder() -> XrfResult {
 }
 
 #[test]
-fn a_forced_unpack_replaces_the_old_folder_whole() -> XrfResult {
+fn a_forced_unpack_replaces_the_old_directory_whole() -> XrfResult {
   let library: PathBuf = create_library("packed_file_unpack_replaces")?;
   let dest: PathBuf = library.with_file_name("replaced");
 

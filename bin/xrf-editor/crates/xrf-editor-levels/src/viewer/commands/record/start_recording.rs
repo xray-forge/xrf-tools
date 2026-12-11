@@ -11,11 +11,11 @@ use xrf_editor_render::{Renderer, WorldState};
 use xrf_renderer_contract::{RenderFrameReport, RenderViewportId};
 
 use crate::render::ShownLevels;
-use crate::viewer::LevelViewerFolder;
+use crate::viewer::LevelViewerDirectory;
 use crate::viewer::recording::writer::MediaProbe;
 use crate::viewer::recording::{LevelRecordings, RecordingProgress};
 
-/// Record a viewport and what its camera hears into a new video in the recordings folder, at its current drawn size;
+/// Record a viewport and what its camera hears into a new video in the recordings directory, at its current drawn size;
 /// answers the file.
 ///
 /// Until it stops, the recorded camera is heard whichever window has focus. `progress` gets a few updates a second,
@@ -55,7 +55,7 @@ pub(crate) async fn levels_start_recording(
     .await?
     .filter(|frame| frame.width > 1 && frame.height > 1)
     .ok_or_else(|| format!("Viewport {} has drawn no frame to record", viewport.0))?;
-  let folder: PathBuf = LevelViewerFolder::Recordings.get_path(&directories)?;
+  let directory: PathBuf = LevelViewerDirectory::Recordings.get_path(&directories)?;
   let renderer: Renderer = renderer.inner().clone();
   let recordings: LevelRecordings = recordings.inner().clone();
   let world: WorldState = world.inner().clone();
@@ -68,7 +68,8 @@ pub(crate) async fn levels_start_recording(
     execution
       .run_blocking("Starting a recording", move || {
         recordings.start(&window, released, &world, viewport, || {
-          let file: PathBuf = LevelViewerFolder::find_free_recording(&LevelViewerFolder::make(folder)?, &name)?;
+          let file: PathBuf =
+            LevelViewerDirectory::find_free_recording(&LevelViewerDirectory::make(directory)?, &name)?;
           let recorder: ViewportRecorder = ViewportRecorder::start(
             &renderer,
             &server,
@@ -88,7 +89,7 @@ pub(crate) async fn levels_start_recording(
   #[cfg(not(windows))]
   {
     let _ = (
-      frame, folder, renderer, recordings, world, execution, server, name, progress, window, released,
+      frame, directory, renderer, recordings, world, execution, server, name, progress, window, released,
     );
 
     Err(MediaProbe::MEDIA_FOUNDATION.load().err().unwrap_or_default())

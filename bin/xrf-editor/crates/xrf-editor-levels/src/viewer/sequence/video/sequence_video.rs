@@ -14,7 +14,7 @@ use crate::viewer::recording::writer::{RecordFormat, RecordSample, RecordSoundFo
 use crate::viewer::sequence::SequenceSound;
 use crate::viewer::sequence::{SequenceSoundChunk, SequenceVideoOutcome};
 
-/// Writes a sequence as `sequence.mp4` in its folder as it comes: frame `k` shows from `k × step` for one step, with
+/// Writes a sequence as `sequence.mp4` in its directory as it comes: frame `k` shows from `k × step` for one step, with
 /// the sound from the first frame's start, so each frame plays with what its camera heard.
 ///
 /// The writer waits on neither stream: sound can trail by seconds while a level's walls build, so each frame goes in
@@ -35,18 +35,18 @@ pub(crate) struct SequenceVideo {
 impl SequenceVideo {
   pub(crate) const FILE: &'static str = "sequence.mp4";
 
-  /// A video of `sequence`'s frames in `folder`.
+  /// A video of `sequence`'s frames in `directory`.
   ///
   /// # Errors
   ///
   /// Returns the probe's reason when no video can be written here.
-  pub(crate) fn new(sequence: &RenderSequenceCapture, probe: &MediaProbe, folder: &Path) -> TauriResult<Self> {
+  pub(crate) fn new(sequence: &RenderSequenceCapture, probe: &MediaProbe, directory: &Path) -> TauriResult<Self> {
     probe.load()?;
 
     let (sound, heard) = channel();
 
     Ok(Self {
-      file: folder.join(Self::FILE),
+      file: directory.join(Self::FILE),
       step: f64::from(sequence.step),
       sound: Some(sound),
       heard,

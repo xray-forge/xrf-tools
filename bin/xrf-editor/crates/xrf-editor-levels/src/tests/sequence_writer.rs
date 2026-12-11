@@ -8,7 +8,7 @@ use xrf_renderer::{SequenceEvent, SequenceGBufferFlags};
 use xrf_renderer_contract::{RenderCapture, RenderSequenceCapture};
 use xrf_testing::GeneratedResources;
 
-use crate::viewer::LevelViewerFolder;
+use crate::viewer::LevelViewerDirectory;
 #[cfg(windows)]
 use crate::viewer::recording::writer::MediaProbe;
 #[cfg(windows)]
@@ -23,14 +23,14 @@ const REFERENCE: RenderSequenceCapture = RenderSequenceCapture {
   temporal_samples: Some(2),
 };
 
-/// A sequence's folder, made empty.
-fn folder(name: &str) -> PathBuf {
-  let folder: PathBuf = GeneratedResources::path(&format!("sequence_writer/{name}"));
+/// A sequence's directory, made empty.
+fn directory(name: &str) -> PathBuf {
+  let directory: PathBuf = GeneratedResources::path(&format!("sequence_writer/{name}"));
 
-  let _ = fs::remove_dir_all(&folder);
-  fs::create_dir_all(&folder).expect("the folder to be made");
+  let _ = fs::remove_dir_all(&directory);
+  fs::create_dir_all(&directory).expect("the directory to be made");
 
-  folder
+  directory
 }
 
 /// A two by one sample of frame 0: a flat shade, its flags `flags` in both texels.
@@ -58,7 +58,7 @@ fn send_sample(events: &Sender<SequenceEvent>, sample: Option<u32>, shade: u8, f
 // A reference's frame is its samples' mean, its flags' image the share of samples each flag was held in.
 #[test]
 fn writes_a_references_frame_as_its_samples_mean_and_its_flags_shares() {
-  let folder: PathBuf = folder("reference");
+  let directory: PathBuf = directory("reference");
   let (events, receiver) = channel();
 
   send_sample(
@@ -70,13 +70,13 @@ fn writes_a_references_frame_as_its_samples_mean_and_its_flags_shares() {
   send_sample(&events, Some(1), 201, SequenceGBufferFlags::PLANT);
   events.send(SequenceEvent::Finished).expect("the writer to listen");
 
-  let outcome: SequenceOutcome = SequenceWriter::new(folder.clone(), &REFERENCE)
+  let outcome: SequenceOutcome = SequenceWriter::new(directory.clone(), &REFERENCE)
     .receive(&receiver)
     .expect("the sequence to be written");
-  let picture: RgbaImage = image::open(folder.join("reference-000.png"))
+  let picture: RgbaImage = image::open(directory.join("reference-000.png"))
     .expect("the frame to be written")
     .into_rgba8();
-  let flags: RgbaImage = image::open(folder.join("flags-000.png"))
+  let flags: RgbaImage = image::open(directory.join("flags-000.png"))
     .expect("the flags to be written")
     .into_rgba8();
 
@@ -89,14 +89,14 @@ fn writes_a_references_frame_as_its_samples_mean_and_its_flags_shares() {
 // A sequence's frames come one sample each, written as they come.
 #[test]
 fn writes_a_sequences_frame_as_it_comes() {
-  let folder: PathBuf = folder("frames");
+  let directory: PathBuf = directory("frames");
   let (events, receiver) = channel();
 
   send_sample(&events, None, 40, SequenceGBufferFlags::MOVED);
   events.send(SequenceEvent::Finished).expect("the writer to listen");
 
   SequenceWriter::new(
-    folder.clone(),
+    directory.clone(),
     &RenderSequenceCapture {
       temporal_samples: None,
       ..REFERENCE
@@ -105,9 +105,9 @@ fn writes_a_sequences_frame_as_it_comes() {
   .receive(&receiver)
   .expect("the sequence to be written");
 
-  assert!(folder.join("frame-000.png").exists());
+  assert!(directory.join("frame-000.png").exists());
   assert_eq!(
-    image::open(folder.join("flags-000.png"))
+    image::open(directory.join("flags-000.png"))
       .expect("the flags to be written")
       .into_rgba8()
       .get_pixel(0, 0)
@@ -123,7 +123,7 @@ fn refuses_a_sample_out_of_order_and_a_sequence_that_stopped() {
   send_sample(&events, Some(1), 0, 0);
 
   assert!(
-    SequenceWriter::new(folder("out-of-order"), &REFERENCE)
+    SequenceWriter::new(directory("out-of-order"), &REFERENCE)
       .receive(&receiver)
       .is_err()
   );
@@ -137,16 +137,16 @@ fn refuses_a_sample_out_of_order_and_a_sequence_that_stopped() {
     .expect("the writer to listen");
 
   assert!(
-    SequenceWriter::new(folder("stopped"), &REFERENCE)
+    SequenceWriter::new(directory("stopped"), &REFERENCE)
       .receive(&receiver)
       .is_err()
   );
 }
 
-// A failed sequence leaves no partial folder behind, whose name the next save of that name would be refused.
+// A failed sequence leaves no partial directory behind, whose name the next save of that name would be refused.
 #[test]
-fn removes_the_folder_of_a_sequence_that_fails_after_writing_frames() {
-  let folder: PathBuf = folder("failed");
+fn removes_the_directory_of_a_sequence_that_fails_after_writing_frames() {
+  let directory: PathBuf = directory("failed");
   let (events, receiver) = channel();
 
   send_sample(&events, None, 40, SequenceGBufferFlags::MOVED);
@@ -158,7 +158,7 @@ fn removes_the_folder_of_a_sequence_that_fails_after_writing_frames() {
 
   assert!(
     SequenceWriter::new(
-      folder.clone(),
+      directory.clone(),
       &RenderSequenceCapture {
         temporal_samples: None,
         frames: 2,
@@ -168,21 +168,21 @@ fn removes_the_folder_of_a_sequence_that_fails_after_writing_frames() {
     .receive(&receiver)
     .is_err()
   );
-  assert!(!folder.exists(), "the failed sequence's folder is removed");
+  assert!(!directory.exists(), "the failed sequence's directory is removed");
 }
 
-// The video's file goes with the folder, not left to a writer still finishing it.
+// The video's file goes with the directory, not left to a writer still finishing it.
 #[cfg(windows)]
 #[test]
-fn removes_the_folder_of_a_sequence_that_fails_while_writing_its_video() {
-  let folder: PathBuf = folder("failed-video");
+fn removes_the_directory_of_a_sequence_that_fails_while_writing_its_video() {
+  let directory: PathBuf = directory("failed-video");
   let sequence: RenderSequenceCapture = RenderSequenceCapture {
     temporal_samples: None,
     frames: 2,
     ..REFERENCE
   };
   let video: SequenceVideo =
-    SequenceVideo::new(&sequence, &MediaProbe::MEDIA_FOUNDATION, &folder).expect("Media Foundation to load");
+    SequenceVideo::new(&sequence, &MediaProbe::MEDIA_FOUNDATION, &directory).expect("Media Foundation to load");
   let (events, receiver) = channel();
 
   events
@@ -210,31 +210,31 @@ fn removes_the_folder_of_a_sequence_that_fails_while_writing_its_video() {
     .expect("the writer to listen");
 
   assert!(
-    SequenceWriter::new(folder.clone(), &sequence)
+    SequenceWriter::new(directory.clone(), &sequence)
       .with_video(video)
       .receive(&receiver)
       .is_err()
   );
   assert!(
-    !folder.exists(),
-    "the failed sequence's folder is removed with its video"
+    !directory.exists(),
+    "the failed sequence's directory is removed with its video"
   );
 }
 
 #[test]
 fn refuses_a_sequence_name_that_is_taken_or_not_one_file_name() {
-  let sequences: PathBuf = folder("names");
+  let sequences: PathBuf = directory("names");
 
   fs::create_dir_all(sequences.join("taken")).expect("the taken sequence to be made");
 
   assert_eq!(
-    LevelViewerFolder::find_new_sequence(&sequences, "zaton").expect("a free name"),
+    LevelViewerDirectory::find_new_sequence(&sequences, "zaton").expect("a free name"),
     sequences.join("zaton")
   );
 
   for name in ["taken", "", ".hidden", "nested/zaton", "zaton?"] {
     assert!(
-      LevelViewerFolder::find_new_sequence(&sequences, name).is_err(),
+      LevelViewerDirectory::find_new_sequence(&sequences, name).is_err(),
       "'{name}' must not name a new sequence"
     );
   }

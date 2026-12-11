@@ -62,7 +62,7 @@ impl GamePlayCommands {
     registry.register(ConsoleCommand::new(
       Self::START,
       "<spawn> [seed]",
-      "starts a new game from a spawn of the tree's spawns folder, as all, on its actor's level, stopping any game \
+      "starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game \
        before; the seed keys every random draw, from the clock unless given",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::start(state, argument.unwrap_or_default()),
     ));

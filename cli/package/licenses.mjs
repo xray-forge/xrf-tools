@@ -160,7 +160,7 @@ export function renderNpmLicenses(file) {
  * and the workspace crates' credits, each named for what it covers, so archives extracted into one install never
  * overwrite each other's differing files.
  *
- * @param {string} licenses - The install's `licenses/` folder.
+ * @param {string} licenses - The install's `licenses/` directory.
  * @param {BinaryGraph} graph - The binary and its features.
  */
 export function writeBinaryLicenses(licenses, graph) {

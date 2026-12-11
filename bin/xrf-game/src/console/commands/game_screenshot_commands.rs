@@ -26,7 +26,7 @@ impl GameScreenshotCommands {
       ConsoleCommand::new(
         Self::SCREENSHOT,
         "[clean|tools]",
-        "saves a screenshot to the screenshots folder: clean (the default) the world alone, tools the frame as the \
+        "saves a screenshot to the screenshots directory: clean (the default) the world alone, tools the frame as the \
          window shows it, the developer's tools and what they draw included",
         |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state, argument.unwrap_or_default()),
       )

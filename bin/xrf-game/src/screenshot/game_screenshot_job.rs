@@ -7,7 +7,7 @@ use serde_json::Value;
 use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderCapture;
 
-use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
+use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::screenshot::file::game_screenshot_png::GameScreenshotPng;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
@@ -37,10 +37,11 @@ impl GameScreenshotJob {
   /// Poll interval for game end while waiting for the frame.
   const ENDING_LOOK: Duration = Duration::from_millis(20);
 
-  /// Waits for the frame, encodes it with the metadata and writes it into the place folder of `folders`. Returns the
-  /// file, or why none: no folder, no frame within the wait or before `ending`, a failed readback or a failed write.
-  pub(crate) fn run(&self, folders: &GameScreenshotFolders, ending: &AtomicBool) -> GameScreenshotAnswer {
-    let folder: &Path = folders.get(self.name.place)?;
+  /// Waits for the frame, encodes it with the metadata and writes it into the one of `directories` its place names.
+  /// Returns the file, or why none: no directory, no frame within the wait or before `ending`, a failed readback or a
+  /// failed write.
+  pub(crate) fn run(&self, directories: &GameScreenshotDirectories, ending: &AtomicBool) -> GameScreenshotAnswer {
+    let directory: &Path = directories.get(self.name.place)?;
     let capture: RenderCapture = self
       .wait_frame(ending)?
       .map_err(|error| format!("the renderer read no frame back: {error}"))?;
@@ -55,8 +56,8 @@ impl GameScreenshotJob {
     )?;
     let path: PathBuf = self
       .name
-      .write(folder, &png)
-      .map_err(|error| format!("the screenshot cannot be written to '{}': {error}", folder.display()))?;
+      .write(directory, &png)
+      .map_err(|error| format!("the screenshot cannot be written to '{}': {error}", directory.display()))?;
 
     Ok(GameScreenshotSaved {
       path,

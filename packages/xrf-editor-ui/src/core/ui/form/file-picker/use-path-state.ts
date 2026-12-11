@@ -58,7 +58,7 @@ export function usePathState({
     // `isDirectory` decides which dialog, because a save dialog cannot pick one and asking for a
     // directory is not negotiable — an output directory is still a directory when it is also new.
     // `isSave` only relaxes the existence check, which `usePathField` applies. Branching on `isSave`
-    // first put a file-name dialog in front of every screen whose destination is a folder.
+    // first put a file-name dialog in front of every screen whose destination is a directory.
     const pathResponse: Nullable<string> = isDirectory
       ? await askToOpenDirectory({ title, start, isDestination: isSave })
       : isSave

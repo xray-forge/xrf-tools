@@ -6,7 +6,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::browse::ArchiveSubjects;
 
-/// What the open subject holds, broken down by extension, folder, size, and where its files come from.
+/// What the open subject holds, broken down by extension, directory, size, and where its files come from.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_statistics")]
 pub(crate) async fn archives_describe_statistics(

@@ -358,7 +358,7 @@ mod tests {
     let options: DescriptionSpriteOptions = options_for_sheet("existing", &["ui_icon", "ui_other"], true);
     let existing: PathBuf = root_of(&options).join("out").join("sheet").join("UI_Icon.dds");
 
-    fs::create_dir_all(existing.parent().expect("a sheet folder")).expect("sheet folder");
+    fs::create_dir_all(existing.parent().expect("a sheet directory")).expect("sheet directory");
     fs::write(&existing, SENTINEL).expect("an earlier sprite");
 
     assert!(
@@ -408,7 +408,7 @@ mod tests {
       .expect("description");
     };
 
-    fs::create_dir_all(sprite.parent().expect("a sheet folder")).expect("sheet folder");
+    fs::create_dir_all(sprite.parent().expect("a sheet directory")).expect("sheet directory");
     fs::write(&sprite, SENTINEL).expect("an earlier sprite");
 
     description("<file name=\"missing\"><texture id=\"a\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" /></file>");

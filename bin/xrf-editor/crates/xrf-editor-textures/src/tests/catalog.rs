@@ -100,8 +100,8 @@ fn entries_come_back_in_reference_order() {
 
 #[test]
 fn a_plain_directory_lists_every_texture_it_holds_rather_than_none() {
-  // The case the loose mode exists for: a folder somebody is authoring in yields no engine reference for anything, so
-  // listed as a game tree it is an empty tree with a count beside it. Listed as itself, every file is the point.
+  // The case the loose mode exists for: a directory somebody is authoring in yields no engine reference for anything,
+  // so listed as a game tree it is an empty tree with a count beside it. Listed as itself, every file is the point.
   let root: PathBuf = loose_directory("loose_listing");
 
   fs::create_dir_all(root.join("wall")).expect("nested directory");

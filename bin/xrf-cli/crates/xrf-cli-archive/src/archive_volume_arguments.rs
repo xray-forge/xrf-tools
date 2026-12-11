@@ -26,7 +26,7 @@ impl ArchiveVolumeArguments {
     command
       .arg(
         Arg::new(Self::DEST)
-          .help("Folder the volumes are written to")
+          .help("Directory the volumes are written to")
           .short('d')
           .long(Self::DEST)
           .default_value("packed")

@@ -169,7 +169,7 @@ fn keeps_a_running_instances_log_through_two_later_instances() {
 fn prunes_the_oldest_runs_beyond_what_it_keeps_and_leaves_other_files() {
   let directory: PathBuf = fresh("pruned");
 
-  fs::create_dir_all(&directory).expect("the logs folder is made");
+  fs::create_dir_all(&directory).expect("the logs directory is made");
   fs::write(directory.join("xrf-editor.log"), "an earlier version's").expect("a single log");
   fs::write(directory.join("xrf-editor.previous.log"), "an earlier version's").expect("a single log");
   fs::write(
@@ -252,7 +252,7 @@ fn keeps_a_run_whose_companion_cannot_be_removed_for_a_later_run_to_prune() {
   let directory: PathBuf = fresh("companion_held");
   let held: PathBuf = directory.join(run(0, 1).format_companion(COMPANION));
 
-  // A folder by the companion's name is no file to remove, as one another program holds is not.
+  // A directory by the companion's name is no file to remove, as one another program holds is not.
   fs::create_dir_all(&held).expect("the companion's place is taken");
 
   for second in 0..LogRun::KEPT_RUNS as u64 + 2 {

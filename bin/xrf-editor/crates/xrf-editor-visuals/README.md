@@ -1,6 +1,6 @@
 # xrf-editor-visuals
 
-Visuals in XRF Editor: OGF models opened with their motions, each its own session, browsed by folder
+Visuals in XRF Editor: OGF models opened with their motions, each its own session, browsed by directory
 and shown in a viewport through `xrf-editor-render`. The format is `xrf-ogf`, and `xrf-visual` packs a model for the
 renderer. An SDK `.object` opens as the model it compiles to through `xrf-object-visual`, which also describes how each
 submesh of any model draws.

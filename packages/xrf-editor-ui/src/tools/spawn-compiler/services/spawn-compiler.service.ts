@@ -35,7 +35,7 @@ export class SpawnCompilerService {
 
   /**
    * Lists the levels the game data's `configs/game_levels.ltx` names. Clears the last listing first, so a failure
-   * never offers another folder's levels.
+   * never offers another directory's levels.
    *
    * @param gamedata - The game data holding the level list.
    * @param levelsRoot - The directory holding the built levels' directories.

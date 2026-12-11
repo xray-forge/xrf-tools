@@ -12,7 +12,7 @@ use crate::command::{CommandContext, CommandInput, CommandResult, GenericCommand
 use crate::packed_file::{PackedFileArguments, PackedFileDestination, PackedFileFormat};
 use crate::reports::FileConversionReport;
 
-/// Packs an unpacked folder into one file.
+/// Packs an unpacked directory into one file.
 pub struct PackCommand<F>(PhantomData<F>);
 
 impl<F> Default for PackCommand<F> {
@@ -27,11 +27,15 @@ impl<F: PackedFileFormat> GenericCommand for PackCommand<F> {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path(format!("Unpacked {} folder", F::NOUN))
+    CommandInput::path(format!("Unpacked {} directory", F::NOUN))
   }
 
   fn declare(&self, command: Command) -> Command {
-    let command: Command = command.about(format!("Pack an unpacked {} folder into one {}", F::NOUN, F::FILE_NAME));
+    let command: Command = command.about(format!(
+      "Pack an unpacked {} directory into one {}",
+      F::NOUN,
+      F::FILE_NAME
+    ));
     let command: Command = PackedFileArguments::declare_dest(command, format!("Packed {} written", F::FILE_NAME));
 
     PackedFileArguments::declare_force(command)

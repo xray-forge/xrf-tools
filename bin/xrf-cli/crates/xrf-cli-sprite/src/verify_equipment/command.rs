@@ -44,7 +44,7 @@ impl GenericCommand for VerifyEquipmentCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("System ltx file, or a root folder of ltx files")
+    CommandInput::path("System ltx file, or a root directory of ltx files")
   }
 
   fn declare(&self, command: Command) -> Command {

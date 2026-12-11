@@ -27,11 +27,11 @@ impl AssetWrites {
     self.stage_with(path, |file| file.write_all(bytes))
   }
 
-  /// Stages a file `write` streams for `path`, creating missing folders, for content too large to hold in memory.
+  /// Stages a file `write` streams for `path`, creating missing directories, for content too large to hold in memory.
   ///
   /// # Errors
   ///
-  /// Returns an error naming `path` when a folder cannot be created, `write` fails, or the file cannot be synced.
+  /// Returns an error naming `path` when a directory cannot be created, `write` fails, or the file cannot be synced.
   pub fn stage_with(&mut self, path: &Path, write: impl FnOnce(&mut File) -> IoResult<()>) -> TauriResult {
     let staged: IoResult<StagedFile> = (|| {
       if let Some(parent) = path.parent() {
@@ -48,7 +48,7 @@ impl AssetWrites {
     Ok(())
   }
 
-  /// Stages the file or folder `write` produces for `destination`, for writers that write by path. `write` gets a
+  /// Stages the file or directory `write` produces for `destination`, for writers that write by path. `write` gets a
   /// hidden sibling of `destination`; its files are staged beside their places afterwards, and the sibling is always
   /// removed.
   ///
@@ -63,7 +63,7 @@ impl AssetWrites {
         .map_err(|error| format!("Cannot stage '{}': {error}", format_path(destination)))
     });
 
-    // What the writer left that was not adopted: its folders, or everything after a failure.
+    // What the writer left that was not adopted: its directories, or everything after a failure.
     let removed: IoResult<()> = if staging.is_dir() {
       fs::remove_dir_all(&staging)
     } else {
@@ -104,14 +104,14 @@ impl AssetWrites {
     }
 
     let mut written: Vec<PathBuf> = Vec::new();
-    let mut folders: Vec<PathBuf> = vec![staging.to_path_buf()];
+    let mut directories: Vec<PathBuf> = vec![staging.to_path_buf()];
 
-    while let Some(folder) = folders.pop() {
-      for entry in fs::read_dir(&folder)? {
+    while let Some(directory) = directories.pop() {
+      for entry in fs::read_dir(&directory)? {
         let path: PathBuf = entry?.path();
 
         if path.is_dir() {
-          folders.push(path);
+          directories.push(path);
         } else {
           written.push(path);
         }

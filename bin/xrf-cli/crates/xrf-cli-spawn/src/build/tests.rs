@@ -82,7 +82,7 @@ fn refuses_levels_it_cannot_build() -> XrfResult {
   Ok(())
 }
 
-// `-d` names the file written, as on every other command, so a folder or another extension is refused.
+// `-d` names the file written, as on every other command, so a directory or another extension is refused.
 #[test]
 fn refuses_a_destination_that_is_no_spawn_file() -> XrfResult {
   let root: PathBuf = gamedata("not-a-spawn")?;

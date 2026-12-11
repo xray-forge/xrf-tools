@@ -5,8 +5,8 @@ use crate::collect::archive_origins_collector::ArchiveOriginsCollector;
 use crate::collect::archive_statistics_collector::ArchiveStatisticsCollector;
 use crate::collect::archive_world_statistics_entry::ArchiveWorldStatisticsEntry;
 use crate::report::archive_compression::ArchiveCompression;
+use crate::report::archive_directory_usage::ArchiveDirectoryUsage;
 use crate::report::archive_extension_usage::ArchiveExtensionUsage;
-use crate::report::archive_folder_usage::ArchiveFolderUsage;
 use crate::report::archive_largest_entry::ArchiveLargestEntry;
 use crate::report::archive_origins::ArchiveOrigins;
 use crate::report::archive_overview::ArchiveOverview;
@@ -21,8 +21,8 @@ pub struct ArchiveStatistics {
   pub overview: ArchiveOverview,
   /// One entry per extension found, heaviest first.
   pub extensions: Vec<ArchiveExtensionUsage>,
-  /// One entry per top-level folder, heaviest first.
-  pub folders: Vec<ArchiveFolderUsage>,
+  /// One entry per top-level directory, heaviest first.
+  pub directories: Vec<ArchiveDirectoryUsage>,
   /// The size distribution, in ascending band order, with empty bands omitted.
   pub sizes: Vec<ArchiveSizeBand>,
   /// The largest files, largest first, equal sizes by name.

@@ -10,9 +10,9 @@ use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 use crate::viewer::ViewerDdsExport;
 use crate::viewer::export::cube::{CubeExportFormat, CubeExportRequest, CubeExporter};
 
-/// A cross of 16 pixel faces in a folder of its own, each face one flat shade by its place in the engine's order.
+/// A cross of 16 pixel faces in a directory of its own, each face one flat shade by its place in the engine's order.
 fn write_cross(name: &str) -> TauriResult<(PathBuf, PathBuf)> {
-  let folder: PathBuf = GeneratedResources::path(&format!("cube_export/{name}"));
+  let directory: PathBuf = GeneratedResources::path(&format!("cube_export/{name}"));
   let places: [(u32, u32); 6] = [(2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1)];
   let mut cross: RgbaImage = RgbaImage::new(64, 48);
 
@@ -22,16 +22,16 @@ fn write_cross(name: &str) -> TauriResult<(PathBuf, PathBuf)> {
     }
   }
 
-  let _ = fs::remove_dir_all(&folder);
-  fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+  let _ = fs::remove_dir_all(&directory);
+  fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
 
-  let path: PathBuf = folder.join("cube_zaton.png");
+  let path: PathBuf = directory.join("cube_zaton.png");
 
   cross
     .save_with_format(&path, ImageFormat::Png)
     .map_err(|error| error.to_string())?;
 
-  Ok((folder, path))
+  Ok((directory, path))
 }
 
 #[test]
@@ -57,8 +57,8 @@ fn names_six_faces_as_the_engine_and_by_face() {
 
 #[test]
 fn writes_the_faces_as_one_cube_dds_at_the_size_asked() -> TauriResult<()> {
-  let (folder, path) = write_cross("dds")?;
-  let target: PathBuf = folder.join("cube.dds");
+  let (directory, path) = write_cross("dds")?;
+  let target: PathBuf = directory.join("cube.dds");
   let written: Vec<PathBuf> = CubeExporter::export(&CubeExportRequest {
     path,
     target: target.clone(),
@@ -82,12 +82,12 @@ fn writes_the_faces_as_one_cube_dds_at_the_size_asked() -> TauriResult<()> {
 
 #[test]
 fn writes_six_faces_as_tgas_and_pngs() -> TauriResult<()> {
-  let (folder, path) = write_cross("faces")?;
+  let (directory, path) = write_cross("faces")?;
 
   for format in [CubeExportFormat::Tga, CubeExportFormat::Png] {
     let written: Vec<PathBuf> = CubeExporter::export(&CubeExportRequest {
       path: path.clone(),
-      target: folder.clone(),
+      target: directory.clone(),
       format,
       size: 16,
     })?;
@@ -112,8 +112,8 @@ fn writes_six_faces_as_tgas_and_pngs() -> TauriResult<()> {
 
 #[test]
 fn refuses_a_picture_that_is_no_cross() -> TauriResult<()> {
-  let (folder, _) = write_cross("refused")?;
-  let path: PathBuf = folder.join("square.png");
+  let (directory, _) = write_cross("refused")?;
+  let path: PathBuf = directory.join("square.png");
 
   RgbaImage::new(32, 32)
     .save_with_format(&path, ImageFormat::Png)
@@ -122,7 +122,7 @@ fn refuses_a_picture_that_is_no_cross() -> TauriResult<()> {
   assert!(
     CubeExporter::export(&CubeExportRequest {
       path,
-      target: folder,
+      target: directory,
       format: CubeExportFormat::Png,
       size: 8,
     })

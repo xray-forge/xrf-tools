@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Attach details a `--listen` game writes to `attach.json` in its folder while running: loopback port, the token a
+/// Attach details a `--listen` game writes to `attach.json` in its directory while running: loopback port, the token a
 /// connection must send first, and the game process.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct GameAttach {
@@ -13,6 +13,6 @@ pub struct GameAttach {
 }
 
 impl GameAttach {
-  /// File name in the game folder.
+  /// File name in the game directory.
   pub const FILE_NAME: &'static str = "attach.json";
 }

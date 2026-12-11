@@ -13,7 +13,7 @@ fn mounted(name: &str, files: &[&str]) -> XrayVfs {
 }
 
 #[test]
-fn separates_folders_from_files_directly_inside() {
+fn separates_directories_from_files_directly_inside() {
   let vfs: XrayVfs = mounted(
     "children_split",
     &[
@@ -74,7 +74,7 @@ fn lists_the_logical_root_for_an_empty_directory() {
 }
 
 #[test]
-fn merges_children_across_mounts_and_dedupes_folders() {
+fn merges_children_across_mounts_and_dedupes_directories() {
   let mut vfs: XrayVfs = mounted("children_overlay", &["configs/weapons/w_ak74.ltx"]);
 
   vfs
@@ -88,7 +88,7 @@ fn merges_children_across_mounts_and_dedupes_folders() {
     .list_children_in(&XrayLookupScope::all(), "configs")
     .expect("listing");
 
-  assert_eq!(listing.directories, vec!["weapons"], "one folder, not one per mount");
+  assert_eq!(listing.directories, vec!["weapons"], "one directory, not one per mount");
   assert_eq!(listing.files.len(), 1);
 }
 

@@ -2,7 +2,7 @@ import { fetchBulk } from "@xrf/ipc";
 import { levelsBulkRoutes } from "@xrf/ipc/commands/levels-bulk";
 import { getPathName } from "@xrf/path";
 
-/** A PNG of the screenshots folder as the viewer holds it: its file, its size, and its pixels for the page. */
+/** A PNG of the screenshots directory as the viewer holds it: its file, its size, and its pixels for the page. */
 export interface ILevelViewerImage {
   path: string;
   name: string;
@@ -28,7 +28,7 @@ export function readPngSize(bytes: Uint8Array): [number, number] {
 }
 
 /**
- * @param path - A PNG of the screenshots folder.
+ * @param path - A PNG of the screenshots directory.
  * @returns It read back for the page.
  */
 export async function readLevelViewerImage(path: string): Promise<ILevelViewerImage> {

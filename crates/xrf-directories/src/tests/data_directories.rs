@@ -55,7 +55,7 @@ fn keeps_its_logs_in_each_of_its_own_data_directories() {
 }
 
 #[test]
-fn names_the_same_folders_to_every_caller_asking_at_once() {
+fn names_the_same_directories_to_every_caller_asking_at_once() {
   let directories: DataDirectories = DataDirectories::new(Some(PathBuf::from("data")));
   let first: Vec<PathBuf> = directories.get_app_data_directories();
   let answers: Vec<Vec<PathBuf>> = std::thread::scope(|scope| {

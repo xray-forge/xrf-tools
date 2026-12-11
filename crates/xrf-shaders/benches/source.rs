@@ -1,7 +1,7 @@
 //! What resolving a shader source's includes costs, over a tree made here and held in memory.
 //!
 //! The tree is shaped like `shaders\r3`: 60 programs, each including `common.h`, which includes five shared headers,
-//! two of which include a third. Every include resolves through the DirectX 11 rules, the renderer folder first.
+//! two of which include a third. Every include resolves through the DirectX 11 rules, the renderer directory first.
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};

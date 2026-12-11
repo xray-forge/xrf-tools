@@ -45,7 +45,7 @@ const PROFILES: &str = r#"<xml>
 </xml>
 "#;
 
-/// Lays out a gameplay folder with the shared part and `files`, and returns its root.
+/// Lays out a gameplay directory with the shared part and `files`, and returns its root.
 fn lay_out(name: &str, files: &[(&str, &str)]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("character/{name}"))?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
@@ -69,7 +69,7 @@ fn open(root: &Path) -> XrfResult<XraySearch> {
     .open()
 }
 
-/// Lays out a gameplay folder under its own root and reads the listed files from it.
+/// Lays out a gameplay directory under its own root and reads the listed files from it.
 fn read_listed(
   name: &str,
   files: &[(&str, &str)],

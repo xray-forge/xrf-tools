@@ -20,7 +20,7 @@ export function describeTexturesStatus(
 
   // A loose listing is never swept - there are no engine references to sweep by - so a descriptor count here would be
   // a zero that reads as "the sweep found nothing" rather than "no sweep applies". What is worth saying in its place
-  // is how these rows are named, since a folder listed by path looks much like a tree listed by reference.
+  // is how these rows are named, since a directory listed by path looks much like a tree listed by reference.
   const status: Array<string> =
     catalog.mode === "looseDirectory"
       ? [`${textureCount} textures`, "listed by path"]

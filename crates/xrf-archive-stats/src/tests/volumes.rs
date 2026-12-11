@@ -127,19 +127,23 @@ fn extensions_are_ordered_by_bytes_and_sum_back_to_the_total() {
 }
 
 #[test]
-fn folders_group_by_the_first_segment_and_a_root_file_sits_in_none() {
+fn directories_group_by_the_first_segment_and_a_root_file_sits_in_none() {
   let statistics: ArchiveStatistics = ArchiveStatistics::of_volumes(&project());
 
-  let folders: Vec<Option<&str>> = statistics.folders.iter().map(|row| row.folder.as_deref()).collect();
+  let directories: Vec<Option<&str>> = statistics
+    .directories
+    .iter()
+    .map(|row| row.directory.as_deref())
+    .collect();
 
   assert_eq!(
-    folders,
+    directories,
     vec![Some("sounds"), Some("textures"), Some("configs"), Some("meshes"), None]
   );
   assert_eq!(
-    statistics.folders.iter().map(|row| row.measure.files).sum::<u64>(),
+    statistics.directories.iter().map(|row| row.measure.files).sum::<u64>(),
     statistics.overview.total.files,
-    "every file is in exactly one folder row"
+    "every file is in exactly one directory row"
   );
 }
 

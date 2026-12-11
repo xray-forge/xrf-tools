@@ -28,7 +28,7 @@ use crate::run::game_flow::GameFlow;
 use crate::run::game_play::GamePlay;
 use crate::run::game_run_end::GameRunEnd;
 use crate::run::game_startup::GameStartup;
-use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
+use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::session::game_load_request::GameLoadRequest;
 
@@ -52,8 +52,8 @@ impl GameRun {
     directories: &GameDirectories,
     log: GameLog,
   ) -> XrfResult<GameRunEnd> {
-    if let Some(folder) = arguments.read_shader_export()? {
-      Self::export_shaders(&folder)?;
+    if let Some(directory) = arguments.read_shader_export()? {
+      Self::export_shaders(&directory)?;
 
       return Ok(GameRunEnd::Quit);
     }
@@ -87,7 +87,7 @@ impl GameRun {
     )?;
 
     let screenshots: GameScreenshotWriter =
-      GameScreenshotWriter::start(GameScreenshotFolders::of(directories), waker.to_waker())?;
+      GameScreenshotWriter::start(GameScreenshotDirectories::of(directories), waker.to_waker())?;
 
     let mut app: GameApp = GameApp::start(settings, directories, &pool, &waker)?;
     // Play, and with it the flow and the game's loop, ends before the app is stopped, however it ends: a panic in play
@@ -136,18 +136,18 @@ impl GameRun {
     played.unwrap_or_else(|payload| panic::resume_unwind(payload))
   }
 
-  /// Writes the shaders compiled into the game under `folder`, telling the terminal where.
+  /// Writes the shaders compiled into the game under `directory`, telling the terminal where.
   ///
   /// # Errors
   ///
-  /// Returns an error when a folder cannot be created or a file cannot be written.
+  /// Returns an error when a directory cannot be created or a file cannot be written.
   #[expect(
     clippy::print_stdout,
     reason = "an export started from a terminal says where it wrote, not only in its log"
   )]
-  fn export_shaders(folder: &Path) -> XrfResult<()> {
-    let count: usize = EmbeddedShaders::export(folder)?;
-    let written: String = format!("Wrote {count} shaders to {}", folder.display());
+  fn export_shaders(directory: &Path) -> XrfResult<()> {
+    let count: usize = EmbeddedShaders::export(directory)?;
+    let written: String = format!("Wrote {count} shaders to {}", directory.display());
 
     log::info!("{written}");
     println!("{written}");
@@ -193,7 +193,7 @@ impl GameRun {
     } else if arguments.listen {
       let directory: PathBuf = directories
         .get_attach_directory()
-        .ok_or_else(|| XrfError::not_found("the game has no folder to write how to attach to it"))?;
+        .ok_or_else(|| XrfError::not_found("the game has no directory to write how to attach to it"))?;
 
       GameEndpoint::listen(&directory, waker)?
     } else {

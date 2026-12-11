@@ -6,7 +6,7 @@ use xrf_editor_core::session::SessionScopes;
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 
-/// The `archives` plugin: volume sets and game folders browsed, read, described and extracted, and trees packed,
+/// The `archives` plugin: volume sets and game directories browsed, read, described and extracted, and trees packed,
 /// patched and unpacked as jobs.
 pub struct ArchivesPlugin;
 

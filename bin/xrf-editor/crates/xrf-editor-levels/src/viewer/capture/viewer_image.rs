@@ -52,7 +52,7 @@ impl ViewerImage {
     }
   }
 
-  /// A capture's PNG of the screenshots folder, however large: a map 16384 pixels a side takes a gigabyte decoded,
+  /// A capture's PNG of the screenshots directory, however large: a map 16384 pixels a side takes a gigabyte decoded,
   /// twice the decoder's own limit.
   ///
   /// # Errors

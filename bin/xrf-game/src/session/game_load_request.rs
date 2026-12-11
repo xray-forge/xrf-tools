@@ -9,9 +9,9 @@ use crate::session::game_recording_request::GameRecordingRequest;
 /// console's `start`, builds one; the load reads nothing else. The level is the one the spawn's actor stands on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameLoadRequest {
-  /// Tree root folder: an installation, unpacked `gamedata` or packed archives, as the tools mount it.
+  /// Tree root directory: an installation, unpacked `gamedata` or packed archives, as the tools mount it.
   pub tree: PathBuf,
-  /// Spawn name in the tree's `spawns` folder (`all` reads `spawns\all.spawn`).
+  /// Spawn name in the tree's `spawns` directory (`all` reads `spawns\all.spawn`).
   pub spawn: String,
   pub game: GameLoadSource,
   pub mode: MovementMode,

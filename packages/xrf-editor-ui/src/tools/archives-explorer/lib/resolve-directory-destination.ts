@@ -2,7 +2,8 @@ import * as path from "@tauri-apps/api/path";
 import { LOGICAL_PATH_SEPARATOR, splitLogicalPath } from "@xrf/path";
 
 /**
- * Where extracting one archive directory writes: its own folder inside the picked one, or the picked one for the root.
+ * Where extracting one archive directory writes: its own directory inside the picked one, or the picked one for the
+ * root.
  *
  * @param picked - Host directory the person chose.
  * @param prefix - Archive directory being extracted; empty for the tree root.

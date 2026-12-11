@@ -392,7 +392,7 @@ fn linked_output(root: &str) -> XrfResult<Option<(PathBuf, PathBuf)>> {
   Ok(Some((output_dir, sentinel)))
 }
 
-/// A junctioned or symlink-deployed folder is the user's layout, so the default run writes where it points.
+/// A junctioned or symlink-deployed directory is the user's layout, so the default run writes where it points.
 #[test]
 fn follows_a_directory_link_below_the_output_by_default() -> XrfResult {
   let root: &str = "parse_run/link_follow";

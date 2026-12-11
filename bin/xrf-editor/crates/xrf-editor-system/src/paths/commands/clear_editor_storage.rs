@@ -17,15 +17,15 @@ pub(crate) async fn system_clear_editor_storage(
   execution: State<'_, ExecutionState>,
   kind: EditorStorageKind,
 ) -> TauriResult<()> {
-  let folder: PathBuf = kind
-    .get_clearable_folder()
+  let directory: PathBuf = kind
+    .get_clearable_directory()
     .ok_or_else(|| format!("{kind:?} cannot be cleared"))?;
   let path: PathBuf = directories
     .get_app_data_directories()
     .into_iter()
     .next()
     .ok_or_else(|| String::from("The application has no data directory"))?
-    .join(folder);
+    .join(directory);
 
   execution
     .run_blocking(

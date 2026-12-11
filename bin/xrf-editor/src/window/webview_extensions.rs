@@ -45,7 +45,7 @@ impl WebviewExtensions {
       .map(|entry| entry.path())
       .collect();
 
-    // WebView2 rejects an entry that is not the topmost folder of an unpacked extension, and wry lets
+    // WebView2 rejects an entry that is not the topmost directory of an unpacked extension, and wry lets
     // that failure abort window creation, so one stray file costs the extensions and not the editor.
     for entry in &entries {
       if !entry.join("manifest.json").is_file() {

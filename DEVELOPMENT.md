@@ -26,13 +26,13 @@ one layer independently or need to attach debugger.
 
 Local development and tests use Rust optimization level 0 and line tables only for faster builds: panics and backtraces
 name files and lines, but a debugger cannot inspect variables. `serve-backend` and the IDE run configuration
-`tauri: debug` build the `debugging` profile, with full debug information, in its own `target/debugging` folder.
+`tauri: debug` build the `debugging` profile, with full debug information, in its own `target/debugging` directory.
 
 Use `cargo make dev-editor-optimized` for renderer and viewer work or expensive asset operations: it runs Tauri with the
-`dev-optimized` profile (workspace crates at level 1, dependencies at level 3) in its own `target/dev-optimized` folder,
-so it never rebuilds what `dev-editor` built. The IDE run configuration `tauri: dev-optimized` does the same. Profile
-with `cargo make dev-editor-profiling`: the `profiling` profile builds release code with line tables, unstripped, in
-`target/profiling`, so a profiler measures and names the code that ships.
+`dev-optimized` profile (workspace crates at level 1, dependencies at level 3) in its own `target/dev-optimized`
+directory, so it never rebuilds what `dev-editor` built. The IDE run configuration `tauri: dev-optimized` does the same.
+Profile with `cargo make dev-editor-profiling`: the `profiling` profile builds release code with line tables,
+unstripped, in `target/profiling`, so a profiler measures and names the code that ships.
 
 ## Task reference
 
@@ -62,7 +62,7 @@ with `cargo make dev-editor-profiling`: the `profiling` profile builds release c
 
 `package-cli` names the archive `xrf-cli-<os>-x64`, `package-editor` `xrf-editor-windows-x64` and `package-game`
 `xrf-game-windows-x64` unless `PACKAGE_NAME` is set. Each archive is laid out as a game install's top level, with no
-folder around it, so it extracts straight into a game folder and the three merge there: the executables, native
+directory around it, so it extracts straight into a game directory and the three merge there: the executables, native
 libraries flat in `bin/`, and every licence and notice in `licenses/`, each named for what it covers (`xrf-LICENSE.txt`,
 `<library>-LICENSE*`, `<binary>-rust-crates.txt`). The game and editor archives also ship the renderer's shader
 sources in `gamedata/shaders/xrf/`, which modders may override. `package-game` reads the application's Tauri maps for
@@ -182,5 +182,5 @@ setup below. `build-editor-release`, `dev-editor-optimized`, `dev-editor-profili
 
 A capture build for [Tracy](https://github.com/wolfpld/tracy) is the `profiling` profile (release code with line
 tables) with the editor's `tracy` feature, the renderer's zones, GPU zones and frame marks, built with the `tracy`
-profile into a target folder of its own, so switching never rebuilds the others:
+profile into a target directory of its own, so switching never rebuilds the others:
 `cargo build -p xrf-editor --profile tracy --features tracy,dlss`. Tracy's profiler connects to the running editor.

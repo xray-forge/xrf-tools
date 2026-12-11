@@ -17,7 +17,7 @@ fn write_object(path: &Path) -> XrfResult {
     Vector3d::new(1.0, 0.0, 0.0),
   ]];
 
-  fs::create_dir_all(path.parent().expect("a folder"))?;
+  fs::create_dir_all(path.parent().expect("a directory"))?;
   ObjectDecompiler::decompile_level_geometry(&LevelVisualGeometry::of_triangles(
     "floor\\floor_tile",
     "default",
@@ -37,7 +37,7 @@ fn references(library: &LevelObjectLibrary) -> Vec<&str> {
 }
 
 #[test]
-fn lists_each_roots_objects_in_name_order_through_their_folders() -> XrfResult {
+fn lists_each_roots_objects_in_name_order_through_their_directories() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "order"))?;
 
   for name in ["b.object", "a\\z.OBJECT", "a\\b\\c.object", "detail\\grass.object"] {
@@ -100,7 +100,7 @@ fn records_each_object_that_does_not_read_once_with_why() -> XrfResult {
 
 // A hand-made mod layout can hold one, and following it would walk forever.
 #[test]
-fn records_a_link_back_to_a_folder_above_it_rather_than_following_it() -> XrfResult {
+fn records_a_link_back_to_a_directory_above_it_rather_than_following_it() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "loop"))?;
 
   write_object(&root.join("props").join("crate.object"))?;

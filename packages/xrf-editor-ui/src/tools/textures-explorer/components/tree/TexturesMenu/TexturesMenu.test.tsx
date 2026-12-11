@@ -127,7 +127,7 @@ describe("TexturesMenu", () => {
     expect(directoryRow).not.toHaveAttribute("aria-current");
   });
 
-  // A loose listing keys its rows by the path below the folder, while the backend describes the file by the engine
+  // A loose listing keys its rows by the path below the directory, while the backend describes the file by the engine
   // reference its own tree implies for it. The two disagree by design, so the mark follows the address the row was
   // opened with rather than the name that came back.
   it("marks the open row of a loose listing, whose backend name is not what the row is keyed by", async () => {

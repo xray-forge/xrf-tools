@@ -263,7 +263,7 @@ impl ArchiveProject {
     self.list_files().filter(|entry| !entry.is_directory).count()
   }
 
-  /// Directory records of the merged name table, which name a folder rather than hold bytes.
+  /// Directory records of the merged name table, which name a directory rather than hold bytes.
   pub fn count_directories(&self) -> usize {
     self.names.len() - self.count_files()
   }

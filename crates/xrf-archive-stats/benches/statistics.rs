@@ -18,7 +18,7 @@ const VOLUMES: usize = 40;
 /// One file in this many also has a copy the order hides.
 const OVERRIDDEN: usize = 10;
 
-const FOLDERS: [&str; 8] = [
+const DIRECTORIES: [&str; 8] = [
   "configs", "levels", "meshes", "scripts", "shaders", "sounds", "spawns", "textures",
 ];
 
@@ -55,7 +55,7 @@ impl ArchiveWorldStatisticsEntry for WorldFile {
 fn name_of(index: usize) -> String {
   format!(
     "{}\\group_{}\\file_{index}.{}",
-    FOLDERS[index % FOLDERS.len()],
+    DIRECTORIES[index % DIRECTORIES.len()],
     index % 97,
     EXTENSIONS[index % EXTENSIONS.len()]
   )

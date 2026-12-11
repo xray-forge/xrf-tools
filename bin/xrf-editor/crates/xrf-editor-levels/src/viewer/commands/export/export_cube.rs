@@ -6,9 +6,9 @@ use xrf_editor_core::directories::EditorDirectories;
 use xrf_editor_core::execution::ExecutionState;
 
 use crate::viewer::export::cube::{CubeExportRequest, CubeExporter};
-use crate::viewer::{LevelViewerFolder, LevelViewerReport};
+use crate::viewer::{LevelViewerDirectory, LevelViewerReport};
 
-/// Write a cubemap of the screenshots folder again as a cube DDS, six TGAs or six PNGs; answers the files written.
+/// Write a cubemap of the screenshots directory again as a cube DDS, six TGAs or six PNGs; answers the files written.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "export_cube")]
 pub(crate) async fn levels_export_cube(
@@ -16,7 +16,7 @@ pub(crate) async fn levels_export_cube(
   execution: State<'_, ExecutionState>,
   request: CubeExportRequest,
 ) -> TauriResult<Vec<PathBuf>> {
-  LevelViewerFolder::require_screenshot(&directories, &request.path)?;
+  LevelViewerDirectory::require_screenshot(&directories, &request.path)?;
   LevelViewerReport::exporting_cube(&request.path, &request.target);
 
   execution

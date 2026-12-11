@@ -255,8 +255,8 @@ impl Renderer {
     self.queue.send(RenderCommand::Selection { id, selection });
   }
 
-  /// Loads again every texture of these file names (lowercase, without folder or extension) wherever it is drawn: their
-  /// files changed.
+  /// Loads again every texture of these file names (lowercase, without directory or extension) wherever it is drawn:
+  /// their files changed.
   pub fn reload_textures(&self, names: Vec<String>) {
     if !names.is_empty() {
       self.queue.send(RenderCommand::ReloadTextures { names });

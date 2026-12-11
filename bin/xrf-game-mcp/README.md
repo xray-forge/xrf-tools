@@ -22,7 +22,7 @@ register the bridge as a standard-streams MCP server named `xrf-game`, for examp
 ```
 
 Windows refuses to overwrite a running executable, so `cargo make build-game` fails on the bridge while any session
-runs it. A launcher that copies the bridge to its own name in the same folder and runs the copy avoids this; the copy
+runs it. A launcher that copies the bridge to its own name in the same directory and runs the copy avoids this; the copy
 finds the game, logs and attach file beside it. While a newer `xrf-game-mcp.exe` stands beside a running copy,
 `game_start` and `game_attach` say so (`GameBridgeBuild`); reconnect the server to run it.
 

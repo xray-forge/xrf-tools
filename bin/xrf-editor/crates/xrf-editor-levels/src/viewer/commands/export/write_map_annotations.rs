@@ -6,7 +6,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::level::{LevelAnswer, SelectedLevels};
-use crate::viewer::LevelViewerFolder;
+use crate::viewer::LevelViewerDirectory;
 use crate::viewer::export::map::annotations::{AnnotationCanvas, LevelAnnotations, MapAnnotationsWriteRequest};
 
 /// Draw the open level's annotations over one of its level maps and write them beside it as an SVG; answers the SVG.
@@ -20,7 +20,7 @@ pub(crate) async fn levels_write_map_annotations(
   assets: State<'_, AssetMountState>,
   execution: State<'_, ExecutionState>,
 ) -> TauriResult<SessionSnapshot<String>> {
-  LevelViewerFolder::require_screenshot(&directories, &request.path)?;
+  LevelViewerDirectory::require_screenshot(&directories, &request.path)?;
   request.area.require_ground().map_err(|error| error.to_string())?;
 
   LevelAnswer::read(
@@ -32,7 +32,7 @@ pub(crate) async fn levels_write_map_annotations(
     move |current, search| {
       AnnotationCanvas::over_map(&request)?.write(
         &LevelAnnotations::read(current, search).map_err(|error| error.to_string())?,
-        &LevelViewerFolder::get_annotations_path(&request.path),
+        &LevelViewerDirectory::get_annotations_path(&request.path),
       )
     },
   )

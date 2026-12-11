@@ -855,12 +855,12 @@ pub(crate) fn screenshot_frame(width: u32, height: u32) -> RenderCapture {
   }
 }
 
-/// Returns an emptied folder for test `name` under the system temporary folder.
-pub(crate) fn temporary_folder(name: &str) -> PathBuf {
-  let folder: PathBuf = std::env::temp_dir().join(format!("xrf-game-{name}-{}", std::process::id()));
-  let _ = fs::remove_dir_all(&folder);
+/// Returns an emptied directory for test `name` under the system temporary directory.
+pub(crate) fn temporary_directory(name: &str) -> PathBuf {
+  let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-{name}-{}", std::process::id()));
+  let _ = fs::remove_dir_all(&directory);
 
-  folder
+  directory
 }
 
 /// Polls `answer` until the writer answers, failing after `wait`.

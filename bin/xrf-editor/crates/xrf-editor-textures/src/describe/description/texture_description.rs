@@ -120,7 +120,7 @@ impl TextureDescription {
   }
 
   /// Describes a file that sits under no X-Ray root, from its own path: read straight off disk, never mounted, since
-  /// mounting its folder would index everything below it for the life of the process.
+  /// mounting its directory would index everything below it for the life of the process.
   ///
   /// # Errors
   ///

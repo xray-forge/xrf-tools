@@ -1011,11 +1011,11 @@ fn a_mount_settles_a_commit_cut_short_and_indexes_none_of_its_leftovers() {
   }
 }
 
-// A writer streaming a whole tree writes it into a hidden sibling folder first; what it holds, under ordinary names,
+// A writer streaming a whole tree writes it into a hidden sibling directory first; what it holds, under ordinary names,
 // is no asset while it is there or after a crash leaves it.
 #[test]
-fn a_mount_indexes_nothing_inside_a_staging_folder() {
-  let root: PathBuf = directory("commit_staging_folder", &["spawns/all.spawn"]);
+fn a_mount_indexes_nothing_inside_a_staging_directory() {
+  let root: PathBuf = directory("commit_staging_directory", &["spawns/all.spawn"]);
   let staging: PathBuf = root.join("spawns/.all.xrf-staged-1-0");
 
   fs::create_dir_all(staging.join("graphs")).unwrap();

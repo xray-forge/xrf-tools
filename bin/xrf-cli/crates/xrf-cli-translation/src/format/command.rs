@@ -18,7 +18,7 @@ impl GenericCommand for FormatCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::paths("Json translation sources, or folders holding them")
+    CommandInput::paths("Json translation sources, or directories holding them")
   }
 
   fn declare(&self, command: Command) -> Command {

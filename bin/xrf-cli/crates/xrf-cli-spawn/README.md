@@ -9,10 +9,10 @@ building one `xrf-spawn-builder`'s; this crate owns the arguments and the report
 ## Layout
 
 - `spawn_group.rs`: `SpawnGroup`, the domain as the binary registers it.
-- One folder per command of its own (`build/`, `info/`); `info/` holds `command.rs` and `report.rs` with its nested
+- One directory per command of its own (`build/`, `info/`); `info/` holds `command.rs` and `report.rs` with its nested
   shapes, `build/` only `command.rs`.
 - `spawn_file_format.rs`: either kind of spawn file as the shared packed-file commands read and write it, the file or
-  folder itself telling which kind it is. Unpacking a level's spawn list also reports how many objects it wrote typed
+  directory itself telling which kind it is. Unpacking a level's spawn list also reports how many objects it wrote typed
   and how many verbatim.
 - `tests` and `fixtures`: the tests of the packed-file commands over both kinds, and the synthetic spawns the command
   tests share.

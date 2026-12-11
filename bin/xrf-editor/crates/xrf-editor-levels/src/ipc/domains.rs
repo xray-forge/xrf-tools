@@ -32,7 +32,7 @@ macro_rules! for_each_levels_domain {
         export_cube => crate::viewer::commands::export::export_cube::levels_export_cube,
         export_map => crate::viewer::commands::export::export_map::levels_export_map,
         find_screenshot_path => crate::viewer::commands::screenshot::find_screenshot_path::levels_find_screenshot_path,
-        get_view_folder => crate::viewer::commands::view::get_view_folder::levels_get_view_folder,
+        get_view_directory => crate::viewer::commands::view::get_view_directory::levels_get_view_directory,
         list_levels => crate::commands::level::list_levels::levels_list_levels,
         locate_scene_object => crate::commands::scene::locate_scene_object::levels_locate_scene_object,
         open_level => crate::commands::level::open_level::levels_open_level,

@@ -1103,7 +1103,7 @@ export type ArchiveSpawnSection = {
 export enum EArchiveSubject {
   /** The volumes at one path, merged into a single name table. */
   VOLUMES = "volumes",
-  /** A game folder read as the engine mounts it, archives and loose tree together. */
+  /** A game directory read as the engine mounts it, archives and loose tree together. */
   WORLD = "world",
 }
 
@@ -1122,7 +1122,7 @@ export type ArchiveSubject =
       /** Every volume beneath the project's root, as the project was read. */
       roots: XrayRoots;
     }
-  /** A game folder read as the engine mounts it, archives and loose tree together. */
+  /** A game directory read as the engine mounts it, archives and loose tree together. */
   | {
       kind: "world";
       world: ArchiveWorld;

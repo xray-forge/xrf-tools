@@ -108,7 +108,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Folders, files and the archive caption; the open file is marked apart from the keyboard cursor. */
+/** Directories, files and the archive caption; the open file is marked apart from the keyboard cursor. */
 export const PathTree: TStory = {};
 
 /** A tree whose rows are all one kind of thing draws the chevron alone. */

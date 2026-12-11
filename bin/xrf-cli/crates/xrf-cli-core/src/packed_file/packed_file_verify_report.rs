@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_report::Report;
 
-/// The verdict a packed-file `verify` reached, beside the file or folder it read.
+/// The verdict a packed-file `verify` reached, beside the file or directory it read.
 ///
 /// The path is carried because the envelope names only the command: without it a saved report of a passing run would
 /// not say what passed.

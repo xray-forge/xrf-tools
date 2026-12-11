@@ -27,7 +27,7 @@ describe("groupMotionNames", () => {
   });
 
   it("leaves a token holding one name as a row rather than a family of one", () => {
-    // Six of the sixty tokens a stalker's motion sets produce hold exactly one name; a folder around each is a click
+    // Six of the sixty tokens a stalker's motion sets produce hold exactly one name; a directory around each is a click
     // that reveals what it already said.
     const nodes: Array<ITreeNode<string>> = groupMotionNames(["ragdoll_0", "ragdoll_1", "$editor"]);
 

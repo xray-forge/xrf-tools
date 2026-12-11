@@ -13,12 +13,12 @@ export interface ILevelCaptureExportSettings {
 }
 
 /**
- * Asks where a capture's export goes: a file for a map or a single cubemap texture, a folder for six faces.
+ * Asks where a capture's export goes: a file for a map or a single cubemap texture, a directory for six faces.
  *
  * @param mode - What was captured.
  * @param level - The open level's name, which the file is named after.
  * @param settings - How the export is written.
- * @returns Where it goes, as the save or folder dialog answers, or null where it was dismissed.
+ * @returns Where it goes, as the save or directory dialog answers, or null where it was dismissed.
  */
 export async function askLevelCaptureExportTarget(
   mode: ELevelCaptureMode,

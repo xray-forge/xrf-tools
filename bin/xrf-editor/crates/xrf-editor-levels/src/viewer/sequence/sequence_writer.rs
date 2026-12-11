@@ -40,7 +40,7 @@ struct SequenceSample {
   sample: u32,
 }
 
-/// Writes a sequence's frames into its folder as they come back: `frame-NNN.png`, or for a reference
+/// Writes a sequence's frames into its directory as they come back: `frame-NNN.png`, or for a reference
 /// `reference-NNN.png` averaging its samples; beside each, `flags-NNN.png` at the scene's drawn size, holding the share
 /// of samples each G-buffer texel was a plant (red), grass (green) or self-moved (blue). At the end it writes
 /// `sound.wav` and `sequence.mp4` when asked for.
@@ -48,7 +48,7 @@ struct SequenceSample {
 /// The renderer stalls while the writer holds its in-flight frames, so summing and PNG encoding run on the pool
 /// ([`SequenceFiles`]).
 pub(crate) struct SequenceWriter {
-  folder: PathBuf,
+  directory: PathBuf,
   /// Samples each frame is drawn at, one but for a reference, and what its frames' files are named.
   samples: u32,
   kind: &'static str,
@@ -71,14 +71,14 @@ impl SequenceWriter {
   /// back, comes within a few seconds.
   const SILENCE: Duration = Duration::from_secs(60);
 
-  /// A writer of `sequence` into `folder`, which is there and is the sequence's own: a failed sequence removes it.
-  pub(crate) fn new(folder: PathBuf, sequence: &RenderSequenceCapture) -> Self {
+  /// A writer of `sequence` into `directory`, which is there and is the sequence's own: a failed sequence removes it.
+  pub(crate) fn new(directory: PathBuf, sequence: &RenderSequenceCapture) -> Self {
     Self {
       outcome: SequenceOutcome {
-        folder: folder.clone(),
+        directory: directory.clone(),
         ..SequenceOutcome::default()
       },
-      folder,
+      directory,
       samples: sequence.temporal_samples.unwrap_or(1),
       kind: if sequence.temporal_samples.is_some() {
         "reference"
@@ -107,7 +107,7 @@ impl SequenceWriter {
   }
 
   /// Write each frame from `events` until the sequence finishes, then its sound and video, and wait for its pictures. A
-  /// sequence that fails removes its folder, so neither a partial sequence nor its name is left behind.
+  /// sequence that fails removes its directory, so neither a partial sequence nor its name is left behind.
   ///
   /// # Errors
   ///
@@ -115,20 +115,21 @@ impl SequenceWriter {
   /// picture, the sound or the video cannot be written.
   pub(crate) fn receive(mut self, events: &Receiver<SequenceEvent>) -> TauriResult<SequenceOutcome> {
     let written: TauriResult = self.write_all(events);
-    // Every picture under way lands before the folder is removed, which a write still going would refill or hold open.
+    // Every picture under way lands before the directory is removed, which a write still going would refill or hold
+    // open.
     let pictures: TauriResult = self.files.finish();
 
     match written.and(pictures) {
       Ok(()) => Ok(self.outcome),
       Err(error) => {
-        // Dropping the video waits for its writer to close the file, which would otherwise hold the folder.
+        // Dropping the video waits for its writer to close the file, which would otherwise hold the directory.
         drop(self.video.take());
         drop(self.sound.take());
 
-        if let Err(removal) = fs::remove_dir_all(&self.folder) {
+        if let Err(removal) = fs::remove_dir_all(&self.directory) {
           log::warn!(
             "Could not remove the failed sequence's folder '{}': {removal}",
-            self.folder.display()
+            self.directory.display()
           );
         }
 
@@ -151,7 +152,7 @@ impl SequenceWriter {
         Ok(SequenceEvent::Finished) => {
           // The sound's thread ends first, having sent the video the rest of its sound.
           if let Some(sound) = self.sound.take() {
-            self.outcome.sound = Some(sound.write(&self.folder)?);
+            self.outcome.sound = Some(sound.write(&self.directory)?);
           }
 
           if let Some(video) = self.video.take() {
@@ -284,12 +285,12 @@ impl SequenceWriter {
     (self.outcome.flags_width, self.outcome.flags_height) = shares.dimensions();
     self.files.write(
       picture,
-      self.folder.join(format!("{}-{index:03}.png", self.kind)),
+      self.directory.join(format!("{}-{index:03}.png", self.kind)),
       "sequence frame",
     )?;
     self.files.write(
       shares,
-      self.folder.join(format!("flags-{index:03}.png")),
+      self.directory.join(format!("flags-{index:03}.png")),
       "sequence flags",
     )
   }

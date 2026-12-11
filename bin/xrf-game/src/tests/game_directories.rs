@@ -29,7 +29,7 @@ fn reads_its_settings_from_its_own_directories() {
 }
 
 #[test]
-fn keeps_its_caches_in_a_folder_of_their_own_apart_from_the_desktop_app() {
+fn keeps_its_caches_in_a_directory_of_their_own_apart_from_the_desktop_app() {
   let directories: GameDirectories = GameDirectories::new(Some(PathBuf::from("data")));
   let own: PathBuf = directories
     .get_own_directories()

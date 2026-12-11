@@ -18,7 +18,7 @@ import { LevelViewerRecordingReadout } from "@/tools/level-viewer/lib/recording/
 import { LevelViewerSnapshotService } from "@/tools/level-viewer/services/level-viewer-snapshot";
 
 /**
- * Records the viewport and its camera's sound into one video in the recordings folder, one recording at a time.
+ * Records the viewport and its camera's sound into one video in the recordings directory, one recording at a time.
  *
  * The camera stays heard whatever window takes the focus. Off, saying why, where this machine cannot record.
  */
@@ -116,7 +116,7 @@ export class LevelViewerRecordingService {
     }
   }
 
-  /** Shows the last recording selected in its folder. */
+  /** Shows the last recording selected in its directory. */
   @LeadingFlow()
   public *reveal(): TFlow {
     yield* this.outcomeFile.reveal();

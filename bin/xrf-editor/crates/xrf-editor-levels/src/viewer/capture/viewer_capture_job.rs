@@ -13,9 +13,10 @@ use xrf_job::JobProgress;
 use xrf_renderer::CaptureEvent;
 use xrf_renderer_contract::RenderViewportId;
 
-use crate::viewer::{LevelViewerFolder, ViewerAssembly};
+use crate::viewer::{LevelViewerDirectory, ViewerAssembly};
 
-/// A viewport's capture run as a job into a PNG of the screenshots folder: the one run a level map and a cubemap share.
+/// A viewport's capture run as a job into a PNG of the screenshots directory: the one run a level map and a cubemap
+/// share.
 pub(crate) struct ViewerCaptureJob {
   pub viewport: RenderViewportId,
   pub path: PathBuf,
@@ -44,7 +45,7 @@ impl ViewerCaptureJob {
       progress,
     } = self;
 
-    LevelViewerFolder::require_screenshot(directories, &path)?;
+    LevelViewerDirectory::require_screenshot(directories, &path)?;
 
     let start: JobStart = JobStart::new(job_id, A::KIND)
       .with_request(&plan)

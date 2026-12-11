@@ -9,7 +9,7 @@ use crate::app_cache_eviction::AppCacheEviction;
 use crate::app_cache_policy::AppCachePolicy;
 use crate::app_cache_store::AppCacheStore;
 
-/// Application caches, one folder per client, pruned together. A prune removes entries unused past the policy's age,
+/// Application caches, one directory per client, pruned together. A prune removes entries unused past the policy's age,
 /// then the least recently used until all caches fit the size limit. It runs only while no other instance holds the
 /// caches.
 #[derive(Clone, Debug)]
@@ -29,7 +29,7 @@ struct AppCacheEntry {
 impl AppCache {
   /// Lock file held by the running prune.
   const LOCK_FILE: &'static str = ".lock";
-  /// File whose modification time marks the last prune, named `.tidied` as existing cache folders hold it.
+  /// File whose modification time marks the last prune, named `.tidied` as existing cache directories hold it.
   const LAST_PRUNE_FILE: &'static str = ".tidied";
   /// Interval between prunes.
   const PRUNE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
@@ -41,8 +41,8 @@ impl AppCache {
     name == Self::LOCK_FILE || name == Self::LAST_PRUNE_FILE
   }
 
-  /// Creates the caches in `root`, made on the first write. A prune deletes files in `root`'s client folders, so `root`
-  /// must hold caches only.
+  /// Creates the caches in `root`, made on the first write. A prune deletes files in `root`'s client directories, so
+  /// `root` must hold caches only.
   pub fn new(root: PathBuf) -> Self {
     Self { root }
   }

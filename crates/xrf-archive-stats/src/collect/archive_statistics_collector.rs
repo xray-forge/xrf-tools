@@ -5,8 +5,8 @@ use xrf_extension::XrayExtension;
 
 use crate::collect::archive_statistics_entry::ArchiveStatisticsEntry;
 use crate::report::archive_compression::ArchiveCompression;
+use crate::report::archive_directory_usage::ArchiveDirectoryUsage;
 use crate::report::archive_extension_usage::ArchiveExtensionUsage;
-use crate::report::archive_folder_usage::ArchiveFolderUsage;
 use crate::report::archive_largest_entry::ArchiveLargestEntry;
 use crate::report::archive_measure::ArchiveMeasure;
 use crate::report::archive_origins::ArchiveOrigins;
@@ -41,13 +41,13 @@ impl ArchiveGroup {
 #[derive(Default)]
 pub(crate) struct ArchiveStatisticsCollector<'a> {
   extensions: HashMap<Option<&'a str>, ArchiveGroup>,
-  folders: HashMap<Option<&'a str>, ArchiveGroup>,
+  directories: HashMap<Option<&'a str>, ArchiveGroup>,
   bands: [ArchiveMeasure; ArchiveSizeBand::FLOORS.len()],
   /// Every file's unpacked size, kept so the median needs no second walk.
   sizes: Vec<u64>,
   largest: Vec<ArchiveLargestEntry>,
   total: ArchiveGroup,
-  directories: u64,
+  directory_count: u64,
   empty_files: u64,
   stored_uncompressed: u64,
 }
@@ -79,14 +79,14 @@ impl<'a> ArchiveStatisticsCollector<'a> {
       overview: ArchiveOverview {
         total: self.total.measure,
         sources,
-        directories: self.directories,
+        directories: self.directory_count,
         empty_files: self.empty_files,
         largest_file: self.largest.first().map(|entry| entry.size_real).unwrap_or_default(),
         mean_file: self.total.measure.to_mean(),
         median_file: Self::find_median(self.sizes),
       },
       extensions: Self::list_extension_usage(self.extensions),
-      folders: Self::list_folder_usage(self.folders),
+      directories: Self::list_directory_usage(self.directories),
       largest: self.largest,
       volumes,
       origins,
@@ -95,7 +95,7 @@ impl<'a> ArchiveStatisticsCollector<'a> {
 
   fn add<E: ArchiveStatisticsEntry>(&mut self, entry: &'a E) {
     if entry.is_directory() {
-      self.directories += 1;
+      self.directory_count += 1;
 
       return;
     }
@@ -123,7 +123,11 @@ impl<'a> ArchiveStatisticsCollector<'a> {
       .entry(Self::extension_of(name))
       .or_default()
       .add(size, stored);
-    self.folders.entry(Self::folder_of(name)).or_default().add(size, stored);
+    self
+      .directories
+      .entry(Self::directory_of(name))
+      .or_default()
+      .add(size, stored);
 
     self.keep_if_largest(name, size, stored);
   }
@@ -196,10 +200,10 @@ impl<'a> ArchiveStatisticsCollector<'a> {
       .collect()
   }
 
-  fn list_folder_usage(groups: HashMap<Option<&str>, ArchiveGroup>) -> Vec<ArchiveFolderUsage> {
+  fn list_directory_usage(groups: HashMap<Option<&str>, ArchiveGroup>) -> Vec<ArchiveDirectoryUsage> {
     Self::sort_heaviest_first(groups)
-      .map(|(folder, group)| ArchiveFolderUsage {
-        folder: folder.map(str::to_string),
+      .map(|(directory, group)| ArchiveDirectoryUsage {
+        directory: directory.map(str::to_string),
         measure: group.measure,
         size_compressed: group.size_compressed,
       })
@@ -232,10 +236,10 @@ impl<'a> ArchiveStatisticsCollector<'a> {
   }
 
   /// The first segment of an engine path, or `None` for a file sitting at the root.
-  fn folder_of(name: &str) -> Option<&str> {
-    let (folder, _) = name.split_once(['\\', '/'])?;
+  fn directory_of(name: &str) -> Option<&str> {
+    let (directory, _) = name.split_once(['\\', '/'])?;
 
-    (!folder.is_empty()).then_some(folder)
+    (!directory.is_empty()).then_some(directory)
   }
 }
 
@@ -273,15 +277,15 @@ mod tests {
   }
 
   #[test]
-  fn a_folder_is_the_first_segment() {
+  fn a_directory_is_the_first_segment() {
     assert_eq!(
-      ArchiveStatisticsCollector::folder_of("textures\\wpn\\ak74.dds"),
+      ArchiveStatisticsCollector::directory_of("textures\\wpn\\ak74.dds"),
       Some("textures")
     );
     assert_eq!(
-      ArchiveStatisticsCollector::folder_of("system.ltx"),
+      ArchiveStatisticsCollector::directory_of("system.ltx"),
       None,
-      "a file at the root sits in no folder"
+      "a file at the root sits in no directory"
     );
   }
 

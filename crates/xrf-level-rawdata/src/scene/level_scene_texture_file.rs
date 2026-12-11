@@ -20,7 +20,7 @@ impl LevelSceneTextureFile {
   /// The extension the name leaves off.
   pub const EXTENSION: &'static str = "dds";
 
-  /// Its path under `textures_root`, the name's folders as directories.
+  /// Its path under `textures_root`, the name's `\` parts as directories.
   ///
   /// # Errors
   ///

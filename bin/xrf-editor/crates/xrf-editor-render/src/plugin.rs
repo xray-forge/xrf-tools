@@ -33,7 +33,7 @@ impl RenderPlugin {
       .setup(|application, _| {
         // The renderer's loaders run on the application's one pool, beside every other job.
         let workers: RenderWorkers = RenderWorkers::new(application.state::<ExecutionState>().get_pool());
-        // Tauri resolves its resources to the install's root, the executable's folder on Windows.
+        // Tauri resolves its resources to the install's root, the executable's directory on Windows.
         let libraries: RendererLibraries =
           RendererLibraries::new(application.path().resource_dir().ok().map(InstallLayout::new));
         // The driver's compiled pipelines, kept between runs where the backend keeps them.

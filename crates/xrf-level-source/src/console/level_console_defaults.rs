@@ -44,10 +44,10 @@ impl LevelConsoleDefaults {
   /// Shipped console defaults, one command per line, which Anomaly copies into `user.ltx` on first run.
   const SHIPPED: &'static str = "configs/default_controls.ltx";
 
-  /// Installation console file in the user data folder.
+  /// Installation console file in the user data directory.
   const USER_CONSOLE: &'static str = "user.ltx";
 
-  /// `fsgame.ltx` alias of the user data folder.
+  /// `fsgame.ltx` alias of the user data directory.
   const APP_DATA_ROOT: &'static str = "$app_data_root$";
 
   /// Reads the game's console: `user.ltx` over the shipped defaults, which fill commands it leaves out.
@@ -129,7 +129,7 @@ impl LevelConsoleDefaults {
   }
 
   /// Reads the `user.ltx` of the first installation the roots belong to, located through its `fsgame.ltx`. `None` for
-  /// bare data folders or unrun games; an unreadable file is logged.
+  /// bare data directories or unrun games; an unreadable file is logged.
   fn read_user_console(roots: &XrayRoots) -> Option<String> {
     // todo: Read an Enhanced Edition's `user.ltx`, which sits at its installation root while its fsgame file leaves
     // `$app_data_root$` for the engine to declare.

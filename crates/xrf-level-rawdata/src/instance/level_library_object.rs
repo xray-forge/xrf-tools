@@ -9,7 +9,7 @@ use crate::instance::level_library_triangle::LevelLibraryTriangle;
 /// (`SceneBuilder::BuildMesh`) and xrLC keeps as drawn.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelLibraryObject {
-  /// Its path under the library's root without the extension, folders joined by backslashes: what a scene object's
+  /// Its path under the library's root without the extension, directories joined by backslashes: what a scene object's
   /// `reference_name` names.
   pub reference: String,
   pub path: PathBuf,

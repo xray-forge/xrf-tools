@@ -47,21 +47,21 @@ impl GameScreenshotName {
     )
   }
 
-  /// Writes `png` into `folder`, created when missing, under the first free name and returns the path. The bytes are
+  /// Writes `png` into `directory`, created when missing, under the first free name and returns the path. The bytes are
   /// staged in a hidden sibling, synced, then hard-linked under the name, which fails if taken, so nothing is replaced
   /// and no partial file appears; the staged file is removed either way.
   ///
   /// # Errors
   ///
-  /// Returns an error when the folder, staged file or link cannot be created, or every name is taken.
-  pub(crate) fn write(&self, folder: &Path, png: &[u8]) -> IoResult<PathBuf> {
-    fs::create_dir_all(folder)?;
+  /// Returns an error when the directory, staged file or link cannot be created, or every name is taken.
+  pub(crate) fn write(&self, directory: &Path, png: &[u8]) -> IoResult<PathBuf> {
+    fs::create_dir_all(directory)?;
 
-    let first: PathBuf = folder.join(self.format_file_name(1));
+    let first: PathBuf = directory.join(self.format_file_name(1));
     let staged: StagedFile = StagedFile::stage(&first, &StagedFile::name_sibling(&first, Self::STAGED)?, png)?;
 
     for attempt in 1..=Self::MOST_NAMES {
-      let path: PathBuf = folder.join(self.format_file_name(attempt));
+      let path: PathBuf = directory.join(self.format_file_name(attempt));
 
       match fs::hard_link(staged.get_staged_path(), &path) {
         Ok(()) => return Ok(path),
@@ -77,7 +77,7 @@ impl GameScreenshotName {
   }
 
   /// Formats `level` for a file name, replacing anything but letters, digits, `-` and `_` with `_` so it cannot leave
-  /// the folder.
+  /// the directory.
   fn format_level(level: &str) -> String {
     level
       .chars()

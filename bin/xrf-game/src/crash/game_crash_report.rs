@@ -34,8 +34,8 @@ impl GameCrashReport {
   pub const PANIC_LINES: usize = 16;
 
   /// Formats what the dialog says: why the run ended, the panic cut to [`Self::PANIC_LINES`], and where the full
-  /// report is: `folder`, the report's own folder, or the log where none was written.
-  pub fn format_summary(&self, folder: Option<&Path>) -> String {
+  /// report is: `directory`, the report's own directory, or the log where none was written.
+  pub fn format_summary(&self, directory: Option<&Path>) -> String {
     let mut text: String = self.format_cause();
 
     if let Some(panic) = &self.panic {
@@ -49,10 +49,10 @@ impl GameCrashReport {
       }
     }
 
-    match (folder, &self.log_file) {
-      (Some(folder), _) => text.push_str(&format!(
+    match (directory, &self.log_file) {
+      (Some(directory), _) => text.push_str(&format!(
         "\n\nThe crash report, with a copy of the log, is in:\n{}",
-        folder.display()
+        directory.display()
       )),
       (None, Some(file)) => text.push_str(&format!("\n\nThe log holds the full report:\n{}", file.display())),
       (None, None) => text.push_str("\n\nNo log file was written."),
