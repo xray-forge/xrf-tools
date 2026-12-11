@@ -1,0 +1,194 @@
+use serde::{Deserialize, Serialize};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_error::{XrfError, XrfResult};
+use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_math::Vector3d;
+
+use crate::data::actions::particle_action_type::ParticleActionType;
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ParticleActionExplosion {
+  pub action_flags: u32,
+  pub action_type: ParticleActionType,
+  pub center: Vector3d,
+  pub velocity: f32,
+  pub magnitude: f32,
+  pub st_dev: f32,
+  pub age: f32,
+  pub epsilon: f32,
+}
+
+impl ChunkReadWrite for ParticleActionExplosion {
+  fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
+    Ok(Self {
+      action_flags: reader.read_u32()?,
+      action_type: reader.read_xr()?,
+      center: reader.read_xr()?,
+      velocity: reader.read_f32()?,
+      magnitude: reader.read_f32()?,
+      st_dev: reader.read_f32()?,
+      age: reader.read_f32()?,
+      epsilon: reader.read_f32()?,
+    })
+  }
+
+  fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
+    writer.write_u32(self.action_flags)?;
+    writer.write_xr(&self.action_type)?;
+    writer.write_xr(&self.center)?;
+    writer.write_f32(self.velocity)?;
+    writer.write_f32(self.magnitude)?;
+    writer.write_f32(self.st_dev)?;
+    writer.write_f32(self.age)?;
+    writer.write_f32(self.epsilon)?;
+
+    Ok(())
+  }
+}
+
+impl LtxImportExport for ParticleActionExplosion {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+    let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
+      XrfError::invalid(format!(
+        "Particle action section '{}' should be defined in ltx file ({})",
+        section_name,
+        file!()
+      ))
+    })?;
+
+    Ok(Self {
+      action_flags: section.read_field("action_flags")?,
+      action_type: section.read_field("action_type")?,
+      center: section.read_field("center")?,
+      velocity: section.read_field("velocity")?,
+      magnitude: section.read_field("magnitude")?,
+      st_dev: section.read_field("st_dev")?,
+      age: section.read_field("age")?,
+      epsilon: section.read_field("epsilon")?,
+    })
+  }
+
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
+    ltx
+      .with_section(section_name)
+      .set("action_flags", self.action_flags)
+      .set("action_type", self.action_type)
+      .set("center", self.center)
+      .set("velocity", self.velocity)
+      .set("magnitude", self.magnitude)
+      .set("st_dev", self.st_dev)
+      .set("age", self.age)
+      .set("epsilon", self.epsilon);
+
+    Ok(())
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::fs::File;
+  use std::io::{Seek, SeekFrom, Write, read_to_string};
+
+  use serde_json::to_string_pretty;
+  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
+  use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_math::Vector3d;
+  use xrf_testing::{FileSlice, GeneratedResources};
+
+  use crate::data::actions::force::particle_action_explosion::ParticleActionExplosion;
+  use crate::data::actions::particle_action_type::ParticleActionType;
+
+  #[test]
+  fn test_read_write() -> XrfResult {
+    let mut writer: ChunkWriter = ChunkWriter::new();
+    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
+
+    let original: ParticleActionExplosion = ParticleActionExplosion {
+      action_flags: 1,
+      action_type: ParticleActionType::Explosion,
+      center: Vector3d::new_mock(),
+      velocity: 36.3,
+      magnitude: 20.0,
+      st_dev: 0.2,
+      age: 430.0,
+      epsilon: 0.0001,
+    };
+
+    ParticleActionExplosion::write(&original, &mut writer)?;
+
+    assert_eq!(writer.bytes_written(), 40);
+
+    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
+
+    assert_eq!(bytes_written, 40);
+
+    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
+
+    assert_eq!(file.bytes_remaining(), 40 + 8);
+
+    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
+
+    assert_eq!(ParticleActionExplosion::read(&mut reader)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_import_export() -> XrfResult {
+    let ltx_filename: String = GeneratedResources::sample_name(file!(), "import_export.ltx");
+    let mut ltx: Ltx = Ltx::new();
+
+    let original: ParticleActionExplosion = ParticleActionExplosion {
+      action_flags: 1,
+      action_type: ParticleActionType::Explosion,
+      center: Vector3d::new_mock(),
+      velocity: 30.5,
+      magnitude: 1.0,
+      st_dev: 0.14,
+      age: 427.0,
+      epsilon: 0.00001,
+    };
+
+    original.export("data", &mut ltx)?;
+
+    ltx.write_to(&mut GeneratedResources::overwrite(&ltx_filename)?)?;
+
+    let source: Ltx = Ltx::read_from_path(GeneratedResources::path(&ltx_filename))?;
+
+    assert_eq!(ParticleActionExplosion::import("data", &source)?, original);
+
+    Ok(())
+  }
+
+  #[test]
+  fn test_serialize_deserialize() -> XrfResult {
+    let original: ParticleActionExplosion = ParticleActionExplosion {
+      action_flags: 1,
+      action_type: ParticleActionType::Explosion,
+      center: Vector3d::new_mock(),
+      velocity: 36.422,
+      magnitude: 1.2,
+      st_dev: 0.12,
+      age: 544.0,
+      epsilon: 0.00001,
+    };
+
+    let mut file: File =
+      GeneratedResources::overwrite(&GeneratedResources::sample_name(file!(), "serialize_deserialize.json"))?;
+
+    file.write_all(to_string_pretty(&original).map_serialization_err()?.as_bytes())?;
+    file.seek(SeekFrom::Start(0))?;
+
+    let serialized: String = read_to_string(&mut file)?;
+
+    assert_eq!(serialized.to_string(), serialized);
+    assert_eq!(
+      original,
+      serde_json::from_str::<ParticleActionExplosion>(&serialized).map_serialization_err()?
+    );
+
+    Ok(())
+  }
+}

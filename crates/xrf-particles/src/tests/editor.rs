@@ -6,8 +6,8 @@ use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
+use crate::data::actions::lifetime::particle_action_source::ParticleActionSource;
 use crate::data::actions::particle_action::ParticleAction;
-use crate::data::actions::particle_action_source::ParticleActionSource;
 use crate::data::actions::particle_action_type::ParticleActionType;
 use crate::data::editor::particle_editor_action::ParticleEditorAction;
 use crate::data::editor::particle_editor_domain::ParticleEditorDomain;
