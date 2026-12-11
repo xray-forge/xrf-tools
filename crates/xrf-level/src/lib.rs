@@ -5,6 +5,7 @@ pub(crate) mod build_aimap;
 pub(crate) mod build_cform;
 pub(crate) mod build_prj;
 pub(crate) mod cform;
+pub(crate) mod compare;
 pub(crate) mod details;
 pub(crate) mod env_mod;
 #[cfg(any(test, feature = "fixtures"))]
@@ -59,6 +60,9 @@ pub use crate::cform::level_cform_face::LevelCformFace;
 pub use crate::cform::level_cform_file::{LevelCformFile, LevelCformHeader};
 pub use crate::cform::level_cform_geometry::LevelCformGeometry;
 pub use crate::cform::level_cform_materials::LevelCformMaterials;
+pub use crate::compare::level_ai_comparer::LevelAiComparer;
+pub use crate::compare::level_cform_comparer::LevelCformComparer;
+pub use crate::compare::level_details_comparer::LevelDetailsComparer;
 pub use crate::details::detail_model::DetailModel;
 pub use crate::details::detail_vertex::DetailVertex;
 pub use crate::details::level_details_file::{DETAIL_SLOT_METERS, LevelDetailsFile, LevelDetailsHeader};

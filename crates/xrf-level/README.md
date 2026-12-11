@@ -186,6 +186,12 @@ assert_eq!(LevelHomFile::read_from_bytes(writer.buffer.clone())?, mesh);
 `LevelFile`, `LevelGeomFile` and the body of `level.cform` have no writer; do not assume they preserve bytes. A
 compiler writes `level` from a `LevelRecord` it fills in, and `level.geom` from a `LevelGeomBuffers`.
 
+## Two compiles of one level
+
+`LevelAiComparer`, `LevelCformComparer` and `LevelDetailsComparer` say in words how a compiled file differs from another
+compile's, and nothing where the game takes one for the other. Each allows what two compiles of one scene differ by: a
+node's cover where a ray grazes an edge, the cuts between merged faces, a light's last step.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-level` from the repository root. The `fixtures` feature exports a whole level's floor,
