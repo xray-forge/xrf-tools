@@ -22,10 +22,10 @@ impl SessionPart for LevelObjectMotionsPart {
 }
 
 impl LevelObjectMotionsPart {
-  /// `$game_anims$` directory, searched for motions missing from the level folder.
+  /// `$game_anims$` directory, searched for motions missing from the level directory.
   const GAME_ANIMS_DIRECTORY: &'static str = "anims";
 
-  /// Reads an object motion by name from the level folder (`$level$`), else `$game_anims$`, as
+  /// Reads an object motion by name from the level directory (`$level$`), else `$game_anims$`, as
   /// `CObjectAnimator::LoadMotions` does, recording its inputs.
   ///
   /// # Errors

@@ -146,7 +146,7 @@ mod tests {
   const GREEN: Rgba<u8> = Rgba([0, 255, 0, 255]);
 
   fn write_sprite(path: &Path, side: u32, colour: Rgba<u8>) {
-    fs::create_dir_all(path.parent().expect("a sheet folder")).expect("sheet folder");
+    fs::create_dir_all(path.parent().expect("a sheet directory")).expect("sheet directory");
     ImageFileWriter::write_dds(
       path,
       &RgbaImage::from_pixel(side, side, colour),

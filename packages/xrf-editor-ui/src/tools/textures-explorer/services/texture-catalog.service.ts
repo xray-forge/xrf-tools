@@ -88,7 +88,7 @@ export class TextureCatalogService {
   /**
    * List a plain directory of textures, addressed by path rather than by engine reference.
    *
-   * @param directory - Filesystem path of the folder to list.
+   * @param directory - Filesystem path of the directory to list.
    */
   @BoundAction()
   public async openLooseDirectory(directory: string): Promise<void> {
@@ -149,7 +149,7 @@ export class TextureCatalogService {
     this.summaries.reset();
 
     // The sweep reads descriptors by engine reference, which a loose listing has none of. Skipped rather than run and
-    // ignored, so a folder of one's own textures lists at once instead of waiting on a sweep with nothing to say.
+    // ignored, so a directory of one's own textures lists at once instead of waiting on a sweep with nothing to say.
     if (toEnumMember(ETextureCatalogMode, catalog.mode) !== ETextureCatalogMode.ROOTS) {
       return;
     }

@@ -9,7 +9,7 @@ use xrf_fs::StagedFile;
 
 use crate::viewer::export::map::annotations::AnnotationCanvas;
 use crate::viewer::export::map::{MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest};
-use crate::viewer::{LevelViewerFolder, ViewerImage};
+use crate::viewer::{LevelViewerDirectory, ViewerImage};
 
 /// Re-exports a level map capture, resized and optionally flattened, as a PNG, uncompressed TGA or DDS, or its
 /// annotations alone as SVG.
@@ -32,7 +32,7 @@ impl MapExporter {
     } = request;
     let svg: Option<String> = annotations
       .map(|_| {
-        let path: PathBuf = LevelViewerFolder::get_annotations_path(source);
+        let path: PathBuf = LevelViewerDirectory::get_annotations_path(source);
 
         fs::read_to_string(&path).map_err(|error| format!("Failed to read annotations '{}': {error}", path.display()))
       })

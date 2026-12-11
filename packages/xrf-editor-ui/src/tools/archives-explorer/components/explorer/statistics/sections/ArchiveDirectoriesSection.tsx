@@ -1,4 +1,4 @@
-import { ArchiveFolderUsage } from "@xrf/ipc/types/xrf-archive-stats";
+import { ArchiveDirectoryUsage } from "@xrf/ipc/types/xrf-archive-stats";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { IStatBreakdownRow } from "@xrf/ui/stats";
 import { ReactElement, useMemo } from "react";
@@ -6,29 +6,29 @@ import { ReactElement, useMemo } from "react";
 import { IArchiveStatisticsView } from "@/tools/archives-explorer/components/explorer/statistics/archive-statistics-section";
 import { ArchiveBreakdownSection } from "@/tools/archives-explorer/components/explorer/statistics/ArchiveBreakdownSection";
 
-export interface IArchiveFoldersSectionProps extends BaseComponentProps {
-  folders: Array<ArchiveFolderUsage>;
+export interface IArchiveDirectoriesSectionProps extends BaseComponentProps {
+  directories: Array<ArchiveDirectoryUsage>;
   view: IArchiveStatisticsView;
 }
 
-/** How much of the subject each top-level folder of the engine tree accounts for. */
-export function ArchiveFoldersSection({
-  "data-testid": dataTestId = "archive-folders-section",
+/** How much of the subject each top-level directory of the engine tree accounts for. */
+export function ArchiveDirectoriesSection({
+  "data-testid": dataTestId = "archive-directories-section",
   id,
   className,
-  folders,
+  directories,
   view,
-}: IArchiveFoldersSectionProps): ReactElement {
+}: IArchiveDirectoriesSectionProps): ReactElement {
   const rows: Array<IStatBreakdownRow> = useMemo(
     () =>
-      folders.map((usage: ArchiveFolderUsage) => ({
+      directories.map((usage: ArchiveDirectoryUsage) => ({
         files: usage.measure.files,
-        id: usage.folder ?? "",
-        // Trailing separator so a folder reads as one, and the root says what it is rather than showing nothing.
-        label: usage.folder ? `${usage.folder}\\` : "(tree root)",
+        id: usage.directory ?? "",
+        // Trailing separator so a directory reads as one, and the root says what it is rather than showing nothing.
+        label: usage.directory ? `${usage.directory}\\` : "(tree root)",
         sizeReal: usage.measure.sizeReal,
       })),
-    [folders]
+    [directories]
   );
 
   return (
@@ -38,7 +38,7 @@ export function ArchiveFoldersSection({
       className={className}
       title={"Folders"}
       description={"Grouped by the engine tree's own top level, one segment deep."}
-      fact={`${folders.length} folders`}
+      fact={`${directories.length} folders`}
       rows={rows}
       view={view}
     />

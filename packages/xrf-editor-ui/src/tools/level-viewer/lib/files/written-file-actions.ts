@@ -59,7 +59,7 @@ export class WrittenFileActions<T> {
     return !error;
   }
 
-  /** Shows the file selected in its folder. */
+  /** Shows the file selected in its directory. */
   public *reveal(): TFlow {
     yield* this.attempt(`Show ${this.name}`, `Could not show the ${this.notice}`, (file: T) =>
       systemCommands.revealPath(this.options.toPath(file))

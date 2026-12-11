@@ -285,7 +285,8 @@ mod tests {
 
   #[test]
   fn a_folded_pair_of_directories_registers_once() {
-    // Nothing is lost when two directory rows fold together, so the pair is not a collision; one row lists the folder.
+    // Nothing is lost when two directory rows fold together, so the pair is not a collision; one row lists the
+    // directory.
     let table: ArchivePackNameTable =
       register(&[], &["textures", "Textures", "configs", "configs"]).expect("directory rows never collide");
 

@@ -21,7 +21,7 @@ fn object_with_lods(value: &[u8]) -> Vec<u8> {
 
 #[test]
 fn a_cyrillic_name_comes_back_as_its_bytes() -> XrfResult {
-  // «Новая папка», the folder name one mod-shipped object sits under, in Windows-1251.
+  // «Новая папка», the directory name one mod-shipped object sits under, in Windows-1251.
   let name: [u8; 11] = [0xcd, 0xee, 0xe2, 0xe0, 0xff, 0x20, 0xef, 0xe0, 0xef, 0xea, 0xe0];
   let original: Vec<u8> = object_with_lods(&name);
   let object: EditableObjectFile = EditableObjectFile::read_from_bytes(original.clone())?;

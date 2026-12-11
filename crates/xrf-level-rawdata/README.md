@@ -319,11 +319,11 @@ A model's impostor comes back from where its first placement's `MT_LOD` names it
 ### Object libraries
 
 A decompile lists its library roots once (`LevelObjectLibrary`): each root in name order, through links and junctions.
-A link back to a folder above it, or to nothing, is recorded rather than followed; a folder that cannot be listed is an
-error. The geometry reads each object once for the shader pairings, the instance library and the detail objects (those
-under `detail\`), which the details step then takes as compiled; it reads them itself only where the geometry step did
-not run. A file that does not read or compile is one of the scene's refusals, with its path under its root and the
-error, however many steps tried it.
+A link back to a directory above it, or to nothing, is recorded rather than followed; a directory that cannot be listed
+is an error. The geometry reads each object once for the shader pairings, the instance library and the detail objects
+(those under `detail\`), which the details step then takes as compiled; it reads them itself only where the geometry
+step did not run. A file that does not read or compile is one of the scene's refusals, with its path under its root and
+the error, however many steps tried it.
 
 ### Library placements
 

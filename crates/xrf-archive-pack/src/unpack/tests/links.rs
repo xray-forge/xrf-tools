@@ -42,7 +42,7 @@ fn assert_sentinel_untouched(sentinel: &Path) {
   );
 }
 
-/// A junctioned or symlink-deployed folder is the user's layout, so the default unpack writes where it points.
+/// A junctioned or symlink-deployed directory is the user's layout, so the default unpack writes where it points.
 #[test]
 fn unpack_follows_a_directory_link_below_the_destination_by_default() {
   let directory: PathBuf = create_temporary_directory("link-follow-directory");

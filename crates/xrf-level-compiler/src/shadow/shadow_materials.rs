@@ -58,8 +58,8 @@ struct ShadowImageSource {
 }
 
 impl ShadowMaterials {
-  /// The folder whose textures' images the compilers never load (`xrLC_Light/global_calculation_data.cpp`).
-  const LOD_FOLDER: &'static str = "lod\\";
+  /// The directory whose textures' images the compilers never load (`xrLC_Light/global_calculation_data.cpp`).
+  const LOD_DIRECTORY: &'static str = "lod\\";
 
   /// Reads a level's shadow materials: every texture's `.thm`, and the image of each alpha texture a face casting
   /// shadows names, decoded as the compilers' image library decodes it.
@@ -236,7 +236,7 @@ impl ShadowMaterials {
       };
 
       sizes.push(
-        (parameters.format.has_alpha_channel() && !name.starts_with(Self::LOD_FOLDER))
+        (parameters.format.has_alpha_channel() && !name.starts_with(Self::LOD_DIRECTORY))
           .then_some([parameters.width, parameters.height]),
       );
     }

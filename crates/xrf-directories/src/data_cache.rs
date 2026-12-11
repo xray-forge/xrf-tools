@@ -30,7 +30,7 @@ impl DataCache {
       .find_map(|cache| Some((cache, relative.strip_prefix(cache.get_path()).ok()?)))
   }
 
-  /// Returns its folder's name within [`Self::DIRECTORY`].
+  /// Returns its directory's name within [`Self::DIRECTORY`].
   fn get_name(self) -> &'static str {
     match self {
       Self::Game => "game",

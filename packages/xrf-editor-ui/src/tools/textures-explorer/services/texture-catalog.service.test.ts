@@ -72,7 +72,7 @@ describe("TextureCatalogService", () => {
     expect(service.nodes).toHaveLength(1);
   });
 
-  it("lists a loose folder without sweeping it", async () => {
+  it("lists a loose directory without sweeping it", async () => {
     // The sweep reads descriptors by engine reference, and a loose listing has none. Running it anyway would hold the
     // tree behind a pass with nothing to say about it.
     const { service, asked } = mockService();

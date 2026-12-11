@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use xrf_ltx::{LtxDocument, LtxDocumentSource};
 
 /// A tree's configs with one more document standing at a path of its own under `configs`: a visual's user data, which
-/// `CInifile` reads against the game's config folder, so its includes resolve as a config's do.
+/// `CInifile` reads against the game's config directory, so its includes resolve as a config's do.
 pub(crate) struct GameUserDataSource<'a, S: LtxDocumentSource> {
   pub(crate) configs: S,
   /// The logical path the user data stands at.

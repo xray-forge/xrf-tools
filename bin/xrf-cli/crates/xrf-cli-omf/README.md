@@ -8,8 +8,8 @@ the format are `xrf-omf`'s work; this crate owns the arguments, the reports and 
 ## Layout
 
 - `omf_group.rs`: `OmfGroup`, the domain as the binary registers it.
-- One folder per command (`duplicate_motion/`, `filter_motions/`, `info/`, `rename_motions/`, `repack/`), each holding
-  `command.rs` and `report.rs` with its nested shapes. `repack/` also holds each file's outcome and the run's
+- One directory per command (`duplicate_motion/`, `filter_motions/`, `info/`, `rename_motions/`, `repack/`), each
+  holding `command.rs` and `report.rs` with its nested shapes. `repack/` also holds each file's outcome and the run's
   statistics.
 
 ## Checks

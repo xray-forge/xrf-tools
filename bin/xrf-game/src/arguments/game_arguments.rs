@@ -22,7 +22,7 @@ use crate::session::game_recording_request::GameRecordingRequest;
 #[command(name = "xrf-game", version, about = "The XRF game")]
 pub struct GameArguments {
   /// X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the
-  /// folder holding the executable.
+  /// directory holding the executable.
   #[arg(long)]
   pub root: Option<PathBuf>,
   /// Spawn to start a new game from at once (`all` for `spawns\all.spawn`), as the console's `start` does; the level is
@@ -33,8 +33,8 @@ pub struct GameArguments {
   /// game; input ending quits.
   #[arg(long)]
   pub mcp: bool,
-  /// Listens on a loopback port for the MCP bridge's `game_attach`, writing `attach.json` to the game folder; a bridge
-  /// leaving quits nothing. Ignored with `--mcp`.
+  /// Listens on a loopback port for the MCP bridge's `game_attach`, writing `attach.json` to the game directory; a
+  /// bridge leaving quits nothing. Ignored with `--mcp`.
   #[arg(long)]
   pub listen: bool,
   /// Movement mode of every game the run starts, flying by default.
@@ -73,9 +73,9 @@ pub struct GameArguments {
   /// agent-driven run holds its pose until `window_input on`; close and resize work either way.
   #[arg(long, value_enum, value_name = "ON|OFF", default_value_t)]
   pub window_input: GameWindowInputArgument,
-  /// Writes the shaders compiled into the game as `.wgsl` files to the folder named, `gamedata\shaders\xrf` under the
-  /// tree without one, and quits: the sources a file of the same path under the tree's `shaders\xrf` overrides.
-  #[arg(long, value_name = "FOLDER", num_args = 0..=1)]
+  /// Writes the shaders compiled into the game as `.wgsl` files to the directory named, `gamedata\shaders\xrf` under
+  /// the tree without one, and quits: the sources a file of the same path under the tree's `shaders\xrf` overrides.
+  #[arg(long, value_name = "DIRECTORY", num_args = 0..=1)]
   pub export_shaders: Option<Option<PathBuf>>,
   /// Per-run setting as a dotted path and value (`view.shadows.resolution=4096`), repeatable, applied in order and
   /// never saved.
@@ -84,11 +84,11 @@ pub struct GameArguments {
 }
 
 impl GameArguments {
-  /// Returns the game tree every game of the run is started on: `--root`, or else the folder holding the executable.
+  /// Returns the game tree every game of the run is started on: `--root`, or else the directory holding the executable.
   ///
   /// # Errors
   ///
-  /// Returns an error when no tree is named and the executable's folder cannot be found.
+  /// Returns an error when no tree is named and the executable's directory cannot be found.
   pub fn read_tree(&self) -> XrfResult<PathBuf> {
     if let Some(root) = &self.root {
       return Ok(root.clone());
@@ -96,18 +96,18 @@ impl GameArguments {
 
     InstallLayout::locate_executable()
       .map(|layout| layout.get_root().to_path_buf())
-      .ok_or_else(|| XrfError::invalid("the executable's folder is unknown: name the game tree with --root <path>"))
+      .ok_or_else(|| XrfError::invalid("the executable's directory is unknown: name the game tree with --root <path>"))
   }
 
-  /// Returns the folder `--export-shaders` writes the game's shaders to, `None` when it is not given.
+  /// Returns the directory `--export-shaders` writes the game's shaders to, `None` when it is not given.
   ///
   /// # Errors
   ///
-  /// Returns an error when it names no folder and no tree is found (`read_tree`).
+  /// Returns an error when it names no directory and no tree is found (`read_tree`).
   pub fn read_shader_export(&self) -> XrfResult<Option<PathBuf>> {
     match &self.export_shaders {
       None => Ok(None),
-      Some(Some(folder)) => Ok(Some(folder.clone())),
+      Some(Some(directory)) => Ok(Some(directory.clone())),
       Some(None) => Ok(Some(self.read_tree()?.join("gamedata").join("shaders").join("xrf"))),
     }
   }

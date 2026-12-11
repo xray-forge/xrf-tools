@@ -4,14 +4,14 @@ use xrf_cli_core::command::CommandInput;
 use xrf_error::XrfResult;
 use xrf_vfs::{XrayCachePolicy, XrayMountMode, XraySearch, XraySearchPlan, XrayVfs};
 
-/// How every LTX command tells a game installation from a folder of configs, and mounts one.
+/// How every LTX command tells a game installation from a directory of configs, and mounts one.
 pub(crate) struct LtxInstallation;
 
 impl LtxInstallation {
   /// The input every LTX command reading an installation states.
   pub(crate) fn input() -> CommandInput {
     CommandInput::path(concat!(
-      "Path to a folder with ltx files, or to a game installation root holding fsgame.ltx ",
+      "Path to a directory with ltx files, or to a game installation root holding fsgame.ltx ",
       "(fsgame_<game>.ltx in an Enhanced Edition)"
     ))
   }

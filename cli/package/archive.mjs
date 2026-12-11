@@ -8,14 +8,14 @@ import { REPOSITORY_ROOT } from "./licenses.mjs";
 
 /**
  * How a shipped binary becomes its archive under `target/package/`: an install's top level, staged and packed with no
- * folder around it, so it extracts straight into a game install; a zip on Windows and a gzipped tarball elsewhere, which
- * keeps the executable bit.
+ * directory around it, so it extracts straight into a game install; a zip on Windows and a gzipped tarball elsewhere,
+ * which keeps the executable bit.
  */
 const WINDOWS = process.platform === "win32";
 
-/** The install's native libraries folder, flat, as `xrf-directories`' `InstallLayout` reads it. */
+/** The install's native libraries directory, flat, as `xrf-directories`' `InstallLayout` reads it. */
 export const BINARIES_DIRECTORY = "bin";
-/** The install's licence and notice folder. */
+/** The install's licence and notice directory. */
 export const LICENSES_DIRECTORY = "licenses";
 /**
  * Where the install holds the renderer's shader sources, which the game and editor read through the tree before their
@@ -119,7 +119,7 @@ export function packArchive(name, fill) {
   try {
     fill(staging);
 
-    // Each top-level entry is named, so the archive holds them with no folder of the staging's around them.
+    // Each top-level entry is named, so the archive holds them with no directory of the staging's around them.
     const entries = fs.readdirSync(staging).sort();
 
     if (WINDOWS) {

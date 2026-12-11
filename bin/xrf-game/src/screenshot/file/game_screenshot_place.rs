@@ -1,7 +1,7 @@
 use png::Compression;
 
-/// Screenshot filing place by requester: the player folder for the console, key and bar, or the captures folder for
-/// bridge captures, so agent captures never fill the player folder.
+/// Screenshot filing place by requester: the player directory for the console, key and bar, or the captures directory
+/// for bridge captures, so agent captures never fill the player directory.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum GameScreenshotPlace {
   /// Player screenshots, named after X-Ray (`ss_...`).
@@ -28,8 +28,8 @@ impl GameScreenshotPlace {
     }
   }
 
-  /// Returns the folder name used in reasons.
-  pub(crate) fn get_folder_name(self) -> &'static str {
+  /// Returns the directory name used in reasons.
+  pub(crate) fn get_directory_name(self) -> &'static str {
     match self {
       Self::Screenshots => "screenshots",
       Self::Captures => "captures",

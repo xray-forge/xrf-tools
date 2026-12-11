@@ -5,16 +5,16 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::directories::EditorDirectories;
 use xrf_fs::HostFileName;
 
-/// A folder of the level viewer's files in the application's own data, `level-viewer/<folder>`.
+/// A directory of the level viewer's files in the application's own data, `level-viewer/<directory>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum LevelViewerFolder {
+pub(crate) enum LevelViewerDirectory {
   Views,
   Screenshots,
   Sequences,
   Recordings,
 }
 
-impl LevelViewerFolder {
+impl LevelViewerDirectory {
   /// The extension of the screenshots' images.
   pub(crate) const SCREENSHOT_EXTENSION: &'static str = "png";
 
@@ -38,7 +38,7 @@ impl LevelViewerFolder {
     }
   }
 
-  /// The folder under the application's first data directory the page can address, whether or not it is there yet.
+  /// The directory under the application's first data directory the page can address, whether or not it is there yet.
   ///
   /// # Errors
   ///
@@ -51,25 +51,25 @@ impl LevelViewerFolder {
     Ok(PathBuf::from(root).join("level-viewer").join(self.get_name()))
   }
 
-  /// `folder`, as `get_path` names it, made where it is not yet, for a command handing it to the page; it touches the
-  /// disk, so it runs on the pool.
+  /// `directory`, as `get_path` names it, made where it is not yet, for a command handing it to the page; it touches
+  /// the disk, so it runs on the pool.
   ///
   /// # Errors
   ///
-  /// Returns an error when the folder cannot be made.
-  pub(crate) fn make(folder: PathBuf) -> TauriResult<PathBuf> {
-    fs::create_dir_all(&folder).map_err(|error| format!("Failed to make '{}': {error}", folder.display()))?;
+  /// Returns an error when the directory cannot be made.
+  pub(crate) fn make(directory: PathBuf) -> TauriResult<PathBuf> {
+    fs::create_dir_all(&directory).map_err(|error| format!("Failed to make '{}': {error}", directory.display()))?;
 
-    Ok(folder)
+    Ok(directory)
   }
 
-  /// Refuses a path other than a screenshot's image directly in the screenshots folder, the only files the page may
-  /// have written, read, copied or deleted in that folder through the level viewer; checks the path alone, making
+  /// Refuses a path other than a screenshot's image directly in the screenshots directory, the only files the page may
+  /// have written, read, copied or deleted in that directory through the level viewer; checks the path alone, making
   /// nothing.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the path when it is not one, or when the folder cannot be named.
+  /// Returns an error naming the path when it is not one, or when the directory cannot be named.
   pub(crate) fn require_screenshot(directories: &EditorDirectories, path: &Path) -> TauriResult {
     if Self::is_screenshot(&Self::Screenshots.get_path(directories)?, path) {
       Ok(())
@@ -78,12 +78,12 @@ impl LevelViewerFolder {
     }
   }
 
-  /// Refuse any path but a video directly in the recordings folder, the only files the page may delete there; checks
+  /// Refuse any path but a video directly in the recordings directory, the only files the page may delete there; checks
   /// the path alone.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the path when it is not one, or when the folder cannot be named.
+  /// Returns an error naming the path when it is not one, or when the directory cannot be named.
   pub(crate) fn require_recording(directories: &EditorDirectories, path: &Path) -> TauriResult {
     if Self::is_recording(&Self::Recordings.get_path(directories)?, path) {
       Ok(())
@@ -109,27 +109,28 @@ impl LevelViewerFolder {
     }
   }
 
-  /// The first free path in the screenshots folder (`folder`) for a screenshot named `name`, `-2`, `-3` and on added
-  /// for one taken within the same second.
+  /// The first free path in the screenshots directory (`directory`) for a screenshot named `name`, `-2`, `-3` and on
+  /// added for one taken within the same second.
   ///
   /// # Errors
   ///
   /// Returns an error when `name` is not one file name Windows takes, or starts with a dot.
-  pub(crate) fn find_free_screenshot(folder: &Path, name: &str) -> TauriResult<PathBuf> {
-    Self::find_free(folder, name, Self::SCREENSHOT_EXTENSION, "screenshot")
+  pub(crate) fn find_free_screenshot(directory: &Path, name: &str) -> TauriResult<PathBuf> {
+    Self::find_free(directory, name, Self::SCREENSHOT_EXTENSION, "screenshot")
   }
 
-  /// The first free path in the recordings folder (`folder`) for a recording named `name`, numbered as screenshots are.
+  /// The first free path in the recordings directory (`directory`) for a recording named `name`, numbered as
+  /// screenshots are.
   ///
   /// # Errors
   ///
   /// Returns an error when `name` is not one file name Windows takes, or starts with a dot.
-  pub(crate) fn find_free_recording(folder: &Path, name: &str) -> TauriResult<PathBuf> {
-    Self::find_free(folder, name, Self::RECORDING_EXTENSION, "recording")
+  pub(crate) fn find_free_recording(directory: &Path, name: &str) -> TauriResult<PathBuf> {
+    Self::find_free(directory, name, Self::RECORDING_EXTENSION, "recording")
   }
 
-  /// The first free path in `folder` for `name` with `extension`, adding `-2`, `-3` and on when taken.
-  fn find_free(folder: &Path, name: &str, extension: &str, what: &str) -> TauriResult<PathBuf> {
+  /// The first free path in `directory` for `name` with `extension`, adding `-2`, `-3` and on when taken.
+  fn find_free(directory: &Path, name: &str, extension: &str, what: &str) -> TauriResult<PathBuf> {
     let name: HostFileName = HostFileName::new(name, &format!("A {what}'s name")).map_err(|error| error.to_string())?;
 
     if name.as_str().contains(['*', '?', '"', '<', '>', '|']) || name.as_str().starts_with('.') {
@@ -144,27 +145,27 @@ impl LevelViewerFolder {
           format!("{name}-{index}")
         };
 
-        folder.join(format!("{stem}.{extension}"))
+        directory.join(format!("{stem}.{extension}"))
       })
       .find(|path: &PathBuf| !path.exists())
       .ok_or_else(|| format!("No free name for the {what} '{name}'"))
   }
 
-  /// The folder of the sequences folder (`folder`) a sequence named `name` is written into, which must not be there
-  /// yet, so no sequence's frames mix with another's.
+  /// Where in the sequences directory (`directory`) a sequence named `name` is written, a directory of its own which must
+  /// not be there yet, so no sequence's frames mix with another's.
   ///
   /// # Errors
   ///
   /// Returns an error when `name` is not one file name Windows takes or starts with a dot, or a sequence of that name
   /// is there already.
-  pub(crate) fn find_new_sequence(folder: &Path, name: &str) -> TauriResult<PathBuf> {
+  pub(crate) fn find_new_sequence(directory: &Path, name: &str) -> TauriResult<PathBuf> {
     let name: HostFileName = HostFileName::new(name, "A sequence's name").map_err(|error| error.to_string())?;
 
     if name.as_str().contains(['*', '?', '"', '<', '>', '|']) || name.as_str().starts_with('.') {
       return Err(format!("'{name}' is not a sequence's name"));
     }
 
-    let path: PathBuf = folder.join(name.as_str());
+    let path: PathBuf = directory.join(name.as_str());
 
     if path.exists() {
       return Err(format!(
@@ -186,17 +187,17 @@ impl LevelViewerFolder {
     path.with_extension(Self::ANNOTATIONS_EXTENSION)
   }
 
-  /// Whether `path` is an image directly in the screenshots folder (`folder`).
-  pub(crate) fn is_screenshot(folder: &Path, path: &Path) -> bool {
-    Self::is_in(folder, path, Self::SCREENSHOT_EXTENSION)
+  /// Whether `path` is an image directly in the screenshots directory (`directory`).
+  pub(crate) fn is_screenshot(directory: &Path, path: &Path) -> bool {
+    Self::is_in(directory, path, Self::SCREENSHOT_EXTENSION)
   }
 
-  pub(crate) fn is_recording(folder: &Path, path: &Path) -> bool {
-    Self::is_in(folder, path, Self::RECORDING_EXTENSION)
+  pub(crate) fn is_recording(directory: &Path, path: &Path) -> bool {
+    Self::is_in(directory, path, Self::RECORDING_EXTENSION)
   }
 
-  fn is_in(folder: &Path, path: &Path, extension: &str) -> bool {
-    path.parent() == Some(folder)
+  fn is_in(directory: &Path, path: &Path, extension: &str) -> bool {
+    path.parent() == Some(directory)
       && path.file_name().is_some()
       && path
         .extension()

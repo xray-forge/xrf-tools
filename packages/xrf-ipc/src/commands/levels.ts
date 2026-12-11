@@ -82,7 +82,7 @@ export enum ELevelsCommand {
   EXPORT_CUBE = "plugin:levels|export_cube",
   EXPORT_MAP = "plugin:levels|export_map",
   FIND_SCREENSHOT_PATH = "plugin:levels|find_screenshot_path",
-  GET_VIEW_FOLDER = "plugin:levels|get_view_folder",
+  GET_VIEW_DIRECTORY = "plugin:levels|get_view_directory",
   LIST_LEVELS = "plugin:levels|list_levels",
   LOCATE_SCENE_OBJECT = "plugin:levels|locate_scene_object",
   OPEN_LEVEL = "plugin:levels|open_level",
@@ -136,8 +136,8 @@ export const levelsCommands = {
   commandMusic: (viewport: RenderViewportId, command: WorldMusicCommand) =>
     __TAURI_INVOKE<boolean>(ELevelsCommand.COMMAND_MUSIC, { viewport, command }),
   /**
-   * Copy a screenshot of the screenshots folder to where the page names, as Save as does; read whole first, so a failed
-   * copy leaves no partial file and keeps any file it would have replaced.
+   * Copy a screenshot of the screenshots directory to where the page names, as Save as does; read whole first, so a
+   * failed copy leaves no partial file and keeps any file it would have replaced.
    */
   copyScreenshot: (path: string, target: string) =>
     __TAURI_INVOKE<null>(ELevelsCommand.COPY_SCREENSHOT, { path, target }),
@@ -147,11 +147,11 @@ export const levelsCommands = {
    */
   decompileLevel: (request: LevelDecompileRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<LevelDecompileResult>(ELevelsCommand.DECOMPILE_LEVEL, { request, jobId, progress }),
-  /** Permanently delete a video from the recordings folder. */
+  /** Permanently delete a video from the recordings directory. */
   deleteRecording: (path: string) => __TAURI_INVOKE<null>(ELevelsCommand.DELETE_RECORDING, { path }),
   /**
-   * Delete a screenshot of the screenshots folder for good, with what stands beside it: a screenshot's report, a level
-   * map's annotations.
+   * Delete a screenshot of the screenshots directory for good, with what stands beside it: a screenshot's report, a
+   * level map's annotations.
    */
   deleteScreenshot: (path: string) => __TAURI_INVOKE<null>(ELevelsCommand.DELETE_SCREENSHOT, { path }),
   /**
@@ -237,20 +237,20 @@ export const levelsCommands = {
    */
   describeWeather: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<LevelWeatherDescription>>(ELevelsCommand.DESCRIBE_WEATHER, { sessionId }),
-  /** Write a cubemap of the screenshots folder again as a cube DDS, six TGAs or six PNGs; answers the files written. */
+  /** Write a cubemap of the screenshots directory again as a cube DDS, six TGAs or six PNGs; answers the files written. */
   exportCube: (request: CubeExportRequest) => __TAURI_INVOKE<Array<string>>(ELevelsCommand.EXPORT_CUBE, { request }),
   /**
-   * Write a level map of the screenshots folder again as a PNG, a TGA or a DDS, or its annotations alone as an SVG;
+   * Write a level map of the screenshots directory again as a PNG, a TGA or a DDS, or its annotations alone as an SVG;
    * answers its size.
    */
   exportMap: (request: MapExportRequest) => __TAURI_INVOKE<MapExportOutcome>(ELevelsCommand.EXPORT_MAP, { request }),
   /**
-   * The first free path for a screenshot named `name` in the screenshots folder, `-2`, `-3` and on added for one taken
-   * within the same second.
+   * The first free path for a screenshot named `name` in the screenshots directory, `-2`, `-3` and on added for one
+   * taken within the same second.
    */
   findScreenshotPath: (name: string) => __TAURI_INVOKE<string>(ELevelsCommand.FIND_SCREENSHOT_PATH, { name }),
-  /** The folder the level viewer's views are exported to and imported from by default, made where it is not yet. */
-  getViewFolder: () => __TAURI_INVOKE<string>(ELevelsCommand.GET_VIEW_FOLDER),
+  /** The directory the level viewer's views are exported to and imported from by default, made where it is not yet. */
+  getViewDirectory: () => __TAURI_INVOKE<string>(ELevelsCommand.GET_VIEW_DIRECTORY),
   /** Every compiled level the mounted roots hold, loose or archived alike, listed on the pool from a fresh search. */
   listLevels: (roots: XrayRoots) => __TAURI_INVOKE<Array<LevelEntry>>(ELevelsCommand.LIST_LEVELS, { roots }),
   /**
@@ -290,16 +290,16 @@ export const levelsCommands = {
     __TAURI_INVOKE<SessionRestore<SelectedSceneDescription>>(ELevelsCommand.RESTORE_SCENE, { tool }),
   /**
    * Draw a sequence of consecutive frames in a viewport and write each with its G-buffer flags into a new sequences
-   * folder, plus the camera's sound and a video when asked; answers once the last is written.
+   * directory, plus the camera's sound and a video when asked; answers once the last is written.
    *
    * A sequence with sound is refused up front when the viewport's level plays none; a sequence that fails once its
-   * folder is made removes the folder.
+   * directory is made removes the directory.
    */
   saveSequence: (request: SequenceCaptureRequest) =>
     __TAURI_INVOKE<SequenceOutcome>(ELevelsCommand.SAVE_SEQUENCE, { request }),
   /**
-   * Write a viewport's next finished frame to a PNG file of the level viewer's screenshots folder: the whole viewport at
-   * its drawn size, without its overlays or its selection's outline, its level objects' helpers over it where asked.
+   * Write a viewport's next finished frame to a PNG file of the level viewer's screenshots directory: the whole viewport
+   * at its drawn size, without its overlays or its selection's outline, its level objects' helpers over it where asked.
    */
   saveScreenshot: (request: ScreenshotSaveRequest) => __TAURI_INVOKE<null>(ELevelsCommand.SAVE_SCREENSHOT, { request }),
   /** Write a level view as its JSON text to the JSON file the page names. */
@@ -323,7 +323,7 @@ export const levelsCommands = {
   showScene: (viewport: RenderViewportId, sessionId: SessionId | null) =>
     __TAURI_INVOKE<number | null>(ELevelsCommand.SHOW_SCENE, { viewport, sessionId }),
   /**
-   * Record a viewport and what its camera hears into a new video in the recordings folder, at its current drawn size;
+   * Record a viewport and what its camera hears into a new video in the recordings directory, at its current drawn size;
    * answers the file.
    *
    * Until it stops, the recorded camera is heard whichever window has focus. `progress` gets a few updates a second,
@@ -340,7 +340,7 @@ export const levelsCommands = {
   /** Draw the open level's annotations over one of its level maps and write them beside it as an SVG; answers the SVG. */
   writeMapAnnotations: (sessionId: SessionId, request: MapAnnotationsWriteRequest) =>
     __TAURI_INVOKE<SessionSnapshot<string>>(ELevelsCommand.WRITE_MAP_ANNOTATIONS, { sessionId, request }),
-  /** Write a screenshot's report beside it in the screenshots folder, as its JSON text; answers where it was written. */
+  /** Write a screenshot's report beside it in the screenshots directory, as its JSON text; answers where it was written. */
   writeScreenshotReport: (path: string, text: string) =>
     __TAURI_INVOKE<string>(ELevelsCommand.WRITE_SCREENSHOT_REPORT, { path, text }),
 };
@@ -401,7 +401,7 @@ export interface ILevelsCommandSignatures {
   [ELevelsCommand.EXPORT_CUBE]: IIpcCommandSignature<typeof levelsCommands.exportCube, ["request"]>;
   [ELevelsCommand.EXPORT_MAP]: IIpcCommandSignature<typeof levelsCommands.exportMap, ["request"]>;
   [ELevelsCommand.FIND_SCREENSHOT_PATH]: IIpcCommandSignature<typeof levelsCommands.findScreenshotPath, ["name"]>;
-  [ELevelsCommand.GET_VIEW_FOLDER]: IIpcCommandSignature<typeof levelsCommands.getViewFolder, []>;
+  [ELevelsCommand.GET_VIEW_DIRECTORY]: IIpcCommandSignature<typeof levelsCommands.getViewDirectory, []>;
   [ELevelsCommand.LIST_LEVELS]: IIpcCommandSignature<typeof levelsCommands.listLevels, ["roots"]>;
   [ELevelsCommand.LOCATE_SCENE_OBJECT]: IIpcCommandSignature<
     typeof levelsCommands.locateSceneObject,

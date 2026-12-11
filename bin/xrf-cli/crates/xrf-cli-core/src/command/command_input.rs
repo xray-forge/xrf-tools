@@ -14,7 +14,7 @@ pub enum CommandInput {
   /// One path the command may name its subject by instead of a named alternative, an `ArgGroup` the command declares
   /// requiring one of the two; read back with [`InputArgument::optional_of`].
   OptionalPath(String),
-  /// One or more paths, each read on its own, as a formatter takes files and folders; read back with
+  /// One or more paths, each read on its own, as a formatter takes files and directories; read back with
   /// [`InputArgument::list_of`].
   Paths(String),
   /// One or more roots layered into one tree, earlier first, with `--source` and `--prefix` saying how they mount and

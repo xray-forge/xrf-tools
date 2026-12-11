@@ -25,7 +25,7 @@ import { ArchivesService } from "@/tools/archives-explorer/services/archives";
 
 interface IArchiveDirectoryContentProps extends BaseComponentProps {
   path: string;
-  /** Opens the unpack dialog, which the tree root offers instead of extracting into a bare picked folder. */
+  /** Opens the unpack dialog, which the tree root offers instead of extracting into a bare picked directory. */
   onUnpack: () => void;
 }
 

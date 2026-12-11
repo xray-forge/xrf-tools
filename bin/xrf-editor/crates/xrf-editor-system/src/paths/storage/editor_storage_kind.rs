@@ -19,8 +19,8 @@ pub(crate) enum EditorStorageKind {
   Logs,
   /// The backend's preferences.
   Preferences,
-  /// What a tool keeps for its user in a folder of its own (the level viewer's screenshots, sequences and views), which
-  /// the application never removes.
+  /// What a tool keeps for its user in a directory of its own (the level viewer's screenshots, sequences and views),
+  /// which the application never removes.
   SavedFiles,
   /// Anything else kept there.
   Other,
@@ -57,9 +57,9 @@ impl EditorStorageKind {
     })
   }
 
-  /// The folder within the application's data directory a kind may be cleared by removing, where it may be: only the
+  /// The directory within the application's data directory a kind may be cleared by removing, where it may be: only the
   /// renderer's cache, which it rebuilds as it starts.
-  pub(crate) fn get_clearable_folder(self) -> Option<PathBuf> {
+  pub(crate) fn get_clearable_directory(self) -> Option<PathBuf> {
     match self {
       Self::RendererCache => Some(DataCache::Editor.get_path().join(DiskCacheStore::CLIENT)),
       _ => None,

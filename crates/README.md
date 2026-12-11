@@ -37,13 +37,13 @@ README is also its crate's rustdoc page.
 
 ### Archives and the virtual file system
 
-| Crate                                            | Purpose                                                                      |
-| ------------------------------------------------ | ---------------------------------------------------------------------------- |
-| [xrf-archive](xrf-archive/README.md)             | Read `.db` / `.xdb` volume headers, entries, and payloads                    |
-| [xrf-archive-pack](xrf-archive-pack/README.md)   | Pack, extract, and patch archive volumes or extract mounted assets           |
-| [xrf-archive-stats](xrf-archive-stats/README.md) | Break an archive subject down by extension, folder, size, volume, and origin |
-| [xrf-extension](xrf-extension/README.md)         | Split file extensions and name the ones X-Ray game data ships                |
-| [xrf-vfs](xrf-vfs/README.md)                     | Mount loose files and archives in engine lookup order                        |
+| Crate                                            | Purpose                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [xrf-archive](xrf-archive/README.md)             | Read `.db` / `.xdb` volume headers, entries, and payloads                       |
+| [xrf-archive-pack](xrf-archive-pack/README.md)   | Pack, extract, and patch archive volumes or extract mounted assets              |
+| [xrf-archive-stats](xrf-archive-stats/README.md) | Break an archive subject down by extension, directory, size, volume, and origin |
+| [xrf-extension](xrf-extension/README.md)         | Split file extensions and name the ones X-Ray game data ships                   |
+| [xrf-vfs](xrf-vfs/README.md)                     | Mount loose files and archives in engine lookup order                           |
 
 ### Configs, scripts, and text
 

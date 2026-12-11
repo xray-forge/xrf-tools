@@ -7,8 +7,8 @@ import {
   IArchiveStatisticsSection,
 } from "./archive-statistics-section";
 import { ArchiveCompressionSection } from "./sections/ArchiveCompressionSection";
+import { ArchiveDirectoriesSection } from "./sections/ArchiveDirectoriesSection";
 import { ArchiveExtensionsSection } from "./sections/ArchiveExtensionsSection";
-import { ArchiveFoldersSection } from "./sections/ArchiveFoldersSection";
 import { ArchiveLargestSection } from "./sections/ArchiveLargestSection";
 import { ArchiveOriginsSection } from "./sections/ArchiveOriginsSection";
 import { ArchiveOverviewSection } from "./sections/ArchiveOverviewSection";
@@ -32,10 +32,10 @@ export const ARCHIVE_STATISTICS_SECTIONS: ReadonlyArray<IArchiveStatisticsSectio
     render: (extensions, view) => <ArchiveExtensionsSection extensions={extensions} view={view} />,
   }),
   defineArchiveStatisticsSection({
-    id: EArchiveStatisticsSection.FOLDERS,
+    id: EArchiveStatisticsSection.DIRECTORIES,
     label: "Folders",
-    select: (statistics: ArchiveStatistics) => statistics.folders,
-    render: (folders, view) => <ArchiveFoldersSection folders={folders} view={view} />,
+    select: (statistics: ArchiveStatistics) => statistics.directories,
+    render: (directories, view) => <ArchiveDirectoriesSection directories={directories} view={view} />,
   }),
   defineArchiveStatisticsSection({
     id: EArchiveStatisticsSection.SIZES,

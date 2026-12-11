@@ -6,9 +6,9 @@ use xrf_editor_core::directories::EditorDirectories;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_fs::StagedFile;
 
-use crate::viewer::LevelViewerFolder;
+use crate::viewer::LevelViewerDirectory;
 
-/// Write a screenshot's report beside it in the screenshots folder, as its JSON text; answers where it was written.
+/// Write a screenshot's report beside it in the screenshots directory, as its JSON text; answers where it was written.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "write_screenshot_report")]
 pub(crate) async fn levels_write_screenshot_report(
@@ -17,9 +17,9 @@ pub(crate) async fn levels_write_screenshot_report(
   path: PathBuf,
   text: String,
 ) -> TauriResult<String> {
-  LevelViewerFolder::require_screenshot(&directories, &path)?;
+  LevelViewerDirectory::require_screenshot(&directories, &path)?;
 
-  let report: PathBuf = LevelViewerFolder::get_report_path(&path);
+  let report: PathBuf = LevelViewerDirectory::get_report_path(&path);
 
   execution
     .run_blocking("Writing a screenshot's report", move || {

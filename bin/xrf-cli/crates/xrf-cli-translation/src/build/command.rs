@@ -62,7 +62,7 @@ impl GenericCommand for BuildCommand {
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let output_dir: &PathBuf = matches
       .get_one::<PathBuf>("dest")
-      .expect("Expected valid output folder path to be provided");
+      .expect("Expected valid output directory path to be provided");
 
     let language: &String = matches
       .get_one::<String>("language")

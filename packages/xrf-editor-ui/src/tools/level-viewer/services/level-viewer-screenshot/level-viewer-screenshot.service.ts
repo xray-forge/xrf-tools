@@ -46,8 +46,8 @@ interface ITimedFrameWait {
 }
 
 /**
- * The level viewer's screenshots: the viewport's finished frame saved at once to the screenshots folder, one at a time,
- * with a report beside it of the view it shows and what its frame cost, its passes timed on the GPU for it.
+ * The level viewer's screenshots: the viewport's finished frame saved at once to the screenshots directory, one at a
+ * time, with a report beside it of the view it shows and what its frame cost, its passes timed on the GPU for it.
  */
 @Injectable()
 export class LevelViewerScreenshotService {
@@ -118,9 +118,9 @@ export class LevelViewerScreenshotService {
   }
 
   /**
-   * Saves the viewport's next finished frame to the screenshots folder, then its report once its frame's cost is read;
-   * the passes are timed on the GPU meanwhile, the timing setting left as it is. A failure of either is noticed apart,
-   * and a screenshot whose report failed is kept.
+   * Saves the viewport's next finished frame to the screenshots directory, then its report once its frame's cost is
+   * read; the passes are timed on the GPU meanwhile, the timing setting left as it is. A failure of either is noticed
+   * apart, and a screenshot whose report failed is kept.
    *
    * @returns The screenshot, or null where none was taken: no level is open, or it failed; a call while one is being
    *   taken answers that one's.
@@ -185,13 +185,13 @@ export class LevelViewerScreenshotService {
     }
   }
 
-  /** Shows the last screenshot selected in its folder. */
+  /** Shows the last screenshot selected in its directory. */
   @LeadingFlow()
   public *reveal(): TFlow {
     yield* this.shotFile.reveal();
   }
 
-  /** Shows the last screenshot's report selected in its folder, once it is written. */
+  /** Shows the last screenshot's report selected in its directory, once it is written. */
   @LeadingFlow()
   public *revealReport(): TFlow {
     yield* this.reportFile.reveal();
@@ -220,7 +220,7 @@ export class LevelViewerScreenshotService {
   }
 
   /**
-   * Saves the viewport's next finished frame under a free name in the screenshots folder and reads it back.
+   * Saves the viewport's next finished frame under a free name in the screenshots directory and reads it back.
    *
    * @param stem - What the file is named for.
    * @returns The screenshot, with the view as it stood for its frame.

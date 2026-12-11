@@ -10,8 +10,8 @@ are matched.
 ## Layout
 
 - `particle_group.rs`: `ParticleGroup`, the domain as the binary registers it.
-- One folder per command of its own (`find/`, `info/`, `inspect/`, `list/`), each holding `command.rs` and `report.rs`
-  with its nested shapes.
+- One directory per command of its own (`find/`, `info/`, `inspect/`, `list/`), each holding `command.rs` and
+  `report.rs` with its nested shapes.
 - `particles_file_format.rs`: a particle library as the shared packed-file commands read and write it.
 - `particles_file_input.rs`: a `particles.xr` as a command's input, and its opening.
 - `particle_names.rs`: how every particle command matches a name a person types against the library, as the engine

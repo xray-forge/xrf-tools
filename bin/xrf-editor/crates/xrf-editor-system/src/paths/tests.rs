@@ -42,7 +42,7 @@ fn the_application_storage_is_measured_by_kind() {
   ] {
     let file: PathBuf = root.join(path);
 
-    fs::create_dir_all(file.parent().unwrap()).expect("a folder");
+    fs::create_dir_all(file.parent().unwrap()).expect("a directory");
     fs::write(&file, vec![0u8; bytes]).expect("a file");
   }
 
@@ -69,7 +69,7 @@ fn the_application_storage_is_measured_by_kind() {
   assert!(
     EditorStorageKind::ALL
       .iter()
-      .all(|kind| kind.get_clearable_folder().is_some() == (*kind == EditorStorageKind::RendererCache))
+      .all(|kind| kind.get_clearable_directory().is_some() == (*kind == EditorStorageKind::RendererCache))
   );
 }
 

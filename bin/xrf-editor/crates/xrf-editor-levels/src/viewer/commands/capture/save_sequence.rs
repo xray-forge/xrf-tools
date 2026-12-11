@@ -10,15 +10,15 @@ use xrf_level_source::LevelAudio;
 use xrf_renderer::SequenceEvent;
 
 use crate::render::ShownLevels;
-use crate::viewer::LevelViewerFolder;
+use crate::viewer::LevelViewerDirectory;
 use crate::viewer::recording::writer::MediaProbe;
 use crate::viewer::sequence::{SequenceCaptureRequest, SequenceOutcome, SequenceSound, SequenceVideo, SequenceWriter};
 
 /// Draw a sequence of consecutive frames in a viewport and write each with its G-buffer flags into a new sequences
-/// folder, plus the camera's sound and a video when asked; answers once the last is written.
+/// directory, plus the camera's sound and a video when asked; answers once the last is written.
 ///
 /// A sequence with sound is refused up front when the viewport's level plays none; a sequence that fails once its
-/// folder is made removes the folder.
+/// directory is made removes the directory.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_sequence")]
 pub(crate) async fn levels_save_sequence(
@@ -43,16 +43,16 @@ pub(crate) async fn levels_save_sequence(
     ));
   }
 
-  let sequences: PathBuf = LevelViewerFolder::Sequences.get_path(&directories)?;
+  let sequences: PathBuf = LevelViewerDirectory::Sequences.get_path(&directories)?;
   let renderer: Renderer = renderer.inner().clone();
   let audio: LevelAudio = shown.get_audio().clone();
 
   execution
     .run_blocking("Saving a sequence", move || -> TauriResult<SequenceOutcome> {
-      let folder: PathBuf = LevelViewerFolder::find_new_sequence(&sequences, &name)?;
+      let directory: PathBuf = LevelViewerDirectory::find_new_sequence(&sequences, &name)?;
       // Refused before anything draws when this system cannot write video.
       let mut video: Option<SequenceVideo> = has_video
-        .then(|| SequenceVideo::new(&sequence, &MediaProbe::MEDIA_FOUNDATION, &folder))
+        .then(|| SequenceVideo::new(&sequence, &MediaProbe::MEDIA_FOUNDATION, &directory))
         .transpose()?;
       // The sound needs the sequence's first frame, so it starts before the sequence.
       let sound: Option<SequenceSound> = has_sound
@@ -65,7 +65,7 @@ pub(crate) async fn levels_save_sequence(
           )
         })
         .transpose()?;
-      let mut writer: SequenceWriter = SequenceWriter::new(LevelViewerFolder::make(folder)?, &sequence);
+      let mut writer: SequenceWriter = SequenceWriter::new(LevelViewerDirectory::make(directory)?, &sequence);
 
       if let Some(sound) = sound {
         writer = writer.with_sound(sound);

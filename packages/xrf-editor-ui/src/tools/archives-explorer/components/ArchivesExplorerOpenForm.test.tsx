@@ -144,7 +144,7 @@ describe("ArchivesExplorerOpenForm", () => {
 
     expect(getByDisplayValue(ARCHIVES_DIRECTORY)).toBeInTheDocument();
   });
-  it("opens a game folder as a world rather than as a set of volumes", async () => {
+  it("opens a game directory as a world rather than as a set of volumes", async () => {
     mockOpen.mockResolvedValue(INSTALLATION);
 
     const { getByLabelText, getByRole, getByText } = renderForm();
@@ -161,7 +161,7 @@ describe("ArchivesExplorerOpenForm", () => {
     await userEvent.click(getByLabelText("Browse"));
     await userEvent.click(getByRole("button", { name: "Open" }));
 
-    // `auto` rather than `installation`: a folder that declares no `fsgame.ltx` is still read as the game data tree
+    // `auto` rather than `installation`: a directory that declares no `fsgame.ltx` is still read as the game data tree
     // it looks like, instead of being refused for not declaring one.
     expect(mockInvoke).toHaveBeenCalledWith(EArchivesCommand.OPEN_WORLD, {
       sessionId: expect.any(String),
@@ -169,8 +169,8 @@ describe("ArchivesExplorerOpenForm", () => {
     });
   });
 
-  it("keeps the game folder apart from the archives directory", async () => {
-    // A game folder is the parent of the `db` directory the other mode wants, so one shared field would hand each
+  it("keeps the game directory apart from the archives directory", async () => {
+    // A game directory is the parent of the `db` directory the other mode wants, so one shared field would hand each
     // mode the other's answer.
     const { getByDisplayValue, getByLabelText, queryByDisplayValue } = renderForm();
 

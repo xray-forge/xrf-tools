@@ -2,7 +2,7 @@ import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 /** Which of the two things the picker is opening. */
 export enum EEquipmentOpenMode {
-  /** A game folder, read as the engine mounts it: its archives, and the gamedata tree standing in front of them. */
+  /** A game directory, read as the engine mounts it: its archives, and the gamedata tree standing in front of them. */
   GAME = "game",
   /** One sheet file and the configuration beside it, for a sheet that is in no game tree. */
   SPRITE = "sprite",

@@ -73,7 +73,7 @@ export class LevelCapturesService implements INativeViewportBehavior {
   }
 
   /**
-   * @param name - What the recording's file in the recordings folder is named for, without its extension.
+   * @param name - What the recording's file in the recordings directory is named for, without its extension.
    * @param progress - Where the recording reports its progress, and why it ended where it ends on its own.
    * @returns The file it records into, or null with no viewport attached; rejects for a recording that cannot start.
    */

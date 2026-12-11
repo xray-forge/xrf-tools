@@ -20,23 +20,23 @@ pub(crate) struct GameScreenshotSaved {
 }
 
 impl GameScreenshotSaved {
-  /// Returns the console lines: the file name first, as a toast shows it, then folder and sizes.
+  /// Returns the console lines: the file name first, as a toast shows it, then directory and sizes.
   pub(crate) fn describe(&self) -> Vec<String> {
     let name: String = self
       .path
       .file_name()
       .map(|name| name.to_string_lossy().into_owned())
       .unwrap_or_default();
-    let folder: String = self
+    let directory: String = self
       .path
       .parent()
-      .map(|folder| folder.display().to_string())
+      .map(|directory| directory.display().to_string())
       .unwrap_or_default();
 
     vec![
       format!("Screenshot saved: {name}"),
       format!(
-        "In {folder}: {} x {} px, {} bytes",
+        "In {directory}: {} x {} px, {} bytes",
         self.width_px, self.height_px, self.size_bytes
       ),
     ]

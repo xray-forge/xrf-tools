@@ -184,8 +184,8 @@ fn a_descriptor_opened_on_its_own_outside_a_root_finds_its_texture() {
 #[test]
 fn a_standalone_description_is_readable_back_by_its_own_path_with_nothing_mounted() {
   // The description is not the end of the story: the preview decodes the texture and the lit surface uploads it. A
-  // file no tree can place is read back by its own path; mounting its folder instead would index everything below it
-  // for the life of the process, and every new folder a person opened a texture from would add another.
+  // file no tree can place is read back by its own path; mounting its directory instead would index everything below it
+  // for the life of the process, and every new directory a person opened a texture from would add another.
   let root: PathBuf = loose_directory("readable_back");
   let texture: PathBuf = root.join("wall.dds");
 
@@ -209,7 +209,7 @@ fn a_standalone_description_is_readable_back_by_its_own_path_with_nothing_mounte
   assert_eq!(
     description.roots,
     XrayRoots::default(),
-    "expect the roots answered as asked, the file's folder added to none of them"
+    "expect the roots answered as asked, the file's directory added to none of them"
   );
 
   // What the preview does, over the roots the description came back with.

@@ -10,7 +10,7 @@ use xrf_game_movement::MovementCommand;
 use xrf_renderer_contract::RenderCapture;
 
 use crate::input::game_binding_press::GameBindingPress;
-use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
+use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::file::game_screenshot_png::GameScreenshotPng;
@@ -21,28 +21,28 @@ use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::tests::fixtures::{
-  GameScreenshotJobFixture, SCREENSHOT_TIME, screenshot_frame, screenshot_job, screenshot_metadata, temporary_folder,
-  wait_screenshot,
+  GameScreenshotJobFixture, SCREENSHOT_TIME, screenshot_frame, screenshot_job, screenshot_metadata,
+  temporary_directory, wait_screenshot,
 };
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// Starts a writer filing screenshots and captures into `folder`, waking nobody.
-fn start_writer(folder: &Path) -> GameScreenshotWriter {
+/// Starts a writer filing screenshots and captures into `directory`, waking nobody.
+fn start_writer(directory: &Path) -> GameScreenshotWriter {
   GameScreenshotWriter::start(
-    GameScreenshotFolders {
-      screenshots: Some(folder.to_path_buf()),
-      captures: Some(folder.to_path_buf()),
+    GameScreenshotDirectories {
+      screenshots: Some(directory.to_path_buf()),
+      captures: Some(directory.to_path_buf()),
     },
     Waker::noop().clone(),
   )
   .expect("the writer's thread starts")
 }
 
-/// Returns the sorted file names in `folder`; empty when it was never created.
-fn list_files(folder: &Path) -> Vec<String> {
-  let mut names: Vec<String> = fs::read_dir(folder)
+/// Returns the sorted file names in `directory`; empty when it was never created.
+fn list_files(directory: &Path) -> Vec<String> {
+  let mut names: Vec<String> = fs::read_dir(directory)
     .map(|entries| {
       entries
         .filter_map(Result::ok)
@@ -86,23 +86,23 @@ fn a_screenshot_is_named_by_its_level_and_local_time() {
   assert_eq!(
     escaping.format_file_name(1),
     "ss_2026-11-30_14-03-22_(___l01_escape).png",
-    "no level's name reaches outside the folder"
+    "no level's name reaches outside the directory"
   );
 }
 
 #[test]
 fn two_screenshots_in_one_second_never_replace_each_other() {
-  let folder: PathBuf = temporary_folder("screenshot-names");
+  let directory: PathBuf = temporary_directory("screenshot-names");
   let name: GameScreenshotName = GameScreenshotName {
     place: GameScreenshotPlace::Screenshots,
     time: SCREENSHOT_TIME,
     level: Some(String::from("zaton")),
   };
-  let first: PathBuf = name.write(&folder, b"first").expect("written");
-  let second: PathBuf = name.write(&folder, b"second").expect("written");
+  let first: PathBuf = name.write(&directory, b"first").expect("written");
+  let second: PathBuf = name.write(&directory, b"second").expect("written");
 
   assert_eq!(
-    list_files(&folder),
+    list_files(&directory),
     [
       "ss_2026-11-30_14-03-22_(zaton)-2.png",
       "ss_2026-11-30_14-03-22_(zaton).png"
@@ -112,13 +112,13 @@ fn two_screenshots_in_one_second_never_replace_each_other() {
   assert_eq!(fs::read(&first).expect("read"), b"first");
   assert_eq!(fs::read(&second).expect("read"), b"second");
 
-  let _ = fs::remove_dir_all(&folder);
+  let _ = fs::remove_dir_all(&directory);
 }
 
 #[test]
 fn a_screenshot_carries_its_metadata_in_one_text_chunk_read_back_whole() {
-  let folder: PathBuf = temporary_folder("screenshot-metadata");
-  let writer: GameScreenshotWriter = start_writer(&folder);
+  let directory: PathBuf = temporary_directory("screenshot-metadata");
+  let writer: GameScreenshotWriter = start_writer(&directory);
   let GameScreenshotJobFixture { job, frame, answer } =
     screenshot_job(GameScreenshotKind::Clean, GameScreenshotPlace::Screenshots);
   let written: Value = serde_json::to_value(&job.metadata).expect("the metadata as JSON");
@@ -152,13 +152,13 @@ fn a_screenshot_carries_its_metadata_in_one_text_chunk_read_back_whole() {
   );
 
   drop(writer);
-  let _ = fs::remove_dir_all(&folder);
+  let _ = fs::remove_dir_all(&directory);
 }
 
 #[test]
 fn the_writer_refuses_a_ninth_shot_while_eight_are_written() {
-  let folder: PathBuf = temporary_folder("screenshot-full");
-  let writer: GameScreenshotWriter = start_writer(&folder);
+  let directory: PathBuf = temporary_directory("screenshot-full");
+  let writer: GameScreenshotWriter = start_writer(&directory);
   // Their frames held back, every job waits.
   let held: Vec<GameScreenshotJobFixture> = (0..GameScreenshotWriter::MOST_PENDING)
     .map(|_| screenshot_job(GameScreenshotKind::Tools, GameScreenshotPlace::Captures))
@@ -195,13 +195,13 @@ fn the_writer_refuses_a_ninth_shot_while_eight_are_written() {
 
   drop(writer);
   drop(frames);
-  let _ = fs::remove_dir_all(&folder);
+  let _ = fs::remove_dir_all(&directory);
 }
 
 #[test]
 fn the_writer_ends_with_the_game_answering_what_waits_and_leaving_no_temporary_file() {
-  let folder: PathBuf = temporary_folder("screenshot-end");
-  let writer: GameScreenshotWriter = start_writer(&folder);
+  let directory: PathBuf = temporary_directory("screenshot-end");
+  let writer: GameScreenshotWriter = start_writer(&directory);
   let GameScreenshotJobFixture {
     job: drawn,
     frame: drawn_frame,
@@ -242,18 +242,18 @@ fn the_writer_ends_with_the_game_answering_what_waits_and_leaving_no_temporary_f
     Err(String::from("the game ended before the frame was drawn"))
   );
   assert_eq!(
-    list_files(&folder),
+    list_files(&directory),
     ["ss_2026-11-30_14-03-22_(zaton).png"],
     "the one written, and no staged file"
   );
 
-  let _ = fs::remove_dir_all(&folder);
+  let _ = fs::remove_dir_all(&directory);
 }
 
 #[test]
 fn the_writer_answers_a_frame_that_never_came_after_its_wait() {
-  let folder: PathBuf = temporary_folder("screenshot-late");
-  let writer: GameScreenshotWriter = start_writer(&folder);
+  let directory: PathBuf = temporary_directory("screenshot-late");
+  let writer: GameScreenshotWriter = start_writer(&directory);
   let GameScreenshotJobFixture {
     mut job,
     frame: _frame,
@@ -270,15 +270,15 @@ fn the_writer_answers_a_frame_that_never_came_after_its_wait() {
     wait_screenshot(&answer, WAIT),
     Err(String::from("the window drew no frame to take in 10 s"))
   );
-  assert!(list_files(&folder).is_empty(), "nothing written");
+  assert!(list_files(&directory).is_empty(), "nothing written");
 
   drop(writer);
 }
 
 #[test]
 fn a_frame_that_came_while_other_shots_were_written_is_taken_however_late_the_writer_reaches_it() {
-  let folder: PathBuf = temporary_folder("screenshot-queued");
-  let writer: GameScreenshotWriter = start_writer(&folder);
+  let directory: PathBuf = temporary_directory("screenshot-queued");
+  let writer: GameScreenshotWriter = start_writer(&directory);
   let GameScreenshotJobFixture { mut job, frame, answer } =
     screenshot_job(GameScreenshotKind::Clean, GameScreenshotPlace::Screenshots);
 
@@ -292,7 +292,7 @@ fn a_frame_that_came_while_other_shots_were_written_is_taken_however_late_the_wr
   assert!(wait_screenshot(&answer, WAIT).is_ok(), "written");
 
   drop(writer);
-  let _ = fs::remove_dir_all(&folder);
+  let _ = fs::remove_dir_all(&directory);
 }
 
 #[test]

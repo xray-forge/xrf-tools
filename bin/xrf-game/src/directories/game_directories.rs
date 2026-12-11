@@ -17,13 +17,13 @@ impl GameDirectories {
   /// Settings file name.
   pub const SETTINGS_FILE: &'static str = "settings.ltx";
 
-  /// Bridge capture folder.
+  /// Bridge capture directory.
   pub const CAPTURES_DIRECTORY: &'static str = "captures";
 
-  /// Player screenshot folder, apart from captures.
+  /// Player screenshot directory, apart from captures.
   pub const SCREENSHOTS_DIRECTORY: &'static str = "screenshots";
 
-  /// Crash report folder, one folder of its own per crash.
+  /// Crash report directory, one directory of its own per crash.
   pub const CRASHES_DIRECTORY: &'static str = "crashes";
 
   /// Creates the game's directories, using the system local data directory for its identifier.

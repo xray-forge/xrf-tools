@@ -9,9 +9,9 @@ use crate::viewer::export::cube::CubeExportFormat;
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CubeExportRequest {
-  /// The capture's cross PNG in the screenshots folder.
+  /// The capture's cross PNG in the screenshots directory.
   pub path: PathBuf,
-  /// The DDS file, or the folder the six faces go into.
+  /// The DDS file, or the directory the six faces go into.
   pub target: PathBuf,
   pub format: CubeExportFormat,
   /// Face side in pixels, at most the capture's.

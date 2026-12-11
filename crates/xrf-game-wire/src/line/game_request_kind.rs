@@ -43,7 +43,7 @@ pub enum GameRequestKind {
   /// Waits for a goal, answered when met or failed: at timeout, or at once when the loop is stopped or stands still
   /// short of a tick or time goal.
   Wait(GameWaitRequest),
-  /// Writes the view's next frame as a PNG in the game captures folder, in `mode` (presented frame by default).
+  /// Writes the view's next frame as a PNG in the game captures directory, in `mode` (presented frame by default).
   /// Answered once written, with path, size and metadata.
   Capture {
     /// Capture content.

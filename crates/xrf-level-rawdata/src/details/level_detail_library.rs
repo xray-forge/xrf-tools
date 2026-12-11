@@ -14,7 +14,7 @@ use crate::level_object_library::LevelObjectLibrary;
 use crate::level_object_library_entry::LevelObjectLibraryEntry;
 
 /// The library detail objects, each compiled as `EDetail` exports it, that a level's detail models are matched
-/// against. Only each root's `detail\` folder is read, where the Level Editor keeps them.
+/// against. Only each root's `detail\` directory is read, where the Level Editor keeps them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct LevelDetailLibrary {
   /// The objects, in the order of their paths.
@@ -25,7 +25,7 @@ pub(crate) struct LevelDetailLibrary {
 }
 
 impl LevelDetailLibrary {
-  /// The folder of an object library root the Level Editor's detail objects stand in.
+  /// The directory of an object library root the Level Editor's detail objects stand in.
   pub(crate) const DIRECTORY: &'static str = "detail";
 
   /// How far a remapped texture coordinate may stand from the stored one, past single-precision rounding.

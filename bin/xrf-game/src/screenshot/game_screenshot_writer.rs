@@ -4,7 +4,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::task::Waker;
 use std::thread::{self, JoinHandle};
 
-use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
+use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 
@@ -38,12 +38,12 @@ impl GameScreenshotWriter {
   /// Refusal reason once the thread is gone.
   const ENDED: &'static str = "the screenshot writer has ended";
 
-  /// Starts the writer filing into `folders`, waking the main thread through `waker` as each job is answered.
+  /// Starts the writer filing into `directories`, waking the main thread through `waker` as each job is answered.
   ///
   /// # Errors
   ///
   /// Returns an error when the thread cannot be started.
-  pub(crate) fn start(folders: GameScreenshotFolders, waker: Waker) -> std::io::Result<Self> {
+  pub(crate) fn start(directories: GameScreenshotDirectories, waker: Waker) -> std::io::Result<Self> {
     let (jobs, taken): (Sender<GameScreenshotJob>, Receiver<GameScreenshotJob>) = mpsc::channel();
     let pending: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let ending: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
@@ -55,7 +55,7 @@ impl GameScreenshotWriter {
       // end of the queue.
       move || {
         while let Ok(job) = taken.recv() {
-          let answer: GameScreenshotAnswer = job.run(&folders, &ending);
+          let answer: GameScreenshotAnswer = job.run(&directories, &ending);
 
           Self::log(&answer);
           pending.fetch_sub(1, Ordering::AcqRel);

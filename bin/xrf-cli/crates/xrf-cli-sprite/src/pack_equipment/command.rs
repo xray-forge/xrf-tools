@@ -21,7 +21,7 @@ impl GenericCommand for PackEquipmentCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Folder holding one icon per section")
+    CommandInput::path("Directory holding one icon per section")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -29,7 +29,7 @@ impl GenericCommand for PackEquipmentCommand {
       .about("Pack an equipment sprite from separate icon files")
       .arg(
         Arg::new("system-ltx")
-          .help("Path to system ltx file or root folder with ltx files")
+          .help("Path to system ltx file or root directory with ltx files")
           .long("system-ltx")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
@@ -44,7 +44,7 @@ impl GenericCommand for PackEquipmentCommand {
       )
       .arg(
         Arg::new("gamedata")
-          .help("Path to gamedata folder for resources usage")
+          .help("Path to gamedata directory for resources usage")
           .long("gamedata")
           .value_parser(value_parser!(PathBuf)),
       )
@@ -78,7 +78,7 @@ impl GenericCommand for PackEquipmentCommand {
     if !source.is_dir() {
       return Err(
         XrfError::invalid(format!(
-          "Expected valid source folder containing DDS icons, got: {}",
+          "Expected valid source directory containing DDS icons, got: {}",
           format_path(source)
         ))
         .into(),
@@ -87,7 +87,7 @@ impl GenericCommand for PackEquipmentCommand {
 
     xrf_output::info!(output_options, "Packing the equipment sprite");
     xrf_output::info!(output_options, "System ltx: {}", format_path(system_ltx_path));
-    xrf_output::info!(output_options, "Source icons folder: {}", format_path(source));
+    xrf_output::info!(output_options, "Source icons directory: {}", format_path(source));
     xrf_output::info!(output_options, "Sprite file: {}", format_path(output));
 
     let started_at: Instant = Instant::now();

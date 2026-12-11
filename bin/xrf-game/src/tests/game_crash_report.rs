@@ -9,7 +9,7 @@ use xrf_logging::LogTimestamp;
 
 use crate::crash::game_crash_report::GameCrashReport;
 use crate::crash::game_crash_reports::GameCrashReports;
-use crate::tests::fixtures::temporary_folder;
+use crate::tests::fixtures::temporary_directory;
 
 fn panic_of(lines: usize) -> String {
   let mut text: String = String::from("Panicked on thread 'main' at src\\run\\game_play.rs:12:9: lost the level");
@@ -40,7 +40,7 @@ fn report(error: Option<&str>, panic: Option<String>, log_file: Option<PathBuf>)
 }
 
 #[test]
-fn tells_a_panic_by_its_first_lines_and_points_at_the_reports_folder() {
+fn tells_a_panic_by_its_first_lines_and_points_at_the_reports_directory() {
   let text: String = report(None, Some(panic_of(GameCrashReport::PANIC_LINES + 4)), None)
     .format_summary(Some(Path::new("crashes").join("2026-12-07T19-23-25Z.4242").as_path()));
 
@@ -91,20 +91,20 @@ fn keeps_the_whole_panic_and_the_runs_identity_in_the_reports_file() {
 }
 
 #[test]
-fn saves_a_report_in_a_folder_of_its_own_with_its_logs_and_settings_copies() {
-  let folder: PathBuf = temporary_folder("crash-report");
-  let log: PathBuf = folder.join("run.log");
-  let settings: PathBuf = folder.join("settings.ltx");
+fn saves_a_report_in_a_directory_of_its_own_with_its_logs_and_settings_copies() {
+  let directory: PathBuf = temporary_directory("crash-report");
+  let log: PathBuf = directory.join("run.log");
+  let settings: PathBuf = directory.join("settings.ltx");
 
-  fs::create_dir_all(&folder).expect("the test folder is made");
+  fs::create_dir_all(&directory).expect("the test directory is made");
   fs::write(&log, "the run's log").expect("the log is written");
   fs::write(&settings, "[window]").expect("the settings are written");
 
-  let saved: PathBuf = GameCrashReports::new(folder.join("crashes"))
+  let saved: PathBuf = GameCrashReports::new(directory.join("crashes"))
     .write(&report(None, Some(panic_of(2)), Some(log)), Some(&settings))
     .expect("the report is saved");
 
-  assert_eq!(saved, folder.join("crashes").join("2026-12-07T19-23-25Z.4242"));
+  assert_eq!(saved, directory.join("crashes").join("2026-12-07T19-23-25Z.4242"));
   assert!(
     fs::read_to_string(saved.join(GameCrashReports::REPORT_FILE))
       .expect("the report is read")
@@ -125,12 +125,12 @@ fn saves_a_report_in_a_folder_of_its_own_with_its_logs_and_settings_copies() {
 }
 
 #[test]
-fn keeps_the_newest_reports_and_leaves_other_folders_alone() {
-  let folder: PathBuf = temporary_folder("crash-reports-pruned");
-  let reports: GameCrashReports = GameCrashReports::new(folder.clone());
-  let foreign: PathBuf = folder.join("0000-placed-by-hand");
+fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
+  let directory: PathBuf = temporary_directory("crash-reports-pruned");
+  let reports: GameCrashReports = GameCrashReports::new(directory.clone());
+  let foreign: PathBuf = directory.join("0000-placed-by-hand");
 
-  fs::create_dir_all(&foreign).expect("a folder without a report is made");
+  fs::create_dir_all(&foreign).expect("a directory without a report is made");
 
   for process in 0..GameCrashReports::KEPT_REPORTS as u32 + 2 {
     let crash: GameCrashReport = GameCrashReport {
@@ -141,7 +141,7 @@ fn keeps_the_newest_reports_and_leaves_other_folders_alone() {
     reports.write(&crash, None).expect("the report is saved");
   }
 
-  let mut names: Vec<String> = fs::read_dir(&folder)
+  let mut names: Vec<String> = fs::read_dir(&directory)
     .expect("the store is read")
     .filter_map(Result::ok)
     .filter_map(|entry| entry.file_name().into_string().ok())

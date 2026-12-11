@@ -8,7 +8,7 @@ in parallel, judges the outcomes in the set's order and reports each engine path
 ## Layout
 
 - `archive_group.rs`: `ArchiveGroup`, the domain as the binary registers it.
-- One folder per command (`extract/`, `find/`, `info/`, `list/`, `pack/`, `pack_patch/`, `unpack/`, `verify/`), each
+- One directory per command (`extract/`, `find/`, `info/`, `list/`, `pack/`, `pack_patch/`, `unpack/`, `verify/`), each
   holding `command.rs` and, where the command defines its own result, `report.rs` with its nested shapes. `list/` also
   holds the entry selection and the shared-payload index that `find` borrows.
 - `archive_volume_arguments.rs`: the volume flags `archive pack` and `archive pack-patch` share (destination, name,

@@ -18,7 +18,7 @@ impl GenericCommand for InitializeCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to translation folder")
+    CommandInput::path("Path to translation directory")
   }
 
   fn declare(&self, command: Command) -> Command {

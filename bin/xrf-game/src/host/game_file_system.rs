@@ -34,7 +34,7 @@ impl GameFileSystem {
   /// retains about 430 MB of source; reaching the budget is warned of.
   const CACHE_BUDGET: u64 = 1024 * 1024 * 1024;
 
-  /// Folder of the spawns a new game starts from, each placing its objects on every level.
+  /// Directory of the spawns a new game starts from, each placing its objects on every level.
   const SPAWNS_DIRECTORY: &'static str = "spawns";
 
   /// Spawn file extension.
@@ -43,7 +43,7 @@ impl GameFileSystem {
   /// Longest spawn name in characters.
   pub const LONGEST_SPAWN_NAME: usize = 128;
 
-  /// Config folder.
+  /// Config directory.
   const CONFIGS_DIRECTORY: &'static str = "configs";
 
   /// Mounts the tree at `root`, detecting its kind and engine.
@@ -95,7 +95,7 @@ impl GameFileSystem {
   }
 
   /// Returns why `name` names no spawn, if so: empty, too long, or more than a name, as a path or an extension, since a
-  /// spawn is read only from the tree's `spawns` folder.
+  /// spawn is read only from the tree's `spawns` directory.
   pub fn check_spawn_name(name: &str) -> Option<String> {
     let length: usize = name.chars().count();
 

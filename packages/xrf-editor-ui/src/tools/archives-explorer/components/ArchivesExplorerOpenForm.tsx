@@ -23,7 +23,7 @@ import {
 } from "./ArchivesExplorerOpenForm.utils";
 
 /**
- * Opens a game folder, loose gamedata, a directory of volumes, or one volume for browsing.
+ * Opens a game directory, loose gamedata, a directory of volumes, or one volume for browsing.
  */
 export function ArchivesExplorerOpenForm(): ReactElement {
   const log: Logger = useLogger(__MODULE_NAME__);
@@ -72,8 +72,8 @@ export function ArchivesExplorerOpenForm(): ReactElement {
     isDisabled: isLoading,
   });
 
-  // A folder named by hand is a guess until something confirms it, and this is the mode where guessing wrong is
-  // quiet: a game folder named one level too high mounts nothing and reads as an installation with no files.
+  // A directory named by hand is a guess until something confirms it, and this is the mode where guessing wrong is
+  // quiet: a game directory named one level too high mounts nothing and reads as an installation with no files.
   const gameFact: Nullable<string> = useRootProbe(mode === EArchiveOpenMode.GAME && !game.error ? game.value : null);
 
   const fields: Record<EArchiveOpenMode, IPathField> = {

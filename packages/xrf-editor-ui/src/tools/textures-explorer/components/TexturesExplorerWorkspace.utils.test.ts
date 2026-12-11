@@ -30,7 +30,7 @@ describe("describeTexturesStatus", () => {
     expect(describeTexturesStatus(loose, 1, 0)).toEqual(["1 textures", "listed by path", "2 unnamed files"]);
   });
 
-  it("counts no descriptors for a loose folder, because none were asked for", () => {
+  it("counts no descriptors for a loose directory, because none were asked for", () => {
     // The zero this replaces was the whole sweep reporting nothing found, when the truth is that a listing addressed
     // by path has no engine references to sweep by at all.
     const catalog = mockTextureCatalog([mockTextureEntry(MOCK_TEXTURE)], { mode: "looseDirectory" });

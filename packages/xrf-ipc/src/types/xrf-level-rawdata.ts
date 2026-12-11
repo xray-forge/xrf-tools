@@ -100,6 +100,7 @@ export type LevelBuildStats = {
 
 /** The game spawn a decompile read, counted. */
 export type LevelDecompileGameSpawn = {
+  /** Its path as given, such as `../../spawns/all.spawn`. */
   file: string;
   /** Its objects on the level, which the scene's entities came from; none where it does not hold the level. */
   objects: number;
@@ -290,7 +291,10 @@ export type LevelGeometryStats = {
 
 /** What the decompile read but left out of the scene, with why. */
 export type LevelSceneFinding = {
-  /** The compiled file holding it, such as `level.spawn`, or an object library's file that could not be used. */
+  /**
+   * The compiled file holding it, such as `level.spawn`, or the path under its library's root of an object library's
+   * file that could not be used.
+   */
   file: string;
   /** Its name there, such as an entity's, or the library file's name. */
   object: string;

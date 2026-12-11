@@ -25,13 +25,13 @@ impl PackedFileDestination {
     Ok(())
   }
 
-  /// Writes a folder at `dest` through `export`: straight into it where nothing is there, else into a staged sibling
-  /// that replaces the old folder once complete. Answers what `export` answered.
+  /// Writes a directory at `dest` through `export`: straight into it where nothing is there, else into a staged sibling
+  /// that replaces the old directory once complete. Answers what `export` answered.
   ///
   /// # Errors
   ///
-  /// Returns an error when the export fails, or the old folder cannot be replaced.
-  pub(crate) fn write_folder<R>(dest: &Path, export: impl FnOnce(&Path) -> XrfResult<R>) -> XrfResult<R> {
+  /// Returns an error when the export fails, or the old directory cannot be replaced.
+  pub(crate) fn write_directory<R>(dest: &Path, export: impl FnOnce(&Path) -> XrfResult<R>) -> XrfResult<R> {
     if !dest.exists() {
       return export(dest);
     }

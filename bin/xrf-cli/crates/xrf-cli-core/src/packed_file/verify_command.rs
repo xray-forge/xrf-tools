@@ -13,7 +13,7 @@ use crate::command::{CommandContext, CommandInput, CommandResult, GenericCommand
 use crate::packed_file::{PackedFileFormat, PackedFileVerifyReport};
 use crate::report::ReportVerdict;
 
-/// Reads one packed file, or its unpacked folder, and judges whether it reads.
+/// Reads one packed file, or its unpacked directory, and judges whether it reads.
 pub struct VerifyCommand<F>(PhantomData<F>);
 
 impl<F> Default for VerifyCommand<F> {
@@ -33,7 +33,7 @@ impl<F: PackedFileFormat> GenericCommand for VerifyCommand<F> {
 
   fn input(&self) -> CommandInput {
     CommandInput::path(format!(
-      "Packed {}, or its unpacked folder with --unpacked",
+      "Packed {}, or its unpacked directory with --unpacked",
       F::FILE_NAME
     ))
   }
@@ -41,7 +41,7 @@ impl<F: PackedFileFormat> GenericCommand for VerifyCommand<F> {
   fn declare(&self, command: Command) -> Command {
     command.about(format!("Verify that a {} reads", F::FILE_NAME)).arg(
       Arg::new(Self::UNPACKED)
-        .help(format!("Read the path as an unpacked {} folder", F::NOUN))
+        .help(format!("Read the path as an unpacked {} directory", F::NOUN))
         .short('u')
         .long(Self::UNPACKED)
         .action(ArgAction::SetTrue),

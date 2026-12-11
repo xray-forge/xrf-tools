@@ -10,7 +10,7 @@ reports.
 ## Layout
 
 - `object_group.rs`: `ObjectGroup`, the domain as the binary registers it.
-- One folder per command (`compile/`, `decompile/`, `verify/`), each holding `command.rs`; `verify/` also holds
+- One directory per command (`compile/`, `decompile/`, `verify/`), each holding `command.rs`; `verify/` also holds
   `report.rs`.
 
 ## Checks

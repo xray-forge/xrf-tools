@@ -48,7 +48,7 @@ describe("usePathState", () => {
    * @remarks
    * An output directory is both things at once: it names a directory, and it need not exist yet.
    * Branching on `isSave` first put a file-name dialog in front of every screen whose destination is
-   * a folder - the archives packer, the archives unpacker, and the translations parser. `isSave` says
+   * a directory - the archives packer, the archives unpacker, and the translations parser. `isSave` says
    * whether the path must already exist, which is a question for validation, not for which dialog to
    * open; `isDirectory` says what kind of thing is being picked, and a save dialog cannot pick one.
    */

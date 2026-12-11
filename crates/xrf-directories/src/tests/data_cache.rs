@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use crate::data_cache::DataCache;
 
 #[test]
-fn keeps_each_applications_caches_in_a_folder_of_its_own() {
+fn keeps_each_applications_caches_in_a_directory_of_its_own() {
   assert_eq!(DataCache::Game.get_path(), Path::new("cache").join("game"));
   assert_eq!(DataCache::Editor.get_path(), Path::new("cache").join("editor"));
 }

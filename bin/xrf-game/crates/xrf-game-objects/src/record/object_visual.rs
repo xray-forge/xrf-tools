@@ -8,7 +8,7 @@ use crate::digest::state_hasher::StateHasher;
 /// (`CSE_ALifeTraderAbstract::set_specific_character`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ObjectVisual {
-  /// Model name in the meshes folder, without its extension, as `CSE_Visual::set_visual` keeps it; shared, so the
+  /// Model name in the meshes directory, without its extension, as `CSE_Visual::set_visual` keeps it; shared, so the
   /// frames presentation draws from name it without copying.
   pub name: Arc<str>,
 }

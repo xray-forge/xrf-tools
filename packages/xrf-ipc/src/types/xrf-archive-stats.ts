@@ -10,6 +10,15 @@ export type ArchiveCompression = {
   storedUncompressed: number;
 };
 
+/** How much of a subject one top-level directory accounts for. */
+export type ArchiveDirectoryUsage = {
+  /** The first path segment, or `None` for files sitting at the root of the tree. */
+  directory: string | null;
+  measure: ArchiveMeasure;
+  /** Stored bytes, for a subject that records them. `None` for a mounted world. */
+  sizeCompressed: number | null;
+};
+
 /** How much of a subject one file extension accounts for. */
 export type ArchiveExtensionUsage = {
   /** The spelling as found, case kept, or `None` for a name carrying no extension at all. */
@@ -18,15 +27,6 @@ export type ArchiveExtensionUsage = {
   isDeclared: boolean;
   measure: ArchiveMeasure;
   /** Stored bytes these entries occupy, for a subject that records them. */
-  sizeCompressed: number | null;
-};
-
-/** How much of a subject one top-level folder accounts for. */
-export type ArchiveFolderUsage = {
-  /** The first path segment, or `None` for files sitting at the root of the tree. */
-  folder: string | null;
-  measure: ArchiveMeasure;
-  /** Stored bytes, for a subject that records them. `None` for a mounted world. */
   sizeCompressed: number | null;
 };
 
@@ -104,8 +104,8 @@ export type ArchiveStatistics = {
   overview: ArchiveOverview;
   /** One entry per extension found, heaviest first. */
   extensions: Array<ArchiveExtensionUsage>;
-  /** One entry per top-level folder, heaviest first. */
-  folders: Array<ArchiveFolderUsage>;
+  /** One entry per top-level directory, heaviest first. */
+  directories: Array<ArchiveDirectoryUsage>;
   /** The size distribution, in ascending band order, with empty bands omitted. */
   sizes: Array<ArchiveSizeBand>;
   /** The largest files, largest first, equal sizes by name. */

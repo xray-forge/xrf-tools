@@ -11,7 +11,7 @@ use serde::Serialize;
 pub struct DescriptionSpriteResult {
   #[serde(with = "xrf_units::duration_ms")]
   pub duration: Duration,
-  /// Described files written: a packed sheet, or an unpacked sheet's folder of sprites.
+  /// Described files written: a packed sheet, or an unpacked sheet's directory of sprites.
   pub files: u32,
   /// Described files passed over: an unpacked one whose sheet could not be read, a packed one none of whose sprites
   /// could.

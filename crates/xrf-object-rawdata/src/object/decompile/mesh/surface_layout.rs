@@ -68,7 +68,7 @@ impl SurfaceLayout {
     self.indices[surface][usize::from(is_two_sided)].expect("every face's side was laid out a surface")
   }
 
-  /// The texture's file name without its folders, which names a surface the OGF kept no name for.
+  /// The texture's file name without its directories, which names a surface the OGF kept no name for.
   fn get_texture_stem(texture: &str) -> &str {
     texture.rsplit(['\\', '/']).next().unwrap_or(texture)
   }

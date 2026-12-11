@@ -17,7 +17,7 @@ use crate::provenance::level_scene_finding::LevelSceneFinding;
 /// not be read, with why.
 ///
 /// Each root is walked in name order, so results match on every machine, following links and junctions; a link back
-/// to a folder above it, or to nothing, is recorded, not followed.
+/// to a directory above it, or to nothing, is recorded, not followed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LevelObjectLibrary {
   roots: Vec<PathBuf>,
@@ -33,7 +33,7 @@ impl LevelObjectLibrary {
   ///
   /// # Errors
   ///
-  /// Returns an error when a root is not a directory, or a folder under one cannot be listed.
+  /// Returns an error when a root is not a directory, or a directory under one cannot be listed.
   pub fn list(roots: &[PathBuf]) -> XrfResult<Self> {
     let mut library: Self = Self {
       roots: roots.to_vec(),
@@ -132,10 +132,10 @@ impl LevelObjectLibrary {
       let entry: DirEntry = match walked {
         Ok(entry) => entry,
         Err(error) => {
-          // A link is the user's layout: one looping back or left dangling is a file not used, where a folder that
+          // A link is the user's layout: one looping back or left dangling is a file not used, where a directory that
           // cannot be listed leaves the library unknown.
           let cause: Option<&str> = match (error.loop_ancestor(), error.io_error().map(IoError::kind)) {
-            (Some(_), _) => Some("it links back to a folder above it"),
+            (Some(_), _) => Some("it links back to a directory above it"),
             (None, Some(ErrorKind::NotFound)) => Some("it links to nothing that exists"),
             _ => None,
           };

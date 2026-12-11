@@ -14,7 +14,7 @@ textures `xrf-dds`'s. This crate owns the arguments, the reports and both sweeps
 ## Layout
 
 - `ogf_group.rs`: `OgfGroup`, the domain as the binary registers it.
-- One folder per command (`fix/`, `info/`, `patch_motion_refs/`, `patch_texture_refs/`, `verify/`), each holding
+- One directory per command (`fix/`, `info/`, `patch_motion_refs/`, `patch_texture_refs/`, `verify/`), each holding
   `command.rs` and, where the command defines its own result, `report.rs` with its nested shapes.
 - `verify/` also holds `OgfVerifier` with its result and statistics, and the texture resolver it looks textures up
   through.

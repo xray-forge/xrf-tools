@@ -16,8 +16,8 @@ cargo make run-game --root C:\Games\anomaly --start all
 `build-game` builds the game and its MCP bridge with the `dev-optimized` profile into `target/dev-optimized`.
 `run-game` runs that build and passes every argument after the task name to the game.
 
-- `--root <path>` names the game tree: an installation with archives (Anomaly), a folder of volumes, or loose
-  `gamedata`, mounted as the tools mount it (`GameFileSystem`). Without it the tree is the folder holding
+- `--root <path>` names the game tree: an installation with archives (Anomaly), a directory of volumes, or loose
+  `gamedata`, mounted as the tools mount it (`GameFileSystem`). Without it the tree is the directory holding
   `xrf-game.exe`, so the extracted archive plays from an installation's root. The tree stays mounted, its configs,
   materials and audio kept (`GameHost`), for every game the run starts.
 - `--start <spawn>` starts a new game at once from `spawns\<spawn>.spawn`, as the console's `start <spawn>` does; a
@@ -44,18 +44,18 @@ cargo make run-game --root C:\Games\anomaly --start all
   [xrf-game-mcp](../xrf-game-mcp/README.md) bridge starts the game; the game quits when its input ends
   ([xrf-game-endpoint](crates/xrf-game-endpoint/README.md)).
 - `--listen` starts the endpoint for a game started by hand: it listens on a loopback port and writes `attach.json`
-  (port, token, process) to its own folder, removed on exit. The bridge `game_attach` reads it; a bridge leaving
+  (port, token, process) to its own directory, removed on exit. The bridge `game_attach` reads it; a bridge leaving
   quits nothing and releases what its input held. Ignored with `--mcp`. Without `--mcp` or `--listen` the game reads
   no input and opens no port.
 - `--window-input on|off` (default `on`) sets whether window keyboard, mouse and gamepads play. `off` leaves only the
   endpoint input, so an agent-driven pose holds whatever reaches the focused window ([Window input](#window-input)).
-- `--export-shaders [folder]` writes the shaders compiled into the game as `.wgsl` files, to `gamedata\shaders\xrf`
-  under the tree when no folder is named, and quits.
+- `--export-shaders [directory]` writes the shaders compiled into the game as `.wgsl` files, to `gamedata\shaders\xrf`
+  under the tree when no directory is named, and quits.
 
 ### Shader overrides
 
 The renderer's shaders are compiled into the game, and the archive also ships their sources in
-`gamedata\shaders\xrf`. When the tree mounts, the game reads that folder through the tree as it reads any game file
+`gamedata\shaders\xrf`. When the tree mounts, the game reads that directory through the tree as it reads any game file
 (`ShaderOverrides` in [xrf-renderer-host](../../crates/xrf-renderer-host/README.md)). A file whose text differs from
 the compiled copy replaces the module of the same path, and a file the renderer has no module for is warned of and
 ignored. Overrides compile with every runtime check on. A module whose overrides fail to compile, or whose bindings no longer match the game, draws from its compiled
@@ -108,7 +108,7 @@ cargo make run-game-tracy --root <tree> --start <spawn>
 cargo make run-game-tracy-memory --root <tree> --start <spawn>
 ```
 
-Connect Tracy 0.14, then run. Switching features rebuilds in the same folder. Threads keep their names
+Connect Tracy 0.14, then run. Switching features rebuilds in the same directory. Threads keep their names
 (`xrf-game-loop`, `xrf-game-open`, renderer and pool threads), and scopes are coarse, none per object:
 
 - loop thread: `loop tick` (without sleep), `loop step`, `movement`, `physics step`, `game time`, `alife` with
@@ -534,7 +534,7 @@ and ends when it stops.
 - A run that ends in an error or a panic saves a crash report in `crashes/<UTC time>.<process>/`: `report.txt` (time,
   uptime, version, system, command line, the error and the first panic with its backtrace) and copies of the run's log
   and `settings.ltx`, so the crash outlives the logs' pruning. The newest 10 are kept (`GameCrashReports`). A run a
-  person watches then shows an error dialog with the cause, the start of the backtrace and the report's folder; a
+  person watches then shows an error dialog with the cause, the start of the backtrace and the report's directory; a
   bridge's child, a replay run to its end and a shader export show none (`GameCrashHandler`,
   `GameArguments::is_attended`). A panic on the main thread stops the renderer, window and platform in order, then
   goes on, so the process still exits with 101.

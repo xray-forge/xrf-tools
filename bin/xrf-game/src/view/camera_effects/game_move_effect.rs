@@ -23,7 +23,7 @@ impl GameMoveEffect {
     Self::Back,
   ];
 
-  /// Folder of the move animations under the game's animations.
+  /// Directory of the move animations under the game's animations.
   pub(crate) const DIRECTORY: &'static str = "anims\\camera_effects\\actor_move";
 
   /// Returns the animation's file name in [`Self::DIRECTORY`].

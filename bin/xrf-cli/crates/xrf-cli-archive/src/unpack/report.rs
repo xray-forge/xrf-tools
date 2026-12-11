@@ -16,7 +16,7 @@ use xrf_archive::ArchiveProject;
 pub(crate) struct ArchiveUnpackDryReport {
   archives: usize,
   destination: String,
-  /// Directory records, which a run creates as folders rather than writes as files.
+  /// Directory records, which a run creates rather than writes as files.
   directories: usize,
   files: usize,
   is_dry_run: bool,

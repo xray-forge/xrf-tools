@@ -21,14 +21,14 @@ use crate::control::game_wait::GameWait;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::control::game_wait_log::GameWaitLog;
 use crate::run::game_flow_stage::GameFlowStage;
-use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
+use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, state, temporary_folder};
+use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, state, temporary_directory};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -54,11 +54,11 @@ fn poll_capture(pending: &mut Pending<Result<Value, String>>) -> GameResponse {
 
 #[test]
 fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings_rules() {
-  let folder: PathBuf = temporary_folder("control-capture");
+  let directory: PathBuf = temporary_directory("control-capture");
   let writer: GameScreenshotWriter = GameScreenshotWriter::start(
-    GameScreenshotFolders {
+    GameScreenshotDirectories {
       screenshots: None,
-      captures: Some(folder.clone()),
+      captures: Some(directory.clone()),
     },
     Waker::noop().clone(),
   )
@@ -75,7 +75,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
     None,
     "unanswered while the frame is not drawn"
   );
-  assert!(!folder.exists(), "nothing written yet");
+  assert!(!directory.exists(), "nothing written yet");
 
   frame.send(Ok(screenshot_frame(4, 3))).expect("the writer waits for it");
 
@@ -84,7 +84,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
   let path: PathBuf = PathBuf::from(result["path"].as_str().expect("a path"));
 
   assert!(path.is_file(), "written once answered: {response}");
-  assert!(path.starts_with(&folder) && path.ends_with("capture_2026-11-30_14-03-22_(zaton).png"));
+  assert!(path.starts_with(&directory) && path.ends_with("capture_2026-11-30_14-03-22_(zaton).png"));
   assert_eq!(result["widthPx"], 4);
   assert_eq!(result["heightPx"], 3);
   assert_eq!(result["sizeBytes"], std::fs::metadata(&path).expect("the file").len());
@@ -108,7 +108,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
   );
 
   drop(writer);
-  let _ = std::fs::remove_dir_all(&folder);
+  let _ = std::fs::remove_dir_all(&directory);
 }
 
 #[test]

@@ -138,9 +138,9 @@ export type CubeExportFormat =
 
 /** A request to re-export a cubemap capture in another format or size. */
 export type CubeExportRequest = {
-  /** The capture's cross PNG in the screenshots folder. */
+  /** The capture's cross PNG in the screenshots directory. */
   path: string;
-  /** The DDS file, or the folder the six faces go into. */
+  /** The DDS file, or the directory the six faces go into. */
   target: string;
   format: CubeExportFormat;
   /** Face side in pixels, at most the capture's. */
@@ -175,8 +175,8 @@ export type LevelOpenRequest = {
 };
 
 /**
- * Annotations asked of a level map: `path` is its PNG in the screenshots folder, the SVG is written beside it, `area`
- * is the ground it covers, `kinds` the object kinds drawn, and `is_labelled` names every object.
+ * Annotations asked of a level map: `path` is its PNG in the screenshots directory, the SVG is written beside it,
+ * `area` is the ground it covers, `kinds` the object kinds drawn, and `is_labelled` names every object.
  */
 export type MapAnnotationsWriteRequest = {
   path: string;
@@ -231,7 +231,7 @@ export type MapExportOutcome = {
 
 /** A request to re-export a level map capture in another format or size. */
 export type MapExportRequest = {
-  /** The capture's PNG in the screenshots folder, with coverage in alpha. */
+  /** The capture's PNG in the screenshots directory, with coverage in alpha. */
   path: string;
   target: string;
   format: MapExportFormat;
@@ -909,8 +909,8 @@ export type SceneWayType =
   | { kind: "unknown"; value: number };
 
 /**
- * A screenshot asked of a viewport, drawn as `screenshot` asks, and the PNG of the level viewer's screenshots folder
- * it is written to.
+ * A screenshot asked of a viewport, drawn as `screenshot` asks, and the PNG of the level viewer's screenshots
+ * directory it is written to.
  */
 export type ScreenshotSaveRequest = {
   viewport: RenderViewportId;
@@ -943,7 +943,7 @@ export type SelectedSceneDescription = {
 };
 
 /**
- * A sequence asked of a viewport: `name` is its folder among the level viewer's sequences, `has_sound` records what
+ * A sequence asked of a viewport: `name` is its directory among the level viewer's sequences, `has_sound` records what
  * the camera hears as `sound.wav`, and `has_video` writes the frames with that sound as `sequence.mp4`.
  */
 export type SequenceCaptureRequest = {
@@ -955,11 +955,11 @@ export type SequenceCaptureRequest = {
 };
 
 /**
- * A written sequence: its folder, each frame's scene time in seconds in write order, the frame and flags sizes, and
+ * A written sequence: its directory, each frame's scene time in seconds in write order, the frame and flags sizes, and
  * its sound and video when asked for.
  */
 export type SequenceOutcome = {
-  folder: string;
+  directory: string;
   times: Array<number | null>;
   width: number;
   height: number;

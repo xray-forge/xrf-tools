@@ -267,7 +267,7 @@ opt-level = 3
 opt-level = 3
 
 # Keep development builds fast. Line tables keep panics and backtraces readable; full debug information for a debugger
-# lives in the `debugging` profile, as it slows every compile and link and doubles the target folder.
+# lives in the `debugging` profile, as it slows every compile and link and doubles the target directory.
 [profile.dev]
 opt-level = 0
 debug = "line-tables-only"
@@ -275,7 +275,8 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
-# Development with full debug information, in its own target folder, for stepping through and inspecting in a debugger.
+# Development with full debug information, in its own target directory, for stepping through and inspecting in a
+# debugger.
 [profile.debugging]
 inherits = "dev"
 debug = "full"
@@ -283,7 +284,7 @@ debug = "full"
 [profile.debugging.package."*"]
 debug = "full"
 
-# Development with optimisation, in its own target folder: the workspace at level 1, near release on byte loops while
+# Development with optimisation, in its own target directory: the workspace at level 1, near release on byte loops while
 # it still builds fast, and dependencies at 3, built once, where image encoding, shader compilation and decoding run.
 [profile.dev-optimized]
 inherits = "dev"
@@ -295,13 +296,13 @@ opt-level = 3
 # Line tables keep dependency backtraces readable without the full debug information every link would otherwise merge.
 debug = "line-tables-only"
 
-# Release code with line tables, in its own target folder, so a profiler names the code that ships.
+# Release code with line tables, in its own target directory, so a profiler names the code that ships.
 [profile.profiling]
 inherits = "release"
 debug = "line-tables-only"
 strip = false
 
-# The profiling build with the `tracy` feature, in its own target folder, so switching never rebuilds the other.
+# The profiling build with the `tracy` feature, in its own target directory, so switching never rebuilds the other.
 [profile.tracy]
 inherits = "profiling"
 

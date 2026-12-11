@@ -114,13 +114,13 @@ fn unpacks_a_level_spawn_list_and_packs_it_back_byte_for_byte() -> CommandResult
     "{report}"
   );
 
-  run(&VerifyCommand::<SpawnFileFormat>::default(), &unpacked, &["--unpacked"]).expect("the folder reads");
+  run(&VerifyCommand::<SpawnFileFormat>::default(), &unpacked, &["--unpacked"]).expect("the directory reads");
   run(
     &ReUnpackCommand::<SpawnFileFormat>::default(),
     &unpacked,
     &["--dest", &re_unpacked.display().to_string()],
   )
-  .expect("the folder re-unpacks");
+  .expect("the directory re-unpacks");
 
   assert_eq!(
     fs::read(re_unpacked.join(LevelSpawnFile::UNPACKED_FILE_NAME))?,
@@ -132,7 +132,7 @@ fn unpacks_a_level_spawn_list_and_packs_it_back_byte_for_byte() -> CommandResult
     &unpacked,
     &["--dest", &repacked.display().to_string()],
   )
-  .expect("the folder packs");
+  .expect("the directory packs");
 
   assert_eq!(fs::read(&repacked)?, bytes);
 
@@ -160,16 +160,23 @@ fn reports_a_game_spawns_unpack_as_the_conversion_alone() -> CommandResult {
 }
 
 #[test]
-fn judges_a_folder_of_neither_kind() -> XrfResult {
-  let folder: PathBuf = GeneratedResources::create_dir("spawn/neither_folder")?;
-  let verified: CommandError = run(&VerifyCommand::<SpawnFileFormat>::default(), &folder, &["--unpacked"])
-    .expect_err("a folder of neither kind is judged");
+fn judges_a_directory_of_neither_kind() -> XrfResult {
+  let directory: PathBuf = GeneratedResources::create_dir("spawn/neither_directory")?;
+  let verified: CommandError = run(
+    &VerifyCommand::<SpawnFileFormat>::default(),
+    &directory,
+    &["--unpacked"],
+  )
+  .expect_err("a directory of neither kind is judged");
   let packed: CommandError = run(
     &PackCommand::<SpawnFileFormat>::default(),
-    &folder,
-    &["--dest", &folder.with_file_name("neither.spawn").display().to_string()],
+    &directory,
+    &[
+      "--dest",
+      &directory.with_file_name("neither.spawn").display().to_string(),
+    ],
   )
-  .expect_err("a folder of neither kind is not packed");
+  .expect_err("a directory of neither kind is not packed");
 
   assert_eq!(verified.exit_code(), 3);
   assert_eq!(packed.exit_code(), 1);

@@ -279,7 +279,7 @@ export function mockArchiveShadowedCopy(
 }
 
 /**
- * Creates a mounted-world fixture: a game folder listed as the engine would resolve it.
+ * Creates a mounted-world fixture: a game directory listed as the engine would resolve it.
  *
  * @param files - Entries to include, or one shadowing entry when omitted.
  * @returns A world fixture.
@@ -324,7 +324,7 @@ export function mockArchivesVolumes(files?: Array<ArchiveFileDescriptor>): Archi
 }
 
 /**
- * Creates the subject fixture a game folder opens as.
+ * Creates the subject fixture a game directory opens as.
  *
  * @param files - Entries to include, or the default fixtures when omitted.
  * @returns What the explorer has open when it mounted a world.
@@ -349,10 +349,10 @@ export function mockArchiveStatistics(overrides: Partial<ArchiveStatistics> = {}
       { extension: EXrayExtension.LTX, isDeclared: true, measure: { files: 4, sizeReal: 2048 }, sizeCompressed: 512 },
       { extension: "som", isDeclared: false, measure: { files: 2, sizeReal: 1024 }, sizeCompressed: 512 },
     ],
-    folders: [
-      { folder: "textures", measure: { files: 1, sizeReal: 4096 }, sizeCompressed: 2048 },
-      { folder: "configs", measure: { files: 4, sizeReal: 2048 }, sizeCompressed: 512 },
-      { folder: "meshes", measure: { files: 2, sizeReal: 1024 }, sizeCompressed: 512 },
+    directories: [
+      { directory: "textures", measure: { files: 1, sizeReal: 4096 }, sizeCompressed: 2048 },
+      { directory: "configs", measure: { files: 4, sizeReal: 2048 }, sizeCompressed: 512 },
+      { directory: "meshes", measure: { files: 2, sizeReal: 1024 }, sizeCompressed: 512 },
     ],
     largest: [{ name: "textures\\wpn\\ak74.dds", sizeCompressed: 2048, sizeReal: 4096 }],
     origins: {

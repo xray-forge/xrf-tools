@@ -34,7 +34,8 @@ Worker threads are already named (`xrf-worker-<n>`, `xrf-once`), and the capture
 ## Capture
 
 1. Call [`start`] first thing in `main`, before any thread opens a zone.
-2. Build with the `tracy` profile, which inherits `profiling` (release code with line tables) in its own target folder:
+2. Build with the `tracy` profile, which inherits `profiling` (release code with line tables) in its own target
+  directory:
 
    ```text
    cargo build --profile tracy -p xrf-cli --features tracy

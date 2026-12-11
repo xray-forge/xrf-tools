@@ -59,7 +59,7 @@ impl DialogProjectOpening {
     }
   }
 
-  /// The lists `configs\system.ltx` holds, or `None` for a tree without one, such as a folder of dialog files alone.
+  /// The lists `configs\system.ltx` holds, or `None` for a tree without one, such as a directory of dialog files alone.
   fn read_listed(roots: &XrayRoots, search: &XraySearch) -> XrfResult<Option<DialogListedFiles>> {
     let configs: LtxProject = LtxProject::open_lean_at_search_opt(
       roots.describe(),

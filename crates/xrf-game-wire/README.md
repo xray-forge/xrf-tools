@@ -129,7 +129,7 @@ list, never through a shell; the bridge adds `--mcp`.
 ## Attach file
 
 A game started with `--listen` writes `GameAttach` (loopback port, per-run token, process id) as JSON to
-`GameAttach::FILE_NAME` (`attach.json`) in its folder, and removes it on exit. A bridge reads it to attach.
+`GameAttach::FILE_NAME` (`attach.json`) in its directory, and removes it on exit. A bridge reads it to attach.
 
 ## Checks
 

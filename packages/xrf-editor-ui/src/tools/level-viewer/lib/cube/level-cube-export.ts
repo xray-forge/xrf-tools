@@ -29,7 +29,7 @@ export const DEFAULT_LEVEL_CUBE_EXPORT: ILevelCubeExportSettings = {
 
 /**
  * @param kind - What a cubemap is exported as.
- * @returns Whether it is one file, rather than a file a face written into a folder.
+ * @returns Whether it is one file, rather than a file a face written into a directory.
  */
 export function isLevelCubeExportSingle(kind: TLevelCubeExportKind): boolean {
   return kind === "dds";
@@ -60,7 +60,7 @@ export function toCubeExportFormat(settings: ILevelCubeExportSettings): CubeExpo
 /**
  * @param settings - The export asked for.
  * @param path - The capture's cross PNG.
- * @param target - The DDS written, or the folder the faces are written into.
+ * @param target - The DDS written, or the directory the faces are written into.
  * @param captured - The capture's face size, which the export takes at most.
  * @returns What the backend is asked.
  */

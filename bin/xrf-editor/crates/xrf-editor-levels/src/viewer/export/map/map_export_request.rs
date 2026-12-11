@@ -9,7 +9,7 @@ use crate::viewer::export::map::{MapExportAnnotations, MapExportFormat};
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MapExportRequest {
-  /// The capture's PNG in the screenshots folder, with coverage in alpha.
+  /// The capture's PNG in the screenshots directory, with coverage in alpha.
   pub path: PathBuf,
   pub target: PathBuf,
   pub format: MapExportFormat,

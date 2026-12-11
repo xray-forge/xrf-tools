@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LevelObjectLibraryEntry {
   pub path: PathBuf,
-  /// Its path under the root without the extension, folders joined by `\`, as `$objects$` references name it.
+  /// Its path under the root without the extension, directories joined by `\`, as `$objects$` references name it.
   pub reference: String,
 }
 
@@ -17,7 +17,7 @@ impl LevelObjectLibraryEntry {
     Self { path, reference }
   }
 
-  /// `relative`, a path under a root, with its folders joined by `\` on every host.
+  /// `relative`, a path under a root, with its directories joined by `\` on every host.
   pub(crate) fn format_relative(relative: &Path) -> String {
     relative
       .components()
@@ -26,7 +26,7 @@ impl LevelObjectLibraryEntry {
       .join("\\")
   }
 
-  /// Whether it stands in the folder `directory` of its root, or one below it, any case.
+  /// Whether it stands in `directory` of its root, or one below it, any case.
   pub(crate) fn is_under(&self, directory: &str) -> bool {
     self
       .reference

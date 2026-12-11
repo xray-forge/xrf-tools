@@ -1,6 +1,6 @@
 # xrf-vfs
 
-Finds game files the way the engine does: across loose folders, archives and mod trees, in priority order.
+Finds game files the way the engine does: across loose directories, archives and mod trees, in priority order.
 
 The engine never opens a game file by its host path. It asks for an engine path such as `configs\system.ltx`, and its
 file system answers from whichever mounted source holds it first: a loose `gamedata` tree, an archive volume set, or a
@@ -162,7 +162,7 @@ let top_level = search.list_children("")?; // one directory level, for a tree vi
 let configs = search.clone().with_prefix("configs")?.list_files(); // one subtree, no sizes
 
 println!(
-  "{} textures, {} configs, {} top-level folders",
+  "{} textures, {} configs, {} top-level directories",
   textures.len(),
   configs.len(),
   top_level.directories.len()

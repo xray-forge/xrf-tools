@@ -17,8 +17,8 @@ impl CubeExporter {
   /// PNG face suffixes, in the engine's order `+x -x +y -y +z -z`.
   pub(crate) const FACE_NAMES: [&str; 6] = ["px", "nx", "py", "ny", "pz", "nz"];
 
-  /// The files `request` writes: one DDS at its target, or one file per face in its target folder, `1.tga` to `6.tga`
-  /// as `CDemoRecord` names them, or `<capture>_<face>.png`.
+  /// The files `request` writes: one DDS at its target, or one file per face in its target directory, `1.tga` to
+  /// `6.tga` as `CDemoRecord` names them, or `<capture>_<face>.png`.
   pub(crate) fn list_paths(request: &CubeExportRequest) -> Vec<PathBuf> {
     let CubeExportRequest {
       path, target, format, ..

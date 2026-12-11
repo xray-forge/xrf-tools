@@ -33,7 +33,7 @@ impl LevelLodStrip {
   }
 
   /// The texture the object of `reference` takes its strip from (`CEditableObject::GetLODTextureName`):
-  /// `lod\lod_<reference>`, folders joined by `_`.
+  /// `lod\lod_<reference>`, directories joined by `_`.
   pub(crate) fn get_texture_name(reference: &str) -> String {
     format!("lod\\lod_{}", reference.replace('\\', "_"))
   }

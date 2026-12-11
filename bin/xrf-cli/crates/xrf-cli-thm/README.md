@@ -12,7 +12,7 @@ measures each. It is a report rather than a check: mismatches are counted, never
 ## Layout
 
 - `thm_group.rs`: `ThmGroup`, the domain as the binary registers it.
-- One folder per command (`bump_alignment/`, `info/`, `patch_bump/`, `set_field/`, `write/`), each holding
+- One directory per command (`bump_alignment/`, `info/`, `patch_bump/`, `set_field/`, `write/`), each holding
   `command.rs` and `report.rs` with its nested shapes. `bump_alignment/` also holds the survey and the outcome for each
   texture set.
 - `thm_field_arguments.rs`: the descriptor fields `thm write` and `thm set-field` take, one named flag each, declared

@@ -14,11 +14,11 @@ use crate::read::log_records::LogRecords;
 pub(super) struct LogChild;
 
 impl LogChild {
-  /// Log folder the parent passes to the child; a test run without it is no child and does nothing.
+  /// Log directory the parent passes to the child; a test run without it is no child and does nothing.
   const DIRECTORY: &'static str = "XRF_LOGGING_TEST_DIRECTORY";
 
-  /// Runs ignored test `name`, its module first, in its own process with `environment` and log folder, and returns the
-  /// records it logged.
+  /// Runs ignored test `name`, its module first, in its own process with `environment` and log directory, and returns
+  /// the records it logged.
   pub(super) fn run(name: &str, environment: &[(&str, &str)]) -> Vec<LogRecord> {
     let directory: PathBuf = std::env::temp_dir().join(format!(
       "xrf-logging-{}-{}",
@@ -35,7 +35,7 @@ impl LogChild {
       .output()
       .expect("the child test runs");
     let log: PathBuf = fs::read_dir(&directory)
-      .unwrap_or_else(|_| panic!("the child's log folder: {}", String::from_utf8_lossy(&output.stdout)))
+      .unwrap_or_else(|_| panic!("the child's log directory: {}", String::from_utf8_lossy(&output.stdout)))
       .filter_map(Result::ok)
       .map(|entry| entry.path())
       .find(|path| path.extension().is_some_and(|extension| extension == "log"))
@@ -47,7 +47,7 @@ impl LogChild {
     records
   }
 
-  /// Installs the logger into the parent's folder with levels of `rules`; `None` when no parent runs this.
+  /// Installs the logger into the parent's directory with levels of `rules`; `None` when no parent runs this.
   pub(super) fn install(rules: LogFilter) -> Option<Arc<LogLevels>> {
     let directory: PathBuf = std::env::var_os(Self::DIRECTORY)?.into();
     let levels: Arc<LogLevels> = Arc::new(LogLevels::new(rules));

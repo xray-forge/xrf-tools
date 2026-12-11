@@ -1,13 +1,13 @@
 # xrf-editor-archives
 
-Archives in XRF Editor: volume sets and game folders browsed, read, described and extracted, and
+Archives in XRF Editor: volume sets and game directories browsed, read, described and extracted, and
 trees packed, patched and unpacked as jobs. The surfaces share one plugin because they share a wire namespace and a
 publication lease.
 
 ## Layout
 
-- `browse`: what the explorer has open (`ArchiveSubject`, a volume set or a game folder and the entries it lists), and
-  reading or extracting from it. A directory extract, like an unpack, refuses to overwrite a file unless forced.
+- `browse`: what the explorer has open (`ArchiveSubject`, a volume set or a game directory and the entries it lists),
+  and reading or extracting from it. A directory extract, like an unpack, refuses to overwrite a file unless forced.
 - `describe`: a text description of an entry the viewer cannot draw, one describer per format: `anm`, `animation`
   (envelopes), `chunks` (a container nothing else reads), `detail`, `efd`, `gamemtl`, `level` (a module per compiled
   level file), `light_anim`, `omf`, `particles`, `ppe`, `shader_compiler`, `shaders`, `sound`, `spawn` and `thm`. A

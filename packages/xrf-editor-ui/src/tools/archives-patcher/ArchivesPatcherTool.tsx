@@ -96,7 +96,7 @@ export function ArchivesPatcherTool(): ReactElement {
     seed: () => resolveOutputPath(EToolId.ARCHIVES_PATCHER),
   });
 
-  /** Whether the patch is built from a folder of its own, which is what a non-null target means. */
+  /** Whether the patch is built from a directory of its own, which is what a non-null target means. */
   const isDeliveringOwnTree: boolean = Boolean(config && config.target !== null);
 
   const request: Nullable<ArchivesPatchRequest> = useMemo(() => {

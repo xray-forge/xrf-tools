@@ -138,7 +138,7 @@ impl McpTools {
         "inputSchema": {
           "type": "object",
           "properties": {
-            "root": path("The game tree's root folder: an installation, volumes or gamedata"),
+            "root": path("The game tree's root directory: an installation, volumes or gamedata"),
             "spawn": {
               "type": "string",
               "minLength": 1,
@@ -195,7 +195,7 @@ impl McpTools {
         "inputSchema": {
           "type": "object",
           "properties": {
-            "root": path("The game tree's root folder: an installation, volumes or gamedata"),
+            "root": path("The game tree's root directory: an installation, volumes or gamedata"),
             "replay": path("The recording to verify, its spawn, seed and mode its own"),
             "record": path("A file to record the replay again to, made anew, with this build's state digests; not \
               the replayed file"),
@@ -510,7 +510,7 @@ impl McpTools {
       },
       {
         "name": "game_capture",
-        "description": "Write the view's next frame to a PNG file in the game's captures folder and answer once the \
+        "description": "Write the view's next frame to a PNG file in the game's captures directory and answer once the \
           file is written, so it can be read next: `path`, the picture's `widthPx` and `heightPx`, the file's \
           `sizeBytes`, and the `metadata` the PNG carries in its `xrf-game` text chunk (the kind, level, tick, time \
           of day, seed, whether paused or replaying, what the view follows and the camera it was drawn through, \

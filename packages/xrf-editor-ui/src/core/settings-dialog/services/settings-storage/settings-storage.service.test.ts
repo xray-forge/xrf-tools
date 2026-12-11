@@ -19,7 +19,7 @@ function mockUsage(bytes: number): EditorStorageUsage {
 }
 
 describe("SettingsStorageService", () => {
-  it("measures the folder again once a kind is cleared, even where clearing failed", async () => {
+  it("measures the directory again once a kind is cleared, even where clearing failed", async () => {
     let kept: number = 400;
 
     mockIpcCommands({
@@ -90,7 +90,7 @@ describe("SettingsStorageService", () => {
     expect(service.prune.value).toBeNull();
   });
 
-  it("shows the folder it measured, and nothing before it has", async () => {
+  it("shows the directory it measured, and nothing before it has", async () => {
     const reveal = jest.fn((_: unknown) => null);
 
     mockIpcCommands({

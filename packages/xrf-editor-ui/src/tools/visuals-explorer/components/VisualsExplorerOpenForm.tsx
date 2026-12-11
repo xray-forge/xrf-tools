@@ -45,7 +45,7 @@ export function VisualsExplorerOpenForm({
   const [mode, setMode] = useRememberedValue<EVisualOpenMode>({
     allowed: OPEN_MODES,
     tool: EToolId.VISUALS_EXPLORER,
-    fallback: EVisualOpenMode.FOLDER,
+    fallback: EVisualOpenMode.DIRECTORY,
     id: "mode",
   });
 
@@ -67,7 +67,7 @@ export function VisualsExplorerOpenForm({
 
   const assetRoot: IPathField = useAssetRootField(EToolId.VISUALS_EXPLORER, isLoading);
 
-  const field: IPathField = mode === EVisualOpenMode.FOLDER ? root : visual;
+  const field: IPathField = mode === EVisualOpenMode.DIRECTORY ? root : visual;
 
   const onOpen = useCallback(async () => {
     if (!field.value) {
@@ -79,7 +79,7 @@ export function VisualsExplorerOpenForm({
     // Either mode starts a session rather than adding to one, so whatever the other mode had open is closed first: a
     // model from a previous root has nothing to do with the roots being opened now, and leaving it on screen beside a
     // tree that does not contain it is the kind of disagreement the viewport is supposed to prevent.
-    if (mode === EVisualOpenMode.FOLDER) {
+    if (mode === EVisualOpenMode.DIRECTORY) {
       await visualsService.close();
 
       // A root that did not open leaves the picker up, saying why.
@@ -102,7 +102,7 @@ export function VisualsExplorerOpenForm({
       isLoading={isLoading}
       title={"Open game visuals"}
       description={
-        mode === EVisualOpenMode.FOLDER
+        mode === EVisualOpenMode.DIRECTORY
           ? "Lists every visual under the root, archives included. Nothing is written."
           : "Reads the model, or compiles an SDK object, and shows its bind pose. Nothing is written."
       }
@@ -111,7 +111,7 @@ export function VisualsExplorerOpenForm({
         browseService.roots.error?.message ??
         browseService.visuals.error?.message
       }
-      submitLabel={mode === EVisualOpenMode.FOLDER ? "Browse" : "Open"}
+      submitLabel={mode === EVisualOpenMode.DIRECTORY ? "Browse" : "Open"}
       isSubmitDisabled={!field.isValid}
       onSubmit={onOpen}
     >
@@ -125,7 +125,7 @@ export function VisualsExplorerOpenForm({
         onChange={setMode}
       />
 
-      {mode === EVisualOpenMode.FOLDER ? (
+      {mode === EVisualOpenMode.DIRECTORY ? (
         <PathFormRow
           label={"Meshes root"}
           description={"Gamedata directory to browse"}

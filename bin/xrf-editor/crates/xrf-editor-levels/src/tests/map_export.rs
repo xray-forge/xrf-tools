@@ -13,9 +13,9 @@ use crate::viewer::export::map::{
 use crate::viewer::{ViewerDdsExport, ViewerImage};
 
 /// A 30 by 20 map, its left half covered in red and its right clear, and beside it annotations drawing a white square
-/// over its right half, in a folder of its own.
+/// over its right half, in a directory of its own.
 fn write_map(name: &str) -> TauriResult<(PathBuf, PathBuf)> {
-  let folder: PathBuf = GeneratedResources::path(&format!("map_export/{name}"));
+  let directory: PathBuf = GeneratedResources::path(&format!("map_export/{name}"));
   let map: RgbaImage = RgbaImage::from_fn(30, 20, |x, _| {
     if x < 15 {
       Rgba([255, 0, 0, 255])
@@ -24,10 +24,10 @@ fn write_map(name: &str) -> TauriResult<(PathBuf, PathBuf)> {
     }
   });
 
-  let _ = fs::remove_dir_all(&folder);
-  fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+  let _ = fs::remove_dir_all(&directory);
+  fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
 
-  let path: PathBuf = folder.join("map_zaton.png");
+  let path: PathBuf = directory.join("map_zaton.png");
 
   map
     .save_with_format(&path, ImageFormat::Png)
@@ -38,7 +38,7 @@ fn write_map(name: &str) -> TauriResult<(PathBuf, PathBuf)> {
   )
   .map_err(|error| error.to_string())?;
 
-  Ok((folder, path))
+  Ok((directory, path))
 }
 
 fn new_request(path: PathBuf, target: PathBuf, format: MapExportFormat) -> MapExportRequest {
@@ -79,8 +79,8 @@ fn lays_a_map_over_its_backdrop_opaque() {
 
 #[test]
 fn writes_a_dds_of_whole_blocks_still_covering_the_map() -> TauriResult<()> {
-  let (folder, path) = write_map("dds")?;
-  let target: PathBuf = folder.join("map_zaton.dds");
+  let (directory, path) = write_map("dds")?;
+  let target: PathBuf = directory.join("map_zaton.dds");
   let format: MapExportFormat = MapExportFormat::Dds(ViewerDdsExport {
     format: TextureEncodingFormat::Bc3,
     quality: TextureEncodingQuality::Fast,
@@ -105,9 +105,9 @@ fn writes_a_dds_of_whole_blocks_still_covering_the_map() -> TauriResult<()> {
 
 #[test]
 fn lays_the_annotations_over_the_map_or_alone() -> TauriResult<()> {
-  let (folder, path) = write_map("annotated")?;
-  let over: PathBuf = folder.join("over.png");
-  let alone: PathBuf = folder.join("alone.png");
+  let (directory, path) = write_map("annotated")?;
+  let over: PathBuf = directory.join("over.png");
+  let alone: PathBuf = directory.join("alone.png");
 
   MapExporter::export(&MapExportRequest {
     annotations: Some(MapExportAnnotations::Over),
@@ -133,8 +133,8 @@ fn lays_the_annotations_over_the_map_or_alone() -> TauriResult<()> {
 
 #[test]
 fn writes_an_svg_only_of_the_annotations_alone() -> TauriResult<()> {
-  let (folder, path) = write_map("svg")?;
-  let target: PathBuf = folder.join("annotations.svg");
+  let (directory, path) = write_map("svg")?;
+  let target: PathBuf = directory.join("annotations.svg");
 
   assert!(MapExporter::export(&new_request(path.clone(), target.clone(), MapExportFormat::Svg)).is_err());
   assert!(!target.exists(), "a refused export writes nothing");

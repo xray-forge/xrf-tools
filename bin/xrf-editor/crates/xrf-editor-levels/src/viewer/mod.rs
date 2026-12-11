@@ -3,8 +3,8 @@
 
 mod capture;
 pub(crate) mod commands;
+mod directory;
 pub(crate) mod export;
-mod folder;
 pub(crate) mod recording;
 pub(crate) mod routes;
 pub(crate) mod sequence;
@@ -12,4 +12,4 @@ pub(crate) mod sequence;
 pub(crate) use capture::{
   LevelViewerReport, ScreenshotSaveRequest, ViewerAssembly, ViewerCaptureJob, ViewerDdsExport, ViewerImage,
 };
-pub(crate) use folder::LevelViewerFolder;
+pub(crate) use directory::LevelViewerDirectory;

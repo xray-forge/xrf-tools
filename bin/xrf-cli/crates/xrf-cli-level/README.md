@@ -14,7 +14,7 @@ tally and the `albedo` survey. `albedo` is a report rather than a check: outlier
 ## Layout
 
 - `level_group.rs`: `LevelGroup`, the domain as the binary registers it.
-- One folder per command (`albedo/`, `build/`, `compile/`, `decompile/`, `info/`, `materials/`, `verify/`), each
+- One directory per command (`albedo/`, `build/`, `compile/`, `decompile/`, `info/`, `materials/`, `verify/`), each
   holding `command.rs` and, where the command defines its own result, `report.rs` with its nested shapes. `albedo/`
   also holds the survey and its per-texture outcome.
 - `level_selection.rs`: how `albedo`, `info`, `materials` and `verify` name one compiled level: a level directory as the

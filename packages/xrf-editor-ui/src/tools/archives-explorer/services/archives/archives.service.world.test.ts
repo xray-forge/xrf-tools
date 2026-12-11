@@ -18,13 +18,13 @@ import { ArchivesService } from "@/tools/archives-explorer/services/archives";
 
 const INSTALLATION: string = "C:\\game";
 
-/** What the open form sends for a game folder. */
+/** What the open form sends for a game directory. */
 function mockInstallationRoots(): XrayRoots {
   return { asset: null, roots: [{ mode: "auto", path: INSTALLATION }] };
 }
 
 describe("ArchivesService world subject", () => {
-  it("opens a game folder as the roots the form named", async () => {
+  it("opens a game directory as the roots the form named", async () => {
     mockIpcCommands({ [EArchivesCommand.OPEN_WORLD]: mockSessionResponse(mockArchivesWorldSubject()) });
 
     const { service } = mockInjectedService(ArchivesService);

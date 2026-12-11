@@ -9,7 +9,7 @@ const ESM_ONLY_PACKAGES = ["@xyflow", "d3-[^/]+"];
 
 /**
  * Skips `node_modules` except the ESM-only packages, matched both in pnpm's store (`.pnpm/<name>@<version>/...`) and
- * at the package's own folder inside it.
+ * at the package's own directory inside it.
  */
 const TRANSFORM_IGNORE_PATTERN = `/node_modules/(?!\\.pnpm/|(?:${ESM_ONLY_PACKAGES.join("|")})/)`;
 

@@ -28,14 +28,14 @@ impl GenericCommand for PackDescriptionCommand {
       .about("Pack the sprites a texture description xml declares into its sheets")
       .arg(
         Arg::new("base")
-          .help("Folder the described sprites are read from")
+          .help("Directory the described sprites are read from")
           .long("base")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("dest")
-          .help("Folder the packed sheets are written to, defaults to the base folder")
+          .help("Directory the packed sheets are written to, defaults to the base directory")
           .short('d')
           .long("dest")
           .value_parser(value_parser!(PathBuf)),

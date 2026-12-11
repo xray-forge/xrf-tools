@@ -99,7 +99,7 @@ fn writes_a_mounted_file_as_a_commit_and_one_outside_every_mount_in_place() {
 
   let _ = fs::remove_dir_all(&outside);
 
-  fs::create_dir_all(&outside).expect("the outside folder is made");
+  fs::create_dir_all(&outside).expect("the outside directory is made");
 
   let mut writes: AssetWrites = stage(&outside.join("export.ltx"), "exported");
 

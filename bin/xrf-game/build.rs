@@ -48,11 +48,11 @@ fn stage_libraries() {
     if source.is_file() {
       let target: PathBuf = binaries.join(source.file_name().expect("a library has a file name"));
 
-      // A staged library deleted or never copied (a profile folder emptied by hand, a copy refused while a running game
-      // held it) runs the script again.
+      // A staged library deleted or never copied (a profile directory emptied by hand, a copy refused while a running
+      // game held it) runs the script again.
       println!("cargo::rerun-if-changed={}", target.display());
 
-      fs::create_dir_all(&binaries).expect("the profile's libraries folder is made");
+      fs::create_dir_all(&binaries).expect("the profile's libraries directory is made");
       copy_changed(&source, &target);
     }
   }

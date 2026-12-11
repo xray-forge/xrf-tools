@@ -10,7 +10,7 @@ loads as written and are translated into every language. Reading, writing and ch
 ## Layout
 
 - `translation_group.rs`: `TranslationGroup`, the domain as the binary registers it.
-- One folder per command (`build/`, `format/`, `initialize/`, `parse/`, `verify/`), each holding `command.rs`;
+- One directory per command (`build/`, `format/`, `initialize/`, `parse/`, `verify/`), each holding `command.rs`;
   `verify/` also holds `report.rs`.
 
 ## Checks

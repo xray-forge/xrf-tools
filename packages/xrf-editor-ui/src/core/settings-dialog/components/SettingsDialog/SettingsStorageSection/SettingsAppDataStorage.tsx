@@ -71,8 +71,8 @@ function describePrune(prune: AppCacheEviction): string {
 }
 
 /**
- * What the application keeps in its own folder on disk, by kind, measured when the section opens, and clearing what is
- * rebuilt on its own.
+ * What the application keeps in its own directory on disk, by kind, measured when the section opens, and clearing what
+ * is rebuilt on its own.
  */
 export function SettingsAppDataStorage(): ReactElement {
   const storageService: SettingsStorageService = useInjection(SettingsStorageService);

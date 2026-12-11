@@ -26,7 +26,7 @@ Set it off to stop the renderer using hardware ray queries. Traced effects then 
 
 ### `XRF_EDITOR_EXTENSIONS_DIR`
 
-Directory to load unpacked browser extensions into the webview from. Each entry must be a folder with a `manifest.json`.
+Directory to load unpacked browser extensions into the webview from. Each entry must be a directory with a `manifest.json`.
 
 - Takes: a path.
 - Default: `bin/xrf-editor/extensions/unpacked` in the checkout.
@@ -112,7 +112,7 @@ Extra Chromium switches for the webview, for example `--auto-open-devtools-for-t
 
 ### `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER`
 
-Folder of a fixed-version WebView2 runtime to use instead of the installed one.
+Directory of a fixed-version WebView2 runtime to use instead of the installed one.
 
 - Takes: text.
 - Default: the runtime's default.
@@ -130,7 +130,7 @@ Set it to `1` to prefer the least stable installed Edge channel over the stable 
 
 ### `WEBVIEW2_USER_DATA_FOLDER`
 
-Folder for the webview's profile, instead of the application's default.
+Directory for the webview's profile, instead of the application's default.
 
 - Takes: text.
 - Default: the runtime's default.

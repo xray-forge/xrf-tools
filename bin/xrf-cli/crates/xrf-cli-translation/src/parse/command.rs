@@ -92,7 +92,7 @@ impl GenericCommand for ParseCommand {
       )?,
       output_dir: matches
         .get_one::<PathBuf>("dest")
-        .expect("Expected valid output folder path to be provided")
+        .expect("Expected valid output directory path to be provided")
         .clone(),
       file: matches.get_one::<String>("file").cloned(),
       is_overwrite: matches.get_flag("force"),

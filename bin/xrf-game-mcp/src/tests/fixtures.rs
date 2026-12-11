@@ -5,7 +5,7 @@ use std::process::{Child, Command, Stdio};
 use log::{Level, Record};
 use xrf_logging::{LogLayout, LogTimestamp};
 
-/// Creates an empty temporary folder named for `name` and this test process.
+/// Creates an empty temporary directory named for `name` and this test process.
 pub(crate) fn create_directory(name: &str) -> PathBuf {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-{name}-{}", std::process::id()));
 

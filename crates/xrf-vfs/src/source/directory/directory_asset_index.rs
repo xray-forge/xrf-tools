@@ -56,7 +56,7 @@ impl DirectoryAssetIndex {
     let mut assets: Vec<PathBuf> = Vec::new();
     let mut journals: Vec<PathBuf> = Vec::new();
 
-    // A folder a writer stages a whole tree in is a hidden sibling too, holding files under ordinary names.
+    // A directory a writer stages a whole tree in is a hidden sibling too, holding files under ordinary names.
     let walk = WalkDir::new(root)
       .follow_links(false)
       .into_iter()

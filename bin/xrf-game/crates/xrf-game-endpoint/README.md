@@ -33,7 +33,7 @@ A `GameEndpointMessage` is a request, the attached bridge leaving (`Left`), or t
 - `--mcp` (`GameEndpoint::start`): the game runs as the bridge's child and reads its standard input. It quits when that
   input ends, so a dead bridge never leaves a game holding its executable.
 - `--listen` (`GameEndpoint::listen`): a game started by hand listens on a loopback port and writes `attach.json`
-  (`GameAttach`) to its folder, removed on exit. A connection's first line must be the run's token, within 5 s and at
+  (`GameAttach`) to its directory, removed on exit. A connection's first line must be the run's token, within 5 s and at
   most 64 bytes. One connection drives at a time; when it leaves, the game drops its pending requests and releases its
   held input, so the next bridge finds an undriven game.
 

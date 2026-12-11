@@ -65,7 +65,7 @@ import { LevelViewerRecordingService } from "@/tools/level-viewer/services/level
 /** The weather cycle `CDemoRecord` captures a level map under. */
 const MAP_WEATHER_CYCLE: string = "map";
 
-/** What each mode's file in the screenshots folder is named first. */
+/** What each mode's file in the screenshots directory is named first. */
 const CAPTURE_PREFIXES: Record<ELevelCaptureMode, string> = {
   [ELevelCaptureMode.MAP]: "map",
   [ELevelCaptureMode.CUBEMAP]: "cube",
@@ -338,7 +338,7 @@ export class LevelViewerCaptureService {
   }
 
   /**
-   * Captures what the mode's parameters ask for into the screenshots folder, then reads it back for the dialog: the
+   * Captures what the mode's parameters ask for into the screenshots directory, then reads it back for the dialog: the
    * weather held meanwhile, a map under the look it asks for, and the view put back after, however it ends.
    */
   @LeadingFlow()

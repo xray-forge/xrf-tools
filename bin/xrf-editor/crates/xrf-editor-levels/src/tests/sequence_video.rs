@@ -36,13 +36,13 @@ const FRAME_SOUND: u64 = 800;
 
 const TICKS: i64 = 10_000_000;
 
-fn folder(name: &str) -> PathBuf {
-  let folder: PathBuf = GeneratedResources::path(&format!("sequence_video/{name}"));
+fn directory(name: &str) -> PathBuf {
+  let directory: PathBuf = GeneratedResources::path(&format!("sequence_video/{name}"));
 
-  let _ = fs::remove_dir_all(&folder);
-  fs::create_dir_all(&folder).expect("the folder to be made");
+  let _ = fs::remove_dir_all(&directory);
+  fs::create_dir_all(&directory).expect("the directory to be made");
 
-  folder
+  directory
 }
 
 #[derive(Debug, Default)]
@@ -105,9 +105,9 @@ fn sound_of(index: u32) -> SequenceSoundChunk {
 
 // The sound trails the frames by two, as a sequence's does, and the rest comes after the last frame.
 fn write_and_read(name: &str, width: u32, height: u32) {
-  let folder: PathBuf = folder(name);
+  let directory: PathBuf = directory(name);
   let mut video: SequenceVideo =
-    SequenceVideo::new(&SEQUENCE, &MediaProbe::MEDIA_FOUNDATION, &folder).expect("Media Foundation to load");
+    SequenceVideo::new(&SEQUENCE, &MediaProbe::MEDIA_FOUNDATION, &directory).expect("Media Foundation to load");
   let sound: Sender<SequenceSoundChunk> = video.take_sound().expect("the sound's way in");
 
   assert!(video.take_sound().is_none(), "the sound's way in is taken once");
@@ -138,7 +138,7 @@ fn write_and_read(name: &str, width: u32, height: u32) {
   let audio: ReadStream = read_stream(&outcome.file, MF_SOURCE_READER_FIRST_AUDIO_STREAM.0.cast_unsigned());
   let sequence_end: i64 = i64::from(SEQUENCE.frames) * TICKS / 60;
 
-  assert_eq!(outcome.file, folder.join("sequence.mp4"));
+  assert_eq!(outcome.file, directory.join("sequence.mp4"));
   assert_eq!((outcome.width, outcome.height), (width & !1, height & !1));
   assert_eq!(outcome.frames, SEQUENCE.frames);
   assert!((outcome.duration - 0.5).abs() < 1e-6, "{outcome:?}");
@@ -170,7 +170,7 @@ fn writes_a_sequences_frames_and_sound_as_one_video() {
 // Past H.264 level 5.2's throughput, so the stream must name a higher level.
 #[test]
 fn writes_the_viewers_widest_sequence_at_its_default_step() {
-  let file: PathBuf = folder("widest").join("sequence.mp4");
+  let file: PathBuf = directory("widest").join("sequence.mp4");
   let (width, height): (u32, u32) = (3730, 1930);
   let step: Duration = Duration::from_secs_f64(1.0 / 120.0);
   let mut writer: RecordWriter = RecordWriter::start(
@@ -205,7 +205,7 @@ fn writes_the_viewers_widest_sequence_at_its_default_step() {
 // A dropped block must not slide the resampled sound after it.
 #[test]
 fn writes_sound_from_a_rate_aac_does_not_take() {
-  let file: PathBuf = folder("resampled").join("sequence.mp4");
+  let file: PathBuf = directory("resampled").join("sequence.mp4");
   let (width, height): (u32, u32) = (320, 180);
   let step: Duration = Duration::from_secs_f64(1.0 / 60.0);
   let mut writer: RecordWriter = RecordWriter::start(
@@ -255,7 +255,7 @@ fn writes_sound_from_a_rate_aac_does_not_take() {
 // A sequence's sound can trail by seconds while a level's walls build.
 #[test]
 fn writes_frames_handed_over_seconds_ahead_of_their_sound() {
-  let file: PathBuf = folder("frames-ahead").join("sequence.mp4");
+  let file: PathBuf = directory("frames-ahead").join("sequence.mp4");
   let (width, height): (u32, u32) = (640, 360);
   let step: Duration = Duration::from_secs_f64(1.0 / 60.0);
   let frames: u32 = 300;
@@ -307,10 +307,10 @@ fn writes_frames_handed_over_seconds_ahead_of_their_sound() {
   assert!((audio.end - 5 * TICKS).abs() <= 1024 * TICKS / 48_000, "{audio:?}");
 }
 
-// A failed sequence removes its folder right after dropping its video, so the drop must leave the file closed.
+// A failed sequence removes its directory right after dropping its video, so the drop must leave the file closed.
 #[test]
 fn closes_the_file_of_a_writer_dropped_unfinished() {
-  let file: PathBuf = folder("dropped").join("sequence.mp4");
+  let file: PathBuf = directory("dropped").join("sequence.mp4");
   let (width, height): (u32, u32) = (640, 360);
   let step: Duration = Duration::from_secs_f64(1.0 / 60.0);
   let mut writer: RecordWriter = RecordWriter::start(
@@ -357,7 +357,7 @@ fn refuses_a_video_where_media_foundation_does_not_load() {
   let error: String = SequenceVideo::new(
     &SEQUENCE,
     &MediaProbe::new(&["xrf-no-such-library.dll"]),
-    &folder("refused"),
+    &directory("refused"),
   )
   .err()
   .expect("the video to be refused");

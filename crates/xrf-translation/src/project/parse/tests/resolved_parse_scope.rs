@@ -7,7 +7,7 @@ use crate::project::tests::fixtures::{roots, table};
 
 #[test]
 fn an_installation_root_resolves_down_to_the_language_directory() -> XrfResult {
-  // The common invocation: name the mod folder, name a language, and let the tool find the tables.
+  // The common invocation: name the mod directory, name a language, and let the tool find the tables.
   let root: &str = "parse_scope/from_root";
 
   GeneratedResources::write(&format!("{root}/configs/text/eng/st_a.xml"), table("st_a", "A"))?;

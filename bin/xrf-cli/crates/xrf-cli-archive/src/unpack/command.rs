@@ -28,7 +28,7 @@ impl GenericCommand for UnpackCommand {
       .about("Unpack an archive into separate files")
       .arg(
         Arg::new("dest")
-          .help("Folder to unpack into")
+          .help("Directory to unpack into")
           .short('d')
           .long("dest")
           .default_value("unpacked")
@@ -43,7 +43,7 @@ impl GenericCommand for UnpackCommand {
       .arg(
         Arg::new("force")
           .help(
-            "Overwrite files already in the folder, names compared without case; without it, one there is refused \
+            "Overwrite files already in the directory, names compared without case; without it, one there is refused \
              before any is written",
           )
           .short('f')

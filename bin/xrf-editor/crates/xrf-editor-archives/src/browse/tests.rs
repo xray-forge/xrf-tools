@@ -64,7 +64,7 @@ fn a_world_opens_over_its_roots_reads_restores_and_closes() {
     roots: opened_over,
   } = &**opened
   else {
-    panic!("a game folder opens as a world");
+    panic!("a game directory opens as a world");
   };
 
   assert_eq!(opened_over, &roots, "a world answers the roots it was opened over");

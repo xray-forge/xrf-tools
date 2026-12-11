@@ -114,13 +114,13 @@ impl SequenceSound {
     })
   }
 
-  /// Stop taking frames, render to the last frame's end and write `sound.wav` into `folder`, with where each frame
+  /// Stop taking frames, render to the last frame's end and write `sound.wav` into `directory`, with where each frame
   /// starts in it.
   ///
   /// # Errors
   ///
   /// Returns an error when no sound frame came, or the file cannot be written.
-  pub(crate) fn write(mut self, folder: &Path) -> TauriResult<SequenceSoundOutcome> {
+  pub(crate) fn write(mut self, directory: &Path) -> TauriResult<SequenceSoundOutcome> {
     self.tee.disarm();
 
     let samples: Vec<f32> = self
@@ -129,7 +129,7 @@ impl SequenceSound {
       .ok_or("The sequence's sound was written already")?
       .join()
       .map_err(|_| String::from("The sequence's sound stopped on a panic"))??;
-    let file = folder.join("sound.wav");
+    let file = directory.join("sound.wav");
 
     std::fs::write(&file, Self::encode_wave(&samples))
       .map_err(|error| format!("The sequence's sound cannot be written to {}: {error}", file.display()))?;

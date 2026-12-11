@@ -14,7 +14,7 @@ const DAY_MS: number = 24 * 60 * 60 * 1000;
 
 /**
  * @param cached - Bytes of the renderer's cache, in as many files as there are hundreds of bytes.
- * @returns The application's folder holding them, a log, its preferences and a screenshot.
+ * @returns The application's directory holding them, a log, its preferences and a screenshot.
  */
 function mockUsage(cached: number): EditorStorageUsage {
   const now: number = Date.now();

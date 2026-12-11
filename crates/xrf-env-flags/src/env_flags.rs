@@ -41,7 +41,7 @@ impl EnvFlags {
     default: "`bin/xrf-editor/extensions/unpacked` in the checkout",
     readers: &["xrf-editor"],
     condition: Some("debug builds on Windows"),
-    description: "Directory to load unpacked browser extensions into the webview from. Each entry must be a folder \
+    description: "Directory to load unpacked browser extensions into the webview from. Each entry must be a directory \
                   with a `manifest.json`.",
   });
 
@@ -105,7 +105,7 @@ impl EnvFlags {
 
   pub const WEBVIEW2_BROWSER_EXECUTABLE_FOLDER: TextFlag = Self::webview2(
     "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER",
-    "Folder of a fixed-version WebView2 runtime to use instead of the installed one.",
+    "Directory of a fixed-version WebView2 runtime to use instead of the installed one.",
   );
 
   pub const WEBVIEW2_RELEASE_CHANNEL_PREFERENCE: TextFlag = Self::webview2(
@@ -115,7 +115,7 @@ impl EnvFlags {
 
   pub const WEBVIEW2_USER_DATA_FOLDER: TextFlag = Self::webview2(
     "WEBVIEW2_USER_DATA_FOLDER",
-    "Folder for the webview's profile, instead of the application's default.",
+    "Directory for the webview's profile, instead of the application's default.",
   );
 
   pub const BUILD_KIND: ChoiceFlag = ChoiceFlag::new(EnvFlag {

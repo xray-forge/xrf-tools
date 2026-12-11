@@ -291,7 +291,7 @@ fn answers_loose(search: &XraySearch, logical_path: &str) -> bool {
 }
 
 // An installation's loose override beats its archived copy whichever of its sources a person opened first: opening its
-// `db` folder alone mounts the volumes ahead of the installation's gamedata, and the installation then reuses that
+// `db` directory alone mounts the volumes ahead of the installation's gamedata, and the installation then reuses that
 // mount, so its search path must search in its own order rather than in mount order.
 #[test]
 fn searches_an_installation_in_its_own_order_after_its_archives_were_opened_alone() {

@@ -94,22 +94,24 @@ fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
 }
 
 #[test]
-fn plays_the_named_root_or_else_the_folder_holding_the_executable() {
+fn plays_the_named_root_or_else_the_directory_holding_the_executable() {
   assert_eq!(
     parse(&["xrf-game", "--root", "r"]).read_tree().expect("the root reads"),
     PathBuf::from("r")
   );
   assert_eq!(
-    parse(&["xrf-game"]).read_tree().expect("the executable's folder reads"),
+    parse(&["xrf-game"])
+      .read_tree()
+      .expect("the executable's directory reads"),
     std::env::current_exe()
       .expect("the test executable is known")
       .parent()
-      .expect("the test executable sits in a folder")
+      .expect("the test executable sits in a directory")
   );
 }
 
 #[test]
-fn exports_shaders_to_the_named_folder_or_else_under_the_tree() {
+fn exports_shaders_to_the_named_directory_or_else_under_the_tree() {
   assert_eq!(
     parse(&["xrf-game", "--root", "r"]).read_shader_export().expect("reads"),
     None
@@ -129,7 +131,7 @@ fn exports_shaders_to_the_named_folder_or_else_under_the_tree() {
 }
 
 #[test]
-fn refuses_a_start_that_names_no_spawn_of_the_spawns_folder() {
+fn refuses_a_start_that_names_no_spawn_of_the_spawns_directory() {
   for spawn in ["../all", "all.spawn", "C:all", "spawns\\all"] {
     assert!(
       parse(&["xrf-game", "--root", "r", "--start", spawn])

@@ -104,7 +104,7 @@ fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_star
   let root: String = logs.to_string_lossy().into_owned();
 
   let _ = fs::remove_dir_all(&logs);
-  fs::create_dir_all(&logs).expect("the folder");
+  fs::create_dir_all(&logs).expect("the directory");
 
   let mut bridge: GameBridge = GameBridge::new(
     std::env::current_exe().expect("this executable"),

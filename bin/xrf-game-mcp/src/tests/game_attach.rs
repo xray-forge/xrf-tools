@@ -42,7 +42,8 @@ fn play(endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &Rece
   }
 }
 
-/// Game listening in its own folder named `name`, played on a thread: its attach file, taken messages and stop channel.
+/// Game listening in its own directory named `name`, played on a thread: its attach file, taken messages and stop
+/// channel.
 struct PlayedGame {
   /// Attach file it wrote.
   file: PathBuf,
@@ -52,12 +53,12 @@ struct PlayedGame {
   stop: Sender<()>,
   /// Game thread.
   thread: thread::JoinHandle<()>,
-  /// Listening folder.
+  /// Listening directory.
   directory: PathBuf,
 }
 
 impl PlayedGame {
-  /// Starts a game listening in a folder named for `name`.
+  /// Starts a game listening in a directory named for `name`.
   fn start(name: &str) -> Self {
     let directory: PathBuf = create_directory(&format!("attach-{name}"));
     let endpoint: GameEndpoint = GameEndpoint::listen(&directory, Waker::noop().clone()).expect("listening");
@@ -93,7 +94,7 @@ impl PlayedGame {
     self.taken.recv_timeout(WAIT).expect("the game took a message")
   }
 
-  /// Stops the game and removes its folder.
+  /// Stops the game and removes its directory.
   fn stop(self) {
     let _ = self.stop.send(());
 

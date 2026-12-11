@@ -92,10 +92,10 @@ fn removes_the_least_recently_used_until_the_rest_fit_the_limit() {
   assert!(newest.exists());
 }
 
-// However full the caches and however old the files beside them, a prune removes nothing outside the cache folder: an
-// application's saved screenshots, sequences and views, logs, preferences and exports stay.
+// However full the caches and however old the files beside them, a prune removes nothing outside the cache directory:
+// an application's saved screenshots, sequences and views, logs, preferences and exports stay.
 #[test]
-fn removes_nothing_outside_the_cache_folder() {
+fn removes_nothing_outside_the_cache_directory() {
   let data: PathBuf = GeneratedResources::path("app_cache/outside/appdata");
   let output: PathBuf = GeneratedResources::path("app_cache/outside/target");
   let root: PathBuf = data.join("cache");
@@ -115,7 +115,7 @@ fn removes_nothing_outside_the_cache_folder() {
   .collect();
 
   for path in &kept {
-    fs::create_dir_all(path.parent().expect("a folder")).expect("its folder is made");
+    fs::create_dir_all(path.parent().expect("a directory")).expect("its directory is made");
     fs::write(path, [1; 64]).expect("the file is written");
     set_last_use(path, DAY * 365);
   }
@@ -178,7 +178,7 @@ fn prunes_where_due_once_a_day() {
 fn leaves_a_prune_another_instance_holds() {
   let (cache, root) = caches("held_by_another");
 
-  fs::create_dir_all(&root).expect("the caches' folder is made");
+  fs::create_dir_all(&root).expect("the caches' directory is made");
 
   let lock: File = OpenOptions::new()
     .create(true)

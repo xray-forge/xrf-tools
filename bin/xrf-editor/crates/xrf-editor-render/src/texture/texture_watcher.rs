@@ -57,7 +57,7 @@ impl TextureWatcher {
     }
   }
 
-  /// Watches every root of `roots` not watched yet, and every folder under it.
+  /// Watches every root of `roots` not watched yet, and every directory under it.
   pub(crate) fn watch(&self, roots: &XrayRoots) {
     let Some(watcher) = &self.watcher else {
       return;

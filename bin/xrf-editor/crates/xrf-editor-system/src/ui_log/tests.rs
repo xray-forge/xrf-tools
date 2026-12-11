@@ -14,7 +14,7 @@ fn ui_log_path(name: &str) -> PathBuf {
 
   let _ = fs::remove_dir_all(&directory);
 
-  fs::create_dir_all(&directory).expect("a test folder");
+  fs::create_dir_all(&directory).expect("a test directory");
 
   directory.join("xrf-editor.ui.log")
 }

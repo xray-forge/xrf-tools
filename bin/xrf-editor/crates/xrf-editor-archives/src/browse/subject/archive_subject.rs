@@ -38,7 +38,7 @@ pub enum ArchiveSubject {
     #[cfg_attr(feature = "typescript-bindings", specta(skip))]
     names: ArchiveNameIndex,
   },
-  /// A game folder read as the engine mounts it, archives and loose tree together.
+  /// A game directory read as the engine mounts it, archives and loose tree together.
   World {
     world: ArchiveWorld,
     /// How the world was opened, so a commit's follow lists it again over the same mounts.

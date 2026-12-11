@@ -7,7 +7,7 @@ import { IFileFilter } from "@/core/path/file-filters";
 export enum EArchiveOpenMode {
   DIRECTORY = "directory",
   ARCHIVE = "archive",
-  /** A game folder, read as the engine mounts it. */
+  /** A game directory, read as the engine mounts it. */
   GAME = "game",
   /** A gamedata directory containing loose files. */
   GAMEDATA = "gamedata",

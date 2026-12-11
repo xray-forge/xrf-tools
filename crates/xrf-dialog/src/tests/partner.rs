@@ -53,7 +53,7 @@ const INFO_PORTIONS: &str = r#"<game_information_portions>
 </game_information_portions>
 "#;
 
-/// Lay out a gameplay folder with the shared character include beside the given files, and return its root.
+/// Lay out a gameplay directory with the shared character include beside the given files, and return its root.
 fn lay_out(name: &str, files: &[(&str, &str)]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("partner/{name}"))?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
@@ -68,7 +68,7 @@ fn lay_out(name: &str, files: &[(&str, &str)]) -> XrfResult<PathBuf> {
   Ok(root)
 }
 
-/// Lay out a gameplay folder and read its partners, choosing the files by name.
+/// Lay out a gameplay directory and read its partners, choosing the files by name.
 fn read_partners(name: &str, files: &[(&str, &str)]) -> XrfResult<DialogPartners> {
   let root: PathBuf = lay_out(name, files)?;
   let partners: DialogPartners = DialogPartners::from_search(&open(&root)?, DialogProjectMode::DIALOGS_PREFIX)?;

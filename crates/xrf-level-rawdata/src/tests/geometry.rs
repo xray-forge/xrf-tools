@@ -652,7 +652,7 @@ fn names_the_strips_of_a_library_trees_impostor_for_it() -> XrfResult {
   let read = |bytes: &[u8]| -> XrfResult<RgbaImage> { xrf_dds::DdsFile::read_from_bytes(bytes)?.decode_rgba(0) };
   let name: &str = &decompiled.textures[0].name;
 
-  std::fs::create_dir_all(path.parent().expect("a folder"))?;
+  std::fs::create_dir_all(path.parent().expect("a directory"))?;
   std::fs::write(&path, &own)?;
 
   assert!(

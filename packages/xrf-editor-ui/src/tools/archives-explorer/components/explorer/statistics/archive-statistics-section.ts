@@ -7,7 +7,7 @@ import { ReactElement } from "react";
 export enum EArchiveStatisticsSection {
   OVERVIEW = "overview",
   EXTENSIONS = "extensions",
-  FOLDERS = "folders",
+  DIRECTORIES = "directories",
   SIZES = "sizes",
   LARGEST = "largest",
   COMPRESSION = "compression",

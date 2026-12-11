@@ -109,7 +109,7 @@ fn emitter(id: u64, sound: &str, position: [f32; 3]) -> AudioSceneEmitter {
 
 // Frames go at sixty a second, as the world sends them. Also checks the video was sent exactly the file's sound.
 fn record(name: &str, emitters: impl Fn(Duration) -> Vec<AudioSceneEmitter>) -> (SequenceSoundOutcome, Vec<u8>) {
-  let folder: PathBuf = GeneratedResources::path(&format!("sequence_sound/{name}"));
+  let directory: PathBuf = GeneratedResources::path(&format!("sequence_sound/{name}"));
   let AudioEngineParts { engine, .. } = AudioEngineParts::new(AudioEngineSettings::default());
   let server: AudioServer = AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the server starts");
   let tee: SequenceSoundTee = SequenceSoundTee::default();
@@ -117,8 +117,8 @@ fn record(name: &str, emitters: impl Fn(Duration) -> Vec<AudioSceneEmitter>) -> 
   let sound: SequenceSound = SequenceSound::start(&SEQUENCE, &server, &tee, Some(video)).expect("the sound starts");
   let (assets, geometry): (Arc<dyn AudioAssetSource>, Arc<dyn AudioSceneGeometry>) = (sounds(), Arc::new(NoWalls));
 
-  let _ = fs::remove_dir_all(&folder);
-  fs::create_dir_all(&folder).expect("the folder to be made");
+  let _ = fs::remove_dir_all(&directory);
+  fs::create_dir_all(&directory).expect("the directory to be made");
 
   for index in (0..SEQUENCE.warm_up_frames + SEQUENCE.frames).step_by(2) {
     let time: Duration = at(index);
@@ -142,7 +142,7 @@ fn record(name: &str, emitters: impl Fn(Duration) -> Vec<AudioSceneEmitter>) -> 
     });
   }
 
-  let outcome: SequenceSoundOutcome = sound.write(&folder).expect("the sound to be written");
+  let outcome: SequenceSoundOutcome = sound.write(&directory).expect("the sound to be written");
   let bytes: Vec<u8> = fs::read(&outcome.file).expect("the sound to be read back");
   let mut sent: Vec<f32> = Vec::new();
 

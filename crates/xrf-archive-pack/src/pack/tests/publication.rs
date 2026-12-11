@@ -125,7 +125,7 @@ fn a_forced_run_replaces_the_set_it_was_pointed_at() {
 
 #[test]
 fn a_second_named_set_in_one_destination_is_not_a_conflict() {
-  // Packing `gamedata` and `textures` into one output folder is ordinary, and neither publishes the other's names.
+  // Packing `gamedata` and `textures` into one output directory is ordinary, and neither publishes the other's names.
   let scope: &str = "a_second_named_set_in_one_destination_is_not_a_conflict";
   let destination: PathBuf = clear_destination(scope);
 

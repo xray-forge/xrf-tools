@@ -5,8 +5,8 @@ use std::time::{Duration, SystemTime};
 
 use xrf_fs::StagedFile;
 
-/// One client's cache: a folder of entries, each written atomically. An entry's modification time is its last use, set
-/// on write and refreshed on read, so prunes need no shared index.
+/// One client's cache: a directory of entries, each written atomically. An entry's modification time is its last use,
+/// set on write and refreshed on read, so prunes need no shared index.
 #[derive(Clone, Debug)]
 pub struct AppCacheStore {
   name: String,
@@ -25,7 +25,7 @@ impl AppCacheStore {
     }
   }
 
-  /// Returns the client's name, which is also its folder name.
+  /// Returns the client's name, which is also its directory name.
   pub fn get_name(&self) -> &str {
     &self.name
   }
@@ -52,7 +52,7 @@ impl AppCacheStore {
     Some(bytes)
   }
 
-  /// Writes `bytes` as `entry`, replacing any previous entry and creating the folder when missing.
+  /// Writes `bytes` as `entry`, replacing any previous entry and creating the directory when missing.
   ///
   /// # Errors
   ///

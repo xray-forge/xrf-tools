@@ -8,7 +8,7 @@ use xrf_editor_core::directories::EditorDirectories;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::transport::TransportResponse;
 
-use crate::viewer::LevelViewerFolder;
+use crate::viewer::LevelViewerDirectory;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,14 +16,14 @@ pub(crate) struct LevelsReadScreenshotRequest {
   path: PathBuf,
 }
 
-/// A screenshot of the screenshots folder as it is stored, for the page to show.
+/// A screenshot of the screenshots directory as it is stored, for the page to show.
 pub(crate) async fn levels_read_screenshot(
   app: AppHandle,
   request: LevelsReadScreenshotRequest,
 ) -> TauriResult<TransportResponse> {
   let LevelsReadScreenshotRequest { path } = request;
 
-  LevelViewerFolder::require_screenshot(&app.state::<EditorDirectories>(), &path)?;
+  LevelViewerDirectory::require_screenshot(&app.state::<EditorDirectories>(), &path)?;
 
   let png: Vec<u8> = app
     .state::<ExecutionState>()

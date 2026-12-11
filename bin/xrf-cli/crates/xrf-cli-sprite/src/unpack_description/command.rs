@@ -28,14 +28,14 @@ impl GenericCommand for UnpackDescriptionCommand {
       .about("Unpack the sprites a texture description xml declares out of its sheets")
       .arg(
         Arg::new("base")
-          .help("Folder the described sheets are read from")
+          .help("Directory the described sheets are read from")
           .long("base")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("dest")
-          .help("Folder the sprites are written to, defaults to the base folder")
+          .help("Directory the sprites are written to, defaults to the base directory")
           .short('d')
           .long("dest")
           .value_parser(value_parser!(PathBuf)),

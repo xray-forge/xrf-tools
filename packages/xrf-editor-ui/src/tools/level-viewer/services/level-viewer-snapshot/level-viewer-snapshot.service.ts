@@ -63,7 +63,7 @@ import {
 
 /**
  * Level view snapshots: what the viewer draws, from where and under what weather, behind File › Export view (into the
- * tool's views folder by default) and Import view, and the camera's coordinates on the clipboard and back.
+ * tool's views directory by default) and Import view, and the camera's coordinates on the clipboard and back.
  *
  * A snapshot is taken whole and applied in part, a value at a time, into the view's own settings alone.
  */
@@ -154,7 +154,7 @@ export class LevelViewerSnapshotService {
     });
   }
 
-  /** Writes the view as it stands where a save dialog answers, in the folder of views by default. */
+  /** Writes the view as it stands where a save dialog answers, in the directory of views by default. */
   @LeadingFlow()
   public *exportView(): TFlow {
     yield* this.reporter.run({
@@ -165,7 +165,7 @@ export class LevelViewerSnapshotService {
     });
   }
 
-  /** Reads the view an open dialog answers, from the folder of views by default, and compares it for import. */
+  /** Reads the view an open dialog answers, from the directory of views by default, and compares it for import. */
   @LeadingFlow()
   public *beginImport(): TFlow {
     const { result } = yield* this.reporter.run({
@@ -373,14 +373,17 @@ export class LevelViewerSnapshotService {
   }
 
   /**
-   * Writes the view as it stands where a save dialog answers, in the folder of views by default.
+   * Writes the view as it stands where a save dialog answers, in the directory of views by default.
    *
    * @returns Where it was written, or null where the dialog was dismissed.
    */
   private async writeView(): Promise<Nullable<string>> {
     const snapshot: ILevelViewerSnapshot = await this.exportSnapshot();
-    const folder: string = await levelsCommands.getViewFolder();
-    const start: string = await join(folder, `${toLevelViewerFileStem(this.level, new Date())}.${EXrayExtension.JSON}`);
+    const directory: string = await levelsCommands.getViewDirectory();
+    const start: string = await join(
+      directory,
+      `${toLevelViewerFileStem(this.level, new Date())}.${EXrayExtension.JSON}`
+    );
     const path: Nullable<string> = await askToSave({
       filters: LEVEL_VIEWER_SNAPSHOT_FILTERS,
       start,
@@ -391,14 +394,14 @@ export class LevelViewerSnapshotService {
   }
 
   /**
-   * Reads the view an open dialog answers, from the folder of views by default, compared with the view.
+   * Reads the view an open dialog answers, from the directory of views by default, compared with the view.
    *
    * @returns The file for import, or null where the dialog was dismissed.
    */
   private async readView(): Promise<Nullable<ILevelViewerImport>> {
     const path: Nullable<string> = await askToOpen({
       filters: LEVEL_VIEWER_SNAPSHOT_FILTERS,
-      start: await levelsCommands.getViewFolder(),
+      start: await levelsCommands.getViewDirectory(),
       title: "Import view",
     });
 

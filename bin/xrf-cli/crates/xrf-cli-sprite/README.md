@@ -10,7 +10,7 @@ owns the arguments and the reports.
 ## Layout
 
 - `sprite_group.rs`: `SpriteGroup`, the domain as the binary registers it.
-- One folder per command (`pack_description/`, `pack_equipment/`, `unpack_description/`, `unpack_equipment/`,
+- One directory per command (`pack_description/`, `pack_equipment/`, `unpack_description/`, `unpack_equipment/`,
   `verify_equipment/`), each holding `command.rs` and, where the command defines its own result, `report.rs` with its
   nested shapes.
 

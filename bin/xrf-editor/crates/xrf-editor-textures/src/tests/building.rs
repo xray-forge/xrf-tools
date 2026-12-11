@@ -77,7 +77,7 @@ fn a_pair_generated_into_a_mounted_tree_lands_as_one_commit() {
   assert!(DdsFile::read_from_path(&result.companion).is_ok());
   assert!(search.holds_file(&result.companion), "the companion is the mounted one");
   assert_eq!(
-    list_names(result.bump.parent().expect("the pair sits in a folder"))
+    list_names(result.bump.parent().expect("the pair sits in a directory"))
       .iter()
       .filter(|name| name.contains(".xrf-"))
       .count(),
@@ -89,16 +89,16 @@ fn a_pair_generated_into_a_mounted_tree_lands_as_one_commit() {
 #[test]
 fn a_writer_dropped_unpublished_leaves_nothing_on_disk() {
   let tree: FixtureTree = bumped_tree("pair_dropped");
-  let folder: PathBuf = tree.root().join("textures/ston");
-  let before: Vec<String> = list_names(&folder);
+  let directory: PathBuf = tree.root().join("textures/ston");
+  let before: Vec<String> = list_names(&directory);
   let mut writer: TextureStagedWriter = TextureStagedWriter::default();
 
-  GenerateBumpProcessor::generate_into(&bump_options(folder.join("ston_beton05_new_bump")), &mut writer)
+  GenerateBumpProcessor::generate_into(&bump_options(directory.join("ston_beton05_new_bump")), &mut writer)
     .expect("the pair generates");
 
-  assert_ne!(list_names(&folder), before, "the pair is staged");
+  assert_ne!(list_names(&directory), before, "the pair is staged");
 
   drop(writer);
 
-  assert_eq!(list_names(&folder), before);
+  assert_eq!(list_names(&directory), before);
 }

@@ -17,7 +17,7 @@ crate depends on it and on `crates/`, never on another domain.
   sweep never passes over files it did not see.
 - `logging`: the process logger, configured from `RUST_LOG`.
 - `packed_file`: the `pack`, `unpack`, `repack`, `re-unpack` and `verify` commands, written once over
-  `PackedFileFormat`: a file the game reads packed into one binary and the tools unpack into a folder of text files.
+  `PackedFileFormat`: a file the game reads packed into one binary and the tools unpack into a directory of text files.
   The `particle` and `spawn` domains implement it on a type of their own.
 - `report`: the envelope a run writes for machines and where it goes, and `ReportVerdict`, which prints what a check
   report found and turns it into the command's outcome, alike for every verify command.

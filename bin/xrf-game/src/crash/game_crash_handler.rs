@@ -72,14 +72,14 @@ impl GameCrashHandler {
     // The log's copy holds everything logged up to the crash.
     log::logger().flush();
 
-    let folder: Option<PathBuf> =
+    let directory: Option<PathBuf> =
       self
         .reports
         .as_ref()
         .and_then(|reports| match reports.write(&report, self.settings_file.as_deref()) {
-          Ok(folder) => {
-            log::info!("Crash report saved in '{}'", folder.display());
-            Some(folder)
+          Ok(directory) => {
+            log::info!("Crash report saved in '{}'", directory.display());
+            Some(directory)
           }
           Err(error) => {
             log::error!("The crash report cannot be saved: {error}");
@@ -91,7 +91,7 @@ impl GameCrashHandler {
       return;
     }
 
-    if let Err(error) = Platform::show_error(GameCrashReport::TITLE, &report.format_summary(folder.as_deref())) {
+    if let Err(error) = Platform::show_error(GameCrashReport::TITLE, &report.format_summary(directory.as_deref())) {
       log::error!("{error}");
     }
   }

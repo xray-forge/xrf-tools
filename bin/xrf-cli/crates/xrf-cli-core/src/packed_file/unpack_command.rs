@@ -12,7 +12,7 @@ use crate::command::{CommandContext, CommandInput, CommandResult, GenericCommand
 use crate::packed_file::{PackedFileArguments, PackedFileDestination, PackedFileFormat, PackedFileUnpackReport};
 use crate::reports::FileConversionReport;
 
-/// Unpacks one file into a folder of text files.
+/// Unpacks one file into a directory of text files.
 pub struct UnpackCommand<F>(PhantomData<F>);
 
 impl<F> Default for UnpackCommand<F> {
@@ -31,9 +31,9 @@ impl<F: PackedFileFormat> GenericCommand for UnpackCommand<F> {
   }
 
   fn declare(&self, command: Command) -> Command {
-    let command: Command = command.about(format!("Unpack a {} into a folder of text files", F::FILE_NAME));
+    let command: Command = command.about(format!("Unpack a {} into a directory of text files", F::FILE_NAME));
     let command: Command =
-      PackedFileArguments::declare_dest(command, format!("Folder the unpacked {} is written to", F::NOUN));
+      PackedFileArguments::declare_dest(command, format!("Directory the unpacked {} is written to", F::NOUN));
 
     PackedFileArguments::declare_force(command)
   }
@@ -51,7 +51,7 @@ impl<F: PackedFileFormat> GenericCommand for UnpackCommand<F> {
     let file: F::File = F::read(path)?;
     let read_duration: Duration = started_at.elapsed();
 
-    let unpacked: F::Unpacked = PackedFileDestination::write_folder(dest, |folder| F::export(&file, folder))?;
+    let unpacked: F::Unpacked = PackedFileDestination::write_directory(dest, |directory| F::export(&file, directory))?;
     let write_duration: Duration = started_at.elapsed() - read_duration;
 
     xrf_output::verbose!(output, "Read in {}", format_duration(read_duration));

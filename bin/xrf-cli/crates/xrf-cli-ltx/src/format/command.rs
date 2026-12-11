@@ -23,7 +23,7 @@ impl GenericCommand for FormatCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::paths("Ltx files, or folders holding them")
+    CommandInput::paths("Ltx files, or directories holding them")
   }
 
   fn declare(&self, command: Command) -> Command {

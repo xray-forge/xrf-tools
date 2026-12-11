@@ -7,7 +7,7 @@ import { PhotoCameraOutlinedIcon as PhotoCameraIcon } from "@xrf/ui/icons/photo-
 import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand } from "@/core/commands";
 import { LEVEL_KEYBIND_COMMANDS } from "@/core/level/commands";
 
-/** Saves the viewport's finished frame, without its overlays, to the screenshots folder; helpers only where asked. */
+/** Saves the viewport's finished frame to the screenshots directory, without its overlays; helpers where asked. */
 export const TAKE_LEVEL_SCREENSHOT_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.VIEW,
   chords: ["F9"],
