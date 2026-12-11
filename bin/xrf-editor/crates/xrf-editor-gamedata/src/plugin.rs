@@ -1,7 +1,7 @@
 use tauri::Runtime;
 use tauri::plugin::TauriPlugin;
 
-/// The `gamedata` plugin: whole-project gamedata checks.
+/// The `gamedata` plugin: whole-project gamedata checks, and the round trip between a gamedata and its rawdata.
 pub struct GamedataPlugin;
 
 impl GamedataPlugin {

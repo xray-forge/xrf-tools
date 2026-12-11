@@ -4,16 +4,39 @@ import { Channel } from "@tauri-apps/api/core";
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { GamedataVerifyRequest, GamedataVerifySummary } from "#/types/xrf-editor-gamedata";
+import { GamedataSurvey } from "#/types/xrf-asset-pipeline";
+import {
+  GamedataCompileRequest,
+  GamedataCompileSummary,
+  GamedataDecompileRequest,
+  GamedataDecompileSummary,
+  GamedataVerifyRequest,
+  GamedataVerifySummary,
+} from "#/types/xrf-editor-gamedata";
 import { JobProgress } from "#/types/xrf-job";
 
 /** The wire name of every command of the `gamedata` plugin. */
 export enum EGamedataCommand {
+  COMPILE = "plugin:gamedata|compile",
+  DECOMPILE = "plugin:gamedata|decompile",
+  SURVEY = "plugin:gamedata|survey",
   VERIFY_PROJECT = "plugin:gamedata|verify_project",
 }
 
 /** Commands */
 export const gamedataCommands = {
+  /** Compile a rawdata tree into a gamedata, as `gamedata compile` does, one at a time and cancellable until it writes. */
+  compile: (request: GamedataCompileRequest, jobId: string, progress: Channel<JobProgress>) =>
+    __TAURI_INVOKE<GamedataCompileSummary>(EGamedataCommand.COMPILE, { request, jobId, progress }),
+  /** Decompile a gamedata into a rawdata tree, as `gamedata decompile` does, one at a time and cancellable. */
+  decompile: (request: GamedataDecompileRequest, jobId: string, progress: Channel<JobProgress>) =>
+    __TAURI_INVOKE<GamedataDecompileSummary>(EGamedataCommand.DECOMPILE, { request, jobId, progress }),
+  /**
+   * How each kind and level of the `rawdata` tree stands against the `gamedata` compiled from it, building and writing
+   * nothing, on the pool.
+   */
+  survey: (rawdata: string, gamedata: string) =>
+    __TAURI_INVOKE<GamedataSurvey>(EGamedataCommand.SURVEY, { rawdata, gamedata }),
   /** Run the selected checks over a gamedata project, one verification at a time. */
   verifyProject: (request: GamedataVerifyRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<GamedataVerifySummary>(EGamedataCommand.VERIFY_PROJECT, { request, jobId, progress }),
@@ -21,6 +44,12 @@ export const gamedataCommands = {
 
 /** What each command of the `gamedata` plugin takes and resolves to, keyed by its wire name. */
 export interface IGamedataCommandSignatures {
+  [EGamedataCommand.COMPILE]: IIpcCommandSignature<typeof gamedataCommands.compile, ["request", "jobId", "progress"]>;
+  [EGamedataCommand.DECOMPILE]: IIpcCommandSignature<
+    typeof gamedataCommands.decompile,
+    ["request", "jobId", "progress"]
+  >;
+  [EGamedataCommand.SURVEY]: IIpcCommandSignature<typeof gamedataCommands.survey, ["rawdata", "gamedata"]>;
   [EGamedataCommand.VERIFY_PROJECT]: IIpcCommandSignature<
     typeof gamedataCommands.verifyProject,
     ["request", "jobId", "progress"]

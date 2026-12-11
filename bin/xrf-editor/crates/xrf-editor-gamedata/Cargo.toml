@@ -2,7 +2,7 @@
 name = "xrf-editor-gamedata"
 version = "0.1.0"
 publish = false
-description = "XRF development tools: verification of a gamedata project"
+description = "XRF development tools: verification of a gamedata project, and its round trip through rawdata"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -16,6 +16,9 @@ specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
+# Levels' rays traced on the GPU, as the level compiler the editor runs elsewhere.
+xrf-asset-pipeline = { workspace = true, features = ["gpu"] }
+xrf-build-info = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
@@ -25,6 +28,7 @@ xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-report = { workspace = true }
 xrf-units = { workspace = true }
+xrf-vfs = { workspace = true }
 
 [dev-dependencies]
 # The mock runtime, which dispatches a command the way a webview would without one.
@@ -37,6 +41,7 @@ xrf-testing = { workspace = true }
 typescript-bindings = [
   "specta",
   "tauri-specta",
+  "xrf-asset-pipeline/typescript-bindings",
   "xrf-editor-core/typescript-bindings",
   "xrf-engine-target/typescript-bindings",
   "xrf-gamedata/typescript-bindings",

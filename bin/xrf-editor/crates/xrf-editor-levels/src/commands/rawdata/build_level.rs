@@ -4,6 +4,7 @@ use tauri::State;
 use tauri::ipc::Channel;
 use uuid::Uuid;
 use xrf_editor_core::TauriResult;
+use xrf_editor_core::directories::CompilerLibraries;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_fs::format_path;
@@ -14,7 +15,6 @@ use xrf_level_rawdata::LevelBuildRequest;
 use crate::ipc::levels::LEVELS_JOB_BUILD;
 use crate::rawdata::level_build_result::LevelBuildResult;
 use crate::rawdata::level_build_run::LevelBuildRun;
-use crate::rawdata::level_compiler_libraries::LevelCompilerLibraries;
 
 /// Build a Level Editor scene into a level directory, as `level build` does, then compile it when `compile` is given,
 /// as `level compile` does, in one job.
@@ -26,7 +26,7 @@ use crate::rawdata::level_compiler_libraries::LevelCompilerLibraries;
 pub(crate) async fn levels_build_level(
   execution: State<'_, ExecutionState>,
   registry: State<'_, Arc<JobRegistry>>,
-  libraries: State<'_, LevelCompilerLibraries>,
+  libraries: State<'_, CompilerLibraries>,
   request: LevelBuildRequest,
   compile: Option<LevelCompileRequest>,
   job_id: Uuid,
