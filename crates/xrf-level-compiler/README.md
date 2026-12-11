@@ -48,10 +48,10 @@ The geometry step (`geometry/`) runs xrLC's geometry phases on `build.prj` (`Geo
 long edges cut, normals and tangents, the collision form and the compilers' ray model, the splits, the static visuals
 (progressive above draft quality), the multi-use models' trees and LODs, and the visual tree and sectors.
 
-The collision forms place each multi-use face's corners as the SDK 0.7 xrLC binary does, summing `transform_tiny`'s terms
-in its order (`GeometryPlacement`'s `RAY_MODEL_SUMS` and `COLLISION_SUMS`). On `jupiter` the ray model holds the SDK's
-faces but for 115 and 83 of 3.09 million, and `level.cform` all but 1,693 and 1,771 of 2.1 million; on `mp_darkvalley`
-the ray model is the SDK's.
+The collision forms place each multi-use face's corners as the SDK 0.7 xrLC binary does, summing `transform_tiny`'s
+terms in its order (`GeometryPlacement`'s `RAY_MODEL_SUMS` and `COLLISION_SUMS`). On `jupiter` the ray model holds the
+SDK's faces but for 115 and 83 of 3.09 million, and `level.cform` all but 1,693 and 1,771 of 2.1 million; on
+`mp_darkvalley` the ray model is the SDK's.
 
 The light step has no pass of its own: the lightmap pages decide which splits join into a visual, so the geometry pass
 bakes the light where the step runs (`LightBaker::bake`, `light/`) and reports the bake as the light step. Without it
@@ -100,9 +100,9 @@ xrLC's.
 
 ### Implicit maps
 
-`ImplicitLighter` (`light/implicit/`) is `ImplicitLightingExec`, for a texture whose `.thm` marks it lit implicitly, such
-as terrain's. It writes `<texture>.dds`, the hemisphere in alpha, and `<texture>_lm.dds`, the static light and sun, in
-the level's directory. Like xrLC it lights none at draft quality.
+`ImplicitLighter` (`light/implicit/`) is `ImplicitLightingExec`, for a texture whose `.thm` marks it lit implicitly,
+such as terrain's. It writes `<texture>.dds`, the hemisphere in alpha, and `<texture>_lm.dds`, the static light and sun,
+in the level's directory. Like xrLC it lights none at draft quality.
 
 Without the light step, or at draft quality, the geometry step writes neutral maps (`LightDraft::get_implicit_map`): a
 middle hemisphere, no static light and full sun, so a new level draws its terrain lit by the renderer alone. Both need
@@ -137,9 +137,9 @@ and matches the CPU on every `mp_darkvalley` slot and all but 9 of `jupiter`'s 3
 ## AI map compiler
 
 `AiMapCompiler::compile` (`ai/`) compiles `build.aimap` into `level.ai` as SDK 0.7's `xrAI -f` does, from an
-`AiMapRequest`, and gives an `AiMapCompilation`: the `AiMap`, where its identity came from (`AiMapGuid`) and the GPU that
-traced. The AI step checks the map as a graph (`xrf-level`'s `LevelAiGraphVerifier`) and refuses a node linked to itself
-before writing it.
+`AiMapRequest`, and gives an `AiMapCompilation`: the `AiMap`, where its identity came from (`AiMapGuid`) and the GPU
+that traced. The AI step checks the map as a graph (`xrf-level`'s `LevelAiGraphVerifier`) and refuses a node linked to
+itself before writing it.
 
 - Nodes load as xrAI loads them, each cell packed and unpacked through `xrf-level`'s `LevelAiGrid`.
 - `AiMapCovers::None` stores every cover as 0, as xrAI's `-draft` does. `Full` computes the covers as `xrCover` does
@@ -200,7 +200,8 @@ are left out.
 for an alpha face the alpha at the nearest wrapped texel, decoded with `xrf-dds`' `decode_sdk_alpha`.
 
 Loading fails where the SDK's compilers stop: a texture with no `.thm`, a compiler shader the library lacks, a face of a
-material with no compiler shader, or an alpha image that is missing or not the size its `.thm` gives.
+material with no compiler shader, or an alpha image that is missing. An image keeps its own size where its `.thm`
+gives another, as `xrLC` takes it.
 
 ### Light at a point
 
