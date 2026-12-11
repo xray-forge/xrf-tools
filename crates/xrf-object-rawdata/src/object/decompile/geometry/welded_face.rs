@@ -22,17 +22,23 @@ impl WeldedFace {
       .map(|index| &self.corners[index])
   }
 
-  /// Whether `other` is this face mirrored: the same points wound the other way, each corner's normal turned
-  /// around, as `PrepareMESH` writes a two-sided face's copy.
+  /// Whether `other` is this face mirrored: the same points wound the other way, each corner's normal turned around and
+  /// its texture where this one's is, as `PrepareMESH` writes a two-sided face's copy. A back mapped otherwise is a face
+  /// of its own, which folding would lose the mapping of.
   pub(crate) fn is_mirrored_by(&self, other: &Self) -> bool {
     let [a, b, c] = self.points;
     let is_reversed: bool = [[c, b, a], [b, a, c], [a, c, b]].contains(&other.points);
 
+    let mut tiles: Option<[f32; 2]> = None;
+
     is_reversed
       && self.points.iter().zip(&self.corners).all(|(point, corner)| {
-        other
-          .get_corner_at(*point)
-          .is_some_and(|mirrored| corner.has_normal_opposite(mirrored))
+        other.get_corner_at(*point).is_some_and(|mirrored| {
+          corner.has_normal_opposite(mirrored)
+            && corner
+              .find_tiles_to(mirrored)
+              .is_some_and(|moved| *tiles.get_or_insert(moved) == moved)
+        })
       })
   }
 }

@@ -19,6 +19,10 @@ pub(crate) struct OgfCorner {
 }
 
 impl OgfCorner {
+  /// How far from whole tiles apart two texture coordinates may lie and still be one: a level stores them in steps of
+  /// 1/1024 of a tile.
+  const TEXTURE_TOLERANCE: f32 = 1.0 / 1024.0;
+
   /// Whether the two corners carry one smoothed normal; where either stores none, nothing tells them apart, so they do.
   pub(crate) fn has_normal_of(&self, other: &Self) -> bool {
     self.is_near(&self.normal, &other.normal, other).unwrap_or(true)
@@ -28,6 +32,26 @@ impl OgfCorner {
   /// nothing shows it is.
   pub(crate) fn has_normal_opposite(&self, other: &Self) -> bool {
     self.is_near(&self.normal, &-&other.normal, other).unwrap_or(false)
+  }
+
+  /// How many whole tiles the texture lies moved by from this corner to `other`, or `None` where the two show other
+  /// places of it. An export moves each child's coordinates by whole tiles, so one mapping can come back moved.
+  pub(crate) fn find_tiles_to(&self, other: &Self) -> Option<[f32; 2]> {
+    let find = |own: f32, other: f32| -> Option<f32> {
+      // Some exporters wrote no number for a face they could not map.
+      if own.is_nan() && other.is_nan() {
+        return Some(0.0);
+      }
+
+      let (distance, tiles): (f32, f32) = (other - own, (other - own).round());
+
+      ((distance - tiles).abs() <= Self::TEXTURE_TOLERANCE).then_some(tiles)
+    };
+
+    Some([
+      find(self.texture_coordinate.x, other.texture_coordinate.x)?,
+      find(self.texture_coordinate.y, other.texture_coordinate.y)?,
+    ])
   }
 
   /// The corner halfway to `other`: the middle of their positions and texture coordinates, this corner's normal where

@@ -24,6 +24,7 @@ use crate::object::compile::tangent_method::TangentMethod;
 pub(crate) struct SkeletonGeometryBuilder {
   splits: Vec<PendingSplit>,
   bounds: Aabb,
+  packing: VertexPacking,
   parts: Vec<u16>,
   is_breakable: bool,
 }
@@ -72,6 +73,7 @@ impl SkeletonGeometryBuilder {
     let mut builder: Self = Self {
       splits: Vec::new(),
       bounds,
+      packing: options.packing.apply(VertexPacking::SKELETON),
       is_breakable: parts.iter().any(|part| *part != 0),
       parts,
     };
@@ -106,6 +108,7 @@ impl SkeletonGeometryBuilder {
     let mut builder: Self = Self {
       splits: Vec::new(),
       bounds,
+      packing: options.packing.apply(VertexPacking::SKELETON),
       parts: Vec::new(),
       is_breakable: false,
     };
@@ -201,7 +204,7 @@ impl SkeletonGeometryBuilder {
           vertices: Vec::new(),
           faces: Vec::new(),
         },
-        packer: VertexPacker::new(&self.bounds, &VertexPacking::SKELETON),
+        packer: VertexPacker::new(&self.bounds, &self.packing),
       });
 
       self.splits.len() - 1

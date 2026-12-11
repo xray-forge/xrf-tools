@@ -11,6 +11,7 @@ pub use crate::object::compile::object_compile_report::ObjectCompileReport;
 pub use crate::object::compile::object_compile_request::ObjectCompileRequest;
 pub use crate::object::compile::object_compile_source::ObjectCompileSource;
 pub use crate::object::compile::object_compiler::ObjectCompiler;
+pub use crate::object::compile::packing_method::PackingMethod;
 pub use crate::object::compile::skeleton::skeleton_face::SkeletonFace;
 pub use crate::object::compile::skeleton::skeleton_geometry::SkeletonGeometry;
 pub use crate::object::compile::skeleton::skeleton_split::SkeletonSplit;

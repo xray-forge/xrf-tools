@@ -32,7 +32,8 @@ It undoes what the editor's `Export OGF` did:
 - Every OGF child becomes a surface (texture and engine shader), taking only its full-detail sliding window.
 - A face written twice on the same points with the same winding is dropped: the static export walks a two-sided
   surface's faces twice.
-- A face written twice with the copy mirrored and its normals inverted becomes one face of a two-sided surface.
+- A face written twice with the copy mirrored, its normals inverted and its texture where the first one's is, whole
+  tiles aside, becomes one face of a two-sided surface. A back mapped otherwise stays a face of its own.
 
 **Points and weights.**
 
@@ -68,8 +69,8 @@ What the OGF does not store is inferred and listed in `ObjectDecompile::inferred
   declares (`blender-xray`'s, for an action starting between frames), its length from its keys.
 
 `ObjectProvenance` is a sidecar written beside each decompiled file, so it is never mistaken for an authored one. It
-records every inference and the tangent method the source was made with (MikkTSpace when its description names Blender
-as the converter). `ObjectCompileOptions::following` compiles it back with that method, and
+records every inference, the tangent method the source was made with (MikkTSpace when its description names Blender as
+the converter), and that the object packs exactly. `ObjectCompileOptions::following` compiles it back with both, and
 `ObjectProvenance::is_decompiled` tells a decompiled file from an authored one. A compile reads it, so it names no path,
 time or tool version: the same source gives the same object and sidecar wherever and whenever it is decompiled. Its name
 follows `ProvenanceSidecar`: the `.xrf.json` suffix beside the file.
@@ -144,7 +145,9 @@ prepares them:
 2. **Splits.** Faces go to one split per engine shader, texture and breakable part; a two-sided face is mirrored again.
 3. **Packing.** Corners pack into vertices as the export packs them: positions and normals within a millimetre, texture
    coordinates within `EPS_S`, the same bones and weights, looked up through the export's grid over the object's box. A
-   near corner moves onto the vertex it stood near. Degenerate and repeated faces are dropped.
+   near corner moves onto the vertex it stood near. Degenerate and repeated faces are dropped. `PackingMethod::Exact`,
+   which a decompiled object's sidecar asks for, makes one point only of corners at the same bits of position: the
+   export's millimetre drew fine detail together in 125 of the 1,148 models measured below.
 4. **Links.** A split's link count is its widest vertex's; a corner of a face following one bone is padded with a
    weightless copy.
 5. **Tangents.** The export's tangent pass (NVIDIA's MeshMender, as the SDK calls it) splits a vertex where surrounding
@@ -210,6 +213,10 @@ An object's own motions are written as `ExportMotions` writes them:
 - rotation quantised to 16 bits, translation to 8 or 16 bits within its range, or held where it never changes;
 - then how each motion plays and the bone parts it plays on.
 
+`PackingMethod::Exact` rounds a key to its nearest step where the export cuts it towards zero, writes a translation in 16
+bits wherever 8 would move it by more than a hundredth of a millimetre, and holds still only one that stays within that.
+A decompiled pose already stands on its source's steps, and cutting it again dropped it by one, up to 11 mm.
+
 A motion that moves the whole object through its root bone is refused for now.
 
 ## Verify a compile
@@ -221,17 +228,26 @@ Compared:
 
 - model type, user data, LODs and motion references;
 - each bone's name, parent, order and physics;
-- the object's own motions by name and length, with their parameters;
+- the object's own motions by name, length and keys (within 0.01 degrees and a tenth of a millimetre), with their
+  parameters;
 - geometry: what each texture and shader draws across all children using them, skinned or static. Vertices by
-  position, normal, texture coordinate and weights; distinct triangles by their corners' positions in winding order (a
-  face drawn twice counts once; its mirror counts separately).
+  position, normal, texture coordinate and weights; distinct triangles by their corners in winding order, each layer of
+  faces lying on one another included (a face drawn twice counts once; its mirror counts separately).
 
 Not compared: the orders the compile chooses, how a surface's faces fall among children (the export splits by breakable
 part; other tools spread one surface over several), tangents, bone boxes, and authoring stamps.
 
+Counted but no difference: a reference's progressive children. A compile builds no detail levels, so the engine draws
+its model whole at any distance (`ObjectVerification::is_drawn_whole`).
+
 `ObjectVerification` lists the differences in each area and counts what matched. It distinguishes a vertex that differs
 only in its normal from one that differs more. `ObjectVerificationDurations` holds how long each area's comparison
-took, the compile left out; `object verify` reports each check with its own.
+took, the compile left out; `object verify` reports each check with its own. `ObjectVerifier::compare` compares two
+OGFs already read.
+
+Verified: of 1,148 models (two gamedata trees' meshes and level breakables, 72 of them with their own motions), 1,147
+decompile and compile back equivalent, the detail models among them byte for byte. The one left is a detail model of
+another exporter, whose vertices stand in an order of its own. The worst key is 0.0035 degrees and 0.04 mm off.
 
 ## Checks
 

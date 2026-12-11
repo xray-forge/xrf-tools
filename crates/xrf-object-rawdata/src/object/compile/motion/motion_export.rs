@@ -8,14 +8,21 @@ use xrf_skeleton::{
 };
 
 use crate::object::compile::motion::motion_keys::MotionKeys;
+use crate::object::compile::packing_method::PackingMethod;
 use crate::object::compile::skeleton::skeleton_hierarchy::SkeletonHierarchy;
 
 /// The motions an object keeps itself, as `CExportSkeleton::ExportMotions` writes them into its OGF: every bone's
 /// pose sampled at each frame and quantised (`ExportMotionKeys`), then how each motion plays and the bone parts it
 /// plays on (`ExportMotionDefs`).
-pub(crate) struct MotionExport;
+pub(crate) struct MotionExport<'a> {
+  bones: &'a [EditableBone],
+  hierarchy: SkeletonHierarchy,
+  /// Where the editor holds the object, which the roots' keys carry: `mGT`, rotated by heading `y`, pitch `x`.
+  placement: Affine3d,
+  keys: MotionKeys,
+}
 
-impl MotionExport {
+impl<'a> MotionExport<'a> {
   /// `xrOGF_SMParamsVersion`, the version the export writes: with marks.
   const PARAMETERS_VERSION: u16 = 4;
 
@@ -30,13 +37,14 @@ impl MotionExport {
   /// refused by the motion's name before its keys are allocated, rather than reserving gigabytes for them.
   const MAX_KEYS: u64 = 1 << 24;
 
-  /// The object's own motions, none for an object that keeps none or references motion files instead.
+  /// The object's own motions, their keys stored as `packing` has them, none for an object that keeps none or
+  /// references motion files instead.
   ///
   /// # Errors
   ///
   /// Returns an error for a motion moving the object through its root, which is not compiled yet, bone parts that do
   /// not hold every bone once, a motion on a part past them, or stored motions that do not read.
-  pub(crate) fn of(object: &EditableObjectFile) -> XrfResult<Option<SkeletonMotionBank>> {
+  pub(crate) fn of(object: &'a EditableObjectFile, packing: PackingMethod) -> XrfResult<Option<SkeletonMotionBank>> {
     if object.motion_references.as_ref().is_some_and(|it| !it.is_empty()) {
       return Ok(None);
     }
@@ -48,12 +56,15 @@ impl MotionExport {
     }
 
     let bones: &[EditableBone] = object.bones.as_deref().unwrap_or_default();
-    let hierarchy: SkeletonHierarchy = SkeletonHierarchy::of(bones);
-    // Where the editor holds the object, which the roots' keys carry: `mGT`, rotated by heading `y`, pitch `x`.
-    let placement: Affine3d = object.actor_transform.as_ref().map_or(Affine3d::IDENTITY, |transform| {
-      Affine3d::from_heading_pitch_bank(transform.rotation.y, transform.rotation.x, transform.rotation.z)
-        .with_translation(transform.position)
-    });
+    let export: Self = Self {
+      bones,
+      hierarchy: SkeletonHierarchy::of(bones),
+      placement: object.actor_transform.as_ref().map_or(Affine3d::IDENTITY, |transform| {
+        Affine3d::from_heading_pitch_bank(transform.rotation.y, transform.rotation.x, transform.rotation.z)
+          .with_translation(transform.position)
+      }),
+      keys: MotionKeys::new(packing),
+    };
     let parts: Vec<SkeletonPart> = Self::parts(object, bones)?;
 
     Ok(Some(SkeletonMotionBank {
@@ -64,7 +75,7 @@ impl MotionExport {
         .map(|(index, motion)| {
           Ok(SkeletonMotion {
             definition: Self::definition(motion, index, parts.len())?,
-            payload: Self::sample(motion, bones, &hierarchy, &placement)?,
+            payload: export.sample(motion)?,
           })
         })
         .collect::<XrfResult<_>>()?,
@@ -73,12 +84,9 @@ impl MotionExport {
   }
 
   /// One motion's keys: every bone posed at each frame from its first to its last, `t = frame / fps`.
-  fn sample(
-    motion: &EditableMotion,
-    bones: &[EditableBone],
-    hierarchy: &SkeletonHierarchy,
-    placement: &Affine3d,
-  ) -> XrfResult<SkeletonMotionPayload> {
+  fn sample(&self, motion: &EditableMotion) -> XrfResult<SkeletonMotionPayload> {
+    let bones: &[EditableBone] = self.bones;
+
     if motion.flags & EditableMotion::ROOT_MOVER_FLAG != 0 {
       return Err(XrfError::unsupported(format!(
         "Motion '{}' moves the object through its root, which is not compiled yet",
@@ -122,15 +130,15 @@ impl MotionExport {
 
     for frame in motion.frame_start..=motion.frame_end {
       let time: f32 = frame as f32 / motion.fps;
-      let local: Vec<Affine3d> = Self::pose(&channels, hierarchy, time);
+      let local: Vec<Affine3d> = Self::pose(&channels, &self.hierarchy, time);
 
       for (bone, transform) in local.iter().enumerate() {
-        let transform: Affine3d = match hierarchy.parents[bone] {
-          None => placement.compose(transform),
+        let transform: Affine3d = match self.hierarchy.parents[bone] {
+          None => self.placement.compose(transform),
           Some(_) => *transform,
         };
 
-        rotations[bone].push(MotionKeys::quantize_rotation(&transform.get_rotation()));
+        rotations[bone].push(self.keys.quantize_rotation(&transform.get_rotation()));
         translations[bone].push(transform.translation);
       }
     }
@@ -138,7 +146,7 @@ impl MotionExport {
     let mut keys: Vec<u8> = Vec::new();
 
     for (rotations, translations) in rotations.iter().zip(&translations) {
-      MotionKeys::write(&mut keys, rotations, translations)?;
+      self.keys.write(&mut keys, rotations, translations)?;
     }
 
     Ok(SkeletonMotionPayload {

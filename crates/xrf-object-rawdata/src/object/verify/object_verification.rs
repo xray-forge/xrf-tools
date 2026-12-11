@@ -9,7 +9,7 @@ pub struct ObjectVerification {
   pub model: Vec<String>,
   /// Its bones by name, parent and order, and each bone's physics, which scripts, motions and saves key on.
   pub skeleton: Vec<String>,
-  /// Its own motions by name and length, and the parameters they play by.
+  /// Its own motions by name, length and keys, and the parameters they play by.
   pub motions: Vec<String>,
   /// What it draws with each texture and shader, over every child drawing with them: the vertices and faces, and the
   /// bounds around them.
@@ -23,6 +23,19 @@ pub struct ObjectVerification {
 impl ObjectVerification {
   /// Whether nothing the engine reads differs.
   pub fn is_equivalent(&self) -> bool {
-    self.model.is_empty() && self.skeleton.is_empty() && self.motions.is_empty() && self.geometry.is_empty()
+    self.list_differences().next().is_none()
+  }
+
+  /// Whether the reference sheds faces at a distance where the compile draws every one, which is no difference.
+  pub fn is_drawn_whole(&self) -> bool {
+    self.stats.progressive_children < self.stats.reference_progressive_children
+  }
+
+  /// Every difference, area by area.
+  pub fn list_differences(&self) -> impl Iterator<Item = &str> {
+    [&self.model, &self.skeleton, &self.motions, &self.geometry]
+      .into_iter()
+      .flatten()
+      .map(String::as_str)
   }
 }

@@ -290,3 +290,28 @@ fn spreads_the_base_coordinates_of_a_face_stored_mapped_to_a_point() -> XrfResul
 
   Ok(())
 }
+
+#[test]
+fn folds_a_bare_triangle_with_its_mirror_whichever_corner_either_starts_at() -> XrfResult {
+  let [a, b, c] = [[3.0, 0.0, 1.0], [0.0, 2.0, 0.0], [3.0, 0.0, 0.0]].map(Vector3d::from);
+
+  for (face, mirror) in [([a, b, c], [a, c, b]), ([b, c, a], [c, b, a]), ([c, a, b], [b, a, c])] {
+    let object: EditableObjectFile = decompile(&LevelVisualGeometry::of_triangles(
+      "prop\\prop_fake_occ",
+      "default",
+      &SurfaceDress::default(),
+      &[face, mirror],
+    ))?;
+
+    let sides: Vec<bool> = object
+      .surfaces
+      .iter()
+      .flatten()
+      .map(EditableSurface::is_two_sided)
+      .collect();
+
+    assert_eq!(sides, [true], "{face:?} with {mirror:?}");
+  }
+
+  Ok(())
+}

@@ -26,6 +26,7 @@ pub struct VertexPacker {
   scale: Vector3d,
   /// How far above itself on each axis a vertex is filed.
   reach: Vector3d,
+  is_exact: bool,
 }
 
 impl VertexPacker {
@@ -54,6 +55,7 @@ impl VertexPacker {
       grid,
       minimum: &low - &epsilon,
       scale,
+      is_exact: packing.is_exact,
     }
   }
 
@@ -80,19 +82,18 @@ impl VertexPacker {
     }
   }
 
-  /// Adds a face of `corners`, packing them, unless it is degenerate or repeats a face already added. Packing can move
-  /// a corner onto a vertex it stood near, and `corners` keeps the moved positions, as the export's do.
+  /// Adds a face of `corners`, packing them, unless it is degenerate or repeats a face already added. Packing that is
+  /// not exact can move a corner onto a vertex it stood near, and `corners` keeps the moved positions, as the export's
+  /// do.
   ///
   /// # Errors
   ///
   /// Returns an error when a corner stands outside the box the packer spans, or the split outgrows 32-bit indices.
   pub fn add_face(&mut self, corners: &mut [MeshVertex; 3]) -> XrfResult {
-    let is_near = |first: &Vector3d, second: &Vector3d| first.similar(second, Self::EPSILON);
+    let is_one =
+      |first: &MeshVertex, second: &MeshVertex| self.is_one_point(&first.position, &second.position, Self::EPSILON);
 
-    if is_near(&corners[0].position, &corners[1].position)
-      || is_near(&corners[0].position, &corners[2].position)
-      || is_near(&corners[1].position, &corners[2].position)
-    {
+    if is_one(&corners[0], &corners[1]) || is_one(&corners[0], &corners[2]) || is_one(&corners[1], &corners[2]) {
       self.dropped_faces += 1;
 
       return Ok(());
@@ -130,7 +131,7 @@ impl VertexPacker {
     for candidate in self.grid.get_filed(cell) {
       let vertex: &MeshVertex = &self.vertices[*candidate as usize];
 
-      if vertex.position.similar(&corner.position, Self::POSITION_DELTA) {
+      if self.is_one_point(&vertex.position, &corner.position, Self::POSITION_DELTA) {
         if Self::is_similar(vertex, corner) {
           return Ok(*candidate);
         }
@@ -176,7 +177,16 @@ impl VertexPacker {
     ])
   }
 
-  /// `SSkelVert::similar`.
+  /// Whether two positions are one point: within `delta` of each other, or the same bits where the packing is exact.
+  fn is_one_point(&self, first: &Vector3d, second: &Vector3d, delta: f32) -> bool {
+    if self.is_exact {
+      first.to_array().map(f32::to_bits) == second.to_array().map(f32::to_bits)
+    } else {
+      first.similar(second, delta)
+    }
+  }
+
+  /// `SSkelVert::similar`, for two vertices standing at one point.
   fn is_similar(first: &MeshVertex, second: &MeshVertex) -> bool {
     first.bones.len() == second.bones.len()
       && first
@@ -186,7 +196,6 @@ impl VertexPacker {
         .all(|(own, other)| own.bone == other.bone && (own.weight - other.weight).abs() < Self::POSITION_DELTA)
       && (first.texture_coordinate.x - second.texture_coordinate.x).abs() < Self::TEXTURE_DELTA
       && (first.texture_coordinate.y - second.texture_coordinate.y).abs() < Self::TEXTURE_DELTA
-      && first.position.similar(&second.position, Self::POSITION_DELTA)
       && first.normal.similar(&second.normal, Self::POSITION_DELTA)
   }
 }

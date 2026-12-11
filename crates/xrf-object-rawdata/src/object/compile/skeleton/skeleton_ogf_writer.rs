@@ -13,6 +13,7 @@ use xrf_skeleton::SkeletonMotionBank;
 use crate::object::compile::motion::motion_export::MotionExport;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::ogf_export_chunks::OgfExportChunks;
+use crate::object::compile::packing_method::PackingMethod;
 use crate::object::compile::skeleton::skeleton_geometry::SkeletonGeometry;
 use crate::object::compile::skeleton::skeleton_split::SkeletonSplit;
 use crate::object::joint_limit_sense::JointLimitSense;
@@ -29,7 +30,7 @@ impl SkeletonOgfWriter {
   /// `CBone::ResetData`'s mass, for a bone storing none.
   const DEFAULT_MASS: f32 = 10.0;
 
-  /// The OGF's bytes.
+  /// The OGF's bytes, its own motions' keys stored as `packing` has them.
   ///
   /// # Errors
   ///
@@ -39,10 +40,11 @@ impl SkeletonOgfWriter {
     object: &EditableObjectFile,
     geometry: &SkeletonGeometry,
     source: &ObjectCompileSource,
+    packing: PackingMethod,
   ) -> XrfResult<Vec<u8>> {
     let bones: &[EditableBone] = object.bones.as_deref().unwrap_or_default();
     let motion_references: &[String] = object.motion_references.as_deref().unwrap_or_default();
-    let motions: Option<SkeletonMotionBank> = MotionExport::of(object)?;
+    let motions: Option<SkeletonMotionBank> = MotionExport::of(object, packing)?;
     let mut file: ChunkWriter = ChunkWriter::new();
 
     OgfExportChunks::write_chunk(

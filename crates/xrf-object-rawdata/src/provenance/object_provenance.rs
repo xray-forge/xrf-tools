@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
+use crate::object::compile::packing_method::PackingMethod;
 use crate::object::compile::tangent_method::TangentMethod;
 use crate::object::decompile::object_inference::ObjectInference;
 use crate::object::detail_parameters::DetailParameters;
@@ -23,6 +24,10 @@ pub struct ObjectProvenance {
   /// Actor Editor's.
   #[serde(default)]
   pub tangents: TangentMethod,
+  /// How a compile packs the object's corners: as they stand, since a decompile gives the points its source draws. A
+  /// sidecar without it, written before it was recorded, reads as the Actor Editor's.
+  #[serde(default)]
+  pub packing: PackingMethod,
   /// The source detail model's flags and scale range, which a compile back into a `.dm` writes again; absent for an
   /// object decompiled from an OGF.
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -38,6 +43,7 @@ impl ObjectProvenance {
     Self {
       inferred,
       tangents,
+      packing: PackingMethod::Exact,
       detail: None,
     }
   }
@@ -88,11 +94,16 @@ impl ObjectProvenance {
       }
     };
 
-    serde_json::from_str(&text).map(Some).map_err(|error| {
-      XrfError::invalid(format!(
-        "{} is not a provenance sidecar: {error}",
-        format_path(&sidecar)
-      ))
-    })
+    Self::read_from_bytes(text.as_bytes(), &sidecar).map(Some)
+  }
+
+  /// The provenance a sidecar's `bytes` hold, the sidecar at `path` as an error names it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the bytes are not a provenance sidecar's.
+  pub fn read_from_bytes(bytes: &[u8], path: &Path) -> XrfResult<Self> {
+    serde_json::from_slice(bytes)
+      .map_err(|error| XrfError::invalid(format!("{} is not a provenance sidecar: {error}", format_path(path))))
   }
 }
