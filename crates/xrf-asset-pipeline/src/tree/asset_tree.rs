@@ -148,6 +148,30 @@ impl AssetTree {
       .transpose()
   }
 
+  /// Deletes the file at `path`, and each directory that leaves empty up to the root; nothing where the tree does not
+  /// hold the file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be deleted.
+  pub(crate) fn remove(&self, path: &XrayLogicalPath) -> XrfResult {
+    let Some(file) = self.find(path) else {
+      return Ok(());
+    };
+
+    fs::remove_file(file)
+      .map_err(|error| XrfError::io(format!("{} was not deleted: {error}", format_path(file)), error.kind()))?;
+
+    let mut directory: Option<&Path> = file.parent();
+
+    // A directory still holding a file refuses to go, which ends the walk.
+    while let Some(parent) = directory.filter(|parent| *parent != self.root && fs::remove_dir(parent).is_ok()) {
+      directory = parent.parent();
+    }
+
+    Ok(())
+  }
+
   /// The bytes of the file at `path`, one of [`Self::list_files`].
   ///
   /// # Errors

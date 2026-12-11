@@ -9,5 +9,7 @@ pub(crate) enum CompiledUnit {
     /// What writing each file the record names came to.
     writes: Vec<AssetWrite>,
   },
+  /// Left as an earlier compile built it, nothing it was built from or gave having changed since.
+  Current(BuildUnit),
   Refused(AssetRefusal),
 }

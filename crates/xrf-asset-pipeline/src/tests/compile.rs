@@ -3,7 +3,7 @@ use std::fs;
 use xrf_error::XrfResult;
 use xrf_testing::TestSkip;
 
-use crate::compile::{GamedataCompileResult, GamedataCompiler};
+use crate::compile::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile};
 use crate::decompile::GamedataDecompiler;
 use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RawdataRecord, RecordPath};
 use crate::tests::fixtures::Trees;
@@ -53,6 +53,58 @@ fn writes_only_what_changed_and_records_what_each_file_was_built_from() -> XrfRe
 }
 
 #[test]
+fn leaves_at_dev_what_nothing_changed_and_builds_everything_at_release() -> XrfResult {
+  let trees: Trees = Trees::new(file!(), "current")?;
+  let dev: GamedataCompileOptions = GamedataCompileOptions {
+    profile: GamedataProfile::Dev,
+    ..GamedataCompileOptions::default()
+  };
+  let compile = || GamedataCompiler::compile_opt(&trees.rawdata, &trees.compiled, &dev);
+  let tally =
+    |result: &GamedataCompileResult| (result.count_written(), result.count_unchanged(), result.count_current());
+
+  GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
+
+  let first: GamedataCompileResult = compile()?;
+  let record: BuildRecord = BuildRecord::read(&trees.compiled)?.expect("a record");
+  let second: GamedataCompileResult = compile()?;
+
+  assert_eq!(tally(&first), (3, 0, 0));
+  assert_eq!(tally(&second), (0, 0, 3), "nothing changed, so nothing is built");
+  assert_eq!(
+    BuildRecord::read(&trees.compiled)?,
+    Some(record),
+    "and the record stays"
+  );
+
+  Trees::write(&trees.rawdata, "configs/system.ltx", "[mine__]")?;
+
+  assert_eq!(tally(&compile()?), (1, 0, 2), "an edited source builds its unit alone");
+
+  Trees::write(&trees.compiled, "configs/system.ltx", "[edited in the gamedata]")?;
+
+  assert_eq!(tally(&compile()?), (1, 0, 2), "so does an edited output");
+  assert_eq!(
+    fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,
+    "[mine__]"
+  );
+
+  let release: GamedataCompileResult =
+    GamedataCompiler::compile(&trees.rawdata, &trees.rawdata.parent().expect("a root").join("release"))?;
+  let again: GamedataCompileResult =
+    GamedataCompiler::compile(&trees.rawdata, &trees.rawdata.parent().expect("a root").join("release"))?;
+
+  assert_eq!(tally(&release), (3, 0, 0));
+  assert_eq!(
+    tally(&again),
+    (0, 3, 0),
+    "release builds every unit, writing what changed"
+  );
+
+  Ok(())
+}
+
+#[test]
 fn names_what_no_rule_takes_and_what_no_source_gives() -> XrfResult {
   let trees: Trees = Trees::new(file!(), "findings")?;
 
@@ -72,6 +124,25 @@ fn names_what_no_rule_takes_and_what_no_source_gives() -> XrfResult {
   assert_eq!(result.refused[0].path, Trees::path("maps\\l01.level"));
   assert_eq!(result.orphans, [Trees::path("configs\\system.ltx")]);
   assert!(trees.compiled.join("configs/system.ltx").exists());
+
+  let cleaned: GamedataCompileResult = GamedataCompiler::compile_opt(
+    &trees.rawdata,
+    &trees.compiled,
+    &GamedataCompileOptions {
+      clean: true,
+      ..GamedataCompileOptions::default()
+    },
+  )?;
+
+  assert_eq!(
+    (cleaned.orphans.len(), cleaned.removed.as_slice()),
+    (0, [Trees::path("configs\\system.ltx")].as_slice())
+  );
+  assert!(
+    !trees.compiled.join("configs").exists(),
+    "the directory it leaves empty goes too"
+  );
+  assert!(trees.compiled.join("textures/wpn/ak74.dds").exists());
 
   Ok(())
 }
