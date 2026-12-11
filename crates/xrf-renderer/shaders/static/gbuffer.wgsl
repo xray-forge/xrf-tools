@@ -21,6 +21,10 @@ override IS_SHADOW_DRAW: bool = false;
 // heights drawn for their debug views); a frame doing none of them drops their code, which the frame's registers
 // carry otherwise.
 override IS_INSPECTED: bool = true;
+// Whether this pipeline draws a terrain's batch (`StaticClass::Terrain`), every surface of which is a terrain: it holds
+// the terrain's shading alone, every other surface's compiled out, and every other pipeline compiles the terrain's out,
+// so neither pays the other's registers.
+override IS_TERRAIN_DRAW: bool = false;
 
 // The untextured grey a wireframe draws every edge with, lit as a surface is.
 const WIRE_COLOR: vec3<f32> = vec3<f32>(0.75);
@@ -420,6 +424,11 @@ fn has_relief_height(slot: u32) -> bool {
 }
 
 fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
+  // A terrain binds no bump of its own, so neither the steep parallax nor a bumped surface's relief marches it.
+  if (IS_TERRAIN_DRAW) {
+    return at;
+  }
+
   let surface: Surface = surfaces[in.surface];
   let position: vec3<f32> = (camera.view * vec4<f32>(in.world, 1.0)).xyz;
   let distance: f32 = -position.z;
@@ -574,7 +583,7 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
   if (is_height_maps) {
     out.albedo = vec4<f32>(vec3<f32>(0.04, 0.06, 0.14) * (0.5 + brightness), shaded.albedo.a);
 
-    if ((flags & SURFACE_IS_TERRAIN) != 0u) {
+    if (IS_TERRAIN_DRAW) {
       let surface: Surface = surfaces[in.surface];
       let mask: vec4<f32> = sample_slot(surface.terrain.mask, at.uv, at.dx, at.dy);
       let weights: vec4<f32> = mask / max(dot(mask, vec4<f32>(1.0)), 1e-4);
@@ -596,7 +605,7 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
     return out;
   }
 
-  let is_bumped: bool = (flags & (SURFACE_HAS_BUMP | SURFACE_IS_TERRAIN)) != 0u;
+  let is_bumped: bool = IS_TERRAIN_DRAW || (flags & SURFACE_HAS_BUMP) != 0u;
   let normal: vec3<f32> = octahedral_decode(shaded.normal);
   let tangent: vec3<f32> = vec3<f32>(dot(normal, normalize(in.tangent)), dot(normal, normalize(in.binormal)),
     dot(normal, normalize(in.normal)));
@@ -627,7 +636,8 @@ fn base_texel(in: GBufferVarying, at: Footprint) -> vec4<f32> {
     return checker_texel(in.uv);
   }
 
-  if ((surface.flags & SURFACE_HAS_BASE) == 0u) {
+  // A terrain always names its base, which its mask lies beside.
+  if (!IS_TERRAIN_DRAW && (surface.flags & SURFACE_HAS_BASE) == 0u) {
     return select(vec4<f32>(1.0), vec4<f32>(camera.plain.rgb, 1.0), camera.plain.w > 0.5);
   }
 
@@ -1054,7 +1064,7 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
   var gloss: f32 = DEFAULT_GLOSS;
   var detail: vec4<f32> = vec4<f32>(0.5);
 
-  let is_terrain: bool = (surface.flags & SURFACE_IS_TERRAIN) != 0u;
+  let is_terrain: bool = IS_TERRAIN_DRAW;
   var relief: f32 = at.relief;
   var sink: f32 = at.sink;
   var clearance: f32 = at.clearance;

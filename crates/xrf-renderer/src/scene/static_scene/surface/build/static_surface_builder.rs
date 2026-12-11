@@ -197,13 +197,17 @@ impl StaticSurfaceBuilder {
 
     let mut flags: u32 = Self::get_flags(descriptor, &slots.map(|it| it.is_some()), class, reference, blend);
 
+    // A terrain is drawn by its own class, whose shader holds the terrain's shading and no other's; every class a terrain
+    // blender compiles to is opaque, and no other class's shader can shade one.
     let terrain: Option<&'a XraySurfaceTerrain> = descriptor
       .and_then(|it| it.terrain.as_ref())
-      .filter(|_| flags & StaticSurface::HAS_BASE != 0);
-
-    if terrain.is_some() {
+      .filter(|_| class == StaticClass::Opaque && flags & StaticSurface::HAS_BASE != 0);
+    let class: StaticClass = if terrain.is_some() {
       flags |= StaticSurface::IS_TERRAIN;
-    }
+      StaticClass::Terrain
+    } else {
+      class
+    };
 
     let environment: Option<&'a str> = descriptor
       .and_then(|it| it.environment.as_deref())

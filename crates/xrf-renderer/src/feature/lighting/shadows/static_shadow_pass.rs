@@ -16,6 +16,7 @@ use crate::scene::static_scene::draw::static_class::StaticClass;
 const SHADOW_DRAW: StaticDrawPermutation = StaticDrawPermutation {
   is_shadow_draw: true,
   is_inspected: true,
+  is_terrain_draw: false,
 };
 
 /// Draws the static scene's casters into one layer of a shadow's map, depth alone: one indirect draw a batch, a
@@ -161,7 +162,7 @@ impl StaticShadowPass {
           StaticDrawPermutation::MODULE,
           batch.layout.get_vertex_entry(),
         )
-        .with_permutation(&SHADOW_DRAW)
+        .with_permutation(&SHADOW_DRAW.with_class(batch.class))
         .with_bind_group_layouts(&[Some(view_layout), Some(texture_layout), Some(layout)])
         .with_depth_stencil(wgpu::DepthStencilState {
           format: SunShadowMaps::FORMAT,
