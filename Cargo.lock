@@ -10491,10 +10491,12 @@ name = "xrf-spawn-builder"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
  "specta",
  "uuid",
  "xrf-bench",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-geometry",

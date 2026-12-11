@@ -155,6 +155,11 @@ On all five vanilla Call of Pripyat levels:
 What differs is what xrAI leaves to chance: the GUIDs, the patrols' order, the 282 patrol points with no node, and the
 update packets' uninitialised fields.
 
+`GameSpawnVerifier::verify` holds one spawn to another by this: each `GameSpawnDifference` names a part of the spawn,
+how many of it differ and the first. It forgives what is left to chance, numbers within a millimetre, edge weights
+within 1% and the entities' order. It finds no difference between the spawn built from those levels and itself built
+again, and does find the edits a mod made to a spawn after building it.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-spawn-builder` from the repository root.
