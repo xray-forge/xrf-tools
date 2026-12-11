@@ -1,0 +1,26 @@
+use serde::Serialize;
+use xrf_vfs::XrayLogicalPath;
+
+use crate::compare::gamedata_difference::GamedataDifference;
+
+/// How one gamedata stands to the one it is held to.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GamedataComparison {
+  /// How many files are the same in both, byte for byte.
+  pub identical: usize,
+  /// How many files of either were left out on purpose.
+  pub excluded: usize,
+  pub different: Vec<GamedataDifference>,
+  /// The files only the reference holds.
+  pub missing: Vec<XrayLogicalPath>,
+  /// The files the reference does not hold.
+  pub extra: Vec<XrayLogicalPath>,
+}
+
+impl GamedataComparison {
+  /// How many files keep the two from being the same.
+  pub fn count_findings(&self) -> usize {
+    self.different.len() + self.missing.len() + self.extra.len()
+  }
+}
