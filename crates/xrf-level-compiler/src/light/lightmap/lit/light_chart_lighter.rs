@@ -174,17 +174,8 @@ impl LightChartLighter<'_> {
 
     for texel in 0..(width * height) as usize {
       for (index, weights) in held[texel * jitter.len()..(texel + 1) * jitter.len()].iter().flatten() {
-        let face: u32 = chart.faces[*index];
-        let (point, normal) = self.get_sample(face, weights);
-
         is_taken[texel] = true;
-        points.push(LightTexelPoint {
-          texel: texel as u32,
-          face,
-          point,
-          normal,
-          is_edge: false,
-        });
+        points.push(self.get_sample(texel as u32, chart.faces[*index], weights));
       }
     }
 
@@ -241,9 +232,9 @@ impl LightChartLighter<'_> {
     points
   }
 
-  /// The point at `weights` on `face`: its corners blended there, facing its corners' normals blended there and joined
+  /// The sample of `texel` at `weights` on `face`: its corners blended there, facing its corners' normals blended there and joined
   /// with its own normal (`exact_normalize` each time).
-  fn get_sample(&self, face: u32, weights: &[f32; 3]) -> (Vec3, Vec3) {
+  fn get_sample(&self, texel: u32, face: u32, weights: &[f32; 3]) -> LightTexelPoint {
     let normals: &GeometryNormals = self.scene.normals;
     let splits: [u32; 3] = normals.faces[face as usize];
     let point: Vector3d = Self::blend(splits.map(|split| normals.positions[split as usize]), weights);
@@ -251,7 +242,13 @@ impl LightChartLighter<'_> {
     let own: &Vector3d = &self.scene.face_normals[face as usize];
     let normal: Vector3d = Vector3d::new(blended.x + own.x, blended.y + own.y, blended.z + own.z).exact_normalize();
 
-    (Vec3::from(point), Vec3::from(normal))
+    LightTexelPoint {
+      texel,
+      face,
+      point: Vec3::from(point),
+      normal: Vec3::from(normal),
+      is_edge: false,
+    }
   }
 
   /// `values` at a face's corners blended by `weights` on them.

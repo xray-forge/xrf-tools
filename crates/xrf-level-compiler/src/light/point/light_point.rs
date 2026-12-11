@@ -5,6 +5,7 @@ use xrf_math::glam::Vec3;
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_occluders::LightOccluders;
 use crate::light::point::light_point_variant::LightPointVariant;
+use crate::light::point::light_ray::LightRay;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::point::light_term::LightTerm;
 use crate::light::source::light_source::LightSource;
@@ -34,14 +35,13 @@ impl LightPoint {
   /// The range of a directional light's shadow ray.
   pub(crate) const DIRECTIONAL_RANGE: f32 = 1000.0;
 
-  /// The shadow ray `light`, of `role`, asks of `point`, and the term its result goes into, its ray number unset; none
-  /// where the light gives the point nothing.
+  /// The shadow ray `light`, of `role`, asks of `point`; none where the light gives the point nothing.
   pub(crate) fn get_ray(
     &self,
     role: LevelLightRole,
     light: &LightSource,
     point: &LightSamplePoint,
-  ) -> Option<(Ray, LightTerm)> {
+  ) -> Option<LightRay> {
     if light.is_directional {
       let toward: Vec3 = -light.direction;
       let cosine: f32 = toward.dot(point.normal);
@@ -57,13 +57,13 @@ impl LightPoint {
         LevelLightRole::Hemi => (point.lifted + toward * Self::HEMI_LIFT, light.energy),
       };
 
-      return Some((
-        Ray::new(origin, toward, Self::DIRECTIONAL_RANGE),
-        LightTerm {
+      return Some(LightRay {
+        ray: Ray::new(origin, toward, Self::DIRECTIONAL_RANGE),
+        term: LightTerm {
           factor,
           ..LightTerm::NOTHING
         },
-      ));
+      });
     }
 
     let distance_squared: f32 = point.point.distance_squared(light.position);
@@ -87,15 +87,15 @@ impl LightPoint {
       _ => (1.0, attenuation),
     };
 
-    Some((
-      Ray::new(point.lifted, toward, distance),
-      LightTerm {
+    Some(LightRay {
+      ray: Ray::new(point.lifted, toward, distance),
+      term: LightTerm {
         factor: cosine * light.energy,
         scale,
         divisor,
         ray: LightTerm::NO_RAY,
       },
-    ))
+    })
   }
 
   /// The shadow ray from `point` toward a light at `position`, as [`Self::get_ray`] makes it for a light it gives
@@ -164,7 +164,7 @@ impl LightPoint {
 
     for role in roles {
       for (number, light) in lights.get(*role).iter().enumerate() {
-        let Some((ray, term)) = self.get_ray(*role, light, point) else {
+        let Some(LightRay { ray, term }) = self.get_ray(*role, light, point) else {
           continue;
         };
         let remembered: Option<u32> = occluders.as_deref().and_then(|occluders| occluders.get(*role, number));

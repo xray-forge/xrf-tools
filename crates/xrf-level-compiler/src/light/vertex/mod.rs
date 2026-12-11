@@ -2,6 +2,7 @@
 
 pub(crate) mod light_hemisphere;
 pub(crate) mod light_line;
+pub(crate) mod light_mean;
 pub(crate) mod light_model_faces;
 pub(crate) mod light_models;
 pub(crate) mod light_models_input;

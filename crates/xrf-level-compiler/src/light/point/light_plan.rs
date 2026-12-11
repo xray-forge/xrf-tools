@@ -4,6 +4,7 @@ use xrf_math::glam::Vec3;
 
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_point::LightPoint;
+use crate::light::point::light_ray::LightRay;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::point::light_term::LightTerm;
 use crate::light::source::light_roles::LightRoles;
@@ -88,7 +89,7 @@ impl LightPlan {
 
         for point in &self.points {
           amounts.push(match self.light_point.get_ray(role, light, point) {
-            Some((_, term)) => {
+            Some(LightRay { term, .. }) => {
               let amount: f32 = LightTerm { ray, ..term }.get_amount(transmittances);
 
               ray += 1;
@@ -181,7 +182,7 @@ impl LightPlan {
     self.firsts.get_mut(role).push(first as u32);
 
     for (index, point) in self.points.iter().enumerate() {
-      let Some((ray, _)) = self.light_point.get_ray(role, light, point) else {
+      let Some(LightRay { ray, .. }) = self.light_point.get_ray(role, light, point) else {
         continue;
       };
 

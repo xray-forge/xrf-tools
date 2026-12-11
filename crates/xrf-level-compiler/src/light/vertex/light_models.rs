@@ -18,6 +18,7 @@ use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_sources::LightSources;
 use crate::light::vertex::light_line::LightLine;
+use crate::light::vertex::light_mean::LightMean;
 use crate::light::vertex::light_model_faces::LightModelFaces;
 use crate::light::vertex::light_models_input::LightModelsInput;
 use crate::light::vertex::light_reference::LightReference;
@@ -193,7 +194,8 @@ impl LightModels {
     let mesh: GeometryMesh = GeometryMesh::of_model(model)?;
     let normals: GeometryNormals = GeometryNormals::of(&mesh);
     let count: usize = normals.positions.len();
-    let mut sums: Vec<(f32, f32, u32)> = vec![(0.0, 0.0, 0); count];
+    let mut ambients: Vec<LightMean> = vec![LightMean::default(); count];
+    let mut translucencies: Vec<LightMean> = vec![LightMean::default(); count];
 
     for (face, corners) in mesh.faces.iter().zip(&normals.faces) {
       let (ambient, translucency): (f32, f32) = shaders
@@ -201,21 +203,17 @@ impl LightModels {
         .map_or((0.0, 0.0), |shader| (shader.vertex_ambient, shader.vertex_translucency));
 
       for corner in corners {
-        let sum: &mut (f32, f32, u32) = &mut sums[*corner as usize];
-
-        sum.0 += ambient;
-        sum.1 += translucency;
-        sum.2 += 1;
+        ambients[*corner as usize].add(ambient);
+        translucencies[*corner as usize].add(translucency);
       }
     }
 
     let mut welder: PointWelder = PointWelder::default();
     let groups: Vec<u32> = normals.positions.iter().map(|position| welder.weld(position)).collect();
-    let mean = |sum: f32, count: u32| sum / count.max(1) as f32;
 
     Ok(LitModel {
-      ambient: sums.iter().map(|(sum, _, count)| mean(*sum, *count)).collect(),
-      translucency: sums.iter().map(|(_, sum, count)| mean(*sum, *count)).collect(),
+      ambient: ambients.iter().map(LightMean::get).collect(),
+      translucency: translucencies.iter().map(LightMean::get).collect(),
       positions: normals.positions,
       normals: normals.normals,
       groups,

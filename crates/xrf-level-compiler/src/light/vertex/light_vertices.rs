@@ -13,6 +13,7 @@ use crate::light::point::light_point::LightPoint;
 use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_sources::LightSources;
+use crate::light::vertex::light_mean::LightMean;
 use crate::shadow::shadow_materials::ShadowMaterials;
 
 /// Every split vertex's light as xrLC leaves it (`LightVertex`, `xrLC_Light/xrLightVertex.cpp`), as `base_color`
@@ -47,7 +48,7 @@ impl LightVertices {
   ) -> Vec<LightColor> {
     let count: usize = normals.positions.len();
     let mut welded: Vec<u32> = vec![0; count];
-    let mut translucency: Vec<(f32, u32)> = vec![(0.0, 0); count];
+    let mut translucency: Vec<LightMean> = vec![LightMean::default(); count];
     let mut is_vertex_lit: Vec<bool> = vec![false; count];
 
     for (face, corners) in mesh.faces.iter().zip(&normals.faces) {
@@ -59,8 +60,7 @@ impl LightVertices {
         let split: usize = *split as usize;
 
         welded[split] = face.vertices[corner];
-        translucency[split].0 += value;
-        translucency[split].1 += 1;
+        translucency[split].add(value);
         is_vertex_lit[split] |= lit;
       }
     }
@@ -116,7 +116,7 @@ impl LightVertices {
     normals: &GeometryNormals,
     colors: &[LightColor],
     is_vertex_lit: &[bool],
-    translucency: &[(f32, u32)],
+    translucency: &[LightMean],
   ) -> Vec<LightColor> {
     let mut welder: PointWelder = PointWelder::default();
     let mut groups: Vec<Option<u32>> = vec![None; colors.len()];
@@ -139,11 +139,11 @@ impl LightVertices {
       .iter()
       .zip(&groups)
       .zip(translucency)
-      .map(|((color, group), (sum, count))| {
+      .map(|((color, group), translucency)| {
         let Some(group) = group else {
           return *color;
         };
-        let level: f32 = LightColor::get_fixed(sum / (*count).max(1) as f32);
+        let level: f32 = LightColor::get_fixed(translucency.get());
         let other: &LightColor = &brightest[group];
         let unlevel: f32 = 1.0 - level;
 
