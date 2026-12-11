@@ -1,10 +1,9 @@
-use std::path::Path;
-
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{FileImportExport, Ltx, LtxRecordWriter, LtxSectionWrite, LtxWrite, Section};
+use xrf_fs::UnpackedDirectory;
+use xrf_ltx::{DirectoryImportExport, Ltx, LtxRecordWriter, LtxSectionWrite, LtxWrite, Section};
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -20,7 +19,7 @@ pub struct SpawnHeaderChunk {
 impl SpawnHeaderChunk {
   pub const CHUNK_ID: u32 = 0;
 
-  /// The header's file in a game spawn's unpacked folder, which is what tells that folder from a level list's.
+  /// The header's file in a game spawn's unpacked directory, which is what tells that directory from a level list's.
   pub const UNPACKED_FILE_NAME: &'static str = "header.ltx";
 }
 
@@ -58,11 +57,11 @@ impl ChunkReadWrite for SpawnHeaderChunk {
   }
 }
 
-impl FileImportExport for SpawnHeaderChunk {
-  /// Import header data from provided path.
+impl DirectoryImportExport for SpawnHeaderChunk {
+  /// Import header data from the unpacked directory.
   /// Parse ltx files and populate spawn file.
-  fn import<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    let ltx: Ltx = Ltx::read_from_path(path.as_ref().join(Self::UNPACKED_FILE_NAME))?;
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    let ltx: Ltx = Ltx::read_from_unpacked(directory, Self::UNPACKED_FILE_NAME)?;
     let section: &Section = ltx
       .section("header")
       .ok_or_else(|| XrfError::invalid("Spawn header file holds no 'header' section"))?;
@@ -80,9 +79,9 @@ impl FileImportExport for SpawnHeaderChunk {
     Ok(header)
   }
 
-  /// Export header data into provided path.
+  /// Export header data into the unpacked directory.
   /// Creates ltx file config with header chunk description.
-  fn export<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut ltx: LtxRecordWriter = LtxRecordWriter::new();
 
     ltx
@@ -93,7 +92,7 @@ impl FileImportExport for SpawnHeaderChunk {
       .set("objects", self.objects_count)
       .set("level_count", self.levels_count);
 
-    ltx.write_to_path(path.as_ref().join(Self::UNPACKED_FILE_NAME))?;
+    directory.insert(Self::UNPACKED_FILE_NAME, ltx.into_bytes()?);
 
     log::debug!("Exported header chunk");
 
@@ -105,13 +104,13 @@ impl FileImportExport for SpawnHeaderChunk {
 mod tests {
   use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
-  use std::path::{Path, PathBuf};
 
   use serde_json::to_string_pretty;
   use uuid::{Uuid, uuid};
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::FileImportExport;
+  use xrf_fs::UnpackedDirectory;
+  use xrf_ltx::DirectoryImportExport;
   use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::chunks::spawn_header_chunk::SpawnHeaderChunk;
@@ -173,32 +172,25 @@ mod tests {
       levels_count: 12,
     };
 
-    let export_directory: &Path = &GeneratedResources::sample_root(file!());
-    std::fs::create_dir_all(export_directory)?;
+    let mut directory: UnpackedDirectory = UnpackedDirectory::default();
 
-    original.export(&export_directory)?;
+    original.export(&mut directory)?;
 
-    assert_eq!(SpawnHeaderChunk::import(&export_directory)?, original);
+    assert_eq!(SpawnHeaderChunk::import(&directory)?, original);
 
     Ok(())
   }
 
   #[test]
-  fn refuses_an_unpacked_header_without_its_section() -> XrfResult {
-    let directory: PathBuf = GeneratedResources::sample_root(file!()).join("without_header");
+  fn refuses_an_unpacked_header_without_its_section() {
+    let mut directory: UnpackedDirectory = UnpackedDirectory::default();
 
-    std::fs::create_dir_all(&directory)?;
-    std::fs::write(
-      directory.join(SpawnHeaderChunk::UNPACKED_FILE_NAME),
-      "[other]\nversion = 1\n",
-    )?;
+    directory.insert(SpawnHeaderChunk::UNPACKED_FILE_NAME, b"[other]\nversion = 1\n".to_vec());
 
     assert!(
       SpawnHeaderChunk::import(&directory).is_err(),
       "a header file holding no header section is refused"
     );
-
-    Ok(())
   }
 
   #[test]

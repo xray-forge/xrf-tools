@@ -4,13 +4,13 @@
 //! [`LtxRecordReader`]. It writes through [`LtxWrite`] into an [`crate::Ltx`] or, straight to a file's text, through
 //! [`LtxRecordWriter`].
 
-pub(crate) mod file_import_export;
+pub(crate) mod directory_import_export;
 pub(crate) mod ltx_field_index;
 pub(crate) mod ltx_import_export;
 pub(crate) mod read;
 pub(crate) mod write;
 
-pub use crate::binding::file_import_export::FileImportExport;
+pub use crate::binding::directory_import_export::DirectoryImportExport;
 pub(crate) use crate::binding::ltx_field_index::LtxFieldIndex;
 pub use crate::binding::ltx_import_export::{LtxImportExport, META_TYPE_FIELD};
 pub use crate::binding::read::{LtxRead, LtxRecord, LtxRecordReader, LtxSectionRead};

@@ -1,5 +1,4 @@
 use std::fmt;
-use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{
@@ -7,7 +6,8 @@ use xrf_chunk::{
   XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{FileImportExport, LtxImportExport, LtxRecordReader, LtxRecordWriter};
+use xrf_fs::UnpackedDirectory;
+use xrf_ltx::{DirectoryImportExport, LtxImportExport, LtxRecordReader, LtxRecordWriter};
 
 use crate::data::alife::alife_object::AlifeObject;
 
@@ -158,25 +158,25 @@ impl ChunkReadWrite for SpawnALifeSpawnsChunk {
   }
 }
 
-impl FileImportExport for SpawnALifeSpawnsChunk {
-  /// Import ALife spawns data from provided path.
-  fn import<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    let objects: Vec<AlifeObject> = LtxRecordReader::import_all(path.as_ref().join("alife_spawns.ltx"))?;
+impl DirectoryImportExport for SpawnALifeSpawnsChunk {
+  /// Import ALife spawns data from the unpacked directory.
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    let objects: Vec<AlifeObject> = LtxRecordReader::import_all(directory, "alife_spawns.ltx")?;
 
     log::debug!("Imported ALife spawns chunk");
 
     Ok(Self { objects })
   }
 
-  /// Export ALife spawns data into provided path.
-  fn export<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+  /// Export ALife spawns data into the unpacked directory.
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut ltx: LtxRecordWriter = LtxRecordWriter::new();
 
     for (index, object) in self.objects.iter().enumerate() {
       object.export(&index.to_string(), &mut ltx)?;
     }
 
-    ltx.write_to_path(path.as_ref().join("alife_spawns.ltx"))?;
+    directory.insert("alife_spawns.ltx", ltx.into_bytes()?);
 
     log::debug!("Exported ALife spawns chunk");
 

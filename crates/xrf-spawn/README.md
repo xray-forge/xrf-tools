@@ -28,9 +28,11 @@ To read a `.spawn` of either kind:
   `SpawnHeaderChunk` and `Level` otherwise, reading only that chunk's 44 bytes; hand the same chunks to
   `SpawnFile::read_from_chunks` or `LevelSpawnFile::read_from_chunks`. `SpawnFileKind::read_game_spawn_header` applies
   the same rule and returns the header.
-- `AnySpawnFile::import_from_path` does the same for an unpacked folder, told by its files
-  (`SpawnFileKind::of_folder`): `header.ltx` for a set, `level_spawns.ltx` for a level list; a folder holding neither
-  or both is refused.
+- `AnySpawnFile::read_from_bytes` and `write_to` read and write one already in memory, and `import` and `export` its
+  unpacked directory.
+- `AnySpawnFile::import_from_path` does the same for an unpacked directory, told by its files
+  (`SpawnFileKind::of_directory`): `header.ltx` for a set, `level_spawns.ltx` for a level list; a directory holding
+  neither or both is refused.
 
 ## Read a spawn set
 
@@ -101,7 +103,8 @@ for a new stalker and monster.
 ## Unpack, edit and write
 
 - `export_to_path` unpacks a set into a directory of editable LTX files; `import_from_path` reads it back. Unpacking and
-  packing again should reproduce the original bytes.
+  packing again should reproduce the original bytes. `export` and `import` do the same in memory, through an
+  `xrf_fs::UnpackedDirectory`.
 - `write_to_path` and `write_to` write the binary set.
 - Each chunk logs its read, write, import and export at `debug`, so a tool's `info` output stays its own.
 - `SpawnGraphsChunk::derive_layout` sets a graph built in memory's header counts and each vertex's edge and level point
@@ -229,7 +232,7 @@ assert_eq!(read.count_sections().get("medkit"), Some(&1));
 ```
 
 `LevelSpawnFile::write_to_path` writes a list through a staged file. `LevelSpawnFile::export_to_path` unpacks it into a
-folder holding `level_spawns.ltx`, one section per object named by its place, and `import_from_path` reads that back:
+directory holding `level_spawns.ltx`, one section per object named by its place, and `import_from_path` reads that back:
 
 - An object the typed read accepts, and whose typed form writes back its own bytes, is written as an unpacked set
   writes an alife object, with the same keys.

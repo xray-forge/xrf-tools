@@ -1,10 +1,8 @@
-use std::path::Path;
-
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
-use xrf_ltx::{FileImportExport, Ltx, LtxRecordWriter, LtxSectionWrite, LtxWrite, META_TYPE_FIELD, Section};
+use xrf_fs::UnpackedDirectory;
+use xrf_ltx::{DirectoryImportExport, Ltx, LtxRecordWriter, LtxSectionWrite, LtxWrite, META_TYPE_FIELD, Section};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,13 +46,11 @@ impl ChunkReadWrite for ParticlesHeaderChunk {
   }
 }
 
-impl FileImportExport for ParticlesHeaderChunk {
-  /// Import header data from provided path.
+impl DirectoryImportExport for ParticlesHeaderChunk {
+  /// Import header data from the unpacked directory.
   /// Parse ltx files and populate spawn file.
-  fn import<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    log::info!("Importing particles header: {}", format_path(path.as_ref()));
-
-    let ltx: Ltx = Ltx::read_from_path(path.as_ref().join("header.ltx"))?;
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    let ltx: Ltx = Ltx::read_from_unpacked(directory, "header.ltx")?;
     let section: &Section = ltx
       .section("header")
       .ok_or_else(|| XrfError::invalid("Particles header file holds no 'header' section"))?;
@@ -70,9 +66,9 @@ impl FileImportExport for ParticlesHeaderChunk {
     Ok(header_chunk)
   }
 
-  /// Export header data into provided path.
+  /// Export header data into the unpacked directory.
   /// Creates ltx file config with header chunk description.
-  fn export<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut ltx: LtxRecordWriter = LtxRecordWriter::new();
 
     ltx
@@ -80,7 +76,7 @@ impl FileImportExport for ParticlesHeaderChunk {
       .set(META_TYPE_FIELD, Self::META_TYPE)
       .set("version", self.version);
 
-    ltx.write_to_path(path.as_ref().join("header.ltx"))?;
+    directory.insert("header.ltx", ltx.into_bytes()?);
 
     log::info!("Exported header chunk");
 
@@ -92,12 +88,12 @@ impl FileImportExport for ParticlesHeaderChunk {
 mod tests {
   use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
-  use std::path::{Path, PathBuf};
 
   use serde_json::to_string_pretty;
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::FileImportExport;
+  use xrf_fs::UnpackedDirectory;
+  use xrf_ltx::DirectoryImportExport;
   use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::chunks::particles_header_chunk::ParticlesHeaderChunk;
@@ -167,12 +163,11 @@ mod tests {
   fn test_import_export() -> XrfResult {
     let original: ParticlesHeaderChunk = ParticlesHeaderChunk { version: 1 };
 
-    let export_directory: &Path = &GeneratedResources::sample_root(file!());
-    std::fs::create_dir_all(export_directory)?;
+    let mut directory: UnpackedDirectory = UnpackedDirectory::default();
 
-    original.export(&export_directory)?;
+    original.export(&mut directory)?;
 
-    let read: ParticlesHeaderChunk = ParticlesHeaderChunk::import(&export_directory)?;
+    let read: ParticlesHeaderChunk = ParticlesHeaderChunk::import(&directory)?;
 
     assert_eq!(read, original);
 
@@ -180,18 +175,15 @@ mod tests {
   }
 
   #[test]
-  fn refuses_an_unpacked_header_without_its_section() -> XrfResult {
-    let directory: PathBuf = GeneratedResources::sample_root(file!()).join("without_header");
+  fn refuses_an_unpacked_header_without_its_section() {
+    let mut directory: UnpackedDirectory = UnpackedDirectory::default();
 
-    std::fs::create_dir_all(&directory)?;
-    std::fs::write(directory.join("header.ltx"), "[other]\nversion = 1\n")?;
+    directory.insert("header.ltx", b"[other]\nversion = 1\n".to_vec());
 
     assert!(
       ParticlesHeaderChunk::import(&directory).is_err(),
       "a header file holding no header section is refused"
     );
-
-    Ok(())
   }
 
   #[test]

@@ -1,10 +1,10 @@
 use std::fmt;
-use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{FileImportExport, LtxImportExport, LtxRecordReader, LtxRecordWriter};
+use xrf_fs::UnpackedDirectory;
+use xrf_ltx::{DirectoryImportExport, LtxImportExport, LtxRecordReader, LtxRecordWriter};
 
 use crate::data::artefact_spawn::artefact_spawn_point::ArtefactSpawnPoint;
 
@@ -60,26 +60,26 @@ impl ChunkReadWrite for SpawnArtefactSpawnsChunk {
   }
 }
 
-impl FileImportExport for SpawnArtefactSpawnsChunk {
-  /// Import artefact spawns data from provided path.
+impl DirectoryImportExport for SpawnArtefactSpawnsChunk {
+  /// Import artefact spawns data from the unpacked directory.
   /// Parse ltx files and populate spawn file.
-  fn import<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    let nodes: Vec<ArtefactSpawnPoint> = LtxRecordReader::import_all(path.as_ref().join("artefact_spawns.ltx"))?;
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    let nodes: Vec<ArtefactSpawnPoint> = LtxRecordReader::import_all(directory, "artefact_spawns.ltx")?;
 
     log::debug!("Imported artefact spawns chunk");
 
     Ok(Self { nodes })
   }
 
-  /// Export artefact spawns data into provided path.
-  fn export<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+  /// Export artefact spawns data into the unpacked directory.
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut ltx: LtxRecordWriter = LtxRecordWriter::new();
 
     for (index, spawn_point) in self.nodes.iter().enumerate() {
       spawn_point.export(&index.to_string(), &mut ltx)?;
     }
 
-    ltx.write_to_path(path.as_ref().join("artefact_spawns.ltx"))?;
+    directory.insert("artefact_spawns.ltx", ltx.into_bytes()?);
 
     log::debug!("Exported artefact spawns chunk");
 

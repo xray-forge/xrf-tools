@@ -1,4 +1,3 @@
-use std::fs;
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -6,8 +5,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::StagedFile;
-use xrf_ltx::FileImportExport;
+use xrf_fs::{StagedFile, UnpackedDirectory};
+use xrf_ltx::DirectoryImportExport;
 
 use crate::chunks::spawn_alife_spawns_chunk::SpawnALifeSpawnsChunk;
 use crate::chunks::spawn_artefact_spawns_chunk::SpawnArtefactSpawnsChunk;
@@ -40,6 +39,22 @@ pub struct SpawnFile {
 }
 
 impl SpawnFile {
+  /// The files a set unpacks into.
+  pub const UNPACKED_FILE_NAMES: [&'static str; 12] = [
+    "alife_spawns.ltx",
+    "artefact_spawns.ltx",
+    "graphs_cross_tables.gct",
+    "graphs_edges.ltx",
+    "graphs_header.ltx",
+    "graphs_levels.ltx",
+    "graphs_points.ltx",
+    "graphs_vertices.ltx",
+    SpawnHeaderChunk::UNPACKED_FILE_NAME,
+    "patrol_links.ltx",
+    "patrol_points.ltx",
+    "patrols.ltx",
+  ];
+
   /// Read spawn file from provided path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path)?)
@@ -314,26 +329,49 @@ impl SpawnFile {
     Ok(())
   }
 
-  /// Read spawn file from provided path.
+  /// Imports the unpacked set on disk at `path`, as [`Self::import`] does one in memory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `path` is not a directory or a file in it cannot be read, or for what [`Self::import`]
+  /// refuses.
   pub fn import_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
+    Self::import(&UnpackedDirectory::read_from_path(path.as_ref(), |name| {
+      Self::UNPACKED_FILE_NAMES.contains(&name)
+    })?)
+  }
+
+  /// Exports the set into the directory on disk at `path`, creating it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for what [`Self::export`] refuses, or when a file cannot be written.
+  pub fn export_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+    let mut directory: UnpackedDirectory = UnpackedDirectory::new(path.as_ref());
+
+    self.export(&mut directory)?;
+
+    directory.write_to_path(path.as_ref())
+  }
+}
+
+impl DirectoryImportExport for SpawnFile {
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     Ok(Self {
-      header: SpawnHeaderChunk::import(path)?,
-      alife_spawn: SpawnALifeSpawnsChunk::import(path)?,
-      artefact_spawn: SpawnArtefactSpawnsChunk::import(path)?,
-      patrols: SpawnPatrolsChunk::import(path)?,
-      graphs: SpawnGraphsChunk::import(path)?,
+      header: SpawnHeaderChunk::import(directory)?,
+      alife_spawn: SpawnALifeSpawnsChunk::import(directory)?,
+      artefact_spawn: SpawnArtefactSpawnsChunk::import(directory)?,
+      patrols: SpawnPatrolsChunk::import(directory)?,
+      graphs: SpawnGraphsChunk::import(directory)?,
     })
   }
 
-  /// Export unpacked ALife spawn file into provided path.
-  pub fn export_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
-    fs::create_dir_all(path)?;
-
-    self.header.export(path)?;
-    self.alife_spawn.export(path)?;
-    self.artefact_spawn.export(path)?;
-    self.patrols.export(path)?;
-    self.graphs.export(path)?;
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
+    self.header.export(directory)?;
+    self.alife_spawn.export(directory)?;
+    self.artefact_spawn.export(directory)?;
+    self.patrols.export(directory)?;
+    self.graphs.export(directory)?;
 
     Ok(())
   }

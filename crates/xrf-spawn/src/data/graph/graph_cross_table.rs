@@ -1,4 +1,3 @@
-use std::fs::File;
 use std::io::Write;
 
 use serde::{Deserialize, Serialize};
@@ -34,12 +33,12 @@ impl GraphCrossTable {
 
   /// Import cross tables from a separate gct chunk file, read as [`ChunkReadWriteList::read_list`] reads them; an empty
   /// file, as a graph of no level exports, holds none.
-  pub fn import_list(file: &mut File) -> XrfResult<Vec<Self>> {
-    if file.metadata()?.len() == 0 {
+  pub fn import_list(bytes: &[u8]) -> XrfResult<Vec<Self>> {
+    if bytes.is_empty() {
       return Ok(Vec::new());
     }
 
-    Self::read_list(&mut ChunkReader::from_file(file.try_clone()?)?)
+    Self::read_list(&mut ChunkReader::from_bytes(bytes)?)
   }
 
   /// Export cross-tables as a separate gct chunk file's bytes.
@@ -131,7 +130,6 @@ impl ChunkReadWrite for GraphCrossTable {
 mod tests {
   use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
-  use std::path::Path;
 
   use serde_json::to_string_pretty;
   use uuid::{Uuid, uuid};
@@ -327,9 +325,6 @@ mod tests {
 
   #[test]
   fn test_import_export() -> XrfResult {
-    let config_path: &Path = &GeneratedResources::sample_path(file!(), "import_export.gct");
-    let mut file: File = GeneratedResources::overwrite(config_path.to_str().expect("Valid path"))?;
-
     let original: Vec<GraphCrossTable> = vec![
       table(
         uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7"),
@@ -345,12 +340,11 @@ mod tests {
       ),
     ];
 
-    GraphCrossTable::export_list(&original, &mut file)?;
+    let mut bytes: Vec<u8> = Vec::new();
 
-    assert_eq!(
-      GraphCrossTable::import_list(&mut GeneratedResources::open(config_path.to_str().unwrap())?,)?,
-      original
-    );
+    GraphCrossTable::export_list(&original, &mut bytes)?;
+
+    assert_eq!(GraphCrossTable::import_list(&bytes)?, original);
 
     Ok(())
   }

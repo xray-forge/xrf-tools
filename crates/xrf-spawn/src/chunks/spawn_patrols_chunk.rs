@@ -1,10 +1,10 @@
 use std::fmt;
-use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{FileImportExport, Ltx, LtxRecordWriter};
+use xrf_fs::UnpackedDirectory;
+use xrf_ltx::{DirectoryImportExport, Ltx, LtxRecordWriter};
 
 use crate::data::patrols::patrol::Patrol;
 
@@ -58,12 +58,12 @@ impl ChunkReadWrite for SpawnPatrolsChunk {
   }
 }
 
-impl FileImportExport for SpawnPatrolsChunk {
-  /// Import patrols data from provided path.
-  fn import<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    let patrols_ltx: Ltx = Ltx::read_from_path(path.as_ref().join("patrols.ltx"))?;
-    let patrol_points_ltx: Ltx = Ltx::read_from_path(path.as_ref().join("patrol_points.ltx"))?;
-    let patrol_links_ltx: Ltx = Ltx::read_from_path(path.as_ref().join("patrol_links.ltx"))?;
+impl DirectoryImportExport for SpawnPatrolsChunk {
+  /// Import patrols data from the unpacked directory.
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    let patrols_ltx: Ltx = Ltx::read_from_unpacked(directory, "patrols.ltx")?;
+    let patrol_points_ltx: Ltx = Ltx::read_from_unpacked(directory, "patrol_points.ltx")?;
+    let patrol_links_ltx: Ltx = Ltx::read_from_unpacked(directory, "patrol_links.ltx")?;
 
     let mut patrols: Vec<Patrol> = Vec::new();
 
@@ -81,8 +81,8 @@ impl FileImportExport for SpawnPatrolsChunk {
     Ok(Self { patrols })
   }
 
-  /// Export patrols data into provided path.
-  fn export<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+  /// Export patrols data into the unpacked directory.
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut patrols_ltx: LtxRecordWriter = LtxRecordWriter::new();
     let mut patrol_points_ltx: LtxRecordWriter = LtxRecordWriter::new();
     let mut patrol_links_ltx: LtxRecordWriter = LtxRecordWriter::new();
@@ -96,9 +96,9 @@ impl FileImportExport for SpawnPatrolsChunk {
       )?;
     }
 
-    patrols_ltx.write_to_path(path.as_ref().join("patrols.ltx"))?;
-    patrol_points_ltx.write_to_path(path.as_ref().join("patrol_points.ltx"))?;
-    patrol_links_ltx.write_to_path(path.as_ref().join("patrol_links.ltx"))?;
+    directory.insert("patrols.ltx", patrols_ltx.into_bytes()?);
+    directory.insert("patrol_points.ltx", patrol_points_ltx.into_bytes()?);
+    directory.insert("patrol_links.ltx", patrol_links_ltx.into_bytes()?);
 
     log::debug!("Exported patrols chunk");
 

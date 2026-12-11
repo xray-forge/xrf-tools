@@ -1,10 +1,8 @@
-use std::path::Path;
-
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
-use xrf_ltx::{FileImportExport, Ltx, LtxImportExport, LtxRecordWriter, META_TYPE_FIELD};
+use xrf_fs::UnpackedDirectory;
+use xrf_ltx::{DirectoryImportExport, Ltx, LtxImportExport, LtxRecordWriter, META_TYPE_FIELD};
 
 use crate::data::group::particle_group::ParticleGroup;
 
@@ -92,12 +90,10 @@ impl ChunkReadWrite for ParticlesGroupsChunk {
   }
 }
 
-impl FileImportExport for ParticlesGroupsChunk {
-  /// Import particles groups data from provided path.
-  fn import<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    log::info!("Importing particles groups: {}", format_path(path.as_ref()));
-
-    let ltx: Ltx = Ltx::read_from_path(path.as_ref().join("groups.ltx"))?;
+impl DirectoryImportExport for ParticlesGroupsChunk {
+  /// Import particles groups data from the unpacked directory.
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    let ltx: Ltx = Ltx::read_from_unpacked(directory, "groups.ltx")?;
     let mut groups: Vec<ParticleGroup> = Vec::new();
 
     for (section_name, section) in &ltx {
@@ -113,15 +109,15 @@ impl FileImportExport for ParticlesGroupsChunk {
     Ok(Self { groups })
   }
 
-  /// Export particles groups data into provided path.
-  fn export<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+  /// Export particles groups data into the unpacked directory.
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut particles_groups_ltx: LtxRecordWriter = LtxRecordWriter::new();
 
     for group in &self.groups {
       group.export(&group.name, &mut particles_groups_ltx)?;
     }
 
-    particles_groups_ltx.write_to_path(path.as_ref().join("groups.ltx"))?;
+    directory.insert("groups.ltx", particles_groups_ltx.into_bytes()?);
 
     log::info!("Exported groups chunk");
 
