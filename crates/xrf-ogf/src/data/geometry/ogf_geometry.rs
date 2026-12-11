@@ -240,7 +240,7 @@ impl OgfGeometry {
 
   fn read_indices<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<u16>> {
     let indices: Vec<u16> = reader.read_u16_vector()?;
-    reader.assert_read("Expect all data to be read from ogf indices")?;
+    reader.ensure_read("Expect all data to be read from ogf indices")?;
 
     Ok(indices)
   }

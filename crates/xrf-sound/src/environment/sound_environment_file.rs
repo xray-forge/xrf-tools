@@ -85,7 +85,7 @@ impl SoundEnvironmentFile {
 
       let environment: SoundEnvironment = SoundEnvironment::read::<D>(&mut chunk)?;
 
-      chunk.assert_read("Expect all data to be read from sound environment chunk")?;
+      chunk.ensure_read("Expect all data to be read from sound environment chunk")?;
 
       environments.push(environment);
     }

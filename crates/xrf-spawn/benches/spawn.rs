@@ -301,10 +301,10 @@ fn bench_spawn(criterion: &mut Criterion) {
       BatchSize::LargeInput,
     );
   });
-  group.bench_function("assert_engine_layout", |bencher| {
+  group.bench_function("ensure_engine_layout", |bencher| {
     bencher.iter(|| {
       black_box(&spawn.graphs)
-        .assert_engine_layout()
+        .ensure_engine_layout()
         .expect("an engine layout");
     });
   });

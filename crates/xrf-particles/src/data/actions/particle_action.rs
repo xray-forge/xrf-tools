@@ -101,7 +101,7 @@ impl ChunkReadWriteList for ParticleAction {
     }
 
     XrfError::ensure_length(&actions, count as usize, "Particle actions")?;
-    reader.assert_read("Expect particle actions list chunk to be ended")?;
+    reader.ensure_read("Expect particle actions list chunk to be ended")?;
 
     Ok(actions)
   }

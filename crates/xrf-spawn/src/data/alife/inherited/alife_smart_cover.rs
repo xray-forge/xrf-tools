@@ -31,13 +31,13 @@ impl AlifeSmartCover {
   }
 
   /// Refuse script fields the layout has no place for unless they hold the constructor's empty values.
-  fn assert_loopholes_fit(&self, layout: SpawnLayout) -> XrfResult {
+  fn ensure_loopholes_fit(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_smart_cover_loopholes() {
       return Ok(());
     }
 
-    layout.assert_absent_default("last_description", &self.last_description, &String::new())?;
-    layout.assert_absent_default("loopholes", &self.loopholes, &Vec::new())
+    layout.ensure_absent_default("last_description", &self.last_description, &String::new())?;
+    layout.ensure_absent_default("loopholes", &self.loopholes, &Vec::new())
   }
 }
 
@@ -72,7 +72,7 @@ impl AlifeStateReadWrite for AlifeSmartCover {
   }
 
   fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
-    self.assert_loopholes_fit(layout)?;
+    self.ensure_loopholes_fit(layout)?;
     self.base.write_state(writer, layout)?;
 
     if !layout.has_smart_cover_loopholes() {
@@ -112,7 +112,7 @@ impl AlifeStateReadWrite for AlifeSmartCover {
   }
 
   fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
-    self.assert_loopholes_fit(layout)?;
+    self.ensure_loopholes_fit(layout)?;
     self.base.export_state(section_name, ltx, layout)?;
 
     if !layout.has_smart_cover_loopholes() {
@@ -191,7 +191,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
     let read: AlifeSmartCover = AlifeSmartCover::read_state(&mut reader, layout)?;
 
-    reader.assert_read("Expect the smart cover to be read whole")?;
+    reader.ensure_read("Expect the smart cover to be read whole")?;
 
     Ok((writer.buffer, read))
   }

@@ -65,7 +65,7 @@ impl ChunkReadWriteList for GraphCrossTable {
       let mut cross_table_reader: ChunkReader<D> = cross_table_reader?;
 
       cross_tables.push(cross_table_reader.read_xr()?);
-      cross_table_reader.assert_read("Expect cross table chunk to be ended")?;
+      cross_table_reader.ensure_read("Expect cross table chunk to be ended")?;
     }
 
     Ok(cross_tables)
@@ -284,7 +284,7 @@ mod tests {
   }
 
   // An unreached cell's distance is `u32::MAX` as a float, a NaN that must come back bit for bit.
-  fn assert_table_agrees_with_cells() -> XrfResult {
+  fn ensure_table_agrees_with_cells() -> XrfResult {
     let mut original: GraphCrossTable = table(Uuid::nil(), Uuid::nil(), 5, 300);
 
     original.cells[1].game_vertex_id = 0x1234;
@@ -322,7 +322,7 @@ mod tests {
 
   #[test]
   fn reads_and_writes_cells_as_each_cell_does() -> XrfResult {
-    assert_table_agrees_with_cells()
+    ensure_table_agrees_with_cells()
   }
 
   #[test]

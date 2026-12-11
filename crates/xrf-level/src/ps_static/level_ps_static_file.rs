@@ -74,7 +74,7 @@ impl LevelPsStaticFile {
       }
 
       placements.push(LevelPsStaticPlacement::read::<D>(&mut chunk, version)?);
-      chunk.assert_read("Expect all data to be read from level static particle chunk")?;
+      chunk.ensure_read("Expect all data to be read from level static particle chunk")?;
     }
 
     Ok(Self { version, placements })

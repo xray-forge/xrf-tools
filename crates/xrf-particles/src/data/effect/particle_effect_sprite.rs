@@ -34,7 +34,7 @@ impl ChunkReadWrite for ParticleEffectSprite {
       texture_name: reader.read_w1251_string()?,
     };
 
-    reader.assert_read("Expect particle effect sprite chunk to be ended")?;
+    reader.ensure_read("Expect particle effect sprite chunk to be ended")?;
 
     Ok(particle_sprite)
   }

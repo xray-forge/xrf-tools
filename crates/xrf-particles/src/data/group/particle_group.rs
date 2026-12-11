@@ -96,7 +96,7 @@ impl ChunkReadWrite for ParticleGroup {
       })?,
     };
 
-    reader.assert_read("Expect groups chunk to be ended")?;
+    reader.ensure_read("Expect groups chunk to be ended")?;
 
     Ok(particle_group)
   }

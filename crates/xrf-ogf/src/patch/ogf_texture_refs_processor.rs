@@ -30,7 +30,7 @@ impl OgfTextureRefsProcessor {
     let original: Arc<Vec<u8>> = Arc::new(OgfRawPatch::read_source(source)?);
     let existing: Vec<String> = Self::read_texture_refs(&original)?;
 
-    Self::assert_chunk_copy_is_lossless(source, &original, from)?;
+    Self::ensure_chunk_copy_is_lossless(source, &original, from)?;
 
     let OgfTextureRename { bytes, patched_count } =
       Self::write_texture_refs(ChunkReader::from_shared(Arc::clone(&original))?, from, to)?;
@@ -45,7 +45,7 @@ impl OgfTextureRefsProcessor {
       )));
     }
 
-    Self::assert_patched_refs_match(source, &patched, from, to)?;
+    Self::ensure_patched_refs_match(source, &patched, from, to)?;
 
     let report: OgfRefsPatchReport = OgfRefsPatchReport {
       original_size: original.len(),
@@ -138,11 +138,11 @@ impl OgfTextureRefsProcessor {
   }
 
   /// Guard that a rename which changes nothing reproduces the source file, normalized.
-  fn assert_chunk_copy_is_lossless(source: &Path, original: &Arc<Vec<u8>>, from: &str) -> XrfResult {
+  fn ensure_chunk_copy_is_lossless(source: &Path, original: &Arc<Vec<u8>>, from: &str) -> XrfResult {
     let reverted: OgfTextureRename =
       Self::write_texture_refs(ChunkReader::from_shared(Arc::clone(original))?, from, from)?;
 
-    OgfRawPatch::assert_chunk_copy_is_lossless(
+    OgfRawPatch::ensure_chunk_copy_is_lossless(
       source,
       original,
       &reverted.bytes,
@@ -151,7 +151,7 @@ impl OgfTextureRefsProcessor {
   }
 
   /// Verify the patched bytes name the new reference and no longer name the old one.
-  fn assert_patched_refs_match(source: &Path, patched: &Arc<Vec<u8>>, from: &str, to: &str) -> XrfResult {
+  fn ensure_patched_refs_match(source: &Path, patched: &Arc<Vec<u8>>, from: &str, to: &str) -> XrfResult {
     let patched_refs: Vec<String> = Self::read_texture_refs(patched)?;
 
     if patched_refs.iter().any(|it| it == from) {

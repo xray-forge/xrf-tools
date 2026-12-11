@@ -126,7 +126,7 @@ impl EfdFile {
       parameters.push(data_format.read_real::<D>(reader)?);
     }
 
-    reader.assert_read("Expect all data to be read from evaluation function file")?;
+    reader.ensure_read("Expect all data to be read from evaluation function file")?;
 
     Ok(Self {
       builder_version,

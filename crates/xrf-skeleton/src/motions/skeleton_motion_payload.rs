@@ -70,7 +70,7 @@ impl SkeletonMotionPayload {
       // A held bone stores one key and no checksum: there is nothing to interpolate between.
       vec![cursor.read_rotation()?]
     } else {
-      self.assert_keyed_frames("rotation keys")?;
+      self.ensure_keyed_frames("rotation keys")?;
 
       cursor.skip(SkeletonMotionCursor::CHECKSUM_SIZE)?;
 
@@ -91,7 +91,7 @@ impl SkeletonMotionPayload {
       });
     }
 
-    self.assert_keyed_frames("translation keys")?;
+    self.ensure_keyed_frames("translation keys")?;
 
     cursor.skip(SkeletonMotionCursor::CHECKSUM_SIZE)?;
 
@@ -132,7 +132,7 @@ impl SkeletonMotionPayload {
   }
 
   /// Refuses a keyed stream on a motion that declares no frames.
-  fn assert_keyed_frames(&self, what: &str) -> XrfResult {
+  fn ensure_keyed_frames(&self, what: &str) -> XrfResult {
     if self.count == 0 {
       return Err(XrfError::invalid(format!(
         "Motion declares zero frames but a bone carries {what}, which store one key a frame"
@@ -149,7 +149,7 @@ impl ChunkReadWrite for SkeletonMotionPayload {
     let count: u32 = reader.read_u32()?;
     let keys: Vec<u8> = reader.read_remaining()?;
 
-    reader.assert_read("Chunk data should be read for SkeletonMotionPayload")?;
+    reader.ensure_read("Chunk data should be read for SkeletonMotionPayload")?;
 
     Ok(Self { label, count, keys })
   }

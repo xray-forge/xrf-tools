@@ -75,7 +75,7 @@ impl LevelGameFile {
     if let Some(mut table) = ChunkReader::find_optional_by_id(&chunks, Self::RPOINTS_CHUNK_ID) {
       for mut chunk in table.read_children()? {
         rpoints.push(LevelGameRPoint::read::<D>(&mut chunk)?);
-        chunk.assert_read("Expect all data to be read from level respawn point chunk")?;
+        chunk.ensure_read("Expect all data to be read from level respawn point chunk")?;
       }
     }
 

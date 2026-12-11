@@ -38,7 +38,7 @@ impl ChunkReadWrite for OgfGeometryContainerChunk {
       index_count: reader.read_u32()?,
     };
 
-    reader.assert_read("Expect all data to be read from ogf geometry container")?;
+    reader.ensure_read("Expect all data to be read from ogf geometry container")?;
 
     Ok(container)
   }

@@ -26,7 +26,7 @@ impl ChunkReadWrite for ParticleDescription {
       edit_time: reader.read_u32()?,
     };
 
-    reader.assert_read("Expect particle description chunk to be ended")?;
+    reader.ensure_read("Expect particle description chunk to be ended")?;
 
     Ok(particle_description)
   }

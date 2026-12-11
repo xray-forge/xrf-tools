@@ -115,7 +115,7 @@ mod tests {
       AlifeObjectTrader::read_state(&mut reader, SpawnLayout::CALL_OF_PRIPYAT)?,
       original
     );
-    reader.assert_read("Expect the trader to be read whole")?;
+    reader.ensure_read("Expect the trader to be read whole")?;
 
     Ok(())
   }

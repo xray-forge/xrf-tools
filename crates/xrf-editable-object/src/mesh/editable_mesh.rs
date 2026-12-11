@@ -186,7 +186,7 @@ impl EditableMesh {
       layout,
     };
 
-    mesh.assert_per_face_lists_match()?;
+    mesh.ensure_per_face_lists_match()?;
 
     if let Some(stored) = points.point_faces
       && stored != mesh.get_point_faces()?
@@ -208,7 +208,7 @@ impl EditableMesh {
   /// Returns an error when a list overflows its count field, per-face lists are not one per face, a face names a
   /// missing point while point faces are written, or a vertex map's lists disagree on its entry count.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    self.assert_per_face_lists_match()?;
+    self.ensure_per_face_lists_match()?;
 
     let mut sequence: ChunkSequence = ChunkSequence::new();
 
@@ -376,7 +376,7 @@ impl EditableMesh {
   }
 
   /// Refuses smoothing groups or corner normals that are not one entry per face, since their chunks store no count.
-  fn assert_per_face_lists_match(&self) -> XrfResult {
+  fn ensure_per_face_lists_match(&self) -> XrfResult {
     let lists = [
       ("smoothing groups", self.smoothing_groups.as_ref().map(Vec::len)),
       ("corner normal triples", self.corner_normals.as_ref().map(Vec::len)),

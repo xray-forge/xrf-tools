@@ -131,7 +131,7 @@ impl ParticlesFile {
   ///
   /// Returns an error when an effect or a group already has its name.
   pub fn insert_effect(&mut self, effect: ParticleEffect) -> XrfResult {
-    self.assert_name_free(&effect.name)?;
+    self.ensure_name_free(&effect.name)?;
     self.effects.insert(effect)
   }
 
@@ -141,7 +141,7 @@ impl ParticlesFile {
   ///
   /// Returns an error when an effect or a group already has its name.
   pub fn insert_group(&mut self, group: ParticleGroup) -> XrfResult {
-    self.assert_name_free(&group.name)?;
+    self.ensure_name_free(&group.name)?;
     self.groups.insert(group)
   }
 
@@ -152,7 +152,7 @@ impl ParticlesFile {
   ///
   /// Returns an error when no effect has the name `from`, or an effect or a group already has `to`.
   pub fn rename_effect(&mut self, from: &str, to: &str) -> XrfResult {
-    self.assert_name_free(to)?;
+    self.ensure_name_free(to)?;
 
     let mut effect: ParticleEffect = self
       .effects
@@ -175,7 +175,7 @@ impl ParticlesFile {
   ///
   /// Returns an error when no group has the name `from`, or an effect or a group already has `to`.
   pub fn rename_group(&mut self, from: &str, to: &str) -> XrfResult {
-    self.assert_name_free(to)?;
+    self.ensure_name_free(to)?;
 
     let mut group: ParticleGroup = self
       .groups
@@ -242,7 +242,7 @@ impl ParticlesFile {
     issues
   }
 
-  fn assert_name_free(&self, name: &str) -> XrfResult {
+  fn ensure_name_free(&self, name: &str) -> XrfResult {
     if self.contains_name(name) {
       return Err(XrfError::invalid(format!(
         "Particle effect or group '{name}' is already defined"

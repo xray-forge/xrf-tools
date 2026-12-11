@@ -54,7 +54,7 @@ impl ChunkReadWrite for ParticleEffectEditorData {
       value: reader.read_remaining()?,
     };
 
-    reader.assert_read("Expect particle editor data chunk to be ended")?;
+    reader.ensure_read("Expect particle editor data chunk to be ended")?;
 
     Ok(particle_description)
   }

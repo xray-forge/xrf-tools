@@ -98,7 +98,7 @@ impl LevelSndEnvFile {
       faces.push(geometry.read_xr()?);
     }
 
-    geometry.assert_read("Expect all data to be read from level sound environment geometry chunk")?;
+    geometry.ensure_read("Expect all data to be read from level sound environment geometry chunk")?;
 
     let file: Self = Self {
       environments,
@@ -108,7 +108,7 @@ impl LevelSndEnvFile {
       faces,
     };
 
-    file.assert_faces_resolve()?;
+    file.ensure_faces_resolve()?;
 
     Ok(file)
   }
@@ -120,7 +120,7 @@ impl LevelSndEnvFile {
   /// Returns an error when a face names a vertex or an environment the file does not hold, or the writer refuses the
   /// bytes.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    self.assert_faces_resolve()?;
+    self.ensure_faces_resolve()?;
 
     let mut names: ChunkWriter = ChunkWriter::new();
 
@@ -152,7 +152,7 @@ impl LevelSndEnvFile {
   }
 
   /// Refuses a face naming a vertex or an environment the file does not hold.
-  fn assert_faces_resolve(&self) -> XrfResult {
+  fn ensure_faces_resolve(&self) -> XrfResult {
     for face in &self.faces {
       if let Some(vertex) = face
         .vertices

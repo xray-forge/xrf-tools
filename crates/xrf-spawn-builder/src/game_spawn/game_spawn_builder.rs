@@ -53,7 +53,7 @@ impl GameSpawnBuilder {
     let mut ordered: Vec<&GameSpawnLevel<'_>> = levels.iter().collect();
 
     ordered.sort_by_key(|level| level.merge.id);
-    Self::assert_graph_points(&ordered)?;
+    Self::ensure_graph_points(&ordered)?;
 
     let merges: Vec<SpawnMergeLevel<'_>> = ordered.iter().map(|level| level.merge.clone()).collect();
     let mut random: SpawnRandom = SpawnRandom::new();
@@ -85,8 +85,8 @@ impl GameSpawnBuilder {
       first = u16::narrow(usize::from(first) + merge_level.points.len(), "A game vertex id")?;
     }
 
-    Self::assert_story_ids(&merges, &entities)?;
-    Self::assert_separators(&cuts, options)?;
+    Self::ensure_story_ids(&merges, &entities)?;
+    Self::ensure_separators(&cuts, options)?;
     SpawnLevelChangerLinks::fill(&merges, &mut entities, &merge.graph)?;
     Self::sort_patrols(&mut patrols)?;
 
@@ -120,7 +120,7 @@ impl GameSpawnBuilder {
 
   /// Refuses a level left with no graph point for its entities to stand on, naming why each point went, before the
   /// merge fails on its empty cross table.
-  fn assert_graph_points(levels: &[&GameSpawnLevel<'_>]) -> XrfResult {
+  fn ensure_graph_points(levels: &[&GameSpawnLevel<'_>]) -> XrfResult {
     let Some(level) = levels.iter().find(|level| level.merge.points.is_empty()) else {
       return Ok(());
     };
@@ -146,7 +146,7 @@ impl GameSpawnBuilder {
   }
 
   /// `add_story_object`: a story id names one entity of the whole build.
-  fn assert_story_ids(levels: &[SpawnMergeLevel<'_>], entities: &[SpawnLevelEntities]) -> XrfResult {
+  fn ensure_story_ids(levels: &[SpawnMergeLevel<'_>], entities: &[SpawnLevelEntities]) -> XrfResult {
     let mut owners: BTreeMap<u32, String> = BTreeMap::new();
 
     for (level, level_entities) in levels.iter().zip(entities) {
@@ -169,7 +169,7 @@ impl GameSpawnBuilder {
   }
 
   /// Refuses a build whose restrictors cut an AI map apart, where the options ask for it.
-  fn assert_separators(cuts: &[SpawnSeparatorCut], options: &GameSpawnOptions) -> XrfResult {
+  fn ensure_separators(cuts: &[SpawnSeparatorCut], options: &GameSpawnOptions) -> XrfResult {
     match cuts.first().filter(|_| options.is_separator_strict) {
       Some(cut) => Err(XrfError::invalid(format!(
         "Restrictors cut an AI map apart, {} in all; on level {}: {}",

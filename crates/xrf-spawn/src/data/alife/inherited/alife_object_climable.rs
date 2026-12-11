@@ -30,12 +30,12 @@ impl AlifeObjectClimable {
   }
 
   /// Refuse a game material the layout has no place for unless it is the constructor's.
-  fn assert_material_fits(&self, layout: SpawnLayout) -> XrfResult {
+  fn ensure_material_fits(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_climable_material() {
       return Ok(());
     }
 
-    layout.assert_absent_default(
+    layout.ensure_absent_default(
       "game_material",
       &self.game_material.as_str(),
       &Self::DEFAULT_GAME_MATERIAL,
@@ -58,7 +58,7 @@ impl AlifeStateReadWrite for AlifeObjectClimable {
   }
 
   fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
-    self.assert_material_fits(layout)?;
+    self.ensure_material_fits(layout)?;
     writer.write_xr(&self.base)?;
 
     if layout.has_climable_material() {
@@ -89,7 +89,7 @@ impl AlifeStateReadWrite for AlifeObjectClimable {
   }
 
   fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
-    self.assert_material_fits(layout)?;
+    self.ensure_material_fits(layout)?;
     self.base.export(section_name, ltx)?;
 
     if layout.has_climable_material() {
@@ -166,7 +166,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
     let read: AlifeObjectClimable = AlifeObjectClimable::read_state(&mut reader, layout)?;
 
-    reader.assert_read("Expect the climbable object to be read whole")?;
+    reader.ensure_read("Expect the climbable object to be read whole")?;
 
     Ok((writer.buffer.len(), read))
   }

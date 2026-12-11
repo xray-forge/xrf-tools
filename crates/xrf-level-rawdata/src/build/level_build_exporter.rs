@@ -406,7 +406,7 @@ impl LevelBuildExporter {
     let scene: EditableLevelScene = EditableLevelScene::read_from_path(source)?;
 
     if request.game_materials.is_none() {
-      Self::assert_no_objects(&scene)?;
+      Self::ensure_no_objects(&scene)?;
     }
 
     stages.advance();
@@ -506,7 +506,7 @@ impl LevelBuildExporter {
 
   /// Refuses a scene placing objects when no game materials are named: without them the spawn list would miss the
   /// ladders and breakables cut out of those objects.
-  fn assert_no_objects(scene: &EditableLevelScene) -> XrfResult {
+  fn ensure_no_objects(scene: &EditableLevelScene) -> XrfResult {
     let placed: EditableObjectPart<EditableSceneObject> = LevelSceneExporter::get_part(scene, scene.level.get_guid()?)?;
 
     if placed.objects.is_empty() {

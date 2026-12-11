@@ -45,12 +45,12 @@ impl LevelSector {
       portals.push(xrf_chunk::XrayRead::read_u16(&mut portals_chunk)?);
     }
 
-    portals_chunk.assert_read("Expect all data to be read from level sector portals chunk")?;
+    portals_chunk.ensure_read("Expect all data to be read from level sector portals chunk")?;
 
     let mut root_chunk: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::ROOT_CHUNK_ID)?;
     let root: u32 = xrf_chunk::XrayRead::read_u32(&mut root_chunk)?;
 
-    root_chunk.assert_read("Expect all data to be read from level sector root chunk")?;
+    root_chunk.ensure_read("Expect all data to be read from level sector root chunk")?;
 
     Ok(Self { portals, root })
   }

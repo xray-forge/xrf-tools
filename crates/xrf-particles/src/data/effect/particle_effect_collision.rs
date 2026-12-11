@@ -35,7 +35,7 @@ impl ChunkReadWrite for ParticleEffectCollision {
       collide_sqr_cutoff: reader.read_f32()?,
     };
 
-    reader.assert_read("Expect particle collision chunk to be ended")?;
+    reader.ensure_read("Expect particle collision chunk to be ended")?;
 
     Ok(particle_collision)
   }

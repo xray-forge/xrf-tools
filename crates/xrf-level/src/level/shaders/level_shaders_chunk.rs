@@ -47,7 +47,7 @@ impl ChunkReadWrite for LevelShadersChunk {
       entries.push(LevelShaderEntry::parse(&reader.read_w1251_string()?));
     }
 
-    reader.assert_read("Expect level shaders chunk to be ended")?;
+    reader.ensure_read("Expect level shaders chunk to be ended")?;
 
     Ok(Self { entries })
   }

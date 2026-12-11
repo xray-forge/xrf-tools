@@ -75,7 +75,7 @@ impl EditableMotion {
       motions.push(Self::read(&mut reader)?);
     }
 
-    reader.assert_read("Expect the embedded motions to end with their last motion")?;
+    reader.ensure_read("Expect the embedded motions to end with their last motion")?;
 
     Ok(motions)
   }

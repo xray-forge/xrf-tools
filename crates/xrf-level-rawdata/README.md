@@ -141,7 +141,7 @@ All 174 files across the game trees round-trip through the part's text: 172 with
 - `write_section` numbers the `ChunkField`s a spawn packet records from `000001` and prints each as `CInifile` prints
   its kind: `%d` integers (a `u32` past `i32::MAX` negative), `%f` floats, `x, y, z` vectors, quoted strings. It
   refuses a string holding `"`, which `SIniFileStream` writes unescaped.
-- As a `ChunkFieldSource` it reads them back as the packet asks; `assert_read` refuses a field past the packet's last.
+- As a `ChunkFieldSource` it reads them back as the packet asks; `ensure_read` refuses a field past the packet's last.
 
 ### Entities
 

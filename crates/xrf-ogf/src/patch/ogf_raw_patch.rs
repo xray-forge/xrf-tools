@@ -23,7 +23,7 @@ impl OgfRawPatch {
   }
 
   /// Guard that a rewrite which changes nothing reproduces the source, normalized.
-  pub(crate) fn assert_chunk_copy_is_lossless(
+  pub(crate) fn ensure_chunk_copy_is_lossless(
     source: &Path,
     original: &[u8],
     reverted: &[u8],

@@ -44,7 +44,7 @@ impl EditableChunks {
   ) -> XrfResult<V> {
     let value: V = read(chunk)?;
 
-    chunk.assert_read(&format!("Expect all data to be read from {what} chunk"))?;
+    chunk.ensure_read(&format!("Expect all data to be read from {what} chunk"))?;
 
     Ok(value)
   }

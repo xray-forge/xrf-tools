@@ -141,7 +141,7 @@ impl<'a> TypeOwnership<'a> {
   /// # Errors
   ///
   /// When `graph`, a module to the ones it imports, holds a cycle, naming the path that closes it.
-  pub(crate) fn assert_no_import_cycles(graph: &BTreeMap<&str, BTreeSet<&str>>) -> XrfResult {
+  pub(crate) fn ensure_no_import_cycles(graph: &BTreeMap<&str, BTreeSet<&str>>) -> XrfResult {
     let mut settled: BTreeSet<&str> = BTreeSet::new();
 
     for module in graph.keys() {
@@ -290,7 +290,7 @@ mod tests {
 
   #[test]
   fn refuses_modules_importing_each_other() {
-    let error: String = TypeOwnership::assert_no_import_cycles(&BTreeMap::from([
+    let error: String = TypeOwnership::ensure_no_import_cycles(&BTreeMap::from([
       ("a", BTreeSet::from(["b", "c"])),
       ("b", BTreeSet::from(["c"])),
       ("c", BTreeSet::from(["b"])),

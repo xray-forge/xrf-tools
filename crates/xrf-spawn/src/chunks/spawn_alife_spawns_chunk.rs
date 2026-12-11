@@ -55,7 +55,7 @@ impl SpawnALifeSpawnsChunk {
     let mut objects_reader: ChunkReader<D> = reader.read_child_by_index(Self::OBJECTS_CHUNK_ID)?;
     let count: u32 = count_reader.read_u32()?;
 
-    count_reader.assert_read("Expect count chunk to be ended")?;
+    count_reader.ensure_read("Expect count chunk to be ended")?;
 
     // The count is declared in its own chunk, so the objects chunk is what has to hold that many records.
     DeclaredCount::new(count.into(), "alife objects")
@@ -86,12 +86,12 @@ impl SpawnALifeSpawnsChunk {
     let index: u16 = index_reader.read_u16()?;
 
     XrfError::ensure_equal(object_reader.id, u32::from(index), "ALife object chunk ID")?;
-    index_reader.assert_read("Expect ALife object index to be read")?;
+    index_reader.ensure_read("Expect ALife object index to be read")?;
 
     let mut data_reader: ChunkReader<D> = object_reader.read_child_by_index(Self::OBJECT_DATA_CHUNK_ID)?;
     let data: AlifeObject = data_reader.read_xr()?;
 
-    data_reader.assert_read("Expect ALife object data to be read")?;
+    data_reader.ensure_read("Expect ALife object data to be read")?;
 
     Ok(data)
   }
@@ -119,9 +119,9 @@ impl ChunkReadWrite for SpawnALifeSpawnsChunk {
 
     XrfError::ensure_length(&objects, count as usize, "ALife objects")?;
 
-    objects_reader.assert_read("Expect objects chunk to be ended")?;
-    vertex_reader.assert_read("Parsing of edges in spawn chunk is not implemented")?;
-    reader.assert_read("Expect ALife spawns chunk to be ended")?;
+    objects_reader.ensure_read("Expect objects chunk to be ended")?;
+    vertex_reader.ensure_read("Parsing of edges in spawn chunk is not implemented")?;
+    reader.ensure_read("Expect ALife spawns chunk to be ended")?;
 
     Ok(Self { objects })
   }

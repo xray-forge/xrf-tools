@@ -32,17 +32,17 @@ impl AlifeObjectTraderAbstract {
   pub(crate) const DEFAULT_DEAD_BODY_CLOSED: u8 = 0;
 
   /// Refuse corpse access fields the layout has no place for unless they hold the constructor's values.
-  fn assert_corpse_access_fits(&self, layout: SpawnLayout) -> XrfResult {
+  fn ensure_corpse_access_fits(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_trader_corpse_access() {
       return Ok(());
     }
 
-    layout.assert_absent_default(
+    layout.ensure_absent_default(
       "dead_body_can_take",
       &self.dead_body_can_take,
       &Self::DEFAULT_DEAD_BODY_CAN_TAKE,
     )?;
-    layout.assert_absent_default(
+    layout.ensure_absent_default(
       "dead_body_closed",
       &self.dead_body_closed,
       &Self::DEFAULT_DEAD_BODY_CLOSED,
@@ -74,7 +74,7 @@ impl AlifeStateReadWrite for AlifeObjectTraderAbstract {
   }
 
   fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
-    self.assert_corpse_access_fits(layout)?;
+    self.ensure_corpse_access_fits(layout)?;
     writer.write_u32(self.money)?;
     writer.write_w1251_string(&self.specific_character)?;
     writer.write_u32(self.trader_flags)?;
@@ -122,7 +122,7 @@ impl AlifeStateReadWrite for AlifeObjectTraderAbstract {
   }
 
   fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
-    self.assert_corpse_access_fits(layout)?;
+    self.ensure_corpse_access_fits(layout)?;
 
     ltx
       .with_section(section_name)
@@ -189,7 +189,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
     let read: AlifeObjectTraderAbstract = AlifeObjectTraderAbstract::read_state(&mut reader, layout)?;
 
-    reader.assert_read("Expect the trader to be read whole")?;
+    reader.ensure_read("Expect the trader to be read whole")?;
 
     Ok((writer.buffer.len(), read))
   }

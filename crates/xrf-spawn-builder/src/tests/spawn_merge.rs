@@ -150,7 +150,7 @@ fn merges_the_levels_by_id_with_their_connections() -> XrfResult {
   // `a`'s cross table names its vertices past `b`'s two; every node keeps a level point, ten or fewer a vertex.
   assert!(graph.cross_tables[1].cells.iter().all(|cell| cell.game_vertex_id >= 2));
   assert_eq!(graph.points.len(), 7);
-  graph.assert_engine_layout()?;
+  graph.ensure_engine_layout()?;
 
   Ok(())
 }

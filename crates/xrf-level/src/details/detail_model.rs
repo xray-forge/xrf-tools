@@ -69,7 +69,7 @@ impl DetailModel {
   fn read_whole<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let model: Self = Self::read::<D>(reader)?;
 
-    reader.assert_read("Expect all data to be read from detail model file")?;
+    reader.ensure_read("Expect all data to be read from detail model file")?;
 
     Ok(model)
   }

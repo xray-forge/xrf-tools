@@ -71,14 +71,14 @@ impl SpawnFile {
       graphs: ChunkReader::find_required_by_id(chunks, SpawnGraphsChunk::CHUNK_ID)?.read_xr()?,
     };
 
-    spawn_file.assert_header_counts()?;
+    spawn_file.ensure_header_counts()?;
 
     Ok(spawn_file)
   }
 
   /// Refuse a header whose object and level counts are not what the file holds, as the engine sizes its registries by
   /// them.
-  fn assert_header_counts(&self) -> XrfResult {
+  fn ensure_header_counts(&self) -> XrfResult {
     XrfError::ensure_length(
       &self.alife_spawn.objects,
       self.header.objects_count as usize,
@@ -92,12 +92,12 @@ impl SpawnFile {
   }
 
   /// Refuses a file the engine would refuse or misread: a spawn graph GUID other than the graph's
-  /// (`CALifeSpawnRegistry::load`), or a graph [`SpawnGraphsChunk::assert_engine_layout`] refuses.
+  /// (`CALifeSpawnRegistry::load`), or a graph [`SpawnGraphsChunk::ensure_engine_layout`] refuses.
   ///
   /// # Errors
   ///
   /// Returns an error naming the first disagreement.
-  pub fn assert_engine_agreement(&self) -> XrfResult {
+  pub fn ensure_engine_agreement(&self) -> XrfResult {
     if self.header.graph_guid != self.graphs.header.guid {
       return Err(XrfError::invalid(format!(
         "The spawn names game graph {}, but holds graph {}",
@@ -105,7 +105,7 @@ impl SpawnFile {
       )));
     }
 
-    self.graphs.assert_engine_layout()
+    self.graphs.ensure_engine_layout()
   }
 
   /// Read only the game graphs chunk of the spawn file by provided path.
@@ -286,10 +286,10 @@ impl SpawnFile {
   /// # Errors
   ///
   /// Returns an error when the header's counts disagree with what the file holds, the engine would refuse or misread
-  /// the file ([`Self::assert_engine_agreement`]), or a chunk cannot be written.
+  /// the file ([`Self::ensure_engine_agreement`]), or a chunk cannot be written.
   pub fn write_to(&self, writer: &mut dyn Write) -> XrfResult {
-    self.assert_header_counts()?;
-    self.assert_engine_agreement()?;
+    self.ensure_header_counts()?;
+    self.ensure_engine_agreement()?;
 
     let mut header_chunk_writer: ChunkWriter = ChunkWriter::new();
     header_chunk_writer.write_xr(&self.header)?;

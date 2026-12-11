@@ -19,7 +19,7 @@ impl AlifeObjectSkeleton {
 
   /// Reject a skeleton that promises saved bone data.
   // todo: Read and write the saved bone payload described by `CSE_PHSkeleton::data_load`.
-  fn assert_no_saved_bone_data(&self) -> XrfResult {
+  fn ensure_no_saved_bone_data(&self) -> XrfResult {
     if self.flags & Self::FLAG_SAVED_DATA == 0 {
       return Ok(());
     }
@@ -40,14 +40,14 @@ impl ChunkFieldReadWrite for AlifeObjectSkeleton {
       source_id: reader.read_u16()?,
     };
 
-    object.assert_no_saved_bone_data()?;
+    object.ensure_no_saved_bone_data()?;
 
     Ok(object)
   }
 
   /// Write skeleton data into the chunk writer.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    self.assert_no_saved_bone_data()?;
+    self.ensure_no_saved_bone_data()?;
 
     writer.write_w1251_string(&self.name)?;
     writer.write_u8(self.flags)?;
@@ -74,7 +74,7 @@ impl LtxImportExport for AlifeObjectSkeleton {
       source_id: section.read_field("skeleton.source_id")?,
     };
 
-    object.assert_no_saved_bone_data()?;
+    object.ensure_no_saved_bone_data()?;
 
     Ok(object)
   }

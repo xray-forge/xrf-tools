@@ -118,8 +118,8 @@ mod tests {
     let monster: AlifeMonster =
       AlifeMonster::read(&mut spawn_reader, &mut update_reader, SpawnLayout::CALL_OF_PRIPYAT)?;
 
-    spawn_reader.assert_read("Expect the game's spawn packet to be read whole")?;
-    update_reader.assert_read("Expect the game's update packet to be read whole")?;
+    spawn_reader.ensure_read("Expect the game's spawn packet to be read whole")?;
+    update_reader.ensure_read("Expect the game's update packet to be read whole")?;
 
     assert_eq!(monster.base.base.base.base.visual_name, "monsters\\dog\\dog_white");
     assert_eq!(
@@ -156,7 +156,7 @@ mod tests {
     let mut update_reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&update.buffer)?;
     let read: AlifeMonster = AlifeMonster::read(&mut spawn_reader, &mut update_reader, SpawnLayout::CALL_OF_PRIPYAT)?;
 
-    spawn_reader.assert_read("Expect the tail to close the spawn packet")?;
+    spawn_reader.ensure_read("Expect the tail to close the spawn packet")?;
 
     assert_eq!(
       read.offline_state,

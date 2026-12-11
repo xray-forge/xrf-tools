@@ -177,7 +177,7 @@ impl ChunkReadWrite for ParticleEffect {
       })?,
     };
 
-    reader.assert_read("Expect particle effect chunk to be ended")?;
+    reader.ensure_read("Expect particle effect chunk to be ended")?;
 
     Ok(effect)
   }

@@ -97,7 +97,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
       records.push(C::read::<D>(self)?);
     }
 
-    self.assert_read(&format!("Expect all data to be read from {what}"))?;
+    self.ensure_read(&format!("Expect all data to be read from {what}"))?;
 
     Ok(records)
   }
@@ -125,7 +125,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   ///
   /// Returns an error, before reading anything, when fewer than `count` bytes remain in the chunk.
   pub fn read_bytes(&mut self, count: usize) -> XrfResult<Vec<u8>> {
-    self.assert_bytes_remain(count)?;
+    self.ensure_bytes_remain(count)?;
 
     Ok(self.data.read_bytes(count)?)
   }
@@ -137,7 +137,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   ///
   /// Returns an error, before reading anything, when fewer than `count` bytes remain in the chunk.
   pub fn read_with<R>(&mut self, count: usize, visit: impl FnOnce(&[u8]) -> R) -> XrfResult<R> {
-    self.assert_bytes_remain(count)?;
+    self.ensure_bytes_remain(count)?;
 
     Ok(self.data.read_with(count, visit)?)
   }
@@ -148,7 +148,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   ///
   /// Returns an error, before moving, when fewer than `count` bytes remain in the chunk.
   pub fn skip_bytes(&mut self, count: usize) -> XrfResult {
-    self.assert_bytes_remain(count)?;
+    self.ensure_bytes_remain(count)?;
     let offset: i64 = i64::try_from(count).expect("bytes left in a chunk fit a seek offset");
 
     self.data.set_seek(SeekFrom::Current(offset))?;
@@ -157,7 +157,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   }
 
   /// Refuse a read of more bytes than the chunk has left.
-  fn assert_bytes_remain(&self, count: usize) -> XrfResult {
+  fn ensure_bytes_remain(&self, count: usize) -> XrfResult {
     if count as u64 > self.read_bytes_remain() {
       return Err(XrfError::invalid(format!(
         "Requested {count} bytes, but only {} remain in the chunk",
@@ -193,7 +193,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   pub fn read_whole_payload<V>(&mut self, message: &str, read: impl FnOnce(&mut Self) -> XrfResult<V>) -> XrfResult<V> {
     let value: V = read(self)?;
 
-    self.assert_read(message)?;
+    self.ensure_read(message)?;
 
     Ok(value)
   }

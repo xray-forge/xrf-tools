@@ -95,7 +95,7 @@ impl GenerateCommand {
 
     let (removed, foreign): (Vec<String>, Vec<String>) = Self::sort_existing_pages(directory, pages)?;
 
-    Self::assert_no_foreign_pages(directory, &foreign, is_forced)?;
+    Self::ensure_no_foreign_pages(directory, &foreign, is_forced)?;
 
     for name in &foreign {
       if !Self::is_page(pages, name) {
@@ -207,7 +207,7 @@ impl GenerateCommand {
   }
 
   /// Refuses, unless forced, a directory holding Markdown pages this command did not generate.
-  fn assert_no_foreign_pages(directory: &Path, foreign: &[String], is_forced: bool) -> CommandResult {
+  fn ensure_no_foreign_pages(directory: &Path, foreign: &[String], is_forced: bool) -> CommandResult {
     if foreign.is_empty() || is_forced {
       return Ok(());
     }

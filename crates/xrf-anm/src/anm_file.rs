@@ -127,7 +127,7 @@ impl AnmFile {
       };
     }
 
-    reader.assert_read("Expect all data to be read from animation chunk")?;
+    reader.ensure_read("Expect all data to be read from animation chunk")?;
 
     Ok(Self {
       name,

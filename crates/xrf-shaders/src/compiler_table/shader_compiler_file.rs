@@ -74,7 +74,7 @@ impl ShaderCompilerFile {
       shaders.push(ShaderCompilerShader::read(reader)?);
     }
 
-    reader.assert_read("Expect all data to be read from compiler shader library")?;
+    reader.ensure_read("Expect all data to be read from compiler shader library")?;
 
     Ok(Self { shaders })
   }

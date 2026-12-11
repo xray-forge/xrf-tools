@@ -112,8 +112,8 @@ Writing refuses what the engine would misread:
 
 - header counts that differ from the objects and levels the set holds;
 - graph counts that differ from its tables;
-- a header graph GUID other than the graph's (`SpawnFile::assert_engine_agreement`);
-- a graph `SpawnGraphsChunk::assert_engine_layout` refuses: an edge to a missing vertex; a vertex on no listed level,
+- a header graph GUID other than the graph's (`SpawnFile::ensure_engine_agreement`);
+- a graph `SpawnGraphsChunk::ensure_engine_layout` refuses: an edge to a missing vertex; a vertex on no listed level,
   past 24-bit node ids, or with edges or level points off their tables' records; cross tables that are not one per
   level in ascending level id order, each naming its level and the graph, sized to the level's vertices, with every
   cell's vertex on that level;

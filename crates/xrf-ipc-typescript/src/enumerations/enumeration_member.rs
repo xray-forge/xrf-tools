@@ -86,7 +86,7 @@ impl EnumerationMember {
   /// # Errors
   ///
   /// When two of `members` share a name, naming both Rust variants.
-  pub(super) fn assert_distinct(name: &str, members: &[Self]) -> XrfResult {
+  pub(super) fn ensure_distinct(name: &str, members: &[Self]) -> XrfResult {
     let mut claimed: BTreeMap<&str, &str> = BTreeMap::new();
 
     for member in members {
@@ -166,12 +166,12 @@ mod tests {
 
   #[test]
   fn distinct_members_are_accepted() -> XrfResult {
-    EnumerationMember::assert_distinct("XrayExtension", &[member("EnvMod", "env_mod"), member("Ogf", "ogf")])
+    EnumerationMember::ensure_distinct("XrayExtension", &[member("EnvMod", "env_mod"), member("Ogf", "ogf")])
   }
 
   #[test]
   fn a_collision_names_the_rust_variants_rather_than_the_spellings_they_serialize_as() {
-    let error: String = EnumerationMember::assert_distinct(
+    let error: String = EnumerationMember::ensure_distinct(
       "XrayExtension",
       &[member("EnvMod", "env_mod"), member("Env_Mod", "envmod")],
     )

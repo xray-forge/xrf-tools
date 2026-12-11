@@ -208,7 +208,7 @@ mod tests {
         }],
       }
     );
-    reader.assert_read("Expect the exact wide envelope payload to be consumed")?;
+    reader.ensure_read("Expect the exact wide envelope payload to be consumed")?;
 
     Ok(())
   }
@@ -259,7 +259,7 @@ mod tests {
 
     assert_eq!(envelope, original);
     assert_eq!(envelope.get_duration_seconds(), Some(3.0));
-    reader.assert_read("Expect the mixed envelope to be read completely")?;
+    reader.ensure_read("Expect the mixed envelope to be read completely")?;
 
     Ok(())
   }
@@ -283,12 +283,12 @@ mod tests {
 
     assert_eq!(envelope, original);
     assert_eq!(envelope.get_duration_seconds(), None);
-    reader.assert_read("Expect the empty narrow envelope to end after its count")?;
+    reader.ensure_read("Expect the empty narrow envelope to end after its count")?;
 
     let mut reader = ChunkReader::from_vec(vec![2, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0])?;
 
     assert_eq!(AnimationEnvelope::read_wide(&mut reader)?, original);
-    reader.assert_read("Expect the empty wide envelope to end after its count")?;
+    reader.ensure_read("Expect the empty wide envelope to end after its count")?;
 
     Ok(())
   }
@@ -420,7 +420,7 @@ mod tests {
     let mut reader = ChunkReader::from_vec(writer.buffer)?;
 
     assert_eq!(AnimationEnvelope::read(&mut reader)?, envelope);
-    reader.assert_read("Expect all 65535 keys to be read")?;
+    reader.ensure_read("Expect all 65535 keys to be read")?;
 
     envelope.keys.push(key);
 

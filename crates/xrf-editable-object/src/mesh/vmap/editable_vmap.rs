@@ -40,7 +40,7 @@ impl EditableVMap {
   }
 
   /// Refuses a map whose lists disagree on its entry count.
-  fn assert_consistent(&self) -> XrfResult {
+  fn ensure_consistent(&self) -> XrfResult {
     let count: usize = self.get_count();
     let is_consistent: bool = self.values.len() == count * usize::from(self.dimension)
       && self
@@ -103,7 +103,7 @@ impl ChunkReadWrite for EditableVMap {
   }
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    self.assert_consistent()?;
+    self.ensure_consistent()?;
 
     writer.write_w1251_string(&self.name)?;
     writer.write_u8(self.dimension)?;

@@ -64,8 +64,8 @@ impl LevelSndStaticFile {
 
       sounds.push(LevelSndStaticSound::read::<D>(&mut data)?);
 
-      data.assert_read("Expect all data to be read from level static sound chunk")?;
-      chunk.assert_read("Expect level static sound record to hold one chunk")?;
+      data.ensure_read("Expect all data to be read from level static sound chunk")?;
+      chunk.ensure_read("Expect level static sound record to hold one chunk")?;
     }
 
     Ok(Self { sounds })

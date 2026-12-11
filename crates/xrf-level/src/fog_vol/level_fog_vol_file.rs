@@ -78,7 +78,7 @@ impl LevelFogVolFile {
       volumes.push(LevelFogVolume::read::<D>(reader)?);
     }
 
-    reader.assert_read("Expect all data to be read from level fog volume file")?;
+    reader.ensure_read("Expect all data to be read from level fog volume file")?;
 
     Ok(Self { version, volumes })
   }

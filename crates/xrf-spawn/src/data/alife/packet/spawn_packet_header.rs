@@ -54,7 +54,7 @@ impl SpawnPacketHeader {
   /// Refuses a spawn version whose layout is not read ([`SpawnLayout::is_supported_version`]), naming Shadow of
   /// Chernobyl's. The game type follows the version only above 120 (`CSE_Abstract::Spawn_Read`), so the read stops
   /// here.
-  fn assert_supported_version(version: u16, name: &str, script_flags: u16) -> XrfResult {
+  fn ensure_supported_version(version: u16, name: &str, script_flags: u16) -> XrfResult {
     if SpawnLayout::is_supported_version(version) {
       return Ok(());
     }
@@ -156,7 +156,7 @@ impl ChunkFieldReadWrite for SpawnPacketHeader {
       reader.read_u16()?
     };
 
-    Self::assert_supported_version(version, &name, script_flags)?;
+    Self::ensure_supported_version(version, &name, script_flags)?;
 
     let game_type: u16 = reader.read_u16()?;
     let script_version: u16 = reader.read_u16()?;
@@ -223,7 +223,7 @@ impl LtxImportExport for SpawnPacketHeader {
     let script_flags: u16 = section.read_field("script_flags")?;
     let version: u16 = section.read_field("version")?;
 
-    Self::assert_supported_version(version, &name, script_flags)?;
+    Self::ensure_supported_version(version, &name, script_flags)?;
 
     Ok(Self {
       id: section.read_field("id")?,

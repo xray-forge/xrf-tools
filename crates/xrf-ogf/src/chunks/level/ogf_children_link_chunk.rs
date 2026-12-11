@@ -17,7 +17,7 @@ impl ChunkReadWrite for OgfChildrenLinkChunk {
     let count: u32 = reader.read_u32()?;
     let children: Vec<u32> = reader.read_records(count.into(), "ogf linked children")?;
 
-    reader.assert_read("Expect all data to be read from ogf linked children chunk")?;
+    reader.ensure_read("Expect all data to be read from ogf linked children chunk")?;
 
     Ok(Self { children })
   }

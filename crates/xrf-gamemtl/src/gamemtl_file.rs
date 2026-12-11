@@ -104,7 +104,7 @@ impl GameMtlFile {
     let material_index: u32 = autoincrement.read_u32()?;
     let material_pair_index: u32 = autoincrement.read_u32()?;
 
-    autoincrement.assert_read("All data should be read in game material numbering chunk")?;
+    autoincrement.ensure_read("All data should be read in game material numbering chunk")?;
 
     Ok(Self {
       version,

@@ -109,7 +109,7 @@ mod tests {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
 
     assert_eq!(AlifeObjectOnlineOfflineGroup::read(&mut reader)?, original);
-    reader.assert_read("Expect the group to be read whole")?;
+    reader.ensure_read("Expect the group to be read whole")?;
 
     Ok(())
   }

@@ -69,7 +69,7 @@ fn read_text(text: &str) -> XrfResult<SpawnPacket<AlifeObjectSpaceRestrictor>> {
   let packet: SpawnPacket<AlifeObjectSpaceRestrictor> =
     SpawnPacket::read_fields(&mut ChunkFieldReplay::new(&mut fields))?;
 
-  fields.assert_read()?;
+  fields.ensure_read()?;
 
   Ok(packet)
 }

@@ -72,7 +72,7 @@ impl ChunkReadWrite for ParticlesGroupsChunk {
 
     groups.sort_by(|first, second| first.name.cmp(&second.name));
 
-    reader.assert_read("Expect groups chunk to be ended")?;
+    reader.ensure_read("Expect groups chunk to be ended")?;
 
     Ok(Self { groups })
   }

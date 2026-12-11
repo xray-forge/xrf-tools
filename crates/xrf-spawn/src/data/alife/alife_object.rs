@@ -92,7 +92,7 @@ impl AlifeObject {
   /// Refuses a payload shaped for another class than the section's under its spawn version's dialect, such as a Clear
   /// Sky script class's payload under a Call of Pripyat header. A section the table does not know, as a mod's, is held
   /// to the class it was read as.
-  fn assert_class_matches_payload(&self) -> XrfResult {
+  fn ensure_class_matches_payload(&self) -> XrfResult {
     let dialect: ScriptDialect = SpawnLayout::from(&self.header).script_dialect();
     let clsid: ClsId =
       ClsId::from_dialect_section(&self.header.section, dialect).unwrap_or_else(|_| self.clsid.clone());
@@ -180,7 +180,7 @@ impl AlifeObject {
 
   /// The spawn packet into `spawn`, its class's update fields into `update`.
   fn write_packets<S: ChunkFieldWriter, U: ChunkFieldWriter>(&self, spawn: &mut S, update: &mut U) -> XrfResult {
-    self.assert_class_matches_payload()?;
+    self.ensure_class_matches_payload()?;
     spawn.write_xr(&self.header)?;
     SpawnPacketHeader::write_state(spawn, |spawn| {
       self.inherited.write(spawn, update, SpawnLayout::from(&self.header))
@@ -214,9 +214,9 @@ impl ChunkReadWrite for AlifeObject {
 
     let object: Self = Self::read_packets(&mut spawn_reader, &mut update_reader, ClsId::from_dialect_section)?;
 
-    spawn_reader.assert_read("Expect ALife object spawn data to be read")?;
-    update_reader.assert_read("Expect ALife object update data to hold only its class's update fields")?;
-    reader.assert_read("Expect ALife object chunk to be read")?;
+    spawn_reader.ensure_read("Expect ALife object spawn data to be read")?;
+    update_reader.ensure_read("Expect ALife object update data to hold only its class's update fields")?;
+    reader.ensure_read("Expect ALife object chunk to be read")?;
 
     Ok(object)
   }

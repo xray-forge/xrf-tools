@@ -69,7 +69,7 @@ impl<'a> TypeModuleRenderer<'a> {
       graph.insert(module, referenced.into_values().collect());
     }
 
-    TypeOwnership::assert_no_import_cycles(&graph)
+    TypeOwnership::ensure_no_import_cycles(&graph)
   }
 
   /// One type as the frontend declares it, which is Specta's rendering, its doc indentation normalized, plus whatever
@@ -100,7 +100,7 @@ impl<'a> TypeModuleRenderer<'a> {
       ))
     })?;
 
-    Self::assert_exact_numbers(constant, &value)?;
+    Self::ensure_exact_numbers(constant, &value)?;
 
     let doc: String = TypeScriptSyntax::render_docs(constant.doc, None, "");
     let literal: String = TypeScriptSyntax::render_value(&value);
@@ -124,14 +124,14 @@ impl<'a> TypeModuleRenderer<'a> {
   }
 
   /// Fails on an integer, at any depth of `value`, that a JavaScript number does not hold exactly.
-  fn assert_exact_numbers(constant: &IpcConstant, value: &serde_json::Value) -> XrfResult {
+  fn ensure_exact_numbers(constant: &IpcConstant, value: &serde_json::Value) -> XrfResult {
     match value {
       serde_json::Value::Object(fields) => fields
         .values()
-        .try_for_each(|field| Self::assert_exact_numbers(constant, field)),
+        .try_for_each(|field| Self::ensure_exact_numbers(constant, field)),
       serde_json::Value::Array(elements) => elements
         .iter()
-        .try_for_each(|element| Self::assert_exact_numbers(constant, element)),
+        .try_for_each(|element| Self::ensure_exact_numbers(constant, element)),
       serde_json::Value::Number(number)
         if number
           .as_i64()

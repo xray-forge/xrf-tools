@@ -63,7 +63,7 @@ impl OgfNormalization {
   /// # Errors
   ///
   /// Returns an invalid error when the normalized bytes do not parse, still carry residue, or yield other motion refs.
-  pub fn assert_engine_reads_the_same(&self, original: &[u8]) -> XrfResult {
+  pub fn ensure_engine_reads_the_same(&self, original: &[u8]) -> XrfResult {
     let before: OgfFile = OgfFile::read_from_bytes(original.to_vec())?;
     let after: OgfFile = OgfFile::read_from_bytes(self.bytes.clone())?;
 

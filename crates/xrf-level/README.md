@@ -100,7 +100,7 @@ vertex decodes through `LevelVertexBytes`, so verification and the renderer read
 - `LevelFile` reports what the engine would refuse as data, not as an error: a missing shader table is `shaders: None`,
   the case the renderer stops on. The visuals run is read separately because it is most of the bundle.
 - `LevelGeomFile` reads a level's geometry layout without its contents. A median `level.geom` is 45 MB, so buffers are
-  skipped, and a declaration misread by one byte fails `assert_read` at the chunk end.
+  skipped, and a declaration misread by one byte fails `ensure_read` at the chunk end.
 - A vertex size is the furthest any element of stream 0 reaches, not the sum of the elements.
 - A visual's optional chunks fail on their own: `LevelVisual::lod`, `swi` and `swi_container` hold the read result, so a
   malformed impostor or window table costs only that part of that visual.

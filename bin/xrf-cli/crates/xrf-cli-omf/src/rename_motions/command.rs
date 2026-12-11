@@ -96,7 +96,7 @@ impl RenameMotionsCommand {
     let renames: HashMap<String, String> = Self::read_map(map_path)?;
     let mut omf_file: OmfFile = OmfFile::read_from_path(&path)?;
 
-    if is_strict && let Err(error) = Self::assert_map_covers_all_motions(path, &omf_file, &renames) {
+    if is_strict && let Err(error) = Self::ensure_map_covers_all_motions(path, &omf_file, &renames) {
       // The guard refuses before anything is renamed, but the names the file holds are exactly what
       // a caller reconciles its map against, so they are worth depositing on the way out.
       context.set_result(|| OmfRenameMotionsReport::new(path, destination, &omf_file, 0, is_dry_run))?;
@@ -168,7 +168,7 @@ impl RenameMotionsCommand {
   }
 
   /// Guard that every motion in the file has an entry in the map.
-  fn assert_map_covers_all_motions(path: &Path, omf_file: &OmfFile, renames: &HashMap<String, String>) -> XrfResult {
+  fn ensure_map_covers_all_motions(path: &Path, omf_file: &OmfFile, renames: &HashMap<String, String>) -> XrfResult {
     let uncovered: Vec<&str> = omf_file
       .bank
       .list_motion_names()

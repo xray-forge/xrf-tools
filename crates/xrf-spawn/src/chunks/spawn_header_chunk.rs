@@ -38,7 +38,7 @@ impl ChunkReadWrite for SpawnHeaderChunk {
       levels_count: reader.read_u32()?,
     };
 
-    reader.assert_read("Expect header chunk to be ended")?;
+    reader.ensure_read("Expect header chunk to be ended")?;
 
     Ok(header)
   }

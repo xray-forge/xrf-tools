@@ -27,14 +27,14 @@ impl OgfMotionRefsProcessor {
     let existing: Vec<String> =
       OgfFile::read_motion_refs_from_chunk(&mut ChunkReader::from_shared(Arc::clone(&original))?)?;
 
-    Self::assert_chunk_copy_is_lossless(source, &original, &existing)?;
+    Self::ensure_chunk_copy_is_lossless(source, &original, &existing)?;
 
     let patched: Arc<Vec<u8>> = Arc::new(Self::write_motion_refs(
       ChunkReader::from_shared(Arc::clone(&original))?,
       motion_refs,
     )?);
 
-    Self::assert_patched_refs_match(source, &patched, motion_refs)?;
+    Self::ensure_patched_refs_match(source, &patched, motion_refs)?;
 
     let report: OgfRefsPatchReport = OgfRefsPatchReport {
       original_size: original.len(),
@@ -96,14 +96,14 @@ impl OgfMotionRefsProcessor {
   }
 
   /// Guard that rewriting the refs a file already has reproduces that file, normalized.
-  fn assert_chunk_copy_is_lossless(source: &Path, original: &Arc<Vec<u8>>, existing: &[String]) -> XrfResult {
+  fn ensure_chunk_copy_is_lossless(source: &Path, original: &Arc<Vec<u8>>, existing: &[String]) -> XrfResult {
     let reverted: Vec<u8> = Self::write_motion_refs(ChunkReader::from_shared(Arc::clone(original))?, existing)?;
 
-    OgfRawPatch::assert_chunk_copy_is_lossless(source, original, &reverted, "rewriting its existing motion refs")
+    OgfRawPatch::ensure_chunk_copy_is_lossless(source, original, &reverted, "rewriting its existing motion refs")
   }
 
   /// Guard that the patched bytes read back exactly the requested motion refs.
-  fn assert_patched_refs_match(source: &Path, patched: &Arc<Vec<u8>>, motion_refs: &[String]) -> XrfResult {
+  fn ensure_patched_refs_match(source: &Path, patched: &Arc<Vec<u8>>, motion_refs: &[String]) -> XrfResult {
     let read_back: Vec<String> =
       OgfFile::read_motion_refs_from_chunk(&mut ChunkReader::from_shared(Arc::clone(patched))?)?;
 

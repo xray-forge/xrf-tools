@@ -183,7 +183,7 @@ impl CommandModuleRenderer<'_> {
     runtime_imports: &str,
     wrappers: &[CommandWrapper],
   ) -> XrfResult<String> {
-    Self::assert_distinct(module, wrappers)?;
+    Self::ensure_distinct(module, wrappers)?;
 
     let enumeration: String = module.enumeration();
     let object: String = module.object();
@@ -277,7 +277,7 @@ impl CommandModuleRenderer<'_> {
 
   /// Fails when two wrappers of one module fold to one enum member, which TypeScript would reject as a duplicate
   /// identifier only once the frontend compiles.
-  fn assert_distinct(module: PluginModule<'_>, wrappers: &[CommandWrapper]) -> XrfResult {
+  fn ensure_distinct(module: PluginModule<'_>, wrappers: &[CommandWrapper]) -> XrfResult {
     let mut members: BTreeSet<String> = BTreeSet::new();
 
     for wrapper in wrappers {

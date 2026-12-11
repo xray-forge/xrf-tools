@@ -15,7 +15,7 @@ impl ScriptAbsentState {
   ///
   /// Returns an error when the reader fails or the byte is not `absent`.
   pub(crate) fn read_u8<R: ChunkFieldReader>(reader: &mut R, owner: &str, field: &str, absent: u8) -> XrfResult {
-    Self::assert_absent(owner, field, &reader.read_u8()?, &absent)
+    Self::ensure_absent(owner, field, &reader.read_u8()?, &absent)
   }
 
   /// Read a `u16` `field` of `owner`, refusing any value but `absent`.
@@ -24,7 +24,7 @@ impl ScriptAbsentState {
   ///
   /// Returns an error when the reader fails or the value is not `absent`.
   pub(crate) fn read_u16<R: ChunkFieldReader>(reader: &mut R, owner: &str, field: &str, absent: u16) -> XrfResult {
-    Self::assert_absent(owner, field, &reader.read_u16()?, &absent)
+    Self::ensure_absent(owner, field, &reader.read_u16()?, &absent)
   }
 
   /// Read a string `field` of `owner`, refusing any text but `absent`.
@@ -33,10 +33,10 @@ impl ScriptAbsentState {
   ///
   /// Returns an error when the reader fails or the text is not `absent`.
   pub(crate) fn read_string<R: ChunkFieldReader>(reader: &mut R, owner: &str, field: &str, absent: &str) -> XrfResult {
-    Self::assert_absent(owner, field, &reader.read_w1251_string()?.as_str(), &absent)
+    Self::ensure_absent(owner, field, &reader.read_w1251_string()?.as_str(), &absent)
   }
 
-  fn assert_absent<V: Debug + PartialEq>(owner: &str, field: &str, value: &V, absent: &V) -> XrfResult {
+  fn ensure_absent<V: Debug + PartialEq>(owner: &str, field: &str, value: &V, absent: &V) -> XrfResult {
     if value == absent {
       return Ok(());
     }

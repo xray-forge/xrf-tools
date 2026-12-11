@@ -101,7 +101,7 @@ impl SpawnGraphsChunk {
   /// # Errors
   ///
   /// Returns an error naming the first disagreement.
-  pub fn assert_engine_layout(&self) -> XrfResult {
+  pub fn ensure_engine_layout(&self) -> XrfResult {
     let vertices: u64 = self.vertices.len() as u64;
     let [edge_table, point_table] = self.get_tables();
     let invalid = |message: String| Err(XrfError::invalid(message));
@@ -238,7 +238,7 @@ impl SpawnGraphsChunk {
   }
 
   /// Refuse a header whose counts are not what the graph holds: `CGameGraph` finds each table by the counts before it.
-  fn assert_header_counts(&self) -> XrfResult {
+  fn ensure_header_counts(&self) -> XrfResult {
     XrfError::ensure_length(&self.levels, self.header.levels_count as usize, "Graph levels")?;
     XrfError::ensure_length(&self.vertices, self.header.vertices_count as usize, "Graph vertices")?;
     XrfError::ensure_length(&self.edges, self.header.edges_count as usize, "Graph edges")?;
@@ -303,15 +303,15 @@ impl ChunkReadWrite for SpawnGraphsChunk {
       cross_tables,
     };
 
-    graphs.assert_header_counts()?;
-    reader.assert_read("Expect graphs chunk to be ended")?;
+    graphs.ensure_header_counts()?;
+    reader.ensure_read("Expect graphs chunk to be ended")?;
 
     Ok(graphs)
   }
 
   /// Write whole graphs chunk into the writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    self.assert_header_counts()?;
+    self.ensure_header_counts()?;
     self.header.write(writer)?;
 
     for level in &self.levels {
@@ -814,7 +814,7 @@ mod tests {
     // Three vertices of 42 bytes, then two edges of 6, then the level points of 20.
     assert_eq!(offsets, vec![(126, 138), (132, 158), (138, 178)]);
 
-    graph.assert_engine_layout()?;
+    graph.ensure_engine_layout()?;
 
     let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -863,7 +863,7 @@ mod tests {
     change(&mut graph);
 
     let error: String = graph
-      .assert_engine_layout()
+      .ensure_engine_layout()
       .expect_err("expect the engine's layout refused")
       .to_string();
 
