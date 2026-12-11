@@ -1,7 +1,6 @@
-use std::path::PathBuf;
-
 use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::FileSource;
 use xrf_level::BuildPrjFile;
 use xrf_thm::{ThmFile, ThmTextureFlag, ThmTextureParamChunk};
 
@@ -31,8 +30,8 @@ impl CompilerTexture {
   /// The directory of textures whose images xrLC never loads.
   const LOD_DIRECTORY: &'static str = "lod\\";
 
-  /// The name of each texture of `project` the compilers load, below a textures root without the extension: each needs
-  /// its `.thm` there.
+  /// The name of each texture of `project` the compilers load, below the textures without the extension: each needs its
+  /// `.thm` there.
   pub fn list_names(project: &BuildPrjFile) -> Vec<String> {
     project
       .textures
@@ -42,12 +41,12 @@ impl CompilerTexture {
       .collect()
   }
 
-  /// Every texture `project` names, found under the first of `roots` holding it.
+  /// Every texture `project` names, as `source`, the textures, holds it.
   ///
   /// # Errors
   ///
   /// Returns an error listing the textures with no texture `.thm`, or for an image xrLC loads that cannot be read.
-  pub fn resolve_all(project: &BuildPrjFile, roots: &[PathBuf]) -> XrfResult<Vec<Self>> {
+  pub fn resolve_all(project: &BuildPrjFile, source: &dyn FileSource) -> XrfResult<Vec<Self>> {
     let mut missing: Vec<String> = Vec::new();
     let mut textures: Vec<Self> = Vec::with_capacity(project.textures.len());
 
@@ -66,8 +65,8 @@ impl CompilerTexture {
         continue;
       }
 
-      let parameters: Option<ThmTextureParamChunk> = CompilerTextures::find(roots, &name, "thm")?
-        .map(|path| ThmFile::read_from_path(&path))
+      let parameters: Option<ThmTextureParamChunk> = CompilerTextures::read(source, &name, "thm")?
+        .map(ThmFile::read_from_bytes)
         .transpose()?
         .and_then(|thumbnail| thumbnail.texture_param);
       let Some(parameters) = parameters else {
@@ -78,12 +77,13 @@ impl CompilerTexture {
       let is_implicitly_lit: bool = parameters.flags.has(ThmTextureFlag::ImplicitLighted);
       let has_image: bool = (has_alpha || is_implicitly_lit) && !name.starts_with(Self::LOD_DIRECTORY);
       let [width, height] = if has_image {
-        let image: PathBuf = CompilerTextures::find(roots, &name, "dds")?.ok_or_else(|| {
+        let image: Vec<u8> = CompilerTextures::read(source, &name, "dds")?.ok_or_else(|| {
           XrfError::not_found(format!(
-            "Texture {name}, whose image xrLC loads, has no image under the texture roots"
+            "Texture {name}, whose image xrLC loads, has no image in {}",
+            source.describe()
           ))
         })?;
-        let metadata: DdsMetadata = DdsFile::read_metadata_from_path(&image)?;
+        let metadata: DdsMetadata = DdsFile::read_metadata_from_bytes(&image)?;
 
         [metadata.width, metadata.height]
       } else {
@@ -103,8 +103,9 @@ impl CompilerTexture {
     match missing.as_slice() {
       [] => Ok(textures),
       [first, ..] => Err(XrfError::not_found(format!(
-        "{} of the textures build.prj names have no .thm describing a texture under the texture roots, such as {first}",
-        missing.len()
+        "{} of the textures build.prj names have no .thm describing a texture in {}, such as {first}",
+        missing.len(),
+        source.describe()
       ))),
     }
   }

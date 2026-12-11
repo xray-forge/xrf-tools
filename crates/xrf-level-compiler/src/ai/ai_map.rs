@@ -23,6 +23,17 @@ impl AiMap {
     Ok(Self { file, nodes })
   }
 
+  /// Reads the bytes of a `level.ai` with its nodes.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the bytes are not an AI map the engine loads.
+  pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
+    let (file, nodes) = LevelAiFile::read_with_nodes_from_bytes(bytes)?;
+
+    Ok(Self { file, nodes })
+  }
+
   /// The identity a map standing in for this one keeps while its graph is the same.
   pub fn get_identity(&self) -> LevelAiIdentity {
     LevelAiIdentity::of(&self.file.header, self.nodes.iter_nodes())

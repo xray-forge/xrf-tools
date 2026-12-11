@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::time::Instant;
 
 use xrf_dds::RgbaImage;
 use xrf_error::XrfResult;
+use xrf_fs::FileSource;
 use xrf_geometry::{BvhTracer, XrlcTracer};
 use xrf_level::{BuildCformFile, BuildCformRaycastFace, BuildPrjFile};
 
@@ -74,7 +74,7 @@ impl LightBaker {
         project,
         faces,
         library: level.library,
-        textures: level.roots,
+        textures: level.texture_files,
       })
     };
     let welded: BuildCformFile = GeometryRayModel::build_welded(mesh, project, shaders)?;
@@ -156,7 +156,7 @@ impl LightBaker {
         mesh,
         project,
         level.textures,
-        level.roots,
+        level.texture_files,
       )?
     };
     let stats: LightBakeStats = LightBakeStats {
@@ -183,7 +183,7 @@ impl LightBaker {
   }
 
   /// Each implicitly lit texture's map (`hasImplicitLighting`), over the faces of `mesh` rendered with it, its image
-  /// read from the first of `roots` holding it.
+  /// read from `source`, the textures.
   ///
   /// # Errors
   ///
@@ -194,7 +194,7 @@ impl LightBaker {
     mesh: &GeometryMesh,
     project: &BuildPrjFile,
     textures: &[CompilerTexture],
-    roots: &[PathBuf],
+    source: &dyn FileSource,
   ) -> XrfResult<Vec<ImplicitMap>> {
     let mut faces: BTreeMap<u16, Vec<u32>> = BTreeMap::new();
 
@@ -223,7 +223,7 @@ impl LightBaker {
       .into_iter()
       .map(|(texture, faces)| {
         let texture: &CompilerTexture = &textures[usize::from(texture)];
-        let image: RgbaImage = CompilerTextures::read_implicit_image(roots, &texture.name)?;
+        let image: RgbaImage = CompilerTextures::read_implicit_image(source, &texture.name)?;
         let (width, height) = image.dimensions();
         let base: Vec<[u8; 4]> = image.pixels().map(|pixel| pixel.0).collect();
 

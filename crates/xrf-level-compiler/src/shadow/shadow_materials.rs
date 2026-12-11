@@ -1,7 +1,6 @@
-use std::path::PathBuf;
-
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::FileSource;
 use xrf_geometry::TraceHit;
 use xrf_job::parallel::prelude::*;
 use xrf_math::Vector2d;
@@ -59,8 +58,8 @@ impl ShadowMaterials {
   ///
   /// # Errors
   ///
-  /// Returns an error where the SDK's compilers stop: a texture with no `.thm` or none describing a texture under the
-  /// roots, a compiler shader the library lacks, a face naming a material `build.prj` does not hold or one with no
+  /// Returns an error where the SDK's compilers stop: a texture with no `.thm` or none describing a texture in the
+  /// textures, a compiler shader the library lacks, a face naming a material `build.prj` does not hold or one with no
   /// compiler shader, an alpha image missing or unreadable.
   pub fn load(request: &ShadowMaterialsRequest<'_>) -> XrfResult<Self> {
     let names: Vec<String> = request
@@ -208,7 +207,7 @@ impl ShadowMaterials {
 
   /// Whether the compilers load each texture's image for its alpha, by its `.thm`: an alpha channel, and neither the
   /// merged impostors' atlas, which they take as having alpha but no image, nor a `lod\` texture.
-  fn read_dimming(names: &[String], roots: &[PathBuf]) -> XrfResult<Vec<bool>> {
+  fn read_dimming(names: &[String], textures: &dyn FileSource) -> XrfResult<Vec<bool>> {
     let mut missing: Vec<&str> = Vec::new();
     let mut are_dimming: Vec<bool> = Vec::with_capacity(names.len());
 
@@ -218,8 +217,8 @@ impl ShadowMaterials {
         continue;
       }
 
-      let parameters: Option<ThmTextureParamChunk> = CompilerTextures::find(roots, name, "thm")?
-        .map(|path| ThmFile::read_from_path(&path))
+      let parameters: Option<ThmTextureParamChunk> = CompilerTextures::read(textures, name, "thm")?
+        .map(ThmFile::read_from_bytes)
         .transpose()?
         .and_then(|thumbnail| thumbnail.texture_param);
       let Some(parameters) = parameters else {
@@ -234,8 +233,9 @@ impl ShadowMaterials {
     match missing.as_slice() {
       [] => Ok(are_dimming),
       [first, ..] => Err(XrfError::not_found(format!(
-        "{} of the textures build.prj names have no .thm describing a texture under the texture roots, such as {first}",
-        missing.len()
+        "{} of the textures build.prj names have no .thm describing a texture in {}, such as {first}",
+        missing.len(),
+        textures.describe()
       ))),
     }
   }
@@ -276,13 +276,17 @@ impl ShadowMaterials {
 
   /// An alpha texture's image, its alpha decoded as the compilers' image library decodes it. The image's own size
   /// holds, as for `xrLC`, where its `.thm` gives another: `xrDO_Light` and `xrAI` warn of one and read wrong texels.
-  fn read_texture(name: &str, roots: &[PathBuf]) -> XrfResult<ShadowTexture> {
-    let path: PathBuf = CompilerTextures::find(roots, name, "dds")?
-      .ok_or_else(|| XrfError::not_found(format!("The alpha texture {name} has no .dds under the texture roots")))?;
+  fn read_texture(name: &str, textures: &dyn FileSource) -> XrfResult<ShadowTexture> {
+    let bytes: Vec<u8> = CompilerTextures::read(textures, name, "dds")?.ok_or_else(|| {
+      XrfError::not_found(format!(
+        "The alpha texture {name} has no .dds in {}",
+        textures.describe()
+      ))
+    })?;
 
     Ok(ShadowTexture {
       name: name.to_owned(),
-      alpha: DdsFile::read_from_path(&path)?.decode_sdk_alpha()?,
+      alpha: DdsFile::read_from_bytes(&bytes)?.decode_sdk_alpha()?,
     })
   }
 }

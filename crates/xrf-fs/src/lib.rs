@@ -2,6 +2,7 @@
 
 mod binary;
 mod host_path;
+mod source;
 mod staging;
 mod unpacked;
 mod written;
@@ -11,6 +12,7 @@ pub use crate::host_path::{
   HostDestination, HostFileName, HostLinkPolicy, HostRelativePath, format_path, format_path_or, format_portable_path,
   resolve_absolute_path,
 };
+pub use crate::source::{DirectorySource, FileSource};
 #[cfg(feature = "staging-faults")]
 pub use crate::staging::StagingFaults;
 pub use crate::staging::{StagedBatch, StagedFile, TemporaryDirectory};

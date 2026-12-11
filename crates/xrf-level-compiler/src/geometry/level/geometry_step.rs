@@ -1,14 +1,15 @@
-use std::path::{Path, PathBuf};
+use std::collections::BTreeMap;
 
 use xrf_dds::{DdsEncoding, DdsMipChain, ImageFormat, Quality, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::WrittenFiles;
+use xrf_fs::format_portable_path;
 use xrf_job::JobHandle;
 use xrf_level::{BuildCformFile, BuildPrjFile, LevelCformFile, LevelFile, LevelGeomFile, LevelLightsFile};
 use xrf_shaders::ShaderCompilerFile;
 
 use crate::compile::compiler_output::CompilerOutput;
-use crate::compile::level_compile_request::LevelCompileRequest;
+use crate::compile::level_compile_context::LevelCompileContext;
+use crate::compile::level_compile_step_output::LevelCompileStepOutput;
 use crate::compile::level_compile_step_run::LevelCompileStepRun;
 use crate::geometry::level::geometry_level::GeometryLevel;
 use crate::geometry::level::geometry_level_request::GeometryLevelRequest;
@@ -19,7 +20,7 @@ use crate::light::lightmap::atlas::lightmap_faces::LightmapFaces;
 use crate::ray::ray_tracing::RayTracing;
 
 /// A compile's geometry step, xrLC's part ([`GeometryLevel`]), with the light step where the compile runs it: the
-/// level's files, lightmap pages and implicit maps from `build.prj`, `shaders_xrlc.xr` and the request's textures.
+/// level's files, lightmap pages and implicit maps from `build.prj`, `shaders_xrlc.xr` and the textures.
 pub(crate) struct GeometryStep;
 
 impl GeometryStep {
@@ -42,33 +43,30 @@ impl GeometryStep {
     [String::from(name), format!("{name}_lm")]
   }
 
-  /// Compiles the request's level and writes what xrLC writes, its light baked with rays traced by `light` where
-  /// given, else neutral.
+  /// Compiles the level and answers what xrLC writes, its light baked with rays traced by `light` where given, else
+  /// neutral.
   ///
   /// # Errors
   ///
-  /// Returns an error when an input is unreadable, a phase refuses the project, the bake fails, the job is cancelled,
-  /// or a file is not written.
+  /// Returns an error when a texture does not read, a phase refuses the project, the bake fails, the job is cancelled,
+  /// or a file does not encode.
   pub(crate) fn run(
-    request: &LevelCompileRequest,
+    context: &LevelCompileContext<'_>,
     job: &JobHandle,
     light: Option<RayTracing<'_>>,
   ) -> XrfResult<GeometryStepRun> {
-    let level: &Path = &request.level;
-    let project: BuildPrjFile = BuildPrjFile::read_from_path(&level.join(BuildPrjFile::FILE_NAME))?;
-    let library: ShaderCompilerFile =
-      ShaderCompilerFile::read_from_path(&request.gamedata.join(ShaderCompilerFile::FILE_NAME))?;
-    let roots: Vec<PathBuf> = request.get_textures_roots();
-    let textures: Vec<CompilerTexture> = CompilerTexture::resolve_all(&project, &roots)?;
+    let project: &BuildPrjFile = context.get_project()?;
+    let library: &ShaderCompilerFile = context.get_library()?;
+    let textures: Vec<CompilerTexture> = CompilerTexture::resolve_all(project, context.textures)?;
 
     job.check_cancelled()?;
 
     let compiled: GeometryLevel = GeometryLevel::compile(&GeometryLevelRequest {
-      project: &project,
-      library: &library,
+      project,
+      library,
       textures: &textures,
-      roots: &roots,
-      quality: request.light_quality,
+      texture_files: context.textures,
+      quality: context.settings.light_quality,
       light,
       job,
     })?;
@@ -76,73 +74,72 @@ impl GeometryStep {
     job.check_cancelled()?;
 
     let collision = compiled.get_collision_file()?;
+    let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 
-    CompilerOutput::write_chunks(&level.join(LevelFile::FILE_NAME), |writer| {
-      compiled.record.write(writer)
-    })?;
-    CompilerOutput::write_chunks(&level.join(LevelGeomFile::FILE_NAME), |writer| {
-      compiled.geometry.write(writer)
-    })?;
-    CompilerOutput::write_chunks(&level.join(LevelGeomFile::DETAIL_FILE_NAME), |writer| {
-      compiled.fast.write(writer)
-    })?;
-    CompilerOutput::write_chunks(&level.join(LevelCformFile::FILE_NAME), |writer| {
-      collision.write_with_geometry(&compiled.collision, writer)
-    })?;
-    CompilerOutput::write_chunks(&level.join(BuildCformFile::FILE_NAME), |writer| {
-      compiled.ray_model.write(writer)
-    })?;
-    CompilerOutput::write_chunks(&level.join(LevelLightsFile::FILE_NAME), |writer| {
-      compiled.lights.write(writer)
-    })?;
+    files.insert(
+      String::from(LevelFile::FILE_NAME),
+      CompilerOutput::encode(|writer| compiled.record.write(writer))?,
+    );
+    files.insert(
+      String::from(LevelGeomFile::FILE_NAME),
+      CompilerOutput::encode(|writer| compiled.geometry.write(writer))?,
+    );
+    files.insert(
+      String::from(LevelGeomFile::DETAIL_FILE_NAME),
+      CompilerOutput::encode(|writer| compiled.fast.write(writer))?,
+    );
+    files.insert(
+      String::from(LevelCformFile::FILE_NAME),
+      CompilerOutput::encode(|writer| collision.write_with_geometry(&compiled.collision, writer))?,
+    );
+    files.insert(
+      String::from(BuildCformFile::FILE_NAME),
+      CompilerOutput::encode(|writer| compiled.ray_model.write(writer))?,
+    );
+    files.insert(
+      String::from(LevelLightsFile::FILE_NAME),
+      CompilerOutput::encode(|writer| compiled.lights.write(writer))?,
+    );
 
     let side: u32 = compiled.lightmaps.side;
-    let mut pages: Vec<PathBuf> = Vec::with_capacity(compiled.lightmaps.pages.len() * 2);
 
     for (page, pair) in (0..).zip(&compiled.lightmaps.pages) {
       for (name, texels) in LightmapFaces::get_textures(page)
         .iter()
         .zip([&pair.first, &pair.second])
       {
-        let path: PathBuf = level.join(format!("{name}.dds"));
-
-        Self::write_texture(&path, texels, side, side)?;
-        pages.push(path);
+        files.insert(format!("{name}.dds"), Self::encode_texture(texels, side, side)?);
       }
     }
-
-    // A compile baking fewer pages than an earlier one leaves that one's last pages behind, which the game would load.
-    WrittenFiles::new(level)
-      .with_family(Self::LIGHTMAP_FAMILY)
-      .remove_stale(&pages)?;
 
     for map in &compiled.implicit_maps {
       for (name, texels) in Self::get_implicit_textures(&map.name)
         .iter()
         .zip([&map.base, &map.lightmap])
       {
-        Self::write_texture(
-          &CompilerTextures::get_path(level, name, "dds")?,
-          texels,
-          map.width,
-          map.height,
-        )?;
+        files.insert(
+          format_portable_path(CompilerTextures::get_path(name, "dds")?),
+          Self::encode_texture(texels, map.width, map.height)?,
+        );
       }
     }
 
     Ok(GeometryStepRun {
-      run: LevelCompileStepRun::GeometryCompiler { stats: compiled.stats },
+      output: LevelCompileStepOutput {
+        run: LevelCompileStepRun::GeometryCompiler { stats: compiled.stats },
+        files,
+      },
       bake: compiled.light,
     })
   }
 
-  /// Writes a lightmap texture as BC3 with no mips, the DXT5 of `CLightmap::Save` and the implicit maps.
-  fn write_texture(path: &Path, texels: &[[u8; 4]], width: u32, height: u32) -> XrfResult {
+  /// A lightmap texture as BC3 with no mips, the DXT5 of `CLightmap::Save` and the implicit maps.
+  fn encode_texture(texels: &[[u8; 4]], width: u32, height: u32) -> XrfResult<Vec<u8>> {
     let image: RgbaImage = RgbaImage::from_raw(width, height, texels.as_flattened().to_vec())
       .ok_or_else(|| XrfError::internal("A lightmap texture holds as many texels as its size"))?;
 
     DdsEncoding::new(ImageFormat::BC3RgbaUnorm, Quality::Normal)
       .encode(&DdsMipChain::from_levels(vec![image])?)?
-      .write_to_path(path)
+      .write_to_bytes()
   }
 }

@@ -4,6 +4,7 @@ The host filesystem as XRF crates touch it:
 
 - reads at an offset;
 - safe host paths for names taken from data;
+- files read by their path below a root;
 - staged file publication;
 - the directory a packed file unpacks into;
 - the files a run writes, and the rule for replacing them.
@@ -13,7 +14,7 @@ and mounted lookup are [xrf-vfs](../xrf-vfs/README.md)'s; file extensions are
 [xrf-extension](../xrf-extension/README.md)'s.
 
 Everything is exported flat from the crate root (`xrf_fs::StagedFile`, `xrf_fs::HostDestination`). The sources are
-grouped like the sections below: `binary/`, `host_path/`, `staging/`, `unpacked/` and `written/`.
+grouped like the sections below: `binary/`, `host_path/`, `source/`, `staging/`, `unpacked/` and `written/`.
 
 ## Reading at an offset
 
@@ -69,6 +70,16 @@ Display helpers are lossy and must never be used as addresses:
 - `format_portable_path` gives a `/`-separated report key.
 - `resolve_absolute_path` resolves against the current directory lexically, without touching the filesystem or following
   links.
+
+## Files read by their path
+
+A reader that looks files up by name, such as a level compile looking for each texture's `.thm`, takes a
+`FileSource`, whose `read(&HostRelativePath)` answers a file's bytes or `None` where it holds none.
+
+- `DirectorySource::new(roots)` searches directories in order and reads each file from the first holding it, as the
+  SDK resolves a path alias over several roots.
+- A caller keeping account of what a result was made from implements it over its own tree and records every read, so
+  the list of inputs needs no second guess.
 
 ## Publish a file
 
@@ -164,5 +175,6 @@ Run `cargo test --locked -p xrf-fs` from the repository root. Functions return `
 their signatures say; callers add domain context.
 
 Sources: [host paths](src/host_path/mod.rs), [positional reads](src/binary/positional_read.rs),
+[file sources](src/source/mod.rs),
 [staged writes](src/staging/staged_file.rs), [unpacked directories](src/unpacked/unpacked_directory.rs) and
 [written files](src/written/written_files.rs).
