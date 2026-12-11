@@ -3,6 +3,7 @@ use serde::Serialize;
 use crate::tree::asset_write::AssetWrite;
 
 /// How many files one rule made of a run's inputs.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetTally {

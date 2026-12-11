@@ -7,6 +7,7 @@ use crate::rule::{AssetRefusal, AssetRule};
 use crate::tree::AssetTally;
 
 /// What a compile of a whole gamedata came to.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GamedataCompileResult {
@@ -17,13 +18,16 @@ pub struct GamedataCompileResult {
   /// What of a converted file's sources the file was compiled without, each by the file it would be in.
   pub incomplete: Vec<AssetRefusal>,
   /// The files of the gamedata no file of the rawdata gives, left where they are.
+  #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub orphans: Vec<XrayLogicalPath>,
   /// The files of the gamedata no file of the rawdata gives, deleted by a compile asked to clean.
+  #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub removed: Vec<XrayLogicalPath>,
   /// The units the compile was not asked to build though what they were built from or gave changed, each with what.
   /// The next compile of everything builds them.
   pub stale: Vec<AssetRefusal>,
   /// The game spawns written over another, with which no game saved on the one before loads.
+  #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub replaced_spawns: Vec<XrayLogicalPath>,
 }
 

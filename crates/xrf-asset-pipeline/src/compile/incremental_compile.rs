@@ -17,7 +17,7 @@ use crate::tree::AssetTree;
 /// left up to date or named stale.
 pub(crate) struct IncrementalCompile<'a> {
   /// None where the gamedata was never compiled.
-  pub(crate) record: Option<BuildRecord>,
+  pub(crate) record: Option<&'a BuildRecord>,
   pub(crate) source: &'a AssetTree,
   pub(crate) gamedata: &'a AssetTree,
   pub(crate) selection: CompileSelection,
@@ -60,7 +60,6 @@ impl IncrementalCompile<'_> {
   ) -> XrfResult<CompiledUnit> {
     let Some(unit) = self
       .record
-      .as_ref()
       .and_then(|record| record.units.get(&planned.unit.to_string()))
     else {
       return Ok(Self::stale(planned, "it was never compiled", None));

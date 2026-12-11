@@ -110,6 +110,14 @@ impl AssetUnit {
     }
   }
 
+  /// The level the unit is, or whose directory it stands in.
+  pub(crate) fn find_level(&self) -> Option<XrayLogicalPath> {
+    match self.rule {
+      AssetRule::Level => Some(self.asset.clone()),
+      _ => LevelPaths::find_of_gamedata(&self.asset),
+    }
+  }
+
   /// The unit whose directory form `path` stands in, however deep.
   fn find_directory(path: &XrayLogicalPath) -> Option<Self> {
     let mut directory: Option<XrayLogicalPath> = path.parent();

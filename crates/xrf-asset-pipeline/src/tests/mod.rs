@@ -8,3 +8,4 @@ mod level;
 mod model_form;
 mod record;
 mod rule;
+mod survey;
