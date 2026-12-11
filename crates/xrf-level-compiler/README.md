@@ -150,7 +150,8 @@ before writing it.
   traces the corner rays under `RayRules::COVERS`; the sums stay on the CPU.
 - The identity is the replaced map's while its graph stands (as many nodes, the same cell size, each at the same cell
   with the same links), so the existing game spawn still loads the level. Otherwise it is the first 16 bytes of the
-  SHA-256 of the map with a nil identity, so the same input gives the same file; xrAI draws a random one.
+  SHA-256 of that graph alone, so a compile changing only heights or covers takes the same identity whether or not it
+  replaces a map; xrAI draws a random one.
 
 On the kept SDK runs a draft compile is the SDK's `-draft` file byte for byte on `labx8` and `jupiter`, the identity and
 each node's unused light aside. A full compile is the SDK's byte for byte on `labx8`; on `jupiter` every cover is within

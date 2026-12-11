@@ -1,8 +1,8 @@
 use uuid::Uuid;
-use xrf_chunk::{ChunkWriter, ContentGuid};
+use xrf_chunk::ContentGuid;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelAiFile, LevelAiGrid, LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
-use xrf_math::{Aabb, AiNodePosition, EPS_L};
+use xrf_math::{Aabb, AiNodePosition, EPS_L, Vector3d};
 
 use crate::ai::ai_map::AiMap;
 use crate::ai::ai_map_compilation::AiMapCompilation;
@@ -79,14 +79,15 @@ impl AiMapCompiler {
       guid: Uuid::nil(),
     };
     let packed: LevelAiNodes = LevelAiNodes::from_nodes(Self::VERSION, &nodes)?;
-    let guid: AiMapGuid = match replaced {
-      Some(replaced) if Self::is_same_graph(&header, &nodes, replaced) => {
-        header.guid = replaced.file.header.guid;
+    let derived: Uuid = Self::derive_guid(&header, nodes.iter().copied());
+    let guid: AiMapGuid = match replaced.map(|map| (&map.file.header, &map.nodes)) {
+      Some((theirs, nodes)) if Self::derive_guid(theirs, nodes.iter_nodes()) == derived => {
+        header.guid = theirs.guid;
 
         AiMapGuid::Kept
       }
       _ => {
-        header.guid = Self::derive_guid(&header, &packed)?;
+        header.guid = derived;
 
         AiMapGuid::Derived
       }
@@ -107,44 +108,26 @@ impl AiMapCompiler {
     (cover * 15.0 + 0.5).floor().clamp(0.0, 15.0) as u8
   }
 
-  /// Whether `nodes` under `header` are the graph a game spawn built against `replaced` indexes: as many nodes, of the
-  /// same cell size, each at the same cell with the same links.
-  fn is_same_graph(header: &LevelAiHeader, nodes: &[LevelAiNode], replaced: &AiMap) -> bool {
-    let theirs: &LevelAiHeader = &replaced.file.header;
+  /// The identity of the graph a game spawn built against the map indexes: how many nodes, of what cell size, and each
+  /// one's cell and links in order. Heights, planes, covers and light are no part of it, as no spawn names them, so a
+  /// compile that changes only those keeps its identity with or without the map it replaces.
+  fn derive_guid(header: &LevelAiHeader, nodes: impl Iterator<Item = LevelAiNode>) -> Uuid {
+    let mut guid: ContentGuid = ContentGuid::new();
 
-    if theirs.count != header.count || theirs.size != header.size {
-      return false;
+    guid.update(&header.count.to_le_bytes());
+    guid.update(&header.size.to_le_bytes());
+
+    for node in nodes {
+      let position: Vector3d = header.get_node_position(&node);
+
+      guid.update(&((position.x / header.size).round() as i32).to_le_bytes());
+      guid.update(&((position.z / header.size).round() as i32).to_le_bytes());
+
+      for link in node.links {
+        guid.update(&(if link < header.count { link } else { u32::MAX }).to_le_bytes());
+      }
     }
 
-    let cell = |header: &LevelAiHeader, node: &LevelAiNode| {
-      let position = header.get_node_position(node);
-
-      (
-        (position.x / header.size).round() as i32,
-        (position.z / header.size).round() as i32,
-      )
-    };
-    let links =
-      |header: &LevelAiHeader, node: &LevelAiNode| node.links.map(|link| (link < header.count).then_some(link));
-
-    nodes
-      .iter()
-      .zip(replaced.nodes.iter_nodes())
-      .all(|(ours, their)| cell(header, ours) == cell(theirs, &their) && links(header, ours) == links(theirs, &their))
-  }
-
-  /// The content GUID of the map's bytes with a nil identity, so the same nodes always take the same identity.
-  fn derive_guid(header: &LevelAiHeader, nodes: &LevelAiNodes) -> XrfResult<Uuid> {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-
-    LevelAiFile {
-      header: LevelAiHeader {
-        guid: Uuid::nil(),
-        ..header.clone()
-      },
-    }
-    .write(nodes, &mut writer)?;
-
-    Ok(Uuid::from_bytes(ContentGuid::of(&writer.buffer)))
+    Uuid::from_bytes(guid.finish())
   }
 }

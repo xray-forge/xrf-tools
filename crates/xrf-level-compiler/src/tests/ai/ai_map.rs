@@ -63,9 +63,13 @@ fn on_cpu() -> RayTracing<'static> {
 }
 
 fn compile(replaced: Option<&AiMap>) -> XrfResult<AiMapCompilation> {
+  compile_aimap(&aimap(), replaced)
+}
+
+fn compile_aimap(aimap: &BuildAimapFile, replaced: Option<&AiMap>) -> XrfResult<AiMapCompilation> {
   AiMapCompiler::compile(
     AiMapRequest {
-      aimap: &aimap(),
+      aimap,
       covers: AiMapCovers::None,
       scene: None,
       tracing: on_cpu(),
@@ -139,6 +143,24 @@ fn derives_the_same_identity_from_the_same_nodes() -> XrfResult {
   assert_eq!(first.guid, AiMapGuid::Derived);
   assert_ne!(first.map.file.header.guid, Uuid::nil());
   assert_eq!(first.map.get_bytes()?, second.map.get_bytes()?);
+
+  Ok(())
+}
+
+#[test]
+fn derives_its_identity_from_the_graph_and_not_from_what_stands_on_it() -> XrfResult {
+  let compiled = |change: fn(&mut BuildAimapFile)| -> XrfResult<Uuid> {
+    let mut aimap: BuildAimapFile = aimap();
+
+    change(&mut aimap);
+
+    Ok(compile_aimap(&aimap, None)?.map.file.header.guid)
+  };
+  let guid: Uuid = compiled(|_| ())?;
+
+  assert_eq!(compiled(|aimap| aimap.nodes[1].position.y = 100)?, guid, "a height");
+  assert_eq!(compiled(|aimap| aimap.nodes[0].plane = PLANES[1].0)?, guid, "a plane");
+  assert_ne!(compiled(|aimap| aimap.nodes[0].links[1] = NO_LINK)?, guid, "a link");
 
   Ok(())
 }

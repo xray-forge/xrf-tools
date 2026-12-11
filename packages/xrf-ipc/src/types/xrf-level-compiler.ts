@@ -19,12 +19,13 @@ export type AiMapCovers = `${EAiMapCovers}`;
  *
  * xrAI gives every run a new random identity, which the game spawn's game graph and cross table must carry for the
  * level to load. Ours is the replaced map's when the graph a spawn indexes is unchanged, so the existing spawn still
- * loads the level; otherwise one derived from the nodes, so the same input gives the same file.
+ * loads the level; otherwise one derived from that graph alone, so a map of the same graph takes the same identity
+ * whether or not it replaces one.
  */
 export enum EAiMapGuid {
   /** The replaced map's: its nodes are as many, in the same order, at the same cells and with the same links. */
   KEPT = "kept",
-  /** Hashed from the compiled nodes, there being no map to replace or its graph having changed. */
+  /** Hashed from the compiled graph, there being no map to replace or its graph having changed. */
   DERIVED = "derived",
 }
 
