@@ -13,6 +13,6 @@ pub use crate::host_path::{
 };
 #[cfg(feature = "staging-faults")]
 pub use crate::staging::StagingFaults;
-pub use crate::staging::{StagedBatch, StagedFile};
+pub use crate::staging::{StagedBatch, StagedFile, TemporaryDirectory};
 pub use crate::unpacked::UnpackedDirectory;
 pub use crate::written::WrittenFiles;
