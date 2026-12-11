@@ -7,7 +7,7 @@ use crate::draw::game_draw_kind::GameDrawKind;
 
 /// Every renderer debug view as its type lists them. `game_view` matches each without a wildcard, so a new renderer
 /// view fails this build until it is listed and mapped.
-const RENDER_VIEWS: [RenderDebugView; 36] = [
+const RENDER_VIEWS: [RenderDebugView; 37] = [
   RenderDebugView::Final,
   RenderDebugView::Albedo,
   RenderDebugView::Gloss,
@@ -28,6 +28,7 @@ const RENDER_VIEWS: [RenderDebugView; 36] = [
   RenderDebugView::Luminance,
   RenderDebugView::AlbedoRange,
   RenderDebugView::Overdraw,
+  RenderDebugView::QuadOverdraw,
   RenderDebugView::Cascades,
   RenderDebugView::LightsPerCluster,
   RenderDebugView::SampledMip,
@@ -69,6 +70,7 @@ fn game_view(view: RenderDebugView) -> Option<GameDebugView> {
     RenderDebugView::Luminance => GameDebugView::Luminance,
     RenderDebugView::AlbedoRange => GameDebugView::AlbedoRange,
     RenderDebugView::Overdraw => GameDebugView::Overdraw,
+    RenderDebugView::QuadOverdraw => GameDebugView::QuadOverdraw,
     RenderDebugView::Cascades => GameDebugView::Cascades,
     RenderDebugView::LightsPerCluster => GameDebugView::LightsPerCluster,
     RenderDebugView::SampledMip => GameDebugView::SampledMip,

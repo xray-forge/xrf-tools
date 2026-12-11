@@ -40,19 +40,20 @@ const VIEW_HEIGHT_MAPS: u32 = 16u;
 const VIEW_LUMINANCE: u32 = 17u;
 const VIEW_ALBEDO_RANGE: u32 = 18u;
 const VIEW_OVERDRAW: u32 = 19u;
-const VIEW_CASCADES: u32 = 20u;
-const VIEW_LIGHTS_PER_CLUSTER: u32 = 21u;
-const VIEW_SAMPLED_MIP: u32 = 22u;
-const VIEW_SPECULAR: u32 = 23u;
-const VIEW_DETAIL_SUN: u32 = 24u;
-const VIEW_DETAIL_HEMI: u32 = 25u;
-const VIEW_DETAIL_LIGHT: u32 = 26u;
-const VIEW_AI_HIGH_COVER: u32 = 27u;
-const VIEW_AI_LOW_COVER: u32 = 28u;
-const VIEW_AI_LINKS: u32 = 29u;
-const VIEW_GBUFFER_FLAGS: u32 = 30u;
+const VIEW_QUAD_OVERDRAW: u32 = 20u;
+const VIEW_CASCADES: u32 = 21u;
+const VIEW_LIGHTS_PER_CLUSTER: u32 = 22u;
+const VIEW_SAMPLED_MIP: u32 = 23u;
+const VIEW_SPECULAR: u32 = 24u;
+const VIEW_DETAIL_SUN: u32 = 25u;
+const VIEW_DETAIL_HEMI: u32 = 26u;
+const VIEW_DETAIL_LIGHT: u32 = 27u;
+const VIEW_AI_HIGH_COVER: u32 = 28u;
+const VIEW_AI_LOW_COVER: u32 = 29u;
+const VIEW_AI_LINKS: u32 = 30u;
+const VIEW_GBUFFER_FLAGS: u32 = 31u;
 // The first of FSR's debug views, which FSR draws in place of the frame it resolved.
-const VIEW_FSR_FIRST: u32 = 31u;
+const VIEW_FSR_FIRST: u32 = 32u;
 // What the reflections view shows where no ray was traced and the cube stands.
 const REFLECTION_MISS: vec3<f32> = vec3<f32>(0.05, 0.1, 0.45);
 // Drawn pixels of motion the motion view spans from black to full colour on each axis.
@@ -114,8 +115,9 @@ fn gbuffer_flags_colour(flags: f32, albedo: vec3<f32>) -> vec3<f32> {
   return vec3<f32>(luminance(albedo) * ALBEDO_DIM);
 }
 
-// The counts the overdraw and the lamps views reach red at.
+// The counts the overdraw, the quad overdraw and the lamps views reach red at.
 const OVERDRAW_MOST: f32 = 8.0;
+const QUAD_OVERDRAW_MOST: f32 = 4.0;
 const LIGHTS_MOST: f32 = 16.0;
 
 // How much of a cascade's tint stays where it shadows, and the drawn texels a stripe of the grass's reach repeats over
@@ -237,6 +239,10 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
     // The overdraw pass added one into the light target for each surface drawn over the pixel.
     case VIEW_OVERDRAW: {
       return count_colour(textureLoad(light_target, texel, 0).x, OVERDRAW_MOST);
+    }
+    // The quad overdraw pass wrote how many triangles the pixel's quad sees into the light target.
+    case VIEW_QUAD_OVERDRAW: {
+      return count_colour(textureLoad(light_target, texel, 0).x, QUAD_OVERDRAW_MOST);
     }
     // The lamps' pass wrote the pixel's cluster's count into the light target, the sun nought.
     case VIEW_LIGHTS_PER_CLUSTER: {

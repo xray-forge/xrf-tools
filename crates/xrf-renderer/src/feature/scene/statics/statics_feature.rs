@@ -5,7 +5,7 @@ use xrf_math::glam::{Mat4, UVec4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderDebugView, RenderViewOptions, StaticLayout};
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
-  GraphTexture, RasterPassBuilder,
+  GraphTexture, GraphTextureDescriptor, RasterPassBuilder,
 };
 
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
@@ -16,6 +16,8 @@ use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindin
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
+use crate::feature::scene::statics::quad_overdraw::quad_overdraw_parameters::QuadOverdrawParameters;
+use crate::feature::scene::statics::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
@@ -52,6 +54,8 @@ pub(crate) struct StaticsFeature {
   is_prepassed: bool,
   /// Whether the view shows its overdraw, which draws its surfaces again to count them.
   is_overdrawn: bool,
+  /// Whether the view shows its quad overdraw, which draws its surfaces again to name each pixel's triangle.
+  is_quad_overdrawn: bool,
 }
 
 impl StaticsFeature {
@@ -68,6 +72,7 @@ impl StaticsFeature {
       is_inspected: true,
       is_prepassed: false,
       is_overdrawn: false,
+      is_quad_overdrawn: false,
     }
   }
 
@@ -124,6 +129,7 @@ impl StaticsFeature {
     // An inspection cuts surfaces the depth pass would draw whole, a wireframe the faces between its edges.
     self.is_prepassed = options.features.is_depth_prepassed && !self.is_inspected;
     self.is_overdrawn = options.mode.debug_view == RenderDebugView::Overdraw;
+    self.is_quad_overdrawn = options.mode.debug_view == RenderDebugView::QuadOverdraw;
 
     if let Some(pyramid) = &self.pyramid {
       let (history_view, history_projection): (Mat4, Mat4) = self.history.unwrap_or(self.matrices);
@@ -253,6 +259,64 @@ impl StaticsFeature {
         .gbuffer
         .record_overdraw(context, StaticDrawBindings::new(view, &draws, textures), &args);
     });
+  }
+
+  /// Declares the quad overdraw's count where the view shows it and the device names triangles: the frame's deferred
+  /// draws replayed over its depth into a target of triangle ids, then each pixel's quad's triangles counted into
+  /// `light`, which the sun and the lamps left nought.
+  pub(crate) fn add_quad_overdraw_passes<'a>(
+    &'a self,
+    graph: &mut FrameGraph<'a>,
+    ViewRecord {
+      passes,
+      view,
+      textures,
+      handles: targets,
+      statics,
+      ..
+    }: ViewRecord<'a>,
+    light: GraphTexture,
+  ) {
+    let scene: &StaticSceneHandles = &statics;
+    if !self.is_quad_overdrawn || !passes.scene.gbuffer.can_identify_triangles() {
+      return;
+    }
+
+    let (width, height) = targets.size;
+    let triangle_ids: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
+      "triangle ids",
+      width,
+      height,
+      QuadOverdrawPass::TRIANGLE_IDS,
+    ));
+    let draws: StaticDraws = scene.get_camera_draws();
+    let args: StaticDrawArgs = self.get_draw_args(scene);
+    let builder: RasterPassBuilder<'_, 'a> = args.declare(
+      graph
+        .add_raster_pass("triangle ids")
+        .color(GraphColorAttachment::new(
+          triangle_ids,
+          wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+        ))
+        .depth(GraphDepthAttachment::new_read_only(targets.depth)),
+    );
+
+    draws.declare(builder).record(move |context| {
+      let args: Vec<&wgpu::Buffer> = args.resolve(context);
+
+      passes
+        .scene
+        .gbuffer
+        .record_triangle_ids(context, StaticDrawBindings::new(view, &draws, textures), &args);
+    });
+
+    let parameters: QuadOverdrawParameters = QuadOverdrawParameters { triangle_ids };
+
+    graph
+      .add_raster_pass("quad overdraw")
+      .parameters(&parameters)
+      .color(GraphColorAttachment::new(light, wgpu::LoadOp::Load))
+      .record(move |context| passes.scene.quad_overdraw.record(context, &parameters));
   }
 
   /// Adds the cull's counts read back, for a report a frame or more later: an effect the graph cannot see.

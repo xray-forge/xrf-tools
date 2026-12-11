@@ -8,16 +8,18 @@ use crate::feature::scene::grass::slots::grass_slot_light_pass::GrassSlotLightPa
 use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
 use crate::feature::scene::statics::cull::static_cull_pass::StaticCullPass;
 use crate::feature::scene::statics::gbuffer::static_gbuffer_pass::StaticGBufferPass;
+use crate::feature::scene::statics::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
 /// The passes drawing the scene into the G-buffer: the static scene's cull, its depth pyramid and its draws, the grass,
-/// its colours and its slots' light view, the AI map's view, and the calibration props.
+/// its colours and its slots' light view, the quad overdraw's and the AI map's views, and the calibration props.
 pub(crate) struct ScenePasses {
   pub cull: StaticCullPass,
   pub gbuffer: StaticGBufferPass,
+  pub quad_overdraw: QuadOverdrawPass,
   pub pyramid: DepthPyramidPass,
   pub grass: GrassPass,
   pub grass_colours: GrassColourPass,
@@ -40,6 +42,7 @@ impl ScenePasses {
     std::thread::scope(|threads| {
       let cull = threads.spawn(move || StaticCullPass::new(source, view));
       let gbuffer = threads.spawn(move || StaticGBufferPass::new(source, view, texture));
+      let quad_overdraw = threads.spawn(move || QuadOverdrawPass::new(source));
       let pyramid = threads.spawn(move || DepthPyramidPass::new(source));
       let grass = threads.spawn(move || GrassPass::new(source, view, texture));
       let grass_colours = threads.spawn(move || GrassColourPass::new(source, texture));
@@ -50,6 +53,7 @@ impl ScenePasses {
       Ok(Self {
         cull: PassBuild::join(cull)?,
         gbuffer: PassBuild::join(gbuffer)?,
+        quad_overdraw: PassBuild::join(quad_overdraw)?,
         pyramid: PassBuild::join(pyramid)?,
         grass: PassBuild::join(grass)?,
         grass_colours: PassBuild::join(grass_colours)?,
@@ -64,6 +68,7 @@ impl ScenePasses {
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     self.cull.refresh(source);
     self.gbuffer.refresh(source);
+    self.quad_overdraw.refresh(source);
     self.pyramid.refresh(source);
     self.grass.refresh(source);
     self.grass_colours.refresh(source);
@@ -106,6 +111,7 @@ impl ScenePasses {
     use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
     use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
     use crate::feature::scene::statics::draw::static_impostor_parameters::StaticImpostorParameters;
+    use crate::feature::scene::statics::quad_overdraw::quad_overdraw_parameters::QuadOverdrawParameters;
 
     modules
       .declare::<GrassModelRecord>()
@@ -138,7 +144,8 @@ impl ScenePasses {
       .add::<StaticCullParameters>("generated/static/cull")?
       .add::<ShadowCullParameters>("generated/static/cull")?
       .add::<StaticDrawParameters>("generated/static/draw")?
-      .add::<StaticImpostorParameters>("generated/static/impostor")?;
+      .add::<StaticImpostorParameters>("generated/static/impostor")?
+      .add::<QuadOverdrawParameters>("generated/static/quad_overdraw")?;
 
     Ok(())
   }

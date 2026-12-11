@@ -328,6 +328,10 @@ impl SceneView {
       .features
       .statics
       .add_overdraw_pass(&mut *graph, record, handles.light);
+    self
+      .features
+      .statics
+      .add_quad_overdraw_passes(&mut *graph, record, handles.light);
     self.features.grass.add_slot_light(
       GraphDeclaration::new(graph, bindings, runtime),
       record,

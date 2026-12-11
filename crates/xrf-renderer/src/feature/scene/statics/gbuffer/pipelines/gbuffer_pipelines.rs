@@ -6,6 +6,7 @@ use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_depth_test::GBuf
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_frame_pipelines::GBufferFramePipelines;
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_layouts::GBufferLayouts;
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_pipeline::GBufferPipeline;
+use crate::feature::scene::statics::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
 use crate::frame::readback::pick_target::PickTarget;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -24,6 +25,9 @@ pub(in crate::feature::scene::statics::gbuffer) struct GBufferPipelines {
   pub translucent_picks: Vec<wgpu::RenderPipeline>,
   /// One a batch of every class, in `StaticBatch::list` order, counting what it draws for the overdraw's debug view.
   pub overdraws: Vec<wgpu::RenderPipeline>,
+  /// One a batch in `StaticBatch::list_deferred` order, naming the triangle each pixel shades for the quad overdraw's
+  /// debug view; none on a device that cannot name it.
+  pub triangle_ids: Vec<wgpu::RenderPipeline>,
   /// One a batch in `list_marked` order, marking the models a view's helpers mark.
   pub marks: Vec<wgpu::RenderPipeline>,
 }
@@ -58,6 +62,7 @@ impl GBufferPipelines {
       picks: Self::create_picks(source, layouts, StaticBatch::list_deferred())?,
       translucent_picks: Self::create_picks(source, layouts, Self::list_translucent_picks())?,
       overdraws: Self::create_overdraws(source, layouts)?,
+      triangle_ids: Self::create_triangle_ids(source, layouts)?,
       marks: Self::create_marks(source, layouts)?,
     })
   }
@@ -121,6 +126,32 @@ impl GBufferPipelines {
             depth: None,
           }
           .describe(layouts),
+        )
+      })
+      .collect()
+  }
+
+  /// Each pixel names its triangle where its depth is the one kept, as the G-buffer shades it.
+  fn create_triangle_ids(
+    source: PipelineSource<'_>,
+    layouts: GBufferLayouts<'_>,
+  ) -> XrfResult<Vec<wgpu::RenderPipeline>> {
+    if !source.device.features().contains(wgpu::Features::PRIMITIVE_INDEX) {
+      return Ok(Vec::new());
+    }
+
+    StaticBatch::list_deferred()
+      .map(|batch| {
+        source.get_render_pipeline(
+          &GBufferPipeline {
+            label: "static triangle ids",
+            batch,
+            fragment: "fs_triangle_id",
+            permutation: Self::PLAIN,
+            targets: &[Some(QuadOverdrawPass::TRIANGLE_IDS.into())],
+            depth: Some(GBufferDepthTest::KEPT),
+          }
+          .describe_in("static/triangle_ids", layouts),
         )
       })
       .collect()

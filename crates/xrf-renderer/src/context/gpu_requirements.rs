@@ -16,10 +16,12 @@ pub(crate) const REQUIRED_FEATURES: wgpu::Features = wgpu::Features::TEXTURE_COM
 /// on feature level 11_0), Metal at least 8, desktop Vulkan far more; a GPU short of it is refused.
 pub(crate) const REQUIRED_STORAGE_TEXTURES_PER_STAGE: u32 = 7;
 
-/// What the renderer uses where present: GPU timings of each pass.
+/// What the renderer uses where present: GPU timings of each pass, a cache of compiled pipelines, and the triangle a
+/// fragment shades, which the quad overdraw's debug view tells quads apart by.
 pub(crate) const OPTIONAL_FEATURES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY
   .union(wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS)
-  .union(wgpu::Features::PIPELINE_CACHE);
+  .union(wgpu::Features::PIPELINE_CACHE)
+  .union(wgpu::Features::PRIMITIVE_INDEX);
 
 /// What the renderer traces rays with where present: hardware ray queries against the level's acceleration structures,
 /// still experimental in wgpu. `XRF_RENDER_RAY_QUERY` switched off leaves them off.
