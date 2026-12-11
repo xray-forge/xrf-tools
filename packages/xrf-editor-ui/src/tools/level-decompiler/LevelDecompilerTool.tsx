@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { ELevelSurfaces, LevelDecompileRequest, LevelSurfaces } from "@xrf/ipc/types/xrf-rawdata";
+import { ELevelSurfaces, LevelDecompileRequest, LevelSurfaces } from "@xrf/ipc/types/xrf-level-rawdata";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";

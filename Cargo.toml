@@ -147,6 +147,7 @@ xrf-job = { path = "crates/xrf-job" }
 xrf-level = { path = "crates/xrf-level" }
 xrf-physics = { path = "crates/xrf-physics" }
 xrf-level-compiler = { path = "crates/xrf-level-compiler" }
+xrf-level-rawdata = { path = "crates/xrf-level-rawdata" }
 xrf-level-source = { path = "crates/xrf-level-source" }
 xrf-light-anim = { path = "crates/xrf-light-anim" }
 xrf-logging = { path = "crates/xrf-logging" }

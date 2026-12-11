@@ -19,11 +19,11 @@ xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 xrf-level-compiler = { workspace = true }
+xrf-level-rawdata = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-output = { workspace = true }
-xrf-rawdata = { workspace = true }
 xrf-report = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-units = { workspace = true }

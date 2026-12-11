@@ -2,7 +2,7 @@ import { formatBytes, formatCount, formatDuration } from "@xrf/format";
 import { LevelBuildResult } from "@xrf/ipc/types/xrf-editor-levels";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { LevelCompileStepReport } from "@xrf/ipc/types/xrf-level-compiler";
-import { ELevelExportedPrevious, LevelBuildReport, LevelExportedFile } from "@xrf/ipc/types/xrf-rawdata";
+import { ELevelExportedPrevious, LevelBuildReport, LevelExportedFile } from "@xrf/ipc/types/xrf-level-rawdata";
 import { Nullable } from "@xrf/types";
 import { CommandResult, CommandResultPathList, ICommandResultStat } from "@xrf/ui/command-result";
 import { BaseComponentProps } from "@xrf/ui/element-types";

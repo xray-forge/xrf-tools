@@ -6,10 +6,10 @@ compiled level back into a scene. `info` prints what a compiled level holds, `ve
 drawn and its AI map walked, `materials` tallies the game materials under each render surface, and `albedo` measures the
 base textures of its lit surfaces against the range real materials span.
 
-Building and decompiling scenes are `xrf-rawdata`'s work, compiling `xrf-level-compiler`'s, and reading and verifying a
-compiled level `xrf-level`'s, with `xrf-gamemtl`, `xrf-ogf`, `xrf-dds`, `xrf-texture` and `xrf-material` for what the
-reports name and measure. This crate owns the arguments, the reports, the level selection, the `materials` tally and the
-`albedo` survey. `albedo` is a report rather than a check: outliers are counted, never failed.
+Building and decompiling scenes are `xrf-level-rawdata`'s work, compiling `xrf-level-compiler`'s, and reading and
+verifying a compiled level `xrf-level`'s, with `xrf-gamemtl`, `xrf-ogf`, `xrf-dds`, `xrf-texture` and `xrf-material` for
+what the reports name and measure. This crate owns the arguments, the reports, the level selection, the `materials`
+tally and the `albedo` survey. `albedo` is a report rather than a check: outliers are counted, never failed.
 
 ## Layout
 

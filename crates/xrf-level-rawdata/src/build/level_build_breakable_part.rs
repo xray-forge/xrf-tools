@@ -1,0 +1,31 @@
+use xrf_editable_object::EditableObjectFile;
+use xrf_error::XrfResult;
+use xrf_rawdata::{ObjectCompileSource, ObjectCompiler, SkeletonGeometry};
+
+/// One part's rigid skeleton, kept unwritten until the level's other files are.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct LevelBuildBreakablePart {
+  /// Its path in the level's directory, `meshes/brkbl#<n>.ogf`.
+  pub(crate) path: String,
+  pub(super) object: EditableObjectFile,
+  pub(super) geometry: SkeletonGeometry,
+}
+
+impl LevelBuildBreakablePart {
+  /// The part's OGF, with a description of nothing (`ogf_desc`'s defaults).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the skeleton does not write.
+  pub(crate) fn write(&self) -> XrfResult<Vec<u8>> {
+    ObjectCompiler::write_skeleton(
+      &self.object,
+      &self.geometry,
+      &ObjectCompileSource {
+        source_file: String::new(),
+        convertor: String::new(),
+        built_at: 0,
+      },
+    )
+  }
+}

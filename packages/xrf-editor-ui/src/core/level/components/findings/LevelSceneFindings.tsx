@@ -1,4 +1,4 @@
-import { LevelSceneFinding } from "@xrf/ipc/types/xrf-rawdata";
+import { LevelSceneFinding } from "@xrf/ipc/types/xrf-level-rawdata";
 import { CommandResultFindings } from "@xrf/ui/command-result";
 import { GridColDef } from "@xrf/ui/data-grid";
 import { pathColumn } from "@xrf/ui/table";

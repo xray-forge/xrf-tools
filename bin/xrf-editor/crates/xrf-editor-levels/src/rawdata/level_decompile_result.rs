@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_job::JobOutcome;
-use xrf_rawdata::LevelDecompileReport;
+use xrf_level_rawdata::LevelDecompileReport;
 
 /// How a level's decompile into a scene ended, with its report once it completed.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

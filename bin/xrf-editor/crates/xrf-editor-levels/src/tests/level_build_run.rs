@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use xrf_job::JobHandle;
 use xrf_level::{BuildCformFile, LevelDetailsFile, LevelLightsFile};
 use xrf_level_compiler::{LevelCompileRequest, LevelCompileStep};
-use xrf_rawdata::LevelBuildRequest;
+use xrf_level_rawdata::LevelBuildRequest;
 use xrf_shaders::ShaderCompilerFile;
 use xrf_testing::GeneratedResources;
 

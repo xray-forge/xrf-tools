@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_job::JobOutcome;
 use xrf_level_compiler::LevelCompileReport;
-use xrf_rawdata::LevelBuildReport;
+use xrf_level_rawdata::LevelBuildReport;
 
 /// How a scene's build, and the compile after it, ended: the build's report once it finished, and the compile's once
 /// one was asked for and finished.

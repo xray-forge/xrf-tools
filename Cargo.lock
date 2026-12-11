@@ -8350,11 +8350,11 @@ dependencies = [
  "xrf-job",
  "xrf-level",
  "xrf-level-compiler",
+ "xrf-level-rawdata",
  "xrf-material",
  "xrf-math",
  "xrf-ogf",
  "xrf-output",
- "xrf-rawdata",
  "xrf-report",
  "xrf-testing",
  "xrf-texture",
@@ -8908,6 +8908,7 @@ dependencies = [
  "xrf-job",
  "xrf-level",
  "xrf-level-compiler",
+ "xrf-level-rawdata",
  "xrf-level-source",
  "xrf-light-anim",
  "xrf-ltx",
@@ -9862,6 +9863,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-level-rawdata"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "specta",
+ "uuid",
+ "walkdir",
+ "xrf-chunk",
+ "xrf-collections",
+ "xrf-dds",
+ "xrf-editable-level",
+ "xrf-editable-object",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-gamemtl",
+ "xrf-geometry",
+ "xrf-ini",
+ "xrf-job",
+ "xrf-level",
+ "xrf-math",
+ "xrf-ogf",
+ "xrf-rawdata",
+ "xrf-shaders",
+ "xrf-skeleton",
+ "xrf-spawn",
+ "xrf-testing",
+ "xrf-text",
+]
+
+[[package]]
 name = "xrf-level-source"
 version = "0.1.0"
 dependencies = [
@@ -10187,31 +10219,21 @@ dependencies = [
  "serde_json",
  "sha2",
  "specta",
- "uuid",
- "walkdir",
  "xrf-animation-envelope",
  "xrf-bench",
  "xrf-chunk",
  "xrf-collections",
- "xrf-dds",
- "xrf-editable-level",
  "xrf-editable-object",
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
- "xrf-gamemtl",
  "xrf-geometry",
- "xrf-ini",
- "xrf-job",
  "xrf-level",
  "xrf-math",
  "xrf-ogf",
  "xrf-rawdata",
- "xrf-shaders",
  "xrf-skeleton",
- "xrf-spawn",
  "xrf-testing",
- "xrf-text",
 ]
 
 [[package]]

@@ -7,8 +7,8 @@ use xrf_cli_core::command::command_testing::run_command;
 use xrf_editable_level::EditableSpawnPointObject;
 use xrf_error::{MapXrfErr, XrfResult};
 use xrf_level::{LevelEnvModFile, LevelEnvModifier};
+use xrf_level_rawdata::{LevelDecompileRequest, LevelSceneProvenance};
 use xrf_math::Vector3d;
-use xrf_rawdata::{LevelDecompileRequest, LevelSceneProvenance};
 use xrf_testing::GeneratedResources;
 
 use crate::decompile::command::DecompileCommand;

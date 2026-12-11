@@ -1,8 +1,8 @@
 # xrf-level-compiler
 
-Compiles a level from the files `level build` writes (`xrf-rawdata`'s `LevelBuildExporter`) into what the game loads:
-the geometry with its lightmaps and collision, the details' light and the AI map. Each step ports an SDK compiler and
-runs in process. `xrf-cli level compile` and the editor's level compiler call it.
+Compiles a level from the files `level build` writes (`xrf-level-rawdata`'s `LevelBuildExporter`) into what the game
+loads: the geometry with its lightmaps and collision, the details' light and the AI map. Each step ports an SDK compiler
+and runs in process. `xrf-cli level compile` and the editor's level compiler call it.
 
 | Step       | Ports           | Reads from the level's directory                                   | Writes                                                                                                                 |
 | ---------- | --------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
