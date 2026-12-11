@@ -1,3 +1,4 @@
+pub(crate) mod level_instance_claim;
 pub(crate) mod level_instance_cutouts;
 pub(crate) mod level_instance_fit;
 pub(crate) mod level_instance_library;
@@ -5,6 +6,7 @@ pub(crate) mod level_instance_match;
 pub(crate) mod level_instance_matcher;
 pub(crate) mod level_instance_mesh;
 pub(crate) mod level_instance_placement;
+pub(crate) mod level_instance_point_pair;
 pub(crate) mod level_instance_recovery;
 pub(crate) mod level_instance_triangle;
 pub(crate) mod level_instance_triangles;

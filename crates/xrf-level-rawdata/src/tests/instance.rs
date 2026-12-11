@@ -4,6 +4,7 @@ use xrf_math::glam::{DMat3, DVec2, DVec3};
 
 use crate::instance::level_instance_fit::LevelInstanceFit;
 use crate::instance::level_instance_matcher::LevelInstanceMatcher;
+use crate::instance::level_instance_point_pair::LevelInstancePointPair;
 use crate::instance::level_instance_triangles::LevelInstanceTriangles;
 use crate::instance::level_library_object::LevelLibraryObject;
 use crate::instance::level_library_triangle::LevelLibraryTriangle;
@@ -134,11 +135,14 @@ fn assert_fit(found: &LevelInstanceFit, expected: &LevelInstanceFit, object: &Le
 fn fits_a_rotation_scale_and_translation_from_matched_corners() {
   let expected: LevelInstanceFit = fit(37.0, 0.75, DVec3::new(10.0, -3.0, 42.0));
   let object: LevelLibraryObject = object("wedge", 0, 0.0);
-  let pairs: Vec<(DVec3, DVec3)> = object
+  let pairs: Vec<LevelInstancePointPair> = object
     .triangles
     .iter()
     .flat_map(|triangle| triangle.points)
-    .map(|point| (point, expected.apply(point)))
+    .map(|point| LevelInstancePointPair {
+      from: point,
+      to: expected.apply(point),
+    })
     .collect();
   let triangle: &[DVec3; 3] = &object.triangles[0].points;
 

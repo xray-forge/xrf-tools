@@ -19,6 +19,7 @@ use crate::trees::level_tree_decompile::LevelTreeDecompile;
 use crate::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
 use crate::trees::level_tree_impostor_frame::LevelTreeImpostorFrame;
 use crate::trees::level_tree_impostors::LevelTreeImpostors;
+use crate::trees::level_tree_model_impostor::LevelTreeModelImpostor;
 use crate::trees::level_tree_placement::LevelTreePlacement;
 use crate::trees::level_tree_visual::LevelTreeVisual;
 
@@ -131,7 +132,10 @@ impl LevelTreeConversion {
             match impostors.atlas.cut(lod) {
               Ok(impostor) => {
                 decompiled.object.flags |= EditableObjectFile::USING_LOD_FLAG;
-                decompile.impostors.push((reference.clone(), impostor));
+                decompile.impostors.push(LevelTreeModelImpostor {
+                  reference: reference.clone(),
+                  impostor,
+                });
                 decompile.frames.push(LevelTreeImpostorFrame {
                   reference: reference.clone(),
                   lod: parent,

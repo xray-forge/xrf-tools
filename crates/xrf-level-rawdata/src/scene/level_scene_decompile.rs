@@ -10,6 +10,7 @@ use crate::scene::level_scene_library_file::LevelSceneLibraryFile;
 use crate::scene::level_scene_library_paths::LevelSceneLibraryPaths;
 use crate::scene::level_scene_object_file::LevelSceneObjectFile;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
+use crate::scene::level_scene_texture_write::LevelSceneTextureWrite;
 use crate::scene::level_scene_write::LevelSceneWrite;
 
 /// A decompiled level: its scene, the provenance written beside it, the objects it places, and the textures they need.
@@ -34,7 +35,7 @@ impl LevelSceneDecompile {
     let written: Vec<PathBuf> = self
       .get_written_textures(textures_root)?
       .into_iter()
-      .map(|(_, path)| path)
+      .map(|written| written.path)
       .collect();
 
     Ok(
@@ -65,16 +66,16 @@ impl LevelSceneDecompile {
     outputs.find_each()
   }
 
-  /// The textures a write puts under `textures_root`, each with its path: all but a library object's own the root
+  /// The textures a write puts under `textures_root`: all but a library object's own the root
   /// already holds.
-  fn get_written_textures(&self, textures_root: &Path) -> XrfResult<Vec<(&LevelSceneTextureFile, PathBuf)>> {
-    let mut written: Vec<(&LevelSceneTextureFile, PathBuf)> = Vec::new();
+  fn get_written_textures(&self, textures_root: &Path) -> XrfResult<Vec<LevelSceneTextureWrite<'_>>> {
+    let mut written: Vec<LevelSceneTextureWrite<'_>> = Vec::new();
 
     for texture in &self.textures {
       let path: PathBuf = texture.get_path(textures_root)?;
 
       if !texture.is_held_at(&path) {
-        written.push((texture, path));
+        written.push(LevelSceneTextureWrite { texture, path });
       }
     }
 
@@ -215,7 +216,7 @@ impl LevelSceneDecompile {
       .iter()
       .map(|file| file.get_paths(objects_root.get_root()))
       .collect::<XrfResult<_>>()?;
-    let textures: Vec<(&LevelSceneTextureFile, PathBuf)> = self.get_written_textures(textures_root.get_root())?;
+    let textures: Vec<LevelSceneTextureWrite<'_>> = self.get_written_textures(textures_root.get_root())?;
 
     for path in &scene {
       Self::check_file(&scene_root, path)?;
@@ -231,8 +232,8 @@ impl LevelSceneDecompile {
       Self::check_file(&objects_root, &paths.thumbnail)?;
     }
 
-    for (_, path) in &textures {
-      Self::check_file(&textures_root, path)?;
+    for texture in &textures {
+      Self::check_file(&textures_root, &texture.path)?;
     }
 
     Ok(LevelSceneWrite {
@@ -307,7 +308,7 @@ impl LevelSceneDecompile {
       }
     }
 
-    for (texture, path) in textures {
+    for LevelSceneTextureWrite { texture, path } in textures {
       Self::write_file(&textures_root, &path, &texture.bytes)?;
     }
 

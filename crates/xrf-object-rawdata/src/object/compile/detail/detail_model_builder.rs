@@ -5,6 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_level::{DetailModel, DetailVertex};
 use xrf_math::Vector3d;
 
+use crate::object::compile::detail::detail_model_build::DetailModelBuild;
 use crate::object::compile::object_compile::ObjectCompile;
 use crate::object::detail_parameters::DetailParameters;
 
@@ -33,7 +34,7 @@ impl DetailModelBuilder {
   /// Returns an error for an object of other than one surface or of no mesh, a corner whose reference's first entry is
   /// not a texture coordinate, more than 65,535 vertices, or a mesh that does not hold together.
   pub(crate) fn build(object: &EditableObjectFile, parameters: &DetailParameters) -> XrfResult<ObjectCompile> {
-    let (model, dropped_faces) = Self::build_model(object, parameters)?;
+    let DetailModelBuild { model, dropped_faces } = Self::build_model(object, parameters)?;
     let mut writer: ChunkWriter = ChunkWriter::new();
 
     model.write(&mut writer)?;
@@ -48,15 +49,12 @@ impl DetailModelBuilder {
     })
   }
 
-  /// The model [`Self::build`] writes, and how many faces the export dropped.
+  /// The model [`Self::build`] writes.
   ///
   /// # Errors
   ///
   /// Returns an error as [`Self::build`] does.
-  pub(crate) fn build_model(
-    object: &EditableObjectFile,
-    parameters: &DetailParameters,
-  ) -> XrfResult<(DetailModel, usize)> {
+  pub(crate) fn build_model(object: &EditableObjectFile, parameters: &DetailParameters) -> XrfResult<DetailModelBuild> {
     let surfaces: &[EditableSurface] = object.surfaces.as_deref().unwrap_or_default();
     let [surface] = surfaces else {
       return Err(XrfError::invalid(format!(
@@ -88,7 +86,10 @@ impl DetailModelBuilder {
       indices: builder.indices,
     };
 
-    Ok((model, builder.dropped_faces))
+    Ok(DetailModelBuild {
+      model,
+      dropped_faces: builder.dropped_faces,
+    })
   }
 
   fn add_face(&mut self, corners: [DetailVertex; 3]) -> XrfResult {

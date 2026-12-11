@@ -12,6 +12,7 @@ use xrf_testing::GeneratedResources;
 
 use crate::build::level_build_atlas::LevelBuildAtlas;
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;
+use crate::build::level_build_impostor_export::LevelBuildImpostorExport;
 use crate::build::level_build_impostor_limit::LevelBuildImpostorLimit;
 use crate::build::level_build_impostors::LevelBuildImpostors;
 use crate::build::level_build_models::LevelBuildModels;
@@ -318,10 +319,8 @@ fn builds_an_impostor_from_the_strips_the_decompile_writes() -> XrfResult {
     "the impostor's material goes in before the model's"
   );
 
-  let (lods, atlas) = models
-    .impostors
-    .into_export(LevelBuildImpostorLimit::default())?
-    .expect("an impostor");
+  let LevelBuildImpostorExport { lods, atlas } = models.impostors.into_export(LevelBuildImpostorLimit::default())?;
+  let atlas = atlas.expect("an impostor");
   let color: RgbaImage = xrf_dds::DdsFile::read_from_vec(atlas.color)?.decode_rgba(0)?;
 
   assert_eq!(

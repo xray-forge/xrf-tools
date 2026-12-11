@@ -9,6 +9,7 @@ use xrf_math::Vector3d;
 use xrf_object_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
 
 use crate::geometry::level_decompiled_object::LevelDecompiledObject;
+use crate::parts::level_sound_occluder_decompile::LevelSoundOccluderDecompile;
 use crate::parts::level_sound_occluder_stats::LevelSoundOccluderStats;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 
@@ -34,10 +35,13 @@ impl LevelOccluderConversion {
   ///
   /// Returns an error when the decompile refuses the polygons.
   pub fn decompile_hom(name: &str, file: &LevelHomFile) -> XrfResult<Option<LevelDecompiledObject>> {
-    let polygons: Vec<([Vector3d; 3], bool)> = file
+    let polygons: Vec<OccluderPolygon> = file
       .polygons
       .iter()
-      .map(|polygon| (polygon.vertices, polygon.flags != 0))
+      .map(|polygon| OccluderPolygon {
+        vertices: polygon.vertices,
+        is_two_sided: polygon.flags != 0,
+      })
       .collect();
 
     Self::decompile(
@@ -80,12 +84,12 @@ impl LevelOccluderConversion {
     name: &str,
     file: &LevelSomFile,
     game_materials: Option<&GameMtlFile>,
-  ) -> XrfResult<(Option<LevelDecompiledObject>, LevelSoundOccluderStats)> {
+  ) -> XrfResult<LevelSoundOccluderDecompile> {
     let mut stats: LevelSoundOccluderStats = LevelSoundOccluderStats {
       polygons: file.polygons.len(),
       ..LevelSoundOccluderStats::default()
     };
-    let mut by_material: BTreeMap<String, Vec<([Vector3d; 3], bool)>> = BTreeMap::new();
+    let mut by_material: BTreeMap<String, Vec<OccluderPolygon>> = BTreeMap::new();
 
     for polygon in &file.polygons {
       let material: String = match Self::find_material_by_factor(game_materials, polygon.occlusion) {
@@ -103,21 +107,21 @@ impl LevelOccluderConversion {
         }
       };
 
-      by_material
-        .entry(material)
-        .or_default()
-        .push((polygon.vertices, polygon.is_two_sided != 0));
+      by_material.entry(material).or_default().push(OccluderPolygon {
+        vertices: polygon.vertices,
+        is_two_sided: polygon.is_two_sided != 0,
+      });
     }
 
-    Ok((
-      Self::decompile(
+    Ok(LevelSoundOccluderDecompile {
+      object: Self::decompile(
         format!("levels\\{name}\\{name}_som"),
         LevelSomFile::FILE_NAME,
         by_material,
         EditableObjectFile::SOUND_OCCLUDER_FLAG,
       )?,
       stats,
-    ))
+    })
   }
 
   /// The game material of the lowest number whose sound occlusion factor is `factor`, bit for bit.
@@ -135,7 +139,7 @@ impl LevelOccluderConversion {
   fn decompile(
     reference: String,
     source: &'static str,
-    by_material: BTreeMap<String, Vec<([Vector3d; 3], bool)>>,
+    by_material: BTreeMap<String, Vec<OccluderPolygon>>,
     flags: u32,
   ) -> XrfResult<Option<LevelDecompiledObject>> {
     let mut geometry: Vec<LevelVisualGeometry> = Vec::new();
@@ -147,8 +151,10 @@ impl LevelOccluderConversion {
       };
       let triangles: Vec<[Vector3d; 3]> = polygons
         .iter()
-        .flat_map(|(points, is_two_sided)| {
-          std::iter::once(*points).chain(is_two_sided.then_some([points[0], points[2], points[1]]))
+        .flat_map(|polygon| {
+          let [first, second, third] = polygon.vertices;
+
+          std::iter::once(polygon.vertices).chain(polygon.is_two_sided.then_some([first, third, second]))
         })
         .collect();
 
@@ -176,4 +182,10 @@ impl LevelOccluderConversion {
       decompile,
     }))
   }
+}
+
+/// An occluder's polygon, told of which sides it occludes from.
+struct OccluderPolygon {
+  vertices: [Vector3d; 3],
+  is_two_sided: bool,
 }

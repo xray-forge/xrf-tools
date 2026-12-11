@@ -147,7 +147,7 @@ impl ObjectCompiler {
   ///
   /// As [`Self::compile_detail`].
   pub fn build_detail_model(object: &EditableObjectFile, parameters: &DetailParameters) -> XrfResult<DetailModel> {
-    DetailModelBuilder::build_model(object, parameters).map(|(model, _)| model)
+    DetailModelBuilder::build_model(object, parameters).map(|build| build.model)
   }
 
   /// The OGF of a skeleton object of `geometry`, as bytes: the object's own ([`Self::build_skeleton_geometry`]), or one

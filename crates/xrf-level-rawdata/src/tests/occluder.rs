@@ -6,6 +6,7 @@ use xrf_math::Vector3d;
 
 use crate::geometry::level_decompiled_object::LevelDecompiledObject;
 use crate::parts::level_occluder_conversion::LevelOccluderConversion;
+use crate::parts::level_sound_occluder_decompile::LevelSoundOccluderDecompile;
 
 fn wall(x: f32) -> [Vector3d; 3] {
   [
@@ -116,7 +117,8 @@ fn takes_sound_occluders_back_with_the_material_of_their_occlusion_factor() -> X
   stone.sound_occlusion_factor = 0.5;
 
   let library: GameMtlFile = GameMtlFile::new(vec![brick, stone], Vec::new());
-  let (object, stats) = LevelOccluderConversion::decompile_som("test", &som, Some(&library))?;
+  let LevelSoundOccluderDecompile { object, stats } =
+    LevelOccluderConversion::decompile_som("test", &som, Some(&library))?;
   let object: LevelDecompiledObject = object.expect("a sound occlusion mesh of polygons is an object");
 
   assert_eq!(object.reference, "levels\\test\\test_som");

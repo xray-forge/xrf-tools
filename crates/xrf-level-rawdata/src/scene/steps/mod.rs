@@ -6,5 +6,6 @@ pub(crate) mod level_game_spawn;
 pub(crate) mod level_game_step;
 pub(crate) mod level_geometry_libraries;
 pub(crate) mod level_geometry_step;
+pub(crate) mod level_inference_libraries;
 pub(crate) mod level_map_step;
 pub(crate) mod level_scene_step;

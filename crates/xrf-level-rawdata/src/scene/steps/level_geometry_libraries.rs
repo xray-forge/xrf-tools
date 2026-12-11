@@ -9,13 +9,14 @@ use xrf_shaders::ShaderCompilerFile;
 use crate::provenance::level_scene_libraries::LevelSceneLibraries;
 use crate::provenance::level_scene_source::LevelSceneSource;
 use crate::scene::level_decompile_options::LevelDecompileOptions;
+use crate::scene::steps::level_inference_libraries::LevelInferenceLibraries;
 use crate::surfaces::level_surfaces::LevelSurfaces;
 
 /// The game material and compiler shader libraries a level's geometry is decompiled with, and the sidecar's record of
 /// each read, whatever dresses the surfaces.
 pub(crate) struct LevelGeometryLibraries {
   /// Both, where the surfaces are inferred from them; they then also tell the placed library objects apart.
-  pub(crate) inferred: Option<(GameMtlFile, ShaderCompilerFile)>,
+  pub(crate) inferred: Option<LevelInferenceLibraries>,
   /// Where the surfaces are not inferred and library roots are named: the game materials telling the placed objects'
   /// ladders and breakables, and the compiler shaders naming their surfaces, each where the options name it.
   pub(crate) game_materials: Option<GameMtlFile>,
@@ -39,18 +40,16 @@ impl LevelGeometryLibraries {
     let mut record: LevelSceneLibraries = LevelSceneLibraries::default();
     let game_materials: Option<GameMtlFile> = match (&options.game_materials, is_placing) {
       (Some(path), true) => {
-        let (bytes, source) = Self::read_library(path)?;
+        let bytes: Vec<u8> = Self::read_library(path, &mut record.game_materials)?;
 
-        record.game_materials = Some(source);
         Some(GameMtlFile::read_from_bytes(bytes)?)
       }
       _ => None,
     };
     let compiler_shaders: Option<ShaderCompilerFile> = match (&options.compiler_shaders, is_placing) {
       (Some(path), true) => {
-        let (bytes, source) = Self::read_library(path)?;
+        let bytes: Vec<u8> = Self::read_library(path, &mut record.compiler_shaders)?;
 
-        record.compiler_shaders = Some(source);
         Some(ShaderCompilerFile::read_from_bytes(bytes)?)
       }
       _ => None,
@@ -69,50 +68,55 @@ impl LevelGeometryLibraries {
     self
       .inferred
       .as_ref()
-      .map(|(_, shaders)| shaders)
+      .map(|libraries| &libraries.compiler_shaders)
       .or(self.compiler_shaders.as_ref())
   }
 
   /// What dresses the surfaces beside the library's pairings: the game material and compiler shader libraries the
   /// options name, both needed.
   fn read_inferred(options: &LevelDecompileOptions) -> XrfResult<Self> {
-    let read = |path: Option<&PathBuf>, what: &str| -> XrfResult<(Vec<u8>, LevelSceneSource)> {
-      Self::read_library(path.ok_or_else(|| {
+    let read = |path: Option<&PathBuf>, what: &str, record: &mut Option<LevelSceneSource>| {
+      let path: &PathBuf = path.ok_or_else(|| {
         XrfError::invalid(format!(
           "Inferring surfaces needs the {what}; name it, or dress surfaces with the editor's defaults"
         ))
-      })?)
+      })?;
+
+      Self::read_library(path, record)
     };
-    let (game_materials, game_materials_source) =
-      read(options.game_materials.as_ref(), "game material library (gamemtl.xr)")?;
-    let (compiler_shaders, compiler_shaders_source) = read(
+    let mut record: LevelSceneLibraries = LevelSceneLibraries::default();
+    let game_materials: Vec<u8> = read(
+      options.game_materials.as_ref(),
+      "game material library (gamemtl.xr)",
+      &mut record.game_materials,
+    )?;
+    let compiler_shaders: Vec<u8> = read(
       options.compiler_shaders.as_ref(),
       "compiler shader library (shaders_xrlc.xr)",
+      &mut record.compiler_shaders,
     )?;
 
     Ok(Self {
-      inferred: Some((
-        GameMtlFile::read_from_bytes(game_materials)?,
-        ShaderCompilerFile::read_from_bytes(compiler_shaders)?,
-      )),
+      inferred: Some(LevelInferenceLibraries {
+        game_materials: GameMtlFile::read_from_bytes(game_materials)?,
+        compiler_shaders: ShaderCompilerFile::read_from_bytes(compiler_shaders)?,
+      }),
       game_materials: None,
       compiler_shaders: None,
-      record: LevelSceneLibraries {
-        game_materials: Some(game_materials_source),
-        compiler_shaders: Some(compiler_shaders_source),
-      },
+      record,
     })
   }
 
-  /// A library file's bytes and its record, named and hashed for the sidecar.
-  fn read_library(path: &Path) -> XrfResult<(Vec<u8>, LevelSceneSource)> {
+  /// A library file's bytes, `record` set to its name and hash for the sidecar.
+  fn read_library(path: &Path, record: &mut Option<LevelSceneSource>) -> XrfResult<Vec<u8>> {
     let bytes: Vec<u8> = std::fs::read(path)
       .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
-    let source: LevelSceneSource = LevelSceneSource {
+
+    *record = Some(LevelSceneSource {
       file: format_path(path).to_string(),
       sha256: ProvenanceSidecar::get_sha256_hex(&bytes),
-    };
+    });
 
-    Ok((bytes, source))
+    Ok(bytes)
   }
 }

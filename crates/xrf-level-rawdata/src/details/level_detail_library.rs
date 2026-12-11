@@ -9,6 +9,7 @@ use xrf_object_rawdata::{DetailParameters, ObjectCompiler};
 
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::details::level_detail_match::LevelDetailMatch;
+use crate::details::level_detail_source::LevelDetailSource;
 use crate::level_object_library::LevelObjectLibrary;
 use crate::level_object_library_entry::LevelObjectLibraryEntry;
 
@@ -16,11 +17,11 @@ use crate::level_object_library_entry::LevelObjectLibraryEntry;
 /// against. Only each root's `detail\` folder is read, where the Level Editor keeps them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct LevelDetailLibrary {
-  /// Each object by its reference, in the order of their paths.
-  sources: Vec<(String, DetailModel)>,
-  /// Each object that did not compile, by path, with why; recorded only by a step that matches against the library, so
+  /// The objects, in the order of their paths.
+  sources: Vec<LevelDetailSource>,
+  /// The objects that did not compile; recorded only by a step that matches against the library, so
   /// a level with no details is not told of them.
-  uncompiled: Vec<(PathBuf, String)>,
+  uncompiled: Vec<LevelDetailUncompiled>,
 }
 
 impl LevelDetailLibrary {
@@ -33,10 +34,9 @@ impl LevelDetailLibrary {
   /// How little a source's coordinates may span on an axis and still give that axis a scale.
   const SPAN_EPSILON: f32 = 1e-6;
 
-  /// A library of `sources`, each a detail object's reference and its model as `EDetail` exports it, in the order
-  /// [`Self::find`] tries them.
+  /// A library of `sources`, in the order [`Self::find`] tries them.
   #[cfg(test)]
-  pub(crate) fn new(sources: Vec<(String, DetailModel)>) -> Self {
+  pub(crate) fn new(sources: Vec<LevelDetailSource>) -> Self {
     Self {
       sources,
       uncompiled: Vec::new(),
@@ -67,26 +67,33 @@ impl LevelDetailLibrary {
   /// [`Self::record_uncompiled`].
   pub(crate) fn add(&mut self, entry: &LevelObjectLibraryEntry, object: &EditableObjectFile) {
     match ObjectCompiler::build_detail_model(object, &DetailParameters::default()) {
-      Ok(model) => self.sources.push((entry.reference.clone(), model)),
-      Err(error) => self.uncompiled.push((
-        entry.path.clone(),
-        format!("it did not compile as a detail object: {error}"),
-      )),
+      Ok(model) => self.sources.push(LevelDetailSource {
+        reference: entry.reference.clone(),
+        model,
+      }),
+      Err(error) => self.uncompiled.push(LevelDetailUncompiled {
+        path: entry.path.clone(),
+        cause: format!("it did not compile as a detail object: {error}"),
+      }),
     }
   }
 
   /// Records in `library` each detail object [`Self::add`] could not compile, which then matches nothing; called by the
   /// step that matches a level's details against this library, once.
   pub(crate) fn record_uncompiled(&mut self, library: &mut LevelObjectLibrary) {
-    for (path, cause) in self.uncompiled.drain(..) {
-      library.record_unread(&path, cause);
+    for object in self.uncompiled.drain(..) {
+      library.record_unread(&object.path, object.cause);
     }
   }
 
   /// The first object drawing `stored`: the same positions and indices, its texture coordinates `stored`'s before
   /// `MergedTextureRemapUV` moved them into the level's atlas.
   pub(crate) fn find(&self, stored: &DetailModel) -> Option<LevelDetailMatch<'_>> {
-    self.sources.iter().find_map(|(reference, source)| {
+    self.sources.iter().find_map(|source| {
+      let LevelDetailSource {
+        reference,
+        model: source,
+      } = source;
       let is_same_shape: bool = source.indices == stored.indices
         && source.vertices.len() == stored.vertices.len()
         && source
@@ -186,6 +193,13 @@ impl LevelDetailLibrary {
       .all(|pair| (remap.apply(pair.from) - pair.to).abs() <= Self::REMAP_TOLERANCE)
       .then_some(remap)
   }
+}
+
+/// A detail object that did not compile, by its path, with why.
+#[derive(Clone, Debug, PartialEq)]
+struct LevelDetailUncompiled {
+  path: PathBuf,
+  cause: String,
 }
 
 /// One vertex's coordinate on one axis: `from` the source's, `to` the level's.

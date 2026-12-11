@@ -13,6 +13,7 @@ use crate::build::level_build_climbable_export::LevelBuildClimbableExport;
 use crate::build::level_build_part_box::LevelBuildPartBox;
 use crate::build::level_build_part_groups::LevelBuildPartGroups;
 use crate::build::level_build_parts::LevelBuildParts;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// The ladders a build cuts out of the geometry, `ESceneObjectTool::ExportClimableObjects`.
 ///
@@ -64,7 +65,7 @@ impl LevelBuildClimbables {
 
       match self.get_entity(&groups, &name, part) {
         Ok(entity) => export.entities.push(entity),
-        Err(reason) => export.findings.push((name, reason)),
+        Err(reason) => export.findings.push(LevelSceneFinding::of_entity(name, reason)),
       }
     }
 

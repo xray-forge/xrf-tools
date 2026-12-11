@@ -23,9 +23,11 @@ use crate::build::level_build_climbables::LevelBuildClimbables;
 use crate::build::level_build_details::LevelBuildDetails;
 use crate::build::level_build_export::LevelBuildExport;
 use crate::build::level_build_geometry::LevelBuildGeometry;
+use crate::build::level_build_impostor_export::LevelBuildImpostorExport;
 use crate::build::level_build_library::LevelBuildLibrary;
 use crate::build::level_build_lights::LevelBuildLights;
 use crate::build::level_build_models::LevelBuildModels;
+use crate::build::level_build_occluder_files::LevelBuildOccluderFiles;
 use crate::build::level_build_occluders::LevelBuildOccluders;
 use crate::build::level_build_portal::LevelBuildPortal;
 use crate::build::level_build_report::LevelBuildReport;
@@ -37,7 +39,6 @@ use crate::build::level_build_table_records::LevelBuildTableRecords;
 use crate::build::level_build_tables::LevelBuildTables;
 use crate::build::level_build_textures::LevelBuildTextures;
 use crate::build::level_exported_file::LevelExportedFile;
-use crate::entities::level_entity_conversion::LevelEntityConversion;
 use crate::level_scene_exporter::LevelSceneExporter;
 use crate::parts::level_ai_map_conversion::LevelAiMapConversion;
 use crate::parts::level_map_conversion::LevelMapConversion;
@@ -234,10 +235,7 @@ impl LevelBuildExporter {
         .map(|tool| LevelAiMapConversion::export(&tool)),
       None => None,
     };
-    let (lods, impostors) = match models.impostors.into_export(sources.impostor_limit)? {
-      Some((lods, atlas)) => (lods, Some(atlas)),
-      None => (Vec::new(), None),
-    };
+    let impostors: LevelBuildImpostorExport = models.impostors.into_export(sources.impostor_limit)?;
     let records: LevelBuildTableRecords = tables.into_records()?;
     // `BuildLTX` takes the first level-bound shape's box over the placed objects'.
     let map_bounds: Aabb = LevelSceneExporter::get_part::<EditableShapeObject>(scene, guid)?
@@ -247,7 +245,7 @@ impl LevelBuildExporter {
       .find_map(|shape| Some(shape.shape.get_bounds()?.transform(&shape.object.transform.to_matrix())))
       .or(placed_bounds)
       .unwrap_or_else(|| Aabb::of_point(&Vector3d::ZERO));
-    let (hom, som) = occluders.into_files();
+    let LevelBuildOccluderFiles { hom, som } = occluders.into_files();
 
     stats.faces = geometry.faces.len();
     stats.skipped_faces = geometry.skipped_faces;
@@ -260,7 +258,7 @@ impl LevelBuildExporter {
     stats.sound_occluder_polygons = som.as_ref().map_or(0, |file| file.polygons.len());
     stats.multi_use_models = models.models.len();
     stats.multi_use_references = models.references.len();
-    stats.impostors = lods.len();
+    stats.impostors = impostors.lods.len();
     stats.ai_map_nodes = ai_map.as_ref().map_or(0, |map| map.nodes.len());
     stats.detail_objects = details.as_ref().map_or(0, |details| details.file.objects.len());
     stats.detail_textures = details.as_ref().map_or(0, |details| details.textures);
@@ -294,11 +292,11 @@ impl LevelBuildExporter {
         textures: records.textures,
         glows,
         portals,
-        lods,
+        lods: impostors.lods,
         mu_models: models.models,
         mu_references: models.references,
       },
-      impostors,
+      impostors: impostors.atlas,
       hom,
       som,
       map: LevelMapConversion::export(&options, &map_bounds, &sector_part.objects)?,
@@ -306,16 +304,7 @@ impl LevelBuildExporter {
       ai_map,
       breakable_parts: breakables.parts,
       entities: breakables.entities.into_iter().chain(climbables.entities).collect(),
-      findings: breakables
-        .findings
-        .into_iter()
-        .chain(climbables.findings)
-        .map(|(object, reason)| LevelSceneFinding {
-          file: String::from(LevelEntityConversion::SPAWN_FILE_NAME),
-          object,
-          reason,
-        })
-        .collect(),
+      findings: breakables.findings.into_iter().chain(climbables.findings).collect(),
       stats,
     })
   }

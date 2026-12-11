@@ -17,6 +17,7 @@ use crate::details::level_detail_atlas::LevelDetailAtlas;
 use crate::details::level_detail_conversion::LevelDetailConversion;
 use crate::details::level_detail_decompile::LevelDetailDecompile;
 use crate::details::level_detail_library::LevelDetailLibrary;
+use crate::details::level_detail_source::LevelDetailSource;
 
 fn quad(size: f32, uv: impl Fn(f32, f32) -> (f32, f32)) -> DetailModel {
   DetailModel {
@@ -68,8 +69,14 @@ fn details(objects: Vec<DetailModel>, slots: Vec<[u32; 4]>) -> LevelDetailsFile 
 
 fn library() -> LevelDetailLibrary {
   LevelDetailLibrary::new(vec![
-    (String::from("detail\\small"), quad(1.0, |u, v| (u, v))),
-    (String::from("detail\\grass"), quad(2.0, |u, v| (u, v))),
+    LevelDetailSource {
+      reference: String::from("detail\\small"),
+      model: quad(1.0, |u, v| (u, v)),
+    },
+    LevelDetailSource {
+      reference: String::from("detail\\grass"),
+      model: quad(2.0, |u, v| (u, v)),
+    },
   ])
 }
 
@@ -180,10 +187,22 @@ fn cuts_the_found_objects_textures_from_the_level_atlas() -> XrfResult {
     ..quad(size, |u, v| place.remap(u, v))
   };
   let library: LevelDetailLibrary = LevelDetailLibrary::new(vec![
-    (String::from("detail\\wide"), source(1.0, "det\\det_wide")),
-    (String::from("detail\\turned"), source(2.0, "det\\det_turned")),
-    (String::from("detail\\wide_too"), source(3.0, "det\\det_wide")),
-    (String::from("detail\\between"), source(4.0, "det\\det_between")),
+    LevelDetailSource {
+      reference: String::from("detail\\wide"),
+      model: source(1.0, "det\\det_wide"),
+    },
+    LevelDetailSource {
+      reference: String::from("detail\\turned"),
+      model: source(2.0, "det\\det_turned"),
+    },
+    LevelDetailSource {
+      reference: String::from("detail\\wide_too"),
+      model: source(3.0, "det\\det_wide"),
+    },
+    LevelDetailSource {
+      reference: String::from("detail\\between"),
+      model: source(4.0, "det\\det_between"),
+    },
   ]);
   let between: DetailModel = DetailModel {
     texture: String::from(LevelBuildDetails::ATLAS_TEXTURE),
