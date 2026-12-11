@@ -114,7 +114,8 @@ impl LevelPaths {
       .ok_or_else(|| XrfError::internal(format!("{path} does not stand in {level}")))
   }
 
-  fn get_level(name: &str) -> Option<XrayLogicalPath> {
+  /// The level whose directory is `name`, if it is one a directory could have.
+  pub(crate) fn get_level(name: &str) -> Option<XrayLogicalPath> {
     XrayLogicalPath::new(&format!("{}{name}", Self::ROOT)).ok()
   }
 

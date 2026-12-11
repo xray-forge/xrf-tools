@@ -11,5 +11,11 @@ pub(crate) enum CompiledUnit {
   },
   /// Left as an earlier compile built it, nothing it was built from or gave having changed since.
   Current(BuildUnit),
+  /// Left as it was, though what it was built from or gave changed: a compile not asked to build it builds nothing.
+  Stale {
+    finding: AssetRefusal,
+    /// What the last compile recorded of it, which still names the files it left in the gamedata.
+    record: Option<BuildUnit>,
+  },
   Refused(AssetRefusal),
 }

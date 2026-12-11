@@ -3,7 +3,9 @@ use std::fs;
 use xrf_error::XrfResult;
 use xrf_testing::TestSkip;
 
-use crate::compile::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile};
+use crate::compile::{
+  GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile, GamedataTargets,
+};
 use crate::decompile::GamedataDecompiler;
 use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RawdataRecord, RecordPath};
 use crate::tests::fixtures::Trees;
@@ -100,6 +102,91 @@ fn leaves_at_dev_what_nothing_changed_and_builds_everything_at_release() -> XrfR
     (0, 3, 0),
     "release builds every unit, writing what changed"
   );
+
+  Ok(())
+}
+
+#[test]
+fn builds_the_targets_alone_and_names_what_it_leaves_stale() -> XrfResult {
+  let trees: Trees = Trees::new(file!(), "targets")?;
+  let compile = |targets: GamedataTargets, check: bool| {
+    GamedataCompiler::compile_opt(
+      &trees.rawdata,
+      &trees.compiled,
+      &GamedataCompileOptions {
+        profile: GamedataProfile::Dev,
+        targets,
+        check,
+        ..GamedataCompileOptions::default()
+      },
+    )
+  };
+  let levels = |names: &[&str]| GamedataTargets {
+    rules: Vec::new(),
+    levels: names.iter().map(|name| (*name).to_owned()).collect(),
+  };
+  let stale =
+    |result: &GamedataCompileResult| -> Vec<String> { result.stale.iter().map(ToString::to_string).collect() };
+
+  for level in ["l01", "l02"] {
+    Trees::write(
+      &trees.gamedata,
+      &format!("levels/{level}/level.ltx"),
+      &format!("[{level}]"),
+    )?;
+  }
+
+  GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
+
+  assert!(
+    compile(levels(&["l01"]), true).is_err(),
+    "nothing was compiled to check"
+  );
+
+  compile(GamedataTargets::default(), false)?;
+
+  for (path, text) in [
+    ("configs/system.ltx", "[mine__]"),
+    ("levels/l01/level.ltx", "[l01_mine]"),
+    ("levels/l02/level.ltx", "[l02_mine]"),
+  ] {
+    Trees::write(&trees.rawdata, path, text)?;
+  }
+
+  let targeted: GamedataCompileResult = compile(levels(&["l01"]), false)?;
+
+  assert_eq!((targeted.count_written(), targeted.count_current()), (1, 2));
+  assert_eq!(
+    stale(&targeted),
+    [
+      "configs\\system.ltx: configs/system.ltx changed",
+      "levels\\l02\\level.ltx: levels/l02/level.ltx changed"
+    ]
+  );
+  assert_eq!(
+    fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,
+    "[system]",
+    "what it leaves stale stays as it was"
+  );
+  assert_eq!(
+    BuildRecord::read(&trees.compiled)?.expect("a record").units.len(),
+    5,
+    "and so does its record"
+  );
+  assert!(compile(levels(&["l03"]), false).is_err(), "the rawdata holds no l03");
+
+  let checked: GamedataCompileResult = compile(GamedataTargets::default(), true)?;
+
+  assert_eq!((checked.count_written(), checked.count_current()), (0, 3));
+  assert_eq!(stale(&checked), stale(&targeted), "a check builds nothing");
+
+  let full: GamedataCompileResult = compile(GamedataTargets::default(), false)?;
+
+  assert_eq!(
+    (full.count_written(), full.count_current(), full.stale.len()),
+    (2, 3, 0)
+  );
+  assert_eq!(compile(GamedataTargets::default(), true)?.count_findings(), 0);
 
   Ok(())
 }
