@@ -18,6 +18,8 @@ The crates converting one kind of asset, such as `xrf-object-rawdata` and `xrf-l
   from; a unit left out stays, and is named stale where it is not up to date. A compile that only checks builds and
   writes nothing, so it can guard a commit. Orphans are named, and deleted only where `clean` asks. A game spawn
   written over another is named, as games saved with the old one do not load.
+- `GamedataCompiler::survey` counts each kind's and level's units as up to date, stale or never built, as a compile that
+  only checks would find them, so a tool can offer what to build; it creates nothing.
 - `GamedataComparer::compare_opt` holds one gamedata to another: an unchanged decompile compiles back into the gamedata
   it came from. Files are compared byte for byte, and those two compiles of one source may write otherwise by what the
   engine reads of them (below). Those found alike are counted apart from identical files, and one that differs names

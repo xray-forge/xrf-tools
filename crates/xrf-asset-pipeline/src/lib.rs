@@ -15,7 +15,8 @@ mod tests;
 
 pub use crate::compare::{GamedataCompareOptions, GamedataComparer, GamedataComparison, GamedataDifference};
 pub use crate::compile::{
-  GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile, GamedataTargets,
+  GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile, GamedataSurvey, GamedataSurveyRow,
+  GamedataTargets,
 };
 pub use crate::decompile::{GamedataDecompileOptions, GamedataDecompileResult, GamedataDecompiler};
 pub use crate::record::{

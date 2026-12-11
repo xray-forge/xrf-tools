@@ -7,6 +7,7 @@ use crate::rule::{AssetRefusal, AssetRule};
 use crate::tree::AssetTally;
 
 /// What a decompile of a whole gamedata came to.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GamedataDecompileResult {
@@ -20,9 +21,11 @@ pub struct GamedataDecompileResult {
   pub incomplete: Vec<AssetRefusal>,
   /// The files edited or deleted since an earlier decompile wrote them and left so, the gamedata still giving what it
   /// gave then.
+  #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub edited: Vec<XrayLogicalPath>,
   pub refused: Vec<AssetRefusal>,
   /// The files an earlier decompile wrote that the gamedata no longer gives, left in the tree.
+  #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub orphans: Vec<XrayLogicalPath>,
 }
 

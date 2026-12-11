@@ -39,10 +39,7 @@ impl CompileSelection {
       return Ok(Self::Everything);
     }
 
-    let planned: HashSet<XrayLogicalPath> = plan
-      .list()
-      .filter_map(|planned| Self::find_level(&planned.unit))
-      .collect();
+    let planned: HashSet<XrayLogicalPath> = plan.list().filter_map(|planned| planned.unit.find_level()).collect();
     let mut levels: HashSet<XrayLogicalPath> = HashSet::default();
 
     for name in &targets.levels {
@@ -80,16 +77,8 @@ impl CompileSelection {
     match self {
       Self::Everything => true,
       Self::Named { rules, levels } => {
-        rules.contains(&unit.rule) || Self::find_level(unit).is_some_and(|level| levels.contains(&level))
+        rules.contains(&unit.rule) || unit.find_level().is_some_and(|level| levels.contains(&level))
       }
-    }
-  }
-
-  /// The level `unit` is, or whose directory it stands in.
-  fn find_level(unit: &AssetUnit) -> Option<XrayLogicalPath> {
-    match unit.rule {
-      AssetRule::Level => Some(unit.asset.clone()),
-      _ => LevelPaths::find_of_gamedata(&unit.asset),
     }
   }
 }

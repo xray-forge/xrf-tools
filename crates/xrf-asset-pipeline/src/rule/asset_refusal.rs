@@ -4,9 +4,11 @@ use serde::Serialize;
 use xrf_vfs::XrayLogicalPath;
 
 /// One file a run, or the rule with a form for it, did not take, with why.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetRefusal {
+  #[cfg_attr(feature = "typescript-bindings", specta(type = String))]
   pub path: XrayLogicalPath,
   pub reason: String,
 }

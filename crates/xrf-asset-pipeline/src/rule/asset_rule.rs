@@ -6,6 +6,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::form::{ModelForm, ParticlesForm, SourceForm, SpawnForm};
 
 /// How a file of gamedata, or a level's directory of them, and its rawdata become each other.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AssetRule {

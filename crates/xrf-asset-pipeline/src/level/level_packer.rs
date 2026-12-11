@@ -26,6 +26,7 @@ use crate::tree::{AssetReads, AssetReadsBelow, AssetTree};
 
 /// Packs a level's scene into the files the game loads: built and then compiled in memory from the tree's files, each
 /// read kept on record, so the gamedata takes only what a level is played with and its record every file it came from.
+#[derive(Clone, Copy)]
 pub(crate) struct LevelPacker<'a> {
   pub(crate) source: &'a AssetTree,
   pub(crate) profile: GamedataProfile,

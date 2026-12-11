@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_level_compiler::LightQuality;
 
 /// How finely a gamedata is compiled. Only levels tell the two apart.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum GamedataProfile {

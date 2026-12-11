@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 serde = { workspace = true }
+specta = { workspace = true, optional = true }
 serde_json = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
@@ -44,6 +45,8 @@ xrf-testing = { workspace = true }
 [features]
 # Levels' rays traced with GPU ray queries, as `xrf-level-compiler`'s own feature.
 gpu = ["xrf-level-compiler/gpu"]
+# Emits TypeScript mirrors of the requests and results the editor passes. Nothing in a normal build turns this on.
+typescript-bindings = ["specta"]
 
 [lints]
 workspace = true
