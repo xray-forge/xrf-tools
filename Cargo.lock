@@ -9509,6 +9509,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-error",
+ "xrf-job",
  "xrf-profiler",
 ]
 

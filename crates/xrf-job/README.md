@@ -1,6 +1,7 @@
 # xrf-job
 
-Progress reporting, cooperative cancellation and worker limits for long-running XRF operations.
+Progress reporting, cooperative cancellation and worker limits for long-running XRF operations, and the priority of the
+threads a frame waits on.
 
 An operation takes a `JobHandle` (usually in its options struct) and runs on an installed thread pool. The CLI and the
 editor decide where progress goes, when to cancel, and how many workers to use.
@@ -140,6 +141,14 @@ those waits on the lock it is filling. `PoolOnceLock::get_or_init` builds on a o
 caller's worker sleeps, so the build stays within the plan but is not parallel.
 
 Use a plain `OnceLock` for a value whose build never reaches Rayon, since each `PoolOnceLock` build starts a thread.
+
+### `ThreadPriority`
+
+`ThreadPriority::set_for_current_thread` asks the operating system to rank the calling thread `Normal` or
+`AboveNormal` against every ready thread on the machine, and answers whether it took it. Only a thread a frame waits on
+is raised, from its own start (a pool's `build_pool_with` start handler): raised, it keeps running while background
+work of any process takes every core. A raised process or loader pool competes with those threads instead. Applied on
+Windows (`SetThreadPriority`); elsewhere it answers `false` and the thread keeps its priority.
 
 ## Features
 
