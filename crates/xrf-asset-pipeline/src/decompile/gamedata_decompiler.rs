@@ -78,6 +78,8 @@ impl GamedataDecompiler {
     let scope: JobScope = options.job.enter("decompile", Some(assets.len() as u64));
     let seeded: Vec<SeededUnit> = assets
       .par_iter()
+      // A model takes a thousand times what a configuration does, so each file is a share of its own.
+      .with_max_len(1)
       .map(|asset| {
         options.job.check_cancelled()?;
 

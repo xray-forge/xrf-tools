@@ -73,6 +73,8 @@ impl GamedataComparer {
 
     let compared: Vec<GamedataMatch> = pairs
       .par_iter()
+      // A model takes a thousand times what a configuration does, so each file is a share of its own.
+      .with_max_len(1)
       .map(|(ours, theirs)| {
         options.job.check_cancelled()?;
 
