@@ -1,11 +1,12 @@
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{LevelAiFile, LevelGameFile};
+use xrf_level::{LevelAiFile, LevelAiNodes, LevelGameFile};
 use xrf_spawn::{AlifeObject, GraphCrossTableCell, LevelSpawnFile, SpawnSectionClasses};
 
 use crate::game_spawn::game_spawn_level::GameSpawnLevel;
 use crate::gamedata::spawn_game_level::SpawnGameLevel;
+use crate::gamedata::spawn_level_source::SpawnLevelSource;
 use crate::graph::spawn_graph_points::SpawnGraphPoints;
 use crate::graph::spawn_level_game_graph::SpawnLevelGameGraph;
 use crate::map::spawn_ai_map::SpawnAiMap;
@@ -43,7 +44,28 @@ impl SpawnLevelFiles {
   /// Returns an error naming the level when a file does not read or its graph cannot be built, as when no AI map path
   /// reaches a graph point from its neighbours.
   pub fn read(directory: &Path, name: &str, classes: &SpawnSectionClasses) -> XrfResult<Self> {
-    Self::read_unnamed(directory, classes).map_err(|error| XrfError::invalid(format!("Level {name}: {error}")))
+    Self::read_unnamed(directory, classes).map_err(|error| Self::name_error(name, &error))
+  }
+
+  /// As [`Self::read`], from the level's files in hand.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::read`].
+  pub fn read_from_source(source: SpawnLevelSource, classes: &SpawnSectionClasses) -> XrfResult<Self> {
+    let name: String = source.name;
+
+    LevelAiFile::read_with_nodes_from_bytes(source.ai_map)
+      .and_then(|(file, nodes)| {
+        Self::of_level(
+          &file,
+          &nodes,
+          &LevelSpawnFile::read_from_bytes(source.spawn)?,
+          source.game.map(LevelGameFile::read_from_bytes).transpose()?,
+          classes,
+        )
+      })
+      .map_err(|error| Self::name_error(&name, &error))
   }
 
   /// The objects of a spawn list in order, each typed as the class `classes` gives its section.
@@ -87,8 +109,25 @@ impl SpawnLevelFiles {
       .is_file()
       .then(|| LevelGameFile::read_from_path(&game_path))
       .transpose()?;
-    let map: SpawnAiMap = SpawnAiMap::new(file.header, &nodes)?;
-    let objects: Vec<AlifeObject> = Self::read_objects(&spawn, classes)?;
+
+    Self::of_level(&file, &nodes, &spawn, game, classes)
+  }
+
+  /// `error` with the level it is about.
+  fn name_error(name: &str, error: &XrfError) -> XrfError {
+    XrfError::invalid(format!("Level {name}: {error}"))
+  }
+
+  /// Builds the graph of a level read.
+  fn of_level(
+    file: &LevelAiFile,
+    nodes: &LevelAiNodes,
+    spawn: &LevelSpawnFile,
+    game: Option<LevelGameFile>,
+    classes: &SpawnSectionClasses,
+  ) -> XrfResult<Self> {
+    let map: SpawnAiMap = SpawnAiMap::new(file.header.clone(), nodes)?;
+    let objects: Vec<AlifeObject> = Self::read_objects(spawn, classes)?;
     let points: SpawnGraphPoints = SpawnGraphPoints::read(&objects, &map);
     let nodes_of_points: Vec<u32> = points.points.iter().map(|point| point.node).collect();
     let cells: Vec<GraphCrossTableCell> = SpawnCrossTable::build(&map, &nodes_of_points)?;
