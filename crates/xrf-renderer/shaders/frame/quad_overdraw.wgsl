@@ -1,11 +1,11 @@
 #import "common/fullscreen"
 
-// The quad overdraw's debug view: how many triangles each 2 by 2 quad of pixels sees in the static scene's G-buffer,
-// from the triangle each pixel shades (`static/triangle_ids`), written over the light target in red; nought where the
-// pixel shows no static surface. The G-buffer shades a quad once a triangle seen in it, all four lanes running for
-// their derivatives whether their pixels are that triangle's or not.
+// The quad overdraw's debug view: how many triangles each 2 by 2 quad of pixels sees in the G-buffer, from the triangle
+// each pixel shades (`static/triangle_ids`, `grass/triangle_ids`), written over the light target in red; nought where
+// the pixel shows neither the static scene nor the grass. The G-buffer shades a quad once a triangle seen in it, all
+// four lanes running for their derivatives whether their pixels are that triangle's or not.
 
-#import "generated/static/quad_overdraw"
+#import "generated/frame/quad_overdraw"
 
 @fragment
 fn fs_quad_overdraw(in: FullscreenVarying) -> @location(0) vec4<f32> {

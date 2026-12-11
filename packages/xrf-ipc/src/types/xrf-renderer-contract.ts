@@ -1062,10 +1062,10 @@ export enum ERenderDebugView {
    */
   OVERDRAW = "overdraw",
   /**
-   * How many times the static scene's G-buffer shades each 2 by 2 quad of pixels, once a triangle seen in it: blue
-   * once, green twice, yellow three times, red four, black where no static surface is drawn. A quad of four lanes
-   * shades a triangle's pixels and its helpers beside them, so the more triangles a quad sees, the more lanes shade
-   * nothing kept. Black where the device cannot name a pixel's triangle.
+   * How many times the G-buffer shades each 2 by 2 quad of pixels the static scene or the grass shows, once a triangle
+   * seen in it: blue once, green twice, yellow three times, red four, black where neither is drawn. A quad of four
+   * lanes shades a triangle's pixels and its helpers beside them, so the more triangles a quad sees, the more lanes
+   * shade nothing kept. Black where the device cannot name a pixel's triangle.
    */
   QUAD_OVERDRAW = "quadOverdraw",
   /**

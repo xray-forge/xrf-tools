@@ -54,10 +54,10 @@ pub enum RenderDebugView {
   /// How many of the static scene's surfaces were drawn over each pixel, hidden or not: black none, then blue through
   /// green and yellow to red at eight.
   Overdraw,
-  /// How many times the static scene's G-buffer shades each 2 by 2 quad of pixels, once a triangle seen in it: blue
-  /// once, green twice, yellow three times, red four, black where no static surface is drawn. A quad of four lanes
-  /// shades a triangle's pixels and its helpers beside them, so the more triangles a quad sees, the more lanes shade
-  /// nothing kept. Black where the device cannot name a pixel's triangle.
+  /// How many times the G-buffer shades each 2 by 2 quad of pixels the static scene or the grass shows, once a triangle
+  /// seen in it: blue once, green twice, yellow three times, red four, black where neither is drawn. A quad of four
+  /// lanes shades a triangle's pixels and its helpers beside them, so the more triangles a quad sees, the more lanes
+  /// shade nothing kept. Black where the device cannot name a pixel's triangle.
   QuadOverdraw,
   /// Which of the sun's cascades shades each pixel, a tint a cascade from the nearest, darker where it shadows, grey
   /// past them all; striped within the reach the grass's cards cast their shadows to.

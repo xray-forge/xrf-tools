@@ -27,7 +27,8 @@ var<immediate> draw: GrassDraw;
 const NORMAL_DROP: f32 = 0.75;
 
 struct GrassVarying {
-  @builtin(position) clip: vec4<f32>,
+  // Invariant, so the quad overdraw's replay of a tuft (`grass/triangle_ids`) meets the depth it drew exactly.
+  @builtin(position) @invariant clip: vec4<f32>,
   @location(0) normal: vec3<f32>,
   @location(1) uv: vec2<f32>,
   @location(2) hemi: f32,
@@ -46,18 +47,27 @@ struct GrassOutput {
   @location(3) motion: vec2<f32>,
 };
 
-@vertex
-fn vs_grass(@location(0) position: vec3<f32>, @location(1) uv: vec2<f32>,
-  @builtin(instance_index) instance_index: u32) -> GrassVarying {
+// Where a model vertex at `position` of the sorted tuft `instance_index` stands in the world this frame, or the frame
+// before (`is_previous`): stood at its place, turned and scaled, swayed and bent by the wind.
+fn grass_world(position: vec3<f32>, instance_index: u32, is_previous: bool) -> vec3<f32> {
   let place: vec4<f32> = sorted[instance_index * 2u];
   let look: vec4<f32> = sorted[instance_index * 2u + 1u];
   let model: GrassModel = models[draw.model];
   let stance: TuftStance = tuft_stance(wind, look);
   let standing: vec3<f32> = tuft_standing(place, look.x, stance, position);
   let share: f32 = position.y / max(model.shape.w, 0.0001);
-  let height: f32 = standing.y - place.y;
-  let current: vec3<f32> = tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, false), height,
-    false);
+
+  return tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, is_previous), standing.y - place.y,
+    is_previous);
+}
+
+@vertex
+fn vs_grass(@location(0) position: vec3<f32>, @location(1) uv: vec2<f32>,
+  @builtin(instance_index) instance_index: u32) -> GrassVarying {
+  let place: vec4<f32> = sorted[instance_index * 2u];
+  let look: vec4<f32> = sorted[instance_index * 2u + 1u];
+  let stance: TuftStance = tuft_stance(wind, look);
+  let current: vec3<f32> = grass_world(position, instance_index, false);
   let view: mat3x3<f32> = mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz);
   var out: GrassVarying;
 
@@ -69,8 +79,7 @@ fn vs_grass(@location(0) position: vec3<f32>, @location(1) uv: vec2<f32>,
   out.hemi = look.y;
   out.sun = look.z;
   out.world = current;
-  out.moved = tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, true), height, true) -
-    current;
+  out.moved = grass_world(position, instance_index, true) - current;
   out.flora = select(0.0, 1.0, wind.foliage_flora.w > 0.5);
 
   return out;

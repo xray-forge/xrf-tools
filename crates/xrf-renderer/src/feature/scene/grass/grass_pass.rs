@@ -15,6 +15,7 @@ use crate::feature::scene::grass::draw::grass_draw_parameters::GrassDrawParamete
 use crate::feature::scene::grass::draw::grass_draws::GrassDraws;
 use crate::feature::scene::grass::draw::grass_occlusion_parameters::GrassOcclusionParameters;
 use crate::feature::scene::grass::level::grass_level_parameters::GrassLevelParameters;
+use crate::feature::scene::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::compute_grid::ComputeGrid;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -50,6 +51,8 @@ pub(crate) struct GrassPass {
   /// Planting, culling, arranging the draws and sorting the items into them, and standing the cards.
   compute: PipelineSet<GrassComputePipelines>,
   draw: PipelineSet<wgpu::RenderPipeline>,
+  /// The tufts' triangles named for the quad overdraw's debug view; none on a device that cannot name them.
+  triangle_ids: PipelineSet<Option<wgpu::RenderPipeline>>,
   card_shadow: PipelineSet<wgpu::RenderPipeline>,
   grid: ComputeGrid,
 }
@@ -95,6 +98,10 @@ impl GrassPass {
         source.cache,
         Self::create_draw(source, [view_layout, texture_layout, &draw_layout])?,
       ),
+      triangle_ids: PipelineSet::new(
+        source.cache,
+        Self::create_triangle_ids(source, [view_layout, texture_layout, &draw_layout])?,
+      ),
       card_shadow: PipelineSet::new(
         source.cache,
         Self::create_card_shadow(source, [view_layout, texture_layout, &card_shadow_layout])?,
@@ -130,6 +137,9 @@ impl GrassPass {
     let drawn: XrfResult = self.draw.refresh(source.cache, || {
       Self::create_draw(source, [&self.view_layout, &self.texture_layout, &self.draw_layout])
     });
+    let named: XrfResult = self.triangle_ids.refresh(source.cache, || {
+      Self::create_triangle_ids(source, [&self.view_layout, &self.texture_layout, &self.draw_layout])
+    });
     let cast: XrfResult = self.card_shadow.refresh(source.cache, || {
       Self::create_card_shadow(
         source,
@@ -137,7 +147,7 @@ impl GrassPass {
       )
     });
 
-    if let Err(error) = planted.and(drawn).and(cast) {
+    if let Err(error) = planted.and(drawn).and(named).and(cast) {
       log::error!("Grass rejected, drawing with the last: {error}");
     }
   }
@@ -266,10 +276,36 @@ impl GrassPass {
     draws: &GrassDraws<'_>,
   ) {
     context.bind(parameters);
+    Self::record_models(context.get_pass(), &self.draw, view, textures, draws);
+  }
 
-    let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
+  /// Draws every model's tufts again into the triangle ids the pass draws into, over the view's depth: each pixel the
+  /// grass shows the tuft's triangle shading it. Nothing on a device that cannot name triangles.
+  pub(crate) fn record_triangle_ids(
+    &self,
+    context: &mut RasterContext<'_>,
+    view: &ViewBinding,
+    parameters: &GrassDrawParameters,
+    textures: &wgpu::BindGroup,
+    draws: &GrassDraws<'_>,
+  ) {
+    let Some(pipeline) = self.triangle_ids.as_ref() else {
+      return;
+    };
 
-    pass.set_pipeline(&self.draw);
+    context.bind(parameters);
+    Self::record_models(context.get_pass(), pipeline, view, textures, draws);
+  }
+
+  /// One indexed indirect draw a model, the model's index its immediate.
+  fn record_models(
+    pass: &mut wgpu::RenderPass<'static>,
+    pipeline: &wgpu::RenderPipeline,
+    view: &ViewBinding,
+    textures: &wgpu::BindGroup,
+    draws: &GrassDraws<'_>,
+  ) {
+    pass.set_pipeline(pipeline);
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.set_bind_group(1, textures, &[]);
     pass.set_vertex_buffer(0, draws.positions.slice(..));
@@ -345,30 +381,67 @@ impl GrassPass {
     // nowhere grass is drawn.
     let targets: [Option<wgpu::ColorTargetState>; 5] = ViewTargets::get_gbuffer_targets();
 
-    // `CULL_NONE`, as `CDetailManager::Render` draws every tuft.
     source.get_render_pipeline(
-      &RenderPipelineDescription::new("grass", "grass/grass", "vs_grass")
-        .with_fragment("fs_grass")
-        .with_bind_group_layouts(&layouts.map(Some))
-        .with_immediate_size(size_of::<u32>() as u32)
-        .with_vertex_layout(VertexLayout::new(
-          12,
-          wgpu::VertexStepMode::Vertex,
-          &wgpu::vertex_attr_array![0 => Float32x3],
-        ))
-        .with_vertex_layout(VertexLayout::new(
-          8,
-          wgpu::VertexStepMode::Vertex,
-          &wgpu::vertex_attr_array![1 => Float32x2],
-        ))
-        .with_depth_stencil(wgpu::DepthStencilState {
-          format: ViewTargets::DEPTH,
-          depth_write_enabled: Some(true),
-          depth_compare: Some(wgpu::CompareFunction::Greater),
-          stencil: Default::default(),
-          bias: Default::default(),
-        })
-        .with_targets(targets.to_vec()),
+      &Self::describe_tufts(
+        RenderPipelineDescription::new("grass", "grass/grass", "vs_grass").with_fragment("fs_grass"),
+        layouts,
+      )
+      .with_depth_stencil(Self::depth_test(true, wgpu::CompareFunction::Greater))
+      .with_targets(targets.to_vec()),
     )
+  }
+
+  /// Each pixel names its tuft's triangle where its depth is the one kept, as the grass drew it.
+  fn create_triangle_ids(
+    source: PipelineSource<'_>,
+    layouts: [&wgpu::BindGroupLayout; 3],
+  ) -> XrfResult<Option<wgpu::RenderPipeline>> {
+    if !source.device.features().contains(wgpu::Features::PRIMITIVE_INDEX) {
+      return Ok(None);
+    }
+
+    source
+      .get_render_pipeline(
+        &Self::describe_tufts(
+          RenderPipelineDescription::new("grass triangle ids", "grass/triangle_ids", "vs_grass_triangle_id")
+            .with_fragment("fs_grass_triangle_id"),
+          layouts,
+        )
+        .with_depth_stencil(Self::depth_test(false, wgpu::CompareFunction::Equal))
+        .with_target(QuadOverdrawPass::TRIANGLE_IDS.into()),
+      )
+      .map(Some)
+  }
+
+  /// `description` over the tufts' bindings, their model's index as an immediate, and their models' positions and
+  /// coordinates, every face drawn: `CULL_NONE`, as `CDetailManager::Render` draws every tuft.
+  fn describe_tufts(
+    description: RenderPipelineDescription,
+    layouts: [&wgpu::BindGroupLayout; 3],
+  ) -> RenderPipelineDescription {
+    description
+      .with_bind_group_layouts(&layouts.map(Some))
+      .with_immediate_size(size_of::<u32>() as u32)
+      .with_vertex_layout(VertexLayout::new(
+        12,
+        wgpu::VertexStepMode::Vertex,
+        &wgpu::vertex_attr_array![0 => Float32x3],
+      ))
+      .with_vertex_layout(VertexLayout::new(
+        8,
+        wgpu::VertexStepMode::Vertex,
+        &wgpu::vertex_attr_array![1 => Float32x2],
+      ))
+  }
+
+  /// The view's depth tested by `compare`, written where `is_written`.
+  fn depth_test(is_written: bool, compare: wgpu::CompareFunction) -> wgpu::DepthStencilState {
+    wgpu::DepthStencilState {
+      format: ViewTargets::DEPTH,
+      depth_write_enabled: Some(is_written),
+      depth_compare: Some(compare),
+      stencil: Default::default(),
+      bias: Default::default(),
+    }
   }
 }

@@ -181,20 +181,49 @@ impl GrassView {
       .buffer(planting.args, GraphBufferAccess::Indirect)
       .parameters(&planting.draw)
       .record(move |context| {
-        pass.record_draw(
-          context,
-          view,
-          &planting.draw,
-          textures,
-          &GrassDraws {
-            positions: &level.positions,
-            uvs: &level.uvs,
-            indices: &level.indices,
-            args: &level.args,
-            models: level.model_count,
-          },
-        );
+        pass.record_draw(context, view, &planting.draw, textures, &Self::get_draws(level));
       });
+  }
+
+  /// Declares the grass's part of the quad overdraw: what the frame planted replayed over the view's depth into
+  /// `triangle_ids`, each pixel the grass shows the tuft's triangle shading it.
+  pub(crate) fn add_triangle_ids<'a>(
+    &'a self,
+    graph: &mut FrameGraph<'a>,
+    GrassSource { pass, level }: GrassSource<'a>,
+    planting: GrassPlanting,
+    ViewRecord {
+      view,
+      textures,
+      handles,
+      ..
+    }: ViewRecord<'a>,
+    triangle_ids: GraphTexture,
+  ) {
+    let Some(level) = level else {
+      return;
+    };
+
+    graph
+      .add_raster_pass("grass triangle ids")
+      .color(GraphColorAttachment::new(triangle_ids, wgpu::LoadOp::Load))
+      .depth(GraphDepthAttachment::new_read_only(handles.depth))
+      .buffer(planting.args, GraphBufferAccess::Indirect)
+      .parameters(&planting.draw)
+      .record(move |context| {
+        pass.record_triangle_ids(context, view, &planting.draw, textures, &Self::get_draws(level));
+      });
+  }
+
+  /// The level's models' tufts and their draw arguments, one draw a model.
+  fn get_draws(level: &GrassLevel) -> GrassDraws<'_> {
+    GrassDraws {
+      positions: &level.positions,
+      uvs: &level.uvs,
+      indices: &level.indices,
+      args: &level.args,
+      models: level.model_count,
+    }
   }
 
   /// Records what a traced hit reads of the grass this frame: each of the level's models' colour averaged, which a hit
