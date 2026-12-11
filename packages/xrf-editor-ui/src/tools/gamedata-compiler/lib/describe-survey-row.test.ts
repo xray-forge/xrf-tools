@@ -26,6 +26,10 @@ describe("describeSurveyRow", () => {
       })
     );
 
-    expect(description).toBe("1 never compiled; 2 of 12 changed since compiled; first: levels/l01.level changed");
+    expect(description).toBe("1 of 12 never compiled; 2 of 12 changed since compiled; first: levels/l01.level changed");
+  });
+
+  it("counts a partly compiled row's files never compiled against all of them", () => {
+    expect(describeSurveyRow(row({ current: 120, unbuilt: 1 }))).toBe("1 of 121 never compiled");
   });
 });

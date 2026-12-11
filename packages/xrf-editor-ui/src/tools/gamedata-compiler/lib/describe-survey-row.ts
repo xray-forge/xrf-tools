@@ -21,7 +21,7 @@ export function describeSurveyRow(row: GamedataSurveyRow): string {
     parts.push(
       row.unbuilt === count
         ? `${formatCount(count)} file(s), never compiled`
-        : `${formatCount(row.unbuilt)} never compiled`
+        : `${formatCount(row.unbuilt)} of ${formatCount(count)} never compiled`
     );
   }
 
