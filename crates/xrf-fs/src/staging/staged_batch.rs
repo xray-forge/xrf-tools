@@ -1,3 +1,4 @@
+use std::fs;
 use std::io::{Error as IoError, Result as IoResult};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
@@ -31,6 +32,23 @@ impl StagedBatch {
     self.files.lock().unwrap_or_else(PoisonError::into_inner).push(staged);
 
     Ok(())
+  }
+
+  /// What `target` is to hold once the batch is published, or none where nothing is staged for it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an IO error when the staged file cannot be read.
+  pub fn read(&self, target: &Path) -> IoResult<Option<Vec<u8>>> {
+    self
+      .files
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .iter()
+      .rev()
+      .find(|file| file.get_target() == target)
+      .map(|file| fs::read(file.get_staged_path()))
+      .transpose()
   }
 
   /// Puts every staged file in place, in the order they were staged.
