@@ -81,6 +81,22 @@ impl<'a> DrawableKindReadied<'a> {
     }
   }
 
+  /// Declares its part of the quad overdraw: its draw replayed over the view's depth into `triangle_ids`, each pixel it
+  /// shows the triangle shading it. The movable objects draw with the static scene, which names their triangles.
+  pub(crate) fn add_triangle_ids(
+    &self,
+    graph: &mut FrameGraph<'a>,
+    record: ViewRecord<'a>,
+    triangle_ids: GraphTexture,
+  ) {
+    match *self {
+      Self::Grass {
+        view, source, planting, ..
+      } => view.add_triangle_ids(graph, source, planting, record, triangle_ids),
+      Self::Movable { .. } => {}
+    }
+  }
+
   /// Returns what it casts into the sun cascades and lamp faces this frame, recorded as `record` says.
   pub(crate) fn get_shadow_casters(
     &self,

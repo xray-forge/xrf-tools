@@ -1,4 +1,6 @@
-use xrf_renderer_core::{GraphDeclaration, GraphTexture, UniformBinding};
+use xrf_renderer_core::{
+  FrameGraph, GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, UniformBinding,
+};
 
 use crate::feature::effects::rain::shadow::rain_shadow_textures::RainShadowTextures;
 use crate::feature::image::resolve::before_water_readers::BeforeWaterReaders;
@@ -13,6 +15,8 @@ use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef
 use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
 use crate::feature::scene::drawable::draw::drawable_kind_source::DrawableKindSource;
 use crate::feature::scene::drawable::drawable_kind_traced::DrawableKindTraced;
+use crate::feature::scene::quad_overdraw::quad_overdraw_parameters::QuadOverdrawParameters;
+use crate::feature::scene::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
 use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
 use crate::feature::tracing::ray_guides::ray_guide_inputs::RayGuideInputs;
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
@@ -42,6 +46,46 @@ use crate::view::record::scene_recorded::SceneRecorded;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {
+  /// Declares the quad overdraw where the view shows it and the device names triangles: the static scene's and the
+  /// drawable kinds' draws replayed over the frame's depth into one target of triangle ids, then each pixel's quad's
+  /// triangles counted into `light`, which the sun and the lamps left nought.
+  fn add_quad_overdraw<'a>(
+    &'a self,
+    graph: &mut FrameGraph<'a>,
+    record: ViewRecord<'a>,
+    kinds: &[DrawableKindReadied<'a>],
+    light: GraphTexture,
+  ) {
+    let passes: LevelPasses<'a> = record.passes;
+    if !self.features.statics.is_quad_overdrawn() || !passes.scene.gbuffer.can_identify_triangles() {
+      return;
+    }
+
+    let (width, height) = record.handles.size;
+    let triangle_ids: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
+      "triangle ids",
+      width,
+      height,
+      QuadOverdrawPass::TRIANGLE_IDS,
+    ));
+
+    self
+      .features
+      .statics
+      .add_triangle_ids(&mut *graph, record, triangle_ids);
+    for kind in kinds {
+      kind.add_triangle_ids(&mut *graph, record, triangle_ids);
+    }
+
+    let parameters: QuadOverdrawParameters = QuadOverdrawParameters { triangle_ids };
+
+    graph
+      .add_raster_pass("quad overdraw")
+      .parameters(&parameters)
+      .color(GraphColorAttachment::new(light, wgpu::LoadOp::Load))
+      .record(move |context| passes.scene.quad_overdraw.record(context, &parameters));
+  }
+
   /// Declares the direct light: the lights binned into the view's clusters, the sun with its contact shadows drawn into
   /// the light target, every light drawn over it, and the binning's overflow read back. Answers how much of the sun
   /// reaches each pixel.
@@ -328,10 +372,7 @@ impl SceneView {
       .features
       .statics
       .add_overdraw_pass(&mut *graph, record, handles.light);
-    self
-      .features
-      .statics
-      .add_quad_overdraw_passes(&mut *graph, record, handles.light);
+    self.add_quad_overdraw(&mut *graph, record, kinds, handles.light);
     self.features.grass.add_slot_light(
       GraphDeclaration::new(graph, bindings, runtime),
       record,

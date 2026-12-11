@@ -6,9 +6,9 @@ use crate::feature::scene::grass::colour::grass_colour_pass::GrassColourPass;
 use crate::feature::scene::grass::grass_pass::GrassPass;
 use crate::feature::scene::grass::slots::grass_slot_light_pass::GrassSlotLightPass;
 use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
+use crate::feature::scene::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
 use crate::feature::scene::statics::cull::static_cull_pass::StaticCullPass;
 use crate::feature::scene::statics::gbuffer::static_gbuffer_pass::StaticGBufferPass;
-use crate::feature::scene::statics::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
@@ -107,11 +107,11 @@ impl ScenePasses {
     use crate::feature::scene::pyramid::cover_pyramid_level_parameters::CoverPyramidLevelParameters;
     use crate::feature::scene::pyramid::pyramid_depth_parameters::PyramidDepthParameters;
     use crate::feature::scene::pyramid::pyramid_level_parameters::PyramidLevelParameters;
+    use crate::feature::scene::quad_overdraw::quad_overdraw_parameters::QuadOverdrawParameters;
     use crate::feature::scene::statics::cull::shadow_cull_parameters::ShadowCullParameters;
     use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
     use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
     use crate::feature::scene::statics::draw::static_impostor_parameters::StaticImpostorParameters;
-    use crate::feature::scene::statics::quad_overdraw::quad_overdraw_parameters::QuadOverdrawParameters;
 
     modules
       .declare::<GrassModelRecord>()
@@ -145,7 +145,7 @@ impl ScenePasses {
       .add::<ShadowCullParameters>("generated/static/cull")?
       .add::<StaticDrawParameters>("generated/static/draw")?
       .add::<StaticImpostorParameters>("generated/static/impostor")?
-      .add::<QuadOverdrawParameters>("generated/static/quad_overdraw")?;
+      .add::<QuadOverdrawParameters>("generated/frame/quad_overdraw")?;
 
     Ok(())
   }

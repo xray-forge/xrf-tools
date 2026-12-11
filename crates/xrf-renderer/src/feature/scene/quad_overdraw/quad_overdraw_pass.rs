@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
-use crate::feature::scene::statics::quad_overdraw::quad_overdraw_parameters::QuadOverdrawParameters;
+use crate::feature::scene::quad_overdraw::quad_overdraw_parameters::QuadOverdrawParameters;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -53,7 +53,7 @@ impl QuadOverdrawPass {
   fn create_pipeline(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<wgpu::RenderPipeline> {
     create_fullscreen_pipeline(
       source,
-      "static/quad_overdraw",
+      "frame/quad_overdraw",
       "fs_quad_overdraw",
       &[Some(layout)],
       ViewTargets::LIGHT,
