@@ -359,9 +359,9 @@ mod tests {
   use xrf_math::{Vector2d, Vector3d};
   use xrf_testing::{FileSlice, GeneratedResources};
 
+  use crate::data::actions::motion::particle_action_copy_vertex::ParticleActionCopyVertex;
+  use crate::data::actions::motion::particle_action_damping::ParticleActionDamping;
   use crate::data::actions::particle_action::ParticleAction;
-  use crate::data::actions::particle_action_copy_vertex::ParticleActionCopyVertex;
-  use crate::data::actions::particle_action_damping::ParticleActionDamping;
   use crate::data::actions::particle_action_type::ParticleActionType;
   use crate::data::effect::particle_effect::ParticleEffect;
   use crate::data::effect::particle_effect_collision::ParticleEffectCollision;
