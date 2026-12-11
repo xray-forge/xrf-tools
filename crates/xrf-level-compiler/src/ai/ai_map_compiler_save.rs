@@ -1,8 +1,7 @@
 use uuid::Uuid;
-use xrf_chunk::ContentGuid;
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{LevelAiFile, LevelAiGrid, LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
-use xrf_math::{Aabb, AiNodePosition, EPS_L, Vector3d};
+use xrf_level::{LevelAiFile, LevelAiGrid, LevelAiHeader, LevelAiIdentity, LevelAiNode, LevelAiNodes, LevelAiVersion};
+use xrf_math::{Aabb, AiNodePosition, EPS_L};
 
 use crate::ai::ai_map::AiMap;
 use crate::ai::ai_map_compilation::AiMapCompilation;
@@ -23,7 +22,14 @@ impl AiMapCompiler {
   /// Saves the nodes as xrAI does (`xrSaveNodes`, `xrAI/compiler_save.cpp`): the header's box around every node with
   /// its height grown by `EPS_L` (`CalculateHeight`), each node compressed over it, then the nodes stably sorted by
   /// packed cell with their links renumbered (`CNodeRenumberer`).
-  pub(crate) fn save(cell_size: f32, vertices: &[AiVertex], replaced: Option<&AiMap>) -> XrfResult<AiMapCompilation> {
+  ///
+  /// The map takes the GUID of `identity` while its graph is the one that names, so a game spawn built against the
+  /// map carrying it still loads the level, and else the name of its own graph.
+  pub(crate) fn save(
+    cell_size: f32,
+    vertices: &[AiVertex],
+    identity: Option<LevelAiIdentity>,
+  ) -> XrfResult<AiMapCompilation> {
     let bounds: Aabb = Aabb::from_points(vertices.iter().map(|vertex| vertex.position))
       .ok_or_else(|| XrfError::invalid("Level AI-map holds no node to save"))?;
     let size_y: f32 = bounds.max.y - bounds.min.y + EPS_L;
@@ -79,15 +85,15 @@ impl AiMapCompiler {
       guid: Uuid::nil(),
     };
     let packed: LevelAiNodes = LevelAiNodes::from_nodes(Self::VERSION, &nodes)?;
-    let derived: Uuid = Self::derive_guid(&header, nodes.iter().copied());
-    let guid: AiMapGuid = match replaced.map(|map| (&map.file.header, &map.nodes)) {
-      Some((theirs, nodes)) if Self::derive_guid(theirs, nodes.iter_nodes()) == derived => {
-        header.guid = theirs.guid;
+    let graph: Uuid = LevelAiIdentity::derive_graph(&header, nodes.iter().copied());
+    let guid: AiMapGuid = match identity {
+      Some(identity) if identity.graph == graph => {
+        header.guid = identity.guid;
 
         AiMapGuid::Kept
       }
       _ => {
-        header.guid = derived;
+        header.guid = graph;
 
         AiMapGuid::Derived
       }
@@ -106,28 +112,5 @@ impl AiMapCompiler {
   /// `compress(c, 15)`: `iFloor(c * 15 + 0.5)` clamped to 0..15.
   fn compress_cover(cover: f32) -> u8 {
     (cover * 15.0 + 0.5).floor().clamp(0.0, 15.0) as u8
-  }
-
-  /// The identity of the graph a game spawn built against the map indexes: how many nodes, of what cell size, and each
-  /// one's cell and links in order. Heights, planes, covers and light are no part of it, as no spawn names them, so a
-  /// compile that changes only those keeps its identity with or without the map it replaces.
-  fn derive_guid(header: &LevelAiHeader, nodes: impl Iterator<Item = LevelAiNode>) -> Uuid {
-    let mut guid: ContentGuid = ContentGuid::new();
-
-    guid.update(&header.count.to_le_bytes());
-    guid.update(&header.size.to_le_bytes());
-
-    for node in nodes {
-      let position: Vector3d = header.get_node_position(&node);
-
-      guid.update(&((position.x / header.size).round() as i32).to_le_bytes());
-      guid.update(&((position.z / header.size).round() as i32).to_le_bytes());
-
-      for link in node.links {
-        guid.update(&(if link < header.count { link } else { u32::MAX }).to_le_bytes());
-      }
-    }
-
-    Uuid::from_bytes(guid.finish())
   }
 }

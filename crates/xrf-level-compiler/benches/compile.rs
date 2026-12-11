@@ -112,7 +112,7 @@ fn request(aimap: &BuildAimapFile) -> AiMapRequest<'_> {
       dxc: None,
       gpu: None,
     },
-    replaced: None,
+    identity: None,
   }
 }
 

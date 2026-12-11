@@ -66,7 +66,7 @@ fn writes_the_map_the_compiler_compiles_and_checks_it_as_a_graph() -> XrfResult 
         dxc: None,
         gpu: None,
       },
-      replaced: None,
+      identity: None,
     },
     &JobHandle::inert(),
   )?;

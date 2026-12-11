@@ -1,6 +1,5 @@
-use xrf_level::BuildAimapFile;
+use xrf_level::{BuildAimapFile, LevelAiIdentity};
 
-use crate::ai::ai_map::AiMap;
 use crate::ai::ai_map_covers::AiMapCovers;
 use crate::ray::ray_scene::RayScene;
 use crate::ray::ray_tracing::RayTracing;
@@ -15,6 +14,6 @@ pub struct AiMapRequest<'a> {
   pub scene: Option<RayScene<'a>>,
   /// What traces the corner nodes' rays.
   pub tracing: RayTracing<'a>,
-  /// The `level.ai` the compiled one replaces, whose identity it keeps while the graph is unchanged.
-  pub replaced: Option<&'a AiMap>,
+  /// The identity of the `level.ai` the compiled one stands in for, which it keeps while the graph is unchanged.
+  pub identity: Option<LevelAiIdentity>,
 }

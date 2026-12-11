@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+use xrf_level::LevelAiIdentity;
 
 use crate::ai::ai_map_covers::AiMapCovers;
 use crate::compile::level_compile_step::LevelCompileStep;
@@ -36,6 +37,11 @@ pub struct LevelCompileRequest {
   pub gpu: Option<RayGpu>,
   /// The covers the AI step computes: full ones traced against `build.cform`, or none, needing no `build.cform`.
   pub ai_covers: AiMapCovers,
+  /// The identity of the AI map the level was decompiled from, which the AI step keeps while the graph is unchanged and
+  /// the level's directory holds no map to take it from.
+  #[serde(skip)]
+  #[cfg_attr(feature = "typescript-bindings", specta(skip))]
+  pub ai_identity: Option<LevelAiIdentity>,
   /// How finely the light step lights the level: `build.prj`'s settings, or a draft with a regenerated sun and fewer
   /// samples. It also decides the sun the geometry step writes to `build.lights`.
   pub light_quality: LightQuality,

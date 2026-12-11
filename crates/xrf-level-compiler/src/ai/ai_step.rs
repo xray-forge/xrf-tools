@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_job::JobHandle;
-use xrf_level::{BuildAimapFile, LevelAiFile, LevelAiGraphVerifier, LevelAiGraphVerifyResult};
+use xrf_level::{BuildAimapFile, LevelAiFile, LevelAiGraphVerifier, LevelAiGraphVerifyResult, LevelAiIdentity};
 use xrf_report::Status;
 
 use crate::ai::ai_map::AiMap;
@@ -35,7 +35,10 @@ impl AiStep {
     let level: &Path = &request.level;
     let output: PathBuf = level.join(Self::OUTPUT);
     let aimap: BuildAimapFile = BuildAimapFile::read_from_path(&level.join(BuildAimapFile::FILE_NAME))?;
-    let replaced: Option<AiMap> = Self::read_replaced(&output);
+    // The map already there is what a spawn was last built against, so its identity goes before the one asked for.
+    let identity: Option<LevelAiIdentity> = Self::read_replaced(&output)
+      .map(|replaced| replaced.get_identity())
+      .or(request.ai_identity);
     let model: Option<RayModel> = match request.ai_covers {
       AiMapCovers::None => None,
       AiMapCovers::Full => Some(RayModel::read(request)?),
@@ -46,7 +49,7 @@ impl AiStep {
         covers: request.ai_covers,
         scene: model.as_ref().map(RayModel::get_scene),
         tracing: request.get_tracing(),
-        replaced: replaced.as_ref(),
+        identity,
       },
       job,
     )?;
@@ -83,7 +86,7 @@ impl AiStep {
   }
 
   /// The `level.ai` the step replaces, whose identity it keeps while the graph stands; none where there is none, or
-  /// where it cannot be read, the compiled map then taking an identity of its own.
+  /// where it cannot be read.
   fn read_replaced(path: &Path) -> Option<AiMap> {
     if !path.is_file() {
       return None;
@@ -92,7 +95,7 @@ impl AiStep {
     AiMap::read_from_path(path)
       .inspect_err(|error| {
         log::warn!(
-          "{} is not read, so the compiled AI map takes an identity of its own: {error}",
+          "{} is not read, so the compiled AI map does not keep its identity: {error}",
           format_path(path)
         );
       })

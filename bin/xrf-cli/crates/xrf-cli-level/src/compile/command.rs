@@ -144,6 +144,7 @@ impl GenericCommand for CompileCommand {
         .get_one::<String>("ai-covers")
         .and_then(|covers| AiMapCovers::from_name(covers))
         .unwrap_or_default(),
+      ai_identity: None,
       light_quality: matches
         .get_one::<String>("quality")
         .and_then(|quality| LightQuality::from_name(quality))
