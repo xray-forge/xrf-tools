@@ -28,6 +28,7 @@ rawdata it is compiled from.
 
 | Rule         | Gamedata                            | Rawdata                                                                     |
 | ------------ | ----------------------------------- | --------------------------------------------------------------------------- |
+| `game-spawn` | `spawns/*.spawn` of a whole game    | `game_spawn.ltx` in a directory named as the file: the levels it covers     |
 | `kept`       | Any other file                      | The same file                                                               |
 | `level`      | `levels/<name>/`                    | The Level Editor's scene and the objects it places (below)                  |
 | `model`      | `meshes/**/*.ogf`, `meshes/**/*.dm` | `objects/**/*.object`, `objects/**/*.dm.object`, each with its sidecar      |
@@ -65,6 +66,23 @@ keeps it: `levels/<name>.level` with its sidecar, the parts in `levels/<name>/`,
 - A level whose scene would lose a shipped breakable part is kept as its files: the parts are numbered in the scene's
   order, and each number after the lost one would name another.
 
+### The game spawn
+
+A spawn is built from its levels once they are compiled, by `xrf-spawn-builder`. The recipe names the levels, and may
+name another for the actor to start on:
+
+```ini
+[game_spawn]
+levels = zaton, jupiter, pripyat, labx8, jupiter_underground
+start = zaton
+```
+
+- A decompile writes the recipe only where the levels it read build the shipped spawn again, by `GameSpawnVerifier`. A
+  spawn edited since is held as its objects, by the `spawn` rule, and the report names the first difference of each
+  kind.
+- Both read the levels from `configs/game_levels.ltx` and each section's class from `configs/system.ltx`.
+- A compile takes each level as it has just compiled it. A level no unit of the tree gives refuses the spawn.
+
 Names starting with `.git`, a readme or licence at the root, `.idea` and `.DS_Store` belong to the repository, the
 editor or the host a tree is kept with. They are neither listed nor compared. New files take the engine's lowercase
 names; a file already in a tree keeps the spelling it has.
@@ -76,7 +94,7 @@ names; a file already in a tree keeps the spelling it has.
 | `rawdata.xrf.json` | Decompile  | The tool version, what was excluded, and the SHA-256 of each file as it was decompiled |
 | `build.xrf.json`   | Compile    | The tool version, the profile, and for each unit its rule's version and files          |
 
-A unit's files are those of rawdata it read and those it wrote.
+A unit's files are those of rawdata it read, those of gamedata other units wrote and it used, and those it wrote.
 
 Both results count the files written and unchanged by rule. Each record is written last and marks its tree: both
 operations refuse to write into a directory that holds files but no record of theirs. Entries are sorted, one to a line,

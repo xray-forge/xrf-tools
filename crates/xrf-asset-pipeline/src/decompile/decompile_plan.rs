@@ -6,24 +6,35 @@ use xrf_vfs::{XrayAsset, XrayLogicalPath};
 
 use crate::decompile::planned_level::PlannedLevel;
 use crate::level::LevelPaths;
+use crate::rule::AssetRule;
+use crate::spawn::GameSpawnConfigs;
 
-/// What a decompile of a gamedata is to do: its files told apart by whether one is converted alone or with its level's.
+/// What a decompile of a gamedata is to do: its files told apart by whether one is converted alone, with its level's,
+/// or from the levels.
 pub(crate) struct DecompilePlan<'a> {
   /// The files converted one at a time, in the order of their paths.
   pub(crate) files: Vec<&'a XrayAsset>,
   /// The directories holding a level's main file, in the order of their names.
   pub(crate) levels: Vec<PlannedLevel<'a>>,
-  /// Every file of the two.
+  /// The spawns that may be the game's own, built from its levels: those beside the list of them.
+  pub(crate) spawns: Vec<&'a XrayAsset>,
+  /// Every file of the three.
   assets: HashMap<&'a XrayLogicalPath, &'a XrayAsset>,
 }
 
 impl<'a> DecompilePlan<'a> {
+  const SPAWNS_ROOT: &'static str = "spawns\\";
+
   pub(crate) fn of(assets: Vec<&'a XrayAsset>) -> Self {
     let directories: HashSet<XrayLogicalPath> = assets
       .iter()
       .filter_map(|asset| LevelPaths::find_of_level_file(asset.get_logical_path()))
       .collect();
+    let is_listing_levels: bool = assets
+      .iter()
+      .any(|asset| asset.get_logical_path().as_str() == GameSpawnConfigs::LEVEL_LIST);
     let mut files: Vec<&XrayAsset> = Vec::with_capacity(assets.len());
+    let mut spawns: Vec<&XrayAsset> = Vec::new();
     let mut levels: BTreeMap<XrayLogicalPath, Vec<&XrayAsset>> = BTreeMap::new();
 
     for asset in &assets {
@@ -31,6 +42,13 @@ impl<'a> DecompilePlan<'a> {
 
       match LevelPaths::find_of_gamedata(path).filter(|level| directories.contains(level)) {
         Some(level) => levels.entry(level).or_default().push(asset),
+        None
+          if is_listing_levels
+            && path.as_str().starts_with(Self::SPAWNS_ROOT)
+            && AssetRule::of_asset(path) == AssetRule::Spawn =>
+        {
+          spawns.push(asset);
+        }
         None => files.push(asset),
       }
     }
@@ -41,6 +59,7 @@ impl<'a> DecompilePlan<'a> {
         .into_iter()
         .map(|(asset, files)| PlannedLevel { asset, files })
         .collect(),
+      spawns,
       assets: assets
         .into_iter()
         .map(|asset| (asset.get_logical_path(), asset))
@@ -50,7 +69,7 @@ impl<'a> DecompilePlan<'a> {
 
   /// How many units the plan converts.
   pub(crate) fn count(&self) -> usize {
-    self.files.len() + self.levels.len()
+    self.files.len() + self.levels.len() + self.spawns.len()
   }
 
   /// The file the gamedata gives at `path`, where it is not left out.

@@ -15,6 +15,8 @@ pub(crate) struct CompilePlan {
   pub(crate) units: Vec<CompileUnit>,
   /// The levels to compile, in the order of their names.
   pub(crate) levels: Vec<CompileUnit>,
+  /// The spawns to build once the levels are compiled.
+  pub(crate) spawns: Vec<CompileUnit>,
   pub(crate) refused: Vec<AssetRefusal>,
   /// Every gamedata file the tree speaks for. One whose unit is refused is among them, as an earlier build of it is no
   /// orphan: the refusal settles it.
@@ -68,6 +70,7 @@ impl CompilePlan {
 
       match unit.rule {
         AssetRule::Level => &mut plan.levels,
+        AssetRule::GameSpawn => &mut plan.spawns,
         AssetRule::Kept | AssetRule::Model | AssetRule::Particles | AssetRule::Spawn => &mut plan.units,
       }
       .push(CompileUnit { unit, files });
@@ -78,12 +81,12 @@ impl CompilePlan {
 
   /// How many units the plan compiles.
   pub(crate) fn count(&self) -> usize {
-    self.units.len() + self.levels.len()
+    self.units.len() + self.levels.len() + self.spawns.len()
   }
 
   /// Every unit the plan compiles, in the order they are to be.
   pub(crate) fn list(&self) -> impl Iterator<Item = &CompileUnit> {
-    self.units.iter().chain(&self.levels)
+    self.units.iter().chain(&self.levels).chain(&self.spawns)
   }
 
   /// Why the files of `level` cannot be its scene, if they cannot.

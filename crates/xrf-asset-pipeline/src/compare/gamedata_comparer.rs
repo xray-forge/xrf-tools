@@ -115,7 +115,7 @@ impl GamedataComparer {
         // A model that does not read is no match for one that does, nor for another that does not.
         Err(error) => Some(error.to_string()),
       },
-      AssetRule::Kept | AssetRule::Level | AssetRule::Particles | AssetRule::Spawn => None,
+      AssetRule::GameSpawn | AssetRule::Kept | AssetRule::Level | AssetRule::Particles | AssetRule::Spawn => None,
     };
 
     GamedataMatch::Different(GamedataDifference {

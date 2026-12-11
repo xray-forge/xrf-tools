@@ -10,6 +10,7 @@ use crate::decompile::seeded_gamedata::SeededGamedata;
 use crate::decompile::seeded_unit::SeededUnit;
 use crate::level::{LevelLibraries, LevelUnpacker, UnpackedLevel};
 use crate::rule::{AssetRefusal, AssetUnit};
+use crate::spawn::GameSpawnUnpacker;
 use crate::tree::AssetListing;
 
 /// Carries out a decompile's plan: each unit unpacked by its rule and seeded into the tree.
@@ -22,7 +23,7 @@ pub(crate) struct GamedataSeeding<'a> {
 }
 
 impl GamedataSeeding<'_> {
-  /// Seeds every unit: the files beside each other, then the levels.
+  /// Seeds every unit: the files beside each other, then the levels, then the spawns built from them.
   ///
   /// # Errors
   ///
@@ -33,6 +34,7 @@ impl GamedataSeeding<'_> {
 
     self.seed_files(&scope, &mut seeded)?;
     self.seed_levels(&scope, &mut seeded)?;
+    self.seed_spawns(&scope, &mut seeded)?;
 
     Ok(seeded)
   }
@@ -95,6 +97,28 @@ impl GamedataSeeding<'_> {
 
       seeded.units.extend(units);
       seeded.incomplete.extend(unpacked.incomplete);
+      scope.advance();
+    }
+
+    Ok(())
+  }
+
+  fn seed_spawns(&self, scope: &JobScope, seeded: &mut SeededGamedata) -> XrfResult {
+    let unpacker: GameSpawnUnpacker<'_> = GameSpawnUnpacker {
+      gamedata: self.gamedata,
+      plan: self.plan,
+      job: self.job,
+    };
+
+    for asset in &self.plan.spawns {
+      self.job.check_cancelled()?;
+      seeded.push(
+        asset.get_logical_path(),
+        match self.find_unit(asset) {
+          Ok(_) => self.seeder.seed_any(unpacker.unpack(asset)?)?,
+          Err(refusal) => SeededUnit::refuse(vec![refusal]),
+        },
+      );
       scope.advance();
     }
 

@@ -24,16 +24,20 @@ xrf-level = { workspace = true }
 xrf-level-compiler = { workspace = true }
 xrf-level-rawdata = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-ltx-project = { workspace = true }
 xrf-object-rawdata = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-particles = { workspace = true }
 xrf-shaders = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-spawn-builder = { workspace = true }
 xrf-thm = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
+uuid = { workspace = true }
 xrf-math = { workspace = true }
+xrf-spawn = { workspace = true, features = ["mocks"] }
 xrf-testing = { workspace = true }
 
 [features]

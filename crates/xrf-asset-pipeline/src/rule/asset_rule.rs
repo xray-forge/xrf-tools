@@ -12,6 +12,8 @@ pub enum AssetRule {
   /// The same file on both sides: every kind no other rule has a source form for, and a file its form does not support
   /// or would not give back.
   Kept,
+  /// A game's spawn, as the levels it is built from.
+  GameSpawn,
   /// A level's directory, as the scene it is built from.
   Level,
   /// A model, as the object it is exported from.
@@ -25,8 +27,8 @@ pub enum AssetRule {
 impl AssetRule {
   const SPAWN_EXTENSION: &'static str = "spawn";
 
-  /// The rule with a source form for the gamedata file at `path`, or the kept one. The level rule takes more than
-  /// a file, which a path alone does not tell.
+  /// The rule with a source form for the gamedata file at `path`, or the kept one. The level and the game spawn rules
+  /// take more than a file, which a path alone does not tell.
   pub(crate) fn of_asset(path: &XrayLogicalPath) -> Self {
     if path.as_str() == ParticlesFile::FILE_NAME {
       Self::Particles
@@ -42,6 +44,7 @@ impl AssetRule {
   /// The rule's name, as a record's unit carries it.
   pub const fn as_str(self) -> &'static str {
     match self {
+      Self::GameSpawn => "game-spawn",
       Self::Kept => "kept",
       Self::Level => "level",
       Self::Model => "model",
@@ -53,7 +56,7 @@ impl AssetRule {
   /// The version of what the rule makes of its inputs, raised with every change of it.
   pub const fn get_version(self) -> u32 {
     match self {
-      Self::Kept | Self::Level | Self::Particles | Self::Spawn => 1,
+      Self::GameSpawn | Self::Kept | Self::Level | Self::Particles | Self::Spawn => 1,
       Self::Model => 2,
     }
   }
@@ -62,7 +65,7 @@ impl AssetRule {
   /// alone is converted into.
   pub(crate) fn get_source_form(self) -> Option<&'static dyn SourceForm> {
     match self {
-      Self::Kept | Self::Level => None,
+      Self::GameSpawn | Self::Kept | Self::Level => None,
       Self::Model => Some(&ModelForm),
       Self::Particles => Some(&ParticlesForm),
       Self::Spawn => Some(&SpawnForm),

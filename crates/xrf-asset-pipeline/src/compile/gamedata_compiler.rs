@@ -10,6 +10,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::compile::compile_plan::CompilePlan;
 use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
+use crate::compile::game_spawn_compile::GameSpawnCompile;
 use crate::compile::gamedata_compile_options::GamedataCompileOptions;
 use crate::compile::gamedata_compile_result::GamedataCompileResult;
 use crate::compile::gamedata_profile::GamedataProfile;
@@ -102,6 +103,18 @@ impl GamedataCompiler {
       scope.advance();
     }
 
+    let spawns: GameSpawnCompile<'_> = GameSpawnCompile {
+      source: &source,
+      writer: &writer,
+      written: compiled.iter().flat_map(Self::list_writes).collect(),
+    };
+
+    for spawn in &plan.spawns {
+      options.job.check_cancelled()?;
+      compiled.push(spawns.compile(spawn)?);
+      scope.advance();
+    }
+
     drop(scope);
 
     let mut record: BuildRecord = BuildRecord {
@@ -177,6 +190,18 @@ impl GamedataCompiler {
     }
   }
 
+  /// What `compiled` gave.
+  fn list_writes(compiled: &CompiledUnit) -> Vec<(RecordPath, FileDigest)> {
+    match compiled {
+      CompiledUnit::Built { record, .. } => record
+        .writes
+        .iter()
+        .map(|file| (file.path.clone(), file.sha256))
+        .collect(),
+      CompiledUnit::Refused(_) => Vec::new(),
+    }
+  }
+
   /// Reads the files of `planned`, and writes the one they give.
   ///
   /// # Errors
@@ -221,6 +246,7 @@ impl GamedataCompiler {
       record: BuildUnit {
         version: unit.rule.get_version(),
         reads,
+        uses: Vec::new(),
         writes: vec![BuildFile {
           path: RecordPath::from(&unit.asset),
           sha256: FileDigest::of(&bytes),

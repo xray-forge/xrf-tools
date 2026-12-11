@@ -84,6 +84,7 @@ impl LevelCompile<'_> {
       record: BuildUnit {
         version: planned.unit.rule.get_version(),
         reads,
+        uses: Vec::new(),
         writes: written,
       },
       writes,
