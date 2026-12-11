@@ -29,8 +29,8 @@
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@mui/system": "^9.6.0",
-    "@mui/x-data-grid": "^9.18.0",
-    "@mui/x-virtualizer": "0.7.6",
+    "@mui/x-data-grid": "^9.19.0",
+    "@mui/x-virtualizer": "0.7.7",
     "@xrf/collections": "workspace:*",
     "@xrf/format": "workspace:*",
     "@xrf/logging": "workspace:*",
@@ -43,8 +43,8 @@
     "@xyflow/react": "catalog:",
     "clsx": "2.1.1",
     "date-fns": "catalog:",
-    "react-colorful": "^5.8.2",
-    "tailwind-merge": "3.7.1",
+    "react-colorful": "^5.9.0",
+    "tailwind-merge": "3.7.3",
     "tailwindcss": "catalog:"
   },
   "peerDependencies": {
