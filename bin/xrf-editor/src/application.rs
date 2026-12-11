@@ -6,7 +6,7 @@ use std::sync::Arc;
 use tauri::{App, Builder, Manager, RunEvent, Runtime, Window, WindowEvent, Wry};
 use xrf_build_info::{BuildInfo, build_info};
 use xrf_editor_core::assets::AssetMountState;
-use xrf_editor_core::directories::EditorDirectories;
+use xrf_editor_core::directories::{CompilerLibraries, EditorDirectories};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::JobRegistry;
 use xrf_editor_core::logging::{EditorLogSetup, UiLog};
@@ -67,6 +67,9 @@ pub(crate) fn run() -> ExitCode {
   };
   let built: Result<App<Wry>, tauri::Error> = assemble(builder, foundation)
     .setup(|application| {
+      application.manage(CompilerLibraries::locate(
+        application.path().resource_dir().ok().as_deref(),
+      ));
       // Before the window, which asks where the transport listens as its page loads.
       TransportServer::start(application, transport_routes())?;
       MainWindow::build(application)?;

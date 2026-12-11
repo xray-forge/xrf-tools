@@ -8920,6 +8920,8 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "uuid",
+ "xrf-asset-pipeline",
+ "xrf-build-info",
  "xrf-editor-core",
  "xrf-engine-target",
  "xrf-error",
@@ -8930,6 +8932,7 @@ dependencies = [
  "xrf-report",
  "xrf-testing",
  "xrf-units",
+ "xrf-vfs",
 ]
 
 [[package]]

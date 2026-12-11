@@ -9,7 +9,6 @@ use xrf_editor_render::WorldState;
 use xrf_level_source::{LevelRenderParts, OpenedLevel};
 
 use crate::level::SelectedLevels;
-use crate::rawdata::level_compiler_libraries::LevelCompilerLibraries;
 use crate::render::{LevelSceneSubscriber, ShownLevels};
 use crate::scene::{OpenedScene, SelectedScenes, ShownScenes};
 use crate::viewer::recording::LevelRecordings;
@@ -62,9 +61,6 @@ impl LevelsPlugin {
         application.manage(shown);
         application.manage(ShownScenes::default());
         application.manage(LevelRecordings::default());
-        application.manage(LevelCompilerLibraries::locate(
-          application.path().resource_dir().ok().as_deref(),
-        ));
 
         Ok(())
       })
