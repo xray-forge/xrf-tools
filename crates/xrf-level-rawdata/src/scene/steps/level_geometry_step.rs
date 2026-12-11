@@ -93,7 +93,11 @@ impl LevelSceneStep for LevelGeometryStep {
     let breakable_parts: BTreeMap<String, OgfFile> = Self::read_breakable_parts(sources, draft);
     let impostors: Option<LevelTreeImpostorAtlas> = Self::read_impostors(sources, draft);
     let libraries: LevelGeometryLibraries = LevelGeometryLibraries::read(options, collision.is_some())?;
-    let (pairings, library, details) = Self::read_object_library(
+    let LevelObjectLibraryRead {
+      pairings,
+      instances: library,
+      details,
+    } = Self::read_object_library(
       options,
       &mut draft.object_library,
       &draft.job,
@@ -109,12 +113,9 @@ impl LevelSceneStep for LevelGeometryStep {
       record: libraries,
       ..
     } = libraries;
-    let mut surfaces: Option<LevelSurfaceInference> =
-      inferred
-        .zip(pairings)
-        .map(|((game_materials, compiler_shaders), pairings)| {
-          LevelSurfaceInference::new(game_materials, compiler_shaders, pairings)
-        });
+    let mut surfaces: Option<LevelSurfaceInference> = inferred.zip(pairings).map(|(libraries, pairings)| {
+      LevelSurfaceInference::new(libraries.game_materials, libraries.compiler_shaders, pairings)
+    });
     let mut geometry: LevelGeometryDecompile = LevelGeometryConversion::decompile(
       LevelGeometrySources {
         name: &options.name,
@@ -188,10 +189,10 @@ impl LevelSceneStep for LevelGeometryStep {
     );
 
     let instances: Option<LevelSceneInstances> = if library.is_some() {
-      let (files, instances) = Self::copy_library(options, &geometry.instances, &geometry.trees)?;
+      let copy: LevelLibraryCopy = Self::copy_library(options, &geometry.instances, &geometry.trees)?;
 
-      draft.library = files;
-      Some(instances)
+      draft.library = copy.files;
+      Some(copy.record)
     } else {
       None
     };
@@ -229,7 +230,7 @@ impl LevelGeometryStep {
     options: &LevelDecompileOptions,
     placements: &[LevelInstancePlacement],
     trees: &[LevelTreeMatch],
-  ) -> XrfResult<(Vec<LevelSceneLibraryFile>, LevelSceneInstances)> {
+  ) -> XrfResult<LevelLibraryCopy> {
     let mut files: Vec<LevelSceneLibraryFile> = Vec::new();
     let mut objects: Vec<LevelSceneLibraryObject> = Vec::new();
     let placed = placements
@@ -259,7 +260,7 @@ impl LevelGeometryStep {
       });
     }
 
-    let instances: LevelSceneInstances = LevelSceneInstances {
+    let record: LevelSceneInstances = LevelSceneInstances {
       roots: options
         .libraries
         .iter()
@@ -287,7 +288,7 @@ impl LevelGeometryStep {
         .collect(),
     };
 
-    Ok((files, instances))
+    Ok(LevelLibraryCopy { files, record })
   }
 
   /// Reads each library object once for the shader pairings, where `is_inferring`, the objects to look for in the
@@ -299,11 +300,7 @@ impl LevelGeometryStep {
     job: &JobHandle,
     compiler_shaders: Option<&ShaderCompilerFile>,
     is_inferring: bool,
-  ) -> XrfResult<(
-    Option<LevelShaderPairings>,
-    Option<LevelInstanceLibrary>,
-    LevelDetailLibrary,
-  )> {
+  ) -> XrfResult<LevelObjectLibraryRead> {
     let mut pairings: Option<LevelShaderPairings> = is_inferring.then(LevelShaderPairings::default);
     let mut instances: Option<LevelInstanceLibrary> =
       (!options.libraries.is_empty()).then(LevelInstanceLibrary::default);
@@ -339,7 +336,11 @@ impl LevelGeometryStep {
         .retain(|object| !object.reference.to_lowercase().starts_with(&own));
     }
 
-    Ok((pairings, instances, details))
+    Ok(LevelObjectLibraryRead {
+      pairings,
+      instances,
+      details,
+    })
   }
 
   /// The trees' impostor atlas, where the level has one. One missing a file or not reading is refused, and the trees
@@ -402,4 +403,20 @@ impl LevelGeometryStep {
 
     parts
   }
+}
+
+/// What one walk of the object library gives a level's geometry and details.
+struct LevelObjectLibraryRead {
+  /// Where surfaces are inferred, how the objects pair engine and compiler shaders.
+  pairings: Option<LevelShaderPairings>,
+  /// Where a root is named, the objects looked for in the static geometry.
+  instances: Option<LevelInstanceLibrary>,
+  /// The detail objects the detail step matches.
+  details: LevelDetailLibrary,
+}
+
+/// The library objects a level places, read for copying beside its scene, and the sidecar's record of them.
+struct LevelLibraryCopy {
+  files: Vec<LevelSceneLibraryFile>,
+  record: LevelSceneInstances,
 }

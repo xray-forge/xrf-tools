@@ -7,6 +7,7 @@ use xrf_math::{Aabb, Vector2d};
 use crate::build::level_build_atlas::LevelBuildAtlas;
 use crate::build::level_build_atlas_sizes::LevelBuildAtlasSizes;
 use crate::build::level_build_impostor_atlas::LevelBuildImpostorAtlas;
+use crate::build::level_build_impostor_export::LevelBuildImpostorExport;
 use crate::build::level_build_impostor_limit::LevelBuildImpostorLimit;
 use crate::build::level_build_tables::LevelBuildTables;
 use crate::build::level_build_textures::LevelBuildTextures;
@@ -77,19 +78,15 @@ impl LevelBuildImpostors {
       .ok_or_else(|| XrfError::invalid("A build holds more impostors than its u16 indices number"))
   }
 
-  /// The project's `b_lod`s, their coordinates moved into the atlas of their strips, and that atlas encoded; `None`
-  /// where there is no impostor.
+  /// The project's `b_lod`s, their coordinates moved into the atlas of their strips, and that atlas encoded.
   ///
   /// # Errors
   ///
   /// Returns an error, as the Build stops, when the strips do not fit the largest atlas `limit` allows, or the atlas
   /// does not encode.
-  pub(crate) fn into_export(
-    mut self,
-    limit: LevelBuildImpostorLimit,
-  ) -> XrfResult<Option<(Vec<BuildPrjLod>, LevelBuildImpostorAtlas)>> {
+  pub(crate) fn into_export(mut self, limit: LevelBuildImpostorLimit) -> XrfResult<LevelBuildImpostorExport> {
     if self.lods.is_empty() {
-      return Ok(None);
+      return Ok(LevelBuildImpostorExport::default());
     }
 
     let sizes: LevelBuildAtlasSizes = limit.get_sizes();
@@ -116,13 +113,13 @@ impl LevelBuildImpostors {
       }
     }
 
-    Ok(Some((
-      self.lods,
-      LevelBuildImpostorAtlas {
+    Ok(LevelBuildImpostorExport {
+      lods: self.lods,
+      atlas: Some(LevelBuildImpostorAtlas {
         color: LevelLodStrip::encode(&atlas.layers[0])?,
         normal: LevelLodStrip::encode(&atlas.layers[1])?,
-      },
-    )))
+      }),
+    })
   }
 
   /// The strip `name`, a `.dds` of eight frames side by side.

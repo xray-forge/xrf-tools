@@ -1,7 +1,9 @@
 use xrf_math::glam::{DVec2, DVec3};
 
+use crate::instance::level_instance_claim::LevelInstanceClaim;
 use crate::instance::level_instance_fit::LevelInstanceFit;
 use crate::instance::level_instance_match::LevelInstanceMatch;
+use crate::instance::level_instance_point_pair::LevelInstancePointPair;
 use crate::instance::level_instance_triangle::LevelInstanceTriangle;
 use crate::instance::level_instance_triangles::LevelInstanceTriangles;
 use crate::instance::level_library_object::LevelLibraryObject;
@@ -97,8 +99,8 @@ impl LevelInstanceMatcher {
           };
 
           if let Some(found) = Self::try_place(index, object, fit, triangles, coverage, is_scaled) {
-            for triangle in &found.claimed {
-              triangles.claim(*triangle);
+            for claim in &found.claimed {
+              triangles.claim(claim.triangle);
             }
 
             matches.push(found);
@@ -138,54 +140,47 @@ impl LevelInstanceMatcher {
       return None;
     }
 
-    let (_, pairs) = Self::measure(object, &fit, triangles);
+    let pairs: Vec<LevelInstancePointPair> = Self::measure(object, &fit, triangles).pairs;
     let fit: LevelInstanceFit = LevelInstanceFit::of_pairs(&pairs, is_scaled).unwrap_or(fit);
-    let (found, pairs) = Self::measure(object, &fit, triangles);
+    let Measure { area, pairs } = Self::measure(object, &fit, triangles);
 
-    if found < coverage * object.area {
+    if area < coverage * object.area {
       return None;
     }
 
     let error: f64 = (pairs
       .iter()
-      .map(|(from, to)| fit.apply(*from).distance_squared(*to))
+      .map(|pair| fit.apply(pair.from).distance_squared(pair.to))
       .sum::<f64>()
       / pairs.len().max(1) as f64)
       .sqrt();
 
-    let (claimed, meshes): (Vec<u32>, Vec<usize>) = Self::get_claimed(object, &fit, triangles).into_iter().unzip();
-
     Some(LevelInstanceMatch {
       object: index,
-      claimed,
-      meshes,
+      claimed: Self::get_claimed(object, &fit, triangles),
       fit,
-      coverage: found / object.area,
+      coverage: area / object.area,
       error,
     })
   }
 
   /// The area of `object` placed by `fit` that the level holds, whole or in pieces, and each whole triangle's corners
   /// paired with the nearest level corners.
-  fn measure(
-    object: &LevelLibraryObject,
-    fit: &LevelInstanceFit,
-    triangles: &LevelInstanceTriangles,
-  ) -> (f64, Vec<(DVec3, DVec3)>) {
-    let mut found: f64 = 0.0;
-    let mut pairs: Vec<(DVec3, DVec3)> = Vec::new();
+  fn measure(object: &LevelLibraryObject, fit: &LevelInstanceFit, triangles: &LevelInstanceTriangles) -> Measure {
+    let mut area: f64 = 0.0;
+    let mut pairs: Vec<LevelInstancePointPair> = Vec::new();
 
     for triangle in &object.triangles {
       let placed: [DVec3; 3] = triangle.points.map(|point| fit.apply(point));
       let Some(level) = triangles.find_at(triangle.texture, &placed, triangle.uvs.as_ref()) else {
-        found += Self::get_piece_area(triangle, &placed, triangles).min(triangle.area);
+        area += Self::get_piece_area(triangle, &placed, triangles).min(triangle.area);
         continue;
       };
 
       {
         let level: &[DVec3; 3] = &triangles.triangles[level as usize].points;
 
-        found += triangle.area;
+        area += triangle.area;
 
         for (from, at) in triangle.points.iter().zip(&placed) {
           let nearest: DVec3 = *level
@@ -193,12 +188,15 @@ impl LevelInstanceMatcher {
             .min_by(|left, right| left.distance_squared(*at).total_cmp(&right.distance_squared(*at)))
             .unwrap_or(at);
 
-          pairs.push((*from, nearest));
+          pairs.push(LevelInstancePointPair {
+            from: *from,
+            to: nearest,
+          });
         }
       }
     }
 
-    (found, pairs)
+    Measure { area, pairs }
   }
 
   /// The level's whole copies of `triangle` at `placed` that one placement takes: one facing along, plus one facing
@@ -290,8 +288,8 @@ impl LevelInstanceMatcher {
     object: &LevelLibraryObject,
     fit: &LevelInstanceFit,
     triangles: &LevelInstanceTriangles,
-  ) -> Vec<(u32, usize)> {
-    let mut claimed: Vec<(u32, usize)> = object
+  ) -> Vec<LevelInstanceClaim> {
+    let mut claimed: Vec<LevelInstanceClaim> = object
       .triangles
       .iter()
       .flat_map(|triangle| {
@@ -301,19 +299,22 @@ impl LevelInstanceMatcher {
           whole => whole,
         };
 
-        found.into_iter().map(|level| (level, triangle.mesh))
+        found.into_iter().map(|level| LevelInstanceClaim {
+          triangle: level,
+          mesh: triangle.mesh,
+        })
       })
       .collect();
 
     claimed.sort_unstable();
-    claimed.dedup_by_key(|(level, _)| *level);
+    claimed.dedup_by_key(|claim| claim.triangle);
     claimed
   }
 
   /// The triangles of `object` tried as anchors: its largest the level holds a match for, scalene ones first since a
   /// match fixes their corners. A large anchor magnifies its corners' rounding least across the object.
   fn get_anchors(object: &LevelLibraryObject, triangles: &LevelInstanceTriangles, is_scaled: bool) -> Vec<usize> {
-    let mut anchors: Vec<(bool, usize)> = object
+    let mut anchors: Vec<usize> = object
       .triangles
       .iter()
       .take(Self::ANCHOR_SCAN)
@@ -328,16 +329,13 @@ impl LevelInstanceMatcher {
           !triangles.find_by_edges(triangle.texture, &edges).is_empty()
         }
       })
-      .map(|(index, triangle)| (!Self::is_scalene(&triangle.points), index))
+      .map(|(index, _)| index)
       .collect();
 
-    anchors.sort_unstable();
-
+    // Stable, so the largest of each kind stays first.
+    anchors.sort_by_cached_key(|index| !Self::is_scalene(&object.triangles[*index].points));
+    anchors.truncate(Self::ANCHORS);
     anchors
-      .into_iter()
-      .take(Self::ANCHORS)
-      .map(|(_, index)| index)
-      .collect()
   }
 
   /// Whether the two triangles' edges, corner by corner, are as long within the tolerance. Where `is_scaled`, `from`
@@ -422,4 +420,12 @@ impl LevelInstanceMatcher {
 
     *a + ab * (vb * denominator) + ac * (vc * denominator)
   }
+}
+
+/// How much of an object the level holds where a fit places it.
+struct Measure {
+  /// The area held, whole or in pieces.
+  area: f64,
+  /// Each whole triangle's corners, each with the level corner nearest its place.
+  pairs: Vec<LevelInstancePointPair>,
 }

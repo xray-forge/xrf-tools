@@ -23,6 +23,7 @@ use crate::build::level_build_exporter::LevelBuildExporter;
 use crate::build::level_build_geometry::LevelBuildGeometry;
 use crate::build::level_build_lights::LevelBuildLights;
 use crate::build::level_build_models::LevelBuildModels;
+use crate::build::level_build_occluder_files::LevelBuildOccluderFiles;
 use crate::build::level_build_occluders::LevelBuildOccluders;
 use crate::build::level_build_portal::LevelBuildPortal;
 use crate::build::level_build_request::LevelBuildRequest;
@@ -32,6 +33,7 @@ use crate::build::level_build_textures::LevelBuildTextures;
 use crate::parts::level_breakable_conversion::LevelBreakableConversion;
 use crate::parts::level_map_conversion::LevelMapConversion;
 use crate::parts::level_occluder_conversion::LevelOccluderConversion;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 fn sector(name: &str, is_default: bool, object: &str) -> EditableSectorObject {
   EditableSectorObject {
@@ -221,7 +223,7 @@ fn takes_occluders_from_flagged_objects_and_occluder_surfaces_and_sound_occluder
     &library,
   )?;
 
-  let (hom, som) = occluders.into_files();
+  let LevelBuildOccluderFiles { hom, som } = occluders.into_files();
   let hom = hom.expect("an occluder surface and a flagged object occlude");
   let som = som.expect("a sound occluder occludes sound");
 
@@ -253,7 +255,10 @@ fn takes_occluders_from_flagged_objects_and_occluder_surfaces_and_sound_occluder
       .is_err(),
     "a sound occluder of a game material the library lacks"
   );
-  assert_eq!(LevelBuildOccluders::default().into_files(), (None, None));
+  assert_eq!(
+    LevelBuildOccluders::default().into_files(),
+    LevelBuildOccluderFiles::default()
+  );
 
   Ok(())
 }
@@ -299,7 +304,7 @@ fn walks_a_meshs_face_groups_in_the_order_of_the_objects_surfaces_not_the_files(
     &GameMtlFile::new(vec![stone, wood], Vec::new()),
   )?;
 
-  let (_, som) = occluders.into_files();
+  let som = occluders.into_files().som;
 
   assert_eq!(
     som
@@ -714,7 +719,12 @@ fn refuses_a_breakable_part_whose_faces_of_one_texture_all_drop_out() -> XrfResu
   )?;
 
   let export = breakables.into_export(None)?;
-  let [(name, reason)] = export.findings.as_slice() else {
+  let [
+    LevelSceneFinding {
+      object: name, reason, ..
+    },
+  ] = export.findings.as_slice()
+  else {
     panic!("the one part refused: {:?}", export.findings);
   };
 
@@ -762,7 +772,12 @@ fn refuses_a_breakable_part_of_a_lightmapped_or_undefined_engine_shader_naming_i
     ("models\\undefined", "Can't find engine shader"),
   ] {
     let refused: LevelBuildBreakableExport = pane_of_shader(shader)?;
-    let [(name, reason)] = refused.findings.as_slice() else {
+    let [
+      LevelSceneFinding {
+        object: name, reason, ..
+      },
+    ] = refused.findings.as_slice()
+    else {
       panic!("the one part refused for '{shader}': {:?}", refused.findings);
     };
 
@@ -935,7 +950,7 @@ fn refuses_a_climbable_part_whose_faces_share_no_edge() -> XrfResult {
     export
       .findings
       .iter()
-      .map(|(name, _)| name.as_str())
+      .map(|finding| finding.object.as_str())
       .collect::<Vec<_>>(),
     ["clmbl#0"],
     "the two triangles meet at a point alone, so the part holds faces of no edge shared"

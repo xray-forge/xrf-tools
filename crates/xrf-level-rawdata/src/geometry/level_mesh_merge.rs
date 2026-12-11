@@ -2,16 +2,21 @@ use xrf_collections::HashMap;
 use xrf_editable_object::{EditableMesh, EditableSurface};
 use xrf_object_rawdata::ObjectDecompile;
 
+use crate::geometry::level_mesh_part::LevelMeshPart;
+
 /// Joins objects decompiled apart into one whose meshes stay apart, as the collision's mesh per sector does, so each
 /// sector can name its own.
 pub(crate) struct LevelMeshMerge;
 
 impl LevelMeshMerge {
-  /// One object holding each part's meshes under its paired name, joined onto the first part's object, or `None` for no
+  /// One object holding each part's meshes under its name, joined onto the first part's object, or `None` for no
   /// part. A surface equal to a held one but for its name takes that one's; a clashing name is numbered from `_1`.
-  pub(crate) fn merge(parts: Vec<(String, ObjectDecompile)>) -> Option<ObjectDecompile> {
+  pub(crate) fn merge(parts: Vec<LevelMeshPart>) -> Option<ObjectDecompile> {
     let mut parts = parts.into_iter();
-    let (name, mut merged) = parts.next()?;
+    let LevelMeshPart {
+      name,
+      decompile: mut merged,
+    } = parts.next()?;
     let mut surfaces: Vec<EditableSurface> = merged.object.surfaces.take().unwrap_or_default();
     let mut meshes: Vec<EditableMesh> = merged.object.meshes.take().unwrap_or_default();
 
@@ -19,7 +24,7 @@ impl LevelMeshMerge {
       mesh.name.clone_from(&name);
     }
 
-    for (name, part) in parts {
+    for LevelMeshPart { name, decompile: part } in parts {
       let mut renamed: HashMap<String, String> = HashMap::new();
 
       for surface in part.object.surfaces.unwrap_or_default() {

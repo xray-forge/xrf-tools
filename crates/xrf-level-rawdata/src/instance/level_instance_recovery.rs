@@ -51,13 +51,13 @@ impl LevelInstanceRecovery {
       let mut held: BTreeMap<usize, usize> = BTreeMap::new();
       let mut held_by_mesh: Vec<BTreeMap<usize, usize>> = vec![BTreeMap::new(); object.meshes.len()];
 
-      for (triangle, mesh) in found.claimed.iter().zip(&found.meshes) {
-        let triangle = &index.triangles[*triangle as usize];
+      for claim in &found.claimed {
+        let triangle = &index.triangles[claim.triangle as usize];
         let (sector, visual) = owners[triangle.visual as usize];
 
         *held.entry(sector).or_default() += 1;
 
-        if let Some(counts) = held_by_mesh.get_mut(*mesh) {
+        if let Some(counts) = held_by_mesh.get_mut(claim.mesh) {
           *counts.entry(sector).or_default() += 1;
         }
 

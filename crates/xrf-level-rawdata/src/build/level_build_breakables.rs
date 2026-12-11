@@ -23,6 +23,7 @@ use crate::build::level_build_part_face::LevelBuildPartFace;
 use crate::build::level_build_part_groups::LevelBuildPartGroups;
 use crate::build::level_build_parts::LevelBuildParts;
 use crate::parts::level_breakable_conversion::LevelBreakableConversion;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// The breakables a build cuts out of the geometry, `ESceneObjectTool::ExportBreakableObjects`.
 ///
@@ -111,14 +112,14 @@ impl LevelBuildBreakables {
       let (name, path) = LevelBreakableConversion::get_part_names(index);
 
       if let Some(reason) = shaders.and_then(|shaders| self.check_shaders(part, shaders)) {
-        export.findings.push((name, reason));
+        export.findings.push(LevelSceneFinding::of_entity(name, reason));
         continue;
       }
 
       let prepared: PreparedPart = match self.prepare(&groups, part) {
         Ok(prepared) => prepared,
         Err(reason) => {
-          export.findings.push((name, reason));
+          export.findings.push(LevelSceneFinding::of_entity(name, reason));
           continue;
         }
       };
@@ -129,7 +130,7 @@ impl LevelBuildBreakables {
           export.parts.push(built);
           export.entities.push(Self::get_entity(&name, &prepared.frame));
         }
-        Err(reason) => export.findings.push((name, reason)),
+        Err(reason) => export.findings.push(LevelSceneFinding::of_entity(name, reason)),
       }
     }
 

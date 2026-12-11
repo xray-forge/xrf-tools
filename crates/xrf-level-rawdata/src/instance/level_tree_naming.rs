@@ -93,12 +93,12 @@ impl LevelTreeNaming {
   /// The Build loads strips by the library name (`CEditableObject::GetLODTextureName`), and libraries need not ship
   /// them, so the strips the atlas holds for that tree are the ones it needs.
   fn rename_impostor(trees: &mut LevelTreeDecompile, model: &str, reference: &str) {
-    let is_held: bool = trees.impostors.iter().any(|(held, _)| held == reference);
+    let is_held: bool = trees.impostors.iter().any(|held| held.reference == reference);
 
     if is_held {
-      trees.impostors.retain(|(held, _)| held != model);
-    } else if let Some((held, _)) = trees.impostors.iter_mut().find(|(held, _)| held == model) {
-      reference.clone_into(held);
+      trees.impostors.retain(|held| held.reference != model);
+    } else if let Some(held) = trees.impostors.iter_mut().find(|held| held.reference == model) {
+      reference.clone_into(&mut held.reference);
     }
   }
 }

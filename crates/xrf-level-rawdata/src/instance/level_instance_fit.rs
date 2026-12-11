@@ -3,6 +3,8 @@ use xrf_error::XrfResult;
 use xrf_math::glam::{DMat3, DVec3};
 use xrf_math::{Affine3d, Matrix4x4, Vector3d};
 
+use crate::instance::level_instance_point_pair::LevelInstancePointPair;
+
 /// A transform taking a library object's space into the level's, `rotation * (scale * point) + translation`: a scene
 /// object's transform of one scale on every axis, which is how the Level Editor scales an object by hand.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -39,18 +41,18 @@ impl LevelInstanceFit {
     })
   }
 
-  /// The least squares transform taking each pair's first point onto its second (Umeyama), scaled where `is_scaled`;
+  /// The least squares transform taking each pair's point onto its place (Umeyama), scaled where `is_scaled`;
   /// none where the pairs span no volume or the best fit mirrors.
-  pub(crate) fn of_pairs(pairs: &[(DVec3, DVec3)], is_scaled: bool) -> Option<Self> {
+  pub(crate) fn of_pairs(pairs: &[LevelInstancePointPair], is_scaled: bool) -> Option<Self> {
     if pairs.len() < 3 {
       return None;
     }
 
     let count: f64 = pairs.len() as f64;
-    let from_centre: DVec3 = pairs.iter().map(|(from, _)| *from).sum::<DVec3>() / count;
-    let to_centre: DVec3 = pairs.iter().map(|(_, to)| *to).sum::<DVec3>() / count;
-    let covariance: DMat3 = pairs.iter().fold(DMat3::ZERO, |sum, (from, to)| {
-      sum + Self::outer(*to - to_centre, *from - from_centre)
+    let from_centre: DVec3 = pairs.iter().map(|pair| pair.from).sum::<DVec3>() / count;
+    let to_centre: DVec3 = pairs.iter().map(|pair| pair.to).sum::<DVec3>() / count;
+    let covariance: DMat3 = pairs.iter().fold(DMat3::ZERO, |sum, pair| {
+      sum + Self::outer(pair.to - to_centre, pair.from - from_centre)
     });
 
     if covariance.determinant() <= 0.0 {
@@ -61,11 +63,11 @@ impl LevelInstanceFit {
     let scale: f64 = if is_scaled {
       let spread: f64 = pairs
         .iter()
-        .map(|(from, _)| (*from - from_centre).length_squared())
+        .map(|pair| (pair.from - from_centre).length_squared())
         .sum();
       let along: f64 = pairs
         .iter()
-        .map(|(from, to)| (*to - to_centre).dot(rotation * (*from - from_centre)))
+        .map(|pair| (pair.to - to_centre).dot(rotation * (pair.from - from_centre)))
         .sum();
 
       along / spread

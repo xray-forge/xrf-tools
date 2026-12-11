@@ -5,6 +5,7 @@ use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelHomFile, LevelHomPolygon, LevelSomFile, LevelSomPolygon};
 use xrf_math::{Matrix4x4, Vector3d};
 
+use crate::build::level_build_occluder_files::LevelBuildOccluderFiles;
 use crate::build::level_build_surfaces::LevelBuildSurfaces;
 use crate::parts::level_occluder_conversion::LevelOccluderConversion;
 
@@ -98,17 +99,17 @@ impl LevelBuildOccluders {
     Ok(())
   }
 
-  /// `level.hom` and `level.som`, each `None` where it has no polygon, as the Build then writes none.
-  pub(crate) fn into_files(self) -> (Option<LevelHomFile>, Option<LevelSomFile>) {
-    (
-      (!self.hom.is_empty()).then_some(LevelHomFile {
+  /// The files the polygons make, each `None` where it has none, as the Build then writes none.
+  pub(crate) fn into_files(self) -> LevelBuildOccluderFiles {
+    LevelBuildOccluderFiles {
+      hom: (!self.hom.is_empty()).then_some(LevelHomFile {
         version: LevelHomFile::CURRENT_VERSION,
         polygons: self.hom,
       }),
-      (!self.som.is_empty()).then_some(LevelSomFile {
+      som: (!self.som.is_empty()).then_some(LevelSomFile {
         version: LevelSomFile::CURRENT_VERSION,
         polygons: self.som,
       }),
-    )
+    }
   }
 }

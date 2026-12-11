@@ -26,6 +26,7 @@ use crate::geometry::level_geometry_decompile::LevelGeometryDecompile;
 use crate::geometry::level_geometry_sources::LevelGeometrySources;
 use crate::geometry::level_geometry_stats::LevelGeometryStats;
 use crate::geometry::level_mesh_merge::LevelMeshMerge;
+use crate::geometry::level_mesh_part::LevelMeshPart;
 use crate::geometry::level_visual_reader::LevelVisualReader;
 use crate::instance::level_instance_cutouts::LevelInstanceCutouts;
 use crate::instance::level_instance_library::LevelInstanceLibrary;
@@ -36,12 +37,14 @@ use crate::level_decompile_context::LevelDecompileContext;
 use crate::parts::level_breakable_conversion::LevelBreakableConversion;
 use crate::parts::level_ladder_conversion::LevelLadderConversion;
 use crate::parts::level_occluder_conversion::LevelOccluderConversion;
+use crate::parts::level_sound_occluder_decompile::LevelSoundOccluderDecompile;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::surfaces::level_surface_inference::LevelSurfaceInference;
 use crate::trees::level_tree_conversion::LevelTreeConversion;
 use crate::trees::level_tree_decompile::LevelTreeDecompile;
 use crate::trees::level_tree_impostors::LevelTreeImpostors;
+use crate::trees::level_tree_model_impostor::LevelTreeModelImpostor;
 use crate::trees::level_tree_visual::LevelTreeVisual;
 
 /// A compiled level's geometry turned back into the objects a scene places, with the sectors and portals that cull
@@ -58,6 +61,12 @@ struct CollisionMesh {
   sector: u16,
   name: String,
   faces: usize,
+}
+
+/// The collision object, and each of its meshes.
+struct CollisionObject {
+  object: LevelDecompiledObject,
+  meshes: Vec<CollisionMesh>,
 }
 
 /// One sector's static geometry read, and what it left out.
@@ -156,7 +165,7 @@ impl LevelGeometryConversion {
     }
 
     if let Some(som) = sources.som {
-      let (object, stats) = LevelOccluderConversion::decompile_som(
+      let LevelSoundOccluderDecompile { object, stats } = LevelOccluderConversion::decompile_som(
         name,
         som,
         surfaces.as_deref().map(LevelSurfaceInference::get_game_materials),
@@ -323,7 +332,7 @@ impl LevelGeometryConversion {
     decompile.stats.tree_impostors = trees.impostors.len();
     decompile.findings.append(&mut trees.findings);
 
-    for (reference, impostor) in std::mem::take(&mut trees.impostors) {
+    for LevelTreeModelImpostor { reference, impostor } in std::mem::take(&mut trees.impostors) {
       let is_library: bool = decompile.trees.iter().any(|tree| tree.reference == reference);
 
       for texture in impostor.into_textures(&reference)? {
@@ -701,7 +710,7 @@ impl LevelGeometryConversion {
       .filter(|(_, face)| Self::is_needle(&collision.get_triangle(face)))
       .count();
 
-    let Some((object, meshes)) = Self::decompile_collision_object(name, collision, surfaces)? else {
+    let Some(CollisionObject { object, meshes }) = Self::decompile_collision_object(name, collision, surfaces)? else {
       return Ok(());
     };
 
@@ -730,7 +739,7 @@ impl LevelGeometryConversion {
     name: &str,
     collision: &LevelCollisionIndex,
     mut surfaces: Option<&mut LevelSurfaceInference>,
-  ) -> XrfResult<Option<(LevelDecompiledObject, Vec<CollisionMesh>)>> {
+  ) -> XrfResult<Option<CollisionObject>> {
     let mut by_sector: BTreeMap<u16, BTreeMap<u16, Vec<[Vector3d; 3]>>> = BTreeMap::new();
 
     for (_, face) in collision.get_uncovered() {
@@ -748,8 +757,8 @@ impl LevelGeometryConversion {
         .push(triangle);
     }
 
-    let mut meshes: Vec<(String, ObjectDecompile)> = Vec::with_capacity(by_sector.len());
-    let mut counts: Vec<CollisionMesh> = Vec::with_capacity(by_sector.len());
+    let mut parts: Vec<LevelMeshPart> = Vec::with_capacity(by_sector.len());
+    let mut meshes: Vec<CollisionMesh> = Vec::with_capacity(by_sector.len());
 
     for (sector, materials) in by_sector {
       let mut geometry: Vec<LevelVisualGeometry> = Vec::new();
@@ -774,24 +783,25 @@ impl LevelGeometryConversion {
       let faces: usize = geometry.iter().map(|it| it.indices.len() / 3).sum();
       let mesh: String = format!("{}_{sector}", Self::COLLISION_MESH_PREFIX);
 
-      meshes.push((mesh.clone(), ObjectDecompiler::decompile_level_geometry(&geometry)?));
-      counts.push(CollisionMesh {
+      parts.push(LevelMeshPart {
+        name: mesh.clone(),
+        decompile: ObjectDecompiler::decompile_level_geometry(&geometry)?,
+      });
+      meshes.push(CollisionMesh {
         sector,
         name: mesh,
         faces,
       });
     }
 
-    Ok(LevelMeshMerge::merge(meshes).map(|decompile| {
-      (
-        LevelDecompiledObject {
-          reference: format!("levels\\{name}\\{name}_collision"),
-          transform: EditableObjectTransform::default(),
-          source: String::from(LevelCformFile::FILE_NAME),
-          decompile,
-        },
-        counts,
-      )
+    Ok(LevelMeshMerge::merge(parts).map(|decompile| CollisionObject {
+      object: LevelDecompiledObject {
+        reference: format!("levels\\{name}\\{name}_collision"),
+        transform: EditableObjectTransform::default(),
+        source: String::from(LevelCformFile::FILE_NAME),
+        decompile,
+      },
+      meshes,
     }))
   }
 
