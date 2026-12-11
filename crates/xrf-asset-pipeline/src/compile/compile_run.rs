@@ -11,6 +11,8 @@ use crate::compile::compiled_unit::CompiledUnit;
 use crate::compile::game_spawn_compile::GameSpawnCompile;
 use crate::compile::incremental_compile::IncrementalCompile;
 use crate::compile::level_compile::LevelCompile;
+use crate::compile::recorded_unit::RecordedUnit;
+use crate::compile::settled_unit::SettledUnit;
 use crate::form::SourceForm;
 use crate::level::{LevelPacker, LevelPaths};
 use crate::record::{BuildFile, BuildUnit, FileDigest, RecordPath};
@@ -27,18 +29,24 @@ pub(crate) struct CompileRun<'a> {
   pub(crate) packer: LevelPacker<'a>,
 }
 
-impl CompileRun<'_> {
-  /// What became of each unit of the plan, in the order of [`CompilePlan::list`]: the files, then the levels, then the
-  /// spawns built from them. What a level's build left out of it is added to `incomplete`.
+impl<'a> CompileRun<'a> {
+  /// What became of each unit of the plan, in the order of [`CompilePlan::list`] but for each level, which settles as
+  /// its parts: the files, then the levels, then the spawns built from them. What a level's build left out of it is
+  /// added to `incomplete`.
   ///
   /// # Errors
   ///
   /// Returns an error when a file cannot be read or staged, or the job is cancelled.
-  pub(crate) fn settle(&self, incomplete: &mut Vec<AssetRefusal>) -> XrfResult<Vec<CompiledUnit>> {
+  pub(crate) fn settle(&self, incomplete: &mut Vec<AssetRefusal>) -> XrfResult<Vec<SettledUnit<'a>>> {
     let none: HashMap<RecordPath, FileDigest> = HashMap::default();
     let job: &JobHandle = self.packer.job;
     let scope: JobScope = job.enter("compile", Some(self.plan.count() as u64));
-    let mut compiled: Vec<CompiledUnit> = self
+    let settle = |planned: &'a CompileUnit, outcome: CompiledUnit| SettledUnit {
+      unit: &planned.unit,
+      key: planned.unit.to_string(),
+      outcome,
+    };
+    let mut compiled: Vec<SettledUnit<'a>> = self
       .plan
       .units
       .par_iter()
@@ -49,11 +57,11 @@ impl CompileRun<'_> {
 
         let outcome: CompiledUnit = self
           .incremental
-          .settle(unit, &none, &none, || self.compile_unit(unit))?;
+          .settle(&RecordedUnit::from(unit), &none, &none, || self.compile_unit(unit))?;
 
         scope.advance();
 
-        Ok(outcome)
+        Ok(settle(unit, outcome))
       })
       .collect::<XrfResult<_>>()?;
     let levels: LevelCompile<'_> = LevelCompile {
@@ -61,33 +69,40 @@ impl CompileRun<'_> {
       writer: &self.writer,
       plan: self.plan,
       packer: self.packer,
-      digests: compiled.iter().flat_map(Self::list_reads).collect(),
+      incremental: &self.incremental,
+      digests: compiled
+        .iter()
+        .flat_map(|settled| Self::list_reads(&settled.outcome))
+        .collect(),
     };
 
     // One at a time: a level's compile runs on every thread itself, and on the one GPU.
     for level in &self.plan.levels {
       job.check_cancelled()?;
-      compiled.push(
-        self
-          .incremental
-          .settle(level, &levels.digests, &none, || levels.compile(level, incomplete))?,
-      );
+      compiled.extend(levels.settle(level, incomplete)?);
       scope.advance();
     }
 
     let spawns: GameSpawnCompile<'_> = GameSpawnCompile {
       source: self.source,
       writer: &self.writer,
-      written: compiled.iter().flat_map(Self::list_writes).collect(),
+      written: compiled
+        .iter()
+        .flat_map(|settled| Self::list_writes(&settled.outcome))
+        .collect(),
     };
 
     for spawn in &self.plan.spawns {
       job.check_cancelled()?;
-      compiled.push(
+
+      let outcome: CompiledUnit =
         self
           .incremental
-          .settle(spawn, &none, &spawns.written, || spawns.compile(spawn))?,
-      );
+          .settle(&RecordedUnit::from(spawn), &none, &spawns.written, || {
+            spawns.compile(spawn)
+          })?;
+
+      compiled.push(settle(spawn, outcome));
       scope.advance();
     }
 
@@ -96,17 +111,17 @@ impl CompileRun<'_> {
 
   /// The files of the gamedata no unit of the plan speaks for, `compiled` being what became of each. A unit refused or
   /// stale speaks for what an earlier build of it left too: the refusal settles it, or it is still the unit's own.
-  pub(crate) fn list_orphans(&self, compiled: &[CompiledUnit]) -> Vec<XrayLogicalPath> {
+  pub(crate) fn list_orphans(&self, compiled: &[SettledUnit<'_>]) -> Vec<XrayLogicalPath> {
     let mut spoken: HashSet<XrayLogicalPath> = HashSet::default();
     let mut unsettled: HashSet<&XrayLogicalPath> = self.plan.refused.iter().map(|refusal| &refusal.path).collect();
 
-    for (planned, outcome) in self.plan.list().zip(compiled) {
-      if matches!(outcome, CompiledUnit::Stale { .. } | CompiledUnit::Refused(_)) {
-        unsettled.insert(&planned.unit.asset);
+    for settled in compiled {
+      if matches!(settled.outcome, CompiledUnit::Stale { .. } | CompiledUnit::Refused(_)) {
+        unsettled.insert(&settled.unit.asset);
       }
 
       spoken.extend(
-        Self::list_writes(outcome)
+        Self::list_writes(&settled.outcome)
           .iter()
           .map(|(path, _)| XrayLogicalPath::from(path)),
       );
@@ -139,20 +154,15 @@ impl CompileRun<'_> {
     }
   }
 
-  /// What `compiled` gave, a stale unit what it gave last.
+  /// What `compiled` gave the gamedata, a stale unit what it gave last.
   fn list_writes(compiled: &CompiledUnit) -> Vec<(RecordPath, FileDigest)> {
-    match compiled {
-      CompiledUnit::Built { record, .. }
-      | CompiledUnit::Current(record)
-      | CompiledUnit::Stale {
-        record: Some(record), ..
-      } => record
+    compiled.find_record().map_or_else(Vec::new, |record| {
+      record
         .writes
         .iter()
         .map(|file| (file.path.clone(), file.sha256))
-        .collect(),
-      CompiledUnit::Stale { record: None, .. } | CompiledUnit::Refused(_) => Vec::new(),
-    }
+        .collect()
+    })
   }
 
   /// Reads the files of `planned`, and writes the one they give.
@@ -204,6 +214,7 @@ impl CompileRun<'_> {
           path: RecordPath::from(&unit.asset),
           sha256: FileDigest::of(&bytes),
         }],
+        gives: Vec::new(),
       },
     })
   }

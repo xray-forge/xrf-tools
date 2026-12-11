@@ -48,6 +48,7 @@ fn writes_only_what_changed_and_records_what_each_file_was_built_from() -> XrfRe
       reads: vec![file.clone()],
       uses: Vec::new(),
       writes: vec![file],
+      gives: Vec::new(),
     }
   );
 

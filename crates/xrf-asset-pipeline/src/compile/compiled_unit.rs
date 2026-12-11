@@ -19,3 +19,17 @@ pub(crate) enum CompiledUnit {
   },
   Refused(AssetRefusal),
 }
+
+impl CompiledUnit {
+  /// The record of what the unit gives: what it was built as, is current as, or was last built as where it is stale.
+  pub(crate) fn find_record(&self) -> Option<&BuildUnit> {
+    match self {
+      Self::Built { record, .. }
+      | Self::Current(record)
+      | Self::Stale {
+        record: Some(record), ..
+      } => Some(record),
+      Self::Stale { record: None, .. } | Self::Refused(_) => None,
+    }
+  }
+}

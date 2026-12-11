@@ -19,7 +19,8 @@ The crates converting one kind of asset, such as `xrf-object-rawdata` and `xrf-l
   writes nothing, so it can guard a commit. Orphans are named, and deleted only where `clean` asks. A game spawn
   written over another is named, as games saved with the old one do not load.
 - `GamedataCompiler::survey` counts each kind's and level's units as up to date, stale or never built, as a compile that
-  only checks would find them, so a tool can offer what to build; it creates nothing.
+  only checks would find them, so a tool can offer what to build; it creates nothing. A level counts once, as its least
+  current part stands.
 - `GamedataComparer::compare_opt` holds one gamedata to another: an unchanged decompile compiles back into the gamedata
   it came from. Files are compared byte for byte, and those two compiles of one source may write otherwise by what the
   engine reads of them (below). Those found alike are counted apart from identical files, and one that differs names
@@ -68,9 +69,14 @@ keeps it: `levels/<name>.level` with its sidecar, the parts in `levels/<name>/`,
   build, or whose textures lack a `.thm`, is kept as its files, each by its own rule.
 - A file of the level the scene does not give, such as `level.snd_env`, is kept beside the scene. What the scene could
   not hold is listed as incomplete, and is a finding.
-- A compile runs the whole build and `xrf-level-compiler` in memory, then writes what the game loads. Every object,
-  texture and library they read is read through the tree and kept on the level's record. The level keeps the GUID
-  and the box of its AI map, so a spawn built against it still stands.
+- A compile runs the build and `xrf-level-compiler` in memory, then writes what the game loads. Every object, texture
+  and library they read is read through the tree and kept on the record. The level keeps the GUID and the box of its
+  AI map, so a spawn built against it still stands.
+- A level is recorded as four parts, each rebuilt alone where its inputs changed (`LevelPart`): `level-build` makes
+  `build.prj`, `build.aimap` and `build.details` from the scene, and writes the files no step writes; `level-geometry`
+  compiles the geometry and its light from `build.prj` and makes `build.cform`; `level-details` and `level-ai` read
+  those, and `build.lights` from the gamedata. An edit that leaves `build.prj` as it was, such as a moved spawn element,
+  bakes no light; one to the details or the AI map rebuilds that part alone.
 - A level whose scene would lose a shipped breakable part is kept as its files: the parts are numbered in the scene's
   order, and each number after the lost one would name another.
 
@@ -105,7 +111,8 @@ start = zaton
 A level's render geometry and light maps are compared byte for byte: no measure says of two bakes that they look alike.
 
 Names starting with `.git`, a readme or licence at the root, `.idea` and `.DS_Store` belong to the repository, the
-editor or the host a tree is kept with. They are neither listed nor compared. New files take the engine's lowercase
+editor or the host a tree is kept with. They are neither listed nor compared, and neither is a gamedata's store,
+`.xrf-build`. New files take the engine's lowercase
 names; a file already in a tree keeps the spelling it has.
 
 ## Records
@@ -115,7 +122,10 @@ names; a file already in a tree keeps the spelling it has.
 | `rawdata.xrf.json` | Decompile  | The tool version, what was excluded, and the SHA-256 of each file as it was decompiled |
 | `build.xrf.json`   | Compile    | The tool version, the profile, and for each unit its rule's version and files          |
 
-A unit's files are those of rawdata it read, those of gamedata other units wrote and it used, and those it wrote.
+A unit's files are those of rawdata it read, those other units gave and it used, those it wrote, and those it handed on
+to later units: a level's `build.*` files, which the game does not load. A `dev` compile keeps what it hands on in the
+gamedata's `.xrf-build` store, so a later compile builds one part of a level from it rather than the parts before. The
+store is a cache: a file in it is taken only with the digest the record names, its part built again otherwise.
 
 Both results count the files written and unchanged by rule; a compile also counts the files of units it left up to
 date. Each record is written last and marks its tree: both

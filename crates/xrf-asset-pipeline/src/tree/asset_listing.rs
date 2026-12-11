@@ -73,6 +73,7 @@ impl AssetListing {
       || Self::REPOSITORY_FILES.contains(&path)
       || path == RawdataRecord::FILE_NAME
       || path == BuildRecord::FILE_NAME
+      || path.split('\\').next() == Some(BuildRecord::STORE_DIRECTORY)
   }
 
   fn refuse(collision: &XrayPathCollision) -> AssetRefusal {

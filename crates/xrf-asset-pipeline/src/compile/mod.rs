@@ -17,6 +17,8 @@ mod gamedata_survey_row;
 mod gamedata_targets;
 mod incremental_compile;
 mod level_compile;
+mod recorded_unit;
+mod settled_unit;
 
 pub use gamedata_compile_options::GamedataCompileOptions;
 pub use gamedata_compile_result::GamedataCompileResult;

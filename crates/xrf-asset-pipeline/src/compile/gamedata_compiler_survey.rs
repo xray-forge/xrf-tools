@@ -12,6 +12,7 @@ use crate::compile::gamedata_compiler::GamedataCompiler;
 use crate::compile::gamedata_survey::GamedataSurvey;
 use crate::compile::gamedata_survey_row::GamedataSurveyRow;
 use crate::compile::incremental_compile::IncrementalCompile;
+use crate::compile::settled_unit::SettledUnit;
 use crate::level::LevelPacker;
 use crate::rule::AssetUnit;
 use crate::tree::AssetTreeWriter;
@@ -61,12 +62,25 @@ impl GamedataCompiler {
         job,
       },
     };
-    let compiled: Vec<CompiledUnit> = run.settle(&mut Vec::new())?;
+    let compiled: Vec<SettledUnit<'_>> = run.settle(&mut Vec::new())?;
+    // A level settles as its parts, one after another; it counts once, as its least current part stands.
+    let mut units: Vec<(&AssetUnit, &CompiledUnit)> = Vec::with_capacity(compiled.len());
 
     survey.orphans = run.list_orphans(&compiled);
 
-    for (planned, outcome) in plan.list().zip(&compiled) {
-      Self::count(&mut survey, &planned.unit, |row| match outcome {
+    for settled in &compiled {
+      match units.last_mut() {
+        Some((unit, outcome)) if *unit == settled.unit => {
+          if Self::rank(&settled.outcome) > Self::rank(outcome) {
+            *outcome = &settled.outcome;
+          }
+        }
+        _ => units.push((settled.unit, &settled.outcome)),
+      }
+    }
+
+    for (unit, outcome) in units {
+      Self::count(&mut survey, unit, |row| match outcome {
         CompiledUnit::Current(_) => row.current += 1,
         CompiledUnit::Stale { record: None, .. } => row.unbuilt += 1,
         CompiledUnit::Stale { finding, .. } => {
@@ -79,6 +93,15 @@ impl GamedataCompiler {
     }
 
     Ok(survey)
+  }
+
+  /// How far from current `outcome` stands: up to date, stale, never built.
+  fn rank(outcome: &CompiledUnit) -> u8 {
+    match outcome {
+      CompiledUnit::Stale { record: None, .. } => 2,
+      CompiledUnit::Stale { record: Some(_), .. } => 1,
+      CompiledUnit::Current(_) | CompiledUnit::Built { .. } | CompiledUnit::Refused(_) => 0,
+    }
   }
 
   /// Counts `unit` by `apply` in the row of its rule, and in that of its level where it has one.

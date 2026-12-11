@@ -12,6 +12,7 @@ use crate::compile::gamedata_compile_options::GamedataCompileOptions;
 use crate::compile::gamedata_compile_result::GamedataCompileResult;
 use crate::compile::gamedata_profile::GamedataProfile;
 use crate::compile::incremental_compile::IncrementalCompile;
+use crate::compile::settled_unit::SettledUnit;
 use crate::level::LevelPacker;
 use crate::record::{BuildRecord, BuildUnit};
 use crate::rule::AssetRule;
@@ -86,7 +87,7 @@ impl GamedataCompiler {
       },
     };
     let mut result: GamedataCompileResult = GamedataCompileResult::default();
-    let compiled: Vec<CompiledUnit> = run.settle(&mut result.incomplete)?;
+    let compiled: Vec<SettledUnit<'_>> = run.settle(&mut result.incomplete)?;
     let mut record: BuildRecord = BuildRecord {
       tool: options.tool.clone(),
       profile: options.profile,
@@ -95,16 +96,21 @@ impl GamedataCompiler {
 
     result.orphans = run.list_orphans(&compiled);
 
-    for (planned, outcome) in plan.list().zip(compiled) {
+    for SettledUnit {
+      unit: planned,
+      key,
+      outcome,
+    } in compiled
+    {
       let unit: BuildUnit = match outcome {
         CompiledUnit::Built { record: unit, writes } => {
-          let tally: &mut AssetTally = result.rules.entry(planned.unit.rule).or_default();
+          let tally: &mut AssetTally = result.rules.entry(planned.rule).or_default();
 
-          if planned.unit.rule == AssetRule::GameSpawn
+          if planned.rule == AssetRule::GameSpawn
             && writes.contains(&AssetWrite::Written)
-            && trees.gamedata.find(&planned.unit.asset).is_some()
+            && trees.gamedata.find(&planned.asset).is_some()
           {
-            result.replaced_spawns.push(planned.unit.asset.clone());
+            result.replaced_spawns.push(planned.asset.clone());
           }
 
           for write in writes {
@@ -114,7 +120,7 @@ impl GamedataCompiler {
           unit
         }
         CompiledUnit::Current(unit) => {
-          result.rules.entry(planned.unit.rule).or_default().current += unit.writes.len();
+          result.rules.entry(planned.rule).or_default().current += unit.writes.len();
 
           unit
         }
@@ -133,7 +139,7 @@ impl GamedataCompiler {
         }
       };
 
-      record.units.insert(planned.unit.to_string(), unit);
+      record.units.insert(key, unit);
     }
 
     result.refused.extend(plan.refused.iter().cloned());
