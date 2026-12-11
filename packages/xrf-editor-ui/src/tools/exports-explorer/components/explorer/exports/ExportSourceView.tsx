@@ -1,7 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { AsyncState } from "@xrf/async";
 import { transformError } from "@xrf/errors";
-import { ExportSourceContent } from "@xrf/ipc/types/xrf-export";
+import { ExternSourceContent } from "@xrf/ipc/types/xrf-externs";
 import { SessionId } from "@xrf/ipc/types/xrf-session";
 import { Nullable } from "@xrf/types";
 import { CodeView } from "@xrf/ui/code/view";
@@ -31,8 +31,8 @@ export function ExportSourceView({
   // A refresh opens the project again under a new session, whose source may have moved since.
   const sessionId: Nullable<SessionId> = exportsService.project.sessionId;
 
-  const [source, setSource] = useState<AsyncState<Nullable<ExportSourceContent>>>(() =>
-    AsyncState.loading<ExportSourceContent>()
+  const [source, setSource] = useState<AsyncState<Nullable<ExternSourceContent>>>(() =>
+    AsyncState.loading<ExternSourceContent>()
   );
   const [retry, setRetry] = useState(0);
 
@@ -45,7 +45,7 @@ export function ExportSourceView({
 
     exportsService
       .readExportSource(name)
-      .then((result: ExportSourceContent) => isActive && setSource((current) => current.asReady(result)))
+      .then((result: ExternSourceContent) => isActive && setSource((current) => current.asReady(result)))
       .catch((error: unknown) => isActive && setSource((current) => current.asFailed(transformError(error), null)));
 
     // Reads need not come back in order, so one abandoned by a newer selection is dropped here.
@@ -68,7 +68,7 @@ export function ExportSourceView({
       emptyTitle={"Source unavailable"}
       emptyDescription={"The source of this declaration could not be read."}
     >
-      {(content: ExportSourceContent) => (
+      {(content: ExternSourceContent) => (
         <CodeView
           data-testid={dataTestId}
           id={id}

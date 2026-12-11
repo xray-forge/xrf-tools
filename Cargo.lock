@@ -8320,7 +8320,7 @@ dependencies = [
  "serde_json",
  "xrf-cli-core",
  "xrf-error",
- "xrf-export",
+ "xrf-externs",
  "xrf-fs",
  "xrf-output",
  "xrf-report",
@@ -8701,7 +8701,7 @@ dependencies = [
  "xrf-editor-configs",
  "xrf-editor-core",
  "xrf-editor-dialogs",
- "xrf-editor-exports",
+ "xrf-editor-externs",
  "xrf-editor-gamedata",
  "xrf-editor-levels",
  "xrf-editor-render",
@@ -8860,7 +8860,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-editor-exports"
+name = "xrf-editor-externs"
 version = "0.1.0"
 dependencies = [
  "log",
@@ -8868,7 +8868,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "xrf-editor-core",
- "xrf-export",
+ "xrf-externs",
  "xrf-fs",
  "xrf-job",
  "xrf-testing",
@@ -9228,7 +9228,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-export"
+name = "xrf-extension"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "specta",
+ "xrf-bench",
+ "xrf-collections",
+ "xrf-testing",
+]
+
+[[package]]
+name = "xrf-externs"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -9243,18 +9255,6 @@ dependencies = [
  "xrf-text",
  "xrf-typescript",
  "xrf-xml",
-]
-
-[[package]]
-name = "xrf-extension"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "specta",
- "xrf-bench",
- "xrf-collections",
- "xrf-testing",
 ]
 
 [[package]]

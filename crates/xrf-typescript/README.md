@@ -3,7 +3,7 @@
 Parses TypeScript with SWC and resolves the contracts of exported symbols. It reads syntax only; it is not a type
 checker.
 
-- [xrf-export](../xrf-export/README.md) extracts XRF externs with it.
+- [xrf-externs](../xrf-externs/README.md) extracts XRF externs with it.
 - [xrf-ipc-typescript](../xrf-ipc-typescript/README.md) reads generated bindings back with it to compare them.
 
 ## Parse a module
@@ -99,7 +99,7 @@ this order:
   reached.
 - `resolve_member_type` resolves an object the same way and returns the type of one named property.
 
-A signature's parameters come from `TypeScriptFunctionParameter::from_pattern`, which xrf-export also uses for inline
+A signature's parameters come from `TypeScriptFunctionParameter::from_pattern`, which xrf-externs also uses for inline
 arrows. It accepts:
 
 - an identifier;
@@ -112,7 +112,7 @@ Any other pattern is kept in place as `[parameter]: unknown`.
 ## Canonical rendering
 
 The optional `codegen` feature enables `TypeScriptNodeRenderer` and re-exports `swc_ecma_visit`, whose visitor rewrites
-a tree before it is rendered. It is off by default so parsing-only consumers (the CLI, through `xrf-export`) compile
+a tree before it is rendered. It is off by default so parsing-only consumers (the CLI, through `xrf-externs`) compile
 neither.
 
 ```toml

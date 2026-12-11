@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use serde::Serialize;
-use xrf_export::ExternFormat;
+use xrf_externs::ExternFormat;
 use xrf_report::Report;
 
 /// What `externs export --check` judged an artifact against the declarations, with how many externs those declare.

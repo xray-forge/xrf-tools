@@ -92,7 +92,7 @@ xrf-editor-audio = { path = "bin/xrf-editor/crates/xrf-editor-audio" }
 xrf-editor-configs = { path = "bin/xrf-editor/crates/xrf-editor-configs" }
 xrf-editor-core = { path = "bin/xrf-editor/crates/xrf-editor-core" }
 xrf-editor-dialogs = { path = "bin/xrf-editor/crates/xrf-editor-dialogs" }
-xrf-editor-exports = { path = "bin/xrf-editor/crates/xrf-editor-exports" }
+xrf-editor-externs = { path = "bin/xrf-editor/crates/xrf-editor-externs" }
 xrf-editor-gamedata = { path = "bin/xrf-editor/crates/xrf-editor-gamedata" }
 xrf-editor-levels = { path = "bin/xrf-editor/crates/xrf-editor-levels" }
 xrf-editor-render = { path = "bin/xrf-editor/crates/xrf-editor-render" }
@@ -108,8 +108,8 @@ xrf-enum-derive = { path = "crates/xrf-enum-derive" }
 xrf-env-flags = { path = "crates/xrf-env-flags" }
 xrf-environment = { path = "crates/xrf-environment" }
 xrf-error = { path = "crates/xrf-error" }
-xrf-export = { path = "crates/xrf-export" }
 xrf-extension = { path = "crates/xrf-extension" }
+xrf-externs = { path = "crates/xrf-externs" }
 xrf-fs = { path = "crates/xrf-fs" }
 xrf-game-alife = { path = "bin/xrf-game/crates/xrf-game-alife" }
 xrf-game-animation = { path = "bin/xrf-game/crates/xrf-game-animation" }

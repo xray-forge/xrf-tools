@@ -2,9 +2,9 @@ import { Injectable, OnProvision } from "@wirestate/core";
 import { BoundAction, flowResult } from "@wirestate/mobx";
 import { LeadingFlow, TFlow } from "@xrf/flow";
 import { formatDuration } from "@xrf/format";
-import { exportsCommands } from "@xrf/ipc/commands/exports";
+import { externsCommands } from "@xrf/ipc/commands/externs";
 import { requireSessionId } from "@xrf/ipc/session";
-import { ExportSourceContent, ExportsProject } from "@xrf/ipc/types/xrf-export";
+import { ExternSourceContent, ExternsProject } from "@xrf/ipc/types/xrf-externs";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { Logger, Timer } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
@@ -16,10 +16,10 @@ import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 export class ExportsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  public readonly project: SessionRootResource<ExportsProject> = new SessionRootResource(this.log, {
+  public readonly project: SessionRootResource<ExternsProject> = new SessionRootResource(this.log, {
     subject: "exports project",
-    close: exportsCommands.closeProject,
-    restore: exportsCommands.restoreProject,
+    close: externsCommands.closeProject,
+    restore: externsCommands.restoreProject,
   });
 
   /** The last manifest written to disk, so a surface can report the outcome and block a second write. */
@@ -37,11 +37,11 @@ export class ExportsService {
    * @returns Resolves to the source content that declares the extern.
    */
   @BoundAction()
-  public async readExportSource(name: string): Promise<ExportSourceContent> {
+  public async readExportSource(name: string): Promise<ExternSourceContent> {
     const timer: Timer = new Timer();
 
     try {
-      const source: ExportSourceContent = await exportsCommands.getSource(
+      const source: ExternSourceContent = await externsCommands.getSource(
         requireSessionId(this.project.snapshot),
         name
       );
@@ -63,7 +63,7 @@ export class ExportsService {
    */
   @LeadingFlow("manifest")
   public *exportManifest(path: string): TFlow {
-    const project: Nullable<SessionSnapshot<ExportsProject>> = this.project.snapshot;
+    const project: Nullable<SessionSnapshot<ExternsProject>> = this.project.snapshot;
 
     if (!project) {
       return;
@@ -72,7 +72,7 @@ export class ExportsService {
     yield* this.manifest.run({
       name: "Export externs manifest",
       subject: path,
-      command: () => exportsCommands.exportManifest(project.sessionId, path).then(() => path),
+      command: () => externsCommands.exportManifest(project.sessionId, path).then(() => path),
       failure: "Could not export externs",
       success: () => ({ title: `Exported ${project.value.declarations.length} externs`, details: path }),
     });
@@ -80,14 +80,14 @@ export class ExportsService {
 
   @BoundAction()
   public open(path: string): Promise<boolean> {
-    return flowResult(this.project.open(path, exportsCommands.openProject, path));
+    return flowResult(this.project.open(path, externsCommands.openProject, path));
   }
 
   @BoundAction()
   public refresh(): Promise<boolean> {
     const root: Nullable<string> = this.project.value?.root ?? null;
 
-    return root ? flowResult(this.project.refresh(root, exportsCommands.openProject, root)) : Promise.resolve(false);
+    return root ? flowResult(this.project.refresh(root, externsCommands.openProject, root)) : Promise.resolve(false);
   }
 
   @BoundAction()

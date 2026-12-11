@@ -21,12 +21,13 @@ tauri-plugin-dialog = "2.7.3"
 tauri-plugin-fs = "2.5.2"
 tauri-plugin-shell = "2.3.6"
 tauri-plugin-store = { workspace = true }
+xrf-build-info = { workspace = true }
 xrf-editor-archives = { workspace = true }
 xrf-editor-audio = { workspace = true }
 xrf-editor-configs = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-dialogs = { workspace = true }
-xrf-editor-exports = { workspace = true }
+xrf-editor-externs = { workspace = true }
 xrf-editor-gamedata = { workspace = true }
 xrf-editor-levels = { workspace = true }
 xrf-editor-render = { workspace = true }
@@ -36,7 +37,6 @@ xrf-editor-system = { workspace = true }
 xrf-editor-textures = { workspace = true }
 xrf-editor-translations = { workspace = true }
 xrf-editor-visuals = { workspace = true }
-xrf-build-info = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-ipc-typescript = { workspace = true, optional = true }
@@ -53,8 +53,8 @@ windows = { workspace = true, features = ["Win32_UI_WindowsAndMessaging"] }
 # The mock runtime, which dispatches a command the way a webview would without one.
 serde_json = { workspace = true }
 tauri = { workspace = true, features = ["test"] }
-xrf-editor-core = { workspace = true, features = ["fixtures"] }
 xrf-audio = { workspace = true }
+xrf-editor-core = { workspace = true, features = ["fixtures"] }
 xrf-error = { workspace = true }
 
 [features]
@@ -68,13 +68,12 @@ tracy-memory = ["tracy", "xrf-profiler/tracy-memory"]
 dlss = ["xrf-renderer/dlss"]
 # Emits TypeScript mirrors and command bindings. Nothing in a normal build turns this on.
 typescript-bindings = [
-  "xrf-ipc-typescript",
   "xrf-editor-archives/typescript-bindings",
   "xrf-editor-audio/typescript-bindings",
   "xrf-editor-configs/typescript-bindings",
   "xrf-editor-core/typescript-bindings",
   "xrf-editor-dialogs/typescript-bindings",
-  "xrf-editor-exports/typescript-bindings",
+  "xrf-editor-externs/typescript-bindings",
   "xrf-editor-gamedata/typescript-bindings",
   "xrf-editor-levels/typescript-bindings",
   "xrf-editor-render/typescript-bindings",
@@ -84,6 +83,7 @@ typescript-bindings = [
   "xrf-editor-textures/typescript-bindings",
   "xrf-editor-translations/typescript-bindings",
   "xrf-editor-visuals/typescript-bindings",
+  "xrf-ipc-typescript",
 ]
 
 [lints]

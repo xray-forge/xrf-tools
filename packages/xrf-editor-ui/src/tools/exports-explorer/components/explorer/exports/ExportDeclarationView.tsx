@@ -1,4 +1,4 @@
-import { ExportDescriptor } from "@xrf/ipc/types/xrf-export";
+import { ExternDescriptor } from "@xrf/ipc/types/xrf-externs";
 import { Chip } from "@xrf/ui/badge";
 import { EditorFileHeader } from "@xrf/ui/editor/file-header";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -13,7 +13,7 @@ import { ExportSourceView } from "./ExportSourceView";
 import { formatExportSignature } from "./format-export-signature";
 
 export interface IExportDeclarationViewProps extends BaseComponentProps {
-  declaration: ExportDescriptor;
+  declaration: ExternDescriptor;
   /** Ends the selection without closing the project, which the header offers. */
   onDeselect: () => void;
 }

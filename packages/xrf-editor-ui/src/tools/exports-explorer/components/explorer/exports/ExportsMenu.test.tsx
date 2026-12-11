@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, RenderResult } from "@testing-library/react";
-import { ExportDescriptor } from "@xrf/ipc/types/xrf-export";
+import { ExternDescriptor } from "@xrf/ipc/types/xrf-externs";
 
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { mockExportsDeclarations } from "@/tools/exports-explorer/fixtures/exports.mocks";
@@ -9,7 +9,7 @@ import { groupExports } from "./exports-groups";
 import { ExportsMenu } from "./ExportsMenu";
 
 function renderMenu(onSelect: (name: string) => void): RenderResult {
-  const declarations: Array<ExportDescriptor> = mockExportsDeclarations();
+  const declarations: Array<ExternDescriptor> = mockExportsDeclarations();
 
   return renderWithProviders(
     <ExportsMenu

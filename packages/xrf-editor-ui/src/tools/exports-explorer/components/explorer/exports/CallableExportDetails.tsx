@@ -1,5 +1,5 @@
 import { ABSENT_VALUE } from "@xrf/format";
-import { ExportParameterDescriptor } from "@xrf/ipc/types/xrf-export";
+import { ExternParameterDescriptor } from "@xrf/ipc/types/xrf-externs";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { DetailSection } from "@xrf/ui/layout/detail-section";
 import { Divider } from "@xrf/ui/layout/stack";
@@ -28,7 +28,7 @@ export function CallableExportDetails({ declaration }: ICallableExportDetailsPro
             </TableHead>
 
             <TableBody>
-              {declaration.parameters.map((parameter: ExportParameterDescriptor) => (
+              {declaration.parameters.map((parameter: ExternParameterDescriptor) => (
                 <TableRow key={parameter.name}>
                   <TableCell className={"monospace"}>
                     {parameter.name}

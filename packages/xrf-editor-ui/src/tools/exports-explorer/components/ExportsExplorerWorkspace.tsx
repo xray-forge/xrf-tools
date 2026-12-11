@@ -1,6 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { formatCount } from "@xrf/format";
-import { ExportDescriptor, ExportsProject } from "@xrf/ipc/types/xrf-export";
+import { ExternDescriptor, ExternsProject } from "@xrf/ipc/types/xrf-externs";
 import { Nullable } from "@xrf/types";
 import { EditorIconAction } from "@xrf/ui/editor/icon-action";
 import { EditorLayout } from "@xrf/ui/editor/layout";
@@ -25,11 +25,11 @@ export function ExportsExplorerWorkspace(): ReactElement {
 
   const [selectedName, setSelectedName] = useState<Nullable<string>>(null);
 
-  const project: Nullable<ExportsProject> = exportsService.project.value;
-  const declarations: Array<ExportDescriptor> = useMemo(() => project?.declarations ?? [], [project?.declarations]);
+  const project: Nullable<ExternsProject> = exportsService.project.value;
+  const declarations: Array<ExternDescriptor> = useMemo(() => project?.declarations ?? [], [project?.declarations]);
   const groups: Array<IExportGroup> = useMemo(() => groupExports(declarations), [declarations]);
-  const selectedDeclaration: Nullable<ExportDescriptor> =
-    declarations.find((declaration: ExportDescriptor) => declaration.name === selectedName) ?? null;
+  const selectedDeclaration: Nullable<ExternDescriptor> =
+    declarations.find((declaration: ExternDescriptor) => declaration.name === selectedName) ?? null;
   const isBusy: boolean = exportsService.project.isLoading || exportsService.manifest.isLoading;
 
   const onSelect = useCallback((name: string): void => setSelectedName(name), []);

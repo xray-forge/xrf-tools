@@ -22,7 +22,7 @@ xrf-testing = { workspace = true }
 
 [features]
 # Canonical rendering of parsed TypeScript, and the visitor a caller rewrites a tree with before it. Off by default so
-# the CLI, which reaches this crate through xrf-export, never compiles the emitter or the visitor tree behind it.
+# the CLI, which reaches this crate through xrf-externs, never compiles the emitter or the visitor tree behind it.
 codegen = ["swc_ecma_codegen", "swc_ecma_visit"]
 
 [lints]

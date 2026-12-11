@@ -1,4 +1,4 @@
-import { ExportDescriptor, ExportsProject } from "@xrf/ipc/types/xrf-export";
+import { ExternDescriptor, ExternsProject } from "@xrf/ipc/types/xrf-externs";
 
 import { TCallableExportDescriptor } from "@/tools/exports-explorer/lib/export-descriptors";
 
@@ -26,7 +26,7 @@ export function mockExportDescriptor(overrides: Partial<TCallableExportDescripto
  * @param overrides - Additional declarations to append.
  * @returns Export declaration fixtures followed by the additional declarations.
  */
-export function mockExportsDeclarations(overrides: Array<ExportDescriptor> = []): Array<ExportDescriptor> {
+export function mockExportsDeclarations(overrides: Array<ExternDescriptor> = []): Array<ExternDescriptor> {
   return [
     mockExportDescriptor({
       source: { path: "xr_conditions.ts", line: 1, column: 1, endLine: 4 },
@@ -45,7 +45,7 @@ export function mockExportsDeclarations(overrides: Array<ExportDescriptor> = [])
  * @param overrides - Field values to override.
  * @returns An exports project fixture.
  */
-export function mockExportsProject(overrides: Partial<ExportsProject> = {}): ExportsProject {
+export function mockExportsProject(overrides: Partial<ExternsProject> = {}): ExternsProject {
   return {
     root: "C:\\projects\\xrf",
     declarations: mockExportsDeclarations(),

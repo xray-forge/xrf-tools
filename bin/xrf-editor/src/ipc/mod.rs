@@ -16,7 +16,7 @@ macro_rules! for_each_plugin_crate {
       xrf_editor_archives,
       xrf_editor_configs,
       xrf_editor_dialogs,
-      xrf_editor_exports,
+      xrf_editor_externs,
       xrf_editor_gamedata,
       xrf_editor_levels,
       xrf_editor_spawn,
