@@ -113,7 +113,7 @@ impl LevelGeometryLibraries {
       .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
 
     *record = Some(LevelSceneSource {
-      file: format_path(path).to_string(),
+      file: ProvenanceSidecar::format_source_name(path),
       sha256: ProvenanceSidecar::get_sha256_hex(&bytes),
     });
 

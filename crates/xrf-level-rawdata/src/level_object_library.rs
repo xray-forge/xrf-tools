@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::fs::File;
 use std::io::{Error as IoError, ErrorKind};
 use std::path::{Path, PathBuf};
 
@@ -7,6 +8,7 @@ use xrf_editable_object::EditableObjectFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_job::JobHandle;
+use xrf_object_rawdata::ProvenanceSidecar;
 
 use crate::level_object_library_entry::LevelObjectLibraryEntry;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
@@ -18,6 +20,7 @@ use crate::provenance::level_scene_finding::LevelSceneFinding;
 /// to a folder above it, or to nothing, is recorded, not followed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LevelObjectLibrary {
+  roots: Vec<PathBuf>,
   entries: Vec<LevelObjectLibraryEntry>,
   /// What was not read, by file: a file failing for two steps is recorded once.
   unread: BTreeMap<PathBuf, String>,
@@ -32,7 +35,10 @@ impl LevelObjectLibrary {
   ///
   /// Returns an error when a root is not a directory, or a folder under one cannot be listed.
   pub fn list(roots: &[PathBuf]) -> XrfResult<Self> {
-    let mut library: Self = Self::default();
+    let mut library: Self = Self {
+      roots: roots.to_vec(),
+      ..Self::default()
+    };
 
     for root in roots {
       if !root.is_dir() {
@@ -66,12 +72,16 @@ impl LevelObjectLibrary {
     is_wanted: impl Fn(&LevelObjectLibraryEntry) -> bool,
     mut visit: impl FnMut(&LevelObjectLibraryEntry, EditableObjectFile) -> XrfResult,
   ) -> XrfResult {
-    let Self { entries, unread } = self;
+    let Self { entries, unread, .. } = self;
 
     for entry in entries.iter().filter(|entry| is_wanted(entry)) {
       job.check_cancelled()?;
 
-      match EditableObjectFile::read_from_path(&entry.path) {
+      // Opened here, so a file that does not open says why without naming its host path.
+      match File::open(&entry.path)
+        .map_err(XrfError::from)
+        .and_then(EditableObjectFile::read_from_file)
+      {
         Ok(object) => visit(entry, object)?,
         Err(error) => Self::record(unread, &entry.path, error.to_string()),
       }
@@ -85,20 +95,32 @@ impl LevelObjectLibrary {
     Self::record(&mut self.unread, path, cause);
   }
 
-  /// What was not read, as the decompile's findings: each file, and why nothing in the scene can come from it.
+  /// What was not read, as the decompile's findings: each file, and why nothing in the scene can come from it. They go
+  /// by root, each root's in name order, and name a file by its path under its root, so they are the same wherever the
+  /// libraries stand.
   pub fn list_findings(&self) -> Vec<LevelSceneFinding> {
-    self
-      .unread
-      .iter()
-      .map(|(path, cause)| LevelSceneFinding {
-        file: format_path(path).to_string(),
-        object: path
-          .file_name()
-          .map(|name| name.to_string_lossy().into_owned())
-          .unwrap_or_default(),
-        reason: format!("The object library's file was not used, so nothing in the scene matches it: {cause}"),
-      })
-      .collect()
+    let mut findings: Vec<LevelSceneFinding> = Vec::new();
+
+    for (index, root) in self.roots.iter().enumerate() {
+      for (path, cause) in &self.unread {
+        let Ok(relative) = path.strip_prefix(root) else {
+          continue;
+        };
+
+        // A root inside an earlier one lists the same files again.
+        if self.roots[..index].iter().any(|earlier| path.starts_with(earlier)) {
+          continue;
+        }
+
+        findings.push(LevelSceneFinding {
+          file: LevelObjectLibraryEntry::format_relative(relative),
+          object: ProvenanceSidecar::format_source_name(path),
+          reason: format!("The object library's file was not used, so nothing in the scene matches it: {cause}"),
+        });
+      }
+    }
+
+    findings
   }
 
   fn record(unread: &mut BTreeMap<PathBuf, String>, path: &Path, cause: String) {
@@ -112,15 +134,15 @@ impl LevelObjectLibrary {
         Err(error) => {
           // A link is the user's layout: one looping back or left dangling is a file not used, where a folder that
           // cannot be listed leaves the library unknown.
-          let cause: Option<String> = match (error.loop_ancestor(), error.io_error().map(IoError::kind)) {
-            (Some(ancestor), _) => Some(format!("it links back to {}, a folder above it", format_path(ancestor))),
-            (None, Some(ErrorKind::NotFound)) => Some(String::from("it links to nothing that exists")),
+          let cause: Option<&str> = match (error.loop_ancestor(), error.io_error().map(IoError::kind)) {
+            (Some(_), _) => Some("it links back to a folder above it"),
+            (None, Some(ErrorKind::NotFound)) => Some("it links to nothing that exists"),
             _ => None,
           };
 
           match (cause, error.path()) {
             (Some(cause), Some(path)) => {
-              self.record_unread(path, cause);
+              self.record_unread(path, cause.to_owned());
               continue;
             }
             _ => {

@@ -35,7 +35,7 @@ impl LevelGameSpawn {
 
     Ok(Self {
       record: LevelSceneGameSpawn {
-        file: format_path(path).to_string(),
+        file: ProvenanceSidecar::format_source_name(path),
         sha256,
         objects: objects.objects.len(),
         unread: objects.skipped.len(),

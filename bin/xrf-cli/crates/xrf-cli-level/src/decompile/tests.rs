@@ -74,7 +74,6 @@ fn writes_the_scene_its_parts_and_its_sidecar() -> XrfResult {
   assert!(destination.is_file());
   assert!(root.join("scenes/test_level/spawn.part").is_file());
   assert_eq!(sidecar.level, "test_level");
-  assert_eq!(sidecar.tool, "xrf-cli level decompile");
 
   Ok(())
 }

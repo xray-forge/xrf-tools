@@ -32,10 +32,6 @@ fn names_the_sidecar_after_its_object() {
 fn reads_back_the_sidecar_it_writes() -> XrfResult {
   let object: PathBuf = directory("round-trip").join("crate.object");
   let provenance: ObjectProvenance = ObjectProvenance::new(
-    "meshes/crate.ogf",
-    b"ogf bytes",
-    "xrf-cli object decompile",
-    "1.0.0",
     vec![ObjectInference::SurfaceNames, ObjectInference::Smoothing],
     TangentMethod::MikkTSpace,
   );
@@ -52,12 +48,7 @@ fn compiles_with_the_tangent_method_a_sidecar_records_and_the_editors_without_on
   // A sidecar written before the tangent method was recorded.
   let object: PathBuf = directory("older").join("crate.object");
 
-  fs::write(
-    ObjectProvenance::sidecar_path(&object),
-    r#"{"source":"meshes/crate.ogf","sourceSha256":"00","tool":"xrf-cli object decompile","toolVersion":"1.0.0",
-       "decompiledAt":0,"inferred":[]}"#,
-  )
-  .expect("sidecar is writable");
+  fs::write(ObjectProvenance::sidecar_path(&object), r#"{"inferred":[]}"#).expect("sidecar is writable");
 
   let older: Option<ObjectProvenance> = ObjectProvenance::read_beside(&object)?;
   let mut blender: ObjectProvenance = older.clone().expect("expect the older sidecar read");
@@ -88,15 +79,8 @@ fn keeps_a_detail_models_parameters_and_none_for_an_ogf() -> XrfResult {
     min_scale: 0.8,
     max_scale: 1.3,
   };
-  let provenance: ObjectProvenance = ObjectProvenance::new(
-    "meshes/dm/leaf.dm",
-    b"dm bytes",
-    "xrf-cli object decompile",
-    "1.0.0",
-    Vec::new(),
-    TangentMethod::ActorEditor,
-  )
-  .with_detail(Some(detail));
+  let provenance: ObjectProvenance =
+    ObjectProvenance::new(Vec::new(), TangentMethod::ActorEditor).with_detail(Some(detail));
 
   fs::write(ObjectProvenance::sidecar_path(&object), provenance.to_json()?).expect("sidecar is writable");
 
@@ -106,14 +90,7 @@ fn keeps_a_detail_models_parameters_and_none_for_an_ogf() -> XrfResult {
   );
 
   // An OGF's sidecar writes no field for it, and reads back none.
-  let ogf: ObjectProvenance = ObjectProvenance::new(
-    "meshes/crate.ogf",
-    b"ogf",
-    "tool",
-    "1.0.0",
-    Vec::new(),
-    TangentMethod::ActorEditor,
-  );
+  let ogf: ObjectProvenance = ObjectProvenance::new(Vec::new(), TangentMethod::ActorEditor);
 
   assert!(!ogf.to_json()?.contains("detail"));
 

@@ -25,7 +25,6 @@ xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-audio = { workspace = true }
 # The build the editor is, which the scenes it decompiles record as their tool's version.
-xrf-build-info = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-dds = { workspace = true }

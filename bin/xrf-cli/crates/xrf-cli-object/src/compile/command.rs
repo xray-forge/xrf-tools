@@ -73,11 +73,7 @@ impl GenericCommand for CompileCommand {
       is_forced: matches.get_flag("force"),
     };
     let output: OutputOptions = context.get_output().clone();
-    let report: ObjectCompileReport = ObjectCompiler::compile_to_path(
-      &request,
-      "xrf-cli object compile",
-      &context.get_build().get_tool_version(),
-    )?;
+    let report: ObjectCompileReport = ObjectCompiler::compile_to_path(&request)?;
 
     Self::print(&output, &report);
     context.set_result(|| &report)?;

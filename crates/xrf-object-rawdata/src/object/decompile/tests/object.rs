@@ -16,8 +16,6 @@ use crate::object::decompile::mesh::assembled_mesh::AssembledMesh;
 use crate::object::decompile::object_decompile_request::ObjectDecompileRequest;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 use crate::object::decompile::tests::fixtures::{DOWN, UP, assemble, corner, surface, with_uv};
-use crate::provenance::object_provenance::ObjectProvenance;
-use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 #[test]
 fn cuts_an_ogf_string_at_the_terminator_it_kept() {
@@ -175,13 +173,7 @@ fn refuses_a_visual_no_editable_object_exports_to() -> XrfResult {
 }
 
 #[test]
-fn names_the_source_in_the_sidecar_by_the_hash_of_the_bytes_read() -> XrfResult {
-  let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "source_hash"))?;
-  let request: ObjectDecompileRequest = ObjectDecompileRequest {
-    source: root.join("leaf.dm"),
-    destination: root.join("leaf.object"),
-    is_forced: true,
-  };
+fn writes_the_same_object_and_sidecar_wherever_the_source_stands() -> XrfResult {
   let leaf: DetailModel = DetailModel {
     shader: String::from("details\\blend"),
     texture: String::from("det\\det_listya"),
@@ -197,16 +189,26 @@ fn names_the_source_in_the_sidecar_by_the_hash_of_the_bytes_read() -> XrfResult 
       .to_vec(),
     indices: vec![0, 1, 2],
   };
-  let mut writer: ChunkWriter = ChunkWriter::new();
+  let decompile = |directory: &str| -> XrfResult<[Vec<u8>; 2]> {
+    let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), directory))?;
+    let request: ObjectDecompileRequest = ObjectDecompileRequest {
+      source: root.join("leaf.dm"),
+      destination: root.join("leaf.object"),
+      is_forced: true,
+    };
+    let mut writer: ChunkWriter = ChunkWriter::new();
 
-  leaf.write(&mut writer)?;
-  std::fs::write(&request.source, writer.into_bytes())?;
-  ObjectDecompiler::decompile_to_path(&request, "test", "1.0.0")?;
+    leaf.write(&mut writer)?;
+    std::fs::write(&request.source, writer.into_bytes())?;
+    ObjectDecompiler::decompile_to_path(&request)?;
 
-  assert_eq!(
-    ObjectProvenance::read_beside(&request.destination)?.map(|provenance| provenance.source_sha256),
-    Some(ProvenanceSidecar::get_sha256_hex(&std::fs::read(&request.source)?))
-  );
+    Ok([
+      std::fs::read(&request.destination)?,
+      std::fs::read(request.get_sidecar_path())?,
+    ])
+  };
+
+  assert_eq!(decompile("first_place")?, decompile("second_place")?);
 
   Ok(())
 }

@@ -5,7 +5,7 @@ use xrf_chunk::ContentHash;
 use xrf_error::{XrfError, XrfResult};
 
 /// The convention every provenance sidecar follows: JSON beside the file it describes, named after it
-/// with `.xrf.json` added, and sources named by their SHA-256.
+/// with `.xrf.json` added, and sources named by their file name and SHA-256, never by a host path.
 pub struct ProvenanceSidecar;
 
 impl ProvenanceSidecar {
@@ -28,6 +28,14 @@ impl ProvenanceSidecar {
     let stem: usize = name.len().checked_sub(Self::SUFFIX.len())?;
 
     (stem > 0 && name.get(stem..)?.eq_ignore_ascii_case(Self::SUFFIX)).then(|| path.with_file_name(&name[..stem]))
+  }
+
+  /// The file name of `path`, as what is compiled or decompiled from a file names it: the same wherever the file stands.
+  pub fn format_source_name(path: &Path) -> String {
+    path
+      .file_name()
+      .map(|name| name.to_string_lossy().into_owned())
+      .unwrap_or_default()
   }
 
   /// The SHA-256 of `bytes`, lowercase hex, as a sidecar names a source by.

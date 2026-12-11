@@ -11,16 +11,19 @@ pub struct LevelObjectLibraryEntry {
 impl LevelObjectLibraryEntry {
   /// The entry of the file at `path` under `root`.
   pub(crate) fn new(root: &Path, path: PathBuf) -> Self {
-    let reference: String = path
-      .strip_prefix(root)
-      .unwrap_or(&path)
-      .with_extension("")
+    let reference: String =
+      Self::format_relative(path.strip_prefix(root).unwrap_or(&path).with_extension("").as_path());
+
+    Self { path, reference }
+  }
+
+  /// `relative`, a path under a root, with its folders joined by `\` on every host.
+  pub(crate) fn format_relative(relative: &Path) -> String {
+    relative
       .components()
       .map(|component| component.as_os_str().to_string_lossy().into_owned())
       .collect::<Vec<String>>()
-      .join("\\");
-
-    Self { path, reference }
+      .join("\\")
   }
 
   /// Whether it stands in the folder `directory` of its root, or one below it, any case.

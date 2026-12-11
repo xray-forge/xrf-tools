@@ -48,12 +48,12 @@ impl LevelDecompileRequest {
   /// The game spawn a new game starts from, which a decompile reads by default.
   pub const DEFAULT_GAME_SPAWN: &'static str = "all";
 
-  /// The decompile options of this request by `tool` at `tool_version`, every default resolved.
+  /// The decompile options of this request, every default resolved.
   ///
   /// # Errors
   ///
   /// Returns an error when the destination names no `.level` file, or a library or game spawn named does not exist.
-  pub fn get_options(&self, tool: &str, tool_version: &str) -> XrfResult<LevelDecompileOptions> {
+  pub fn get_options(&self) -> XrfResult<LevelDecompileOptions> {
     let gamedata: PathBuf = self.get_gamedata();
     // A library named must exist; one by default is taken where the level's gamedata holds it.
     let library = |named: &Option<PathBuf>, file: &str| -> XrfResult<Option<PathBuf>> {
@@ -66,8 +66,6 @@ impl LevelDecompileRequest {
 
     Ok(LevelDecompileOptions {
       name: self.get_level_name()?,
-      tool: tool.to_owned(),
-      tool_version: tool_version.to_owned(),
       game_spawn: self.get_game_spawn(&gamedata)?,
       surfaces: self.surfaces,
       game_materials: library(&self.game_materials, LevelSurfaceInference::GAME_MATERIALS_FILE)?,

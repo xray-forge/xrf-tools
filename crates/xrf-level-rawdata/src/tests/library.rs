@@ -61,7 +61,8 @@ fn records_each_object_that_does_not_read_once_with_why() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "unread"))?;
 
   write_object(&root.join("good.object"))?;
-  fs::write(root.join("broken.object"), b"not an object")?;
+  fs::create_dir_all(root.join("props"))?;
+  fs::write(root.join("props").join("broken.object"), b"not an object")?;
 
   let mut library: LevelObjectLibrary = LevelObjectLibrary::list(std::slice::from_ref(&root))?;
   let mut read: Vec<String> = Vec::new();
@@ -83,7 +84,8 @@ fn records_each_object_that_does_not_read_once_with_why() -> XrfResult {
   assert_eq!(read, ["good", "good"]);
   assert_eq!(findings.len(), 1, "{findings:?}");
   assert_eq!(findings[0].object, "broken.object");
-  assert!(findings[0].file.ends_with("broken.object"), "{findings:?}");
+  // Under its root alone, so a sidecar holding the finding is the same wherever the library stands.
+  assert_eq!(findings[0].file, "props\\broken.object");
   assert!(!findings[0].reason.is_empty());
 
   // A cancelled decompile stops the walk before the next object, rather than after the whole library.
@@ -113,6 +115,7 @@ fn records_a_link_back_to_a_folder_above_it_rather_than_following_it() -> XrfRes
   assert_eq!(references(&library), ["props\\crate"]);
   assert_eq!(findings.len(), 1, "{findings:?}");
   assert!(findings[0].reason.contains("links back to"), "{findings:?}");
+  assert!(!findings[0].reason.contains(&*root.to_string_lossy()), "{findings:?}");
 
   Ok(())
 }

@@ -8,7 +8,7 @@ use crate::provenance::level_scene_update_packet::LevelSceneUpdatePacket;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSceneGameSpawn {
-  /// Its path as given, such as `../../spawns/all.spawn`.
+  /// Its file name, such as `all.spawn`.
   pub file: String,
   /// Its SHA-256, lowercase hex.
   pub sha256: String,

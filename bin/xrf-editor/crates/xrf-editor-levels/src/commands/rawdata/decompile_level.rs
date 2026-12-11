@@ -3,7 +3,6 @@ use std::sync::Arc;
 use tauri::State;
 use tauri::ipc::Channel;
 use uuid::Uuid;
-use xrf_build_info::BuildInfo;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
@@ -21,13 +20,10 @@ use crate::rawdata::level_decompile_result::LevelDecompileResult;
 pub(crate) async fn levels_decompile_level(
   execution: State<'_, ExecutionState>,
   registry: State<'_, Arc<JobRegistry>>,
-  build: State<'_, BuildInfo>,
   request: LevelDecompileRequest,
   job_id: Uuid,
   progress: Channel<JobProgress>,
 ) -> TauriResult<LevelDecompileResult> {
-  // The sidecar names the build that wrote the scene, as the CLI's does, so a scene traces back to its commit.
-  let tool_version: String = build.get_tool_version();
   let start: JobStart = JobStart::new(job_id, LEVELS_JOB_DECOMPILE)
     .with_request(&request)
     .with_kind_exclusion()
@@ -50,12 +46,7 @@ pub(crate) async fn levels_decompile_level(
     .run(
       &execution,
       start,
-      move |job| match LevelSceneDecompiler::decompile_to_path(
-        &request,
-        "xrf-editor level decompiler",
-        &tool_version,
-        &job,
-      ) {
+      move |job| match LevelSceneDecompiler::decompile_to_path(&request, &job) {
         Ok(report) => Ok(LevelDecompileResult {
           outcome: JobOutcome::Completed,
           report: Some(report),

@@ -36,10 +36,9 @@ async function renderPanel(path: string): Promise<RenderResult> {
 }
 
 describe("VisualObjectSourcePanel", () => {
-  it("shows what only the object holds and where it was decompiled from", async () => {
+  it("shows what only the object holds and what its decompile guessed", async () => {
     const render: RenderResult = await renderPanel("C:\\rawdata\\crate.object");
 
-    expect(render.getByText("C:\\gamedata\\meshes\\dynamics\\crate.ogf")).toBeInTheDocument();
     expect(render.getByText(/Compiler shaders: the Actor Editor's `default`/)).toBeInTheDocument();
     expect(render.getByText("Box shape, Rigid joint, objects\\wood, 10 kg")).toBeInTheDocument();
   });

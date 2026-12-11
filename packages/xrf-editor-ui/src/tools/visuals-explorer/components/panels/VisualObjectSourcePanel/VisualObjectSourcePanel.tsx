@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { ABSENT_VALUE, formatInstant } from "@xrf/format";
+import { ABSENT_VALUE } from "@xrf/format";
 import {
   SelectedObjectBone,
   SelectedObjectDescription,
@@ -55,9 +55,6 @@ export function VisualObjectSourcePanel({
 
       {object.provenance ? (
         <EditorPanelSection title={"Decompiled"} caption={"Not authored: made from an OGF"}>
-          <EditorPanelProperty label={"From"} value={object.provenance.source} isMonospace />
-          <EditorPanelProperty label={"Tool"} value={`${object.provenance.tool} ${object.provenance.toolVersion}`} />
-          <EditorPanelProperty label={"At"} value={formatInstant(object.provenance.decompiledAt * 1000)} />
           <EditorPanelProperty
             label={"Guessed rather than read"}
             value={

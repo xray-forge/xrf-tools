@@ -146,12 +146,8 @@ impl GenericCommand for DecompileCommand {
       is_forced: matches.get_flag("force"),
       link_policy: LinkPolicyArgument::of(matches),
     };
-    let report: LevelDecompileReport = LevelSceneDecompiler::decompile_to_path(
-      &request,
-      "xrf-cli level decompile",
-      &context.get_build().get_tool_version(),
-      &CliJob::for_output(context.get_output()),
-    )?;
+    let report: LevelDecompileReport =
+      LevelSceneDecompiler::decompile_to_path(&request, &CliJob::for_output(context.get_output()))?;
 
     Self::print(context.get_output(), &report);
     context.set_result(|| &report)?;

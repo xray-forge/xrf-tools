@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use xrf_error::XrfResult;
@@ -13,17 +12,15 @@ use crate::provenance::level_scene_inference::LevelSceneInference;
 use crate::provenance::level_scene_source::LevelSceneSource;
 
 /// The sidecar written beside a decompiled scene, `<name>.level.xrf.json`: the compiled files it came
-/// from, what made it and when, every file it wrote and from what, and what in it was chosen rather than read.
+/// from, every file it wrote and from what, and what in it was chosen rather than read.
+///
+/// It names files by what they are called, never by a path, a time or a tool version, so the same level decompiled again
+/// writes the same sidecar.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSceneProvenance {
   /// The level's name.
   pub level: String,
-  /// The front-end that made the scene, such as `xrf-cli level decompile`, and its version.
-  pub tool: String,
-  pub tool_version: String,
-  /// Seconds since the Unix epoch.
-  pub decompiled_at: u64,
   pub sources: Vec<LevelSceneSource>,
   pub files: Vec<LevelSceneFile>,
   pub inferred: Vec<LevelSceneInference>,
@@ -39,15 +36,10 @@ impl LevelSceneProvenance {
   /// What the sidecar's name adds to its scene's main file's, `<name>.level.xrf.json`.
   pub const SIDECAR_SUFFIX: &'static str = ProvenanceSidecar::SUFFIX;
 
-  /// The provenance of a scene of `level` decompiled now by `tool`, recording no source, file or finding yet.
-  pub fn new(level: impl Into<String>, tool: impl Into<String>, tool_version: impl Into<String>) -> Self {
+  /// The provenance of a decompiled scene of `level`, recording no source, file or finding yet.
+  pub fn new(level: impl Into<String>) -> Self {
     Self {
       level: level.into(),
-      tool: tool.into(),
-      tool_version: tool_version.into(),
-      decompiled_at: SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_secs()),
       sources: Vec::new(),
       files: Vec::new(),
       inferred: Vec::new(),

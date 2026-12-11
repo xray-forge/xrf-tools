@@ -77,10 +77,6 @@ fn object() -> EditableObjectFile {
 #[test]
 fn describes_what_only_the_object_holds() {
   let provenance: ObjectProvenance = ObjectProvenance::new(
-    "meshes/crate.ogf",
-    b"ogf",
-    "xrf-cli object decompile",
-    "1.0.0",
     vec![ObjectInference::SurfaceCompilerShaders],
     TangentMethod::ActorEditor,
   );
@@ -121,11 +117,8 @@ fn describes_what_only_the_object_holds() {
   assert_eq!(description.class_script, None);
   assert_eq!(description.lods.as_deref(), Some("dynamics\\crate_lod"));
   assert_eq!(
-    description.provenance.map(|it| (it.source, it.inferred)),
-    Some((
-      String::from("meshes/crate.ogf"),
-      vec![ObjectInference::SurfaceCompilerShaders]
-    ))
+    description.provenance.map(|it| it.inferred),
+    Some(vec![ObjectInference::SurfaceCompilerShaders])
   );
 }
 
