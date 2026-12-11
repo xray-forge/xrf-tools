@@ -3,6 +3,7 @@
 mod compile_plan;
 mod compile_unit;
 mod compiled_unit;
+mod game_spawn_compile;
 mod gamedata_compile_options;
 mod gamedata_compile_result;
 mod gamedata_compiler;

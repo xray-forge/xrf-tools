@@ -7,6 +7,7 @@ mod form;
 mod level;
 mod record;
 mod rule;
+mod spawn;
 mod tree;
 
 #[cfg(test)]

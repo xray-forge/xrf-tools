@@ -7,7 +7,8 @@ use crate::decompile::seeded_file::SeededFile;
 use crate::decompile::seeded_unit::SeededUnit;
 use crate::level::LevelPaths;
 use crate::record::{FileDigest, RawdataFile, RawdataRecord, RecordPath};
-use crate::rule::{AssetRefusal, AssetRule};
+use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
+use crate::spawn::GameSpawnRecipe;
 use crate::tree::{AssetTree, AssetTreeWriter, AssetWrite};
 
 /// Puts decompiled units into a tree people may have edited since an earlier decompile wrote it.
@@ -131,7 +132,14 @@ impl GamedataSeeder<'_> {
           format!("the tree holds {file} as it is, and the level is now decompiled into its scene; delete the level there first"),
         )
       })
-    } else if decompiled.unit.rule.get_source_form().is_some() {
+    } else if let Some(source) = self.find_other_spawn(&decompiled.unit) {
+      Some(AssetRefusal::new(
+        path,
+        format!(
+          "the tree holds its other source {source}, which it is no longer decompiled into; delete that there first"
+        ),
+      ))
+    } else if decompiled.unit.rule.get_source_form().is_some() || decompiled.unit.rule == AssetRule::GameSpawn {
       self.tree.find(path).map(|_| {
         AssetRefusal::new(
           path,
@@ -148,5 +156,18 @@ impl GamedataSeeder<'_> {
     } else {
       None
     }
+  }
+
+  /// The first file the tree holds a game's spawn by in the form `unit` is not: its recipe, or its objects.
+  fn find_other_spawn(&self, unit: &AssetUnit) -> Option<&XrayLogicalPath> {
+    let is_recipe: bool = match unit.rule {
+      AssetRule::GameSpawn => false,
+      AssetRule::Spawn => true,
+      _ => return None,
+    };
+
+    self.tree.list_files().into_iter().find(|file| {
+      file.parent().as_ref() == Some(&unit.asset) && GameSpawnRecipe::find_asset(file).is_some() == is_recipe
+    })
   }
 }

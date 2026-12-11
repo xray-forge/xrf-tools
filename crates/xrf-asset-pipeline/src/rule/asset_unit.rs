@@ -9,6 +9,7 @@ use crate::level::LevelPaths;
 use crate::record::RecordPath;
 use crate::rule::asset_refusal::AssetRefusal;
 use crate::rule::asset_rule::AssetRule;
+use crate::spawn::GameSpawnRecipe;
 
 /// The least that is converted at once: a file of the gamedata, or a level's directory, with the rule it is converted
 /// by.
@@ -66,7 +67,7 @@ impl AssetUnit {
   }
 
   /// The unit of the rawdata file at `path`: the level whose scene it is of, the model it is the object or the sidecar
-  /// of, the one whose directory it stands in, or the file kept as it is.
+  /// of, the game spawn it is the recipe of, the one whose directory it stands in, or the file kept as it is.
   ///
   /// # Errors
   ///
@@ -85,6 +86,10 @@ impl AssetUnit {
     }
 
     Self::ensure_game_file(path)?;
+
+    if let Some(spawn) = GameSpawnRecipe::find_asset(path) {
+      return Ok(Self::new(&spawn, AssetRule::GameSpawn));
+    }
 
     let Some(unit) = Self::find_directory(path) else {
       return Ok(Self::new(path, AssetRule::Kept));

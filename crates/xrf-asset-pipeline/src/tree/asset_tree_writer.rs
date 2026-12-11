@@ -56,6 +56,25 @@ impl<'a> AssetTreeWriter<'a> {
     Ok(AssetWrite::Written)
   }
 
+  /// The bytes the tree is to hold at `path` once published: those written, or those it holds already.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read.
+  pub(crate) fn read(&self, path: &XrayLogicalPath) -> XrfResult<Option<Vec<u8>>> {
+    let file: PathBuf = match self.tree.find(path) {
+      Some(file) => file.to_path_buf(),
+      None => self
+        .destination
+        .resolve_file(&HostRelativePath::new_file(path.as_str(), "Asset")?)?,
+    };
+
+    match self.batch.read(&file)? {
+      Some(bytes) => Ok(Some(bytes)),
+      None => self.tree.read(path),
+    }
+  }
+
   /// Puts every staged file in place.
   ///
   /// # Errors
