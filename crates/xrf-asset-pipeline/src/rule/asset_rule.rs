@@ -69,7 +69,8 @@ impl AssetRule {
     }
   }
 
-  /// The version of what the rule makes of its inputs, raised with every change of it.
+  /// The version of what the rule makes of its inputs, raised with every change of it. A level is recorded by its parts,
+  /// each with a version of its own (`LevelPart::get_version`), so the level rule's keys no record.
   pub const fn get_version(self) -> u32 {
     match self {
       Self::GameSpawn | Self::Kept | Self::Level | Self::Particles | Self::Spawn => 1,

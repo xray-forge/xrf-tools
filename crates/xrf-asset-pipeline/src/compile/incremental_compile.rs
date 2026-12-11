@@ -3,8 +3,8 @@ use xrf_error::XrfResult;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::compile::compile_selection::CompileSelection;
-use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
+use crate::compile::recorded_unit::RecordedUnit;
 use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RecordPath};
 use crate::rule::AssetRefusal;
 use crate::tree::AssetTree;
@@ -26,57 +26,53 @@ pub(crate) struct IncrementalCompile<'a> {
 }
 
 impl IncrementalCompile<'_> {
-  /// What becomes of `planned`, which `build` builds where it is to be. `known` names the digests of rawdata files
-  /// already taken, and `given` those of the gamedata files this compile gives.
+  /// What becomes of `recorded`, which `build` builds where it is to be. `known` names the digests of rawdata files
+  /// already taken, and `given` those of the files this compile gives: gamedata files, and those handed on.
   ///
   /// # Errors
   ///
   /// Returns an error when a file cannot be read, or `build` fails.
   pub(crate) fn settle(
     &self,
-    planned: &CompileUnit,
+    recorded: &RecordedUnit<'_>,
     known: &HashMap<RecordPath, FileDigest>,
     given: &HashMap<RecordPath, FileDigest>,
     build: impl FnOnce() -> XrfResult<CompiledUnit>,
   ) -> XrfResult<CompiledUnit> {
-    let selected: bool = self.selection.contains(&planned.unit);
+    let selected: bool = self.selection.contains(recorded.unit);
 
     if selected && !self.reuse {
       return build();
     }
 
-    match self.check(planned, known, given)? {
+    match self.check(recorded, known, given)? {
       CompiledUnit::Stale { .. } if selected => build(),
       settled => Ok(settled),
     }
   }
 
-  /// `planned` as the earlier compile left it: up to date, or stale naming the first thing that changed.
+  /// `recorded` as the earlier compile left it: up to date, or stale naming the first thing that changed.
   fn check(
     &self,
-    planned: &CompileUnit,
+    recorded: &RecordedUnit<'_>,
     known: &HashMap<RecordPath, FileDigest>,
     given: &HashMap<RecordPath, FileDigest>,
   ) -> XrfResult<CompiledUnit> {
-    let Some(unit) = self
-      .record
-      .and_then(|record| record.units.get(&planned.unit.to_string()))
-    else {
-      return Ok(Self::stale(planned, "it was never compiled", None));
+    let Some(unit) = self.record.and_then(|record| record.units.get(&recorded.key)) else {
+      return Ok(Self::stale(recorded, "it was never compiled", None));
     };
-    let stale = |reason: String| Ok(Self::stale(planned, reason, Some(unit)));
+    let stale = |reason: String| Ok(Self::stale(recorded, reason, Some(unit)));
 
-    if unit.version != planned.unit.rule.get_version() {
+    if unit.version != recorded.version {
       return stale(format!(
         "its rule changed, from version {} to {}",
-        unit.version,
-        planned.unit.rule.get_version()
+        unit.version, recorded.version
       ));
     }
 
     let read: HashSet<&RecordPath> = unit.reads.iter().map(|file| &file.path).collect();
 
-    if let Some(path) = planned
+    if let Some(path) = recorded
       .files
       .iter()
       .find(|path| !read.contains(&RecordPath::from(*path)))
@@ -114,9 +110,9 @@ impl IncrementalCompile<'_> {
     Ok(CompiledUnit::Current(unit.clone()))
   }
 
-  fn stale(planned: &CompileUnit, reason: impl Into<String>, record: Option<&BuildUnit>) -> CompiledUnit {
+  fn stale(recorded: &RecordedUnit<'_>, reason: impl Into<String>, record: Option<&BuildUnit>) -> CompiledUnit {
     CompiledUnit::Stale {
-      finding: AssetRefusal::new(&planned.unit.asset, reason),
+      finding: AssetRefusal::new(&recorded.unit.asset, reason),
       record: record.cloned(),
     }
   }

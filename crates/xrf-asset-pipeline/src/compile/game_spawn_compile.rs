@@ -36,6 +36,7 @@ impl GameSpawnCompile<'_> {
       }],
       uses: Vec::new(),
       writes: Vec::new(),
+      gives: Vec::new(),
     };
     let bytes: Vec<u8> = match self.build(recipe, &mut record) {
       Ok(bytes) => bytes,

@@ -47,7 +47,7 @@ impl LevelCompileStep {
 
   /// The level directory's files the step needs before it runs: `build.prj`, plus what the geometry step leaves for
   /// the details and full AI covers. An AI map with no covers reads its nodes alone.
-  pub(crate) fn get_inputs(self, ai_covers: AiMapCovers) -> &'static [&'static str] {
+  pub fn get_inputs(self, ai_covers: AiMapCovers) -> &'static [&'static str] {
     match (self, ai_covers) {
       (Self::Geometry | Self::Light, _) => &[BuildPrjFile::FILE_NAME],
       (Self::Details, _) => &[

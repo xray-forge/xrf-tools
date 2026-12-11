@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use xrf_editable_level::EditableLevelScene;
@@ -7,8 +7,8 @@ use xrf_gamemtl::GameMtlFile;
 use xrf_job::JobHandle;
 use xrf_level::{BuildAimapFile, BuildCformFile, BuildPrjFile, LevelAiIdentity};
 use xrf_level_compiler::{
-  AiMapCovers, LevelCompilation, LevelCompileRequest, LevelCompileSettings, LevelCompileSources, LevelCompileStep,
-  LevelCompiler, RayBackend, RayTracing,
+  LevelCompilation, LevelCompileRequest, LevelCompileSettings, LevelCompileSources, LevelCompileStep, LevelCompiler,
+  RayBackend, RayTracing,
 };
 use xrf_level_rawdata::{
   LevelBuild, LevelBuildDetails, LevelBuildExporter, LevelBuildImpostorLimit, LevelBuildRequest, LevelBuildSources,
@@ -19,13 +19,15 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::compile::GamedataProfile;
 use crate::level::level_output::LevelOutput;
+use crate::level::level_part::LevelPart;
 use crate::level::level_paths::LevelPaths;
 use crate::level::level_unpacker::LevelUnpacker;
 use crate::level::packed_level::PackedLevel;
 use crate::tree::{AssetReads, AssetReadsBelow, AssetTree};
 
-/// Packs a level's scene into the files the game loads: built and then compiled in memory from the tree's files, each
-/// read kept on record, so the gamedata takes only what a level is played with and its record every file it came from.
+/// Packs a level's scene into the files the game loads, one part at a time ([`LevelPart`]): built and then compiled in
+/// memory from the tree's files, each read kept on record, so the gamedata takes only what a level is played with and its
+/// record every file it came from.
 #[derive(Clone, Copy)]
 pub(crate) struct LevelPacker<'a> {
   pub(crate) source: &'a AssetTree,
@@ -60,13 +62,13 @@ impl LevelPacker<'_> {
       .collect()
   }
 
-  /// What the scene of `level` gives, and the files of the tree beside the scene it was made from.
+  /// The build of the scene of `level`: the level's files no step writes, and those the steps read handed on.
   ///
   /// # Errors
   ///
-  /// Returns an error when the tree lacks a library the build needs, the scene does not build or compile, a file of the
-  /// tree cannot be read, or the job is cancelled.
-  pub(crate) fn pack(&self, level: &XrayLogicalPath) -> XrfResult<PackedLevel> {
+  /// Returns an error when the tree lacks a library the build needs, the scene does not build, a file of the tree cannot
+  /// be read, or the job is cancelled.
+  pub(crate) fn build(&self, level: &XrayLogicalPath) -> XrfResult<PackedLevel> {
     let reads: AssetReads<'_> = AssetReads::new(self.source);
     let objects: AssetReadsBelow<'_, '_> = reads.below(LevelBuildRequest::OBJECTS_DIRECTORY);
     let textures: AssetReadsBelow<'_, '_> = reads.below(LevelCompileRequest::TEXTURES_DIRECTORY);
@@ -91,12 +93,32 @@ impl LevelPacker<'_> {
 
     self.job.check_cancelled()?;
 
-    let steps: Vec<LevelCompileStep> = Self::get_steps(
-      files.contains_key(LevelBuildDetails::FILE_NAME),
-      files.contains_key(BuildAimapFile::FILE_NAME),
-    );
-    let (inputs, mut built): (BTreeMap<String, Vec<u8>>, BTreeMap<String, Vec<u8>>) =
-      files.into_iter().partition(|(name, _)| Self::is_intermediate(name));
+    let mut packed: PackedLevel = Self::pack(level, LevelPart::Build, files)?;
+
+    packed.reads = reads.into_reads();
+    packed.incomplete = findings
+      .iter()
+      .map(|finding| LevelUnpacker::to_refusal(level, finding))
+      .collect();
+
+    Ok(packed)
+  }
+
+  /// The steps of `part` of `level` run on `inputs`, the files the parts before it made by their names in the level's
+  /// directory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree lacks `shaders_xrlc.xr` or a texture a step reads, a step fails, a file of the tree
+  /// cannot be read, or the job is cancelled.
+  pub(crate) fn compile(
+    &self,
+    level: &XrayLogicalPath,
+    part: LevelPart,
+    inputs: BTreeMap<String, Vec<u8>>,
+  ) -> XrfResult<PackedLevel> {
+    let reads: AssetReads<'_> = AssetReads::new(self.source);
+    let textures: AssetReadsBelow<'_, '_> = reads.below(LevelCompileRequest::TEXTURES_DIRECTORY);
     let compiled: LevelCompilation = LevelCompiler::compile_sources(
       LevelCompileSources {
         level: level.to_string(),
@@ -105,42 +127,52 @@ impl LevelPacker<'_> {
         textures: &textures,
       },
       &LevelCompileSettings {
-        steps: &steps,
+        steps: part.get_steps(),
         tracing: RayTracing {
           backend: RayBackend::Auto,
           dxc: self.dxc,
           gpu: None,
         },
-        ai_covers: AiMapCovers::Full,
-        ai_identity: self.read_ai_identity(level)?,
+        ai_covers: LevelPart::AI_COVERS,
+        // Only the AI map is placed by it, so only that part reads the sidecar telling it.
+        ai_identity: match part {
+          LevelPart::Ai => Self::read_ai_identity(&reads, level)?,
+          LevelPart::Build | LevelPart::Geometry | LevelPart::Details => None,
+        },
         light_quality: self.profile.get_light_quality(),
       },
       self.job,
     )?;
-    let mut outputs: Vec<LevelOutput> = Vec::new();
+    let mut packed: PackedLevel = Self::pack(level, part, compiled.files)?;
 
-    // The compile's file of a name wins, as it would over the build's in a directory.
-    built.extend(compiled.files);
+    packed.reads = reads.into_reads();
 
-    for (name, bytes) in built {
-      if !Self::is_intermediate(&name) {
-        outputs.push(LevelOutput {
+    Ok(packed)
+  }
+
+  /// The files `part` of `level` made, split into the gamedata's and those handed on; what neither takes is dropped.
+  fn pack(level: &XrayLogicalPath, part: LevelPart, files: BTreeMap<String, Vec<u8>>) -> XrfResult<PackedLevel> {
+    let mut packed: PackedLevel = PackedLevel {
+      outputs: Vec::new(),
+      handed: BTreeMap::new(),
+      reads: BTreeSet::new(),
+      incomplete: Vec::new(),
+    };
+
+    for (name, bytes) in files {
+      if part.is_handed_on(&name) {
+        packed.handed.insert(name, bytes);
+      } else if !Self::is_intermediate(&name) {
+        packed.outputs.push(LevelOutput {
           path: level.join(&name)?,
           bytes,
         });
       }
     }
 
-    outputs.sort_by(|first, second| first.path.cmp(&second.path));
+    packed.outputs.sort_by(|first, second| first.path.cmp(&second.path));
 
-    Ok(PackedLevel {
-      outputs,
-      reads: reads.into_reads(),
-      incomplete: findings
-        .iter()
-        .map(|finding| LevelUnpacker::to_refusal(level, finding))
-        .collect(),
-    })
+    Ok(packed)
   }
 
   /// Where the tree holds the scene of `level`, which is the level's own and read whole by the unit.
@@ -161,10 +193,10 @@ impl LevelPacker<'_> {
   }
 
   /// The identity of the AI map the scene was decompiled from, where its sidecar says.
-  fn read_ai_identity(&self, level: &XrayLogicalPath) -> XrfResult<Option<LevelAiIdentity>> {
+  fn read_ai_identity(reads: &AssetReads<'_>, level: &XrayLogicalPath) -> XrfResult<Option<LevelAiIdentity>> {
     let path: XrayLogicalPath = LevelPaths::get_sidecar(level)?;
 
-    match self.source.read(&path)? {
+    match reads.read(&path)? {
       Some(bytes) => Ok(LevelSceneProvenance::read_from_bytes(&bytes, &path.to_host_relative_path())?.ai_map),
       None => Ok(None),
     }

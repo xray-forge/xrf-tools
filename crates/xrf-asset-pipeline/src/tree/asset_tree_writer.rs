@@ -1,7 +1,9 @@
-use std::path::PathBuf;
+use std::fs;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 
-use xrf_error::XrfResult;
-use xrf_fs::{HostDestination, HostLinkPolicy, HostRelativePath, StagedBatch};
+use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{HostDestination, HostLinkPolicy, HostRelativePath, StagedBatch, format_path};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::tree::asset_tree::AssetTree;
@@ -33,14 +35,17 @@ impl<'a> AssetTreeWriter<'a> {
     })
   }
 
-  /// Stages `bytes` as the file at `path`, unless the tree holds them there already. A file the tree holds keeps the
-  /// name it is held by; a new one takes the engine's spelling.
+  /// Stages `bytes` as the file at `path`, unless the directory holds them there already. A file the tree holds keeps
+  /// the name it is held by; a new one takes the engine's spelling. The path may be one the tree's listing leaves out,
+  /// such as the build's store.
   ///
   /// # Errors
   ///
   /// Returns an error when the file cannot be read or staged.
   pub(crate) fn write(&self, path: &XrayLogicalPath, bytes: &[u8]) -> XrfResult<AssetWrite> {
-    if self.tree.read(path)?.is_some_and(|current| current == bytes) {
+    let held: PathBuf = self.resolve(path)?;
+
+    if Self::read_file(&held)?.is_some_and(|current| current == bytes) {
       return Ok(AssetWrite::Unchanged);
     }
 
@@ -56,22 +61,39 @@ impl<'a> AssetTreeWriter<'a> {
     Ok(AssetWrite::Written)
   }
 
-  /// The bytes the tree is to hold at `path` once published: those written, or those it holds already.
+  /// The bytes the directory is to hold at `path` once published: those written, or those it holds already.
   ///
   /// # Errors
   ///
   /// Returns an error when the file cannot be read.
   pub(crate) fn read(&self, path: &XrayLogicalPath) -> XrfResult<Option<Vec<u8>>> {
-    let file: PathBuf = match self.tree.find(path) {
-      Some(file) => file.to_path_buf(),
-      None => self
-        .destination
-        .resolve_file(&HostRelativePath::new_file(path.as_str(), "Asset")?)?,
-    };
+    let file: PathBuf = self.resolve(path)?;
 
     match self.batch.read(&file)? {
       Some(bytes) => Ok(Some(bytes)),
-      None => self.tree.read(path),
+      None => Self::read_file(&file),
+    }
+  }
+
+  /// Where the directory holds the file at `path`, or would hold a new one.
+  fn resolve(&self, path: &XrayLogicalPath) -> XrfResult<PathBuf> {
+    match self.tree.find(path) {
+      Some(file) => Ok(file.to_path_buf()),
+      None => self
+        .destination
+        .resolve_file(&HostRelativePath::new_file(path.as_str(), "Asset")?),
+    }
+  }
+
+  /// The bytes of the file at `file`, or none where there is none.
+  fn read_file(file: &Path) -> XrfResult<Option<Vec<u8>>> {
+    match fs::read(file) {
+      Ok(bytes) => Ok(Some(bytes)),
+      Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+      Err(error) => Err(XrfError::io(
+        format!("{} was not read: {error}", format_path(file)),
+        error.kind(),
+      )),
     }
   }
 
