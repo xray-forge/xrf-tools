@@ -1,32 +1,35 @@
 use std::borrow::Cow;
 
-use xrf_editable_object::{EditableFaceCorner, EditableMesh, EditableMeshNormals, EditableVMap};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
-use crate::object::compile::geometry::source::mesh_corner::MeshCorner;
-use crate::object::compile::geometry::source::vertex_map_entry::VertexMapEntry;
+use crate::mesh::editable_face_corner::EditableFaceCorner;
+use crate::mesh::editable_mesh::EditableMesh;
+use crate::mesh::editable_mesh_corner::EditableMeshCorner;
+use crate::mesh::editable_mesh_normals::EditableMeshNormals;
+use crate::mesh::vmap::editable_vmap::EditableVMap;
+use crate::mesh::vmap::editable_vmap_entry::EditableVMapEntry;
 
-/// A mesh's face corners as both exports read them (`CEditableMesh::GenerateSVertices` and `PrepareMESH`), every index
-/// a face or a reference stores checked, so a broken `.object` is refused rather than read past its end.
+/// A mesh's face corners as the editors' exports read them (`CEditableMesh::GenerateSVertices` and `PrepareMESH`),
+/// every index a face or a reference stores checked, so a broken `.object` is refused rather than read past its end.
 ///
 /// A corner's normal is the one the mesh stores for it where it stores them, as `blender-xray` and the decompile do,
-/// else the SDK's from the smoothing (`EditableMeshNormals`). The editors read no stored normals, so an object carrying
-/// them compiles here to the normals it was made with, and in the SDK to its smoothing's.
-pub(crate) struct MeshCorners<'a> {
+/// else the SDK's from the smoothing ([`EditableMeshNormals`]). The editors read no stored normals, so an object
+/// carrying them gives the normals it was made with here, and its smoothing's in the SDK.
+pub struct EditableMeshCorners<'a> {
   mesh: &'a EditableMesh,
   vmaps: &'a [EditableVMap],
   normals: Cow<'a, [[Vector3d; 3]]>,
 }
 
-impl<'a> MeshCorners<'a> {
+impl<'a> EditableMeshCorners<'a> {
   /// The corners of `mesh`.
   ///
   /// # Errors
   ///
   /// Returns an error when the mesh stores normals for another number of faces than it holds, or its smoothing does
   /// not hold together.
-  pub(crate) fn of(mesh: &'a EditableMesh) -> XrfResult<Self> {
+  pub fn of(mesh: &'a EditableMesh) -> XrfResult<Self> {
     let normals: Cow<'a, [[Vector3d; 3]]> = match &mesh.corner_normals {
       Some(stored) if stored.len() == mesh.faces.len() => Cow::Borrowed(stored),
       Some(stored) => {
@@ -49,7 +52,7 @@ impl<'a> MeshCorners<'a> {
 
   /// The corners of `mesh` for an export that reads no normal, as `EDetail::Update` reads none: each corner's normal is
   /// zero, and the smoothing is never walked.
-  pub(crate) fn without_normals(mesh: &'a EditableMesh) -> Self {
+  pub fn without_normals(mesh: &'a EditableMesh) -> Self {
     Self {
       mesh,
       vmaps: mesh.vmaps.as_deref().unwrap_or_default(),
@@ -63,7 +66,7 @@ impl<'a> MeshCorners<'a> {
   ///
   /// Returns an error when a face names a point or a reference the mesh does not have, a reference names a vertex map
   /// or an entry it does not have, or `read` fails.
-  pub(crate) fn read_faces<T>(&self, read: impl Fn(MeshCorner<'a>) -> XrfResult<T>) -> XrfResult<Vec<[T; 3]>> {
+  pub fn read_faces<T>(&self, read: impl Fn(EditableMeshCorner<'a>) -> XrfResult<T>) -> XrfResult<Vec<[T; 3]>> {
     self
       .mesh
       .faces
@@ -79,12 +82,7 @@ impl<'a> MeshCorners<'a> {
       .collect()
   }
 
-  /// The mesh's name, which the exports' errors name.
-  pub(crate) fn get_mesh_name(&self) -> &str {
-    &self.mesh.name
-  }
-
-  fn get_corner(&self, corner: &EditableFaceCorner, normal: Vector3d) -> XrfResult<MeshCorner<'a>> {
+  fn get_corner(&self, corner: &EditableFaceCorner, normal: Vector3d) -> XrfResult<EditableMeshCorner<'a>> {
     let mesh: &'a EditableMesh = self.mesh;
     let position: Vector3d = *mesh
       .points
@@ -99,7 +97,7 @@ impl<'a> MeshCorners<'a> {
           mesh.name, corner.vmap_reference
         ))
       })?;
-    let entries: Vec<VertexMapEntry<'a>> = reference
+    let entries: Vec<EditableVMapEntry<'a>> = reference
       .points
       .iter()
       .map(|entry| {
@@ -114,11 +112,11 @@ impl<'a> MeshCorners<'a> {
           ))
         })?;
 
-        Ok(VertexMapEntry { vmap, values })
+        Ok(EditableVMapEntry { vmap, values })
       })
       .collect::<XrfResult<_>>()?;
 
-    Ok(MeshCorner {
+    Ok(EditableMeshCorner {
       position,
       normal,
       entries,

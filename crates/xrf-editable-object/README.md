@@ -75,6 +75,18 @@ Layouts older editors saved, which the SDK still loads, are read too:
 The faces around each point are derived data. `get_point_faces` computes them, the writer writes what it computes, and a
 read refuses stored lists that differ, so an edited mesh never carries stale lists.
 
+### Reading a mesh
+
+What the SDK derives from a mesh, rather than stores, is here too, so every consumer reads it alike:
+
+- `EditableMeshNormals` gives the normals its smoothing makes, as `GenerateVNormals` does.
+- `EditableMeshCorners` walks the faces, giving each corner as an `EditableMeshCorner`: its point, its normal (the
+  stored one, else the smoothing's) and the vertex map entries it names (`EditableVMapEntry`). It refuses a face naming
+  a point, a reference, a map or an entry the mesh does not hold.
+- `EditableMesh::get_first_texture_coordinates` gives each corner's coordinate in the first UV map it names
+  (`GetFaceTC`), zero where it names none.
+- `EditableMesh::get_surface_faces_in_surface_order` gives the face groups in the order the SDK walks them.
+
 ### Embedded motions
 
 Embedded motions (`EOBJ_CHUNK_SMOTIONS`) are kept as their stored bytes. The SDK reads motion versions 4 to 7 but saves
