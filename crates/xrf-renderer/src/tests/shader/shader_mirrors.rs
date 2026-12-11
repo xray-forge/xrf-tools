@@ -44,6 +44,7 @@ use crate::pass::window::backdrop_uniform::BackdropUniform;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
+use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
@@ -81,19 +82,28 @@ fn the_inverse_square_lamps_give_the_engines_light_within_their_reach() {
   );
 }
 
-/// The cull tells a batch's class and layout by its index as Rust lays batches out, a layout's classes in `StaticClass`
-/// order, and finds a surface pass's draw list after them as Rust does.
+/// The cull tells a batch's class by its range as `StaticBatch::ALL` lays batches out, the deferred ones first and the
+/// water's next, and finds a layout's surface pass draw lists after every batch's as Rust does.
 #[test]
-fn the_cull_counts_classes_as_rust_does() {
+fn the_cull_counts_batches_as_rust_does() {
   let library: ShaderLibrary = ShaderLibrary::default();
+  let deferred_count: u32 = get_constant(&library, "static/cull", "DEFERRED_BATCH_COUNT");
+  let water_end: u32 = get_constant(&library, "static/cull", "WATER_BATCH_END");
+
+  for batch in StaticBatch::list() {
+    let index: u32 = batch.get_index();
+
+    assert_eq!(index < deferred_count, batch.class.is_deferred(), "{batch:?}");
+    assert_eq!(
+      (deferred_count..water_end).contains(&index),
+      batch.class == StaticClass::Water,
+      "{batch:?}"
+    );
+  }
 
   assert_eq!(
-    get_constant(&library, "static/cull", "CLASS_COUNT"),
-    StaticClass::ALL.len() as u32
-  );
-  assert_eq!(
-    get_constant(&library, "static/cull", "WATER_CLASS"),
-    StaticClass::Water.get_index() as u32
+    get_constant(&library, "static/cull", "LAYOUT_COUNT"),
+    StaticLayout::COUNT as u32
   );
   assert_eq!(
     get_constant(&library, "static/cull", "SURFACE_PASS_COUNT"),

@@ -11,13 +11,14 @@ pub(crate) struct StaticSlot {
   pub place: u32,
   /// [`StaticSlot::SINGLE`] or [`StaticSlot::LISTED`].
   pub kind: u32,
+  /// Its batch's draw list, the batch's index in `StaticBatch::ALL`.
   pub batch: u32,
   pub surface: u32,
   /// The surface passes its surface takes part in, a bit each by the `StaticSurfacePass` index: the draw lists the
   /// cull appends it to beside its batch's.
   pub passes: u32,
-  /// Keeps a slot 32 bytes in WGSL too, which pads it no further.
-  pub pad: u32,
+  /// Its batch's vertex layout, by the `StaticLayout` index, which the cull finds its surface passes' draw lists by.
+  pub vertex_layout: u32,
 }
 
 impl StaticSlot {

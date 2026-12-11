@@ -1,11 +1,8 @@
-/// How a static draw is shaded, which is what splits draws into batches beside their layout.
+/// How a static draw is blended into the frame, which splits draws into batches beside their layout and material type.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) enum StaticClass {
   /// Every texel written into the G-buffer.
   Opaque,
-  /// A terrain, every texel written into the G-buffer by its blended detail layers: drawn by a shader specialised to
-  /// it, which no other surface's shading burdens, and which burdens no other surface's.
-  Terrain,
   /// Texels at or below the surface's alpha reference killed.
   CutOut,
   /// Drawn over the lit frame by the water's own pass, casting no shadow.
@@ -20,9 +17,8 @@ pub(crate) enum StaticClass {
 }
 
 impl StaticClass {
-  pub(crate) const ALL: [Self; 7] = [
+  pub(crate) const ALL: [Self; 6] = [
     Self::Opaque,
-    Self::Terrain,
     Self::CutOut,
     Self::Water,
     Self::Translucent,
@@ -33,12 +29,11 @@ impl StaticClass {
   pub(crate) const fn get_index(self) -> usize {
     match self {
       Self::Opaque => 0,
-      Self::Terrain => 1,
-      Self::CutOut => 2,
-      Self::Water => 3,
-      Self::Translucent => 4,
-      Self::Wallmark => 5,
-      Self::Sorted => 6,
+      Self::CutOut => 1,
+      Self::Water => 2,
+      Self::Translucent => 3,
+      Self::Wallmark => 4,
+      Self::Sorted => 5,
     }
   }
 
@@ -49,6 +44,6 @@ impl StaticClass {
 
   /// Whether it is drawn into the G-buffer and casts shadows.
   pub(crate) const fn is_deferred(self) -> bool {
-    matches!(self, Self::Opaque | Self::Terrain | Self::CutOut)
+    matches!(self, Self::Opaque | Self::CutOut)
   }
 }

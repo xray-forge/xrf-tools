@@ -92,7 +92,7 @@ fn casts_into_view(sphere: vec4<f32>, far: vec4<f32>) -> bool {
 // Whether a sun cascade keeping only what the camera sees, its far plane `far`, drops a slot's caster at `sphere`: a
 // tree's alone. Only trees redrawn often enough to follow the camera are kept so, never a layer kept across its turns.
 fn is_tree_unreceived(slot: Slot, sphere: vec4<f32>, far: vec4<f32>) -> bool {
-  return slot.batch / CLASS_COUNT == TREE_LAYOUT && !casts_into_view(sphere, far);
+  return slot.vertex_layout == TREE_LAYOUT && !casts_into_view(sphere, far);
 }
 
 // The share of the screen a sphere takes, as the engine weighs it, `r / d²`; past every threshold for a view of parallel
@@ -109,12 +109,12 @@ fn screen_area(sphere: vec4<f32>) -> f32 {
 
 // The draw lists there are: one a batch, then one a layout and surface pass.
 fn list_count() -> u32 {
-  return params.batch_count + params.batch_count / CLASS_COUNT * SURFACE_PASS_COUNT;
+  return params.batch_count + LAYOUT_COUNT * SURFACE_PASS_COUNT;
 }
 
-// The draw list of a batch's layout's surfaces taking part in a surface pass.
-fn pass_list(batch: u32, surface_pass: u32) -> u32 {
-  return params.batch_count + batch / CLASS_COUNT * SURFACE_PASS_COUNT + surface_pass;
+// The draw list of a layout's surfaces taking part in a surface pass.
+fn pass_list(vertex_layout: u32, surface_pass: u32) -> u32 {
+  return params.batch_count + vertex_layout * SURFACE_PASS_COUNT + surface_pass;
 }
 
 // The four words after the draw lists' arguments: clusters and triangles drawn, then occluded, for the readouts; the
@@ -159,7 +159,7 @@ fn append_drawn(slot: Slot, cluster: u32, place: u32, is_late: bool) {
 
   for (var surface_pass: u32 = 0u; surface_pass < SURFACE_PASS_COUNT; surface_pass++) {
     if ((slot.passes & (1u << surface_pass)) != 0u) {
-      append(pass_list(slot.batch, surface_pass), cluster, place, is_late);
+      append(pass_list(slot.vertex_layout, surface_pass), cluster, place, is_late);
     }
   }
 }
@@ -400,9 +400,9 @@ fn use_view(view: u32) {
 // Whether a view takes a slot's casters at all: water, translucent surfaces and wall marks cast no shadow, and a map of
 // the water keeps its water alone.
 fn casts_into(slot: Slot, view: u32) -> bool {
-  let kind: u32 = slot.batch % CLASS_COUNT;
+  let is_water: bool = slot.batch >= DEFERRED_BATCH_COUNT && slot.batch < WATER_BATCH_END;
 
-  return select(kind < WATER_CLASS, kind == WATER_CLASS, has_flag(view, VIEW_WATER));
+  return select(slot.batch < DEFERRED_BATCH_COUNT, is_water, has_flag(view, VIEW_WATER));
 }
 
 // Whether a view keeps a slot's caster at `sphere`: one it takes, in its frustum, and for a view keeping only what the

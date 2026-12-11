@@ -7,4 +7,5 @@ mod grass_spacing;
 mod movable_cull_key;
 mod movable_view;
 mod static_culls;
+mod static_draw_permutation;
 mod tiled_pyramid;

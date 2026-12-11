@@ -54,7 +54,12 @@ impl StaticScene {
         shader: part.surface.shader_name.clone(),
         texture: part.surface.texture_name.clone(),
       };
-      let Some(StaticSurfaceUse { surface, class, passes }) = self.surfaces.resolve(
+      let Some(StaticSurfaceUse {
+        surface,
+        class,
+        material_type,
+        passes,
+      }) = self.surfaces.resolve(
         &mut writer,
         StaticSurfaceAsk {
           key,
@@ -63,13 +68,11 @@ impl StaticScene {
         },
         context.textures,
         context.source,
-      ) else {
+      )
+      else {
         continue;
       };
-      let batch: StaticBatch = StaticBatch {
-        layout: StaticLayout::Model,
-        class,
-      };
+      let batch: StaticBatch = StaticBatch::new(StaticLayout::Model, class, material_type);
 
       if class.is_deferred() && model.skin.is_none() {
         let traced: StaticTraceGeometry = writer.put_densities(StaticTraceGeometry {

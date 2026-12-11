@@ -25,7 +25,7 @@ pub(crate) struct StaticSurfaces {
   pub environment_slots: BTreeSet<u32>,
   /// Texture slots of the surfaces that draw into the distortion target.
   pub distortion_slots: BTreeSet<u32>,
-  /// Each surface's row and class, once asked for; `None` for one no static draw draws.
+  /// Each surface's row, class and material type, once asked for; `None` for one no static draw draws.
   rows: HashMap<StaticSurfaceKey, Option<StaticSurfaceUse>>,
   /// Each impostor surface's row, by its shader table entry.
   impostor_rows: HashMap<u16, u32>,
@@ -71,8 +71,8 @@ impl StaticSurfaces {
       .append(device, queue, encoder, bytemuck::cast_slice(&writer.surfaces));
   }
 
-  /// A surface's row, its class and the surface passes it takes part in, made into `writer` the first time it is
-  /// asked for (`ask`); none for a surface no static draw draws.
+  /// A surface's row, its class and material type, and the surface passes it takes part in, made into `writer` the
+  /// first time it is asked for (`ask`); none for a surface no static draw draws.
   pub(crate) fn resolve(
     &mut self,
     writer: &mut StaticSceneWriter,
@@ -90,7 +90,7 @@ impl StaticSurfaces {
 
     let is_model: bool = matches!(key, StaticSurfaceKey::Model { .. });
     let built = StaticSurfaceBuilder::build(surface, descriptor, textures, source, &mut self.texture_slots);
-    let resolved: Option<StaticSurfaceUse> = built.map(|(mut row, class)| {
+    let resolved: Option<StaticSurfaceUse> = built.map(|(mut row, class, material_type)| {
       if is_model {
         row.flags |= StaticSurface::IS_MODEL;
       }
@@ -100,6 +100,7 @@ impl StaticSurfaces {
       StaticSurfaceUse {
         surface: self.push(writer, row),
         class,
+        material_type,
         passes,
       }
     });

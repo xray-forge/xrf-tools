@@ -133,7 +133,7 @@ impl StaticSceneWriter {
       batch: batch.get_index(),
       surface,
       passes,
-      pad: 0,
+      vertex_layout: batch.layout.get_index() as u32,
     });
     self.slot_infos.push(info);
 

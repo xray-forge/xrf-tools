@@ -7,6 +7,7 @@ use xrf_vfs::XrayResolution;
 use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
+use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::surface::build::static_surface_plan::StaticSurfacePlan;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
@@ -62,6 +63,18 @@ fn build(cases: &[(SectorSurface, XraySurfaceDescriptor)]) -> Vec<(u32, StaticCl
       let plan: StaticSurfacePlan<'_> = StaticSurfaceBuilder::plan(surface, Some(descriptor)).unwrap();
 
       (plan.flags, plan.class)
+    })
+    .collect()
+}
+
+/// Plans each surface, answering its flags, class and material type.
+fn build_typed(cases: &[(SectorSurface, XraySurfaceDescriptor)]) -> Vec<(u32, StaticClass, StaticMaterialType)> {
+  cases
+    .iter()
+    .map(|(surface, descriptor)| {
+      let plan: StaticSurfacePlan<'_> = StaticSurfaceBuilder::plan(surface, Some(descriptor)).unwrap();
+
+      (plan.flags, plan.class, plan.material_type)
     })
     .collect()
 }
@@ -136,6 +149,49 @@ fn marches_a_steep_bump_by_its_class_and_a_plain_one_only_on_an_opaque_class() {
 }
 
 #[test]
+fn draws_a_marched_surface_by_the_parallax_material_type_alone() {
+  let bumped = |class: &str, mode: XrayBumpMode, draw: XraySurfaceDraw| XraySurfaceDescriptor {
+    bump: Some(create_bump(mode)),
+    ..create_descriptor("default", class, draw)
+  };
+  let built: Vec<(u32, StaticClass, StaticMaterialType)> = build_typed(&[
+    (
+      create_surface("crete\\crete"),
+      bumped("LM", XrayBumpMode::Parallax, XraySurfaceDraw::Opaque),
+    ),
+    (
+      create_surface("crete\\crete"),
+      bumped("LM", XrayBumpMode::Use, XraySurfaceDraw::Opaque),
+    ),
+    (
+      create_surface("crete\\crete"),
+      bumped("LM_AREF", XrayBumpMode::Use, XraySurfaceDraw::Opaque),
+    ),
+    (
+      create_surface("crete\\crete"),
+      bumped("MODEL", XrayBumpMode::Parallax, XraySurfaceDraw::Opaque),
+    ),
+    (
+      create_surface("crete\\crete"),
+      bumped("LM", XrayBumpMode::Parallax, XraySurfaceDraw::Blended { reference: 0 }),
+    ),
+  ]);
+  let types: Vec<StaticMaterialType> = built.iter().map(|(_, _, material_type)| *material_type).collect();
+
+  assert_eq!(
+    types,
+    [
+      StaticMaterialType::Parallax,
+      StaticMaterialType::Parallax,
+      StaticMaterialType::Standard,
+      StaticMaterialType::Standard,
+      StaticMaterialType::Standard,
+    ],
+    "a steep or relief-bumped deferred surface marches; a flat or translucent one does not"
+  );
+}
+
+#[test]
 fn tests_a_translucent_surface_by_its_own_reference_and_lays_a_wall_mark_as_one() {
   let wallmark: XraySurfaceDescriptor = XraySurfaceDescriptor {
     shader: Some("effects\\wallmark".to_string()),
@@ -182,7 +238,7 @@ fn tests_a_translucent_surface_by_its_own_reference_and_lays_a_wall_mark_as_one(
 }
 
 #[test]
-fn draws_a_terrain_by_its_own_class_only_where_its_base_is_named() {
+fn draws_a_terrain_by_its_own_material_type_only_where_its_base_is_named() {
   let layer = |reference: &str| XraySurfaceTerrainLayer {
     reference: reference.to_string(),
     bump: format!("{reference}_bump"),
@@ -203,19 +259,23 @@ fn draws_a_terrain_by_its_own_class_only_where_its_base_is_named() {
     texture_name: None,
     ..create_surface("terrain\\terrain_zaton")
   };
-  let built: Vec<(u32, StaticClass)> = build(&[
+  let built: Vec<(u32, StaticClass, StaticMaterialType)> = build_typed(&[
     (create_surface("terrain\\terrain_zaton"), terrain.clone()),
     (unnamed, terrain),
   ]);
 
   assert_eq!(
     built[0],
-    (built[0].0 | StaticSurface::IS_TERRAIN, StaticClass::Terrain),
+    (
+      built[0].0 | StaticSurface::IS_TERRAIN,
+      StaticClass::Opaque,
+      StaticMaterialType::Terrain
+    ),
     "a terrain's own pipeline shades it"
   );
   assert_eq!(
-    (built[1].0 & StaticSurface::IS_TERRAIN, built[1].1),
-    (0, StaticClass::Opaque),
+    (built[1].0 & StaticSurface::IS_TERRAIN, built[1].1, built[1].2),
+    (0, StaticClass::Opaque, StaticMaterialType::Standard),
     "without a base there is no mask beside it to lay the details by"
   );
 }
