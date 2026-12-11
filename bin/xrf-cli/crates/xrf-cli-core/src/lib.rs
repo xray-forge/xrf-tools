@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub mod arguments;
+pub mod bundled_library;
 pub mod command;
 pub mod host_walk;
 pub mod logging;

@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
+use xrf_cli_core::bundled_library::BundledLibrary;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::XrfResult;
@@ -137,7 +138,7 @@ impl GenericCommand for CompileCommand {
         .get_one::<String>("backend")
         .and_then(|backend| RayBackend::from_name(backend))
         .unwrap_or_default(),
-      dxc: Self::find_dxc(),
+      dxc: BundledLibrary::find_dxc(),
       gpu: None,
       ai_covers: matches
         .get_one::<String>("ai-covers")
@@ -159,19 +160,6 @@ impl GenericCommand for CompileCommand {
 }
 
 impl CompileCommand {
-  /// Where DXC stands beside the CLI's executable, as the editor bundles it for the renderer.
-  const DXC_LIBRARY: [&'static str; 2] = ["dxc", "dxcompiler.dll"];
-
-  /// DXC's library beside the executable, where it stands there; none otherwise.
-  fn find_dxc() -> Option<PathBuf> {
-    let executable: PathBuf = std::env::current_exe().ok()?;
-    let library: PathBuf = Self::DXC_LIBRARY
-      .iter()
-      .fold(executable.parent()?.to_path_buf(), |path, part| path.join(part));
-
-    library.is_file().then_some(library)
-  }
-
   /// The `gamedata` directory holding `levels\<level>`, named by the level path's parents where it has them.
   fn get_gamedata(level: &Path) -> PathBuf {
     match level.parent().and_then(Path::parent) {
