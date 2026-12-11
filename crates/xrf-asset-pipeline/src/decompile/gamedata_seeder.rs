@@ -1,71 +1,114 @@
 use xrf_error::XrfResult;
 use xrf_vfs::XrayLogicalPath;
 
-use crate::decompile::seeded_asset::SeededAsset;
+use crate::decompile::decompiled_file::DecompiledFile;
+use crate::decompile::decompiled_unit::DecompiledUnit;
+use crate::decompile::seeded_file::SeededFile;
+use crate::decompile::seeded_unit::SeededUnit;
 use crate::record::{FileDigest, RawdataFile, RawdataRecord, RecordPath};
 use crate::rule::AssetRefusal;
 use crate::tree::{AssetTree, AssetTreeWriter, AssetWrite};
 
-/// Puts decompiled files into a tree people may have edited since an earlier decompile wrote it.
+/// Puts decompiled units into a tree people may have edited since an earlier decompile wrote it.
 pub(crate) struct GamedataSeeder<'a> {
   pub(crate) tree: &'a AssetTree,
   pub(crate) writer: &'a AssetTreeWriter<'a>,
   /// What the earlier decompile wrote.
   pub(crate) previous: &'a RawdataRecord,
-  /// The files to write over whatever was made of them.
+  /// The files to write over whatever was made of them, each by its own path or by its unit's.
   pub(crate) forced: &'a [XrayLogicalPath],
 }
 
 impl GamedataSeeder<'_> {
-  /// Writes `bytes` as the file at `path` where nobody touched it since it was last seeded, or it is forced.
+  /// Writes the files of `decompiled` where nobody touched one since it was last seeded, or it is forced. They are
+  /// written all or none, as a directory half of an edit and half of the gamedata is neither's.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file there cannot be read, or the new one staged.
-  pub(crate) fn seed(&self, path: &XrayLogicalPath, bytes: &[u8]) -> XrfResult<SeededAsset> {
-    let file: RawdataFile = RawdataFile {
-      seeded: FileDigest::of(bytes),
-    };
-
-    let current: Option<FileDigest> = self.tree.read(path)?.map(|current| FileDigest::of(&current));
-
-    if current == Some(file.seeded) {
-      return Ok(SeededAsset::Seeded {
-        file,
-        write: AssetWrite::Unchanged,
-      });
+  /// Returns an error when a file there cannot be read, or a new one staged.
+  pub(crate) fn seed(&self, decompiled: DecompiledUnit) -> XrfResult<SeededUnit> {
+    if let Some(refusal) = self.refuse_other_form(&decompiled) {
+      return Ok(SeededUnit::refuse(vec![refusal]));
     }
 
-    if !self.forced.contains(path) {
+    let mut seeded: SeededUnit = SeededUnit {
+      rule: Some(decompiled.unit.rule),
+      unconverted: decompiled.unconverted,
+      ..SeededUnit::default()
+    };
+    let mut stale: Vec<(&DecompiledFile, RawdataFile)> = Vec::new();
+    let mut edited: Vec<AssetRefusal> = Vec::new();
+    let is_unit_forced: bool = self.forced.contains(&decompiled.unit.asset);
+    let mut is_changed: bool = false;
+
+    for file in &decompiled.files {
+      let given: RawdataFile = RawdataFile {
+        seeded: FileDigest::of(&file.bytes),
+      };
+      let current: Option<FileDigest> = self.tree.read(&file.path)?.map(|current| FileDigest::of(&current));
       let previous: Option<FileDigest> = self
         .previous
         .files
-        .get(&RecordPath::from(path))
+        .get(&RecordPath::from(&file.path))
         .map(|previous| previous.seeded);
 
-      if current != previous {
-        return Ok(match (previous, current) {
-          (Some(previous), _) if previous == file.seeded => SeededAsset::Edited,
-          (Some(_), Some(_)) => Self::refuse(
-            path,
-            "it was edited since it was decompiled, and the gamedata changed too",
-          ),
-          (Some(_), None) => Self::refuse(
-            path,
-            "it was deleted since it was decompiled, and the gamedata changed too",
-          ),
-          (None, _) => Self::refuse(path, "the tree holds another file there, which no decompile wrote"),
+      if current == Some(given.seeded) {
+        seeded.files.push(SeededFile {
+          path: file.path.clone(),
+          file: given,
+          write: AssetWrite::Unchanged,
         });
+      } else if is_unit_forced || current == previous || self.forced.contains(&file.path) {
+        stale.push((file, given));
+        is_changed = true;
+      } else {
+        is_changed |= previous != Some(given.seeded);
+        edited.push(AssetRefusal::new(
+          &file.path,
+          match (previous, current) {
+            (None, _) => "the tree holds another file there, which no decompile wrote",
+            (Some(_), Some(_)) => "it was edited since it was decompiled, and the gamedata changed too",
+            (Some(_), None) => "it was deleted since it was decompiled, and the gamedata changed too",
+          },
+        ));
       }
     }
 
-    Ok(SeededAsset::Seeded {
-      file,
-      write: self.writer.write(path, bytes)?,
-    })
+    if is_changed && !edited.is_empty() {
+      return Ok(SeededUnit::refuse(edited));
+    }
+
+    for (file, given) in stale {
+      seeded.files.push(SeededFile {
+        path: file.path.clone(),
+        file: given,
+        write: self.writer.write(&file.path, &file.bytes)?,
+      });
+    }
+
+    seeded.edited = edited.into_iter().map(|file| file.path).collect();
+
+    Ok(seeded)
   }
 
-  fn refuse(path: &XrayLogicalPath, reason: &str) -> SeededAsset {
-    SeededAsset::Refused(AssetRefusal::new(path, reason))
+  /// Refuses a unit the tree holds in the other of its two forms, a file or a directory, which stand at one path.
+  fn refuse_other_form(&self, decompiled: &DecompiledUnit) -> Option<AssetRefusal> {
+    let path: &XrayLogicalPath = &decompiled.unit.asset;
+
+    if decompiled.unit.rule.get_directory_form().is_some() {
+      self.tree.find(path).map(|_| {
+        AssetRefusal::new(
+          path,
+          "the tree holds it as it is, and it is now decompiled into a directory; delete the file there first",
+        )
+      })
+    } else if decompiled.unconverted.is_some() && self.tree.holds_directory(path) {
+      Some(AssetRefusal::new(
+        path,
+        "the tree holds it as a directory, and it is now kept as it is; delete the directory there first",
+      ))
+    } else {
+      None
+    }
   }
 }

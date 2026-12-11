@@ -21,9 +21,12 @@ fn writes_only_what_changed_and_records_what_each_file_was_built_from() -> XrfRe
 
   let third: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
 
-  assert_eq!((first.written, first.unchanged, first.count_findings()), (3, 0, 0));
-  assert_eq!((second.written, second.unchanged), (0, 3));
-  assert_eq!((third.written, third.unchanged), (1, 2));
+  assert_eq!(
+    (first.count_written(), first.count_unchanged(), first.count_findings()),
+    (3, 0, 0)
+  );
+  assert_eq!((second.count_written(), second.count_unchanged()), (0, 3));
+  assert_eq!((third.count_written(), third.count_unchanged()), (1, 2));
   assert_eq!(
     fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,
     "[mine__]"
@@ -60,7 +63,8 @@ fn names_what_no_rule_takes_and_what_no_source_gives() -> XrfResult {
   let result: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
 
   assert_eq!(
-    result.unchanged, 2,
+    result.count_unchanged(),
+    2,
     "what is refused keeps no other file from being compiled"
   );
   assert_eq!(result.refused.len(), 1);
@@ -72,7 +76,7 @@ fn names_what_no_rule_takes_and_what_no_source_gives() -> XrfResult {
 }
 
 #[test]
-fn compiles_no_tree_but_a_decompiles_and_into_no_folder_of_anothers() -> XrfResult {
+fn compiles_no_tree_but_a_decompiles_and_into_no_directory_of_anothers() -> XrfResult {
   let trees: Trees = Trees::new(file!(), "foreign")?;
 
   assert!(GamedataCompiler::compile(&trees.gamedata, &trees.compiled).is_err());
@@ -110,7 +114,7 @@ fn refuses_a_file_another_name_of_it_hides() -> XrfResult {
 
   let result: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
 
-  assert_eq!((result.written, result.refused.len()), (2, 1), "{result:?}");
+  assert_eq!((result.count_written(), result.refused.len()), (2, 1), "{result:?}");
   assert_eq!(result.refused[0].path, Trees::path("configs\\system.ltx"));
   assert!(!trees.compiled.join("configs/system.ltx").exists());
 

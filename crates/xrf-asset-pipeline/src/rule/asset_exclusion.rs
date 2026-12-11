@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::XrayLogicalPath;
 
-/// Files a seed leaves out on purpose: a file, or a folder with everything below it, its last name ending in `*` for
+/// Files a seed leaves out on purpose: a file, or a directory with everything below it, its last name ending in `*` for
 /// every name starting so, such as `levels/mp_*`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
@@ -37,7 +37,7 @@ impl FromStr for AssetExclusion {
 
     if path.contains(Self::WILDCARD) || path.ends_with(['/', '\\']) {
       return Err(XrfError::invalid(format!(
-        "'{text}' is not an exclusion: name a file or a folder, its last name ending in * for every name starting so"
+        "'{text}' is not an exclusion: name a file or a directory, its last name ending in * for every name starting so"
       )));
     }
 

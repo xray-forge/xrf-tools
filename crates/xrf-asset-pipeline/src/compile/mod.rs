@@ -1,6 +1,8 @@
 //! Rawdata into gamedata.
 
-mod compiled_asset;
+mod compile_plan;
+mod compile_unit;
+mod compiled_unit;
 mod gamedata_compile_options;
 mod gamedata_compile_result;
 mod gamedata_compiler;

@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan};
 
-/// A test's own folder, emptied, holding the gamedata, the rawdata and the compiled gamedata side by side.
+/// A test's own directory, emptied, holding the gamedata, the rawdata and the compiled gamedata side by side.
 pub(super) struct Trees {
   pub(super) gamedata: PathBuf,
   pub(super) rawdata: PathBuf,
@@ -36,7 +36,7 @@ impl Trees {
   pub(super) fn write(root: &Path, path: &str, text: &str) -> XrfResult {
     let file: PathBuf = root.join(path);
 
-    fs::create_dir_all(file.parent().expect("a folder"))?;
+    fs::create_dir_all(file.parent().expect("a directory"))?;
     fs::write(file, text)?;
 
     Ok(())

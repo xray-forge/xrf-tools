@@ -16,11 +16,11 @@ pub(crate) struct AssetTreeWriter<'a> {
 }
 
 impl<'a> AssetTreeWriter<'a> {
-  /// A writer into `tree`, whose folder it creates.
+  /// A writer into `tree`, whose directory it creates.
   ///
   /// # Errors
   ///
-  /// Returns an error when the folder cannot be created.
+  /// Returns an error when the directory cannot be created.
   pub(crate) fn new(tree: &'a AssetTree) -> XrfResult<Self> {
     let destination: HostDestination = HostDestination::new(tree.get_root(), HostLinkPolicy::Follow);
 

@@ -8116,6 +8116,10 @@ dependencies = [
  "xrf-extension",
  "xrf-fs",
  "xrf-job",
+ "xrf-ltx",
+ "xrf-math",
+ "xrf-particles",
+ "xrf-spawn",
  "xrf-testing",
  "xrf-vfs",
 ]

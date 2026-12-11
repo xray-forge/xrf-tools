@@ -1,0 +1,129 @@
+use std::fmt::{Display, Formatter, Result as FmtResult};
+
+use xrf_extension::XrayExtensionOf;
+use xrf_fs::HostRelativePath;
+use xrf_vfs::XrayLogicalPath;
+
+use crate::record::RecordPath;
+use crate::rule::asset_refusal::AssetRefusal;
+use crate::rule::asset_rule::AssetRule;
+
+/// The least that is converted at once: a file of the gamedata with the rule it is converted by.
+///
+/// Every file of either tree belongs to exactly one, told by its path alone, or is refused by name. A file held as a
+/// directory gives the directory its own name, which no gamedata can hold beside the file, so neither tree can be read
+/// two ways.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(crate) struct AssetUnit {
+  pub(crate) asset: XrayLogicalPath,
+  pub(crate) rule: AssetRule,
+}
+
+impl AssetUnit {
+  /// What the name of every record and provenance sidecar ends with.
+  const RECORD_SUFFIX: &'static str = ".xrf.json";
+
+  /// The extensions of the SDK's sources. They are no game files, and kept as if they were, a tree seeded today would
+  /// change meaning the day a rule compiles them.
+  const SOURCE_EXTENSIONS: [&'static str; 3] = ["object", "level", "part"];
+
+  pub(crate) fn new(asset: &XrayLogicalPath, rule: AssetRule) -> Self {
+    Self {
+      asset: asset.clone(),
+      rule,
+    }
+  }
+
+  /// The unit of the gamedata file at `path`.
+  ///
+  /// # Errors
+  ///
+  /// Returns the refusal naming the file where no rule takes it, or no host could hold it under its name.
+  pub(crate) fn of_gamedata(path: &XrayLogicalPath) -> Result<Self, AssetRefusal> {
+    Self::ensure_game_file(path)?;
+
+    match Self::find_directory(path) {
+      Some(directory) => Err(AssetRefusal::new(
+        path,
+        format!(
+          "it stands in a directory named as a file is, {}, which rawdata holds that file as",
+          directory.asset
+        ),
+      )),
+      None => Ok(Self::new(path, AssetRule::of_asset(path))),
+    }
+  }
+
+  /// The unit of the rawdata file at `path`: the one whose directory it stands in, or the file kept as it is.
+  ///
+  /// # Errors
+  ///
+  /// Returns the refusal naming the file where no rule reads it.
+  pub(crate) fn of_rawdata(path: &XrayLogicalPath) -> Result<Self, AssetRefusal> {
+    Self::ensure_game_file(path)?;
+
+    let Some(unit) = Self::find_directory(path) else {
+      return Ok(Self::new(path, AssetRule::Kept));
+    };
+
+    if path.parent().as_ref() == Some(&unit.asset)
+      && unit
+        .rule
+        .get_directory_form()
+        .is_some_and(|form| form.holds(path.file_name()))
+    {
+      Ok(unit)
+    } else {
+      Err(AssetRefusal::new(
+        path,
+        format!("it is none of the files {} is compiled from", unit.asset),
+      ))
+    }
+  }
+
+  /// The unit whose directory form `path` stands in, however deep.
+  fn find_directory(path: &XrayLogicalPath) -> Option<Self> {
+    let mut directory: Option<XrayLogicalPath> = path.parent();
+
+    while let Some(asset) = directory {
+      let rule: AssetRule = AssetRule::of_asset(&asset);
+
+      if rule.get_directory_form().is_some() {
+        return Some(Self::new(&asset, rule));
+      }
+
+      directory = asset.parent();
+    }
+
+    None
+  }
+
+  /// Refuses what is no file of a game in either tree.
+  fn ensure_game_file(path: &XrayLogicalPath) -> Result<(), AssetRefusal> {
+    if path.file_name().ends_with(Self::RECORD_SUFFIX) {
+      return Err(AssetRefusal::new(path, "it is a record of the tools, not a game file"));
+    }
+
+    if XrayExtensionOf::of(path.as_str())
+      .as_str()
+      .is_some_and(|extension| Self::SOURCE_EXTENSIONS.contains(&extension))
+    {
+      return Err(AssetRefusal::new(
+        path,
+        "it is an SDK source, which no rule compiles yet",
+      ));
+    }
+
+    // The name comes from an archive or a tree of another host, and is to be written on this one.
+    HostRelativePath::new_file(path.as_str(), "Asset")
+      .map(|_| ())
+      .map_err(|error| AssetRefusal::new(path, error.to_string()))
+  }
+}
+
+impl Display for AssetUnit {
+  /// The key a record names the unit by.
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
+    write!(formatter, "{}:{}", self.rule.as_str(), RecordPath::from(&self.asset))
+  }
+}

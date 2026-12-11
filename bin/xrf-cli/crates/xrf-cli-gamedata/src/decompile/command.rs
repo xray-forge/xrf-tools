@@ -33,7 +33,7 @@ impl GenericCommand for DecompileCommand {
       )
       .arg(
         Arg::new("dest")
-          .help("Folder of the rawdata to write: a new one, or one an earlier decompile wrote")
+          .help("Directory of the rawdata to write: a new one, or one an earlier decompile wrote")
           .short('d')
           .long("dest")
           .required(true)
@@ -42,8 +42,8 @@ impl GenericCommand for DecompileCommand {
       .arg(
         Arg::new("force")
           .help(
-            "A file to write over even though it was changed since it was decompiled, such as configs/system.ltx. \
-             Repeat for several",
+            "A file to write over even though it was changed since it was decompiled, such as configs/system.ltx, or \
+             particles.xr for every file of its directory. Repeat for several",
           )
           .long("force")
           .value_name("FILE")
@@ -83,6 +83,10 @@ impl GenericCommand for DecompileCommand {
       &result.orphans,
     );
 
+    for file in &result.unconverted {
+      xrf_output::info!(output, "Kept as it is, {file}");
+    }
+
     if !result.edited.is_empty() {
       xrf_output::info!(
         output,
@@ -96,8 +100,8 @@ impl GenericCommand for DecompileCommand {
       "Decompiled {} into {}: {} file(s) written, {} unchanged, {} excluded",
       format_path(source),
       format_path(destination),
-      result.written,
-      result.unchanged,
+      result.count_written(),
+      result.count_unchanged(),
       result.excluded
     );
     context.set_result(|| &result)?;

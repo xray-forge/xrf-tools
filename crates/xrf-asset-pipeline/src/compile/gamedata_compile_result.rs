@@ -1,16 +1,18 @@
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 use xrf_vfs::XrayLogicalPath;
 
-use crate::rule::AssetRefusal;
+use crate::rule::{AssetRefusal, AssetRule};
+use crate::tree::AssetTally;
 
 /// What a compile of a whole gamedata came to.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GamedataCompileResult {
-  /// How many files were written, and how many already held what the rawdata gives.
-  pub written: usize,
-  pub unchanged: usize,
-  /// The files of the rawdata that were not compiled.
+  /// How many files of gamedata each rule gave.
+  pub rules: BTreeMap<AssetRule, AssetTally>,
+  /// The files of the rawdata that were not compiled, and the files of the gamedata their directory did not give.
   pub refused: Vec<AssetRefusal>,
   /// The files of the gamedata no file of the rawdata gives, left where they are.
   pub orphans: Vec<XrayLogicalPath>,
@@ -20,5 +22,15 @@ impl GamedataCompileResult {
   /// How many files somebody has to look at before the gamedata is what the rawdata gives and nothing else.
   pub fn count_findings(&self) -> usize {
     self.refused.len() + self.orphans.len()
+  }
+
+  /// How many files were written, whatever the rule.
+  pub fn count_written(&self) -> usize {
+    self.rules.values().map(|tally| tally.written).sum()
+  }
+
+  /// How many files already held what the rawdata gives, whatever the rule.
+  pub fn count_unchanged(&self) -> usize {
+    self.rules.values().map(|tally| tally.unchanged).sum()
   }
 }
