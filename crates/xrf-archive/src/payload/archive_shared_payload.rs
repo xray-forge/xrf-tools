@@ -210,8 +210,8 @@ mod tests {
 
   #[test]
   fn empty_files_at_one_offset_are_one_payload() {
-    // xrCompress and xrf-pack both alias a second empty file onto the first, so the reader sees two zero-length rows
-    // at one offset, which is a shared payload of nothing.
+    // xrCompress and xrf-archive-pack both alias a second empty file onto the first, so the reader sees two
+    // zero-length rows at one offset, which is a shared payload of nothing.
     let entries: [ArchiveFileDescriptor; 2] = [
       entry("configs\\a_empty.ltx", 0, 64, 0, 0, 0),
       entry("configs\\b_empty.ltx", 0, 64, 0, 0, 0),

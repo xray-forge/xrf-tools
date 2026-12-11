@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use xrf_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
+use xrf_archive_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
 use xrf_testing::{GeneratedResources, GeneratedTree};
 use xrf_vfs::{XrayRoots, XraySearch, XraySearchPath, XrayVfs};
 

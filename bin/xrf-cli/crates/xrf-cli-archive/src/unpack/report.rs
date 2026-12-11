@@ -1,6 +1,6 @@
 //! What an `archive unpack --dry-run` run reports to a machine.
 //!
-//! A completed run reports `xrf_pack::ArchiveUnpackResult` directly: it is already this workspace's
+//! A completed run reports `xrf_archive_pack::ArchiveUnpackResult` directly: it is already this workspace's
 //! shape for what unpacking produced, shared with the editor over IPC, and a second CLI-only
 //! shape for the same operation is the drift the reporting contract exists to remove. Both branches
 //! render their paths through `xrf_fs::format_path`, so `destination` means one thing either way.

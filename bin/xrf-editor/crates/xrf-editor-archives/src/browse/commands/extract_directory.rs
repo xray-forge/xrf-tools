@@ -3,12 +3,12 @@ use std::sync::Arc;
 use tauri::State;
 use tauri::ipc::Channel;
 use uuid::Uuid;
+use xrf_archive_pack::{ArchiveExtractDirectoryResult, ArchiveExtractOptions};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_editor_core::session::SessionSnapshot;
 use xrf_job::JobProgress;
-use xrf_pack::{ArchiveExtractDirectoryResult, ArchiveExtractOptions};
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects, ArchivesExtractRequest};
 use crate::ipc::archives::ARCHIVES_JOB_EXTRACT;

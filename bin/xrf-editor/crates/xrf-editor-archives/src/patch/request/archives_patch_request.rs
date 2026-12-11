@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_pack::ArchivePatchConfig;
+use xrf_archive_pack::ArchivePatchConfig;
 
 /// Shared request for archive comparison and patch publication.
 #[derive(Clone, Debug, Deserialize, Serialize)]

@@ -3,8 +3,8 @@ import { flowResult } from "@wirestate/mobx";
 import { BYTES_PER_MEGABYTE } from "@xrf/format";
 import { EArchivesCommand } from "@xrf/ipc/commands/archives";
 import { mockInvoke, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
+import { ArchivePatchConfig, ArchivePatchResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
-import { ArchivePatchConfig, ArchivePatchResult } from "@xrf/ipc/types/xrf-pack";
 
 import { mockInjectedService } from "@/fixtures/utils/container";
 import { deferred } from "@/fixtures/utils/promise";

@@ -4,6 +4,7 @@ import { cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
 import { requireSessionId } from "@xrf/ipc/session";
 import { ArchiveSharedPayload } from "@xrf/ipc/types/xrf-archive";
+import { ArchiveExtractDirectoryResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { ArchiveStatistics } from "@xrf/ipc/types/xrf-archive-stats";
 import {
   ArchiveOverrideReport,
@@ -14,7 +15,6 @@ import {
   ArchiveWorldEntry,
   EArchiveSubject,
 } from "@xrf/ipc/types/xrf-editor-archives";
-import { ArchiveExtractDirectoryResult } from "@xrf/ipc/types/xrf-pack";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { XrayPathCollision, XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { Logger } from "@xrf/logging";

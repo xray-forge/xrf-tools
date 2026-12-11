@@ -1,4 +1,4 @@
-import { ArchivePackDirectory } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePackDirectory } from "@xrf/ipc/types/xrf-archive-pack";
 import { Chip } from "@xrf/ui/badge";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { Stack } from "@xrf/ui/layout/stack";

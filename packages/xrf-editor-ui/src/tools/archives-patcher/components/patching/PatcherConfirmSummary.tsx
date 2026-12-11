@@ -1,6 +1,6 @@
 import { EMPTY_ARRAY } from "@xrf/collections";
 import { bytesToWholeMegabytes } from "@xrf/format";
-import { ArchivePatchConfig, EArchivePackMode } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePatchConfig, EArchivePackMode } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 import { EditorPanelProperty } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";

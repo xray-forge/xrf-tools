@@ -1,5 +1,5 @@
+import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
-import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-pack";
 
 import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";

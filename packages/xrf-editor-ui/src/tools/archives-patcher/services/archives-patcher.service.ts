@@ -1,9 +1,9 @@
 import { Injectable, OnProvision } from "@wirestate/core";
 import { call, LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
+import { ArchivePatchConfig, ArchivePatchResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { ARCHIVES_JOB_COMPARE, ARCHIVES_JOB_PATCH, ArchivesPatchRequest } from "@xrf/ipc/types/xrf-editor-archives";
 import { JobKind } from "@xrf/ipc/types/xrf-editor-core";
-import { ArchivePatchConfig, ArchivePatchResult } from "@xrf/ipc/types/xrf-pack";
 import { Logger } from "@xrf/logging";
 
 import { ArchiveConfigEditorService } from "@/core/archive/services/archive-config-editor.service";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ArchivePackHeader } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePackHeader } from "@xrf/ipc/types/xrf-archive-pack";
 
 import {
   HEADER_AUTO_LOAD,

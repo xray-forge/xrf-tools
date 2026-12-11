@@ -4,8 +4,8 @@ import { cancelFlows } from "@xrf/flow";
 import { EArchivesCommand } from "@xrf/ipc/commands/archives";
 import { EJobsCommand } from "@xrf/ipc/commands/jobs";
 import { mockInvoke, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
+import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { ARCHIVES_JOB_PACK, ARCHIVES_JOB_UNPACK } from "@xrf/ipc/types/xrf-editor-archives";
-import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-pack";
 
 import { mockArchivePackResult } from "@/core/archive/fixtures/archive.mocks";
 import { IJobSettledPayload, JOB_SETTLED_EVENT } from "@/core/jobs/lib";

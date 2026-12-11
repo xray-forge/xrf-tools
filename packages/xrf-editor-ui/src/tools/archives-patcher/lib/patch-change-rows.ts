@@ -5,7 +5,7 @@ import {
   ArchivePatchResult,
   ArchivePatchSide,
   EArchivePatchOrigin,
-} from "@xrf/ipc/types/xrf-pack";
+} from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 
 /** One classified entry, flattened into the columns a findings grid shows. */

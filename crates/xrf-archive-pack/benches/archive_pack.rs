@@ -8,8 +8,8 @@ use std::fs;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
+use xrf_archive_pack::{ArchivePackConfig, ArchivePacker, ArchivePatchConfig, ArchivePatchResult, ArchivePatcher};
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
-use xrf_pack::{ArchivePackConfig, ArchivePacker, ArchivePatchConfig, ArchivePatchResult, ArchivePatcher};
 use xrf_testing::GeneratedResources;
 
 /// Configs and textures the tree holds, each.

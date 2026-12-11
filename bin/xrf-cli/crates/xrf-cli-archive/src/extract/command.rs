@@ -3,12 +3,12 @@ use std::time::Instant;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_archive::ArchiveProject;
+use xrf_archive_pack::{ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveExtractResult, ArchiveUnpacker};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument, LinkPolicyArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_fs::WrittenFiles;
 use xrf_output::OutputOptions;
-use xrf_pack::{ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveExtractResult, ArchiveUnpacker};
 
 #[derive(Default)]
 pub(crate) struct ExtractCommand;

@@ -4,8 +4,8 @@ import { BYTES_PER_MEGABYTE } from "@xrf/format";
 import { EArchivesCommand } from "@xrf/ipc/commands/archives";
 import { EJobsCommand } from "@xrf/ipc/commands/jobs";
 import { mockInvoke, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
+import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { JobDescription } from "@xrf/ipc/types/xrf-editor-core";
-import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-pack";
 
 import { mockArchivePackResult } from "@/core/archive/fixtures/archive.mocks";
 import { IJobSettledPayload, JOB_SETTLED_EVENT } from "@/core/jobs/lib";

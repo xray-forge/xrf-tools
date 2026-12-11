@@ -1,5 +1,5 @@
+use xrf_archive_pack::ArchivePatchConfig;
 use xrf_editor_core::TauriResult;
-use xrf_pack::ArchivePatchConfig;
 
 /// Write the comparison scope and header of a configuration out as a patching configuration file.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]

@@ -1,4 +1,4 @@
-# xrf-pack
+# xrf-archive-pack
 
 Packs, unpacks and patches X-Ray `.db` archive volumes.
 
@@ -21,7 +21,7 @@ entry point.
 
 ```rust,no_run
 use xrf_archive::ArchiveProject;
-use xrf_pack::{ArchivePackConfig, ArchivePacker, ArchiveUnpacker};
+use xrf_archive_pack::{ArchivePackConfig, ArchivePacker, ArchiveUnpacker};
 
 # fn main() -> xrf_error::XrfResult {
 // Omit with_config_file to use the defaults.
@@ -118,7 +118,7 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
 - A patch cannot remove base entries, so files only in the base are not reported.
 
 ```rust,no_run
-use xrf_pack::{ArchivePatchConfig, ArchivePatchResult, ArchivePatcher};
+use xrf_archive_pack::{ArchivePatchConfig, ArchivePatchResult, ArchivePatcher};
 
 # fn main() -> xrf_error::XrfResult {
 // The installation's volumes against its own loose gamedata.
@@ -179,8 +179,8 @@ descriptor table. Unlike xrCompress's `XRP_TARGET_SIZE`, the next file or the fi
 From the repository root:
 
 ```sh
-cargo test --locked -p xrf-pack
-cargo test --locked --doc -p xrf-pack
+cargo test --locked -p xrf-archive-pack
+cargo test --locked --doc -p xrf-archive-pack
 ```
 
 Sources: the [packer](src/pack/archive_packer.rs), [unpacker](src/unpack/archive_unpacker.rs),

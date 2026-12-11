@@ -3,10 +3,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use xrf_archive_pack::ArchiveVolumeSettings;
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command;
 use xrf_error::XrfResult;
-use xrf_pack::ArchiveVolumeSettings;
 use xrf_testing::GeneratedResources;
 
 use crate::pack::command::PackCommand;

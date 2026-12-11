@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_pack::ArchivePackConfig;
+use xrf_archive_pack::ArchivePackConfig;
 
 /// Archive packing request.
 #[derive(Clone, Debug, Deserialize, Serialize)]

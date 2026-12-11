@@ -11,7 +11,7 @@ It has two entry points, both returning an `ArchiveStatistics` report:
 | `of_world`   | A listing from [xrf-vfs](../xrf-vfs/README.md): loose and archived files, as the game sees  |
 
 A report is computed from metadata the caller already holds. It reads no files and does not validate payloads. Packing
-and extraction belong to [xrf-pack](../xrf-pack/README.md).
+and extraction belong to [xrf-archive-pack](../xrf-archive-pack/README.md).
 
 ## Summarize a volume set
 

@@ -5,7 +5,8 @@ such as `configs.db0` or `patch.xdb`. A **volume set** is a group of volumes mer
 `ArchiveProject`.
 
 Use [xrf-vfs](../xrf-vfs/README.md) to resolve assets across loose files and archives with installation-level
-precedence. Use [xrf-pack](../xrf-pack/README.md) to create archives or extract files and directories to disk.
+precedence. Use [xrf-archive-pack](../xrf-archive-pack/README.md) to create archives or extract files and
+directories to disk.
 
 ## Open a volume set and read a file
 
@@ -178,8 +179,8 @@ fn main() -> xrf_error::XrfResult {
 To copy one entry into an already opened file, use `volumes.write_contents(&mut target, entry)`. Position the target at
 offset zero before calling: the method writes at its current cursor and sets its final length to the unpacked size.
 Stored entries are copied through a bounded buffer; compressed entries are decompressed in memory before writing. This
-method copies a payload out of an archive. Archive creation and extraction-path handling belong to `xrf-pack`. A failed
-copy can leave a partially written target.
+method copies a payload out of an archive. Archive creation and extraction-path handling belong to `xrf-archive-pack`. A
+failed copy can leave a partially written target.
 
 The volume format's codec lives here for both directions, so no other crate depends on LZO or computes the checksum
 itself: `ArchiveCompressor` compresses a payload as a volume stores it, keeping its working dictionary between entries

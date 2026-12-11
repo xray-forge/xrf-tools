@@ -15,12 +15,12 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use xrf_archive::ArchiveProject;
-use xrf_bench::{BatchSize, BenchmarkId, Criterion, bench_main};
-use xrf_job::ExecutionRequest;
-use xrf_pack::{
+use xrf_archive_pack::{
   ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchivePackConfig, ArchivePacker, ArchiveUnpackResult,
   ArchiveUnpacker,
 };
+use xrf_bench::{BatchSize, BenchmarkId, Criterion, bench_main};
+use xrf_job::ExecutionRequest;
 use xrf_testing::GeneratedResources;
 
 /// Entries per archive, held constant so depth is the only thing that varies.

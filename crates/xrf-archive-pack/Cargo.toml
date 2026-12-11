@@ -1,5 +1,5 @@
 [package]
-name = "xrf-pack"
+name = "xrf-archive-pack"
 version = "0.1.0"
 publish = false
 edition.workspace = true

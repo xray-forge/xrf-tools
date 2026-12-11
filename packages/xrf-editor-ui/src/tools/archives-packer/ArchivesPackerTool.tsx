@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { ArchivePackConfig } from "@xrf/ipc/types/xrf-pack";
+import { ArchivePackConfig } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 import { ConfirmDialog } from "@xrf/ui/dialog/confirm";
 import { EditorTextAction } from "@xrf/ui/editor/text-action";
