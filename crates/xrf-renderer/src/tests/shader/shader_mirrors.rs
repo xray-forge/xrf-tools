@@ -279,6 +279,7 @@ fn the_present_numbers_debug_views_as_rust_does() {
     ("VIEW_LUMINANCE", RenderDebugView::Luminance),
     ("VIEW_ALBEDO_RANGE", RenderDebugView::AlbedoRange),
     ("VIEW_OVERDRAW", RenderDebugView::Overdraw),
+    ("VIEW_QUAD_OVERDRAW", RenderDebugView::QuadOverdraw),
     ("VIEW_CASCADES", RenderDebugView::Cascades),
     ("VIEW_LIGHTS_PER_CLUSTER", RenderDebugView::LightsPerCluster),
     ("VIEW_SAMPLED_MIP", RenderDebugView::SampledMip),

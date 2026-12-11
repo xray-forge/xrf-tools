@@ -19,21 +19,23 @@ pub(super) struct GBufferPipeline<'a> {
 impl GBufferPipeline<'_> {
   /// Its description over what every static draw binds of `layouts`.
   pub(super) fn describe(&self, layouts: GBufferLayouts<'_>) -> RenderPipelineDescription {
-    let description: RenderPipelineDescription = RenderPipelineDescription::new(
-      self.label,
-      StaticDrawPermutation::MODULE,
-      self.batch.layout.get_vertex_entry(),
-    )
-    .with_fragment(self.fragment)
-    .with_permutation(&self.permutation)
-    .with_bind_group_layouts(&[Some(layouts.view), Some(layouts.texture), Some(layouts.draw)])
-    // The packer reversed the winding with the z axis it flipped, so front faces wind counter clockwise.
-    .with_primitive(wgpu::PrimitiveState {
-      front_face: wgpu::FrontFace::Ccw,
-      cull_mode: Some(wgpu::Face::Back),
-      ..Default::default()
-    })
-    .with_targets(self.targets.to_vec());
+    self.describe_in(StaticDrawPermutation::MODULE, layouts)
+  }
+
+  /// The same, its entries from `module`, one composing the G-buffer's own with entries of its own.
+  pub(super) fn describe_in(&self, module: &'static str, layouts: GBufferLayouts<'_>) -> RenderPipelineDescription {
+    let description: RenderPipelineDescription =
+      RenderPipelineDescription::new(self.label, module, self.batch.layout.get_vertex_entry())
+        .with_fragment(self.fragment)
+        .with_permutation(&self.permutation)
+        .with_bind_group_layouts(&[Some(layouts.view), Some(layouts.texture), Some(layouts.draw)])
+        // The packer reversed the winding with the z axis it flipped, so front faces wind counter clockwise.
+        .with_primitive(wgpu::PrimitiveState {
+          front_face: wgpu::FrontFace::Ccw,
+          cull_mode: Some(wgpu::Face::Back),
+          ..Default::default()
+        })
+        .with_targets(self.targets.to_vec());
 
     match self.depth {
       Some(depth) => description.with_depth_stencil(depth.to_state()),

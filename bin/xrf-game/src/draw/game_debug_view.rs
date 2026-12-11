@@ -66,6 +66,8 @@ pub(crate) enum GameDebugView {
   Luminance,
   /// How many surfaces were drawn over each pixel.
   Overdraw,
+  /// How many times the G-buffer shades each 2 by 2 quad of pixels.
+  QuadOverdraw,
   /// How far each surface moved on the screen since the last frame.
   MotionVectors,
 }
@@ -73,7 +75,7 @@ pub(crate) enum GameDebugView {
 impl GameDebugView {
   /// Every view in console order, which the View menu filters by `is_offered`: normal, AI map, surfaces, light, frame.
   /// Adding a view here lists it everywhere.
-  pub(crate) const ALL: [Self; 31] = [
+  pub(crate) const ALL: [Self; 32] = [
     Self::Final,
     Self::AiLinks,
     Self::AiHighCover,
@@ -104,6 +106,7 @@ impl GameDebugView {
     Self::ReflectionEnds,
     Self::Luminance,
     Self::Overdraw,
+    Self::QuadOverdraw,
     Self::MotionVectors,
   ];
 
@@ -140,6 +143,7 @@ impl GameDebugView {
       Self::ReflectionEnds => "reflection_ends",
       Self::Luminance => "luminance",
       Self::Overdraw => "overdraw",
+      Self::QuadOverdraw => "quad_overdraw",
       Self::MotionVectors => "motion_vectors",
     }
   }
@@ -177,6 +181,7 @@ impl GameDebugView {
       Self::ReflectionEnds => "Reflection rays",
       Self::Luminance => "Luminance",
       Self::Overdraw => "Overdraw",
+      Self::QuadOverdraw => "Quad overdraw",
       Self::MotionVectors => "Motion vectors",
     }
   }
@@ -227,6 +232,7 @@ impl GameDebugView {
       Self::ReflectionEnds => "how each reflection ray ended, one colour a reason; black where none is traced",
       Self::Luminance => "the brightness in stops from middle grey: grey at it, blue below, green to red above",
       Self::Overdraw => "how many surfaces were drawn over each pixel, hidden or not: black none, blue one, red eight",
+      Self::QuadOverdraw => "how many times each 2x2 quad is shaded, once a triangle seen: blue once, red four times",
       Self::MotionVectors => "how far each surface moved on the screen since the last frame: red across, green down",
     }
   }
@@ -281,6 +287,7 @@ impl GameDebugView {
       Self::ReflectionEnds => RenderDebugView::ReflectionEnds,
       Self::Luminance => RenderDebugView::Luminance,
       Self::Overdraw => RenderDebugView::Overdraw,
+      Self::QuadOverdraw => RenderDebugView::QuadOverdraw,
       Self::MotionVectors => RenderDebugView::MotionVectors,
     }
   }

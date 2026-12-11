@@ -22,7 +22,8 @@ use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 /// whose depth was drawn shaded only where its depth is the one drawn, then one for the impostors standing in for
 /// distant trees. A frame inspecting its surfaces (a wireframe, the asset checker, alpha
 /// hidden, a surface debug view) draws with pipelines keeping their code; any other with pipelines without it. For the
-/// overdraw's debug view it draws every batch again, counting each surface drawn over a pixel; for the helpers, the
+/// overdraw's debug view it draws every batch again, counting each surface drawn over a pixel; for the quad overdraw's,
+/// the deferred batches again over the depth, naming the triangle each pixel shades; for the helpers, the
 /// spawned models' batches again where they were drawn, marking the models a view's helpers mark.
 pub(crate) struct StaticGBufferPass {
   layout: wgpu::BindGroupLayout,
@@ -204,6 +205,32 @@ impl StaticGBufferPass {
       context
         .get_pass()
         .draw_indirect(args, StaticCullScratch::IMPOSTOR_ARGS_OFFSET);
+    }
+  }
+
+  /// Whether the device names the triangle a fragment shades, which the quad overdraw's view draws by.
+  pub(crate) fn can_identify_triangles(&self) -> bool {
+    !self.pipelines.triangle_ids.is_empty()
+  }
+
+  /// Draws the deferred batches of the clusters the argument buffers list again into the triangle ids the graph opened,
+  /// over the view's depth: each pixel the triangle shading it in the G-buffer.
+  pub(crate) fn record_triangle_ids(
+    &self,
+    context: &mut RasterContext<'_>,
+    StaticDrawBindings { view, draws, textures }: StaticDrawBindings<'_>,
+    args: &[&wgpu::Buffer],
+  ) {
+    context.get_pass().set_bind_group(0, &view.bind_group, &[]);
+    context.get_pass().set_bind_group(1, textures, &[]);
+
+    for (batch, pipeline) in StaticBatch::list_deferred().zip(&self.pipelines.triangle_ids) {
+      context.bind(&draws.layouts[batch.layout.get_index()]);
+      context.get_pass().set_pipeline(pipeline);
+
+      for args in args {
+        context.get_pass().draw_indirect(args, batch.get_args_offset());
+      }
     }
   }
 
