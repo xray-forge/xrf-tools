@@ -179,7 +179,8 @@ fn main() -> xrf_error::XrfResult {
 `ContentGuid` is the identity a build gives content it wrote: the first 16 bytes of the SHA-256 of everything written
 through it, so a rebuild of the same input keeps its GUID. Write the content with its own GUID field nil; the engine
 compares that field, not the bytes behind it. `ContentGuid::of(bytes)` hashes a buffer; as a `Write` it takes the
-content as a chunk writer streams it.
+content as a chunk writer streams it. `ContentHash::of(bytes)` is the whole SHA-256, which a provenance sidecar names
+its sources by.
 
 ## Checks
 

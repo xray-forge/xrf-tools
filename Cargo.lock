@@ -10104,7 +10104,6 @@ dependencies = [
  "crc32fast",
  "serde",
  "serde_json",
- "sha2",
  "specta",
  "xrf-animation-envelope",
  "xrf-bench",
