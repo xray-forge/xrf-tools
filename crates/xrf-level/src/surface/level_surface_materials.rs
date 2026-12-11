@@ -40,7 +40,9 @@ impl LevelSurfaceMaterials {
       collision,
     };
 
-    visuals
+    // Kept in the visuals' order and added on one thread: what a float sum rounds to depends on the order, which a
+    // parallel one would take from how its work was split.
+    let tallies: Vec<(u16, XrfResult<LevelSurfaceMaterial>)> = visuals
       .visuals
       .par_iter()
       .filter(|visual| visual.lod.is_none())
@@ -50,26 +52,17 @@ impl LevelSurfaceMaterials {
           .as_ref()
           .map(|_| (visual.header.shader_id, Self::tally::<D>(visual, source, &lookup)))
       })
-      .fold(Self::default, |mut survey, (shader, tally)| {
-        survey.add(shader, tally);
-        survey
-      })
-      .reduce(Self::default, |mut survey, other| {
-        survey.unread_visuals += other.unread_visuals;
+      .collect();
+    let mut survey: Self = Self::default();
 
-        for (shader, tally) in other.surfaces {
-          survey.surfaces.entry(shader).or_default().merge(tally);
-        }
-
-        survey
-      })
-  }
-
-  fn add(&mut self, shader: u16, tally: XrfResult<LevelSurfaceMaterial>) {
-    match tally {
-      Ok(tally) => self.surfaces.entry(shader).or_default().merge(tally),
-      Err(_) => self.unread_visuals += 1,
+    for (shader, tally) in tallies {
+      match tally {
+        Ok(tally) => survey.surfaces.entry(shader).or_default().merge(tally),
+        Err(_) => survey.unread_visuals += 1,
+      }
     }
+
+    survey
   }
 
   /// One visual's triangles, each looked up where it lies in the level.

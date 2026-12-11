@@ -154,3 +154,23 @@ fn tallies_each_surface_by_the_collision_faces_beneath_it() -> XrfResult {
 
   Ok(())
 }
+
+#[test]
+fn adds_areas_in_the_visuals_order_however_the_work_is_split() -> XrfResult {
+  // A whole square, then specks each too small to move its area. Added in order every one is lost; specks summed apart
+  // first, as a worker given the later visuals would, are not.
+  let speck: [[f32; 3]; 4] = square(0.0, 0.0).map(|corner| corner.map(|axis| axis * 0.5f32.powi(27)));
+  let mut squares: Vec<[[f32; 3]; 4]> = vec![speck; 64];
+
+  squares[0] = square(-4.0, 0.0);
+
+  let source: LevelGeomSource<InMemoryChunkDataSource> = LevelGeomSource::open_from_bytes(geometry(&squares)?)?;
+  let visuals: LevelVisualsChunk = LevelVisualsChunk {
+    visuals: (0..64).map(|index| visual(index, 1)).collect(),
+  };
+  let survey: LevelSurfaceMaterials = LevelSurfaceMaterials::survey(&visuals, &source, &floor()?);
+
+  assert_eq!(survey.surfaces[&1].area, 4.0);
+
+  Ok(())
+}
