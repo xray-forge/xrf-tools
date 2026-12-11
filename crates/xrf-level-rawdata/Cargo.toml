@@ -25,8 +25,8 @@ xrf-ini = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 xrf-math = { workspace = true }
+xrf-object-rawdata = { workspace = true }
 xrf-ogf = { workspace = true }
-xrf-rawdata = { workspace = true }
 xrf-shaders = { workspace = true }
 xrf-skeleton = { workspace = true }
 xrf-spawn = { workspace = true }

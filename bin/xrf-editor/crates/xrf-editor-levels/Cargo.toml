@@ -51,11 +51,11 @@ xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
+xrf-object-rawdata = { workspace = true }
 xrf-object-visual = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-particles = { workspace = true }
 xrf-profiler = { workspace = true }
-xrf-rawdata = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }

@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_math::glam::{DVec2, DVec3};
-use xrf_rawdata::LevelVisualGeometry;
+use xrf_object_rawdata::LevelVisualGeometry;
 
 use crate::instance::level_instance_library::LevelInstanceLibrary;
 use crate::instance::level_instance_triangle::LevelInstanceTriangle;

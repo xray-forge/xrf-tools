@@ -1,7 +1,7 @@
 use xrf_editable_level::EditableObjectTransform;
 use xrf_error::XrfResult;
 use xrf_math::{Affine3d, Vector3d};
-use xrf_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
+use xrf_object_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
 use xrf_spawn::{AlifeObject, AlifeObjectInherited, Shape};
 
 use crate::entities::level_entity_conversion::LevelEntityConversion;

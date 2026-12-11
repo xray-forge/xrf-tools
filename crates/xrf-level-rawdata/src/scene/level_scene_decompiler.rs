@@ -5,7 +5,7 @@ use xrf_editable_level::{EditableLevelGuid, EditableLevelPart};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_job::{JobHandle, JobScope};
-use xrf_rawdata::ObjectProvenance;
+use xrf_object_rawdata::ObjectProvenance;
 use xrf_spawn::LevelSpawnFile;
 
 use crate::entities::level_entity_conversion::LevelEntityConversion;

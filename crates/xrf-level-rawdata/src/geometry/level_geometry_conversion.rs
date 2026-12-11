@@ -14,8 +14,8 @@ use xrf_level::{
   LevelVisualsChunk,
 };
 use xrf_math::{Matrix4x4, Vector3d};
+use xrf_object_rawdata::{LevelVisualGeometry, ObjectDecompile, ObjectDecompiler, ObjectInference, SurfaceDress};
 use xrf_ogf::OgfFile;
-use xrf_rawdata::{LevelVisualGeometry, ObjectDecompile, ObjectDecompiler, ObjectInference, SurfaceDress};
 use xrf_spawn::LevelSpawnFile;
 
 use crate::entities::level_entity_conversion::LevelEntityConversion;

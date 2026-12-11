@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
+use xrf_object_rawdata::{ObjectCompileReport, ObjectCompileRequest, ObjectCompiler, TangentMethod};
 use xrf_output::OutputOptions;
-use xrf_rawdata::{ObjectCompileReport, ObjectCompileRequest, ObjectCompiler, TangentMethod};
 
 /// Compiles an SDK editable object into the OGF the engine loads, as the Actor Editor's export does, or into a detail
 /// model as the Level Editor's `EDetail` exports one.

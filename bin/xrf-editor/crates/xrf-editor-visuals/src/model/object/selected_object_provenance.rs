@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_rawdata::{ObjectInference, ObjectProvenance};
+use xrf_object_rawdata::{ObjectInference, ObjectProvenance};
 
 /// Where a decompiled object came from, as its sidecar says, so it is never taken for an authored one.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

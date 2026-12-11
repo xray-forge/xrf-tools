@@ -2,7 +2,7 @@ use xrf_material::fixtures::FixtureTree;
 use xrf_material::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceResolver, XrayTextureScope,
 };
-use xrf_rawdata::ObjectCompileOptions;
+use xrf_object_rawdata::ObjectCompileOptions;
 use xrf_shaders::ShaderBlenderClass;
 use xrf_shaders::fixtures::ShaderBlenderFixture;
 use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};

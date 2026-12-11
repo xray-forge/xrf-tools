@@ -13,8 +13,8 @@ use xrf_level::{
   LevelVisual, LevelVisualsChunk, LevelWallmark, LevelWallmarkSlot, LevelWallmarkVertex, LevelWallmarksFile,
 };
 use xrf_math::{Aabb, Matrix4x4, Sphere, Vector3d};
+use xrf_object_rawdata::{ObjectDecompile, SurfaceDress};
 use xrf_ogf::{OgfGeometryContainerChunk, OgfHeaderChunk, OgfLodDefinitionChunk, OgfTreeColor, OgfTreeDefinitionChunk};
-use xrf_rawdata::{ObjectDecompile, SurfaceDress};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_testing::GeneratedResources;
 

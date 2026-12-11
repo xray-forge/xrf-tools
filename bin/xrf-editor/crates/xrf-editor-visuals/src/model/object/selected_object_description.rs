@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use serde::Serialize;
 use xrf_editable_object::{EditableMesh, EditableObjectFile};
-use xrf_rawdata::ObjectProvenance;
+use xrf_object_rawdata::ObjectProvenance;
 
 use crate::model::object::selected_object_bone::SelectedObjectBone;
 use crate::model::object::selected_object_provenance::SelectedObjectProvenance;

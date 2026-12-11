@@ -1,7 +1,7 @@
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
+use xrf_object_rawdata::{ObjectCompileOptions, ObjectCompileSource, ObjectCompiler};
 use xrf_ogf::{OgfFile, OgfGeometry, OgfModelType, OgfStaticVertex, OgfVertexData};
-use xrf_rawdata::{ObjectCompileOptions, ObjectCompileSource, ObjectCompiler};
 use xrf_visual::{
   VisualMesh, VisualMotions, VisualPackage, VisualPacker, convert_declared_bounds, convert_uvs, convert_vector,
 };

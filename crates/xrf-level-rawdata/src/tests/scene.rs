@@ -18,7 +18,7 @@ use xrf_level::{
   LevelGameWayPoint,
 };
 use xrf_math::Vector3d;
-use xrf_rawdata::{
+use xrf_object_rawdata::{
   LevelVisualGeometry, ObjectDecompiler, ObjectProvenance, ProvenanceSidecar, SurfaceDress, TangentMethod,
 };
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};

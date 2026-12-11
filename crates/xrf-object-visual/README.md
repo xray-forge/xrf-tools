@@ -4,9 +4,10 @@ Turns an SDK `.object` editable object into the model a renderer draws: compiled
 writes it, then packed as any game visual is. The editor's model viewer and scene editor draw `.object` files
 through it.
 
-It joins [xrf-rawdata](../xrf-rawdata/README.md), which compiles the object, and [xrf-visual](../xrf-visual/README.md),
-which packs the model and describes its surfaces through [xrf-material](../xrf-material/README.md). The join is a crate
-of its own so that renderer builds taking `xrf-visual` do not pull in the compile's shaders, DDS and tangent work.
+It joins [xrf-object-rawdata](../xrf-object-rawdata/README.md), which compiles the object, and
+[xrf-visual](../xrf-visual/README.md), which packs the model and describes its surfaces through
+[xrf-material](../xrf-material/README.md). The join is a crate of its own so that renderer builds taking `xrf-visual` do
+not pull in the compile's tangent work.
 
 ## Draw an object
 
@@ -14,7 +15,7 @@ of its own so that renderer builds taking `xrf-visual` do not pull in the compil
 use xrf_editable_object::EditableObjectFile;
 use xrf_material::{XraySurfaceResolver, XrayTextureScope};
 use xrf_object_visual::ObjectVisual;
-use xrf_rawdata::{ObjectCompileOptions, ObjectCompileSource};
+use xrf_object_rawdata::{ObjectCompileOptions, ObjectCompileSource};
 use xrf_vfs::{XrayMountMode, XraySearchPlan};
 use xrf_visual::VisualSurfaces;
 

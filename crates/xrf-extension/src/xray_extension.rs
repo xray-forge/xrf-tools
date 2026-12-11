@@ -128,7 +128,7 @@ declare_xray_extensions! {
   Ltx => "ltx",
   Lua => "lua",
   Md => "md",
-  /// The SDK's editable object, the Actor Editor's source of an OGF, which `xrf-rawdata` compiles and decompiles.
+  /// The SDK's editable object, the Actor Editor's source of an OGF; `xrf-object-rawdata` compiles and decompiles it.
   Object => "object",
   Ogf => "ogf",
   Ogg => "ogg",

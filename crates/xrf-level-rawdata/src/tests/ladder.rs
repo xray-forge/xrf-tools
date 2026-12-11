@@ -5,7 +5,7 @@ use xrf_editable_object::{EditableMesh, EditableObjectFile};
 use xrf_error::XrfResult;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_math::{Affine3d, Vector3d};
-use xrf_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
+use xrf_object_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
 use xrf_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectBreakable, AlifeObjectClimable, AlifeObjectDynamicVisual,
   AlifeObjectInherited, AlifeObjectShape, ClsId, Shape, SpawnPacketHeader,

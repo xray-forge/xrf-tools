@@ -1,10 +1,10 @@
-// The compile itself is `xrf-rawdata`'s to pin; these tests pin only the description around it.
+// The compile itself is `xrf-object-rawdata`'s to pin; these tests pin only the description around it.
 
 use xrf_chunk::ChunkLayout;
 use xrf_editable_object::{EditableFace, EditableMesh, EditableObjectFile, EditableSurface, EditableSurfaceFaces};
 use xrf_editor_core::assets::AssetSource;
 use xrf_math::{Aabb, Vector3d};
-use xrf_rawdata::{ObjectInference, ObjectProvenance, TangentMethod};
+use xrf_object_rawdata::{ObjectInference, ObjectProvenance, TangentMethod};
 
 use crate::model::{SelectedObject, SelectedObjectDescription, SelectedObjectSurface};
 

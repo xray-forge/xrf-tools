@@ -1,5 +1,5 @@
 [package]
-name = "xrf-rawdata"
+name = "xrf-object-rawdata"
 version = "0.1.0"
 publish = false
 edition.workspace = true
@@ -30,7 +30,7 @@ xrf-skeleton = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
-xrf-rawdata = { workspace = true, features = ["fixtures"] }
+xrf-object-rawdata = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 # Level geometry decompiled into an object, compiled to an OGF and decompiled again, 65,536 triangles.

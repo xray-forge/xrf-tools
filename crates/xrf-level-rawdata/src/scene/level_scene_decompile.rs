@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_editable_level::EditableLevelScene;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{HostDestination, HostLinkPolicy, HostRelativePath, StagedFile, WrittenFiles, format_path};
-use xrf_rawdata::ObjectProvenance;
+use xrf_object_rawdata::ObjectProvenance;
 
 use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::scene::level_scene_library_file::LevelSceneLibraryFile;

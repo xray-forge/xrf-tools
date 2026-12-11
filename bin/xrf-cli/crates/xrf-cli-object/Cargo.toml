@@ -14,9 +14,9 @@ xrf-cli-core = { workspace = true }
 xrf-editable-object = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-object-rawdata = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-output = { workspace = true }
-xrf-rawdata = { workspace = true }
 xrf-report = { workspace = true }
 
 [dev-dependencies]

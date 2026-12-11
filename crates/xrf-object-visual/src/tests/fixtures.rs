@@ -3,7 +3,7 @@
 use xrf_editable_object::EditableObjectFile;
 use xrf_level::LevelVertex;
 use xrf_math::{Vector2d, Vector3d};
-use xrf_rawdata::{LevelVisualGeometry, ObjectCompileSource, ObjectDecompiler, SurfaceDress};
+use xrf_object_rawdata::{LevelVisualGeometry, ObjectCompileSource, ObjectDecompiler, SurfaceDress};
 
 /// A surface drawn with `shader` and `texture`, of `triangles` each facing the side its corners wind towards.
 pub(super) fn surface(shader: &str, texture: &str, triangles: &[[Vector3d; 3]]) -> LevelVisualGeometry {

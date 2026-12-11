@@ -1,7 +1,7 @@
 use xrf_chunk::ChunkDataSource;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelGeomSource, LevelShaderEntry, LevelShadersChunk, LevelVertex, LevelVisual};
-use xrf_rawdata::{LevelVisualGeometry, SurfaceDress};
+use xrf_object_rawdata::{LevelVisualGeometry, SurfaceDress};
 
 /// Reads a compiled level's visuals as the geometry the object decompile takes.
 pub(crate) struct LevelVisualReader;

@@ -8,9 +8,9 @@ use std::hint::black_box;
 
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_editable_object::EditableObjectFile;
+use xrf_object_rawdata::fixtures::LevelHillFixture;
+use xrf_object_rawdata::{LevelVisualGeometry, ObjectCompile, ObjectCompileSource, ObjectCompiler, ObjectDecompiler};
 use xrf_ogf::OgfFile;
-use xrf_rawdata::fixtures::LevelHillFixture;
-use xrf_rawdata::{LevelVisualGeometry, ObjectCompile, ObjectCompileSource, ObjectCompiler, ObjectDecompiler};
 
 /// The surfaces the object is decompiled from.
 const HILLS: LevelHillFixture = LevelHillFixture { surfaces: 8, side: 64 };
@@ -22,7 +22,7 @@ fn bench_object(criterion: &mut Criterion) {
     .object;
   let source: ObjectCompileSource = ObjectCompileSource {
     source_file: String::from("bench.object"),
-    convertor: String::from("xrf-rawdata bench"),
+    convertor: String::from("xrf-object-rawdata bench"),
     built_at: 0,
   };
   let compiled: ObjectCompile = ObjectCompiler::compile(&object, &source).expect("a compiled object");

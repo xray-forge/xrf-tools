@@ -17,7 +17,7 @@ use xrf_editor_core::session::{SessionDerived, SessionId, SessionScopes, Session
 use xrf_engine_target::XrayEngineChoice;
 use xrf_level::LevelVertex;
 use xrf_math::{Vector2d, Vector3d};
-use xrf_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
+use xrf_object_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayRevision, XrayRoots, XraySearch};
