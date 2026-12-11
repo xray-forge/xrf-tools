@@ -3,6 +3,7 @@ use xrf_editable_level::{
   EditableLevelScene, EditableSceneTool,
 };
 use xrf_job::JobHandle;
+use xrf_level::LevelAiIdentity;
 use xrf_object_rawdata::ObjectProvenance;
 use xrf_spawn::LevelSpawnFile;
 
@@ -24,6 +25,7 @@ use crate::scene::level_scene_library_file::LevelSceneLibraryFile;
 use crate::scene::level_scene_object_file::LevelSceneObjectFile;
 use crate::scene::level_scene_sources::LevelSceneSources;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
+use crate::scene::level_source_file::LevelSourceFile;
 use crate::scene::steps::level_game_spawn::LevelGameSpawn;
 
 /// A scene being decompiled, which each step adds its tools, objects, inferences and findings to.
@@ -41,10 +43,15 @@ pub(crate) struct LevelSceneDraft {
   /// The textures the objects need for the Build.
   pub(crate) textures: Vec<LevelSceneTextureFile>,
   pub(crate) geometry: Option<LevelSceneGeometry>,
+  /// The identity of the level's AI map, where the directory holds one.
+  pub(crate) ai_map: Option<LevelAiIdentity>,
   /// The names of the entities the objects stand for, which the Build exports again from them.
   pub(crate) folded_entities: Vec<String>,
   /// The game spawn the entities come from, where one was given.
   pub(crate) game_spawn: Option<LevelGameSpawn>,
+  /// The game's libraries the geometry step dresses surfaces by, where they were given.
+  pub(crate) game_materials: Option<LevelSourceFile>,
+  pub(crate) compiler_shaders: Option<LevelSourceFile>,
   /// `level.spawn` and `level_rs.spawn`, read once before any step: the geometry step folds ladders and breakables
   /// from them, the game step decompiles their entities.
   pub(crate) spawn: Option<LevelSpawnFile>,
@@ -107,8 +114,11 @@ impl LevelSceneDraft {
       library: Vec::new(),
       textures: Vec::new(),
       geometry: None,
+      ai_map: None,
       folded_entities: Vec::new(),
       game_spawn,
+      game_materials: None,
+      compiler_shaders: None,
       spawn,
       respawn,
       map: None,
@@ -187,6 +197,7 @@ impl LevelSceneDraft {
         findings: self.findings,
         game_spawn: self.game_spawn.map(|root| root.record),
         geometry: self.geometry,
+        ai_map: self.ai_map,
         ..LevelSceneProvenance::new(options.name.clone())
       },
       objects,

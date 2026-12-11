@@ -1,6 +1,6 @@
 use xrf_editable_level::EditableAiMapTool;
 use xrf_error::XrfResult;
-use xrf_level::{LevelAiFile, LevelAiNodes};
+use xrf_level::{LevelAiFile, LevelAiIdentity, LevelAiNodes};
 
 use crate::parts::level_ai_map_conversion::LevelAiMapConversion;
 use crate::provenance::level_scene_inference::LevelSceneInference;
@@ -27,6 +27,7 @@ impl LevelSceneStep for LevelAiMapStep {
     };
     let tool: EditableAiMapTool = LevelAiMapConversion::decompile(&file.header, nodes.iter_nodes());
 
+    draft.ai_map = Some(LevelAiIdentity::of(&file.header, nodes.iter_nodes()));
     draft.infer_if(!tool.nodes.is_empty(), &[LevelSceneInference::AiMapSettings]);
     draft.add(tool.to_scene_tool(draft.context.guid)?, Self::FILES, sources);
 

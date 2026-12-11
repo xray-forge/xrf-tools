@@ -10,6 +10,7 @@ use crate::parts::level_map_conversion::LevelMapConversion;
 use crate::parts::level_map_settings::LevelMapSettings;
 use crate::provenance::level_scene_inference::LevelSceneInference;
 use crate::scene::level_decompile_options::LevelDecompileOptions;
+use crate::scene::level_decompile_sources::LevelDecompileSources;
 use crate::scene::level_scene_decompile::LevelSceneDecompile;
 use crate::scene::level_scene_decompiler::LevelSceneDecompiler;
 use crate::tests::fixtures::GUID;
@@ -130,8 +131,10 @@ fn decompiles_a_levels_map_settings_into_its_options_and_a_level_bound_shape() -
 
   std::fs::write(directory.join(LevelMapConversion::FILE_NAME), SHIPPED)?;
 
-  let decompiled: LevelSceneDecompile =
-    LevelSceneDecompiler::decompile(&directory, &LevelDecompileOptions::new("labx8"))?;
+  let decompiled: LevelSceneDecompile = LevelSceneDecompiler::decompile(
+    LevelDecompileSources::read_from_directory(&directory)?,
+    &LevelDecompileOptions::new("labx8"),
+  )?;
   let options: EditableLevelOptions = decompiled.scene.level.get_level_options()?;
   let shapes: EditableObjectPart<EditableShapeObject> =
     EditableObjectPart::read_from_scene_tool(decompiled.scene.get_tool("shape").expect("a shape part"))?;

@@ -65,6 +65,16 @@ impl<'a> LevelBuildLibrary<'a> {
     Ok(())
   }
 
+  /// Every object the library holds or has read, by its reference.
+  pub(crate) fn iter(&self) -> impl Iterator<Item = (&str, &EditableObjectFile)> {
+    self.held.iter().map(|(reference, object)| (*reference, *object)).chain(
+      self
+        .objects
+        .iter()
+        .map(|(reference, object)| (reference.as_str(), object)),
+    )
+  }
+
   /// The object of `reference`, held or once [`Self::load`] read it.
   pub(crate) fn get(&self, reference: &str) -> Option<&EditableObjectFile> {
     self

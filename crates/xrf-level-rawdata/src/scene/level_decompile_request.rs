@@ -7,6 +7,8 @@ use xrf_fs::{HostLinkPolicy, WrittenFiles, format_path};
 
 use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::scene::level_decompile_options::LevelDecompileOptions;
+use crate::scene::level_decompile_sources::LevelDecompileSources;
+use crate::scene::level_source_file::LevelSourceFile;
 use crate::surfaces::level_surface_inference::LevelSurfaceInference;
 use crate::surfaces::level_surfaces::LevelSurfaces;
 
@@ -48,34 +50,51 @@ impl LevelDecompileRequest {
   /// The game spawn a new game starts from, which a decompile reads by default.
   pub const DEFAULT_GAME_SPAWN: &'static str = "all";
 
-  /// The decompile options of this request, every default resolved.
+  /// The decompile options of this request.
   ///
   /// # Errors
   ///
-  /// Returns an error when the destination names no `.level` file, or a library or game spawn named does not exist.
+  /// Returns an error when the destination names no `.level` file.
   pub fn get_options(&self) -> XrfResult<LevelDecompileOptions> {
-    let gamedata: PathBuf = self.get_gamedata();
-    // A library named must exist; one by default is taken where the level's gamedata holds it.
-    let library = |named: &Option<PathBuf>, file: &str| -> XrfResult<Option<PathBuf>> {
-      match named {
-        Some(path) if path.is_file() => Ok(Some(path.clone())),
-        Some(path) => Err(XrfError::not_found(format!("{} does not exist", format_path(path)))),
-        None => Ok(Some(gamedata.join(file)).filter(|path| path.is_file())),
-      }
-    };
-
     Ok(LevelDecompileOptions {
       name: self.get_level_name()?,
-      game_spawn: self.get_game_spawn(&gamedata)?,
       surfaces: self.surfaces,
-      game_materials: library(&self.game_materials, LevelSurfaceInference::GAME_MATERIALS_FILE)?,
-      compiler_shaders: library(&self.compiler_shaders, LevelSurfaceInference::COMPILER_SHADERS_FILE)?,
       libraries: self.libraries.clone(),
     })
   }
 
-  /// What the decompile owns beside the scene: its main file, its sidecar, and its part directory, whose files refuse an
-  /// unforced run; a forced run removes only the stale ones the editor reads as parts.
+  /// What the level is decompiled from, every default resolved: its directory's files, and the game spawn and libraries
+  /// beside it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a library or game spawn named does not exist, or a file cannot be read.
+  pub fn read_sources(&self) -> XrfResult<LevelDecompileSources> {
+    let gamedata: PathBuf = self.get_gamedata();
+    // A library named must exist; one by default is taken where the level's gamedata holds it.
+    let library = |named: &Option<PathBuf>, file: &str| -> XrfResult<Option<LevelSourceFile>> {
+      match named {
+        Some(path) if path.is_file() => Some(path.clone()),
+        Some(path) => return Err(XrfError::not_found(format!("{} does not exist", format_path(path)))),
+        None => Some(gamedata.join(file)).filter(|path| path.is_file()),
+      }
+      .map(|path| LevelSourceFile::read_from_path(&path))
+      .transpose()
+    };
+
+    Ok(LevelDecompileSources {
+      game_spawn: self
+        .get_game_spawn()?
+        .map(|path| LevelSourceFile::read_from_path(&path))
+        .transpose()?,
+      game_materials: library(&self.game_materials, LevelSurfaceInference::GAME_MATERIALS_FILE)?,
+      compiler_shaders: library(&self.compiler_shaders, LevelSurfaceInference::COMPILER_SHADERS_FILE)?,
+      ..LevelDecompileSources::read_from_directory(&self.source)?
+    })
+  }
+
+  /// What the decompile owns beside the scene: its main file, its sidecar, and its part directory, whose files refuse
+  /// an unforced run; a forced run removes only the stale ones the editor reads as parts.
   ///
   /// # Errors
   ///
@@ -157,10 +176,16 @@ impl LevelDecompileRequest {
     }
   }
 
-  /// The game spawn named in `gamedata`, `spawns/<name>.spawn`. Without a name, `all.spawn` where it exists, else none.
-  fn get_game_spawn(&self, gamedata: &Path) -> XrfResult<Option<PathBuf>> {
+  /// The game spawn named in the level's gamedata, `spawns/<name>.spawn`. Without a name, `all.spawn` where it exists,
+  /// else none.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the one named does not exist.
+  pub(crate) fn get_game_spawn(&self) -> XrfResult<Option<PathBuf>> {
     let name: Option<&str> = self.game_spawn.as_deref();
-    let path: PathBuf = gamedata
+    let path: PathBuf = self
+      .get_gamedata()
       .join("spawns")
       .join(format!("{}.spawn", name.unwrap_or(Self::DEFAULT_GAME_SPAWN)));
 

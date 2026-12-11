@@ -1,11 +1,12 @@
 use std::path::{Path, PathBuf};
 
-use xrf_editable_level::EditableLevelScene;
+use xrf_editable_level::{EditableLevelFile, EditableLevelScene};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{HostDestination, HostLinkPolicy, HostRelativePath, StagedFile, WrittenFiles, format_path};
 use xrf_object_rawdata::ObjectProvenance;
 
 use crate::provenance::level_scene_provenance::LevelSceneProvenance;
+use crate::scene::level_rawdata_file::LevelRawdataFile;
 use crate::scene::level_scene_library_file::LevelSceneLibraryFile;
 use crate::scene::level_scene_library_paths::LevelSceneLibraryPaths;
 use crate::scene::level_scene_object_file::LevelSceneObjectFile;
@@ -25,6 +26,67 @@ pub struct LevelSceneDecompile {
 }
 
 impl LevelSceneDecompile {
+  /// The directories of a rawdata tree the SDK's `fs.ltx` puts scenes, objects and game textures in, the last where a
+  /// tree holds them too.
+  const LEVELS_DIRECTORY: &'static str = "levels";
+  const OBJECTS_DIRECTORY: &'static str = "objects";
+  const TEXTURES_DIRECTORY: &'static str = "textures";
+
+  /// Every file of a rawdata tree the decompile gives, as [`Self::write_to_path`] writes them to `levels/<name>.level`,
+  /// `objects` and `textures`, held in memory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a name from data leaves its directory, or a file does not write.
+  pub fn into_rawdata_files(self) -> XrfResult<Vec<LevelRawdataFile>> {
+    let file = |path: PathBuf, bytes: Vec<u8>| LevelRawdataFile { path, bytes };
+    let level: PathBuf =
+      Path::new(Self::LEVELS_DIRECTORY).join(format!("{}.{}", self.provenance.level, EditableLevelFile::EXTENSION));
+    let objects: &Path = Path::new(Self::OBJECTS_DIRECTORY);
+    let mut files: Vec<LevelRawdataFile> = vec![
+      file(
+        LevelSceneProvenance::sidecar_path(&level),
+        self.provenance.to_json()?.into_bytes(),
+      ),
+      file(level.clone(), self.scene.level.write_to_bytes()?),
+    ];
+
+    for (path, part) in self
+      .scene
+      .get_part_paths(&level)?
+      .into_iter()
+      .zip(self.scene.tools.iter().flat_map(|tool| &tool.parts))
+    {
+      files.push(file(path, part.write_to_bytes()?));
+    }
+
+    for object in &self.objects {
+      let path: PathBuf = object.get_path(objects)?;
+
+      files.push(file(
+        ObjectProvenance::sidecar_path(&path),
+        object.provenance.to_json()?.into_bytes(),
+      ));
+      files.push(file(path, object.object.write_to_bytes()?));
+    }
+
+    for copy in self.library {
+      let LevelSceneLibraryPaths { object, thumbnail } = copy.get_paths(objects)?;
+
+      files.push(file(object, copy.object));
+      files.extend(copy.thumbnail.map(|bytes| file(thumbnail, bytes)));
+    }
+
+    for texture in self.textures {
+      files.push(file(
+        texture.get_path(Path::new(Self::TEXTURES_DIRECTORY))?,
+        texture.bytes,
+      ));
+    }
+
+    Ok(files)
+  }
+
   /// What a write would replace of the textures the objects need, under `textures_root`, found in any case; a library
   /// object's own texture the root holds is kept, so replaces nothing.
   ///

@@ -7,6 +7,7 @@ objects a level is made of, their OGFs and their sidecars are [xrf-object-rawdat
 | ------------------------------------ | ----------------------------------------- |
 | Level files ↔ Level Editor parts     | `parts::Level*Conversion` (most)          |
 | Level directory → Level Editor scene | `LevelSceneDecompiler::decompile`         |
+| … from bytes in hand                 | `LevelSceneDecompiler::decompile_with`    |
 | … written to disk, for a front-end   | `LevelSceneDecompiler::decompile_to_path` |
 | Level Editor scene → its game files  | `parts::LevelSceneExporter::export`       |
 | Level Editor scene → `build.prj`     | `LevelBuildExporter::export`              |
@@ -170,7 +171,7 @@ come back as objects instead and leave `spawn.part` (`LevelEntitySources::folded
 
 A game starts from its game spawn (`all.spawn`), not from `level.spawn`, and modders often edit the game spawn after it
 was built. Given a game spawn's objects standing on the level (`LevelEntitySources::root`, which
-`LevelDecompileOptions::game_spawn` reads), the decompile takes them instead:
+`LevelDecompileSources::game_spawn` gives), the decompile takes them instead:
 
 - Each takes the place of its `level.spawn` packet of the same name, in `level.spawn`'s order. Objects only the game
   spawn holds follow in its order.
@@ -235,9 +236,10 @@ counts keep a new level's quality, and a direction may come back one unit off in
 
 ## Decompile a level into a scene
 
-`LevelSceneDecompiler::decompile` turns a level's directory into a scene (`LevelSceneDecompile`) in steps over one
-draft. Each step is a `LevelSceneStep` declaring the files it reads (`scene/steps/`). They run in this order, so
-names come out the same each time:
+`LevelSceneDecompiler::decompile` turns a level's directory into a scene (`LevelSceneDecompile`), and `decompile_with`
+the level's files already in hand (`LevelDecompileSources`), as of an archive. `is_source_file` and `list_source_files`
+say which files it reads. It goes in steps over one draft. Each step is a `LevelSceneStep` declaring the files it reads
+(`scene/steps/`). They run in this order, so names come out the same each time:
 
 | Step                 | Gives                                                                      |
 | -------------------- | -------------------------------------------------------------------------- |

@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
@@ -17,6 +18,7 @@ use crate::scene::level_decompile_options::LevelDecompileOptions;
 use crate::scene::level_decompile_report::LevelDecompileReport;
 use crate::scene::level_decompile_report_tool::LevelDecompileReportTool;
 use crate::scene::level_decompile_request::LevelDecompileRequest;
+use crate::scene::level_decompile_sources::LevelDecompileSources;
 use crate::scene::level_decompile_surfaces::LevelDecompileSurfaces;
 use crate::scene::level_scene_decompile::LevelSceneDecompile;
 use crate::scene::level_scene_draft::LevelSceneDraft;
@@ -97,15 +99,45 @@ impl LevelSceneDecompiler {
     .concat()
   }
 
-  /// Decompiles the level in `directory`: a part per tool whose compiled file it holds, the geometry's objects, and the
+  /// Whether a decompile reads the file at `path` in a level's directory, `/` between directories: one of
+  /// [`Self::get_source_files`], or one a step reads by what its name holds.
+  pub fn is_source_file(path: &str) -> bool {
+    match path.split_once('/') {
+      Some((directory, name)) => Self::get_listings()
+        .iter()
+        .any(|listing| listing.directory == directory && (listing.takes)(name)),
+      None => Self::get_source_files().contains(&path),
+    }
+  }
+
+  /// The files of the level in `directory` a decompile reads, by their paths in it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a directory a step reads whole cannot be listed.
+  pub(crate) fn list_source_files(directory: &Path) -> XrfResult<Vec<String>> {
+    let mut files: Vec<String> = Self::get_source_files()
+      .into_iter()
+      .filter(|name| directory.join(name).is_file())
+      .map(String::from)
+      .collect();
+
+    for listing in Self::get_listings() {
+      files.extend(listing.list(directory)?);
+    }
+
+    Ok(files)
+  }
+
+  /// Decompiles the level of `sources`: a part per tool whose compiled file it holds, the geometry's objects, and the
   /// main file.
   ///
   /// # Errors
   ///
-  /// Returns an error when the directory holds none of [`Self::get_source_files`], a file cannot be read or is not
-  /// what its name says, the game spawn cannot be read or lacks an objects chunk or graph, or a step refuses its data.
-  pub fn decompile(directory: &Path, options: &LevelDecompileOptions) -> XrfResult<LevelSceneDecompile> {
-    Self::decompile_with(directory, options, &JobHandle::inert())
+  /// Returns an error when the level holds none of [`Self::get_source_files`], a file is not what its name says, the
+  /// game spawn cannot be read or lacks an objects chunk or graph, or a step refuses its data.
+  pub fn decompile(sources: LevelDecompileSources, options: &LevelDecompileOptions) -> XrfResult<LevelSceneDecompile> {
+    Self::decompile_with(sources, options, &JobHandle::inert())
   }
 
   /// [`Self::decompile`], reporting each step to `job` and stopping once it is cancelled: between steps, and between
@@ -115,7 +147,7 @@ impl LevelSceneDecompiler {
   ///
   /// As [`Self::decompile`], or a cancelled error once `job` is cancelled.
   pub fn decompile_with(
-    directory: &Path,
+    sources: LevelDecompileSources,
     options: &LevelDecompileOptions,
     job: &JobHandle,
   ) -> XrfResult<LevelSceneDecompile> {
@@ -133,13 +165,26 @@ impl LevelSceneDecompiler {
 
     begin(0)?;
 
-    let mut sources: LevelSceneSources =
-      LevelSceneSources::read(directory, &Self::get_source_files(), &Self::get_listings())?;
-    let game_spawn: Option<LevelGameSpawn> = options
-      .game_spawn
-      .as_deref()
-      .map(|path| LevelGameSpawn::read(path, directory))
-      .transpose()?;
+    let LevelDecompileSources {
+      level,
+      files,
+      game_spawn,
+      game_materials,
+      compiler_shaders,
+    } = sources;
+    let files: BTreeMap<String, Vec<u8>> = files
+      .into_iter()
+      .filter(|(path, _)| Self::is_source_file(path))
+      .collect();
+
+    if !Self::get_source_files().iter().any(|name| files.contains_key(*name)) {
+      return Err(XrfError::not_found(format!(
+        "The level {level} holds none of the files a scene decompiles from"
+      )));
+    }
+
+    let mut sources: LevelSceneSources = LevelSceneSources::new(files);
+    let game_spawn: Option<LevelGameSpawn> = game_spawn.map(|file| LevelGameSpawn::read(&file, &level)).transpose()?;
     let guid: EditableLevelGuid = sources.get_guid(game_spawn.as_ref().and_then(LevelGameSpawn::get_guid_hash));
     let spawn: Option<LevelSpawnFile> =
       sources.take_read(LevelEntityConversion::SPAWN_FILE_NAME, LevelSpawnFile::read_from_bytes)?;
@@ -157,6 +202,9 @@ impl LevelSceneDecompiler {
       object_library,
       job.clone(),
     );
+
+    draft.game_materials = game_materials;
+    draft.compiler_shaders = compiler_shaders;
 
     begin(1)?;
     LevelMapStep::decompile(&mut sources, options, &mut draft)?;
@@ -196,7 +244,7 @@ impl LevelSceneDecompiler {
     scene_outputs.ensure_free(request.is_forced)?;
     object_outputs.ensure_free(request.is_forced)?;
 
-    let decompiled: LevelSceneDecompile = Self::decompile_with(source, &options, job)?;
+    let decompiled: LevelSceneDecompile = Self::decompile_with(request.read_sources()?, &options, job)?;
     // Resolved before anything is removed or written, so a name that would leave its root refuses the whole run.
     let written_scene: Vec<PathBuf> = decompiled.get_written_scene_paths(destination)?;
     let written_objects: Vec<PathBuf> = decompiled.get_written_object_paths(&objects)?;
@@ -264,12 +312,11 @@ impl LevelSceneDecompiler {
         .collect::<XrfResult<_>>()?,
       inferred: decompiled.provenance.inferred,
       findings: decompiled.provenance.findings,
-      game_spawn: options
-        .game_spawn
-        .as_deref()
+      game_spawn: request
+        .get_game_spawn()?
         .zip(decompiled.provenance.game_spawn)
         .map(|(path, root)| LevelDecompileGameSpawn {
-          file: format_path(path).to_string(),
+          file: format_path(&path).to_string(),
           objects: root.objects,
           disagreements: root.disagreements.len(),
           update_packets: root.update_packets.len(),
