@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::fs::File;
 use std::path::Path;
 
@@ -10,6 +9,7 @@ use xrf_fs::format_path;
 
 use crate::ppe_color::PpeColor;
 use crate::ppe_color_map::PpeColorMap;
+use crate::ppe_named_color::PpeNamedColor;
 use crate::ppe_parameter::PpeParameter;
 
 /// The post-process effect the engine plays over the screen, `.ppe`: `BasicPostProcessAnimator`'s parameters
@@ -148,12 +148,12 @@ impl PpeFile {
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u32(self.get_version())?;
 
-    for (_, color) in self.get_colors() {
-      color.write(writer)?;
+    for parameter in self.get_colors() {
+      parameter.color.write(writer)?;
     }
 
-    for (_, value) in self.get_values() {
-      value.write(writer)?;
+    for value in self.get_values() {
+      value.envelope.write(writer)?;
     }
 
     if let Some(color_map) = &self.color_map {
@@ -176,24 +176,33 @@ impl PpeFile {
   }
 
   /// The three colour parameters under the names an author knows them by, in the order the file stores them.
-  pub const fn get_colors(&self) -> [(&'static str, &PpeColor); 3] {
+  pub const fn get_colors(&self) -> [PpeNamedColor<'_>; 3] {
     [
-      (PpeParameter::BaseColor.get_name(), &self.base_color),
-      (PpeParameter::AddColor.get_name(), &self.add_color),
-      (PpeParameter::GrayColor.get_name(), &self.gray_color),
+      PpeNamedColor {
+        name: PpeParameter::BaseColor.get_name(),
+        color: &self.base_color,
+      },
+      PpeNamedColor {
+        name: PpeParameter::AddColor.get_name(),
+        color: &self.add_color,
+      },
+      PpeNamedColor {
+        name: PpeParameter::GrayColor.get_name(),
+        color: &self.gray_color,
+      },
     ]
   }
 
   /// The seven scalar parameters under the names an author knows them by, in the order the file stores them.
-  pub const fn get_values(&self) -> [(&'static str, &AnimationEnvelope); 7] {
+  pub fn get_values(&self) -> [AnimationChannel<'_>; 7] {
     [
-      (PpeParameter::GrayValue.get_name(), &self.gray_value),
-      (PpeParameter::Blur.get_name(), &self.blur),
-      (PpeParameter::DualityHorizontal.get_name(), &self.duality_horizontal),
-      (PpeParameter::DualityVertical.get_name(), &self.duality_vertical),
-      (PpeParameter::NoiseIntensity.get_name(), &self.noise_intensity),
-      (PpeParameter::NoiseGranularity.get_name(), &self.noise_granularity),
-      (PpeParameter::NoiseFps.get_name(), &self.noise_fps),
+      AnimationChannel::new(PpeParameter::GrayValue.get_name(), &self.gray_value),
+      AnimationChannel::new(PpeParameter::Blur.get_name(), &self.blur),
+      AnimationChannel::new(PpeParameter::DualityHorizontal.get_name(), &self.duality_horizontal),
+      AnimationChannel::new(PpeParameter::DualityVertical.get_name(), &self.duality_vertical),
+      AnimationChannel::new(PpeParameter::NoiseIntensity.get_name(), &self.noise_intensity),
+      AnimationChannel::new(PpeParameter::NoiseGranularity.get_name(), &self.noise_granularity),
+      AnimationChannel::new(PpeParameter::NoiseFps.get_name(), &self.noise_fps),
     ]
   }
 
@@ -202,33 +211,26 @@ impl PpeFile {
     self
       .get_colors()
       .into_iter()
-      .flat_map(|(_, color)| color.channels())
-      .chain(self.get_values().into_iter().map(|(_, value)| value))
+      .flat_map(|parameter| parameter.color.get_envelopes())
+      .chain(self.get_values().into_iter().map(|value| value.envelope))
       .chain(self.color_map.as_ref().map(|color_map| &color_map.influence))
   }
 
   /// Every envelope the effect carries under the name an author knows it by, in the order the file stores them: each
   /// colour's channels as `base color red`, then the scalars, then the colour grading's influence.
   pub fn get_channels(&self) -> Vec<AnimationChannel<'_>> {
-    let colors = self.get_colors().into_iter().flat_map(|(color, parameter)| {
-      PpeColor::CHANNEL_NAMES
-        .into_iter()
-        .zip(parameter.channels())
-        .map(move |(channel, envelope)| AnimationChannel {
-          name: Cow::Owned(format!("{color} {channel}")),
-          envelope,
-        })
+    let colors = self.get_colors().into_iter().flat_map(|parameter| {
+      parameter
+        .color
+        .get_channels()
+        .map(|channel| AnimationChannel::new(format!("{} {}", parameter.name, channel.name), channel.envelope))
     });
-    let values = self.get_values().into_iter().map(|(value, envelope)| AnimationChannel {
-      name: Cow::Borrowed(value),
-      envelope,
-    });
-    let influence = self.color_map.as_ref().map(|color_map| AnimationChannel {
-      name: Cow::Borrowed(PpeColorMap::INFLUENCE_NAME),
-      envelope: &color_map.influence,
-    });
+    let influence = self
+      .color_map
+      .as_ref()
+      .map(|color_map| AnimationChannel::new(PpeColorMap::INFLUENCE_NAME, &color_map.influence));
 
-    colors.chain(values).chain(influence).collect()
+    colors.chain(self.get_values()).chain(influence).collect()
   }
 
   /// Seconds the effect runs for, `BasicPostProcessAnimator::GetLength`: the longest of its parameters'

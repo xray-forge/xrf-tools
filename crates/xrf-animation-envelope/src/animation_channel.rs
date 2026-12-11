@@ -10,3 +10,12 @@ pub struct AnimationChannel<'a> {
   pub name: Cow<'static, str>,
   pub envelope: &'a AnimationEnvelope,
 }
+
+impl<'a> AnimationChannel<'a> {
+  pub fn new(name: impl Into<Cow<'static, str>>, envelope: &'a AnimationEnvelope) -> Self {
+    Self {
+      name: name.into(),
+      envelope,
+    }
+  }
+}

@@ -18,8 +18,8 @@ fn main() -> xrf_error::XrfResult {
   println!("version {}, {} keys", effect.get_version(), effect.get_keys_count());
   println!("{} seconds", effect.get_length_seconds());
 
-  for (name, envelope) in effect.get_values() {
-    println!("{name}: {} keys", envelope.keys.len());
+  for value in effect.get_values() {
+    println!("{}: {} keys", value.name, value.envelope.keys.len());
   }
 
   if let Some(color_map) = &effect.color_map {
@@ -40,13 +40,13 @@ accounts for every byte or fails.
 
 `PpeFile` names each parameter after the engine's `pp_params`, in stored order:
 
-| Field                                               | Contents                                                                                                                          |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `base_color`, `add_color`, `gray_color`             | A `PpeColor`: red, green and blue envelopes (`PpeColor::CHANNEL_NAMES`), behind a `base` scalar the engine stores but never reads |
-| `gray_value`, `blur`                                | One envelope each                                                                                                                 |
-| `duality_horizontal`, `duality_vertical`            | One envelope each                                                                                                                 |
-| `noise_intensity`, `noise_granularity`, `noise_fps` | One envelope each                                                                                                                 |
-| `color_map`                                         | Version 2 only: the influence envelope and gradient texture                                                                       |
+| Field                                               | Contents                                                                                                                         |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `base_color`, `add_color`, `gray_color`             | A `PpeColor`: red, green and blue envelopes (`PpeColor::get_channels`), behind a `base` scalar the engine stores but never reads |
+| `gray_value`, `blur`                                | One envelope each                                                                                                                |
+| `duality_horizontal`, `duality_vertical`            | One envelope each                                                                                                                |
+| `noise_intensity`, `noise_granularity`, `noise_fps` | One envelope each                                                                                                                |
+| `color_map`                                         | Version 2 only: the influence envelope and gradient texture                                                                      |
 
 - Version 1 ends after the noise; version 2 adds the colour map and differs in nothing else. `get_version` therefore
   follows from `color_map`; it is not stored separately.
@@ -54,7 +54,8 @@ accounts for every byte or fails.
 
 Accessors:
 
-- `get_colors` and `get_values` give the parameters under the names authors know them by.
+- `get_colors` and `get_values` give the parameters under the names authors know them by, as `PpeNamedColor`s and
+  `AnimationChannel`s.
 - `get_envelopes` walks every envelope in stored order; `get_channels` gives each as an `AnimationChannel` under its
   name (`base color red`, the values, then `PpeColorMap::INFLUENCE_NAME`).
 - `get_length_seconds` is the longest first-to-last-key span, or zero. It does not add a channel's start time: an
