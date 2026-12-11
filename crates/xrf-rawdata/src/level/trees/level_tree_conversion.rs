@@ -10,8 +10,8 @@ use xrf_ogf::OgfLodDefinitionChunk;
 
 use crate::level::geometry::level_collision_index::LevelCollisionIndex;
 use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::level_decompile_context::LevelDecompileContext;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
 use crate::level::surfaces::level_surface_inference::LevelSurfaceInference;
 use crate::level::trees::level_lod_strip::LevelLodStrip;
 use crate::level::trees::level_tree_decompile::LevelTreeDecompile;
@@ -20,8 +20,8 @@ use crate::level::trees::level_tree_impostor_frame::LevelTreeImpostorFrame;
 use crate::level::trees::level_tree_impostors::LevelTreeImpostors;
 use crate::level::trees::level_tree_placement::LevelTreePlacement;
 use crate::level::trees::level_tree_visual::LevelTreeVisual;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A level's trees folded back into the multi-use objects the Build placed them from (`SceneBuilder::BuildMUObject`).
 ///

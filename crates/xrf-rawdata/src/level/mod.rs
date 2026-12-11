@@ -9,6 +9,7 @@ pub(crate) mod level_object_library_entry;
 pub(crate) mod level_object_names;
 pub(crate) mod level_scene_exporter;
 pub(crate) mod parts;
+pub(crate) mod provenance;
 pub(crate) mod scene;
 pub(crate) mod surfaces;
 pub(crate) mod trees;

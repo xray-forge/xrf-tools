@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-use crate::provenance::level_scene_disagreement::LevelSceneDisagreement;
-use crate::provenance::level_scene_update_packet::LevelSceneUpdatePacket;
+use crate::level::provenance::level_scene_disagreement::LevelSceneDisagreement;
+use crate::level::provenance::level_scene_update_packet::LevelSceneUpdatePacket;
 
 /// The game spawn a scene's entities were decompiled from: taken for the level it holds in place of
 /// `level.spawn`'s entities, with what the two disagree on and what the scene cannot carry.

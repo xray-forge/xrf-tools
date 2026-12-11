@@ -1,6 +1,6 @@
 use xrf_math::Matrix4x4;
 
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 
 /// One tree visual of a sector, its geometry in its model's own space.
 pub(crate) struct LevelTreeVisual {

@@ -4,12 +4,12 @@ use xrf_editable_level::EditableLevelScene;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{HostDestination, HostLinkPolicy, HostRelativePath, StagedFile, WrittenFiles, format_path};
 
+use crate::level::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::level::scene::level_scene_library_file::LevelSceneLibraryFile;
 use crate::level::scene::level_scene_library_paths::LevelSceneLibraryPaths;
 use crate::level::scene::level_scene_object_file::LevelSceneObjectFile;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::level::scene::level_scene_write::LevelSceneWrite;
-use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::provenance::object_provenance::ObjectProvenance;
 
 /// A decompiled level: its scene, the provenance written beside it, the objects it places, and the textures they need.

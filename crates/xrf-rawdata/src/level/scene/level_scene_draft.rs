@@ -13,6 +13,11 @@ use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
 use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::level::level_object_library::LevelObjectLibrary;
 use crate::level::parts::level_map_settings::LevelMapSettings;
+use crate::level::provenance::level_scene_file::LevelSceneFile;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
+use crate::level::provenance::level_scene_geometry::LevelSceneGeometry;
+use crate::level::provenance::level_scene_inference::LevelSceneInference;
+use crate::level::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::scene::level_scene_decompile::LevelSceneDecompile;
 use crate::level::scene::level_scene_library_file::LevelSceneLibraryFile;
@@ -20,11 +25,6 @@ use crate::level::scene::level_scene_object_file::LevelSceneObjectFile;
 use crate::level::scene::level_scene_sources::LevelSceneSources;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::level::scene::steps::level_game_spawn::LevelGameSpawn;
-use crate::provenance::level_scene_file::LevelSceneFile;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
-use crate::provenance::level_scene_geometry::LevelSceneGeometry;
-use crate::provenance::level_scene_inference::LevelSceneInference;
-use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::provenance::object_provenance::ObjectProvenance;
 
 /// A scene being decompiled, which each step adds its tools, objects, inferences and findings to.

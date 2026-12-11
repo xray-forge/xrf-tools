@@ -6,11 +6,11 @@ use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 
 use crate::level::geometry::level_collision_index::LevelCollisionIndex;
 use crate::level::geometry::level_collision_lookup::LevelCollisionLookup;
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::surfaces::level_compiler_shader_choice::LevelCompilerShaderChoice;
 use crate::level::surfaces::level_compiler_shader_reason::LevelCompilerShaderReason;
 use crate::level::surfaces::level_shader_pairings::LevelShaderPairings;
 use crate::level::surfaces::level_surface_stats::LevelSurfaceStats;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 
 /// What dresses a level's surfaces from where their triangles lie on its collision form

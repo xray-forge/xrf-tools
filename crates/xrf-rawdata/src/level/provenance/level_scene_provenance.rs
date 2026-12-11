@@ -4,12 +4,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use xrf_error::XrfResult;
 
-use crate::provenance::level_scene_file::LevelSceneFile;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
-use crate::provenance::level_scene_game_spawn::LevelSceneGameSpawn;
-use crate::provenance::level_scene_geometry::LevelSceneGeometry;
-use crate::provenance::level_scene_inference::LevelSceneInference;
-use crate::provenance::level_scene_source::LevelSceneSource;
+use crate::level::provenance::level_scene_file::LevelSceneFile;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
+use crate::level::provenance::level_scene_game_spawn::LevelSceneGameSpawn;
+use crate::level::provenance::level_scene_geometry::LevelSceneGeometry;
+use crate::level::provenance::level_scene_inference::LevelSceneInference;
+use crate::level::provenance::level_scene_source::LevelSceneSource;
 use crate::provenance::sidecar::Sidecar;
 
 /// The sidecar written beside a decompiled scene, `<name>.level.xrf.json`: the compiled files it came

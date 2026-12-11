@@ -7,8 +7,8 @@ use crate::level::geometry::level_geometry_stats::LevelGeometryStats;
 use crate::level::instance::level_instance_placement::LevelInstancePlacement;
 use crate::level::instance::level_tree_match::LevelTreeMatch;
 use crate::level::level_decompile_context::LevelDecompileContext;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A level's geometry decompiled: the objects to write, and the parts placing them and culling them.
 #[derive(Clone, Debug, PartialEq)]

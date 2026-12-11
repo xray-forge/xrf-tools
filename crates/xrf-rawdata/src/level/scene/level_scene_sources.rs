@@ -8,9 +8,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 use xrf_level::LevelFile;
 
+use crate::level::provenance::level_scene_source::LevelSceneSource;
 use crate::level::scene::level_bundle::LevelBundle;
 use crate::level::scene::level_scene_listing::LevelSceneListing;
-use crate::provenance::level_scene_source::LevelSceneSource;
 use crate::provenance::sidecar::Sidecar;
 
 /// The files of a level's directory a decompile reads: each one's bytes until a step takes them, the bundle once

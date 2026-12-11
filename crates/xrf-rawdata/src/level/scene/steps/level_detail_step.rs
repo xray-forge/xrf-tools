@@ -6,12 +6,12 @@ use crate::level::details::level_detail_atlas::LevelDetailAtlas;
 use crate::level::details::level_detail_conversion::LevelDetailConversion;
 use crate::level::details::level_detail_decompile::LevelDetailDecompile;
 use crate::level::details::level_detail_library::LevelDetailLibrary;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
+use crate::level::provenance::level_scene_inference::LevelSceneInference;
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::scene::level_scene_draft::LevelSceneDraft;
 use crate::level::scene::level_scene_sources::LevelSceneSources;
 use crate::level::scene::steps::level_scene_step::LevelSceneStep;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
-use crate::provenance::level_scene_inference::LevelSceneInference;
 
 /// The level's details ([`LevelDetailConversion`]): the detail object tool, each model found among the detail objects
 /// of the options' object libraries, and their textures cut from the level's atlas, `build_details.dds`.

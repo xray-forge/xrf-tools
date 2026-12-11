@@ -9,6 +9,7 @@ use xrf_spawn::LevelSpawnFile;
 
 use crate::level::entities::level_entity_conversion::LevelEntityConversion;
 use crate::level::level_object_library::LevelObjectLibrary;
+use crate::level::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::level::scene::level_decompile_game_spawn::LevelDecompileGameSpawn;
 use crate::level::scene::level_decompile_geometry::LevelDecompileGeometry;
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
@@ -30,7 +31,6 @@ use crate::level::scene::steps::level_game_step::LevelGameStep;
 use crate::level::scene::steps::level_geometry_step::LevelGeometryStep;
 use crate::level::scene::steps::level_map_step::LevelMapStep;
 use crate::level::scene::steps::level_scene_step::LevelSceneStep;
-use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::provenance::object_provenance::ObjectProvenance;
 
 /// Decompiles a level's directory into a Level Editor scene, running its steps in turn over one draft: map settings,

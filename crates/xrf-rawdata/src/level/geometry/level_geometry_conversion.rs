@@ -24,7 +24,7 @@ use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
 use crate::level::geometry::level_geometry_decompile::LevelGeometryDecompile;
 use crate::level::geometry::level_geometry_sources::LevelGeometrySources;
 use crate::level::geometry::level_geometry_stats::LevelGeometryStats;
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
+use crate::level::geometry::level_visual_reader::LevelVisualReader;
 use crate::level::instance::level_instance_cutouts::LevelInstanceCutouts;
 use crate::level::instance::level_instance_library::LevelInstanceLibrary;
 use crate::level::instance::level_instance_placement::LevelInstancePlacement;
@@ -34,17 +34,18 @@ use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::level::parts::level_breakable_conversion::LevelBreakableConversion;
 use crate::level::parts::level_ladder_conversion::LevelLadderConversion;
 use crate::level::parts::level_occluder_conversion::LevelOccluderConversion;
+use crate::level::provenance::level_scene_finding::LevelSceneFinding;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::level::surfaces::level_surface_inference::LevelSurfaceInference;
 use crate::level::trees::level_tree_conversion::LevelTreeConversion;
 use crate::level::trees::level_tree_decompile::LevelTreeDecompile;
 use crate::level::trees::level_tree_impostors::LevelTreeImpostors;
 use crate::level::trees::level_tree_visual::LevelTreeVisual;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompile::ObjectDecompile;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 use crate::object::decompile::object_inference::ObjectInference;
-use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A compiled level's geometry turned back into the objects a scene places, with the sectors and portals that cull
 /// them: a shell per sector, the collision no render triangle draws, the occluders, and the ladders and breakables.
@@ -566,7 +567,7 @@ impl LevelGeometryConversion {
         continue;
       }
 
-      let Some(geometry) = LevelVisualGeometry::read::<D>(visual, shaders, source)
+      let Some(geometry) = LevelVisualReader::read::<D>(visual, shaders, source)
         .map_err(|error| XrfError::invalid(format!("Visual {index} was not read: {error}")))?
       else {
         continue;

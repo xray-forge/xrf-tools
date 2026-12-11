@@ -8,11 +8,11 @@ use xrf_fs::{StagedFile, format_path};
 use xrf_level::DetailModel;
 use xrf_ogf::{OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfFile, OgfModelType};
 
-use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::object::compile::tangent_method::TangentMethod;
 use crate::object::decompile::geometry::repeated_faces::RepeatedFaces;
 use crate::object::decompile::geometry::smoothing_inference::SmoothingInference;
 use crate::object::decompile::geometry::source::bone_influences::BoneInfluences;
+use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisualGeometry;
 use crate::object::decompile::geometry::source::ogf_corner::OgfCorner;
 use crate::object::decompile::geometry::source::ogf_surface::OgfSurface;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
