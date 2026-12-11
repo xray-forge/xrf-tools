@@ -121,7 +121,8 @@ How faithful it is:
 
 `export_to_path` unpacks a library into `header.ltx`, `effects.ltx` and `groups.ltx` in a directory: one section per
 effect and group (tagged with `$type`), with sub-sections such as `<effect>.action.<index>` and `<effect>.sprite`.
-`import_from_path` reads the directory back. The records are also `serde` types, for JSON.
+`import_from_path` reads the directory back. `export` and `import` do the same in memory, through an
+`xrf_fs::UnpackedDirectory`. The records are also `serde` types, for JSON.
 
 ## Simulation
 

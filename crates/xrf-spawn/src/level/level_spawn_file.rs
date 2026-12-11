@@ -5,7 +5,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{StagedFile, UnpackedDirectory, format_path};
 use xrf_ltx::{LtxRecordReader, LtxRecordWriter};
 
 use crate::level::level_spawn_export::LevelSpawnExport;
@@ -114,16 +114,42 @@ impl LevelSpawnFile {
     Ok(StagedFile::write_creating_directories(path.as_ref(), &writer.buffer)?)
   }
 
-  /// Imports the list's unpacked folder at `path`: its objects in the order its file holds them
+  /// Imports the list's unpacked directory on disk at `path`, as [`Self::import`] does one in memory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `path` is not a directory or a file in it cannot be read, or for what [`Self::import`]
+  /// refuses.
+  pub fn import_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
+    Self::import(&UnpackedDirectory::read_from_path(path.as_ref(), |name| {
+      name == Self::UNPACKED_FILE_NAME
+    })?)
+  }
+
+  /// Exports the list into the directory on disk at `path`, creating it, and answers what [`Self::export`] does.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for what [`Self::export`] refuses, or when the file cannot be written.
+  pub fn export_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult<LevelSpawnExport> {
+    let mut directory: UnpackedDirectory = UnpackedDirectory::new(path.as_ref());
+    let export: LevelSpawnExport = self.export(&mut directory)?;
+
+    directory.write_to_path(path.as_ref())?;
+
+    Ok(export)
+  }
+
+  /// Imports the list's unpacked directory: its objects in the order its file holds them
   /// (`LevelSpawnObject::import_record`).
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or a record does not import.
-  pub fn import_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
+  /// Returns an error when the directory does not hold the file, or a record does not import.
+  pub fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let mut objects: Vec<LevelSpawnObject> = Vec::new();
 
-    LtxRecordReader::read_path(path.as_ref().join(Self::UNPACKED_FILE_NAME), |record| {
+    LtxRecordReader::read_unpacked(directory, Self::UNPACKED_FILE_NAME, |record| {
       objects.push(LevelSpawnObject::import_record(record.get_name(), record)?);
 
       Ok(())
@@ -132,13 +158,13 @@ impl LevelSpawnFile {
     Ok(Self { objects })
   }
 
-  /// Exports the list into the folder `path`, one record per object named by its place in the list
+  /// Exports the list into `directory`, one record per object named by its place in the list
   /// (`LevelSpawnObject::export_record`), and answers how many were written typed and verbatim.
   ///
   /// # Errors
   ///
-  /// Returns an error when an object's record cannot be written, or the file cannot be.
-  pub fn export_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult<LevelSpawnExport> {
+  /// Returns an error when an object's record cannot be written.
+  pub fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult<LevelSpawnExport> {
     let mut ltx: LtxRecordWriter = LtxRecordWriter::new();
     let mut export: LevelSpawnExport = LevelSpawnExport::default();
 
@@ -146,7 +172,7 @@ impl LevelSpawnFile {
       object.export_record(index, &mut ltx, &mut export)?;
     }
 
-    ltx.write_to_path(path.as_ref().join(Self::UNPACKED_FILE_NAME))?;
+    directory.insert(Self::UNPACKED_FILE_NAME, ltx.into_bytes()?);
 
     Ok(export)
   }
@@ -189,8 +215,11 @@ mod tests {
     Ok(writer.into_bytes())
   }
 
-  fn unpack_and_import(list: &LevelSpawnFile, folder: &str) -> XrfResult<(LevelSpawnFile, LevelSpawnExport, String)> {
-    let path: PathBuf = GeneratedResources::create_dir(folder)?;
+  fn unpack_and_import(
+    list: &LevelSpawnFile,
+    directory: &str,
+  ) -> XrfResult<(LevelSpawnFile, LevelSpawnExport, String)> {
+    let path: PathBuf = GeneratedResources::create_dir(directory)?;
     let export: LevelSpawnExport = list.export_to_path(&path)?;
     let text: String = fs::read_to_string(path.join(LevelSpawnFile::UNPACKED_FILE_NAME))?;
     let imported: LevelSpawnFile = LevelSpawnFile::import_from_path(&path)?;

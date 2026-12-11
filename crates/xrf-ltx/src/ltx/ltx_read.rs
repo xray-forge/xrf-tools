@@ -3,7 +3,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{UnpackedDirectory, format_path};
 use xrf_text::XrayEncoding;
 
 use crate::binding::LtxRead;
@@ -61,6 +61,20 @@ impl Ltx {
     ltx.directory = filename.as_ref().parent().map(PathBuf::from);
 
     Ok(ltx)
+  }
+
+  /// Read the file `name` of an unpacked directory under standard rules, without reading what it includes.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the file when the directory does not hold it, or it does not decode or parse.
+  pub fn read_from_unpacked(directory: &UnpackedDirectory, name: &str) -> XrfResult<Self> {
+    Self::read_from(&mut directory.read(name)?).map_err(|error| {
+      XrfError::invalid(format!(
+        "{} was not read: {error}",
+        format_path(&directory.get_file_path(name))
+      ))
+    })
   }
 
   /// Read a document from a reader, decoding strict Windows-1251.

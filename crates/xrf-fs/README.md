@@ -5,6 +5,7 @@ The host filesystem as XRF crates touch it:
 - reads at an offset;
 - safe host paths for names taken from data;
 - staged file publication;
+- the directory a packed file unpacks into;
 - the files a run writes, and the rule for replacing them.
 
 It depends only on `xrf-error` and `xrf-collections` among XRF crates, so any crate can use it. Engine logical paths
@@ -12,7 +13,7 @@ and mounted lookup are [xrf-vfs](../xrf-vfs/README.md)'s; file extensions are
 [xrf-extension](../xrf-extension/README.md)'s.
 
 Everything is exported flat from the crate root (`xrf_fs::StagedFile`, `xrf_fs::HostDestination`). The sources are
-grouped like the sections below: `binary/`, `host_path/`, `staging/` and `written/`.
+grouped like the sections below: `binary/`, `host_path/`, `staging/`, `unpacked/` and `written/`.
 
 ## Reading at an offset
 
@@ -134,6 +135,18 @@ The `staging-faults` feature exposes, for a dependent crate's tests only:
 - `StagingFaults::fail_next_write()`: the next staged write on the current thread fails with `StorageFull`;
 - `StagingFaults::fail_publish_after(n)`: a publish fails once `n` more have succeeded.
 
+## The directory a packed file unpacks into
+
+`UnpackedDirectory` holds such a directory's files in memory, by name. A format's crate exports into one and imports
+from one, and never touches the disk for it:
+
+- `read_from_path` reads the files the caller wants of those standing directly in a directory; `write_to_path` writes
+  them back, each staged.
+- `read(name)` answers one file's bytes, or an IO error naming the file. `new(path)` sets the path errors name files by,
+  which need not exist.
+- Names are kept in lower case, so a directory reads the same on every host. Two files whose names differ only in case
+  are refused.
+
 ## The files a run writes
 
 `WrittenFiles::new(directory)` holds what a run writes there: files by name (`with_file`, `with_files`) and families it
@@ -151,4 +164,5 @@ Run `cargo test --locked -p xrf-fs` from the repository root. Functions return `
 their signatures say; callers add domain context.
 
 Sources: [host paths](src/host_path/mod.rs), [positional reads](src/binary/positional_read.rs),
-[staged writes](src/staging/staged_file.rs) and [written files](src/written/written_files.rs).
+[staged writes](src/staging/staged_file.rs), [unpacked directories](src/unpacked/unpacked_directory.rs) and
+[written files](src/written/written_files.rs).

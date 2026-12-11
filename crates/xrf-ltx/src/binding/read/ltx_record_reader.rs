@@ -1,10 +1,8 @@
 use std::borrow::Cow;
-use std::fs::File;
-use std::path::Path;
 
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{UnpackedDirectory, format_path};
 use xrf_text::XrayEncoding;
 
 use crate::binding::{LtxImportExport, LtxRecord};
@@ -40,26 +38,25 @@ struct LtxRecordReading<'t, V> {
 }
 
 impl LtxRecordReader {
-  /// Reads the file at `path` as strict Windows-1251, handing each section to `visit`.
+  /// Reads the file `name` of `directory` as strict Windows-1251, handing each section to `visit`.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the file when it cannot be read or decoded, for what [`Self::read_str`] refuses, or the
-  /// first error `visit` returns.
-  pub fn read_path<P, V>(path: P, visit: V) -> XrfResult
+  /// Returns an error naming the file when the directory does not hold it or it does not decode, for what
+  /// [`Self::read_str`] refuses, or the first error `visit` returns.
+  pub fn read_unpacked<V>(directory: &UnpackedDirectory, name: &str, visit: V) -> XrfResult
   where
-    P: AsRef<Path>,
     V: FnMut(&LtxRecord<'_>) -> XrfResult,
   {
-    let path: &Path = path.as_ref();
-    let read = || -> XrfResult {
-      Self::read_str(
-        &XrayEncoding::WINDOWS_1251.read_to_string(&mut File::open(path)?)?,
-        visit,
-      )
-    };
+    let bytes: &[u8] = directory.read(name)?;
+    let read = || -> XrfResult { Self::read_str(&XrayEncoding::WINDOWS_1251.decode(bytes)?, visit) };
 
-    read().map_err(|error| XrfError::invalid(format!("{} was not read: {error}", format_path(path))))
+    read().map_err(|error| {
+      XrfError::invalid(format!(
+        "{} was not read: {error}",
+        format_path(&directory.get_file_path(name))
+      ))
+    })
   }
 
   /// Reads `text`, handing each section to `visit` until it returns an error.
@@ -92,19 +89,16 @@ impl LtxRecordReader {
     reading.finish()
   }
 
-  /// Imports a record from every section of the file at `path`, in file order, as from the config it lowers to.
+  /// Imports a record from every section of the file `name` of `directory`, in file order, as from the config it lowers
+  /// to.
   ///
   /// # Errors
   ///
-  /// Returns an error for what [`Self::read_path`] refuses, or the first error an import returns.
-  pub fn import_all<T, P>(path: P) -> XrfResult<Vec<T>>
-  where
-    T: LtxImportExport,
-    P: AsRef<Path>,
-  {
+  /// Returns an error for what [`Self::read_unpacked`] refuses, or the first error an import returns.
+  pub fn import_all<T: LtxImportExport>(directory: &UnpackedDirectory, name: &str) -> XrfResult<Vec<T>> {
     let mut imported: Vec<T> = Vec::new();
 
-    Self::read_path(path, |record| {
+    Self::read_unpacked(directory, name, |record| {
       imported.push(T::import(record.get_name(), record)?);
 
       Ok(())
@@ -113,25 +107,25 @@ impl LtxRecordReader {
     Ok(imported)
   }
 
-  /// Imports sections `0` to `count - 1` of the file at `path`, as by index from the config it lowers to.
+  /// Imports sections `0` to `count - 1` of the file `name` of `directory`, as by index from the config it lowers to.
   ///
   /// Sections may come in any order; other names are ignored.
   ///
   /// # Errors
   ///
-  /// Returns an error for what [`Self::read_path`] refuses, for the lowest missing index, or for the lowest index whose
-  /// import fails.
-  pub fn import_indexed<T, P>(path: P, count: usize) -> XrfResult<Vec<T>>
-  where
-    T: LtxImportExport,
-    P: AsRef<Path>,
-  {
+  /// Returns an error for what [`Self::read_unpacked`] refuses, for the lowest missing index, or for the lowest index
+  /// whose import fails.
+  pub fn import_indexed<T: LtxImportExport>(
+    directory: &UnpackedDirectory,
+    name: &str,
+    count: usize,
+  ) -> XrfResult<Vec<T>> {
     // Held as the file has them rather than in `count` slots: the count is the caller's to believe, and a header naming
     // more records than the file holds must answer with the first one missing, not reserve room for all of them.
     let mut read: Vec<LtxIndexedRecord<T>> = Vec::new();
     let mut failure: Option<(usize, XrfError)> = None;
 
-    Self::read_path(&path, |record| {
+    Self::read_unpacked(directory, name, |record| {
       let Some(index) = Self::index_named(record.get_name()).filter(|&index| index < count) else {
         return Ok(());
       };
@@ -163,7 +157,7 @@ impl LtxRecordReader {
         None => {
           return Err(XrfError::not_found(format!(
             "{} counts {count} records but holds no section [{index}]",
-            format_path(path.as_ref())
+            format_path(&directory.get_file_path(name))
           )));
         }
       });
@@ -270,9 +264,8 @@ where
 
 #[cfg(test)]
 mod test {
-  use std::sync::atomic::{AtomicUsize, Ordering};
-
   use xrf_error::{XrfError, XrfResult};
+  use xrf_fs::UnpackedDirectory;
 
   use crate::binding::{LtxImportExport, LtxRead, LtxRecordReader, LtxSectionRead, LtxWrite};
   use crate::ltx::Ltx;
@@ -433,20 +426,16 @@ mod test {
       .collect()
   }
 
+  fn new_directory(text: &str) -> UnpackedDirectory {
+    let mut directory: UnpackedDirectory = UnpackedDirectory::new("records");
+
+    directory.insert("records.ltx", text.as_bytes().to_vec());
+
+    directory
+  }
+
   fn import_read(text: &str, count: usize) -> XrfResult<Vec<Point>> {
-    // A file of its own per call, as tests run in parallel.
-    static CALLS: AtomicUsize = AtomicUsize::new(0);
-
-    let name: String = format!(
-      "ltx_record_reader/indexed_{}.ltx",
-      CALLS.fetch_add(1, Ordering::Relaxed)
-    );
-    let path = xrf_testing::GeneratedResources::write(&name, text.as_bytes())?;
-    let imported: XrfResult<Vec<Point>> = LtxRecordReader::import_indexed(&path, count);
-
-    std::fs::remove_file(path)?;
-
-    imported
+    LtxRecordReader::import_indexed(&new_directory(text), "records.ltx", count)
   }
 
   // A count comes from another file, so one far past the file must not reserve room for every record it names.
@@ -469,12 +458,9 @@ mod test {
       "[a]\nvalue = 1\n[a]\nvalue = 2\n",
       "",
     ] {
-      let path = xrf_testing::GeneratedResources::write("ltx_record_reader/all.ltx", text.as_bytes())?;
-      let read: XrfResult<Vec<Point>> = LtxRecordReader::import_all(&path);
+      let read: XrfResult<Vec<Point>> = LtxRecordReader::import_all(&new_directory(text), "records.ltx");
       let lowered: XrfResult<Vec<Point>> =
         Ltx::read_from_str(text).and_then(|ltx| ltx.iter().map(|(name, _)| Point::import(name, &ltx)).collect());
-
-      std::fs::remove_file(path)?;
 
       // The same error, prefixed with the file.
       match (read, lowered) {

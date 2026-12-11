@@ -1,14 +1,11 @@
-use std::io::ErrorKind;
-use std::path::Path;
-
 use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{UnpackedDirectory, format_path};
 
 use crate::chunks::spawn_header_chunk::SpawnHeaderChunk;
 use crate::level::level_spawn_file::LevelSpawnFile;
 
-/// Which of the two formats sharing `.spawn` a file or its unpacked folder is: a game spawn such as `all.spawn`
+/// Which of the two formats sharing `.spawn` a file or its unpacked directory is: a game spawn such as `all.spawn`
 /// ([`SpawnFile`](crate::SpawnFile)), or a level's `level.spawn` run of spawn packets ([`LevelSpawnFile`]).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SpawnFileKind {
@@ -38,32 +35,25 @@ impl SpawnFileKind {
       .ok()
   }
 
-  /// The kind an unpacked folder holds: a game spawn's holds its header file, a level list's its objects file.
+  /// The kind an unpacked directory holds: a game spawn's holds its header file, a level list's its objects file.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when `path` is not a folder, and an invalid error when it holds both kinds' files or neither.
-  pub fn of_folder(path: &Path) -> XrfResult<Self> {
-    if !path.is_dir() {
-      return Err(XrfError::io(
-        format!("Unpacked spawn folder {} is not a folder", format_path(path)),
-        ErrorKind::NotFound,
-      ));
-    }
-
-    let is_game_spawn: bool = path.join(SpawnHeaderChunk::UNPACKED_FILE_NAME).is_file();
-    let is_level: bool = path.join(LevelSpawnFile::UNPACKED_FILE_NAME).is_file();
+  /// Returns an error when it holds both kinds' files or neither.
+  pub fn of_directory(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    let is_game_spawn: bool = directory.contains(SpawnHeaderChunk::UNPACKED_FILE_NAME);
+    let is_level: bool = directory.contains(LevelSpawnFile::UNPACKED_FILE_NAME);
 
     if is_game_spawn != is_level {
       return Ok(if is_game_spawn { Self::Game } else { Self::Level });
     }
 
     Err(XrfError::invalid(format!(
-      "Expected an unpacked spawn folder, a game spawn's holding {} beside its other chunks' files or a level spawn \
+      "Expected an unpacked spawn directory, a game spawn's holding {} beside its other chunks' files or a level spawn \
        list's holding {}: {} holds {}",
       SpawnHeaderChunk::UNPACKED_FILE_NAME,
       LevelSpawnFile::UNPACKED_FILE_NAME,
-      format_path(path),
+      format_path(directory.get_path()),
       if is_game_spawn { "both" } else { "neither" }
     )))
   }

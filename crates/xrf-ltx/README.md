@@ -83,6 +83,7 @@ declaration two files repeat; `parse_from_ltx` reads one already-resolved file. 
 - `LtxImportExport` binds a typed record to a section:
   - It reads through `LtxRead` and `LtxSectionRead`; `read_field` and `read_optional_field` parse strictly.
   - It writes through `LtxWrite` and `LtxSectionWrite`, which `Ltx` implements.
+- `DirectoryImportExport` binds a part of a packed file to the files it unpacks into, in an `xrf_fs::UnpackedDirectory`.
 - A file of records is read and written without a config:
   - `LtxRecordReader` hands over each section as it is parsed (`import_all`, `import_indexed`).
   - `LtxRecordWriter` appends each section's text.

@@ -3,6 +3,7 @@
 mod binary;
 mod host_path;
 mod staging;
+mod unpacked;
 mod written;
 
 pub use crate::binary::read_exact_at;
@@ -13,4 +14,5 @@ pub use crate::host_path::{
 #[cfg(feature = "staging-faults")]
 pub use crate::staging::StagingFaults;
 pub use crate::staging::{StagedBatch, StagedFile};
+pub use crate::unpacked::UnpackedDirectory;
 pub use crate::written::WrittenFiles;

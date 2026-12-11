@@ -1,10 +1,8 @@
-use std::path::Path;
-
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
-use xrf_ltx::{FileImportExport, Ltx, LtxImportExport, LtxRecordWriter, META_TYPE_FIELD};
+use xrf_fs::UnpackedDirectory;
+use xrf_ltx::{DirectoryImportExport, Ltx, LtxImportExport, LtxRecordWriter, META_TYPE_FIELD};
 
 use crate::data::effect::particle_effect::ParticleEffect;
 
@@ -96,12 +94,10 @@ impl ChunkReadWrite for ParticlesEffectsChunk {
   }
 }
 
-impl FileImportExport for ParticlesEffectsChunk {
-  /// Import particles effects data from provided path.
-  fn import<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    log::info!("Importing particles effects: {}", format_path(path.as_ref()));
-
-    let ltx: Ltx = Ltx::read_from_path(path.as_ref().join("effects.ltx"))?;
+impl DirectoryImportExport for ParticlesEffectsChunk {
+  /// Import particles effects data from the unpacked directory.
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    let ltx: Ltx = Ltx::read_from_unpacked(directory, "effects.ltx")?;
     let mut effects: Vec<ParticleEffect> = Vec::new();
 
     for (section_name, section) in &ltx {
@@ -117,15 +113,15 @@ impl FileImportExport for ParticlesEffectsChunk {
     Ok(Self { effects })
   }
 
-  /// Export particles effects data into provided path.
-  fn export<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+  /// Export particles effects data into the unpacked directory.
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut particles_effects_ltx: LtxRecordWriter = LtxRecordWriter::new();
 
     for effect in &self.effects {
       effect.export(&effect.name, &mut particles_effects_ltx)?;
     }
 
-    particles_effects_ltx.write_to_path(path.as_ref().join("effects.ltx"))?;
+    directory.insert("effects.ltx", particles_effects_ltx.into_bytes()?);
 
     log::info!("Exported effects chunk");
 

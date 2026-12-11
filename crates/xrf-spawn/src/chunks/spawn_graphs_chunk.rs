@@ -1,12 +1,10 @@
 use std::fmt;
-use std::fs::File;
-use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::StagedFile;
-use xrf_ltx::{FileImportExport, Ltx, LtxImportExport, LtxRecordReader, LtxRecordWriter};
+use xrf_fs::UnpackedDirectory;
+use xrf_ltx::{DirectoryImportExport, Ltx, LtxImportExport, LtxRecordReader, LtxRecordWriter};
 
 use crate::data::graph::graph_cross_table::GraphCrossTable;
 use crate::data::graph::graph_edge::GraphEdge;
@@ -338,25 +336,21 @@ impl ChunkReadWrite for SpawnGraphsChunk {
   }
 }
 
-impl FileImportExport for SpawnGraphsChunk {
-  /// Import graphs data from provided path.
-  fn import<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    let header: GraphHeader =
-      GraphHeader::import("header", &Ltx::read_from_path(path.as_ref().join("graphs_header.ltx"))?)?;
+impl DirectoryImportExport for SpawnGraphsChunk {
+  /// Import graphs data from the unpacked directory.
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    let header: GraphHeader = GraphHeader::import("header", &Ltx::read_from_unpacked(directory, "graphs_header.ltx")?)?;
 
     let levels: Vec<GraphLevel> =
-      LtxRecordReader::import_indexed(path.as_ref().join("graphs_levels.ltx"), header.levels_count as usize)?;
-    let vertices: Vec<GraphVertex> = LtxRecordReader::import_indexed(
-      path.as_ref().join("graphs_vertices.ltx"),
-      header.vertices_count as usize,
-    )?;
+      LtxRecordReader::import_indexed(directory, "graphs_levels.ltx", header.levels_count as usize)?;
+    let vertices: Vec<GraphVertex> =
+      LtxRecordReader::import_indexed(directory, "graphs_vertices.ltx", header.vertices_count as usize)?;
     let points: Vec<GraphLevelPoint> =
-      LtxRecordReader::import_indexed(path.as_ref().join("graphs_points.ltx"), header.points_count as usize)?;
+      LtxRecordReader::import_indexed(directory, "graphs_points.ltx", header.points_count as usize)?;
     let edges: Vec<GraphEdge> =
-      LtxRecordReader::import_indexed(path.as_ref().join("graphs_edges.ltx"), header.edges_count as usize)?;
+      LtxRecordReader::import_indexed(directory, "graphs_edges.ltx", header.edges_count as usize)?;
 
-    let cross_tables: Vec<GraphCrossTable> =
-      GraphCrossTable::import_list(&mut File::open(path.as_ref().join("graphs_cross_tables.gct"))?)?;
+    let cross_tables: Vec<GraphCrossTable> = GraphCrossTable::import_list(directory.read("graphs_cross_tables.gct")?)?;
 
     log::debug!("Imported graphs chunk");
 
@@ -370,14 +364,14 @@ impl FileImportExport for SpawnGraphsChunk {
     })
   }
 
-  /// Export graphs data into provided path.
+  /// Export graphs data into the unpacked directory.
   /// Constructs many files with contained data.
-  fn export<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut graphs_header_ltx: LtxRecordWriter = LtxRecordWriter::new();
 
     self.header.export("header", &mut graphs_header_ltx)?;
 
-    graphs_header_ltx.write_to_path(path.as_ref().join("graphs_header.ltx"))?;
+    directory.insert("graphs_header.ltx", graphs_header_ltx.into_bytes()?);
 
     let mut graphs_level_ltx: LtxRecordWriter = LtxRecordWriter::new();
 
@@ -385,7 +379,7 @@ impl FileImportExport for SpawnGraphsChunk {
       level.export(&index.to_string(), &mut graphs_level_ltx)?;
     }
 
-    graphs_level_ltx.write_to_path(path.as_ref().join("graphs_levels.ltx"))?;
+    directory.insert("graphs_levels.ltx", graphs_level_ltx.into_bytes()?);
 
     log::debug!("Exported graph levels");
 
@@ -395,7 +389,7 @@ impl FileImportExport for SpawnGraphsChunk {
       vertex.export(&index.to_string(), &mut graphs_vertices_ltx)?;
     }
 
-    graphs_vertices_ltx.write_to_path(path.as_ref().join("graphs_vertices.ltx"))?;
+    directory.insert("graphs_vertices.ltx", graphs_vertices_ltx.into_bytes()?);
 
     log::debug!("Exported graph vertices");
 
@@ -405,7 +399,7 @@ impl FileImportExport for SpawnGraphsChunk {
       point.export(&index.to_string(), &mut graphs_points_ltx)?;
     }
 
-    graphs_points_ltx.write_to_path(path.as_ref().join("graphs_points.ltx"))?;
+    directory.insert("graphs_points.ltx", graphs_points_ltx.into_bytes()?);
 
     log::debug!("Exported graph points");
 
@@ -415,14 +409,14 @@ impl FileImportExport for SpawnGraphsChunk {
       edge.export(&index.to_string(), &mut graphs_edges_ltx)?;
     }
 
-    graphs_edges_ltx.write_to_path(path.as_ref().join("graphs_edges.ltx"))?;
+    directory.insert("graphs_edges.ltx", graphs_edges_ltx.into_bytes()?);
 
     log::debug!("Exported graph edges");
 
     let mut cross_tables: Vec<u8> = Vec::new();
 
     GraphCrossTable::export_list(&self.cross_tables, &mut cross_tables)?;
-    StagedFile::write_creating_directories(&path.as_ref().join("graphs_cross_tables.gct"), &cross_tables)?;
+    directory.insert("graphs_cross_tables.gct", cross_tables);
 
     log::debug!("Exported graph cross tables");
 

@@ -1,4 +1,3 @@
-use std::fs;
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -6,8 +5,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
-use xrf_ltx::FileImportExport;
+use xrf_fs::{StagedFile, UnpackedDirectory, format_path};
+use xrf_ltx::DirectoryImportExport;
 
 use crate::chunks::particles_effects_chunk::ParticlesEffectsChunk;
 use crate::chunks::particles_firstgen_chunk::ParticlesFirstgenChunk;
@@ -30,6 +29,9 @@ pub struct ParticlesFile {
 impl ParticlesFile {
   /// `PSLIB_FILENAME`, the library's path under `$game_data$`, the one `CPSLibrary::OnCreate` loads.
   pub const FILE_NAME: &'static str = "particles.xr";
+
+  /// The files a library unpacks into.
+  pub const UNPACKED_FILE_NAMES: [&'static str; 3] = ["effects.ltx", "groups.ltx", "header.ltx"];
 
   /// The root chunks the engine reads, which are the ones a library is written with.
   pub const ROOT_CHUNK_IDS: [u32; 3] = [
@@ -252,24 +254,47 @@ impl ParticlesFile {
     Ok(())
   }
 
-  /// Read spawn file from provided path.
+  /// Imports the unpacked library on disk at `path`, as [`Self::import`] does one in memory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `path` is not a directory or a file in it cannot be read, or for what [`Self::import`]
+  /// refuses.
   pub fn import_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    log::info!("Importing particles file: {}", format_path(path.as_ref()));
+    Self::import(&UnpackedDirectory::read_from_path(path.as_ref(), |name| {
+      Self::UNPACKED_FILE_NAMES.contains(&name)
+    })?)
+  }
+
+  /// Exports the library into the directory on disk at `path`, creating it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for what [`Self::export`] refuses, or when a file cannot be written.
+  pub fn export_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
+    let mut directory: UnpackedDirectory = UnpackedDirectory::new(path.as_ref());
+
+    self.export(&mut directory)?;
+
+    directory.write_to_path(path.as_ref())
+  }
+}
+
+impl DirectoryImportExport for ParticlesFile {
+  fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
+    log::info!("Importing particles file: {}", format_path(directory.get_path()));
 
     Ok(Self {
-      header: ParticlesHeaderChunk::import(path)?,
-      effects: ParticlesEffectsChunk::import(path)?,
-      groups: ParticlesGroupsChunk::import(path)?,
+      header: ParticlesHeaderChunk::import(directory)?,
+      effects: ParticlesEffectsChunk::import(directory)?,
+      groups: ParticlesGroupsChunk::import(directory)?,
     })
   }
 
-  /// Export unpacked ALife spawn file into provided path.
-  pub fn export_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
-    fs::create_dir_all(path)?;
-
-    self.header.export(path)?;
-    self.effects.export(path)?;
-    self.groups.export(path)?;
+  fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
+    self.header.export(directory)?;
+    self.effects.export(directory)?;
+    self.groups.export(directory)?;
 
     Ok(())
   }
