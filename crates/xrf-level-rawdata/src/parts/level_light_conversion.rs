@@ -16,10 +16,16 @@ use crate::level_decompile_context::LevelDecompileContext;
 pub struct LevelLightConversion;
 
 impl LevelLightConversion {
-  /// The `build.lights` chunks of the authored layers, and the control each was built under.
-  const LAYERS: [(u32, u32); 2] = [
-    (0, EditableLightObject::STATIC_CONTROL),
-    (1, EditableLightObject::HEMI_CONTROL),
+  /// The authored layers of `build.lights`.
+  const LAYERS: [LevelLightLayer; 2] = [
+    LevelLightLayer {
+      chunk: 0,
+      control: EditableLightObject::STATIC_CONTROL,
+    },
+    LevelLightLayer {
+      chunk: 1,
+      control: EditableLightObject::HEMI_CONTROL,
+    },
   ];
 
   /// How far a static light's diffuse, after its energy round trip, may stand from its dynamic twin's.
@@ -49,7 +55,7 @@ impl LevelLightConversion {
     let mut taken: Vec<bool> = vec![false; dynamics.len()];
     let mut objects: Vec<EditableLightObject> = Vec::new();
 
-    for (chunk, control) in Self::LAYERS {
+    for LevelLightLayer { chunk, control } in Self::LAYERS {
       let compiled = lights
         .into_iter()
         .flat_map(|file| Self::get_chunk_lights(file, chunk))
@@ -218,4 +224,10 @@ impl LevelLightConversion {
       .find(|range| (range * 1.1).to_bits() == compiled.to_bits())
       .unwrap_or(quotient)
   }
+}
+
+/// An authored light layer, by its `build.lights` chunk and the control its lights were built under.
+struct LevelLightLayer {
+  chunk: u32,
+  control: u32,
 }

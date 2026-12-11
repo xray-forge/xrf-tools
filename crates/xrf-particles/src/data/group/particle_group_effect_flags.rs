@@ -1,3 +1,5 @@
+use xrf_chunk::NamedFlag;
+
 /// `CPGDef::SEffect` flags (`ParticleGroup.h`), read as the engine reads them: `is` asks for every bit of a mask.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ParticleGroupEffectFlags(pub u32);
@@ -11,13 +13,13 @@ impl ParticleGroupEffectFlags {
   pub const ON_DEAD_CHILD: u32 = 1 << 6;
 
   /// Every flag with its name, in bit order.
-  pub const NAMES: [(u32, &'static str); 6] = [
-    (Self::DEFERRED_STOP, "DefferedStop"),
-    (Self::ON_PLAY_CHILD, "OnPlayChild"),
-    (Self::ENABLED, "Enabled"),
-    (Self::ON_PLAY_CHILD_REWIND, "OnPlayChildRewind"),
-    (Self::ON_BIRTH_CHILD, "OnBirthChild"),
-    (Self::ON_DEAD_CHILD, "OnDeadChild"),
+  pub const NAMES: [NamedFlag; 6] = [
+    NamedFlag::new(Self::DEFERRED_STOP, "DefferedStop"),
+    NamedFlag::new(Self::ON_PLAY_CHILD, "OnPlayChild"),
+    NamedFlag::new(Self::ENABLED, "Enabled"),
+    NamedFlag::new(Self::ON_PLAY_CHILD_REWIND, "OnPlayChildRewind"),
+    NamedFlag::new(Self::ON_BIRTH_CHILD, "OnBirthChild"),
+    NamedFlag::new(Self::ON_DEAD_CHILD, "OnDeadChild"),
   ];
 
   /// `Flags32::is`: every bit of the mask is set.
@@ -27,11 +29,7 @@ impl ParticleGroupEffectFlags {
 
   /// The names of the bits set, in bit order, as the engine's `flXXX` constants name them.
   pub fn list_names(&self) -> Vec<&'static str> {
-    Self::NAMES
-      .iter()
-      .filter(|(bit, _)| self.is(*bit))
-      .map(|(_, name)| *name)
-      .collect()
+    NamedFlag::list_set_names(&Self::NAMES, self.0)
   }
 }
 

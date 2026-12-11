@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, NamedFlag, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 /// What happens when two materials meet, `SGameMtlPair` (`xrMaterialSystem/GameMtlLib_Engine.cpp`).
@@ -40,12 +40,12 @@ impl GameMtlPair {
   pub const PROPERTY_COLLIDE_MARKS: u32 = 1 << 6;
 
   /// Every property a pair can set itself, in bit order. Bits 0 and 3 are retired flotation and collide-sound bits.
-  pub const PROPERTY_NAMES: [(u32, &'static str); 5] = [
-    (Self::PROPERTY_BREAKING_SOUNDS, "breaking sounds"),
-    (Self::PROPERTY_STEP_SOUNDS, "step sounds"),
-    (Self::PROPERTY_COLLIDE_SOUNDS, "collide sounds"),
-    (Self::PROPERTY_COLLIDE_PARTICLES, "collide particles"),
-    (Self::PROPERTY_COLLIDE_MARKS, "collide marks"),
+  pub const PROPERTY_NAMES: [NamedFlag; 5] = [
+    NamedFlag::new(Self::PROPERTY_BREAKING_SOUNDS, "breaking sounds"),
+    NamedFlag::new(Self::PROPERTY_STEP_SOUNDS, "step sounds"),
+    NamedFlag::new(Self::PROPERTY_COLLIDE_SOUNDS, "collide sounds"),
+    NamedFlag::new(Self::PROPERTY_COLLIDE_PARTICLES, "collide particles"),
+    NamedFlag::new(Self::PROPERTY_COLLIDE_MARKS, "collide marks"),
   ];
 
   /// Entries a sound list may hold before the engine's load asserts, `GAMEMTL_SUBITEM_COUNT + 2`.
@@ -149,10 +149,7 @@ impl GameMtlPair {
 
   /// What the pair sets itself, named.
   pub fn get_own_properties(&self) -> Vec<&'static str> {
-    Self::PROPERTY_NAMES
-      .into_iter()
-      .filter_map(|(mask, name)| (self.own_properties & mask != 0).then_some(name))
-      .collect()
+    NamedFlag::list_set_names(&Self::PROPERTY_NAMES, self.own_properties)
   }
 
   /// The entries the engine loads from one of a pair's lists, trimmed as `_GetItem` trims them.

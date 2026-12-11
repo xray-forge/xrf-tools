@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, NamedFlag, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
 use crate::gamemtl_acoustics::GameMtlAcoustics;
@@ -75,23 +75,23 @@ impl GameMtlMaterial {
 
   /// Every flag the engine names, in bit order. Bits 1 and 6 are the retired shootable and walk-on flags, which shipped
   /// libraries still set and nothing reads.
-  pub const FLAG_NAMES: [(u32, &'static str); 16] = [
-    (Self::FLAG_BREAKABLE, "breakable"),
-    (Self::FLAG_BOUNCEABLE, "bounceable"),
-    (Self::FLAG_SKIDMARK, "skidmark"),
-    (Self::FLAG_BLOODMARK, "bloodmark"),
-    (Self::FLAG_CLIMABLE, "climable"),
-    (Self::FLAG_PASSABLE, "passable"),
-    (Self::FLAG_DYNAMIC, "dynamic"),
-    (Self::FLAG_LIQUID, "liquid"),
-    (Self::FLAG_SUPPRESS_SHADOWS, "suppress shadows"),
-    (Self::FLAG_SUPPRESS_WALLMARKS, "suppress wallmarks"),
-    (Self::FLAG_ACTOR_OBSTACLE, "actor obstacle"),
-    (Self::FLAG_NO_RICOCHET, "no ricochet"),
-    (Self::FLAG_INJURIOUS, "injurious"),
-    (Self::FLAG_SHOOTABLE, "shootable"),
-    (Self::FLAG_TRANSPARENT, "transparent"),
-    (Self::FLAG_SLOW_DOWN, "slow down"),
+  pub const FLAG_NAMES: [NamedFlag; 16] = [
+    NamedFlag::new(Self::FLAG_BREAKABLE, "breakable"),
+    NamedFlag::new(Self::FLAG_BOUNCEABLE, "bounceable"),
+    NamedFlag::new(Self::FLAG_SKIDMARK, "skidmark"),
+    NamedFlag::new(Self::FLAG_BLOODMARK, "bloodmark"),
+    NamedFlag::new(Self::FLAG_CLIMABLE, "climable"),
+    NamedFlag::new(Self::FLAG_PASSABLE, "passable"),
+    NamedFlag::new(Self::FLAG_DYNAMIC, "dynamic"),
+    NamedFlag::new(Self::FLAG_LIQUID, "liquid"),
+    NamedFlag::new(Self::FLAG_SUPPRESS_SHADOWS, "suppress shadows"),
+    NamedFlag::new(Self::FLAG_SUPPRESS_WALLMARKS, "suppress wallmarks"),
+    NamedFlag::new(Self::FLAG_ACTOR_OBSTACLE, "actor obstacle"),
+    NamedFlag::new(Self::FLAG_NO_RICOCHET, "no ricochet"),
+    NamedFlag::new(Self::FLAG_INJURIOUS, "injurious"),
+    NamedFlag::new(Self::FLAG_SHOOTABLE, "shootable"),
+    NamedFlag::new(Self::FLAG_TRANSPARENT, "transparent"),
+    NamedFlag::new(Self::FLAG_SLOW_DOWN, "slow down"),
   ];
 
   /// What `SGameMtl` holds for flotation where the chunk is absent.
@@ -270,10 +270,7 @@ impl GameMtlMaterial {
 
   /// The flags the material sets, named.
   pub fn get_named_flags(&self) -> Vec<&'static str> {
-    Self::FLAG_NAMES
-      .into_iter()
-      .filter_map(|(mask, name)| (self.flags & mask != 0).then_some(name))
-      .collect()
+    NamedFlag::list_set_names(&Self::FLAG_NAMES, self.flags)
   }
 
   /// The flotation factor the engine plays with, its default where the material declares none.

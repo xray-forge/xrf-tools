@@ -38,12 +38,27 @@ impl DeveloperWeatherPanel {
   const TIME_WIDTH: f32 = 64.0;
 
   /// Preset times of day: dawn, Call of Pripyat's starting morning, noon, dusk and midnight.
-  const TIMES: [(&'static str, &'static str); 5] = [
-    ("Dawn", "05:00"),
-    ("Morning", "09:00"),
-    ("Noon", "12:00"),
-    ("Dusk", "21:00"),
-    ("Midnight", "00:00"),
+  const TIMES: [TimePreset; 5] = [
+    TimePreset {
+      label: "Dawn",
+      time: "05:00",
+    },
+    TimePreset {
+      label: "Morning",
+      time: "09:00",
+    },
+    TimePreset {
+      label: "Noon",
+      time: "12:00",
+    },
+    TimePreset {
+      label: "Dusk",
+      time: "21:00",
+    },
+    TimePreset {
+      label: "Midnight",
+      time: "00:00",
+    },
   ];
 
   /// Preset time factors: real time, Call of Pripyat's, and two faster ones for watching a day pass.
@@ -161,7 +176,7 @@ impl DeveloperWeatherPanel {
         ui.label(egui::RichText::new("forward only").color(weak));
       });
       ui.horizontal_wrapped(|ui| {
-        for (label, time) in Self::TIMES {
+        for TimePreset { label, time } in Self::TIMES {
           if ui.button(format!("{label} {time}")).clicked() {
             asked.push(DeveloperWeatherRequest::TimeOfDay(String::from(time)));
           }
@@ -267,4 +282,10 @@ impl DeveloperPanel for DeveloperWeatherPanel {
       self.weather.ask(ask);
     }
   }
+}
+
+/// A time of day a button sets.
+struct TimePreset {
+  label: &'static str,
+  time: &'static str,
 }

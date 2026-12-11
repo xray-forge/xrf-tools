@@ -15,32 +15,48 @@ pub(crate) struct GameWeaponCommands;
 impl GameWeaponCommands {
   pub(crate) const WEAPON: &'static str = "weapon";
 
-  /// Actions by name, with what each sends and says once taken.
-  const ACTIONS: [(&'static str, WeaponCommand, &'static str); 8] = [
-    ("fire", WeaponCommand::Fire { is_down: true }, "The trigger is pulled"),
-    (
-      "release",
-      WeaponCommand::Fire { is_down: false },
-      "The trigger is let go",
-    ),
-    ("aim", WeaponCommand::Aim { is_down: true }, "The sights are raised"),
-    ("lower", WeaponCommand::Aim { is_down: false }, "The sights are lowered"),
-    ("reload", WeaponCommand::Reload, "The weapon reloads"),
-    (
-      "ammo",
-      WeaponCommand::NextAmmoType,
-      "The weapon reloads with the next ammo type",
-    ),
-    (
-      "mode_next",
-      WeaponCommand::FireMode { is_next: true },
-      "The fire mode turns forward",
-    ),
-    (
-      "mode_prev",
-      WeaponCommand::FireMode { is_next: false },
-      "The fire mode turns back",
-    ),
+  /// The actions the command takes.
+  const ACTIONS: [GameWeaponAction; 8] = [
+    GameWeaponAction {
+      name: "fire",
+      command: WeaponCommand::Fire { is_down: true },
+      done: "The trigger is pulled",
+    },
+    GameWeaponAction {
+      name: "release",
+      command: WeaponCommand::Fire { is_down: false },
+      done: "The trigger is let go",
+    },
+    GameWeaponAction {
+      name: "aim",
+      command: WeaponCommand::Aim { is_down: true },
+      done: "The sights are raised",
+    },
+    GameWeaponAction {
+      name: "lower",
+      command: WeaponCommand::Aim { is_down: false },
+      done: "The sights are lowered",
+    },
+    GameWeaponAction {
+      name: "reload",
+      command: WeaponCommand::Reload,
+      done: "The weapon reloads",
+    },
+    GameWeaponAction {
+      name: "ammo",
+      command: WeaponCommand::NextAmmoType,
+      done: "The weapon reloads with the next ammo type",
+    },
+    GameWeaponAction {
+      name: "mode_next",
+      command: WeaponCommand::FireMode { is_next: true },
+      done: "The fire mode turns forward",
+    },
+    GameWeaponAction {
+      name: "mode_prev",
+      command: WeaponCommand::FireMode { is_next: false },
+      done: "The fire mode turns back",
+    },
   ];
 
   /// Registers the weapon command.
@@ -59,11 +75,11 @@ impl GameWeaponCommands {
 
   /// Sends the action `name` to the loop, or says it is none.
   fn run(state: &GameConsoleState<'_>, name: &str) -> ConsoleReply {
-    match Self::ACTIONS.iter().find(|(action, ..)| *action == name) {
-      Some((_, command, done)) => state.send(GameCommand::Weapon(*command), done),
+    match Self::ACTIONS.iter().find(|action| action.name == name) {
+      Some(action) => state.send(GameCommand::Weapon(action.command), action.done),
       None => ConsoleReply::Now(ConsoleAnswer::fail(format!(
         "'{name}' is no weapon action: {}",
-        Self::ACTIONS.map(|(action, ..)| action).join(", ")
+        Self::ACTIONS.map(|action| action.name).join(", ")
       ))),
     }
   }
@@ -127,4 +143,12 @@ impl GameWeaponCommands {
 
     lines
   }
+}
+
+/// One action of the weapon command.
+struct GameWeaponAction {
+  name: &'static str,
+  command: WeaponCommand,
+  /// What the console says once it is taken.
+  done: &'static str,
 }

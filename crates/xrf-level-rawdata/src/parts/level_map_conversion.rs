@@ -18,14 +18,32 @@ impl LevelMapConversion {
   /// The name a level-bound shape takes.
   pub(crate) const BOUND_PREFIX: &'static str = "level_bound";
 
-  /// Each game type `[map_usage]` names, by its `EGameIDs` bit, in the order `BuildLTX` writes them.
-  const GAME_TYPES: [(u16, &'static str); 6] = [
-    (1 << 1, "deathmatch"),
-    (1 << 2, "teamdeathmatch"),
-    (1 << 3, "artefacthunt"),
-    (1 << 4, "capturetheartefact"),
-    (1 << 5, "dominationzone"),
-    (1 << 6, "teamdominationzone"),
+  /// Each game type `[map_usage]` names, in the order `BuildLTX` writes them.
+  const GAME_TYPES: [LevelMapGameType; 6] = [
+    LevelMapGameType {
+      bit: 1 << 1,
+      name: "deathmatch",
+    },
+    LevelMapGameType {
+      bit: 1 << 2,
+      name: "teamdeathmatch",
+    },
+    LevelMapGameType {
+      bit: 1 << 3,
+      name: "artefacthunt",
+    },
+    LevelMapGameType {
+      bit: 1 << 4,
+      name: "capturetheartefact",
+    },
+    LevelMapGameType {
+      bit: 1 << 5,
+      name: "dominationzone",
+    },
+    LevelMapGameType {
+      bit: 1 << 6,
+      name: "teamdominationzone",
+    },
   ];
 
   /// The sections the Build writes itself.
@@ -82,8 +100,8 @@ impl LevelMapConversion {
 
       match (section.as_str(), key, value) {
         ("map_usage", "ver", Some(value)) => settings.map_version = Some(value.to_owned()),
-        ("map_usage", name, None) => match Self::GAME_TYPES.iter().find(|(_, known)| *known == name) {
-          Some((bit, _)) => settings.game_types |= bit,
+        ("map_usage", name, None) => match Self::GAME_TYPES.iter().find(|known| known.name == name) {
+          Some(known) => settings.game_types |= known.bit,
           None => settings.unknown_game_types.push(name.to_owned()),
         },
         ("level_map", "bound_rect", Some(value)) => settings.bounds = Some(Self::read_bounds(value)?),
@@ -175,7 +193,7 @@ impl LevelMapConversion {
     Self::line(&mut text, "[map_usage]");
     Self::line(&mut text, &format!("ver={}", options.map_version));
 
-    for (bit, name) in Self::GAME_TYPES {
+    for LevelMapGameType { bit, name } in Self::GAME_TYPES {
       if options.game_type & bit != 0 {
         Self::line(&mut text, name);
       }
@@ -241,4 +259,11 @@ impl LevelMapConversion {
     text.push_str(line);
     text.push_str("\r\n");
   }
+}
+
+/// A game type `level.ltx` names.
+struct LevelMapGameType {
+  /// Its `EGameIDs` bit.
+  bit: u16,
+  name: &'static str,
 }

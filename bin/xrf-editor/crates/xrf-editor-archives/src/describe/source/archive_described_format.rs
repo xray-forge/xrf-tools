@@ -94,24 +94,6 @@ pub(crate) enum ArchiveDescribedFormat {
 }
 
 impl ArchiveDescribedFormat {
-  /// Files the engine loads by a name of their own rather than by a kind, folded as engine paths.
-  ///
-  /// Three reasons land here. `.xr` says only that a file is a chunked X-Ray library, and six unrelated formats share
-  /// it; `level` has no extension at all; `.details` is a real format, but vanilla also ships a compiler intermediate
-  /// under it, so only the file called `level.details` is the detail layer. Either way the name the engine loads the
-  /// file under is the whole of the answer. All six `.xr` libraries are named here, so the extension has no unclaimed
-  /// spelling left in the trees.
-  const NAMED: [(&'static str, Self); 8] = [
-    (GameMtlFile::FILE_NAME, Self::GameMtl),
-    (LightAnimFile::FILE_NAME, Self::LightAnim),
-    (LevelFile::FILE_NAME, Self::Level),
-    (LevelDetailsFile::FILE_NAME, Self::DetailLibrary),
-    (ParticlesFile::FILE_NAME, Self::Particles),
-    (SoundEnvironmentFile::FILE_NAME, Self::SoundEnvironment),
-    (XrayAssetType::SHADER_LIBRARY_PATH, Self::Shaders),
-    (ShaderCompilerFile::FILE_NAME, Self::ShaderCompiler),
-  ];
-
   /// The describer for an entry name, or `None` when no describer claims it.
   pub(crate) fn of(name: &str) -> Option<Self> {
     match XrayExtensionOf::of(name).known() {
@@ -230,18 +212,31 @@ impl ArchiveDescribedFormat {
     }))
   }
 
-  /// Which named file an entry is, folded the way the engine addresses it.
+  /// Which of the files the engine loads by a name of their own, rather than by a kind, an entry is.
   ///
-  /// Through [`XrayLogicalPath`] rather than by slicing the name, so the case and separator rule is the one the name
-  /// table already agrees on and is not restated here - which is the whole reason this decision is not the
+  /// Three reasons land here. `.xr` says only that a file is a chunked X-Ray library, and six unrelated formats share
+  /// it; `level` has no extension at all; `.details` is a real format, but vanilla also ships a compiler intermediate
+  /// under it, so only the file called `level.details` is the detail layer. Either way the name the engine loads the
+  /// file under is the whole of the answer. All six `.xr` libraries are named here, so the extension has no unclaimed
+  /// spelling left in the trees.
+  ///
+  /// Folded through [`XrayLogicalPath`] rather than by slicing the name, so the case and separator rule is the one the
+  /// name table already agrees on and is not restated here - which is the whole reason this decision is not the
   /// frontend's to make.
   fn of_named(name: &str) -> Option<Self> {
     let path: XrayLogicalPath = XrayLogicalPath::new(name).ok()?;
-    let file: &str = path.file_name();
 
-    Self::NAMED
-      .into_iter()
-      .find_map(|(candidate, format)| (candidate == file).then_some(format))
+    match path.file_name() {
+      GameMtlFile::FILE_NAME => Some(Self::GameMtl),
+      LightAnimFile::FILE_NAME => Some(Self::LightAnim),
+      LevelFile::FILE_NAME => Some(Self::Level),
+      LevelDetailsFile::FILE_NAME => Some(Self::DetailLibrary),
+      ParticlesFile::FILE_NAME => Some(Self::Particles),
+      SoundEnvironmentFile::FILE_NAME => Some(Self::SoundEnvironment),
+      XrayAssetType::SHADER_LIBRARY_PATH => Some(Self::Shaders),
+      ShaderCompilerFile::FILE_NAME => Some(Self::ShaderCompiler),
+      _ => None,
+    }
   }
 }
 

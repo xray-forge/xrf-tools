@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, XrayRead};
+use xrf_chunk::{ChunkDataSource, ChunkReader, NamedFlag, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
@@ -19,13 +19,13 @@ pub struct ShaderCompilerShader {
 
 impl ShaderCompilerShader {
   /// Flags a compiler shader carries, by the bit `Shader_xrLC` names it under, with a name to show.
-  pub const FLAGS: [(u32, &'static str); 6] = [
-    (Self::COLLISION, "collision"),
-    (Self::RENDERING, "rendering"),
-    (Self::OPTIMIZE_UV, "optimize UV"),
-    (Self::VERTEX_LIGHTING, "vertex lighting"),
-    (Self::CASTS_SHADOW, "casts shadow"),
-    (Self::SHARP_LIGHT, "sharp light"),
+  pub const FLAGS: [NamedFlag; 6] = [
+    NamedFlag::new(Self::COLLISION, "collision"),
+    NamedFlag::new(Self::RENDERING, "rendering"),
+    NamedFlag::new(Self::OPTIMIZE_UV, "optimize UV"),
+    NamedFlag::new(Self::VERTEX_LIGHTING, "vertex lighting"),
+    NamedFlag::new(Self::CASTS_SHADOW, "casts shadow"),
+    NamedFlag::new(Self::SHARP_LIGHT, "sharp light"),
   ];
 
   /// `bCollision`: xrLC puts a face of this shader into the level's collision form, `level.cform`.
@@ -132,9 +132,6 @@ impl ShaderCompilerShader {
 
   /// The flags the shader sets, named.
   pub fn get_named_flags(&self) -> Vec<&'static str> {
-    Self::FLAGS
-      .into_iter()
-      .filter_map(|(mask, name)| (self.flags & mask != 0).then_some(name))
-      .collect()
+    NamedFlag::list_set_names(&Self::FLAGS, self.flags)
   }
 }

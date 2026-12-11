@@ -1,17 +1,7 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
+use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, NamedFlag, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
-
-/// Which of a modifier's values the engine mixes in, `EEnvModUsedParams` (`Common/LevelGameDef.h`).
-pub(crate) const ENV_MOD_PARAMETERS: [(u16, &str); 6] = [
-  (1 << 0, "view distance"),
-  (1 << 1, "fog colour"),
-  (1 << 2, "fog density"),
-  (1 << 3, "ambient colour"),
-  (1 << 4, "sky colour"),
-  (1 << 5, "hemi colour"),
-];
 
 /// One local override of the level's weather, `CEnvModifier` (`xrEngine/Environment_misc.cpp`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -35,6 +25,16 @@ pub struct LevelEnvModifier {
 impl LevelEnvModifier {
   /// Bytes a modifier occupies before the flag word version `0x0016` appended.
   pub const SERIALIZED_SIZE: u64 = 12 + 4 + 4 + 4 + 12 + 4 + 12 + 12 + 12;
+
+  /// The values the engine mixes in by the flag word, `EEnvModUsedParams` (`Common/LevelGameDef.h`).
+  const PARAMETERS: [NamedFlag; 6] = [
+    NamedFlag::new(1 << 0, "view distance"),
+    NamedFlag::new(1 << 1, "fog colour"),
+    NamedFlag::new(1 << 2, "fog density"),
+    NamedFlag::new(1 << 3, "ambient colour"),
+    NamedFlag::new(1 << 4, "sky colour"),
+    NamedFlag::new(1 << 5, "hemi colour"),
+  ];
 
   /// The version that appended the flag word.
   pub const FLAGS_VERSION: u32 = 0x0016;
@@ -90,11 +90,6 @@ impl LevelEnvModifier {
 
   /// The values this modifier mixes in, named. A file carrying no flag word mixes in all of them.
   pub fn get_used_parameters(&self) -> Vec<&'static str> {
-    let flags: u16 = self.use_flags.unwrap_or(u16::MAX);
-
-    ENV_MOD_PARAMETERS
-      .into_iter()
-      .filter_map(|(mask, name)| (flags & mask != 0).then_some(name))
-      .collect()
+    NamedFlag::list_set_names(&Self::PARAMETERS, u32::from(self.use_flags.unwrap_or(u16::MAX)))
   }
 }

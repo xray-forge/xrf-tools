@@ -88,7 +88,7 @@ Chunks:
   when absent.
 - The `get_*` accessors answer what the engine uses instead: `SGameMtl`'s defaults (flotation 1, injurious speed and
   density 0), the single-player shoot factor for the multiplayer one, and for acoustics the
-  `GameMtlAcoustics::PREDEFINED` entry for the exact name, or else `default`'s, absorbing as much as the material
+  `GameMtlAcoustics::get_predefined` values for the exact name, or else `DEFAULT`'s, absorbing as much as the material
   occludes. No shipped library carries acoustics.
 
 Flags:

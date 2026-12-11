@@ -70,7 +70,7 @@ fn answers_each_flag_by_its_bit_in_shader_xrlc() -> XrfResult {
 
   assert_eq!(answers(&file.shaders[0]), [true, true, false, false, true, false]);
   assert_eq!(answers(&file.shaders[1]), [false, false, true, true, false, true]);
-  assert_eq!(ShaderCompilerShader::FLAGS.map(|(mask, _)| mask), [1, 2, 4, 8, 16, 32]);
+  assert_eq!(ShaderCompilerShader::FLAGS.map(|flag| flag.mask), [1, 2, 4, 8, 16, 32]);
 
   Ok(())
 }

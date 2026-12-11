@@ -17,9 +17,12 @@ impl ArchiveGameMtlProperty {
   pub fn of_all(pairs: &[GameMtlPair]) -> Vec<Self> {
     GameMtlPair::PROPERTY_NAMES
       .into_iter()
-      .map(|(mask, name)| Self {
-        name: name.to_owned(),
-        pairs: pairs.iter().filter(|pair| pair.own_properties & mask != 0).count(),
+      .map(|property| Self {
+        name: property.name.to_owned(),
+        pairs: pairs
+          .iter()
+          .filter(|pair| property.is_set_in(pair.own_properties))
+          .count(),
       })
       .collect()
   }

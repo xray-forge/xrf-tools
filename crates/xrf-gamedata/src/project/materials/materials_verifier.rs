@@ -68,28 +68,43 @@ impl<'a> GamedataCheck<'a> for MaterialsVerifier<'a> {
 }
 
 impl MaterialsVerifier<'_> {
-  /// Materials the engine looks up by names of its own, and whether it asserts the material is dynamic: `default` in
+  /// Materials the engine looks up by names of its own: `default` in
   /// `Level_load.cpp` and `material_manager.cpp`, `default_object` in `ModelPool.cpp`, the small box in
   /// `PHGeometryOwner.cpp`, and `WEAPON_MATERIAL_NAME` and `KNIFE_MATERIAL_NAME`. A name missing from the library reads
   /// as an index past its end in a release build.
-  const ENGINE_MATERIALS: [(&'static str, bool); 5] = [
-    ("default", false),
-    ("default_object", true),
-    ("objects\\small_box", false),
-    ("objects\\bullet", false),
-    ("objects\\knife", false),
+  const ENGINE_MATERIALS: [EngineMaterial; 5] = [
+    EngineMaterial {
+      name: "default",
+      is_dynamic: false,
+    },
+    EngineMaterial {
+      name: "default_object",
+      is_dynamic: true,
+    },
+    EngineMaterial {
+      name: "objects\\small_box",
+      is_dynamic: false,
+    },
+    EngineMaterial {
+      name: "objects\\bullet",
+      is_dynamic: false,
+    },
+    EngineMaterial {
+      name: "objects\\knife",
+      is_dynamic: false,
+    },
   ];
 
   /// The key `CMaterialManager::Load` reads an actor's or a monster's material from.
   const MATERIAL_KEY: &'static str = "material";
 
   fn verify_engine_materials(&self, library: &GameMtlFile, result: &mut GamedataMaterialsVerificationResult) {
-    for (name, is_dynamic_required) in Self::ENGINE_MATERIALS {
+    for EngineMaterial { name, is_dynamic } in Self::ENGINE_MATERIALS {
       result.checked_references_count += 1;
 
       let message: String = match library.find_material_by_name(name) {
         None => format!("The engine looks up material '{name}', which the library does not define"),
-        Some(material) if is_dynamic_required && !material.is_dynamic() => {
+        Some(material) if is_dynamic && !material.is_dynamic() => {
           format!("The engine asserts material '{name}' is dynamic, and the library defines it as static")
         }
         Some(_) => continue,
@@ -252,4 +267,11 @@ impl MaterialsVerifier<'_> {
       }
     }
   }
+}
+
+/// A material the engine looks up by a name of its own.
+struct EngineMaterial {
+  name: &'static str,
+  /// Whether the engine asserts the material is dynamic.
+  is_dynamic: bool,
 }
