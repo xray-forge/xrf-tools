@@ -164,8 +164,10 @@ impl AssetTree {
 
     let mut directory: Option<&Path> = file.parent();
 
-    // A directory still holding a file refuses to go, which ends the walk.
-    while let Some(parent) = directory.filter(|parent| *parent != self.root && fs::remove_dir(parent).is_ok()) {
+    // A directory still holding a file refuses to go, which ends the walk; none at or above the root is tried.
+    while let Some(parent) = directory
+      .filter(|parent| parent.starts_with(&self.root) && *parent != self.root && fs::remove_dir(parent).is_ok())
+    {
       directory = parent.parent();
     }
 
