@@ -33,7 +33,7 @@ impl CompileSelection {
   ///
   /// # Errors
   ///
-  /// Returns an error naming a level the plan holds no unit of.
+  /// Returns an error naming a level the plan compiles no unit of: none the rawdata holds, or one refused whole.
   pub(crate) fn of(plan: &CompilePlan, source: &AssetTree, targets: &GamedataTargets) -> XrfResult<Self> {
     if targets.is_everything() {
       return Ok(Self::Everything);
@@ -48,7 +48,11 @@ impl CompileSelection {
     for name in &targets.levels {
       match LevelPaths::get_level(name).filter(|level| planned.contains(level)) {
         Some(level) => levels.insert(level),
-        None => return Err(XrfError::not_found(format!("the rawdata holds no level {name}"))),
+        None => {
+          return Err(XrfError::not_found(format!(
+            "the rawdata holds no level {name} that compiles; a refused one is named by a compile of everything"
+          )));
+        }
       };
     }
 
