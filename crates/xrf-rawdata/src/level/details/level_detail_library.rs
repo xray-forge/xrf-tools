@@ -10,7 +10,7 @@ use crate::level::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::level::details::level_detail_match::LevelDetailMatch;
 use crate::level::level_object_library::LevelObjectLibrary;
 use crate::level::level_object_library_entry::LevelObjectLibraryEntry;
-use crate::object::compile::detail::detail_model_builder::DetailModelBuilder;
+use crate::object::compile::object_compiler::ObjectCompiler;
 use crate::object::detail_parameters::DetailParameters;
 
 /// The library detail objects, each compiled as `EDetail` exports it, that a level's detail models are matched
@@ -67,8 +67,8 @@ impl LevelDetailLibrary {
   /// Adds `object`, read from `entry`, compiled as `EDetail` exports it; one that does not compile is held with why for
   /// [`Self::record_uncompiled`].
   pub(crate) fn add(&mut self, entry: &LevelObjectLibraryEntry, object: &EditableObjectFile) {
-    match DetailModelBuilder::build_model(object, &DetailParameters::default()) {
-      Ok((model, _)) => self.sources.push((entry.reference.clone(), model)),
+    match ObjectCompiler::build_detail_model(object, &DetailParameters::default()) {
+      Ok(model) => self.sources.push((entry.reference.clone(), model)),
       Err(error) => self.uncompiled.push((
         entry.path.clone(),
         format!("it did not compile as a detail object: {error}"),

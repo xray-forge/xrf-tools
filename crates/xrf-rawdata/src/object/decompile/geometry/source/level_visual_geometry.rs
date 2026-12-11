@@ -19,12 +19,7 @@ pub struct LevelVisualGeometry {
 impl LevelVisualGeometry {
   /// Geometry of bare triangles, such as collision faces or occluder polygons: each corner takes its face normal and
   /// the texture spans each triangle once, split into parts that fit `u16` indices.
-  pub(crate) fn of_triangles(
-    texture: &str,
-    shader: &str,
-    dress: &SurfaceDress,
-    triangles: &[[Vector3d; 3]],
-  ) -> Vec<Self> {
+  pub fn of_triangles(texture: &str, shader: &str, dress: &SurfaceDress, triangles: &[[Vector3d; 3]]) -> Vec<Self> {
     triangles
       .chunks(usize::from(u16::MAX) / 3)
       .map(|run| {

@@ -9,7 +9,7 @@ use xrf_fs::format_path;
 use crate::object::compile::tangent_method::TangentMethod;
 use crate::object::decompile::object_inference::ObjectInference;
 use crate::object::detail_parameters::DetailParameters;
-use crate::provenance::sidecar::Sidecar;
+use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 /// The sidecar written beside a decompiled `.object`, so it is never taken for an authored one: where it came from,
 /// what made it and when, and what in it was inferred rather than read.
@@ -38,7 +38,7 @@ pub struct ObjectProvenance {
 
 impl ObjectProvenance {
   /// What the sidecar's name adds to its object's, `<name>.object.xrf.json`.
-  pub const SIDECAR_SUFFIX: &'static str = Sidecar::SUFFIX;
+  pub const SIDECAR_SUFFIX: &'static str = ProvenanceSidecar::SUFFIX;
 
   /// The provenance of an object decompiled now from `source_bytes`, read from `source`, with what the decompile
   /// inferred and the tangent method it found the source made with.
@@ -52,7 +52,7 @@ impl ObjectProvenance {
   ) -> Self {
     Self::of_source_hash(
       source,
-      Sidecar::get_sha256_hex(source_bytes),
+      ProvenanceSidecar::get_sha256_hex(source_bytes),
       tool,
       tool_version,
       inferred,
@@ -95,18 +95,18 @@ impl ObjectProvenance {
   ///
   /// Returns an error when the provenance does not serialise, which it always does.
   pub fn to_json(&self) -> XrfResult<String> {
-    Sidecar::format_json(self)
+    ProvenanceSidecar::format_json(self)
   }
 
   /// Where the sidecar of the object at `object` stands: `<object>.xrf.json`, beside it.
   pub fn sidecar_path(object: &Path) -> PathBuf {
-    Sidecar::get_path(object)
+    ProvenanceSidecar::get_path(object)
   }
 
   /// Whether `path`, an object or an object's sidecar, is a decompile's: the object's sidecar reads as a provenance. An
   /// authored object has none, and one whose sidecar does not read is not taken as a decompile's.
-  pub(crate) fn is_decompiled(path: &Path) -> bool {
-    let object: PathBuf = Sidecar::get_described(path).unwrap_or_else(|| path.to_path_buf());
+  pub fn is_decompiled(path: &Path) -> bool {
+    let object: PathBuf = ProvenanceSidecar::get_described(path).unwrap_or_else(|| path.to_path_buf());
 
     Self::read_beside(&object).is_ok_and(|provenance| provenance.is_some())
   }

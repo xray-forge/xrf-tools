@@ -17,7 +17,7 @@ use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::level::provenance::level_scene_disagreement::LevelSceneDisagreement;
 use crate::level::provenance::level_scene_finding::LevelSceneFinding;
 use crate::level::provenance::level_scene_update_packet::LevelSceneUpdatePacket;
-use crate::provenance::sidecar::Sidecar;
+use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 /// A level's server entities, between the scene's `spawn.part` and the spawn lists
 /// `CSpawnPoint::SSpawnData::ExportGame` fills: `level.spawn`, and `level_rs.spawn` for multiplayer respawns.
@@ -199,7 +199,7 @@ impl LevelEntityConversion {
     if stored != Self::get_update_packet(&built.get_fresh_entity()?)? {
       decompile.update_packets.push(LevelSceneUpdatePacket {
         object: name.to_owned(),
-        bytes: Sidecar::format_hex(&stored),
+        bytes: ProvenanceSidecar::format_hex(&stored),
       });
     }
 

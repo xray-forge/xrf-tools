@@ -31,9 +31,9 @@ entry points. Each takes a `LevelDecompileRequest` or `LevelBuildRequest` and:
 
 The crate root exports those front-ends, the object compiler, decompiler and verifier, and the data they take and
 return. `xrf_rawdata::parts` exports the pieces beneath them so a check can run one part against its compiled file:
-each scene part's conversion, the geometry, surface and entity passes and the context they share, the object library
-and its instances, and a compile's skeleton split. These change with the pipeline. The AI map and detail conversions
-are reached only through the scene decompile and the build.
+each scene part's conversion, the geometry, surface and entity passes and the context they share, and the object library
+and its instances. These change with the pipeline. The AI map and detail conversions are reached only through the scene
+decompile and the build.
 
 ## Decompile an OGF
 
@@ -87,7 +87,7 @@ What the OGF does not store is inferred and listed in `ObjectDecompile::inferred
 `ObjectProvenance` is a sidecar written beside each decompiled file, so it is never mistaken for an authored one. It
 records the source path and SHA-256, the tool, the time, every inference, and the tangent method the source was made
 with (MikkTSpace when its description names Blender as the converter). `ObjectCompileOptions::following` compiles it
-back with that method.
+back with that method, and `ObjectProvenance::is_decompiled` tells a decompiled file from an authored one.
 
 ## Detail models
 
@@ -108,6 +108,9 @@ welded by position.
 - a face is dropped when two of its corners share a vertex, or it repeats a kept face in any order (mirrored copies
   included);
 - flags and scale range come from `DetailParameters` (editor defaults `0` and `0.5..2`).
+
+`ObjectCompiler::build_detail_model` gives the same model as a `DetailModel`, for `level.details`, which holds its
+models in one file.
 
 Verified: the SDK's 12 lightning sources compile byte for byte to vanilla's `.dm`, and each of vanilla's 12 lightning
 `.dm` files decompiles and compiles back byte for byte.
@@ -601,8 +604,8 @@ refuses stands where a file goes.
 
 The sidecar holds the front-end the options name, each source's SHA-256, each written file and its sources, and what
 the decompile chose rather than read (`LevelSceneInference`). An inference is recorded only for a part holding what it
-was chosen for: a level of no light records no light inference. Object and scene sidecars share one convention: the
-`.xrf.json` suffix beside their file, and sources named by SHA-256.
+was chosen for: a level of no light records no light inference. Object and scene sidecars share one convention,
+`ProvenanceSidecar`: the `.xrf.json` suffix beside their file, and sources named by SHA-256.
 
 `LevelSceneDecompiler::decompile_to_path`, unforced, refuses before reading the level when the scene or one of the
 level's objects exists (`LevelDecompileRequest::get_scene_outputs` and `get_object_outputs`), and after the decompile
@@ -768,6 +771,10 @@ prepares them:
 6. **Limits.** A split past 65,535 vertices is cut, faces in order, into children that 16-bit indices can address
    (`SplitPartition`), where the export would overflow. High-poly models from other tools spread a surface over several
    children.
+
+`ObjectCompiler::build_skeleton_geometry_from_faces` starts at the splits, from faces with no mesh behind them, each
+following one bone (`SkeletonFace`), as the Build cuts a breakable part. `SkeletonGeometry::get_bone_boxes` gives either
+geometry's bone boxes, and `ObjectCompiler::write_skeleton` its OGF.
 
 Differences from the editor, none visible in game:
 

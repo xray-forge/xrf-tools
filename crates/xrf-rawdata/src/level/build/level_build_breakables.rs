@@ -6,9 +6,8 @@ use xrf_editable_object::{
 };
 use xrf_error::XrfResult;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
-use xrf_geometry::MeshVertexBone;
 use xrf_math::glam::{DVec3, Vec3};
-use xrf_math::{Aabb, Affine3d, Cylinder, Obb, Sphere, Vector3d};
+use xrf_math::{Affine3d, Cylinder, Obb, Sphere, Vector3d};
 use xrf_shaders::ShaderLibraryFile;
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_spawn::{
@@ -19,14 +18,14 @@ use xrf_spawn::{
 use crate::level::build::level_build_breakable_export::LevelBuildBreakableExport;
 use crate::level::build::level_build_breakable_part::LevelBuildBreakablePart;
 use crate::level::build::level_build_part_box::LevelBuildPartBox;
+use crate::level::build::level_build_part_face::LevelBuildPartFace;
 use crate::level::build::level_build_part_groups::LevelBuildPartGroups;
 use crate::level::build::level_build_parts::LevelBuildParts;
 use crate::level::parts::level_breakable_conversion::LevelBreakableConversion;
-use crate::object::compile::bounds::bone_boxes::BoneBoxes;
+use crate::object::compile::object_compile_options::ObjectCompileOptions;
+use crate::object::compile::object_compiler::ObjectCompiler;
+use crate::object::compile::skeleton::skeleton_face::SkeletonFace;
 use crate::object::compile::skeleton::skeleton_geometry::SkeletonGeometry;
-use crate::object::compile::skeleton::skeleton_geometry_builder::SkeletonGeometryBuilder;
-use crate::object::compile::skeleton::skin_corner::SkinCorner;
-use crate::object::compile::tangent_method::TangentMethod;
 
 /// The breakables a build cuts out of the geometry, `ESceneObjectTool::ExportBreakableObjects`.
 ///
@@ -52,7 +51,6 @@ struct PreparedPart {
   frame: Affine3d,
   corners: Vec<[Vector3d; 3]>,
   normals: Vec<[Vector3d; 3]>,
-  bounds: Aabb,
   bone_of_face: Vec<usize>,
   fragments: Vec<Fragment>,
 }
@@ -211,8 +209,6 @@ impl LevelBuildBreakables {
       .iter()
       .map(|face| self.parts.faces[*face].normals.map(|normal| into_frame(&normal, false)))
       .collect();
-    let bounds: Aabb =
-      Aabb::from_points(corners.iter().flatten().copied()).ok_or_else(|| String::from("it has no corner"))?;
     let (bone_of_face, fragments) = self.grow_fragments(part, &neighbours, &corners);
 
     // A part whose every face has a neighbour grows a first fragment of two faces or more.
@@ -224,7 +220,6 @@ impl LevelBuildBreakables {
       frame,
       corners,
       normals,
-      bounds,
       bone_of_face,
       fragments,
     })
@@ -330,24 +325,23 @@ impl LevelBuildBreakables {
     part: &[usize],
     prepared: &PreparedPart,
   ) -> XrfResult<Result<LevelBuildBreakablePart, String>> {
-    let mut builder: SkeletonGeometryBuilder = SkeletonGeometryBuilder::of_faces(prepared.bounds);
+    let faces: Vec<SkeletonFace<'_>> = part
+      .iter()
+      .enumerate()
+      .map(|(index, face)| {
+        let held: &LevelBuildPartFace = &self.parts.faces[*face];
 
-    for (index, face) in part.iter().enumerate() {
-      let held = &self.parts.faces[*face];
-      let corners: [SkinCorner; 3] = std::array::from_fn(|corner| SkinCorner {
-        position: prepared.corners[index][corner],
-        normal: prepared.normals[index][corner],
-        texture_coordinate: held.texture_coordinates[corner],
-        weights: vec![MeshVertexBone {
+        SkeletonFace {
+          surface: &self.parts.surfaces[held.surface],
           bone: prepared.bone_of_face[index] as u16,
-          weight: 1.0,
-        }],
-      });
-
-      builder.add_face(&self.parts.surfaces[held.surface], &corners)?;
-    }
-
-    let geometry: SkeletonGeometry = builder.finish(TangentMethod::ActorEditor)?;
+          positions: &prepared.corners[index],
+          normals: &prepared.normals[index],
+          texture_coordinates: &held.texture_coordinates,
+        }
+      })
+      .collect();
+    let geometry: SkeletonGeometry =
+      ObjectCompiler::build_skeleton_geometry_from_faces(&faces, &ObjectCompileOptions::default())?;
 
     if let Some(texture) = geometry.emptied_textures.first() {
       return Ok(Err(format!(
@@ -362,7 +356,7 @@ impl LevelBuildBreakables {
       .map(|(index, fragment)| Self::get_bone(index, fragment))
       .collect();
 
-    let boxes: Vec<Obb> = BoneBoxes::of(&bones, &geometry.splits);
+    let boxes: Vec<Obb> = geometry.get_bone_boxes(&bones);
 
     for (bone, obb) in bones.iter_mut().zip(boxes) {
       bone.mass = Some(EditableBoneMass {

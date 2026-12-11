@@ -1,5 +1,5 @@
 pub(crate) mod object_provenance;
-pub(crate) mod sidecar;
+pub(crate) mod provenance_sidecar;
 
 #[cfg(test)]
 mod tests;

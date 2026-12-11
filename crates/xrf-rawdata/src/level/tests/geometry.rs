@@ -25,6 +25,7 @@ use crate::level::geometry::level_geometry_conversion::LevelGeometryConversion;
 use crate::level::geometry::level_geometry_decompile::LevelGeometryDecompile;
 use crate::level::geometry::level_geometry_sources::LevelGeometrySources;
 use crate::level::geometry::level_geometry_stats::LevelGeometryStats;
+use crate::level::geometry::level_mesh_merge::LevelMeshMerge;
 use crate::level::instance::level_instance_library::LevelInstanceLibrary;
 use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
@@ -357,7 +358,7 @@ fn keeps_each_sector_a_library_object_spans_by_the_meshes_it_holds() -> XrfResul
     .map(|object| object.decompile)
     .collect();
   let object: ObjectDecompile =
-    ObjectDecompile::merge_meshes(["west", "east"].into_iter().map(String::from).zip(shells).collect())
+    LevelMeshMerge::merge(["west", "east"].into_iter().map(String::from).zip(shells).collect())
       .expect("the shells are two parts");
   let mut library: LevelInstanceLibrary = LevelInstanceLibrary::default();
 

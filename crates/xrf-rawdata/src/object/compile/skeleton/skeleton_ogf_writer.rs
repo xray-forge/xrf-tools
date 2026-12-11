@@ -10,7 +10,6 @@ use xrf_ogf::{
 };
 use xrf_skeleton::SkeletonMotionBank;
 
-use crate::object::compile::bounds::bone_boxes::BoneBoxes;
 use crate::object::compile::motion::motion_export::MotionExport;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::ogf_export_chunks::OgfExportChunks;
@@ -78,7 +77,7 @@ impl SkeletonOgfWriter {
       &OgfBonesChunk {
         bones: bones
           .iter()
-          .zip(BoneBoxes::of(bones, &geometry.splits))
+          .zip(geometry.get_bone_boxes(bones))
           .map(|(bone, obb)| OgfBone {
             name: bone.definition.name.clone(),
             parent: bone.definition.parent.clone(),

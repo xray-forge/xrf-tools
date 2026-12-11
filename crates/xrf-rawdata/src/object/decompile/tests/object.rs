@@ -17,7 +17,7 @@ use crate::object::decompile::object_decompile_request::ObjectDecompileRequest;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 use crate::object::decompile::tests::fixtures::{DOWN, UP, assemble, corner, surface, with_uv};
 use crate::provenance::object_provenance::ObjectProvenance;
-use crate::provenance::sidecar::Sidecar;
+use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 #[test]
 fn cuts_an_ogf_string_at_the_terminator_it_kept() {
@@ -205,7 +205,7 @@ fn names_the_source_in_the_sidecar_by_the_hash_of_the_bytes_read() -> XrfResult 
 
   assert_eq!(
     ObjectProvenance::read_beside(&request.destination)?.map(|provenance| provenance.source_sha256),
-    Some(Sidecar::get_sha256_hex(&std::fs::read(&request.source)?))
+    Some(ProvenanceSidecar::get_sha256_hex(&std::fs::read(&request.source)?))
   );
 
   Ok(())

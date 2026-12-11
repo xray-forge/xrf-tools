@@ -6,7 +6,7 @@ use xrf_fs::format_path;
 use xrf_spawn::{AlifeObject, SpawnFile, SpawnLevelObjects};
 
 use crate::level::provenance::level_scene_game_spawn::LevelSceneGameSpawn;
-use crate::provenance::sidecar::Sidecar;
+use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
 /// A game spawn read for one level: what the sidecar records of it, and its objects on the level, which
 /// the game step takes in place of `level.spawn`'s entities.
@@ -25,7 +25,7 @@ impl LevelGameSpawn {
   pub(crate) fn read(path: &Path, directory: &Path) -> XrfResult<Self> {
     let bytes: Vec<u8> = std::fs::read(path)
       .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
-    let sha256: String = Sidecar::get_sha256_hex(&bytes);
+    let sha256: String = ProvenanceSidecar::get_sha256_hex(&bytes);
     let level: &str = directory
       .file_name()
       .and_then(|name| name.to_str())
