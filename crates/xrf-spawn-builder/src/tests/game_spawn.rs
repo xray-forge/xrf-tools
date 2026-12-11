@@ -25,7 +25,7 @@ use crate::tests::fixtures::{
   actor_object, changer_object, graph_point_object, grid, separator_object, spawn_file, zone_object,
 };
 
-struct Level {
+pub(super) struct Level {
   map: SpawnAiMap,
   objects: Vec<AlifeObject>,
   game: LevelGameFile,
@@ -144,7 +144,7 @@ fn level_a(extra: &[AlifeObject], ways: Vec<LevelGameWay>) -> XrfResult<Level> {
   )
 }
 
-fn levels() -> XrfResult<(Level, Level)> {
+pub(super) fn levels() -> XrfResult<(Level, Level)> {
   Ok((
     level_a(&[], vec![way("a_walk", &[(2.0, 0.0)])])?,
     level_b(&[], vec![way("b_walk", &[(1.0, 0.0), (5.0, 1.0)])])?,
@@ -161,7 +161,7 @@ fn build_with(a: &Level, b: &Level, options: &GameSpawnOptions) -> XrfResult<Gam
   )
 }
 
-fn build(a: &Level, b: &Level, start: Option<&str>) -> XrfResult<SpawnFile> {
+pub(super) fn build(a: &Level, b: &Level, start: Option<&str>) -> XrfResult<SpawnFile> {
   let options: GameSpawnOptions = GameSpawnOptions {
     start: start.map(str::to_owned),
     is_separator_strict: false,
