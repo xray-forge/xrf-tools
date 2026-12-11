@@ -53,9 +53,10 @@ describe("LevelViewerViewMenu.utils", () => {
     const shading: IMenuSubmenuEntry = toSubmenu(toLevelViewerFrameEntries(toState(view), view), "Shading");
     const [looks, targets] = shading.sections;
 
-    expect(toLabels(looks)).toEqual(["Final frame", "Clay", "Shader colours", "Overdraw"]);
+    expect(toLabels(looks)).toEqual(["Final frame", "Clay", "Shader colours", "Overdraw", "Quad overdraw"]);
     expect(looks.map((it: TMenuEntry) => it.kind === EMenuEntryKind.CHOICE && it.isChosen)).toEqual([
       true,
+      false,
       false,
       false,
       false,
