@@ -14,7 +14,9 @@ mod tree;
 mod tests;
 
 pub use crate::compare::{GamedataCompareOptions, GamedataComparer, GamedataComparison, GamedataDifference};
-pub use crate::compile::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile};
+pub use crate::compile::{
+  GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile, GamedataTargets,
+};
 pub use crate::decompile::{GamedataDecompileOptions, GamedataDecompileResult, GamedataDecompiler};
 pub use crate::record::{
   BuildFile, BuildRecord, BuildUnit, FileDigest, RawdataFile, RawdataRecord, RawdataSeed, RecordPath,

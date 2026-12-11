@@ -12,9 +12,12 @@ The crates converting one kind of asset, such as `xrf-object-rawdata` and `xrf-l
   The files of one directory are written all or none.
 - `GamedataCompiler::compile_opt` compiles the tree into gamedata and writes only the files whose bytes changed. Its
   `GamedataProfile` says how much work a level's light is worth: `release` for what ships, `dev` for a draft. One
-  directory is never built by both. `release` builds every unit; `dev` leaves a unit as the last compile built it while
-  its rule version, every file it read or used, and every file it wrote are as the record says. Orphans are named, and
-  deleted only where `clean` asks.
+  directory is never built by both. A unit is up to date while its rule version, every file it read or used, and every
+  file it wrote are as the record says. `release` builds every unit; `dev` leaves one up to date as it is.
+  `GamedataTargets` build only the units of some rules or levels, with the levels a game spawn among them is built
+  from; a unit left out stays, and is named stale where it is not up to date. A compile that only checks builds and
+  writes nothing, so it can guard a commit. Orphans are named, and deleted only where `clean` asks. A game spawn
+  written over another is named, as games saved with the old one do not load.
 - `GamedataComparer::compare_opt` holds one gamedata to another: an unchanged decompile compiles back into the gamedata
   it came from. Files are compared byte for byte, and those two compiles of one source may write otherwise by what the
   engine reads of them (below). Those found alike are counted apart from identical files, and one that differs names

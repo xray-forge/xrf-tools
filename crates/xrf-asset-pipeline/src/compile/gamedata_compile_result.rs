@@ -20,12 +20,17 @@ pub struct GamedataCompileResult {
   pub orphans: Vec<XrayLogicalPath>,
   /// The files of the gamedata no file of the rawdata gives, deleted by a compile asked to clean.
   pub removed: Vec<XrayLogicalPath>,
+  /// The units the compile was not asked to build though what they were built from or gave changed, each with what.
+  /// The next compile of everything builds them.
+  pub stale: Vec<AssetRefusal>,
+  /// The game spawns written over another, with which no game saved on the one before loads.
+  pub replaced_spawns: Vec<XrayLogicalPath>,
 }
 
 impl GamedataCompileResult {
   /// How many files somebody has to look at before the gamedata is what the rawdata gives and nothing else.
   pub fn count_findings(&self) -> usize {
-    self.refused.len() + self.incomplete.len() + self.orphans.len()
+    self.refused.len() + self.incomplete.len() + self.orphans.len() + self.stale.len()
   }
 
   /// How many files were written, whatever the rule.

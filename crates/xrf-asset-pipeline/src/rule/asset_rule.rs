@@ -25,7 +25,22 @@ pub enum AssetRule {
 }
 
 impl AssetRule {
+  /// Every rule, in the order a command line lists them.
+  pub const ALL: [Self; 6] = [
+    Self::Kept,
+    Self::Model,
+    Self::Particles,
+    Self::Spawn,
+    Self::Level,
+    Self::GameSpawn,
+  ];
+
   const SPAWN_EXTENSION: &'static str = "spawn";
+
+  /// The rule a command line names, by [`Self::as_str`]; none for another name.
+  pub fn from_name(name: &str) -> Option<Self> {
+    Self::ALL.into_iter().find(|rule| rule.as_str() == name)
+  }
 
   /// The rule with a source form for the gamedata file at `path`, or the kept one. The level and the game spawn rules
   /// take more than a file, which a path alone does not tell.

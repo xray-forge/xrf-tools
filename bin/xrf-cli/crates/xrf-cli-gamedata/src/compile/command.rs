@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_asset_pipeline::{GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile};
+use xrf_asset_pipeline::{
+  AssetRule, GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataProfile, GamedataTargets,
+};
 use xrf_cli_core::arguments::{InputArgument, JobsArgument};
 use xrf_cli_core::bundled_library::BundledLibrary;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
@@ -50,6 +52,39 @@ impl GenericCommand for CompileCommand {
             .value_parser(GamedataProfile::ALL.map(GamedataProfile::as_str).to_vec()),
         )
         .arg(
+          Arg::new("kinds")
+            .help(
+              "Build only the files of these rules, and what a game spawn among them is built from where it is stale; \
+               comma-separated or repeated. The rest is left, and named stale where it is",
+            )
+            .long("kinds")
+            .value_name("RULE")
+            .action(ArgAction::Append)
+            .value_delimiter(',')
+            .value_parser(AssetRule::ALL.map(AssetRule::as_str).to_vec()),
+        )
+        .arg(
+          Arg::new("levels")
+            .help(
+              "Build only these levels, by the names of their directories, each with every file in it; comma-separated \
+               or repeated. The rest is left, and named stale where it is",
+            )
+            .long("levels")
+            .value_name("NAME")
+            .action(ArgAction::Append)
+            .value_delimiter(','),
+        )
+        .arg(
+          Arg::new("check")
+            .help(
+              "Build and write nothing: name what is stale, orphaned or refused against the gamedata's record, and \
+               exit 3 where anything is",
+            )
+            .long("check")
+            .action(ArgAction::SetTrue)
+            .conflicts_with_all(["kinds", "levels", "clean"]),
+        )
+        .arg(
           Arg::new("clean")
             .help("Delete the files of the gamedata no file of the rawdata gives, rather than name them")
             .long("clean")
@@ -72,7 +107,22 @@ impl GenericCommand for CompileCommand {
           .get_one::<String>("profile")
           .and_then(|profile| GamedataProfile::from_name(profile))
           .unwrap_or_default(),
+        targets: GamedataTargets {
+          rules: matches
+            .get_many::<String>("kinds")
+            .into_iter()
+            .flatten()
+            .filter_map(|name| AssetRule::from_name(name))
+            .collect(),
+          levels: matches
+            .get_many::<String>("levels")
+            .into_iter()
+            .flatten()
+            .cloned()
+            .collect(),
+        },
         clean: matches.get_flag("clean"),
+        check: matches.get_flag("check"),
         dxc: BundledLibrary::find_dxc(),
       },
     )?;
@@ -84,20 +134,42 @@ impl GenericCommand for CompileCommand {
       "of the gamedata no file of the rawdata gives, which --clean deletes",
       &result.orphans,
     );
+    FindingsPrinter::print(
+      &output,
+      "left stale, which a compile of everything builds",
+      &result.stale,
+    );
+
+    for spawn in &result.replaced_spawns {
+      xrf_output::warning!(
+        output,
+        "{spawn} was compiled anew: a game saved with the one before it does not load with it"
+      );
+    }
 
     for path in &result.removed {
       xrf_output::info!(output, "Deleted {path}, which no file of the rawdata gives");
     }
 
-    xrf_output::success!(
-      output,
-      "Compiled {} into {}: {} file(s) written, {} unchanged, {} up to date",
-      format_path(source),
-      format_path(destination),
-      result.count_written(),
-      result.count_unchanged(),
-      result.count_current()
-    );
+    if matches.get_flag("check") {
+      xrf_output::success!(
+        output,
+        "Checked {} against {}: {} file(s) up to date",
+        format_path(destination),
+        format_path(source),
+        result.count_current()
+      );
+    } else {
+      xrf_output::success!(
+        output,
+        "Compiled {} into {}: {} file(s) written, {} unchanged, {} up to date",
+        format_path(source),
+        format_path(destination),
+        result.count_written(),
+        result.count_unchanged(),
+        result.count_current()
+      );
+    }
     context.set_result(|| &result)?;
 
     FindingsPrinter::conclude(result.count_findings())
