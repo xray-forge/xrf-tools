@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_game_developer::DeveloperPanelKind;
+use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_objects::ObjectId;
 
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
@@ -27,7 +27,7 @@ impl GameToolsReading {
       panels: tools
         .panels
         .iter()
-        .map(|kind| DeveloperPanelKind::get_name(*kind))
+        .map(|kind| DevtoolsPanelKind::get_name(*kind))
         .collect(),
       inspected_id: tools.inspected.map(ObjectId::get_raw),
       is_drawer_open: tools.is_drawer_open,

@@ -1,4 +1,4 @@
-use xrf_game_developer::DeveloperProcessMemory;
+use xrf_game_devtools::DevtoolsProcessMemory;
 
 /// Process memory as the system counts it: private commit (Task Manager's "Commit size"), which leaks grow regardless
 /// of paging, and private working set (Task Manager's "Memory"), which follows paging. Side by side they tell growth
@@ -71,7 +71,7 @@ impl GameProcessMemory {
   }
 }
 
-impl From<GameProcessMemory> for DeveloperProcessMemory {
+impl From<GameProcessMemory> for DevtoolsProcessMemory {
   fn from(memory: GameProcessMemory) -> Self {
     Self {
       committed: Some(memory.committed),

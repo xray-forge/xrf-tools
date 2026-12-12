@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_developer::DeveloperLoading;
+use xrf_game_devtools::DevtoolsLoading;
 use xrf_renderer_contract::RenderLoadReport;
 
 use crate::load::game_load_progress::GameLoadProgress;
@@ -47,7 +47,7 @@ fn names_the_stages_running_and_the_streamings_counts() {
   progress.begin(GameLoadStage::Physics);
   progress.advance(GameLoadStage::Streaming, 0.5);
 
-  let shown: DeveloperLoading = loading.describe(Some(RenderLoadReport {
+  let shown: DevtoolsLoading = loading.describe(Some(RenderLoadReport {
     sectors: 30,
     sectors_total: 100,
     textures: 470,

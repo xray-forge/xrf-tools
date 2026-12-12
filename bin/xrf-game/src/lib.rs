@@ -6,7 +6,7 @@ pub(crate) mod console;
 pub(crate) mod control;
 pub(crate) mod crash;
 pub(crate) mod creature;
-pub(crate) mod developer;
+pub(crate) mod devtools;
 pub(crate) mod directories;
 pub(crate) mod draw;
 pub(crate) mod hit;

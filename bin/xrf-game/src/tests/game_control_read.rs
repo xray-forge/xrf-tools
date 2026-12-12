@@ -13,7 +13,7 @@ use xrf_environment::{EnvironmentSection, WeatherDescriptor, WeatherKeyframe};
 use xrf_error::XrfResult;
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::Pending;
-use xrf_game_developer::{DeveloperBuildTimes, DeveloperPanelKind};
+use xrf_game_devtools::{DevtoolsBuildTimes, DevtoolsPanelKind};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopPauseReason, LoopSession, LoopStatus, LoopStepper};
 use xrf_game_movement::{FlyMode, MovementCamera, MovementHeading};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -35,9 +35,9 @@ use xrf_world::{
 use crate::console::game_console_state::GameConsoleState;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_read_reply::GameReadReply;
-use crate::developer::game_panel_context::GamePanelContext;
-use crate::developer::game_panels::GamePanels;
-use crate::developer::game_readout_lines::GameReadoutLines;
+use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panels::GamePanels;
+use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::memory::game_process_memory::GameProcessMemory;
@@ -124,7 +124,7 @@ fn show_everything_known(camera_manager: &GameCameraManager) -> GameStatusShown 
   });
   shown.presentation_status.tools = GamePresentationStatusTools {
     is_on: true,
-    panels: BTreeSet::from([DeveloperPanelKind::Inspector]),
+    panels: BTreeSet::from([DevtoolsPanelKind::Inspector]),
     inspected: ObjectId::of_raw(3),
     is_drawer_open: true,
   };
@@ -161,11 +161,7 @@ fn time_the_main_thread() -> GameMainTimes {
   }
 
   times.record_iteration(&lap);
-  times.record_build(
-    Instant::now(),
-    Duration::from_micros(40),
-    DeveloperBuildTimes::default(),
-  );
+  times.record_build(Instant::now(), Duration::from_micros(40), DevtoolsBuildTimes::default());
   times
 }
 
@@ -589,7 +585,7 @@ fn stand_everything() -> GamePresentationStatus {
   };
   presentation.tools = GamePresentationStatusTools {
     is_on: true,
-    panels: BTreeSet::from([DeveloperPanelKind::Weather, DeveloperPanelKind::Inspector]),
+    panels: BTreeSet::from([DevtoolsPanelKind::Weather, DevtoolsPanelKind::Inspector]),
     inspected: ObjectId::of_raw(3),
     is_drawer_open: true,
   };
@@ -683,13 +679,13 @@ fn stands_the_inspected_object_only_while_the_inspector_shows_it() {
     GamePresentationStatusTools::read(&panels),
     GamePresentationStatusTools {
       is_on: true,
-      panels: BTreeSet::from([DeveloperPanelKind::Inspector]),
+      panels: BTreeSet::from([DevtoolsPanelKind::Inspector]),
       inspected: ObjectId::of_raw(3),
       is_drawer_open: true,
     }
   );
 
-  panels.shut(DeveloperPanelKind::Inspector);
+  panels.shut(DevtoolsPanelKind::Inspector);
 
   assert_eq!(
     GamePresentationStatusTools::read(&panels).inspected,

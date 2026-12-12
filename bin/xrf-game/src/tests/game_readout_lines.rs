@@ -5,7 +5,7 @@ use xrf_game_loop::LoopPace;
 use xrf_game_movement::{MovementCamera, MovementHeading};
 use xrf_math::glam::Vec3;
 
-use crate::developer::game_readout_lines::GameReadoutLines;
+use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;

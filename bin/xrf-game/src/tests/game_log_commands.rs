@@ -6,7 +6,7 @@ use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::game_console::GameConsole;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::tests::fixtures::lend_play;
 

@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_audio::{AudioAcousticsReport, AudioEmitterReport, AudioSceneReport, AudioServer, AudioVolumes};
 use xrf_error::XrfResult;
 use xrf_game_console::ConsoleReply;
-use xrf_game_developer::{DeveloperAnswerAge, DeveloperAudio, DeveloperAudioRequest};
+use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioRequest};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer_contract::RenderSceneId;
 use xrf_world::{
@@ -13,11 +13,11 @@ use xrf_world::{
 };
 
 use crate::console::game_console::GameConsole;
-use crate::developer::game_audio_panel::GameAudioPanel;
-use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_context::GamePanelContext;
-use crate::developer::game_panel_source::GamePanelSource;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_audio_panel::GameAudioPanel;
+use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_source::GamePanelSource;
+use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
@@ -153,7 +153,7 @@ fn fill(
   view: &dyn GameSoundView,
   audio: Option<&dyn GameSoundServer>,
   now: Instant,
-) -> DeveloperAudio {
+) -> DevtoolsAudio {
   fill_with(panel, view, audio, now, GameSettings::default())
 }
 
@@ -164,7 +164,7 @@ fn fill_with(
   audio: Option<&dyn GameSoundServer>,
   now: Instant,
   settings: GameSettings,
-) -> DeveloperAudio {
+) -> DevtoolsAudio {
   let store: GameSettingsStore = GameSettingsStore::new(settings, Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
@@ -183,7 +183,7 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_volumes_to_set() {
   let settings: GameSettings = GameSettings::default()
     .with_setting("audio.volumes.music", "0.5")
     .expect("a volume");
-  let shown: DeveloperAudio = fill_with(
+  let shown: DevtoolsAudio = fill_with(
     &mut GameAudioPanel::default(),
     &StubView,
     None,
@@ -218,7 +218,7 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_volumes_to_set() {
 #[test]
 fn offers_the_levels_tracks_from_the_report_and_says_why_none_can_be_picked_without_a_level() {
   let view: PlayingView = PlayingView { voices: Vec::new() };
-  let shown: DeveloperAudio = fill(
+  let shown: DevtoolsAudio = fill(
     &mut GameAudioPanel::default(),
     &view,
     Some(&HearingServer),
@@ -229,7 +229,7 @@ fn offers_the_levels_tracks_from_the_report_and_says_why_none_can_be_picked_with
   assert_eq!(shown.chosen, None, "the schedule picks");
   assert_eq!(shown.music_unavailable, None);
 
-  let level: DeveloperAudio = fill(
+  let level: DevtoolsAudio = fill(
     &mut GameAudioPanel::default(),
     &StubView,
     Some(&HearingServer),
@@ -247,8 +247,8 @@ fn makes_a_track_picked_and_auto_the_console_lines_that_set_them() {
   let mut panel: GameAudioPanel = GameAudioPanel::default();
   let audio = panel.get_view_mut().get_audio_mut();
 
-  audio.ask(DeveloperAudioRequest::Track(Some(String::from("zaton_2"))));
-  audio.ask(DeveloperAudioRequest::Track(None));
+  audio.ask(DevtoolsAudioRequest::Track(Some(String::from("zaton_2"))));
+  audio.ask(DevtoolsAudioRequest::Track(None));
 
   let lines: Vec<String> = panel
     .take_asks()
@@ -267,7 +267,7 @@ fn makes_each_volume_let_go_the_console_line_that_sets_it_and_the_console_takes_
   let mut console: GameConsole = console();
 
   for (name, value) in [("music", 0.25), ("master", 0.333)] {
-    panel.get_view_mut().get_audio_mut().ask(DeveloperAudioRequest::Volume {
+    panel.get_view_mut().get_audio_mut().ask(DevtoolsAudioRequest::Volume {
       name: String::from(name),
       value,
     });
@@ -306,12 +306,12 @@ fn says_no_level_is_shown_with_the_reads_age() {
 
   fill(&mut panel, &StubView, Some(&audio), start);
 
-  let shown: DeveloperAudio = fill(&mut panel, &StubView, Some(&audio), start + Duration::from_millis(100));
+  let shown: DevtoolsAudio = fill(&mut panel, &StubView, Some(&audio), start + Duration::from_millis(100));
 
   assert_eq!(shown.absent.as_deref(), Some("No level shown: nothing is heard"));
   assert_eq!(
     shown.answer,
-    Some(DeveloperAnswerAge::Answered {
+    Some(DevtoolsAnswerAge::Answered {
       age: Duration::from_millis(100)
     })
   );
@@ -334,7 +334,7 @@ fn lists_the_voices_loudest_first_those_not_heard_after_with_every_section_made(
       voice(4, "ambient\\new", WorldSoundKind::Static, Some(10.0), None),
     ],
   };
-  let shown: DeveloperAudio = fill(
+  let shown: DevtoolsAudio = fill(
     &mut GameAudioPanel::default(),
     &view,
     Some(&HearingServer),
@@ -455,7 +455,7 @@ fn lists_the_fifty_loudest_and_counts_the_rest() {
       })
       .collect(),
   };
-  let shown: DeveloperAudio = fill(
+  let shown: DevtoolsAudio = fill(
     &mut GameAudioPanel::default(),
     &view,
     Some(&silent_audio()),

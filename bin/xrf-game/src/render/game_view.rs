@@ -8,7 +8,7 @@ use std::time::Duration;
 use xrf_cache::AppCache;
 use xrf_directories::InstallLayout;
 use xrf_error::XrfResult;
-use xrf_game_developer::{DeveloperFrame, DeveloperViewClick};
+use xrf_game_devtools::{DevtoolsFrame, DevtoolsViewClick};
 use xrf_game_platform::{PlatformSize, PlatformWindow};
 use xrf_game_settings::GameSettings;
 use xrf_level_source::LevelObjectKind;
@@ -265,8 +265,8 @@ impl GameView {
   }
 
   /// Draws the developer layer `frame` over the view from the next frame, applying its texture changes first.
-  pub fn draw_ui_overlay(&self, frame: DeveloperFrame) {
-    let DeveloperFrame { textures, ui_overlay } = frame;
+  pub fn draw_ui_overlay(&self, frame: DevtoolsFrame) {
+    let DevtoolsFrame { textures, ui_overlay } = frame;
 
     if !textures.set.is_empty() || !textures.free.is_empty() {
       self.queue.send(RenderCommand::UiOverlayTextures {
@@ -351,7 +351,7 @@ impl GameMemoryView for GameView {
 
 impl GamePickView for GameView {
   /// Skips glass and other composited surfaces, so the object behind a window is picked.
-  fn pick(&self, at: DeveloperViewClick) -> Receiver<XrfResult<RenderPick>> {
+  fn pick(&self, at: DevtoolsViewClick) -> Receiver<XrfResult<RenderPick>> {
     let (reply, answer) = mpsc::channel();
 
     self.queue.send(RenderCommand::Pick {

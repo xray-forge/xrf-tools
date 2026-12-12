@@ -1,13 +1,13 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleArgument, ConsoleCommand, ConsoleRegistry, ConsoleReply, ConsoleValue};
-use xrf_game_developer::DeveloperPanelKind;
+use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_objects::ObjectId;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_panels::GamePanels;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
@@ -26,7 +26,7 @@ impl GamePanelCommands {
   pub(crate) const TOOLS: &'static str = "tools";
 
   /// Creates the line that opens or shuts panel `kind`.
-  pub(crate) fn create_line(kind: DeveloperPanelKind, is_open: bool) -> String {
+  pub(crate) fn create_line(kind: DevtoolsPanelKind, is_open: bool) -> String {
     format!(
       "{} {} {}",
       Self::PANEL,
@@ -71,7 +71,7 @@ impl GamePanelCommands {
       )
       .with_argument(ConsoleArgument::new(
         "name",
-        DeveloperPanelKind::ALL.map(|kind| ConsoleValue::new(kind.get_name(), kind.get_title())),
+        DevtoolsPanelKind::ALL.map(|kind| ConsoleValue::new(kind.get_name(), kind.get_title())),
       ))
       .with_argument(GameConsoleSwitch::create_argument()),
     );
@@ -120,7 +120,7 @@ impl GamePanelCommands {
     let Some(name) = words.next() else {
       return ConsoleAnswer::succeed(Self::list(panels));
     };
-    let Some(kind) = DeveloperPanelKind::of_name(name) else {
+    let Some(kind) = DevtoolsPanelKind::of_name(name) else {
       return ConsoleAnswer::fail(format!("No panel is named '{name}': open one of {}", Self::get_names()));
     };
     let is_open: bool = match GameConsoleSwitch::read(words.next().unwrap_or_default()) {
@@ -140,14 +140,14 @@ impl GamePanelCommands {
 
   /// Returns one line per panel: name, title and open state.
   fn list(panels: &GamePanels) -> Vec<String> {
-    DeveloperPanelKind::ALL
+    DevtoolsPanelKind::ALL
       .into_iter()
       .map(|kind| format!("{} - {}", Self::describe(panels, kind), kind.get_title()))
       .collect()
   }
 
   /// Describes `kind` with its open state, as `panel graphics open`.
-  fn describe(panels: &GamePanels, kind: DeveloperPanelKind) -> String {
+  fn describe(panels: &GamePanels, kind: DevtoolsPanelKind) -> String {
     format!(
       "panel {} {}",
       kind.get_name(),
@@ -157,9 +157,9 @@ impl GamePanelCommands {
 
   /// Returns the panel names for refusals.
   fn get_names() -> String {
-    DeveloperPanelKind::ALL
+    DevtoolsPanelKind::ALL
       .into_iter()
-      .map(DeveloperPanelKind::get_name)
+      .map(DevtoolsPanelKind::get_name)
       .collect::<Vec<&str>>()
       .join(", ")
   }

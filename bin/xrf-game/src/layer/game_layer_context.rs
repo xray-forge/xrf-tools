@@ -14,7 +14,7 @@ use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;

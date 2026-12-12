@@ -19,7 +19,7 @@ use crate::control::game_read_reply::GameReadReply;
 use crate::control::game_wait::GameWait;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::control::game_wait_log::GameWaitLog;
-use crate::developer::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_context::GamePanelContext;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::read::game_status_shown::GameStatusShown;

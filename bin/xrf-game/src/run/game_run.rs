@@ -16,7 +16,7 @@ use crate::arguments::game_arguments::GameArguments;
 use crate::console::game_console::GameConsole;
 use crate::control::game_control::GameControl;
 use crate::control::game_wait_log::GameWaitLog;
-use crate::developer::game_developer::GameDeveloper;
+use crate::devtools::game_devtools::GameDevtools;
 use crate::directories::game_directories::GameDirectories;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_layer_context::GameLayerContext;
@@ -101,7 +101,7 @@ impl GameRun {
         layers.push(control);
       }
 
-      layers.push(GameDeveloper::new(log.tail));
+      layers.push(GameDevtools::new(log.tail));
       layers.push(GamePlayerLayer::default());
 
       let mut play: GamePlay<'_> = GamePlay::new(

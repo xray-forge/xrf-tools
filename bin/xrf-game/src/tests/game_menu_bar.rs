@@ -2,17 +2,17 @@ use std::collections::BTreeSet;
 use std::time::Instant;
 
 use xrf_game_console::ConsoleReply;
-use xrf_game_developer::{DeveloperMenu, DeveloperMenuItem, DeveloperPanelKind};
+use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuItem, DevtoolsPanelKind};
 use xrf_game_loop::{LoopPace, LoopPauseReason};
 use xrf_game_movement::MovementCamera;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
 use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::game_console::GameConsole;
-use crate::developer::game_menu_bar::GameMenuBar;
-use crate::developer::game_menu_bar_context::GameMenuBarContext;
-use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_menu_bar::GameMenuBar;
+use crate::devtools::game_menu_bar_context::GameMenuBarContext;
+use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
@@ -28,7 +28,7 @@ const VIEW: usize = 3;
 const PICTURES: usize = 1 + GameDrawKind::ALL.len();
 
 /// Fills the bar menus for `open` with no game running.
-fn fill(menu_bar: &mut GameMenuBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<DeveloperMenu> {
+fn fill(menu_bar: &mut GameMenuBar, open: &BTreeSet<DevtoolsPanelKind>) -> Vec<DevtoolsMenu> {
   fill_paced(menu_bar, open, None)
 }
 
@@ -36,9 +36,9 @@ fn fill(menu_bar: &mut GameMenuBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<
 /// window input playing.
 fn fill_paced(
   menu_bar: &mut GameMenuBar,
-  open: &BTreeSet<DeveloperPanelKind>,
+  open: &BTreeSet<DevtoolsPanelKind>,
   pace: Option<&LoopPace>,
-) -> Vec<DeveloperMenu> {
+) -> Vec<DevtoolsMenu> {
   fill_context(
     menu_bar,
     &GameMenuBarContext {
@@ -53,7 +53,7 @@ fn fill_paced(
 }
 
 /// Fills the bar menus from `lent`.
-fn fill_context(menu_bar: &mut GameMenuBar, context: &GameMenuBarContext<'_>) -> Vec<DeveloperMenu> {
+fn fill_context(menu_bar: &mut GameMenuBar, context: &GameMenuBarContext<'_>) -> Vec<DevtoolsMenu> {
   menu_bar.fill(context);
   menu_bar.lend_menu_bar().get_menus().to_vec()
 }
@@ -71,10 +71,10 @@ fn lend_nothing<'a>(view_target: &'a GameViewTarget) -> GameMenuBarContext<'a> {
 }
 
 /// No panel open.
-static NO_PANELS: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
+static NO_PANELS: BTreeSet<DevtoolsPanelKind> = BTreeSet::new();
 
 /// Returns the labels of checked items in `menu`.
-fn get_checked(menu: &DeveloperMenu) -> Vec<&str> {
+fn get_checked(menu: &DevtoolsMenu) -> Vec<&str> {
   menu
     .items
     .iter()
@@ -84,7 +84,7 @@ fn get_checked(menu: &DeveloperMenu) -> Vec<&str> {
 }
 
 /// Returns the item lines of `menu` in order.
-fn get_lines(menu: &DeveloperMenu) -> Vec<&str> {
+fn get_lines(menu: &DevtoolsMenu) -> Vec<&str> {
   menu.items.iter().map(|item| item.line.as_str()).collect()
 }
 
@@ -102,7 +102,7 @@ fn run(console: &mut GameConsole, panels: &mut GamePanels, line: &str) -> String
 #[test]
 fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
-  let menus: Vec<DeveloperMenu> = fill(&mut menu_bar, &BTreeSet::from([DeveloperPanelKind::Alife]));
+  let menus: Vec<DevtoolsMenu> = fill(&mut menu_bar, &BTreeSet::from([DevtoolsPanelKind::Alife]));
 
   assert_eq!(
     menus.iter().map(|menu| menu.title.as_str()).collect::<Vec<_>>(),
@@ -114,7 +114,7 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
     ["save", "window_input off", "screenshot", "screenshot tools", "quit"]
   );
   assert_eq!(get_checked(&menus[0]), ["Window input"]);
-  assert_eq!(menus[1].items.len(), DeveloperPanelKind::ALL.len());
+  assert_eq!(menus[1].items.len(), DevtoolsPanelKind::ALL.len());
   assert_eq!(get_checked(&menus[1]), ["A-Life"]);
   assert_eq!(
     get_lines(&menus[1]),
@@ -134,7 +134,7 @@ fn makes_its_menus_again_whenever_anything_they_show_changes_and_back() {
   let actor: GameViewTarget = GameViewTarget::Actor;
   let flying: GameViewTarget =
     GameViewTarget::FreeCamera(GameFreeFlight::new(MovementCamera::default(), Instant::now()));
-  let open: BTreeSet<DeveloperPanelKind> = BTreeSet::from([DeveloperPanelKind::Audio]);
+  let open: BTreeSet<DevtoolsPanelKind> = BTreeSet::from([DevtoolsPanelKind::Audio]);
   let drawn: BTreeSet<GameDrawKind> = BTreeSet::from([GameDrawKind::Graph]);
   let still: LoopPace = LoopPace::Paused {
     tick: 10,
@@ -162,7 +162,7 @@ fn makes_its_menus_again_whenever_anything_they_show_changes_and_back() {
     },
   ];
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
-  let shown: Vec<DeveloperMenu> = fill_context(&mut menu_bar, &base);
+  let shown: Vec<DevtoolsMenu> = fill_context(&mut menu_bar, &base);
 
   // Each thing the bar is lent shows in it, so a fill after any change hands it new menus, and one after the change
   // is undone hands the first back: nothing cached apart from the menus themselves can go stale.
@@ -178,7 +178,7 @@ fn marks_again_once_the_open_panels_change() {
 
   fill(&mut menu_bar, &BTreeSet::new());
 
-  let menus: Vec<DeveloperMenu> = fill(&mut menu_bar, &BTreeSet::from([DeveloperPanelKind::Graphics]));
+  let menus: Vec<DevtoolsMenu> = fill(&mut menu_bar, &BTreeSet::from([DevtoolsPanelKind::Graphics]));
 
   assert_eq!(get_checked(&menus[1]), ["Graphics"]);
 }
@@ -186,15 +186,15 @@ fn marks_again_once_the_open_panels_change() {
 #[test]
 fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
-  let open: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
-  let menus: Vec<DeveloperMenu> = fill_paced(&mut menu_bar, &open, Some(&LoopPace::Running));
+  let open: BTreeSet<DevtoolsPanelKind> = BTreeSet::new();
+  let menus: Vec<DevtoolsMenu> = fill_paced(&mut menu_bar, &open, Some(&LoopPace::Running));
 
   assert_eq!(menus[2].title, "Time");
   assert_eq!(get_lines(&menus[2]), ["pause on", "step 1", "step 10", "step 100"]);
   assert!(get_checked(&menus[2]).is_empty());
 
   // Made again once the developer's pause holds the game still, a click then letting it go.
-  let still: Vec<DeveloperMenu> = fill_paced(
+  let still: Vec<DevtoolsMenu> = fill_paced(
     &mut menu_bar,
     &open,
     Some(&LoopPace::Paused {
@@ -207,7 +207,7 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
   assert_eq!(get_lines(&still[2])[0], "pause off");
 
   // Stepping, the game moves: a click stops the step where it stands, as Escape does.
-  let stepping: Vec<DeveloperMenu> = fill_paced(
+  let stepping: Vec<DevtoolsMenu> = fill_paced(
     &mut menu_bar,
     &open,
     Some(&LoopPace::Stepping {
@@ -234,8 +234,8 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
 #[test]
 fn marks_the_free_camera_in_the_view_menu_while_it_flies() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
-  let open: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
-  let following: Vec<DeveloperMenu> = fill(&mut menu_bar, &open);
+  let open: BTreeSet<DevtoolsPanelKind> = BTreeSet::new();
+  let following: Vec<DevtoolsMenu> = fill(&mut menu_bar, &open);
 
   assert_eq!(following[VIEW].title, "View");
   assert_eq!(get_lines(&following[VIEW])[0], "free_camera on");
@@ -243,7 +243,7 @@ fn marks_the_free_camera_in_the_view_menu_while_it_flies() {
 
   let flying: GameViewTarget =
     GameViewTarget::FreeCamera(GameFreeFlight::new(MovementCamera::default(), Instant::now()));
-  let menus: Vec<DeveloperMenu> = fill_context(&mut menu_bar, &lend_nothing(&flying));
+  let menus: Vec<DevtoolsMenu> = fill_context(&mut menu_bar, &lend_nothing(&flying));
 
   assert_eq!(get_checked(&menus[VIEW]), ["Free camera", "Normal picture"]);
   assert_eq!(get_lines(&menus[VIEW])[0], "free_camera off");
@@ -260,14 +260,14 @@ fn lists_the_free_camera_then_every_kind_in_the_view_menu_each_checked_as_it_is_
   let flying: GameViewTarget =
     GameViewTarget::FreeCamera(GameFreeFlight::new(MovementCamera::default(), Instant::now()));
   let drawn: BTreeSet<GameDrawKind> = BTreeSet::from([GameDrawKind::Squads, GameDrawKind::Switch]);
-  let menus: Vec<DeveloperMenu> = fill_context(
+  let menus: Vec<DevtoolsMenu> = fill_context(
     &mut menu_bar,
     &GameMenuBarContext {
       drawn: &drawn,
       ..lend_nothing(&flying)
     },
   );
-  let view: &DeveloperMenu = &menus[VIEW];
+  let view: &DevtoolsMenu = &menus[VIEW];
 
   assert_eq!(view.title, "View");
   assert_eq!(
@@ -293,24 +293,24 @@ fn offers_in_the_view_menu_each_kind_the_kinds_list_with_no_entry_of_its_own() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
   let actor: GameViewTarget = GameViewTarget::Actor;
   let drawn: BTreeSet<GameDrawKind> = BTreeSet::from([GameDrawKind::Graph]);
-  let menus: Vec<DeveloperMenu> = fill_context(
+  let menus: Vec<DevtoolsMenu> = fill_context(
     &mut menu_bar,
     &GameMenuBarContext {
       drawn: &drawn,
       ..lend_nothing(&actor)
     },
   );
-  let offered: Vec<DeveloperMenuItem> = menus[VIEW].items[1..PICTURES].to_vec();
-  let listed: Vec<DeveloperMenuItem> = GameDrawKind::ALL
+  let offered: Vec<DevtoolsMenuItem> = menus[VIEW].items[1..PICTURES].to_vec();
+  let listed: Vec<DevtoolsMenuItem> = GameDrawKind::ALL
     .into_iter()
     .enumerate()
     .map(|(index, kind)| {
       let is_drawn: bool = drawn.contains(&kind);
 
-      DeveloperMenuItem {
+      DevtoolsMenuItem {
         is_checked: is_drawn,
         is_group_start: index == 0,
-        ..DeveloperMenuItem::new(kind.get_title(), GameDrawCommands::create_line(kind, !is_drawn))
+        ..DevtoolsMenuItem::new(kind.get_title(), GameDrawCommands::create_line(kind, !is_drawn))
       }
     })
     .collect();
@@ -325,16 +325,16 @@ fn offers_in_the_view_menu_each_kind_the_kinds_list_with_no_entry_of_its_own() {
 fn offers_in_the_view_menu_each_picture_the_views_list_offers_as_a_group_of_its_own() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
   let actor: GameViewTarget = GameViewTarget::Actor;
-  let menus: Vec<DeveloperMenu> = fill_context(&mut menu_bar, &lend_nothing(&actor));
-  let offered: Vec<DeveloperMenuItem> = menus[VIEW].items[PICTURES..].to_vec();
-  let listed: Vec<DeveloperMenuItem> = GameDebugView::ALL
+  let menus: Vec<DevtoolsMenu> = fill_context(&mut menu_bar, &lend_nothing(&actor));
+  let offered: Vec<DevtoolsMenuItem> = menus[VIEW].items[PICTURES..].to_vec();
+  let listed: Vec<DevtoolsMenuItem> = GameDebugView::ALL
     .into_iter()
     .filter(|view| view.is_offered())
     .enumerate()
-    .map(|(index, view)| DeveloperMenuItem {
+    .map(|(index, view)| DevtoolsMenuItem {
       is_checked: view == GameDebugView::Final,
       is_group_start: index == 0,
-      ..DeveloperMenuItem::new(view.get_title(), GameDrawCommands::create_debug_view_line(view))
+      ..DevtoolsMenuItem::new(view.get_title(), GameDrawCommands::create_debug_view_line(view))
     })
     .collect();
 
@@ -368,14 +368,14 @@ fn offers_in_the_view_menu_each_picture_the_views_list_offers_as_a_group_of_its_
 fn checks_the_picture_shown_alone_a_click_on_it_going_back_to_the_normal_picture() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
   let actor: GameViewTarget = GameViewTarget::Actor;
-  let menus: Vec<DeveloperMenu> = fill_context(
+  let menus: Vec<DevtoolsMenu> = fill_context(
     &mut menu_bar,
     &GameMenuBarContext {
       debug_view: GameDebugView::AiLinks,
       ..lend_nothing(&actor)
     },
   );
-  let pictures: &[DeveloperMenuItem] = &menus[VIEW].items[PICTURES..];
+  let pictures: &[DevtoolsMenuItem] = &menus[VIEW].items[PICTURES..];
 
   assert_eq!(
     get_checked(&menus[VIEW]),
@@ -398,7 +398,7 @@ fn runs_a_view_menu_kind_through_the_console_drawing_it() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
   let mut panels: GamePanels = GamePanels::default();
   let mut console: GameConsole = console();
-  let menus: Vec<DeveloperMenu> = fill(&mut menu_bar, &BTreeSet::new());
+  let menus: Vec<DevtoolsMenu> = fill(&mut menu_bar, &BTreeSet::new());
 
   menu_bar.lend_menu_bar().ask(menus[VIEW].items[2].line.clone());
 
@@ -413,7 +413,7 @@ fn runs_a_view_menu_kind_through_the_console_drawing_it() {
   assert_eq!(panels.get_drawn(), &BTreeSet::from([GameDrawKind::Smarts]));
 
   let actor: GameViewTarget = GameViewTarget::Actor;
-  let menus: Vec<DeveloperMenu> = fill_context(
+  let menus: Vec<DevtoolsMenu> = fill_context(
     &mut menu_bar,
     &GameMenuBarContext {
       drawn: panels.get_drawn(),
@@ -434,15 +434,15 @@ fn runs_a_view_menu_picture_through_the_console_and_goes_back_on_choosing_it_aga
   let mut panels: GamePanels = GamePanels::default();
   let mut console: GameConsole = console();
   let actor: GameViewTarget = GameViewTarget::Actor;
-  let mut choose = |menu_bar: &mut GameMenuBar, panels: &mut GamePanels, label: &str| -> Vec<DeveloperMenu> {
-    let menus: Vec<DeveloperMenu> = fill_context(
+  let mut choose = |menu_bar: &mut GameMenuBar, panels: &mut GamePanels, label: &str| -> Vec<DevtoolsMenu> {
+    let menus: Vec<DevtoolsMenu> = fill_context(
       menu_bar,
       &GameMenuBarContext {
         debug_view: panels.get_debug_view(),
         ..lend_nothing(&actor)
       },
     );
-    let item: &DeveloperMenuItem = menus[VIEW]
+    let item: &DevtoolsMenuItem = menus[VIEW]
       .items
       .iter()
       .find(|item| item.label == label)
@@ -463,12 +463,12 @@ fn runs_a_view_menu_picture_through_the_console_and_goes_back_on_choosing_it_aga
     )
   };
 
-  let shown: Vec<DeveloperMenu> = choose(&mut menu_bar, &mut panels, "AI map: missing links");
+  let shown: Vec<DevtoolsMenu> = choose(&mut menu_bar, &mut panels, "AI map: missing links");
 
   assert_eq!(panels.get_debug_view(), GameDebugView::AiLinks);
   assert_eq!(get_checked(&shown[VIEW]), ["AI map: missing links"]);
 
-  let again: Vec<DeveloperMenu> = choose(&mut menu_bar, &mut panels, "AI map: missing links");
+  let again: Vec<DevtoolsMenu> = choose(&mut menu_bar, &mut panels, "AI map: missing links");
 
   assert_eq!(panels.get_debug_view(), GameDebugView::Final, "chosen again, it goes");
   assert_eq!(get_checked(&again[VIEW]), ["Normal picture"]);
@@ -485,15 +485,15 @@ fn runs_a_view_menu_picture_through_the_console_and_goes_back_on_choosing_it_aga
 #[test]
 fn checks_the_window_input_in_the_general_menu_while_it_plays() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
-  let open: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
-  let playing: Vec<DeveloperMenu> = fill(&mut menu_bar, &open);
+  let open: BTreeSet<DevtoolsPanelKind> = BTreeSet::new();
+  let playing: Vec<DevtoolsMenu> = fill(&mut menu_bar, &open);
 
   assert_eq!(playing[0].title, "General");
   assert_eq!(get_checked(&playing[0]), ["Window input"]);
   assert_eq!(get_lines(&playing[0])[1], "window_input off");
 
   let actor: GameViewTarget = GameViewTarget::Actor;
-  let ignored: Vec<DeveloperMenu> = fill_context(
+  let ignored: Vec<DevtoolsMenu> = fill_context(
     &mut menu_bar,
     &GameMenuBarContext {
       is_window_input: false,
@@ -508,8 +508,8 @@ fn checks_the_window_input_in_the_general_menu_while_it_plays() {
 #[test]
 fn the_general_menu_offers_both_screenshots_as_the_console_s_lines() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
-  let menus: Vec<DeveloperMenu> = fill(&mut menu_bar, &BTreeSet::new());
-  let general: &DeveloperMenu = &menus[0];
+  let menus: Vec<DevtoolsMenu> = fill(&mut menu_bar, &BTreeSet::new());
+  let general: &DevtoolsMenu = &menus[0];
   let items: Vec<(&str, &str)> = general
     .items
     .iter()
@@ -548,7 +548,7 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
   let mut window_input: GameWindowInput = GameWindowInput::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut console: GameConsole = console();
-  let menus: Vec<DeveloperMenu> = fill(&mut menu_bar, &BTreeSet::new());
+  let menus: Vec<DevtoolsMenu> = fill(&mut menu_bar, &BTreeSet::new());
 
   menu_bar.lend_menu_bar().ask(menus[1].items[1].line.clone());
   menu_bar.lend_menu_bar().ask(menus[0].items[1].line.clone());
@@ -578,6 +578,6 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
     .collect();
 
   assert_eq!(answers, ["panel alife open", "window_input off"]);
-  assert!(panels.is_open(DeveloperPanelKind::Alife));
+  assert!(panels.is_open(DevtoolsPanelKind::Alife));
   assert!(!window_input.is_playing());
 }

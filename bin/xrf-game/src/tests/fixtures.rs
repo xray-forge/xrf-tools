@@ -18,7 +18,7 @@ use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_combat::ViewState;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_developer::DeveloperViewClick;
+use xrf_game_devtools::DevtoolsViewClick;
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
@@ -52,8 +52,8 @@ use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
-use crate::developer::game_panel_context::GamePanelContext;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
@@ -136,7 +136,7 @@ impl GameWeatherView for StubView {
 }
 
 impl GamePickView for StubView {
-  fn pick(&self, _: DeveloperViewClick) -> Receiver<XrfResult<RenderPick>> {
+  fn pick(&self, _: DevtoolsViewClick) -> Receiver<XrfResult<RenderPick>> {
     let (reply, answer) = mpsc::channel();
 
     // The receiver holds the answer whatever becomes of the sender.

@@ -95,7 +95,7 @@ tree keys (`GameBindings`), and the settings file keeps only those. Every key th
 ### HUD
 
 The developer layer, the one UI overlay the view takes, paints the player's HUD under all else: `GameHud` builds
-`xrf-game-ui`'s `UiHud` from the frame and lends it through the layer's `DeveloperOverlay` seam, in one
+`xrf-game-ui`'s `UiHud` from the frame and lends it through the layer's `DevtoolsOverlay` seam, in one
 `GamePlayerOverlay` with the open inventory window (`GameInventoryWindow`), whose clicks the game takes after the build.
 With a firearm drawn: X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the
 sights, its gap opened by the player's dispersion as the world lens shows it), and bottom right the rounds loaded and
@@ -141,7 +141,7 @@ same lines.
   values (`GameSettingDescription`). An unknown name is refused with the nearest names.
 - Tab completes command and setting names, then words from the same lists `help` shows (`draw s` offers `squads`,
   `smarts`, `switch`). Each list is declared once on its command (`GameDrawKind::ALL`, `GameDebugView::ALL`,
-  `DeveloperPanelKind::ALL`, `GameScreenshotKind::ALL`, `GameConsoleSwitch::ALL`), and a test runs every completion
+  `DevtoolsPanelKind::ALL`, `GameScreenshotKind::ALL`, `GameConsoleSwitch::ALL`), and a test runs every completion
   through the console.
 - A command that changes the game sends the loop a `GameCommand` and answers once a tick takes it, or with
   `Not taken: <reason>` when refused (a replay dropping live commands, a stopped loop, or a state refusal such as a
@@ -336,7 +336,7 @@ readout all render it, so shared facts come from the same field. It sends the lo
 
 ## Developer tools
 
-`GameDeveloper` holds the tools menu bar, console drawer with log records, frame and camera readouts, open panels,
+`GameDevtools` holds the tools menu bar, console drawer with log records, frame and camera readouts, open panels,
 toasts for tool lines while the drawer is closed, the loading view and the [menu](#the-menu). Tools mode is toggled by
 `tools [on|off]`, which F10 and Escape run; while it is on, the drawer is open or the menu shows the layer holds
 keyboard and mouse.
@@ -464,7 +464,7 @@ The main thread plays through a chain of layers (`GameLayers` of `GameLayer`), t
 `GameLayerContext` (window, view, settings, console, flow):
 
 - `GameControl` with `--mcp` or `--listen` ([Control endpoint](#control-endpoint));
-- `GameDeveloper` ([Developer tools](#developer-tools));
+- `GameDevtools` ([Developer tools](#developer-tools));
 - `GamePlayerLayer`, the game itself (`GamePlayerInput`): the mouse turns the control rotation and bound keys become
   movement commands, or fly the free camera. It sends nothing while loading, paused or stepping, and plays the loop
   events each frame. A refused player command (`GameLayerContext::send_player`) changes nothing; a stopped loop ends

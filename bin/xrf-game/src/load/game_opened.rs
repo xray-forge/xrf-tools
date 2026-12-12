@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_developer::DeveloperImage;
+use xrf_game_devtools::DevtoolsImage;
 
 use crate::host::game_host::GameHost;
 use crate::session::game_session::GameSession;
@@ -11,6 +11,6 @@ use crate::session::game_session::GameSession;
 pub(crate) enum GameOpened {
   /// Host built for the run by this opening, kept by the flow whether the game opens or not.
   Host(Arc<GameHost>),
-  Picture(DeveloperImage),
+  Picture(DevtoolsImage),
   Session(Box<XrfResult<GameSession>>),
 }

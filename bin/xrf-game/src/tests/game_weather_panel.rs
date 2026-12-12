@@ -4,17 +4,17 @@ use std::time::{Duration, Instant};
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{EnvironmentSection, WeatherDescriptor, WeatherKeyframe};
 use xrf_game_console::ConsoleReply;
-use xrf_game_developer::{DeveloperWeather, DeveloperWeatherRequest};
+use xrf_game_devtools::{DevtoolsWeather, DevtoolsWeatherRequest};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_world::{WorldWeatherEffectReport, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::game_console::GameConsole;
-use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_context::GamePanelContext;
-use crate::developer::game_panel_source::GamePanelSource;
-use crate::developer::game_panels::GamePanels;
-use crate::developer::game_weather_panel::GameWeatherPanel;
+use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_source::GamePanelSource;
+use crate::devtools::game_panels::GamePanels;
+use crate::devtools::game_weather_panel::GameWeatherPanel;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_pause_reason::GamePauseReason;
@@ -78,7 +78,7 @@ fn fill(
   panel: &mut GameWeatherPanel,
   game: Option<(&GameLoop<GameState>, &GameWeather)>,
   view: &dyn GameWeatherView,
-) -> DeveloperWeather {
+) -> DevtoolsWeather {
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
@@ -115,7 +115,7 @@ fn start_loop() -> GameLoop<GameState> {
 #[test]
 fn says_no_game_runs_and_sets_nothing_without_one() {
   let mut panel: GameWeatherPanel = GameWeatherPanel::default();
-  let shown: DeveloperWeather = fill(&mut panel, None, &ReportingView);
+  let shown: DevtoolsWeather = fill(&mut panel, None, &ReportingView);
   let reason: Option<&str> = Some("No game runs: wait for the one opening, or start one with 'start <spawn>'");
 
   assert_eq!(
@@ -134,7 +134,7 @@ fn shows_the_pace_and_offers_resume_while_the_developer_holds_the_game() {
   let game: GameLoop<GameState> = start_loop();
   let weather: GameWeather = create_weather();
   let mut panel: GameWeatherPanel = GameWeatherPanel::default();
-  let running: DeveloperWeather = fill(&mut panel, Some((&game, &weather)), &ReportingView);
+  let running: DevtoolsWeather = fill(&mut panel, Some((&game, &weather)), &ReportingView);
 
   assert_eq!(running.now[1], "Game running");
   assert!(!running.is_paused);
@@ -149,7 +149,7 @@ fn shows_the_pace_and_offers_resume_while_the_developer_holds_the_game() {
     LoopPace::Paused { tick, .. } => tick,
     pace => panic!("a pause left the loop {pace}"),
   };
-  let paused: DeveloperWeather = fill(&mut panel, Some((&game, &weather)), &ReportingView);
+  let paused: DevtoolsWeather = fill(&mut panel, Some((&game, &weather)), &ReportingView);
 
   assert_eq!(paused.now[1], format!("Game paused at tick {tick} by developer"));
   assert!(paused.is_paused);
@@ -160,7 +160,7 @@ fn shows_the_day_the_offered_cycles_the_one_asked_and_the_report_with_its_mix() 
   let game: GameLoop<GameState> = start_loop();
   let weather: GameWeather = create_weather();
   let mut panel: GameWeatherPanel = GameWeatherPanel::default();
-  let shown: DeveloperWeather = fill(&mut panel, Some((&game, &weather)), &ReportingView);
+  let shown: DevtoolsWeather = fill(&mut panel, Some((&game, &weather)), &ReportingView);
 
   assert_eq!(
     shown.cycles,
@@ -199,24 +199,24 @@ fn shows_the_day_the_offered_cycles_the_one_asked_and_the_report_with_its_mix() 
 #[test]
 fn makes_each_ask_the_console_line_that_sets_it() {
   let mut panel: GameWeatherPanel = GameWeatherPanel::default();
-  let weather: &mut DeveloperWeather = panel.get_view_mut().get_weather_mut();
+  let weather: &mut DevtoolsWeather = panel.get_view_mut().get_weather_mut();
 
-  weather.ask(DeveloperWeatherRequest::Cycle {
+  weather.ask(DevtoolsWeatherRequest::Cycle {
     name: String::from("w_rain1"),
     is_cut: false,
   });
-  weather.ask(DeveloperWeatherRequest::Cycle {
+  weather.ask(DevtoolsWeatherRequest::Cycle {
     name: String::from("w_storm1"),
     is_cut: true,
   });
-  weather.ask(DeveloperWeatherRequest::Effect(Some(String::from("fx_rain"))));
-  weather.ask(DeveloperWeatherRequest::Effect(None));
-  weather.ask(DeveloperWeatherRequest::TimeOfDay(String::from("21:00")));
-  weather.ask(DeveloperWeatherRequest::TimeFactor(10.0));
-  weather.ask(DeveloperWeatherRequest::TimeFactor(37.5));
-  weather.ask(DeveloperWeatherRequest::Pause(true));
-  weather.ask(DeveloperWeatherRequest::Pause(false));
-  weather.ask(DeveloperWeatherRequest::Step(10));
+  weather.ask(DevtoolsWeatherRequest::Effect(Some(String::from("fx_rain"))));
+  weather.ask(DevtoolsWeatherRequest::Effect(None));
+  weather.ask(DevtoolsWeatherRequest::TimeOfDay(String::from("21:00")));
+  weather.ask(DevtoolsWeatherRequest::TimeFactor(10.0));
+  weather.ask(DevtoolsWeatherRequest::TimeFactor(37.5));
+  weather.ask(DevtoolsWeatherRequest::Pause(true));
+  weather.ask(DevtoolsWeatherRequest::Pause(false));
+  weather.ask(DevtoolsWeatherRequest::Step(10));
 
   let lines: Vec<String> = panel
     .take_asks()
@@ -252,7 +252,7 @@ fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
   panel
     .get_view_mut()
     .get_weather_mut()
-    .ask(DeveloperWeatherRequest::TimeOfDay(String::from("21:00")));
+    .ask(DevtoolsWeatherRequest::TimeOfDay(String::from("21:00")));
 
   for GamePanelAsk::Console(line) in panel.take_asks() {
     let ConsoleReply::Now(answer) = console.execute(

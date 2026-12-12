@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use log::{LevelFilter, Log, Metadata, Record};
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsoleReply};
-use xrf_game_developer::{DeveloperPanelKind, DeveloperToast, DeveloperWeatherPanel};
+use xrf_game_devtools::{DevtoolsPanelKind, DevtoolsToast, DevtoolsWeatherPanel};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopPauseReason, LoopSession, LoopStepper,
 };
@@ -39,8 +39,8 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
-use crate::developer::game_main_menu::GameMainMenu;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_main_menu::GameMainMenu;
+use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_action::GameAction;
@@ -991,7 +991,7 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
     ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
-  assert!(played.panels.is_open(DeveloperPanelKind::Graphics));
+  assert!(played.panels.is_open(DevtoolsPanelKind::Graphics));
   assert_eq!(played.run("panel GRAPHICS").lines, vec!["panel graphics shut"]);
   assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
   assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
@@ -1001,16 +1001,16 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
     ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather, inspector, audio")
   );
   assert!(played.run("panel graphics maybe").is_failed);
-  assert!(!played.panels.is_open(DeveloperPanelKind::Graphics));
+  assert!(!played.panels.is_open(DevtoolsPanelKind::Graphics));
 
   // Each panel opens on its own.
   assert_eq!(played.run("panel ALife on").lines, vec!["panel alife open"]);
-  assert!(played.panels.is_open(DeveloperPanelKind::Alife));
-  assert!(!played.panels.is_open(DeveloperPanelKind::Graphics));
+  assert!(played.panels.is_open(DevtoolsPanelKind::Alife));
+  assert!(!played.panels.is_open(DevtoolsPanelKind::Graphics));
 
   // A close button shuts it as play hands back what it shut.
   played.run("panel graphics on");
-  played.panels.close([DeveloperPanelKind::Graphics]);
+  played.panels.close([DevtoolsPanelKind::Graphics]);
 
   assert_eq!(
     played.run("panel").lines,
@@ -1054,7 +1054,7 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
 
   assert_eq!(
     refused.create_toast(now),
-    Some(DeveloperToast {
+    Some(DevtoolsToast {
       line: String::from("render.texture_lod left as it is: at most 4"),
       is_failed: true,
       at: now,
@@ -1111,7 +1111,7 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
   assert!(
-    !played.panels.is_open(DeveloperPanelKind::Inspector),
+    !played.panels.is_open(DevtoolsPanelKind::Inspector),
     "nothing to inspect"
   );
 
@@ -1124,7 +1124,7 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
   let answer: ConsoleAnswer = wait_answer(&mut played.ask("inspect 3"));
 
   assert_eq!(answer.lines, ["3 stalker_3: stalker, class AI_STL_S"]);
-  assert!(played.panels.is_open(DeveloperPanelKind::Inspector));
+  assert!(played.panels.is_open(DevtoolsPanelKind::Inspector));
   assert_eq!(played.panels.get_inspected(), Some(ObjectId::of_index(3)));
 
   let gone: ConsoleAnswer = wait_answer(&mut played.ask("inspect 9999"));
@@ -1754,7 +1754,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
   let mut lines: Vec<String> = switches
     .into_iter()
     .map(GamePaceCommands::create_pause_line)
-    .chain(DeveloperWeatherPanel::STEPS.map(GamePaceCommands::create_step_line))
+    .chain(DevtoolsWeatherPanel::STEPS.map(GamePaceCommands::create_step_line))
     .chain(switches.map(GamePlayCommands::create_menu_line))
     .chain(
       [true, false]
@@ -1765,7 +1765,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     .collect();
 
   for is_on in [true, false] {
-    lines.extend(DeveloperPanelKind::ALL.map(|kind| GamePanelCommands::create_line(kind, is_on)));
+    lines.extend(DevtoolsPanelKind::ALL.map(|kind| GamePanelCommands::create_line(kind, is_on)));
     lines.extend(GameDrawKind::ALL.map(|kind| GameDrawCommands::create_line(kind, is_on)));
     lines.push(GamePanelCommands::create_tools_line(is_on));
     lines.push(GameWeatherCommands::create_weather_line("w_clear1", is_on));

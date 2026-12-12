@@ -8,7 +8,7 @@ display now, the inventory and loot windows next. Each is a plain model the game
 
 - **Hosted, never hosting.** The renderer takes one UI overlay a viewport, and two egui contexts cannot share it (both
   claim egui's font texture), so these screens are painted inside the developer layer's build. The layer offers a seam
-  (`DeveloperOverlay`) and the game adapts these views to it: no domain crate depends on another.
+  (`DevtoolsOverlay`) and the game adapts these views to it: no domain crate depends on another.
 - **Models name no egui type.** `UiHud`, `UiHudBar` and `UiCrosshair` are data; `UiHudView` paints them.
 - **The HUD** (`UiHudView::show`): X-Ray's wire crosshair at the centre (`CHUDCrosshair`), the readout bottom right
   above the room the host keeps there, and the condition bottom left, lasting effects over bars of health, stamina,

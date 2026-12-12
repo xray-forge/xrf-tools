@@ -17,7 +17,7 @@ use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, Ren
 use xrf_spawn::ClsId;
 use xrf_world::WorldObjectMobility;
 
-use crate::developer::game_panel_outline::GamePanelOutline;
+use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_draw_context::GameDrawContext;

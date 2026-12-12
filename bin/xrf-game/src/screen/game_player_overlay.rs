@@ -1,4 +1,4 @@
-use xrf_game_developer::{DeveloperOverlay, DeveloperOverlayRoom};
+use xrf_game_devtools::{DevtoolsOverlay, DevtoolsOverlayRoom};
 use xrf_game_ui::{UiHud, UiHudView, UiInventory, UiInventoryAction, UiInventoryView};
 
 /// The player's screens lent to the developer layer for one build: the HUD under the open screen, and what the screen
@@ -10,8 +10,8 @@ pub(crate) struct GamePlayerOverlay {
   pub asked: Vec<UiInventoryAction>,
 }
 
-impl DeveloperOverlay for GamePlayerOverlay {
-  fn show(&mut self, ui: &egui::Ui, room: DeveloperOverlayRoom) {
+impl DevtoolsOverlay for GamePlayerOverlay {
+  fn show(&mut self, ui: &egui::Ui, room: DevtoolsOverlayRoom) {
     if let Some(hud) = &self.hud {
       UiHudView::show(ui, hud, room.camera);
     }

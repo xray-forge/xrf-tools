@@ -121,7 +121,7 @@ xrf-game-body = { path = "bin/xrf-game/crates/xrf-game-body" }
 xrf-game-combat = { path = "bin/xrf-game/crates/xrf-game-combat" }
 xrf-game-config = { path = "bin/xrf-game/crates/xrf-game-config" }
 xrf-game-console = { path = "bin/xrf-game/crates/xrf-game-console" }
-xrf-game-developer = { path = "bin/xrf-game/crates/xrf-game-developer" }
+xrf-game-devtools = { path = "bin/xrf-game/crates/xrf-game-devtools" }
 xrf-game-effects = { path = "bin/xrf-game/crates/xrf-game-effects" }
 xrf-game-endpoint = { path = "bin/xrf-game/crates/xrf-game-endpoint" }
 xrf-game-graph = { path = "bin/xrf-game/crates/xrf-game-graph" }

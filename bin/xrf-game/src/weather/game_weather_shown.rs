@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_loop::LoopFrame;
 use xrf_world::WorldWeatherReport;
 
-use crate::developer::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_context::GamePanelContext;
 use crate::state::game_frame::GameFrame;
 
 /// Current day and weather read without waiting from what a build lends: the latest loop frame with time of day, factor

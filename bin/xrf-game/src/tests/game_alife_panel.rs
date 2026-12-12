@@ -1,14 +1,14 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use xrf_game_developer::{DeveloperAlife, DeveloperAlifeRequest, DeveloperAnswerAge};
+use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsAnswerAge};
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
-use crate::developer::game_alife_panel::GameAlifePanel;
-use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_context::GamePanelContext;
-use crate::developer::game_panel_source::GamePanelSource;
+use crate::devtools::game_alife_panel::GameAlifePanel;
+use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{create_lent, state};
@@ -33,9 +33,9 @@ fn waits_while_no_game_runs() {
 
   fill(&mut panel, None);
 
-  let alife: &mut DeveloperAlife = panel.get_view_mut().get_alife_mut();
+  let alife: &mut DevtoolsAlife = panel.get_view_mut().get_alife_mut();
 
-  assert_eq!(alife.answer, DeveloperAnswerAge::Waiting);
+  assert_eq!(alife.answer, DevtoolsAnswerAge::Waiting);
   assert!(alife.status.is_empty());
 }
 
@@ -64,9 +64,9 @@ fn shows_the_running_games_answer_as_lines_and_tables_and_its_age() {
     std::thread::sleep(Duration::from_millis(5));
   }
 
-  let alife: &mut DeveloperAlife = panel.get_view_mut().get_alife_mut();
+  let alife: &mut DevtoolsAlife = panel.get_view_mut().get_alife_mut();
 
-  assert!(matches!(alife.answer, DeveloperAnswerAge::Answered { .. }));
+  assert!(matches!(alife.answer, DevtoolsAnswerAge::Answered { .. }));
   assert!(alife.status[0].starts_with("51 objects, "), "{:?}", alife.status);
   assert!(
     alife.update[1].starts_with("The schedule at tick "),
@@ -84,8 +84,8 @@ fn shows_the_running_games_answer_as_lines_and_tables_and_its_age() {
   assert!(alife.squads.is_empty(), "the field holds no squad");
 
   // A row clicked asks the console to inspect the object it was made from; a row the lists lack asks nothing.
-  alife.ask(DeveloperAlifeRequest::Object(1));
-  alife.ask(DeveloperAlifeRequest::Squad(0));
+  alife.ask(DevtoolsAlifeRequest::Object(1));
+  alife.ask(DevtoolsAlifeRequest::Squad(0));
 
   assert_eq!(
     panel.take_asks(),

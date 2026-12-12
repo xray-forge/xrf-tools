@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_developer::{DeveloperAlife, DeveloperAlifeRequest, DeveloperTable, DeveloperTableColumn};
+use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsTable, DevtoolsTableColumn};
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
@@ -14,10 +14,10 @@ use xrf_game_wire::GameReadSubject;
 use crate::console::game_console::GameConsole;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_read_reply::GameReadReply;
-use crate::developer::game_alife_panel::GameAlifePanel;
-use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_context::GamePanelContext;
-use crate::developer::game_panel_source::GamePanelSource;
+use crate::devtools::game_alife_panel::GameAlifePanel;
+use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_source::GamePanelSource;
 use crate::read::events::game_alife_event_kind_reading::GameAlifeEventKindReading;
 use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
@@ -211,7 +211,7 @@ fn fills_the_panels_events_the_newest_first_a_row_clicked_inspecting_its_object(
 
   fill(&mut panel, Some(&history));
 
-  let alife: &mut DeveloperAlife = panel.get_view_mut().get_alife_mut();
+  let alife: &mut DevtoolsAlife = panel.get_view_mut().get_alife_mut();
 
   assert_eq!(
     alife.events.format_lines(),
@@ -224,8 +224,8 @@ fn fills_the_panels_events_the_newest_first_a_row_clicked_inspecting_its_object(
     ]
   );
 
-  alife.ask(DeveloperAlifeRequest::Event(1));
-  alife.ask(DeveloperAlifeRequest::Event(9));
+  alife.ask(DevtoolsAlifeRequest::Event(1));
+  alife.ask(DevtoolsAlifeRequest::Event(9));
 
   assert_eq!(
     panel.take_asks(),
@@ -234,7 +234,7 @@ fn fills_the_panels_events_the_newest_first_a_row_clicked_inspecting_its_object(
   );
 
   // Nothing new told: the rows are left as they were made, so a build with nothing new makes nothing.
-  panel.get_view_mut().get_alife_mut().events = DeveloperTable::new(vec![DeveloperTableColumn::number("tick")]);
+  panel.get_view_mut().get_alife_mut().events = DevtoolsTable::new(vec![DevtoolsTableColumn::number("tick")]);
   fill(&mut panel, Some(&history));
 
   assert!(panel.get_view_mut().get_alife_mut().events.is_empty());

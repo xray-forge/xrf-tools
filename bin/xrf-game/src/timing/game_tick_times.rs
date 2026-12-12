@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_developer::{DeveloperTable, DeveloperTableColumn};
+use xrf_game_devtools::{DevtoolsTable, DevtoolsTableColumn};
 use xrf_game_loop::{GameLoop, LoopTiming, LoopTimings};
 
 use crate::state::game_state::GameState;
@@ -53,12 +53,12 @@ impl GameTickTimes {
 
   /// Creates the graphics panel table and first `tick_times` lines: latest, mean and worst milliseconds per span, then
   /// lateness, with a dash when unknown.
-  pub(crate) fn create_table(&self) -> DeveloperTable {
-    let mut table: DeveloperTable = DeveloperTable::new(vec![
-      DeveloperTableColumn::text("span"),
-      DeveloperTableColumn::number("last ms"),
-      DeveloperTableColumn::number("mean ms"),
-      DeveloperTableColumn::number("worst ms"),
+  pub(crate) fn create_table(&self) -> DevtoolsTable {
+    let mut table: DevtoolsTable = DevtoolsTable::new(vec![
+      DevtoolsTableColumn::text("span"),
+      DevtoolsTableColumn::number("last ms"),
+      DevtoolsTableColumn::number("mean ms"),
+      DevtoolsTableColumn::number("worst ms"),
     ]);
 
     for timing in self.timings.spans.iter().chain(std::iter::once(&self.timings.lateness)) {
