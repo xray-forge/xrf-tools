@@ -8,7 +8,7 @@ use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_movement::WalkMode;
 use xrf_game_sound::MaterialSoundsConfig;
-use xrf_game_vitals::StaminaConfig;
+use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::{Ltx, LtxResolution, LtxResolveRequest};
 use xrf_ltx_project::LtxProject;
@@ -85,10 +85,10 @@ impl GameConfigs {
       })
   }
 
-  /// Reads player settings from `system.ltx`: walking from `[actor]`, stamina from the section its `condition_sect`
-  /// names (`[actor]` itself where unset, as `LoadCondition` reads it), own step and weapon volumes from `[hud_sound]`
-  /// `hud_step_sound_vol_k` and `hud_sound_vol_k` (1 when unset), as `InitHudSoundSettings` reads them, the head bob
-  /// from `[bobbing_effector]` and the crosshair from `[hud_cursor]`.
+  /// Reads player settings from `system.ltx`: walking from `[actor]`, stamina and metabolism from the section its
+  /// `condition_sect` names (`[actor]` itself where unset, as `LoadCondition` reads it), own step and weapon volumes
+  /// from `[hud_sound]` `hud_step_sound_vol_k` and `hud_sound_vol_k` (1 when unset), as `InitHudSoundSettings` reads
+  /// them, the head bob from `[bobbing_effector]` and the crosshair from `[hud_cursor]`.
   pub(crate) fn read_player_config(&self, issues: &mut ConfigIssues) -> GamePlayerConfig {
     let (walk, condition): (WalkMode, String) = self
       .system
@@ -104,10 +104,12 @@ impl GameConfigs {
           (WalkMode::read(&mut section), condition)
         },
       );
-    let stamina: StaminaConfig = self
+    let (stamina, metabolism): (StaminaConfig, MetabolismConfig) = self
       .system
       .require_section(&condition, issues)
-      .map_or_else(StaminaConfig::default, |mut section| StaminaConfig::read(&mut section));
+      .map_or_else(Default::default, |mut section| {
+        (StaminaConfig::read(&mut section), MetabolismConfig::read(&mut section))
+      });
     let (step_volume, hud_volume): (f32, f32) =
       self
         .system
@@ -135,6 +137,7 @@ impl GameConfigs {
     GamePlayerConfig {
       walk,
       stamina,
+      metabolism,
       step_volume,
       hud_volume,
       head_bob,

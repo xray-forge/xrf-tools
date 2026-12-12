@@ -1,12 +1,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_attributes::{
+  AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributes,
+  ModifierOperation,
+};
 use xrf_game_combat::{Hit, HitKind};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader, ObjectVisual,
 };
-use xrf_game_world::RandomStreams;
+use xrf_game_world::{RandomStreams, Store};
 use xrf_spawn::ClsId;
 
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
@@ -28,6 +32,8 @@ pub(crate) struct Scene {
   configs: HealthConfigs,
   visuals: CreatureVisualConfigs,
   pub(crate) stores: HealthStores,
+  registry: AttributeRegistry,
+  attributes: Store<CreatureAttributes>,
   /// Every creature a step took from alive to dead, in order.
   pub(crate) deaths: Vec<CreatureDeath>,
   pub(crate) objects: ObjectRegistry,
@@ -52,6 +58,8 @@ impl Scene {
       configs: configs(),
       visuals: CreatureVisualConfigs::default(),
       stores: HealthStores::default(),
+      registry: AttributeRegistry::default(),
+      attributes: Store::default(),
       deaths: Vec::new(),
       objects: ObjectRegistry::default(),
       equipment: SceneEquipment::default(),
@@ -184,6 +192,46 @@ impl Scene {
       .replace(Arc::new(move |_: &ObjectRegistry, _: &Hit, _: f32| -> f32 { power }) as Arc<HealthHitModifier>);
   }
 
+  /// Returns creature `id`'s current value of stored `attribute`.
+  pub(crate) fn get_attribute(&self, id: ObjectId, attribute: AttributeId) -> f32 {
+    AttributeValues::new(&self.registry, self.attributes.get(id)).get_value(attribute)
+  }
+
+  /// Sets creature `id`'s base of stored `attribute`.
+  pub(crate) fn set_attribute(&mut self, id: ObjectId, attribute: AttributeId, value: f32) {
+    self.change_attributes(id, |row, registry| {
+      row.set_base(attribute, value, registry);
+    });
+  }
+
+  /// Puts on creature `id` a modifier adding `magnitude` to `attribute`, as an effect would.
+  pub(crate) fn boost(&mut self, id: ObjectId, attribute: AttributeId, magnitude: f32) {
+    let mut aggregate: AttributeAggregate = AttributeAggregate::new(attribute);
+
+    aggregate.add_modifier(
+      &AttributeModifier {
+        attribute,
+        operation: ModifierOperation::Add,
+        magnitude,
+      },
+      1,
+    );
+    self.change_attributes(id, |row, _| row.set_aggregates(vec![aggregate]));
+  }
+
+  /// Runs `change` on creature `id`'s attribute row, put in where it has none.
+  fn change_attributes(&mut self, id: ObjectId, change: impl FnOnce(&mut CreatureAttributes, &AttributeRegistry)) {
+    if !self.attributes.contains(id) {
+      self
+        .attributes
+        .insert(id, CreatureAttributes::default(), self.time.tick);
+    }
+
+    if let Some(mut row) = self.attributes.get_mut(id, self.time.tick) {
+      change(&mut row, &self.registry);
+    }
+  }
+
   /// Steps a tick taking `hits`, returning what each took.
   pub(crate) fn step(&mut self, hits: &[Hit]) -> Vec<CreatureDamage> {
     let mut damages: Vec<CreatureDamage> = Vec::new();
@@ -194,6 +242,8 @@ impl Scene {
         configs: &self.configs,
         visuals: &self.visuals,
         stores: &mut self.stores,
+        registry: &self.registry,
+        attributes: &mut self.attributes,
         hits,
         objects: &mut self.objects,
         equipment: &self.equipment,

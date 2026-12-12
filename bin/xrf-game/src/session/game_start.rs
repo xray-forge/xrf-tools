@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGaits};
 use xrf_game_ballistics::BallisticsConfig;
+use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfigs};
 use xrf_game_navigation::LocomotionConfig;
@@ -17,7 +18,7 @@ use crate::time::game_clock::GameClock;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// New game start read from the tree spawn and the run's configs while the level opens: spawn objects and the player,
-/// A-Life, resolved hooks, start graph level, every level's ladders, and player, sound, bullet and creature
+/// A-Life, resolved hooks, start graph level, every level's ladders, and player, sound, bullet, creature and effect
 /// configs.
 pub(crate) struct GameStart {
   pub(crate) objects: ObjectRegistry,
@@ -35,6 +36,8 @@ pub(crate) struct GameStart {
   pub(crate) ballistics: BallisticsConfig,
   /// What every creature section gives its hits.
   pub(crate) health: HealthConfigs,
+  /// What using each eatable item puts on its user.
+  pub(crate) effects: EffectDefinitions,
   /// Creatures' speeds and turning rates by section.
   pub(crate) locomotion: LocomotionConfig,
   /// The speeds each walking creature section's cycles are chosen by, from `locomotion`.

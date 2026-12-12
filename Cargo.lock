@@ -9337,12 +9337,14 @@ dependencies = [
  "xrf-fs",
  "xrf-game-alife",
  "xrf-game-animation",
+ "xrf-game-attributes",
  "xrf-game-ballistics",
  "xrf-game-body",
  "xrf-game-combat",
  "xrf-game-config",
  "xrf-game-console",
  "xrf-game-developer",
+ "xrf-game-effects",
  "xrf-game-endpoint",
  "xrf-game-graph",
  "xrf-game-health",
@@ -9414,6 +9416,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-game-attributes"
+version = "0.1.0"
+dependencies = [
+ "xrf-collections",
+ "xrf-game-objects",
+]
+
+[[package]]
 name = "xrf-game-ballistics"
 version = "0.1.0"
 dependencies = [
@@ -9482,6 +9492,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-game-effects"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "xrf-collections",
+ "xrf-game-attributes",
+ "xrf-game-config",
+ "xrf-game-loop",
+ "xrf-game-objects",
+ "xrf-game-world",
+ "xrf-spawn",
+]
+
+[[package]]
 name = "xrf-game-endpoint"
 version = "0.1.0"
 dependencies = [
@@ -9510,6 +9534,7 @@ dependencies = [
  "log",
  "xrf-collections",
  "xrf-error",
+ "xrf-game-attributes",
  "xrf-game-combat",
  "xrf-game-config",
  "xrf-game-hooks",
@@ -9693,6 +9718,7 @@ name = "xrf-game-vitals"
 version = "0.1.0"
 dependencies = [
  "log",
+ "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-objects",
  "xrf-game-world",

@@ -2,10 +2,12 @@ use std::time::Duration;
 
 use xrf_game_config::ConfigReader;
 
+use crate::config::creature_hunger::CreatureHunger;
+
 /// What turns a creature's hits into lost health, `CEntityCondition::LoadCondition` from its `condition_sect`: the share
 /// of a hit's power it loses, and the last chance, which spares a creature above a health from a hit that would kill it,
 /// leaving it at a set health and unharmed for a while; and from its `SConditionChangeV`, how its wounds bleed and close
-/// and how its health returns.
+/// and how its health returns and how radiation leaves it and harms it; and the actor's hunger.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CreatureCondition {
   /// Share of a hit's power taken from health (`health_hit_part`).
@@ -28,6 +30,12 @@ pub struct CreatureCondition {
   pub min_wound_size: f32,
   /// Health regained a game second (`health_restore_v`).
   pub health_restore_rate: f32,
+  /// Radiation that leaves it a game second (`radiation_v`).
+  pub radiation_rate: f32,
+  /// Health lost a game second for each unit of radiation it holds (`radiation_health_v`).
+  pub radiation_health_rate: f32,
+  /// How hunger feeds or starves its health, the actor's alone.
+  pub hunger: Option<CreatureHunger>,
 }
 
 impl Default for CreatureCondition {
@@ -44,14 +52,18 @@ impl Default for CreatureCondition {
       wound_healing_rate: 0.0,
       min_wound_size: 0.0,
       health_restore_rate: 0.0,
+      radiation_rate: 0.0,
+      radiation_health_rate: 0.0,
+      hunger: None,
     }
   }
 }
 
 impl CreatureCondition {
   /// Reads a condition section as `LoadCondition` and `SConditionChangeV::load` do, `health_hit_part`,
-  /// `power_hit_part`, `bleeding_v`, `wound_incarnation_v` and `min_wound_size` required.
-  pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
+  /// `power_hit_part`, `bleeding_v`, `wound_incarnation_v`, `min_wound_size`, `radiation_v` and `radiation_health_v`
+  /// required, and where `is_actor` its hunger as `CActorCondition::LoadCondition` reads it.
+  pub fn read(section: &mut ConfigReader<'_, '_>, is_actor: bool) -> Self {
     let fallback: Self = Self::default();
     let milliseconds: f32 = section.read_or("invulnerable_time", 0.0_f32);
 
@@ -66,6 +78,9 @@ impl CreatureCondition {
       wound_healing_rate: section.require_or("wound_incarnation_v", fallback.wound_healing_rate),
       min_wound_size: section.require_or("min_wound_size", fallback.min_wound_size),
       health_restore_rate: section.read_or("health_restore_v", fallback.health_restore_rate),
+      radiation_rate: section.require_or("radiation_v", fallback.radiation_rate),
+      radiation_health_rate: section.require_or("radiation_health_v", fallback.radiation_health_rate),
+      hunger: is_actor.then(|| CreatureHunger::read(section)),
     }
   }
 }

@@ -17,6 +17,7 @@ pub use crate::config::bone_hit_scales::BoneHitScales;
 pub use crate::config::bone_protections::BoneProtections;
 pub use crate::config::creature_condition::CreatureCondition;
 pub use crate::config::creature_health_config::CreatureHealthConfig;
+pub use crate::config::creature_hunger::CreatureHunger;
 pub use crate::config::creature_visual_config::CreatureVisualConfig;
 pub use crate::config::creature_visual_configs::CreatureVisualConfigs;
 pub use crate::config::health_configs::HealthConfigs;

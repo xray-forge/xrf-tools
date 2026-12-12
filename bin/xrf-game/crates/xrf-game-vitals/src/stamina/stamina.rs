@@ -57,9 +57,6 @@ impl StateDigest for Stamina {
 }
 
 impl Stamina {
-  /// Satiety, full until food and hunger exist.
-  const SATIETY: f32 = 1.0;
-
   /// Returns stamina from 0 to 1.
   pub fn get_value(&self) -> f32 {
     self.value
@@ -109,9 +106,10 @@ impl Stamina {
     self.load = load;
   }
 
-  /// Spends and restores stamina over `game_seconds` of `activity` (`ConditionWalk`, `ConditionStand`,
-  /// `UpdateSatiety`), walking's cost through what the creature wears (`HitPowerEffect`).
-  pub fn spend(&mut self, config: &StaminaConfig, (activity, game_seconds): (StaminaActivity, f32)) {
+  /// Spends stamina over `game_seconds` of `activity` (`ConditionWalk`, `ConditionStand`) and restores `restore` a
+  /// game second, what satiety gives (`UpdateSatiety`), walking's cost through what the creature wears
+  /// (`HitPowerEffect`).
+  pub fn spend(&mut self, config: &StaminaConfig, (activity, game_seconds): (StaminaActivity, f32), restore: f32) {
     let factor: f32 = match activity {
       StaminaActivity::Standing => 0.0,
       StaminaActivity::Walking => 1.0,
@@ -126,9 +124,7 @@ impl Stamina {
 
       (config.walk_power + carrying) * factor * game_seconds * self.load.worn.get_factor()
     };
-    let restored: f32 = config.satiety_restore * Self::SATIETY * game_seconds;
-
-    self.set_value(self.value - spent + restored, config);
+    self.set_value(self.value - spent + restore * game_seconds, config);
   }
 
   /// Spends a jump's stamina, more with a heavier load, through what the creature wears (`ConditionJump`).

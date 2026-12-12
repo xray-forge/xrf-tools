@@ -1,11 +1,13 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod metabolism;
 pub(crate) mod stamina;
 pub(crate) mod system;
 
 #[cfg(test)]
 mod tests;
 
+pub use crate::metabolism::metabolism_config::MetabolismConfig;
 pub use crate::stamina::stamina::Stamina;
 pub use crate::stamina::stamina_activity::StaminaActivity;
 pub use crate::stamina::stamina_config::StaminaConfig;

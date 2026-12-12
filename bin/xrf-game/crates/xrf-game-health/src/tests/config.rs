@@ -2,6 +2,7 @@ use xrf_game_combat::HitKind;
 
 use crate::config::bone_hit_scale::BoneHitScale;
 use crate::config::creature_health_config::CreatureHealthConfig;
+use crate::config::creature_hunger::CreatureHunger;
 use crate::config::health_configs::HealthConfigs;
 use crate::config::skin_armor::SkinArmor;
 use crate::tests::fixtures::configs;
@@ -12,8 +13,8 @@ fn reads_living_creature_sections_only() {
 
   assert_eq!(
     configs.count(),
-    3,
-    "the stalker, boar and dog; the box has no condition"
+    4,
+    "the stalker, actor, boar and dog; the box has no condition"
   );
   assert!(configs.get("box").is_none());
   assert!((configs.get_ranks().novice - 1.2).abs() < 1e-6);
@@ -79,5 +80,23 @@ fn takes_bullets_through_a_hide_by_piercing() {
     SkinArmor::default().take((1.0, 1.0)),
     (0.1, false),
     "no hide stops every bullet to its fraction"
+  );
+}
+
+#[test]
+fn reads_hunger_for_the_actor_alone() {
+  let configs: HealthConfigs = configs();
+  let hunger = |section: &str| configs.get(section).and_then(|config| config.condition.hunger);
+
+  assert!(
+    hunger("stalker").is_none(),
+    "a stalker's satiety keys are never read, as `CEntityCondition` reads none"
+  );
+  assert_eq!(
+    hunger("actor"),
+    Some(CreatureHunger {
+      health_rate: 0.1,
+      critical: 0.25
+    })
   );
 }

@@ -8,9 +8,11 @@ use xrf_character::Characters;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeConfig, AlifeData};
 use xrf_game_animation::{AnimationConfig, CreatureDeathMotions, CreatureGait, CreatureGaits};
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
+use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
 use xrf_game_loop::LoopSession;
@@ -234,6 +236,7 @@ impl GameSession {
           materials: CollisionMaterials::of_materials(materials),
         },
         stamina: start.player_config.stamina,
+        metabolism: start.player_config.metabolism,
         inventory: start.inventory,
         items: start.items,
         hit_boxes,
@@ -243,6 +246,8 @@ impl GameSession {
         bullet_materials: BulletMaterials::of_materials(materials),
         health: start.health,
         health_visuals: CreatureVisualConfigs::default(),
+        attributes: AttributeRegistry::default(),
+        effects: start.effects,
         animation: AnimationConfig {
           gaits: Arc::new(start.gaits),
           deaths: Arc::new(start.death_motions),
@@ -474,6 +479,7 @@ impl GameSession {
     let material_sounds: MaterialSoundsConfig = configs.read_material_sounds(&mut issues);
     let ballistics: BallisticsConfig = configs.read_ballistics(&mut issues);
     let health: HealthConfigs = HealthConfigs::read(configs.get_system());
+    let effects: EffectDefinitions = EffectDefinitions::read(configs.get_system());
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
     let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
     let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system()));
@@ -604,6 +610,7 @@ impl GameSession {
       material_sounds,
       ballistics,
       health,
+      effects,
       locomotion,
       gaits,
       death_motions,

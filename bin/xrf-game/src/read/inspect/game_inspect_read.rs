@@ -39,13 +39,17 @@ impl GameInspectRead {
       .filter(|id| id.get_index() == slot)
   }
 
-  /// Copies object `id` from `objects`, with its place in a holder's `inventory` and its own; `None` when there is no
-  /// such object.
-  fn copy(
-    (objects, inventory): (&ObjectRegistry, Inventory<'_>),
-    (health, motions): (&Health<'_>, &Store<CreatureMotion>),
-    id: ObjectId,
-  ) -> Option<GameInspectObject> {
+  /// Copies object `id` from `state`'s registry, with its place in a holder's inventory and its own, its carry limit as
+  /// stamina weighs it; `None` when there is no such object.
+  fn copy(state: &GameState, id: ObjectId) -> Option<GameInspectObject> {
+    let objects: &ObjectRegistry = &state.world.objects;
+    let inventory: Inventory<'_> = state.get_inventory();
+    let health: Health<'_> = Health::new(
+      &state.static_data.health,
+      &state.static_data.health_visuals,
+      &state.world.stores.health,
+    );
+    let motions: &Store<CreatureMotion> = &state.world.stores.animation.motions;
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let squad: Option<ObjectId> = objects.get_members().get(id).map(|member| member.group);
     let group: Option<&ObjectGroup> = objects.get_groups().get(id);
@@ -77,7 +81,7 @@ impl GameInspectRead {
       inventory: InventoryOwner::of_class(AlifeClass::from_cls_id(&record.class)).map(|_| GameInspectInventory {
         active_slot: inventory.get_active_slot(id),
         weight_kg: inventory.get_weight(objects, id),
-        max_weight_kg: inventory.get_max_weight(objects, id),
+        max_weight_kg: state.get_load(id).max_carry,
       }),
     })
   }
@@ -96,20 +100,7 @@ impl GameRead for GameInspectRead {
 
     GameInspectReport {
       target: self.target,
-      object: id.and_then(|id| {
-        Self::copy(
-          (objects, state.get_inventory()),
-          (
-            &Health::new(
-              &state.static_data.health,
-              &state.static_data.health_visuals,
-              &state.world.stores.health,
-            ),
-            &state.world.stores.animation.motions,
-          ),
-          id,
-        )
-      }),
+      object: id.and_then(|id| Self::copy(state, id)),
     }
   }
 

@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_game_attributes::AttributeValues;
 use xrf_game_combat::{ShotAim, ViewState};
 use xrf_game_inventory::{Inventory, InventoryMut};
 use xrf_game_loop::LoopTime;
@@ -116,6 +117,7 @@ impl GameState {
           stamina,
           inventory,
           views,
+          attributes,
           ..
         },
       ..
@@ -129,7 +131,8 @@ impl GameState {
     };
 
     for (id, mut mover) in movers.iter_mut(time.tick) {
-      let load: StaminaLoad = Self::find_load((inventory, &*objects), id);
+      let values: AttributeValues<'_> = AttributeValues::new(&self.static_data.attributes, attributes.get(id));
+      let load: StaminaLoad = Self::find_load((inventory, &*objects), (id, values));
 
       if let Some(mut row) = stamina.get_mut(id, time.tick)
         && *row.get_load() != load

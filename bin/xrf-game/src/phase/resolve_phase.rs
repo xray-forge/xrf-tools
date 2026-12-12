@@ -1,6 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
 use xrf_game_combat::Hit;
+use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_health::{Health, HealthContext};
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
@@ -19,10 +20,12 @@ pub struct ResolvePhase {
 }
 
 impl GameState {
-  /// Steps resolve `system`: bullets fly, the tick's shots included, and meet faces and bodies; or the tick's hits,
-  /// bullets on bodies and movers' crashes, pass their targets' before-hit guards and take health, telling what each
-  /// took and each death, and firing the hit and death callbacks; or stamina spends what movers exerted and what hits
-  /// cost, as `CActorCondition` updates its power after the hits of its frame.
+  /// Steps resolve `system`: bullets fly, the tick's shots included, and meet faces and bodies; or effects count down
+  /// and come off, before anything reads the modifiers they put on, as `UpdateBoosters` runs before the condition
+  /// updates; or the tick's hits, bullets on bodies and movers' crashes, pass their targets' before-hit guards and take
+  /// health, telling what each took and each death, and firing the hit and death callbacks; or the actor hungers and
+  /// sobers and stamina spends what movers exerted and what hits cost, as `CActorCondition` updates its power after the
+  /// hits of its frame.
   pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
@@ -49,6 +52,21 @@ impl GameState {
             hits: self.channels.bullet_hits.write(&phase),
           },
         )?;
+      }
+      ResolveSystem::Effects => {
+        xrf_profiler::scope!("effects");
+
+        Effects::step(
+          time,
+          EffectsContext {
+            definitions: &self.static_data.effects,
+            registry: &self.static_data.attributes,
+            active: &mut self.world.stores.effects,
+            attributes: &mut self.world.stores.attributes,
+            events: self.channels.effect_events.write(&phase),
+            tick: time.tick,
+          },
+        );
       }
       ResolveSystem::Health => {
         xrf_profiler::scope!("health");
@@ -79,6 +97,8 @@ impl GameState {
             configs: &self.static_data.health,
             visuals: &self.static_data.health_visuals,
             stores: &mut self.world.stores.health,
+            registry: &self.static_data.attributes,
+            attributes: &mut self.world.stores.attributes,
             hits: self.channels.hits.get(),
             objects: &mut self.world.objects,
             equipment: &GameCreatureEquipment {
@@ -114,9 +134,13 @@ impl GameState {
 
         Vitals::step(VitalsContext {
           config: &self.static_data.stamina,
+          metabolism: &self.static_data.metabolism,
+          registry: &self.static_data.attributes,
+          attributes: &mut self.world.stores.attributes,
           stamina: &mut self.world.stores.stamina,
           exertions: self.channels.exertions.get(),
           losses: &losses,
+          game_step: time.step.mul_f32(self.progress.time.get_clock().factor),
           tick: time.tick,
         });
       }

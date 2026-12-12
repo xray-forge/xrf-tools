@@ -54,12 +54,14 @@ xrf-fs = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
+xrf-game-attributes = { workspace = true }
 xrf-game-ballistics = { workspace = true }
 xrf-game-body = { workspace = true }
 xrf-game-combat = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-developer = { workspace = true }
+xrf-game-effects = { workspace = true }
 xrf-game-endpoint = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-health = { workspace = true }

@@ -73,6 +73,9 @@ impl GameState {
   /// Bullet flight span.
   pub(crate) const BALLISTICS: LoopSpan = LoopSpan::new("ballistics");
 
+  /// Creature effects span.
+  pub(crate) const EFFECTS: LoopSpan = LoopSpan::new("effects");
+
   /// Creature health span.
   pub(crate) const HEALTH: LoopSpan = LoopSpan::new("health");
 
@@ -396,6 +399,7 @@ impl LoopState for GameState {
     (GameSystem::Act(ActSystem::Movement), Self::MOVEMENT),
     (GameSystem::Act(ActSystem::Weapons), Self::WEAPONS),
     (GameSystem::Resolve(ResolveSystem::Ballistics), Self::BALLISTICS),
+    (GameSystem::Resolve(ResolveSystem::Effects), Self::EFFECTS),
     (GameSystem::Resolve(ResolveSystem::Health), Self::HEALTH),
     (GameSystem::Resolve(ResolveSystem::Vitals), Self::VITALS),
     (GameSystem::Simulate(SimulateSystem::Sound), Self::SOUND),
