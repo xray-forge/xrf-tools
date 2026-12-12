@@ -1,5 +1,4 @@
-use xrf_game_inventory::InventoryCommand;
-use xrf_game_inventory::QuickSlots;
+use xrf_game_inventory::{InventoryCommand, QuickSlots};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick};
 
 use crate::state::game_inventory_frame::GameInventoryFrame;
@@ -13,7 +12,7 @@ impl GameInventoryWindow {
   /// The window of `inventory`: its weight, the four quick slots, each named one with its count, and every item.
   pub(crate) fn create(inventory: &GameInventoryFrame) -> UiInventory {
     UiInventory {
-      weight: format!("{:.1} of {:.1} kg", inventory.weight_kg, inventory.max_weight_kg),
+      weight: inventory.describe_weight(),
       quick: (1..=QuickSlots::COUNT as u8)
         .map(|slot| UiInventoryQuick {
           slot,
@@ -62,7 +61,7 @@ impl GameInventoryWindow {
     UiInventoryItem {
       id: item.id.get_raw(),
       name: item.section.clone(),
-      place: item.place.to_string(),
+      place: item.describe_place(),
       weight: format!("{:.2} kg", item.weight_kg),
       uses: item.describe_uses(),
       is_usable: item.uses_left.is_some_and(|uses| uses > 0),

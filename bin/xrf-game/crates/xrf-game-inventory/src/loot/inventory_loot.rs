@@ -6,23 +6,43 @@ use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::loot::loot_holder::LootHolder;
 use crate::loot::loot_search::LootSearch;
 use crate::scene::inventory_scene::InventoryScene;
+use crate::scene::inventory_world::InventoryWorld;
 
 impl Inventory<'_> {
   /// How far a searching owner with an eye may stand from what it searches, in metres: the actor menu shuts past it
   /// (`CUIActorMenu::CheckDistance`, by the two objects' positions).
   pub const LOOT_REACH: f32 = 3.0;
 
-  /// Returns what `search`'s holder is when its looter may search it now, as the actor's use opens a box or a body:
-  /// the looter keeps an inventory and is alive; the holder is an inventory box not closed, or a dead stalker or
-  /// trader, within `LOOT_REACH` of a looter with an eye; and the scene's `inventory.loot` guard lets it. A dead monster
-  /// keeps no inventory, so it is never searched.
+  /// Returns what `search`'s holder is when an item may move in or out of it now: what `check_search` admits, which
+  /// the scene's `inventory.loot` guard lets, asked here alone as a guard is asked before its action.
   ///
   /// # Errors
   ///
-  /// Refuses a looter keeping no inventory or dead, a holder that is neither, a closed box, one out of reach, and a
-  /// search the guard refuses.
+  /// Refuses what `check_search` refuses, and a move the guard refuses.
   pub fn check_loot(scene: InventoryScene<'_>, search: LootSearch) -> Result<LootHolder, InventoryRefusal> {
     let InventoryScene { registry, world, hooks } = scene;
+    let found: LootHolder = Self::check_search(registry, world, search)?;
+
+    if !(hooks.before_loot.get())(registry, search.looter, search.holder) {
+      return Err(InventoryRefusal::LootRefused);
+    }
+
+    Ok(found)
+  }
+
+  /// Returns what `search`'s holder is when its looter may search it now by the rule alone, as the actor's use opens a
+  /// box or a body: the looter keeps an inventory and is alive; the holder is an inventory box not closed, or a dead
+  /// stalker or trader, within `LOOT_REACH` of a looter with an eye. A dead monster keeps no inventory, so it is never
+  /// searched. No hook is asked, so what a search may offer is read without one.
+  ///
+  /// # Errors
+  ///
+  /// Refuses a looter keeping no inventory or dead, a holder that is neither, a closed box, and one out of reach.
+  pub fn check_search(
+    registry: &ObjectRegistry,
+    world: &dyn InventoryWorld,
+    search: LootSearch,
+  ) -> Result<LootHolder, InventoryRefusal> {
     let LootSearch { looter, holder } = search;
 
     Self::find_owner(registry, looter).ok_or(InventoryRefusal::NoOwner)?;
@@ -42,10 +62,6 @@ impl Inventory<'_> {
 
     if world.get_eye(looter).is_some() && Self::find_distance(registry, search) > Self::LOOT_REACH {
       return Err(InventoryRefusal::OutOfReach);
-    }
-
-    if !(hooks.before_loot.get())(registry, looter, holder) {
-      return Err(InventoryRefusal::LootRefused);
     }
 
     Ok(found)

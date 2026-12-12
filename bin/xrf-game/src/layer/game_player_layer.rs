@@ -2,13 +2,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::{MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_weapons::WeaponCommand;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
+use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
@@ -19,7 +19,6 @@ use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
-use crate::screen::game_screen::GameScreen;
 use crate::state::game_command::GameCommand;
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -108,25 +107,27 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
     // The screenshot key is the overlay's, which takes it before this layer whatever holds the input.
     let press: Option<GameBindingPress> = context.flow.get_running().and_then(|running| running.read_input(event));
 
-    // Only over a game played; while it is open the overlay holds input and closes it.
-    if press == Some(GameBindingPress::Inventory) {
-      if context.flow.get_stage() == GameFlowStage::Playing
-        && let Some(running) = context.flow.get_running_mut()
-      {
-        running.set_screen(Some(GameScreen::Inventory));
-      }
-
-      return GameInputReply::Handled;
-    }
-
     let running: Option<&GameRunning> = context.flow.get_running();
-    let inventory: Option<InventoryCommand> = press
+    let inventory: Option<GameInventoryAsk> = press
       .zip(running.and_then(GameRunning::get_latest))
       .and_then(|(press, frame)| GameInventoryInput::read(press, &frame.state));
 
-    if let Some(command) = inventory {
+    match inventory {
       // Refused only as every player command is, or by the inventory, which the loop logs.
-      context.send_player(GameCommand::Inventory(command));
+      Some(GameInventoryAsk::Command(command)) => {
+        context.send_player(GameCommand::Inventory(command));
+      }
+      // Only over a game played; while it is open the overlay holds input and closes it.
+      Some(GameInventoryAsk::Open(screen)) => {
+        if context.flow.get_stage() == GameFlowStage::Playing
+          && let Some(running) = context.flow.get_running_mut()
+        {
+          running.set_screen(Some(screen));
+        }
+
+        return GameInputReply::Handled;
+      }
+      None => {}
     }
 
     if let Some(command) = press.and_then(GameBindingPress::into_weapon) {

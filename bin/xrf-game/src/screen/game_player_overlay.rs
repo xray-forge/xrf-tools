@@ -1,13 +1,16 @@
 use xrf_game_overlay::OverlayCorners;
-use xrf_game_ui::{UiHud, UiHudView, UiInventory, UiInventoryAction, UiInventoryView};
+use xrf_game_ui::{UiHud, UiHudView, UiInventory, UiInventoryView, UiLoot, UiLootView};
 
-/// The player's screens lent to one overlay build: the HUD under the open screen, and what the screen was clicked for,
-/// which the game takes after the build.
+use crate::screen::game_player_ask::GamePlayerAsk;
+
+/// The player's screens lent to one overlay build: the HUD under the open screen, the inventory or loot window open,
+/// and what the window was clicked for, which the game takes after the build.
 #[derive(Debug, Default)]
 pub(crate) struct GamePlayerOverlay {
   pub hud: Option<UiHud>,
   pub inventory: Option<UiInventory>,
-  pub asked: Vec<UiInventoryAction>,
+  pub loot: Option<UiLoot>,
+  pub asked: Vec<GamePlayerAsk>,
 }
 
 impl GamePlayerOverlay {
@@ -19,7 +22,17 @@ impl GamePlayerOverlay {
     }
 
     if let Some(inventory) = &self.inventory {
-      self.asked.extend(UiInventoryView::show(ui, inventory));
+      self.asked.extend(
+        UiInventoryView::show(ui, inventory)
+          .into_iter()
+          .map(GamePlayerAsk::Inventory),
+      );
+    }
+
+    if let Some(loot) = &self.loot {
+      self
+        .asked
+        .extend(UiLootView::show(ui, loot).into_iter().map(GamePlayerAsk::Loot));
     }
   }
 }

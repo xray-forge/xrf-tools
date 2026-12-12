@@ -8,9 +8,11 @@ use xrf_game_console::{ConsoleChoice, ConsoleCompletion};
 use xrf_game_devtools::{
   DevtoolsEntry, DevtoolsEntryKind, DevtoolsPanelKind, DevtoolsProcessMemory, DevtoolsReadout, DevtoolsSuggestion,
 };
+use xrf_game_inventory::InventoryCommand;
+use xrf_game_objects::ObjectId;
 use xrf_game_overlay::{OverlayBuild, OverlayFrame, OverlayHold, OverlayHolds, OverlayToast, OverlayView};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
-use xrf_game_ui::{UiHud, UiInventory, UiInventoryAction};
+use xrf_game_ui::{UiHud, UiInventory, UiLoot};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 use xrf_world::WorldHostCamera;
 
@@ -44,7 +46,9 @@ use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::screen::game_inventory_window::GameInventoryWindow;
+use crate::screen::game_loot_window::GameLootWindow;
 use crate::screen::game_main_menu::GameMainMenu;
+use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_player_overlay::GamePlayerOverlay;
 use crate::screen::game_screen::GameScreen;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
@@ -235,14 +239,33 @@ impl GameOverlay {
     self.is_changed = true;
   }
 
-  /// Runs what the inventory window was clicked for as it showed `frame`: its close button closes it, and the rest are
-  /// the player's inventory commands, refused only as every player command is, or by the inventory, which the loop
-  /// logs.
-  fn run_window_asks(&mut self, asked: Vec<UiInventoryAction>, frame: &GameFrame, context: &mut GameLayerContext<'_>) {
-    for action in asked {
-      if action == UiInventoryAction::Close {
-        self.close_screen(context);
-      } else if let Some(command) = GameInventoryWindow::read(action, &frame.inventory, frame.player.get_raw()) {
+  /// Runs what the open window was clicked for as it showed `frame`: its close button closes it, and the rest are
+  /// the player's inventory commands, a loot window's against the holder its screen searches, refused only as every
+  /// player command is, or by the inventory, which the loop logs.
+  fn run_window_asks(&mut self, asked: Vec<GamePlayerAsk>, frame: &GameFrame, context: &mut GameLayerContext<'_>) {
+    let owner: u64 = frame.player.get_raw();
+    let searched: Option<ObjectId> = match context.flow.get_running().and_then(GameRunning::get_screen) {
+      Some(GameScreen::Loot { holder }) => Some(holder),
+      _ => None,
+    };
+
+    for ask in asked {
+      let commands: Vec<InventoryCommand> = match ask {
+        _ if ask.is_close() => {
+          self.close_screen(context);
+
+          Vec::new()
+        }
+        GamePlayerAsk::Inventory(action) => GameInventoryWindow::read(action, &frame.inventory, owner)
+          .into_iter()
+          .collect(),
+        GamePlayerAsk::Loot(action) => searched
+          .and_then(|holder| frame.find_loot(holder))
+          .map(|loot| GameLootWindow::read(action, loot, owner))
+          .unwrap_or_default(),
+      };
+
+      for command in commands {
         context.send_player(GameCommand::Inventory(command));
       }
     }
@@ -335,12 +358,21 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
   }
 
   /// Follows tools mode, the main menu and the player's screen changed by a console line, a key the player layer read
-  /// or the flow, seizing or releasing input. The menu covers the player's screens, so opening it closes the one open.
+  /// or the flow, seizing or releasing input. The menu covers the player's screens, so opening it closes the one open;
+  /// a loot window closes once the latest frame no longer offers its holder, out of reach (X-Ray's
+  /// `CUIActorMenu::CheckDistance`) or refused by the loot rule.
   fn settle_input(&mut self, context: &mut GameLayerContext<'_>) -> GameInputReply {
-    if context.flow.is_menu_open()
-      && let Some(running) = context.flow.get_running_mut()
-    {
-      running.set_screen(None);
+    let is_menu: bool = context.flow.is_menu_open();
+
+    if let Some(running) = context.flow.get_running_mut() {
+      let is_gone: bool = running
+        .get_screen()
+        .zip(running.get_latest())
+        .is_some_and(|(screen, latest)| !screen.is_open_over(&latest.state));
+
+      if is_menu || is_gone {
+        running.set_screen(None);
+      }
     }
 
     if self.read_holds(context) == self.held {
@@ -533,18 +565,31 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
           (running.get_crosshair(), half_width_tangent),
         )
       });
-    // The inventory window over the frame it shows, whatever the view, as the key that opened it is the player's.
-    let inventory: Option<UiInventory> = context
+    // The open window over the frame it shows, whatever the view, as the key that opened it is the player's: the
+    // inventory, or a holder searched while the frame still offers it.
+    let screen: Option<GameScreen> = context
       .flow
       .get_running()
-      .filter(|running| !is_menu && running.get_screen() == Some(GameScreen::Inventory))
-      .and(latest)
+      .filter(|_| !is_menu)
+      .and_then(GameRunning::get_screen);
+    let inventory: Option<UiInventory> = latest
+      .filter(|_| screen == Some(GameScreen::Inventory))
       .map(|frame| GameInventoryWindow::create(&frame.inventory));
-    let mut overlay: Option<GamePlayerOverlay> = (hud.is_some() || inventory.is_some()).then(|| GamePlayerOverlay {
-      hud,
-      inventory,
-      asked: Vec::new(),
-    });
+    let loot: Option<UiLoot> = match screen {
+      Some(GameScreen::Loot { holder }) => latest.and_then(|frame| {
+        frame
+          .find_loot(holder)
+          .map(|loot| GameLootWindow::create(loot, &frame.inventory))
+      }),
+      _ => None,
+    };
+    let mut overlay: Option<GamePlayerOverlay> =
+      (hud.is_some() || inventory.is_some() || loot.is_some()).then(|| GamePlayerOverlay {
+        hud,
+        inventory,
+        loot,
+        asked: Vec::new(),
+      });
 
     let game_side: Duration = now.elapsed();
     let frame: OverlayFrame = {

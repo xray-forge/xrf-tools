@@ -5,7 +5,10 @@ use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
 use crate::input::game_binding_press::GameBindingPress;
+use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
+use crate::input::game_look_target::GameLookTarget;
+use crate::screen::game_screen::GameScreen;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pose::GamePose;
 use crate::tests::fixtures::latest_frame;
@@ -33,7 +36,10 @@ fn frame(poses: Vec<GamePose>) -> GameFrame {
 }
 
 fn taken(frame: &GameFrame) -> Option<u32> {
-  GameInventoryInput::find_looked_at(frame).map(ObjectId::get_index)
+  match GameInventoryInput::find_looked_at(frame)? {
+    GameLookTarget::Item(item) => Some(item.get_index()),
+    GameLookTarget::Holder(_) => None,
+  }
 }
 
 #[test]
@@ -77,17 +83,17 @@ fn turns_use_drop_and_quick_use_into_the_player_commands() {
 
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Use, &looked),
-    Some(InventoryCommand::Take {
+    Some(GameInventoryAsk::Command(InventoryCommand::Take {
       owner: player,
       item: ObjectId::of_index(1).get_raw(),
-    })
+    }))
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Drop, &looked),
-    Some(InventoryCommand::Drop {
+    Some(GameInventoryAsk::Command(InventoryCommand::Drop {
       owner: player,
       item: ObjectId::of_index(5).get_raw(),
-    })
+    }))
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Drop, &frame(Vec::new())),
@@ -96,7 +102,14 @@ fn turns_use_drop_and_quick_use_into_the_player_commands() {
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::QuickUse(2), &looked),
-    Some(InventoryCommand::UseQuick { owner: player, slot: 2 })
+    Some(GameInventoryAsk::Command(InventoryCommand::UseQuick {
+      owner: player,
+      slot: 2
+    }))
+  );
+  assert_eq!(
+    GameInventoryInput::read(GameBindingPress::Inventory, &looked),
+    Some(GameInventoryAsk::Open(GameScreen::Inventory))
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Movement(MovementCommand::ToggleMode), &looked),

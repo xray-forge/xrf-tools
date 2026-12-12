@@ -114,14 +114,14 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
         GameItemFrame {
           id: ObjectId::of_raw(12).expect("an id"),
           section: String::from("wpn_ak74"),
-          place: ItemPlace::Slot(3),
+          place: Some(ItemPlace::Slot(3)),
           weight_kg: 3.2,
           uses_left: None,
         },
         GameItemFrame {
           id: ObjectId::of_raw(13).expect("an id"),
           section: String::from("bread"),
-          place: ItemPlace::Ruck,
+          place: Some(ItemPlace::Ruck),
           weight_kg: 0.3,
           uses_left: Some(2),
         },

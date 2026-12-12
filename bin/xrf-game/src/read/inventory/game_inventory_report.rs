@@ -50,7 +50,7 @@ impl GameInventoryReport {
         "{:>6}  {:sections$}  {:<7}  {:>6.2} kg{uses}",
         item.id.get_raw(),
         item.section,
-        item.place.to_string(),
+        item.describe_place(),
         item.weight_kg
       )
     }));

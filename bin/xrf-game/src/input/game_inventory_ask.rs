@@ -1,0 +1,12 @@
+use xrf_game_inventory::InventoryCommand;
+
+use crate::screen::game_screen::GameScreen;
+
+/// What an inventory key asks over the latest frame: a command for the loop, or a player's screen opened.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum GameInventoryAsk {
+  /// A change sent as the player's command, which the loop may refuse.
+  Command(InventoryCommand),
+  /// A screen opened over a game played: the inventory, or the loot window over the holder looked at.
+  Open(GameScreen),
+}

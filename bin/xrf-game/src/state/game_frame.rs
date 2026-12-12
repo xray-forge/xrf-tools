@@ -6,6 +6,7 @@ use xrf_physics::GroundState;
 
 use crate::state::game_condition_frame::GameConditionFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
+use crate::state::game_loot_frame::GameLootFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
@@ -66,9 +67,16 @@ pub struct GameFrame {
   pub condition: Option<GameConditionFrame>,
   /// The player's inventory, for its window and the HUD's quick slots.
   pub inventory: GameInventoryFrame,
+  /// Holders the player may search now, for the use key and the loot window, which closes once its holder leaves.
+  pub loot: Vec<GameLootFrame>,
 }
 
 impl GameFrame {
+  /// Returns the holder `holder` the player may search now; `None` once it is out of reach or refused.
+  pub(crate) fn find_loot(&self, holder: ObjectId) -> Option<&GameLootFrame> {
+    self.loot.iter().find(|loot| loot.holder == holder)
+  }
+
   /// Returns the time of day `alpha` of the way from this frame to `next`, wrapping forward across midnight.
   pub fn blend_time_of_day(&self, next: &Self, alpha: f32) -> f32 {
     let ahead: f32 = (next.time_of_day - self.time_of_day).rem_euclid(GameClock::DAY);

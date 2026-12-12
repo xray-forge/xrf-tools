@@ -39,6 +39,7 @@ mod game_item_use;
 mod game_layers;
 mod game_loading;
 mod game_log_commands;
+mod game_loot;
 mod game_main_times;
 mod game_memory_watch;
 mod game_menu_bar;

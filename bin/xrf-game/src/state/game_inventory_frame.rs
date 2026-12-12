@@ -11,3 +11,10 @@ pub struct GameInventoryFrame {
   pub weight_kg: f32,
   pub max_weight_kg: f32,
 }
+
+impl GameInventoryFrame {
+  /// Says the weight carried against what may be carried, `3.5 of 50.0 kg`.
+  pub(crate) fn describe_weight(&self) -> String {
+    format!("{:.1} of {:.1} kg", self.weight_kg, self.max_weight_kg)
+  }
+}

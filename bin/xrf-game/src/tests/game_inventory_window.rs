@@ -16,7 +16,7 @@ fn inventory() -> GameInventoryFrame {
   let item = |id: u64, section: &str, place: ItemPlace, uses_left: Option<u8>| GameItemFrame {
     id: ObjectId::of_raw(id).expect("an id"),
     section: String::from(section),
-    place,
+    place: Some(place),
     weight_kg: 0.5,
     uses_left,
   };

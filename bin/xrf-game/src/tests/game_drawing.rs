@@ -117,6 +117,7 @@ fn frame() -> LoopFrame<GameFrame> {
       weapon: None,
       condition: None,
       inventory: GameInventoryFrame::default(),
+      loot: Vec::new(),
     },
   }
 }
