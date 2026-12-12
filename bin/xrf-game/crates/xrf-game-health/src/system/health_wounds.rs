@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
 use xrf_game_combat::Hit;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
 use xrf_game_world::{RandomStreams, Store};
@@ -53,10 +54,13 @@ impl Health<'_> {
       .collect()
   }
 
-  /// Adds to `losses` what each living online creature bleeds by its `wounds` and regains over `game_step`, as
-  /// `UpdateHealth` does: its bleeding by its bleeding rate, less its health restore rate, each a game second.
+  /// Adds to `losses` what each living online creature loses and regains over `game_step`, each a game second, as
+  /// `UpdateHealth`, `UpdateRadiation` and `CActorCondition::UpdateSatiety` change its health: its wounds' bleeding by
+  /// its bleeding rate and the radiation it holds by its radiation health rate, less its health restore rate and what
+  /// its hunger gives, the rates as its attribute modifiers change them.
   pub(crate) fn bleed(
     (configs, wounds): (&HealthConfigs, &Store<CreatureWounds>),
+    (registry, attributes): (&AttributeRegistry, &Store<CreatureAttributes>),
     losses: &mut BTreeMap<ObjectId, f32>,
     (objects, game_step): (&ObjectRegistry, Duration),
   ) {
@@ -67,9 +71,11 @@ impl Health<'_> {
         continue;
       };
       let open: Option<&CreatureWounds> = wounds.get(id);
+      let row: Option<&CreatureAttributes> = attributes.get(id);
 
-      // `UpdateCondition` leaves the dead alone; one whole and unwounded has nothing to bleed or regain.
-      if creature.health <= 0.0 || (open.is_none() && creature.health >= Self::MAX_HEALTH) {
+      // `UpdateCondition` leaves the dead alone; one whole, unwounded and of no attributes has nothing to lose or
+      // regain.
+      if creature.health <= 0.0 || (open.is_none() && row.is_none() && creature.health >= Self::MAX_HEALTH) {
         continue;
       }
 
@@ -77,18 +83,28 @@ impl Health<'_> {
         continue;
       };
       let bleeding: f32 = open.map_or(0.0, |open| open.get_bleeding(condition.bleeding_factor));
-      let change: f32 = (bleeding * condition.bleeding_rate - condition.health_restore_rate) * seconds;
+      let values: AttributeValues<'_> = AttributeValues::new(registry, row);
+      let restored: f32 = values.get_current(AttributeId::HEALTH_RESTORE, condition.health_restore_rate)
+        + condition
+          .hunger
+          .map_or(0.0, |hunger| hunger.get_health(values.get_value(AttributeId::SATIETY)));
+      let irradiated: f32 = values.get_value(AttributeId::RADIATION) * condition.radiation_health_rate;
+      let change: f32 = (bleeding * condition.bleeding_rate + irradiated - restored) * seconds;
 
-      if change != 0.0 {
+      // A regain alone at full health changes nothing, so the creature's row is left unwritten.
+      let is_idle: bool = change < 0.0 && creature.health >= Self::MAX_HEALTH && !losses.contains_key(&id);
+
+      if change != 0.0 && !is_idle {
         *losses.entry(id).or_default() += change;
       }
     }
   }
 
-  /// Closes the `wounds` of each living creature over `game_step` by its wound healing rate a game second
-  /// (`ChangeBleeding`) at `tick`, forgetting a creature whose wounds all closed.
+  /// Closes the `wounds` of each living creature over `game_step` by its wound healing rate a game second, as its
+  /// attribute modifiers change it (`ChangeBleeding`), at `tick`, forgetting a creature whose wounds all closed.
   pub(crate) fn close_wounds(
     (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds>),
+    (registry, attributes): (&AttributeRegistry, &Store<CreatureAttributes>),
     objects: &ObjectRegistry,
     (game_step, tick): (Duration, u64),
   ) {
@@ -102,7 +118,10 @@ impl Health<'_> {
         .is_some_and(|creature: &ObjectCreature| creature.health > 0.0);
 
       if let (true, Some(condition)) = (is_alive, Self::find_condition(configs, (id, objects))) {
-        open.close((condition.wound_healing_rate * seconds, condition.min_wound_size));
+        let rate: f32 = AttributeValues::new(registry, attributes.get(id))
+          .get_current(AttributeId::WOUNDS_HEALING, condition.wound_healing_rate);
+
+        open.close((rate * seconds, condition.min_wound_size));
       }
 
       if open.is_empty() {
@@ -116,7 +135,7 @@ impl Health<'_> {
   }
 
   /// Returns the condition `configs` give creature `id`'s section; `None` for one without a creature section.
-  fn find_condition<'c>(
+  pub(crate) fn find_condition<'c>(
     configs: &'c HealthConfigs,
     (id, objects): (ObjectId, &ObjectRegistry),
   ) -> Option<&'c CreatureCondition> {

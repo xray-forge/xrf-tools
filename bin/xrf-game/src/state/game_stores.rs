@@ -1,8 +1,10 @@
 use xrf_game_alife::AlifeState;
 use xrf_game_animation::AnimationStores;
+use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::Bullet;
 use xrf_game_body::CreatureBodies;
 use xrf_game_combat::ViewState;
+use xrf_game_effects::ActiveEffects;
 use xrf_game_health::HealthStores;
 use xrf_game_inventory::InventoryStores;
 use xrf_game_loop::LoopSystem;
@@ -19,8 +21,9 @@ use crate::creature::attack_order::AttackOrder;
 use crate::creature::creature_intent::CreatureIntent;
 
 /// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers ask, their moving
-/// bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, the views recoil
-/// turned, the attack orders creatures' controllers follow, and what scripts keep per object.
+/// bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, their attribute
+/// values and the effects on them, the views recoil turned, the attack orders creatures' controllers follow, and what
+/// scripts keep per object.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GameStores {
   pub intents: Store<CreatureIntent>,
@@ -33,6 +36,10 @@ pub struct GameStores {
   /// Bullets in flight through the played level, in the order they were fired.
   pub bullets: Vec<Bullet>,
   pub health: HealthStores,
+  /// Each creature's stored attribute values and the modifiers its effects put on them.
+  pub attributes: Store<CreatureAttributes>,
+  /// The lasting effects on each creature.
+  pub effects: Store<ActiveEffects>,
   /// The look of each creature with a view of its own beyond where its controller faces it: the player's alone, as
   /// only the actor's camera takes `CWeaponShotEffector`.
   pub views: Store<ViewState>,
@@ -82,6 +89,10 @@ impl GameStores {
     self.stamina.forget_offline(lifecycle);
     self.weapons.forget(lifecycle, tick);
     self.health.forget(lifecycle);
+    self.attributes.forget(lifecycle);
+    self.attributes.forget_offline(lifecycle);
+    self.effects.forget(lifecycle);
+    self.effects.forget_offline(lifecycle);
     self.views.forget(lifecycle);
     self.views.forget_offline(lifecycle);
     self.attacks.forget(lifecycle);
@@ -105,6 +116,8 @@ impl WorldStores for GameStores {
       weapons,
       bullets,
       health,
+      attributes,
+      effects,
       views,
       attacks,
       scripts,
@@ -122,6 +135,8 @@ impl WorldStores for GameStores {
     archive.save("stores.weapons", weapons);
     archive.save("stores.bullets", bullets);
     archive.save("stores.health", health);
+    archive.save("stores.attributes", attributes);
+    archive.save("stores.effects", effects);
     archive.save("stores.views", views);
     archive.save("stores.attacks", attacks);
     // Read as they stand: a binder's `save` runs only at a real save, never for a digest.

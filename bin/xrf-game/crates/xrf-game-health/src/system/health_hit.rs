@@ -1,3 +1,4 @@
+use xrf_game_attributes::{AttributeId, AttributeValues};
 use xrf_game_combat::{Hit, HitKind};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_spawn::AlifeClass;
@@ -56,13 +57,16 @@ impl<'a> Health<'a> {
   /// Returns what `hit` does to its target, as `CAI_Stalker::Hit`, `CBaseMonster::Hit` and
   /// `CEntityCondition::ConditionHit` weaken it by its damage model: a stalker's rank and its visual's bone armour
   /// against a bullet, a monster's hide against one, the outfit then the helmet worn (`HitOutfitEffect`), the immunity
-  /// in force and the `modify` hook give its power; the health it takes is that by the condition's share and the
-  /// struck bone's hit scale, the wound it opens that by the bone's wound scale, none when the hide stopped the bullet.
+  /// in force as the creature's attribute modifiers change it, a radiation hit first less the radiation protection
+  /// they raise, and the `modify` hook give its power; a radiation hit brings its power as radiation and takes nothing
+  /// else; the health it takes is that by the condition's share and the struck bone's hit scale, the wound it opens
+  /// that by the bone's wound scale, none when the hide stopped the bullet.
   /// `None` for a target without a damage model.
   pub(crate) fn take(
     &self,
     hit: &Hit,
     (objects, modify, equipment): (&ObjectRegistry, &HealthHitModifier, &dyn CreatureEquipment),
+    values: AttributeValues<'_>,
   ) -> Option<CreatureHarm> {
     let model: CreatureDamageModel<'_> = self.get_damage_model(hit.target, (objects, equipment))?;
     let config: &CreatureHealthConfig = model.config;
@@ -100,7 +104,12 @@ impl<'a> Health<'a> {
       }
     }
 
-    power *= model.immunities.get(kind);
+    // `ConditionHit`: the radiation protection boost is taken off first, then the immunity less its boost weighs.
+    if kind == HitKind::Radiation {
+      power = (power - values.get_current(AttributeId::PROTECTION_RADIATION, 0.0)).max(0.0);
+    }
+
+    power *= values.get_current(Self::get_immunity(kind), model.immunities.get(kind));
     power = modify(objects, hit, power);
 
     let scales: BoneHitScale = config.hit_scales.get(hit.bone.as_deref());
@@ -112,6 +121,7 @@ impl<'a> Health<'a> {
       } else {
         0.0
       },
+      radiation: if kind == HitKind::Radiation { power } else { 0.0 },
       // Radiation leaves before the power part, as it leaves health alone.
       power_lost: if kind.is_harming() {
         power * config.condition.power_hit_part
@@ -125,6 +135,21 @@ impl<'a> Health<'a> {
       },
       wear,
     })
+  }
+
+  /// Returns the attribute of `kind`'s immunity, whose modifiers change the configured one.
+  pub(crate) fn get_immunity(kind: HitKind) -> AttributeId {
+    match kind {
+      HitKind::Burn | HitKind::LightBurn => AttributeId::IMMUNITY_BURN,
+      HitKind::Shock => AttributeId::IMMUNITY_SHOCK,
+      HitKind::ChemicalBurn => AttributeId::IMMUNITY_CHEMICAL_BURN,
+      HitKind::Radiation => AttributeId::IMMUNITY_RADIATION,
+      HitKind::Telepatic => AttributeId::IMMUNITY_TELEPATIC,
+      HitKind::Wound | HitKind::Wound2 => AttributeId::IMMUNITY_WOUND,
+      HitKind::FireWound => AttributeId::IMMUNITY_FIRE_WOUND,
+      HitKind::Strike => AttributeId::IMMUNITY_STRIKE,
+      HitKind::Explosion => AttributeId::IMMUNITY_EXPLOSION,
+    }
   }
 
   /// Returns `item` as worn armour: its section's outfit or helmet config and its condition; `None` for an item whose

@@ -1,7 +1,11 @@
+use std::time::Duration;
+
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::{ObjectId, StateHasher};
 use xrf_game_world::Store;
 
+use crate::metabolism::metabolism_config::MetabolismConfig;
 use crate::stamina::stamina::Stamina;
 use crate::stamina::stamina_activity::StaminaActivity;
 use crate::stamina::stamina_config::StaminaConfig;
@@ -52,7 +56,7 @@ fn spends_by_activity_through_the_worn_loss() {
   let spent_by = |activity: StaminaActivity| -> f32 {
     let mut stamina: Stamina = Stamina::default();
 
-    stamina.spend(&config, (activity, 100.0));
+    stamina.spend(&config, (activity, 100.0), config.satiety_restore);
 
     1.0 - stamina.get_value()
   };
@@ -79,7 +83,7 @@ fn heavy_armour_drains_walking_faster() {
       },
       &config,
     );
-    stamina.spend(&config, (StaminaActivity::Running, 100.0));
+    stamina.spend(&config, (StaminaActivity::Running, 100.0), config.satiety_restore);
 
     1.0 - stamina.get_value()
   };
@@ -100,12 +104,12 @@ fn restores_standing_and_by_satiety_and_never_past_full() {
   let mut stamina: Stamina = Stamina::default();
 
   stamina.set_value(0.5, &config);
-  stamina.spend(&config, (StaminaActivity::Standing, 10.0));
+  stamina.spend(&config, (StaminaActivity::Standing, 10.0), config.satiety_restore);
 
   // stand_power -0.005 and satiety_power_v 0.00325 a game second.
   assert!((stamina.get_value() - (0.5 + 0.0825)).abs() < 1e-5);
 
-  stamina.spend(&config, (StaminaActivity::Standing, 1000.0));
+  stamina.spend(&config, (StaminaActivity::Standing, 1000.0), config.satiety_restore);
   assert!((stamina.get_value() - 1.0).abs() < f32::EPSILON);
 }
 
@@ -217,7 +221,7 @@ fn a_load_adds_to_walking_and_more_past_the_carry_limit() {
   let spent_walking = |carried: f32| -> f32 {
     let mut stamina: Stamina = carrying(carried, 0.0);
 
-    stamina.spend(&config, (StaminaActivity::Walking, 100.0));
+    stamina.spend(&config, (StaminaActivity::Walking, 100.0), config.satiety_restore);
 
     1.0 - stamina.get_value()
   };
@@ -259,6 +263,9 @@ fn a_step_spends_exertions_then_takes_hits_on_rows_alone() {
   stamina.insert(actor, Stamina::default(), 0);
   Vitals::step(VitalsContext {
     config: &config,
+    metabolism: &MetabolismConfig::default(),
+    registry: &AttributeRegistry::default(),
+    attributes: &mut Store::default(),
     stamina: &mut stamina,
     exertions: &[
       StaminaExertion {
@@ -273,6 +280,7 @@ fn a_step_spends_exertions_then_takes_hits_on_rows_alone() {
       creature: actor,
       amount: 0.1,
     }],
+    game_step: Duration::ZERO,
     tick: 7,
   });
 

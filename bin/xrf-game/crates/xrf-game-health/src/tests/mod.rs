@@ -1,4 +1,5 @@
 mod armor;
+mod attributes;
 mod config;
 mod fixtures;
 mod health;

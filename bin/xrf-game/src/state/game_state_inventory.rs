@@ -1,3 +1,4 @@
+use xrf_game_attributes::{AttributeId, AttributeValues};
 use xrf_game_inventory::{Inventory, InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
@@ -36,14 +37,28 @@ impl GameState {
     .apply(command, (objects, &world))
   }
 
-  /// Returns what `owner` carries and wears by `inventory`, which stamina weighs before the owner moves.
-  pub(crate) fn find_load((inventory, objects): (Inventory<'_>, &ObjectRegistry), owner: ObjectId) -> StaminaLoad {
+  /// Returns what `owner` carries and wears as stamina weighs it, its attribute modifiers as they stand: the carry limits
+  /// every read reports.
+  pub(crate) fn get_load(&self, owner: ObjectId) -> StaminaLoad {
+    let values: AttributeValues<'_> =
+      AttributeValues::new(&self.static_data.attributes, self.world.stores.attributes.get(owner));
+
+    Self::find_load((self.get_inventory(), &self.world.objects), (owner, values))
+  }
+
+  /// Returns what `owner` carries and wears by `inventory`, which stamina weighs before the owner moves, its carry
+  /// weight boost raising both limits as `CActorCondition::BoostMaxWeight` raises the inventory's and the walk weight.
+  pub(crate) fn find_load(
+    (inventory, objects): (Inventory<'_>, &ObjectRegistry),
+    (owner, values): (ObjectId, AttributeValues<'_>),
+  ) -> StaminaLoad {
     let worn = |slot: u8| -> Option<f32> { inventory.find_worn(objects, (owner, slot))?.power_loss };
+    let boost: f32 = values.get_current(AttributeId::CARRY_WEIGHT, 0.0);
 
     StaminaLoad {
       carried: inventory.get_weight(objects, owner),
-      max_carry: inventory.get_max_weight(objects, owner),
-      extra: inventory.get_extra_weight(objects, owner),
+      max_carry: inventory.get_max_weight(objects, owner) + boost,
+      extra: inventory.get_extra_weight(objects, owner) + boost,
       worn: WornPowerLoss {
         outfit: worn(InventoryConfig::OUTFIT_SLOT),
         helmet: worn(InventoryConfig::HELMET_SLOT),

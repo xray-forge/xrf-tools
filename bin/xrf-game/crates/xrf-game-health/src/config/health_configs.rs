@@ -57,7 +57,7 @@ impl HealthConfigs {
       let Some(condition) = system
         .read_section(parts.condition, &mut issues)
         .filter(|section| section.has(Self::HEALTH_HIT_PART_KEY))
-        .map(|mut section| CreatureCondition::read(&mut section))
+        .map(|mut section| CreatureCondition::read(&mut section, parts.is_actor))
       else {
         continue;
       };

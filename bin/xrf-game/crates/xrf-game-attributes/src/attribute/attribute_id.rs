@@ -1,0 +1,62 @@
+use xrf_game_objects::{StateDigest, StateHasher};
+
+/// A named condition value of creatures, Unreal's `FGameplayAttribute`: an index into the game's `AttributeRegistry`,
+/// the built-in ones fixed below in the registry's order and any a tree declares after them. The index holds only within
+/// one game: a save names the attribute by its registry name.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct AttributeId(u16);
+
+impl StateDigest for AttributeId {
+  fn digest(&self, hasher: &mut StateHasher) {
+    self.0.digest(hasher);
+  }
+}
+
+impl AttributeId {
+  /// How fed a creature is, 0 to 1 (xray16: `m_fSatiety`).
+  pub const SATIETY: Self = Self(0);
+  /// The radiation a creature holds, 0 to 1 (xray16: `m_fRadiation`).
+  pub const RADIATION: Self = Self(1);
+  /// How drunk a creature is, 0 to 1 (xray16: `m_fAlcohol`).
+  pub const ALCOHOL: Self = Self(2);
+  /// Health, kept by health in the creature's record.
+  pub const HEALTH: Self = Self(3);
+  /// Stamina (xray16: power), kept by vitals in the creature's stamina row.
+  pub const POWER: Self = Self(4);
+  /// The creature's open wounds, kept by health; an instant change closes this share of each.
+  pub const WOUNDS: Self = Self(5);
+  /// Health regained a game second (xray16: `m_fV_HealthRestore`).
+  pub const HEALTH_RESTORE: Self = Self(6);
+  /// Size each kind of wound closes by a game second (xray16: `m_fV_WoundIncarnation`).
+  pub const WOUNDS_HEALING: Self = Self(7);
+  /// Stamina restored a game second at full satiety (xray16: `m_fV_SatietyPower`).
+  pub const POWER_RESTORE: Self = Self(8);
+  /// Radiation lost a game second (xray16: `m_fV_Radiation`).
+  pub const RADIATION_DECAY: Self = Self(9);
+  /// Kilograms added to both carry limits (xray16: `BoostMaxWeight`).
+  pub const CARRY_WEIGHT: Self = Self(10);
+  /// The factor each hit kind's power is taken by (xray16: `CHitImmunity`, less `m_fBoost*Immunity`).
+  pub const IMMUNITY_BURN: Self = Self(11);
+  pub const IMMUNITY_SHOCK: Self = Self(12);
+  pub const IMMUNITY_RADIATION: Self = Self(13);
+  pub const IMMUNITY_TELEPATIC: Self = Self(14);
+  pub const IMMUNITY_CHEMICAL_BURN: Self = Self(15);
+  pub const IMMUNITY_EXPLOSION: Self = Self(16);
+  pub const IMMUNITY_STRIKE: Self = Self(17);
+  pub const IMMUNITY_FIRE_WOUND: Self = Self(18);
+  pub const IMMUNITY_WOUND: Self = Self(19);
+  /// What zones' harm of a kind is lessened by (xray16: `m_fBoost*Protection`); no zone reads them yet.
+  pub const PROTECTION_RADIATION: Self = Self(20);
+  pub const PROTECTION_TELEPATIC: Self = Self(21);
+  pub const PROTECTION_CHEMICAL_BURN: Self = Self(22);
+
+  /// The attribute at `index` in its registry.
+  pub(crate) const fn new(index: u16) -> Self {
+    Self(index)
+  }
+
+  /// Returns its index in its registry.
+  pub fn get_index(self) -> usize {
+    usize::from(self.0)
+  }
+}

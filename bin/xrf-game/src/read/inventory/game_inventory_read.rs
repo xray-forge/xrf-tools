@@ -2,6 +2,7 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_inventory::{Inventory, InventoryOwner};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_vitals::StaminaLoad;
 use xrf_spawn::AlifeClass;
 
 use crate::read::game_read::GameRead;
@@ -38,6 +39,9 @@ impl GameRead for GameInventoryRead {
       return GameInventoryReport::default();
     }
 
+    // Its carry limits as stamina weighs them, boosts included.
+    let load: StaminaLoad = state.get_load(owner);
+
     GameInventoryReport {
       owner: Some((owner.get_raw(), record.name.clone())),
       rows: inventory
@@ -56,9 +60,8 @@ impl GameRead for GameInventoryRead {
         .collect(),
       active_slot: inventory.get_active_slot(owner),
       weight_kg: inventory.get_weight(objects, owner),
-      max_weight_kg: inventory.get_max_weight(objects, owner),
-      max_walk_kg: (owner == player)
-        .then(|| state.static_data.stamina.max_walk_weight + inventory.get_extra_weight(objects, owner)),
+      max_weight_kg: load.max_carry,
+      max_walk_kg: (owner == player).then_some(state.static_data.stamina.max_walk_weight + load.extra),
     }
   }
 

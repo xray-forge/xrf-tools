@@ -3,14 +3,16 @@ use std::sync::Arc;
 
 use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::AnimationConfig;
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
+use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, ItemConfigs};
 use xrf_game_movement::MovementConfig;
 use xrf_game_navigation::NavigationConfig;
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
-use xrf_game_vitals::StaminaConfig;
+use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
 
 use crate::host::game_configs::GameConfigs;
@@ -22,6 +24,8 @@ pub struct GameStaticData {
   pub movement: MovementConfig,
   /// What creatures' stamina costs and allows.
   pub stamina: StaminaConfig,
+  /// How the actor hungers and sobers.
+  pub metabolism: MetabolismConfig,
   /// How owners carry: slots, belt and weights.
   pub inventory: InventoryConfig,
   /// Every item section as the inventory reads it, shared with scripts' objects.
@@ -41,6 +45,10 @@ pub struct GameStaticData {
   pub health: HealthConfigs,
   /// What each visual a creature has worn gives its hits, read the first time one is.
   pub health_visuals: CreatureVisualConfigs,
+  /// Every attribute creatures have, the built-in ones alone until scripts declare more.
+  pub attributes: AttributeRegistry,
+  /// Every effect the game knows and what each eatable item puts on.
+  pub effects: EffectDefinitions,
   /// The speeds walking creatures' cycles are chosen by and the death motions they draw from.
   pub animation: AnimationConfig,
   /// Creatures' speeds, the patrols they follow and the game graph they walk.
@@ -63,6 +71,7 @@ impl Debug for GameStaticData {
       .field("hit_boxes", &self.hit_boxes)
       .field("configs", &self.configs.is_some())
       .field("health_visuals", &self.health_visuals.count())
+      .field("effects", &self.effects.len())
       .finish_non_exhaustive()
   }
 }

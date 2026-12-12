@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use xrf_game_attributes::AttributeValues;
 use xrf_game_combat::Hit;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectRegistry};
@@ -48,15 +49,17 @@ impl<'a> Health<'a> {
   }
 
   /// Takes each hit's loss, in order, wearing the outfit and helmet it met before the next hit, opens its wound, adds
-  /// what each online creature bleeds and regains over the tick's game time, applies the sums in id order and closes
-  /// wounds by that time, then tells what each hit took and opened and the health its creature stands at, and each
-  /// creature set to no health since the last step, then each the step took from alive to dead. Spans that ended are
-  /// forgotten.
+  /// what each online creature bleeds, its radiation harms, and it regains over the tick's game time, applies the sums
+  /// in id order, closes wounds by that time and changes radiation by it and the hits, then tells what each hit took
+  /// and opened and the health its creature stands at, and each creature set to no health since the last step, then
+  /// each the step took from alive to dead. Spans that ended are forgotten.
   pub fn step(time: &LoopTime, context: HealthContext<'_>) {
     let HealthContext {
       configs,
       visuals,
       stores,
+      registry,
+      attributes,
       hits,
       objects,
       equipment,
@@ -72,7 +75,8 @@ impl<'a> Health<'a> {
     let mut last_hits: BTreeMap<ObjectId, &Hit> = BTreeMap::new();
 
     for hit in hits {
-      let Some(harm) = Health::new(configs, visuals, stores).take(hit, (objects, modify, equipment)) else {
+      let values: AttributeValues<'_> = AttributeValues::new(registry, attributes.get(hit.target));
+      let Some(harm) = Health::new(configs, visuals, stores).take(hit, (objects, modify, equipment), values) else {
         continue;
       };
 
@@ -90,7 +94,12 @@ impl<'a> Health<'a> {
 
     let opened: Vec<f32> = Self::open_wounds((&harms, &mut stores.wounds), (objects, random, time.tick));
 
-    Self::bleed((configs, &stores.wounds), &mut losses, (objects, game_step));
+    Self::bleed(
+      (configs, &stores.wounds),
+      (registry, &*attributes),
+      &mut losses,
+      (objects, game_step),
+    );
 
     for (id, loss) in losses {
       let (Some(creature), Some(config)) = (
@@ -121,7 +130,14 @@ impl<'a> Health<'a> {
       }
     }
 
-    Self::close_wounds((configs, &mut stores.wounds), objects, (game_step, time.tick));
+    Self::close_wounds(
+      (configs, &mut stores.wounds),
+      (registry, &*attributes),
+      objects,
+      (game_step, time.tick),
+    );
+    // After the losses, as `UpdateRadiation` harms by what the creature held as the tick began.
+    Self::irradiate((configs, registry, attributes), &harms, (objects, game_step, time.tick));
     damages.extend(harms.into_iter().zip(opened).map(|((hit, harm), wound)| {
       CreatureDamage {
         hit: hit.clone(),

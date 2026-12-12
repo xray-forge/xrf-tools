@@ -3,6 +3,8 @@
 pub enum ResolveSystem {
   /// Bullets in flight through the level, those fired this tick included.
   Ballistics,
+  /// The effects on creatures, counted down and summed into their attribute modifiers before anything reads them.
+  Effects,
   /// Creatures' health, taken by the hits of the tick.
   Health,
   /// Creatures' stamina, spent by their moves and the hits of the tick.

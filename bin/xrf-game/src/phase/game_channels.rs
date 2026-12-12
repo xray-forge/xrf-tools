@@ -1,5 +1,6 @@
 use xrf_game_ballistics::BulletHit;
 use xrf_game_combat::{Hit, Shot};
+use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_movement::MoverEvent;
 use xrf_game_sound::SoundCue;
@@ -28,6 +29,8 @@ pub struct GameChannels {
   pub bullet_hits: TickChannel<BulletHit, ResolvePhase>,
   /// What strikes creatures this tick: bullets on bodies and movers' crashes.
   pub hits: TickChannel<Hit, ResolvePhase>,
+  /// What became of the effects on creatures: put on, replaced, run out.
+  pub effect_events: TickChannel<EffectEvent, ResolvePhase>,
   /// The health each hit took.
   pub damages: TickChannel<CreatureDamage, ResolvePhase>,
   /// Each creature the tick took from alive to dead.
@@ -44,6 +47,7 @@ impl GameChannels {
       shots,
       cues,
       bullet_hits,
+      effect_events,
       hits,
       damages,
       deaths,
@@ -55,6 +59,7 @@ impl GameChannels {
       && shots.is_empty()
       && cues.is_empty()
       && bullet_hits.is_empty()
+      && effect_events.is_empty()
       && hits.is_empty()
       && damages.is_empty()
       && deaths.is_empty()

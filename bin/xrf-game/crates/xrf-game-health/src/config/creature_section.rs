@@ -9,6 +9,8 @@ pub(crate) struct CreatureSection<'f> {
   pub(crate) condition: &'f str,
   pub(crate) damage: Option<&'f str>,
   pub(crate) is_monster: bool,
+  /// Whether it is the actor's (`S_ACTOR`), whose condition X-Ray reads as `CActorCondition`.
+  pub(crate) is_actor: bool,
   pub(crate) protections: Option<&'f str>,
 }
 
@@ -19,14 +21,18 @@ impl<'f> CreatureSection<'f> {
     let mut ignored: ConfigIssues = ConfigIssues::default();
     let section: ConfigReader<'f, '_> = system.read_section(name, &mut ignored)?;
 
+    let class: Option<ClsId> = section
+      .get_text("class")
+      .and_then(|class| ClsId::from_class_name(class.trim()));
+
     Some(Self {
       immunities: section.get_text("immunities_sect")?.trim(),
       condition: section.get_text("condition_sect").map_or(name, str::trim),
       damage: section.get_text("damage").map(str::trim),
-      is_monster: section
-        .get_text("class")
-        .and_then(|class| ClsId::from_class_name(class.trim()))
-        .is_some_and(|class| AlifeClass::from_cls_id(&class) == AlifeClass::SeMonster),
+      is_monster: class
+        .as_ref()
+        .is_some_and(|class| AlifeClass::from_cls_id(class) == AlifeClass::SeMonster),
+      is_actor: class == Some(ClsId::SActor),
       protections: section.get_text("protections_sect").map(str::trim),
     })
   }

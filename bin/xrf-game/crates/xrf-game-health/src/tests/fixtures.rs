@@ -3,7 +3,8 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::health_configs::HealthConfigs;
 
-/// A stalker whose rank weighs its hits, whose head counts four times, and a monster whose hide stops weak rounds and
+/// A stalker whose rank weighs its hits, whose head counts four times, an actor whom radiation harms and hunger feeds
+/// or starves, and a monster whose hide stops weak rounds and
 /// whose condition grants a last chance.
 pub(crate) const SYSTEM: &str = "
 [ranks_properties]
@@ -49,12 +50,32 @@ bleed_speed_k = 2
 wound_incarnation_v = 0.1
 min_wound_size = 0.05
 health_restore_v = 0.001
+radiation_v = 0
+radiation_health_v = 0
+; Read for the actor alone, as X-Ray reads them.
+satiety_health_v = 0.1
+satiety_critical = 0
 
 [stalker]
 class = AI_STL_S
 immunities_sect = creature_immunities
 condition_sect = stalker_condition
 damage = stalker_damage
+
+[actor_condition]
+health_hit_part = 1
+bleeding_v = 0.1
+wound_incarnation_v = 0.1
+min_wound_size = 0.05
+radiation_v = 0.01
+radiation_health_v = 0.5
+satiety_health_v = 0.1
+satiety_critical = 0.25
+
+[actor]
+class = S_ACTOR
+immunities_sect = creature_immunities
+condition_sect = actor_condition
 
 [boar_protections]
 skin_armor = 0.3

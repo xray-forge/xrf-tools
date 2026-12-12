@@ -30,6 +30,7 @@ fn stalker() -> GameInspectDamageModel {
       wound_healing_rate: 0.002,
       min_wound_size: 0.01,
       health_restore_rate: 0.00003,
+      ..CreatureCondition::default()
     },
     rank_factor: Some(0.9),
     immunities: HitImmunities::default(),

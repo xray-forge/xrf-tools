@@ -1,0 +1,18 @@
+[package]
+name = "xrf-game-attributes"
+version = "0.1.0"
+publish = false
+description = "XRF game: creatures' named condition values and the modifiers effects put on them"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xrf-collections = { workspace = true }
+xrf-game-objects = { workspace = true }
+
+[lints]
+workspace = true

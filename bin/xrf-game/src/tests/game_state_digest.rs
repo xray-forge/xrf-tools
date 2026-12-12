@@ -4,9 +4,13 @@ use std::time::Duration;
 
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
+use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_combat::{Shot, ShotAim};
+use xrf_game_effects::{
+  ActiveEffect, ActiveEffects, EffectDefinition, EffectDuration, EffectId, EffectStacking, StackPolicy,
+};
 use xrf_game_inventory::{ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{MovementAction, MovementCommand, MovementHeading, MovementInput, MovementInputKind};
@@ -68,7 +72,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "7f7f7b7fd6628e8f";
+const PINNED: &str = "199f00b75d9a6c26";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -193,6 +197,8 @@ fn moves_with_each_part_of_the_state() {
             weapons: _,
             bullets: _,
             health: _,
+            attributes: _,
+            effects: _,
             views: _,
             attacks: _,
             scripts: _,
@@ -286,6 +292,40 @@ fn moves_with_each_part_of_the_state() {
       .get_mut(game.world.player, tick)
       .expect("the player's stamina")
       .set_value(0.5, &config);
+  });
+  moves("stores.attributes", |game| {
+    let tick: u64 = game.progress.time.get_tick();
+    let mut row: CreatureAttributes = CreatureAttributes::default();
+
+    row.set_base(AttributeId::SATIETY, 0.5, &game.static_data.attributes);
+    game.world.stores.attributes.insert(game.world.player, row, tick);
+  });
+  moves("stores.effects", |game| {
+    let tick: u64 = game.progress.time.get_tick();
+    let effect: EffectId = game
+      .static_data
+      .effects
+      .add(EffectDefinition {
+        key: String::from("test"),
+        duration: EffectDuration::Infinite,
+        changes: Vec::new(),
+        modifiers: Vec::new(),
+        stacking: EffectStacking {
+          group: String::from("test"),
+          policy: StackPolicy::Replace,
+        },
+      })
+      .expect("a new effect");
+    let effects: ActiveEffects = ActiveEffects {
+      effects: vec![ActiveEffect {
+        effect,
+        source: String::from("test"),
+        remaining: None,
+        stacks: 1,
+      }],
+    };
+
+    game.world.stores.effects.insert(game.world.player, effects, tick);
   });
   moves("stores.inventory", |game| {
     let items: ItemConfigs = ItemConfigs::new([(String::from("wpn_test"), ClsId::WpAk74, ItemConfig::default())]);
@@ -609,6 +649,8 @@ fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
       saved("stores.weapons"),
       saved("stores.bullets"),
       saved("stores.health"),
+      saved("stores.attributes"),
+      saved("stores.effects"),
       saved("stores.views"),
       saved("stores.attacks"),
       saved("stores.scripts"),

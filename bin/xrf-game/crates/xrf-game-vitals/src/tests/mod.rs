@@ -1,1 +1,2 @@
+mod metabolism;
 mod stamina;

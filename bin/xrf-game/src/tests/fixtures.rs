@@ -11,6 +11,7 @@ use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
+use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
@@ -18,6 +19,7 @@ use xrf_game_combat::ViewState;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
+use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
@@ -29,7 +31,7 @@ use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_sound::MaterialSoundsConfig;
-use xrf_game_vitals::StaminaConfig;
+use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
@@ -448,6 +450,7 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
     static_data: GameStaticData {
       movement: MovementConfig::default(),
       stamina: StaminaConfig::default(),
+      metabolism: MetabolismConfig::default(),
       inventory: InventoryConfig::default(),
       items: Arc::default(),
       hit_boxes: HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
@@ -457,6 +460,8 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       bullet_materials: BulletMaterials::default(),
       health: HealthConfigs::default(),
       health_visuals: CreatureVisualConfigs::default(),
+      attributes: AttributeRegistry::default(),
+      effects: EffectDefinitions::default(),
       animation: AnimationConfig::default(),
       navigation: NavigationConfig::default(),
       alife: AlifeConfig::default(),

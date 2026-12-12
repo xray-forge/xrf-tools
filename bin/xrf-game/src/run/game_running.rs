@@ -494,6 +494,7 @@ impl GameRunning {
             damage.health
           );
         }
+        GameEvent::Effect(event) => log::debug!("Effect at tick {}: {event:?}", told.tick),
         GameEvent::Alife(event) => self.alife_history.keep(told.tick, event),
       }
     }
