@@ -114,6 +114,7 @@ fn frame() -> LoopFrame<GameFrame> {
       player: ObjectId::of_index(99),
       active_item: None,
       weapon: None,
+      condition: None,
     },
   }
 }

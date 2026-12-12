@@ -40,6 +40,7 @@ use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::state::game_frame::GameFrame;
 use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
 
@@ -443,8 +444,13 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       .get_running()
       .filter(|_| !is_menu && status.view.view_target == GameViewTarget::Actor)
       .and_then(|running| {
+        let latest: Option<&GameFrame> = status.get_latest().map(|latest| &latest.state);
+
         GameHud::create(
-          status.get_latest().and_then(|latest| latest.state.weapon.as_ref()),
+          (
+            latest.and_then(|frame| frame.weapon.as_ref()),
+            latest.and_then(|frame| frame.condition.as_ref()),
+          ),
           (running.get_crosshair(), half_width_tangent),
         )
       });

@@ -219,6 +219,7 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       player: ObjectId::of_index(0),
       active_item: None,
       weapon: None,
+      condition: None,
     },
   }
 }

@@ -73,6 +73,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>) -> LoopFrame<GameFrame> {
       player: ObjectId::of_index(99),
       active_item: None,
       weapon: None,
+      condition: None,
     },
   }
 }

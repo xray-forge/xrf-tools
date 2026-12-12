@@ -186,6 +186,7 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
       player: ObjectId::of_index(0),
       active_item: None,
       weapon: None,
+      condition: None,
     },
   }
 }

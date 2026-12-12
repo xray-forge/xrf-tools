@@ -5,11 +5,14 @@ use xrf_game_effects::{
   EffectApplication, EffectDefinition, EffectDuration, EffectEvent, EffectId, EffectStacking, Effects, EffectsContext,
   StackPolicy,
 };
-use xrf_game_loop::LoopStepper;
+use xrf_game_loop::{LoopState, LoopStepper};
+use xrf_game_objects::ObjectCreature;
 
 use crate::read::game_read::GameRead;
 use crate::read::inventory::game_inventory_read::GameInventoryRead;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
+use crate::state::game_condition_frame::GameConditionFrame;
+use crate::state::game_effect_frame::GameEffectFrame;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{player_id, state};
@@ -47,6 +50,13 @@ fn the_player_hungers_as_game_time_runs() {
 #[test]
 fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
   let mut game: GameState = state();
+
+  // A creature, so the frame shows its condition.
+  game
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 1.0 });
+
   let booster: EffectDefinition = EffectDefinition {
     key: String::from("drug_booster:boost_max_weight"),
     duration: EffectDuration::HasDuration(STEP * 5),
@@ -101,6 +111,22 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
 
   let boosted = load(&stepper);
   let read: GameInventoryReport = GameInventoryRead { owner: None }.read(&stepper);
+  let condition: GameConditionFrame = stepper
+    .get_state()
+    .get_frame()
+    .condition
+    .expect("the player's condition");
+
+  // The frame lists the booster with its time left, for the HUD.
+  assert_eq!(
+    condition.effects,
+    vec![GameEffectFrame {
+      key: String::from("drug_booster:boost_max_weight"),
+      remaining: Some(STEP * 4),
+      stacks: 1,
+    }]
+  );
+  assert!(condition.health > 0.0 && condition.satiety > 0.0 && condition.bleeding == 0.0);
 
   // The inventory read reports the limits stamina weighs.
   assert!((read.max_weight_kg - boosted.max_carry).abs() < 1e-4);
