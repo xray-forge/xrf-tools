@@ -7,7 +7,7 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_look_target::GameLookTarget;
 
 /// Inventory keys read against the latest frame: use takes the item looked at by the call-of-duty pickup's rule
-/// (`CActor::PickupModeUpdate_COD`) or searches the holder looked at in the loot window; drop drops the item in hand;
+/// (`CActor::PickupModeUpdate_COD`) or searches the holder looked at in the search window; drop drops the item in hand;
 /// a slot key takes its item in hand or puts it away (`CInventory::Action`'s `kWPN_1` to `kWPN_6`); a quick use key
 /// uses what its quick slot names (`kQUICK_USE_1` to `kQUICK_USE_4`); the inventory key opens its window. The loop
 /// checks the reach again when it takes or searches; the state found what is looked at, sight tested.
@@ -23,7 +23,7 @@ impl GameInventoryInput {
           owner,
           item: item.get_raw(),
         },
-        GameLookTarget::Holder(holder) => return Some(GameInventoryAsk::Open(GameScreen::Loot { holder })),
+        GameLookTarget::Holder(holder) => return Some(GameInventoryAsk::Open(GameScreen::Search { holder })),
       },
       GameBindingPress::Drop => InventoryCommand::Drop {
         owner,

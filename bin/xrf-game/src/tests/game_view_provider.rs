@@ -193,7 +193,7 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
       weapon: None,
       condition: None,
       inventory: GameInventoryFrame::default(),
-      loot: Vec::new(),
+      searchable: Vec::new(),
       looked_at: None,
     },
   }

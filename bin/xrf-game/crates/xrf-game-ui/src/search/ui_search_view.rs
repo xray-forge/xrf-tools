@@ -1,26 +1,26 @@
-use crate::loot::ui_loot::UiLoot;
-use crate::loot::ui_loot_action::UiLootAction;
-use crate::loot::ui_loot_item::UiLootItem;
-use crate::loot::ui_loot_side::UiLootSide;
+use crate::search::ui_search::UiSearch;
+use crate::search::ui_search_action::UiSearchAction;
+use crate::search::ui_search_item::UiSearchItem;
+use crate::search::ui_search_side::UiSearchSide;
 
-/// Paints a [`UiLoot`] as a two-pane window at the screen's centre into a lent `egui::Ui`, the player's side on the
+/// Paints a [`UiSearch`] as a two-pane window at the screen's centre into a lent `egui::Ui`, the player's side on the
 /// left and the searched holder's on the right, answering what was clicked.
-pub struct UiLootView;
+pub struct UiSearchView;
 
-impl UiLootView {
+impl UiSearchView {
   /// Heading of the player's side.
   pub const CARRIED: &'static str = "Carried";
 
   /// Height of each side's list before it scrolls, in points.
   const LIST_HEIGHT: f32 = 420.0;
 
-  /// Paints `loot` over `ui` and returns the clicks of this build, in the order made.
-  pub fn show(ui: &egui::Ui, loot: &UiLoot) -> Vec<UiLootAction> {
-    let mut actions: Vec<UiLootAction> = Vec::new();
+  /// Paints `search` over `ui` and returns the clicks of this build, in the order made.
+  pub fn show(ui: &egui::Ui, search: &UiSearch) -> Vec<UiSearchAction> {
+    let mut actions: Vec<UiSearchAction> = Vec::new();
     let mut is_open: bool = true;
 
-    egui::Window::new(&loot.title)
-      .id(egui::Id::unique("ui_loot"))
+    egui::Window::new(&search.title)
+      .id(egui::Id::unique("ui_search"))
       .collapsible(false)
       .resizable(false)
       .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
@@ -28,28 +28,28 @@ impl UiLootView {
       .show(ui.ctx(), |ui| {
         ui.columns(2, |columns| {
           columns[0].heading(Self::CARRIED);
-          columns[0].label(&loot.weight);
-          Self::show_items(&mut columns[0], UiLootSide::Carried, &loot.carried, &mut actions);
+          columns[0].label(&search.weight);
+          Self::show_items(&mut columns[0], UiSearchSide::Carried, &search.carried, &mut actions);
 
-          columns[1].heading(&loot.title);
+          columns[1].heading(&search.title);
 
-          if !loot.searched.is_empty() && columns[1].button("Take all").clicked() {
-            actions.push(UiLootAction::TakeAll);
+          if !search.searched.is_empty() && columns[1].button("Take all").clicked() {
+            actions.push(UiSearchAction::TakeAll);
           }
 
-          Self::show_items(&mut columns[1], UiLootSide::Searched, &loot.searched, &mut actions);
+          Self::show_items(&mut columns[1], UiSearchSide::Searched, &search.searched, &mut actions);
         });
       });
 
     if !is_open {
-      actions.push(UiLootAction::Close);
+      actions.push(UiSearchAction::Close);
     }
 
     actions
   }
 
   /// Paints `side`'s items in a striped grid, one a row: name, weight, uses left and the side's one button.
-  fn show_items(ui: &mut egui::Ui, side: UiLootSide, items: &[UiLootItem], actions: &mut Vec<UiLootAction>) {
+  fn show_items(ui: &mut egui::Ui, side: UiSearchSide, items: &[UiSearchItem], actions: &mut Vec<UiSearchAction>) {
     if items.is_empty() {
       ui.label("Nothing");
 

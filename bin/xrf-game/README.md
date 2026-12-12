@@ -74,9 +74,9 @@ or Call of Pripyat defaults when absent:
   most 1 m off it, unless a solid face stands between (passable ones, as bushes, are seen through). G drops the
   item in hand half a metre ahead (`drop`).
 - F on an open box or a dead stalker or trader the crosshair meets within 2 m, before a wall or a living creature,
-  searches it, over an item: a body by its bone shapes, a box by a 1 m ball. The loot window lists what the
+  searches it, over an item: a body by its bone shapes, a box by a 1 m ball. The search window lists what the
   player carries beside what the holder keeps, with buttons to take, put and take all, each sent as the console's
-  `take_from` and `put_into` are. It closes once the holder is out of reach or the loot rule refuses it.
+  `take` and `put` are. It closes once the holder is out of reach or the search rule refuses it.
 - 1 to 6 take a slot in hand or put it away (`wpn_1` to `wpn_6`). With a firearm drawn, the left mouse button holds
   the trigger (`wpn_fire`), the right one the sights (`wpn_zoom`), R reloads (`wpn_reload`), Y reloads with the next
   ammo type (`wpn_next`), and 0 and 9 turn the fire mode forward and back (`wpn_firemode_next`, `wpn_firemode_prev`).
@@ -89,7 +89,7 @@ or Call of Pripyat defaults when absent:
 - N switches between walking and flight, like noclip.
 - F12 takes a screenshot (`bind screenshot kF12`).
 - Grave opens the console drawer; F10 toggles tools mode.
-- Escape closes the drawer, else leaves tools mode, else closes the inventory or loot window, else closes the menu,
+- Escape closes the drawer, else leaves tools mode, else closes the inventory or search window, else closes the menu,
   else ends a free camera flight, else opens the menu over a game played. It does nothing while a game loads.
 - Pause/Break pauses or resumes the game whatever holds the keyboard, and opens no menu.
 
@@ -101,11 +101,11 @@ tree keys (`GameBindings`), and the settings file keeps only those. Every key th
 
 The overlay, the one UI overlay the view takes (`GameOverlay` over `xrf-game-overlay`'s host), paints the player's HUD
 under the tools: `GameHud` builds `xrf-game-ui`'s `UiHud` from the frame and lends it through the host's
-`OverlayContent` seam, in one `GamePlayerOverlay` with the open inventory or loot window (`GameInventoryWindow`,
-`GameLootWindow` over `GameFrame.loot`), whose clicks the game takes after the build. With a firearm drawn: X-Ray's
-wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the sights, its gap opened by the
-player's dispersion as the world lens shows it), and bottom right the rounds loaded and carried, the fire mode (`A` or
-the shots a pull fires) and the ammo section.
+`OverlayContent` seam, in one `GamePlayerOverlay` with the open inventory or search window (`GameInventoryWindow`,
+`GameSearchWindow` over `GameFrame.searchable`), whose clicks the game takes after the build. With a firearm drawn:
+X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the sights, its gap opened
+by the player's dispersion as the world lens shows it), and bottom right the rounds loaded and carried, the fire mode
+(`A` or the shots a pull fires) and the ammo section.
 Always, bottom left, the player's condition from the frame (`GameConditionFrame`) as `CUIHudStatesWnd` reads the actor:
 bars of health (marked while it bleeds past X-Ray's 0.01), stamina, satiety and radiation, under the lasting effects
 with their stacks and whole seconds left. Bottom centre, the quick slots naming a section (`GameQuickFrame`), each its

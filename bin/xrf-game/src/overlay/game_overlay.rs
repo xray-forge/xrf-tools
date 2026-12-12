@@ -12,7 +12,7 @@ use xrf_game_inventory::InventoryCommand;
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::{OverlayBuild, OverlayFrame, OverlayHold, OverlayHolds, OverlayToast, OverlayView};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
-use xrf_game_ui::{UiHud, UiInventory, UiLoot};
+use xrf_game_ui::{UiHud, UiInventory, UiSearch};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 use xrf_world::WorldHostCamera;
 
@@ -46,11 +46,11 @@ use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::screen::game_inventory_window::GameInventoryWindow;
-use crate::screen::game_loot_window::GameLootWindow;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_player_overlay::GamePlayerOverlay;
 use crate::screen::game_screen::GameScreen;
+use crate::screen::game_search_window::GameSearchWindow;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
@@ -240,12 +240,12 @@ impl GameOverlay {
   }
 
   /// Runs what the open window was clicked for as it showed `frame`: its close button closes it, and the rest are
-  /// the player's inventory commands, a loot window's against the holder its screen searches, refused only as every
+  /// the player's inventory commands, a search window's against the holder its screen searches, refused only as every
   /// player command is, or by the inventory, which the loop logs.
   fn run_window_asks(&mut self, asked: Vec<GamePlayerAsk>, frame: &GameFrame, context: &mut GameLayerContext<'_>) {
     let owner: u64 = frame.player.get_raw();
     let searched: Option<ObjectId> = match context.flow.get_running().and_then(GameRunning::get_screen) {
-      Some(GameScreen::Loot { holder }) => Some(holder),
+      Some(GameScreen::Search { holder }) => Some(holder),
       _ => None,
     };
 
@@ -259,9 +259,9 @@ impl GameOverlay {
         GamePlayerAsk::Inventory(action) => GameInventoryWindow::read(action, &frame.inventory, owner)
           .into_iter()
           .collect(),
-        GamePlayerAsk::Loot(action) => searched
-          .and_then(|holder| frame.find_loot(holder))
-          .map(|loot| GameLootWindow::read(action, loot, owner))
+        GamePlayerAsk::Search(action) => searched
+          .and_then(|holder| frame.find_searchable(holder))
+          .map(|searchable| GameSearchWindow::read(action, searchable, owner))
           .unwrap_or_default(),
       };
 
@@ -359,8 +359,8 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
   /// Follows tools mode, the main menu and the player's screen changed by a console line, a key the player layer read
   /// or the flow, seizing or releasing input. The menu covers the player's screens, so opening it closes the one open;
-  /// a loot window closes once the latest frame no longer offers its holder, out of reach (X-Ray's
-  /// `CUIActorMenu::CheckDistance`) or refused by the loot rule.
+  /// a search window closes once the latest frame no longer offers its holder, out of reach (X-Ray's
+  /// `CUIActorMenu::CheckDistance`) or refused by the search rule.
   fn settle_input(&mut self, context: &mut GameLayerContext<'_>) -> GameInputReply {
     let is_menu: bool = context.flow.is_menu_open();
 
@@ -575,19 +575,19 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     let inventory: Option<UiInventory> = latest
       .filter(|_| screen == Some(GameScreen::Inventory))
       .map(|frame| GameInventoryWindow::create(&frame.inventory));
-    let loot: Option<UiLoot> = match screen {
-      Some(GameScreen::Loot { holder }) => latest.and_then(|frame| {
+    let search: Option<UiSearch> = match screen {
+      Some(GameScreen::Search { holder }) => latest.and_then(|frame| {
         frame
-          .find_loot(holder)
-          .map(|loot| GameLootWindow::create(loot, &frame.inventory))
+          .find_searchable(holder)
+          .map(|searchable| GameSearchWindow::create(searchable, &frame.inventory))
       }),
       _ => None,
     };
     let mut overlay: Option<GamePlayerOverlay> =
-      (hud.is_some() || inventory.is_some() || loot.is_some()).then(|| GamePlayerOverlay {
+      (hud.is_some() || inventory.is_some() || search.is_some()).then(|| GamePlayerOverlay {
         hud,
         inventory,
-        loot,
+        search,
         asked: Vec::new(),
       });
 

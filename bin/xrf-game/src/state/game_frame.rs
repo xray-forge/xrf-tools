@@ -7,8 +7,8 @@ use xrf_physics::GroundState;
 use crate::state::game_condition_frame::GameConditionFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_look_target::GameLookTarget;
-use crate::state::game_loot_frame::GameLootFrame;
 use crate::state::game_pose::GamePose;
+use crate::state::game_search_frame::GameSearchFrame;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
 
@@ -68,16 +68,16 @@ pub struct GameFrame {
   pub condition: Option<GameConditionFrame>,
   /// The player's inventory, for its window and the HUD's quick slots.
   pub inventory: GameInventoryFrame,
-  /// Holders the player may search now, for the use key and the loot window, which closes once its holder leaves.
-  pub loot: Vec<GameLootFrame>,
+  /// Holders the player may search now, for the use key and the search window, which closes once its holder leaves.
+  pub searchable: Vec<GameSearchFrame>,
   /// What the player looks at, which its use key takes or searches, sight tested in the level.
   pub looked_at: Option<GameLookTarget>,
 }
 
 impl GameFrame {
   /// Returns the holder `holder` the player may search now; `None` once it is out of reach or refused.
-  pub(crate) fn find_loot(&self, holder: ObjectId) -> Option<&GameLootFrame> {
-    self.loot.iter().find(|loot| loot.holder == holder)
+  pub(crate) fn find_searchable(&self, holder: ObjectId) -> Option<&GameSearchFrame> {
+    self.searchable.iter().find(|searchable| searchable.holder == holder)
   }
 
   /// Returns the time of day `alpha` of the way from this frame to `next`, wrapping forward across midnight.

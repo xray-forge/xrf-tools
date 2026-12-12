@@ -8,13 +8,12 @@ use crate::item::item_place::ItemPlace;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InventoryCommand {
-  /// `owner` takes `item` from the world; the player only within pickup reach.
+  /// `owner` takes `item` from where the registry says it stands: off the ground, an owner with an eye only within
+  /// pickup reach, or out of a box or a body it may search, as the actor menu moves one out of it. Every holder is
+  /// alike to the registry, so the command names none: who may reach in is the search rule's.
   Take { owner: u64, item: u64 },
-  /// `owner` takes `item` from `holder`, an inventory box or a dead body it searches, as the actor menu moves an
-  /// item out of one; placed as `Take` places it.
-  TakeFrom { owner: u64, holder: u64, item: u64 },
-  /// `owner` puts `item` it holds into `holder`, an inventory box or a dead body it searches.
-  PutInto { owner: u64, holder: u64, item: u64 },
+  /// `owner` puts `item` it holds into `holder`, an inventory box or a dead body it may search.
+  Put { owner: u64, holder: u64, item: u64 },
   /// `owner` moves `item` it holds to `place`.
   Move { owner: u64, item: u64, place: ItemPlace },
   /// `owner` drops `item` it holds onto the ground ahead of it.

@@ -16,10 +16,10 @@ use crate::item::item_configs::ItemConfigs;
 use crate::item::item_entry::ItemEntry;
 use crate::item::item_place::ItemPlace;
 use crate::item::item_use_ask::ItemUseAsk;
-use crate::loot::loot_search::LootSearch;
 use crate::quick::quick_slot_change::QuickSlotChange;
 use crate::scene::inventory_scene::InventoryScene;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
+use crate::search::holder_search::HolderSearch;
 
 /// A change of every owner's inventory at `tick`, monolith's `CInventory` rules writing the world's `InventoryStores`
 /// with the tree's configs: taking, giving, moving, dropping and activating items, and placing what owners brought
@@ -61,7 +61,7 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Applies an inventory `command` to the rows and `scene`'s registry: an owner with an eye in its world takes only
-  /// within its reach, and searches a box or a body only within `Inventory::LOOT_REACH` its hooks let; a dropped item
+  /// within its reach, and searches a box or a body only within `Inventory::SEARCH_REACH` its hooks let; a dropped item
   /// lands on the ground ahead of the eye, or at an owner's feet without one. Returns the use
   /// a `Use` or `UseQuick` found usable now, which the game makes at its next tick, as the item's effects are its own;
   /// `None` for other commands.
@@ -80,6 +80,14 @@ impl<'a> InventoryMut<'a> {
     match command {
       InventoryCommand::Take { owner, item } => {
         let (owner, item) = (find_id(owner)?, find_id(item)?);
+
+        // Out of another holder, which the owner must be able to search.
+        if let Some(holder) = scene.registry.get_parent(item).filter(|holder| *holder != owner) {
+          return self
+            .take_from(scene, HolderSearch { owner, holder }, item)
+            .map(|_| None);
+        }
+
         let position: Vec3 = scene
           .registry
           .get_records()
@@ -97,17 +105,9 @@ impl<'a> InventoryMut<'a> {
 
         self.take(scene.registry, owner, item).map(|_| None)
       }
-      InventoryCommand::TakeFrom { owner, holder, item } => {
-        let search: LootSearch = LootSearch {
-          looter: find_id(owner)?,
-          holder: find_id(holder)?,
-        };
-
-        self.take_from(scene, search, find_id(item)?).map(|_| None)
-      }
-      InventoryCommand::PutInto { owner, holder, item } => {
-        let search: LootSearch = LootSearch {
-          looter: find_id(owner)?,
+      InventoryCommand::Put { owner, holder, item } => {
+        let search: HolderSearch = HolderSearch {
+          owner: find_id(owner)?,
           holder: find_id(holder)?,
         };
 

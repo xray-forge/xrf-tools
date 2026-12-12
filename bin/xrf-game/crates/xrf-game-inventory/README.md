@@ -9,7 +9,7 @@ the stores at a tick, as a phase or a command lends them.
   (`ItemPlace`: a slot, the belt or the ruck) and each owner's slot in hand. Every move hands its item over with the
   registry's `transfer`, so it goes online or offline with its new holder. Places live while their item is online:
   an owner taken offline loses its items' places, as monolith clears their client data, and `place_online` places
-  them again when it comes back; an item taken, given or looted for an offline owner stands nowhere until then.
+  them again when it comes back; an item taken or given to an offline owner stands nowhere until then.
 - **Owners** are the actor and stalkers or traders (`InventoryOwner`, by server class). The actor always takes and uses
   its belt; a stalker carries only its section's `inv_max_weight` (else `[inventory]`'s `max_weight`) and refuses an
   outfit or PDA in its slots.
@@ -24,15 +24,16 @@ the stores at a tick, as a phase or a command lends them.
   hooks, and the world through `InventoryWorld`: an owner with an eye takes only within `PICKUP_REACH` (2 m,
   monolith's pickup ray), and a drop lands on the ground `DROP_AHEAD` (0.5 m) ahead of the eye along the level's plane,
   or at the feet of an owner without one, keeping the owner's place off the ground's map.
-- **Looting** (`check_search`, `check_loot`, `take_from`, `put_into`; `ActorInput.cpp`'s use and `CUIActorMenu`): a
-  living owner searches an inventory box not closed (the registry's box row) or a dead stalker or trader
-  (`LootHolder`); a monster keeps no inventory, so its body is never searched. An owner with an eye searches within
-  `LOOT_REACH` (3 m between the two objects, `CheckDistance`). A moved item leaves its old place and hand and follows
-  its new holder online or offline, as A-Life switches children with their parent; online, one taken out is placed as
-  a take and one put in stands in a body's ruck or in no place in a box. A quest item, or a box whose `can_take` is
-  off, takes nothing in. `check_search` is that rule alone, for what a search may offer; `check_loot` adds the
-  `inventory.loot` guard, asked before each move, where scripts close a body (`deadbody_closed`). X-Ray's 3 s wait
-  after a death is not kept.
+- **Searching** (`check_search`, `check_search_move`, `take_from`, `put_into`; `ActorInput.cpp`'s use and
+  `CUIActorMenu`): every object is a holder alike to the registry, so `Take` names no holder and takes from wherever the
+  item stands, the ground or another holder; what an owner may reach into is this rule. A living owner searches an
+  inventory box not closed (the registry's box row) or a dead stalker or trader (`SearchedHolder`); a monster keeps no
+  inventory, so its body is never searched. An owner with an eye searches within `SEARCH_REACH` (3 m between the two
+  objects, `CheckDistance`). A moved item leaves its old place and hand and follows its new holder online or offline, as
+  A-Life switches children with their parent; online, one taken out is placed as a take and one put in stands in a
+  body's ruck or in no place in a box. A quest item, or a box whose `can_take` is off, takes nothing in. `check_search`
+  is that rule alone, for what a search may offer; `check_search_move` adds the `inventory.search` guard, asked before
+  each move, where scripts close a body (`deadbody_closed`). X-Ray's 3 s wait after a death is not kept.
 - **Configs:** `InventoryConfig` reads `[inventory]` (slots while `slot_persistent_N` and `slot_active_N` exist, as
   Anomaly builds them, and `max_weight`); `ItemConfigs` reads every section whose `class` is an inventory item's, by
   `CInventoryItem::Load` and the outfit's, backpack's, artefact's and ammo box's own keys, with worn gear's

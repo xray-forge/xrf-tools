@@ -30,9 +30,9 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_error::GameLevelError;
 use crate::state::game_level_state::GameLevelState;
-use crate::state::game_loot_frame::GameLootFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
+use crate::state::game_search_frame::GameSearchFrame;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
@@ -556,7 +556,7 @@ impl LoopState for GameState {
     let still: Mover = Mover::default();
     let mover: &Mover = self.get_player_mover().unwrap_or(&still);
     let walk: &WalkState = mover.get_walk();
-    let loot: Vec<GameLootFrame> = self.get_loot_frames();
+    let searchable: Vec<GameSearchFrame> = self.get_search_frames();
 
     GameFrame {
       camera: *mover.get_camera(),
@@ -617,8 +617,8 @@ impl LoopState for GameState {
       weapon: self.get_weapon_frame(),
       condition: self.get_condition_frame(),
       inventory: self.get_inventory_frame(self.world.player),
-      looked_at: self.find_looked_at(&loot),
-      loot,
+      looked_at: self.find_looked_at(&searchable),
+      searchable,
     }
   }
 }

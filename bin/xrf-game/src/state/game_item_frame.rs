@@ -1,7 +1,7 @@
 use xrf_game_inventory::ItemPlace;
 use xrf_game_objects::ObjectId;
 
-/// An item an owner or a box holds, as the inventory and loot windows and `inventory` show it: id, section, where it
+/// An item an owner or a box holds, as the inventory and search windows and `inventory` show it: id, section, where it
 /// is, what it weighs and, for an eatable, the uses it has left.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameItemFrame {

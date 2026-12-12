@@ -3,15 +3,15 @@
 pub(crate) mod hooks;
 pub(crate) mod inventory;
 pub(crate) mod item;
-pub(crate) mod loot;
 pub(crate) mod quick;
 pub(crate) mod scene;
+pub(crate) mod search;
 pub(crate) mod supply;
 
 #[cfg(test)]
 mod tests;
 
-pub use crate::hooks::inventory_hooks::{InventoryHooks, InventoryLootGuard, InventoryUseGuard};
+pub use crate::hooks::inventory_hooks::{InventoryHooks, InventorySearchGuard, InventoryUseGuard};
 pub use crate::inventory::inventory::Inventory;
 pub use crate::inventory::inventory_command::InventoryCommand;
 pub use crate::inventory::inventory_config::InventoryConfig;
@@ -27,13 +27,13 @@ pub use crate::item::item_place::ItemPlace;
 pub use crate::item::item_usage::ItemUsage;
 pub use crate::item::item_use::ItemUse;
 pub use crate::item::item_use_ask::ItemUseAsk;
-pub use crate::loot::loot_holder::LootHolder;
-pub use crate::loot::loot_search::LootSearch;
 pub use crate::quick::quick_slot_change::QuickSlotChange;
 pub use crate::quick::quick_slots::QuickSlots;
 pub use crate::scene::inventory_scene::InventoryScene;
 pub use crate::scene::inventory_scene_mut::InventorySceneMut;
 pub use crate::scene::inventory_world::InventoryWorld;
+pub use crate::search::holder_search::HolderSearch;
+pub use crate::search::searched_holder::SearchedHolder;
 pub use crate::supply::supply_item::SupplyItem;
 pub use crate::supply::supply_list::SupplyList;
 pub use crate::supply::supply_loadout::SupplyLoadout;

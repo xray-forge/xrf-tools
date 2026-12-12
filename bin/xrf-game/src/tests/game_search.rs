@@ -1,4 +1,4 @@
-//! Searching boxes and bodies: what the frame offers, the loot screen's close rule, the use key's pick of a holder, and
+//! Searching boxes and bodies: what the frame offers, the search screen's close rule, the use key's pick of a holder, and
 //! the window's commands.
 
 use std::sync::Arc;
@@ -7,20 +7,20 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use xrf_game_inventory::{Inventory, InventoryCommand, InventoryConfig, ItemConfig, ItemConfigs, ItemPlace};
 use xrf_game_loop::{LoopFrame, LoopState};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
-use xrf_game_ui::{UiLoot, UiLootAction};
+use xrf_game_ui::{UiSearch, UiSearchAction};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
-use crate::screen::game_loot_window::GameLootWindow;
 use crate::screen::game_screen::GameScreen;
+use crate::screen::game_search_window::GameSearchWindow;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_item_frame::GameItemFrame;
 use crate::state::game_look_target::GameLookTarget;
-use crate::state::game_loot_frame::GameLootFrame;
+use crate::state::game_search_frame::GameSearchFrame;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{latest_frame, player_id, record, state};
 
@@ -111,14 +111,14 @@ fn offers_open_boxes_and_dead_bodies_within_reach_with_what_they_hold() {
   );
   let dead: ObjectId = stalker(&mut game, 0.0, 2.0);
   let living: ObjectId = stalker(&mut game, 1.0, 2.0);
-  let far: ObjectId = stalker(&mut game, 0.0, Inventory::LOOT_REACH + 1.0);
+  let far: ObjectId = stalker(&mut game, 0.0, Inventory::SEARCH_REACH + 1.0);
   let boxed: ObjectId = rifle_in(&mut game, open);
 
   rifle_in(&mut game, closed);
   rifle_in(&mut game, living);
 
   let frame: GameFrame = game.get_frame();
-  let offered: Vec<ObjectId> = frame.loot.iter().map(|loot| loot.holder).collect();
+  let offered: Vec<ObjectId> = frame.searchable.iter().map(|searchable| searchable.holder).collect();
 
   assert_eq!(
     offered,
@@ -126,7 +126,7 @@ fn offers_open_boxes_and_dead_bodies_within_reach_with_what_they_hold() {
     "neither closed, living nor out of reach: {closed:?} {living:?} {far:?}"
   );
   assert_eq!(
-    frame.find_loot(open).map(|loot| &loot.items[..]),
+    frame.find_searchable(open).map(|searchable| &searchable.items[..]),
     Some(
       &[GameItemFrame {
         id: boxed,
@@ -141,7 +141,7 @@ fn offers_open_boxes_and_dead_bodies_within_reach_with_what_they_hold() {
 }
 
 #[test]
-fn offers_a_holder_without_asking_the_loot_guard_which_is_asked_as_an_item_moves() {
+fn offers_a_holder_without_asking_the_search_guard_which_is_asked_as_an_item_moves() {
   let mut game: GameState = game();
   let open: ObjectId = inventory_box(&mut game, ObjectBox::default(), 1.0);
   let asked: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
@@ -150,7 +150,7 @@ fn offers_a_holder_without_asking_the_loot_guard_which_is_asked_as_an_item_moves
   game
     .hooks
     .inventory
-    .before_loot
+    .before_search
     .replace(Arc::new(move |_: &ObjectRegistry, _: ObjectId, _: ObjectId| {
       counted.fetch_add(1, Ordering::Relaxed);
 
@@ -159,7 +159,10 @@ fn offers_a_holder_without_asking_the_loot_guard_which_is_asked_as_an_item_moves
 
   let frame: GameFrame = game.get_frame();
 
-  assert!(frame.find_loot(open).is_some(), "a guard refuses moves, not the offer");
+  assert!(
+    frame.find_searchable(open).is_some(),
+    "a guard refuses moves, not the offer"
+  );
   assert_eq!(
     asked.load(Ordering::Relaxed),
     0,
@@ -168,16 +171,16 @@ fn offers_a_holder_without_asking_the_loot_guard_which_is_asked_as_an_item_moves
 }
 
 #[test]
-fn keeps_a_loot_screen_open_only_while_the_frame_offers_its_holder() {
+fn keeps_a_search_screen_open_only_while_the_frame_offers_its_holder() {
   let LoopFrame { state: frame, .. } = latest_frame(1);
   let holder: ObjectId = ObjectId::of_index(3);
   let offering: GameFrame = GameFrame {
-    loot: vec![loot(holder, Vec3::Z)],
+    searchable: vec![searchable(holder, Vec3::Z)],
     ..frame.clone()
   };
 
-  assert!(GameScreen::Loot { holder }.is_open_over(&offering));
-  assert!(!GameScreen::Loot { holder }.is_open_over(&frame));
+  assert!(GameScreen::Search { holder }.is_open_over(&offering));
+  assert!(!GameScreen::Search { holder }.is_open_over(&frame));
   assert!(GameScreen::Inventory.is_open_over(&frame));
 }
 
@@ -192,7 +195,7 @@ fn the_use_key_searches_the_holder_looked_at() {
 
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Use, &looking),
-    Some(GameInventoryAsk::Open(GameScreen::Loot { holder })),
+    Some(GameInventoryAsk::Open(GameScreen::Search { holder })),
     "a search, not a take"
   );
 }
@@ -200,9 +203,9 @@ fn the_use_key_searches_the_holder_looked_at() {
 #[test]
 fn turns_the_windows_clicks_into_searches_of_its_holder() {
   let holder: ObjectId = ObjectId::of_index(3);
-  let searched: GameLootFrame = GameLootFrame {
+  let searched: GameSearchFrame = GameSearchFrame {
     items: vec![item(12, None), item(14, None)],
-    ..loot(holder, Vec3::Z)
+    ..searchable(holder, Vec3::Z)
   };
   let carried: GameInventoryFrame = GameInventoryFrame {
     items: vec![item(13, Some(ItemPlace::Ruck))],
@@ -210,33 +213,29 @@ fn turns_the_windows_clicks_into_searches_of_its_holder() {
     max_weight_kg: 50.0,
     ..GameInventoryFrame::default()
   };
-  let window: UiLoot = GameLootWindow::create(&searched, &carried);
-  let read = |action: UiLootAction| GameLootWindow::read(action, &searched, 7);
-  let take = |item: u64| InventoryCommand::TakeFrom {
-    owner: 7,
-    holder: 3,
-    item,
-  };
+  let window: UiSearch = GameSearchWindow::create(&searched, &carried);
+  let read = |action: UiSearchAction| GameSearchWindow::read(action, &searched, 7);
+  let take = |item: u64| InventoryCommand::Take { owner: 7, item };
 
   assert_eq!(window.title, "box");
   assert_eq!(window.weight, "0.5 of 50.0 kg");
   assert_eq!(window.carried.iter().map(|item| item.id).collect::<Vec<_>>(), [13]);
   assert_eq!(window.searched.iter().map(|item| item.id).collect::<Vec<_>>(), [12, 14]);
-  assert_eq!(read(UiLootAction::Take { item: 14 }), [take(14)]);
-  assert_eq!(read(UiLootAction::TakeAll), [take(12), take(14)]);
+  assert_eq!(read(UiSearchAction::Take { item: 14 }), [take(14)]);
+  assert_eq!(read(UiSearchAction::TakeAll), [take(12), take(14)]);
   assert_eq!(
-    read(UiLootAction::Put { item: 13 }),
-    [InventoryCommand::PutInto {
+    read(UiSearchAction::Put { item: 13 }),
+    [InventoryCommand::Put {
       owner: 7,
       holder: 3,
       item: 13
     }]
   );
-  assert!(read(UiLootAction::Close).is_empty());
+  assert!(read(UiSearchAction::Close).is_empty());
 }
 
-fn loot(holder: ObjectId, position: Vec3) -> GameLootFrame {
-  GameLootFrame {
+fn searchable(holder: ObjectId, position: Vec3) -> GameSearchFrame {
+  GameSearchFrame {
     holder,
     name: String::from("box"),
     position,

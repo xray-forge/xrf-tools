@@ -343,7 +343,7 @@ fn runs_the_day_forward_across_midnight_between_frames() {
     weapon: None,
     condition: None,
     inventory: GameInventoryFrame::default(),
-    loot: Vec::new(),
+    searchable: Vec::new(),
     looked_at: None,
   };
   let time: f32 = frame(86_399.0).blend_time_of_day(&frame(1.0), 0.5);

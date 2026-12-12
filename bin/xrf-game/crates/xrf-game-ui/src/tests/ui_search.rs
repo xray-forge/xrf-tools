@@ -1,14 +1,14 @@
-//! The loot window: put buttons on the player's side, take buttons and take all on the holder's, and what each click
+//! The search window: put buttons on the player's side, take buttons and take all on the holder's, and what each click
 //! answers.
 
-use crate::loot::ui_loot::UiLoot;
-use crate::loot::ui_loot_action::UiLootAction;
-use crate::loot::ui_loot_item::UiLootItem;
-use crate::loot::ui_loot_view::UiLootView;
+use crate::search::ui_search::UiSearch;
+use crate::search::ui_search_action::UiSearchAction;
+use crate::search::ui_search_item::UiSearchItem;
+use crate::search::ui_search_view::UiSearchView;
 use crate::tests::fixtures::{click, list_buttons};
 
-fn item(id: u64, name: &str) -> UiLootItem {
-  UiLootItem {
+fn item(id: u64, name: &str) -> UiSearchItem {
+  UiSearchItem {
     id,
     name: String::from(name),
     weight: String::from("0.30 kg"),
@@ -17,8 +17,8 @@ fn item(id: u64, name: &str) -> UiLootItem {
 }
 
 /// Bread carried, and a rifle in a box.
-fn loot() -> UiLoot {
-  UiLoot {
+fn search() -> UiSearch {
+  UiSearch {
     title: String::from("inventory_box"),
     weight: String::from("0.3 of 50.0 kg"),
     carried: vec![item(13, "bread")],
@@ -26,8 +26,8 @@ fn loot() -> UiLoot {
   }
 }
 
-fn show(ui: &egui::Ui) -> Vec<UiLootAction> {
-  UiLootView::show(ui, &loot())
+fn show(ui: &egui::Ui) -> Vec<UiSearchAction> {
+  UiSearchView::show(ui, &search())
 }
 
 #[test]
@@ -42,11 +42,11 @@ fn shows_put_on_the_players_side_and_take_with_take_all_on_the_holders() {
 #[test]
 fn offers_no_take_all_for_an_empty_holder() {
   let empty = |ui: &egui::Ui| {
-    UiLootView::show(
+    UiSearchView::show(
       ui,
-      &UiLoot {
+      &UiSearch {
         searched: Vec::new(),
-        ..loot()
+        ..search()
       },
     )
   };
@@ -56,8 +56,8 @@ fn offers_no_take_all_for_an_empty_holder() {
 
 #[test]
 fn answers_each_click_with_the_item_it_names() {
-  assert_eq!(click(show, "Take"), [UiLootAction::Take { item: 12 }]);
-  assert_eq!(click(show, "Put"), [UiLootAction::Put { item: 13 }]);
-  assert_eq!(click(show, "Take all"), [UiLootAction::TakeAll]);
-  assert_eq!(click(show, "Close window"), [UiLootAction::Close]);
+  assert_eq!(click(show, "Take"), [UiSearchAction::Take { item: 12 }]);
+  assert_eq!(click(show, "Put"), [UiSearchAction::Put { item: 13 }]);
+  assert_eq!(click(show, "Take all"), [UiSearchAction::TakeAll]);
+  assert_eq!(click(show, "Close window"), [UiSearchAction::Close]);
 }

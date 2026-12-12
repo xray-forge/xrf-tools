@@ -1,8 +1,8 @@
 # xrf-game-ui
 
 The player's own screens, X-Ray's game UI (`CurrentGameUI`) as opposed to the developer tools: the heads-up display, the
-main menu, the inventory window and the loot window. Each is a plain model the game fills and a view painting it into an
-`egui::Ui` it is lent; the crate owns no egui context and knows nothing of who hosts it.
+main menu, the inventory window and the search window. Each is a plain model the game fills and a view painting it into
+an `egui::Ui` it is lent; the crate owns no egui context and knows nothing of who hosts it.
 
 ## How it works
 
@@ -18,9 +18,9 @@ main menu, the inventory window and the loot window. Each is a plain model the g
   and the view answers the `UiInventoryAction`s clicked (use, drop, set or empty a quick slot, close). The host may run
   a build more than once while egui settles a layout, with input in the first pass alone, so it adds every call's
   answers. `tests/fixtures.rs` clicks a button by its accesskit label after three builds, as a new window moves once.
-- **The loot window** (`UiLootView::show`): `UiLoot` lists what the player carries on the left, with its weight, and
-  what the searched box or body keeps on the right, as the actor menu's search mode; the view answers the
-  `UiLootAction`s clicked (take, put, take all, close) under the same rule of every call's answers.
+- **The search window** (`UiSearchView::show`): `UiSearch` lists what the player carries on the left, with its weight,
+  and what the searched box or body keeps on the right, as the actor menu's search mode; the view answers the
+  `UiSearchAction`s clicked (take, put, take all, close) under the same rule of every call's answers.
 - **The main menu** (`UiMainMenuView::show`): `UiMainMenu` holds a centred column of buttons, each with the
   console line a click asks for as its hint, kept for the game (`take_asked`). Over a game, `UiMainMenuView::dim`
   darkens the whole window under everything the host draws; the game hides the menu in tools mode and while a

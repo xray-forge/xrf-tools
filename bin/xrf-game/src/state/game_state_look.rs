@@ -6,7 +6,7 @@ use xrf_math::glam::Vec3;
 use crate::hit::game_bullet_targets::GameBulletTargets;
 use crate::state::game_look_candidate::GameLookCandidate;
 use crate::state::game_look_target::GameLookTarget;
-use crate::state::game_loot_frame::GameLootFrame;
+use crate::state::game_search_frame::GameSearchFrame;
 use crate::state::game_state::GameState;
 
 impl GameState {
@@ -22,18 +22,18 @@ impl GameState {
   /// under it.
   const SIGHT_MARGIN: f32 = 0.1;
 
-  /// What the player looks at now, given the holders it may search (`loot`), as X-Ray's actor finds what its use key
+  /// What the player looks at now, given the holders it may search (`searchable`), as X-Ray's actor finds what its use key
   /// acts on. First what the crosshair's ray meets within `USE_REACH`, short of the first solid face: a holder offered
   /// is searched, a body by its posed bone shapes and one without them by a `RAY_RADIUS` ball round its place, while a
   /// creature not offered hides what stands behind it. Else the free-standing takeable item nearest the ray within
   /// pickup reach and `RAY_RADIUS` off it, unless a solid face stands between the eye and it (`PickupModeUpdate_COD`,
   /// `CanPickItem`). Passable faces are seen through. `None` without a player mover.
-  pub(crate) fn find_looked_at(&self, loot: &[GameLootFrame]) -> Option<GameLookTarget> {
+  pub(crate) fn find_looked_at(&self, searchable: &[GameSearchFrame]) -> Option<GameLookTarget> {
     let camera = self.get_player_mover()?.get_camera();
     let eye: Vec3 = camera.position;
     let forward: Vec3 = camera.get_forward().try_normalize()?;
 
-    if let Some(holder) = self.find_holder_looked_at((eye, forward), loot) {
+    if let Some(holder) = self.find_holder_looked_at((eye, forward), searchable) {
       return Some(GameLookTarget::Holder(holder));
     }
 
@@ -49,8 +49,8 @@ impl GameState {
       .is_some_and(|item| item.can_take)
   }
 
-  /// The holder `loot` offers that the ray from `eye` along unit `forward` meets first, if what it meets first is one.
-  fn find_holder_looked_at(&self, (eye, forward): (Vec3, Vec3), loot: &[GameLootFrame]) -> Option<ObjectId> {
+  /// The holder `searchable` offers that the ray from `eye` along unit `forward` meets first, if what it meets first is one.
+  fn find_holder_looked_at(&self, (eye, forward): (Vec3, Vec3), searchable: &[GameSearchFrame]) -> Option<ObjectId> {
     let wall: f32 = self
       .cast_sight(eye, forward * Self::USE_REACH)
       .unwrap_or(Self::USE_REACH);
@@ -68,7 +68,7 @@ impl GameState {
         object: hit.target.object,
         distance: hit.distance,
       });
-    let balls = loot
+    let balls = searchable
       .iter()
       .filter(|offered| self.world.stores.bodies.get(offered.holder).is_none())
       .filter_map(|offered| {
@@ -81,7 +81,7 @@ impl GameState {
       });
     let met: ObjectId = GameLookCandidate::find_nearest(bodies.chain(balls))?;
 
-    loot.iter().any(|offered| offered.holder == met).then_some(met)
+    searchable.iter().any(|offered| offered.holder == met).then_some(met)
   }
 
   /// The free-standing takeable item nearest the ray from `eye` along unit `forward`, within pickup reach and

@@ -6,9 +6,9 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 /// Item use guard: given the registry, the owner and the item, returns whether the owner may use it now.
 pub type InventoryUseGuard = dyn Fn(&ObjectRegistry, ObjectId, ObjectId) -> bool + Send + Sync;
 
-/// Search guard: given the registry, the looter and the holder searched, returns whether the looter may search it
+/// Search guard: given the registry, the owner and the holder searched, returns whether the owner may search it
 /// now, as scripts close a body (`deadbody_closed`) or keep things out of it (`deadbody_can_take`).
-pub type InventoryLootGuard = dyn Fn(&ObjectRegistry, ObjectId, ObjectId) -> bool + Send + Sync;
+pub type InventorySearchGuard = dyn Fn(&ObjectRegistry, ObjectId, ObjectId) -> bool + Send + Sync;
 
 /// The inventory's hooks, each holding a default that keeps the game's own rules until a script replaces it.
 #[derive(Clone, Debug)]
@@ -17,7 +17,7 @@ pub struct InventoryHooks {
   /// so its refusal only keeps the menu's item; asked first, a refusal leaves the item and its owner untouched.
   pub before_use: Hook<InventoryUseGuard>,
   /// Whether a search of a box or a body goes ahead, asked before each item moves in or out of it.
-  pub before_loot: Hook<InventoryLootGuard>,
+  pub before_search: Hook<InventorySearchGuard>,
 }
 
 impl Default for InventoryHooks {
@@ -29,8 +29,8 @@ impl Default for InventoryHooks {
         HookKind::Guard,
         Arc::new(|_: &ObjectRegistry, _: ObjectId, _: ObjectId| true),
       ),
-      before_loot: Hook::new(
-        "inventory.loot",
+      before_search: Hook::new(
+        "inventory.search",
         HookKind::Guard,
         Arc::new(|_: &ObjectRegistry, _: ObjectId, _: ObjectId| true),
       ),
@@ -43,9 +43,9 @@ impl InventoryHooks {
   pub fn list(&self) -> Vec<HookListing> {
     let Self {
       before_use,
-      before_loot,
+      before_search,
     } = self;
 
-    vec![before_use.get_listing(), before_loot.get_listing()]
+    vec![before_use.get_listing(), before_search.get_listing()]
   }
 }

@@ -1,7 +1,7 @@
-/// What a click in the loot window asks of its host, which turns it into the game's commands: items by the ids the
+/// What a click in the search window asks of its host, which turns it into the game's commands: items by the ids the
 /// window was given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiLootAction {
+pub enum UiSearchAction {
   /// Take the searched item.
   Take { item: u64 },
   /// Put the carried item into the holder.

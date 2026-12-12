@@ -7,6 +7,6 @@ use crate::screen::game_screen::GameScreen;
 pub(crate) enum GameInventoryAsk {
   /// A change sent as the player's command, which the loop may refuse.
   Command(InventoryCommand),
-  /// A screen opened over a game played: the inventory, or the loot window over the holder looked at.
+  /// A screen opened over a game played: the inventory, or the search window over the holder looked at.
   Open(GameScreen),
 }
