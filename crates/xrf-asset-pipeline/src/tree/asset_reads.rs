@@ -48,7 +48,7 @@ impl<'a> AssetReads<'a> {
   }
 
   /// The tree's files below `directory`, as a reader looking them up by their path there takes them.
-  pub(crate) fn below<'r>(&'r self, directory: &'static str) -> AssetReadsBelow<'r, 'a> {
+  pub(crate) fn below<'r>(&'r self, directory: impl Into<String>) -> AssetReadsBelow<'r, 'a> {
     AssetReadsBelow::new(self, directory)
   }
 

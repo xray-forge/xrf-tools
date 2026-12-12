@@ -1,10 +1,12 @@
 use std::fs;
 
 use xrf_error::XrfResult;
+use xrf_fs::{FileSource, HostRelativePath};
 use xrf_vfs::XrayLogicalPath;
 
-use crate::level::LevelPaths;
+use crate::level::{LevelPaths, LevelTextureSource};
 use crate::tests::fixtures::Trees;
+use crate::tree::{AssetReads, AssetTree};
 use crate::{
   AssetRule, GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataDecompileResult,
   GamedataDecompiler, GamedataProfile,
@@ -38,6 +40,7 @@ fn tells_the_level_a_file_of_either_tree_is_of() {
     "levels\\big_town.level",
     "levels\\big_town.level.xrf.json",
     "levels\\big_town\\scene_object.part",
+    "levels\\big_town\\textures\\terrain\\terrain_big_town.dds",
     "objects\\levels\\big_town\\big_town_sector_0.object",
     "objects\\levels\\big_town\\big_town_sector_0.object.xrf.json",
     "textures\\lod\\lod_levels_big_town_big_town_tree_0.dds",
@@ -48,6 +51,8 @@ fn tells_the_level_a_file_of_either_tree_is_of() {
   for path in [
     "levels\\big_town\\level",
     "levels\\big_town\\deep\\scene_object.part",
+    "levels\\big_town\\textures",
+    "levels\\big_town\\terrain\\terrain_big_town.dds",
     "maps\\big_town.level",
     "objects\\levels\\big_town.object",
     "textures\\lod\\lod_trees_fir.dds",
@@ -61,6 +66,38 @@ fn tells_the_level_a_file_of_either_tree_is_of() {
   assert!(of_gamedata("levels\\big_town\\level"));
   assert!(!of_gamedata("levels\\big_town\\deep\\level"));
   assert!(!of_gamedata("levels\\big_town\\level.ai"));
+}
+
+#[test]
+fn finds_a_levels_own_texture_before_the_trees() -> XrfResult {
+  let trees: Trees = Trees::new(file!(), "own_textures")?;
+
+  for (path, text) in [
+    ("levels/big_town/textures/terrain/terrain_big_town.dds", "own"),
+    ("textures/terrain/terrain_big_town.dds", "shared"),
+    ("textures/terrain/terrain_big_town.thm", "description"),
+  ] {
+    Trees::write(&trees.rawdata, path, text)?;
+  }
+
+  let tree: AssetTree = AssetTree::open(&trees.rawdata)?;
+  let reads: AssetReads<'_> = AssetReads::new(&tree);
+  let textures: LevelTextureSource<'_, '_> = LevelTextureSource::new(&reads, &Trees::path("levels\\big_town"));
+  let read =
+    |path: &str| -> XrfResult<Option<Vec<u8>>> { textures.read(&HostRelativePath::new_file(path, "Texture")?) };
+
+  assert_eq!(read("terrain\\terrain_big_town.dds")?, Some(b"own".to_vec()));
+  assert_eq!(read("terrain\\terrain_big_town.thm")?, Some(b"description".to_vec()));
+  assert_eq!(read("terrain\\terrain_other.dds")?, None);
+  assert_eq!(
+    reads.into_reads().into_keys().collect::<Vec<_>>(),
+    [
+      Trees::path("levels\\big_town\\textures\\terrain\\terrain_big_town.dds"),
+      Trees::path("textures\\terrain\\terrain_big_town.thm"),
+    ]
+  );
+
+  Ok(())
 }
 
 #[test]

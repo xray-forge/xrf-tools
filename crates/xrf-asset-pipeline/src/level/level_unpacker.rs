@@ -112,6 +112,7 @@ impl LevelUnpacker<'_> {
     let decompiled: LevelSceneDecompile = self.decompile(level)?;
     let build: LevelBuildExport = self.build(&decompiled)?;
     let implicit: Vec<String> = self.find_implicit_textures(asset, &build)?;
+    let own_textures: Vec<DecompiledFile> = self.get_own_textures(asset, &build, &implicit)?;
     let steps: Vec<LevelCompileStep> = LevelPacker::get_steps(build.details.is_some(), build.ai_map.is_some());
     let built: HashSet<&str> = build
       .get_file_names()
@@ -167,7 +168,7 @@ impl LevelUnpacker<'_> {
       .map(|finding| Self::to_refusal(asset, finding))
       .collect();
 
-    units.push(Self::get_scene(asset, decompiled)?);
+    units.push(Self::get_scene(asset, decompiled, own_textures)?);
 
     Ok(UnpackedLevel {
       units,
@@ -272,14 +273,75 @@ impl LevelUnpacker<'_> {
     Ok(implicit)
   }
 
+  /// The own textures of `level` its compile needs: each image xrLC loads that the gamedata holds only as the map
+  /// `level` lights it by, as a shipped game holds its terrain's. The map's colour is the image's, its alpha the light
+  /// the compile bakes again.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the gamedata holds no image xrLC loads of a texture of `build`, a `.thm` does not read, or a
+  /// map cannot be read.
+  fn get_own_textures(
+    &self,
+    level: &XrayLogicalPath,
+    build: &LevelBuildExport,
+    implicit: &[String],
+  ) -> XrfResult<Vec<DecompiledFile>> {
+    let mut own: Vec<DecompiledFile> = Vec::new();
+    let mut missing: Vec<String> = Vec::new();
+
+    for name in CompilerTexture::list_names(&build.project) {
+      if self.plan.find(&format!("textures\\{name}.dds"))?.is_some() {
+        continue;
+      }
+
+      let Some(description) = self.find_description(&name)? else {
+        continue;
+      };
+      let is_loaded: bool = ThmFile::read_from_bytes(self.gamedata.read_asset(description)?)?
+        .texture_param
+        .is_some_and(|parameters| CompilerTexture::is_image_loaded(&name, &parameters));
+
+      if !is_loaded {
+        continue;
+      }
+
+      let map: Option<&XrayAsset> = if implicit.contains(&name) {
+        self.plan.find(&format!("{level}\\{name}.dds"))?
+      } else {
+        None
+      };
+
+      match map {
+        Some(map) => own.push(DecompiledFile {
+          path: LevelPaths::get_own_image(level, &name)?,
+          bytes: self.gamedata.read_asset(map)?,
+        }),
+        None => missing.push(name),
+      }
+    }
+
+    match missing.as_slice() {
+      [] => Ok(own),
+      [first, ..] => Err(XrfError::unsupported(format!(
+        "the gamedata holds no image of {} of its textures, such as {first}, which its compile loads",
+        missing.len()
+      ))),
+    }
+  }
+
   /// The `.thm` of the texture `name`.
   fn find_description(&self, name: &str) -> XrfResult<Option<&XrayAsset>> {
     self.plan.find(&format!("textures\\{name}.thm"))
   }
 
-  /// The unit of the scene itself.
-  fn get_scene(asset: &XrayLogicalPath, decompiled: LevelSceneDecompile) -> XrfResult<DecompiledUnit> {
-    let mut files: Vec<DecompiledFile> = Vec::new();
+  /// The unit of the scene itself, with the own textures its compile needs.
+  fn get_scene(
+    asset: &XrayLogicalPath,
+    decompiled: LevelSceneDecompile,
+    own_textures: Vec<DecompiledFile>,
+  ) -> XrfResult<DecompiledUnit> {
+    let mut files: Vec<DecompiledFile> = own_textures;
 
     for file in decompiled.into_rawdata_files()? {
       let path: XrayLogicalPath = XrayLogicalPath::new(&file.path.to_string_lossy())?;

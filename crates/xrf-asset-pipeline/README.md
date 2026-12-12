@@ -62,11 +62,16 @@ carries it as a game file. So are two loose files whose names differ only in cas
 
 A level is a directory of `levels/` holding a `level` file. Its rawdata is what the Level Editor opens, where the SDK
 keeps it: `levels/<name>.level` with its sidecar, the parts in `levels/<name>/`, the objects cut from its geometry in
-`objects/levels/<name>/`, and the strips of its tree impostors in `textures/lod/`.
+`objects/levels/<name>/`, and the strips of its tree impostors in `textures/lod/`. Its own textures stand in
+`levels/<name>/textures/`: its build and compile find a texture there before `textures/`, as the game finds a level's
+own texture before the shared one.
 
 - A decompile reads the gamedata's `gamemtl.xr`, `shaders.xr` and `shaders_xrlc.xr`, and the game spawn, whose entities
   may have been edited since the level was built. It then builds the scene as a compile would: a level that would not
-  build, or whose textures lack a `.thm`, is kept as its files, each by its own rule.
+  build, or whose textures lack a `.thm` or an image the compile loads, is kept as its files, each by its own rule.
+- An image the compile loads that the gamedata holds only as the level's map of an implicitly lit texture, as a game
+  ships its terrain's, becomes one of the level's own textures: the map's colour is the image's, and its alpha the light
+  a compile bakes again.
 - A file of the level the scene does not give, such as `level.snd_env`, is kept beside the scene. What the scene could
   not hold is listed as incomplete, and is a finding.
 - A compile runs the build and `xrf-level-compiler` in memory, then writes what the game loads. Every object, texture

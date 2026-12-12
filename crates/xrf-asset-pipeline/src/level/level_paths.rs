@@ -7,12 +7,16 @@ use xrf_vfs::XrayLogicalPath;
 /// Where the two trees hold a level, which a unit names by its directory in the gamedata, `levels/jupiter`.
 ///
 /// Rawdata holds its scene where the SDK does: `levels/jupiter.level` with its sidecar, the parts in `levels/jupiter/`,
-/// the objects in `objects/levels/jupiter/`, and the impostor strips cut for them under `textures/lod/`.
+/// the objects in `objects/levels/jupiter/`, and the impostor strips cut for them under `textures/lod/`. Its own
+/// textures, which its compile finds before the tree's, stand in `levels/jupiter/textures/`.
 pub(crate) struct LevelPaths;
 
 impl LevelPaths {
   const ROOT: &'static str = "levels\\";
   const OBJECTS_ROOT: &'static str = "objects\\levels\\";
+
+  /// The directory of a level's own textures below its parts.
+  const OWN_TEXTURES: &'static str = "textures";
 
   /// What the strip of a level's own object is named by, the object's reference with its directories joined by `_`.
   const STRIP_PREFIX: &'static str = "textures\\lod\\lod_levels_";
@@ -44,11 +48,7 @@ impl LevelPaths {
     if let Some(below) = described.strip_prefix(Self::ROOT) {
       return match below.split_once('\\') {
         None => Self::get_level(below.strip_suffix(Self::SCENE_SUFFIX)?),
-        Some((name, file))
-          if described == path.as_str() && !file.contains('\\') && EditableLevelPart::is_part_file_name(file) =>
-        {
-          Self::get_level(name)
-        }
+        Some((name, file)) if described == path.as_str() && Self::is_scene_file(file) => Self::get_level(name),
         Some(_) => None,
       };
     }
@@ -112,6 +112,29 @@ impl LevelPaths {
       .strip_prefix(level.as_str())?
       .map(|name| name.replace('\\', "/"))
       .ok_or_else(|| XrfError::internal(format!("{path} does not stand in {level}")))
+  }
+
+  /// The directory of the own textures of `level`, which its compile finds before the tree's.
+  pub(crate) fn get_own_textures(level: &XrayLogicalPath) -> String {
+    format!("{level}\\{}", Self::OWN_TEXTURES)
+  }
+
+  /// The image of the texture `name` among the own textures of `level`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `name` makes no logical path.
+  pub(crate) fn get_own_image(level: &XrayLogicalPath, name: &str) -> XrfResult<XrayLogicalPath> {
+    XrayLogicalPath::new(&format!("{}\\{name}.dds", Self::get_own_textures(level)))
+  }
+
+  /// Whether the file at `path` below a level's directory in rawdata is of its scene: a part, or one of its own
+  /// textures.
+  fn is_scene_file(path: &str) -> bool {
+    match path.split_once('\\') {
+      Some((directory, texture)) => directory == Self::OWN_TEXTURES && !texture.is_empty(),
+      None => EditableLevelPart::is_part_file_name(path),
+    }
   }
 
   /// The level whose directory is `name`, if it is one a directory could have.
