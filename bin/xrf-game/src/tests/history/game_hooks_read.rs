@@ -50,6 +50,7 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
       ["alife.can_switch_offline", "guard", "default"],
       ["alife.can_switch_online", "guard", "default"],
       ["alife.on_switched", "event", "default"],
+      ["death.can_release", "guard", "default"],
       ["death.loot", "modifier", "default"],
       ["health.hit", "modifier", "default"],
       ["inventory.search", "guard", "default"],

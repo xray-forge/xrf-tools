@@ -21,7 +21,7 @@ use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
 use xrf_game_combat::ViewState;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_death::DeathLootConfig;
+use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
@@ -482,6 +482,7 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       sound_table: Arc::default(),
       material_sounds: MaterialSoundsConfig::default(),
       death_loot: DeathLootConfig::default(),
+      body_release: BodyReleaseConfig::default(),
       custom_data: GameCustomData::default(),
       communities: HashMap::default(),
     },

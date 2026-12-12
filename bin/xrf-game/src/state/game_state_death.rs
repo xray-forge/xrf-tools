@@ -2,6 +2,7 @@ use xrf_game_config::ConfigFile;
 use xrf_game_death::{DeathLoot, DeathLootPlan, DeathLootScene, LootMake};
 use xrf_game_graph::GameGraphLevel;
 use xrf_game_inventory::InventoryMut;
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry};
 use xrf_game_weapons::{WeaponDifficulty, WeaponHolder};
 use xrf_random::{RandomAddress, RandomStream};
@@ -18,9 +19,10 @@ impl GameState {
   /// Custom data section dropping nothing beside a dead stalker (`dont_spawn_loot`).
   const DROPS_NOTHING_SECTION: &'static str = "dont_spawn_loot";
 
-  /// Leaves each stalker the tick killed its loot ([`Self::leave_body_loot`]); the player and other creatures keep what
-  /// they held.
-  pub(crate) fn leave_death_loot(&mut self, tick: u64) {
+  /// Steps what each stalker the tick killed leaves, as xrf-engine's managers take `STALKER_DEATH` in turn: its loot
+  /// ([`Self::leave_body_loot`]), then its body registered as a corpse and the farthest over the cap released
+  /// ([`Self::register_corpse`]). The player and other creatures are left as they died.
+  pub(crate) fn step_deaths(&mut self, time: &LoopTime) {
     let bodies: Vec<ObjectId> = self
       .channels
       .deaths
@@ -39,7 +41,8 @@ impl GameState {
       .collect();
 
     for body in bodies {
-      self.leave_body_loot(body, tick);
+      self.leave_body_loot(body, time.tick);
+      self.register_corpse(body, time);
     }
   }
 

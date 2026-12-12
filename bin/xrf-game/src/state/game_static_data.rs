@@ -8,7 +8,7 @@ use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
 use xrf_game_collision::{CreatureShapes, ShellCache};
-use xrf_game_death::DeathLootConfig;
+use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, ItemConfigs};
@@ -69,6 +69,8 @@ pub struct GameStaticData {
   pub material_sounds: MaterialSoundsConfig,
   /// What a dead stalker's body keeps and what its community drops.
   pub death_loot: DeathLootConfig,
+  /// How many corpses lie at once, how long and how near the player they stay.
+  pub body_release: BodyReleaseConfig,
   /// Every object's custom data, which death loot reads.
   pub custom_data: GameCustomData,
   /// Each specific character's community by character id, which names the drops of a dead stalker.

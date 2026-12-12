@@ -16,12 +16,12 @@ xrf-collections = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-math = { workspace = true }
 xrf-random = { workspace = true }
 xrf-spawn = { workspace = true }
 
 [dev-dependencies]
 xrf-ltx = { workspace = true }
-xrf-math = { workspace = true }
 
 [lints]
 workspace = true

@@ -14,7 +14,7 @@ use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
 use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
-use xrf_game_death::DeathLootConfig;
+use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
@@ -264,6 +264,7 @@ impl GameSession {
         sound_table: Arc::new(sound_table),
         material_sounds: start.material_sounds,
         death_loot: start.death_loot,
+        body_release: start.body_release,
         custom_data: start.custom_data,
         communities: start.communities,
       },
@@ -525,6 +526,7 @@ impl GameSession {
     let mut inventory_stores: InventoryStores = InventoryStores::default();
     let controls: GameControls = configs.read_controls(&mut issues)?;
     let death_loot: DeathLootConfig = configs.read_death_loot(&mut issues);
+    let body_release: BodyReleaseConfig = configs.read_body_release(&mut issues);
 
     log::info!("Locomotion: {} creature sections walk", locomotion.len());
     log::info!(
@@ -532,6 +534,12 @@ impl GameSession {
       death_loot.count_kept(),
       death_loot.count_sections(),
       death_loot.count_difficulties()
+    );
+    log::info!(
+      "Body release: past {} corpses, those lain {:?} beyond {} m of the player go",
+      body_release.max_bodies,
+      body_release.idle_after_death,
+      body_release.min_distance
     );
     let read: Instant = Instant::now();
     let characters: Characters = configs.read_characters(&mut issues);
@@ -672,6 +680,7 @@ impl GameSession {
       controls,
       object_visuals,
       death_loot,
+      body_release,
       custom_data,
       communities,
     })

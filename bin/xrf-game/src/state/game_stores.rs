@@ -4,6 +4,7 @@ use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::Bullet;
 use xrf_game_body::CreatureBodies;
 use xrf_game_combat::ViewState;
+use xrf_game_death::Corpses;
 use xrf_game_effects::ActiveEffects;
 use xrf_game_health::HealthStores;
 use xrf_game_inventory::InventoryStores;
@@ -22,8 +23,8 @@ use crate::creature::creature_intent::CreatureIntent;
 
 /// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers ask, their moving
 /// bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, their attribute
-/// values and the effects on them, the views recoil turned, the attack orders creatures' controllers follow, and what
-/// scripts keep per object.
+/// values and the effects on them, the views recoil turned, the attack orders creatures' controllers follow, what
+/// scripts keep per object, and the corpses waiting to be released.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GameStores {
   pub intents: Store<CreatureIntent>,
@@ -55,6 +56,8 @@ pub struct GameStores {
   pub animation: AnimationStores,
   /// Each online creature's body, the bone shapes bullets meet.
   pub bodies: CreatureBodies,
+  /// Dead stalkers' bodies waiting to be released, in the order they died.
+  pub corpses: Corpses,
 }
 
 impl GameStores {
@@ -103,6 +106,7 @@ impl GameStores {
     self.alife.forget(lifecycle);
     self.animation.forget(lifecycle, tick);
     self.bodies.apply_deferred(lifecycle);
+    self.corpses.forget(lifecycle);
   }
 }
 
@@ -126,6 +130,7 @@ impl WorldStores for GameStores {
       alife,
       animation,
       bodies,
+      corpses,
     } = self;
 
     archive.save("stores.intents", intents);
@@ -146,5 +151,6 @@ impl WorldStores for GameStores {
     archive.save("stores.alife", alife);
     archive.save("stores.animation", animation);
     archive.save("stores.bodies", bodies);
+    archive.save("stores.corpses", corpses);
   }
 }

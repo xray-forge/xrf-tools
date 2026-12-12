@@ -456,7 +456,10 @@ Playing once the level has streamed. `GameSession` opens the level, sound (`Game
   keeps, wears and releases what it held and takes its community's drops by `managers\drop_manager.ltx`, through the
   `death.loot` hook; its custom data (`GameCustomData`: the packet's, else its section's file, every such file read
   once at the start) and community (by its specific character) are known before play, so a death reads no file, and a
-  tree without the drop file leaves the dead as they were.
+  tree without the drop file leaves the dead as they were. Then each body is registered as a corpse
+  (`GameStores.corpses`) unless it has a story id, holds a kept item or `death.can_release` refuses it; past
+  `max_body_count`, the farthest beyond `min_distance` that lay `idle_after_death` are released
+  (`managers\release_body_manager.ltx`). A level entered forgets the corpses.
 
 `GameRun` starts the load, then the app through `xrf-game-platform`, the view (`GameView`: render queue with the
 pipeline cache, world, full-window viewport) and the game loop.

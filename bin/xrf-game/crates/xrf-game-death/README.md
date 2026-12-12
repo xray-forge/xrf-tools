@@ -1,7 +1,8 @@
 # xrf-game-death
 
-What death leaves: the loot a dead stalker keeps. The rules follow xrf-engine's `DropManager` over the tree's
-`managers\drop_manager.ltx` (and the files it includes), as Rust behind a hook rather than script.
+What death leaves: the loot a dead stalker keeps and when its body is released. The rules follow xrf-engine's
+`DropManager` over the tree's `managers\drop_manager.ltx` (and the files it includes) and `ReleaseBodyManager` over
+`managers\release_body_manager.ltx`, as Rust behind hooks rather than script.
 
 - `DeathLootConfig::read` reads the kept items (`[keep_items]`), the ammo sections (`[ammo_sections]`), the items a held
   weapon lets drop (`[item_dependence]`), and the count bounds of each difficulty (`item_count_<n>`). Every other
@@ -24,6 +25,18 @@ What death leaves: the loot a dead stalker keeps. The rules follow xrf-engine's 
 Not modelled: a logic section's `dont_spawn_loot` line (no scripts run) and the dropped mark on items a dying stalker
 lets fall (none falls yet). The caller applies a plan: it releases the items, sets the conditions and makes the items,
 ammo boxed by its section's `box_size`.
+
+## Body release
+
+- `BodyReleaseConfig::read` reads `[config]`: `min_distance` (70 m), `idle_after_death` (60,000 ms) and
+  `max_body_count` (15), a missing or mistyped key keeping xrf-engine's default.
+- `Corpses` holds the bodies waiting, each with the tick it died at, in death order; the caller saves and digests it,
+  where xrf-engine keeps ids alone and loses the death time.
+- `BodyRelease::can_release` lets a body go with no story id and no `[keep_items]` item held; info portions are not
+  modelled. `DeathHooks.can_release` (`death.can_release`, a guard) may refuse any body on top.
+- `BodyRelease::pick` forgets bodies no longer creatures, then for each corpse over the cap takes the farthest that is
+  dead, lay `idle_after_death` and stands beyond `min_distance` of the player, the first of equals in death order, and
+  stops when none may go. The caller releases what it picks.
 
 ## Checks
 

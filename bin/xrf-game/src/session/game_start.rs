@@ -6,7 +6,7 @@ use xrf_game_animation::{CreatureDeathMotions, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_collision::CreatureShapes;
-use xrf_game_death::DeathLootConfig;
+use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfigs};
@@ -66,6 +66,8 @@ pub(crate) struct GameStart {
   pub(crate) object_visuals: GameObjectVisuals,
   /// Death loot's rules from `managers\drop_manager.ltx`.
   pub(crate) death_loot: DeathLootConfig,
+  /// Body release's rules from `managers\release_body_manager.ltx`.
+  pub(crate) body_release: BodyReleaseConfig,
   /// Every object's custom data, for rules reading it after the start.
   pub(crate) custom_data: GameCustomData,
   /// Each specific character's community by character id.

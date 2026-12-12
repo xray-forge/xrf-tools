@@ -6,7 +6,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
-use xrf_game_death::DeathLootConfig;
+use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_movement::WalkMode;
 use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
@@ -98,6 +98,22 @@ impl GameConfigs {
         );
 
         DeathLootConfig::default()
+      }
+    }
+  }
+
+  /// Reads body release's rules from `managers\release_body_manager.ltx`; a tree without it keeps xrf-engine's
+  /// defaults, said as an issue in `issues`, as is each mistyped key.
+  pub(crate) fn read_body_release(&self, issues: &mut ConfigIssues) -> BodyReleaseConfig {
+    match self.read_file(BodyReleaseConfig::FILE) {
+      Ok(file) => BodyReleaseConfig::read(&file, issues),
+      Err(error) => {
+        issues.push_file(
+          BodyReleaseConfig::FILE,
+          format!("does not read, so corpses go by xrf-engine's defaults: {error}"),
+        );
+
+        BodyReleaseConfig::default()
       }
     }
   }

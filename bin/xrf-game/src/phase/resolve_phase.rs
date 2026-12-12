@@ -128,7 +128,7 @@ impl GameState {
       ResolveSystem::Death => {
         xrf_profiler::scope!("death");
 
-        self.leave_death_loot(time.tick);
+        self.step_deaths(time);
       }
       ResolveSystem::Vitals => {
         xrf_profiler::scope!("vitals");

@@ -7,6 +7,7 @@ mod game_arguments;
 mod game_audio_panel;
 mod game_bindings;
 mod game_bodies;
+mod game_body_release;
 mod game_camera_effects;
 mod game_collision;
 mod game_combat;

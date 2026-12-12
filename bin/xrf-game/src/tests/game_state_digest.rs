@@ -72,7 +72,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "b5d142de7921810e";
+const PINNED: &str = "780cdf55016962c9";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -207,6 +207,7 @@ fn moves_with_each_part_of_the_state() {
             alife: _,
             animation: _,
             bodies: _,
+            corpses: _,
           },
       },
     progress: GameProgress { time: _ },
@@ -531,6 +532,9 @@ fn moves_with_each_part_of_the_state() {
       .expect("bodies step");
     assert!(!stores.bodies.get_missing().is_empty());
   });
+  moves("corpses", |game| {
+    assert!(game.world.stores.corpses.register(walker_id(), 0));
+  });
 
   // A status, judged by a navigation step whose target is then cleared, moves the digest past its request alone.
   let judged: GameStateDigest = changed(|game| {
@@ -661,6 +665,7 @@ fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
       saved("stores.alife"),
       saved("stores.animation"),
       saved("stores.bodies"),
+      saved("stores.corpses"),
       saved("time"),
       skipped("static_data", TransientKind::StaticData),
       skipped("level.physics", TransientKind::Physics),

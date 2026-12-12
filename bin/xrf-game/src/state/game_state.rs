@@ -213,6 +213,8 @@ impl GameState {
     level.entered = self.level.entered + 1;
     self.level = level;
     self.world.stores.bullets.clear();
+    // The corpses lie on the level left, as xrf-engine forgets them on loading another.
+    self.world.stores.corpses.clear();
     self.reset_view();
 
     let tick: u64 = self.progress.time.get_tick();
