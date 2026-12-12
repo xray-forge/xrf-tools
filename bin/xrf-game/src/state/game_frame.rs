@@ -5,8 +5,8 @@ use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
 use crate::state::game_condition_frame::GameConditionFrame;
+use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_pose::GamePose;
-use crate::state::game_quick_frame::GameQuickFrame;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
 
@@ -64,8 +64,8 @@ pub struct GameFrame {
   pub weapon: Option<GameWeaponFrame>,
   /// The player's condition, for the HUD's bars; `None` while the player is no creature.
   pub condition: Option<GameConditionFrame>,
-  /// The player's quick slots that name a section, for the HUD, each with how many of it the player holds.
-  pub quick: Vec<GameQuickFrame>,
+  /// The player's inventory, for its window and the HUD's quick slots.
+  pub inventory: GameInventoryFrame,
 }
 
 impl GameFrame {

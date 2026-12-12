@@ -34,6 +34,7 @@ mod game_inspect_read;
 mod game_inspector_panel;
 mod game_inventory_commands;
 mod game_inventory_input;
+mod game_inventory_window;
 mod game_item_use;
 mod game_layers;
 mod game_loading;

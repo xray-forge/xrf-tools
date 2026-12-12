@@ -619,7 +619,7 @@ impl LoopState for GameState {
       active_item: self.get_inventory().get_active_item(objects, self.world.player),
       weapon: self.get_weapon_frame(),
       condition: self.get_condition_frame(),
-      quick: self.get_quick_frames(self.world.player),
+      inventory: self.get_inventory_frame(self.world.player),
     }
   }
 }

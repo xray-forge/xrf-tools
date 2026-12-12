@@ -47,6 +47,8 @@ pub struct GameBindingSettings {
   pub wpn_5: Option<String>,
   #[serde(rename = "wpn_6")]
   pub wpn_6: Option<String>,
+  /// The inventory window opened or closed, bound to I in X-Ray's trees.
+  pub inventory: Option<String>,
   /// Quick slots 1 to 4 used, bound to F1 to F4 in X-Ray's trees; stored in camel case keeping the underscore before
   /// the digit, as `wpn_1` is.
   #[serde(rename = "quickUse_1")]

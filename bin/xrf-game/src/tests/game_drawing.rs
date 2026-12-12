@@ -25,6 +25,7 @@ use crate::draw::game_draw_kind::GameDrawKind;
 use crate::draw::game_drawing::GameDrawing;
 use crate::render::game_draw_view::GameDrawView;
 use crate::state::game_frame::GameFrame;
+use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, NOTHING_DRAWN, record, state};
@@ -115,7 +116,7 @@ fn frame() -> LoopFrame<GameFrame> {
       active_item: None,
       weapon: None,
       condition: None,
-      quick: Vec::new(),
+      inventory: GameInventoryFrame::default(),
     },
   }
 }

@@ -32,7 +32,11 @@ impl GameInventoryInput {
       }),
       GameBindingPress::Slot(slot) => Some(InventoryCommand::Activate { owner, slot }),
       GameBindingPress::QuickUse(slot) => Some(InventoryCommand::UseQuick { owner, slot }),
-      GameBindingPress::Movement(_) | GameBindingPress::Weapon(_) | GameBindingPress::Screenshot => None,
+      // The inventory key opens a screen, which the player layer does.
+      GameBindingPress::Movement(_)
+      | GameBindingPress::Weapon(_)
+      | GameBindingPress::Inventory
+      | GameBindingPress::Screenshot => None,
     }
   }
 

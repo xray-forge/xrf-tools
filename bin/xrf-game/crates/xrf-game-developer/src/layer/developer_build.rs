@@ -24,8 +24,8 @@ pub struct DeveloperBuild<'a> {
   pub notice: Option<&'a str>,
   /// Whether the game stands paused, which a banner at the screen's centre says; never shown over a load.
   pub is_paused: bool,
-  /// A screen painted under everything, such as the player's HUD; never shown over a load.
-  pub overlay: Option<&'a dyn DeveloperOverlay>,
+  /// Screens painted and worked under everything, such as the player's HUD and inventory; never shown over a load.
+  pub overlay: Option<&'a mut dyn DeveloperOverlay>,
 }
 
 impl DeveloperBuild<'_> {

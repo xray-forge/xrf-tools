@@ -1,0 +1,112 @@
+use crate::inventory::ui_inventory::UiInventory;
+use crate::inventory::ui_inventory_action::UiInventoryAction;
+use crate::inventory::ui_inventory_item::UiInventoryItem;
+use crate::inventory::ui_inventory_quick::UiInventoryQuick;
+
+/// Paints a [`UiInventory`] as a window at the screen's centre into a lent `egui::Ui`, answering what was clicked.
+pub struct UiInventoryView;
+
+impl UiInventoryView {
+  /// Window title, which also names it to assistive technology.
+  pub const TITLE: &'static str = "Inventory";
+
+  /// Height of the item list before it scrolls, in points.
+  const LIST_HEIGHT: f32 = 420.0;
+
+  /// Paints `inventory` over `ui` and returns the clicks of this build, in the order made.
+  pub fn show(ui: &egui::Ui, inventory: &UiInventory) -> Vec<UiInventoryAction> {
+    let mut actions: Vec<UiInventoryAction> = Vec::new();
+    let mut is_open: bool = true;
+
+    egui::Window::new(Self::TITLE)
+      .id(egui::Id::unique("ui_inventory"))
+      .collapsible(false)
+      .resizable(false)
+      .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+      .open(&mut is_open)
+      .show(ui.ctx(), |ui| {
+        ui.label(&inventory.weight);
+        Self::show_quick(ui, &inventory.quick, &mut actions);
+        ui.separator();
+        Self::show_items(ui, inventory, &mut actions);
+      });
+
+    if !is_open {
+      actions.push(UiInventoryAction::Close);
+    }
+
+    actions
+  }
+
+  /// Paints the quick slots in a row, each its text or `empty`, a slot naming a section with a button emptying it.
+  fn show_quick(ui: &mut egui::Ui, quick: &[UiInventoryQuick], actions: &mut Vec<UiInventoryAction>) {
+    ui.horizontal(|ui| {
+      for slot in quick {
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+          ui.label(format!("{}: {}", slot.slot, slot.text.as_deref().unwrap_or("empty")));
+
+          if slot.text.is_some()
+            && ui
+              .small_button("x")
+              .on_hover_text(format!("Empty quick slot {}", slot.slot))
+              .clicked()
+          {
+            actions.push(UiInventoryAction::ClearQuick { slot: slot.slot });
+          }
+        });
+      }
+    });
+  }
+
+  /// Paints the items in a striped grid, one a row: name, place, weight, uses left, and the buttons each allows.
+  fn show_items(ui: &mut egui::Ui, inventory: &UiInventory, actions: &mut Vec<UiInventoryAction>) {
+    if inventory.items.is_empty() {
+      ui.label("Nothing carried");
+
+      return;
+    }
+
+    egui::ScrollArea::vertical()
+      .max_height(Self::LIST_HEIGHT)
+      .show(ui, |ui| {
+        egui::Grid::new("ui_inventory_items").striped(true).show(ui, |ui| {
+          for item in &inventory.items {
+            ui.label(&item.name);
+            ui.label(&item.place);
+            ui.label(&item.weight);
+            ui.label(item.uses.as_deref().unwrap_or_default());
+            actions.extend(ui.horizontal(|ui| Self::show_buttons(ui, item, &inventory.quick)).inner);
+            ui.end_row();
+          }
+        });
+      });
+  }
+
+  /// Paints `item`'s buttons, returning the one clicked: use while it has a use left, drop always, and for an eatable
+  /// each of `quick`'s slot numbers, putting it there. A pointer release clicks one button at most.
+  fn show_buttons(ui: &mut egui::Ui, item: &UiInventoryItem, quick: &[UiInventoryQuick]) -> Option<UiInventoryAction> {
+    let mut clicked: Option<UiInventoryAction> = None;
+
+    if item.is_usable && ui.button("Use").clicked() {
+      clicked = Some(UiInventoryAction::Use { item: item.id });
+    }
+
+    if ui.button("Drop").clicked() {
+      clicked = Some(UiInventoryAction::Drop { item: item.id });
+    }
+
+    if item.is_eatable {
+      for slot in quick.iter().map(|quick| quick.slot) {
+        if ui
+          .small_button(slot.to_string())
+          .on_hover_text(format!("Put in quick slot {slot}"))
+          .clicked()
+        {
+          clicked = Some(UiInventoryAction::SetQuick { slot, item: item.id });
+        }
+      }
+    }
+
+    clicked
+  }
+}

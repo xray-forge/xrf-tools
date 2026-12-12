@@ -10,6 +10,9 @@ impl PlatformScancode {
   /// Escape, which backs out of the console, tools mode, free camera, then pause.
   pub const ESCAPE: Self = Self(41);
 
+  /// I, the inventory key, as in X-Ray's trees.
+  pub const I: Self = Self(12);
+
   /// F1 to F4, the quick slots' keys, as in X-Ray's trees.
   pub const F1: Self = Self(58);
   pub const F2: Self = Self(59);

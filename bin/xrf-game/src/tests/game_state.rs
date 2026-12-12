@@ -26,6 +26,7 @@ use crate::read::game_read::GameRead;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_frame::GameFrame;
+use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_level_error::GameLevelError;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
@@ -341,7 +342,7 @@ fn runs_the_day_forward_across_midnight_between_frames() {
     active_item: None,
     weapon: None,
     condition: None,
-    quick: Vec::new(),
+    inventory: GameInventoryFrame::default(),
   };
   let time: f32 = frame(86_399.0).blend_time_of_day(&frame(1.0), 0.5);
 

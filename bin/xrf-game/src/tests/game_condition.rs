@@ -129,7 +129,7 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
   assert!(condition.health > 0.0 && condition.satiety > 0.0 && condition.bleeding == 0.0);
 
   // The inventory read reports the limits stamina weighs.
-  assert!((read.max_weight_kg - boosted.max_carry).abs() < 1e-4);
+  assert!((read.inventory.max_weight_kg - boosted.max_carry).abs() < 1e-4);
   let mut events: Vec<GameEvent> = Vec::new();
 
   for _ in 0..5 {

@@ -1,8 +1,10 @@
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
+use xrf_game_objects::ObjectId;
 
 use crate::console::commands::game_inventory_commands::GameInventoryCommands;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
-use crate::read::inventory::game_inventory_row::GameInventoryRow;
+use crate::state::game_inventory_frame::GameInventoryFrame;
+use crate::state::game_item_frame::GameItemFrame;
 use crate::state::game_quick_frame::GameQuickFrame;
 
 const PLAYER: Option<u64> = Some(7);
@@ -89,30 +91,32 @@ fn refuses_missing_extra_and_mistyped_words_and_a_missing_player() {
 fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots() {
   let report: GameInventoryReport = GameInventoryReport {
     owner: Some((7, String::from("actor"))),
-    rows: vec![
-      GameInventoryRow {
-        id: 12,
-        section: String::from("wpn_ak74"),
-        place: ItemPlace::Slot(3),
-        weight_kg: 3.2,
-        uses_left: None,
-      },
-      GameInventoryRow {
-        id: 13,
+    inventory: GameInventoryFrame {
+      items: vec![
+        GameItemFrame {
+          id: ObjectId::of_raw(12).expect("an id"),
+          section: String::from("wpn_ak74"),
+          place: ItemPlace::Slot(3),
+          weight_kg: 3.2,
+          uses_left: None,
+        },
+        GameItemFrame {
+          id: ObjectId::of_raw(13).expect("an id"),
+          section: String::from("bread"),
+          place: ItemPlace::Ruck,
+          weight_kg: 0.3,
+          uses_left: Some(2),
+        },
+      ],
+      active_slot: 3,
+      quick: vec![GameQuickFrame {
+        slot: 1,
         section: String::from("bread"),
-        place: ItemPlace::Ruck,
-        weight_kg: 0.3,
-        uses_left: Some(2),
-      },
-    ],
-    active_slot: 3,
-    quick: vec![GameQuickFrame {
-      slot: 1,
-      section: String::from("bread"),
-      count: 1,
-    }],
-    weight_kg: 3.2,
-    max_weight_kg: 35.0,
+        count: 1,
+      }],
+      weight_kg: 3.2,
+      max_weight_kg: 35.0,
+    },
     max_walk_kg: Some(100.0),
   };
   let lines: Vec<String> = report.describe().expect("an owner");

@@ -17,7 +17,7 @@ impl<'a> GameHudFrame<'a> {
     Self {
       weapon: frame.weapon.as_ref(),
       condition: frame.condition.as_ref(),
-      quick: &frame.quick,
+      quick: &frame.inventory.quick,
     }
   }
 }

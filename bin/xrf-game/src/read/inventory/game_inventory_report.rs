@@ -1,17 +1,11 @@
-use crate::read::inventory::game_inventory_row::GameInventoryRow;
-use crate::state::game_quick_frame::GameQuickFrame;
+use crate::state::game_inventory_frame::GameInventoryFrame;
 
-/// An owner's inventory: who, what it holds in place order, the slot in hand, its quick slots that name a section, the
-/// weight carried against the carry limit, and for the player the weight it stops walking past. `None` names no owner
-/// the read found.
+/// An owner's inventory as `inventory` reads it: who, its inventory as the window shows it, and for the player the
+/// weight it stops walking past. `None` names no owner the read found.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameInventoryReport {
   pub owner: Option<(u64, String)>,
-  pub rows: Vec<GameInventoryRow>,
-  pub active_slot: u8,
-  pub quick: Vec<GameQuickFrame>,
-  pub weight_kg: f32,
-  pub max_weight_kg: f32,
+  pub inventory: GameInventoryFrame,
   pub max_walk_kg: Option<f32>,
 }
 
@@ -24,42 +18,44 @@ impl GameInventoryReport {
         "No such inventory owner: give the id of a stalker, trader or the actor",
       ));
     };
+    let inventory: &GameInventoryFrame = &self.inventory;
     let walking: String = self
       .max_walk_kg
       .map(|limit| format!(", stops walking past {limit:.1} kg"))
       .unwrap_or_default();
-    let hand: String = match self.active_slot {
+    let hand: String = match inventory.active_slot {
       0 => String::from("empty hands"),
       slot => format!("slot {slot} in hand"),
     };
     let mut lines: Vec<String> = vec![format!(
       "{name} ({id}) carries {:.1} of {:.1} kg{walking}, {hand}",
-      self.weight_kg, self.max_weight_kg
+      inventory.weight_kg, inventory.max_weight_kg
     )];
 
-    if self.rows.is_empty() {
+    if inventory.items.is_empty() {
       lines.push(String::from("It holds nothing"));
     }
 
-    let sections: usize = self.rows.iter().map(|row| row.section.len()).max().unwrap_or_default();
+    let sections: usize = inventory
+      .items
+      .iter()
+      .map(|item| item.section.len())
+      .max()
+      .unwrap_or_default();
 
-    lines.extend(self.rows.iter().map(|row| {
-      let uses: String = match row.uses_left {
-        Some(1) => String::from("  1 use left"),
-        Some(uses) => format!("  {uses} uses left"),
-        None => String::new(),
-      };
+    lines.extend(inventory.items.iter().map(|item| {
+      let uses: String = item.describe_uses().map(|uses| format!("  {uses}")).unwrap_or_default();
 
       format!(
         "{:>6}  {:sections$}  {:<7}  {:>6.2} kg{uses}",
-        row.id,
-        row.section,
-        row.place.to_string(),
-        row.weight_kg
+        item.id.get_raw(),
+        item.section,
+        item.place.to_string(),
+        item.weight_kg
       )
     }));
     lines.extend(
-      self
+      inventory
         .quick
         .iter()
         .map(|quick| format!("Quick slot {}: {} x{}", quick.slot, quick.section, quick.count)),
