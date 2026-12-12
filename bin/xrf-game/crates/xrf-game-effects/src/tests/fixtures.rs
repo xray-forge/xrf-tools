@@ -1,13 +1,12 @@
 use std::time::Duration;
 
-use xrf_game_attributes::{AttributeRegistry, AttributeValues, CreatureAttributes};
+use xrf_game_attributes::{AttributeRegistry, AttributeValues, CreatureAttributeChange, CreatureAttributes};
 use xrf_game_config::ConfigFile;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::Store;
 
 use crate::active::active_effects::ActiveEffects;
-use crate::definition::attribute_change::AttributeChange;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::system::effect_application::EffectApplication;
 use crate::system::effect_event::EffectEvent;
@@ -61,13 +60,14 @@ pub(crate) fn definitions() -> EffectDefinitions {
   EffectDefinitions::read(&ConfigFile::parse("system.ltx", CONSUMABLES).expect("the consumables"))
 }
 
-/// `CONSUMABLES`' effects and the world's rows they write, with the events told.
+/// `CONSUMABLES`' effects and the world's rows they write, with the events told and the changes left to other systems.
 pub(crate) struct Scene {
   pub definitions: EffectDefinitions,
   pub registry: AttributeRegistry,
   pub active: Store<ActiveEffects>,
   pub attributes: Store<CreatureAttributes>,
   pub events: Vec<EffectEvent>,
+  pub changes: Vec<CreatureAttributeChange>,
 }
 
 impl Default for Scene {
@@ -78,13 +78,14 @@ impl Default for Scene {
       active: Store::default(),
       attributes: Store::default(),
       events: Vec::new(),
+      changes: Vec::new(),
     }
   }
 }
 
 impl Scene {
-  /// Uses an item of `section` on `target` at `tick`, returning the changes left to other systems.
-  pub(crate) fn use_item(&mut self, target: ObjectId, section: &str, tick: u64) -> Vec<AttributeChange> {
+  /// Uses an item of `section` on `target` at `tick`, returning the changes it left to other systems.
+  pub(crate) fn use_item(&mut self, target: ObjectId, section: &str, tick: u64) -> Vec<CreatureAttributeChange> {
     let effects: Vec<_> = self.definitions.get_item(section).to_vec();
 
     Effects::apply(
@@ -94,7 +95,9 @@ impl Scene {
         source: section,
       },
       self.context(tick),
-    )
+    );
+
+    std::mem::take(&mut self.changes)
   }
 
   /// Steps effects from `tick` by `step` of real time.
@@ -114,6 +117,7 @@ impl Scene {
       active: &mut self.active,
       attributes: &mut self.attributes,
       events: &mut self.events,
+      changes: &mut self.changes,
       tick,
     }
   }

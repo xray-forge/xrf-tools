@@ -6,7 +6,7 @@ pub enum AttributeBase {
   /// The system reading it gives the base from its own config (a rate, an immunity), so the row holds only the
   /// modifiers on it.
   Configured,
-  /// Another system keeps the value (health, stamina, wounds); effects change it only by instant changes the game
-  /// applies there.
+  /// Another system keeps the value (health, stamina, wounds); effects change it only by instant changes
+  /// (`CreatureAttributeChange`) that system takes.
   Owned,
 }

@@ -7,7 +7,7 @@ pub enum ResolveSystem {
   Effects,
   /// The items creatures use this tick, whose effects go on after those running counted down.
   Uses,
-  /// Creatures' health, taken by the hits and medicines of the tick.
+  /// Creatures' health, taken by the hits of the tick and changed by its instant changes.
   Health,
   /// Creatures' stamina, spent by their moves and the hits of the tick.
   Vitals,

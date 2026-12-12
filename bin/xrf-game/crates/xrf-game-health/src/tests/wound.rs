@@ -1,3 +1,4 @@
+use xrf_game_attributes::AttributeId;
 use xrf_game_combat::{Hit, HitKind};
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
@@ -161,12 +162,13 @@ fn a_bullet_the_hide_stops_opens_no_wound() {
 }
 
 #[test]
-fn a_medicine_closes_each_wound_by_its_size_and_gives_health() {
+fn an_instant_change_closes_each_wound_by_its_size_and_gives_health() {
   let (mut scene, stalker, damage) = wounded();
   let health: f32 = scene.get_health(stalker);
 
   // Less than the wound: it narrows; game time stands still, so nothing bleeds.
-  scene.cure(stalker, (0.2, damage.wound / 2.0));
+  scene.change(stalker, (AttributeId::HEALTH, 0.2));
+  scene.change(stalker, (AttributeId::WOUNDS, damage.wound / 2.0));
   scene.step(&[]);
 
   assert_near(scene.get_health(stalker), health + 0.2);
@@ -176,18 +178,19 @@ fn a_medicine_closes_each_wound_by_its_size_and_gives_health() {
   );
 
   // A bandage's whole share closes it, and the creature is forgotten.
-  scene.cure(stalker, (0.0, 1.0));
+  scene.change(stalker, (AttributeId::WOUNDS, 1.0));
   scene.step(&[]);
 
   assert!(scene.get_wounds(stalker).is_none());
 }
 
 #[test]
-fn a_medicine_does_nothing_for_the_dead() {
+fn an_instant_change_does_nothing_for_the_dead() {
   let (mut scene, stalker, _) = wounded();
 
   scene.set_health(stalker, 0.0);
-  scene.cure(stalker, (0.5, 1.0));
+  scene.change(stalker, (AttributeId::HEALTH, 0.5));
+  scene.change(stalker, (AttributeId::WOUNDS, 1.0));
   scene.step(&[]);
 
   assert_near(scene.get_health(stalker), 0.0);

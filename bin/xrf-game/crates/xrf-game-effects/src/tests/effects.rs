@@ -1,9 +1,8 @@
 use std::time::Duration;
 
-use xrf_game_attributes::AttributeId;
+use xrf_game_attributes::{AttributeId, CreatureAttributeChange};
 use xrf_game_objects::ObjectId;
 
-use crate::definition::attribute_change::AttributeChange;
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_stacking::EffectStacking;
@@ -22,16 +21,18 @@ fn assert_near(actual: f32, expected: f32) {
 #[test]
 fn makes_stored_changes_in_the_row_and_leaves_owned_ones_to_their_systems() {
   let mut scene: Scene = Scene::default();
-  let owned: Vec<AttributeChange> = scene.use_item(PLAYER, "medkit_script", 0);
+  let owned: Vec<CreatureAttributeChange> = scene.use_item(PLAYER, "medkit_script", 0);
 
   assert_eq!(
     owned,
     [
-      AttributeChange {
+      CreatureAttributeChange {
+        creature: PLAYER,
         attribute: AttributeId::HEALTH,
         amount: 0.5,
       },
-      AttributeChange {
+      CreatureAttributeChange {
+        creature: PLAYER,
         attribute: AttributeId::WOUNDS,
         amount: 0.1,
       },

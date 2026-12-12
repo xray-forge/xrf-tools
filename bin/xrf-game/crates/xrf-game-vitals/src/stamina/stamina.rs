@@ -137,9 +137,14 @@ impl Stamina {
     );
   }
 
-  /// Takes `amount` a hit cost (`m_fDeltaPower`), which no worn item lessens; one below 0 is what a medicine gave.
+  /// Takes `amount` a hit cost (`m_fDeltaPower`), which no worn item lessens.
   pub fn lose(&mut self, config: &StaminaConfig, amount: f32) {
     self.set_value(self.value - amount, config);
+  }
+
+  /// Adds `amount` an item's effects gave, or below 0 took (`ChangePower`).
+  pub fn change(&mut self, config: &StaminaConfig, amount: f32) {
+    self.set_value(self.value + amount, config);
   }
 
   /// Returns the load's added cost: `power` in proportion to the carried share of the carry limit, times `overweight`

@@ -13,6 +13,7 @@ pub use crate::attribute::attribute_id::AttributeId;
 pub use crate::attribute::attribute_range::AttributeRange;
 pub use crate::attribute::attribute_registry::AttributeRegistry;
 pub use crate::creature::attribute_values::AttributeValues;
+pub use crate::creature::creature_attribute_change::CreatureAttributeChange;
 pub use crate::creature::creature_attributes::CreatureAttributes;
 pub use crate::creature::stored_attribute::StoredAttribute;
 pub use crate::modifier::attribute_aggregate::AttributeAggregate;

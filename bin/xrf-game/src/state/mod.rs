@@ -8,7 +8,6 @@ pub(crate) mod game_inventory_world;
 pub(crate) mod game_level_entry;
 pub(crate) mod game_level_error;
 pub(crate) mod game_level_state;
-pub(crate) mod game_medicine;
 pub(crate) mod game_pause_reason;
 pub(crate) mod game_pose;
 pub(crate) mod game_progress;

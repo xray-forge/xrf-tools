@@ -12,7 +12,8 @@ rule stepped over the game's `Store<Stamina>` and `Store<CreatureAttributes>` ro
   its rate, each held from 0 to 1 in its attribute row (`UpdateSatiety`, `m_fV_Alcohol`). A starved, sober creature's
   row is left alone.
 - `Vitals::step` takes the tick's `StaminaExertion`s, what each mover's step did (`StaminaActivity` over game seconds,
-  and whether it jumped), then its `StaminaLoss`es, each hit's cost. A walking step spends by activity
+  and whether it jumped), then its `StaminaLoss`es, each hit's cost, then its instant changes to stamina
+  (`CreatureAttributeChange` of `power`, `ChangePower`). A walking step spends by activity
   (`ConditionWalk`, `ConditionStand`), a jump spends once (`ConditionJump`), and satiety restores by
   `satiety_power_v` as the power restore modifiers change it, times the satiety the tick's hunger left
   (`UpdateSatiety`). A hit costs its power by the condition's `power_hit_part` (`ConditionHit`,

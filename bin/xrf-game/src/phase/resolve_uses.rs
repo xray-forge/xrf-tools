@@ -1,20 +1,19 @@
-use xrf_game_attributes::AttributeId;
-use xrf_game_effects::{AttributeChange, EffectApplication, Effects, EffectsContext};
+use xrf_game_effects::{EffectApplication, Effects, EffectsContext};
 use xrf_game_inventory::{InventoryMut, InventoryRefusal, ItemUse};
 use xrf_game_objects::ObjectId;
 use xrf_game_sound::{SoundCue, SoundCueKind};
 use xrf_game_world::GameWorld;
 
 use crate::phase::resolve_phase::ResolvePhase;
-use crate::state::game_medicine::GameMedicine;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
   /// Makes every use creatures' intents hold, in id order and each creature's in the order given, as
-  /// `CInventory::Eat` makes one: checked again, as the item may have gone since it was asked, then put to the
-  /// `inventory.use` guard, then the item takes a use and its section's effects go on its user. What the effects do
-  /// at once to health and stamina goes to those systems as a medicine, and the use and its sound are told.
+  /// `CInventory::Eat` makes one: checked again, as the item may have gone since it was asked, and put to the
+  /// `inventory.use` guard by the inventory, then the item takes a use and its section's effects go on its user, their instant changes to
+  /// health, stamina and wounds into the attribute changes the systems keeping those take, and the use and its sound
+  /// are told.
   pub(crate) fn step_uses(&mut self, phase: &ResolvePhase, tick: u64) {
     let users: Vec<ObjectId> = self
       .world
@@ -46,7 +45,7 @@ impl GameState {
   ///
   /// # Errors
   ///
-  /// Returns why the inventory refuses it, `CannotUse` where the guard does.
+  /// Returns why the inventory refuses it, the guard's refusal among them.
   fn make_use(
     &mut self,
     phase: &ResolvePhase,
@@ -72,15 +71,8 @@ impl GameState {
       stores: inventory,
       tick,
     };
-
-    held.get().check_use(objects, (user, item))?;
-
-    if !(hooks.inventory.before_use.get())(objects, user, item) {
-      return Err(InventoryRefusal::CannotUse);
-    }
-
-    let used: ItemUse = held.use_item(objects, (user, item))?;
-    let changes: Vec<AttributeChange> = Effects::apply(
+    let used: ItemUse = held.use_item((objects, &hooks.inventory), (user, item))?;
+    Effects::apply(
       EffectApplication {
         target: user,
         effects: static_data.effects.get_item(&used.section),
@@ -92,14 +84,10 @@ impl GameState {
         active: effects,
         attributes,
         events: channels.effect_events.write(phase),
+        changes: channels.attribute_changes.write(phase),
         tick,
       },
     );
-    let medicine: GameMedicine = Self::find_medicine(user, &changes);
-
-    if !medicine.is_empty() {
-      channels.medicines.write(phase).push(medicine);
-    }
 
     if let Some(sound) = &used.sound {
       channels.use_cues.write(phase).push(SoundCue {
@@ -118,22 +106,5 @@ impl GameState {
     channels.item_uses.write(phase).push(used);
 
     Ok(())
-  }
-
-  /// Returns what `changes`, the instant changes an item's effects made to attributes other systems keep, do to
-  /// `creature`'s health and stamina; one of a rate or another kept attribute has no keeper to make it and is left.
-  fn find_medicine(creature: ObjectId, changes: &[AttributeChange]) -> GameMedicine {
-    let mut medicine: GameMedicine = GameMedicine::new(creature);
-
-    for change in changes {
-      match change.attribute {
-        AttributeId::HEALTH => medicine.health += change.amount,
-        AttributeId::POWER => medicine.power += change.amount,
-        AttributeId::WOUNDS => medicine.wounds += change.amount,
-        _ => {}
-      }
-    }
-
-    medicine
   }
 }

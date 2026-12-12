@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
+use xrf_game_attributes::{AttributeRegistry, CreatureAttributeChange, CreatureAttributes};
 use xrf_game_world::Store;
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
@@ -11,7 +11,7 @@ use crate::stamina::stamina_loss::StaminaLoss;
 
 /// What a vitals step reads and writes: the stamina and metabolism settings, the attributes the game knows and each
 /// creature's row of them, whose satiety and alcohol it changes and whose modifiers change its rates, the world's
-/// stamina rows, what bodies did this tick and what hits took, the game time the tick covers, and the tick the rows
+/// stamina rows, what bodies did this tick, what hits took and the tick's instant attribute changes, the game time the tick covers, and the tick the rows
 /// change on.
 pub struct VitalsContext<'a> {
   pub config: &'a StaminaConfig,
@@ -21,6 +21,7 @@ pub struct VitalsContext<'a> {
   pub stamina: &'a mut Store<Stamina>,
   pub exertions: &'a [StaminaExertion],
   pub losses: &'a [StaminaLoss],
+  pub changes: &'a [CreatureAttributeChange],
   pub game_step: Duration,
   pub tick: u64,
 }

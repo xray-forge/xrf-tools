@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_attributes::AttributeRegistry;
+use xrf_game_attributes::{AttributeId, AttributeRegistry, CreatureAttributeChange};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::{ObjectId, StateHasher};
 use xrf_game_world::Store;
@@ -280,6 +280,7 @@ fn a_step_spends_exertions_then_takes_hits_on_rows_alone() {
       creature: actor,
       amount: 0.1,
     }],
+    changes: &[],
     game_step: Duration::ZERO,
     tick: 7,
   });
@@ -290,4 +291,38 @@ fn a_step_spends_exertions_then_takes_hits_on_rows_alone() {
   assert!((1.0 - row.get_value() - spent).abs() < 1e-5);
   assert_eq!(stamina.get_changed_tick(actor), Some(7));
   assert!(stamina.get(other).is_none(), "a creature without a row spends nothing");
+}
+
+#[test]
+fn a_step_takes_instant_changes_to_stamina_alone() {
+  let config: StaminaConfig = without_restore();
+  let actor: ObjectId = ObjectId::of_index(1);
+  let mut stamina: Store<Stamina> = Store::default();
+  let change = |attribute: AttributeId, amount: f32| CreatureAttributeChange {
+    creature: actor,
+    attribute,
+    amount,
+  };
+
+  stamina.insert(actor, Stamina::default(), 0);
+  stamina
+    .get_mut(actor, 0)
+    .expect("the actor's row")
+    .set_value(0.5, &config);
+  Vitals::step(VitalsContext {
+    config: &config,
+    metabolism: &MetabolismConfig::default(),
+    registry: &AttributeRegistry::default(),
+    attributes: &mut Store::default(),
+    stamina: &mut stamina,
+    exertions: &[],
+    losses: &[],
+    changes: &[change(AttributeId::POWER, 0.2), change(AttributeId::HEALTH, 0.3)],
+    game_step: Duration::ZERO,
+    tick: 1,
+  });
+
+  let row: &Stamina = stamina.get(actor).expect("the actor's row");
+
+  assert!((row.get_value() - 0.7).abs() < 1e-5, "health is health's");
 }

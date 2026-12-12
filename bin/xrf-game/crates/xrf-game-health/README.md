@@ -43,10 +43,10 @@ takes it alike.
   how far above, taken below it), and closes each kind of each wound by its healing rate, all over the tick's game
   time; a kind below the least size
   closes whole. Going offline forgets them.
-- **Medicines** (`CreatureMedicine`): what an item used does at once, which the game hands health from its effects'
-  instant changes. Each gives a living creature its health as a regain applied with the tick's losses (`ChangeHealth`)
-  and closes each kind of each wound by its size at once (`ChangeBleeding`, `CWound::Incarnation`), before the tick's
-  hits open theirs; the dead take none.
+- **Instant changes** (`CreatureAttributeChange`, `HealthContext::changes`): health takes the tick's to `health` and
+  `wounds`, the attributes it keeps, and leaves the rest to their keepers. A living creature takes its health as a
+  regain (or a loss) applied with the tick's losses (`ChangeHealth`), and each kind of each wound closes by its size at
+  once (`ChangeBleeding`, `CWound::Incarnation`), before the tick's hits open theirs; the dead take none.
 - **Damage model** (`CreatureDamageModel`, `Health::get_damage_model`): what weighs one creature's hits now, as the
   take uses it: its section's config, a stalker's rank factor and visual armour, the armour worn, the immunities in
   force and the tick

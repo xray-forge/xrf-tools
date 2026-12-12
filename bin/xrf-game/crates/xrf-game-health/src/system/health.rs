@@ -48,8 +48,8 @@ impl<'a> Health<'a> {
     }
   }
 
-  /// Takes each hit's loss, in order, wearing the outfit and helmet it met before the next hit, makes each medicine (its
-  /// health a regain, its wound closing at once), opens each hit's wound, adds
+  /// Takes each hit's loss, in order, wearing the outfit and helmet it met before the next hit, takes each instant change
+  /// to health and wounds (health a regain or loss, wounds closing at once), opens each hit's wound, adds
   /// what each online creature bleeds, its radiation harms, and it regains over the tick's game time, applies the sums
   /// in id order, closes wounds by that time and changes radiation by it and the hits, then tells what each hit took
   /// and opened and the health its creature stands at, and each creature set to no health since the last step, then
@@ -62,7 +62,7 @@ impl<'a> Health<'a> {
       registry,
       attributes,
       hits,
-      medicines,
+      changes,
       objects,
       equipment,
       hooks,
@@ -94,9 +94,9 @@ impl<'a> Health<'a> {
 
     Self::tell_killed((&mut stores.killed, &*objects), (&last_hits, &mut *deaths));
     // Before the tick's hits open their wounds, as a use comes between frames.
-    Self::cure(
+    Self::take_changes(
       (configs, &mut stores.wounds),
-      medicines,
+      changes,
       &mut losses,
       (objects, time.tick),
     );
