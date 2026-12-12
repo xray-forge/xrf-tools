@@ -1,7 +1,7 @@
 use crate::input::game_binding_press::GameBindingPress;
 
-/// Screenshot content: the world alone, redrawn by the renderer screenshot without overlays, outline or developer
-/// layer, or the frame the window presents, with the developer layer and tool drawing.
+/// Screenshot content: the world alone, redrawn by the renderer screenshot without overlays, outline or the egui
+/// overlay, or the frame the window presents, with the overlay and tool drawing.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) enum GameScreenshotKind {
   /// World alone, as a player keeps it.
@@ -46,7 +46,7 @@ impl GameScreenshotKind {
     Some(if is_tools { Self::Tools } else { Self::Clean })
   }
 
-  /// Returns whether the picture includes the developer layer and tool drawing.
+  /// Returns whether the picture includes the overlay and tool drawing.
   pub(crate) fn is_tools(self) -> bool {
     self == Self::Tools
   }

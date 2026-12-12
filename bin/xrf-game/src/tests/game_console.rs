@@ -7,12 +7,13 @@ use std::time::{Duration, Instant};
 use log::{LevelFilter, Log, Metadata, Record};
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsoleReply};
-use xrf_game_devtools::{DevtoolsPanelKind, DevtoolsToast, DevtoolsWeatherPanel};
+use xrf_game_devtools::{DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopPauseReason, LoopSession, LoopStepper,
 };
 use xrf_game_movement::{MovementCommand, MovementMode};
 use xrf_game_objects::ObjectId;
+use xrf_game_overlay::OverlayToast;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_math::glam::Vec3;
 
@@ -39,7 +40,6 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
-use crate::devtools::game_main_menu::GameMainMenu;
 use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
@@ -49,6 +49,7 @@ use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
+use crate::screen::game_main_menu::GameMainMenu;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
@@ -1054,7 +1055,7 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
 
   assert_eq!(
     refused.create_toast(now),
-    Some(DevtoolsToast {
+    Some(OverlayToast {
       line: String::from("render.texture_lod left as it is: at most 4"),
       is_failed: true,
       at: now,

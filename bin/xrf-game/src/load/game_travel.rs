@@ -5,7 +5,7 @@ use std::thread;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_devtools::DevtoolsImage;
+use xrf_game_overlay::OverlayImage;
 use xrf_level_source::LevelRenderSource;
 use xrf_world::WorldLevelSource;
 
@@ -58,7 +58,7 @@ impl GameTravel {
             waker.wake_by_ref();
           }
         };
-        let image: Option<DevtoolsImage> = levels
+        let image: Option<OverlayImage> = levels
           .get_host()
           .get_file_system()
           .search()

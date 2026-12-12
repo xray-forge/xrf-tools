@@ -132,6 +132,7 @@ xrf-game-loop = { path = "bin/xrf-game/crates/xrf-game-loop" }
 xrf-game-movement = { path = "bin/xrf-game/crates/xrf-game-movement" }
 xrf-game-navigation = { path = "bin/xrf-game/crates/xrf-game-navigation" }
 xrf-game-objects = { path = "bin/xrf-game/crates/xrf-game-objects" }
+xrf-game-overlay = { path = "bin/xrf-game/crates/xrf-game-overlay" }
 xrf-game-platform = { path = "bin/xrf-game/crates/xrf-game-platform" }
 xrf-game-script = { path = "bin/xrf-game/crates/xrf-game-script" }
 xrf-game-settings = { path = "bin/xrf-game/crates/xrf-game-settings" }

@@ -1,0 +1,49 @@
+use xrf_game_platform::PlatformScancode;
+
+/// The keys the host reads by physical position (USB HID usage, as SDL scancodes), and their egui names.
+pub(crate) struct OverlayKeys;
+
+impl OverlayKeys {
+  /// Asks the hold in front closed, as X-Ray's Escape shuts its console and leaves its menus.
+  pub(crate) const CLOSE: PlatformScancode = PlatformScancode::ESCAPE;
+
+  /// Returns the modifier a scancode holds, either side alike; Control is also egui's command key outside macOS.
+  pub(crate) fn get_modifier(scancode: PlatformScancode) -> Option<egui::Modifiers> {
+    Some(match scancode {
+      PlatformScancode::LEFT_CONTROL | PlatformScancode::RIGHT_CONTROL => {
+        egui::Modifiers::CTRL | egui::Modifiers::COMMAND
+      }
+      PlatformScancode::LEFT_SHIFT | PlatformScancode::RIGHT_SHIFT => egui::Modifiers::SHIFT,
+      PlatformScancode::LEFT_ALT | PlatformScancode::RIGHT_ALT => egui::Modifiers::ALT,
+      _ => return None,
+    })
+  }
+
+  /// Returns the egui key for a scancode used by text editing, navigation or the console filter.
+  pub(crate) fn get_key(scancode: PlatformScancode) -> Option<egui::Key> {
+    Some(match scancode.0 {
+      4 => egui::Key::A,
+      6 => egui::Key::C,
+      9 => egui::Key::F,
+      15 => egui::Key::L,
+      18 => egui::Key::O,
+      25 => egui::Key::V,
+      27 => egui::Key::X,
+      29 => egui::Key::Z,
+      40 => egui::Key::Enter,
+      41 => egui::Key::Escape,
+      42 => egui::Key::Backspace,
+      43 => egui::Key::Tab,
+      74 => egui::Key::Home,
+      75 => egui::Key::PageUp,
+      76 => egui::Key::Delete,
+      77 => egui::Key::End,
+      78 => egui::Key::PageDown,
+      79 => egui::Key::ArrowRight,
+      80 => egui::Key::ArrowLeft,
+      81 => egui::Key::ArrowDown,
+      82 => egui::Key::ArrowUp,
+      _ => return None,
+    })
+  }
+}

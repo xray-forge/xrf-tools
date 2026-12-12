@@ -9355,6 +9355,7 @@ dependencies = [
  "xrf-game-movement",
  "xrf-game-navigation",
  "xrf-game-objects",
+ "xrf-game-overlay",
  "xrf-game-platform",
  "xrf-game-script",
  "xrf-game-settings",
@@ -9645,6 +9646,15 @@ dependencies = [
  "libm",
  "xrf-math",
  "xrf-spawn",
+]
+
+[[package]]
+name = "xrf-game-overlay"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "xrf-game-platform",
+ "xrf-renderer-contract",
 ]
 
 [[package]]

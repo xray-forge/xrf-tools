@@ -2,7 +2,7 @@ use xrf_game_movement::MovementCommand;
 use xrf_game_weapons::WeaponCommand;
 
 /// Ask of a bound key: a movement command, an inventory ask resolved against the latest frame, a weapon command, or a
-/// screenshot the developer layer takes first so it works in tools mode.
+/// screenshot the overlay takes first so it works in tools mode.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum GameBindingPress {
   /// Actor movement held, released or switched.

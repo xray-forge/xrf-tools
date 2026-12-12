@@ -66,7 +66,7 @@ pub(crate) struct GameRunning {
   object_visuals: Arc<GameObjectVisuals>,
   /// The player's first-person hands and weapon, shared with both world providers.
   player_hud: Arc<GamePlayerHud>,
-  /// The HUD's crosshair, drawn by the developer layer.
+  /// The HUD's crosshair, drawn by the overlay.
   crosshair: GameCrosshairConfig,
   /// Shown level as the load or the level change named it, used to name and mark screenshots.
   level: String,

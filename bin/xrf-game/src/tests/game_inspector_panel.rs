@@ -3,9 +3,10 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector, DevtoolsViewClick};
+use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector};
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_objects::ObjectId;
+use xrf_game_overlay::OverlayViewClick;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
@@ -24,7 +25,7 @@ use crate::tests::fixtures::{StubView, create_lent, state};
 const WAIT: Duration = Duration::from_secs(5);
 
 /// View click at any point; the view doubles answer the same anywhere.
-const CLICK: DevtoolsViewClick = DevtoolsViewClick { x: 960.0, y: 700.0 };
+const CLICK: OverlayViewClick = OverlayViewClick { x: 960.0, y: 700.0 };
 
 /// View double whose every pick hits `hit` at once.
 struct PickedView {
@@ -32,7 +33,7 @@ struct PickedView {
 }
 
 impl GamePickView for PickedView {
-  fn pick(&self, _: DevtoolsViewClick) -> Receiver<XrfResult<RenderPick>> {
+  fn pick(&self, _: OverlayViewClick) -> Receiver<XrfResult<RenderPick>> {
     let (reply, answer) = mpsc::channel();
 
     // The receiver holds the answer whatever becomes of the sender.

@@ -18,7 +18,6 @@ use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_combat::ViewState;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_devtools::DevtoolsViewClick;
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
@@ -29,6 +28,7 @@ use xrf_game_movement::{
 };
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_overlay::OverlayViewClick;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
@@ -136,7 +136,7 @@ impl GameWeatherView for StubView {
 }
 
 impl GamePickView for StubView {
-  fn pick(&self, _: DevtoolsViewClick) -> Receiver<XrfResult<RenderPick>> {
+  fn pick(&self, _: OverlayViewClick) -> Receiver<XrfResult<RenderPick>> {
     let (reply, answer) = mpsc::channel();
 
     // The receiver holds the answer whatever becomes of the sender.

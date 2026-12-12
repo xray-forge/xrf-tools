@@ -2,7 +2,7 @@
 name = "xrf-game-devtools"
 version = "0.1.0"
 publish = false
-description = "XRF game: the developer layer, egui's core drawn through the renderer's layer pass"
+description = "XRF game: the developer tools, console, panels, menu bar and readouts, painted in the overlay host"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true

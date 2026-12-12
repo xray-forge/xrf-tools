@@ -2,7 +2,7 @@
 name = "xrf-game-console"
 version = "0.1.0"
 publish = false
-description = "XRF game: the console's command and variable registry, run from the developer layer and the bridge"
+description = "XRF game: the console's command and variable registry, run from the console drawer and the bridge"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true

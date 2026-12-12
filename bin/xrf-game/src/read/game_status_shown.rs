@@ -5,7 +5,7 @@ use crate::read::game_status_measured::GameStatusMeasured;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 
 /// Presentation state taken with a status read, on the main thread from the layer context that serves both the
-/// developer layer and the control endpoint. It holds the presentation status and the readout measurements.
+/// overlay and the control endpoint. It holds the presentation status and the readout measurements.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameStatusShown {
   /// Game state as presentation holds it.

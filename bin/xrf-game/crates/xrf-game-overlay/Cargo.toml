@@ -1,0 +1,19 @@
+[package]
+name = "xrf-game-overlay"
+version = "0.1.0"
+publish = false
+description = "XRF game: the one egui host over the game, its input, holds, work area and painting for the renderer"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+egui = { workspace = true }
+xrf-game-platform = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+
+[lints]
+workspace = true

@@ -12,7 +12,7 @@ pub(crate) struct GameStatusMeasured {
   pub memory: GameMemoryReading,
   /// Loop tick times; `None` while no game runs.
   pub tick_times: Option<GameTickTimes>,
-  /// Main thread iteration and developer layer build times.
+  /// Main thread iteration and overlay build times.
   pub main_times: GameMainTimes,
 }
 

@@ -147,7 +147,7 @@ impl GameInput {
   /// Default drag duration.
   pub const DRAG: Duration = Duration::from_millis(300);
 
-  /// Minimum gap between drag events, above the developer layer's 8 ms quickest build, so egui sees each event in its
+  /// Minimum gap between drag events, above the overlay's 8 ms quickest build, so egui sees each event in its
   /// own build.
   pub const DRAG_STEP: Duration = Duration::from_millis(25);
 

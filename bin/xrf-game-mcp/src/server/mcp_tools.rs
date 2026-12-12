@@ -251,7 +251,7 @@ impl McpTools {
           its `lastUs`, and its `meanUs` and `worstUs` over the last `windowTicks` (a second), the `lateness` of a \
           tick's start after its due time, and `lateTicks` begun more than `tickLengthUs` late), `main`: what the main \
           thread's work costs, `spans` (`iteration` with its wait for events left out, then its `events`, `flow`, \
-          `console`, `layers update`, `draw`) and `builds` (the developer layer's `build`, its `game side`, `egui \
+          `console`, `layers update`, `draw`) and `builds` (the overlay's `build`, its `game side`, `egui \
           run`, `tessellation`) each with `lastUs`, `meanUs`, `worstUs` over the last second, and `wakeupsPerS` and \
           `buildsPerS`), `alife` (status, last update, the online objects and squads nearest the player), `events` \
           (A-Life's events the game keeps, the last 5000 at most, as the A-Life panel's Events and `alife_events` show \
@@ -517,7 +517,7 @@ impl McpTools {
           the weather cycle, what is drawn and the debug view, the drawn and render sizes, the antialiasing, the \
           version). `mode` `tools` (the default) is the frame the window presents, the developer's readouts, \
           panels, menu bar and what `draw` draws included: how a panel is read. `clean` is the world alone, drawn \
-          again by the renderer's screenshot with no developer layer, no `draw` overlay, no volumes, no outline of the \
+          again by the renderer's screenshot with no egui overlay, no `draw` overlay, no volumes, no outline of the \
           inspected object and no actor marker; a `debug_view` shows in both. Written off the game's main thread; \
           a frame not drawn within 10 s, or eight shots still being written, is refused with its reason. Taken \
           while paused, from a free camera and in a replay; while the level loads a `tools` capture takes the \

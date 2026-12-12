@@ -5,9 +5,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GameCaptureMode {
-  /// Presented frame, developer layer included.
+  /// Presented frame, overlay included.
   #[default]
   Tools,
-  /// World alone: no developer layer, overlay or outline.
+  /// World alone: no egui overlay, tool drawing or outline.
   Clean,
 }

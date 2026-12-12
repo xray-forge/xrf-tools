@@ -94,17 +94,18 @@ tree keys (`GameBindings`), and the settings file keeps only those. Every key th
 
 ### HUD
 
-The developer layer, the one UI overlay the view takes, paints the player's HUD under all else: `GameHud` builds
-`xrf-game-ui`'s `UiHud` from the frame and lends it through the layer's `DevtoolsOverlay` seam, in one
-`GamePlayerOverlay` with the open inventory window (`GameInventoryWindow`), whose clicks the game takes after the build.
-With a firearm drawn: X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the
-sights, its gap opened by the player's dispersion as the world lens shows it), and bottom right the rounds loaded and
-carried, the fire mode (`A` or the shots a pull fires) and the ammo section. Always, bottom left, the player's condition
-from the frame (`GameConditionFrame`) as `CUIHudStatesWnd` reads the actor: bars of health (marked while it bleeds past
-X-Ray's 0.01), stamina, satiety and radiation, under the lasting effects with their stacks and whole seconds left.
-Bottom centre, the quick slots naming a section (`GameQuickFrame`), each its number, section and how many of it the
-player holds. It shows on the actor's own view only, never over the menu or a load. Console `weapon` prints the same
-weapon with its state, motion and dispersion, and `weapon <action>` works it as its keys do.
+The overlay, the one UI overlay the view takes (`GameOverlay` over `xrf-game-overlay`'s host), paints the player's HUD
+under the tools: `GameHud` builds `xrf-game-ui`'s `UiHud` from the frame and lends it through the host's
+`OverlayContent` seam, in one `GamePlayerOverlay` with the open inventory window (`GameInventoryWindow`), whose clicks
+the game takes after the build. With a firearm drawn: X-Ray's wire crosshair at the centre from `[hud_cursor]`
+(`GameCrosshairConfig`; hidden down the sights, its gap opened by the player's dispersion as the world lens shows it),
+and bottom right the rounds loaded and carried, the fire mode (`A` or the shots a pull fires) and the ammo section.
+Always, bottom left, the player's condition from the frame (`GameConditionFrame`) as `CUIHudStatesWnd` reads the actor:
+bars of health (marked while it bleeds past X-Ray's 0.01), stamina, satiety and radiation, under the lasting effects
+with their stacks and whole seconds left. Bottom centre, the quick slots naming a section (`GameQuickFrame`), each its
+number, section and how many of it the player holds. It shows on the actor's own view only, never over the menu or a
+load. Console `weapon` prints the same weapon with its state, motion and dispersion, and `weapon <action>` works it as
+its keys do.
 
 ## Profiling
 
@@ -125,7 +126,7 @@ Connect Tracy 0.14, then run. Switching features rebuilds in the same directory.
   `alife switch`, `alife schedule` and `alife hooks`, `game frame`, and `loop observer` and `state digest` while
   recording or replaying;
 - main thread: `main iteration` with `main wait`, `main events`, `main flow`, `main console`, `main layers update`
-  (with `main snapshot read`) and `main draw` (with `developer build`, `developer panels` and `developer layer build`);
+  (with `main snapshot read`) and `main draw` (with `overlay draw`, `devtools panels` and `overlay build`);
 - load: `load tree`, `load level`, `load new game`, `load physics`, `load audio` and `load level source`.
 
 Without the feature the scopes compile to nothing.
@@ -234,7 +235,7 @@ ticks table, console `tick_times`, and status `loop`. Timing never reaches the s
 
 The main thread times its own work, always on and kept on that thread (`GameMainTimes`, `timing/`): each iteration
 without the event wait, split into `events`, `flow`, `console`, `layers update` and `draw` (`GameMainLap`), wakeups per
-second, and each developer layer build split into game side, egui run and tessellation, with builds per second. Windows
+second, and each overlay build split into game side, egui run and tessellation, with builds per second. Windows
 end by the clock about every second (`GameMainWindow`). It feeds the readout line
 (`Main  0.42 ms · worst  1.30 ms · build  0.90 ms ·  128 wakeups/s`), the graphics panel Main thread table, console
 `main_times` (which answers even while the level opens), and status `main` (`spans` and `builds` with `lastUs`,
@@ -267,7 +268,7 @@ Console `screenshot [clean|tools]`, the screenshot key (F12 by default, `input.b
 General menu and the bridge `capture` take one.
 
 - `clean` (the default) is the world alone, redrawn by `RenderCommand::Screenshot` without overlays, outline, helpers
-  or developer layer; a debug view shows, as it is the picture. `tools` is the presented window frame
+  or the egui overlay; a debug view shows, as it is the picture. `tools` is the presented window frame
   (`RenderCommand::Capture`).
 - The key takes `tools` in tools mode, `clean` otherwise, and nothing while the drawer is open. It works paused, from a
   free camera and in a replay. While the level opens the console answers that no game runs.

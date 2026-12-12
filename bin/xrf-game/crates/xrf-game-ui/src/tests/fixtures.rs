@@ -8,6 +8,11 @@ pub(crate) const VIEW: egui::Vec2 = egui::vec2(1280.0, 720.0);
 
 /// The vertices `hud` paints over the view in a host's second build, a new area painting nothing in its first.
 pub(crate) fn paint(hud: &UiHud) -> Vec<Vertex> {
+  paint_with(|ui| UiHudView::show(ui, hud, None))
+}
+
+/// The vertices `show` paints over the view in a host's second build, a new area painting nothing in its first.
+pub(crate) fn paint_with(mut show: impl FnMut(&egui::Ui)) -> Vec<Vertex> {
   let context: egui::Context = egui::Context::default();
   let input = || egui::RawInput {
     screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, VIEW)),
@@ -15,12 +20,9 @@ pub(crate) fn paint(hud: &UiHud) -> Vec<Vertex> {
   };
 
   // No renderer takes the font texture here.
-  context
-    .run_ui(input(), |ui| UiHudView::show(ui, hud, None))
-    .textures_delta
-    .clear();
+  context.run_ui(input(), |ui| show(ui)).textures_delta.clear();
 
-  let mut output: egui::FullOutput = context.run_ui(input(), |ui| UiHudView::show(ui, hud, None));
+  let mut output: egui::FullOutput = context.run_ui(input(), |ui| show(ui));
 
   output.textures_delta.clear();
 

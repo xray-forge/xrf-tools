@@ -16,7 +16,7 @@ impl GameMainCommands {
       Self::MAIN_TIMES,
       "",
       "what the main thread's work cost over the last second: each iteration with its wait for events left out and \
-       its events, flow, console, layers' update and draw, then each build of the developer layer with its game side, \
+       its events, flow, console, layers' update and draw, then each build of the overlay with its game side, \
        egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds \
        came a second",
       |state: &mut GameConsoleState<'_>, _: Option<&str>| ConsoleAnswer::succeed(state.main_times.describe()),

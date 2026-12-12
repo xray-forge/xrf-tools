@@ -105,10 +105,10 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
       return GameInputReply::Unhandled;
     }
 
-    // The screenshot key is the developer layer's, which takes it before this layer whatever holds the input.
+    // The screenshot key is the overlay's, which takes it before this layer whatever holds the input.
     let press: Option<GameBindingPress> = context.flow.get_running().and_then(|running| running.read_input(event));
 
-    // Only over a game played; while it is open the developer layer holds input and closes it.
+    // Only over a game played; while it is open the overlay holds input and closes it.
     if press == Some(GameBindingPress::Inventory) {
       if context.flow.get_stage() == GameFlowStage::Playing
         && let Some(running) = context.flow.get_running_mut()
