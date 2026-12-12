@@ -11,13 +11,15 @@ use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_owner::InventoryOwner;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
-use crate::inventory::inventory_world::InventoryWorld;
 use crate::item::item_config::ItemConfig;
 use crate::item::item_configs::ItemConfigs;
 use crate::item::item_entry::ItemEntry;
 use crate::item::item_place::ItemPlace;
 use crate::item::item_use_ask::ItemUseAsk;
+use crate::loot::loot_search::LootSearch;
 use crate::quick::quick_slot_change::QuickSlotChange;
+use crate::scene::inventory_scene::InventoryScene;
+use crate::scene::inventory_scene_mut::InventorySceneMut;
 
 /// A change of every owner's inventory at `tick`, monolith's `CInventory` rules writing the world's `InventoryStores`
 /// with the tree's configs: taking, giving, moving, dropping and activating items, and placing what owners brought
@@ -58,8 +60,9 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// Applies an inventory `command` to the rows and `registry`: an owner with an eye in `world` takes only within its
-  /// reach, and a dropped item lands on the ground ahead of the eye, or at an owner's feet without one. Returns the use
+  /// Applies an inventory `command` to the rows and `scene`'s registry: an owner with an eye in its world takes only
+  /// within its reach, and searches a box or a body only within `Inventory::LOOT_REACH` its hooks let; a dropped item
+  /// lands on the ground ahead of the eye, or at an owner's feet without one. Returns the use
   /// a `Use` or `UseQuick` found usable now, which the game makes at its next tick, as the item's effects are its own;
   /// `None` for other commands.
   ///
@@ -69,7 +72,7 @@ impl<'a> InventoryMut<'a> {
   pub fn apply(
     &mut self,
     command: InventoryCommand,
-    (registry, world): (&mut ObjectRegistry, &dyn InventoryWorld),
+    scene: InventorySceneMut<'_>,
   ) -> Result<Option<ItemUseAsk>, InventoryRefusal> {
     let find_id = |raw: u64| ObjectId::of_raw(raw).ok_or(InventoryRefusal::NoItem);
     let ask = |owner: ObjectId, item: ObjectId| Some(ItemUseAsk { owner, item });
@@ -77,46 +80,70 @@ impl<'a> InventoryMut<'a> {
     match command {
       InventoryCommand::Take { owner, item } => {
         let (owner, item) = (find_id(owner)?, find_id(item)?);
-        let position: Vec3 = registry
+        let position: Vec3 = scene
+          .registry
           .get_records()
           .get(item)
           .ok_or(InventoryRefusal::NoItem)?
           .position;
 
-        if world
+        if scene
+          .world
           .get_eye(owner)
           .is_some_and(|(eye, _)| position.distance(eye) > Self::PICKUP_REACH)
         {
           return Err(InventoryRefusal::OutOfReach);
         }
 
-        self.take(registry, owner, item).map(|_| None)
+        self.take(scene.registry, owner, item).map(|_| None)
+      }
+      InventoryCommand::TakeFrom { owner, holder, item } => {
+        let search: LootSearch = LootSearch {
+          looter: find_id(owner)?,
+          holder: find_id(holder)?,
+        };
+
+        self.take_from(scene, search, find_id(item)?).map(|_| None)
+      }
+      InventoryCommand::PutInto { owner, holder, item } => {
+        let search: LootSearch = LootSearch {
+          looter: find_id(owner)?,
+          holder: find_id(holder)?,
+        };
+
+        self.put_into(scene, search, find_id(item)?).map(|()| None)
       }
       InventoryCommand::Move { owner, item, place } => self
-        .move_to(registry, (find_id(owner)?, find_id(item)?), place)
+        .move_to(scene.registry, (find_id(owner)?, find_id(item)?), place)
         .map(|()| None),
       InventoryCommand::Drop { owner, item } => {
         let (owner, item) = (find_id(owner)?, find_id(item)?);
-        let place: ObjectPlace = Self::find_drop_place((registry, world), owner)?;
+        let place: ObjectPlace = Self::find_drop_place(scene.get(), owner)?;
 
-        self.drop_item(registry, (owner, item), place).map(|()| None)
+        self.drop_item(scene.registry, (owner, item), place).map(|()| None)
       }
-      InventoryCommand::Activate { owner, slot } => self.activate(registry, find_id(owner)?, slot).map(|_| None),
-      InventoryCommand::Give { owner, section } => self.give(registry, (find_id(owner)?, &section)).map(|_| None),
+      InventoryCommand::Activate { owner, slot } => self.activate(scene.registry, find_id(owner)?, slot).map(|_| None),
+      InventoryCommand::Give { owner, section } => self.give(scene.registry, (find_id(owner)?, &section)).map(|_| None),
       // The item's effects are the game's, so a use is only checked here and made by `use_item` at the next tick.
       InventoryCommand::Use { owner, item } => {
         let (owner, item) = (find_id(owner)?, find_id(item)?);
 
-        self.get().check_use(registry, (owner, item)).map(|_| ask(owner, item))
+        self
+          .get()
+          .check_use(scene.registry, (owner, item))
+          .map(|_| ask(owner, item))
       }
       InventoryCommand::SetQuick { owner, slot, section } => self
-        .set_quick(registry, find_id(owner)?, QuickSlotChange { slot, section })
+        .set_quick(scene.registry, find_id(owner)?, QuickSlotChange { slot, section })
         .map(|()| None),
       InventoryCommand::UseQuick { owner, slot } => {
         let owner: ObjectId = find_id(owner)?;
-        let item: ObjectId = self.get().find_quick_item(registry, owner, slot)?;
+        let item: ObjectId = self.get().find_quick_item(scene.registry, owner, slot)?;
 
-        self.get().check_use(registry, (owner, item)).map(|_| ask(owner, item))
+        self
+          .get()
+          .check_use(scene.registry, (owner, item))
+          .map(|_| ask(owner, item))
       }
     }
   }
@@ -137,7 +164,9 @@ impl<'a> InventoryMut<'a> {
   ) -> Result<ItemPlace, InventoryRefusal> {
     let read: Inventory<'_> = self.get();
     let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
-    let config: &ItemConfig = read.find_config(registry, item).ok_or(InventoryRefusal::NoItem)?;
+
+    // An object of no item section is refused before who holds it is asked.
+    read.find_config(registry, item).ok_or(InventoryRefusal::NoItem)?;
 
     match registry.get_parent(item) {
       Some(holder) if holder == owner && self.stores.places.contains(item) => {
@@ -147,15 +176,7 @@ impl<'a> InventoryMut<'a> {
       _ => {}
     }
 
-    if !config.can_take {
-      return Err(InventoryRefusal::CannotTake);
-    }
-
-    if kind == InventoryOwner::Stalker
-      && read.get_weight(registry, owner) + read.get_item_weight(registry, item) > read.get_max_weight(registry, owner)
-    {
-      return Err(InventoryRefusal::TooHeavy);
-    }
+    read.check_take(registry, owner, item)?;
 
     if !registry.set_parent(item, Some(owner)) {
       return Err(InventoryRefusal::NoItem);
@@ -363,10 +384,8 @@ impl<'a> InventoryMut<'a> {
 
   /// Where an item `owner` drops lands: on the ground half a metre ahead of its eye's view along the level's plane, or
   /// at its feet without an eye, keeping the owner's level and vertices where the ground is off the map.
-  fn find_drop_place(
-    (registry, world): (&ObjectRegistry, &dyn InventoryWorld),
-    owner: ObjectId,
-  ) -> Result<ObjectPlace, InventoryRefusal> {
+  fn find_drop_place(scene: InventoryScene<'_>, owner: ObjectId) -> Result<ObjectPlace, InventoryRefusal> {
+    let InventoryScene { registry, world, .. } = scene;
     let standing: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
     let ahead: Vec3 = match world.get_eye(owner) {
       Some((_, forward)) => {
@@ -390,7 +409,7 @@ impl<'a> InventoryMut<'a> {
 
   /// Places a newly held `item` by `Take`'s rules for a place not given: its slot where free and allowed, unless it
   /// goes to the ruck first, else the belt, else the ruck. The actor takes a slotted item in hand when none is.
-  fn place(
+  pub(crate) fn place(
     &mut self,
     registry: &ObjectRegistry,
     (owner, kind): (ObjectId, InventoryOwner),
@@ -443,7 +462,7 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  fn set_place(&mut self, item: ObjectId, place: ItemPlace) {
+  pub(crate) fn set_place(&mut self, item: ObjectId, place: ItemPlace) {
     self.stores.placements += 1;
 
     let entry: ItemEntry = ItemEntry {
@@ -468,7 +487,7 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Empties `owner`'s hand when an item leaves the slot in it from `place`.
-  pub(super) fn leave_hand(&mut self, owner: ObjectId, place: Option<ItemPlace>) {
+  pub(crate) fn leave_hand(&mut self, owner: ObjectId, place: Option<ItemPlace>) {
     if let Some(ItemPlace::Slot(slot)) = place
       && self.get().get_active_slot(owner) == slot
     {

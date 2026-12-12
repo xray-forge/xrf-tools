@@ -22,6 +22,8 @@ impl GameInventoryCommands {
   pub(crate) const USE: &'static str = "use";
   pub(crate) const QUICK: &'static str = "quick";
   pub(crate) const QUICK_USE: &'static str = "quick_use";
+  pub(crate) const TAKE_FROM: &'static str = "take_from";
+  pub(crate) const PUT_INTO: &'static str = "put_into";
 
   /// Registers inventory commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
@@ -93,6 +95,24 @@ impl GameInventoryCommands {
       },
     ));
     registry.register(ConsoleCommand::new(
+      Self::TAKE_FROM,
+      "<holder> <item> [owner]",
+      "has a living owner take an item out of an open inventory box or a dead stalker's body, as the search window \
+       does, placed as a take places it; the player searches within 3 m",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+        Self::run(state, (Self::TAKE_FROM, argument.unwrap_or_default()))
+      },
+    ));
+    registry.register(ConsoleCommand::new(
+      Self::PUT_INTO,
+      "<holder> <item> [owner]",
+      "has a living owner put a held item into an open inventory box or a dead stalker's body, a body's ruck; a box \
+       that takes nothing in and a quest item are refused",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+        Self::run(state, (Self::PUT_INTO, argument.unwrap_or_default()))
+      },
+    ));
+    registry.register(ConsoleCommand::new(
       Self::ACTIVATE,
       "<slot> [owner]",
       "takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away",
@@ -132,8 +152,9 @@ impl GameInventoryCommands {
     }
   }
 
-  /// Parses `line` as command `name`'s `<value> [owner]`, `move`'s `<item> <place> [owner]` or `quick`'s
-  /// `<slot> <section> [owner]`, the owner `player` when unnamed, or says why it does not read.
+  /// Parses `line` as command `name`'s `<value> [owner]`, `move`'s `<item> <place> [owner]`, `quick`'s
+  /// `<slot> <section> [owner]` or a search's `<holder> <item> [owner]`, the owner `player` when unnamed, or says why
+  /// it does not read.
   pub(crate) fn read_command(name: &str, line: &str, player: Option<u64>) -> Result<InventoryCommand, String> {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let Some(value) = words.next() else {
@@ -142,8 +163,8 @@ impl GameInventoryCommands {
         Self::get_value_name(name)
       ));
     };
-    // `move` names its place and `quick` its section before the owner.
-    let second: &str = if name == Self::MOVE || name == Self::QUICK {
+    // `move` names its place, `quick` its section and a search its item before the owner.
+    let second: &str = if [Self::MOVE, Self::QUICK, Self::TAKE_FROM, Self::PUT_INTO].contains(&name) {
       words.next().unwrap_or_default()
     } else {
       ""
@@ -195,6 +216,16 @@ impl GameInventoryCommands {
           section => Some(String::from(section)),
         },
       },
+      Self::TAKE_FROM => InventoryCommand::TakeFrom {
+        owner,
+        holder: Self::read_id(value, "holder")?,
+        item: Self::read_id(second, "item")?,
+      },
+      Self::PUT_INTO => InventoryCommand::PutInto {
+        owner,
+        holder: Self::read_id(value, "holder")?,
+        item: Self::read_id(second, "item")?,
+      },
       Self::QUICK_USE => InventoryCommand::UseQuick {
         owner,
         slot: Self::read_quick(value)?,
@@ -216,6 +247,7 @@ impl GameInventoryCommands {
       Self::MOVE => "an item id and a slot number, belt or ruck",
       Self::QUICK => "a quick slot from 1 to 4 and an item section or none",
       Self::QUICK_USE => "a quick slot from 1 to 4",
+      Self::TAKE_FROM | Self::PUT_INTO => "a holder id and an item id",
       _ => "an item id",
     }
   }
@@ -253,6 +285,12 @@ impl GameInventoryCommands {
     match command {
       InventoryCommand::Give { owner, section } => format!("Object {owner} is given a {section}"),
       InventoryCommand::Take { owner, item } => format!("Object {owner} takes item {item}"),
+      InventoryCommand::TakeFrom { owner, holder, item } => {
+        format!("Object {owner} takes item {item} from object {holder}")
+      }
+      InventoryCommand::PutInto { owner, holder, item } => {
+        format!("Object {owner} puts item {item} into object {holder}")
+      }
       InventoryCommand::Move { owner, item, place } => format!("Object {owner} moves item {item} to its {place}"),
       InventoryCommand::Drop { owner, item } => format!("Object {owner} drops item {item}"),
       InventoryCommand::Use { owner, item } => format!("Object {owner} uses item {item}"),

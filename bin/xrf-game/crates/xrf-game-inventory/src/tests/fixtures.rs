@@ -1,8 +1,9 @@
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_spawn::ClsId;
 
+use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_mut::InventoryMut;
@@ -10,6 +11,8 @@ use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_config::ItemConfig;
 use crate::item::item_configs::ItemConfigs;
 use crate::item::item_usage::ItemUsage;
+use crate::scene::inventory_scene_mut::InventorySceneMut;
+use crate::scene::inventory_world::InventoryWorld;
 
 /// A rifle: slot 3, taken in hand.
 pub(crate) const RIFLE: &str = "wpn_ak74";
@@ -154,6 +157,7 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
       ItemConfig {
         weight: 9.0,
         can_take: false,
+        is_quest: true,
         ..ItemConfig::default()
       },
     ),
@@ -231,4 +235,16 @@ pub(crate) fn item(registry: &mut ObjectRegistry, section: &str) -> ObjectId {
   let class: ClsId = items().get_class(section).expect("an item section").clone();
 
   create(registry, section, class)
+}
+
+/// The hooks as the game starts them, letting every use and search go ahead.
+pub(crate) static HOOKS: LazyLock<InventoryHooks> = LazyLock::new(InventoryHooks::default);
+
+/// A command's scene over `registry` and `world`, with the default hooks.
+pub(crate) fn scene<'a>(registry: &'a mut ObjectRegistry, world: &'a dyn InventoryWorld) -> InventorySceneMut<'a> {
+  InventorySceneMut {
+    registry,
+    world,
+    hooks: &HOOKS,
+  }
 }

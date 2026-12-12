@@ -3,6 +3,7 @@ use xrf_spawn::AlifeClass;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_owner::InventoryOwner;
+use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_config::ItemConfig;
 use crate::item::item_configs::ItemConfigs;
@@ -192,6 +193,43 @@ impl<'a> Inventory<'a> {
   /// The config of `item`'s section; `None` for an object of no item section.
   pub fn find_config(self, registry: &ObjectRegistry, item: ObjectId) -> Option<&'a ItemConfig> {
     self.items.get(&registry.get_records().get(item)?.section)
+  }
+
+  /// Returns what kind of owner `owner` is when it may take `item` beside what it holds, as `CInventory::CanTakeItem`
+  /// checks a take: the item's section allows taking it, and a stalker stays within its weight.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an owner keeping no inventory, an object of no item section, an item its section forbids taking, and a
+  /// stalker past its weight.
+  pub(crate) fn check_take(
+    self,
+    registry: &ObjectRegistry,
+    owner: ObjectId,
+    item: ObjectId,
+  ) -> Result<InventoryOwner, InventoryRefusal> {
+    let kind: InventoryOwner = Self::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
+    let config: &ItemConfig = self.find_config(registry, item).ok_or(InventoryRefusal::NoItem)?;
+
+    if !config.can_take {
+      return Err(InventoryRefusal::CannotTake);
+    }
+
+    if kind == InventoryOwner::Stalker
+      && self.get_weight(registry, owner) + self.get_item_weight(registry, item) > self.get_max_weight(registry, owner)
+    {
+      return Err(InventoryRefusal::TooHeavy);
+    }
+
+    Ok(kind)
+  }
+
+  /// Returns whether `creature` lives: it has a creature row with health left.
+  pub fn is_alive(registry: &ObjectRegistry, creature: ObjectId) -> bool {
+    registry
+      .get_creatures()
+      .get(creature)
+      .is_some_and(|row| row.health > 0.0)
   }
 
   /// What kind of owner `owner` is by its class; `None` for an object that keeps no inventory.

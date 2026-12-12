@@ -1,7 +1,7 @@
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
-use crate::inventory::inventory_world::InventoryWorld;
+use crate::scene::inventory_world::InventoryWorld;
 
 /// A world with one owner's eye and flat ground at a fixed height, on vertex 7 wherever it is met.
 pub(crate) struct FixtureWorld {

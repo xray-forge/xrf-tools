@@ -17,11 +17,20 @@ the stores at a tick, as a phase or a command lends them.
   none is. `move_to`, `drop_item` and `activate` follow `Slot`, `Belt`, `Ruck`, `DropItem` and `ActiveWeapon`; an item
   moves only to its own slot. An outfit the actor puts on moves to the ruck the helmet and backpack it has no room for
   (`CCustomOutfit::OnMoveToSlot`).
-- **Commands** (`InventoryMut::apply`): the game's take, move, drop, activate, give, use, quick slot set and quick use,
-  by raw ids; a use is only checked there and answered as an `ItemUseAsk`, which the game makes at its next tick. The
-  world beyond the registry comes through `InventoryWorld`: an owner with an eye takes only within `PICKUP_REACH` (2 m,
+- **Commands** (`InventoryMut::apply`): the game's take, take from, put into, move, drop, activate, give, use, quick
+  slot set and quick use, by raw ids; a use is only checked there and answered as an `ItemUseAsk`, which the game
+  makes at its next tick. What a command reads beyond the rows comes as an `InventorySceneMut`: the registry, the
+  hooks, and the world through `InventoryWorld`: an owner with an eye takes only within `PICKUP_REACH` (2 m,
   monolith's pickup ray), and a drop lands on the ground `DROP_AHEAD` (0.5 m) ahead of the eye along the level's plane,
   or at the feet of an owner without one, keeping the owner's place off the ground's map.
+- **Looting** (`check_loot`, `take_from`, `put_into`; `ActorInput.cpp`'s use and `CUIActorMenu`): a living owner
+  searches an inventory box not closed (the registry's box row) or a dead stalker or trader (`LootHolder`); a
+  monster keeps no inventory, so its body is never searched. An owner with an eye searches within `LOOT_REACH`
+  (3 m between the two objects, `CheckDistance`). A moved item leaves its old place and hand and follows its new
+  holder online or offline, as A-Life switches children with their parent; online, one taken out is placed as a
+  take and one put in stands in a body's ruck or in no place in a box. A quest item, or a box whose `can_take` is
+  off, takes nothing in. The `inventory.loot` guard may refuse a search before each move, where scripts close a
+  body (`deadbody_closed`). X-Ray's 3 s wait after a death is not kept.
 - **Configs:** `InventoryConfig` reads `[inventory]` (slots while `slot_persistent_N` and `slot_active_N` exist, as
   Anomaly builds them, and `max_weight`); `ItemConfigs` reads every section whose `class` is an inventory item's, by
   `CInventoryItem::Load` and the outfit's, backpack's, artefact's and ammo box's own keys, with worn gear's

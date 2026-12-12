@@ -10,6 +10,7 @@ use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
 use crate::id::object_table::ObjectTable;
 use crate::record::object_ammo::ObjectAmmo;
+use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_group::ObjectGroup;
@@ -128,6 +129,13 @@ fn moves_with_each_field_of_a_concern_row() {
       DigestChange::new("rounds", |weapon| weapon.rounds = 29),
       DigestChange::new("ammo type", |weapon| weapon.ammo_type = 1),
       DigestChange::new("addon flags", |weapon| weapon.addon_flags = ObjectWeapon::ADDON_SCOPE),
+    ],
+  );
+  assert_each_change_digests_apart(
+    &ObjectBox::default(),
+    &[
+      DigestChange::new("can take", |row| row.can_take = false),
+      DigestChange::new("closed", |row| row.is_closed = true),
     ],
   );
   assert_each_change_digests_apart(
@@ -292,6 +300,9 @@ fn moves_with_each_table_of_the_registry() {
             addon_flags: 0,
           },
         );
+      }),
+      DigestChange::new("boxes", |registry| {
+        registry.set_box(ObjectId::of_index(1), ObjectBox::default());
       }),
       DigestChange::new("schedules", |registry| {
         registry.set_schedule(

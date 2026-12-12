@@ -14,6 +14,7 @@ pub use crate::id::id_map::IdMap;
 pub use crate::id::object_id::ObjectId;
 pub use crate::id::object_table::ObjectTable;
 pub use crate::record::object_ammo::ObjectAmmo;
+pub use crate::record::object_box::ObjectBox;
 pub use crate::record::object_character::ObjectCharacter;
 pub use crate::record::object_creature::ObjectCreature;
 pub use crate::record::object_group::ObjectGroup;

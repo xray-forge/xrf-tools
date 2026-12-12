@@ -8,7 +8,7 @@ use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_use_ask::ItemUseAsk;
 use crate::tests::fixture_world::FixtureWorld;
-use crate::tests::fixtures::{FLASK, RIFLE, TestInventory, actor, inventory, item};
+use crate::tests::fixtures::{self, FLASK, RIFLE, TestInventory, actor, inventory, item};
 
 const WORLD: FixtureWorld = FixtureWorld {
   eye: None,
@@ -54,7 +54,7 @@ fn use_quick(owner: ObjectId, slot: u8) -> InventoryCommand {
 fn a_quick_slot_uses_the_first_of_its_section_with_a_use_left_until_none_is() {
   let (mut registry, mut inventory, owner, [first, second]) = holding_two_flasks();
   let apply = |inventory: &mut TestInventory, registry: &mut ObjectRegistry, command: InventoryCommand| {
-    inventory.edit().apply(command, (registry, &WORLD))
+    inventory.edit().apply(command, fixtures::scene(registry, &WORLD))
   };
 
   assert_eq!(
@@ -87,7 +87,7 @@ fn a_quick_slot_uses_the_first_of_its_section_with_a_use_left_until_none_is() {
 #[test]
 fn refuses_a_slot_past_the_last_an_unknown_or_uneatable_section_an_empty_slot_and_a_non_owner() {
   let (mut registry, mut inventory, owner, [flask, _]) = holding_two_flasks();
-  let mut apply = |command: InventoryCommand| inventory.edit().apply(command, (&mut registry, &WORLD));
+  let mut apply = |command: InventoryCommand| inventory.edit().apply(command, fixtures::scene(&mut registry, &WORLD));
 
   assert_eq!(apply(set(owner, 5, Some(FLASK))), Err(InventoryRefusal::NoQuickSlot));
   assert_eq!(apply(set(owner, 1, Some(RIFLE))), Err(InventoryRefusal::CannotUse));

@@ -11,7 +11,7 @@ use crate::item::item_usage::ItemUsage;
 use crate::item::item_use::ItemUse;
 use crate::item::item_use_ask::ItemUseAsk;
 use crate::tests::fixture_world::FixtureWorld;
-use crate::tests::fixtures::{BREAD, FLASK, RIFLE, TestInventory, actor, inventory, item};
+use crate::tests::fixtures::{self, BREAD, FLASK, RIFLE, TestInventory, actor, inventory, item};
 
 const SYSTEM: &str = "\
 [conserva]
@@ -186,7 +186,7 @@ fn a_use_command_is_only_checked() {
   };
 
   assert_eq!(
-    inventory.edit().apply(command, (&mut registry, &world)),
+    inventory.edit().apply(command, fixtures::scene(&mut registry, &world)),
     Ok(Some(ItemUseAsk { owner, item: bread }))
   );
   assert_eq!(

@@ -31,10 +31,7 @@ impl<'a> Inventory<'a> {
       None => return Err(InventoryRefusal::NotHeld),
     }
 
-    let is_alive: bool = registry
-      .get_creatures()
-      .get(owner)
-      .is_some_and(|creature| creature.health > 0.0);
+    let is_alive: bool = Self::is_alive(registry, owner);
 
     match usage {
       Some(usage) if is_alive && self.get_uses_left(registry, item) > 0 => Ok(usage),

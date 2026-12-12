@@ -10,6 +10,11 @@ use crate::item::item_place::ItemPlace;
 pub enum InventoryCommand {
   /// `owner` takes `item` from the world; the player only within pickup reach.
   Take { owner: u64, item: u64 },
+  /// `owner` takes `item` from `holder`, an inventory box or a dead body it searches, as the actor menu moves an
+  /// item out of one; placed as `Take` places it.
+  TakeFrom { owner: u64, holder: u64, item: u64 },
+  /// `owner` puts `item` it holds into `holder`, an inventory box or a dead body it searches.
+  PutInto { owner: u64, holder: u64, item: u64 },
   /// `owner` moves `item` it holds to `place`.
   Move { owner: u64, item: u64, place: ItemPlace },
   /// `owner` drops `item` it holds onto the ground ahead of it.

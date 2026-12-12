@@ -29,6 +29,16 @@ pub enum InventoryRefusal {
   CannotUse,
   /// The `inventory.use` guard refused the use.
   UseRefused,
+  /// The one searching is dead.
+  LooterDead,
+  /// What would be searched is neither an inventory box nor a dead stalker or trader.
+  NotLootable,
+  /// The inventory box is closed.
+  Closed,
+  /// The box takes nothing in, or the item is a quest item.
+  CannotPut,
+  /// The `inventory.loot` guard refused the search.
+  LootRefused,
   /// No quick slot has that number: they run from 1 to 4.
   NoQuickSlot,
   /// The quick slot names no section.
@@ -53,6 +63,11 @@ impl Display for InventoryRefusal {
       Self::CannotActivate => "the slot holds nothing to take in hand",
       Self::CannotUse => "it cannot be used, none of it is left, or its owner is dead",
       Self::UseRefused => "the use guard refused it",
+      Self::LooterDead => "the one searching is dead",
+      Self::NotLootable => "it is neither an inventory box nor a dead body",
+      Self::Closed => "it is closed",
+      Self::CannotPut => "it takes nothing in, or the item is a quest item",
+      Self::LootRefused => "the loot guard refused it",
       Self::NoQuickSlot => "there is no such quick slot",
       Self::QuickSlotEmpty => "the quick slot names nothing",
       Self::NoneCarried => "none of it is carried with a use left",

@@ -6,20 +6,31 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 /// Item use guard: given the registry, the owner and the item, returns whether the owner may use it now.
 pub type InventoryUseGuard = dyn Fn(&ObjectRegistry, ObjectId, ObjectId) -> bool + Send + Sync;
 
+/// Search guard: given the registry, the looter and the holder searched, returns whether the looter may search it
+/// now, as scripts close a body (`deadbody_closed`) or keep things out of it (`deadbody_can_take`).
+pub type InventoryLootGuard = dyn Fn(&ObjectRegistry, ObjectId, ObjectId) -> bool + Send + Sync;
+
 /// The inventory's hooks, each holding a default that keeps the game's own rules until a script replaces it.
 #[derive(Clone, Debug)]
 pub struct InventoryHooks {
   /// Whether a checked use goes ahead, asked before its effects apply. Monolith asks `_G.CInventory__eat` after them,
   /// so its refusal only keeps the menu's item; asked first, a refusal leaves the item and its owner untouched.
   pub before_use: Hook<InventoryUseGuard>,
+  /// Whether a search of a box or a body goes ahead, asked before each item moves in or out of it.
+  pub before_loot: Hook<InventoryLootGuard>,
 }
 
 impl Default for InventoryHooks {
-  /// Lets every use go ahead.
+  /// Lets every use and every search go ahead.
   fn default() -> Self {
     Self {
       before_use: Hook::new(
         "inventory.use",
+        HookKind::Guard,
+        Arc::new(|_: &ObjectRegistry, _: ObjectId, _: ObjectId| true),
+      ),
+      before_loot: Hook::new(
+        "inventory.loot",
         HookKind::Guard,
         Arc::new(|_: &ObjectRegistry, _: ObjectId, _: ObjectId| true),
       ),
@@ -30,8 +41,11 @@ impl Default for InventoryHooks {
 impl InventoryHooks {
   /// Lists every hook with its kind and whether it holds its default.
   pub fn list(&self) -> Vec<HookListing> {
-    let Self { before_use } = self;
+    let Self {
+      before_use,
+      before_loot,
+    } = self;
 
-    vec![before_use.get_listing()]
+    vec![before_use.get_listing(), before_loot.get_listing()]
   }
 }

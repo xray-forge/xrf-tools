@@ -70,6 +70,22 @@ fn reads_each_command_for_the_player_unless_an_owner_is_named() {
     read(GameInventoryCommands::QUICK_USE, "4"),
     Ok(InventoryCommand::UseQuick { owner: 7, slot: 4 })
   );
+  assert_eq!(
+    read(GameInventoryCommands::TAKE_FROM, "30 12"),
+    Ok(InventoryCommand::TakeFrom {
+      owner: 7,
+      holder: 30,
+      item: 12,
+    })
+  );
+  assert_eq!(
+    read(GameInventoryCommands::PUT_INTO, "30 12 40"),
+    Ok(InventoryCommand::PutInto {
+      owner: 40,
+      holder: 30,
+      item: 12,
+    })
+  );
 }
 
 #[test]
@@ -84,6 +100,8 @@ fn refuses_missing_extra_and_mistyped_words_and_a_missing_player() {
   assert!(read(GameInventoryCommands::QUICK, "2").is_err());
   assert!(read(GameInventoryCommands::QUICK, "first bread").is_err());
   assert!(read(GameInventoryCommands::QUICK_USE, "2 bread").is_err());
+  assert!(read(GameInventoryCommands::TAKE_FROM, "30").is_err());
+  assert!(read(GameInventoryCommands::PUT_INTO, "box 12").is_err());
   assert!(GameInventoryCommands::read_command(GameInventoryCommands::GIVE, "wpn_ak74", None).is_err());
 }
 
