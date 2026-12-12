@@ -1,5 +1,5 @@
 use xrf_collections::HashMap;
-use xrf_math::Vector3d;
+use xrf_math::{Affine3d, Vector3d};
 use xrf_ogf::{OgfFile, OgfVertexData};
 
 use crate::object::verify::material_vertex::MaterialVertex;
@@ -209,21 +209,49 @@ impl<'a> OgfMaterialGeometry<'a> {
     })
   }
 
+  /// Its faces placed in the world by `frame`, each its corners in winding order, their positions placed and their
+  /// normals turned, and following no bone. A face naming a vertex past them is left out, as is one with two corners at
+  /// one position, which draws nothing.
+  pub(crate) fn get_placed_faces(&self, frame: &Affine3d) -> Vec<[MaterialVertex; 3]> {
+    self
+      .faces
+      .iter()
+      .filter_map(|face| {
+        let [Some(a), Some(b), Some(c)] = face.map(|index| self.vertices.get(index as usize)) else {
+          return None;
+        };
+        let corners: [&MaterialVertex; 3] = [a, b, c];
+
+        (!Self::is_flat(&corners.map(|corner| Self::position_key(&corner.position)))).then(|| {
+          corners.map(|corner| MaterialVertex {
+            position: frame.transform_point(&corner.position),
+            normal: frame.transform_direction(&corner.normal),
+            texture_coordinate: corner.texture_coordinate,
+            bones: Vec::new(),
+          })
+        })
+      })
+      .collect()
+  }
+
   /// Whether two vertices standing at one position are one vertex to the engine: the same normal, and alike
   /// [apart from it](Self::is_same_vertex_apart_from_normal).
   pub(crate) fn is_same_vertex(first: &MaterialVertex, second: &MaterialVertex) -> bool {
+    Self::is_same_normal(first, second) && Self::is_same_vertex_apart_from_normal(first, second)
+  }
+
+  /// Whether two vertices have one normal.
+  fn is_same_normal(first: &MaterialVertex, second: &MaterialVertex) -> bool {
     first
       .normal
       .to_array()
       .iter()
       .zip(second.normal.to_array())
       .all(|(a, b)| (a - b).abs() <= Self::NORMAL_TOLERANCE)
-      && Self::is_same_vertex_apart_from_normal(first, second)
   }
 
-  /// Whether two vertices standing at one position have the same texture coordinate modulo whole tiles, and the same
-  /// bones with their weights: drawn and moved alike, perhaps shaded otherwise.
-  pub(crate) fn is_same_vertex_apart_from_normal(first: &MaterialVertex, second: &MaterialVertex) -> bool {
+  /// Whether two vertices have the same texture coordinate modulo whole tiles: draw one texel.
+  pub(crate) fn is_same_texture_coordinate(first: &MaterialVertex, second: &MaterialVertex) -> bool {
     let is_whole_tiles = |first: f32, second: f32| {
       let delta: f32 = first - second;
 
@@ -233,6 +261,12 @@ impl<'a> OgfMaterialGeometry<'a> {
 
     is_whole_tiles(first.texture_coordinate.x, second.texture_coordinate.x)
       && is_whole_tiles(first.texture_coordinate.y, second.texture_coordinate.y)
+  }
+
+  /// Whether two vertices standing at one position have the same texture coordinate, and the same bones with their
+  /// weights: drawn and moved alike, perhaps shaded otherwise.
+  pub(crate) fn is_same_vertex_apart_from_normal(first: &MaterialVertex, second: &MaterialVertex) -> bool {
+    Self::is_same_texture_coordinate(first, second)
       && first.bones.len() == second.bones.len()
       && first
         .bones

@@ -1,6 +1,6 @@
 use uuid::uuid;
 use xrf_error::XrfResult;
-use xrf_spawn::{AlifeObjectInherited, SpawnFile};
+use xrf_spawn::{AlifeObject, AlifeObjectInherited, SpawnFile};
 
 use crate::tests::game_spawn::{build, levels};
 use crate::{GameSpawnDifference, GameSpawnVerifier};
@@ -58,6 +58,52 @@ fn takes_what_a_build_leaves_to_chance_for_the_same() -> XrfResult {
       }
     })?,
     [""; 0]
+  );
+
+  Ok(())
+}
+
+#[test]
+fn lets_an_entity_stand_where_its_level_held_its_placement_otherwise() -> XrfResult {
+  let (a, b) = levels()?;
+  let reference: SpawnFile = build(&a, &b, None)?;
+  let mut spawn: SpawnFile = reference.clone();
+  let entity: &mut AlifeObject = spawn
+    .alife_spawn
+    .objects
+    .iter_mut()
+    .find(|entity| entity.inherited.get_abstract().is_some())
+    .expect("an entity on a game vertex");
+
+  entity.header.position.x += 1.0;
+  entity.header.direction.y += 0.5;
+
+  let name: String = entity.header.name.clone();
+  let vertex: u16 = entity.inherited.get_abstract().map_or(0, |it| it.game_vertex_id);
+  let level_id: u8 = spawn.graphs.vertices[usize::from(vertex)].level_id;
+  let level: String = spawn
+    .graphs
+    .levels
+    .iter()
+    .find(|level| level.id == level_id)
+    .map(|level| level.name.clone())
+    .expect("the entity's level");
+  let verify = |placed_level: &str| {
+    GameSpawnVerifier::verify_opt(&spawn, &reference, |level, entity| {
+      level == placed_level && entity == name
+    })
+  };
+
+  assert_eq!(verify(&level), Vec::<GameSpawnDifference>::new());
+
+  // Held on another level, its placement is no other's.
+  let differences: Vec<GameSpawnDifference> = verify("another");
+
+  assert_eq!(differences.len(), 1, "{differences:?}");
+  assert!(
+    differences[0].to_string().ends_with("its direction.y is another"),
+    "{}",
+    differences[0]
   );
 
   Ok(())

@@ -1,5 +1,5 @@
 use xrf_math::Vector3d;
-use xrf_spawn::{GraphCrossTable, Patrol, PatrolPoint, SpawnFile};
+use xrf_spawn::{AlifeObject, GraphCrossTable, GraphVertex, Patrol, PatrolPoint, SpawnFile};
 
 use crate::verify::game_spawn_difference::GameSpawnDifference;
 use crate::verify::game_spawn_entity_comparer::GameSpawnEntityComparer;
@@ -27,6 +27,17 @@ impl GameSpawnVerifier {
 
   /// What of `built` differs from `reference`, one difference a part at most.
   pub fn verify(built: &SpawnFile, reference: &SpawnFile) -> Vec<GameSpawnDifference> {
+    Self::verify_opt(built, reference, |_, _| false)
+  }
+
+  /// [`Self::verify`], but for where an entity stands and turns wherever `is_placed_alike`, given the name of its
+  /// level and its own, says that its placement was held otherwise: a breakable's, which stands at a box each build
+  /// fits anew, by where its glass stands in the world.
+  pub fn verify_opt(
+    built: &SpawnFile,
+    reference: &SpawnFile,
+    is_placed_alike: impl Fn(&str, &str) -> bool,
+  ) -> Vec<GameSpawnDifference> {
     let (graph, reference_graph) = (&built.graphs, &reference.graphs);
 
     [
@@ -97,12 +108,9 @@ impl GameSpawnVerifier {
         reference: &reference_graph.cross_tables,
       }
       .compare_by_place(Self::compare_cross_tables),
-      GameSpawnPart {
-        name: "entities",
-        built: &built.alife_spawn.objects,
-        reference: &reference.alife_spawn.objects,
-      }
-      .compare_by_name(|entity| &entity.header.name, GameSpawnEntityComparer::compare),
+      Self::verify_entities(&built.alife_spawn.objects, &reference.alife_spawn.objects, |entity| {
+        Self::find_level(built, entity).is_some_and(|level| is_placed_alike(level, &entity.header.name))
+      }),
       GameSpawnPart {
         name: "artefact points",
         built: &built.artefact_spawn.nodes,
@@ -119,6 +127,41 @@ impl GameSpawnVerifier {
     .into_iter()
     .flatten()
     .collect()
+  }
+
+  /// How the entities `built` differ from `reference`, each against the one of its name, as [`Self::verify`] holds a
+  /// game spawn's, but for where one stands and turns wherever `is_placed_alike` says so of it; none where alike. A
+  /// level's spawn lists the entities a game spawn is built of, and is held so.
+  pub fn verify_entities(
+    built: &[AlifeObject],
+    reference: &[AlifeObject],
+    is_placed_alike: impl Fn(&AlifeObject) -> bool,
+  ) -> Option<GameSpawnDifference> {
+    GameSpawnPart {
+      name: "entities",
+      built,
+      reference,
+    }
+    .compare_by_name(
+      |entity| &entity.header.name,
+      |entity, other| GameSpawnEntityComparer::compare(entity, other, is_placed_alike(entity)),
+    )
+  }
+
+  /// The name of the level `entity` of `spawn` stands on, by its game vertex; none for an entity on no vertex the
+  /// graph holds.
+  fn find_level<'a>(spawn: &'a SpawnFile, entity: &AlifeObject) -> Option<&'a str> {
+    let vertex: &GraphVertex = spawn
+      .graphs
+      .vertices
+      .get(usize::from(entity.inherited.get_abstract()?.game_vertex_id))?;
+
+    spawn
+      .graphs
+      .levels
+      .iter()
+      .find(|level| level.id == vertex.level_id)
+      .map(|level| level.name.as_str())
   }
 
   fn is_near(first: &Vector3d, second: &Vector3d) -> bool {

@@ -3,7 +3,7 @@ use xrf_level::{
   LevelAiComparer, LevelAiFile, LevelCformComparer, LevelCformFile, LevelDetailsComparer, LevelDetailsFile,
 };
 use xrf_level_rawdata::parts::LevelBreakableConversion;
-use xrf_spawn::AnySpawnFile;
+use xrf_spawn::{AlifeObject, AnySpawnFile, LevelSpawnFile, LevelSpawnObject};
 use xrf_spawn_builder::{GameSpawnDifference, GameSpawnVerifier};
 use xrf_vfs::XrayLogicalPath;
 
@@ -25,25 +25,54 @@ impl EngineComparer {
   pub(crate) fn compare(path: &XrayLogicalPath, ours: &[u8], theirs: &[u8]) -> XrfResult<Option<SourceMatch>> {
     match AssetRule::of_asset(path) {
       AssetRule::Model => ModelForm.compare(path, ours, theirs).map(Some),
-      AssetRule::Spawn => Self::compare_spawns(ours, theirs),
+      AssetRule::Spawn => Self::compare_spawns(path, ours, theirs, |_, _| false),
       AssetRule::GameSpawn | AssetRule::Kept | AssetRule::Level | AssetRule::Particles => {
         Self::compare_level_files(path, ours, theirs)
       }
     }
   }
 
-  fn compare_spawns(ours: &[u8], theirs: &[u8]) -> XrfResult<Option<SourceMatch>> {
+  /// How the spawn `ours` at `path` stands to `theirs`: a game spawn held to what the game starts from
+  /// ([`GameSpawnVerifier::verify_opt`]), a level's to the entities it lists ([`GameSpawnVerifier::verify_entities`]),
+  /// but for where an entity stands and turns wherever `is_placed_alike` says so of its level's name and its own.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when either does not read, or an entity of a level's is not of a class its section names.
+  pub(crate) fn compare_spawns(
+    path: &XrayLogicalPath,
+    ours: &[u8],
+    theirs: &[u8],
+    is_placed_alike: impl Fn(&str, &str) -> bool,
+  ) -> XrfResult<Option<SourceMatch>> {
     let [ours, theirs] = [ours, theirs].map(|bytes| AnySpawnFile::read_from_bytes(bytes.to_vec()));
+    let differences: Vec<GameSpawnDifference> = match (ours?, theirs?) {
+      (AnySpawnFile::Game(ours), AnySpawnFile::Game(theirs)) => {
+        GameSpawnVerifier::verify_opt(&ours, &theirs, is_placed_alike)
+      }
+      (AnySpawnFile::Level(ours), AnySpawnFile::Level(theirs)) => {
+        let level: String = LevelPaths::find_of_gamedata(path)
+          .map(|level| level.file_name().to_owned())
+          .unwrap_or_default();
+        let read = |spawn: &LevelSpawnFile| -> XrfResult<Vec<AlifeObject>> {
+          spawn.objects.iter().map(LevelSpawnObject::read_alife_object).collect()
+        };
 
-    Ok(match (ours?, theirs?) {
-      (AnySpawnFile::Game(ours), AnySpawnFile::Game(theirs)) => Some(Self::to_match(
-        &GameSpawnVerifier::verify(&ours, &theirs)
-          .iter()
-          .map(GameSpawnDifference::to_string)
-          .collect::<Vec<_>>(),
-      )),
-      _ => None,
-    })
+        GameSpawnVerifier::verify_entities(&read(&ours)?, &read(&theirs)?, |entity| {
+          is_placed_alike(&level, &entity.header.name)
+        })
+        .into_iter()
+        .collect()
+      }
+      _ => return Ok(None),
+    };
+
+    Ok(Some(Self::to_match(
+      &differences
+        .iter()
+        .map(GameSpawnDifference::to_string)
+        .collect::<Vec<_>>(),
+    )))
   }
 
   /// Compares the files of a level its compile computes anew. Its render geometry and its light maps are told by their

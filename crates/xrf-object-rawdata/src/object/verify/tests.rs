@@ -1,7 +1,7 @@
 use xrf_editable_object::{EditableBone, EditableBoneMass, EditableObjectFile};
 use xrf_error::XrfResult;
-use xrf_math::Vector3d;
-use xrf_ogf::{OgfFile, OgfModelType, OgfSlideWindow, OgfSwiDataChunk, OgfVertex, OgfVertexLinks};
+use xrf_math::{Affine3d, Vector3d};
+use xrf_ogf::{OgfFile, OgfModelType, OgfSlideWindow, OgfSwiDataChunk, OgfVertex, OgfVertexData, OgfVertexLinks};
 
 use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::object_compile_source::ObjectCompileSource;
@@ -247,6 +247,51 @@ fn finds_a_moved_corner_in_its_vertices_faces_and_bounds() -> XrfResult {
   assert!(
     geometry[2].ends_with("2 reference faces not drawn, 2 drawn the reference does not"),
     "{geometry:?}"
+  );
+
+  Ok(())
+}
+
+/// `visual` with every vertex carried by `frame` and following no bone, as another build writes one model in a frame of
+/// its own, cut into other fragments.
+fn carry(visual: &mut OgfFile, frame: &Affine3d) {
+  if let Some(OgfVertexData::Skinned(vertices)) =
+    visual.geometry.as_mut().and_then(|geometry| geometry.vertices.as_mut())
+  {
+    for vertex in vertices {
+      vertex.position = frame.transform_point(&vertex.position);
+      vertex.normal = frame.transform_direction(&vertex.normal);
+      vertex.links = OgfVertexLinks::default();
+    }
+  }
+
+  for child in visual.children.iter_mut().flat_map(|children| &mut children.nested) {
+    carry(child, frame);
+  }
+}
+
+#[test]
+fn holds_a_model_placed_from_another_frame_to_where_its_faces_stand() -> XrfResult {
+  let model: OgfFile = compiled(&quad()?)?;
+  let frame: Affine3d =
+    Affine3d::from_xyz(&Vector3d::new(0.3, -1.2, 0.7)).with_translation(Vector3d::new(120.0, -4.0, 310.0));
+  let mut carried: OgfFile = compiled(&quad()?)?;
+
+  carry(&mut carried, &frame);
+
+  assert_eq!(
+    ObjectVerifier::compare_placed(&carried, &Affine3d::IDENTITY, &model, &frame),
+    Vec::<String>::new()
+  );
+
+  // Placed where it was built, it stands elsewhere.
+  let differences: Vec<String> =
+    ObjectVerifier::compare_placed(&carried, &Affine3d::IDENTITY, &model, &Affine3d::IDENTITY);
+
+  assert_eq!(differences.len(), 1, "{differences:?}");
+  assert!(
+    differences[0].ends_with(": 2 reference faces not drawn where they stand, 2 drawn where the reference draws none"),
+    "{differences:?}"
   );
 
   Ok(())

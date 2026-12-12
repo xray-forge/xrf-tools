@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
-use xrf_math::Vector3d;
+use xrf_math::{Affine3d, Vector3d};
 use xrf_ogf::{OgfBoneIkData, OgfFile, OgfJointIkData, OgfModelType};
 use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload};
 
@@ -15,6 +15,7 @@ use crate::object::verify::object_geometry_stats::ObjectGeometryStats;
 use crate::object::verify::object_verification::ObjectVerification;
 use crate::object::verify::ogf_material_comparison::OgfMaterialComparison;
 use crate::object::verify::ogf_material_geometry::OgfMaterialGeometry;
+use crate::object::verify::placed_face_grid::PlacedFaceGrid;
 
 /// Compiles an object and compares the OGF with one it should stand in for, by what the engine reads: the model, the
 /// skeleton and its physics, the motions, and the geometry.
@@ -68,6 +69,62 @@ impl ObjectVerifier {
     });
 
     verification
+  }
+
+  /// How the faces `compiled` draws at rest, placed in the world by `frame`, stand to those `reference` draws placed by
+  /// `reference_frame`: two models of one thing, each built in a frame of its own, as the parts two builds cut out of
+  /// one level's glass. Each texture and shader's faces are held to the other's, each to one whose corners in winding
+  /// order stand within a millimetre, their normals within half a degree and their texture coordinates alike. Bones, and
+  /// how faces fall among them, are no part of it. Empty where both draw alike.
+  pub fn compare_placed(
+    compiled: &OgfFile,
+    frame: &Affine3d,
+    reference: &OgfFile,
+    reference_frame: &Affine3d,
+  ) -> Vec<String> {
+    let materials: Vec<OgfMaterialGeometry<'_>> = OgfMaterialGeometry::collect(compiled);
+    let reference_materials: Vec<OgfMaterialGeometry<'_>> = OgfMaterialGeometry::collect(reference);
+    let mut differences: Vec<String> = Vec::new();
+
+    for material in &materials {
+      let Some(other) = reference_materials
+        .iter()
+        .find(|other| other.texture == material.texture && other.shader == material.shader)
+      else {
+        differences.push(format!(
+          "{} / {} is not drawn by the reference",
+          material.texture, material.shader
+        ));
+        continue;
+      };
+      let mut placed: PlacedFaceGrid = PlacedFaceGrid::new(other.get_placed_faces(reference_frame));
+      let extra: usize = material
+        .get_placed_faces(frame)
+        .iter()
+        .filter(|face| !placed.take(face))
+        .count();
+      let missing: usize = placed.count_left();
+
+      if missing > 0 || extra > 0 {
+        differences.push(format!(
+          "{} / {}: {missing} reference faces not drawn where they stand, {extra} drawn where the reference draws none",
+          material.texture, material.shader
+        ));
+      }
+    }
+
+    for other in reference_materials.iter().filter(|other| {
+      !materials
+        .iter()
+        .any(|it| it.texture == other.texture && it.shader == other.shader)
+    }) {
+      differences.push(format!(
+        "the reference's {} / {} is not compiled",
+        other.texture, other.shader
+      ));
+    }
+
+    differences
   }
 
   /// How long `area` takes.
