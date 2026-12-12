@@ -148,9 +148,10 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// `owner` takes `item` from the world, `CInventory::Take` after `CanTakeItem`: the registry gives it to the owner
-  /// and it is placed by the item's rules, the actor taking a slotted item in hand when none is. Answers where it
-  /// stands.
+  /// `owner` takes `item` from the world, `CInventory::Take` after `CanTakeItem`: the registry hands it to the owner,
+  /// online or offline with it, and an online one is placed by the item's rules, the actor taking a slotted item in
+  /// hand when none is. Answers where it stands; `None` for an offline owner, whose items stand nowhere until it
+  /// comes online.
   ///
   /// # Errors
   ///
@@ -161,7 +162,7 @@ impl<'a> InventoryMut<'a> {
     registry: &mut ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
-  ) -> Result<ItemPlace, InventoryRefusal> {
+  ) -> Result<Option<ItemPlace>, InventoryRefusal> {
     let read: Inventory<'_> = self.get();
     let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
 
@@ -178,11 +179,15 @@ impl<'a> InventoryMut<'a> {
 
     read.check_take(registry, owner, item)?;
 
-    if !registry.set_parent(item, Some(owner)) {
+    if !registry.transfer(item, Some(owner), self.tick) {
       return Err(InventoryRefusal::NoItem);
     }
 
-    Ok(self.place(registry, (owner, kind), item))
+    Ok(
+      registry
+        .is_online(item)
+        .then(|| self.place(registry, (owner, kind), item)),
+    )
   }
 
   /// Makes a new item of `section` in `owner`'s hands, as `alife():create` with a parent spawns one: made where its
@@ -220,7 +225,6 @@ impl<'a> InventoryMut<'a> {
       .ok_or(InventoryRefusal::NoItem)?;
 
     registry.set_name(item, ObjectRecord::name_created(section, item));
-    registry.set_parent(item, Some(owner));
 
     registry.set_item(
       item,
@@ -245,8 +249,9 @@ impl<'a> InventoryMut<'a> {
       );
     }
 
-    if registry.is_online(owner) {
-      registry.bring_online(owner, self.tick);
+    registry.transfer(item, Some(owner), self.tick);
+
+    if registry.is_online(item) {
       self.place(registry, (owner, kind), item);
     }
 
@@ -350,7 +355,7 @@ impl<'a> InventoryMut<'a> {
     let current: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
 
     self.leave_hand(owner, current);
-    registry.set_parent(item, None);
+    registry.transfer(item, None, self.tick);
     registry.teleport_to(item, place);
 
     Ok(())

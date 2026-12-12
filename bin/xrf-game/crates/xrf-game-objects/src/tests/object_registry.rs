@@ -303,6 +303,36 @@ fn moves_what_an_object_holds_and_refuses_a_loop() {
 }
 
 #[test]
+fn transfers_an_object_online_or_offline_with_its_new_holder_and_what_it_holds() {
+  let mut registry: ObjectRegistry = registry_of(5);
+
+  registry.bring_online(id(0), 1);
+  registry.set_parent(id(3), Some(id(2)));
+
+  // To an online holder: online at the tick, with what it holds.
+  assert!(registry.transfer(id(2), Some(id(0)), 4));
+  assert_eq!(registry.get_children(id(0)), [id(2)]);
+  assert_eq!(registry.get_online().get(id(3)).map(|row| row.since), Some(4));
+
+  // To an offline holder: offline with it.
+  assert!(registry.transfer(id(2), Some(id(1)), 5));
+  assert!(!registry.is_online(id(2)));
+  assert!(!registry.is_online(id(3)));
+
+  // Let go: as it was.
+  assert!(registry.transfer(id(2), None, 6));
+  assert!(!registry.is_online(id(2)));
+  assert!(registry.transfer(id(4), Some(id(0)), 7));
+  assert!(registry.transfer(id(4), None, 8));
+  assert!(registry.is_online(id(4)));
+
+  // Refused as `set_parent` refuses: nothing changes.
+  assert!(!registry.transfer(id(0), Some(id(9)), 9));
+  assert!(registry.is_online(id(0)));
+  assert_eq!(registry.get_parent(id(0)), None);
+}
+
+#[test]
 fn lets_neither_a_dead_creature_nor_an_empty_ammo_box_go_offline() {
   let mut registry: ObjectRegistry = registry_of(5);
 

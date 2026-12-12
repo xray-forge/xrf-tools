@@ -509,8 +509,9 @@ impl ObjectRegistry {
     self.children.get(id).map_or(&[], Vec::as_slice)
   }
 
-  /// Puts `id` last under `parent`, or under nothing; `false`, changing nothing, when either is unknown or `id` is or
-  /// holds `parent`.
+  /// Puts `id` last under `parent`, or under nothing, leaving who is online as it is, as a spawn's parents are read;
+  /// `false`, changing nothing, when either is unknown or `id` is or holds `parent`. A change in play goes through
+  /// `transfer`.
   pub fn set_parent(&mut self, id: ObjectId, parent: Option<ObjectId>) -> bool {
     if !self.records.contains(id) {
       return false;
@@ -541,6 +542,29 @@ impl ObjectRegistry {
           self.children.insert(parent, vec![id]);
         }
       }
+    }
+
+    true
+  }
+
+  /// Hands `id` to `holder` at `tick`, as A-Life's ownership events (`GE_OWNERSHIP_TAKE`, `GE_OWNERSHIP_REJECT`) do:
+  /// it goes last under the holder and switches online or offline with it, with what it holds, as A-Life switches
+  /// an object's children with it. Let go, under nothing, it stays online or offline as it was, and where its own
+  /// record stands, which a holder's moves never carried, so a drop places it. `false`, changing nothing, where
+  /// `set_parent` refuses. Whether it ended online is `is_online`'s.
+  pub fn transfer(&mut self, id: ObjectId, holder: Option<ObjectId>, tick: u64) -> bool {
+    if !self.set_parent(id, holder) {
+      return false;
+    }
+
+    match holder {
+      Some(holder) if self.is_online(holder) => {
+        self.bring_online(id, tick);
+      }
+      Some(_) => {
+        self.take_offline(id);
+      }
+      None => {}
     }
 
     true

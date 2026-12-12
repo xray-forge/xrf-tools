@@ -6,9 +6,10 @@ the game's static data, and the crate keeps no state of its own. `Inventory` rea
 the stores at a tick, as a phase or a command lends them.
 
 - **Who holds what** is the registry's parent relation; the inventory keeps only where each held item stands
-  (`ItemPlace`: a slot, the belt or the ruck) and each owner's slot in hand. Places live while their item is online: an
-  owner taken offline loses its items' places, as monolith clears their client data, and `place_online` places them
-  again when it comes back; an item `give` makes for an offline owner stands nowhere until then.
+  (`ItemPlace`: a slot, the belt or the ruck) and each owner's slot in hand. Every move hands its item over with the
+  registry's `transfer`, so it goes online or offline with its new holder. Places live while their item is online:
+  an owner taken offline loses its items' places, as monolith clears their client data, and `place_online` places
+  them again when it comes back; an item taken, given or looted for an offline owner stands nowhere until then.
 - **Owners** are the actor and stalkers or traders (`InventoryOwner`, by server class). The actor always takes and uses
   its belt; a stalker carries only its section's `inv_max_weight` (else `[inventory]`'s `max_weight`) and refuses an
   outfit or PDA in its slots.

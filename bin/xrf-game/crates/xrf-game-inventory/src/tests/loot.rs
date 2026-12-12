@@ -23,12 +23,11 @@ const BLIND: FixtureWorld = FixtureWorld {
   ground: None,
 };
 
-/// A living actor online, as only the living search.
+/// A living actor, as only the living search.
 fn looter(registry: &mut ObjectRegistry) -> ObjectId {
   let looter: ObjectId = actor(registry);
 
   registry.set_creature(looter, ObjectCreature { health: 1.0 });
-  registry.bring_online(looter, 0);
 
   looter
 }
@@ -43,12 +42,11 @@ fn inventory_box(registry: &mut ObjectRegistry, row: ObjectBox) -> ObjectId {
   holder
 }
 
-/// A stalker online of `health`, holding nothing.
+/// A stalker of `health`, holding nothing.
 fn body(registry: &mut ObjectRegistry, health: f32) -> ObjectId {
   let holder: ObjectId = stalker(registry);
 
   registry.set_creature(holder, ObjectCreature { health });
-  registry.bring_online(holder, 0);
 
   holder
 }
@@ -186,7 +184,6 @@ fn a_moved_item_follows_its_new_holder_offline_and_stands_nowhere_there() {
   let (rifle, bread) = (item(&mut registry, RIFLE), item(&mut registry, BREAD));
 
   assert!(inventory.edit().take(&mut registry, search.looter, bread).is_ok());
-  registry.bring_online(search.looter, 0);
   registry.set_parent(rifle, Some(search.holder));
   registry.take_offline(search.holder);
 

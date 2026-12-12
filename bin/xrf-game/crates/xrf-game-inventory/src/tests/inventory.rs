@@ -18,8 +18,14 @@ fn take_fills_the_slot_then_the_ruck_and_takes_the_first_in_hand() {
   let owner: ObjectId = actor(&mut registry);
   let (first, second) = (item(&mut registry, RIFLE), item(&mut registry, SECOND_RIFLE));
 
-  assert_eq!(inventory.edit().take(&mut registry, owner, first), Ok(RIFLE_PLACE));
-  assert_eq!(inventory.edit().take(&mut registry, owner, second), Ok(ItemPlace::Ruck));
+  assert_eq!(
+    inventory.edit().take(&mut registry, owner, first),
+    Ok(Some(RIFLE_PLACE))
+  );
+  assert_eq!(
+    inventory.edit().take(&mut registry, owner, second),
+    Ok(Some(ItemPlace::Ruck))
+  );
   assert_eq!(registry.get_parent(second), Some(owner));
   assert_eq!(inventory.get().get_active_slot(owner), InventoryConfig::RIFLE_SLOT);
   assert_eq!(
@@ -58,8 +64,14 @@ fn a_stalker_neither_slots_a_pda_nor_takes_a_rifle_in_hand() {
   let owner: ObjectId = stalker(&mut registry);
   let (pda, rifle) = (item(&mut registry, PDA), item(&mut registry, RIFLE));
 
-  assert_eq!(inventory.edit().take(&mut registry, owner, pda), Ok(ItemPlace::Ruck));
-  assert_eq!(inventory.edit().take(&mut registry, owner, rifle), Ok(RIFLE_PLACE));
+  assert_eq!(
+    inventory.edit().take(&mut registry, owner, pda),
+    Ok(Some(ItemPlace::Ruck))
+  );
+  assert_eq!(
+    inventory.edit().take(&mut registry, owner, rifle),
+    Ok(Some(RIFLE_PLACE))
+  );
   assert_eq!(inventory.get().get_active_slot(owner), 0);
 }
 
@@ -73,16 +85,16 @@ fn the_belt_holds_what_the_outfit_allows() {
 
   assert_eq!(
     inventory.edit().take(&mut registry, owner, artefacts[0]),
-    Ok(ItemPlace::Ruck)
+    Ok(Some(ItemPlace::Ruck))
   );
   assert_eq!(
     inventory.edit().take(&mut registry, owner, outfit),
-    Ok(ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT))
+    Ok(Some(ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT)))
   );
   assert_eq!(inventory.get().get_active_slot(owner), 0, "an outfit is never in hand");
   assert_eq!(
     inventory.edit().take(&mut registry, owner, artefacts[1]),
-    Ok(ItemPlace::Belt)
+    Ok(Some(ItemPlace::Belt))
   );
   assert_eq!(
     inventory
@@ -92,7 +104,7 @@ fn the_belt_holds_what_the_outfit_allows() {
   );
   assert_eq!(
     inventory.edit().take(&mut registry, owner, artefacts[2]),
-    Ok(ItemPlace::Ruck)
+    Ok(Some(ItemPlace::Ruck))
   );
   assert_eq!(inventory.get().get_extra_weight(&registry, owner), 14.0);
 }
@@ -123,21 +135,24 @@ fn an_outfit_with_no_room_for_a_helmet_or_backpack_moves_them_to_the_ruck() {
 
   assert_eq!(
     inventory.edit().take(&mut registry, owner, helmet),
-    Ok(ItemPlace::Slot(InventoryConfig::HELMET_SLOT))
+    Ok(Some(ItemPlace::Slot(InventoryConfig::HELMET_SLOT)))
   );
   assert_eq!(
     inventory.edit().take(&mut registry, owner, backpack),
-    Ok(ItemPlace::Slot(InventoryConfig::BACKPACK_SLOT))
+    Ok(Some(ItemPlace::Slot(InventoryConfig::BACKPACK_SLOT)))
   );
   assert_eq!(
     inventory.edit().take(&mut registry, owner, closed),
-    Ok(ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT))
+    Ok(Some(ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT)))
   );
   assert_eq!(inventory.get().get_place(helmet), Some(ItemPlace::Ruck));
   assert_eq!(inventory.get().get_place(backpack), Some(ItemPlace::Ruck));
 
   // Put on from the ruck, as the inventory view moves it, it rucks them the same.
-  assert_eq!(inventory.edit().take(&mut registry, owner, open), Ok(ItemPlace::Ruck));
+  assert_eq!(
+    inventory.edit().take(&mut registry, owner, open),
+    Ok(Some(ItemPlace::Ruck))
+  );
   inventory
     .edit()
     .move_to(&registry, (owner, closed), ItemPlace::Ruck)
@@ -167,15 +182,35 @@ fn give_leaves_an_offline_owners_item_unplaced_until_it_comes_online() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
+
+  registry.take_offline(owner);
+
   let rifle: ObjectId = inventory.edit().give(&mut registry, (owner, RIFLE)).expect("given");
 
   assert_eq!(registry.get_parent(rifle), Some(owner));
+  assert!(!registry.is_online(rifle));
   assert_eq!(inventory.get().get_place(rifle), None);
 
   registry.bring_online(owner, 8);
 
   assert_eq!(inventory.edit().place_held(&registry, owner), 1);
   assert_eq!(inventory.get().get_place(rifle), Some(RIFLE_PLACE));
+}
+
+#[test]
+fn take_hands_an_item_offline_with_an_offline_owner_and_places_it_nowhere() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let owner: ObjectId = actor(&mut registry);
+  let rifle: ObjectId = item(&mut registry, RIFLE);
+
+  registry.bring_online(rifle, 0);
+  registry.take_offline(owner);
+
+  assert_eq!(inventory.edit().take(&mut registry, owner, rifle), Ok(None));
+  assert_eq!(registry.get_parent(rifle), Some(owner));
+  assert!(!registry.is_online(rifle));
+  assert_eq!(inventory.get().get_place(rifle), None);
 }
 
 #[test]
@@ -293,9 +328,6 @@ fn give_makes_a_held_online_item_and_a_full_ammo_box() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
-
-  registry.bring_online(owner, 1);
-
   let rifle: ObjectId = inventory.edit().give(&mut registry, (owner, RIFLE)).expect("given");
   let ammo: ObjectId = inventory.edit().give(&mut registry, (owner, AMMO)).expect("given");
 

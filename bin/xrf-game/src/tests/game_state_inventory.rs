@@ -16,9 +16,12 @@ use crate::tests::fixtures::{SPAWN_LEVEL, player_id, record, state};
 /// A rifle for slot 3, which the actor takes in hand.
 const RIFLE: &str = "wpn_test";
 
-/// Creates the test game whose inventory knows `RIFLE`, with one rifle lying at `position`.
+/// Creates the test game whose inventory knows `RIFLE`, with one rifle lying at `position` and the player online, so
+/// what it takes is placed.
 fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
   let mut game: GameState = state();
+
+  game.world.objects.bring_online(player_id(), 0);
   let rifle: ItemConfig = ItemConfig {
     slot: Some(InventoryConfig::RIFLE_SLOT),
     is_ruck_default: false,
