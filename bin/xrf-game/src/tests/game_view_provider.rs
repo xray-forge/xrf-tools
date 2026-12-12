@@ -190,6 +190,7 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
       player: ObjectId::of_index(0),
       active_item: None,
       weapon: None,
+      condition: None,
     },
   }
 }

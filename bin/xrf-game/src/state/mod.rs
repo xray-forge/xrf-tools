@@ -1,6 +1,8 @@
 pub(crate) mod game_attack_command;
 pub(crate) mod game_attack_error;
 pub(crate) mod game_command;
+pub(crate) mod game_condition_frame;
+pub(crate) mod game_effect_frame;
 pub(crate) mod game_error;
 pub(crate) mod game_event;
 pub(crate) mod game_frame;
@@ -16,6 +18,7 @@ pub(crate) mod game_spawn_error;
 pub(crate) mod game_state;
 pub(crate) mod game_state_archive;
 pub(crate) mod game_state_attack;
+pub(crate) mod game_state_condition;
 pub(crate) mod game_state_inventory;
 pub(crate) mod game_state_release;
 pub(crate) mod game_state_spawn;

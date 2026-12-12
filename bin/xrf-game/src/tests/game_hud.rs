@@ -1,5 +1,7 @@
 //! The player's HUD: the wire crosshair from `[hud_cursor]` while a firearm is drawn and not aimed, and the readout of
-//! its rounds loaded and carried, fire mode and ammo.
+//! its rounds loaded and carried, fire mode and ammo. Its condition as bars under the lasting effects.
+
+use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_developer::{DeveloperCrosshair, DeveloperHud};
@@ -7,6 +9,8 @@ use xrf_math::glam::Vec4;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::hud::game_hud::GameHud;
+use crate::state::game_condition_frame::GameConditionFrame;
+use crate::state::game_effect_frame::GameEffectFrame;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::tests::fixtures;
 
@@ -78,7 +82,7 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
   let lens: (&GameCrosshairConfig, f32) = (&config, 1.0);
 
   assert_eq!(
-    GameHud::create(Some(&fixtures::drawn_rifle(Some(-1))), lens),
+    GameHud::create((Some(&fixtures::drawn_rifle(Some(-1))), None), lens),
     Some(DeveloperHud {
       crosshair: Some(DeveloperCrosshair {
         radius: 0.0,
@@ -86,14 +90,15 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
         color: [179, 179, 179, 128],
       }),
       readout: vec![String::from("27/90 A"), String::from("ammo_5.45x39_fmj")],
+      ..DeveloperHud::default()
     })
   );
   assert_eq!(
-    GameHud::create(Some(&fixtures::drawn_rifle(Some(3))), lens).map(|hud| hud.readout),
+    GameHud::create((Some(&fixtures::drawn_rifle(Some(3))), None), lens).map(|hud| hud.readout),
     Some(vec![String::from("27/90 3"), String::from("ammo_5.45x39_fmj")])
   );
   assert_eq!(
-    GameHud::create(Some(&fixtures::drawn_rifle(None)), lens).map(|hud| hud.readout),
+    GameHud::create((Some(&fixtures::drawn_rifle(None)), None), lens).map(|hud| hud.readout),
     Some(vec![String::from("27/90"), String::from("ammo_5.45x39_fmj")])
   );
 }
@@ -106,8 +111,64 @@ fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn()
   aimed.hand.is_zoomed = true;
 
   assert_eq!(
-    GameHud::create(Some(&aimed), (&config, 1.0)).map(|hud| hud.crosshair),
+    GameHud::create((Some(&aimed), None), (&config, 1.0)).map(|hud| hud.crosshair),
     Some(None)
   );
-  assert_eq!(GameHud::create(None, (&config, 1.0)), None);
+  assert_eq!(GameHud::create((None, None), (&config, 1.0)), None);
+}
+
+#[test]
+fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_while_bleeding() {
+  let config: GameCrosshairConfig = GameCrosshairConfig::default();
+  let condition: GameConditionFrame = GameConditionFrame {
+    health: 0.5,
+    power: 1.0,
+    satiety: 0.25,
+    radiation: 0.0,
+    bleeding: 0.02,
+    effects: vec![
+      GameEffectFrame {
+        key: String::from("bread:boost_health_restore"),
+        remaining: Some(Duration::from_millis(4_200)),
+        stacks: 1,
+      },
+      GameEffectFrame {
+        key: String::from("vodka:boost_radiation_restore"),
+        remaining: None,
+        stacks: 2,
+      },
+    ],
+  };
+  let hud: DeveloperHud = GameHud::create((None, Some(&condition)), (&config, 1.0)).expect("a HUD");
+  let bars: Vec<(&str, f32, Option<&str>)> = hud
+    .bars
+    .iter()
+    .map(|bar| (bar.name.as_str(), bar.share, bar.mark.as_deref()))
+    .collect();
+
+  assert_eq!(hud.crosshair, None, "no firearm drawn");
+  assert_eq!(
+    bars,
+    vec![
+      ("health", 0.5, Some("bleeding")),
+      ("stamina", 1.0, None),
+      ("satiety", 0.25, None),
+      ("radiation", 0.0, None),
+    ]
+  );
+  assert_eq!(
+    hud.effects,
+    vec![
+      String::from("bread:boost_health_restore 5 s"),
+      String::from("vodka:boost_radiation_restore x2"),
+    ]
+  );
+
+  let seeping: GameConditionFrame = GameConditionFrame {
+    bleeding: 0.005,
+    ..condition
+  };
+  let hud: DeveloperHud = GameHud::create((None, Some(&seeping)), (&config, 1.0)).expect("a HUD");
+
+  assert_eq!(hud.bars[0].mark, None, "under the mark");
 }

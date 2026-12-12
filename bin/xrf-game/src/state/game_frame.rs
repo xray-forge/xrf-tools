@@ -4,6 +4,7 @@ use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
+use crate::state::game_condition_frame::GameConditionFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
@@ -60,6 +61,8 @@ pub struct GameFrame {
   pub active_item: Option<ObjectId>,
   /// The firearm drawn; `None` with empty hands or another item in them.
   pub weapon: Option<GameWeaponFrame>,
+  /// The player's condition, for the HUD's bars; `None` while the player is no creature.
+  pub condition: Option<GameConditionFrame>,
 }
 
 impl GameFrame {
