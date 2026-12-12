@@ -8,8 +8,9 @@ use std::time::{Duration, Instant};
 
 use uuid::Uuid;
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
-use xrf_collections::HashMap;
-use xrf_error::XrfResult;
+use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
+use xrf_engine_target::XrayEngine;
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
@@ -484,7 +485,8 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       death_loot: DeathLootConfig::default(),
       body_release: BodyReleaseConfig::default(),
       custom_data: GameCustomData::default(),
-      communities: HashMap::default(),
+      characters: Arc::default(),
+      engine: XrayEngine::default(),
     },
     level: GameLevelState {
       physics,
@@ -916,6 +918,23 @@ fn floor() -> PhysicsWorld {
   let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
 
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the floor")).expect("a world")
+}
+
+/// Reads `characters` and `profiles` as a tree's `character_desc` and `npc_profile` files, including nothing.
+pub(crate) fn characters(characters: &str, profiles: &str) -> Arc<Characters> {
+  let mut read: Characters = Characters::default();
+  let mut no_include = |path: &str| -> XrfResult<Vec<u8>> { Err(XrfError::not_found(path)) };
+  let findings: Vec<CharacterFinding> = [
+    ("character_desc.xml", characters, CharacterFileKind::Characters),
+    ("npc_profile.xml", profiles, CharacterFileKind::Profiles),
+  ]
+  .into_iter()
+  .flat_map(|(path, source, kind)| read.read_bytes(path, source.as_bytes(), kind, &mut no_include))
+  .collect();
+
+  assert!(findings.is_empty(), "{findings:?}");
+
+  Arc::new(read)
 }
 
 /// Lends `game`'s inventory for a change at its current tick, beside the registry the change writes.

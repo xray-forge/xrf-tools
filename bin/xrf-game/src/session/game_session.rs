@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use rayon::ThreadPool;
 use xrf_character::Characters;
-use xrf_collections::HashMap;
+use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeConfig, AlifeData};
 use xrf_game_animation::{AnimationConfig, CreatureDeathMotions, CreatureGait, CreatureGaits};
@@ -266,7 +266,8 @@ impl GameSession {
         death_loot: start.death_loot,
         body_release: start.body_release,
         custom_data: start.custom_data,
-        communities: start.communities,
+        characters: start.characters,
+        engine: start.engine,
       },
       level: GameLevelState {
         physics,
@@ -542,7 +543,7 @@ impl GameSession {
       body_release.min_distance
     );
     let read: Instant = Instant::now();
-    let characters: Characters = configs.read_characters(&mut issues);
+    let characters: Arc<Characters> = Arc::new(configs.read_characters(&mut issues));
 
     log::info!(
       "Characters: {} specific characters and {} profiles, read in {:.1?}",
@@ -565,17 +566,13 @@ impl GameSession {
     let object_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, configs);
     let ladders: GameLadders = GameLadders::of_spawn(&spawn.placed);
     let custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
-    let communities: HashMap<String, String> = characters
-      .get_characters()
-      .iter()
-      .filter_map(|(id, character)| Some((id.clone(), String::from(character.get_community()?))))
-      .collect();
     let data: AlifeData = Self::read_alife_data(configs, spawn);
     let hooks: ResolvedHooks = Self::create_hooks()?;
+    let engine: XrayEngine = tree.get_engine().engine;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
       characters: &characters,
       hooks: &hooks.characters,
-      engine: tree.get_engine().engine,
+      engine,
       seed,
     };
     let picked: Instant = Instant::now();
@@ -682,7 +679,8 @@ impl GameSession {
       death_loot,
       body_release,
       custom_data,
-      communities,
+      characters,
+      engine,
     })
   }
 

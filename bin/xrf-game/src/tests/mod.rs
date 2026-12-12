@@ -19,6 +19,7 @@ mod game_control_pose;
 mod game_control_read;
 mod game_crash_report;
 mod game_creature_cycles;
+mod game_creatures;
 mod game_custom_data;
 mod game_death_loot;
 mod game_debug_view;

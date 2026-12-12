@@ -3,9 +3,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use xrf_game_config::{
   CondlistCondition, ConfigFile, ConfigIssue, ConfigIssues, ConfigReader, ConfigSource, ConfigValue,
 };
-use xrf_game_objects::ObjectVisual;
 use xrf_spawn::ClsId;
 
+use crate::character::simulation_creature::SimulationCreature;
 use crate::props::simulation_props::SimulationProps;
 use crate::smart::smart_config::SmartConfig;
 use crate::smart::smart_spawn::SmartSpawn;
@@ -25,10 +25,8 @@ pub struct SimulationConfig {
   start: Vec<StartSquad>,
   /// Class of every squad and member section the squads name, from `system.ltx`'s `class`.
   classes: BTreeMap<String, ClsId>,
-  /// `character_profile` of every member section that sets one.
-  profiles: BTreeMap<String, String>,
-  /// `visual` of every member section that names one.
-  visuals: BTreeMap<String, ObjectVisual>,
+  /// What every squad and member section with a class makes a creature with.
+  creatures: BTreeMap<String, SimulationCreature>,
   issues: ConfigIssues,
 }
 
@@ -40,12 +38,6 @@ impl SimulationConfig {
 
   /// Issue location of unimplemented condlist functions.
   const CONDLISTS: &'static str = "the simulation's condlists";
-
-  /// Trader profile key; the default profile is `default`.
-  const PROFILE_KEY: &'static str = "character_profile";
-  const DEFAULT_PROFILE: &'static str = "default";
-  /// Visual key of an object's section.
-  const VISUAL_KEY: &'static str = "visual";
 
   /// Reads the simulation configs from `source` for graph `levels` (in graph order) and spawn-placed `smarts`.
   pub fn read(source: &dyn ConfigSource, levels: &[String], smarts: &[SmartSpawn]) -> Self {
@@ -120,16 +112,9 @@ impl SimulationConfig {
     self.classes.get(section)
   }
 
-  /// Returns a member section's trader profile: its `character_profile`, else `default`, as `CSE_ALifeTraderAbstract`'s
-  /// constructor reads it.
-  pub fn get_profile(&self, section: &str) -> &str {
-    self.profiles.get(section).map_or(Self::DEFAULT_PROFILE, String::as_str)
-  }
-
-  /// Returns the visual a member section names, which a created object wears until a specific character dresses it
-  /// (`CSE_ALifeDynamicObjectVisual`'s constructor).
-  pub fn get_visual(&self, section: &str) -> Option<&ObjectVisual> {
-    self.visuals.get(section)
+  /// Returns what a member section makes a creature with; `None` for a section without a known class.
+  pub fn get_creature(&self, section: &str) -> Option<&SimulationCreature> {
+    self.creatures.get(section)
   }
 
   /// Returns every squad section a new game or respawn names.
@@ -346,24 +331,14 @@ impl SimulationConfig {
     }
   }
 
-  /// Reads `section`'s `class` (as `F_entity_Create` builds it), profile and visual, returning whether the class is
-  /// known; an issue when not.
+  /// Reads `section`'s `class` (as `F_entity_Create` builds it) and what it makes a creature with, returning whether the
+  /// class is known; an issue when not.
   fn read_class(&mut self, system: &ConfigFile, section: &str) -> bool {
     let Some(mut reader) = system.require_section(section, &mut self.issues) else {
       return false;
     };
 
-    if let Some(profile) = reader.read::<String>(Self::PROFILE_KEY) {
-      self.profiles.insert(String::from(section), profile);
-    }
-
-    if let Some(visual) = reader
-      .read::<String>(Self::VISUAL_KEY)
-      .and_then(|visual| ObjectVisual::of_name(&visual))
-    {
-      self.visuals.insert(String::from(section), visual);
-    }
-
+    let creature: SimulationCreature = SimulationCreature::read(&mut reader);
     let Some(class) = reader.require::<String>("class") else {
       return false;
     };
@@ -371,6 +346,7 @@ impl SimulationConfig {
     match ClsId::from_class_name(&class) {
       Some(class) => {
         self.classes.insert(String::from(section), class);
+        self.creatures.insert(String::from(section), creature);
 
         true
       }

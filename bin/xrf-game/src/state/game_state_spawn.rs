@@ -1,8 +1,7 @@
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_navigation::NavigationLocation;
-use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual,
-};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, ClsId};
 
@@ -16,8 +15,9 @@ impl GameState {
   const SPAWN_AHEAD: f32 = 4.0;
 
   /// Creates the monster or stalker `command` names online ahead of the player, on the AI map's ground where it
-  /// reaches, as `alife():create` creates one: named and switched as X-Ray names and switches a created object, at full
-  /// health, wearing its section's visual. Its body comes at the next body step.
+  /// reaches, as `alife():create` creates one: named and switched as X-Ray names and switches a created object, then
+  /// made as every creature is ([`Self::make_creature`]): at full health in its section's visual, a stalker with a
+  /// specific character and its supplies, which come online with it. Its body comes at the next body step.
   ///
   /// # Errors
   ///
@@ -25,7 +25,7 @@ impl GameState {
   /// player or no free id.
   pub(crate) fn spawn(&mut self, command: &GameSpawnCommand) -> Result<ObjectId, GameSpawnError> {
     let section: &str = &command.section;
-    let (class, visual): (ClsId, ObjectVisual) = self.read_spawned(section)?;
+    let (class, creature): (ClsId, SimulationCreature) = self.read_spawned(section)?;
     let alife_class: AlifeClass = AlifeClass::from_cls_id(&class);
 
     if !matches!(
@@ -58,15 +58,18 @@ impl GameState {
       .ok_or(GameSpawnError::NoFreeId)?;
 
     objects.set_name(id, ObjectRecord::name_created(section, id));
-    objects.set_creature(id, ObjectCreature { health: 1.0 });
-    objects.set_visual(id, visual);
-    objects.bring_online(id, self.progress.time.get_tick());
+
+    for issue in self.make_creature(id, &creature) {
+      log::warn!("Spawned [{section}] {id}: {issue}");
+    }
+
+    self.world.objects.bring_online(id, self.progress.time.get_tick());
 
     Ok(id)
   }
 
-  /// The class `system.ltx` gives `section` and the visual it names.
-  fn read_spawned(&self, section: &str) -> Result<(ClsId, ObjectVisual), GameSpawnError> {
+  /// The class `system.ltx` gives `section` and what it makes a creature with, which must name a visual.
+  fn read_spawned(&self, section: &str) -> Result<(ClsId, SimulationCreature), GameSpawnError> {
     let configs: &GameConfigs = self.static_data.configs.as_deref().ok_or(GameSpawnError::NoConfigs)?;
     let system: &ConfigFile = configs.get_system();
     let mut issues: ConfigIssues = ConfigIssues::default();
@@ -78,14 +81,15 @@ impl GameState {
       .read::<String>("class")
       .and_then(|class| ClsId::from_class_name(&class))
       .ok_or_else(no_class)?;
-    let visual: ObjectVisual = reader
-      .read::<String>("visual")
-      .and_then(|visual| ObjectVisual::of_name(&visual))
-      .ok_or_else(|| GameSpawnError::NoVisual {
-        section: String::from(section),
-      })?;
+    let creature: SimulationCreature = SimulationCreature::read(&mut reader);
 
-    Ok((class, visual))
+    if creature.visual.is_none() {
+      return Err(GameSpawnError::NoVisual {
+        section: String::from(section),
+      });
+    }
+
+    Ok((class, creature))
   }
 
   /// Where a spawned monster stands: [`Self::SPAWN_AHEAD`] along the player's view in the level's plane, on the AI

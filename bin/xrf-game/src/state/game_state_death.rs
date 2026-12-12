@@ -66,8 +66,8 @@ impl GameState {
       .get_traders()
       .get(body)
       .and_then(|trader| trader.character.as_deref())
-      .and_then(|character| self.static_data.communities.get(character))
-      .map(String::as_str);
+      .and_then(|character| self.static_data.characters.find_character(character))
+      .and_then(|character| character.get_community());
     let level: &str = objects
       .get_level(body)
       .and_then(|level| {

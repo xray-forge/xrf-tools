@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
-use xrf_collections::HashMap;
+use xrf_character::Characters;
+use xrf_engine_target::XrayEngine;
 use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
@@ -70,6 +71,8 @@ pub(crate) struct GameStart {
   pub(crate) body_release: BodyReleaseConfig,
   /// Every object's custom data, for rules reading it after the start.
   pub(crate) custom_data: GameCustomData,
-  /// Each specific character's community by character id.
-  pub(crate) communities: HashMap<String, String>,
+  /// Every specific character and profile, for creatures made in play and dead stalkers' communities.
+  pub(crate) characters: Arc<Characters>,
+  /// The engine whose rules characters are picked by.
+  pub(crate) engine: XrayEngine,
 }

@@ -9,7 +9,7 @@ use xrf_spawn::{ClsId, SpawnPlacedObjects};
 
 use crate::session::game_custom_data::GameCustomData;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, record, state};
+use crate::tests::fixtures::{self, LEVEL, record, state};
 use crate::tests::text_config_source::TextConfigSource;
 
 /// A rifle the body holds, worn on death.
@@ -71,10 +71,13 @@ impl Body {
       (String::from(AMMO), ClsId::AmmoS, ammo),
     ]));
     game.static_data.death_loot = DeathLootConfig::read(&file, &mut issues);
-    game
-      .static_data
-      .communities
-      .insert(String::from(CHARACTER), String::from("stalker"));
+    game.static_data.characters = fixtures::characters(
+      &format!(
+        "<xml><specific_character id=\"{CHARACTER}\"><class>sim</class><community>stalker</community>\
+         </specific_character></xml>"
+      ),
+      "<xml/>",
+    );
 
     assert!(issues.is_empty(), "{:?}", issues.iter().collect::<Vec<_>>());
 

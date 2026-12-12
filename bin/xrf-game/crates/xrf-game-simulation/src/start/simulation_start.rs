@@ -2,8 +2,7 @@ use std::collections::BTreeMap;
 
 use xrf_game_graph::{GameGraph, GamePatrols, GameVertexId};
 use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
-  ObjectSwitching, ObjectTrader,
+  ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
 };
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
@@ -39,9 +38,6 @@ impl SimulationStart<'_> {
 
   /// Spawn point naming the smart terrain itself.
   const SPAWN_POINT_SELF: &'static str = "self";
-
-  /// Starting health of created creatures.
-  const CREATED_HEALTH: f32 = 1.0;
 
   /// Creates every start squad in `objects`, returning a report.
   pub fn create(&self, objects: &mut ObjectRegistry) -> SimulationStartReport {
@@ -113,7 +109,8 @@ impl SimulationStart<'_> {
     let ring: RingFormation = RingFormation { count: members.len() };
 
     for (index, member) in members.into_iter().enumerate() {
-      let Some(member_class) = self.config.get_class(member) else {
+      let (Some(member_class), Some(creature)) = (self.config.get_class(member), self.config.get_creature(member))
+      else {
         continue;
       };
       let member_place: SimulationPlace = SimulationPlace {
@@ -127,35 +124,12 @@ impl SimulationStart<'_> {
         continue;
       };
 
-      objects.set_creature(
-        member_id,
-        ObjectCreature {
-          health: Self::CREATED_HEALTH,
-        },
-      );
-
-      if let Some(visual) = self.config.get_visual(member) {
-        objects.set_visual(member_id, visual.clone());
+      if let Err(issue) = creature.make(objects, member_id, self.characters) {
+        report
+          .issues
+          .push(format!("Squad [{section}]'s member [{member}]: {issue}"));
       }
 
-      // Who a stalker is, picked as it is created, as X-Ray's `STATE_Read` picks it on the new object.
-      if ObjectTrader::is_of_class(&AlifeClass::from_cls_id(member_class)) {
-        objects.set_trader(
-          member_id,
-          ObjectTrader {
-            profile: String::from(self.config.get_profile(member)),
-            character: None,
-            rank: None,
-            reputation: None,
-          },
-        );
-
-        if let Err(issue) = self.characters.pick(objects, member_id) {
-          report
-            .issues
-            .push(format!("Squad [{section}]'s member [{member}]: {issue}"));
-        }
-      }
       objects.join_group(id, member_id);
       report.members += 1;
     }

@@ -1,7 +1,8 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
-use xrf_collections::HashMap;
+use xrf_character::Characters;
+use xrf_engine_target::XrayEngine;
 use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::AnimationConfig;
 use xrf_game_attributes::AttributeRegistry;
@@ -71,10 +72,13 @@ pub struct GameStaticData {
   pub death_loot: DeathLootConfig,
   /// How many corpses lie at once, how long and how near the player they stay.
   pub body_release: BodyReleaseConfig,
-  /// Every object's custom data, which death loot reads.
+  /// Every object's custom data, which death loot and supplies read.
   pub custom_data: GameCustomData,
-  /// Each specific character's community by character id, which names the drops of a dead stalker.
-  pub communities: HashMap<String, String>,
+  /// Every specific character and profile: what a creature made in play is picked as and supplied with, and the
+  /// community that names a dead stalker's drops.
+  pub characters: Arc<Characters>,
+  /// The engine whose rules a character is picked by.
+  pub engine: XrayEngine,
 }
 
 impl Debug for GameStaticData {

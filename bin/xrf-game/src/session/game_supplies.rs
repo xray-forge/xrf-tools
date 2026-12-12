@@ -8,9 +8,9 @@ use xrf_random::{RandomAddress, RandomStream};
 
 use crate::session::game_custom_data::GameCustomData;
 
-/// What a new game makes each stalker and trader hold, as `CSE_ALifeTraderAbstract::spawn_supplies` and
-/// `CSE_ALifeObject::spawn_supplies` do on registering: a PDA, the specific character's `<supplies>` unless the custom
-/// data keeps them back, then the custom data's own. A spawn object's custom data is its packet's, a created one's the
+/// What each stalker and trader is made holding, at a new game or created in play, as
+/// `CSE_ALifeTraderAbstract::spawn_supplies` and `CSE_ALifeObject::spawn_supplies` do on registering or creating one: a
+/// PDA, the specific character's `<supplies>` unless the custom data keeps them back, then the custom data's own. A spawn object's custom data is its packet's, a created one's the
 /// file its section names (`custom_data`). The actor starts with only what the spawn parents to it. Draws come from the
 /// game seed at a named domain and each owner's id, so supplies are stable per seed.
 pub(crate) struct GameSupplies<'a> {
@@ -26,8 +26,8 @@ impl GameSupplies<'_> {
 
   const DOMAIN: u64 = RandomAddress::domain("inventory.supplies");
 
-  /// Gives every stalker and trader in `objects` but `player` its supplies, placed in `inventory`; answers how many
-  /// items were made and an issue for each supply text that could not be read.
+  /// Gives every stalker and trader in `objects` but `player` its supplies, placed in `inventory`, in id order as a new
+  /// game registers them; answers how many items were made and an issue for each supply text that could not be read.
   pub(crate) fn give(
     &self,
     (objects, mut inventory): (&mut ObjectRegistry, InventoryMut<'_>),
@@ -41,62 +41,89 @@ impl GameSupplies<'_> {
       .collect();
     let mut files: HashMap<String, SupplyList> = HashMap::new();
     let mut issues: ConfigIssues = ConfigIssues::default();
-    let mut made: usize = 0;
-
-    for owner in owners {
-      let Some(record) = objects.get_records().get(owner).cloned() else {
-        continue;
-      };
-      let own: SupplyList = match self.custom_data.find_spawned(record.spawn_id) {
-        Some(text) => Self::read_text(&record.name, Some(text), &mut issues),
-        None => self.read_section_file(&record, &mut files, &mut issues),
-      };
-      let character: SupplyList = if own.is_character_skipped {
-        SupplyList::default()
-      } else {
-        let supplies: Option<&str> = objects
-          .get_traders()
-          .get(owner)
-          .and_then(|trader| trader.character.as_deref())
-          .and_then(|id| self.characters.find_character(id))
-          .and_then(|character| character.get_supplies());
-
-        Self::read_text(&record.name, supplies, &mut issues)
-      };
-      let level: &str = objects
-        .get_level(owner)
-        .and_then(|level| {
-          self
-            .graph
-            .get_levels()
-            .iter()
-            .find(|known: &&GameGraphLevel| known.id == level)
-        })
-        .map_or("", |level| level.name.as_str());
-      let mut random: RandomStream = RandomStream::new(
-        self.seed,
-        RandomAddress {
-          domain: Self::DOMAIN,
-          entity: owner.get_raw(),
-          step: 0,
-          ordinal: 0,
-        },
-      );
-      let mut roll: SupplyRoll<'_> = SupplyRoll {
-        level,
-        random: &mut random,
-      };
-
-      match inventory.give(objects, (owner, Self::PDA)) {
-        Ok(_) => made += 1,
-        Err(refusal) => issues.push_file(&record.name, format!("is made with no PDA: {refusal}")),
-      }
-
-      made += inventory.supply(objects, (owner, &character), &mut roll);
-      made += inventory.supply(objects, (owner, &own), &mut roll);
-    }
+    let made: usize = owners
+      .into_iter()
+      .map(|owner| self.supply((objects, &mut inventory), owner, (&mut files, &mut issues)))
+      .sum();
 
     (made, issues.iter().map(ToString::to_string).collect())
+  }
+
+  /// Gives `owner` alone its supplies, as a stalker or trader created in play is made with them, by the same rule and
+  /// draws as a new game's; answers as [`Self::give`] does.
+  pub(crate) fn give_one(
+    &self,
+    (objects, mut inventory): (&mut ObjectRegistry, InventoryMut<'_>),
+    owner: ObjectId,
+  ) -> (usize, Vec<String>) {
+    let mut issues: ConfigIssues = ConfigIssues::default();
+    let made: usize = self.supply((objects, &mut inventory), owner, (&mut HashMap::new(), &mut issues));
+
+    (made, issues.iter().map(ToString::to_string).collect())
+  }
+
+  /// Gives `owner` its PDA, its character's supplies unless its custom data keeps them back, then its custom data's,
+  /// reading each section's custom data file once into `files`; answers how many items were made.
+  fn supply(
+    &self,
+    (objects, inventory): (&mut ObjectRegistry, &mut InventoryMut<'_>),
+    owner: ObjectId,
+    (files, issues): (&mut HashMap<String, SupplyList>, &mut ConfigIssues),
+  ) -> usize {
+    let Some(record) = objects.get_records().get(owner).cloned() else {
+      return 0;
+    };
+    let own: SupplyList = match self.custom_data.find_spawned(record.spawn_id) {
+      Some(text) => Self::read_text(&record.name, Some(text), issues),
+      None => self.read_section_file(&record, files, issues),
+    };
+    let character: SupplyList = if own.is_character_skipped {
+      SupplyList::default()
+    } else {
+      let supplies: Option<&str> = objects
+        .get_traders()
+        .get(owner)
+        .and_then(|trader| trader.character.as_deref())
+        .and_then(|id| self.characters.find_character(id))
+        .and_then(|character| character.get_supplies());
+
+      Self::read_text(&record.name, supplies, issues)
+    };
+    let level: &str = objects
+      .get_level(owner)
+      .and_then(|level| {
+        self
+          .graph
+          .get_levels()
+          .iter()
+          .find(|known: &&GameGraphLevel| known.id == level)
+      })
+      .map_or("", |level| level.name.as_str());
+    let mut random: RandomStream = RandomStream::new(
+      self.seed,
+      RandomAddress {
+        domain: Self::DOMAIN,
+        entity: owner.get_raw(),
+        step: 0,
+        ordinal: 0,
+      },
+    );
+    let mut roll: SupplyRoll<'_> = SupplyRoll {
+      level,
+      random: &mut random,
+    };
+    let pda: usize = match inventory.give(objects, (owner, Self::PDA)) {
+      Ok(_) => 1,
+      Err(refusal) => {
+        issues.push_file(&record.name, format!("is made with no PDA: {refusal}"));
+
+        0
+      }
+    };
+
+    pda
+      + inventory.supply(objects, (owner, &character), &mut roll)
+      + inventory.supply(objects, (owner, &own), &mut roll)
   }
 
   /// Reads the supplies of the custom data file `record`'s section names, each file once; none for a section naming no

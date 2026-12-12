@@ -3,3 +3,4 @@
 pub(crate) mod character_hooks;
 pub(crate) mod character_pick;
 pub(crate) mod simulation_characters;
+pub(crate) mod simulation_creature;
