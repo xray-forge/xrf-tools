@@ -6,6 +6,7 @@ mod gamedata_comparer;
 mod gamedata_comparison;
 mod gamedata_difference;
 mod gamedata_match;
+mod level_breakable_comparer;
 mod level_light_comparer;
 mod level_map_comparer;
 mod light_spread;

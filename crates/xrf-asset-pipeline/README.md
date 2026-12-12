@@ -113,10 +113,22 @@ start = zaton
 | ------------------------- | -------------------------------------------------------------------------------------------- |
 | A model, a breakable part | The engine reads the same of it (`xrf-object-rawdata`'s `ObjectVerifier`)                    |
 | A game spawn              | A game starts from it alike (`xrf-spawn-builder`'s `GameSpawnVerifier`)                      |
+| `level.spawn`             | Its entities are alike, each held as a game spawn's (`GameSpawnVerifier::verify_entities`)   |
+| A level's breakables      | Each part's glass stands where the reference's does in the world (see below)                 |
 | `level.ai`                | Its nodes stand and link alike, and at most 15% have another cover (`xrf-level`'s comparers) |
 | `level.cform`             | At most 3% of its faces are in one alone, whatever their order                               |
 | `level.details`           | It plants alike, and at most 1% of the planted slots are lit more than a step otherwise      |
 | `level.ltx`               | Its fields hold the same values, whatever the layout                                         |
+
+A build fits each breakable part's box anew and cuts the part into fragments at random, so two builds of one glass
+write the part in frames of their own, with other bones, and place its `breakable_object` otherwise. Where a level's
+`level.spawn` or a part differs, each part its spawn places is placed in the world as the engine places it, `setXYZ` of
+the entity's angles at its position, and held to the reference's part of its path placed by the reference's spawn
+(`ObjectVerifier::compare_placed`): each texture and shader's faces, each to one whose corners stand within a
+millimetre in winding order, their normals within half a degree and their texture coordinates alike. The normals have
+the wider bar as each build smooths them in its own frame, the editor out of corners rounded at the level's scale. A
+part whose glass stands alike is equivalent, whatever its bones; so is a spawn, the level's or the game's, that differs
+in nothing but where the breakables placing those parts stand and turn. A part whose glass stands otherwise names how.
 
 A level's render geometry and light maps are compared byte for byte, and where they differ the level's light is
 measured on its surfaces (`LevelLightComparer`): each lightmapped face sampled at four points through its own lightmap

@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::f64::consts::{PI, TAU};
 
 use serde_json::{Map, Value};
@@ -23,13 +24,25 @@ impl GameSpawnEntityComparer {
   /// An entity's turn, its angles in radians: one a whole turn apart is the same.
   const DIRECTION: &'static str = "direction";
 
-  /// Names the first field of `entity` that is another in `other`, or none where the game starts them alike.
-  pub(super) fn compare(entity: &AlifeObject, other: &AlifeObject) -> Option<String> {
-    if entity == other {
+  /// Names the first field of `entity` that is another in `other`, or none where the game starts them alike. Where
+  /// `is_placement_held`, their placement was held otherwise, and where each stands and turns is no difference.
+  pub(super) fn compare(entity: &AlifeObject, other: &AlifeObject, is_placement_held: bool) -> Option<String> {
+    let placed: Cow<'_, AlifeObject> = if is_placement_held {
+      let mut placed: AlifeObject = entity.clone();
+
+      placed.header.position = other.header.position;
+      placed.header.direction = other.header.direction;
+
+      Cow::Owned(placed)
+    } else {
+      Cow::Borrowed(entity)
+    };
+
+    if *placed == *other {
       return None;
     }
 
-    match (serde_json::to_value(entity), serde_json::to_value(other)) {
+    match (serde_json::to_value(&*placed), serde_json::to_value(other)) {
       (Ok(entity), Ok(other)) => Self::find_field(&entity, &other).map(|field| format!("its {field} is another")),
       (Err(error), _) | (_, Err(error)) => Some(error.to_string()),
     }
