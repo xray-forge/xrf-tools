@@ -1,13 +1,15 @@
 use xrf_game_ui::{UiCrosshair, UiHud, UiHudBar};
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
+use crate::hud::game_hud_frame::GameHudFrame;
 use crate::state::game_condition_frame::GameConditionFrame;
 use crate::state::game_effect_frame::GameEffectFrame;
-use crate::state::game_weapon_frame::GameWeaponFrame;
+use crate::state::game_quick_frame::GameQuickFrame;
 
 /// The player's heads-up display, built from a frame on the main thread: the wire crosshair while a firearm is drawn
 /// and not aimed, a text readout of its rounds loaded and carried, fire mode and ammo, and the player's condition as
-/// `CUIHudStatesWnd` shows it, bars of health, stamina, satiety and radiation under its lasting effects.
+/// `CUIHudStatesWnd` shows it, bars of health, stamina, satiety and radiation under its lasting effects, and its quick
+/// slots, each its key's number, section and count.
 pub(crate) struct GameHud;
 
 impl GameHud {
@@ -21,13 +23,20 @@ impl GameHud {
   /// 0.01.
   const BLEEDING_SHOWN: f32 = 0.01;
 
-  /// Builds the HUD of `weapon`, the frame's drawn firearm, with the crosshair from `config` opened by its dispersion
-  /// through a lens whose half width has `half_width_tangent`, and of `condition`, the player's; `None` with neither.
+  /// Builds the HUD of `frame`: its drawn firearm with the crosshair from `config` opened by its dispersion through a
+  /// lens whose half width has `half_width_tangent`, the player's condition and its quick slots; `None` with none of
+  /// them.
   pub(crate) fn create(
-    (weapon, condition): (Option<&GameWeaponFrame>, Option<&GameConditionFrame>),
+    frame: GameHudFrame<'_>,
     (config, half_width_tangent): (&GameCrosshairConfig, f32),
   ) -> Option<UiHud> {
-    if weapon.is_none() && condition.is_none() {
+    let GameHudFrame {
+      weapon,
+      condition,
+      quick,
+    } = frame;
+
+    if weapon.is_none() && condition.is_none() && quick.is_empty() {
       return None;
     }
 
@@ -52,6 +61,8 @@ impl GameHud {
       hud.bars = Self::create_bars(condition);
       hud.effects = condition.effects.iter().map(Self::format_effect).collect();
     }
+
+    hud.quick = quick.iter().map(Self::format_quick).collect();
 
     Some(hud)
   }
@@ -78,6 +89,11 @@ impl GameHud {
       Some(remaining) => format!("{}{stacks} {} s", effect.key, remaining.as_secs_f32().ceil()),
       None => format!("{}{stacks}", effect.key),
     }
+  }
+
+  /// Writes a quick slot as its key's number, the section and how many of it are held, as the HUD's quick slot cell.
+  pub(crate) fn format_quick(quick: &GameQuickFrame) -> String {
+    format!("{} {} x{}", quick.slot, quick.section, quick.count)
   }
 
   /// The condition's bars, health marked while it bleeds past the HUD's mark.

@@ -11,8 +11,8 @@ impl UiHudView {
   /// Bar size in points.
   const BAR_SIZE: egui::Vec2 = egui::vec2(160.0, 8.0);
 
-  /// Paints `hud` over `ui`: its readout bottom right above `below`, what the host keeps there when it keeps any, and
-  /// its condition bottom left.
+  /// Paints `hud` over `ui`: its readout bottom right above `below`, what the host keeps there when it keeps any, its
+  /// condition bottom left and its quick slots bottom centre.
   pub fn show(ui: &egui::Ui, hud: &UiHud, below: Option<egui::Rect>) {
     if let Some(crosshair) = hud.crosshair {
       Self::show_crosshair(ui, crosshair);
@@ -24,6 +24,10 @@ impl UiHudView {
 
     if !hud.bars.is_empty() || !hud.effects.is_empty() {
       Self::show_condition(ui, hud);
+    }
+
+    if !hud.quick.is_empty() {
+      Self::show_quick(ui, hud);
     }
   }
 
@@ -102,6 +106,40 @@ impl UiHudView {
             }
           });
         }
+      });
+  }
+
+  /// Paints the quick slots in a row bottom centre, each a framed cell of its text, as X-Ray's HUD lays its quick slot
+  /// cells out under the view.
+  fn show_quick(ui: &egui::Ui, hud: &UiHud) {
+    let screen: egui::Rect = ui.ctx().content_rect();
+
+    egui::Area::new(egui::Id::unique("ui_hud_quick"))
+      .order(egui::Order::Background)
+      .pivot(egui::Align2::CENTER_BOTTOM)
+      .fixed_pos(egui::pos2(screen.center().x, screen.bottom() - 8.0))
+      .interactable(false)
+      .fade_in(false)
+      .show(ui.ctx(), |ui| {
+        ui.horizontal(|ui| {
+          for cell in &hud.quick {
+            egui::Frame::new()
+              .fill(egui::Color32::from_black_alpha(140))
+              .corner_radius(2.0)
+              .inner_margin(egui::Margin::symmetric(6, 3))
+              .show(ui, |ui| {
+                ui.add(
+                  egui::Label::new(
+                    egui::RichText::new(cell)
+                      .monospace()
+                      .size(Self::READOUT_SIZE * 0.75)
+                      .color(egui::Color32::from_gray(230)),
+                  )
+                  .extend(),
+                );
+              });
+          }
+        });
       });
   }
 

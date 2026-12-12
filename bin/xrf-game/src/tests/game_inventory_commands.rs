@@ -3,6 +3,7 @@ use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use crate::console::commands::game_inventory_commands::GameInventoryCommands;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
 use crate::read::inventory::game_inventory_row::GameInventoryRow;
+use crate::state::game_quick_frame::GameQuickFrame;
 
 const PLAYER: Option<u64> = Some(7);
 
@@ -47,6 +48,26 @@ fn reads_each_command_for_the_player_unless_an_owner_is_named() {
       place: ItemPlace::Belt,
     })
   );
+  assert_eq!(
+    read(GameInventoryCommands::QUICK, "2 bread"),
+    Ok(InventoryCommand::SetQuick {
+      owner: 7,
+      slot: 2,
+      section: Some(String::from("bread")),
+    })
+  );
+  assert_eq!(
+    read(GameInventoryCommands::QUICK, "2 none 40"),
+    Ok(InventoryCommand::SetQuick {
+      owner: 40,
+      slot: 2,
+      section: None,
+    })
+  );
+  assert_eq!(
+    read(GameInventoryCommands::QUICK_USE, "4"),
+    Ok(InventoryCommand::UseQuick { owner: 7, slot: 4 })
+  );
 }
 
 #[test]
@@ -58,20 +79,38 @@ fn refuses_missing_extra_and_mistyped_words_and_a_missing_player() {
   assert!(read(GameInventoryCommands::MOVE, "12").is_err());
   assert!(read(GameInventoryCommands::MOVE, "12 0").is_err());
   assert!(read(GameInventoryCommands::MOVE, "12 pocket").is_err());
+  assert!(read(GameInventoryCommands::QUICK, "2").is_err());
+  assert!(read(GameInventoryCommands::QUICK, "first bread").is_err());
+  assert!(read(GameInventoryCommands::QUICK_USE, "2 bread").is_err());
   assert!(GameInventoryCommands::read_command(GameInventoryCommands::GIVE, "wpn_ak74", None).is_err());
 }
 
 #[test]
-fn describes_the_owner_its_weights_and_each_item() {
+fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots() {
   let report: GameInventoryReport = GameInventoryReport {
     owner: Some((7, String::from("actor"))),
-    rows: vec![GameInventoryRow {
-      id: 12,
-      section: String::from("wpn_ak74"),
-      place: ItemPlace::Slot(3),
-      weight_kg: 3.2,
-    }],
+    rows: vec![
+      GameInventoryRow {
+        id: 12,
+        section: String::from("wpn_ak74"),
+        place: ItemPlace::Slot(3),
+        weight_kg: 3.2,
+        uses_left: None,
+      },
+      GameInventoryRow {
+        id: 13,
+        section: String::from("bread"),
+        place: ItemPlace::Ruck,
+        weight_kg: 0.3,
+        uses_left: Some(2),
+      },
+    ],
     active_slot: 3,
+    quick: vec![GameQuickFrame {
+      slot: 1,
+      section: String::from("bread"),
+      count: 1,
+    }],
     weight_kg: 3.2,
     max_weight_kg: 35.0,
     max_walk_kg: Some(100.0),
@@ -83,5 +122,7 @@ fn describes_the_owner_its_weights_and_each_item() {
     "actor (7) carries 3.2 of 35.0 kg, stops walking past 100.0 kg, slot 3 in hand"
   );
   assert_eq!(lines[1], "    12  wpn_ak74  slot 3     3.20 kg");
+  assert_eq!(lines[2], "    13  bread     ruck       0.30 kg  2 uses left");
+  assert_eq!(lines[3], "Quick slot 1: bread x1");
   assert!(GameInventoryReport::default().describe().is_err());
 }

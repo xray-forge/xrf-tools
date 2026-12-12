@@ -9,10 +9,28 @@ use xrf_math::glam::Vec4;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::hud::game_hud::GameHud;
+use crate::hud::game_hud_frame::GameHudFrame;
 use crate::state::game_condition_frame::GameConditionFrame;
 use crate::state::game_effect_frame::GameEffectFrame;
+use crate::state::game_quick_frame::GameQuickFrame;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::tests::fixtures;
+
+/// A HUD frame with `weapon` drawn and nothing else.
+fn of_weapon(weapon: &GameWeaponFrame) -> GameHudFrame<'_> {
+  GameHudFrame {
+    weapon: Some(weapon),
+    ..GameHudFrame::default()
+  }
+}
+
+/// A HUD frame with the player's `condition` and nothing else.
+fn of_condition(condition: &GameConditionFrame) -> GameHudFrame<'_> {
+  GameHudFrame {
+    condition: Some(condition),
+    ..GameHudFrame::default()
+  }
+}
 
 fn read(text: &str) -> (GameCrosshairConfig, Vec<String>) {
   let file: ConfigFile = ConfigFile::parse("system.ltx", text).expect("the config reads");
@@ -82,7 +100,7 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
   let lens: (&GameCrosshairConfig, f32) = (&config, 1.0);
 
   assert_eq!(
-    GameHud::create((Some(&fixtures::drawn_rifle(Some(-1))), None), lens),
+    GameHud::create(of_weapon(&fixtures::drawn_rifle(Some(-1))), lens),
     Some(UiHud {
       crosshair: Some(UiCrosshair {
         radius: 0.0,
@@ -94,11 +112,11 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
     })
   );
   assert_eq!(
-    GameHud::create((Some(&fixtures::drawn_rifle(Some(3))), None), lens).map(|hud| hud.readout),
+    GameHud::create(of_weapon(&fixtures::drawn_rifle(Some(3))), lens).map(|hud| hud.readout),
     Some(vec![String::from("27/90 3"), String::from("ammo_5.45x39_fmj")])
   );
   assert_eq!(
-    GameHud::create((Some(&fixtures::drawn_rifle(None)), None), lens).map(|hud| hud.readout),
+    GameHud::create(of_weapon(&fixtures::drawn_rifle(None)), lens).map(|hud| hud.readout),
     Some(vec![String::from("27/90"), String::from("ammo_5.45x39_fmj")])
   );
 }
@@ -111,10 +129,10 @@ fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn()
   aimed.hand.is_zoomed = true;
 
   assert_eq!(
-    GameHud::create((Some(&aimed), None), (&config, 1.0)).map(|hud| hud.crosshair),
+    GameHud::create(of_weapon(&aimed), (&config, 1.0)).map(|hud| hud.crosshair),
     Some(None)
   );
-  assert_eq!(GameHud::create((None, None), (&config, 1.0)), None);
+  assert_eq!(GameHud::create(GameHudFrame::default(), (&config, 1.0)), None);
 }
 
 #[test]
@@ -139,7 +157,7 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
       },
     ],
   };
-  let hud: UiHud = GameHud::create((None, Some(&condition)), (&config, 1.0)).expect("a HUD");
+  let hud: UiHud = GameHud::create(of_condition(&condition), (&config, 1.0)).expect("a HUD");
   let bars: Vec<(&str, f32, Option<&str>)> = hud
     .bars
     .iter()
@@ -168,7 +186,27 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
     bleeding: 0.005,
     ..condition
   };
-  let hud: UiHud = GameHud::create((None, Some(&seeping)), (&config, 1.0)).expect("a HUD");
+  let hud: UiHud = GameHud::create(of_condition(&seeping), (&config, 1.0)).expect("a HUD");
 
   assert_eq!(hud.bars[0].mark, None, "under the mark");
+}
+
+#[test]
+fn shows_each_quick_slot_naming_a_section_by_its_number_and_count_even_with_none_left() {
+  let config: GameCrosshairConfig = GameCrosshairConfig::default();
+  let quick = |slot: u8, section: &str, count: usize| GameQuickFrame {
+    slot,
+    section: String::from(section),
+    count,
+  };
+  let slots: [GameQuickFrame; 2] = [quick(1, "medkit", 2), quick(4, "bread", 0)];
+  let frame: GameHudFrame<'_> = GameHudFrame {
+    quick: &slots,
+    ..GameHudFrame::default()
+  };
+
+  assert_eq!(
+    GameHud::create(frame, (&config, 1.0)).map(|hud| hud.quick),
+    Some(vec![String::from("1 medkit x2"), String::from("4 bread x0")])
+  );
 }

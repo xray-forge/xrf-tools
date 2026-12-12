@@ -220,3 +220,49 @@ fn a_stalker_no_controller_drives_uses_an_item_too() {
       .any(|event| matches!(event, GameEvent::Use(used) if used.owner == stalker))
   );
 }
+
+#[test]
+fn a_quick_slot_uses_the_medkit_it_names_at_the_next_tick_then_nothing_once_none_is_left() {
+  let (mut game, medkit) = holding_a_medkit();
+  // The fixture's player is offline, so its medkit stands nowhere until placed as coming online places it: a quick
+  // slot finds only what is on the belt or in the ruck.
+  let (mut inventory, objects) = edit_inventory(&mut game);
+
+  assert_eq!(inventory.place_held(objects, player_id()), 1);
+  let owner: u64 = player_id().get_raw();
+  let use_quick = || GameCommand::Inventory(InventoryCommand::UseQuick { owner, slot: 1 });
+
+  assert_eq!(
+    game.apply(GameCommand::Inventory(InventoryCommand::SetQuick {
+      owner,
+      slot: 1,
+      section: Some(String::from(MEDKIT)),
+    })),
+    LoopOutcome::Taken
+  );
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let events: Vec<GameEvent> = stepper.step([use_quick()]).expect("a step");
+  let health: f32 = stepper
+    .get_state()
+    .world
+    .objects
+    .get_creatures()
+    .get(player_id())
+    .expect("a creature")
+    .health;
+
+  assert!((health - 0.8).abs() < 1e-4, "health {health}");
+  assert!(events.iter().any(|event| matches!(
+    event,
+    GameEvent::Use(used) if used.item == medkit && used.is_spent
+  )));
+  assert!(
+    !stepper
+      .step([use_quick()])
+      .expect("a step")
+      .iter()
+      .any(|event| matches!(event, GameEvent::Use(_))),
+    "none is left, so the slot naming the medkit uses nothing"
+  );
+}

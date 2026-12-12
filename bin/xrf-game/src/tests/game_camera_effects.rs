@@ -187,6 +187,7 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
       active_item: None,
       weapon: None,
       condition: None,
+      quick: Vec::new(),
     },
   }
 }

@@ -30,6 +30,7 @@ use crate::developer::game_readout_lines::GameReadoutLines;
 use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
 use crate::hud::game_hud::GameHud;
+use crate::hud::game_hud_frame::GameHudFrame;
 use crate::hud::game_hud_overlay::GameHudOverlay;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
@@ -448,10 +449,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         let latest: Option<&GameFrame> = status.get_latest().map(|latest| &latest.state);
 
         GameHud::create(
-          (
-            latest.and_then(|frame| frame.weapon.as_ref()),
-            latest.and_then(|frame| frame.condition.as_ref()),
-          ),
+          latest.map_or_else(GameHudFrame::default, GameHudFrame::of),
           (running.get_crosshair(), half_width_tangent),
         )
         .map(|hud| GameHudOverlay { hud })

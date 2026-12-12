@@ -3,6 +3,7 @@
 pub(crate) mod hooks;
 pub(crate) mod inventory;
 pub(crate) mod item;
+pub(crate) mod quick;
 pub(crate) mod supply;
 
 #[cfg(test)]
@@ -24,6 +25,9 @@ pub use crate::item::item_entry::ItemEntry;
 pub use crate::item::item_place::ItemPlace;
 pub use crate::item::item_usage::ItemUsage;
 pub use crate::item::item_use::ItemUse;
+pub use crate::item::item_use_ask::ItemUseAsk;
+pub use crate::quick::quick_slot_change::QuickSlotChange;
+pub use crate::quick::quick_slots::QuickSlots;
 pub use crate::supply::supply_item::SupplyItem;
 pub use crate::supply::supply_list::SupplyList;
 pub use crate::supply::supply_loadout::SupplyLoadout;

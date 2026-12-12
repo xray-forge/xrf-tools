@@ -8,7 +8,8 @@ use crate::state::game_pose::GamePose;
 
 /// Inventory keys read against the latest frame: use takes the item looked at by the call-of-duty pickup's rule
 /// (`CActor::PickupModeUpdate_COD`), drop drops the item in hand, a slot key takes its item in hand or puts it away
-/// (`CInventory::Action`'s `kWPN_1` to `kWPN_6`). The loop checks the reach again when it takes.
+/// (`CInventory::Action`'s `kWPN_1` to `kWPN_6`), and a quick use key uses what its quick slot names (`kQUICK_USE_1`
+/// to `kQUICK_USE_4`). The loop checks the reach again when it takes.
 pub(crate) struct GameInventoryInput;
 
 impl GameInventoryInput {
@@ -30,6 +31,7 @@ impl GameInventoryInput {
         item: item.get_raw(),
       }),
       GameBindingPress::Slot(slot) => Some(InventoryCommand::Activate { owner, slot }),
+      GameBindingPress::QuickUse(slot) => Some(InventoryCommand::UseQuick { owner, slot }),
       GameBindingPress::Movement(_) | GameBindingPress::Weapon(_) | GameBindingPress::Screenshot => None,
     }
   }

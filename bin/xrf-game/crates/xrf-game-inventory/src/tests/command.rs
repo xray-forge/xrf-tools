@@ -54,7 +54,7 @@ fn an_owner_with_an_eye_takes_only_within_its_reach() {
   );
   assert_eq!(
     inventory.edit().apply(take(owner, near), (&mut registry, &world)),
-    Ok(())
+    Ok(None)
   );
   assert_eq!(registry.get_parent(near), Some(owner));
 }
@@ -74,7 +74,7 @@ fn an_owner_without_an_eye_takes_from_anywhere() {
 
   assert_eq!(
     inventory.edit().apply(take(owner, rifle), (&mut registry, &world)),
-    Ok(())
+    Ok(None)
   );
 }
 
@@ -94,7 +94,7 @@ fn a_drop_lands_on_the_ground_ahead_of_the_eye_along_the_level() {
 
   assert_eq!(
     inventory.edit().apply(drop(owner, rifle), (&mut registry, &world)),
-    Ok(())
+    Ok(None)
   );
 
   let lying: &ObjectRecord = registry.get_records().get(rifle).expect("the rifle");
@@ -120,7 +120,7 @@ fn a_drop_off_the_ground_lands_at_the_feet_of_an_owner_without_an_eye() {
 
   assert_eq!(
     inventory.edit().apply(drop(owner, rifle), (&mut registry, &world)),
-    Ok(())
+    Ok(None)
   );
   assert_eq!(
     registry.get_records().get(rifle).map(|record| record.position),

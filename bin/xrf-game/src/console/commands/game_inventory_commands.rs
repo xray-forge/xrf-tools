@@ -20,6 +20,8 @@ impl GameInventoryCommands {
   pub(crate) const ACTIVATE: &'static str = "activate";
   pub(crate) const MOVE: &'static str = "move";
   pub(crate) const USE: &'static str = "use";
+  pub(crate) const QUICK: &'static str = "quick";
+  pub(crate) const QUICK_USE: &'static str = "quick_use";
 
   /// Registers inventory commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
@@ -73,6 +75,24 @@ impl GameInventoryCommands {
       },
     ));
     registry.register(ConsoleCommand::new(
+      Self::QUICK,
+      "<1-4> <section|none> [owner]",
+      "names an eatable item section in a quick slot, or empties it with none, as dropping an item on the actor \
+       menu's quick slot does; the slot keeps the section once none is carried",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+        Self::run(state, (Self::QUICK, argument.unwrap_or_default()))
+      },
+    ));
+    registry.register(ConsoleCommand::new(
+      Self::QUICK_USE,
+      "<1-4> [owner]",
+      "uses what a quick slot names as its quick_use key does: the first of its section with a use left on the belt, \
+       then in the ruck, at the next tick",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+        Self::run(state, (Self::QUICK_USE, argument.unwrap_or_default()))
+      },
+    ));
+    registry.register(ConsoleCommand::new(
       Self::ACTIVATE,
       "<slot> [owner]",
       "takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away",
@@ -112,8 +132,8 @@ impl GameInventoryCommands {
     }
   }
 
-  /// Parses `line` as command `name`'s `<value> [owner]`, `move`'s `<item> <place> [owner]`, the owner `player` when
-  /// unnamed, or says why it does not read.
+  /// Parses `line` as command `name`'s `<value> [owner]`, `move`'s `<item> <place> [owner]` or `quick`'s
+  /// `<slot> <section> [owner]`, the owner `player` when unnamed, or says why it does not read.
   pub(crate) fn read_command(name: &str, line: &str, player: Option<u64>) -> Result<InventoryCommand, String> {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let Some(value) = words.next() else {
@@ -122,8 +142,8 @@ impl GameInventoryCommands {
         Self::get_value_name(name)
       ));
     };
-    // `move` names its place before the owner.
-    let place: &str = if name == Self::MOVE {
+    // `move` names its place and `quick` its section before the owner.
+    let second: &str = if name == Self::MOVE || name == Self::QUICK {
       words.next().unwrap_or_default()
     } else {
       ""
@@ -160,7 +180,24 @@ impl GameInventoryCommands {
       Self::MOVE => InventoryCommand::Move {
         owner,
         item: Self::read_id(value, "item")?,
-        place: Self::read_place(place)?,
+        place: Self::read_place(second)?,
+      },
+      Self::QUICK => InventoryCommand::SetQuick {
+        owner,
+        slot: Self::read_quick(value)?,
+        section: match second {
+          "" => {
+            return Err(String::from(
+              "quick takes a quick slot, then an item section or none to empty it",
+            ));
+          }
+          "none" => None,
+          section => Some(String::from(section)),
+        },
+      },
+      Self::QUICK_USE => InventoryCommand::UseQuick {
+        owner,
+        slot: Self::read_quick(value)?,
       },
       _ => InventoryCommand::Activate {
         owner,
@@ -177,6 +214,8 @@ impl GameInventoryCommands {
       Self::GIVE => "an item section",
       Self::ACTIVATE => "a slot number",
       Self::MOVE => "an item id and a slot number, belt or ruck",
+      Self::QUICK => "a quick slot from 1 to 4 and an item section or none",
+      Self::QUICK_USE => "a quick slot from 1 to 4",
       _ => "an item id",
     }
   }
@@ -195,6 +234,13 @@ impl GameInventoryCommands {
     }
   }
 
+  /// Parses `word` as a quick slot's number, which the inventory checks from 1 to 4.
+  fn read_quick(word: &str) -> Result<u8, String> {
+    word
+      .parse::<u8>()
+      .map_err(|_| format!("'{word}' is no quick slot: give its number from 1 to 4"))
+  }
+
   /// Parses `word` as the object id of a `role`.
   fn read_id(word: &str, role: &str) -> Result<u64, String> {
     word
@@ -210,6 +256,17 @@ impl GameInventoryCommands {
       InventoryCommand::Move { owner, item, place } => format!("Object {owner} moves item {item} to its {place}"),
       InventoryCommand::Drop { owner, item } => format!("Object {owner} drops item {item}"),
       InventoryCommand::Use { owner, item } => format!("Object {owner} uses item {item}"),
+      InventoryCommand::SetQuick {
+        owner,
+        slot,
+        section: Some(section),
+      } => format!("Object {owner}'s quick slot {slot} names {section}"),
+      InventoryCommand::SetQuick {
+        owner,
+        slot,
+        section: None,
+      } => format!("Object {owner}'s quick slot {slot} is emptied"),
+      InventoryCommand::UseQuick { owner, slot } => format!("Object {owner} uses what quick slot {slot} names"),
       InventoryCommand::Activate { owner, slot: 0 } => format!("Object {owner} puts everything away"),
       InventoryCommand::Activate { owner, slot } => {
         format!("Object {owner} takes slot {slot} in hand, or puts it away")

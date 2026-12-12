@@ -10,6 +10,12 @@ impl PlatformScancode {
   /// Escape, which backs out of the console, tools mode, free camera, then pause.
   pub const ESCAPE: Self = Self(41);
 
+  /// F1 to F4, the quick slots' keys, as in X-Ray's trees.
+  pub const F1: Self = Self(58);
+  pub const F2: Self = Self(59);
+  pub const F3: Self = Self(60);
+  pub const F4: Self = Self(61);
+
   /// F10, which toggles tools mode, and with Control and Shift reclaims window input.
   pub const F10: Self = Self(67);
 
@@ -89,7 +95,7 @@ impl PlatformScancode {
   /// Code of the first letter, A; `FIRST_DIGIT` is the first digit's, 1.
   const LETTER_A: u16 = 4;
   const FIRST_DIGIT: u16 = 30;
-  const F1: u16 = 58;
+  const FIRST_FUNCTION: u16 = 58;
   const KEYPAD_1: u16 = 89;
 
   /// Returns the key SDL names `name`, ignoring case (`W`, `Return`, `Left Shift`, `` ` `` as `SDL_GetScancodeName`
@@ -121,7 +127,7 @@ impl PlatformScancode {
   /// Returns the code of `F1` to `F12` or `Keypad 0` to `Keypad 9`.
   fn of_numbered(name: &str) -> Option<u16> {
     if let Some(number) = name.strip_prefix('f').and_then(|number| number.parse::<u16>().ok()) {
-      return (1..=12).contains(&number).then(|| Self::F1 + number - 1);
+      return (1..=12).contains(&number).then(|| Self::FIRST_FUNCTION + number - 1);
     }
 
     match name.strip_prefix("keypad ")?.parse::<u16>().ok()? {

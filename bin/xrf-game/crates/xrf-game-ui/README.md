@@ -12,5 +12,6 @@ display now, the inventory and loot windows next. Each is a plain model the game
 - **Models name no egui type.** `UiHud`, `UiHudBar` and `UiCrosshair` are data; `UiHudView` paints them.
 - **The HUD** (`UiHudView::show`): X-Ray's wire crosshair at the centre (`CHUDCrosshair`), the readout bottom right
   above the room the host keeps there, and the condition bottom left, lasting effects over bars of health, stamina,
-  satiety and radiation (`CUIHudStatesWnd`), each with an optional mark such as bleeding. Clicks pass through it.
+  satiety and radiation (`CUIHudStatesWnd`), each with an optional mark such as bleeding, and the quick slot cells in a
+  row bottom centre. Clicks pass through it.
 - **Trap:** a new `egui::Area` paints nothing in its first build while egui sizes it, so a test of one builds twice.

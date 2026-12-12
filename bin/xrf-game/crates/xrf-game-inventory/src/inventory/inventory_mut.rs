@@ -16,6 +16,8 @@ use crate::item::item_config::ItemConfig;
 use crate::item::item_configs::ItemConfigs;
 use crate::item::item_entry::ItemEntry;
 use crate::item::item_place::ItemPlace;
+use crate::item::item_use_ask::ItemUseAsk;
+use crate::quick::quick_slot_change::QuickSlotChange;
 
 /// A change of every owner's inventory at `tick`, monolith's `CInventory` rules writing the world's `InventoryStores`
 /// with the tree's configs: taking, giving, moving, dropping and activating items, and placing what owners brought
@@ -57,7 +59,9 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Applies an inventory `command` to the rows and `registry`: an owner with an eye in `world` takes only within its
-  /// reach, and a dropped item lands on the ground ahead of the eye, or at an owner's feet without one.
+  /// reach, and a dropped item lands on the ground ahead of the eye, or at an owner's feet without one. Returns the use
+  /// a `Use` or `UseQuick` found usable now, which the game makes at its next tick, as the item's effects are its own;
+  /// `None` for other commands.
   ///
   /// # Errors
   ///
@@ -66,8 +70,9 @@ impl<'a> InventoryMut<'a> {
     &mut self,
     command: InventoryCommand,
     (registry, world): (&mut ObjectRegistry, &dyn InventoryWorld),
-  ) -> Result<(), InventoryRefusal> {
+  ) -> Result<Option<ItemUseAsk>, InventoryRefusal> {
     let find_id = |raw: u64| ObjectId::of_raw(raw).ok_or(InventoryRefusal::NoItem);
+    let ask = |owner: ObjectId, item: ObjectId| Some(ItemUseAsk { owner, item });
 
     match command {
       InventoryCommand::Take { owner, item } => {
@@ -85,22 +90,34 @@ impl<'a> InventoryMut<'a> {
           return Err(InventoryRefusal::OutOfReach);
         }
 
-        self.take(registry, owner, item).map(|_| ())
+        self.take(registry, owner, item).map(|_| None)
       }
-      InventoryCommand::Move { owner, item, place } => self.move_to(registry, (find_id(owner)?, find_id(item)?), place),
+      InventoryCommand::Move { owner, item, place } => self
+        .move_to(registry, (find_id(owner)?, find_id(item)?), place)
+        .map(|()| None),
       InventoryCommand::Drop { owner, item } => {
         let (owner, item) = (find_id(owner)?, find_id(item)?);
         let place: ObjectPlace = Self::find_drop_place((registry, world), owner)?;
 
-        self.drop_item(registry, (owner, item), place)
+        self.drop_item(registry, (owner, item), place).map(|()| None)
       }
-      InventoryCommand::Activate { owner, slot } => self.activate(registry, find_id(owner)?, slot).map(|_| ()),
-      InventoryCommand::Give { owner, section } => self.give(registry, (find_id(owner)?, &section)).map(|_| ()),
+      InventoryCommand::Activate { owner, slot } => self.activate(registry, find_id(owner)?, slot).map(|_| None),
+      InventoryCommand::Give { owner, section } => self.give(registry, (find_id(owner)?, &section)).map(|_| None),
       // The item's effects are the game's, so a use is only checked here and made by `use_item` at the next tick.
-      InventoryCommand::Use { owner, item } => self
-        .get()
-        .check_use(registry, (find_id(owner)?, find_id(item)?))
-        .map(|_| ()),
+      InventoryCommand::Use { owner, item } => {
+        let (owner, item) = (find_id(owner)?, find_id(item)?);
+
+        self.get().check_use(registry, (owner, item)).map(|_| ask(owner, item))
+      }
+      InventoryCommand::SetQuick { owner, slot, section } => self
+        .set_quick(registry, find_id(owner)?, QuickSlotChange { slot, section })
+        .map(|()| None),
+      InventoryCommand::UseQuick { owner, slot } => {
+        let owner: ObjectId = find_id(owner)?;
+        let item: ObjectId = self.get().find_quick_item(registry, owner, slot)?;
+
+        self.get().check_use(registry, (owner, item)).map(|_| ask(owner, item))
+      }
     }
   }
 

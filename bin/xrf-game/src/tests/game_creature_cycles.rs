@@ -74,6 +74,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>) -> LoopFrame<GameFrame> {
       active_item: None,
       weapon: None,
       condition: None,
+      quick: Vec::new(),
     },
   }
 }

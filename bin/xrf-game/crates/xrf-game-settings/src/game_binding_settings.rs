@@ -47,4 +47,14 @@ pub struct GameBindingSettings {
   pub wpn_5: Option<String>,
   #[serde(rename = "wpn_6")]
   pub wpn_6: Option<String>,
+  /// Quick slots 1 to 4 used, bound to F1 to F4 in X-Ray's trees; stored in camel case keeping the underscore before
+  /// the digit, as `wpn_1` is.
+  #[serde(rename = "quickUse_1")]
+  pub quick_use_1: Option<String>,
+  #[serde(rename = "quickUse_2")]
+  pub quick_use_2: Option<String>,
+  #[serde(rename = "quickUse_3")]
+  pub quick_use_3: Option<String>,
+  #[serde(rename = "quickUse_4")]
+  pub quick_use_4: Option<String>,
 }
