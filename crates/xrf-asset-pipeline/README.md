@@ -77,6 +77,11 @@ keeps it: `levels/<name>.level` with its sidecar, the parts in `levels/<name>/`,
   compiles the geometry and its light from `build.prj` and makes `build.cform`; `level-details` and `level-ai` read
   those, and `build.lights` from the gamedata. An edit that leaves `build.prj` as it was, such as a moved spawn element,
   bakes no light; one to the details or the AI map rebuilds that part alone.
+- The levels compile beside the other units, as none reads what another unit writes, and the game spawns after them.
+  Where the CPU traces the rays, two levels compile at once: one level leaves some threads idle, and a second fills
+  them. Each holds its scene in memory, so no more than two. Where a GPU
+  traces them, one at a time, as two lights would share that GPU and its memory. A level's parts run in order, and
+  where one fails no other level is started.
 - A level whose scene would lose a shipped breakable part is kept as its files: the parts are numbered in the scene's
   order, and each number after the lost one would name another.
 

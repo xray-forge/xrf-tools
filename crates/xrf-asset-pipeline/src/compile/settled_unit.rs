@@ -1,3 +1,4 @@
+use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
 use crate::rule::AssetUnit;
 
@@ -8,4 +9,15 @@ pub(crate) struct SettledUnit<'a> {
   /// The key the record names it by.
   pub(crate) key: String,
   pub(crate) outcome: CompiledUnit,
+}
+
+impl<'a> SettledUnit<'a> {
+  /// A unit of the plan recorded whole, under its own name.
+  pub(crate) fn of(planned: &'a CompileUnit, outcome: CompiledUnit) -> Self {
+    Self {
+      unit: &planned.unit,
+      key: planned.unit.to_string(),
+      outcome,
+    }
+  }
 }

@@ -9,6 +9,7 @@ use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
 use crate::compile::incremental_compile::IncrementalCompile;
 use crate::compile::recorded_unit::RecordedUnit;
+use crate::compile::settled_level::SettledLevel;
 use crate::compile::settled_unit::SettledUnit;
 use crate::level::{LevelPacker, LevelPart, PackedLevel};
 use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RecordPath};
@@ -24,24 +25,17 @@ pub(crate) struct LevelCompile<'a> {
   pub(crate) plan: &'a CompilePlan,
   pub(crate) packer: LevelPacker<'a>,
   pub(crate) incremental: &'a IncrementalCompile<'a>,
-  /// What the units before the levels read, so no texture is read once more for its digest.
-  pub(crate) digests: HashMap<RecordPath, FileDigest>,
 }
 
 impl LevelCompile<'_> {
-  /// What became of each part of the level `planned`, in order, its files written all or none. A part refused ends the
-  /// level, as those after it read what it makes; so does a build never compiled and not built now. What the build left
-  /// out of the scene is added to `incomplete`.
+  /// What became of each part of the level `planned`, in order, and what its build left out of the scene. A part refused
+  /// ends the level, as those after it read what it makes; so does a build never compiled and not built now.
   ///
   /// # Errors
   ///
   /// Returns an error when a file cannot be read or staged, or the job is cancelled; a level that does not compile is
   /// refused.
-  pub(crate) fn settle<'p>(
-    &self,
-    planned: &'p CompileUnit,
-    incomplete: &mut Vec<AssetRefusal>,
-  ) -> XrfResult<Vec<SettledUnit<'p>>> {
+  pub(crate) fn settle<'p>(&self, planned: &'p CompileUnit) -> XrfResult<SettledLevel<'p>> {
     let level: &XrayLogicalPath = &planned.unit.asset;
     let mut handoff: LevelHandoff<'p> = LevelHandoff::default();
 
@@ -53,9 +47,9 @@ impl LevelCompile<'_> {
       let recorded: RecordedUnit<'p> = RecordedUnit::of_part(planned, part);
       // The parts before it, as they stand before this one is built.
       let given: HashMap<RecordPath, FileDigest> = handoff.given.clone();
-      let outcome: CompiledUnit = self.incremental.settle(&recorded, &self.digests, &given, || {
-        self.build(planned, part, &mut handoff, incomplete)
-      })?;
+      let outcome: CompiledUnit = self
+        .incremental
+        .settle(&recorded, &given, || self.build(planned, part, &mut handoff))?;
       let is_refused: bool = matches!(outcome, CompiledUnit::Refused(_));
 
       handoff.push(SettledUnit {
@@ -69,7 +63,10 @@ impl LevelCompile<'_> {
       }
     }
 
-    Ok(handoff.settled)
+    Ok(SettledLevel {
+      units: handoff.settled,
+      incomplete: handoff.incomplete,
+    })
   }
 
   /// Builds `part` of the level `planned` and writes its files. A part a level does not compile into is refused.
@@ -78,27 +75,24 @@ impl LevelCompile<'_> {
     planned: &'p CompileUnit,
     part: LevelPart,
     handoff: &mut LevelHandoff<'p>,
-    incomplete: &mut Vec<AssetRefusal>,
   ) -> XrfResult<CompiledUnit> {
     let level: &XrayLogicalPath = &planned.unit.asset;
     let mut uses: Vec<BuildFile> = Vec::new();
     let packed: XrfResult<PackedLevel> = match part {
       LevelPart::Build => self.packer.build(level),
-      LevelPart::Geometry | LevelPart::Details | LevelPart::Ai => {
-        match self.gather(planned, part, handoff, incomplete)? {
-          Ok(inputs) => {
-            for (name, bytes) in &inputs {
-              uses.push(BuildFile {
-                path: LevelHandoff::get_path(level, name)?,
-                sha256: FileDigest::of(bytes),
-              });
-            }
-
-            self.packer.compile(level, part, inputs)
+      LevelPart::Geometry | LevelPart::Details | LevelPart::Ai => match self.gather(planned, part, handoff)? {
+        Ok(inputs) => {
+          for (name, bytes) in &inputs {
+            uses.push(BuildFile {
+              path: LevelHandoff::get_path(level, name)?,
+              sha256: FileDigest::of(bytes),
+            });
           }
-          Err(refusal) => return Ok(CompiledUnit::Refused(refusal)),
+
+          self.packer.compile(level, part, inputs)
         }
-      }
+        Err(refusal) => return Ok(CompiledUnit::Refused(refusal)),
+      },
     };
     let packed: PackedLevel = match packed {
       Ok(packed) => packed,
@@ -127,11 +121,20 @@ impl LevelCompile<'_> {
     let own: &[XrayLogicalPath] = RecordedUnit::of_part(planned, part).files;
     let mut reads: Vec<BuildFile> = Vec::with_capacity(own.len() + packed.reads.len());
 
-    for path in own.iter().chain(packed.reads.iter().filter(|path| !own.contains(path))) {
+    for path in own {
       reads.push(BuildFile {
         path: RecordPath::from(path),
-        sha256: self.get_digest(path)?,
+        sha256: FileDigest::of(&self.source.read_listed(path)?),
       });
+    }
+
+    for (path, digest) in &packed.reads {
+      if !own.contains(path) {
+        reads.push(BuildFile {
+          path: RecordPath::from(path),
+          sha256: *digest,
+        });
+      }
     }
 
     let mut writes: Vec<AssetWrite> = Vec::with_capacity(packed.outputs.len());
@@ -166,7 +169,7 @@ impl LevelCompile<'_> {
       handoff.held.insert(name, bytes);
     }
 
-    incomplete.extend(packed.incomplete);
+    handoff.incomplete.extend(packed.incomplete);
 
     Ok(CompiledUnit::Built {
       record: BuildUnit {
@@ -187,7 +190,6 @@ impl LevelCompile<'_> {
     planned: &'p CompileUnit,
     part: LevelPart,
     handoff: &mut LevelHandoff<'p>,
-    incomplete: &mut Vec<AssetRefusal>,
   ) -> XrfResult<Result<BTreeMap<String, Vec<u8>>, AssetRefusal>> {
     let level: &XrayLogicalPath = &planned.unit.asset;
     let mut inputs: BTreeMap<String, Vec<u8>> = BTreeMap::new();
@@ -199,7 +201,7 @@ impl LevelCompile<'_> {
           let maker: LevelPart = LevelPart::find_maker(name)
             .ok_or_else(|| XrfError::internal(format!("no part of a level makes {name}")))?;
 
-          match self.build(planned, maker, handoff, incomplete)? {
+          match self.build(planned, maker, handoff)? {
             CompiledUnit::Refused(refusal) => return Ok(Err(refusal)),
             outcome => handoff.push(SettledUnit {
               unit: &planned.unit,
@@ -254,13 +256,6 @@ impl LevelCompile<'_> {
         .filter(|bytes| FileDigest::of(bytes) == *digest),
     )
   }
-
-  fn get_digest(&self, path: &XrayLogicalPath) -> XrfResult<FileDigest> {
-    match self.digests.get(&RecordPath::from(path)) {
-      Some(digest) => Ok(*digest),
-      None => Ok(FileDigest::of(&self.source.read_listed(path)?)),
-    }
-  }
 }
 
 /// What the parts of one level settled so far, and what they gave: the digest of each file, and the bytes of those this
@@ -271,6 +266,8 @@ struct LevelHandoff<'p> {
   given: HashMap<RecordPath, FileDigest>,
   /// By their names in the level's directory.
   held: HashMap<String, Vec<u8>>,
+  /// What the build left out of the scene.
+  incomplete: Vec<AssetRefusal>,
 }
 
 impl<'p> LevelHandoff<'p> {

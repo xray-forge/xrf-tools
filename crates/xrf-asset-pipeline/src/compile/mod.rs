@@ -18,8 +18,11 @@ mod gamedata_targets;
 mod incremental_compile;
 mod level_compile;
 mod recorded_unit;
+mod settled_level;
 mod settled_unit;
 
+#[cfg(test)]
+pub(crate) use compile_run::CompileRun;
 pub use gamedata_compile_options::GamedataCompileOptions;
 pub use gamedata_compile_result::GamedataCompileResult;
 pub use gamedata_compiler::GamedataCompiler;
