@@ -1,3 +1,5 @@
+use crate::item::item_usage::ItemUsage;
+
 /// What an inventory item's section says of how it is held, as `CInventoryItem::Load` and the equipment classes' loads
 /// read it: weight and cost, the slot it fits, whether it goes on the belt or to the ruck first, whether it can be taken, and
 /// the carrying room an outfit, backpack or artefact adds,
@@ -35,6 +37,8 @@ pub struct ItemConfig {
   pub power_loss: Option<f32>,
   /// Ammo sections a weapon fires (`ammo_class`), its first the one it is made with; empty for anything else.
   pub ammo_classes: Vec<String>,
+  /// How an eatable item (`S_FOOD`, which `CEatableItem` is) is used; `None` for anything else.
+  pub usage: Option<ItemUsage>,
 }
 
 impl Default for ItemConfig {
@@ -57,6 +61,7 @@ impl Default for ItemConfig {
       extra_weight_npc: 0.0,
       power_loss: None,
       ammo_classes: Vec::new(),
+      usage: None,
     }
   }
 }

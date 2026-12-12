@@ -5,7 +5,9 @@ pub enum ResolveSystem {
   Ballistics,
   /// The effects on creatures, counted down and summed into their attribute modifiers before anything reads them.
   Effects,
-  /// Creatures' health, taken by the hits of the tick.
+  /// The items creatures use this tick, whose effects go on after those running counted down.
+  Uses,
+  /// Creatures' health, taken by the hits and medicines of the tick.
   Health,
   /// Creatures' stamina, spent by their moves and the hits of the tick.
   Vitals,

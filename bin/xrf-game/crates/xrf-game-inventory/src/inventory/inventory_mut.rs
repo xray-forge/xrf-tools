@@ -96,6 +96,11 @@ impl<'a> InventoryMut<'a> {
       }
       InventoryCommand::Activate { owner, slot } => self.activate(registry, find_id(owner)?, slot).map(|_| ()),
       InventoryCommand::Give { owner, section } => self.give(registry, (find_id(owner)?, &section)).map(|_| ()),
+      // The item's effects are the game's, so a use is only checked here and made by `use_item` at the next tick.
+      InventoryCommand::Use { owner, item } => self
+        .get()
+        .check_use(registry, (find_id(owner)?, find_id(item)?))
+        .map(|_| ()),
     }
   }
 
@@ -446,7 +451,7 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Empties `owner`'s hand when an item leaves the slot in it from `place`.
-  fn leave_hand(&mut self, owner: ObjectId, place: Option<ItemPlace>) {
+  pub(super) fn leave_hand(&mut self, owner: ObjectId, place: Option<ItemPlace>) {
     if let Some(ItemPlace::Slot(slot)) = place
       && self.get().get_active_slot(owner) == slot
     {

@@ -19,6 +19,7 @@ use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_death::CreatureDeath;
 use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
+use crate::medicine::creature_medicine::CreatureMedicine;
 use crate::state::health_stores::HealthStores;
 use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
@@ -34,6 +35,8 @@ pub(crate) struct Scene {
   pub(crate) stores: HealthStores,
   registry: AttributeRegistry,
   attributes: Store<CreatureAttributes>,
+  /// Medicines the next step makes.
+  medicines: Vec<CreatureMedicine>,
   /// Every creature a step took from alive to dead, in order.
   pub(crate) deaths: Vec<CreatureDeath>,
   pub(crate) objects: ObjectRegistry,
@@ -60,6 +63,7 @@ impl Scene {
       stores: HealthStores::default(),
       registry: AttributeRegistry::default(),
       attributes: Store::default(),
+      medicines: Vec::new(),
       deaths: Vec::new(),
       objects: ObjectRegistry::default(),
       equipment: SceneEquipment::default(),
@@ -232,6 +236,15 @@ impl Scene {
     }
   }
 
+  /// Has the next step make a medicine on `creature` giving `health` and closing wounds by `wounds`.
+  pub(crate) fn cure(&mut self, creature: ObjectId, (health, wounds): (f32, f32)) {
+    self.medicines.push(CreatureMedicine {
+      creature,
+      health,
+      wounds,
+    });
+  }
+
   /// Steps a tick taking `hits`, returning what each took.
   pub(crate) fn step(&mut self, hits: &[Hit]) -> Vec<CreatureDamage> {
     let mut damages: Vec<CreatureDamage> = Vec::new();
@@ -245,6 +258,7 @@ impl Scene {
         registry: &self.registry,
         attributes: &mut self.attributes,
         hits,
+        medicines: &self.medicines,
         objects: &mut self.objects,
         equipment: &self.equipment,
         hooks: &self.hooks,
@@ -254,6 +268,7 @@ impl Scene {
         game_step: Self::STEP.mul_f32(self.time_factor),
       },
     );
+    self.medicines.clear();
     self.time.tick += 1;
 
     damages

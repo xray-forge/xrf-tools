@@ -159,3 +159,37 @@ fn a_bullet_the_hide_stops_opens_no_wound() {
   assert!(pierced.wound > 0.0);
   assert!(scene.get_wounds(boar).is_some());
 }
+
+#[test]
+fn a_medicine_closes_each_wound_by_its_size_and_gives_health() {
+  let (mut scene, stalker, damage) = wounded();
+  let health: f32 = scene.get_health(stalker);
+
+  // Less than the wound: it narrows; game time stands still, so nothing bleeds.
+  scene.cure(stalker, (0.2, damage.wound / 2.0));
+  scene.step(&[]);
+
+  assert_near(scene.get_health(stalker), health + 0.2);
+  assert_near(
+    scene.get_wounds(stalker).expect("a wound").get_wounds()[0].get_size(),
+    damage.wound / 2.0,
+  );
+
+  // A bandage's whole share closes it, and the creature is forgotten.
+  scene.cure(stalker, (0.0, 1.0));
+  scene.step(&[]);
+
+  assert!(scene.get_wounds(stalker).is_none());
+}
+
+#[test]
+fn a_medicine_does_nothing_for_the_dead() {
+  let (mut scene, stalker, _) = wounded();
+
+  scene.set_health(stalker, 0.0);
+  scene.cure(stalker, (0.5, 1.0));
+  scene.step(&[]);
+
+  assert_near(scene.get_health(stalker), 0.0);
+  assert!(scene.get_wounds(stalker).is_some(), "a body's wounds stay");
+}

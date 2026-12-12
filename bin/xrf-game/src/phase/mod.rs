@@ -5,6 +5,7 @@ pub(crate) mod intake_phase;
 pub(crate) mod publish_phase;
 pub(crate) mod resolve_phase;
 pub(crate) mod resolve_system;
+pub(crate) mod resolve_uses;
 pub(crate) mod simulate_phase;
 pub(crate) mod simulate_system;
 pub(crate) mod think_phase;

@@ -68,3 +68,16 @@ fn plays_the_heard_actors_weapon_from_the_listener_at_the_hud_volume_and_others_
   assert_eq!(other.position, [42.0, 0.5, 0.0]);
   assert_eq!(other.volume, 0.9);
 }
+
+#[test]
+fn plays_the_heard_actors_item_use_from_the_listener_unscaled_and_others_in_the_level() {
+  let own: WorldOneShotSound = cues().hear(&cue(SoundCueKind::Use), Some(actor()));
+  let other: WorldOneShotSound = cues().hear(&cue(SoundCueKind::Use), Some(ObjectId::of_index(2)));
+
+  assert!(own.is_2d);
+  assert_eq!(own.kind, WorldSoundKind::Item);
+  assert_eq!(own.position, [0.0; 3]);
+  assert_eq!(own.volume, 0.9);
+  assert!(!other.is_2d);
+  assert_eq!(other.position, [42.0, 0.5, 0.0]);
+}

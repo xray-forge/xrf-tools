@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod hooks;
 pub(crate) mod inventory;
 pub(crate) mod item;
 pub(crate) mod supply;
@@ -7,6 +8,7 @@ pub(crate) mod supply;
 #[cfg(test)]
 mod tests;
 
+pub use crate::hooks::inventory_hooks::{InventoryHooks, InventoryUseGuard};
 pub use crate::inventory::inventory::Inventory;
 pub use crate::inventory::inventory_command::InventoryCommand;
 pub use crate::inventory::inventory_config::InventoryConfig;
@@ -20,6 +22,8 @@ pub use crate::item::item_config::ItemConfig;
 pub use crate::item::item_configs::ItemConfigs;
 pub use crate::item::item_entry::ItemEntry;
 pub use crate::item::item_place::ItemPlace;
+pub use crate::item::item_usage::ItemUsage;
+pub use crate::item::item_use::ItemUse;
 pub use crate::supply::supply_item::SupplyItem;
 pub use crate::supply::supply_list::SupplyList;
 pub use crate::supply::supply_loadout::SupplyLoadout;

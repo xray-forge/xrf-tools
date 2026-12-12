@@ -51,6 +51,7 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
       ["alife.can_switch_online", "guard", "default"],
       ["alife.on_switched", "event", "default"],
       ["health.hit", "modifier", "default"],
+      ["inventory.use", "guard", "default"],
       ["simulation.choose_character", "modifier", "default"],
       ["sound.footstep", "modifier", "default"],
       ["sound.jump", "modifier", "default"],

@@ -17,7 +17,8 @@ the stores at a tick, as a phase or a command lends them.
   none is. `move_to`, `drop_item` and `activate` follow `Slot`, `Belt`, `Ruck`, `DropItem` and `ActiveWeapon`; an item
   moves only to its own slot. An outfit the actor puts on moves to the ruck the helmet and backpack it has no room for
   (`CCustomOutfit::OnMoveToSlot`).
-- **Commands** (`InventoryMut::apply`): the game's take, move, drop, activate and give, by raw ids. The world beyond the
+- **Commands** (`InventoryMut::apply`): the game's take, move, drop, activate, give and use, by raw ids; a use is only
+  checked there, as the game makes it at its next tick. The world beyond the
   registry comes through `InventoryWorld`: an owner with an eye takes only within `PICKUP_REACH` (2 m, monolith's
   pickup ray), and a drop lands on the ground `DROP_AHEAD` (0.5 m) ahead of the eye along the level's plane, or at the
   feet of an owner without one, keeping the owner's place off the ground's map.
@@ -25,6 +26,11 @@ the stores at a tick, as a phase or a command lends them.
   Anomaly builds them, and `max_weight`); `ItemConfigs` reads every section whose `class` is an inventory item's, by
   `CInventoryItem::Load` and the outfit's, backpack's, artefact's and ammo box's own keys, with worn gear's
   `power_loss` (outfit, helmet, backpack), which stamina reads.
+- **Use** (`check_use`, `use_item`, `CInventory::Eat`): a living owner uses an eatable item it holds (`ItemUsage`, read for
+  the `S_FOOD` classes: `max_uses`, else `eat_portions_num`, else one, 255 unlimited; `remove_after_use`; `use_sound`).
+  Uses left are the item's condition by its uses, a part counting whole; each use takes one, and a spent item is
+  released where its section removes it, else kept at no condition. The `inventory.use` guard (`InventoryHooks`) may
+  refuse one before it is made, where monolith's `_G.CInventory__eat` hears of it after. The effects are the game's.
 - **Weight:** an ammo box weighs by the rounds left; the actor's outfit and backpack add to what it may carry in full
   and its belt artefacts by their condition (the registry's items table), a stalker's outfit by its own key.
 - **Ammo for firearms** stays ammo-box items in the ruck: `xrf-game-weapons` counts and draws rounds from the owner's
@@ -36,7 +42,7 @@ the stores at a tick, as a phase or a command lends them.
   while they exist, among lines whose `level=` names the level, a weapon bringing `count` boxes of its
   `ammo_class[ammo_type]`; then each `[spawn]` line, its count the first comma item and each one kept by its `prob=`.
   `[dont_spawn_character_supplies]` skips the character's list. Draws come from the caller's `SupplyRoll`.
-- **Not modelled:** a slot blocked by an animation, the hand's change waiting for the old item to hide, a grenade slotted
+- **Not modelled:** weight by uses left (`use_condition`, `empty_weight`), a slot blocked by an animation, the hand's change waiting for the old item to hide, a grenade slotted
   from the ruck on an empty hand, and items' alternative slots.
 
 ## Checks

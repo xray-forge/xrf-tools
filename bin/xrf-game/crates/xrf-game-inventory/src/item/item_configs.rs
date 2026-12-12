@@ -3,6 +3,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::item::item_config::ItemConfig;
+use crate::item::item_usage::ItemUsage;
 
 /// Every inventory item section of a tree's configs by name, read once at a new game: each section whose `class` makes
 /// an inventory item.
@@ -42,7 +43,12 @@ impl ItemConfigs {
       else {
         continue;
       };
-      let config: ItemConfig = ItemConfig::read(&mut section, AlifeClass::from_cls_id(&class));
+      let mut config: ItemConfig = ItemConfig::read(&mut section, AlifeClass::from_cls_id(&class));
+
+      // `II_FOOD`, `II_MEDKI` and the other eatables are all `S_FOOD` here, as `CEatableItem` serves them all.
+      if class == ClsId::SFood {
+        config.usage = Some(ItemUsage::read(&mut section));
+      }
 
       items.insert(String::from(name), (class, config));
     }

@@ -6,6 +6,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeHooks;
 use xrf_game_health::HealthHooks;
 use xrf_game_hooks::{HookKind, HookListing};
+use xrf_game_inventory::InventoryHooks;
 use xrf_game_script::CallbackKind;
 use xrf_game_simulation::{CharacterHooks, SimulationFunctions};
 use xrf_game_sound::SoundHooks;
@@ -27,6 +28,7 @@ pub struct ResolvedHooks {
   /// Condlist conditions by name, which condlists look up as they are read.
   pub functions: SimulationFunctions,
   pub health: HealthHooks,
+  pub inventory: InventoryHooks,
   /// The actor's jump and landing listeners, by monolith's global names.
   pub movement: MovementListeners,
   pub sound: SoundHooks,
@@ -102,6 +104,7 @@ impl ResolvedHooks {
       self.characters.list(),
       self.functions.list(),
       self.health.list(),
+      self.inventory.list(),
       self.movement.list(),
       self.sound.list(),
       self.weapons.list(),

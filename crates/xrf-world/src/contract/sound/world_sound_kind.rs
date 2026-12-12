@@ -29,6 +29,8 @@ pub enum WorldSoundKind {
   Impact,
   /// A firearm drawn, fired, reloaded or switched, from its section's `snd_*` sounds.
   Weapon,
+  /// An item used, from its section's `use_sound`.
+  Item,
 }
 
 impl WorldSoundKind {
@@ -37,7 +39,9 @@ impl WorldSoundKind {
     match self {
       Self::Music => WorldSoundCategory::Music,
       Self::Static | Self::Channel | Self::AmbientEffect | Self::Rain | Self::Thunder => WorldSoundCategory::Ambience,
-      Self::Anomaly | Self::Campfire | Self::Footstep | Self::Impact | Self::Weapon => WorldSoundCategory::World,
+      Self::Anomaly | Self::Campfire | Self::Footstep | Self::Impact | Self::Weapon | Self::Item => {
+        WorldSoundCategory::World
+      }
     }
   }
 }

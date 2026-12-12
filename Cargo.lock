@@ -9560,6 +9560,7 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-game-config",
+ "xrf-game-hooks",
  "xrf-game-objects",
  "xrf-game-world",
  "xrf-math",

@@ -1,0 +1,219 @@
+use std::sync::Arc;
+use std::time::Duration;
+
+use xrf_game_attributes::AttributeId;
+use xrf_game_config::ConfigFile;
+use xrf_game_effects::{AttributeChange, EffectDefinition, EffectDuration, EffectStacking, StackPolicy};
+use xrf_game_health::HealthConfigs;
+use xrf_game_inventory::{InventoryCommand, InventoryRefusal, ItemConfig, ItemConfigs, ItemUsage};
+use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
+use xrf_game_objects::{ObjectCreature, ObjectId};
+use xrf_game_sound::{SoundCue, SoundCueKind};
+use xrf_game_vitals::StaminaConfig;
+use xrf_spawn::ClsId;
+
+use crate::state::game_command::GameCommand;
+use crate::state::game_error::GameError;
+use crate::state::game_event::GameEvent;
+use crate::state::game_state::GameState;
+use crate::tests::fixtures::{edit_inventory, player_id, state};
+
+/// One tick.
+const STEP: Duration = Duration::from_millis(10);
+
+/// The medkit's section.
+const MEDKIT: &str = "medkit";
+
+const SYSTEM: &str = "\
+[creature_immunities]
+fire_wound_immunity = 1
+
+[stalker_condition]
+health_hit_part = 1
+
+[stalker]
+class = AI_STL_S
+immunities_sect = creature_immunities
+condition_sect = stalker_condition
+";
+
+/// The fixture's game whose player, at half health and half stamina, holds a medkit of one use giving 0.3 health and
+/// 0.2 stamina.
+fn holding_a_medkit() -> (GameState, ObjectId) {
+  let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
+  let mut game: GameState = state();
+  let medkit: ItemConfig = ItemConfig {
+    usage: Some(ItemUsage {
+      uses: 1,
+      is_removed_when_spent: true,
+      sound: Some(String::from("interface\\inv_medkit")),
+    }),
+    ..ItemConfig::default()
+  };
+  let change = |attribute: AttributeId, amount: f32| AttributeChange { attribute, amount };
+
+  game.static_data.health = HealthConfigs::read(&system);
+  game.static_data.items = Arc::new(ItemConfigs::new([(String::from(MEDKIT), ClsId::SFood, medkit)]));
+  game.static_data.effects.add_item(
+    MEDKIT,
+    vec![EffectDefinition {
+      key: String::from(MEDKIT),
+      duration: EffectDuration::Instant,
+      changes: vec![change(AttributeId::HEALTH, 0.3), change(AttributeId::POWER, 0.2)],
+      modifiers: Vec::new(),
+      stacking: EffectStacking {
+        group: String::from(MEDKIT),
+        policy: StackPolicy::Replace,
+      },
+    }],
+  );
+  game
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 0.5 });
+
+  let config: StaminaConfig = game.static_data.stamina;
+
+  game
+    .world
+    .stores
+    .stamina
+    .get_mut(player_id(), 0)
+    .expect("the player's stamina")
+    .set_value(0.5, &config);
+
+  let (mut inventory, objects) = edit_inventory(&mut game);
+  let held: ObjectId = inventory.give(objects, (player_id(), MEDKIT)).expect("given");
+
+  (game, held)
+}
+
+fn use_command(item: ObjectId) -> GameCommand {
+  GameCommand::Inventory(InventoryCommand::Use {
+    owner: player_id().get_raw(),
+    item: item.get_raw(),
+  })
+}
+
+#[test]
+fn the_player_uses_a_medkit_at_the_next_tick_healing_and_resting_and_spending_it() {
+  let (game, medkit) = holding_a_medkit();
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let events: Vec<GameEvent> = stepper.step([use_command(medkit)]).expect("a step");
+  let game: &GameState = stepper.get_state();
+  let health: f32 = game
+    .world
+    .objects
+    .get_creatures()
+    .get(player_id())
+    .expect("a creature")
+    .health;
+  let power: f32 = game.world.stores.stamina.get(player_id()).expect("stamina").get_value();
+
+  assert!((health - 0.8).abs() < 1e-4, "health {health}");
+  assert!(
+    (power - 0.7).abs() < 1e-2,
+    "stamina {power}, which the tick's rest raises a little more"
+  );
+  assert!(
+    game.world.objects.get_records().get(medkit).is_none(),
+    "a spent medkit is released"
+  );
+  assert!(events.iter().any(|event| matches!(
+    event,
+    GameEvent::Use(used) if used.item == medkit && used.is_spent
+  )));
+  assert!(
+    events.contains(&GameEvent::Sound(SoundCue {
+      kind: SoundCueKind::Use,
+      reference: String::from("interface\\inv_medkit"),
+      object: player_id(),
+      position: game
+        .world
+        .objects
+        .get_records()
+        .get(player_id())
+        .expect("the player")
+        .position,
+      volume: 1.0,
+    }))
+  );
+}
+
+#[test]
+fn a_use_is_refused_at_once_for_a_dead_owner_and_dropped_for_an_item_gone_by_its_tick() {
+  let (mut dead, medkit) = holding_a_medkit();
+
+  dead
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 0.0 });
+
+  assert_eq!(
+    dead.apply(use_command(medkit)),
+    LoopOutcome::Refused(GameError::Inventory(InventoryRefusal::CannotUse))
+  );
+
+  // Queued, then released before its tick: the tick checks again and makes nothing.
+  let (mut game, medkit) = holding_a_medkit();
+
+  assert_eq!(game.apply(use_command(medkit)), LoopOutcome::Taken);
+  game.world.objects.release(medkit);
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let events: Vec<GameEvent> = stepper.step([]).expect("a step");
+
+  assert!(!events.iter().any(|event| matches!(event, GameEvent::Use(_))));
+  assert!(
+    (stepper
+      .get_state()
+      .world
+      .objects
+      .get_creatures()
+      .get(player_id())
+      .expect("a creature")
+      .health
+      - 0.5)
+      .abs()
+      < 1e-4
+  );
+}
+
+#[test]
+fn a_stalker_no_controller_drives_uses_an_item_too() {
+  let (mut game, _) = holding_a_medkit();
+  let stalker: ObjectId = ObjectId::of_index(0);
+
+  game.world.objects.set_creature(stalker, ObjectCreature { health: 0.5 });
+
+  let (mut inventory, objects) = edit_inventory(&mut game);
+  let medkit: ObjectId = inventory.give(objects, (stalker, MEDKIT)).expect("given");
+
+  assert!(
+    game.world.stores.intents.get(stalker).is_none(),
+    "no controller drives it"
+  );
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let events: Vec<GameEvent> = stepper
+    .step([GameCommand::Inventory(InventoryCommand::Use {
+      owner: stalker.get_raw(),
+      item: medkit.get_raw(),
+    })])
+    .expect("a step");
+  let health: f32 = stepper
+    .get_state()
+    .world
+    .objects
+    .get_creatures()
+    .get(stalker)
+    .expect("a creature")
+    .health;
+
+  assert!((health - 0.8).abs() < 1e-4, "health {health}");
+  assert!(
+    events
+      .iter()
+      .any(|event| matches!(event, GameEvent::Use(used) if used.owner == stalker))
+  );
+}

@@ -18,4 +18,7 @@ pub enum InventoryCommand {
   Activate { owner: u64, slot: u8 },
   /// A new item of `section` is made in `owner`'s hands, as a script's `alife():create` with a parent.
   Give { owner: u64, section: String },
+  /// `owner` uses `item` it holds, eats or drinks it (`GEG_PLAYER_ITEM_EAT`). The inventory only checks it: the game
+  /// makes it at its next tick, applying the item's effects as it takes a use.
+  Use { owner: u64, item: u64 },
 }

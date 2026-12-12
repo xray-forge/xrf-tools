@@ -137,7 +137,7 @@ impl Stamina {
     );
   }
 
-  /// Takes `amount` a hit cost (`m_fDeltaPower`), which no worn item lessens.
+  /// Takes `amount` a hit cost (`m_fDeltaPower`), which no worn item lessens; one below 0 is what a medicine gave.
   pub fn lose(&mut self, config: &StaminaConfig, amount: f32) {
     self.set_value(self.value - amount, config);
   }
