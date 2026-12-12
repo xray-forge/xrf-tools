@@ -19,6 +19,8 @@ rust-version = "1.100.1"
 ash = "0.38.0"
 crc32fast = "1.5.1"
 ddsfile = "0.5.2"
+# Its built-in fonts alone: without them every glyph draws as a box.
+egui = { version = "0.38.0", default-features = false, features = ["default_fonts"] }
 bytemuck = { version = "1.25.2", features = ["derive"] }
 bytes = "1.12.1"
 # `string` accepts owned values for the builder, which the CLI's version text is: it is composed at runtime.
@@ -135,6 +137,7 @@ xrf-game-script = { path = "bin/xrf-game/crates/xrf-game-script" }
 xrf-game-settings = { path = "bin/xrf-game/crates/xrf-game-settings" }
 xrf-game-simulation = { path = "bin/xrf-game/crates/xrf-game-simulation" }
 xrf-game-sound = { path = "bin/xrf-game/crates/xrf-game-sound" }
+xrf-game-ui = { path = "bin/xrf-game/crates/xrf-game-ui" }
 xrf-game-vitals = { path = "bin/xrf-game/crates/xrf-game-vitals" }
 xrf-game-weapons = { path = "bin/xrf-game/crates/xrf-game-weapons" }
 xrf-game-wire = { path = "crates/xrf-game-wire" }

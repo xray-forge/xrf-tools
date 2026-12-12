@@ -6,8 +6,8 @@ use log::Level;
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleChoice, ConsoleCompletion};
 use xrf_game_developer::{
-  DeveloperBuild, DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperHud, DeveloperLayer, DeveloperPanelKind,
-  DeveloperProcessMemory, DeveloperReadout, DeveloperSuggestion, DeveloperToast, DeveloperView,
+  DeveloperBuild, DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperLayer, DeveloperOverlay,
+  DeveloperPanelKind, DeveloperProcessMemory, DeveloperReadout, DeveloperSuggestion, DeveloperToast, DeveloperView,
 };
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
@@ -30,6 +30,7 @@ use crate::developer::game_readout_lines::GameReadoutLines;
 use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
 use crate::hud::game_hud::GameHud;
+use crate::hud::game_hud_overlay::GameHudOverlay;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
@@ -439,7 +440,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // The player's HUD over the actor's own view, never over the menu or a view taken elsewhere, its crosshair opened
     // through the lens the world is drawn with.
     let half_width_tangent: f32 = Self::get_half_width_tangent(context.window);
-    let hud: Option<DeveloperHud> = context
+    let hud: Option<GameHudOverlay> = context
       .flow
       .get_running()
       .filter(|_| !is_menu && status.view.view_target == GameViewTarget::Actor)
@@ -453,6 +454,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
           ),
           (running.get_crosshair(), half_width_tangent),
         )
+        .map(|hud| GameHudOverlay { hud })
       });
 
     let game_side: Duration = now.elapsed();
@@ -470,7 +472,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         notice: context.window_input.get_notice(),
         // Held, stepping or not; the main menu says its own pause, dimming the game it holds.
         is_paused: !is_menu && status.get_sim_state().is_some_and(|pace| !pace.is_running()),
-        hud: hud.as_ref(),
+        overlay: hud.as_ref().map(|hud| hud as &dyn DeveloperOverlay),
       })
     };
 

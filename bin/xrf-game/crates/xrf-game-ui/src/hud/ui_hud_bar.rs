@@ -1,7 +1,7 @@
 /// One condition bar of the HUD, as `CUIHudStatesWnd`'s progress bars show health and stamina: a name, how full it
 /// is and its colour, with a mark beside it such as bleeding.
 #[derive(Clone, Debug, PartialEq)]
-pub struct DeveloperHudBar {
+pub struct UiHudBar {
   pub name: String,
   /// How full, from 0 to 1.
   pub share: f32,

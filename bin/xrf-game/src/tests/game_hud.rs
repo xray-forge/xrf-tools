@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_developer::{DeveloperCrosshair, DeveloperHud};
+use xrf_game_ui::{UiCrosshair, UiHud};
 use xrf_math::glam::Vec4;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
@@ -83,14 +83,14 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
 
   assert_eq!(
     GameHud::create((Some(&fixtures::drawn_rifle(Some(-1))), None), lens),
-    Some(DeveloperHud {
-      crosshair: Some(DeveloperCrosshair {
+    Some(UiHud {
+      crosshair: Some(UiCrosshair {
         radius: 0.0,
         length: 0.001,
         color: [179, 179, 179, 128],
       }),
       readout: vec![String::from("27/90 A"), String::from("ammo_5.45x39_fmj")],
-      ..DeveloperHud::default()
+      ..UiHud::default()
     })
   );
   assert_eq!(
@@ -139,7 +139,7 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
       },
     ],
   };
-  let hud: DeveloperHud = GameHud::create((None, Some(&condition)), (&config, 1.0)).expect("a HUD");
+  let hud: UiHud = GameHud::create((None, Some(&condition)), (&config, 1.0)).expect("a HUD");
   let bars: Vec<(&str, f32, Option<&str>)> = hud
     .bars
     .iter()
@@ -168,7 +168,7 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
     bleeding: 0.005,
     ..condition
   };
-  let hud: DeveloperHud = GameHud::create((None, Some(&seeping)), (&config, 1.0)).expect("a HUD");
+  let hud: UiHud = GameHud::create((None, Some(&seeping)), (&config, 1.0)).expect("a HUD");
 
   assert_eq!(hud.bars[0].mark, None, "under the mark");
 }

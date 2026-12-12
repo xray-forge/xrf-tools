@@ -1,14 +1,14 @@
-use crate::hud::developer_hud::DeveloperHud;
 use crate::layer::developer_loading::DeveloperLoading;
 use crate::layer::developer_view::DeveloperView;
 use crate::main_menu::developer_main_menu::DeveloperMainMenu;
 use crate::menu_bar::developer_menu_bar::DeveloperMenuBar;
+use crate::overlay::developer_overlay::DeveloperOverlay;
 use crate::panel::developer_panel::DeveloperPanel;
 
 /// Inputs of one developer layer build over `view`: `frame` lines top left, `camera` lines bottom right, open `panels`
 /// as windows or a `loading` view over everything, the `menu_bar` in tools mode, the `main_menu` while it shows, an
-/// optional `notice` beside the frame readout, the paused banner while `is_paused`, and the player's `hud` under
-/// everything.
+/// optional `notice` beside the frame readout, the paused banner while `is_paused`, and an `overlay` such as the
+/// player's HUD under everything.
 pub struct DeveloperBuild<'a> {
   pub view: DeveloperView,
   pub frame: &'a [String],
@@ -24,12 +24,12 @@ pub struct DeveloperBuild<'a> {
   pub notice: Option<&'a str>,
   /// Whether the game stands paused, which a banner at the screen's centre says; never shown over a load.
   pub is_paused: bool,
-  /// Player's heads-up display; never shown over a load.
-  pub hud: Option<&'a DeveloperHud>,
+  /// A screen painted under everything, such as the player's HUD; never shown over a load.
+  pub overlay: Option<&'a dyn DeveloperOverlay>,
 }
 
 impl DeveloperBuild<'_> {
-  /// Creates a bare build over `view`: no readouts, panels, menus, loading, notice, pause or HUD.
+  /// Creates a bare build over `view`: no readouts, panels, menus, loading, notice, pause or overlay.
   pub fn over(view: DeveloperView) -> Self {
     Self {
       view,
@@ -41,7 +41,7 @@ impl DeveloperBuild<'_> {
       main_menu: None,
       notice: None,
       is_paused: false,
-      hud: None,
+      overlay: None,
     }
   }
 }

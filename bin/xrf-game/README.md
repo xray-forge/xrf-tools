@@ -89,13 +89,14 @@ tree keys (`GameBindings`), and the settings file keeps only those. Every key th
 
 ### HUD
 
-The developer layer, the one UI overlay the view takes, paints the player's HUD (`GameHud`) under all else. With a
-firearm drawn: X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the sights, its
-gap opened by the player's dispersion as the world lens shows it), and bottom right the rounds loaded and carried, the
-fire mode (`A` or the shots a pull fires) and the ammo section. Always, bottom left, the player's condition from the
-frame (`GameConditionFrame`) as `CUIHudStatesWnd` reads the actor: bars of health (marked while it bleeds past X-Ray's
-0.01), stamina, satiety and radiation, under the lasting effects with their stacks and whole seconds left. It shows on the actor's own view only, never over the
-menu or a load. Console `weapon` prints the same weapon with its state, motion and dispersion, and `weapon <action>`
+The developer layer, the one UI overlay the view takes, paints the player's HUD under all else: `GameHud` builds
+`xrf-game-ui`'s `UiHud` from the frame and lends it through the layer's `DeveloperOverlay` seam. With a firearm drawn:
+X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the sights, its gap opened
+by the player's dispersion as the world lens shows it), and bottom right the rounds loaded and carried, the fire mode
+(`A` or the shots a pull fires) and the ammo section. Always, bottom left, the player's condition from the frame
+(`GameConditionFrame`) as `CUIHudStatesWnd` reads the actor: bars of health (marked while it bleeds past X-Ray's 0.01),
+stamina, satiety and radiation, under the lasting effects with their stacks and whole seconds left. It shows on the
+actor's own view only, never over the menu or a load. Console `weapon` prints the same weapon with its state, motion and dispersion, and `weapon <action>`
 works it as its keys do.
 
 ## Profiling

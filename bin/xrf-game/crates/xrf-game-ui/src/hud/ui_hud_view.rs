@@ -1,19 +1,19 @@
-use crate::hud::developer_crosshair::DeveloperCrosshair;
-use crate::hud::developer_hud::DeveloperHud;
+use crate::hud::ui_crosshair::UiCrosshair;
+use crate::hud::ui_hud::UiHud;
 
-/// Paints a [`DeveloperHud`] under every other part of the developer layer; clicks pass through it.
-pub(crate) struct DeveloperHudView;
+/// Paints a [`UiHud`] into a lent `egui::Ui`, under whatever else its host paints; clicks pass through it.
+pub struct UiHudView;
 
-impl DeveloperHudView {
-  /// Readout text size in points, larger than the developer readouts so it reads at a glance.
+impl UiHudView {
+  /// Readout text size in points, larger than a tool's readouts so it reads at a glance.
   const READOUT_SIZE: f32 = 18.0;
 
   /// Bar size in points.
   const BAR_SIZE: egui::Vec2 = egui::vec2(160.0, 8.0);
 
-  /// Paints `hud` over `ui`: its readout bottom right above `below`, the rect of the camera readout when shown, and
+  /// Paints `hud` over `ui`: its readout bottom right above `below`, what the host keeps there when it keeps any, and
   /// its condition bottom left.
-  pub(crate) fn show(ui: &egui::Ui, hud: &DeveloperHud, below: Option<egui::Rect>) {
+  pub fn show(ui: &egui::Ui, hud: &UiHud, below: Option<egui::Rect>) {
     if let Some(crosshair) = hud.crosshair {
       Self::show_crosshair(ui, crosshair);
     }
@@ -28,11 +28,11 @@ impl DeveloperHudView {
   }
 
   /// Paints the readout lines bottom right, above `below`.
-  fn show_readout(ui: &egui::Ui, hud: &DeveloperHud, below: Option<egui::Rect>) {
+  fn show_readout(ui: &egui::Ui, hud: &UiHud, below: Option<egui::Rect>) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let bottom: f32 = below.map_or(screen.bottom(), |below| below.top()) - 8.0;
 
-    egui::Area::new(egui::Id::unique("developer_hud_readout"))
+    egui::Area::new(egui::Id::unique("ui_hud_readout"))
       .order(egui::Order::Background)
       .pivot(egui::Align2::RIGHT_BOTTOM)
       .fixed_pos(egui::pos2(screen.right() - 8.0, bottom))
@@ -56,7 +56,7 @@ impl DeveloperHudView {
   }
 
   /// Paints the lasting effects bottom left, one a line, over the condition bars, each a name, its fill and its mark.
-  fn show_condition(ui: &egui::Ui, hud: &DeveloperHud) {
+  fn show_condition(ui: &egui::Ui, hud: &UiHud) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let text = |text: &str, color: egui::Color32| {
       egui::Label::new(
@@ -68,7 +68,7 @@ impl DeveloperHudView {
       .extend()
     };
 
-    egui::Area::new(egui::Id::unique("developer_hud_condition"))
+    egui::Area::new(egui::Id::unique("ui_hud_condition"))
       .order(egui::Order::Background)
       .pivot(egui::Align2::LEFT_BOTTOM)
       .fixed_pos(egui::pos2(screen.left() + 8.0, screen.bottom() - 8.0))
@@ -107,7 +107,7 @@ impl DeveloperHudView {
 
   /// Paints `crosshair` at the screen's centre in one-pixel lines, as `CHUDCrosshair::OnRender` draws its line list:
   /// arms below, above, right and left of the centre, then the dot, a pixel wide.
-  fn show_crosshair(ui: &egui::Ui, crosshair: DeveloperCrosshair) {
+  fn show_crosshair(ui: &egui::Ui, crosshair: UiCrosshair) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let pixel: f32 = 1.0 / ui.ctx().pixels_per_point();
     let [red, green, blue, alpha] = crosshair.color;
