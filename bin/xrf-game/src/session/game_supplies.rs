@@ -27,7 +27,8 @@ impl GameSupplies<'_> {
   const DOMAIN: u64 = RandomAddress::domain("inventory.supplies");
 
   /// Gives every stalker and trader in `objects` but `player` its supplies, placed in `inventory`, in id order as a new
-  /// game registers them; answers how many items were made and an issue for each supply text that could not be read.
+  /// game registers the spawn's; answers how many items were made and an issue for each supply text that could not be
+  /// read.
   pub(crate) fn give(
     &self,
     (objects, mut inventory): (&mut ObjectRegistry, InventoryMut<'_>),
@@ -49,13 +50,18 @@ impl GameSupplies<'_> {
     (made, issues.iter().map(ToString::to_string).collect())
   }
 
-  /// Gives `owner` alone its supplies, as a stalker or trader created in play is made with them, by the same rule and
-  /// draws as a new game's; answers as [`Self::give`] does.
+  /// Gives `owner` alone its supplies as it is created, a start squad's member or a creature made in play, by the same
+  /// rule and draws as [`Self::give`]; nothing for an owner that is no stalker or trader. Answers as [`Self::give`]
+  /// does.
   pub(crate) fn give_one(
     &self,
     (objects, mut inventory): (&mut ObjectRegistry, InventoryMut<'_>),
     owner: ObjectId,
   ) -> (usize, Vec<String>) {
+    if objects.get_traders().get(owner).is_none() {
+      return (0, Vec::new());
+    }
+
     let mut issues: ConfigIssues = ConfigIssues::default();
     let made: usize = self.supply((objects, &mut inventory), owner, (&mut HashMap::new(), &mut issues));
 

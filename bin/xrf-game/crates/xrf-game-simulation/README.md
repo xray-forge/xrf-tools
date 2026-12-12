@@ -18,6 +18,8 @@ per section:
   `SimulationCreature`: its visual and `character_profile`, `default` when absent). `SimulationCreature::make` is the
   one rule a creature is made by, a start squad's member or one created in play: full health, its visual, and for a
   stalker or trader a trader row of its profile with a specific character picked (`SimulationCharacters`).
+  `SimulationStart::create` then runs its `made` callback on the member before the next object takes an id, where the
+  game gives supplies as `create_npc`'s `spawn_supplies` does.
 - Behaviour target weights (`SquadBehaviour`, `misc\squad_behaviours.ltx`) and simulation object props
   (`SimulationProps`, `misc\simulation_objects_props.ltx`, with the `sim_avail` condlist).
 - Each smart terrain's `SmartConfig` from custom data or its `cfg` file: kind, squad number, population condlist,
@@ -57,7 +59,7 @@ branch whose conditions all hold.
 Ids come from `ObjectRegistry::create` in order: squad, its members, next squad. Draws use `xrf-random` at the game seed
 and squad id (`simulation.squad.spawn_point`, `simulation.squad.members`), so a seed always starts the same game.
 Unlike vanilla, a missing spawn patrol places the squad at its smart with a log instead of aborting. Inventories
-(`spawn_supplies`) are the game's, given after the start. Not yet implemented: member names, team and squad numbers
+(`spawn_supplies`) are the game's, given through `made`. Not yet implemented: member names, team and squad numbers
 (`setup_squad_and_group`), and smart population counts (`enter_smart`).
 
 ## Characters

@@ -21,7 +21,7 @@ use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemCon
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes, Mover};
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid};
-use xrf_game_objects::ObjectRegistry;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_weapons::WeaponConfigs;
@@ -575,54 +575,17 @@ impl GameSession {
       engine,
       seed,
     };
-    let picked: Instant = Instant::now();
-    // The spawn's traders are registered before the start squads are made, each picking as it is.
-    let spawn_issues: Vec<String> = picker.pick_all(&mut objects);
-
-    log::info!(
-      "The spawn's {} traders picked their specific characters, {} issues, in {:.1?}",
-      objects.get_traders().len(),
-      spawn_issues.len(),
-      picked.elapsed()
-    );
-    Self::log_issues("Characters", spawn_issues.iter());
-
-    let created: Instant = Instant::now();
-    let report: SimulationStartReport = SimulationStart {
-      config: &data.simulation,
-      graph: &data.graph,
-      patrols: &data.patrols,
-      functions: &hooks.functions,
-      characters: &picker,
-      seed,
-    }
-    .create(&mut objects);
-    let on_level: usize = graph_level.map_or(0, |level| {
-      objects
-        .get_groups()
-        .iter()
-        .filter(|(id, _)| objects.get_level(*id) == Some(level))
-        .count()
-    });
-
-    log::info!(
-      "New game starts {} squads of {} members, {on_level} squads on '{level_name}', {} issues, in {:.1?}",
-      report.squads,
-      report.members,
-      report.issues.len(),
-      created.elapsed()
-    );
-    Self::log_issues("Start", report.issues.iter());
-
-    let supplied: Instant = Instant::now();
-    // Every stalker and trader registered, spawned or started, is made with its supplies.
-    let (made, supply_issues): (usize, Vec<String>) = GameSupplies {
+    let supplies: GameSupplies<'_> = GameSupplies {
       characters: &characters,
       custom_data: &custom_data,
       graph: &data.graph,
       seed,
-    }
-    .give(
+    };
+    let picked: Instant = Instant::now();
+    // The spawn's traders are registered before the start squads are made, each picking as it is and then supplied, as
+    // `CALifeSimulatorBase::create` calls `spawn_supplies` on each spawn object.
+    let spawn_issues: Vec<String> = picker.pick_all(&mut objects);
+    let (spawn_made, spawn_supply_issues): (usize, Vec<String>) = supplies.give(
       (
         &mut objects,
         InventoryMut {
@@ -636,11 +599,60 @@ impl GameSession {
     );
 
     log::info!(
-      "Stalkers and traders are made with {made} items, {} issues, in {:.1?}",
-      supply_issues.len(),
-      supplied.elapsed()
+      "The spawn's {} traders picked their specific characters and were made with {spawn_made} items, {} issues, in \
+       {:.1?}",
+      objects.get_traders().len(),
+      spawn_issues.len() + spawn_supply_issues.len(),
+      picked.elapsed()
     );
-    Self::log_issues("Supplies", supply_issues.iter());
+    Self::log_issues("Characters", spawn_issues.iter());
+    Self::log_issues("Supplies", spawn_supply_issues.iter());
+
+    let created: Instant = Instant::now();
+    let mut start_made: usize = 0;
+    // Each start member is supplied as it is created, so its items take the ids after it, as `create_npc`'s do.
+    let report: SimulationStartReport = SimulationStart {
+      config: &data.simulation,
+      graph: &data.graph,
+      patrols: &data.patrols,
+      functions: &hooks.functions,
+      characters: &picker,
+      seed,
+    }
+    .create(&mut objects, &mut |objects: &mut ObjectRegistry, member: ObjectId| {
+      let (made, issues): (usize, Vec<String>) = supplies.give_one(
+        (
+          objects,
+          InventoryMut {
+            config: &inventory,
+            items: &items,
+            stores: &mut inventory_stores,
+            tick: 0,
+          },
+        ),
+        member,
+      );
+
+      start_made += made;
+      issues
+    });
+    let on_level: usize = graph_level.map_or(0, |level| {
+      objects
+        .get_groups()
+        .iter()
+        .filter(|(id, _)| objects.get_level(*id) == Some(level))
+        .count()
+    });
+
+    log::info!(
+      "New game starts {} squads of {} members made with {start_made} items, {on_level} squads on '{level_name}', {} \
+       issues, in {:.1?}",
+      report.squads,
+      report.members,
+      report.issues.len(),
+      created.elapsed()
+    );
+    Self::log_issues("Start", report.issues.iter());
 
     let gaits: CreatureGaits = Self::read_gaits(&locomotion);
     let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &locomotion);

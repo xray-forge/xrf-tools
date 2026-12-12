@@ -39,8 +39,14 @@ impl SimulationStart<'_> {
   /// Spawn point naming the smart terrain itself.
   const SPAWN_POINT_SELF: &'static str = "self";
 
-  /// Creates every start squad in `objects`, returning a report.
-  pub fn create(&self, objects: &mut ObjectRegistry) -> SimulationStartReport {
+  /// Creates every start squad in `objects`, returning a report. `made` runs on each member once the creation rule has
+  /// made it, before the next object takes an id, as `create_npc`'s `alife():create` calls `spawn_supplies` on it; the
+  /// game gives supplies there, and the issues it answers join the report.
+  pub fn create(
+    &self,
+    objects: &mut ObjectRegistry,
+    made: &mut dyn FnMut(&mut ObjectRegistry, ObjectId) -> Vec<String>,
+  ) -> SimulationStartReport {
     let smarts: BTreeMap<String, ObjectId> = objects
       .get_records()
       .iter()
@@ -58,7 +64,7 @@ impl SimulationStart<'_> {
         continue;
       };
 
-      if let Err(issue) = self.create_squad(objects, &start.squad, smart, &mut report) {
+      if let Err(issue) = self.create_squad(objects, (&start.squad, smart), made, &mut report) {
         report
           .issues
           .push(format!("Start squad [{}] at '{}' {issue}", start.squad, start.smart));
@@ -68,12 +74,12 @@ impl SimulationStart<'_> {
     report
   }
 
-  /// Creates squad `section` at `smart` with its members (`sim_board:create_squad`).
+  /// Creates squad `section` at `smart` with its members (`sim_board:create_squad`), each `made` as it is created.
   fn create_squad(
     &self,
     objects: &mut ObjectRegistry,
-    section: &str,
-    smart: ObjectId,
+    (section, smart): (&str, ObjectId),
+    made: &mut dyn FnMut(&mut ObjectRegistry, ObjectId) -> Vec<String>,
     report: &mut SimulationStartReport,
   ) -> Result<(), String> {
     let squad: &SquadDescription = self
@@ -124,11 +130,18 @@ impl SimulationStart<'_> {
         continue;
       };
 
-      if let Err(issue) = creature.make(objects, member_id, self.characters) {
-        report
-          .issues
-          .push(format!("Squad [{section}]'s member [{member}]: {issue}"));
-      }
+      let mut issues: Vec<String> = creature
+        .make(objects, member_id, self.characters)
+        .err()
+        .into_iter()
+        .collect();
+
+      issues.extend(made(objects, member_id));
+      report.issues.extend(
+        issues
+          .into_iter()
+          .map(|issue| format!("Squad [{section}]'s member [{member}]: {issue}")),
+      );
 
       objects.join_group(id, member_id);
       report.members += 1;

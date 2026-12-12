@@ -95,7 +95,7 @@ fn start(config: &SimulationConfig, seed: u64) -> Started {
     characters: &no_characters(&characters, &hooks),
     seed,
   }
-  .create(&mut objects);
+  .create(&mut objects, &mut |_, _| Vec::new());
 
   Started { objects, report }
 }
@@ -208,6 +208,50 @@ fn dresses_a_created_member_in_its_sections_visual() {
 }
 
 #[test]
+fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
+  let config: SimulationConfig = config("[start_position_zaton]\nstory_squad = zat_base\n");
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+
+  objects.create(smart("zat_base", 10.0), Some(1));
+  objects.create(smart("zat_sim_1", 50.0), Some(1));
+
+  let hooks: CharacterHooks = CharacterHooks::default();
+  let characters: Characters = Characters::default();
+  let mut made: Vec<ObjectId> = Vec::new();
+  // As the game supplies a member: an object of its own, taking the next id, and an issue.
+  let mut supply = |objects: &mut ObjectRegistry, member: ObjectId| -> Vec<String> {
+    made.push(member);
+    objects.create(smart("supply", 0.0), Some(1));
+
+    vec![String::from("is made with no PDA")]
+  };
+  let report: SimulationStartReport = SimulationStart {
+    config: &config,
+    graph: &GameGraph::default(),
+    patrols: &GamePatrols::default(),
+    functions: &SimulationFunctions::default(),
+    characters: &no_characters(&characters, &hooks),
+    seed: 0,
+  }
+  .create(&mut objects, &mut supply);
+
+  // Squad 2, then each member followed by what it was made with: boss 3 and its 4, `sim_a` 5 and its 6.
+  assert_eq!(made, [ObjectId::of_index(3), ObjectId::of_index(5)]);
+  assert_eq!(
+    objects.get_group_members(ObjectId::of_index(2)),
+    [ObjectId::of_index(3), ObjectId::of_index(5)]
+  );
+  assert!(
+    report
+      .issues
+      .iter()
+      .any(|issue| issue == "Squad [story_squad]'s member [boss]: is made with no PDA"),
+    "{:?}",
+    report.issues
+  );
+}
+
+#[test]
 fn reports_a_start_squad_whose_smart_the_spawn_lacks() {
   let config: SimulationConfig = config("[start_position_zaton]\nstalker_novice = zat_base\n");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
@@ -221,7 +265,7 @@ fn reports_a_start_squad_whose_smart_the_spawn_lacks() {
     characters: &no_characters(&characters, &hooks),
     seed: 0,
   }
-  .create(&mut objects);
+  .create(&mut objects, &mut |_, _| Vec::new());
 
   assert_eq!(report.squads, 0);
   assert!(objects.get_records().is_empty());

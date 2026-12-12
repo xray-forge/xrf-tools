@@ -30,30 +30,26 @@ impl GameState {
       .err()
       .into_iter()
       .collect();
+    let supplies: GameSupplies<'_> = GameSupplies {
+      characters: &static_data.characters,
+      custom_data: &static_data.custom_data,
+      graph: &static_data.alife.data.graph,
+      seed,
+    };
+    let (_, supply_issues): (usize, Vec<String>) = supplies.give_one(
+      (
+        &mut world.objects,
+        InventoryMut {
+          config: &static_data.inventory,
+          items: &static_data.items,
+          stores: &mut world.stores.inventory,
+          tick: progress.time.get_tick(),
+        },
+      ),
+      id,
+    );
 
-    if world.objects.get_traders().get(id).is_some() {
-      let supplies: GameSupplies<'_> = GameSupplies {
-        characters: &static_data.characters,
-        custom_data: &static_data.custom_data,
-        graph: &static_data.alife.data.graph,
-        seed,
-      };
-      let (_, supply_issues): (usize, Vec<String>) = supplies.give_one(
-        (
-          &mut world.objects,
-          InventoryMut {
-            config: &static_data.inventory,
-            items: &static_data.items,
-            stores: &mut world.stores.inventory,
-            tick: progress.time.get_tick(),
-          },
-        ),
-        id,
-      );
-
-      issues.extend(supply_issues);
-    }
-
+    issues.extend(supply_issues);
     issues
   }
 }
