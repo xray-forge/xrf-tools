@@ -57,7 +57,10 @@ class = WP_PM
 
 /// The definitions of `CONSUMABLES`.
 pub(crate) fn definitions() -> EffectDefinitions {
-  EffectDefinitions::read(&ConfigFile::parse("system.ltx", CONSUMABLES).expect("the consumables"))
+  EffectDefinitions::read(
+    &ConfigFile::parse("system.ltx", CONSUMABLES).expect("the consumables"),
+    &AttributeRegistry::default(),
+  )
 }
 
 /// `CONSUMABLES`' effects and the world's rows they write, with the events told and the changes left to other systems.

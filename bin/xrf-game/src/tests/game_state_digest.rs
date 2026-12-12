@@ -302,19 +302,20 @@ fn moves_with_each_part_of_the_state() {
   });
   moves("stores.effects", |game| {
     let tick: u64 = game.progress.time.get_tick();
+    let lasting: EffectDefinition = EffectDefinition {
+      key: String::from("test"),
+      duration: EffectDuration::Infinite,
+      changes: Vec::new(),
+      modifiers: Vec::new(),
+      stacking: EffectStacking {
+        group: String::from("test"),
+        policy: StackPolicy::Replace,
+      },
+    };
     let effect: EffectId = game
       .static_data
       .effects
-      .add(EffectDefinition {
-        key: String::from("test"),
-        duration: EffectDuration::Infinite,
-        changes: Vec::new(),
-        modifiers: Vec::new(),
-        stacking: EffectStacking {
-          group: String::from("test"),
-          policy: StackPolicy::Replace,
-        },
-      })
+      .add(lasting, &game.static_data.attributes)
       .expect("a new effect");
     let effects: ActiveEffects = ActiveEffects {
       effects: vec![ActiveEffect {

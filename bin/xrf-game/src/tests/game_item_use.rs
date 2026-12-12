@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_game_attributes::AttributeId;
 use xrf_game_config::ConfigFile;
-use xrf_game_effects::{AttributeChange, EffectDefinition, EffectDuration, EffectStacking, StackPolicy};
+use xrf_game_effects::{AttributeChange, EffectDefinition, EffectDuration, EffectRefusal, EffectStacking, StackPolicy};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal, ItemConfig, ItemConfigs, ItemUsage};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
@@ -54,7 +54,7 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
 
   game.static_data.health = HealthConfigs::read(&system);
   game.static_data.items = Arc::new(ItemConfigs::new([(String::from(MEDKIT), ClsId::SFood, medkit)]));
-  game.static_data.effects.add_item(
+  let refused: Vec<EffectRefusal> = game.static_data.effects.add_item(
     MEDKIT,
     vec![EffectDefinition {
       key: String::from(MEDKIT),
@@ -66,7 +66,10 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
         policy: StackPolicy::Replace,
       },
     }],
+    &game.static_data.attributes,
   );
+
+  assert!(refused.is_empty(), "{refused:?}");
   game
     .world
     .objects

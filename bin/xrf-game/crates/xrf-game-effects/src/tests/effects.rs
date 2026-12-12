@@ -5,6 +5,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_duration::EffectDuration;
+use crate::definition::effect_refusal::EffectRefusal;
 use crate::definition::effect_stacking::EffectStacking;
 use crate::definition::stack_policy::StackPolicy;
 use crate::system::effect_event::EffectEvent;
@@ -147,12 +148,18 @@ fn stacks_extends_or_refreshes_by_an_effects_own_policy() {
     },
   };
 
-  scene
-    .definitions
-    .add_item("stacking", vec![lasting("stacking", StackPolicy::Stack { limit: 2 })]);
-  scene
-    .definitions
-    .add_item("extending", vec![lasting("extending", StackPolicy::ExtendDuration)]);
+  let lastings: [(&str, StackPolicy); 2] = [
+    ("stacking", StackPolicy::Stack { limit: 2 }),
+    ("extending", StackPolicy::ExtendDuration),
+  ];
+
+  for (key, policy) in lastings {
+    let refused: Vec<EffectRefusal> = scene
+      .definitions
+      .add_item(key, vec![lasting(key, policy)], &scene.registry);
+
+    assert!(refused.is_empty(), "{refused:?}");
+  }
 
   for tick in 0..3 {
     scene.use_item(PLAYER, "stacking", tick);

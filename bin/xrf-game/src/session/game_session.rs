@@ -246,7 +246,7 @@ impl GameSession {
         bullet_materials: BulletMaterials::of_materials(materials),
         health: start.health,
         health_visuals: CreatureVisualConfigs::default(),
-        attributes: AttributeRegistry::default(),
+        attributes: start.attributes,
         effects: start.effects,
         animation: AnimationConfig {
           gaits: Arc::new(start.gaits),
@@ -479,7 +479,8 @@ impl GameSession {
     let material_sounds: MaterialSoundsConfig = configs.read_material_sounds(&mut issues);
     let ballistics: BallisticsConfig = configs.read_ballistics(&mut issues);
     let health: HealthConfigs = HealthConfigs::read(configs.get_system());
-    let effects: EffectDefinitions = EffectDefinitions::read(configs.get_system());
+    let attributes: AttributeRegistry = AttributeRegistry::default();
+    let effects: EffectDefinitions = EffectDefinitions::read(configs.get_system(), &attributes);
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
     let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
     let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system()));
@@ -610,6 +611,7 @@ impl GameSession {
       material_sounds,
       ballistics,
       health,
+      attributes,
       effects,
       locomotion,
       gaits,

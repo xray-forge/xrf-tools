@@ -27,7 +27,7 @@ pub struct Effects;
 impl Effects {
   /// Puts `application`'s effects on its target in order: instant changes to stored attributes are made in the target's
   /// row and those to attributes other systems keep (health, stamina, wounds) go to the context's changes, for those
-  /// systems to take; one to a configured attribute, a rate with no value to change, changes nothing. Lasting effects
+  /// systems to take; none goes to a configured attribute, as `EffectDefinitions::add` refuses one. Lasting effects
   /// stack by their group's policy; the target's modifiers are summed again once.
   pub fn apply(application: EffectApplication<'_>, context: EffectsContext<'_>) {
     let EffectsContext {
@@ -59,6 +59,7 @@ impl Effects {
             attribute: change.attribute,
             amount: change.amount,
           }),
+          // `EffectDefinitions::add` refused these: a rate has no value to change.
           Some(AttributeBase::Configured) | None => {}
         }
       }
