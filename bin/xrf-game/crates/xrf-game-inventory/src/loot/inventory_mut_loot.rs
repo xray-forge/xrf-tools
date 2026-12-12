@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::ObjectId;
 
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_mut::InventoryMut;
@@ -37,13 +37,14 @@ impl InventoryMut<'_> {
     let left: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
 
     self.leave_hand(holder, left);
-    scene.registry.set_parent(item, Some(looter));
+    scene.registry.transfer(item, Some(looter), self.tick);
 
-    if !self.follow(scene.registry, looter, item) {
-      return Ok(None);
-    }
-
-    Ok(Some(self.place(scene.registry, (looter, kind), item)))
+    Ok(
+      scene
+        .registry
+        .is_online(item)
+        .then(|| self.place(scene.registry, (looter, kind), item)),
+    )
   }
 
   /// `search`'s looter puts `item` it holds into the holder it searches, as the actor menu moves one into a box or a
@@ -79,26 +80,12 @@ impl InventoryMut<'_> {
     let left: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
 
     self.leave_hand(looter, left);
-    scene.registry.set_parent(item, Some(holder));
+    scene.registry.transfer(item, Some(holder), self.tick);
 
-    if self.follow(scene.registry, holder, item) && found == LootHolder::Body {
+    if scene.registry.is_online(item) && found == LootHolder::Body {
       self.set_place(item, ItemPlace::Ruck);
     }
 
     Ok(())
-  }
-
-  /// Brings `item`, which `holder` now holds, online or takes it offline with its holder, as A-Life switches what
-  /// an object holds with it. Returns whether it is online, so it may stand in a place.
-  fn follow(&self, registry: &mut ObjectRegistry, holder: ObjectId, item: ObjectId) -> bool {
-    if registry.is_online(holder) {
-      registry.bring_online(holder, self.tick);
-
-      true
-    } else {
-      registry.take_offline(item);
-
-      false
-    }
   }
 }

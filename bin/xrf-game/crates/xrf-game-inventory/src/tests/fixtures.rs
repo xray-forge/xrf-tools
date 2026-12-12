@@ -220,14 +220,25 @@ pub(crate) fn create(registry: &mut ObjectRegistry, section: &str, class: ClsId)
   registry.create(record(section, class), Some(0)).expect("created")
 }
 
-/// Creates the actor.
+/// Creates the actor, online as an owner acting in play is.
 pub(crate) fn actor(registry: &mut ObjectRegistry) -> ObjectId {
-  create(registry, "actor", ClsId::SActor)
+  let owner: ObjectId = create(registry, "actor", ClsId::SActor);
+
+  online(registry, owner)
 }
 
-/// Creates a stalker.
+/// Creates a stalker, online as an owner acting in play is.
 pub(crate) fn stalker(registry: &mut ObjectRegistry) -> ObjectId {
-  create(registry, "stalker", ClsId::AiStlS)
+  let owner: ObjectId = create(registry, "stalker", ClsId::AiStlS);
+
+  online(registry, owner)
+}
+
+/// Brings `owner` online at the first tick, returning it.
+fn online(registry: &mut ObjectRegistry, owner: ObjectId) -> ObjectId {
+  registry.bring_online(owner, 0);
+
+  owner
 }
 
 /// Creates an item of `section` as its class in [`items`].
