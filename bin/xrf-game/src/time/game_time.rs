@@ -17,11 +17,20 @@ pub struct GameTime {
   elapsed: u64,
   /// The loop's tick a command applied now lands at, the one after the last stepped, for writes that stamp a tick.
   tick: u64,
+  /// How long the loop's ticks are, as its last step told it, for reads between steps that time by ticks; zero before
+  /// the first step.
+  step: Duration,
 }
 
 impl StateDigest for GameTime {
   fn digest(&self, hasher: &mut StateHasher) {
-    let Self { clock, elapsed, tick } = self;
+    // The tick length is the loop's, alike for every state one loop steps, so it is no part of the game.
+    let Self {
+      clock,
+      elapsed,
+      tick,
+      step: _,
+    } = self;
 
     clock.digest(hasher);
     elapsed.digest(hasher);
@@ -36,12 +45,22 @@ impl GameTime {
       clock,
       elapsed: 0,
       tick: 0,
+      step: Duration::ZERO,
     }
   }
 
   /// The loop's tick now, between two steps: the one the last step advanced to.
   pub fn get_tick(&self) -> u64 {
     self.tick
+  }
+
+  /// The loop's time now, between two steps: the tick a command lands at and the tick length, as a creature's motion
+  /// is timed by.
+  pub fn get_loop_time(&self) -> LoopTime {
+    LoopTime {
+      tick: self.tick,
+      step: self.step,
+    }
   }
 
   pub fn get_clock(&self) -> &GameClock {
@@ -94,10 +113,11 @@ impl LoopSystem for GameTime {
     LoopOutcome::Taken
   }
 
-  /// Advances by the tick's step, to the tick after it.
+  /// Advances by the tick's step, to the tick after it, keeping the step's length.
   fn step(&mut self, time: &LoopTime, (): ()) -> XrfResult<()> {
     self.advance(time.step);
     self.tick = time.tick + 1;
+    self.step = time.step;
 
     Ok(())
   }

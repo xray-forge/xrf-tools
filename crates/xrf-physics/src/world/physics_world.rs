@@ -312,6 +312,31 @@ impl PhysicsWorld {
     )
   }
 
+  /// Returns how far along the ray from `origin` along `direction`, within the direction's length, the first solid
+  /// level face stands; `None` without one. Passable and injurious faces are seen through and characters are never
+  /// hit, as X-Ray's pickup trace passes passable materials (`CActor::info_trace_callback`), so it answers what an eye
+  /// sees past.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the ray is out of the engine's range or `direction` is zero.
+  pub fn cast_solid_ray(&self, origin: Vec3, direction: Vec3) -> XrfResult<Option<f32>> {
+    let ray: RayCast = RayCast::new(
+      JoltVectors::create_position(origin),
+      JoltVectors::create_vector(direction),
+    );
+    let solid: Option<BodyId> = self.solid;
+    let is_solid = move |body: BodyId| solid == Some(body);
+
+    Ok(
+      self
+        .world
+        .cast_ray(&ray, &QueryFilter::new().body_filter(&is_solid))
+        .map_err(Self::create_error)?
+        .map(|hit| hit.distance),
+    )
+  }
+
   /// Returns the passable material a character of `entry`'s shape standing on `feet` is deepest in, the lowest id of
   /// equals, so the answer never depends on the engine's hit order; `None` outside any.
   fn find_passable_material(&self, entry: CharacterControllerEntry, feet: Vec3) -> XrfResult<Option<u16>> {

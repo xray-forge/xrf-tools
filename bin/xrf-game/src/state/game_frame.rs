@@ -6,6 +6,7 @@ use xrf_physics::GroundState;
 
 use crate::state::game_condition_frame::GameConditionFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
+use crate::state::game_look_target::GameLookTarget;
 use crate::state::game_loot_frame::GameLootFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_weapon_frame::GameWeaponFrame;
@@ -69,6 +70,8 @@ pub struct GameFrame {
   pub inventory: GameInventoryFrame,
   /// Holders the player may search now, for the use key and the loot window, which closes once its holder leaves.
   pub loot: Vec<GameLootFrame>,
+  /// What the player looks at, which its use key takes or searches, sight tested in the level.
+  pub looked_at: Option<GameLookTarget>,
 }
 
 impl GameFrame {

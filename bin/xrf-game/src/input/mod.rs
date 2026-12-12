@@ -7,7 +7,5 @@ pub(crate) mod game_input_key;
 pub(crate) mod game_inventory_ask;
 pub(crate) mod game_inventory_input;
 pub(crate) mod game_key_names;
-pub(crate) mod game_look_candidate;
-pub(crate) mod game_look_target;
 pub(crate) mod game_window_input;
 pub(crate) mod game_window_takeover;

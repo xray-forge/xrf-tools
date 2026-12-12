@@ -19,8 +19,6 @@ pub struct GamePose {
   /// Teleport count (`ObjectRegistry::get_teleports`); a change between two frames means the object was placed, not
   /// moved.
   pub teleports: u64,
-  /// Whether it is an inventory item one may take (`can_take`), which the use key picks among free-standing objects.
-  pub is_takeable: bool,
   /// The cycle a walking creature plays; `None` for anything else.
   pub motion: Option<CreatureMotion>,
   /// The model a creature wears (`ObjectRegistry::get_visuals`), the one its body is hit in, so it is drawn as it is

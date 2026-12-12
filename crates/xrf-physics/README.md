@@ -11,7 +11,8 @@ other crate depends on the engine.
 - `PhysicsWorld` holds the level and its character controllers, steps at the game loop's fixed rate, and uses X-Ray's
   gravity, twice Earth's. `cast_level_ray` returns every level face a ray crosses, passable ones included, as
   `LevelRayHit`s (distance, point, face normal, material) nearest first in an order that never depends on the
-  engine's history, as a bullet's flight needs; characters are never hit.
+  engine's history, as a bullet's flight needs; characters are never hit. `cast_solid_ray` answers how far the first
+  solid face stands, seeing through passable faces and characters, as an eye's sight needs.
 - A character controller is a Jolt `CharacterVirtual` capsule shaped by `CharacterControllerSettings`, which default to
   X-Ray's standing actor. `move_character` moves it at a velocity, sliding along walls, climbing steps and sticking to
   the floor going down, and returns its `CharacterControllerState`: feet, `GroundState` (on ground, on steep ground, in

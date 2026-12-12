@@ -30,6 +30,7 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_error::GameLevelError;
 use crate::state::game_level_state::GameLevelState;
+use crate::state::game_loot_frame::GameLootFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_static_data::GameStaticData;
@@ -555,6 +556,7 @@ impl LoopState for GameState {
     let still: Mover = Mover::default();
     let mover: &Mover = self.get_player_mover().unwrap_or(&still);
     let walk: &WalkState = mover.get_walk();
+    let loot: Vec<GameLootFrame> = self.get_loot_frames();
 
     GameFrame {
       camera: *mover.get_camera(),
@@ -602,11 +604,6 @@ impl LoopState for GameState {
             direction: record.direction,
             holder: objects.get_parent(id),
             teleports: objects.get_teleports(id),
-            is_takeable: self
-              .static_data
-              .items
-              .get(&record.section)
-              .is_some_and(|item| item.can_take),
             motion: self.world.stores.animation.motions.get(id).cloned(),
             visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
             kind: CreatureKind::of_class(&record.class),
@@ -620,7 +617,8 @@ impl LoopState for GameState {
       weapon: self.get_weapon_frame(),
       condition: self.get_condition_frame(),
       inventory: self.get_inventory_frame(self.world.player),
-      loot: self.get_loot_frames(),
+      looked_at: self.find_looked_at(&loot),
+      loot,
     }
   }
 }

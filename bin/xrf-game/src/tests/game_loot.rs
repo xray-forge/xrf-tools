@@ -14,12 +14,12 @@ use xrf_spawn::ClsId;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
-use crate::input::game_look_target::GameLookTarget;
 use crate::screen::game_loot_window::GameLootWindow;
 use crate::screen::game_screen::GameScreen;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_item_frame::GameItemFrame;
+use crate::state::game_look_target::GameLookTarget;
 use crate::state::game_loot_frame::GameLootFrame;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{latest_frame, player_id, record, state};
@@ -182,35 +182,18 @@ fn keeps_a_loot_screen_open_only_while_the_frame_offers_its_holder() {
 }
 
 #[test]
-fn the_use_key_searches_the_holder_looked_at_and_takes_the_item_nearer_the_ray() {
+fn the_use_key_searches_the_holder_looked_at() {
   let LoopFrame { state: frame, .. } = latest_frame(1);
   let holder: ObjectId = ObjectId::of_index(3);
-  // The fixture's eye sits at the origin looking along +Z.
-  let ahead: GameFrame = GameFrame {
-    loot: vec![loot(holder, Vec3::new(0.0, 0.0, 2.5))],
-    poses: Vec::new(),
+  let looking: GameFrame = GameFrame {
+    looked_at: Some(GameLookTarget::Holder(holder)),
     ..frame
   };
 
   assert_eq!(
-    GameInventoryInput::find_looked_at(&ahead),
-    Some(GameLookTarget::Holder(holder))
-  );
-  assert_eq!(
-    GameInventoryInput::read(GameBindingPress::Use, &ahead),
+    GameInventoryInput::read(GameBindingPress::Use, &looking),
     Some(GameInventoryAsk::Open(GameScreen::Loot { holder })),
     "a search, not a take"
-  );
-
-  let aside: GameFrame = GameFrame {
-    loot: vec![loot(holder, Vec3::new(2.0, 0.0, 2.5))],
-    ..ahead
-  };
-
-  assert_eq!(
-    GameInventoryInput::find_looked_at(&aside),
-    None,
-    "two metres off the ray"
   );
 }
 

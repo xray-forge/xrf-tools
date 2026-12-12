@@ -64,7 +64,6 @@ fn frame(tick: u64, motion: Option<CreatureMotion>) -> LoopFrame<GameFrame> {
         direction: Vec3::ZERO,
         holder: None,
         teleports: 0,
-        is_takeable: false,
         motion,
         visual: None,
         kind: None,
@@ -77,6 +76,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>) -> LoopFrame<GameFrame> {
       condition: None,
       inventory: GameInventoryFrame::default(),
       loot: Vec::new(),
+      looked_at: None,
     },
   }
 }

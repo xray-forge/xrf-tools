@@ -73,7 +73,6 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
     teleports: 0,
-    is_takeable: false,
     motion: None,
     visual: None,
     kind: None,
@@ -108,6 +107,7 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
       condition: None,
       inventory: GameInventoryFrame::default(),
       loot: Vec::new(),
+      looked_at: None,
     },
   }
 }

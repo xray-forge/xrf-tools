@@ -71,8 +71,10 @@ or Call of Pripyat defaults when absent:
   sprint.
 - Q and E lean left and right while held (`llookout`, `rlookout`), or toggle with `input.lookout_toggle`.
 - F takes the item looked at (`use`): the free-standing takeable item within 2 m of the eye nearest the view ray, at
-  most 1 m off it. G drops the item in hand half a metre ahead (`drop`).
-- F on an open box or a dead stalker or trader within 3 m looked at searches it: the loot window lists what the
+  most 1 m off it, unless a solid face stands between (passable ones, as bushes, are seen through). G drops the
+  item in hand half a metre ahead (`drop`).
+- F on an open box or a dead stalker or trader the crosshair meets within 2 m, before a wall or a living creature,
+  searches it, over an item: a body by its bone shapes, a box by a 1 m ball. The loot window lists what the
   player carries beside what the holder keeps, with buttons to take, put and take all, each sent as the console's
   `take_from` and `put_into` are. It closes once the holder is out of reach or the loot rule refuses it.
 - 1 to 6 take a slot in hand or put it away (`wpn_1` to `wpn_6`). With a firearm drawn, the left mouse button holds

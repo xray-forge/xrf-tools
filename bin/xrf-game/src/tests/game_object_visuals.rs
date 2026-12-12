@@ -46,7 +46,6 @@ fn pose(id: ObjectId, visual: Option<&str>, kind: Option<CreatureKind>) -> GameP
     direction: Vec3::ZERO,
     holder: None,
     teleports: 0,
-    is_takeable: false,
     motion: None,
     visual: visual.map(Arc::from),
     kind,

@@ -223,6 +223,7 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       condition: None,
       inventory: GameInventoryFrame::default(),
       loot: Vec::new(),
+      looked_at: None,
     },
   }
 }
@@ -394,10 +395,12 @@ pub(crate) fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) 
 /// Creates a new game on a field of objects every 20 m along `+z` on one level, with the player teleported there from
 /// the spawn level, flying at the origin looking along them, in an empty physics world.
 pub(crate) fn state() -> GameState {
-  state_on(
-    PhysicsWorld::new().expect("a world"),
-    Mover::new(MovementCamera::default(), MovementMode::Fly),
-  )
+  state_in(PhysicsWorld::new().expect("a world"))
+}
+
+/// Creates the same new game flying at the origin over `physics`'s level.
+pub(crate) fn state_in(physics: PhysicsWorld) -> GameState {
+  state_on(physics, Mover::new(MovementCamera::default(), MovementMode::Fly))
 }
 
 /// Creates the same new game on foot: the player standing at the origin of a 400 m floor at `y = 0`, looking along the

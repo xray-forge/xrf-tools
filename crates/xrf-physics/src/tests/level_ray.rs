@@ -118,4 +118,28 @@ fn keeps_the_box_around_the_level() {
 #[test]
 fn refuses_a_zero_direction() {
   assert!(build_walls().cast_level_ray(Vec3::ONE, Vec3::ZERO).is_err());
+  assert!(build_walls().cast_solid_ray(Vec3::ONE, Vec3::ZERO).is_err());
+}
+
+// The bush, the field and the water are seen through, and a character in the way too.
+#[test]
+fn sees_through_all_but_the_first_solid_face() {
+  let mut world: PhysicsWorld = build_walls();
+
+  world
+    .create_character(&CharacterControllerSettings::default(), Vec3::new(1.0, 0.0, 0.0))
+    .expect("the character");
+
+  let met: Option<f32> = world
+    .cast_solid_ray(Vec3::new(0.0, 1.0, 0.0), Vec3::new(10.0, 0.0, 0.0))
+    .expect("a ray");
+
+  assert!(met.is_some_and(|distance| (distance - 8.0).abs() < 1e-3), "{met:?}");
+  assert_eq!(
+    world
+      .cast_solid_ray(Vec3::new(0.0, 1.0, 0.0), Vec3::new(7.0, 0.0, 0.0))
+      .expect("a ray"),
+    None,
+    "ends at its length"
+  );
 }
