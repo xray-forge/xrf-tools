@@ -33,7 +33,7 @@ naga = { version = "31.0.0", features = ["wgsl-in"] }
 pollster = "1.0.1"
 proc-macro2 = "1.0.107"
 quote = "1.0.47"
-resvg = { version = "0.50.0", default-features = false }
+resvg = { version = "0.51.0", default-features = false }
 # Moves in step with the SDL release `cli/sdks/fetch.mjs` pins, which `sdl3-sys` names in its version.
 sdl3 = { version = "0.23.0", features = ["raw-window-handle"] }
 serde ={ version = "1.0.229", features = ["derive", "rc"] }
