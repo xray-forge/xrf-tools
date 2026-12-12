@@ -71,4 +71,7 @@ pub struct LevelGeometryStats {
   pub breakables: usize,
   #[serde(default)]
   pub breakables_without_part: usize,
+  /// Parts no breakable places, which the game never loads, come back as objects no scene object places.
+  #[serde(default)]
+  pub unplaced_breakables: usize,
 }

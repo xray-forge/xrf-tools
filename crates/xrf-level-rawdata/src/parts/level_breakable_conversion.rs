@@ -1,5 +1,5 @@
 use xrf_editable_level::EditableObjectTransform;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 use xrf_object_rawdata::ObjectDecompiler;
 use xrf_ogf::OgfFile;
@@ -82,6 +82,27 @@ impl LevelBreakableConversion {
         rotation: entity.header.direction,
         scale: Vector3d::ONE,
       },
+      source: path.to_owned(),
+      decompile: ObjectDecompiler::decompile_breakable(part)?,
+    })
+  }
+
+  /// The part at `path` that no breakable places, as `levels\<level>\<level>_unplaced_breakable_<N>` of its number, in
+  /// its box's frame. A Build leaves the parts of an earlier one behind, which the game never loads; the object keeps
+  /// their glass for a scene to place again, where its Build numbers it anew.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `path` is no part's, the part is no rigid skeleton, or its geometry does not hold together.
+  pub fn decompile_unplaced(name: &str, path: &str, part: &OgfFile) -> XrfResult<LevelDecompiledObject> {
+    let number: &str = path
+      .strip_prefix(Self::FAMILY)
+      .and_then(|file| file.strip_suffix(Self::EXTENSION))
+      .ok_or_else(|| XrfError::internal(format!("{path} is no breakable part's path")))?;
+
+    Ok(LevelDecompiledObject {
+      reference: format!("levels\\{name}\\{name}_unplaced_breakable_{number}"),
+      transform: EditableObjectTransform::default(),
       source: path.to_owned(),
       decompile: ObjectDecompiler::decompile_breakable(part)?,
     })

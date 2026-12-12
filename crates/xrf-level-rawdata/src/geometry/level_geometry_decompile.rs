@@ -45,4 +45,11 @@ impl LevelGeometryDecompile {
     });
     self.objects.push(object);
   }
+
+  /// Adds `object` to be written beside the scene with no scene object placing it, under its reference, which
+  /// `context` keeps from every name generated after.
+  pub(super) fn add_unplaced(&mut self, object: LevelDecompiledObject, context: &mut LevelDecompileContext) {
+    context.names.reserve(&object.reference);
+    self.objects.push(object);
+  }
 }

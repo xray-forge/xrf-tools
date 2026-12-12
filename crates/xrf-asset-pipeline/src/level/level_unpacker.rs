@@ -120,6 +120,14 @@ impl LevelUnpacker<'_> {
       .chain(build.get_part_paths())
       .chain(LevelSceneExporter::export(&decompiled.scene, &build.entities)?.into_keys())
       .collect();
+    // The files the scene's objects came back from, such as a part no breakable places, which the game never loads.
+    let objects: HashSet<&str> = decompiled
+      .provenance
+      .geometry
+      .iter()
+      .flat_map(|geometry| &geometry.objects)
+      .map(|object| object.source.as_str())
+      .collect();
     let mut kept: Vec<String> = Vec::new();
     let mut units: Vec<DecompiledUnit> = Vec::new();
 
@@ -128,8 +136,13 @@ impl LevelUnpacker<'_> {
       let name: String = LevelPaths::get_name(asset, path)?;
       let is_built: bool = built.contains(name.as_str());
 
-      // Parts are numbered by their order in the scene, so one it lacks would give its number to the next.
-      if !is_built && LevelBreakableConversion::is_part_path(&name) {
+      if LevelBreakableConversion::is_part_path(&name) && !is_built {
+        // A part no breakable places is held as the object its glass came back as, and built only once placed.
+        if objects.contains(name.as_str()) {
+          continue;
+        }
+
+        // Parts are numbered by their order in the scene, so one it lacks would give its number to the next.
         return Err(XrfError::unsupported(format!(
           "its scene would not give its breakable part {name} back"
         )));

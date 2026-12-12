@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use xrf_chunk::ChunkDataSource;
 use xrf_collections::HashMap;
@@ -192,6 +192,8 @@ impl LevelGeometryConversion {
       Self::decompile_entities(&mut decompile, name, spawn, sources.breakable_parts, &cutouts, context)?;
     }
 
+    Self::decompile_unplaced_parts(&mut decompile, name, sources.spawn, sources.breakable_parts, context);
+
     // With a sector left out, the rest would renumber, so none is written, and no portal joining them.
     if decompile.stats.empty_sectors == 0 {
       decompile.portals.objects = Self::decompile_portals(sources.level, &sector_names, context)?;
@@ -291,7 +293,7 @@ impl LevelGeometryConversion {
         .instances
         .iter()
         .map(|placement| placement.reference.as_str())
-        .collect::<std::collections::BTreeSet<&str>>()
+        .collect::<BTreeSet<&str>>()
         .len();
     }
 
@@ -869,6 +871,40 @@ impl LevelGeometryConversion {
     }
 
     Ok(())
+  }
+
+  /// Each part of `parts` no breakable of `spawn` names as an object the scene does not place
+  /// ([`LevelBreakableConversion::decompile_unplaced`]). One whose geometry does not decompile is refused.
+  fn decompile_unplaced_parts(
+    decompile: &mut LevelGeometryDecompile,
+    name: &str,
+    spawn: Option<&LevelSpawnFile>,
+    parts: &BTreeMap<String, OgfFile>,
+    context: &mut LevelDecompileContext,
+  ) {
+    let placed: BTreeSet<String> = spawn
+      .into_iter()
+      .flat_map(|spawn| &spawn.objects)
+      .filter_map(|object| LevelBreakableConversion::get_part_path(&object.read_alife_object().ok()?))
+      .collect();
+
+    for (path, part) in parts {
+      if placed.contains(path) {
+        continue;
+      }
+
+      match LevelBreakableConversion::decompile_unplaced(name, path, part) {
+        Ok(object) => {
+          decompile.stats.unplaced_breakables += 1;
+          decompile.add_unplaced(object, context);
+        }
+        Err(error) => decompile.findings.push(LevelSceneFinding {
+          file: path.clone(),
+          object: path.clone(),
+          reason: format!("No breakable places the part, and its glass does not come back: {error}"),
+        }),
+      }
+    }
   }
 
   /// The one mesh a decompiled object holds.

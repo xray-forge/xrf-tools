@@ -165,10 +165,17 @@ fn takes_a_breakable_placed_from_another_frame_for_the_same_glass() -> XrfResult
   )?;
   write(&trees.gamedata, "levels/l01/meshes/brkbl#0.ogf", &pane(|point| point)?)?;
   write(&trees.compiled, "levels/l01/meshes/brkbl#0.ogf", &pane(into_frame)?)?;
+  // A part an earlier Build left behind, which no breakable places.
+  write(&trees.gamedata, "levels/l01/meshes/brkbl#1.ogf", &pane(|point| point)?)?;
 
   let placed: GamedataComparison = compare(position)?;
 
   assert_eq!((placed.equivalent, placed.different.as_slice()), (2, &[][..]));
+  assert_eq!(
+    (placed.missing.as_slice(), placed.unread.as_slice()),
+    (&[][..], &[Trees::path("levels\\l01\\meshes\\brkbl#1.ogf")][..]),
+    "the game never reads the part no breakable places"
+  );
 
   // A centimetre off, the glass stands elsewhere, and the breakable's placement is held as any entity's.
   let moved: GamedataComparison = compare(&position + &Vector3d::new(0.0, 0.01, 0.0))?;
@@ -239,6 +246,7 @@ fn finds_a_round_trip_the_same_and_names_each_difference() -> XrfResult {
       reason: None,
     }],
     missing: vec![Trees::path("textures\\wpn\\ak74.dds")],
+    unread: Vec::new(),
     extra: vec![Trees::path("configs\\extra.ltx")],
   };
 

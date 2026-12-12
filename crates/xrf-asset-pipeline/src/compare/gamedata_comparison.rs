@@ -19,12 +19,14 @@ pub struct GamedataComparison {
   pub different: Vec<GamedataDifference>,
   /// The files only the reference holds.
   pub missing: Vec<XrayLogicalPath>,
+  /// The files only the reference holds that the game never reads of it: breakable parts no breakable places.
+  pub unread: Vec<XrayLogicalPath>,
   /// The files the reference does not hold.
   pub extra: Vec<XrayLogicalPath>,
 }
 
 impl GamedataComparison {
-  /// How many files keep the two from being the same.
+  /// How many files keep the two from being the same; a file the game never reads is none.
   pub fn count_findings(&self) -> usize {
     self.different.len() + self.missing.len() + self.extra.len()
   }

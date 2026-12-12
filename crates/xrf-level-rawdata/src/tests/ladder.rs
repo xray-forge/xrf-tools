@@ -165,7 +165,8 @@ fn dresses_a_ladder_with_its_game_material() -> XrfResult {
   Ok(())
 }
 
-fn breakable(position: Vector3d) -> AlifeObject {
+/// A breakable placing part `meshes\brkbl#0.ogf` at `position`.
+pub(super) fn breakable(position: Vector3d) -> AlifeObject {
   let ladder: AlifeObject = ladder(position, Vector3d::ZERO, [1.0; 3], "").expect("a ladder");
 
   AlifeObject {

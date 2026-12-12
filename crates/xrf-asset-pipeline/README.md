@@ -88,7 +88,8 @@ own texture before the shared one.
   traces them, one at a time, as two lights would share that GPU and its memory. A level's parts run in order, and
   where one fails no other level is started.
 - A level whose scene would lose a shipped breakable part is kept as its files: the parts are numbered in the scene's
-  order, and each number after the lost one would name another.
+  order, and each number after the lost one would name another. A part no breakable places is no loss: its glass is
+  held as an object the scene does not place, and the compile writes no file for it.
 
 ### The game spawn
 
@@ -129,6 +130,8 @@ millimetre in winding order, their normals within half a degree and their textur
 the wider bar as each build smooths them in its own frame, the editor out of corners rounded at the level's scale. A
 part whose glass stands alike is equivalent, whatever its bones; so is a spawn, the level's or the game's, that differs
 in nothing but where the breakables placing those parts stand and turn. A part whose glass stands otherwise names how.
+A part only the reference holds that no breakable of its spawn places is never read by its game: it is `unread`, no
+finding.
 
 A level's render geometry and light maps are compared byte for byte, and where they differ the level's light is
 measured on its surfaces (`LevelLightComparer`): each lightmapped face sampled at four points through its own lightmap

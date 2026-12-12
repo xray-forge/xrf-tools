@@ -108,8 +108,48 @@ impl GamedataComparer {
 
     Self::measure_light(gamedata, reference, &options.job, &mut result.different)?;
     Self::place_breakables(gamedata, reference, &options.job, &mut result)?;
+    Self::find_unread(reference, &mut result)?;
 
     Ok(result)
+  }
+
+  /// Moves each missing file the game never reads of the reference to the unread: a breakable part no breakable of its
+  /// level's spawn places ([`LevelBreakableComparer::find_unplaced`]).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a level's spawn cannot be read.
+  fn find_unread(reference: &XraySearch, result: &mut GamedataComparison) -> XrfResult {
+    // Each level's missing files, by their names in its directory.
+    let mut levels: BTreeMap<XrayLogicalPath, Vec<(String, XrayLogicalPath)>> = BTreeMap::new();
+
+    for path in &result.missing {
+      if let Some(level) = LevelPaths::find_of_gamedata(path)
+        && let Ok(name) = LevelPaths::get_name(&level, path)
+      {
+        levels.entry(level).or_default().push((name, path.clone()));
+      }
+    }
+
+    for (level, files) in levels {
+      let unplaced: BTreeSet<&str> = LevelBreakableComparer::find_unplaced(
+        |name| Self::read_below(reference, &level, name),
+        files.iter().map(|(name, _)| name.as_str()),
+      )?
+      .into_iter()
+      .collect();
+
+      result.unread.extend(
+        files
+          .iter()
+          .filter(|(name, _)| unplaced.contains(name.as_str()))
+          .map(|(_, path)| path.clone()),
+      );
+    }
+
+    result.missing.retain(|path| !result.unread.contains(path));
+
+    Ok(())
   }
 
   /// Holds the breakables of each level whose spawn or parts differ by where their glass stands in the world

@@ -67,6 +67,29 @@ impl LevelBreakableComparer {
     Ok(comparison)
   }
 
+  /// Which of the parts `names` of a level's directory, `/` between directories, no breakable of the spawn `read`
+  /// gives places: parts an earlier Build left behind, which the game never loads.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the spawn does not read.
+  pub(super) fn find_unplaced<'a>(
+    read: impl Fn(&str) -> XrfResult<Option<Vec<u8>>>,
+    names: impl IntoIterator<Item = &'a str>,
+  ) -> XrfResult<Vec<&'a str>> {
+    let placed: BTreeSet<String> = Self::list_parts(&Self::read_spawn(&read)?)
+      .into_iter()
+      .map(|part| part.path)
+      .collect();
+
+    Ok(
+      names
+        .into_iter()
+        .filter(|name| LevelBreakableConversion::is_part_path(name) && !placed.contains(*name))
+        .collect(),
+    )
+  }
+
   /// The level's spawn, empty where it holds none.
   fn read_spawn(read: &impl Fn(&str) -> XrfResult<Option<Vec<u8>>>) -> XrfResult<LevelSpawnFile> {
     read(LevelSpawnFile::FILE_NAME)?.map_or_else(

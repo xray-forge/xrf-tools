@@ -164,7 +164,10 @@ impl LevelSceneStep for LevelGeometryStep {
     );
     draft.infer_if(geometry.stats.ladders > 0, &[LevelSceneInference::Ladders]);
     draft.infer_if(geometry.stats.tree_models > 0, &[LevelSceneInference::TreeModels]);
-    draft.infer_if(geometry.stats.breakables > 0, &[LevelSceneInference::BreakableParts]);
+    draft.infer_if(
+      geometry.stats.breakables + geometry.stats.unplaced_breakables > 0,
+      &[LevelSceneInference::BreakableParts],
+    );
 
     if has_objects {
       draft.add(geometry.scene_objects.to_scene_tool()?, Self::FILES, sources);

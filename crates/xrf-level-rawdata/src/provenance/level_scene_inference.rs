@@ -55,7 +55,8 @@ pub enum LevelSceneInference {
   Ladders,
   /// Each breakable part (`meshes\brkbl#<N>.ogf`) comes back as a static object, `<level>_breakable_<N>`, where its
   /// `breakable_object` placed it, its fragments' bones dropped and each surface of its fragments' game material. Its
-  /// packet is no spawn point, since the Build exports it again, cut into new random fragments.
+  /// packet is no spawn point, since the Build exports it again, cut into new random fragments. A part no breakable
+  /// places comes back as `<level>_unplaced_breakable_<N>` in its box's frame, which the scene does not place.
   BreakableParts,
   /// Library objects found in the static geometry come back as scene objects referencing them at their best-fitting
   /// transform (one scale on every axis), their triangles taken out of the shells, each copied beside the scene's

@@ -29,8 +29,9 @@ impl GenericCommand for CompareCommand {
     let command: Command = command
       .about(
         "Compare a gamedata with another: byte for byte, but for models, game spawns and levels' AI maps, collision \
-         and details, which are compared by what the engine reads. Build records and a repository's own files are no \
-         part of either",
+         and details, which are compared by what the engine reads, and levels' breakables, compared by where their \
+         glass stands. A reference's file its game never reads, such as a breakable part nothing places, is counted \
+         apart. Build records and a repository's own files are no part of either",
       )
       .arg(
         Arg::new("reference")
@@ -68,6 +69,14 @@ impl GenericCommand for CompareCommand {
         output,
         "{} file(s) have other bytes, of which the engine reads the same",
         result.equivalent
+      );
+    }
+
+    if !result.unread.is_empty() {
+      xrf_output::info!(
+        output,
+        "{} file(s) only in the reference are never read by its game: breakable parts no breakable places",
+        result.unread.len()
       );
     }
 

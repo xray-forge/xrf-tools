@@ -15,14 +15,18 @@ use xrf_level::{
 };
 use xrf_math::{Aabb, Matrix4x4, Sphere, Vector3d};
 use xrf_object_rawdata::{ObjectDecompile, SurfaceDress};
-use xrf_ogf::{OgfGeometryContainerChunk, OgfHeaderChunk, OgfLodDefinitionChunk, OgfTreeColor, OgfTreeDefinitionChunk};
+use xrf_ogf::{
+  OgfFile, OgfGeometryContainerChunk, OgfHeaderChunk, OgfLodDefinitionChunk, OgfTreeColor, OgfTreeDefinitionChunk,
+};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
+use xrf_spawn::{LevelSpawnFile, LevelSpawnObject};
 use xrf_testing::GeneratedResources;
 
 use crate::build::level_build_atlas::LevelBuildAtlas;
 use crate::build::level_build_textures::LevelBuildTextures;
 use crate::geometry::level_collision_index::LevelCollisionIndex;
 use crate::geometry::level_decal_index::LevelDecalIndex;
+use crate::geometry::level_decompiled_object::LevelDecompiledObject;
 use crate::geometry::level_geometry_conversion::LevelGeometryConversion;
 use crate::geometry::level_geometry_decompile::LevelGeometryDecompile;
 use crate::geometry::level_geometry_sources::LevelGeometrySources;
@@ -36,8 +40,10 @@ use crate::surfaces::level_compiler_shader_reason::LevelCompilerShaderReason;
 use crate::surfaces::level_shader_pairings::LevelShaderPairings;
 use crate::surfaces::level_surface_inference::LevelSurfaceInference;
 use crate::surfaces::level_surface_stats::LevelSurfaceStats;
+use crate::tests::build::glass_part;
 use crate::tests::fixtures::GUID;
 use crate::tests::impostor::{bounds, lod as stood_lod, strip};
+use crate::tests::ladder::breakable;
 use crate::trees::level_lod_strip::LevelLodStrip;
 use crate::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
 
@@ -1030,6 +1036,75 @@ fn drops_the_static_copies_of_wall_marks() -> XrfResult {
     ),
     (4, 3, 1),
     "the decal's copy is counted, not written"
+  );
+
+  Ok(())
+}
+
+#[test]
+fn decompiles_a_part_no_breakable_places_into_an_object_the_scene_does_not_place() -> XrfResult {
+  let parts: BTreeMap<String, OgfFile> = BTreeMap::from([
+    (String::from("meshes/brkbl#0.ogf"), glass_part(10.0)?),
+    (String::from("meshes/brkbl#3.ogf"), glass_part(20.0)?),
+  ]);
+  let spawn: LevelSpawnFile = LevelSpawnFile {
+    objects: vec![LevelSpawnObject::from_alife_object(
+      0,
+      &breakable(Vector3d::new(10.0, 0.5, 0.0)),
+    )?],
+  };
+  let decompiled: LevelGeometryDecompile = LevelGeometryConversion::decompile(
+    LevelGeometrySources {
+      name: "test",
+      level: &level((0, 1)),
+      visuals: &LevelVisualsChunk {
+        visuals: vec![drawable(0), drawable(1), hierarchy(vec![0])],
+      },
+      geom: &geometry(&[square(-4.0), square(4.0)])?,
+      collision: None,
+      hom: None,
+      som: None,
+      decals: None,
+      spawn: Some(&spawn),
+      breakable_parts: &parts,
+      impostors: None,
+      library: None,
+      game_materials: None,
+    },
+    None,
+    &mut LevelDecompileContext::new(GUID),
+  )?;
+  let unplaced: &LevelDecompiledObject = decompiled
+    .objects
+    .iter()
+    .find(|object| object.source == "meshes/brkbl#3.ogf")
+    .expect("the part no breakable places comes back");
+
+  assert_eq!(
+    (decompiled.stats.breakables, decompiled.stats.unplaced_breakables),
+    (1, 1)
+  );
+  assert_eq!(unplaced.reference, "levels\\test\\test_unplaced_breakable_3");
+  assert_eq!(
+    unplaced.transform,
+    EditableObjectTransform::default(),
+    "in its box's frame"
+  );
+  assert!(
+    decompiled
+      .scene_objects
+      .objects
+      .iter()
+      .any(|object| object.reference == "levels\\test\\test_breakable_0"),
+    "the placed part's object is placed"
+  );
+  assert!(
+    !decompiled
+      .scene_objects
+      .objects
+      .iter()
+      .any(|object| object.reference == unplaced.reference),
+    "the unplaced part's is not"
   );
 
   Ok(())

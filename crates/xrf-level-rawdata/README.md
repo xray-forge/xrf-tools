@@ -416,7 +416,9 @@ their packets in `LevelGeometryDecompile::folded_entities`, which the entities t
 - `LevelBreakableConversion` turns a `breakable_object` into `<name>_breakable_<N>` from the part its visual names,
   `meshes/brkbl#<n>.ogf` (`LevelGeometrySources::breakable_parts`), through `ObjectDecompiler::decompile_breakable`:
   the random fragments' bones dropped and their points welded, each surface of its fragments' game material. A
-  breakable whose part is missing stays an entity, counted.
+  breakable whose part is missing stays an entity, counted. A part no breakable names, which an earlier Build left
+  behind and the game never loads, becomes `<name>_unplaced_breakable_<n>` in its box's frame, an object no scene
+  object places (`LevelGeometryDecompile::add_unplaced`), counted as `unplaced_breakables`.
 
 Both stand where their packets placed them, `Affine3d::from_xyz` of the angles. Over vanilla, all 380 ladders and 173
 breakables fold back.

@@ -631,6 +631,24 @@ fn makes_a_breakable_of_a_breakable_part_in_the_frame_of_its_box() -> XrfResult 
   Ok(())
 }
 
+/// The part a Build cuts of a glass pane placed at `x`, as its file reads.
+pub(super) fn glass_part(x: f32) -> XrfResult<OgfFile> {
+  let mut breakables: LevelBuildBreakables = LevelBuildBreakables::default();
+
+  breakables.add_object(
+    &placed_at(x),
+    &object_of(&glass_pane(), "materials\\glass", 0)?,
+    &glass_library(),
+  )?;
+
+  let export = breakables.into_export(None)?;
+  let [written] = export.parts.as_slice() else {
+    panic!("one part of the pane: {:?}", export.findings);
+  };
+
+  OgfFile::read_from_bytes(written.write()?)
+}
+
 fn glass_library() -> GameMtlFile {
   let mut glass: GameMtlMaterial = GameMtlMaterial::new(9, "materials\\glass");
 
