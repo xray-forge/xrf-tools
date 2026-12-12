@@ -1,6 +1,5 @@
 use std::f32::consts::{PI, SQRT_2};
 
-use crate::lighting::lamp::light_animation::get_animated_color;
 use xrf_engine_target::XrayEngine;
 use xrf_light_anim::{LightAnimItem, LightAnimKey};
 use xrf_math::Vector3d;
@@ -12,6 +11,7 @@ use xrf_visual::{
 
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::lighting::lights::records::light_shafts::LightShafts;
+use crate::lighting::lamp::light_animation::get_animated_color;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::lighting::lamp::light_bulb::get_bulb_radius;
 use crate::lighting::lamp::light_shadow_size::get_light_shadow_tile_size;

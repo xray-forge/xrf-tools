@@ -9,8 +9,7 @@ use std::ops::Deref;
 use std::sync::Arc;
 
 use xrf_renderer_contract::RenderWindowHost;
-use xrf_renderer_contract::raw_window_handle::HasWindowHandle;
-use xrf_renderer_contract::raw_window_handle::RawWindowHandle;
+use xrf_renderer_contract::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 #[cfg(target_os = "macos")]
 use crate::window_host::macos_window_host::MacosWindowHost;

@@ -190,8 +190,7 @@ mod bounds {
   /// Every worker runs the start hook once, on itself, before any work, and carries the name it was given.
   #[test]
   fn starts_each_worker_through_the_hook_under_its_name() {
-    use std::sync::Arc;
-    use std::sync::Mutex;
+    use std::sync::{Arc, Mutex};
 
     // Each hook's index and the name of the thread it ran on.
     let started: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));

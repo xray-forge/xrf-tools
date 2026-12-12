@@ -1,7 +1,6 @@
 use xrf_visual::{SectorGeometry, VisualGeometry, VisualSection};
 
-use crate::model::section_bytes::get_section_bytes;
-use crate::model::section_bytes::read_pods;
+use crate::model::section_bytes::{get_section_bytes, read_pods};
 use crate::model::static_layout::StaticLayout;
 
 /// Packs geometry into the static arenas' vertex words, and measures how far it sways.

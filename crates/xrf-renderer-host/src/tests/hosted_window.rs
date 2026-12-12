@@ -10,14 +10,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(windows)]
 #[cfg(target_os = "macos")]
 use xrf_renderer_contract::RenderWindowHost;
-use xrf_renderer_contract::raw_window_handle::AppKitWindowHandle;
-use xrf_renderer_contract::raw_window_handle::HandleError;
-use xrf_renderer_contract::raw_window_handle::HasWindowHandle;
-use xrf_renderer_contract::raw_window_handle::RawWindowHandle;
-use xrf_renderer_contract::raw_window_handle::WebWindowHandle;
 #[cfg(windows)]
 use xrf_renderer_contract::raw_window_handle::Win32WindowHandle;
-use xrf_renderer_contract::raw_window_handle::WindowHandle;
+use xrf_renderer_contract::raw_window_handle::{
+  AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WebWindowHandle, WindowHandle,
+};
 
 use crate::window_host::hosted_window::HostedWindow;
 

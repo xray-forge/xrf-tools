@@ -111,10 +111,9 @@ impl TypeScriptSyntax {
 
 #[cfg(test)]
 mod tests {
-  use serde_json::json;
-
   use std::borrow::Cow;
 
+  use serde_json::json;
   use specta::datatype::Deprecated;
 
   use super::TypeScriptSyntax;

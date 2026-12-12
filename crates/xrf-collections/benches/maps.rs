@@ -7,8 +7,7 @@
 use std::hash::Hash;
 use std::hint::black_box;
 
-use xrf_bench::WallTime;
-use xrf_bench::{BenchmarkGroup, Criterion, Throughput, bench_main};
+use xrf_bench::{BenchmarkGroup, Criterion, Throughput, WallTime, bench_main};
 use xrf_collections::{HashMap, OrderedMap};
 
 /// The standard library's map, hashed with SipHash: what the workspace's map is measured against.

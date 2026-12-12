@@ -1,11 +1,9 @@
 use std::collections::BTreeMap;
 
-use crate::feature::lighting::render_shadow_settings::RENDER_MAX_SHADOW_CASCADES;
-use crate::feature::lighting::render_shadow_settings::RenderShadowSettings;
+use crate::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::feature::weather::fog::render_fog_mode::RenderFogMode;
 use crate::settings::render_settings::RenderSettings;
-use crate::settings::schema::render_setting_field::RenderSettingField;
-use crate::settings::schema::render_setting_field::RenderSettingNumber;
+use crate::settings::schema::render_setting_field::{RenderSettingField, RenderSettingNumber};
 use crate::settings::schema::render_setting_node::RenderSettingNode;
 use crate::settings::schema::render_setting_schema::RenderSettingSchema;
 use crate::view::render_view_features::RenderViewFeatures;
