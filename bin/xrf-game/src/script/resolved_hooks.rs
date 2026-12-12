@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeHooks;
+use xrf_game_death::DeathHooks;
 use xrf_game_health::HealthHooks;
 use xrf_game_hooks::{HookKind, HookListing};
 use xrf_game_inventory::InventoryHooks;
@@ -25,6 +26,7 @@ use crate::script::script_module::ScriptModule;
 pub struct ResolvedHooks {
   pub alife: AlifeHooks,
   pub characters: CharacterHooks,
+  pub death: DeathHooks,
   /// Condlist conditions by name, which condlists look up as they are read.
   pub functions: SimulationFunctions,
   pub health: HealthHooks,
@@ -102,6 +104,7 @@ impl ResolvedHooks {
     let mut listings: Vec<HookListing> = [
       self.alife.list(),
       self.characters.list(),
+      self.death.list(),
       self.functions.list(),
       self.health.list(),
       self.inventory.list(),

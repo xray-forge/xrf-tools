@@ -6,6 +6,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
+use xrf_game_death::DeathLootConfig;
 use xrf_game_movement::WalkMode;
 use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
@@ -83,6 +84,22 @@ impl GameConfigs {
         settings: AlifeSettings::read(&mut section),
         clock: GameClock::read(&mut section),
       })
+  }
+
+  /// Reads death loot's rules from `managers\drop_manager.ltx`; a tree without it keeps every dead stalker's inventory
+  /// as it was and drops nothing, said as an issue in `issues`, as is each mistyped line.
+  pub(crate) fn read_death_loot(&self, issues: &mut ConfigIssues) -> DeathLootConfig {
+    match self.read_file(DeathLootConfig::FILE) {
+      Ok(file) => DeathLootConfig::read(&file, issues),
+      Err(error) => {
+        issues.push_file(
+          DeathLootConfig::FILE,
+          format!("does not read, so the dead keep what they held and drop nothing: {error}"),
+        );
+
+        DeathLootConfig::default()
+      }
+    }
   }
 
   /// Reads player settings from `system.ltx`: walking from `[actor]`, stamina and metabolism from the section its

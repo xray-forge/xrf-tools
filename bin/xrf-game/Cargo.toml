@@ -60,6 +60,7 @@ xrf-game-ballistics = { workspace = true }
 xrf-game-body = { workspace = true }
 xrf-game-collision = { workspace = true }
 xrf-game-combat = { workspace = true }
+xrf-game-death = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-devtools = { workspace = true }

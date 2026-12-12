@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use rayon::ThreadPool;
 use xrf_character::Characters;
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeConfig, AlifeData};
 use xrf_game_animation::{AnimationConfig, CreatureDeathMotions, CreatureGait, CreatureGaits};
@@ -13,6 +14,7 @@ use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
 use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
+use xrf_game_death::DeathLootConfig;
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
@@ -50,6 +52,7 @@ use crate::record::game_replay_verdict::GameReplayVerdictSlot;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::script::script_module::ScriptModule;
+use crate::session::game_custom_data::GameCustomData;
 use crate::session::game_ladders::GameLadders;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_load_request::GameLoadRequest;
@@ -71,7 +74,6 @@ use crate::time::game_time::GameTime;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
-use crate::visual::spawn_id_index::SpawnIdIndex;
 
 /// Everything a load opens before the loop steps, with the run's host (tree, configs, materials, audio server): the
 /// world level source and the game state. It knows nothing of the window, render thread or loop.
@@ -261,6 +263,9 @@ impl GameSession {
         alife: start.alife,
         sound_table: Arc::new(sound_table),
         material_sounds: start.material_sounds,
+        death_loot: start.death_loot,
+        custom_data: start.custom_data,
+        communities: start.communities,
       },
       level: GameLevelState {
         physics,
@@ -519,8 +524,15 @@ impl GameSession {
     let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system()));
     let mut inventory_stores: InventoryStores = InventoryStores::default();
     let controls: GameControls = configs.read_controls(&mut issues)?;
+    let death_loot: DeathLootConfig = configs.read_death_loot(&mut issues);
 
     log::info!("Locomotion: {} creature sections walk", locomotion.len());
+    log::info!(
+      "Death loot: {} items kept, {} sections of drops or multipliers, counts for {} difficulties",
+      death_loot.count_kept(),
+      death_loot.count_sections(),
+      death_loot.count_difficulties()
+    );
     let read: Instant = Instant::now();
     let characters: Characters = configs.read_characters(&mut issues);
 
@@ -544,7 +556,12 @@ impl GameSession {
 
     let object_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, configs);
     let ladders: GameLadders = GameLadders::of_spawn(&spawn.placed);
-    let custom_data: SpawnIdIndex<(u16, String)> = GameSupplies::index_custom_data(&spawn.placed);
+    let custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
+    let communities: HashMap<String, String> = characters
+      .get_characters()
+      .iter()
+      .filter_map(|(id, character)| Some((id.clone(), String::from(character.get_community()?))))
+      .collect();
     let data: AlifeData = Self::read_alife_data(configs, spawn);
     let hooks: ResolvedHooks = Self::create_hooks()?;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
@@ -595,7 +612,6 @@ impl GameSession {
     let supplied: Instant = Instant::now();
     // Every stalker and trader registered, spawned or started, is made with its supplies.
     let (made, supply_issues): (usize, Vec<String>) = GameSupplies {
-      configs,
       characters: &characters,
       custom_data: &custom_data,
       graph: &data.graph,
@@ -655,6 +671,9 @@ impl GameSession {
       inventory_stores,
       controls,
       object_visuals,
+      death_loot,
+      custom_data,
+      communities,
     })
   }
 

@@ -9345,6 +9345,7 @@ dependencies = [
  "xrf-game-combat",
  "xrf-game-config",
  "xrf-game-console",
+ "xrf-game-death",
  "xrf-game-devtools",
  "xrf-game-effects",
  "xrf-game-endpoint",
@@ -9501,6 +9502,21 @@ name = "xrf-game-console"
 version = "0.1.0"
 dependencies = [
  "log",
+]
+
+[[package]]
+name = "xrf-game-death"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "xrf-collections",
+ "xrf-game-config",
+ "xrf-game-hooks",
+ "xrf-game-objects",
+ "xrf-ltx",
+ "xrf-math",
+ "xrf-random",
+ "xrf-spawn",
 ]
 
 [[package]]

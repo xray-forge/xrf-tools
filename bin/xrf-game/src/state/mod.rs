@@ -25,6 +25,7 @@ pub(crate) mod game_state;
 pub(crate) mod game_state_archive;
 pub(crate) mod game_state_attack;
 pub(crate) mod game_state_condition;
+pub(crate) mod game_state_death;
 pub(crate) mod game_state_inventory;
 pub(crate) mod game_state_inventory_frame;
 pub(crate) mod game_state_look;

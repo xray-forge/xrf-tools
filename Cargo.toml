@@ -120,6 +120,7 @@ xrf-game-ballistics = { path = "bin/xrf-game/crates/xrf-game-ballistics" }
 xrf-game-body = { path = "bin/xrf-game/crates/xrf-game-body" }
 xrf-game-collision = { path = "bin/xrf-game/crates/xrf-game-collision" }
 xrf-game-combat = { path = "bin/xrf-game/crates/xrf-game-combat" }
+xrf-game-death = { path = "bin/xrf-game/crates/xrf-game-death" }
 xrf-game-config = { path = "bin/xrf-game/crates/xrf-game-config" }
 xrf-game-console = { path = "bin/xrf-game/crates/xrf-game-console" }
 xrf-game-devtools = { path = "bin/xrf-game/crates/xrf-game-devtools" }

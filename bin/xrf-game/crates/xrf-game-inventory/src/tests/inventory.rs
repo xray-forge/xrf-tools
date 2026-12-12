@@ -349,6 +349,32 @@ fn give_makes_a_held_online_item_and_a_full_ammo_box() {
 }
 
 #[test]
+fn give_rounds_boxes_rounds_by_box_size_the_last_box_holding_the_rest() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let owner: ObjectId = actor(&mut registry);
+  let boxes: Vec<ObjectId> = inventory
+    .edit()
+    .give_rounds(&mut registry, (owner, AMMO), 75)
+    .expect("given");
+  let rounds: Vec<Option<u16>> = boxes
+    .iter()
+    .map(|ammo| registry.get_ammo().get(*ammo).map(|it| it.rounds))
+    .collect();
+
+  assert_eq!(rounds, vec![Some(30), Some(30), Some(15)]);
+  assert!(boxes.iter().all(|ammo| registry.get_parent(*ammo) == Some(owner)));
+  assert_eq!(
+    inventory.edit().give_rounds(&mut registry, (owner, AMMO), 0),
+    Ok(Vec::new())
+  );
+  assert_eq!(
+    inventory.edit().give_rounds(&mut registry, (owner, RIFLE), 10),
+    Err(InventoryRefusal::NoItem)
+  );
+}
+
+#[test]
 fn place_held_places_what_the_registry_gave() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();

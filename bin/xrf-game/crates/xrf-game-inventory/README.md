@@ -59,6 +59,8 @@ the stores at a tick, as a phase or a command lends them.
   while they exist, among lines whose `level=` names the level, a weapon bringing `count` boxes of its
   `ammo_class[ammo_type]`; then each `[spawn]` line, its count the first comma item and each one kept by its `prob=`.
   `[dont_spawn_character_supplies]` skips the character's list. Draws come from the caller's `SupplyRoll`.
+- **Rounds** (`InventoryMut::give_rounds`): rounds of an ammo section given as xrf-engine's `spawnAmmoForObject` boxes
+  them, full boxes of its `box_size` then one holding the rest.
 - **Not modelled:** weight by uses left (`use_condition`, `empty_weight`), a slot blocked by an animation, the hand's
   change waiting for the old item to hide, a grenade slotted from the ruck on an empty hand, and items' alternative
   slots.

@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use uuid::Uuid;
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
@@ -20,6 +21,7 @@ use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
 use xrf_game_combat::ViewState;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+use xrf_game_death::DeathLootConfig;
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
@@ -80,6 +82,7 @@ use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
+use crate::session::game_custom_data::GameCustomData;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
@@ -478,6 +481,9 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       alife: AlifeConfig::default(),
       sound_table: Arc::default(),
       material_sounds: MaterialSoundsConfig::default(),
+      death_loot: DeathLootConfig::default(),
+      custom_data: GameCustomData::default(),
+      communities: HashMap::default(),
     },
     level: GameLevelState {
       physics,

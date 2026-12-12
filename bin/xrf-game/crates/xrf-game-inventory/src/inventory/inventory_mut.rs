@@ -258,6 +258,40 @@ impl<'a> InventoryMut<'a> {
     Ok(item)
   }
 
+  /// Makes `rounds` rounds of ammo `section` in `owner`'s hands as [`Self::give`] makes items, boxed as
+  /// `spawnAmmoForObject` boxes them: full boxes of the section's `box_size`, then one holding the rest. Answers the
+  /// boxes made, none for no rounds.
+  ///
+  /// # Errors
+  ///
+  /// Refuses as [`Self::give`] does, and a section boxing no rounds.
+  pub fn give_rounds(
+    &mut self,
+    registry: &mut ObjectRegistry,
+    (owner, section): (ObjectId, &str),
+    rounds: u16,
+  ) -> Result<Vec<ObjectId>, InventoryRefusal> {
+    let box_size: u16 = self
+      .items
+      .get(section)
+      .and_then(|config| config.box_size)
+      .filter(|size| *size > 0)
+      .ok_or(InventoryRefusal::NoItem)?;
+    let mut boxes: Vec<ObjectId> = Vec::new();
+    let mut left: u16 = rounds;
+
+    while left > 0 {
+      let held: u16 = left.min(box_size);
+      let item: ObjectId = self.give(registry, (owner, section))?;
+
+      registry.set_ammo(item, ObjectAmmo { rounds: held });
+      boxes.push(item);
+      left -= held;
+    }
+
+    Ok(boxes)
+  }
+
   /// Places every item `owner` holds that stands nowhere yet, in the order the registry gives them, as an owner coming
   /// online takes its children; the actor takes the first slotted one in hand. Answers how many it placed.
   pub fn place_held(&mut self, registry: &ObjectRegistry, owner: ObjectId) -> usize {

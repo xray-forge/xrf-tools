@@ -1,0 +1,27 @@
+[package]
+name = "xrf-game-death"
+version = "0.1.0"
+publish = false
+description = "XRF game: what death leaves, the loot a dead stalker keeps and when its body is released"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-hooks = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-random = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[dev-dependencies]
+xrf-ltx = { workspace = true }
+xrf-math = { workspace = true }
+
+[lints]
+workspace = true

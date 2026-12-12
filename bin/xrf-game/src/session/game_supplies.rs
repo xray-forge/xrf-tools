@@ -1,14 +1,12 @@
 use xrf_character::Characters;
 use xrf_collections::HashMap;
-use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_inventory::{InventoryMut, SupplyList, SupplyRoll};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
-use xrf_spawn::{AlifeObject, SpawnPlacedObjects};
 
-use crate::host::game_configs::GameConfigs;
-use crate::visual::spawn_id_index::SpawnIdIndex;
+use crate::session::game_custom_data::GameCustomData;
 
 /// What a new game makes each stalker and trader hold, as `CSE_ALifeTraderAbstract::spawn_supplies` and
 /// `CSE_ALifeObject::spawn_supplies` do on registering: a PDA, the specific character's `<supplies>` unless the custom
@@ -16,10 +14,8 @@ use crate::visual::spawn_id_index::SpawnIdIndex;
 /// file its section names (`custom_data`). The actor starts with only what the spawn parents to it. Draws come from the
 /// game seed at a named domain and each owner's id, so supplies are stable per seed.
 pub(crate) struct GameSupplies<'a> {
-  pub(crate) configs: &'a GameConfigs,
   pub(crate) characters: &'a Characters,
-  /// Spawn objects' custom data by spawn id ([`Self::index_custom_data`]).
-  pub(crate) custom_data: &'a SpawnIdIndex<(u16, String)>,
+  pub(crate) custom_data: &'a GameCustomData,
   pub(crate) graph: &'a GameGraph,
   pub(crate) seed: u64,
 }
@@ -28,22 +24,7 @@ impl GameSupplies<'_> {
   /// Section every trader is made with (`spawn_supplies`'s `device_pda`).
   const PDA: &'static str = "device_pda";
 
-  /// Section key naming the custom data file of an object created from the section.
-  const CUSTOM_DATA_KEY: &'static str = "custom_data";
-
   const DOMAIN: u64 = RandomAddress::domain("inventory.supplies");
-
-  /// Indexes the custom data of `placed` spawn objects by spawn id, kept apart from the spawn A-Life takes over.
-  pub(crate) fn index_custom_data(placed: &SpawnPlacedObjects) -> SpawnIdIndex<(u16, String)> {
-    SpawnIdIndex::new(
-      placed.objects.iter().filter_map(|placed| {
-        let object: &AlifeObject = &placed.object;
-
-        Some((object.header.spawn_id, object.inherited.get_custom_data()?.clone()))
-      }),
-      |(spawn_id, _)| *spawn_id,
-    )
-  }
 
   /// Gives every stalker and trader in `objects` but `player` its supplies, placed in `inventory`; answers how many
   /// items were made and an issue for each supply text that could not be read.
@@ -66,8 +47,8 @@ impl GameSupplies<'_> {
       let Some(record) = objects.get_records().get(owner).cloned() else {
         continue;
       };
-      let own: SupplyList = match self.custom_data.find(record.spawn_id) {
-        Some((_, text)) => Self::read_text(&record.name, Some(text.as_str()), &mut issues),
+      let own: SupplyList = match self.custom_data.find_spawned(record.spawn_id) {
+        Some(text) => Self::read_text(&record.name, Some(text), &mut issues),
         None => self.read_section_file(&record, &mut files, &mut issues),
       };
       let character: SupplyList = if own.is_character_skipped {
@@ -119,30 +100,22 @@ impl GameSupplies<'_> {
   }
 
   /// Reads the supplies of the custom data file `record`'s section names, each file once; none for a section naming no
-  /// file.
+  /// file or one that did not read.
   fn read_section_file(
     &self,
     record: &ObjectRecord,
     files: &mut HashMap<String, SupplyList>,
     issues: &mut ConfigIssues,
   ) -> SupplyList {
-    let Some(path) = self
-      .configs
-      .get_system()
-      .get_ltx()
-      .section(&record.section)
-      .and_then(|section| section.get(Self::CUSTOM_DATA_KEY))
-      .map(str::trim)
-      .filter(|path| !path.is_empty())
-    else {
+    let Some(path) = self.custom_data.find_section_path(&record.section) else {
       return SupplyList::default();
     };
 
     files
-      .entry(path.to_owned())
-      .or_insert_with(|| match self.configs.read_file(path) {
-        Ok(file) => SupplyList::read(&file, issues),
-        Err(error) => {
+      .entry(String::from(path))
+      .or_insert_with(|| match self.custom_data.find_file(path) {
+        Some(Ok(file)) => SupplyList::read(file, issues),
+        Some(Err(error)) => {
           issues.push_file(
             path,
             format!("supplies no one of section '{}': {error}", record.section),
@@ -150,6 +123,7 @@ impl GameSupplies<'_> {
 
           SupplyList::default()
         }
+        None => SupplyList::default(),
       })
       .clone()
   }

@@ -84,6 +84,9 @@ impl GameState {
   /// Creature health span.
   pub(crate) const HEALTH: LoopSpan = LoopSpan::new("health");
 
+  /// Death span.
+  pub(crate) const DEATH: LoopSpan = LoopSpan::new("death");
+
   /// Creature stamina span.
   pub(crate) const VITALS: LoopSpan = LoopSpan::new("vitals");
 
@@ -397,8 +400,8 @@ impl LoopState for GameState {
 
   /// The channels emptied, then creatures' controllers decide; online props and creatures stand as obstacles where the
   /// registry puts them, movers move in the level physics and every holder's
-  /// firearm acts; the bullets fired and those before fly, the health their hits took is resolved and stamina pays for
-  /// the moves and hits; then the sounds
+  /// firearm acts; the bullets fired and those before fly, the health their hits took is resolved, the dead stalkers
+  /// leave their loot, and stamina pays for the moves and hits; then the sounds
   /// of movement, the creatures' layers from goal to place, physics bodies, game time and A-Life, which sees the player
   /// and creatures after this tick's moves, the visuals of objects near the player read ahead, the creatures' motions,
   /// by every move of the tick and with those A-Life brought online, and the bodies of creatures come online; last the
@@ -413,6 +416,7 @@ impl LoopState for GameState {
     (GameSystem::Resolve(ResolveSystem::Effects), Self::EFFECTS),
     (GameSystem::Resolve(ResolveSystem::Uses), Self::USES),
     (GameSystem::Resolve(ResolveSystem::Health), Self::HEALTH),
+    (GameSystem::Resolve(ResolveSystem::Death), Self::DEATH),
     (GameSystem::Resolve(ResolveSystem::Vitals), Self::VITALS),
     (GameSystem::Simulate(SimulateSystem::Sound), Self::SOUND),
     (GameSystem::Simulate(SimulateSystem::Patrol), Self::PATROL),

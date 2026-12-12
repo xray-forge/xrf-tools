@@ -1,10 +1,12 @@
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_collision::CreatureShapes;
+use xrf_game_death::DeathLootConfig;
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfigs};
@@ -15,6 +17,7 @@ use xrf_game_sound::MaterialSoundsConfig;
 use crate::host::game_player_config::GamePlayerConfig;
 use crate::input::game_controls::GameControls;
 use crate::script::resolved_hooks::ResolvedHooks;
+use crate::session::game_custom_data::GameCustomData;
 use crate::session::game_ladders::GameLadders;
 use crate::time::game_clock::GameClock;
 use crate::visual::game_object_visuals::GameObjectVisuals;
@@ -61,4 +64,10 @@ pub(crate) struct GameStart {
   pub(crate) controls: GameControls,
   /// Looks of spawn objects when online, owned by presentation outside the state.
   pub(crate) object_visuals: GameObjectVisuals,
+  /// Death loot's rules from `managers\drop_manager.ltx`.
+  pub(crate) death_loot: DeathLootConfig,
+  /// Every object's custom data, for rules reading it after the start.
+  pub(crate) custom_data: GameCustomData,
+  /// Each specific character's community by character id.
+  pub(crate) communities: HashMap<String, String>,
 }

@@ -1,12 +1,14 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
+use xrf_collections::HashMap;
 use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::AnimationConfig;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
 use xrf_game_collision::{CreatureShapes, ShellCache};
+use xrf_game_death::DeathLootConfig;
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, ItemConfigs};
@@ -17,6 +19,7 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
 
 use crate::host::game_configs::GameConfigs;
+use crate::session::game_custom_data::GameCustomData;
 
 /// What the game reads from the tree and no step decides, left out of saves and digests: a load reads it again, and
 /// any run reads the same. The rule crates keep no state of their own and read their configs here.
@@ -64,6 +67,12 @@ pub struct GameStaticData {
   pub sound_table: Arc<MaterialSoundTable>,
   /// The volumes material sounds play at.
   pub material_sounds: MaterialSoundsConfig,
+  /// What a dead stalker's body keeps and what its community drops.
+  pub death_loot: DeathLootConfig,
+  /// Every object's custom data, which death loot reads.
+  pub custom_data: GameCustomData,
+  /// Each specific character's community by character id, which names the drops of a dead stalker.
+  pub communities: HashMap<String, String>,
 }
 
 impl Debug for GameStaticData {

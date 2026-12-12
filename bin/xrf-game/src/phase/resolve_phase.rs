@@ -125,6 +125,11 @@ impl GameState {
         );
         self.fire_health_callbacks(time.tick);
       }
+      ResolveSystem::Death => {
+        xrf_profiler::scope!("death");
+
+        self.leave_death_loot(time.tick);
+      }
       ResolveSystem::Vitals => {
         xrf_profiler::scope!("vitals");
 

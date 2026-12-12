@@ -451,7 +451,12 @@ Playing once the level has streamed. `GameSession` opens the level, sound (`Game
   online props' visuals are read as the game opens, and every object keeps its visual in the registry;
 - read ahead (`GameState::read_ahead`, after A-Life): every half second, the hitbox sets and shells of objects within
   A-Life's online distance and 60 m of the player start reading on the run's pool, so an object coming online waits
-  on no file; one needed before its read ends is read at once, so no result depends on the read's timing.
+  on no file; one needed before its read ends is read at once, so no result depends on the read's timing;
+- death loot (`xrf-game-death`, `ResolveSystem::Death` after Health): each stalker the tick killed, the player aside,
+  keeps, wears and releases what it held and takes its community's drops by `managers\drop_manager.ltx`, through the
+  `death.loot` hook; its custom data (`GameCustomData`: the packet's, else its section's file, every such file read
+  once at the start) and community (by its specific character) are known before play, so a death reads no file, and a
+  tree without the drop file leaves the dead as they were.
 
 `GameRun` starts the load, then the app through `xrf-game-platform`, the view (`GameView`: render queue with the
 pipeline cache, world, full-window viewport) and the game loop.
