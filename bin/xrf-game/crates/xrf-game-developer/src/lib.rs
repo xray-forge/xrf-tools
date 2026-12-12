@@ -1,11 +1,11 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod console;
-pub(crate) mod hud;
 pub(crate) mod input;
 pub(crate) mod layer;
 pub(crate) mod main_menu;
 pub(crate) mod menu_bar;
+pub(crate) mod overlay;
 pub(crate) mod paint;
 pub(crate) mod panel;
 pub(crate) mod readout;
@@ -19,9 +19,6 @@ pub use crate::console::developer_entry_kind::DeveloperEntryKind;
 pub use crate::console::developer_filter::DeveloperFilter;
 pub use crate::console::developer_log::DeveloperLog;
 pub use crate::console::developer_suggestion::DeveloperSuggestion;
-pub use crate::hud::developer_crosshair::DeveloperCrosshair;
-pub use crate::hud::developer_hud::DeveloperHud;
-pub use crate::hud::developer_hud_bar::DeveloperHudBar;
 pub use crate::layer::developer_build::DeveloperBuild;
 pub use crate::layer::developer_build_times::DeveloperBuildTimes;
 pub use crate::layer::developer_frame::DeveloperFrame;
@@ -37,6 +34,8 @@ pub use crate::main_menu::developer_main_menu_item::DeveloperMainMenuItem;
 pub use crate::menu_bar::developer_menu::DeveloperMenu;
 pub use crate::menu_bar::developer_menu_bar::DeveloperMenuBar;
 pub use crate::menu_bar::developer_menu_item::DeveloperMenuItem;
+pub use crate::overlay::developer_overlay::DeveloperOverlay;
+pub use crate::overlay::developer_overlay_room::DeveloperOverlayRoom;
 pub use crate::panel::alife::developer_alife::DeveloperAlife;
 pub use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
 pub use crate::panel::alife::developer_alife_request::DeveloperAlifeRequest;

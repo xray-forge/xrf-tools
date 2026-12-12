@@ -1,4 +1,4 @@
-use xrf_game_developer::{DeveloperCrosshair, DeveloperHud, DeveloperHudBar};
+use xrf_game_ui::{UiCrosshair, UiHud, UiHudBar};
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::state::game_condition_frame::GameConditionFrame;
@@ -26,15 +26,15 @@ impl GameHud {
   pub(crate) fn create(
     (weapon, condition): (Option<&GameWeaponFrame>, Option<&GameConditionFrame>),
     (config, half_width_tangent): (&GameCrosshairConfig, f32),
-  ) -> Option<DeveloperHud> {
+  ) -> Option<UiHud> {
     if weapon.is_none() && condition.is_none() {
       return None;
     }
 
-    let mut hud: DeveloperHud = DeveloperHud::default();
+    let mut hud: UiHud = UiHud::default();
 
     if let Some(weapon) = weapon {
-      hud.crosshair = (!weapon.hand.is_zoomed).then(|| DeveloperCrosshair {
+      hud.crosshair = (!weapon.hand.is_zoomed).then(|| UiCrosshair {
         radius: config.get_radius((weapon.dispersion, half_width_tangent)),
         length: config.length,
         color: config.get_rgba(),
@@ -81,8 +81,8 @@ impl GameHud {
   }
 
   /// The condition's bars, health marked while it bleeds past the HUD's mark.
-  fn create_bars(condition: &GameConditionFrame) -> Vec<DeveloperHudBar> {
-    let bar = |name: &str, share: f32, color: [u8; 4]| DeveloperHudBar {
+  fn create_bars(condition: &GameConditionFrame) -> Vec<UiHudBar> {
+    let bar = |name: &str, share: f32, color: [u8; 4]| UiHudBar {
       name: String::from(name),
       share,
       color,
@@ -90,7 +90,7 @@ impl GameHud {
     };
 
     vec![
-      DeveloperHudBar {
+      UiHudBar {
         mark: (condition.bleeding > Self::BLEEDING_SHOWN).then(|| String::from("bleeding")),
         ..bar("health", condition.health, Self::HEALTH)
       },

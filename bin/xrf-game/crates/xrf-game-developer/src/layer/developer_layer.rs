@@ -4,7 +4,6 @@ use std::time::Instant;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
 
 use crate::console::developer_console::DeveloperConsole;
-use crate::hud::developer_hud_view::DeveloperHudView;
 use crate::input::developer_keys::DeveloperKeys;
 use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_build_times::DeveloperBuildTimes;
@@ -18,6 +17,7 @@ use crate::layer::developer_work_area::DeveloperWorkArea;
 use crate::main_menu::developer_main_menu::DeveloperMainMenu;
 use crate::main_menu::developer_main_menu_view::DeveloperMainMenuView;
 use crate::menu_bar::developer_menu_bar_view::DeveloperMenuBarView;
+use crate::overlay::developer_overlay_room::DeveloperOverlayRoom;
 use crate::paint::developer_paint::DeveloperPaint;
 use crate::panel::developer_panels::DeveloperPanels;
 
@@ -352,7 +352,7 @@ impl DeveloperLayer {
       main_menu,
       notice,
       is_paused,
-      hud,
+      overlay,
     } = build;
     // Tools mode hides the main menu, so the level it covers can be looked at; a load covers it as it covers all.
     let mut main_menu: Option<&mut DeveloperMainMenu> = main_menu.filter(|_| !self.is_tools && loading.is_none());
@@ -467,8 +467,13 @@ impl DeveloperLayer {
         camera,
       );
 
-      if let Some(hud) = hud {
-        DeveloperHudView::show(ui, hud, work_area.camera);
+      if let Some(overlay) = overlay {
+        overlay.show(
+          ui,
+          DeveloperOverlayRoom {
+            camera: work_area.camera,
+          },
+        );
       }
 
       work_area.notice = notice.map(|notice| Self::show_notice(ui, work_area.free, work_area.frame, notice));

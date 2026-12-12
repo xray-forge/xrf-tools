@@ -9,7 +9,8 @@ open as windows over the game, and the game's main menu shows centred while the 
 ## How it works
 
 The layer uses egui's core alone, with no integration crate. The game feeds it platform events on the main thread and
-calls `DeveloperLayer::build` with a `DeveloperBuild` (view, readouts, open panels, menu bar, main menu, loading view).
+calls `DeveloperLayer::build` with a `DeveloperBuild` (view, readouts, open panels, menu bar, main menu, loading view,
+and an overlay painted under everything: another crate's screen lent through `DeveloperOverlay`, the player's HUD).
 The build returns a `DeveloperFrame`: tessellated meshes and texture changes as the renderer's `RenderUiOverlay` types,
 drawn by the renderer's UI overlay pass at the end of the window pass. `get_build_times` reports the egui run and
 tessellation cost.

@@ -30,6 +30,7 @@ tracy-memory = ["tracy", "xrf-profiler/tracy-memory"]
 
 [dependencies]
 clap = { version = "4.6.6", features = ["derive"] }
+egui = { workspace = true }
 log = { workspace = true }
 # Screenshots carry their metadata in a text chunk, which `image`'s encoder does not write.
 png = "0.18.1"
@@ -76,6 +77,7 @@ xrf-game-script = { workspace = true }
 xrf-game-settings = { workspace = true }
 xrf-game-simulation = { workspace = true }
 xrf-game-sound = { workspace = true }
+xrf-game-ui = { workspace = true }
 xrf-game-vitals = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }

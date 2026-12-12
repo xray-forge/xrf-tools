@@ -1,0 +1,17 @@
+[package]
+name = "xrf-game-ui"
+version = "0.1.0"
+publish = false
+description = "XRF game: the player's own screens, the HUD first, painted in egui by whichever layer hosts them"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+egui = { workspace = true }
+
+[lints]
+workspace = true
