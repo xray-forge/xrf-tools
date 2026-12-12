@@ -13,6 +13,12 @@ other crate depends on the engine.
   `LevelRayHit`s (distance, point, face normal, material) nearest first in an order that never depends on the
   engine's history, as a bullet's flight needs; characters are never hit. `cast_solid_ray` answers how far the first
   solid face stands, seeing through passable faces and characters, as an eye's sight needs.
+- An obstacle is a solid body of an `ObstacleShape`: its `ObstaclePart`s (boxes, spheres, cylinders and capsules in
+  the obstacle's own space, as X-Ray's shell elements) joined once into one compound every obstacle of the form
+  shares, built apart from any world. `create_obstacle` stands one at an `ObstaclePlace`, still (`Static`, a prop) or
+  `Kinematic` (a creature's form, moved by `place_obstacle` each step); `remove_obstacle` takes it away. Characters
+  collide with, stand on and climb obstacles as they do level faces, and `find_ground` meets their tops; level rays
+  pass them, and a character standing on one names no ground material.
 - A character controller is a Jolt `CharacterVirtual` capsule shaped by `CharacterControllerSettings`, which default to
   X-Ray's standing actor. `move_character` moves it at a velocity, sliding along walls, climbing steps and sticking to
   the floor going down, and returns its `CharacterControllerState`: feet, `GroundState` (on ground, on steep ground, in

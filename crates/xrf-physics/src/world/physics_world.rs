@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use oxijolt::{
-  BodyId, BodySettings, CharacterId, CharacterSettings, CollideShape, CollideShapeHit, ExtendedUpdateSettings,
-  GroundState as JoltGroundState, Quat, QueryFilter, RayCast, RayCastHit, Shape, WorldSettings,
+  Activation, BodyId, BodySettings, CharacterId, CharacterSettings, CollideShape, CollideShapeHit,
+  ExtendedUpdateSettings, GroundState as JoltGroundState, Quat, QueryFilter, RayCast, RayCastHit, Shape, WorldSettings,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
@@ -17,6 +17,10 @@ use crate::character::ground_state::GroundState;
 use crate::jolt::jolt_vectors::JoltVectors;
 use crate::level::level_ray_hit::LevelRayHit;
 use crate::level::physics_level::PhysicsLevel;
+use crate::obstacle::obstacle_id::ObstacleId;
+use crate::obstacle::obstacle_motion::ObstacleMotion;
+use crate::obstacle::obstacle_place::ObstaclePlace;
+use crate::obstacle::obstacle_shape::ObstacleShape;
 
 /// Physics world with a level's collision and its characters, stepped at the game loop's fixed rate.
 pub struct PhysicsWorld {
@@ -255,7 +259,61 @@ impl PhysicsWorld {
     self.get_character(controller)
   }
 
-  /// Returns the height of the first surface within `depth` metres straight below `point`, if any.
+  /// Creates an obstacle of `shape` standing at `place`: a solid body characters collide with, stand on and climb as
+  /// they do the level's faces, while level rays pass it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the place is out of the engine's range or the engine refuses the body.
+  pub fn create_obstacle(
+    &mut self,
+    shape: &ObstacleShape,
+    motion: ObstacleMotion,
+    place: ObstaclePlace,
+  ) -> XrfResult<ObstacleId> {
+    let settings: BodySettings = match motion {
+      ObstacleMotion::Static => BodySettings::new_static(),
+      ObstacleMotion::Kinematic => BodySettings::new_kinematic(),
+    }
+    .position(JoltVectors::create_position(place.position))
+    .rotation(JoltVectors::create_rotation(place.rotation));
+
+    self
+      .world
+      .create_body(shape.get_shape(), &settings)
+      .map(ObstacleId)
+      .map_err(Self::create_error)
+  }
+
+  /// Stands `obstacle` at `place` at once, as a creature's form follows where it stands.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the world holds no such obstacle or the place is out of the engine's range.
+  pub fn place_obstacle(&mut self, obstacle: ObstacleId, place: ObstaclePlace) -> XrfResult {
+    self
+      .world
+      .body_mut(obstacle.0)
+      .map_err(Self::create_error)?
+      .set_position_and_rotation(
+        JoltVectors::create_position(place.position),
+        JoltVectors::create_rotation(place.rotation),
+        Activation::DontActivate,
+      )
+      .map_err(Self::create_error)
+  }
+
+  /// Removes `obstacle`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the world holds no such obstacle.
+  pub fn remove_obstacle(&mut self, obstacle: ObstacleId) -> XrfResult {
+    self.world.remove_body(obstacle.0).map_err(Self::create_error)
+  }
+
+  /// Returns the height of the first surface within `depth` metres straight below `point`, if any: a solid level face
+  /// or an obstacle's top.
   ///
   /// # Errors
   ///
