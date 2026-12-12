@@ -17,7 +17,9 @@ instantly or for a while, stacked by group, and summed into the creature's attri
   has no maximum yet) and `apply_time_sec` (changes apply at once).
 - **Applying** (`Effects::apply`): instant changes to stored attributes go to the target's row; those to owned ones
   (health, stamina, wounds) go to the context's changes, each a `CreatureAttributeChange` the keeping system takes;
-  one to a configured attribute changes nothing. A lasting effect takes its group's
+  `EffectDefinitions::add` refuses, at the game's start, a definition whose part would change nothing (an instant
+  change to a configured or unknown attribute, a modifier on an owned or unknown one: `EffectRefusal`), and the reader
+  warns of each. A lasting effect takes its group's
   place by its policy: replace, refresh, extend or stack to a limit; another definition in the group is replaced.
 - **Stepping** (`Effects::step`): lasting effects count down in real seconds, the loop's step, as X-Ray counts boosters
   while the rates they raise run in game time; one clock would change every item's total effect. An effect whose time

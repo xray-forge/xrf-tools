@@ -14,6 +14,7 @@ pub use crate::definition::effect_definition::EffectDefinition;
 pub use crate::definition::effect_definitions::EffectDefinitions;
 pub use crate::definition::effect_duration::EffectDuration;
 pub use crate::definition::effect_id::EffectId;
+pub use crate::definition::effect_refusal::EffectRefusal;
 pub use crate::definition::effect_stacking::EffectStacking;
 pub use crate::definition::stack_policy::StackPolicy;
 pub use crate::system::effect_application::EffectApplication;

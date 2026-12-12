@@ -4,5 +4,6 @@ pub(crate) mod effect_definitions;
 pub(crate) mod effect_definitions_read;
 pub(crate) mod effect_duration;
 pub(crate) mod effect_id;
+pub(crate) mod effect_refusal;
 pub(crate) mod effect_stacking;
 pub(crate) mod stack_policy;

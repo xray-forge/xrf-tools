@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_attributes::{AttributeId, AttributeModifier, ModifierOperation};
+use xrf_game_attributes::{AttributeId, AttributeModifier, AttributeRegistry, ModifierOperation};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_spawn::ClsId;
 
@@ -37,8 +37,9 @@ impl EffectDefinitions {
   /// `II_ANTIR` and `II_BOTTL` items all are), as `CEatableItem::UseBy` applies them: an instant effect of the
   /// section's `eat_*` changes (`SMedicineInfluenceValues`), then one lasting effect per booster whose value is above
   /// 0 (`CActorCondition::ApplyBooster`), each in its booster's stack group, replacing a booster of its kind from any
-  /// source. What the game does not model is logged once per key at debug level.
-  pub fn read(system: &ConfigFile) -> Self {
+  /// source. What the game does not model is logged once per key at debug level; a definition `registry` refuses is
+  /// left out with a warning, as the adapter should make none.
+  pub fn read(system: &ConfigFile, registry: &AttributeRegistry) -> Self {
     let mut definitions: Self = Self::default();
     let mut issues: ConfigIssues = ConfigIssues::default();
     let mut items: usize = 0;
@@ -58,7 +59,11 @@ impl EffectDefinitions {
 
       let read: Vec<EffectDefinition> = Self::read_item(&mut section);
 
-      if definitions.add_item(name, read) > 0 {
+      for refusal in definitions.add_item(name, read, registry) {
+        log::warn!("Effect config: {refusal}");
+      }
+
+      if !definitions.get_item(name).is_empty() {
         items += 1;
       }
     }

@@ -47,23 +47,24 @@ fn the_player_hungers_as_game_time_runs() {
 #[test]
 fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
   let mut game: GameState = state();
+  let booster: EffectDefinition = EffectDefinition {
+    key: String::from("drug_booster:boost_max_weight"),
+    duration: EffectDuration::HasDuration(STEP * 5),
+    changes: Vec::new(),
+    modifiers: vec![AttributeModifier {
+      attribute: AttributeId::CARRY_WEIGHT,
+      operation: ModifierOperation::Add,
+      magnitude: 20.0,
+    }],
+    stacking: EffectStacking {
+      group: String::from("boost_max_weight"),
+      policy: StackPolicy::Replace,
+    },
+  };
   let effect: EffectId = game
     .static_data
     .effects
-    .add(EffectDefinition {
-      key: String::from("drug_booster:boost_max_weight"),
-      duration: EffectDuration::HasDuration(STEP * 5),
-      changes: Vec::new(),
-      modifiers: vec![AttributeModifier {
-        attribute: AttributeId::CARRY_WEIGHT,
-        operation: ModifierOperation::Add,
-        magnitude: 20.0,
-      }],
-      stacking: EffectStacking {
-        group: String::from("boost_max_weight"),
-        policy: StackPolicy::Replace,
-      },
-    })
+    .add(booster, &game.static_data.attributes)
     .expect("a new effect");
 
   Effects::apply(
