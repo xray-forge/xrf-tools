@@ -52,9 +52,10 @@ fn main() -> ExitCode {
   match ran {
     Ok(Ok(end)) => {
       log::info!(
-        "Exiting with code {} after {:.1?}",
+        "Exiting with code {} after {:.1?}: {}",
         end.get_exit_code(),
-        ProcessStart::get_uptime()
+        ProcessStart::get_uptime(),
+        end.describe()
       );
 
       ExitCode::from(end.get_exit_code())

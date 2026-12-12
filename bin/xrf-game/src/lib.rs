@@ -39,6 +39,7 @@ pub(crate) mod weather;
 
 pub use crate::arguments::game_arguments::GameArguments;
 pub use crate::arguments::game_mode_argument::GameModeArgument;
+pub use crate::console::flight::game_console_source::GameConsoleSource;
 pub use crate::crash::game_crash_handler::GameCrashHandler;
 pub use crate::crash::game_crash_report::GameCrashReport;
 pub use crate::crash::game_crash_reports::GameCrashReports;
@@ -64,6 +65,7 @@ pub use crate::record::game_replay_session::GameReplaySession;
 pub use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 pub use crate::record::game_state_digest::GameStateDigest;
 pub use crate::render::game_view::GameView;
+pub use crate::run::game_quit_reason::GameQuitReason;
 pub use crate::run::game_run::GameRun;
 pub use crate::run::game_run_end::GameRunEnd;
 pub use crate::session::game_load_request::GameLoadRequest;

@@ -12,6 +12,7 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::run::game_cursor::GameCursor;
 use crate::run::game_flow_stage::GameFlowStage;
+use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_run_end::GameRunEnd;
 use crate::run::game_running::GameRunning;
 use crate::run::game_startup::GameStartup;
@@ -111,8 +112,8 @@ impl<'a> GamePlay<'a> {
 
       lap.end(GameMainPart::Events);
 
-      if self.context.is_quitting() {
-        return Ok(GameRunEnd::Quit);
+      if let Some(reason) = self.context.get_quitting() {
+        return Ok(GameRunEnd::Quit(reason));
       }
 
       {
@@ -154,8 +155,8 @@ impl<'a> GamePlay<'a> {
       self.context.main_times.record_iteration(&lap);
       lap.restart();
 
-      if self.context.is_quitting() {
-        return Ok(GameRunEnd::Quit);
+      if let Some(reason) = self.context.get_quitting() {
+        return Ok(GameRunEnd::Quit(reason));
       }
     }
   }
@@ -231,7 +232,7 @@ impl<'a> GamePlay<'a> {
   /// it does nothing while a game loads or none runs.
   fn take_event(&mut self, event: &PlatformEvent) {
     match &event.kind {
-      PlatformEventKind::Quit => return self.context.quit(),
+      PlatformEventKind::Quit => return self.context.quit(GameQuitReason::Window),
       PlatformEventKind::Resized { .. } => return self.context.view.fit(self.context.window),
       _ => {}
     }

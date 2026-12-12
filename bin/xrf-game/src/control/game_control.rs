@@ -23,6 +23,7 @@ use crate::developer::game_panel_context::GamePanelContext;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::read::game_status_shown::GameStatusShown;
+use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_running::GameRunning;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
@@ -108,7 +109,7 @@ impl GameControl {
         }
         GameEndpointMessage::Left => self.leave(context),
         GameEndpointMessage::Ended => {
-          context.quit();
+          context.quit(GameQuitReason::BridgeEnded);
 
           return;
         }
@@ -127,7 +128,7 @@ impl GameControl {
         self
           .endpoint
           .answer(&GameResponse::succeed(&id, json!({ "quitting": true })));
-        context.quit();
+        context.quit(GameQuitReason::BridgeAsked);
 
         return true;
       }

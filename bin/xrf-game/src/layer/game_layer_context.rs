@@ -20,6 +20,7 @@ use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
+use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_running::GameRunning;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
@@ -57,8 +58,8 @@ pub(crate) struct GameLayerContext<'a> {
   console: GameConsole,
   /// Console lines kept until answered and shown in entry order.
   console_flights: GameConsoleFlights,
-  /// Whether a layer asked to quit.
-  is_quitting: bool,
+  /// Why a layer asked play to end; `None` while it plays on.
+  quitting: Option<GameQuitReason>,
 }
 
 impl<'a> GameLayerContext<'a> {
@@ -85,7 +86,7 @@ impl<'a> GameLayerContext<'a> {
       screenshots,
       console,
       console_flights: GameConsoleFlights::default(),
-      is_quitting: false,
+      quitting: None,
     }
   }
 
@@ -109,7 +110,7 @@ impl<'a> GameLayerContext<'a> {
 
     for effect in self.console.take_effects() {
       match effect {
-        GameConsoleEffect::Quit => self.is_quitting = true,
+        GameConsoleEffect::Quit => self.quit(GameQuitReason::Console(source)),
         GameConsoleEffect::Start { spawn, game } => self.start_game(&spawn, game),
         GameConsoleEffect::Stop => {
           self.flow.stop(view);
@@ -221,12 +222,13 @@ impl<'a> GameLayerContext<'a> {
     Some(running.get_latest().map_or(0, |frame| frame.tick))
   }
 
-  /// Ends play after the frame.
-  pub(crate) fn quit(&mut self) {
-    self.is_quitting = true;
+  /// Ends play after the frame for `reason`; the first reason asked stands.
+  pub(crate) fn quit(&mut self, reason: GameQuitReason) {
+    self.quitting.get_or_insert(reason);
   }
 
-  pub(crate) fn is_quitting(&self) -> bool {
-    self.is_quitting
+  /// Returns why play was asked to end; `None` while it plays on.
+  pub(crate) fn get_quitting(&self) -> Option<GameQuitReason> {
+    self.quitting
   }
 }
