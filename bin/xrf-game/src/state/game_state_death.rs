@@ -78,6 +78,7 @@ impl GameState {
           .find(|known: &&GameGraphLevel| known.id == level)
       })
       .map_or("", |level| level.name.as_str());
+    // todo: read the game-wide difficulty once the game owns one; the player's firearm holder stands in for it.
     let difficulty: WeaponDifficulty = self
       .world
       .stores

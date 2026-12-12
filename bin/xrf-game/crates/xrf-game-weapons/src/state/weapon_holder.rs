@@ -24,6 +24,7 @@ pub struct WeaponHolder {
   pub recoil: Option<WeaponRecoil>,
   /// How it moves and where it aims this step, its controller's and body's.
   pub shooter: WeaponShooter,
+  // todo: read the game-wide difficulty once the game owns one, rather than a copy on every holder.
   pub difficulty: WeaponDifficulty,
   /// Commands taken since the last step, taken in order by the next.
   pub requests: Vec<WeaponCommand>,
