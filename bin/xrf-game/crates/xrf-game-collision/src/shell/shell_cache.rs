@@ -9,9 +9,9 @@ use crate::shell::shell_parts::ShellParts;
 use crate::shell::shell_source::ShellSource;
 
 /// The shell of every visual a prop has stood in, read through its source once, ahead on the game's pool when asked or
-/// the first time one is needed, and kept for the game. A visual whose shell does not read keeps its error, said once
-/// at warning level, so it is not read again. What it holds follows from the game's files alone, never from a step or
-/// when a read ran, so it is never digested.
+/// the first time one is needed, and kept for the game. A visual whose shell does not read keeps its error, said at
+/// warning level as its read runs, ahead or not, so it is not read again. What it holds and counts follows from the
+/// game's files and the visuals needed alone, never from a step or when a read ran, so it is never digested.
 pub struct ShellCache {
   shells: ReadAhead<Result<ObstacleShape, String>>,
 }
@@ -36,7 +36,7 @@ impl ShellCache {
   ///
   /// # Errors
   ///
-  /// Returns why the visual's shell does not read, as it was said when first read.
+  /// Returns why the visual's shell does not read, as it was said when read.
   pub fn find_or_read(&mut self, visual: &str) -> Result<&ObstacleShape, &str> {
     self.shells.find_or_read(visual).as_ref().map_err(String::as_str)
   }
@@ -52,12 +52,12 @@ impl ShellCache {
     self.shells.read_ahead(visuals);
   }
 
-  /// Returns how many visuals were read, a shell or not.
+  /// Returns how many visuals were needed, a shell or not.
   pub fn count_read(&self) -> usize {
     self.shells.len()
   }
 
-  /// Returns how many of the visuals read gave no shell.
+  /// Returns how many of the visuals needed gave no shell.
   pub fn count_refused(&self) -> usize {
     self.shells.values().filter(|shell| shell.is_err()).count()
   }

@@ -2,8 +2,6 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::thread;
-use std::time::{Duration, Instant};
 
 use xrf_game_body::HitBoxCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
@@ -18,29 +16,28 @@ use xrf_spawn::ClsId;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, record, walking_state};
 
-/// Upper bound for a wait on the pool, so a read ahead that never runs fails rather than hangs.
-const WAIT: Duration = Duration::from_secs(10);
-
-/// The walking test game with both caches reading ahead on a pool, through sources counting their reads.
+/// The walking test game with both caches reading ahead on a one-worker pool, through sources counting their reads.
 struct Scene {
   game: GameState,
+  pool: Arc<ThreadPool>,
   skeletons: Arc<FixtureSkeletons>,
   shells: Arc<FixtureShells>,
 }
 
 impl Scene {
   fn new() -> Self {
-    let pool: Arc<ThreadPool> = Arc::new(create_test_pool(2));
+    let pool: Arc<ThreadPool> = Arc::new(create_test_pool(1));
     let skeletons: Arc<FixtureSkeletons> = Arc::new(FixtureSkeletons::of_fixture());
     let shells: Arc<FixtureShells> = Arc::new(FixtureShells::of_fixture());
     let mut game: GameState = walking_state();
 
     game.static_data.hit_boxes =
       HitBoxCache::new(Arc::clone(&skeletons) as _, BTreeMap::new()).with_pool(Arc::clone(&pool));
-    game.static_data.shells = ShellCache::new(Arc::clone(&shells) as _).with_pool(pool);
+    game.static_data.shells = ShellCache::new(Arc::clone(&shells) as _).with_pool(Arc::clone(&pool));
 
     Self {
       game,
+      pool,
       skeletons,
       shells,
     }
@@ -58,23 +55,9 @@ impl Scene {
     id
   }
 
-  /// Waits until both caches took the answers of their reads ahead: one hitbox set and one shell.
-  fn wait_until_taken(&mut self) {
-    let deadline: Instant = Instant::now() + WAIT;
-    let statics = &mut self.game.static_data;
-
-    loop {
-      // Asking for nothing more takes the answers that came.
-      statics.hit_boxes.read_ahead([]);
-      statics.shells.read_ahead([]);
-
-      if statics.hit_boxes.count().0 == 1 && statics.shells.count_read() == 1 {
-        return;
-      }
-
-      assert!(Instant::now() < deadline, "the reads ahead never answered");
-      thread::sleep(Duration::from_millis(1));
-    }
+  /// Waits until every read ahead started ended: one worker runs what reaches it in order.
+  fn wait_for_reads(&self) {
+    self.pool.install(|| ());
   }
 }
 
@@ -108,15 +91,26 @@ fn reads_ahead_the_visuals_offline_objects_near_the_player_will_need_and_none_fa
   );
 
   scene.game.read_ahead(0);
-  scene.wait_until_taken();
+  scene.wait_for_reads();
 
+  let reads: (usize, usize) = (scene.skeletons.count_reads(), scene.shells.count_reads());
   let statics = &mut scene.game.static_data;
 
+  assert_eq!(
+    reads,
+    (1, 2),
+    "read once each, the rigid crate's skeleton then its bounds, and nothing for the stalker far off"
+  );
+  assert_eq!(
+    (statics.hit_boxes.count().0, statics.shells.count_read()),
+    (0, 0),
+    "nothing needed yet"
+  );
   assert!(statics.hit_boxes.find_or_read(FixtureSkeletons::VISUAL).is_ok());
   assert!(statics.shells.find_or_read(FixtureShells::CRATE).is_ok());
   assert_eq!(
     (scene.skeletons.count_reads(), scene.shells.count_reads()),
     (1, 2),
-    "read once each, the rigid crate's skeleton then its bounds, and nothing for the stalker far off"
+    "nothing read again once needed"
   );
 }

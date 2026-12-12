@@ -67,7 +67,7 @@ impl HitBoxCache {
     self.materials.get(name).copied().unwrap_or(Self::NO_MATERIAL)
   }
 
-  /// Returns how many visuals were read, and of them how many gave no hitbox set.
+  /// Returns how many visuals were needed, and of them how many gave no hitbox set.
   pub fn count(&self) -> (usize, usize) {
     (self.sets.len(), self.sets.values().filter(|set| set.is_err()).count())
   }

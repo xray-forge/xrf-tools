@@ -145,11 +145,12 @@ Use a plain `OnceLock` for a value whose build never reaches Rayon, since each `
 ### `ReadAhead`
 
 `ReadAhead<V>` keeps values read once each by name through one shared read, such as a model's shape read from its file.
-`read_ahead(names)` starts the reads on a pool given by `with_pool` and returns at once; `find_or_read(name)` gives the
-kept value, else a read ahead's that ended, else reads it now on the calling thread, dropping a read ahead still
-running. A value never depends on when or whether its read ahead ran, only how long the caller waits, so a
-deterministic loop may read ahead without parting from a replay, as long as the read gives the same value for a name
-every time. `read_all(names)` reads many at once on the installed pool and waits, for what a run needs first.
+`read_ahead(names)` starts the reads on a pool given by `with_pool` and returns at once, their answers waiting until
+needed; `find_or_read(name)` gives the kept value, else a read ahead's that ended, else reads it now on the calling
+thread, dropping a read ahead still running. A value, and what the cache counts, never depends on when or whether its
+read ahead ran, only how long the caller waits, so a deterministic loop may read ahead without parting from a replay, as
+long as the read gives the same value for a name every time. `read_all(names)` reads many at once on the installed pool
+and waits, for what a run needs first.
 
 ## Schedule threads
 

@@ -3,13 +3,11 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
 use std::thread;
-use std::time::{Duration, Instant};
+
+use rayon::ThreadPool;
 
 use crate::execution::ReadAhead;
 use crate::testing::{TEST_WORKER_NAME, create_test_pool};
-
-/// Upper bound for a wait on the pool, so a broken read ahead fails rather than hangs.
-const WAIT: Duration = Duration::from_secs(10);
 
 /// A read naming the thread it ran on, counting every call.
 fn counted() -> (ReadAhead<String>, Arc<AtomicUsize>) {
@@ -24,23 +22,12 @@ fn counted() -> (ReadAhead<String>, Arc<AtomicUsize>) {
   (cache, reads)
 }
 
-/// Waits until `reads` reaches `count`.
-fn wait_for(reads: &AtomicUsize, count: usize) {
-  let deadline: Instant = Instant::now() + WAIT;
-
-  while reads.load(Ordering::SeqCst) < count {
-    assert!(Instant::now() < deadline, "the read ahead never ran");
-    thread::sleep(Duration::from_millis(1));
-  }
-}
-
 #[test]
 fn reads_a_value_once_on_the_needing_thread_and_nothing_ahead_without_a_pool() {
   let (mut cache, reads) = counted();
 
   cache.read_ahead(["a"]);
-  assert_eq!(cache.count_pending(), 0);
-  assert_eq!(cache.get("a"), None);
+  assert_eq!((cache.len(), cache.count_pending()), (0, 0));
 
   let value: String = cache.find_or_read("a").clone();
 
@@ -50,26 +37,20 @@ fn reads_a_value_once_on_the_needing_thread_and_nothing_ahead_without_a_pool() {
 }
 
 #[test]
-fn takes_a_read_ahead_that_ended_without_reading_again() {
+fn takes_a_read_ahead_that_ended_without_reading_again_and_tells_only_of_what_was_needed() {
+  let pool: Arc<ThreadPool> = Arc::new(create_test_pool(1));
   let (cache, reads) = counted();
-  let mut cache: ReadAhead<String> = cache.with_pool(Arc::new(create_test_pool(2)));
+  let mut cache: ReadAhead<String> = cache.with_pool(Arc::clone(&pool));
 
   cache.read_ahead(["a", "b", "a"]);
-  assert_eq!(cache.count_pending(), 2);
-  wait_for(&reads, 2);
+  // One worker runs what reaches it in order: once this returns, both reads ahead answered.
+  pool.install(|| ());
 
-  // Each answer is sent as its read returns, a moment after the count: ask again until both are taken.
-  let deadline: Instant = Instant::now() + WAIT;
-
-  while cache.len() < 2 {
-    assert!(Instant::now() < deadline, "the reads ahead never answered");
-    cache.read_ahead([]);
-    thread::sleep(Duration::from_millis(1));
-  }
-
+  assert_eq!(reads.load(Ordering::SeqCst), 2);
+  assert_eq!((cache.len(), cache.count_pending()), (0, 2), "nothing needed yet");
   assert!(cache.find_or_read("a").contains(TEST_WORKER_NAME));
+  assert_eq!((cache.len(), cache.count_pending()), (1, 1));
   assert_eq!(reads.load(Ordering::SeqCst), 2, "nothing read twice");
-  assert_eq!(cache.count_pending(), 0);
 }
 
 #[test]
