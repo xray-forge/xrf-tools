@@ -1,6 +1,6 @@
-//! Online objects as the world places them: frame contents drawn, revision moving only when what stands changes or a
-//! static object moves, objects switched offline leaving, creatures created in play joining, held objects never
-//! placed, and movable objects drawn between the two latest ticks.
+//! Online objects as the world places them: frame contents drawn in the visuals their poses wear, revision moving only
+//! when what stands changes or a static object moves, objects switched offline leaving, objects made in play joining,
+//! held objects never placed, and movable objects drawn between the two latest ticks.
 
 use std::f32::consts::PI;
 use std::sync::Arc;
@@ -25,8 +25,8 @@ use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures;
 use crate::visual::game_object_provider::GameObjectProvider;
-use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
+use crate::visual::game_spawn_mark::GameSpawnMark;
 
 /// Free-standing prop, neither released nor hidden until detected.
 const PROP: RenderSpawnGroup = RenderSpawnGroup {
@@ -38,34 +38,13 @@ const PROP: RenderSpawnGroup = RenderSpawnGroup {
 /// Loop tick length, as the game runs it.
 const TICK: Duration = Duration::from_millis(10);
 
-/// Creates looks for slots 0 to 3, all static crates except slot 2, which draws nothing.
+/// Creates object visuals with no spawn marks, every object standing by its class.
 fn object_visuals() -> Arc<GameObjectVisuals> {
-  object_visuals_of("crate", Some(PROP), WorldObjectMobility::Static)
+  Arc::default()
 }
 
-/// Creates looks for slots 0 to 3, all creatures standing movable except slot 2, which draws nothing.
-fn creature_visuals() -> Arc<GameObjectVisuals> {
-  object_visuals_of("dog", None, WorldObjectMobility::Movable)
-}
-
-/// Creates looks for slots 0, 1 and 3 as `visual` in `group` with `mobility`.
-fn object_visuals_of(
-  visual: &str,
-  group: Option<RenderSpawnGroup>,
-  mobility: WorldObjectMobility,
-) -> Arc<GameObjectVisuals> {
-  let visual: Arc<str> = Arc::from(visual);
-
-  Arc::new(GameObjectVisuals::new([0, 1, 3].map(|index| GameObjectVisual {
-    id: ObjectId::of_index(index),
-    visual: Arc::clone(&visual),
-    pose: None,
-    group,
-    mobility,
-  })))
-}
-
-/// Creates the online pose of slot `index` at `x` metres along, held by `holder` when given.
+/// Creates the online pose of slot `index` at `x` metres along, held by `holder` when given: a crate, except slot 2,
+/// which wears no visual and draws nothing.
 fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
   GamePose {
     id: ObjectId::of_index(index),
@@ -74,8 +53,17 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     holder: holder.map(ObjectId::of_index),
     teleports: 0,
     motion: None,
-    visual: None,
+    visual: (index != 2).then(|| Arc::from("crate")),
     class: ClsId::OPhysS,
+  }
+}
+
+/// Creates the online pose of a dog in slot `index` at `x` metres along, standing movable.
+fn dog(index: u32, x: f32) -> GamePose {
+  GamePose {
+    visual: Some(Arc::from("dog")),
+    class: ClsId::SmDogS,
+    ..pose(index, x, None)
   }
 }
 
@@ -297,16 +285,8 @@ fn draws_an_item_made_in_play_static_where_it_lies_in_its_classs_group() {
 #[test]
 fn draws_an_object_where_its_pose_stands_with_its_looks_cycle() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let visual: Arc<str> = Arc::from("dog");
-  let object_visuals: Arc<GameObjectVisuals> = Arc::new(GameObjectVisuals::new([GameObjectVisual {
-    id: ObjectId::of_index(0),
-    visual,
-    pose: Some(Arc::from("stand_idle_0")),
-    group: None,
-    mobility: WorldObjectMobility::Movable,
-  }]));
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals);
-  let mut placed: GamePose = pose(0, 1.0, None);
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+  let mut placed: GamePose = dog(0, 1.0);
 
   placed.position.z = 3.0;
   frames.publish(Instant::now(), frame(1, vec![placed]));
@@ -316,7 +296,7 @@ fn draws_an_object_where_its_pose_stands_with_its_looks_cycle() {
 
   // Engine `x` stays `x`, engine `z` turns to renderer `-z`; nothing sets a creature off its record's place.
   assert_eq!(at, Vec3::new(1.0, 0.0, -3.0));
-  // The cycle its object visual idles it in goes to the world with its visual.
+  // The cycle its kind idles in goes to the world with its visual.
   assert_eq!(read.objects[0].pose.as_deref(), Some("stand_idle_0"));
   assert_eq!(
     frames.get_latest().expect("a frame").state.poses[0].position,
@@ -395,10 +375,10 @@ fn frames_each_online_object_with_what_holds_it() {
 }
 
 #[test]
-fn frames_an_object_made_in_play_in_its_visual_and_a_spawn_placed_one_by_its_packet() {
+fn frames_every_online_object_in_the_visual_it_wears_spawn_placed_or_made_in_play() {
   let mut state: GameState = fixtures::state();
   let rifle: ObjectVisual = ObjectVisual::of_name("dynamics\\weapons\\wpn_ak74\\wpn_ak74").expect("a visual");
-  // A spawn-placed object that is no creature, wearing a visual its packet also draws it in.
+  // A spawn-placed object that is no creature, dressed as a rifle, beside a rifle made in play.
   let placed: ObjectId = ObjectId::of_index(1);
   let objects: &mut ObjectRegistry = &mut state.world.objects;
   let made: ObjectId = objects
@@ -430,7 +410,7 @@ fn frames_an_object_made_in_play_in_its_visual_and_a_spawn_placed_one_by_its_pac
     Some("dynamics\\weapons\\wpn_ak74\\wpn_ak74")
   );
   assert_eq!(framed(made).class, ClsId::WpAk74);
-  assert_eq!(framed(placed).visual, None, "its packet draws it");
+  assert_eq!(framed(placed).visual, framed(made).visual);
 }
 
 /// Publishes `previous` at `start` and `latest` a tick later on `frames`.
@@ -470,67 +450,79 @@ fn get_forward(transform: &Mat4) -> Vec3 {
 #[test]
 fn holds_its_revision_while_a_movable_object_moves_and_moves_it_when_a_static_one_does() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let creatures: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), creature_visuals());
-  let props: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
-  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None), pose(1, 1.0, None)]));
+  frames.publish(
+    Instant::now(),
+    frame(1, vec![dog(0, 0.0), dog(1, 1.0), pose(3, 2.0, None)]),
+  );
 
-  let creatures_revision: u64 = read(&creatures, None).get_revision();
-  let props_revision: u64 = read(&props, None).get_revision();
+  let revision: u64 = read(&provider, None).get_revision();
   let turned: GamePose = GamePose {
     direction: Vec3::new(0.0, 1.0, 0.0),
-    ..pose(1, 3.0, None)
+    ..dog(1, 3.0)
   };
 
-  frames.publish(Instant::now(), frame(2, vec![pose(0, 0.5, None), turned]));
-
-  assert_eq!(
-    read(&creatures, Some(creatures_revision)).answer,
-    WorldObjectRead::Unchanged
+  // Dogs walking and turning stand as they stood.
+  frames.publish(
+    Instant::now(),
+    frame(2, vec![dog(0, 0.5), turned.clone(), pose(3, 2.0, None)]),
   );
-  assert_ne!(read(&props, Some(props_revision)).get_revision(), props_revision);
+  assert_eq!(read(&provider, Some(revision)).answer, WorldObjectRead::Unchanged);
+
+  // A crate moving stands again.
+  frames.publish(Instant::now(), frame(3, vec![dog(0, 0.5), turned, pose(3, 4.0, None)]));
+  assert_ne!(read(&provider, Some(revision)).get_revision(), revision);
 }
 
 #[test]
 fn changes_its_revision_with_what_stands_and_how() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let revision_of = |object_visuals: Arc<GameObjectVisuals>| -> u64 {
+  let revision_of = |object_visuals: Arc<GameObjectVisuals>, poses: Vec<GamePose>| -> u64 {
+    frames.publish(Instant::now(), frame(1, poses));
+
     read(&GameObjectProvider::new(Arc::clone(&frames), object_visuals), None).get_revision()
   };
-
-  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None), pose(1, 1.0, None)]));
-
-  let crates: u64 = revision_of(object_visuals());
-  let released: RenderSpawnGroup = RenderSpawnGroup {
-    is_released: true,
-    ..PROP
+  let crates = || vec![pose(0, 0.0, None), pose(1, 1.0, None)];
+  let standing: u64 = revision_of(object_visuals(), crates());
+  let released: Arc<GameObjectVisuals> = Arc::new(GameObjectVisuals::new([GameSpawnMark {
+    id: ObjectId::of_index(1),
+    group: RenderSpawnGroup {
+      is_released: true,
+      ..PROP
+    },
+  }]));
+  let barrel: GamePose = GamePose {
+    visual: Some(Arc::from("barrel")),
+    ..pose(1, 1.0, None)
   };
 
-  assert_eq!(revision_of(object_visuals()), crates);
+  assert_eq!(revision_of(object_visuals(), crates()), standing);
 
   // Another mobility, visual or group stands the objects again.
-  for other in [
-    object_visuals_of("crate", Some(PROP), WorldObjectMobility::Movable),
-    object_visuals_of("barrel", Some(PROP), WorldObjectMobility::Static),
-    object_visuals_of("crate", Some(released), WorldObjectMobility::Static),
-  ] {
-    assert_ne!(revision_of(other), crates);
-  }
+  assert_ne!(
+    revision_of(object_visuals(), vec![pose(0, 0.0, None), dog(1, 1.0)]),
+    standing
+  );
+  assert_ne!(
+    revision_of(object_visuals(), vec![pose(0, 0.0, None), barrel]),
+    standing
+  );
+  assert_ne!(revision_of(released, crates()), standing);
 
   // A movable object coming online and one going offline change what stands.
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), creature_visuals());
+  frames.publish(Instant::now(), frame(1, vec![dog(0, 0.0), dog(1, 1.0)]));
+
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let revision: u64 = read(&provider, None).get_revision();
 
-  frames.publish(
-    Instant::now(),
-    frame(2, vec![pose(0, 0.0, None), pose(1, 1.0, None), pose(3, 3.0, None)]),
-  );
+  frames.publish(Instant::now(), frame(2, vec![dog(0, 0.0), dog(1, 1.0), dog(3, 3.0)]));
 
   let appeared: u64 = read(&provider, Some(revision)).get_revision();
 
   assert_ne!(appeared, revision);
 
-  frames.publish(Instant::now(), frame(3, vec![pose(1, 1.0, None), pose(3, 3.0, None)]));
+  frames.publish(Instant::now(), frame(3, vec![dog(1, 1.0), dog(3, 3.0)]));
 
   let left: u64 = read(&provider, Some(appeared)).get_revision();
 
@@ -541,10 +533,10 @@ fn changes_its_revision_with_what_stands_and_how() {
 #[test]
 fn draws_a_movable_object_between_the_two_latest_ticks_by_the_frames_factor() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), creature_visuals());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let start: Instant = Instant::now();
 
-  publish_two(&frames, start, vec![pose(0, 0.0, None)], vec![pose(0, 1.0, None)]);
+  publish_two(&frames, start, vec![dog(0, 0.0)], vec![dog(0, 1.0)]);
 
   for (alpha, x) in [(0.0, 0.0), (0.5, 0.5), (1.0, 1.0)] {
     let transforms: Vec<WorldHostTransform> = read_transforms(&provider, blended_at(start, alpha));
@@ -563,11 +555,11 @@ fn draws_a_movable_object_between_the_two_latest_ticks_by_the_frames_factor() {
 #[test]
 fn turns_a_movable_object_the_short_way_across_the_half_turn() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), creature_visuals());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let start: Instant = Instant::now();
   let facing = |yaw: f32| GamePose {
     direction: Vec3::new(0.0, yaw, 0.0),
-    ..pose(0, 0.0, None)
+    ..dog(0, 0.0)
   };
 
   // A fifth of a radian apart across the half turn, where the long way round faces the other way halfway.
@@ -582,19 +574,19 @@ fn turns_a_movable_object_the_short_way_across_the_half_turn() {
 #[test]
 fn snaps_a_movable_object_placed_or_new_to_the_latest_tick_as_a_teleport() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), creature_visuals());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let start: Instant = Instant::now();
   let placed: GamePose = GamePose {
     teleports: 1,
-    ..pose(0, 50.0, None)
+    ..dog(0, 50.0)
   };
 
   // Slot 0 placed far off, slot 1 gone offline, slot 3 new.
   publish_two(
     &frames,
     start,
-    vec![pose(0, 0.0, None), pose(1, 1.0, None)],
-    vec![placed, pose(3, 30.0, None)],
+    vec![dog(0, 0.0), dog(1, 1.0)],
+    vec![placed, dog(3, 30.0)],
   );
 
   let transforms: Vec<WorldHostTransform> = read_transforms(&provider, blended_at(start, 0.5));
@@ -615,25 +607,16 @@ fn snaps_a_movable_object_placed_or_new_to_the_latest_tick_as_a_teleport() {
 #[test]
 fn reads_no_transform_of_a_held_static_or_unseen_object() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let look = |index: u32, mobility: WorldObjectMobility| GameObjectVisual {
-    id: ObjectId::of_index(index),
-    visual: Arc::from("dog"),
-    pose: None,
-    group: None,
-    mobility,
-  };
-  let object_visuals: GameObjectVisuals = GameObjectVisuals::new([
-    look(0, WorldObjectMobility::Movable),
-    look(1, WorldObjectMobility::Movable),
-    look(4, WorldObjectMobility::Static),
-  ]);
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), Arc::new(object_visuals));
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let start: Instant = Instant::now();
-  // Slot 1 is held by slot 0, slot 2 draws nothing and slot 4 is a static crate, all moving.
+  // Slot 1 is a dog held by slot 0, slot 2 draws nothing and slot 4 is a static crate, all moving.
   let poses = |x: f32| {
     vec![
-      pose(0, x, None),
-      pose(1, x, Some(0)),
+      dog(0, x),
+      GamePose {
+        holder: Some(ObjectId::of_index(0)),
+        ..dog(1, x)
+      },
       pose(2, x, None),
       pose(4, x, None),
     ]
@@ -662,13 +645,13 @@ fn draws_movable_objects_at_the_latest_tick_while_the_loop_stands_still() {
   )
   .expect("the loop starts");
   let frames: &Arc<LoopSnapshots<GameFrame>> = game_loop.get_snapshots();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(frames), creature_visuals());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(frames), object_visuals());
   let start: Instant = Instant::now();
 
   assert!(frames.is_paused());
 
   // Two frames of the held loop's own, which steps no further while held.
-  publish_two(frames, start, vec![pose(0, 0.0, None)], vec![pose(0, 1.0, None)]);
+  publish_two(frames, start, vec![dog(0, 0.0)], vec![dog(0, 1.0)]);
 
   let transforms: Vec<WorldHostTransform> = read_transforms(&provider, blended_at(start, 0.5));
 

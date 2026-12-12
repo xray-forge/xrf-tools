@@ -649,9 +649,9 @@ impl GameSession {
     let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &locomotion);
 
     log::info!(
-      "{} spawn-placed objects can stand drawn, {} objects wear a visual, {} traders of {} specific characters",
-      object_visuals.count(),
+      "{} objects wear a visual, {} spawn-placed ones marked beyond their class, {} traders of {} specific characters",
       objects.get_visuals().len(),
+      object_visuals.count_marks(),
       objects.get_traders().len(),
       objects.get_used_characters().len()
     );

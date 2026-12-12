@@ -47,7 +47,7 @@ impl GameDrawContext<'_> {
       .binary_search_by_key(&outline.id, |pose| pose.id)
       .is_ok_and(|index| {
         object_visuals
-          .get_drawn(&latest.state.poses[index], latest.state.player)
+          .get_mobility(&latest.state.poses[index], latest.state.player)
           .is_some()
       })
   }

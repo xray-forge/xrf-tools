@@ -15,7 +15,6 @@ use xrf_game_settings::GameSettings;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
 use xrf_spawn::ClsId;
-use xrf_world::WorldObjectMobility;
 
 use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::draw::game_debug_view::GameDebugView;
@@ -29,7 +28,6 @@ use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, NOTHING_DRAWN, record, state};
-use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -87,7 +85,7 @@ fn frame() -> LoopFrame<GameFrame> {
     holder: holder.map(ObjectId::of_index),
     teleports: 0,
     motion: None,
-    visual: None,
+    visual: Some(Arc::from("crate")),
     class: ClsId::OPhysS,
   };
 
@@ -120,17 +118,6 @@ fn frame() -> LoopFrame<GameFrame> {
       looked_at: None,
     },
   }
-}
-
-/// Creates looks for objects 3 and 4.
-fn object_visuals() -> GameObjectVisuals {
-  GameObjectVisuals::new([3, 4].map(|index| GameObjectVisual {
-    id: ObjectId::of_index(index),
-    visual: Arc::from("crate"),
-    pose: None,
-    group: None,
-    mobility: WorldObjectMobility::Static,
-  }))
 }
 
 /// Creates a build lend with nothing drawn, outlined or running, and the actor view.
@@ -181,7 +168,7 @@ fn outlines_the_inspected_object_by_its_slot_as_it_is_inspected_and_never_again_
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
   let latest: LoopFrame<GameFrame> = frame();
-  let object_visuals: GameObjectVisuals = object_visuals();
+  let object_visuals: GameObjectVisuals = GameObjectVisuals::default();
   let lend = |outline: Option<GamePanelOutline>| GameDrawContext {
     outline,
     latest: Some(&latest),
@@ -230,7 +217,7 @@ fn marks_an_outlined_object_nothing_draws_where_its_read_placed_it() {
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
   let latest: LoopFrame<GameFrame> = frame();
-  let object_visuals: GameObjectVisuals = object_visuals();
+  let object_visuals: GameObjectVisuals = GameObjectVisuals::default();
   let place: Vec3 = Vec3::new(5.0, 1.0, 7.0);
   let lend = |index: u32| GameDrawContext {
     outline: outline(index, Some(place)),

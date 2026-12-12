@@ -621,12 +621,7 @@ impl LoopState for GameState {
             holder: objects.get_parent(id),
             teleports: objects.get_teleports(id),
             motion: self.world.stores.animation.motions.get(id).cloned(),
-            // A spawn-placed prop or item is drawn from its packet: only a creature, whose looks may change, and an
-            // object made in play, which has no packet, name theirs.
-            visual: (objects.get_creatures().contains(id) || record.spawn_id == ObjectRecord::NO_SPAWN_ID)
-              .then(|| objects.get_visuals().get(id))
-              .flatten()
-              .map(|visual| Arc::clone(&visual.name)),
+            visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
             class: record.class.clone(),
           })
         })

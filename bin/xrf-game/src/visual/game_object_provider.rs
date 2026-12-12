@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::iter::Peekable;
 use std::slice::Iter;
 use std::sync::Arc;
@@ -23,8 +22,8 @@ use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
 
-/// World provider of online A-Life objects from the loop frames: each unheld object with an object visual, keyed by id
-/// and picked by slot, a creature created or dressed in play drawn in the visual it is hit in; the player, seen in
+/// World provider of online A-Life objects from the loop frames: each unheld object wearing a visual, keyed by id and
+/// picked by slot and stood as `GameObjectVisuals` says, a creature in the visual it is hit in; the player, seen in
 /// first person, is not. Its revision hashes what stands and how, and where static objects stand, once per tick, so the
 /// world merges only when objects switch, are created, change dress, a static one moves, or one is picked up or
 /// dropped. Movable objects are drawn between the two latest ticks, as the actor view is, and a creature that walks
@@ -153,13 +152,13 @@ impl GameObjectProvider {
   /// ascending.
   fn append_objects(&self, latest: &GameFrame, objects: &mut Vec<WorldHostObject>) {
     objects.extend(latest.poses.iter().filter_map(|pose| {
-      let object_visual: Cow<'_, GameObjectVisual> = self.object_visuals.get_drawn(pose, latest.player)?;
+      let object_visual: GameObjectVisual = self.object_visuals.get_drawn(pose, latest.player)?;
 
       Some(WorldHostObject {
         key: WorldObjectKey::new(pose.id.get_raw()),
         pick: pose.id.get_index(),
-        visual: Arc::clone(&object_visual.visual),
-        pose: object_visual.pose.clone(),
+        visual: object_visual.visual,
+        pose: object_visual.pose,
         is_animated: pose.motion.is_some(),
         transform: Self::get_transform(pose),
         attachment: None,
@@ -185,11 +184,7 @@ impl GameObjectProvider {
     let mut previous: Peekable<Iter<'_, GamePose>> = read.previous.state.poses.iter().peekable();
 
     for pose in &read.latest.state.poses {
-      if self
-        .object_visuals
-        .get_drawn(pose, read.latest.state.player)
-        .is_none_or(|object_visual| object_visual.mobility != WorldObjectMobility::Movable)
-      {
+      if self.object_visuals.get_mobility(pose, read.latest.state.player) != Some(WorldObjectMobility::Movable) {
         continue;
       }
 
@@ -225,11 +220,12 @@ impl GameObjectProvider {
     let is_paused: bool = read.is_paused;
 
     for pose in &read.latest.state.poses {
-      let Some(motion): Option<&CreatureMotion> = pose
-        .motion
-        .as_ref()
-        .filter(|_| self.object_visuals.get_drawn(pose, read.latest.state.player).is_some())
-      else {
+      let Some(motion): Option<&CreatureMotion> = pose.motion.as_ref().filter(|_| {
+        self
+          .object_visuals
+          .get_mobility(pose, read.latest.state.player)
+          .is_some()
+      }) else {
         continue;
       };
 
@@ -251,7 +247,7 @@ impl GameObjectProvider {
         .poses
         .iter()
         .filter(|pose| pose.motion.as_ref().is_some_and(|motion| !motion.cycle.is_death()))
-        .filter(|pose| self.object_visuals.get_drawn(pose, latest.player).is_some())
+        .filter(|pose| self.object_visuals.get_mobility(pose, latest.player).is_some())
         .map(|pose| WorldHostGrassBender {
           key: pose.id.get_raw(),
           position: EngineSpace::mirror(pose.position),

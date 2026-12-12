@@ -222,6 +222,22 @@ impl AlifeClass {
     )
   }
 
+  /// Whether an object of this class is a creature, one `CSE_ALifeCreatureAbstract` makes, which has health and may
+  /// walk: the actor, stalkers, monsters, crows and phantoms, as `AlifeObjectInherited::get_creature` reads them.
+  pub fn is_creature(&self) -> bool {
+    matches!(
+      self,
+      Self::SeActor
+        | Self::SeStalker
+        | Self::SeMonster
+        | Self::ClearSkySeActor
+        | Self::ClearSkySeStalker
+        | Self::ClearSkySeMonster
+        | Self::CseAlifeCreatureCrow
+        | Self::CseAlifeCreaturePhantom
+    )
+  }
+
   /// Whether an object of this class is a weapon, one `CSE_ALifeItemWeapon` makes, which keeps a magazine.
   pub fn is_weapon(&self) -> bool {
     matches!(
@@ -272,6 +288,24 @@ mod tests {
         clear_sky,
         "{cls_id:?}"
       );
+    }
+  }
+
+  // Creatures are what has health: crows and phantoms with the characters; a trader's class and a squad hold none.
+  #[test]
+  fn counts_the_classes_with_health_as_creatures() {
+    for cls_id in [
+      ClsId::SActor,
+      ClsId::AiStlS,
+      ClsId::SmDogS,
+      ClsId::AiCrow,
+      ClsId::AiPhant,
+    ] {
+      assert!(AlifeClass::from_cls_id(&cls_id).is_creature(), "{cls_id:?}");
+    }
+
+    for cls_id in [ClsId::AiTrdS, ClsId::OnOffS, ClsId::WpAk74, ClsId::OPhysS] {
+      assert!(!AlifeClass::from_cls_id(&cls_id).is_creature(), "{cls_id:?}");
     }
   }
 }

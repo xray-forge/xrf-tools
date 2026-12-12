@@ -22,11 +22,10 @@ pub struct GamePose {
   pub teleports: u64,
   /// The cycle a walking creature plays; `None` for anything else.
   pub motion: Option<CreatureMotion>,
-  /// The model a creature or an object made in play stands in (`ObjectRegistry::get_visuals`), a creature's the one its
-  /// body is hit in, so it is drawn as it is hit; `None` for one wearing none and for any other spawn-placed object,
-  /// drawn from its packet.
+  /// The model the object stands in (`ObjectRegistry::get_visuals`), the one presentation draws, a creature's the one
+  /// its body is hit in, so it is drawn as it is hit; `None` for one wearing none.
   pub visual: Option<Arc<str>>,
-  /// The record's class, which says which body a creature animates and in which group an object made in play is drawn.
+  /// The record's class, which says which body a creature animates and how presentation stands the object.
   pub class: ClsId,
 }
 

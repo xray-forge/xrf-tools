@@ -4,11 +4,11 @@ use xrf_game_objects::ObjectId;
 use xrf_renderer_contract::RenderSpawnGroup;
 use xrf_world::WorldObjectMobility;
 
-/// Online object's visual: its model, posing cycle, display group and mobility.
+/// Online object's visual as it is drawn: its model, posing cycle, display group and mobility.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct GameObjectVisual {
+pub(crate) struct GameObjectVisual {
   pub id: ObjectId,
-  /// Visual, one `Arc` shared per visual.
+  /// Visual, the registry's `Arc`, shared by every frame naming it.
   pub visual: Arc<str>,
   /// Cycle whose first frame poses it, a creature's kind idle; `None` for the visual's own `idle`, as with props. One
   /// `Arc` per cycle.
