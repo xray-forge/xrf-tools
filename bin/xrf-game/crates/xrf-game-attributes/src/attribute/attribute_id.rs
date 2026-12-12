@@ -23,7 +23,8 @@ impl AttributeId {
   pub const HEALTH: Self = Self(3);
   /// Stamina (xray16: power), kept by vitals in the creature's stamina row.
   pub const POWER: Self = Self(4);
-  /// The creature's open wounds, kept by health; an instant change closes this share of each.
+  /// The creature's open wounds, kept by health; an instant change closes each kind of each by its size
+  /// (`wounds_heal_perc`, which `CWound::Incarnation` takes as a size, not a share).
   pub const WOUNDS: Self = Self(5);
   /// Health regained a game second (xray16: `m_fV_HealthRestore`).
   pub const HEALTH_RESTORE: Self = Self(6);

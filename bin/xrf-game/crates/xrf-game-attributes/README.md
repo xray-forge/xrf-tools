@@ -11,8 +11,8 @@ change ends with it. Game crates under `bin/xrf-game` may depend on it beside `x
   them. An id holds within one game; saves name an attribute by its registry name.
 - **Where a base comes from** (`AttributeBase`): a stored attribute's base is kept in the creature's row from its
   default; a configured one's is given by the system reading it from its own config (a rate, an immunity); an owned
-  one is kept by another system (health in the record, stamina in its row, wounds in health) and changes only by the
-  instant changes the game applies there.
+  one is kept by another system (health in the record, stamina in its row, wounds in health) and changes only by
+  instant changes (`CreatureAttributeChange`: a creature, an attribute, an amount) that system takes from the tick's.
 - **Modifiers** (`AttributeModifier`, `ModifierOperation`): an addition to the base or a factor, summed per attribute
   into an `AttributeAggregate`. Every addition applies before any factor, then the attribute's range holds the result.
   Immunities never fall below 0, where X-Ray's `GetHitImmunity() - boost` would let a boosted hit heal.

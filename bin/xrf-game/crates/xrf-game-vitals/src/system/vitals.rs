@@ -9,15 +9,16 @@ use crate::system::vitals_context::VitalsContext;
 
 /// Creatures' condition beyond health, `CActorCondition` for those with a stamina row: hunger and sobering over game
 /// time, what their bodies did spends stamina and satiety restores it, what wears it weighing on walking and jumping,
-/// and what hits took from it is lost. The rules keep no state: a step reads the game's settings and writes the world's
+/// what hits took from it is lost and what items gave it is taken. The rules keep no state: a step reads the game's settings and writes the world's
 /// rows.
 #[derive(Clone, Copy, Debug)]
 pub struct Vitals;
 
 impl Vitals {
   /// Changes each stamina-row creature's satiety and alcohol over the tick's game time, then spends each exertion of
-  /// the tick, satiety restoring by its rate as modifiers change it, then takes each hit's loss, in order, on the rows
-  /// of their creatures; a creature without a stamina row spends nothing.
+  /// the tick, satiety restoring by its rate as modifiers change it, then takes each hit's loss and each instant change
+  /// to stamina, the attribute vitals keeps, in order, on the rows of their creatures; a creature without a stamina row
+  /// spends nothing.
   pub fn step(context: VitalsContext<'_>) {
     let VitalsContext {
       config,
@@ -27,6 +28,7 @@ impl Vitals {
       stamina,
       exertions,
       losses,
+      changes,
       game_step,
       tick,
     } = context;
@@ -56,6 +58,12 @@ impl Vitals {
     for loss in losses {
       if let Some(mut row) = stamina.get_mut(loss.creature, tick) {
         row.lose(config, loss.amount);
+      }
+    }
+
+    for change in changes.iter().filter(|change| change.attribute == AttributeId::POWER) {
+      if let Some(mut row) = stamina.get_mut(change.creature, tick) {
+        row.change(config, change.amount);
       }
     }
   }

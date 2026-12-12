@@ -78,6 +78,7 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
       active: &mut game.world.stores.effects,
       attributes: &mut game.world.stores.attributes,
       events: &mut Vec::new(),
+      changes: &mut Vec::new(),
       tick: 0,
     },
   );

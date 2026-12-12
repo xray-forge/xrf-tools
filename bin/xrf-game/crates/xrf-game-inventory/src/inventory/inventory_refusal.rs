@@ -27,6 +27,8 @@ pub enum InventoryRefusal {
   CannotActivate,
   /// The item is not eatable, none of it is left, or its owner is dead.
   CannotUse,
+  /// The `inventory.use` guard refused the use.
+  UseRefused,
 }
 
 impl Display for InventoryRefusal {
@@ -44,6 +46,7 @@ impl Display for InventoryRefusal {
       Self::AlreadyThere => "it is there already",
       Self::CannotActivate => "the slot holds nothing to take in hand",
       Self::CannotUse => "it cannot be used, none of it is left, or its owner is dead",
+      Self::UseRefused => "the use guard refused it",
     })
   }
 }

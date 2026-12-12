@@ -1,6 +1,9 @@
+use std::sync::Arc;
+
 use xrf_game_config::ConfigFile;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
 
+use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_configs::ItemConfigs;
@@ -105,7 +108,10 @@ fn counts_the_uses_left_by_condition() {
 #[test]
 fn a_use_takes_one_and_releases_an_item_spent() {
   let (mut registry, mut inventory, owner, bread) = holding(BREAD);
-  let first: ItemUse = inventory.edit().use_item(&mut registry, (owner, bread)).expect("used");
+  let first: ItemUse = inventory
+    .edit()
+    .use_item((&mut registry, &InventoryHooks::default()), (owner, bread))
+    .expect("used");
 
   assert_eq!(first.section, BREAD);
   assert_eq!(first.sound.as_deref(), Some("interface\\inv_food"));
@@ -113,7 +119,10 @@ fn a_use_takes_one_and_releases_an_item_spent() {
   assert_eq!(inventory.get().get_uses_left(&registry, bread), 1);
   assert_eq!(registry.get_parent(bread), Some(owner), "half a bread is still held");
 
-  let second: ItemUse = inventory.edit().use_item(&mut registry, (owner, bread)).expect("used");
+  let second: ItemUse = inventory
+    .edit()
+    .use_item((&mut registry, &InventoryHooks::default()), (owner, bread))
+    .expect("used");
 
   assert!(second.is_spent);
   assert!(registry.get_records().get(bread).is_none(), "eaten bread is released");
@@ -127,13 +136,15 @@ fn a_spent_item_kept_refuses_another_use() {
   assert!(
     inventory
       .edit()
-      .use_item(&mut registry, (owner, flask))
+      .use_item((&mut registry, &InventoryHooks::default()), (owner, flask))
       .expect("used")
       .is_spent
   );
   assert_eq!(registry.get_parent(flask), Some(owner), "an empty flask is kept");
   assert_eq!(
-    inventory.edit().use_item(&mut registry, (owner, flask)),
+    inventory
+      .edit()
+      .use_item((&mut registry, &InventoryHooks::default()), (owner, flask)),
     Err(InventoryRefusal::CannotUse)
   );
 }
@@ -179,4 +190,20 @@ fn a_use_command_is_only_checked() {
     2,
     "the game makes the use"
   );
+}
+
+#[test]
+fn a_use_the_guard_refuses_leaves_the_item_as_it_was() {
+  let (mut registry, mut inventory, owner, bread) = holding(BREAD);
+  let mut hooks: InventoryHooks = InventoryHooks::default();
+
+  hooks
+    .before_use
+    .replace(Arc::new(|_: &ObjectRegistry, _: ObjectId, _: ObjectId| false));
+
+  assert_eq!(
+    inventory.edit().use_item((&mut registry, &hooks), (owner, bread)),
+    Err(InventoryRefusal::UseRefused)
+  );
+  assert_eq!(inventory.get().get_uses_left(&registry, bread), 2);
 }

@@ -71,6 +71,7 @@ impl Body {
         ..StaminaExertion::of_creature(ACTOR)
       }],
       losses: &[],
+      changes: &[],
       game_step: Duration::from_secs_f32(game_seconds),
       tick: self.tick,
     });

@@ -1,14 +1,15 @@
 use std::time::Duration;
 
 use xrf_collections::HashMap;
-use xrf_game_attributes::{AttributeAggregate, AttributeBase, AttributeId, CreatureAttributes};
+use xrf_game_attributes::{
+  AttributeAggregate, AttributeBase, AttributeId, CreatureAttributeChange, CreatureAttributes,
+};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::Store;
 
 use crate::active::active_effect::ActiveEffect;
 use crate::active::active_effects::ActiveEffects;
-use crate::definition::attribute_change::AttributeChange;
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::definition::effect_duration::EffectDuration;
@@ -24,16 +25,18 @@ use crate::system::effects_context::EffectsContext;
 pub struct Effects;
 
 impl Effects {
-  /// Puts `application`'s effects on its target in order and returns the instant changes to attributes other systems
-  /// keep (health, stamina, wounds), for the game to make there. Instant changes to stored attributes are made in the
-  /// target's row; lasting effects stack by their group's policy; the target's modifiers are summed again once.
-  pub fn apply(application: EffectApplication<'_>, context: EffectsContext<'_>) -> Vec<AttributeChange> {
+  /// Puts `application`'s effects on its target in order: instant changes to stored attributes are made in the target's
+  /// row and those to attributes other systems keep (health, stamina, wounds) go to the context's changes, for those
+  /// systems to take; one to a configured attribute, a rate with no value to change, changes nothing. Lasting effects
+  /// stack by their group's policy; the target's modifiers are summed again once.
+  pub fn apply(application: EffectApplication<'_>, context: EffectsContext<'_>) {
     let EffectsContext {
       definitions,
       registry,
       active,
       attributes,
       events,
+      changes,
       tick,
     } = context;
     let EffectApplication {
@@ -41,8 +44,6 @@ impl Effects {
       effects,
       source,
     } = application;
-    let mut owned: Vec<AttributeChange> = Vec::new();
-
     for &effect in effects {
       let Some(definition) = definitions.get(effect) else {
         continue;
@@ -53,7 +54,12 @@ impl Effects {
           Some(AttributeBase::Stored { .. }) => Self::change_row(attributes, target, tick, |row| {
             row.change_base(change.attribute, change.amount, registry);
           }),
-          Some(AttributeBase::Owned | AttributeBase::Configured) | None => owned.push(*change),
+          Some(AttributeBase::Owned) => changes.push(CreatureAttributeChange {
+            creature: target,
+            attribute: change.attribute,
+            amount: change.amount,
+          }),
+          Some(AttributeBase::Configured) | None => {}
         }
       }
 
@@ -104,8 +110,6 @@ impl Effects {
     let sums: Vec<AttributeAggregate> = Self::sum_modifiers(definitions, active.get(target));
 
     Self::set_modifiers(attributes, target, sums, tick);
-
-    owned
   }
 
   /// Counts every lasting effect down by the tick's step and takes off those whose time ran out, summing their

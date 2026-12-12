@@ -1,3 +1,4 @@
+use xrf_game_attributes::CreatureAttributeChange;
 use xrf_game_ballistics::BulletHit;
 use xrf_game_combat::{Hit, Shot};
 use xrf_game_effects::EffectEvent;
@@ -11,7 +12,6 @@ use xrf_game_world::TickChannel;
 
 use crate::phase::act_phase::ActPhase;
 use crate::phase::resolve_phase::ResolvePhase;
-use crate::state::game_medicine::GameMedicine;
 
 /// What a tick's phases hand later phases, each channel naming the one phase that writes it: handed out as events and
 /// emptied as the tick ends, so empty between ticks. A faulted tick leaves them filled, and a fault stops the loop.
@@ -35,8 +35,8 @@ pub struct GameChannels {
   pub item_uses: TickChannel<ItemUse, ResolvePhase>,
   /// The sounds of the items used.
   pub use_cues: TickChannel<SoundCue, ResolvePhase>,
-  /// What the items used do at once to health and stamina.
-  pub medicines: TickChannel<GameMedicine, ResolvePhase>,
+  /// Instant changes effects made to attributes health and vitals keep, for each to take its own.
+  pub attribute_changes: TickChannel<CreatureAttributeChange, ResolvePhase>,
   /// What became of the effects on creatures: put on, replaced, run out.
   pub effect_events: TickChannel<EffectEvent, ResolvePhase>,
   /// The health each hit took.
@@ -57,7 +57,7 @@ impl GameChannels {
       bullet_hits,
       item_uses,
       use_cues,
-      medicines,
+      attribute_changes,
       effect_events,
       hits,
       damages,
@@ -72,7 +72,7 @@ impl GameChannels {
       && bullet_hits.is_empty()
       && item_uses.is_empty()
       && use_cues.is_empty()
-      && medicines.is_empty()
+      && attribute_changes.is_empty()
       && effect_events.is_empty()
       && hits.is_empty()
       && damages.is_empty()
