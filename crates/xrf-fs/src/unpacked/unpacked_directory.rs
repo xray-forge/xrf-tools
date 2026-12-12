@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::host_path::format_path;
+use crate::host_path::{format_path, format_portable_path};
 use crate::staging::StagedFile;
 
 /// The files one packed file unpacks into, held in memory: a format reads and writes them here, and whoever asked puts
@@ -111,9 +111,10 @@ impl UnpackedDirectory {
     &self.path
   }
 
-  /// What errors name the file `name` by.
+  /// What errors name the file `name` by: separated by `/`, which every host also opens, so a report naming it reads
+  /// the same wherever it was written.
   pub fn get_file_path(&self, name: &str) -> PathBuf {
-    self.path.join(name)
+    PathBuf::from(format_portable_path(self.path.join(name)))
   }
 
   /// The files by name, in the order of their names.
