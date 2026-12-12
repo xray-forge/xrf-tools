@@ -78,11 +78,14 @@ or Call of Pripyat defaults when absent:
   A binding names a mouse button as `mouse1` to `mouse5` (left, right, middle, back, forward).
 - F1 to F4 use what quick slots 1 to 4 name (`quick_use_1` to `quick_use_4`): the first item of the section with a
   use left on the belt, then in the ruck. Console `quick <1-4> <section|none>` names a slot, `quick_use <1-4>` uses it.
+- I opens the inventory window over a game played (`inventory`); I again, Escape or the menu closes it. It lists the
+  weight carried, the quick slots and every item, with buttons to use, drop or put an eatable in a quick slot, each
+  sent as the console's inventory commands are. The game runs on under it, as in X-Ray.
 - N switches between walking and flight, like noclip.
 - F12 takes a screenshot (`bind screenshot kF12`).
 - Grave opens the console drawer; F10 toggles tools mode.
-- Escape closes the drawer, else leaves tools mode, else closes the menu, else ends a free camera flight, else opens
-  the menu over a game played. It does nothing while a game loads.
+- Escape closes the drawer, else leaves tools mode, else closes the inventory window, else closes the menu, else ends
+  a free camera flight, else opens the menu over a game played. It does nothing while a game loads.
 - Pause/Break pauses or resumes the game whatever holds the keyboard, and opens no menu.
 
 Player bindings (`input.bindings`, `input.bindings_secondary`, set by console `bind` and `bind_sec`) are laid over the
@@ -92,15 +95,16 @@ tree keys (`GameBindings`), and the settings file keeps only those. Every key th
 ### HUD
 
 The developer layer, the one UI overlay the view takes, paints the player's HUD under all else: `GameHud` builds
-`xrf-game-ui`'s `UiHud` from the frame and lends it through the layer's `DeveloperOverlay` seam. With a firearm drawn:
-X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the sights, its gap opened
-by the player's dispersion as the world lens shows it), and bottom right the rounds loaded and carried, the fire mode
-(`A` or the shots a pull fires) and the ammo section. Always, bottom left, the player's condition from the frame
-(`GameConditionFrame`) as `CUIHudStatesWnd` reads the actor: bars of health (marked while it bleeds past X-Ray's 0.01),
-stamina, satiety and radiation, under the lasting effects with their stacks and whole seconds left. Bottom centre, the
-quick slots naming a section (`GameQuickFrame`), each its number, section and how many of it the player holds. It
-shows on the actor's own view only, never over the menu or a load. Console `weapon` prints the same weapon with its
-state, motion and dispersion, and `weapon <action>` works it as its keys do.
+`xrf-game-ui`'s `UiHud` from the frame and lends it through the layer's `DeveloperOverlay` seam, in one
+`GamePlayerOverlay` with the open inventory window (`GameInventoryWindow`), whose clicks the game takes after the build.
+With a firearm drawn: X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the
+sights, its gap opened by the player's dispersion as the world lens shows it), and bottom right the rounds loaded and
+carried, the fire mode (`A` or the shots a pull fires) and the ammo section. Always, bottom left, the player's condition
+from the frame (`GameConditionFrame`) as `CUIHudStatesWnd` reads the actor: bars of health (marked while it bleeds past
+X-Ray's 0.01), stamina, satiety and radiation, under the lasting effects with their stacks and whole seconds left.
+Bottom centre, the quick slots naming a section (`GameQuickFrame`), each its number, section and how many of it the
+player holds. It shows on the actor's own view only, never over the menu or a load. Console `weapon` prints the same
+weapon with its state, motion and dispersion, and `weapon <action>` works it as its keys do.
 
 ## Profiling
 

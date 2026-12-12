@@ -19,7 +19,7 @@ impl Default for GameControls {
   /// Ctrl `crouch`; Left Shift `accel`; X `sprint_toggle`; Q, E for `llookout`, `rlookout`; F `use`; G `drop`; F12
   /// `screenshot`; the left and right mouse buttons for `wpn_fire` and `wpn_zoom`; R `wpn_reload`; Y `wpn_next`; 0 and 9
   /// for `wpn_firemode_next` and `wpn_firemode_prev`; 1 to 6 for `wpn_1` to `wpn_6`; F1 to F4 for `quick_use_1` to
-  /// `quick_use_4`; and N for the game's `noclip`.
+  /// `quick_use_4`; I for `inventory`; and N for the game's `noclip`.
   fn default() -> Self {
     let key = |action: GameAction, scancode: PlatformScancode| (action, GameInputKey::Key(scancode));
 
@@ -51,6 +51,7 @@ impl Default for GameControls {
         key(GameAction::Slot4, PlatformScancode::DIGIT_4),
         key(GameAction::Slot5, PlatformScancode::DIGIT_5),
         key(GameAction::Slot6, PlatformScancode::DIGIT_6),
+        key(GameAction::Inventory, PlatformScancode::I),
         key(GameAction::QuickUse1, PlatformScancode::F1),
         key(GameAction::QuickUse2, PlatformScancode::F2),
         key(GameAction::QuickUse3, PlatformScancode::F3),

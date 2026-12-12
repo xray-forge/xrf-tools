@@ -15,6 +15,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
 use crate::state::game_frame::GameFrame;
+use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
@@ -187,7 +188,7 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
       active_item: None,
       weapon: None,
       condition: None,
-      quick: Vec::new(),
+      inventory: GameInventoryFrame::default(),
     },
   }
 }

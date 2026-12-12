@@ -16,6 +16,7 @@ use xrf_world::{
 };
 
 use crate::state::game_frame::GameFrame;
+use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
@@ -74,7 +75,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>) -> LoopFrame<GameFrame> {
       active_item: None,
       weapon: None,
       condition: None,
-      quick: Vec::new(),
+      inventory: GameInventoryFrame::default(),
     },
   }
 }

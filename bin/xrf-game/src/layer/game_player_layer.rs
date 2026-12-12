@@ -19,6 +19,7 @@ use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
+use crate::screen::game_screen::GameScreen;
 use crate::state::game_command::GameCommand;
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -105,8 +106,20 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
     }
 
     // The screenshot key is the developer layer's, which takes it before this layer whatever holds the input.
+    let press: Option<GameBindingPress> = context.flow.get_running().and_then(|running| running.read_input(event));
+
+    // Only over a game played; while it is open the developer layer holds input and closes it.
+    if press == Some(GameBindingPress::Inventory) {
+      if context.flow.get_stage() == GameFlowStage::Playing
+        && let Some(running) = context.flow.get_running_mut()
+      {
+        running.set_screen(Some(GameScreen::Inventory));
+      }
+
+      return GameInputReply::Handled;
+    }
+
     let running: Option<&GameRunning> = context.flow.get_running();
-    let press: Option<GameBindingPress> = running.and_then(|running| running.read_input(event));
     let inventory: Option<InventoryCommand> = press
       .zip(running.and_then(GameRunning::get_latest))
       .and_then(|(press, frame)| GameInventoryInput::read(press, &frame.state));

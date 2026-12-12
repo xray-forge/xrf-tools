@@ -10,7 +10,9 @@ open as windows over the game, and the game's main menu shows centred while the 
 
 The layer uses egui's core alone, with no integration crate. The game feeds it platform events on the main thread and
 calls `DeveloperLayer::build` with a `DeveloperBuild` (view, readouts, open panels, menu bar, main menu, loading view,
-and an overlay painted under everything: another crate's screen lent through `DeveloperOverlay`, the player's HUD).
+and an overlay painted under everything: another crate's screens lent through `DeveloperOverlay`, the player's HUD
+and inventory window, which keep their clicks). While the game sets a screen on (`set_screen`) the layer holds input,
+and Escape asks it closed after the drawer and tools mode, before the main menu.
 The build returns a `DeveloperFrame`: tessellated meshes and texture changes as the renderer's `RenderUiOverlay` types,
 drawn by the renderer's UI overlay pass at the end of the window pass. `get_build_times` reports the egui run and
 tessellation cost.

@@ -24,6 +24,7 @@ use crate::load::game_travel_level::GameTravelLevel;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 use crate::render::game_view::GameView;
+use crate::screen::game_screen::GameScreen;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
@@ -81,6 +82,9 @@ pub(crate) struct GameRunning {
   replay_verdict: Option<GameReplayVerdictSlot>,
   /// A-Life history from played events, owned by presentation and dropped with the running game.
   alife_history: GameAlifeHistory,
+  /// The player's screen open over the game, such as the inventory window; presentation's, never the loop's, and
+  /// closed with the running game.
+  screen: Option<GameScreen>,
 }
 
 impl GameRunning {
@@ -144,6 +148,7 @@ impl GameRunning {
       recording,
       replay_verdict,
       alife_history: GameAlifeHistory::default(),
+      screen: None,
     };
 
     running.show(view, source, environment.as_deref());
@@ -355,6 +360,16 @@ impl GameRunning {
 
   pub(crate) fn get_crosshair(&self) -> &GameCrosshairConfig {
     &self.crosshair
+  }
+
+  /// Returns the player's screen open over the game; `None` with none.
+  pub(crate) fn get_screen(&self) -> Option<GameScreen> {
+    self.screen
+  }
+
+  /// Opens the player's `screen` over the game, or closes it with `None`.
+  pub(crate) fn set_screen(&mut self, screen: Option<GameScreen>) {
+    self.screen = screen;
   }
 
   /// Returns the shown level weather as presentation last asked it.

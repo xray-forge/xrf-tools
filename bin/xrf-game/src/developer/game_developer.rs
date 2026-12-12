@@ -10,6 +10,7 @@ use xrf_game_developer::{
   DeveloperPanelKind, DeveloperProcessMemory, DeveloperReadout, DeveloperSuggestion, DeveloperToast, DeveloperView,
 };
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
+use xrf_game_ui::{UiHud, UiInventory, UiInventoryAction};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 use xrf_world::WorldHostCamera;
 
@@ -31,7 +32,6 @@ use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
 use crate::hud::game_hud::GameHud;
 use crate::hud::game_hud_frame::GameHudFrame;
-use crate::hud::game_hud_overlay::GameHudOverlay;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
@@ -41,7 +41,11 @@ use crate::read::presentation_status::game_presentation_status::GamePresentation
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
+use crate::screen::game_inventory_window::GameInventoryWindow;
+use crate::screen::game_player_overlay::GamePlayerOverlay;
+use crate::screen::game_screen::GameScreen;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
 use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
@@ -197,6 +201,29 @@ impl GameDeveloper {
     (WorldHostCamera::default().field_of_view.to_radians() / 2.0).tan() * aspect
   }
 
+  /// Closes the player's screen open over the game, letting input go back to the game.
+  fn close_screen(&mut self, context: &mut GameLayerContext<'_>) {
+    if let Some(running) = context.flow.get_running_mut() {
+      running.set_screen(None);
+    }
+
+    self.layer.set_screen(false);
+    self.is_changed = true;
+  }
+
+  /// Runs what the inventory window was clicked for as it showed `frame`: its close button closes it, and the rest are
+  /// the player's inventory commands, refused only as every player command is, or by the inventory, which the loop
+  /// logs.
+  fn run_window_asks(&mut self, asked: Vec<UiInventoryAction>, frame: &GameFrame, context: &mut GameLayerContext<'_>) {
+    for action in asked {
+      if action == UiInventoryAction::Close {
+        self.close_screen(context);
+      } else if let Some(command) = GameInventoryWindow::read(action, &frame.inventory, frame.player.get_raw()) {
+        context.send_player(GameCommand::Inventory(command));
+      }
+    }
+  }
+
   fn read_view(window: &PlatformWindow) -> DeveloperView {
     let PlatformSize { width, height } = window.get_size();
 
@@ -226,6 +253,16 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       return GameInputReply::Handled;
     }
 
+    // The inventory key closes the screen it opened while keys reach it, read by the player's bindings as the player
+    // layer read it; typed into the drawer over it, it is the drawer's.
+    if self.layer.is_screen_in_front()
+      && context.flow.get_running().and_then(|running| running.read_input(event)) == Some(GameBindingPress::Inventory)
+    {
+      self.close_screen(context);
+
+      return Self::find_reply(was_holding, self.layer.is_holding());
+    }
+
     if !self.layer.take(event, Self::read_view(context.window)) {
       return GameInputReply::Unhandled;
     }
@@ -250,6 +287,10 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       context.run_console(&GamePaceCommands::create_pause_line(None), GameConsoleSource::Key);
     }
 
+    if self.layer.take_screen_close_asked() {
+      self.close_screen(context);
+    }
+
     // Only over a game played: with none the menu is all there is.
     if self.layer.take_menu_close_asked() && context.flow.get_stage() == GameFlowStage::Playing {
       context.run_console(
@@ -263,17 +304,31 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     Self::find_reply(was_holding, self.layer.is_holding())
   }
 
-  /// Follows tools mode and the main menu changed by a console line or the flow, seizing or releasing input.
+  /// Follows tools mode, the main menu and the player's screen changed by a console line, a key the player layer read
+  /// or the flow, seizing or releasing input. The menu covers the player's screens, so opening it closes the one open.
   fn settle_input(&mut self, context: &mut GameLayerContext<'_>) -> GameInputReply {
     let was_holding: bool = self.layer.is_holding();
     let is_menu: bool = context.flow.is_menu_open();
 
-    if self.layer.is_tools() == context.panels.is_tools() && self.layer.is_menu() == is_menu {
+    if is_menu && let Some(running) = context.flow.get_running_mut() {
+      running.set_screen(None);
+    }
+
+    let is_screen: bool = context
+      .flow
+      .get_running()
+      .is_some_and(|running| running.get_screen().is_some());
+
+    if self.layer.is_tools() == context.panels.is_tools()
+      && self.layer.is_menu() == is_menu
+      && self.layer.is_screen() == is_screen
+    {
       return GameInputReply::Unhandled;
     }
 
     self.layer.set_tools(context.panels.is_tools());
     self.layer.set_menu(is_menu);
+    self.layer.set_screen(is_screen);
     self.is_changed = true;
 
     match Self::find_reply(was_holding, self.layer.is_holding()) {
@@ -441,19 +496,29 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // The player's HUD over the actor's own view, never over the menu or a view taken elsewhere, its crosshair opened
     // through the lens the world is drawn with.
     let half_width_tangent: f32 = Self::get_half_width_tangent(context.window);
-    let hud: Option<GameHudOverlay> = context
+    let latest: Option<&GameFrame> = status.get_latest().map(|latest| &latest.state);
+    let hud: Option<UiHud> = context
       .flow
       .get_running()
       .filter(|_| !is_menu && status.view.view_target == GameViewTarget::Actor)
       .and_then(|running| {
-        let latest: Option<&GameFrame> = status.get_latest().map(|latest| &latest.state);
-
         GameHud::create(
           latest.map_or_else(GameHudFrame::default, GameHudFrame::of),
           (running.get_crosshair(), half_width_tangent),
         )
-        .map(|hud| GameHudOverlay { hud })
       });
+    // The inventory window over the frame it shows, whatever the view, as the key that opened it is the player's.
+    let inventory: Option<UiInventory> = context
+      .flow
+      .get_running()
+      .filter(|running| !is_menu && running.get_screen() == Some(GameScreen::Inventory))
+      .and(latest)
+      .map(|frame| GameInventoryWindow::create(&frame.inventory));
+    let mut overlay: Option<GamePlayerOverlay> = (hud.is_some() || inventory.is_some()).then(|| GamePlayerOverlay {
+      hud,
+      inventory,
+      asked: Vec::new(),
+    });
 
     let game_side: Duration = now.elapsed();
     let frame: DeveloperFrame = {
@@ -470,9 +535,14 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         notice: context.window_input.get_notice(),
         // Held, stepping or not; the main menu says its own pause, dimming the game it holds.
         is_paused: !is_menu && status.get_sim_state().is_some_and(|pace| !pace.is_running()),
-        overlay: hud.as_ref().map(|hud| hud as &dyn DeveloperOverlay),
+        overlay: overlay.as_mut().map(|overlay| overlay as &mut dyn DeveloperOverlay),
       })
     };
+
+    // What the window was clicked for, read against the frame it showed, sent as the player's commands.
+    if let Some((overlay, frame)) = overlay.zip(latest) {
+      self.run_window_asks(overlay.asked, frame, context);
+    }
 
     // A window's close button shut these in the build; what the panels and the menu bar asked in it runs after, its
     // answers shown in the drawer and toasted while it is shut, then what the main menu asked, toasted on failure.

@@ -23,9 +23,10 @@ use crate::panel::developer_panels::DeveloperPanels;
 
 /// Developer layer: an egui interface over the game, built on the main thread from platform events and sent to the
 /// renderer's UI overlay pass as meshes, the one overlay the view takes. It always shows the frame readout top left and
-/// camera readout bottom right, plus the player's HUD under all else, lent panels (`DeveloperPanels`), a game notice top right, the tools mode menu bar, the console drawer below it
-/// and the game's main menu. While the menu bar, drawer or main menu is on it takes keyboard and mouse, keeping left
-/// clicks on the view for game picking in the first two.
+/// camera readout bottom right, plus the player's screens under all else (`DeveloperOverlay`), lent panels
+/// (`DeveloperPanels`), a game notice top right, the tools mode menu bar, the console drawer below it and the game's
+/// main menu. While the menu bar, drawer, a player's screen or the main menu is on it takes keyboard and mouse, keeping
+/// left clicks on the view for game picking in the first two.
 pub struct DeveloperLayer {
   context: egui::Context,
   /// Input not yet passed to egui, in order.
@@ -41,6 +42,10 @@ pub struct DeveloperLayer {
   tools_asked: Option<bool>,
   /// Whether the game's main menu shows, as the game holds it.
   is_menu: bool,
+  /// Whether a player's screen taking clicks shows, such as the inventory window, as the game holds it.
+  is_screen: bool,
+  /// Whether Escape asked the screen closed since the last take.
+  is_screen_close_asked: bool,
   /// Whether Escape asked the menu closed since the last take.
   is_menu_close_asked: bool,
   /// Whether the pause key requested a pause toggle since the last take.
@@ -80,6 +85,8 @@ impl Default for DeveloperLayer {
       is_open: false,
       is_tools: false,
       tools_asked: None,
+      is_screen: false,
+      is_screen_close_asked: false,
       is_menu: false,
       is_menu_close_asked: false,
       is_pause_asked: false,
@@ -123,9 +130,21 @@ impl DeveloperLayer {
     self.is_menu
   }
 
-  /// Returns whether the layer holds keyboard and mouse: drawer open, tools mode on or the main menu showing.
+  /// Returns whether a player's screen shows, as last set.
+  pub fn is_screen(&self) -> bool {
+    self.is_screen
+  }
+
+  /// Returns whether keys reach the player's screen: it shows, with the drawer shut and tools mode off, which come
+  /// before it as Escape takes them. A screen's own key closes it only then, never one typed into the console.
+  pub fn is_screen_in_front(&self) -> bool {
+    self.is_screen && !self.is_open && !self.is_tools
+  }
+
+  /// Returns whether the layer holds keyboard and mouse: drawer open, tools mode on, a player's screen or the main
+  /// menu showing.
   pub fn is_holding(&self) -> bool {
-    self.is_open || self.is_tools || self.is_menu
+    self.is_open || self.is_tools || self.is_screen || self.is_menu
   }
 
   /// Sets tools mode as the game holds it; turning it off with nothing else holding releases any panel field's
@@ -145,6 +164,21 @@ impl DeveloperLayer {
     if !self.is_holding() {
       self.context.memory_mut(egui::Memory::stop_text_input);
     }
+  }
+
+  /// Sets whether a player's screen taking clicks shows, as the game holds it; while it does the layer holds keyboard
+  /// and mouse.
+  pub fn set_screen(&mut self, is_screen: bool) {
+    self.is_screen = is_screen;
+
+    if !self.is_holding() {
+      self.context.memory_mut(egui::Memory::stop_text_input);
+    }
+  }
+
+  /// Takes whether Escape asked the player's screen closed, for the game to close.
+  pub fn take_screen_close_asked(&mut self) -> bool {
+    std::mem::take(&mut self.is_screen_close_asked)
   }
 
   /// Takes whether Escape asked the main menu closed, for the game to run as `menu off`.
@@ -197,9 +231,9 @@ impl DeveloperLayer {
   }
 
   /// Handles a platform event in `view`, returning whether the layer kept it from the game. Console, tools and pause
-  /// keys are always kept; keys, text and mouse are kept while the drawer, tools mode or the main menu is on. Escape
-  /// closes the drawer, else turns tools mode off, else asks the main menu closed, else passes to the game; modifiers
-  /// are always tracked.
+  /// keys are always kept; keys, text and mouse are kept while the drawer, tools mode, a player's screen or the main
+  /// menu is on. Escape closes the drawer, else turns tools mode off, else asks the screen closed, else the main menu,
+  /// else passes to the game; modifiers are always tracked.
   pub fn take(&mut self, event: &PlatformEvent, view: DeveloperView) -> bool {
     self.follow_modifiers(&event.kind);
 
@@ -249,6 +283,8 @@ impl DeveloperLayer {
           self.close_console_if_closed();
         } else if self.is_tools {
           self.tools_asked = Some(false);
+        } else if self.is_screen {
+          self.is_screen_close_asked = true;
         } else {
           self.is_menu_close_asked = true;
         }
@@ -352,7 +388,7 @@ impl DeveloperLayer {
       main_menu,
       notice,
       is_paused,
-      overlay,
+      mut overlay,
     } = build;
     // Tools mode hides the main menu, so the level it covers can be looked at; a load covers it as it covers all.
     let mut main_menu: Option<&mut DeveloperMainMenu> = main_menu.filter(|_| !self.is_tools && loading.is_none());
@@ -467,7 +503,7 @@ impl DeveloperLayer {
         camera,
       );
 
-      if let Some(overlay) = overlay {
+      if let Some(overlay) = overlay.as_deref_mut() {
         overlay.show(
           ui,
           DeveloperOverlayRoom {

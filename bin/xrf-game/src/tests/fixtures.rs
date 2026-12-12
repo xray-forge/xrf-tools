@@ -81,6 +81,7 @@ use crate::script::script_callbacks::ScriptCallbacks;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
+use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
@@ -220,7 +221,7 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       active_item: None,
       weapon: None,
       condition: None,
-      quick: Vec::new(),
+      inventory: GameInventoryFrame::default(),
     },
   }
 }

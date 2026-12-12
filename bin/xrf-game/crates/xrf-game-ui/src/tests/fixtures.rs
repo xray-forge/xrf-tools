@@ -43,3 +43,86 @@ pub(crate) fn find(vertices: &[Vertex], is_kept: impl Fn(egui::Color32) -> bool)
     .map(|vertex| vertex.pos)
     .collect()
 }
+
+/// What `show` answers in the build where the button labelled `label` is clicked: laid out over three builds, as a new
+/// window is sized in its first and moves to its anchor in its second, then hovered, pressed and released at its
+/// centre, found by the tree egui gives assistive technology.
+pub(crate) fn click<A>(show: impl Fn(&egui::Ui) -> Vec<A>, label: &str) -> Vec<A> {
+  let context: egui::Context = egui::Context::default();
+  let run = |events: Vec<egui::Event>| {
+    let mut actions: Vec<A> = Vec::new();
+    let input: egui::RawInput = egui::RawInput {
+      screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, VIEW)),
+      events,
+      ..egui::RawInput::default()
+    };
+    let mut output: egui::FullOutput = context.run_ui(input, |ui| actions.extend(show(ui)));
+
+    // No renderer takes the font texture here.
+    output.textures_delta.clear();
+
+    (actions, output)
+  };
+  let button = |pressed: bool, at: egui::Pos2| egui::Event::PointerButton {
+    pos: at,
+    button: egui::PointerButton::Primary,
+    pressed,
+    modifiers: egui::Modifiers::default(),
+  };
+
+  context.enable_accesskit();
+  run(Vec::new());
+  run(Vec::new());
+
+  let (_, output) = run(Vec::new());
+  let at: egui::Pos2 = find_button(&output, label).unwrap_or_else(|| panic!("no button labelled {label}"));
+
+  run(vec![egui::Event::PointerMoved(at)]);
+  run(vec![button(true, at)]);
+
+  run(vec![button(false, at)]).0
+}
+
+/// The labels of the buttons a build shows, in no order.
+pub(crate) fn list_buttons<A>(show: impl Fn(&egui::Ui) -> Vec<A>) -> Vec<String> {
+  let context: egui::Context = egui::Context::default();
+  let input = || egui::RawInput {
+    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, VIEW)),
+    ..egui::RawInput::default()
+  };
+
+  context.enable_accesskit();
+  context.run_ui(input(), |ui| drop(show(ui))).textures_delta.clear();
+
+  let mut output: egui::FullOutput = context.run_ui(input(), |ui| drop(show(ui)));
+
+  output.textures_delta.clear();
+  output
+    .platform_output
+    .accesskit_update
+    .map(|update| {
+      update
+        .nodes
+        .into_iter()
+        .filter(|(_, node)| node.role() == egui::Role::Button)
+        .filter_map(|(_, node)| node.label().map(String::from))
+        .collect()
+    })
+    .unwrap_or_default()
+}
+
+/// The centre of the button labelled `label` in `output`'s tree.
+fn find_button(output: &egui::FullOutput, label: &str) -> Option<egui::Pos2> {
+  let update: &egui::accesskit::TreeUpdate = output.platform_output.accesskit_update.as_ref()?;
+  let bounds: egui::accesskit::Rect = update
+    .nodes
+    .iter()
+    .find(|(_, node)| node.role() == egui::Role::Button && node.label() == Some(label))?
+    .1
+    .bounds()?;
+
+  Some(egui::pos2(
+    f64::midpoint(bounds.x0, bounds.x1) as f32,
+    f64::midpoint(bounds.y0, bounds.y1) as f32,
+  ))
+}
