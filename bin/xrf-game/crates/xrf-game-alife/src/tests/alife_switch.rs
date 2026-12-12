@@ -149,7 +149,7 @@ fn weighs_only_the_current_level_and_what_nothing_holds_which_goes_with_its_hold
       level_vertex: Some(0),
     },
   );
-  objects.set_parent(id(2), Some(id(0)));
+  objects.transfer(id(2), Some(id(0)), 0);
 
   let report: AlifeSwitchReport = sweep(&mut objects, 0.0);
 
@@ -171,7 +171,7 @@ fn tells_each_object_that_switches_in_id_order_with_what_goes_with_it() {
   let hooks: AlifeHooks = AlifeHooks::default();
 
   // Object 3 holds object 1, which comes online with it, told between 0 and 2.
-  objects.set_parent(id(1), Some(id(3)));
+  objects.transfer(id(1), Some(id(3)), 0);
 
   assert_eq!(
     sweep_with(&mut objects, &hooks, 0.0),

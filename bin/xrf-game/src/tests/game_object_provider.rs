@@ -337,7 +337,7 @@ fn frames_each_online_object_with_what_holds_it() {
   let holder: ObjectId = ObjectId::of_index(0);
   let held: ObjectId = ObjectId::of_index(1);
 
-  assert!(state.world.objects.set_parent(held, Some(holder)));
+  assert!(state.world.objects.transfer(held, Some(holder), 0));
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 

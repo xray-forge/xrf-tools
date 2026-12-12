@@ -355,8 +355,8 @@ fn place_held_places_what_the_registry_gave() {
   let owner: ObjectId = actor(&mut registry);
   let (rifle, ammo) = (item(&mut registry, RIFLE), item(&mut registry, AMMO));
 
-  registry.set_parent(rifle, Some(owner));
-  registry.set_parent(ammo, Some(owner));
+  registry.transfer(rifle, Some(owner), 0);
+  registry.transfer(ammo, Some(owner), 0);
 
   assert_eq!(inventory.edit().place_held(&registry, owner), 2);
   assert_eq!(

@@ -71,7 +71,7 @@ fn create_field() -> (GameState, Added) {
 
   assert!(objects.join_group(squad, member));
   assert!(objects.form_group(squad, Some(smart)));
-  assert!(objects.set_parent(item, Some(member)));
+  assert!(objects.transfer(item, Some(member), 0));
   assert!(objects.set_creature(member, ObjectCreature { health: 0.75 }));
   assert!(objects.set_schedule(
     member,

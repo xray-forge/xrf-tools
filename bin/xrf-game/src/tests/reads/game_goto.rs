@@ -48,7 +48,7 @@ fn field() -> Field {
     )
     .expect("a slot");
 
-  assert!(objects.set_parent(pda, Some(ObjectId::of_index(5))));
+  assert!(objects.transfer(pda, Some(ObjectId::of_index(5)), 0));
   objects.bring_online(ObjectId::of_index(2), 0);
 
   Field { state, pda, far }

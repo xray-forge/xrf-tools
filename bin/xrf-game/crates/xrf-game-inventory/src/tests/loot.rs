@@ -93,7 +93,7 @@ fn takes_from_a_box_into_the_looters_places_and_puts_back_into_no_place() {
   };
   let rifle: ObjectId = item(&mut registry, RIFLE);
 
-  registry.set_parent(rifle, Some(search.holder));
+  registry.transfer(rifle, Some(search.holder), 0);
 
   assert_eq!(
     inventory
@@ -184,7 +184,7 @@ fn a_moved_item_follows_its_new_holder_offline_and_stands_nowhere_there() {
   let (rifle, bread) = (item(&mut registry, RIFLE), item(&mut registry, BREAD));
 
   assert!(inventory.edit().take(&mut registry, search.looter, bread).is_ok());
-  registry.set_parent(rifle, Some(search.holder));
+  registry.transfer(rifle, Some(search.holder), 0);
   registry.take_offline(search.holder);
 
   // Into an offline body: offline with it, in no place.
@@ -309,7 +309,7 @@ fn puts_nothing_into_a_box_that_takes_nothing_in_nor_a_quest_item_anywhere() {
 
   assert!(inventory.edit().take(&mut registry, living, bread).is_ok());
   // Given, as no one can take it.
-  registry.set_parent(statue, Some(living));
+  registry.transfer(statue, Some(living), 0);
 
   let mut put = |holder: ObjectId, item: ObjectId| {
     let search: LootSearch = LootSearch { looter: living, holder };
@@ -335,7 +335,7 @@ fn the_loot_guard_refuses_a_search_leaving_every_item_where_it_was() {
   let rifle: ObjectId = item(&mut registry, RIFLE);
   let mut hooks: InventoryHooks = InventoryHooks::default();
 
-  registry.set_parent(rifle, Some(search.holder));
+  registry.transfer(rifle, Some(search.holder), 0);
   hooks
     .before_loot
     .replace(Arc::new(|_: &ObjectRegistry, _: ObjectId, _: ObjectId| false));

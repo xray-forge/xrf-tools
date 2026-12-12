@@ -510,9 +510,9 @@ impl ObjectRegistry {
   }
 
   /// Puts `id` last under `parent`, or under nothing, leaving who is online as it is, as a spawn's parents are read;
-  /// `false`, changing nothing, when either is unknown or `id` is or holds `parent`. A change in play goes through
-  /// `transfer`.
-  pub fn set_parent(&mut self, id: ObjectId, parent: Option<ObjectId>) -> bool {
+  /// `false`, changing nothing, when either is unknown or `id` is or holds `parent`. Private to the registry, so a
+  /// change in play can only go through `transfer`.
+  pub(crate) fn set_parent(&mut self, id: ObjectId, parent: Option<ObjectId>) -> bool {
     if !self.records.contains(id) {
       return false;
     }
