@@ -13,9 +13,9 @@ impl GameSpawnEntityComparer {
   const TIMESTAMP: &'static str = "updateTimestamp";
   const FLAGS: &'static str = "updateFlags";
 
-  /// The other members an update packet holds uninitialised: the physics state of what has no body yet, and a weapon's
-  /// zoom.
-  const UNINITIALIZED: [&'static str; 2] = ["updateState", "updateZoom"];
+  /// The other members an update packet holds uninitialised: the physics state of what has no body yet, a weapon's
+  /// zoom, and the actor's weapon, which `CSE_ALifeCreatureActor` writes but never sets.
+  const UNINITIALIZED: [&'static str; 3] = ["updateState", "updateZoom", "updateWeapon"];
 
   /// An entity's place in its spawn, which follows from the entities before it.
   const SPAWN_ID: &'static str = "spawnId";

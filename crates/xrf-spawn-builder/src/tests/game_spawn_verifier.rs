@@ -41,6 +41,10 @@ fn takes_what_a_build_leaves_to_chance_for_the_same() -> XrfResult {
         object.header.spawn_id = 7;
         object.header.position.x += 0.0001;
         object.header.direction.y += std::f32::consts::TAU;
+
+        if let AlifeObjectInherited::SeActor(actor) = &mut object.inherited {
+          actor.base.update_weapon = !actor.base.update_weapon;
+        }
       }
 
       for edge in &mut spawn.graphs.edges {
