@@ -9,6 +9,7 @@ use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_config::ItemConfig;
 use crate::item::item_configs::ItemConfigs;
+use crate::item::item_usage::ItemUsage;
 
 /// A rifle: slot 3, taken in hand.
 pub(crate) const RIFLE: &str = "wpn_ak74";
@@ -32,6 +33,10 @@ pub(crate) const SECOND_AMMO: &str = "ammo_5.45x39_ap";
 pub(crate) const PDA: &str = "device_pda";
 /// A 9 kg quest item no one can take.
 pub(crate) const STATUE: &str = "quest_statue";
+/// Bread of two uses, gone once eaten.
+pub(crate) const BREAD: &str = "bread";
+/// A flask of one use, kept once drunk.
+pub(crate) const FLASK: &str = "flask";
 
 pub(crate) fn items() -> Arc<ItemConfigs> {
   let slotted = |slot: u8, weight: f32| ItemConfig {
@@ -117,6 +122,32 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
       },
     ),
     (String::from(PDA), ClsId::DPda, slotted(InventoryConfig::PDA_SLOT, 0.1)),
+    (
+      String::from(BREAD),
+      ClsId::SFood,
+      ItemConfig {
+        weight: 0.3,
+        usage: Some(ItemUsage {
+          uses: 2,
+          is_removed_when_spent: true,
+          sound: Some(String::from("interface\\inv_food")),
+        }),
+        ..ItemConfig::default()
+      },
+    ),
+    (
+      String::from(FLASK),
+      ClsId::SFood,
+      ItemConfig {
+        weight: 0.5,
+        usage: Some(ItemUsage {
+          uses: 1,
+          is_removed_when_spent: false,
+          sound: None,
+        }),
+        ..ItemConfig::default()
+      },
+    ),
     (
       String::from(STATUE),
       ClsId::WpAk74,

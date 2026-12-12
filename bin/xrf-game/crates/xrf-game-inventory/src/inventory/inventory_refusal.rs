@@ -25,6 +25,8 @@ pub enum InventoryRefusal {
   AlreadyThere,
   /// The slot is empty, or its item cannot be taken in hand.
   CannotActivate,
+  /// The item is not eatable, none of it is left, or its owner is dead.
+  CannotUse,
 }
 
 impl Display for InventoryRefusal {
@@ -41,6 +43,7 @@ impl Display for InventoryRefusal {
       Self::BeltRefused => "the belt does not take it",
       Self::AlreadyThere => "it is there already",
       Self::CannotActivate => "the slot holds nothing to take in hand",
+      Self::CannotUse => "it cannot be used, none of it is left, or its owner is dead",
     })
   }
 }

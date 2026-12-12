@@ -7,4 +7,7 @@ pub enum SoundCueKind {
   Impact,
   /// A firearm's sound, scaled by the first-person hud volume when played from the listener (`hud_sound_vol_k`).
   Weapon,
+  /// An item's use sound (`use_sound`), which X-Ray plays from the listener unscaled for the viewed actor alone
+  /// (`sm_2D`); another creature's plays where it stands.
+  Use,
 }

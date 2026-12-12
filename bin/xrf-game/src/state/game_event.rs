@@ -3,6 +3,7 @@ use xrf_game_ballistics::BulletHit;
 use xrf_game_combat::Shot;
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
+use xrf_game_inventory::ItemUse;
 use xrf_game_movement::MoverEvent;
 use xrf_game_sound::SoundCue;
 use xrf_game_weapons::WeaponEvent;
@@ -20,6 +21,8 @@ pub enum GameEvent {
   Bullet(BulletHit),
   /// What became of an effect on a creature: put on, replaced, run out.
   Effect(EffectEvent),
+  /// An item a creature used, spent or not.
+  Use(ItemUse),
   /// The health a hit took from a creature.
   Damage(CreatureDamage),
   /// A creature the tick took from alive to dead.

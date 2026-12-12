@@ -278,6 +278,7 @@ impl GameAudioPanel {
       WorldSoundKind::Footstep => "footstep",
       WorldSoundKind::Impact => "impact",
       WorldSoundKind::Weapon => "weapon",
+      WorldSoundKind::Item => "item",
     }
   }
 

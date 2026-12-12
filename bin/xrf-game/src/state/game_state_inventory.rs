@@ -2,8 +2,9 @@ use xrf_game_attributes::{AttributeId, AttributeValues};
 use xrf_game_inventory::{Inventory, InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
-use xrf_game_world::GameWorld;
+use xrf_game_world::{GameWorld, Store};
 
+use crate::creature::creature_intent::CreatureIntent;
 use crate::state::game_inventory_world::GameInventoryWorld;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
@@ -19,8 +20,13 @@ impl GameState {
   }
 
   /// Applies an inventory `command` at the current tick, owners' eyes their movers' cameras and the ground the level's
-  /// AI map.
+  /// AI map. A use the inventory finds usable now, so a refusal is told at once, is queued on its owner's intent for the
+  /// next tick to make (`queue_use`).
   pub(crate) fn apply_inventory(&mut self, command: InventoryCommand) -> Result<(), InventoryRefusal> {
+    let used: Option<(u64, u64)> = match command {
+      InventoryCommand::Use { owner, item } => Some((owner, item)),
+      _ => None,
+    };
     let GameWorld { objects, stores, .. } = &mut self.world;
     let GameStores { movers, inventory, .. } = stores;
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
@@ -34,7 +40,30 @@ impl GameState {
       stores: inventory,
       tick: self.progress.time.get_tick(),
     }
-    .apply(command, (objects, &world))
+    .apply(command, (objects, &world))?;
+
+    if let Some((owner, item)) = used
+      && let (Some(owner), Some(item)) = (ObjectId::of_raw(owner), ObjectId::of_raw(item))
+    {
+      self.queue_use((owner, item));
+    }
+
+    Ok(())
+  }
+
+  /// Queues `owner`'s use of `item` on its intent, which the tick checks again and makes; a creature no controller drives
+  /// yet gets an intent, as the attack controller gives its attackers one, so any creature may use an item.
+  fn queue_use(&mut self, (owner, item): (ObjectId, ObjectId)) {
+    let tick: u64 = self.progress.time.get_tick();
+    let intents: &mut Store<CreatureIntent> = &mut self.world.stores.intents;
+
+    if !intents.contains(owner) {
+      intents.insert(owner, CreatureIntent::default(), tick);
+    }
+
+    if let Some(mut intent) = intents.get_mut(owner, tick) {
+      intent.uses.push(item);
+    }
   }
 
   /// Returns what `owner` carries and wears as stamina weighs it, its attribute modifiers as they stand: the carry limits

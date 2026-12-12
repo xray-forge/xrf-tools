@@ -2,7 +2,7 @@ use xrf_error::XrfResult;
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
 use xrf_game_combat::Hit;
 use xrf_game_effects::{Effects, EffectsContext};
-use xrf_game_health::{Health, HealthContext};
+use xrf_game_health::{CreatureMedicine, Health, HealthContext};
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::MovementEvent;
@@ -22,9 +22,10 @@ pub struct ResolvePhase {
 impl GameState {
   /// Steps resolve `system`: bullets fly, the tick's shots included, and meet faces and bodies; or effects count down
   /// and come off, before anything reads the modifiers they put on, as `UpdateBoosters` runs before the condition
-  /// updates; or the tick's hits, bullets on bodies and movers' crashes, pass their targets' before-hit guards and take
-  /// health, telling what each took and each death, and firing the hit and death callbacks; or the actor hungers and
-  /// sobers and stamina spends what movers exerted and what hits cost, as `CActorCondition` updates its power after the
+  /// updates; or the items creatures use take a use and put their effects on; or the tick's hits, bullets on bodies and
+  /// movers' crashes, pass their targets' before-hit guards and take health, the medicines of the uses give it, telling
+  /// what each took and each death, and firing the hit and death callbacks; or the actor hungers and sobers and stamina
+  /// spends what movers exerted and what hits cost and gains what medicines gave, as `CActorCondition` updates its power after the
   /// hits of its frame.
   pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
@@ -68,6 +69,11 @@ impl GameState {
           },
         );
       }
+      ResolveSystem::Uses => {
+        xrf_profiler::scope!("uses");
+
+        self.step_uses(&phase, time.tick);
+      }
       ResolveSystem::Health => {
         xrf_profiler::scope!("health");
 
@@ -91,6 +97,18 @@ impl GameState {
         let hits: Vec<Hit> = self.guard_hits(hits, time.tick);
 
         self.channels.hits.write(&phase).extend(hits);
+        let medicines: Vec<CreatureMedicine> = self
+          .channels
+          .medicines
+          .get()
+          .iter()
+          .map(|medicine| CreatureMedicine {
+            creature: medicine.creature,
+            health: medicine.health,
+            wounds: medicine.wounds,
+          })
+          .collect();
+
         Health::step(
           time,
           HealthContext {
@@ -100,6 +118,7 @@ impl GameState {
             registry: &self.static_data.attributes,
             attributes: &mut self.world.stores.attributes,
             hits: self.channels.hits.get(),
+            medicines: &medicines,
             objects: &mut self.world.objects,
             equipment: &GameCreatureEquipment {
               inventory: Inventory {
@@ -130,6 +149,19 @@ impl GameState {
             creature: damage.hit.target,
             amount: damage.power_lost,
           })
+          // A medicine's power is `ChangePower` on the same delta a hit's loss is.
+          .chain(
+            self
+              .channels
+              .medicines
+              .get()
+              .iter()
+              .filter(|medicine| medicine.power != 0.0)
+              .map(|medicine| StaminaLoss {
+                creature: medicine.creature,
+                amount: -medicine.power,
+              }),
+          )
           .collect();
 
         Vitals::step(VitalsContext {

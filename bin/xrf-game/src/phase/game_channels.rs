@@ -2,6 +2,7 @@ use xrf_game_ballistics::BulletHit;
 use xrf_game_combat::{Hit, Shot};
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
+use xrf_game_inventory::ItemUse;
 use xrf_game_movement::MoverEvent;
 use xrf_game_sound::SoundCue;
 use xrf_game_vitals::StaminaExertion;
@@ -10,6 +11,7 @@ use xrf_game_world::TickChannel;
 
 use crate::phase::act_phase::ActPhase;
 use crate::phase::resolve_phase::ResolvePhase;
+use crate::state::game_medicine::GameMedicine;
 
 /// What a tick's phases hand later phases, each channel naming the one phase that writes it: handed out as events and
 /// emptied as the tick ends, so empty between ticks. A faulted tick leaves them filled, and a fault stops the loop.
@@ -29,6 +31,12 @@ pub struct GameChannels {
   pub bullet_hits: TickChannel<BulletHit, ResolvePhase>,
   /// What strikes creatures this tick: bullets on bodies and movers' crashes.
   pub hits: TickChannel<Hit, ResolvePhase>,
+  /// The items creatures used.
+  pub item_uses: TickChannel<ItemUse, ResolvePhase>,
+  /// The sounds of the items used.
+  pub use_cues: TickChannel<SoundCue, ResolvePhase>,
+  /// What the items used do at once to health and stamina.
+  pub medicines: TickChannel<GameMedicine, ResolvePhase>,
   /// What became of the effects on creatures: put on, replaced, run out.
   pub effect_events: TickChannel<EffectEvent, ResolvePhase>,
   /// The health each hit took.
@@ -47,6 +55,9 @@ impl GameChannels {
       shots,
       cues,
       bullet_hits,
+      item_uses,
+      use_cues,
+      medicines,
       effect_events,
       hits,
       damages,
@@ -59,6 +70,9 @@ impl GameChannels {
       && shots.is_empty()
       && cues.is_empty()
       && bullet_hits.is_empty()
+      && item_uses.is_empty()
+      && use_cues.is_empty()
+      && medicines.is_empty()
       && effect_events.is_empty()
       && hits.is_empty()
       && damages.is_empty()

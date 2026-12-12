@@ -19,6 +19,7 @@ impl GameInventoryCommands {
   pub(crate) const DROP: &'static str = "drop";
   pub(crate) const ACTIVATE: &'static str = "activate";
   pub(crate) const MOVE: &'static str = "move";
+  pub(crate) const USE: &'static str = "use";
 
   /// Registers inventory commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
@@ -60,6 +61,15 @@ impl GameInventoryCommands {
        item's rules",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
         Self::run(state, (Self::MOVE, argument.unwrap_or_default()))
+      },
+    ));
+    registry.register(ConsoleCommand::new(
+      Self::USE,
+      "<item> [owner]",
+      "has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, \
+       an item spent released where its section says so",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+        Self::run(state, (Self::USE, argument.unwrap_or_default()))
       },
     ));
     registry.register(ConsoleCommand::new(
@@ -143,6 +153,10 @@ impl GameInventoryCommands {
         owner,
         item: Self::read_id(value, "item")?,
       },
+      Self::USE => InventoryCommand::Use {
+        owner,
+        item: Self::read_id(value, "item")?,
+      },
       Self::MOVE => InventoryCommand::Move {
         owner,
         item: Self::read_id(value, "item")?,
@@ -195,6 +209,7 @@ impl GameInventoryCommands {
       InventoryCommand::Take { owner, item } => format!("Object {owner} takes item {item}"),
       InventoryCommand::Move { owner, item, place } => format!("Object {owner} moves item {item} to its {place}"),
       InventoryCommand::Drop { owner, item } => format!("Object {owner} drops item {item}"),
+      InventoryCommand::Use { owner, item } => format!("Object {owner} uses item {item}"),
       InventoryCommand::Activate { owner, slot: 0 } => format!("Object {owner} puts everything away"),
       InventoryCommand::Activate { owner, slot } => {
         format!("Object {owner} takes slot {slot} in hand, or puts it away")
