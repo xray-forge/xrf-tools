@@ -9344,7 +9344,7 @@ dependencies = [
  "xrf-game-combat",
  "xrf-game-config",
  "xrf-game-console",
- "xrf-game-developer",
+ "xrf-game-devtools",
  "xrf-game-effects",
  "xrf-game-endpoint",
  "xrf-game-graph",
@@ -9484,7 +9484,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-game-developer"
+name = "xrf-game-devtools"
 version = "0.1.0"
 dependencies = [
  "egui",

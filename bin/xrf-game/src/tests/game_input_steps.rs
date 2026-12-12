@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_developer::{DeveloperBuild, DeveloperLayer, DeveloperView};
+use xrf_game_devtools::{DevtoolsBuild, DevtoolsLayer, DevtoolsView};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
@@ -423,7 +423,7 @@ fn holds_a_pressed_key_past_a_tick_and_plays_what_follows_once_it_is_let_go() {
 
 #[test]
 fn types_a_console_line_by_presses_and_text_as_the_drawer_reads_it() {
-  let view: DeveloperView = DeveloperView {
+  let view: DevtoolsView = DevtoolsView {
     width: 1280,
     height: 720,
     scale: 1.0,
@@ -444,7 +444,7 @@ fn types_a_console_line_by_presses_and_text_as_the_drawer_reads_it() {
       },
     ],
   );
-  let mut layer: DeveloperLayer = DeveloperLayer::default();
+  let mut layer: DevtoolsLayer = DevtoolsLayer::default();
 
   // A frame for each instant the events fall due, each taken in order, then the layer built.
   for kinds in group_by_due(scheduled) {
@@ -461,7 +461,7 @@ fn types_a_console_line_by_presses_and_text_as_the_drawer_reads_it() {
       );
     }
 
-    layer.build(DeveloperBuild::over(view));
+    layer.build(DevtoolsBuild::over(view));
   }
 
   assert!(

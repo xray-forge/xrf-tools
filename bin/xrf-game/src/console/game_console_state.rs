@@ -13,7 +13,7 @@ use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_pace::GameConsolePace;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console_effect::GameConsoleEffect;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_panels::GamePanels;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;

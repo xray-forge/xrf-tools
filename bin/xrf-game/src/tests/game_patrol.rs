@@ -15,7 +15,7 @@ use xrf_math::glam::{Vec3, Vec3Swizzles};
 
 use crate::console::commands::game_patrol_commands::GamePatrolCommands;
 use crate::console::game_console::GameConsole;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::record::game_recorded_command::GameRecordedCommand;
 use crate::record::game_recorder::GameRecorder;

@@ -1,6 +1,6 @@
 use xrf_game_settings::GameSettingsStore;
 
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::timing::game_main_times::GameMainTimes;

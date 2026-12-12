@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_developer::{DeveloperBuildTimes, DeveloperTable, DeveloperTableColumn};
+use xrf_game_devtools::{DevtoolsBuildTimes, DevtoolsTable, DevtoolsTableColumn};
 use xrf_game_loop::LoopTiming;
 
 use crate::timing::game_main_lap::GameMainLap;
@@ -61,7 +61,7 @@ impl GameMainTimes {
   }
 
   /// Records a developer layer build begun at `began` and ending now, with `game_side` and `layer` build times.
-  pub(crate) fn record_build(&mut self, began: Instant, game_side: Duration, layer: DeveloperBuildTimes) {
+  pub(crate) fn record_build(&mut self, began: Instant, game_side: Duration, layer: DevtoolsBuildTimes) {
     let now: Instant = Instant::now();
 
     self.builds.record(
@@ -114,13 +114,13 @@ impl GameMainTimes {
   /// Creates the graphics panel table and first `main_times` lines: iteration and parts, then build and parts, with
   /// latest, mean and worst milliseconds or a dash when unknown. The iteration row adds wakeups per second and the
   /// build row builds per second.
-  pub(crate) fn create_table(&self) -> DeveloperTable {
-    let mut table: DeveloperTable = DeveloperTable::new(vec![
-      DeveloperTableColumn::text("part"),
-      DeveloperTableColumn::number("last ms"),
-      DeveloperTableColumn::number("mean ms"),
-      DeveloperTableColumn::number("worst ms"),
-      DeveloperTableColumn::number("per s"),
+  pub(crate) fn create_table(&self) -> DevtoolsTable {
+    let mut table: DevtoolsTable = DevtoolsTable::new(vec![
+      DevtoolsTableColumn::text("part"),
+      DevtoolsTableColumn::number("last ms"),
+      DevtoolsTableColumn::number("mean ms"),
+      DevtoolsTableColumn::number("worst ms"),
+      DevtoolsTableColumn::number("per s"),
     ]);
 
     for (timings, per_second) in [

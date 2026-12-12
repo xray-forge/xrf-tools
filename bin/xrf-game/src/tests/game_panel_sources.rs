@@ -3,25 +3,25 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use xrf_game_developer::{DeveloperAlifePanel, DeveloperGraphicsPanel, DeveloperPanel, DeveloperPanelKind};
+use xrf_game_devtools::{DevtoolsAlifePanel, DevtoolsGraphicsPanel, DevtoolsPanel, DevtoolsPanelKind};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
-use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_context::GamePanelContext;
-use crate::developer::game_panel_source::GamePanelSource;
-use crate::developer::game_panel_sources::GamePanelSources;
+use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_source::GamePanelSource;
+use crate::devtools::game_panel_sources::GamePanelSources;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::create_lent;
 
 /// Source double that writes each call into a shared journal and asks one console line once.
 struct JournalSource {
-  view: Box<dyn DeveloperPanel>,
+  view: Box<dyn DevtoolsPanel>,
   journal: Rc<RefCell<Vec<String>>>,
   asks: Vec<GamePanelAsk>,
 }
 
 impl JournalSource {
-  fn new(view: Box<dyn DeveloperPanel>, journal: &Rc<RefCell<Vec<String>>>) -> Self {
+  fn new(view: Box<dyn DevtoolsPanel>, journal: &Rc<RefCell<Vec<String>>>) -> Self {
     let name: &str = view.get_kind().get_name();
 
     Self {
@@ -40,7 +40,7 @@ impl JournalSource {
 }
 
 impl GamePanelSource for JournalSource {
-  fn lend_view(&mut self) -> &mut dyn DeveloperPanel {
+  fn lend_view(&mut self) -> &mut dyn DevtoolsPanel {
     self.view.as_mut()
   }
 
@@ -60,13 +60,13 @@ impl GamePanelSource for JournalSource {
 /// Creates a journal source per panel, in kind order, writing into `journal`.
 fn create_journaled(journal: &Rc<RefCell<Vec<String>>>) -> GamePanelSources {
   GamePanelSources::of(vec![
-    Box::new(JournalSource::new(Box::new(DeveloperGraphicsPanel::default()), journal)),
-    Box::new(JournalSource::new(Box::new(DeveloperAlifePanel::default()), journal)),
+    Box::new(JournalSource::new(Box::new(DevtoolsGraphicsPanel::default()), journal)),
+    Box::new(JournalSource::new(Box::new(DevtoolsAlifePanel::default()), journal)),
   ])
 }
 
 /// Fills `sources` as a build with `open` would.
-fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) {
+fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DevtoolsPanelKind>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
@@ -74,7 +74,7 @@ fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) {
 }
 
 /// Returns the kinds of views `sources` lends a build with `open`, in lend order.
-fn lend_kinds(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) -> Vec<DeveloperPanelKind> {
+fn lend_kinds(sources: &mut GamePanelSources, open: &BTreeSet<DevtoolsPanelKind>) -> Vec<DevtoolsPanelKind> {
   sources.get_views_mut(open).iter().map(|view| view.get_kind()).collect()
 }
 
@@ -83,8 +83,8 @@ fn registers_a_source_for_each_panel_once_in_their_order() {
   let mut sources: GamePanelSources = GamePanelSources::default();
 
   assert_eq!(
-    lend_kinds(&mut sources, &BTreeSet::from(DeveloperPanelKind::ALL)),
-    DeveloperPanelKind::ALL
+    lend_kinds(&mut sources, &BTreeSet::from(DevtoolsPanelKind::ALL)),
+    DevtoolsPanelKind::ALL
   );
 }
 
@@ -93,8 +93,8 @@ fn lends_the_views_of_the_open_panels_only() {
   let mut sources: GamePanelSources = GamePanelSources::default();
 
   assert_eq!(
-    lend_kinds(&mut sources, &BTreeSet::from([DeveloperPanelKind::Alife])),
-    [DeveloperPanelKind::Alife]
+    lend_kinds(&mut sources, &BTreeSet::from([DevtoolsPanelKind::Alife])),
+    [DevtoolsPanelKind::Alife]
   );
   assert!(lend_kinds(&mut sources, &BTreeSet::new()).is_empty());
 }
@@ -104,7 +104,7 @@ fn fills_the_open_panels_and_shuts_the_others_each_build() {
   let journal: Rc<RefCell<Vec<String>>> = Rc::default();
   let mut sources: GamePanelSources = create_journaled(&journal);
 
-  fill(&mut sources, &BTreeSet::from([DeveloperPanelKind::Alife]));
+  fill(&mut sources, &BTreeSet::from([DevtoolsPanelKind::Alife]));
   fill(&mut sources, &BTreeSet::new());
 
   assert_eq!(

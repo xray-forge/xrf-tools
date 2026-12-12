@@ -1,0 +1,67 @@
+use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
+use crate::panel::devtools_panel::DevtoolsPanel;
+use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
+use crate::panel::devtools_section::DevtoolsSection;
+use crate::panel::inspector::devtools_inspector::DevtoolsInspector;
+
+/// Inspector panel: read freshness, last pick and absence reason, then collapsible sections, initially open, for
+/// identity, placement, relations, schedule and concern tables. It draws a game-filled `DevtoolsInspector` and holds
+/// no state.
+#[derive(Debug, Default)]
+pub struct DevtoolsInspectorPanel {
+  inspector: DevtoolsInspector,
+}
+
+impl DevtoolsInspectorPanel {
+  /// Returns the panel data for the game to fill.
+  pub fn get_inspector_mut(&mut self) -> &mut DevtoolsInspector {
+    &mut self.inspector
+  }
+
+  /// Draws one label per line.
+  fn show_lines(ui: &mut egui::Ui, lines: &[String]) {
+    for line in lines {
+      ui.add(egui::Label::new(line.as_str()).extend());
+    }
+  }
+}
+
+impl DevtoolsPanel for DevtoolsInspectorPanel {
+  fn get_kind(&self) -> DevtoolsPanelKind {
+    DevtoolsPanelKind::Inspector
+  }
+
+  fn show(&mut self, ui: &mut egui::Ui) {
+    let inspector: &DevtoolsInspector = &self.inspector;
+    let weak: egui::Color32 = ui.visuals().weak_text_color();
+
+    for line in [
+      inspector.answer.map(DevtoolsAnswerAge::describe),
+      inspector.picked.clone(),
+    ]
+    .into_iter()
+    .flatten()
+    {
+      ui.add(egui::Label::new(egui::RichText::new(line).color(weak)).extend());
+    }
+
+    // Wrapped to the width the panel has, so a long reason never sets that width.
+    if let Some(absent) = &inspector.absent {
+      ui.add(egui::Label::new(egui::RichText::new(absent).color(ui.visuals().warn_fg_color)).wrap());
+    }
+
+    if inspector.object.is_empty() {
+      return;
+    }
+
+    DevtoolsSection::show(ui, "Object", true, |ui| Self::show_lines(ui, &inspector.object));
+    DevtoolsSection::show(ui, "Place", true, |ui| Self::show_lines(ui, &inspector.place));
+    DevtoolsSection::show(ui, "Relations", true, |ui| Self::show_lines(ui, &inspector.relations));
+    DevtoolsSection::show(ui, "Schedule", true, |ui| Self::show_lines(ui, &inspector.schedule));
+    DevtoolsSection::show(ui, "Concerns", true, |ui| Self::show_lines(ui, &inspector.concerns));
+
+    if !inspector.health.is_empty() {
+      DevtoolsSection::show(ui, "Health", true, |ui| Self::show_lines(ui, &inspector.health));
+    }
+  }
+}

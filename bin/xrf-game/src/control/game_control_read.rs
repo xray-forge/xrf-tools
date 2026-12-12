@@ -11,8 +11,8 @@ use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryR
 use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::game_console_state::GameConsoleState;
 use crate::control::game_read_reply::GameReadReply;
-use crate::developer::game_audio_panel::GameAudioPanel;
-use crate::developer::game_panel_context::GamePanelContext;
+use crate::devtools::game_audio_panel::GameAudioPanel;
+use crate::devtools::game_panel_context::GamePanelContext;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_reading::GameAlifeReading;

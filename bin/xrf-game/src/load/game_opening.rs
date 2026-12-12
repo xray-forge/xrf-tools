@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_developer::DeveloperImage;
+use xrf_game_devtools::DevtoolsImage;
 use xrf_level_source::LevelAudio;
 
 use crate::host::game_configs::GameConfigs;
@@ -96,7 +96,7 @@ impl GameOpening {
     let session: XrfResult<GameSession> =
       Self::open_host(request, host, pool, progress, tell).and_then(|(host, start)| {
         let GameLoadSource::New { seed } = request.game;
-        let image: Option<DeveloperImage> = host
+        let image: Option<DevtoolsImage> = host
           .get_file_system()
           .search()
           .ok()

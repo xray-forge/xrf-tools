@@ -4,16 +4,16 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsRequest, DeveloperProcessMemory};
+use xrf_game_devtools::{DevtoolsGraphics, DevtoolsGraphicsRequest, DevtoolsProcessMemory};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport, RenderSettingField};
 
 use crate::console::game_console::GameConsole;
-use crate::developer::game_graphics_panel::GameGraphicsPanel;
-use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_context::GamePanelContext;
-use crate::developer::game_panel_source::GamePanelSource;
-use crate::developer::game_panels::GamePanels;
+use crate::devtools::game_graphics_panel::GameGraphicsPanel;
+use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_source::GamePanelSource;
+use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -22,7 +22,7 @@ use crate::tests::fixtures::{console, create_lent, lend_play};
 use crate::timing::game_main_times::GameMainTimes;
 
 /// Returns the value `graphics` shows for the setting at `path`; `None` when absent.
-fn find_value<'a>(graphics: &'a DeveloperGraphics, path: &str) -> Option<&'a str> {
+fn find_value<'a>(graphics: &'a DevtoolsGraphics, path: &str) -> Option<&'a str> {
   graphics
     .get_settings()
     .iter()
@@ -66,7 +66,7 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
   frame_times.lock().expect("the times").push(&[16.0, 17.0, 40.0]);
   panel.fill(&lend(&store, &frame_times, Some(report)));
 
-  let graphics: &mut DeveloperGraphics = panel.get_view_mut().get_graphics_mut();
+  let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
 
   assert_eq!(graphics.get_strip().times, [16.0, 17.0, 40.0]);
   assert_eq!(graphics.get_strip().median, 17.0);
@@ -165,7 +165,7 @@ fn lists_each_setting_with_what_the_renderer_says_it_takes() {
 
   panel.fill(&lend(&store, &frame_times, None));
 
-  let graphics: &mut DeveloperGraphics = panel.get_view_mut().get_graphics_mut();
+  let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
   let find_field = |path: &str| -> Option<RenderSettingField> {
     graphics
       .get_settings()
@@ -214,7 +214,7 @@ fn fills_the_processs_commit_and_working_set_as_last_read_and_none_once_a_read_f
 
   assert_eq!(
     panel.get_view_mut().get_graphics_mut().get_process_memory(),
-    DeveloperProcessMemory {
+    DevtoolsProcessMemory {
       committed: Some(1_234),
       working_set: Some(567),
     }
@@ -224,7 +224,7 @@ fn fills_the_processs_commit_and_working_set_as_last_read_and_none_once_a_read_f
 
   assert_eq!(
     panel.get_view_mut().get_graphics_mut().get_process_memory(),
-    DeveloperProcessMemory::default()
+    DevtoolsProcessMemory::default()
   );
 }
 
@@ -266,7 +266,7 @@ fn lists_the_settings_again_only_once_the_store_changed() {
   store.set("render.is_gpu_timed", "true").expect("the setting takes it");
   panel.fill(&lend(&store, &frame_times, None));
 
-  let graphics: &mut DeveloperGraphics = panel.get_view_mut().get_graphics_mut();
+  let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
 
   assert!(graphics.is_gpu_timed());
   assert_eq!(find_value(graphics, "render.is_gpu_timed"), Some("true"));
@@ -278,14 +278,14 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut panels: GamePanels = GamePanels::default();
   let mut console: GameConsole = console();
-  let graphics: &mut DeveloperGraphics = panel.get_view_mut().get_graphics_mut();
+  let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
 
-  graphics.ask(DeveloperGraphicsRequest::GpuTimed { is_timed: true });
-  graphics.ask(DeveloperGraphicsRequest::Setting {
+  graphics.ask(DevtoolsGraphicsRequest::GpuTimed { is_timed: true });
+  graphics.ask(DevtoolsGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
     value: String::from("2"),
   });
-  graphics.ask(DeveloperGraphicsRequest::Setting {
+  graphics.ask(DevtoolsGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
     value: String::from("sharp"),
   });
@@ -332,7 +332,7 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
   panel
     .get_view_mut()
     .get_graphics_mut()
-    .ask(DeveloperGraphicsRequest::Setting {
+    .ask(DevtoolsGraphicsRequest::Setting {
       path: String::from("input.bindings.forward"),
       value: String::from("Left Shift"),
     });

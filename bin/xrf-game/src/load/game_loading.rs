@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_developer::DeveloperLoading;
+use xrf_game_devtools::DevtoolsLoading;
 use xrf_logging::ProcessStart;
 use xrf_renderer_contract::RenderLoadReport;
 
@@ -33,7 +33,7 @@ impl GameLoading {
   }
 
   /// Follows renderer stages from `view` and returns the loading view; `None`, logged, once done or timed out.
-  pub(crate) fn update(&mut self, view: &GameView) -> Option<DeveloperLoading> {
+  pub(crate) fn update(&mut self, view: &GameView) -> Option<DevtoolsLoading> {
     if view.count_drawn() > 0 {
       self.progress.finish(GameLoadStage::Renderer);
     }
@@ -74,7 +74,7 @@ impl GameLoading {
   }
 
   /// Describes the loading view: overall progress and running stages, with streaming counts.
-  pub(crate) fn describe(&self, load: Option<RenderLoadReport>) -> DeveloperLoading {
+  pub(crate) fn describe(&self, load: Option<RenderLoadReport>) -> DevtoolsLoading {
     let running: Vec<String> = self
       .progress
       .list_running()
@@ -92,7 +92,7 @@ impl GameLoading {
       })
       .collect();
 
-    DeveloperLoading {
+    DevtoolsLoading {
       title: format!("Loading {}", self.name),
       progress: self.progress.get_progress(),
       detail: running.join(" · "),

@@ -1,6 +1,6 @@
 use xrf_dds::DdsFile;
 use xrf_error::XrfResult;
-use xrf_game_developer::DeveloperImage;
+use xrf_game_devtools::DevtoolsImage;
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_vfs::XraySearch;
 
@@ -19,7 +19,7 @@ impl GameLoadingPicture {
 
   /// Reads `level`'s picture from `search`, choosing among several by `seed`; `None`, logged, when missing or
   /// undecodable.
-  pub(crate) fn read(search: &XraySearch, level: &str, seed: u64) -> Option<DeveloperImage> {
+  pub(crate) fn read(search: &XraySearch, level: &str, seed: u64) -> Option<DevtoolsImage> {
     let path: String = Self::pick(search, level, seed)?;
 
     match Self::decode(search, &path) {
@@ -61,13 +61,13 @@ impl GameLoadingPicture {
     search.find(path).is_ok_and(|asset| asset.is_some())
   }
 
-  fn decode(search: &XraySearch, path: &str) -> XrfResult<DeveloperImage> {
+  fn decode(search: &XraySearch, path: &str) -> XrfResult<DevtoolsImage> {
     let image = DdsFile::read_from_vec(search.read(path)?)?.decode_rgba(0)?;
     let (width, height): (u32, u32) = image.dimensions();
 
     log::info!("Loading image '{path}', {width}x{height}");
 
-    Ok(DeveloperImage {
+    Ok(DevtoolsImage {
       width,
       height,
       rgba: image.into_raw(),

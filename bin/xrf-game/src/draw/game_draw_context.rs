@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_game_loop::{GameLoop, LoopFrame};
 use xrf_game_settings::GameSettings;
 
-use crate::developer::game_panel_outline::GamePanelOutline;
+use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::state::game_frame::GameFrame;

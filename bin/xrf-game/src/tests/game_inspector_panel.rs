@@ -3,18 +3,18 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_developer::{DeveloperAnswerAge, DeveloperInspector, DeveloperViewClick};
+use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector, DevtoolsViewClick};
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
-use crate::developer::game_inspector_panel::GameInspectorPanel;
-use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_context::GamePanelContext;
-use crate::developer::game_panel_outline::GamePanelOutline;
-use crate::developer::game_panel_source::GamePanelSource;
+use crate::devtools::game_inspector_panel::GameInspectorPanel;
+use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_outline::GamePanelOutline;
+use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::state::game_state::GameState;
@@ -24,7 +24,7 @@ use crate::tests::fixtures::{StubView, create_lent, state};
 const WAIT: Duration = Duration::from_secs(5);
 
 /// View click at any point; the view doubles answer the same anywhere.
-const CLICK: DeveloperViewClick = DeveloperViewClick { x: 960.0, y: 700.0 };
+const CLICK: DevtoolsViewClick = DevtoolsViewClick { x: 960.0, y: 700.0 };
 
 /// View double whose every pick hits `hit` at once.
 struct PickedView {
@@ -32,7 +32,7 @@ struct PickedView {
 }
 
 impl GamePickView for PickedView {
-  fn pick(&self, _: DeveloperViewClick) -> Receiver<XrfResult<RenderPick>> {
+  fn pick(&self, _: DevtoolsViewClick) -> Receiver<XrfResult<RenderPick>> {
     let (reply, answer) = mpsc::channel();
 
     // The receiver holds the answer whatever becomes of the sender.
@@ -84,7 +84,7 @@ fn says_nothing_is_inspected_before_a_pick_or_an_ask() {
 
   panel.fill(&lending.lend(&game, &StubView));
 
-  let inspector: &mut DeveloperInspector = panel.get_view_mut().get_inspector_mut();
+  let inspector: &mut DevtoolsInspector = panel.get_view_mut().get_inspector_mut();
 
   assert_eq!(inspector.answer, None, "no read to wait for");
   assert!(
@@ -124,13 +124,13 @@ fn picks_a_drawn_object_reading_its_slot_to_the_id_standing_there_and_inspects_i
     asks.extend(panel.take_asks());
   }
 
-  let inspector: &mut DeveloperInspector = panel.get_view_mut().get_inspector_mut();
+  let inspector: &mut DevtoolsInspector = panel.get_view_mut().get_inspector_mut();
 
   assert_eq!(inspector.picked.as_deref(), Some("Picked 3 in slot 3"));
   assert_eq!(inspector.object[0], "3 stalker_3: stalker, class AI_STL_S");
   assert_eq!(inspector.place[0], "at x 0.00 y 0.00 z 60.00");
   assert_eq!(inspector.absent, None);
-  assert!(matches!(inspector.answer, Some(DeveloperAnswerAge::Answered { .. })));
+  assert!(matches!(inspector.answer, Some(DevtoolsAnswerAge::Answered { .. })));
   assert_eq!(asks, [GamePanelAsk::Console(String::from("inspect 3"))]);
 }
 
@@ -167,7 +167,7 @@ fn says_a_pick_met_the_level_or_nothing_and_inspects_nothing() {
     ..lending.lend(&game, &StubView)
   });
 
-  let inspector: &mut DeveloperInspector = panel.get_view_mut().get_inspector_mut();
+  let inspector: &mut DevtoolsInspector = panel.get_view_mut().get_inspector_mut();
 
   assert_eq!(
     inspector.picked.as_deref(),
@@ -223,7 +223,7 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
     std::thread::sleep(Duration::from_millis(5));
   }
 
-  let inspector: &mut DeveloperInspector = panel.get_view_mut().get_inspector_mut();
+  let inspector: &mut DevtoolsInspector = panel.get_view_mut().get_inspector_mut();
 
   assert_eq!(
     inspector.absent.as_deref(),

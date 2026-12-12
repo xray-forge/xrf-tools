@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_developer::DeveloperBuildTimes;
+use xrf_game_devtools::DevtoolsBuildTimes;
 use xrf_game_loop::LoopTiming;
 
 use crate::timing::game_main_lap::GameMainLap;
@@ -133,7 +133,7 @@ fn records_a_build_by_its_whole_time_the_games_side_and_the_layers_own_parts() {
   times.record_build(
     began,
     micros(300),
-    DeveloperBuildTimes {
+    DevtoolsBuildTimes {
       run: micros(450),
       tessellation: micros(120),
     },
