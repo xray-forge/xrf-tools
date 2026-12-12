@@ -7,8 +7,7 @@ use xrf_gamemtl::GameMtlFile;
 use xrf_job::JobHandle;
 use xrf_level::{BuildAimapFile, BuildCformFile, BuildPrjFile, LevelAiIdentity};
 use xrf_level_compiler::{
-  LevelCompilation, LevelCompileRequest, LevelCompileSettings, LevelCompileSources, LevelCompileStep, LevelCompiler,
-  RayBackend, RayTracing,
+  LevelCompilation, LevelCompileSettings, LevelCompileSources, LevelCompileStep, LevelCompiler, RayBackend, RayTracing,
 };
 use xrf_level_rawdata::{
   LevelBuild, LevelBuildDetails, LevelBuildExporter, LevelBuildImpostorLimit, LevelBuildRequest, LevelBuildSources,
@@ -21,6 +20,7 @@ use crate::compile::GamedataProfile;
 use crate::level::level_output::LevelOutput;
 use crate::level::level_part::LevelPart;
 use crate::level::level_paths::LevelPaths;
+use crate::level::level_texture_source::LevelTextureSource;
 use crate::level::level_unpacker::LevelUnpacker;
 use crate::level::packed_level::PackedLevel;
 use crate::tree::{AssetReads, AssetReadsBelow, AssetTree};
@@ -80,7 +80,7 @@ impl LevelPacker<'_> {
   pub(crate) fn build(&self, level: &XrayLogicalPath) -> XrfResult<PackedLevel> {
     let reads: AssetReads<'_> = AssetReads::new(self.source);
     let objects: AssetReadsBelow<'_, '_> = reads.below(LevelBuildRequest::OBJECTS_DIRECTORY);
-    let textures: AssetReadsBelow<'_, '_> = reads.below(LevelCompileRequest::TEXTURES_DIRECTORY);
+    let textures: LevelTextureSource<'_, '_> = LevelTextureSource::new(&reads, level);
     let scene: EditableLevelScene = EditableLevelScene::read_from_path(&self.get_scene(level)?)?;
     let game_materials: GameMtlFile =
       GameMtlFile::read_from_bytes(Self::read_library(&reads, GameMtlFile::FILE_NAME)?)?;
@@ -127,7 +127,7 @@ impl LevelPacker<'_> {
     inputs: BTreeMap<String, Vec<u8>>,
   ) -> XrfResult<PackedLevel> {
     let reads: AssetReads<'_> = AssetReads::new(self.source);
-    let textures: AssetReadsBelow<'_, '_> = reads.below(LevelCompileRequest::TEXTURES_DIRECTORY);
+    let textures: LevelTextureSource<'_, '_> = LevelTextureSource::new(&reads, level);
     let compiled: LevelCompilation = LevelCompiler::compile_sources(
       LevelCompileSources {
         level: level.to_string(),

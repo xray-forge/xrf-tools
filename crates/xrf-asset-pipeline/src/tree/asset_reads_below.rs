@@ -8,12 +8,15 @@ use crate::tree::asset_reads::AssetReads;
 /// on record as the tree's.
 pub(crate) struct AssetReadsBelow<'r, 'a> {
   reads: &'r AssetReads<'a>,
-  directory: &'static str,
+  directory: String,
 }
 
 impl<'r, 'a> AssetReadsBelow<'r, 'a> {
-  pub(crate) fn new(reads: &'r AssetReads<'a>, directory: &'static str) -> Self {
-    Self { reads, directory }
+  pub(crate) fn new(reads: &'r AssetReads<'a>, directory: impl Into<String>) -> Self {
+    Self {
+      reads,
+      directory: directory.into(),
+    }
   }
 }
 
@@ -27,6 +30,6 @@ impl FileSource for AssetReadsBelow<'_, '_> {
   }
 
   fn describe(&self) -> String {
-    format_path(&self.reads.get_root().join(self.directory)).to_string()
+    format_path(&self.reads.get_root().join(&self.directory)).to_string()
   }
 }

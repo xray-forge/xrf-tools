@@ -75,7 +75,7 @@ impl CompilerTexture {
       };
       let has_alpha: bool = parameters.format.has_alpha_channel();
       let is_implicitly_lit: bool = parameters.flags.has(ThmTextureFlag::ImplicitLighted);
-      let has_image: bool = (has_alpha || is_implicitly_lit) && !name.starts_with(Self::LOD_DIRECTORY);
+      let has_image: bool = Self::is_image_loaded(&name, &parameters);
       let [width, height] = if has_image {
         let image: Vec<u8> = CompilerTextures::read(source, &name, "dds")?.ok_or_else(|| {
           XrfError::not_found(format!(
@@ -108,6 +108,13 @@ impl CompilerTexture {
         source.describe()
       ))),
     }
+  }
+
+  /// Whether xrLC loads the image of the texture `name`, which `parameters` describe: one with alpha or lit implicitly,
+  /// outside `lod\`.
+  pub fn is_image_loaded(name: &str, parameters: &ThmTextureParamChunk) -> bool {
+    (parameters.format.has_alpha_channel() || parameters.flags.has(ThmTextureFlag::ImplicitLighted))
+      && !name.starts_with(Self::LOD_DIRECTORY)
   }
 
   /// Whether faces of it are opaque to xrLC (`CacheOpacity`): no alpha, or alpha with no image loaded.
