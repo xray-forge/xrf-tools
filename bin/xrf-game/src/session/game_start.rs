@@ -4,6 +4,7 @@ use xrf_game_alife::AlifeConfig;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::BallisticsConfig;
+use xrf_game_collision::CreatureShapes;
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfigs};
@@ -37,6 +38,8 @@ pub(crate) struct GameStart {
   pub(crate) ballistics: BallisticsConfig,
   /// What every creature section gives its hits.
   pub(crate) health: HealthConfigs,
+  /// The form each creature section stands in for the player to collide with.
+  pub(crate) creature_shapes: CreatureShapes,
   /// The attributes creatures have, which the effects are checked against.
   pub(crate) attributes: AttributeRegistry,
   /// What using each eatable item puts on its user.

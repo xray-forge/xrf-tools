@@ -2,6 +2,8 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Sphere};
 
+use crate::residue::ogf_root_chunks::OgfRootChunks;
+
 #[derive(Debug)]
 pub struct OgfHeaderChunk {
   pub version: u8,
@@ -13,6 +15,18 @@ pub struct OgfHeaderChunk {
 
 impl OgfHeaderChunk {
   pub const CHUNK_ID: u32 = 1;
+
+  /// Reads the header of the visual `bytes` hold, skipping its meshes and skeleton: what a caller wanting only the
+  /// visual's kind or bounds reads.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the root chunks do not read, or the header is missing or does not read.
+  pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
+    let root: OgfRootChunks<_> = OgfRootChunks::read(&mut ChunkReader::from_vec(bytes)?)?;
+
+    ChunkReader::find_required_by_id(&root.chunks, Self::CHUNK_ID)?.read_xr()
+  }
 }
 
 impl ChunkReadWrite for OgfHeaderChunk {

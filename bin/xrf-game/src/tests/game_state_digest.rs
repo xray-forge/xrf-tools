@@ -214,6 +214,7 @@ fn moves_with_each_part_of_the_state() {
     level:
       GameLevelState {
         physics: _,
+        obstacles: _,
         graph_level: _,
         navigation_grid: _,
         ladders: _,
@@ -663,6 +664,7 @@ fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
       saved("time"),
       skipped("static_data", TransientKind::StaticData),
       skipped("level.physics", TransientKind::Physics),
+      skipped("level.obstacles", TransientKind::Physics),
       saved("level.graph_level"),
       skipped("level.navigation_grid", TransientKind::StaticData),
       skipped("level.ladders", TransientKind::StaticData),

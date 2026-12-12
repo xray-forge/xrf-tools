@@ -1,0 +1,35 @@
+[package]
+name = "xrf-game-collision"
+version = "0.1.0"
+publish = false
+description = "XRF game: what the player collides with besides the level, props' shells and creatures' forms as obstacles"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-job = { workspace = true }
+xrf-math = { workspace = true }
+xrf-ogf = { workspace = true, optional = true }
+xrf-physics = { workspace = true }
+xrf-skeleton = { workspace = true }
+xrf-spawn = { workspace = true }
+xrf-visual = { workspace = true }
+
+[dev-dependencies]
+xrf-ogf = { workspace = true }
+
+[features]
+# Shells by visual for a dependent crate's tests. Nothing in a normal build turns this on.
+fixtures = ["xrf-ogf"]
+
+[lints]
+workspace = true

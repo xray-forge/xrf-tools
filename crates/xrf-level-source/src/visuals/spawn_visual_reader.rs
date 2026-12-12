@@ -3,7 +3,8 @@ use std::sync::{Arc, OnceLock};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
-use xrf_ogf::{OgfFile, OgfSkeleton};
+use xrf_math::Aabb;
+use xrf_ogf::{OgfFile, OgfHeaderChunk, OgfSkeleton};
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{
   AnimatedSkeleton, VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
@@ -146,6 +147,19 @@ impl SpawnVisualReader {
   }
 
   /// Reads the visual's file through the search's cache, shared with other levels, scenes and the model viewer.
+  /// Reads the box `name`'s header declares around it, the header alone.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a visual that cannot be found or whose header cannot be read.
+  pub fn read_bounds(&self, name: &str) -> XrfResult<Aabb> {
+    self
+      .find_asset(name)
+      .and_then(|asset| self.search.read_parsed(&asset, OgfHeaderChunk::read_from_bytes))
+      .map(|header| header.bounding_box)
+      .map_err(|error| XrfError::invalid(format!("Failed to read visual '{name}': {error}")))
+  }
+
   fn read_file(&self, name: &str) -> XrfResult<Arc<OgfFile>> {
     let asset: XrayAsset = self.find_asset(name)?;
 

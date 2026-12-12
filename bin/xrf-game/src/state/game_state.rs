@@ -65,6 +65,9 @@ impl GameState {
   /// Creature controllers span.
   pub(crate) const THINK: LoopSpan = LoopSpan::new("think");
 
+  /// Obstacles span.
+  pub(crate) const OBSTACLES: LoopSpan = LoopSpan::new("obstacles");
+
   /// Movers span.
   pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new("movement");
 
@@ -389,7 +392,8 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// The channels emptied, then creatures' controllers decide; movers move in the level physics and every holder's
+  /// The channels emptied, then creatures' controllers decide; online props and creatures stand as obstacles where the
+  /// registry puts them, movers move in the level physics and every holder's
   /// firearm acts; the bullets fired and those before fly, the health their hits took is resolved and stamina pays for
   /// the moves and hits; then the sounds
   /// of movement, the creatures' layers from goal to place, physics bodies, game time and A-Life, which sees the player
@@ -398,6 +402,7 @@ impl LoopState for GameState {
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Intake, Self::INTAKE),
     (GameSystem::Think, Self::THINK),
+    (GameSystem::Act(ActSystem::Obstacles), Self::OBSTACLES),
     (GameSystem::Act(ActSystem::Movement), Self::MOVEMENT),
     (GameSystem::Act(ActSystem::Weapons), Self::WEAPONS),
     (GameSystem::Resolve(ResolveSystem::Ballistics), Self::BALLISTICS),
@@ -513,11 +518,12 @@ impl LoopState for GameState {
       progress: GameProgress { time },
       // Read from the tree, keyed by no object; the inventory places by its configs below.
       static_data,
-      // The physics world holds movers' actors, which movement takes out below; the graph level is a number and the
-      // navigation grid is the level's ground, keyed by no object.
+      // The physics world holds movers' actors, which movement takes out below; obstacles follow the registry at the next
+      // step; the graph level is a number and the navigation grid is the level's ground, keyed by no object.
       level:
         GameLevelState {
           physics,
+          obstacles: _,
           graph_level: _,
           navigation_grid: _,
           ladders: _,
@@ -605,7 +611,11 @@ impl LoopState for GameState {
             holder: objects.get_parent(id),
             teleports: objects.get_teleports(id),
             motion: self.world.stores.animation.motions.get(id).cloned(),
-            visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
+            visual: objects
+              .get_creatures()
+              .get(id)
+              .and(objects.get_visuals().get(id))
+              .map(|visual| Arc::clone(&visual.name)),
             kind: CreatureKind::of_class(&record.class),
           })
         })

@@ -9,6 +9,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelGeomSource, LevelSector, LevelSectorComposition};
 use xrf_ltx::Ltx;
 use xrf_material::{XrayReducedTextures, XraySurfaceDescriptor};
+use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
@@ -388,6 +389,12 @@ impl WorldLevelSource for LevelRenderSource {
     let search: XraySearch = self.search()?;
 
     LevelSpawnVisualsPart::with_reader(&self.level, &search, |visuals| visuals.read_skeleton(visual)).map(Arc::new)
+  }
+
+  fn read_visual_bounds(&self, visual: &str) -> XrfResult<Aabb> {
+    let search: XraySearch = self.search()?;
+
+    LevelSpawnVisualsPart::with_reader(&self.level, &search, |visuals| visuals.read_bounds(visual))
   }
 }
 

@@ -2,6 +2,7 @@
 //! kept apart from `main` for testing. Drawing settings live in `xrf-game-settings`.
 
 pub(crate) mod arguments;
+pub(crate) mod collision;
 pub(crate) mod console;
 pub(crate) mod control;
 pub(crate) mod crash;

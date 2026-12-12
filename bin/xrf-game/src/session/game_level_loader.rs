@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_navigation::NavigationGrid;
 use xrf_gamemtl::GameMtlFile;
@@ -79,6 +80,7 @@ impl GameLevelLoader {
       name: level.name.clone(),
       level: GameLevelState {
         physics: physics?,
+        obstacles: Obstacles::default(),
         graph_level: Some(level.id),
         navigation_grid: navigation_grid?,
         ladders: self.ladders.get(Some(level.id)),

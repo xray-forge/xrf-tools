@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_anm::AnmFile;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
+use xrf_math::Aabb;
 use xrf_renderer_contract::{
   RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderSpawnModels,
@@ -149,6 +150,16 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// Returns an error for a visual without a skeleton to animate, or files that cannot be read.
   fn read_animations(&self, visual: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
     Err(XrfError::not_found(format!("No motions for '{visual}' to play")))
+  }
+
+  /// The box around a visual its header declares (`ogf_header::bb`), in engine-space model terms, called from a loader
+  /// thread; it reads the header alone.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a visual that cannot be found or whose header cannot be read.
+  fn read_visual_bounds(&self, visual: &str) -> XrfResult<Aabb> {
+    Err(XrfError::not_found(format!("No bounds for '{visual}'")))
   }
 
   /// An object motion a spawned object moves along (`CObjectAnimator::Load`), by the name its spawn gives, called from

@@ -128,8 +128,8 @@ cargo make run-game-tracy-memory --root <tree> --start <spawn>
 Connect Tracy 0.14, then run. Switching features rebuilds in the same directory. Threads keep their names
 (`xrf-game-loop`, `xrf-game-open`, renderer and pool threads), and scopes are coarse, none per object:
 
-- loop thread: `loop tick` (without sleep), `loop step`, `movement`, `physics step`, `game time`, `alife` with
-  `alife switch`, `alife schedule` and `alife hooks`, `game frame`, and `loop observer` and `state digest` while
+- loop thread: `loop tick` (without sleep), `loop step`, `obstacles`, `movement`, `physics step`, `game time`, `alife`
+  with `alife switch`, `alife schedule` and `alife hooks`, `game frame`, and `loop observer` and `state digest` while
   recording or replaying;
 - main thread: `main iteration` with `main wait`, `main events`, `main flow`, `main console`, `main layers update`
   (with `main snapshot read`) and `main draw` (with `overlay draw`, `devtools panels` and `overlay build`);
@@ -233,7 +233,7 @@ shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 
 The loop times every tick and publishes the figures beside its pace (`LoopSnapshots::get_timings`,
 [xrf-game-loop](crates/xrf-game-loop/README.md)): the whole tick without sleep, the step, each system span
-(`GameState::SYSTEMS`: `movement`, `patrol`, `navigation`, `locomotion`, `physics step`, `game time`, `alife`) and frame assembly, with
+(`GameState::SYSTEMS`: `obstacles`, `movement`, `patrol`, `navigation`, `locomotion`, `physics step`, `game time`, `alife`) and frame assembly, with
 latest, mean and worst over the last second, plus how late ticks began. `GameTickTimes` (`timing/`) formats all views of it: the readout line
 (`Loop  0.42 ms · worst  1.30 ms · late  0.90 ms`, then `· 2 late` when any tick was late), the graphics panel Loop
 ticks table, console `tick_times`, and status `loop`. Timing never reaches the state, a recording or a digest
@@ -412,11 +412,12 @@ Data lives for the run, the game or the level:
 - game: `GameProgress` (seed, `GameTime`, object registry, A-Life, player object), player movement, and the hooks
   resolved at start (`ResolvedHooks`, `src/script/`: each system's typed hooks holding its default, the before-hit
   guards, callbacks and binders scripts bind by monolith's names) with the callbacks scripts set on objects;
-- level: `GameLevelState` (physics world, game graph level, navigation grid, levels entered before it) and the world
-  view. `GameCommand::ReplaceLevel` hands the loop a level built beside it (`GameLevelLoader`); the player arrives
-  where X-Ray's `jump_to_level` puts it: the level's game vertex nearest along the graph's edges from the vertex it
-  stands on, searched to 6,000 m of path, else the one nearest in a straight line (`GameGraph::find_level_arrival`),
-  standing on its level point facing angle zero. A level the graph cannot reach is refused (`GameLevelError`).
+- level: `GameLevelState` (physics world, the obstacles online props and creatures stand as in it, game graph level,
+  navigation grid, levels entered before it) and the world view. `GameCommand::ReplaceLevel` hands the loop a level
+  built beside it (`GameLevelLoader`); the player arrives where X-Ray's `jump_to_level` puts it: the level's game vertex
+  nearest along the graph's edges from the vertex it stands on, searched to 6,000 m of path, else the one nearest in a
+  straight line (`GameGraph::find_level_arrival`), standing on its level point facing angle zero. A level the graph
+  cannot reach is refused (`GameLevelError`).
 
 Console `jump_to_level <level>`, completed from the graph's levels, holds the loop (`GamePauseReason::LOAD`) while
 `GameTravel` reads the level for the world and the simulation on its own thread under a loading view (Level, Physics,
@@ -444,7 +445,10 @@ Playing once the level has streamed. `GameSession` opens the level, sound (`Game
   values with file, section and key;
 - simulation start squads (`xrf-game-simulation` `SimulationStart`) keyed by the seed;
 - the physics world (`xrf-physics`) from `level.cform`, passable materials left out, built in parallel. Anomaly `zaton`
-  opens in about 1.9 s with 157,722 of 2.5 million faces passable and 393 squads of 937 members (seed 7).
+  opens in about 1.9 s with 157,722 of 2.5 million faces passable and 393 squads of 937 members (seed 7);
+- obstacles (`xrf-game-collision`): each step before movement, online props stand still in their visuals' shells and
+  living creatures in their sections' capsules, so the player stops at boxes, items and stalkers; the shells of the
+  online props' visuals are read as the game opens, and every object keeps its visual in the registry.
 
 `GameRun` starts the load, then the app through `xrf-game-platform`, the view (`GameView`: render queue with the
 pipeline cache, world, full-window viewport) and the game loop.

@@ -16,6 +16,7 @@ impl GameState {
       level:
         GameLevelState {
           physics: _,
+          obstacles: _,
           graph_level,
           navigation_grid: _,
           ladders: _,
@@ -31,6 +32,8 @@ impl GameState {
     archive.skip("static_data", TransientKind::StaticData);
     // Compared through the player it moves: no engine compares or digests a physics world whole.
     archive.skip("level.physics", TransientKind::Physics);
+    // Made from the registry each step before anything moves, as the physics world they live in is rebuilt on a load.
+    archive.skip("level.obstacles", TransientKind::Physics);
     archive.save("level.graph_level", graph_level);
     // Read from the level's files at its open and never written: compared through the creatures it stands.
     archive.skip("level.navigation_grid", TransientKind::StaticData);

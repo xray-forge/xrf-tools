@@ -9341,6 +9341,7 @@ dependencies = [
  "xrf-game-attributes",
  "xrf-game-ballistics",
  "xrf-game-body",
+ "xrf-game-collision",
  "xrf-game-combat",
  "xrf-game-config",
  "xrf-game-console",
@@ -9455,6 +9456,24 @@ dependencies = [
  "xrf-game-world",
  "xrf-math",
  "xrf-ogf",
+ "xrf-skeleton",
+ "xrf-spawn",
+ "xrf-visual",
+]
+
+[[package]]
+name = "xrf-game-collision"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-game-config",
+ "xrf-game-objects",
+ "xrf-job",
+ "xrf-math",
+ "xrf-ogf",
+ "xrf-physics",
  "xrf-skeleton",
  "xrf-spawn",
  "xrf-visual",

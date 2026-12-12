@@ -317,7 +317,8 @@ impl ObjectRegistry {
     true
   }
 
-  /// Returns the visuals table: every creature's model, which its body is read from.
+  /// Returns the visuals table: the model every object wearing one stands in (`CSE_Visual`), a creature's the one its
+  /// body is read from, a prop's the one its shell is.
   pub fn get_visuals(&self) -> &IdMap<ObjectVisual> {
     &self.visuals
   }
@@ -821,10 +822,10 @@ impl ObjectRegistry {
           health: creature.health,
         },
       );
+    }
 
-      if let Some(visual) = inherited.get_visual().and_then(ObjectVisual::of_name) {
-        self.visuals.insert(id, visual);
-      }
+    if let Some(visual) = inherited.get_visual().and_then(ObjectVisual::of_name) {
+      self.visuals.insert(id, visual);
     }
 
     if let AlifeObjectInherited::CseAlifeItemAmmo(ammo) = inherited {

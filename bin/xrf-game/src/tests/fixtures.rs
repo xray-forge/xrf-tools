@@ -15,6 +15,8 @@ use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
+use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
+use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
 use xrf_game_combat::ViewState;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
@@ -461,6 +463,8 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       inventory: InventoryConfig::default(),
       items: Arc::default(),
       hit_boxes: HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
+      shells: ShellCache::new(Arc::new(FixtureShells::of_fixture())),
+      creature_shapes: CreatureShapes::default(),
       configs: None,
       weapons: Arc::default(),
       ballistics: BallisticsConfig::default(),
@@ -477,6 +481,7 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
     },
     level: GameLevelState {
       physics,
+      obstacles: Obstacles::default(),
       graph_level: Some(LEVEL),
       navigation_grid: None,
       ladders: Arc::from([]),
@@ -696,6 +701,7 @@ pub(crate) fn next_level(graph_level: Option<u8>, navigation_grid: Option<Naviga
     name: String::from("jupiter"),
     level: GameLevelState {
       physics: PhysicsWorld::new().expect("a world"),
+      obstacles: Obstacles::default(),
       graph_level,
       navigation_grid,
       ladders: Arc::from([]),

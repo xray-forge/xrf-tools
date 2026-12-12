@@ -6,6 +6,7 @@ use xrf_game_animation::AnimationConfig;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
+use xrf_game_collision::{CreatureShapes, ShellCache};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, ItemConfigs};
@@ -32,6 +33,10 @@ pub struct GameStaticData {
   pub items: Arc<ItemConfigs>,
   /// The hitbox set of every visual a creature has worn, read the first time one is.
   pub hit_boxes: HitBoxCache,
+  /// The shell of every visual a prop has stood in, read the first time one is.
+  pub shells: ShellCache,
+  /// The form each creature section stands in for the player to collide with.
+  pub creature_shapes: CreatureShapes,
   /// The tree's configs, which a visual's user data resolves against; `None` for a game opened over no tree, whose
   /// visuals then change no hit.
   pub configs: Option<Arc<GameConfigs>>,
@@ -69,6 +74,7 @@ impl Debug for GameStaticData {
       .field("stamina", &self.stamina)
       .field("inventory", &self.inventory)
       .field("hit_boxes", &self.hit_boxes)
+      .field("shells", &self.shells)
       .field("configs", &self.configs.is_some())
       .field("health_visuals", &self.health_visuals.count())
       .field("effects", &self.effects.len())

@@ -1,5 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_game_attributes::AttributeValues;
+use xrf_game_collision::ObstaclesContext;
 use xrf_game_combat::{ShotAim, ViewState};
 use xrf_game_inventory::{Inventory, InventoryMut};
 use xrf_game_loop::LoopTime;
@@ -25,7 +26,7 @@ pub struct ActPhase {
 }
 
 impl GameState {
-  /// Steps act `system`: each mover moves as its intent asks, the eye facing its heading turned by its view, telling
+  /// Steps act `system`: online props and creatures stand as obstacles where the registry puts them; each mover moves as its intent asks, the eye facing its heading turned by its view, telling
   /// its steps and what it exerted, and the actor's jumps and landings go to their listeners; or every holder's
   /// firearm takes the aim and commands its intent gives and fires, its events, shots and sounds handed on and its
   /// holder's fired and jammed callbacks fired.
@@ -33,6 +34,17 @@ impl GameState {
     let phase: ActPhase = ActPhase { _private: () };
 
     match system {
+      ActSystem::Obstacles => {
+        xrf_profiler::scope!("obstacles");
+
+        self.level.obstacles.sync(ObstaclesContext {
+          objects: &self.world.objects,
+          player: self.world.player,
+          shells: &mut self.static_data.shells,
+          creatures: &self.static_data.creature_shapes,
+          physics: &mut self.level.physics,
+        });
+      }
       ActSystem::Movement => {
         xrf_profiler::scope!("movement");
 

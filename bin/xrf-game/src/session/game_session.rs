@@ -11,6 +11,7 @@ use xrf_game_animation::{AnimationConfig, CreatureDeathMotions, CreatureGait, Cr
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_body::HitBoxCache;
+use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
@@ -28,6 +29,7 @@ use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
 use xrf_world::WorldLevelSource;
 
+use crate::collision::game_shell_source::GameShellSource;
 use crate::hit::game_skeleton_source::GameSkeletonSource;
 use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_configs::GameConfigs;
@@ -212,6 +214,7 @@ impl GameSession {
     };
     let (weapons, hands) = GameWeaponConfigs::read(configs, &*source);
     let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, (&source, materials), pool);
+    let shells: ShellCache = Self::read_shells(&start.objects, &source, pool);
     let weapons: Arc<WeaponConfigs> = Arc::new(weapons);
     let player_hud: Arc<GamePlayerHud> = Arc::new(GamePlayerHud::new(Arc::clone(&weapons), hands));
     let mut state: GameState = GameState {
@@ -240,6 +243,8 @@ impl GameSession {
         inventory: start.inventory,
         items: start.items,
         hit_boxes,
+        shells,
+        creature_shapes: start.creature_shapes,
         configs: Some(Arc::clone(host.get_configs())),
         weapons: Arc::clone(&weapons),
         ballistics: start.ballistics,
@@ -259,6 +264,7 @@ impl GameSession {
       },
       level: GameLevelState {
         physics,
+        obstacles: Obstacles::default(),
         graph_level: start.graph_level,
         navigation_grid,
         ladders,
@@ -399,6 +405,29 @@ impl GameSession {
     hit_boxes
   }
 
+  /// The shell cache over the level `source`'s visuals, with the visual of every prop `objects` holds online read at once
+  /// on `pool`, so the first steps read none.
+  fn read_shells(objects: &ObjectRegistry, source: &Arc<dyn WorldLevelSource>, pool: &ThreadPool) -> ShellCache {
+    let started: Instant = Instant::now();
+    let mut shells: ShellCache = ShellCache::new(Arc::new(GameShellSource {
+      source: Arc::clone(source),
+    }));
+
+    pool.install(|| {
+      xrf_profiler::scope!("load shells");
+      Obstacles::prefetch(objects, &mut shells);
+    });
+
+    log::info!(
+      "{} visuals of online props read for their shells, {} giving none, in {:.1?}",
+      shells.count_read(),
+      shells.count_refused(),
+      started.elapsed()
+    );
+
+    shells
+  }
+
   /// Returns the gait of every creature section `locomotion` walks: its walking and running speeds.
   fn read_gaits(locomotion: &LocomotionConfig) -> CreatureGaits {
     CreatureGaits::new(
@@ -479,6 +508,7 @@ impl GameSession {
     let material_sounds: MaterialSoundsConfig = configs.read_material_sounds(&mut issues);
     let ballistics: BallisticsConfig = configs.read_ballistics(&mut issues);
     let health: HealthConfigs = HealthConfigs::read(configs.get_system());
+    let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
     let attributes: AttributeRegistry = AttributeRegistry::default();
     let effects: EffectDefinitions = EffectDefinitions::read(configs.get_system(), &attributes);
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
@@ -592,7 +622,7 @@ impl GameSession {
     let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &locomotion);
 
     log::info!(
-      "{} spawn-placed objects can stand drawn, {} creatures wear a visual, {} traders of {} specific characters",
+      "{} spawn-placed objects can stand drawn, {} objects wear a visual, {} traders of {} specific characters",
       object_visuals.count(),
       objects.get_visuals().len(),
       objects.get_traders().len(),
@@ -611,6 +641,7 @@ impl GameSession {
       material_sounds,
       ballistics,
       health,
+      creature_shapes,
       attributes,
       effects,
       locomotion,
