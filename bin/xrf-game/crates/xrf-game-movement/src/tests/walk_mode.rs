@@ -139,7 +139,12 @@ fn stepped_in(
       stamina.jump(config);
     }
 
-    stamina.spend(config, (exertion.activity, exertion.game_seconds));
+    // A creature without attributes is fully fed, so it restores what full satiety gives.
+    stamina.spend(
+      config,
+      (exertion.activity, exertion.game_seconds),
+      config.satiety_restore,
+    );
   }
 
   Stepped {
